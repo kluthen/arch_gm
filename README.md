@@ -20,7 +20,10 @@ This one is simulated.
 
 ## Status
 
-**Concept and research** (started 2026-12-07). No code yet.
+**v0.1 specified, awaiting owner review** (started 2026-12-07). No code
+yet. v0.1 is the headless foundation: engine, API, scenario contract,
+game master, test agent. The judgement calls made in the owner's stead
+are listed in [specs/versions/v0.1/review.md](specs/versions/v0.1/review.md).
 
 | Document | What |
 |---|---|
@@ -34,7 +37,8 @@ This one is simulated.
 
 - **Engine and server:** Go. The engine is headless and deterministic.
   The same binary serves a CLI (game master, validator, LLM playtester)
-  and an HTTP/WebSocket API.
+  and a local HTTP API. Its state stream uses server-sent events, with
+  WebSocket possible later (spec D25).
 - **UI:** Vue, with Tailwind.
 - **Database:** PostgreSQL, only once the game goes online.
 
