@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>arch_gm style directions</title>
+<meta name="claude:search" content="A viewer for three style directions for a teaching game about service architecture and site reliability. Tabs switch between static mockups of the same game scene: a dark control-room console, a light transit-map diagram, and a factory-floor workshop. Each tab has a short summary of strengths and risks.">
+<style>
+/* VOICE: plain review sheet, the mockups carry the look
+   IDEA: a contact sheet / proof viewer for three design proofs
+   PICTURE: the selected mockup, full width
+   COLOUR and TYPE: white, ink, ultramarine accent; Inter
+   LAYOUT: title row, tab row, summary line, mockup frame */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#e8e8f0);--mute:light-dark(#5b5f6b,#a3a7b5);--acc:light-dark(#1d2bd8,#8f99ff);--line:light-dark(#d9dbe2,#2a2d3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(3vw,16px) 8px}
+h1{font-size:clamp(24px,3vw,34px);line-height:1.1;margin:0 0 4px;text-wrap:balance}
+header p{margin:0;color:var(--mute);max-width:75ch}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding:12px max(3vw,16px)}
+nav a{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600}
+nav a[aria-current=page]{border-color:var(--acc);color:var(--acc);box-shadow:inset 0 -3px 0 var(--acc)}
+nav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sum{padding:0 max(3vw,16px) 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:4px 24px;color:var(--mute);font-size:15px}
+.sum b{color:var(--ink)}
+.frame{padding:0 max(3vw,16px) 24px}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:8px}
+iframe{display:block;width:1440px;height:900px;border:0;background:#fff}
+.note{color:var(--mute);font-size:13px;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+<h1>Three style directions for the arch_gm game screen</h1>
+<p>The same scene in each: two customer segments, a load balancer, two app servers (one at 88% CPU), a database with an unmonitored metric, an off-site backup, the cost panel with a server selected, the happiness panel, speed x100 and one active alert. The UX writer recommends B with two borrowings; the choice is yours.</p>
+</header>
+<nav id="tabs">
+<a href="#control-room" data-k="control-room">A · Control Room</a>
+<a href="#service-lines" data-k="service-lines">B · Service Lines (recommended)</a>
+<a href="#workshop" data-k="workshop">C · Workshop</a>
+</nav>
+<div class="sum" id="sum"></div>
+<div class="frame">
+<div class="scroll"><iframe id="mock" title="Style mockup" src="style-service-lines.html"></iframe></div>
+<p class="note">Mockups are drawn at 1440×900; scroll inside the frame on smaller screens. Static: the dots move, nothing is clickable.</p>
+</div>
+<script>
+{
+const D={
+ "control-room":{f:"style-control-room.html",m:"Dark ops console: monospace figures, glowing dots, an alert strip, a ledger-style cost panel. Unmonitored metrics are hatched bars reading N/M.",s:"Cheapest to build; stays readable as the map grows; fits SRE-minded players.",r:"Looks like most system-design simulators; customers stay off the map."},
+ "service-lines":{f:"style-service-lines.html",m:"Light, transit-diagram style: each customer segment is a coloured line through every box its requests use, so the map shows who depends on what.",s:"Puts customers on the map (only what they feel counts); good for students, demos and projection.",r:"Hardest to keep readable at v0.8 as lines multiply: needs a bundling rule and a focus-one-segment mode."},
+ "workshop":{f:"style-workshop.html",m:"Light factory floor: machines, belts, tokens by segment, a staging bay where waiting requests pile up, cost as crates.",s:"Most game-like; best at showing queues.",r:"Most expensive to build; closest to existing factory games."}
+};
+const tabs=[...document.querySelectorAll('#tabs a')],mock=document.getElementById('mock'),sum=document.getElementById('sum');
+function show(){
+ const k=D[location.hash.slice(1)]?location.hash.slice(1):"service-lines",d=D[k];
+ tabs.forEach(a=>{if(a.dataset.k===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(!mock.src.endsWith(d.f))mock.src=d.f;
+ sum.innerHTML='';
+ [["Look",d.m],["Strengths",d.s],["Risks",d.r]].forEach(([h,t])=>{const p=document.createElement('p');p.style.margin='0';const b=document.createElement('b');b.textContent=h+': ';p.append(b,document.createTextNode(t));sum.append(p)});
+}
+addEventListener('hashchange',show);show();
+}
+</script>
+</body>
+</html>
