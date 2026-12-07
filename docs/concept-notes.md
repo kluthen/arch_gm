@@ -30,6 +30,8 @@ says so. Research lives in [research/](research/README.md).
 | C20 | **Open-ended scenarios come after v1.0.** They make sense only once the product evolves (C19). Before that, every scenario has a defined end. | 2026-12-07 |
 | C21 | **Planned maintenance is part of the game.** Services must be updated, and planning the downtime this needs carefully is a game action. | 2026-12-07 |
 | C22 | **Time model (Q4 settled, option A of research/time-model.md).** One tick is one game second, on an integer clock. **x1 is real time.** The speeds are x1, x10, x100, x1000 and **x10,000**, plus a **"run until"** mode: run as fast as possible until the next alert, a chosen date, or the end of the month. Slower layers run inside the tick: customers and traffic tables every game minute, the ledger daily, billing per calendar month. The calendar is real (Gregorian, UTC), starting on a date set by the scenario. Cash is booked at realistic times: cloud usage is billed the next month, payroll at month end, self-serve customers pay monthly or yearly upfront, enterprise customers on invoices at net 30/60, and hardware is paid in full at order (with depreciation in the P&L view). Money is stored as integer minor units. | 2026-12-07 |
+| C23 | **Objective types (Q1 settled).** The set proposed in P12 is accepted. The system must let more types be added as the game grows. | 2026-12-07 |
+| C24 | **Options depend on context.** Which options exist depends on the business. A small business with 10 customers may have no SLI, SLO or SLA defined at all. A scenario therefore states which mechanics and options are available in its world. | 2026-12-07 |
 
 ## Consequences drawn (proposals, to confirm)
 
@@ -176,12 +178,41 @@ says so. Research lives in [research/](research/README.md).
     expired certificates fail outright.
   (Follows from C21.)
 
+- **P16: extensible registries.** Objective types, event kinds,
+  components, policy options and customer-segment traits are all
+  registries. Each entry has:
+  - a name and typed parameters;
+  - an engine implementation;
+  - a schema entry;
+  - a line in the GM's catalogue skill, so the GM knows it exists and how
+    to use it.
+
+  Adding a type means adding one entry, never changing the format's
+  structure. Scenario files carry a format version. The validator rejects
+  unknown types, so a scenario written for a newer engine fails loudly on
+  an older one. (Follows from C23.)
+- **P17: availability has three layers.**
+  1. **Engine:** what exists in this version of the game.
+  2. **Scenario:** what this business can use. The GM enables mechanics
+     and catalogue entries, for example no SLO mechanics and no
+     multi-region for a 10-customer shop (C24).
+  3. **Game state:** what applies right now, for example no replica
+     promotion without a replica.
+
+  The API's list of available actions (P8) is the intersection of the
+  three. A scenario can also **unlock** a mechanic during play, through a
+  scheduled event or an accepted opportunity (P14): signing the first
+  enterprise customer brings SLAs into the game. Concepts then appear when
+  the story needs them, which is also the teaching order. Whether the UI
+  hides unavailable concepts entirely or shows them locked is a UX
+  question for later. (Follows from C24.)
+
 ## Open questions
 
-- Q1: The loss condition is bankruptcy (C11), and the GM sets the win
-  condition per scenario (C17). Open-ended play comes after v1.0 (C20).
-  Still open: which objective types the scenario format offers (P12
-  proposes a set).
+- ~~Q1: What is the win condition?~~ Settled: bankruptcy is the loss
+  (C11); the GM sets the win condition per scenario (C17) from an
+  extensible set of objective types (P12, C23). Open-ended play comes
+  after v1.0 (C20).
 - ~~Q2: Is the GM involved after setup?~~ Settled in C17: only at
   creation.
 - ~~Q3: Are events fixed or random?~~ Settled in C18: both coexist (see

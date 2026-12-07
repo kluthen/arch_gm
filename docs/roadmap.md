@@ -43,7 +43,9 @@ where they first fit, as material for that version's events.
 
 The smallest thing that runs end to end.
 
-- **Scenario format v0:** seed, a single client population, a single
+- **Scenario format v0, versioned from the start, with extensible
+  registries** (P16). It also lists the enabled mechanics and catalogue
+  entries (P17), even though v0.1 has few. It holds: seed, a single client population, a single
   server box, a single database box, a single traffic curve (with a
   day/night cycle), a budget, events.
 - **Engine (Go):**
@@ -132,8 +134,10 @@ feature set grows.
     scenario.
 - **E2E test harness** for the UI (P9.3), built on the API's list of
   available actions.
-- **Objective types** (P12): the GM builds each scenario's win condition
-  from them.
+- **Objective types** (P12, C23): the GM builds each scenario's win
+  condition from them. The set is an extensible registry (P16).
+- **Availability per scenario** (P17, C24): the GM enables the mechanics
+  and options that fit the business, and may schedule unlocks.
 - **Event kinds** (P13): fixed, windowed, background and conditional,
   with one PRNG stream per event source.
 
