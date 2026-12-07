@@ -34,6 +34,7 @@ where they first fit, as material for that version's events.
 | v0.11 | Third parties | Dependencies with their own outages: payment, e-mail, identity, CDN provider |
 | v0.12 | Security | DDoS, credential stuffing, ransomware and immutable backups |
 | v1.0 | First release: a campaign | A sequence of GM-generated scenarios that runs from v0.1's single server to a global service |
+| v1.x | Product evolution | New features and requirements, new customer profiles, business opportunities as choices, open-ended scenarios |
 | v1.x | Online | Accounts, a public scenario library, saved games, observers, then a paid online GM |
 
 ## Versions
@@ -260,6 +261,18 @@ feature set grows.
   too.
 - A demonstration-ready local build: one command starts the server and
   the UI.
+
+### v1.x: product evolution and open-ended play (after v1.0)
+
+- **The service changes during a game** (C19):
+  - feature releases bring new endpoints, journeys and resource
+    profiles, and ship as deploys (v0.7's risks apply);
+  - new customer profiles appear;
+  - business opportunities are offered as choices with requirements
+    (P14).
+- **Open-ended scenarios** (C20): no fixed end; scored on growth and on
+  how long the company lasts. Content comes from a pool the GM writes in
+  advance, or from a deterministic generator.
 
 ### v1.x: online (after v1.0)
 

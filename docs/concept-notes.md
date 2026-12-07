@@ -26,6 +26,8 @@ says so. Research lives in [research/](research/README.md).
 | C16 | **Stack preference:** Go for the back end, Vue for the front end, Tailwind optional, PostgreSQL if a database is needed. Better suggestions are welcome. | 2026-12-07 |
 | C17 | **The GM acts only at creation (Q2 settled).** It writes the scenario, including its win condition. It is not involved at all during play: the game runs the scenario it was given, and nothing else. | 2026-12-07 |
 | C18 | **Fixed and randomised events coexist (Q3 settled).** | 2026-12-07 |
+| C19 | **The product evolves (after v1.0).** The service itself changes during a game: new features bring new requirements, and new customer profiles and business opportunities appear. Until v1.0 the service stays the same for a whole game. | 2026-12-07 |
+| C20 | **Open-ended scenarios come after v1.0.** They make sense only once the product evolves (C19). Before that, every scenario has a defined end. | 2026-12-07 |
 
 ## Consequences drawn (proposals, to confirm)
 
@@ -139,12 +141,25 @@ says so. Research lives in [research/](research/README.md).
   playtest's reference solution would no longer describe the game the
   player faces. (Follows from C18.)
 
+- **P14: business opportunities are choices, not just events.** An
+  opportunity is offered with its requirements and its reward. The player
+  accepts or declines it. Examples:
+  - an enterprise deal that requires a 99.95% SLA;
+  - customers in a new country who need data to stay in that region;
+  - a partner integration that adds a third-party dependency.
+
+  Accepting brings revenue and new constraints. In open-ended play, the
+  GM is gone (C17), so the flow of opportunities and features must come
+  from a pool the GM writes in advance, or from a deterministic generator
+  in the engine. A few scheduled opportunities could appear in bounded
+  scenarios before v1.0, as a lighter form. (Follows from C19, C20.)
+
 ## Open questions
 
 - Q1: The loss condition is bankruptcy (C11), and the GM sets the win
-  condition per scenario (C17). Still open: which objective types the
-  scenario format offers (P12 proposes a set), and whether a scenario can
-  be open-ended (scored on how long you last).
+  condition per scenario (C17). Open-ended play comes after v1.0 (C20).
+  Still open: which objective types the scenario format offers (P12
+  proposes a set).
 - ~~Q2: Is the GM involved after setup?~~ Settled in C17: only at
   creation.
 - ~~Q3: Are events fixed or random?~~ Settled in C18: both coexist (see
