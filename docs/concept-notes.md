@@ -37,7 +37,7 @@ says so. Research lives in [research/](research/README.md).
 | C27 | **Without monitoring, the dots are decorative.** On an unmonitored line they move at a fixed rate and carry no information about traffic. | 2026-12-07 |
 | C28 | **Time never runs slower than x1.** There is no slow motion. (Whether pausing is allowed is open: Q6.) | 2026-12-07 |
 | C29 | **UI style: the owner leans towards A, Control Room,** and is waiting for opinions from the people they shared it with (ui_ux/explorations). | 2026-12-07 |
-| C30 | **Foundation first.** The first work establishes, before any theme: the engine set up correctly, the API, a hardened scenario schema (the contract), the GM and its skills, API access for a test agent with its own skills, the most basic tools for the simplest possible scenario, and a first, most basic customer behaviour model. The roadmap is to be reordered around this once the hardware research is in. | 2026-12-07 |
+| C30 | **Foundation first.** The first work establishes, before any theme: the engine set up correctly, the API, a hardened scenario schema (the contract), the GM and its skills, API access for a test agent with its own skills, the most basic tools for the simplest possible scenario, and a first, most basic customer behaviour model. The roadmap is to be reordered around this once the hardware research is in. **The foundation is headless:** the UI comes in a later version. | 2026-12-07 |
 
 ## Consequences drawn (proposals, to confirm)
 
