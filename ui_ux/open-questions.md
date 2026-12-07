@@ -25,9 +25,9 @@ or `ux` prefixes; concept-note IDs (C#, P#) refer to
 
 - **Q3 (2026-12-07) — does the map show flow on an unmonitored box or
   line?** *Owner decision (C27, 2026-12-07): without monitoring the dots
-  are decorative: fixed rate, no information. The mockups that show
-  rate-driven dots on unmonitored lines need adjusting.* Original
-  question: P10 hides metrics the player has not bought. The dots picture
+  are decorative: fixed rate, no information. The mockups are not to be
+  reworked for this: the owner considers them done for what they show
+  (2026-12-07). The rule applies to the real UI.* Original question: P10 hides metrics the player has not bought. The dots picture
   request rates, so strictly they are a metric too. All three mockups
   assume flow stays visible (the v0.1 brief shows dots before any
   monitoring exists) and only gauges are hidden. If rate is hidden

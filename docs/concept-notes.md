@@ -234,7 +234,9 @@ says so. Research lives in [research/](research/README.md).
   (Follows from C26.)
 
 - **P19: the hosting site is a property of a box or a group.** Sites are
-  the office (on-premises), a colocation facility, a rented dedicated
+  the office (on-premises), **shared premises** (an incubator, coworking
+  space or business centre, where someone else runs the network), a
+  colocation facility, a rented dedicated
   server, a VPS or cloud, or a managed service. Each site decides which
   physical risks exist and who deals with them. **The office is the
   richest site:**
@@ -245,6 +247,17 @@ says so. Research lives in [research/](research/README.md).
   - theft, fire, flood;
   - and the player as "remote hands": someone has to be on site to fix
     it.
+
+  **Local network gear is part of it** (owner, 2026-12-07): a single
+  switch or router as a single point of failure, switching loops,
+  unplugged cables, firmware bugs. **Shared premises add risks the player
+  cannot control:**
+  - bandwidth shared with other tenants;
+  - no say over the firewall, port forwarding or a static IP;
+  - a shared public IP blacklisted because of another tenant;
+  - the building's IT rebooting the router without notice.
+
+  The GM can schedule these landlord-caused events.
 
   It is a natural starting point for a small business. Leaving it, for
   colocation and then cloud, is a lesson in itself. Hardware risks come
