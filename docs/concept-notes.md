@@ -24,6 +24,8 @@ says so. Research lives in [research/](research/README.md).
 | C14 | **For now, demonstrate the system; no online product.** There are no user accounts and no login, and the game has one active player. | 2026-12-07 |
 | C15 | **When the game goes online:** still one active player per game, but **observers** can be attached to a game to watch it. Observers watch **live**, and replaying a game later is wanted too (Q5 settled). | 2026-12-07 |
 | C16 | **Stack preference:** Go for the back end, Vue for the front end, Tailwind optional, PostgreSQL if a database is needed. Better suggestions are welcome. | 2026-12-07 |
+| C17 | **The GM acts only at creation (Q2 settled).** It writes the scenario, including its win condition. It is not involved at all during play: the game runs the scenario it was given, and nothing else. | 2026-12-07 |
+| C18 | **Fixed and randomised events coexist (Q3 settled).** | 2026-12-07 |
 
 ## Consequences drawn (proposals, to confirm)
 
@@ -107,17 +109,47 @@ says so. Research lives in [research/](research/README.md).
   needed before going online: scenarios, saves and playtest reports are
   files. (Follows from C14, C15, C16.)
 
+- **P12: win conditions are scenario data, built from a fixed set of
+  objective types.** The GM combines them per scenario (C17). Candidate
+  types:
+  - survive until a date;
+  - reach N customers, or a revenue level (MRR);
+  - stay profitable for K consecutive months;
+  - meet an SLO for a period;
+  - reach a milestone under a budget;
+  - any of these "without falling below X cash".
+
+  A scenario may also carry a score: ending cash, customer satisfaction,
+  incidents customers felt. Scores can be compared with the playtest's
+  reference solution. Any debrief must then be computed by the engine,
+  since the GM is gone at play time. (Narrows Q1.)
+- **P13: four kinds of event.**
+  1. **Fixed:** at a given time ("disk failure, day 32").
+  2. **Windowed:** at a seeded random time inside a window ("one disk
+     failure between days 20 and 40").
+  3. **Background:** seeded rates, such as hardware failure rates or
+     deploys that sometimes go wrong.
+  4. **Conditional:** triggered by the game state ("if traffic exceeds X",
+     "if the player uses a CDN, the CDN may fail").
+
+  **Each event source draws from its own seeded PRNG stream.** With a
+  single shared stream, a player action that draws one more random number
+  would reshuffle every later event. Replays would still match, but two
+  players on the same scenario would meet different incidents, and the
+  playtest's reference solution would no longer describe the game the
+  player faces. (Follows from C18.)
+
 ## Open questions
 
-- Q1: The loss condition is bankruptcy (C11). What is the win condition?
-  Surviving to a date, reaching a target (customers, revenue,
-  profitability), or none at all (an endless game, scored on how long you
-  last)?
-- Q2: Is the GM involved after setup (debrief, hints), or only at
-  generation time? This matters for online play without an LLM.
-- Q3: Are events strictly scheduled, or seeded-random within a
-  GM-defined envelope (e.g. "one disk failure between days 20 and 40")?
-- Q4: What is the unit of time for growth and billing: game days, with
-  months as the accounting period?
+- Q1: The loss condition is bankruptcy (C11), and the GM sets the win
+  condition per scenario (C17). Still open: which objective types the
+  scenario format offers (P12 proposes a set), and whether a scenario can
+  be open-ended (scored on how long you last).
+- ~~Q2: Is the GM involved after setup?~~ Settled in C17: only at
+  creation.
+- ~~Q3: Are events fixed or random?~~ Settled in C18: both coexist (see
+  P13).
+- Q4: What are the time units for the simulation tick, growth and
+  billing? Research in progress (research/time-model.md).
 - ~~Q5: Do observers watch live, replay later, or both?~~ Settled in C15:
   live watching is the main need, and replay is wanted too.

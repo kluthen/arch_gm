@@ -105,7 +105,7 @@ The game becomes a game. Built on the customer-model research note.
   constants are engine constants, and most of them are still assumptions
   to tune with playtests.
 - **Panels:** revenue and happiness (Apdex per segment, proposed).
-- Settles Q1 (win condition) and Q4 (time and billing units).
+- Needs Q4 (time and billing units) settled first.
 
 ### v0.3: game master and validation loop
 
@@ -123,8 +123,10 @@ feature set grows.
     scenario.
 - **E2E test harness** for the UI (P9.3), built on the API's list of
   available actions.
-- Settles Q2 (the GM after setup) and Q3 (events: fixed or seeded within
-  limits).
+- **Objective types** (P12): the GM builds each scenario's win condition
+  from them.
+- **Event kinds** (P13): fixed, windowed, background and conditional,
+  with one PRNG stream per event source.
 
 ### v0.4: data durability
 
@@ -253,8 +255,9 @@ feature set grows.
 - A campaign of GM-generated, validated scenarios, from the single server
   to a global service, each playtested.
 - An end-of-scenario summary computed by the engine: cash curve,
-  incidents, what customers felt. An LLM debrief stays optional, pending
-  Q2.
+  incidents, what customers felt, comparison with the playtest's reference
+  solution. There is no LLM at play time (C17), so the debrief is computed
+  too.
 - A demonstration-ready local build: one command starts the server and
   the UI.
 
