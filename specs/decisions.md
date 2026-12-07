@@ -1,0 +1,157 @@
+# Decisions log
+
+Append-only. Look an entry up by its ID; never read the log whole. New
+numbers come from `doc-ids next spec D`. Every entry up to D40 was taken
+on 2026-12-07 under the owner's delegation (D2) and awaits the owner's
+review in [versions/v0.1/review.md](versions/v0.1/review.md).
+
+- **D1 (2026-12-07): the spec tree is seeded from docs/.** `docs/`
+  (overview, roadmap, concept notes, research) stays the input record and
+  is not rewritten; where the spec departs from it, the review register
+  says so. Concept-note IDs (C#, P#, Q#) are cited as they are; persona
+  IDs use `U` because `P#` is taken. Now in: [README.md](README.md),
+  [personas.md](personas.md).
+- **D2 (2026-12-07): the owner delegated v0.1's spec.** "Spec and flesh
+  out v0.1; use best judgement; keep track of questions and
+  recommendations for review." Every open point was decided in the
+  owner's stead and listed for review; the v0.1 master spec was
+  consolidated under that delegation; no build plan until the owner has
+  reviewed. Now in: [versions/v0.1/review.md](versions/v0.1/review.md).
+- **D3 (2026-12-07): repository and Go module layout.** One module,
+  `github.com/kluthen/arch_gm`, everything under `internal/`, simulation
+  packages named and checked. Now in: [architecture.md](architecture.md) §1.
+- **D4 (2026-12-07): one binary, `archgm`.** CLI, validator, replayer,
+  benchmark and server in one, so no two tools can disagree on the rules.
+  Now in: [architecture.md](architecture.md) §2, [api.md](api.md) §2.
+- **D5 (2026-12-07): scenarios in strict YAML, schema defined in Go.**
+  YAML for LLM and human authoring, restricted (no anchors, tags, unknown
+  fields); canonical JSON for hashing and saves; JSON Schema generated and
+  committed. Version changes only on incompatible change. Now in:
+  [scenario-format.md](scenario-format.md) §1–2.
+- **D6 (2026-12-07): value syntax.** Decimals read from their text, money
+  as decimal strings, durations with units, instants in RFC 3339 UTC. Now
+  in: [scenario-format.md](scenario-format.md) §3.
+- **D7 (2026-12-07): determinism by explicit rounding, not fixed point.**
+  Every float product wrapped in `float64()`, exact `math` functions only,
+  `detmath` for `exp`, integers for money and counts, enforced by an
+  analyzer. Rejected: fixed point everywhere (Erlang C, Apdex and the
+  customer model would each need fixed-point code for the same
+  guarantee). Grounded in Go 1.24: arm64 fuses `FADDD(FMULD)` into
+  `FMADDD`, and `math.Exp`/`math.Log` have per-architecture assembly. Now
+  in: [engine.md](engine.md) §5.
+- **D8 (2026-12-07): own PRNG.** xoshiro256\*\* with SplitMix64 seeding,
+  one stream per key, implemented in-repo rather than `math/rand/v2`, so
+  the stream is ours to keep stable. Now in: [engine.md](engine.md) §4.
+- **D9 (2026-12-07): tick, layers, order, stamping.** 1 tick = 1 s;
+  queue, flow, minute, day, month layers in a fixed order; an action
+  submitted at tick n applies at tick n. Now in: [engine.md](engine.md) §1–3.
+- **D10 (2026-12-07): v0.1 flow equations.** Fluid backlog, Erlang C
+  below saturation clamped at ρ = 0.99, queue limit with rejections,
+  exponential response for Apdex and timeouts, Little's law for memory;
+  written for a k-step journey. Now in: [flow-model.md](flow-model.md) §2.
+- **D11 (2026-12-07): out-of-memory restarts a box.** Memory above RAM
+  sends the box through `restarting`, invisibly; it gives RAM a
+  consequence and shows the first cascade. Now in:
+  [flow-model.md](flow-model.md) §3.
+- **D12 (2026-12-07): components, sizes and the two actions.** Server and
+  database share the box model; restart and resize both cost `boot_time`
+  of downtime; resize bills the new size at once. Now in:
+  [catalogue.md](catalogue.md) §1, §3.
+- **D13 (2026-12-07): satisfaction stock.** Asymmetric smoothing of the
+  minute Apdex in active time; no change without traffic; no idle drift.
+  Now in: [customer-model.md](customer-model.md) §2.
+- **D14 (2026-12-07): churn hazard linear in the shortfall.** Deviates
+  from the research's exponential form, which with its suggested
+  sensitivity barely reacts to an outage and is hard to tune at high
+  sensitivity. Now in: [customer-model.md](customer-model.md) §3.
+- **D15 (2026-12-07): acquisition at a steady rate scaled by
+  satisfaction and an optional market size.** Now in:
+  [customer-model.md](customer-model.md) §4.
+- **D16 (2026-12-07): v0.1 billing on the 1st.** Subscriptions, last
+  month's hosting (per-second meters, pro-rated) and recurring expenses
+  all settle at 00:00 UTC on the 1st; mid-month joiners start paying at
+  the next 1st. The ledger keeps meters, lines and kinds for the realistic
+  rules later. Now in: [economy.md](economy.md) §2, §4.
+- **D17 (2026-12-07): bankruptcy below minus the overdraft.** Checked
+  once per cash batch; a balance of exactly zero survives; overdraft
+  default zero. Now in: [economy.md](economy.md) §3.
+- **D18 (2026-12-07): three objectives.** `survive`, `customer_count`
+  (at an instant) and `keep_cash_above`; the game ends at the first
+  failure. Now in: [catalogue.md](catalogue.md) §6.
+- **D19 (2026-12-07): crash event, two timings, declared `expect`.**
+  Recovery `auto` after a delay or `manual`; every event declares `felt`
+  or `unnoticed`, resolving the roadmap's "every event is felt" against
+  its own unnoticed night crash. Now in: [catalogue.md](catalogue.md) §4.
+- **D20 (2026-12-07): validator stages and felt-by-ablation.** Seven
+  stages; felt and unnoticed decided by comparing the idle run with the
+  run without the event; ambiguous events rejected. Now in:
+  [validator.md](validator.md).
+- **D21 (2026-12-07): registries, trait models, entry documentation.**
+  Ten registries; segment traits are pluggable models; entries carry docs
+  checked by a test; an incompatible change is a new entry. Now in:
+  [scenario-format.md](scenario-format.md) §5.
+- **D22 (2026-12-07): availability.** Engine ∩ scenario allowlist ∩ state
+  precondition; preconditions depend only on visible state; unavailable
+  actions absent with one `more_locked` flag; availability is game state.
+  Now in: [visibility-and-availability.md](visibility-and-availability.md) §3.
+- **D23 (2026-12-07): views, observables, sensors.** Player and
+  omniscient views; technical observables granted by sensors; v0.1's
+  basic host metrics go blank when the box is down. Now in:
+  [visibility-and-availability.md](visibility-and-availability.md) §1–2.
+- **D24 (2026-12-07): stateless file-backed CLI; run conditions on
+  visible observables.** Each `game` command replays its save; `run
+  --until` may watch any observable in the caller's view. Now in:
+  [api.md](api.md) §2, §4.
+- **D25 (2026-12-07): local HTTP/JSON with server-sent events.** Loopback,
+  no authentication, omniscient view behind a server flag; SSE rather than
+  WebSocket for a one-way stream (rejected for now: WebSocket, a
+  dependency for no need yet; the messages stay transport-neutral). Now
+  in: [api.md](api.md) §3.
+- **D26 (2026-12-07): stream messages.** hello, frame (span aggregates),
+  notice, action, ledger, end; one format over SSE and NDJSON; headless
+  streams are golden-testable. Now in: [api.md](api.md) §6.
+- **D27 (2026-12-07): saves embed the scenario; daily checkpoints.**
+  Determinism promised per engine version, not across versions. Now in:
+  [saves-and-replay.md](saves-and-replay.md).
+- **D28 (2026-12-07): two agents and a sandboxed playtest.** GM and
+  playtester as Claude Code agents with skills; the playtester runs in its
+  own session in a sandbox with `ARCHGM_PLAYER_ONLY=1` and deny rules;
+  honest-agent limit accepted. Now in: [agents.md](agents.md) §2–3.
+- **D29 (2026-12-07): skill references generated from the registries,
+  checked in CI.** Now in: [agents.md](agents.md) §4.
+- **D30 (2026-12-07): Claude Code only in v0.1.** No OpenCode dialect
+  until there is a user for it; prose kept portable. Now in:
+  [agents.md](agents.md) §5.
+- **D31 (2026-12-07): one branch, no sealed GM folder in v0.1.** The
+  only players are the owner and a sandboxed agent; revisit when
+  scenarios reach students (O7). Now in: [architecture.md](architecture.md) §4.
+- **D32 (2026-12-07): test layers and CI on two architectures.** arm64
+  natively where the plan allows, otherwise QEMU user-mode, which executes
+  the fused instructions faithfully. Now in: [quality.md](quality.md) §1–2.
+- **D33 (2026-12-07): performance budget and measured triggers.** 2 µs a
+  tick; macro-step and state snapshots only when the measurement misses
+  the stated thresholds; span limit 366 days. Now in:
+  [quality.md](quality.md) §4.
+- **D34 (2026-12-07): money in micro-units of a scenario-declared
+  currency, default USD** (the research's price basis). Now in:
+  [economy.md](economy.md) §1.
+- **D35 (2026-12-07): speed and pause in v0.1.** Speed is ticks per real
+  second; live sessions can pause; no speed drop on alerts until the UI
+  and monitoring versions. Now in: [engine.md](engine.md) §7,
+  [api.md](api.md) §5.
+- **D36 (2026-12-07): dependencies.** Standard library plus a maintained
+  YAML v3 parser, and `x/tools` for the analyzer only. Now in:
+  [architecture.md](architecture.md) §3.
+- **D37 (2026-12-07): v0.1 accepts one topology.** The format is general;
+  the validator restricts v0.1 to segment → server → database. Now in:
+  [scenario-format.md](scenario-format.md) §6.
+- **D38 (2026-12-07): proposed personas.** U1 Learner (primary), U2
+  Teacher-Author, U3 Curious Player; v0.1 serves U2. Pending the owner
+  (O1). Now in: [personas.md](personas.md).
+- **D39 (2026-12-07): a v0.1 access model.** Actors `player`,
+  `playtester`, `author`, decided by interface and flags, no
+  authentication. Now in: [versions/v0.1/access-model.md](versions/v0.1/access-model.md).
+- **D40 (2026-12-07): the first scenario's brief.** Six weeks, ten
+  customers, a night crash declared unnoticed and a windowed business-hours
+  crash declared felt; idle loses, vigilant wins. Now in:
+  [versions/v0.1/first-scenario.md](versions/v0.1/first-scenario.md).

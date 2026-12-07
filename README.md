@@ -28,6 +28,7 @@ This one is simulated.
 | [docs/roadmap.md](docs/roadmap.md) | Long-term roadmap, v0.1 to v1.0 and the online stage after it |
 | [docs/concept-notes.md](docs/concept-notes.md) | Discussion record: settled points (C#), proposals (P#), open questions (Q#) |
 | [docs/research/](docs/research/README.md) | Research notes and the register of every source used |
+| [specs/](specs/README.md) | The specification: v0.1's master spec and its owner review register |
 
 ## Planned stack
 
