@@ -137,7 +137,22 @@ feature set grows.
 - **Objective types** (P12, C23): the GM builds each scenario's win
   condition from them. The set is an extensible registry (P16).
 - **Availability per scenario** (P17, C24): the GM enables the mechanics
-  and options that fit the business, and may schedule unlocks.
+  and options that fit the business, and may schedule unlocks. The UI
+  hides unavailable options behind one inert "more options locked" entry
+  (C25).
+- **Opportunities, minimal form** (P14, brought forward from the
+  post-v1.0 product-evolution stage):
+  - The GM schedules an offer, with its terms, its requirements and a
+    deadline to answer.
+  - The player accepts or declines.
+  - Accepting can add a customer segment or an account (revenue), attach
+    an objective or constraint ("99.9% during US business hours"), and
+    unlock mechanics or catalogue entries (P17).
+  - **Business opportunities** bring customers and deals. **Tech
+    opportunities** bring a new provider, service or tool, a discount, or
+    a free tier.
+  - Every later version reuses this to introduce its theme. Features
+    that change the product itself stay post-v1.0 (C19).
 - **Event kinds** (P13): fixed, windowed, background and conditional,
   with one PRNG stream per event source.
 
@@ -290,8 +305,8 @@ feature set grows.
   - feature releases bring new endpoints, journeys and resource
     profiles, and ship as deploys (v0.7's risks apply);
   - new customer profiles appear;
-  - business opportunities are offered as choices with requirements
-    (P14).
+  - opportunities, in place since v0.3, can now change the product
+    itself, not only bring customers and unlocks.
 - **Open-ended scenarios** (C20): no fixed end; scored on growth and on
   how long the company lasts. Content comes from a pool the GM writes in
   advance, or from a deterministic generator.

@@ -32,6 +32,7 @@ says so. Research lives in [research/](research/README.md).
 | C22 | **Time model (Q4 settled, option A of research/time-model.md).** One tick is one game second, on an integer clock. **x1 is real time.** The speeds are x1, x10, x100, x1000 and **x10,000**, plus a **"run until"** mode: run as fast as possible until the next alert, a chosen date, or the end of the month. Slower layers run inside the tick: customers and traffic tables every game minute, the ledger daily, billing per calendar month. The calendar is real (Gregorian, UTC), starting on a date set by the scenario. Cash is booked at realistic times: cloud usage is billed the next month, payroll at month end, self-serve customers pay monthly or yearly upfront, enterprise customers on invoices at net 30/60, and hardware is paid in full at order (with depreciation in the P&L view). Money is stored as integer minor units. | 2026-12-07 |
 | C23 | **Objective types (Q1 settled).** The set proposed in P12 is accepted. The system must let more types be added as the game grows. | 2026-12-07 |
 | C24 | **Options depend on context.** Which options exist depends on the business. A small business with 10 customers may have no SLI, SLO or SLA defined at all. A scenario therefore states which mechanics and options are available in its world. | 2026-12-07 |
+| C25 | **Unavailable options are invisible.** Options that are not available in a scenario are hidden. A single inert "more options locked" entry signals that more exist. | 2026-12-07 |
 
 ## Consequences drawn (proposals, to confirm)
 
