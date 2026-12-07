@@ -1,0 +1,124 @@
+# Concept notes
+
+What the owner has said about arch_gm so far, and the open questions. This
+is a discussion record, not a spec: nothing here is final until a spec
+says so. Research lives in [research/](research/README.md).
+
+## Settled in discussion
+
+| # | Point | Date |
+|---|---|---|
+| C1 | A game plus teaching environment on service architecture and SRE, a sibling of db_audit_gm. It is simulated, with no real nodes. | 2026-12-07 |
+| C2 | An LLM game master writes the scenario: the initial architecture, the objectives and the event schedule. Everything after that is deterministic. | 2026-12-07 |
+| C3 | Factorio-like view: labelled boxes, lines with moving dots (volume, latency), gauges on each box, and groups for networks and regions. Actions start from a click on a box or a line. There is a cost panel (total, and one box's share highlighted on selection) and a revenue / customer-happiness panel. | 2026-12-07 |
+| C4 | Progression: a single server plus database for 10 customers → backups, observability, policies → scaling (load balancer, more instances) → global users → SLI/SLO/SLA, cloud vs bare metal, CDN, third parties, random incidents. | 2026-12-07 |
+| C5 | **Policies are a large option space.** Each option has a cost (money, plus consumed resources such as disk, bandwidth and CPU) and the failure modes it brings. Example: hourly backups cost disk space. Going off-site costs traffic to an external system, and that system can fail too. Not every service needs a tight policy. | 2026-12-07 |
+| C6 | **Game speed** goes from x1 to x10, x100 and x1000, and drops back to x1 on an alert. | 2026-12-07 |
+| C7 | **Audience:** the owner, students, and possibly the public. The game may be put online. | 2026-12-07 |
+| C8 | **The LLM is needed only to generate a scenario.** A generated scenario restores to its initial state exactly. | 2026-12-07 |
+| C9 | **Publishing:** scenarios are written here, with the GM in this repository, and pushed to the website. Later, if it works and a suitable LLM exists, an online GM may be offered: limited, and for paying users. | 2026-12-07 |
+| C10 | **An LLM playtests every scenario before publication.** Through an API, it plays the scenario and tries to resolve the situation. It checks only that the scenario is **viable**: a player can resolve it. It does not exercise the website. That options can be reached in the UI whenever they apply is the job of end-to-end (E2E) tests. Judging a player's game afterwards is not part of this decision. | 2026-12-07 |
+| C11 | **The game is lost to cash flow.** A failing service loses customers, and losing customers loses cash. The game ends at bankruptcy, when the money runs out. A crash is not a failure in itself: a server down at night that no customer notices costs nothing. Only the impact customers perceive counts. | 2026-12-07 |
+| C12 | **Customers are varied and reactive.** A service has several kinds of customer, each with its own objectives and expectations. Their behaviour, and the metrics it produces, needs a good reactive model. | 2026-12-07 |
+| C13 | **Cyber attacks come later in development.** | 2026-12-07 |
+| C14 | **For now, demonstrate the system; no online product.** There are no user accounts and no login, and the game has one active player. | 2026-12-07 |
+| C15 | **When the game goes online:** still one active player per game, but **observers** can be attached to a game to watch it. (Whether observers watch live, a replay later, or both is open: Q5.) | 2026-12-07 |
+| C16 | **Stack preference:** Go for the back end, Vue for the front end, Tailwind optional, PostgreSQL if a database is needed. Better suggestions are welcome. | 2026-12-07 |
+
+## Consequences drawn (proposals, to confirm)
+
+- **P1: every mitigation is a new dependency.** Everything the player buys
+  (a backup target, a load balancer, a CDN, a monitoring service) costs
+  money and resources and brings its own ways to fail. This is the core
+  trade-off loop. (Follows from C5.)
+- **P2: services have tiers.** The scenario gives each service its
+  requirements: RPO and RTO, and later SLOs. Matching each policy to its
+  tier is part of the skill, and over-protecting costs money. (Follows
+  from C5.)
+- **P3: slowing down depends on alerting.** The game drops to x1 only on
+  an alert the player has configured. Without monitoring, there is no
+  slowdown: the player learns about a problem from customer complaints and
+  churn, possibly after many game days. (Follows from C6.)
+- **P4: the simulation ticks on its own clock.** The simulation advances
+  in fixed game-time steps, independent of frame rate and speed. Requests
+  are modelled as flows (rates), not as individual requests. The moving
+  dots are only a picture of those rates. (Follows from C6: at x1000, one
+  game day passes in about 86 s.)
+- **P5: a scenario is a static file.** A scenario is a self-contained file
+  holding the seed, the architecture, the objectives and the event
+  schedule. A saved game is that file plus the log of the player's
+  actions, replayed. Online players get pre-generated scenarios, so no LLM
+  is needed at play time. (Follows from C7 and C8. The earlier idea of a
+  static site with no back end is superseded by P11.)
+- **P6: determinism across machines.** The engine seeds its own PRNG. In
+  Go, the spec lets the compiler fuse `x*y + z` into one FMA instruction
+  on some architectures (arm64, not amd64), and that changes the
+  rounding. A replay recorded on one architecture could then diverge on
+  another. The fix: put an explicit `float64(...)` conversion around
+  products in the simulation core (the spec says that forces rounding), or
+  use fixed-point integers for state. Golden replay tests run on both
+  architectures. Elementary functions (`exp`, `pow`) get the same care.
+  (Follows from P5 and C16.)
+
+- **P7: the scenario format is the contract.** The GM never talks to the
+  engine directly. It produces a scenario file that a validator accepts or
+  rejects. The validator checks the schema first. It then runs a
+  simulation: is the scenario winnable within its budget, and are its
+  events actually felt? (This is the role of db_audit_gm's `fit` /
+  `validate`.) An online GM would go through the same gate, so an LLM
+  mistake cannot ship a broken game. (Follows from C9.)
+
+- **P8: the engine runs headless; the UI is one client among others.**
+  The engine is driven through an API that takes actions and returns
+  state as structured data: advance time, read a box's metrics, add or
+  change a component, set a policy. The UI, the LLM playtester, the
+  scenario tests and action-log replay all use that same API. Anything a
+  player can see or do on screen is available through it, with no more
+  and no less. That parity can be tested: the API states which actions
+  are available in a given state, and E2E tests check that the UI offers
+  each of them, and only them. (Follows from C10.)
+- **P9: three checks, each with its own scope.**
+  1. The deterministic validator (P7): the scenario file is well-formed,
+     it runs, and its events fire.
+  2. The LLM playtest: the scenario is viable. The playtester resolves it
+     and records how and at what cost. The report is kept beside the
+     scenario as a reference solution, from which scoring bands could
+     later be set.
+  3. E2E tests of the UI: every option is reachable whenever it applies.
+     These test the game, not a scenario.
+
+  Judging difficulty or teaching value is not in scope for now.
+  (Follows from C10.)
+- **P10: the playtester sees what a player sees.** The playtester gets
+  only the information a player would get: if a box has no monitoring,
+  its metrics are hidden from the playtester too. Otherwise the scenario
+  is validated with knowledge no player has. An optional "omniscient" run
+  could check that the scenario is solvable at all. (Follows from C10.)
+
+- **P11: the engine is a Go program, on the server.** One Go engine
+  serves every client:
+  - a CLI, for the GM, the validator and the LLM playtester;
+  - an HTTP/WebSocket API, for the Vue UI.
+
+  The engine owns the game clock, so x1000 runs at server speed rather
+  than browser speed. The UI receives state snapshots or deltas and
+  animates the dots on its own. Observers (C15) are extra read-only
+  WebSocket subscribers, or replays of the action log. A database is not
+  needed before going online: scenarios, saves and playtest reports are
+  files. (Follows from C14, C15, C16.)
+
+## Open questions
+
+- Q1: The loss condition is bankruptcy (C11). What is the win condition?
+  Surviving to a date, reaching a target (customers, revenue,
+  profitability), or none at all (an endless game, scored on how long you
+  last)?
+- Q2: Is the GM involved after setup (debrief, hints), or only at
+  generation time? This matters for online play without an LLM.
+- Q3: Are events strictly scheduled, or seeded-random within a
+  GM-defined envelope (e.g. "one disk failure between days 20 and 40")?
+- Q4: What is the unit of time for growth and billing: game days, with
+  months as the accounting period?
+- Q5: Do observers watch a game live, replay it later, or both? Replay
+  comes almost free from the action log (P5); live watching needs the
+  WebSocket fan-out (P11).

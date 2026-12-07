@@ -1,0 +1,275 @@
+# arch_gm: long-term roadmap
+
+Draft of 2026-12-07, for discussion. The order is the proposal. Version
+contents will be refined into specs one version at a time, as db_audit_gm
+does. Everything up to v1.0 serves one goal: **show that the system
+works**, with one local player, no accounts and no hosting (C14). Going
+online comes after v1.0.
+
+Each version adds one theme and ships:
+
+- at least one scenario that exercises the theme;
+- the engine features and actions it needs, in the API first and then in
+  the UI;
+- the checks of P9: validator rules, an LLM playtest of its scenarios, and
+  E2E tests for its new UI options.
+
+Incidents from the [catalog](research/incidents-catalog.md) are listed
+where they first fit, as material for that version's events.
+
+## Overview
+
+| Version | Theme | Player learns |
+|---|---|---|
+| v0.1 | Walking skeleton: engine, scenario file, CLI, minimal map | That a server has limits, and that crashes happen |
+| v0.2 | Customers and cash | That what counts is what customers perceive, and that bankruptcy is the loss |
+| v0.3 | Game master and validation loop | (Tooling: the GM writes scenarios, an LLM playtests them) |
+| v0.4 | Data durability: backups and restore | That replication is not a backup; RPO/RTO; off-site copies; tested restores |
+| v0.5 | Observability and alerting | That seeing costs money; golden signals; alerts; monitoring that fails along with what it watches |
+| v0.6 | Scaling out | Load balancers, instances, caches, connection pools, the limits of adding instances |
+| v0.7 | Change management | Deploys and config pushes as the top cause of outages; canary, blue/green, rollback |
+| v0.8 | Going global | Latency from distance, time zones, regions, CDN, DNS, regional outages, partitions |
+| v0.9 | Hosting models | Cloud vs bare metal vs managed; upfront payment vs running cost; lead times; commitments |
+| v0.10 | Contracts: SLI/SLO/SLA | Error budgets, SLA credits, burn-rate alerts, segments under contract |
+| v0.11 | Third parties | Dependencies with their own outages: payment, e-mail, identity, CDN provider |
+| v0.12 | Security | DDoS, credential stuffing, ransomware and immutable backups |
+| v1.0 | First release: a campaign | A sequence of GM-generated scenarios that runs from v0.1's single server to a global service |
+| v1.x | Online | Accounts, a public scenario library, saved games, observers, then a paid online GM |
+
+## Versions
+
+### v0.1: walking skeleton
+
+The smallest thing that runs end to end.
+
+- **Scenario format v0:** seed, a single client population, a single
+  server box, a single database box, a single traffic curve (with a
+  day/night cycle), a budget, events.
+- **Engine (Go):**
+  - fixed timestep and a seeded PRNG;
+  - a flow model: request rate into each box, utilisation, latency from a
+    queueing approximation, saturation;
+  - cost per tick;
+  - events: a server crash, a restart.
+- **Determinism:** golden replay tests from day one (P6).
+- **API and CLI:**
+  - start a scenario, advance time, set the speed;
+  - read state (only CPU% and mem% are visible, as in the brief);
+  - actions: restart the server, resize it (CPU/RAM/disk);
+  - list the available actions.
+- **UI (Vue):**
+  - three boxes and two lines, with dots whose density and speed follow
+    rate and latency;
+  - gauges on each box;
+  - a cost panel, with the selected box's share highlighted;
+  - a speed control (x1 to x1000).
+- **Action log and replay.**
+- **Not yet:** customers as people, revenue, the GM.
+
+### v0.2: customers and cash
+
+The game becomes a game. Built on the customer-model research note.
+
+- Customer segments, each with:
+  - a size;
+  - active hours (time zone);
+  - critical user journeys (which endpoints, which latency they tolerate);
+  - a price;
+  - a satisfaction stock.
+- **Traffic mix:** endpoints with different costs, and the read/write
+  ratio.
+- **Customer behaviour:** satisfaction updated from the experience in
+  each segment's active hours; churn, renewal and acquisition; word of
+  mouth.
+- **Cash flow:** revenue in on a billing cycle, costs out each tick, and
+  bankruptcy as the loss condition (C11).
+- **Signals without monitoring:** support tickets and complaints, arriving
+  with a delay.
+- **Panels:** revenue and happiness (Apdex per segment, proposed).
+- Settles Q1 (win condition) and Q4 (time and billing units).
+
+### v0.3: game master and validation loop
+
+The GM is this project's identity, so it should come early, before the
+feature set grows.
+
+- **GM agent and skills** (Claude Code, following db_audit_gm's pattern):
+  - the GM takes a brief (theme, difficulty, which incidents);
+  - it writes a scenario file.
+- **Validator** (P7, P9.1): schema check, a full deterministic run, checks
+  that each event fires and is felt.
+- **LLM playtester** (P9.2, P10):
+  - an agent that plays through the CLI, seeing only what a player sees;
+  - it records a playtest report and a reference solution beside the
+    scenario.
+- **E2E test harness** for the UI (P9.3), built on the API's list of
+  available actions.
+- Settles Q2 (the GM after setup) and Q3 (events: fixed or seeded within
+  limits).
+
+### v0.4: data durability
+
+- **Data:** the database's size grows over time, and data can be lost.
+- **Backup policy options:**
+  - schedule;
+  - full or incremental;
+  - retention;
+  - destination (local disk, another box, an off-site target);
+  - each with its cost in disk, bandwidth, CPU and money.
+- **Restore** as an action, with its duration (RTO). The data lost
+  depends on the last good backup (RPO).
+- **Service tiers** with RPO/RTO targets (P2).
+- **Events:** disk failure, accidental deletion (it replicates, so
+  replicas don't save you), silent backup failure, an unreachable off-site
+  target.
+- Incident material: GitLab 2017, OVHcloud 2021, Atlassian 2022.
+
+### v0.5: observability and alerting
+
+- **Monitoring options:**
+  - from host metrics (the v0.1 default) to the golden signals (latency,
+    traffic, errors, saturation) and per-endpoint RED metrics, then logs
+    and traces;
+  - each with its cost (per host, per GB ingested).
+- **Visibility is gated:** what is not monitored is not shown (P10).
+- **Alerts:** the player defines rules. An alert slows the game to x1
+  (P3).
+- **Where monitoring runs matters:** monitoring on the same box can fail
+  with it.
+- Incident material: AWS S3 2017 (status page down), Facebook 2021.
+
+### v0.6: scaling out
+
+- **Load balancer** on a line, with health checks.
+- **Several app instances; autoscaling policy.**
+- **Database:**
+  - a connection pool;
+  - read replicas, with replication lag.
+- **Cache,** with a hit ratio and the cold start after a restart.
+- **Contention on shared parts** (USL): adding instances stops paying.
+- **Events:** a traffic spike (flash crowd), a thundering herd after a
+  cache restart, a retry storm.
+- Incident material: Slack 2021, Roblox 2021, Pokémon GO 2016.
+
+### v0.7: change management
+
+- **Deploys and config pushes** as events: the GM schedules them; some
+  are bad.
+- **Rollout policies:** all at once, canary, blue/green, bake time,
+  rollback, feature flags.
+- **Failure modes:** latent bugs, config going global, a bad deploy
+  caught or missed depending on observability.
+- Incident material: Knight 2012, CrowdStrike 2024, Cloudflare 2019 and
+  2025, Fastly 2021.
+
+### v0.8: going global
+
+- **Geography:** customer segments in regions; latency from distance;
+  handshake round trips.
+- **Several regions and zones:** replication across regions (sync vs
+  async).
+- **CDN and edge caching; DNS and failover between regions.**
+- **Events:**
+  - regional outage;
+  - packet loss for one region;
+  - a network partition between your nodes, with split-brain risk;
+  - a CDN provider outage.
+- **"Unnoticed at night" ends:** some region is always awake.
+- Incident material: AWS us-east-1 2021 and 2025, GitHub 2018, Google
+  Cloud 2019 and 2025.
+
+### v0.9: hosting models
+
+- **Providers as choices:** hyperscaler cloud, budget cloud or VPS,
+  rented dedicated servers, owned bare metal in a colocation facility,
+  managed services (PaaS, managed DB).
+- **Each choice has its own shape of:**
+  - billing (per second, monthly, upfront plus depreciation);
+  - egress pricing;
+  - lead time to add capacity;
+  - responsibilities (who patches, who replaces disks);
+  - staffing.
+- **Commitments:** reserved capacity and spot, with interruptions.
+- **Cash flow decides here:** an upfront payment can bankrupt a
+  profitable player.
+- **Events:** a hardware shortage with longer lead times and price rises
+  (real in 2026), a provider price change.
+- Material: 37signals cloud exit, Dropbox, a16z.
+
+### v0.10: contracts: SLI, SLO, SLA
+
+- **SLIs and SLOs:** the player defines them per journey and segment.
+- **Error budgets and burn-rate alerts.**
+- **Enterprise segments under contract:** they cannot churn mid-term
+  but may not renew, and SLA breaches cost credits.
+- **Optional status page:** incident communication affects trust.
+
+### v0.11: third parties
+
+- **External dependencies the service needs:** payment, e-mail, identity,
+  maps, and so on. Each has its own availability, latency, price and
+  rate limits.
+- **Patterns:** timeouts, retries with backoff and jitter, circuit
+  breakers, fallbacks, graceful degradation, a second provider.
+- **Events:** a provider outage, a provider changing its API or prices,
+  an expired certificate, a time-related bug.
+- Incident material: left-pad, Let's Encrypt root 2021, Google User ID
+  2020, Teams certificate 2020.
+
+### v0.12: security
+
+- **Attacks:**
+  - DDoS (capacity, CDN, rate limiting);
+  - credential stuffing (rate limiting, login protection);
+  - ransomware (immutable off-site backups).
+- **Each counter costs money and adds a dependency,** like everything
+  else.
+- **Research first:** a security research note, which does not exist yet.
+
+### v1.0: first release
+
+- A campaign of GM-generated, validated scenarios, from the single server
+  to a global service, each playtested.
+- An end-of-scenario summary computed by the engine: cash curve,
+  incidents, what customers felt. An LLM debrief stays optional, pending
+  Q2.
+- A demonstration-ready local build: one command starts the server and
+  the UI.
+
+### v1.x: online (after v1.0)
+
+- **Hosting the server; accounts and login; PostgreSQL** for users,
+  saved games and the scenario library.
+- **Observers** (C15): read-only viewers of a game, live or replayed
+  (Q5).
+- **Online GM:** limited, for paying users (C9). Its output goes through
+  the same validator and playtest (P7).
+
+## Cross-cutting tracks
+
+These run through every version rather than belonging to one.
+
+- **Determinism:** golden replays on amd64 and arm64, from v0.1.
+- **Teaching layer:**
+  - each mechanic explains itself (why a request failed, why a customer
+    left), as Server Survival's failure badges do;
+  - a glossary drawn from the fundamentals note.
+- **Balancing:**
+  - prices derived from the costs note, rounded and labelled as game
+    prices;
+  - customer parameters tuned with LLM playtests.
+- **Research:** one note per new theme before its version is specified
+  (customer model now; security, change management and global networking
+  later).
+
+## Risks
+
+- **The customer model carries the game.** If it feels arbitrary, nothing
+  else matters. That is why v0.2 comes before most features, and why its
+  parameters should be scenario data, not code.
+- **Speed vs fidelity.** At x1000, events shorter than a tick blur. The
+  tick size and the slowdown on alerts need to be designed together.
+- **Too many features.** Server Survival has 26 services. Each version
+  should add the few components its theme needs, not a catalogue.
+- **LLM playtests cost time and money.** Keep them per scenario at
+  publication, not per commit.
