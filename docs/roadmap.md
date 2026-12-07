@@ -262,8 +262,9 @@ feature set grows.
 
 - **Hosting the server; accounts and login; PostgreSQL** for users,
   saved games and the scenario library.
-- **Observers** (C15): read-only viewers of a game, live or replayed
-  (Q5).
+- **Observers** (C15): read-only viewers of a game. Live watching comes
+  first: extra WebSocket subscribers. Replay is also wanted: the action
+  log replayed into a viewer, with its own speed control and seeking.
 - **Online GM:** limited, for paying users (C9). Its output goes through
   the same validator and playtest (P7).
 

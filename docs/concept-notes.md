@@ -22,7 +22,7 @@ says so. Research lives in [research/](research/README.md).
 | C12 | **Customers are varied and reactive.** A service has several kinds of customer, each with its own objectives and expectations. Their behaviour, and the metrics it produces, needs a good reactive model. | 2026-12-07 |
 | C13 | **Cyber attacks come later in development.** | 2026-12-07 |
 | C14 | **For now, demonstrate the system; no online product.** There are no user accounts and no login, and the game has one active player. | 2026-12-07 |
-| C15 | **When the game goes online:** still one active player per game, but **observers** can be attached to a game to watch it. (Whether observers watch live, a replay later, or both is open: Q5.) | 2026-12-07 |
+| C15 | **When the game goes online:** still one active player per game, but **observers** can be attached to a game to watch it. Observers watch **live**, and replaying a game later is wanted too (Q5 settled). | 2026-12-07 |
 | C16 | **Stack preference:** Go for the back end, Vue for the front end, Tailwind optional, PostgreSQL if a database is needed. Better suggestions are welcome. | 2026-12-07 |
 
 ## Consequences drawn (proposals, to confirm)
@@ -119,6 +119,5 @@ says so. Research lives in [research/](research/README.md).
   GM-defined envelope (e.g. "one disk failure between days 20 and 40")?
 - Q4: What is the unit of time for growth and billing: game days, with
   months as the accounting period?
-- Q5: Do observers watch a game live, replay it later, or both? Replay
-  comes almost free from the action log (P5); live watching needs the
-  WebSocket fan-out (P11).
+- ~~Q5: Do observers watch live, replay later, or both?~~ Settled in C15:
+  live watching is the main need, and replay is wanted too.
