@@ -1,0 +1,218 @@
+# Scenario format and registries
+
+Status: draft v1
+
+The scenario file is the only contract between the game master and the
+engine. It is self-contained: seed, company, customers, architecture,
+catalogue, economy, availability, objectives, events. A game is that file
+plus the player's action log.
+
+## 1. Authoring format and schema — D5
+
+- **Authored in YAML**, one file, `scenarios/<id>/scenario.yaml`. YAML
+  because an LLM writes it and a human reviews it: multi-line text for the
+  briefing and notes, comments, less punctuation.
+- **A strict subset of YAML.** The loader reads the YAML node tree and
+  rejects anchors, aliases, merge keys, explicit tags, duplicate keys and
+  multi-document files before decoding; decoding rejects unknown fields.
+  Every rejection names the line and the path (`events[1].timing.window.to`).
+- **Canonical form is JSON.** After loading, the engine works on a typed
+  Go value. Its canonical JSON encoding (keys in schema order, defaults
+  filled in, numbers as decimal strings) is what saves embed and what the
+  scenario hash (SHA-256) is taken over. A scenario can also be given as
+  that JSON.
+- **The schema is defined in Go** (types plus each registry entry's
+  parameter specification) and is the authority. `archgm schema` emits a
+  JSON Schema (draft 2020-12) from it, committed at
+  `schema/scenario-v1.schema.json` for editors and for the GM's reference;
+  CI fails if the committed file differs from the generated one.
+
+## 2. Format version — D5
+
+- Every file starts with `format: archgm/scenario` and `version: 1`.
+- **The version changes only on an incompatible change:** a field
+  renamed, removed, or given another meaning. Additions do not change it:
+  a new registry entry (an event kind, a component), a new optional field
+  or block. An older engine meets an addition as an unknown kind or field
+  and rejects the file loudly, which is the behaviour wanted.
+- An engine accepts the versions it knows and rejects any other loudly:
+  "scenario format version 2 is newer than this engine (archgm 0.1.0)
+  supports (1)". It never guesses.
+- An unknown `kind`, model, field or reference is rejected with the list
+  of what this engine knows, so a scenario written for a newer engine fails
+  loudly on an older one.
+
+## 3. Values — D6
+
+| Value | Syntax | Notes |
+|---|---|---|
+| Identifier | `[a-z][a-z0-9-]{0,39}` | unique within its block; boxes and segments share one namespace; `customers`, `mrr`, `cash`, `unbilled`, `time` are reserved (observable names) |
+| Decimal | a YAML number or string, read from its **text** into an exact decimal, then converted once to the engine's type | `0.5`, `"0.03"`; no exponents, no `.inf`/`.nan` |
+| Money | a string, at most six decimals | `"49.00"`; converted to micro-units ([economy.md](economy.md) §1) |
+| Integer | a YAML integer | within the parameter's range |
+| Duration | a string of integer-and-unit parts, units `ms`, `s`, `m`, `h`, `d` | `"90s"`, `"1h30m"`, `"3d"`; `ms` only where the parameter is a latency; otherwise whole seconds |
+| Instant | RFC 3339, UTC (`Z`), whole seconds | `"2027-01-20T10:30:00Z"`; must lie in `[start, end)` unless stated; `start` and `end` themselves on whole minutes |
+| Text | a string (block scalars allowed) | `briefing`, labels, notes |
+
+## 4. Structure
+
+```yaml
+format: archgm/scenario
+version: 1
+id: first-server                 # same as the folder name
+title: "Ten customers, one server"
+seed: 4242
+start: "2027-01-04T00:00:00Z"
+end:   "2027-02-15T00:00:00Z"
+currency: USD
+
+briefing: |                      # shown to the player at start
+  You run Ledgerly, invoicing for small bakeries...
+gm_notes: |                      # never shown to the player
+  The night crash teaches that only perceived failures count...
+
+catalogue:                       # what can be bought, with prices
+  sizes:
+    - {id: vm-1, for: server,   vcpu: 1, ram_mb: 2048, disk_gb: 40, price_per_month: "15.00"}
+    - {id: vm-2, for: server,   vcpu: 2, ram_mb: 4096, disk_gb: 80, price_per_month: "30.00"}
+    - {id: db-1, for: database, vcpu: 1, ram_mb: 2048, disk_gb: 20, price_per_month: "25.00"}
+
+architecture:
+  boxes:
+    - {id: app, kind: server,   label: "App server", size: vm-1}
+    - {id: db,  kind: database, label: "Database",   size: db-1}
+  links:
+    - {from: bakeries, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: bakeries
+      kind: self_serve
+      label: "Bakeries"
+      initial_customers: 10
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.5,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}]}
+      satisfaction:  {model: asymmetric_stock}          # all defaults
+      churn:         {model: linear_hazard}
+      acquisition:   {model: steady_rate, per_month: 4}
+
+economy:
+  starting_cash: "800.00"
+  overdraft: "0.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "40.00"}
+
+availability:
+  actions: [restart, resize]
+  sizes: {app: [vm-1, vm-2], db: [db-1]}
+
+objectives:
+  - {kind: survive}
+  - {kind: customer_count, params: {at_least: 8}}
+
+events:
+  - id: night-crash
+    kind: crash
+    target: app
+    timing: {at: "2027-01-12T02:00:00Z"}
+    params: {recovery: auto, recover_after: "25m"}
+    expect: unnoticed
+  - id: day-crash
+    kind: crash
+    target: app
+    timing: {window: {from: "2027-01-20T09:00:00Z", to: "2027-01-20T14:00:00Z"}}
+    params: {recovery: manual}
+    expect: felt
+```
+
+Component parameters (`boot_time`, `base_mem_mb`, `mem_per_inflight_mb`,
+`max_queue`) are optional per box under `params:`, with the component's
+defaults ([catalogue.md](catalogue.md) §1).
+
+### Typed entries
+
+Everything that varies by type has the same shape: an `id` where it can be
+referenced, a `kind` (or, for a segment trait, a `model`) naming a
+registry entry, and that entry's parameters, either inline (sizes, boxes,
+segment traits) or under `params:` (events, objectives). The schema of the
+parameters is the registry entry's.
+
+### Activity tables
+
+`weekly_table` takes two 24-value lists, `weekdays` (Monday to Friday)
+and `weekend`, one value per local hour `00`–`23`, each in `[0, 1]`. The
+value applies for the whole hour (no interpolation in v0.1).
+
+## 5. Registries — D21
+
+Every type the format can name is an entry in a registry. v0.1's
+registries and their entries are in [catalogue.md](catalogue.md):
+
+| Registry | v0.1 entries | Named in the file by |
+|---|---|---|
+| components | `server`, `database` | box `kind` |
+| segment kinds | `self_serve` | segment `kind` |
+| segment trait models | `activity: weekly_table`, `journey: request_response`, `satisfaction: asymmetric_stock`, `churn: linear_hazard`, `acquisition: steady_rate`, `billing: monthly_calendar` | trait `model` |
+| actions | `restart`, `resize` | `availability.actions` |
+| event kinds | `crash` | event `kind` |
+| event timings | `at` (fixed), `window` (windowed) | the key under `timing` |
+| objectives | `survive`, `customer_count`, `keep_cash_above` | objective `kind` |
+| sensors | `host_metrics_basic` | implicit on every box in v0.1 |
+| notice kinds | see [catalogue.md](catalogue.md) §7 | (engine output) |
+| ledger entry kinds | `subscription_revenue`, `hosting_charge`, `recurring_expense` | (engine output) |
+
+**Each registry entry carries** (the extensible-registry rule):
+
+1. a name, unique in its registry, never reused with another meaning;
+2. a typed parameter specification: name, type, unit, range, default,
+   whether required;
+3. its engine implementation, behind the registry's Go interface;
+4. its documentation: a one-line summary, what it teaches, guidance for
+   the GM (when to use it, typical values), and what a player sees of it.
+   A unit test fails on any entry missing one of these.
+
+From (2) the schema is generated; from (4) the GM's catalogue and the
+player's reference are generated ([agents.md](agents.md) §4).
+
+**Changing an entry incompatibly means a new entry** with a new name
+(`churn: peak_end_hazard` beside `linear_hazard`), never a silent change of
+meaning. Old scenarios keep working, or fail loudly when an entry is
+retired.
+
+**Segment traits are models.** A segment is a kind plus one model per
+trait (activity, journey, satisfaction, churn, acquisition, billing). The
+segment kind lists which traits it requires and which models it accepts.
+This is how v0.3 brings contract segments, peak-end satisfaction or Bass
+acquisition: new models beside v0.1's, chosen per segment.
+
+## 6. v0.1 topology rule — D37
+
+The format describes boxes and links in general. The v0.1 engine accepts
+exactly: one segment, one `server` box, one `database` box, links
+`segment → server → database`, and a journey whose steps are the server
+then the database. Any other topology is rejected by the validator with
+"topology not supported by this engine version". Later versions widen the
+rule without changing the format.
+
+## 7. Scenario folder
+
+```
+scenarios/<id>/
+  scenario.yaml            the scenario (authoritative)
+  brief.md                 the brief the GM was given, and its design notes
+  validation.json          the last validator report (written by archgm validate --write)
+  playtest/
+    report.md              the test agent's playtest report
+    solution.save.json     its game, replayable: the reference solution
+```
+
+The id is the folder name. Everything here is versioned in git; there is
+no sealed part in v0.1 (D31): the event schedule lives in `scenario.yaml`
+and `gm_notes`, and keeping it from the player is the interface's job
+([visibility-and-availability.md](visibility-and-availability.md)).

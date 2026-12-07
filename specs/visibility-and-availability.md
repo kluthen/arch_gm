@@ -1,0 +1,124 @@
+# Visibility and availability
+
+Status: draft v1
+
+Two filters stand between the engine's state and any client. **Visibility**
+decides what a client can see; **availability** decides what it can do.
+Both are applied by the engine, once, for every client (CLI, HTTP, stream,
+test agent), so what the API offers is exactly what a player has: no more,
+no less.
+
+## 1. Views — D23
+
+A **view** is a projection of the full state. v0.1 has two:
+
+| View | Who uses it | Sees |
+|---|---|---|
+| `player` | a human player, the test agent, (later) observers | §2 |
+| `omniscient` | the validator, the GM while tuning, tests, debugging | everything, including the event schedule and every flow and customer quantity |
+
+The player view is the default everywhere. The omniscient view must be
+asked for explicitly (`--view omniscient`), and is refused when the
+environment variable `ARCHGM_PLAYER_ONLY=1` is set (the playtest sandbox
+sets it) or, over HTTP, unless the server was started with
+`--allow-omniscient` ([api.md](api.md)).
+
+## 2. The player view in v0.1
+
+**Visible:**
+
+- the calendar time and tick, the game status, the speed (live sessions);
+- the scenario's title, company, briefing, objectives and their status;
+- the architecture: boxes (id, kind, label, size and its specs), links,
+  segments (id, label, price);
+- the catalogue entries the scenario makes available, with prices;
+- each box's metrics from its sensors: `cpu` and `mem` per minute, or
+  "no data", with 14 days of history;
+- what the player started: an action's progress ("app restarting, up at
+  10:42:30"), the action log;
+- customers (count), monthly recurring revenue (count × price), cash
+  balance, the ledger, the unbilled hosting of the current month;
+- notices ([catalogue.md](catalogue.md) §7);
+- the available actions (§3); at the end, the player result.
+
+**Hidden:** whether a box is up or down unless the player's own action
+is in progress on it; request rates, latency, errors, Apdex, backlogs,
+memory beyond the sensor's percentage; satisfaction and the customer
+accumulators; the activity tables and journey parameters (the briefing
+may describe them in words); the events, their timing, `gm_notes`, the
+seed.
+
+**Absent data is data.** A box that crashed shows "no data" from the
+first full minute it is down. That is the one hint v0.1 gives of a crash,
+and it is honest: the basic metrics agent runs on the box and dies with
+it (the lesson v0.6 develops: monitoring that fails with what it watches).
+
+### Observables and sensors
+
+Every quantity a view can show is an **observable** with a stable name:
+`<box>.cpu`, `<box>.mem`, `<segment>.customers`, `customers` (all
+segments), `mrr`, `cash`, `unbilled`; the omniscient view adds names such
+as `<box>.backlog`, `<segment>.satisfaction`, `journey.apdex`. The player
+view contains an observable only if something grants it:
+
+- **business observables** (cash, ledger, customers, MRR, notices, time)
+  are granted to the player by the game itself;
+- **technical observables** are granted by **sensors**, which are
+  registry entries attached to boxes. v0.1 has one, `host_metrics_basic`,
+  on every box, granting `cpu` and `mem` at one-minute resolution.
+
+A sensor has its own health: it produces data only while what it runs on
+is up. **This is the plug-in point for v0.6**: monitoring options are new
+sensors the player buys (golden signals, per-endpoint metrics, logs,
+external probes that survive the box's death), each granting more
+observables, at a finer resolution, with its cost. The view code does not
+change; the set of granted observables grows.
+
+Run conditions ([api.md](api.md) §4) can only watch observables in the
+caller's view, so a stop condition never reveals hidden state.
+
+## 3. Availability — D22
+
+The actions offered are the intersection of three layers:
+
+1. **Engine:** the action registry of this build.
+2. **Scenario:** `availability.actions` lists the action kinds this
+   business can use, and `availability.sizes` the sizes each box may be
+   resized to. Nothing is available unless listed. This is where the GM
+   says "no SLO mechanics for a ten-customer shop".
+3. **Game state:** each action's precondition on the current state
+   ([catalogue.md](catalogue.md) §3).
+
+**Rule: a precondition may only depend on what the player can see.**
+Otherwise the list of actions would leak hidden state (a "restart"
+appearing only when a box is down would announce the crash). v0.1's
+preconditions depend only on the player's own action in progress.
+
+**Availability is game state,** initialised from the scenario. v0.1 never
+changes it during play; v0.3's events and accepted opportunities will
+**unlock** entries by changing it, which needs no change to the listing.
+
+### The listing
+
+`actions` returns, for the player:
+
+```json
+{
+  "tick": 1234567,
+  "actions": [
+    {"kind": "restart", "target": "app", "label": "Restart App server", "params": {}},
+    {"kind": "resize", "target": "app", "label": "Resize App server",
+     "params": {"size": {"type": "enum", "values": [
+        {"id": "vm-2", "vcpu": 2, "ram_mb": 4096, "disk_gb": 80, "price_per_month": "30.00"}]}}}
+  ],
+  "more_locked": true
+}
+```
+
+- Unavailable actions are **absent**, whatever the layer that removed
+  them.
+- `more_locked` is true when the engine knows action kinds the scenario
+  does not enable: the single inert "more options locked" entry the UI
+  shows.
+- Submitting an action not in the current listing is rejected with
+  `action_unavailable` and changes nothing; it is not logged.
