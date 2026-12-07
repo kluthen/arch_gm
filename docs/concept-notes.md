@@ -287,5 +287,6 @@ says so. Research lives in [research/](research/README.md).
   what does that alert do while it stays active? It could block speeding
   up until it clears, drop the speed again if it fires again, or stay
   quiet. (ui_ux Q5.)
-- Q8: Should hardware be simulated for servers hosted on-premises (in the
-  office)? See P19.
+- ~~Q8: Should hardware be simulated for on-premises servers?~~ Settled:
+  yes, together with local networking and shared premises (owner,
+  2026-12-07). Research: research/on-prem-hardware.md. Roadmap v0.4.

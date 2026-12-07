@@ -1,18 +1,28 @@
 # arch_gm: long-term roadmap
 
-Draft of 2026-12-07, for discussion. The order is the proposal. Version
-contents will be refined into specs one version at a time, as db_audit_gm
-does. Everything up to v1.0 serves one goal: **show that the system
-works**, with one local player, no accounts and no hosting (C14). Going
-online comes after v1.0.
+Draft of 2026-12-07, reordered the same day. The order is the proposal.
+Version contents will be refined into specs one version at a time, as
+db_audit_gm does. Everything up to v1.0 serves one goal: **show that the
+system works**, with one local player, no accounts and no hosting (C14).
+Going online comes after v1.0.
 
-Each version adds one theme and ships:
+**Foundation first (C30).** v0.1 is headless. It establishes:
+- the engine;
+- the API;
+- the hardened scenario contract;
+- the GM and its skills;
+- the test agent and its skills;
+- the simplest catalogue and the simplest customer model.
 
-- at least one scenario that exercises the theme;
+The UI comes next, at v0.2. Each theme after that adds one subject and
+ships:
+
+- at least one GM-written scenario that exercises the theme, validated
+  and playtested (P9);
 - the engine features and actions it needs, in the API first and then in
-  the UI;
-- the checks of P9: validator rules, an LLM playtest of its scenarios, and
-  E2E tests for its new UI options.
+  the UI, with E2E tests for the new UI options;
+- the GM's and the test agent's skills updated for the new registry
+  entries (P16).
 
 Incidents from the [catalog](research/incidents-catalog.md) are listed
 where they first fit, as material for that version's events.
@@ -21,151 +31,217 @@ where they first fit, as material for that version's events.
 
 | Version | Theme | Player learns |
 |---|---|---|
-| v0.1 | Walking skeleton: engine, scenario file, CLI, minimal map | That a server has limits, and that crashes happen |
-| v0.2 | Customers and cash | That what counts is what customers perceive, and that bankruptcy is the loss |
-| v0.3 | Game master and validation loop | (Tooling: the GM writes scenarios, an LLM playtests them) |
-| v0.4 | Data durability: backups and restore | That replication is not a backup; RPO/RTO; off-site copies; tested restores |
-| v0.5 | Observability and alerting | That seeing costs money; golden signals; alerts; monitoring that fails along with what it watches |
-| v0.6 | Scaling out | Load balancers, instances, caches, connection pools, the limits of adding instances |
-| v0.7 | Change management and maintenance | Deploys and config pushes as the top cause of outages; canary, blue/green, rollback; planned maintenance windows vs zero-downtime |
-| v0.8 | Going global | Latency from distance, time zones, regions, CDN, DNS, regional outages, partitions |
-| v0.9 | Hosting models | Cloud vs bare metal vs managed; upfront payment vs running cost; lead times; commitments |
-| v0.10 | Contracts: SLI/SLO/SLA | Error budgets, SLA credits, burn-rate alerts, segments under contract |
-| v0.11 | Third parties | Dependencies with their own outages: payment, e-mail, identity, CDN provider |
-| v0.12 | Security | DDoS, credential stuffing, ransomware and immutable backups |
-| v1.0 | First release: a campaign | A sequence of GM-generated scenarios that runs from v0.1's single server to a global service |
-| v1.x | Product evolution | New features and requirements, new customer profiles, business opportunities as choices, open-ended scenarios |
+| v0.1 | **Foundation (headless):** engine, API, scenario contract, GM, test agent, simplest catalogue, simplest customer model | That a server has limits, that crashes happen, and that customers who suffer leave and take the cash |
+| v0.2 | **UI:** the map, panels, speed control, live stream for observers later | (Same game, now visible) |
+| v0.3 | **Customers and business, in depth** | Segments, journeys, contracts, delayed signals, opportunities, marketing pushes |
+| v0.4 | **Sites and hardware:** office, shared premises, local network | That hardware fails, that you are the remote hands, and that the landlord's network is not yours |
+| v0.5 | Data durability: backups and restore | That replication (and RAID) is not a backup; RPO/RTO; off-site copies; tested restores |
+| v0.6 | Observability and alerting | That seeing costs money; golden signals; alerts; monitoring that fails along with what it watches |
+| v0.7 | Scaling out | Load balancers, instances, caches, connection pools, the limits of adding instances |
+| v0.8 | Change management and maintenance | Deploys and config pushes as the top cause of outages; canary, blue/green, rollback; maintenance windows vs zero-downtime |
+| v0.9 | Hosting models: leaving the office | Colocation, dedicated, cloud, managed; upfront payment vs running cost; lead times; commitments |
+| v0.10 | Going global | Latency from distance, time zones, regions, CDN, DNS, regional outages, partitions |
+| v0.11 | Contracts: SLI/SLO/SLA | Error budgets, SLA credits, burn-rate alerts, segments under contract |
+| v0.12 | Third parties | Dependencies with their own outages: payment, e-mail, identity, CDN provider |
+| v0.13 | Security | DDoS, credential stuffing, ransomware and immutable backups |
+| v1.0 | First release: a campaign | A sequence of GM-generated scenarios from the office server to a global service |
+| v1.x | Product evolution | New features and requirements, new customer profiles, opportunities that change the product, open-ended scenarios |
 | v1.x | Online | Accounts, a public scenario library, saved games, observers, then a paid online GM |
+
+**What moved, and why** (reorder of 2026-12-07):
+
+- **The GM, the validator and the playtester move from v0.3 into v0.1**
+  (C30). They prove the contract before features pile onto it.
+- **The UI moves out of v0.1 into v0.2.** The foundation is headless
+  (C30).
+- **Customers split.** The simplest model goes into v0.1, the full model
+  into v0.3.
+- **Sites and hardware are new, at v0.4** (Q8, research
+  [on-prem-hardware](research/on-prem-hardware.md)). A 10-customer
+  business starts in an office, and failing hardware is its first real
+  incident. It leads straight into backups (v0.5): a dead disk is where
+  "RAID is not a backup" is learnt.
+- **Hosting models (v0.9) now come before going global (v0.10).** Going
+  global presupposes leaving the office for colocation or cloud regions.
 
 ## Versions
 
-### v0.1: walking skeleton
+### v0.1: foundation (headless)
 
-The smallest thing that runs end to end.
+The simplest possible game, proven end to end without a screen. A scenario
+written by the GM is validated, played by the test agent through the API,
+and replayed identically.
 
-- **Scenario format v0, versioned from the start, with extensible
-  registries** (P16). It also lists the enabled mechanics and catalogue
-  entries (P17), even though v0.1 has few. It holds: seed, a single client population, a single
-  server box, a single database box, a single traffic curve (with a
-  day/night cycle), a budget, events.
 - **Engine (Go):**
-  - an integer tick clock (1 tick = 1 game second), a fixed step, and a
-    seeded PRNG (C22);
-  - a flow model: request rate into each box, utilisation, latency from a
-    queueing approximation, saturation;
-  - cost per tick;
-  - events: a server crash, a restart.
-- **Determinism:** golden replay tests from day one (P6).
-- **API and CLI:**
-  - start a scenario, advance time, set the speed;
-  - read state (only CPU% and mem% are visible, as in the brief);
-  - actions: restart the server, resize it (CPU/RAM/disk);
-  - list the available actions.
-- **UI (Vue):**
-  - three boxes and two lines, with dots whose density and speed follow
-    rate and latency;
-  - gauges on each box;
-  - a cost panel, with the selected box's share highlighted;
-  - a speed control (x1 to x10,000) and "run until" (next alert, a date,
-    end of month), C22.
-- **Measure the cost per tick.** A game year is 31.5 M ticks. Decide from
-  the measurement whether a quiescent macro-step is needed
-  (time-model §4).
-- **Action log and replay.**
-- **Not yet:** customers as people, revenue, the GM.
+  - **Clock and randomness:** an integer tick clock (1 tick = 1 game
+    second, C22), a fixed step, seeded PRNG streams per event source
+    (P13), and the FMA-safe arithmetic rule (P6).
+  - **Flow model** (simulation-models §8):
+    - request rate into each box, utilisation, and latency from a
+      queueing approximation;
+    - saturation and errors when overloaded.
+  - **Speed and "run until":** speed only changes the ticks run per real
+    second (P4). "Run until" stops at the next alert, a date or the end of
+    the month (C22).
+  - **Cost per tick, measured.** A game year is 31.5 M ticks, and the
+    measurement decides whether a quiescent macro-step is needed
+    (time-model §4).
+  - **Action log and replay:** every player action is stamped with its
+    tick. Golden replay tests run on amd64 and arm64 (P6).
+- **API and CLI (P8, P11):**
+  - start or load a scenario, advance or run until, read state, act;
+  - **list the available actions**, after the three layers of P17;
+  - **visibility rules:** the API shows only what the player can see
+    (P10). In the simplest scenario that is CPU% and mem% only.
+  - **A tick-stamped state stream:** the UI (v0.2) and observers (v1.x)
+    read this same stream (C15).
+- **Scenario contract, hardened:**
+  - a versioned schema (P5, P7);
+  - **registries** for components, actions, events, objectives and
+    segment traits (P16);
+  - availability declarations (P17);
+  - the **validator**: schema, a full deterministic run, and checks that
+    every event fires and is felt (P9.1);
+  - unknown types and versions are rejected loudly.
+- **Simplest catalogue:**
+  - one client segment, one server, one database;
+  - **actions:** restart a box; resize the server (CPU, RAM, disk);
+  - **events:** a server crash, fixed or windowed (P13).
+- **Simplest customer model** (a subset of customer-model §7):
+  - one self-serve segment with active hours and one journey;
+  - a satisfaction stock that falls fast and recovers slowly, with
+    "no traffic, no effect" (C11);
+  - a churn hazard on satisfaction, applied with an accumulator so that
+    only whole customers leave;
+  - simple acquisition (a steady rate scaled by satisfaction);
+  - **cash:** monthly subscription revenue, monthly costs, a starting
+    balance, and bankruptcy at zero (C11, C22). Money is stored as
+    integers.
+- **Objectives:** two or three types from P12 (survive until a date,
+  reach N customers, never fall below a given cash level).
+- **Game master** (C2, C17), as a Claude Code agent with skills following
+  db_audit_gm's pattern:
+  - a skill to write a scenario from a brief;
+  - a catalogue skill listing the registries;
+  - the scenario passes the validator before it is handed over.
+- **Test agent** (C10, P9.2, P10):
+  - an agent with its own skills, playing through the CLI and API, and
+    seeing only what a player sees;
+  - it writes a playtest report and a reference solution beside the
+    scenario. Its job is viability only.
+- **The simplest scenario ever:** ten customers, one server, one
+  database, a crash at night (unnoticed), then a crash during business
+  hours (felt). Written by the GM, validated, and playtested.
 
-### v0.2: customers and cash
+### v0.2: UI
 
-The game becomes a game. Built on the customer-model research note.
+- **Vue + Tailwind.** The style is pending the owner's choice; they lean
+  towards A, Control Room (C29, ui_ux/explorations).
+- **Map:** boxes, lines and dots. Dots follow rate and latency where
+  monitored, and are decorative otherwise (C27). Gauges on each box.
+- **Panels:**
+  - cost: total, and the selected box's share;
+  - customers and cash.
+- **Speed control:** x1 to x10,000 and "run until" (C22), never slower
+  than x1 (C28).
+- **Hidden options:** unavailable options are hidden, behind one inert
+  "more options locked" entry (C25).
+- **The UI reads the tick-stamped state stream,** like every other
+  client.
+- **E2E test harness** (P9.3): the UI offers exactly the API's available
+  actions.
 
-- Customer segments, each with:
-  - a size;
-  - active hours (time zone);
-  - critical user journeys (which endpoints, which latency they tolerate);
-  - a price;
-  - a satisfaction stock.
+### v0.3: customers and business, in depth
+
+Builds on the customer-model research note.
+
+- **The full customer model** ([customer-model](research/customer-model.md)
+  §7):
+  - several segments, each with its own active hours, journeys, Apdex
+    thresholds, price and patience;
+  - a remembered worst episode;
+  - a grievance count;
+  - contract segments that decide only at renewal;
+  - acquisition through Bass diffusion with signed word of mouth and a
+    reputation stock.
 - **Traffic mix:** endpoints with different costs, and the read/write
   ratio.
-- **Customer behaviour,** following the proposed model in
-  [customer-model](research/customer-model.md) §7:
-  - **A tick only counts if the segment was active.** If a segment sent
-    no traffic in a tick, its satisfaction doesn't move (C11 made
-    mechanical).
-  - **Satisfaction falls fast and recovers slowly.** It is driven by
-    per-journey Apdex.
-  - **The worst episode is remembered,** and decays over weeks.
-  - **Repeat incidents count separately:** a grievance count against
-    each segment's patience.
-  - **Self-serve churn** is a hazard on remembered satisfaction. Whole
-    customers are removed through an accumulator, so the result stays
-    deterministic.
-  - **Contract segments decide only at renewal.** That makes a delayed
-    cliff months later.
-  - **Acquisition:** Bass diffusion with signed word of mouth, scaled by
-    a reputation stock.
-- **Cash flow:** booked at realistic times (C22): usage accrues each tick
-  and is billed monthly, payroll at month end, self-serve customers pay
-  monthly or yearly, enterprise customers pay invoices at net 30/60.
-  Money is stored as integers. Bankruptcy is checked at each cash event
-  (C11).
+- **Cash flow at realistic times** (C22): usage billed monthly, payroll
+  at month end, monthly or yearly self-serve payments, enterprise invoices
+  at net 30/60.
 - **Signals without monitoring:** support tickets, social-media spikes and
-  refund requests, arriving with a delay (tickets 15–60 min, social 2–10
-  min above baseline, refunds days).
-- **Scenario data, not code:** segment list, sizes, prices, active hours,
-  journeys and their thresholds, patience, market size. The smoothing
-  constants are engine constants, and most of them are still assumptions
-  to tune with playtests.
-- **Panels:** revenue and happiness (Apdex per segment, proposed).
-- Uses the calendar and booking rules of C22.
-
-### v0.3: game master and validation loop
-
-The GM is this project's identity, so it should come early, before the
-feature set grows.
-
-- **GM agent and skills** (Claude Code, following db_audit_gm's pattern):
-  - the GM takes a brief (theme, difficulty, which incidents);
-  - it writes a scenario file.
-- **Validator** (P7, P9.1): schema check, a full deterministic run, checks
-  that each event fires and is felt.
-- **LLM playtester** (P9.2, P10):
-  - an agent that plays through the CLI, seeing only what a player sees;
-  - it records a playtest report and a reference solution beside the
-    scenario.
-- **E2E test harness** for the UI (P9.3), built on the API's list of
-  available actions.
-- **Objective types** (P12, C23): the GM builds each scenario's win
-  condition from them. The set is an extensible registry (P16).
-- **Availability per scenario** (P17, C24): the GM enables the mechanics
-  and options that fit the business, and may schedule unlocks. The UI
-  hides unavailable options behind one inert "more options locked" entry
-  (C25).
-- **Opportunities, minimal form** (P14, brought forward from the
-  post-v1.0 product-evolution stage):
-  - The GM schedules an offer, with its terms, its requirements and a
+  refund requests, each arriving with a delay (tickets 15–60 min, social
+  2–10 min above baseline, refunds days).
+- **Opportunities, minimal form** (P14):
+  - The GM schedules an offer with its terms, its requirements and a
     deadline to answer.
   - The player accepts or declines.
-  - Accepting can add a customer segment or an account (revenue), attach
-    an objective or constraint ("99.9% during US business hours"), and
-    unlock mechanics or catalogue entries (P17).
+  - Accepting can add a segment or an account, attach an objective or
+    constraint, and unlock mechanics or catalogue entries (P17).
   - **Business opportunities** bring customers and deals. **Tech
-    opportunities** bring a new provider, service or tool, a discount, or
-    a free tier.
-  - Every later version reuses this to introduce its theme. Features
-    that change the product itself stay post-v1.0 (C19).
-- **Marketing pushes** (C26, P18): ad campaigns, conferences, forum
-  posts.
-  - Each is a traffic peak of prospects, converted into customers
-    according to how the service held up.
-  - It arrives as a scheduled event, with or without notice, or as an
+    opportunities** bring providers, tools, discounts or free tiers.
+  - Every later version reuses this to introduce its theme.
+- **Marketing pushes** (C26, P18): campaigns, conferences, forum posts.
+  - Each is a peak of prospects, converted according to how the service
+    held up.
+  - It arrives as an event (with or without notice), or as an
     opportunity the player can buy.
-  - On a single server, the counters are resizing ahead of time, or
-    accepting the risk. v0.6 adds autoscaling, and v0.9 the lead time
-    of bare metal against cloud elasticity.
-- **Event kinds** (P13): fixed, windowed, background and conditional,
-  with one PRNG stream per event source.
+- **Event kinds completed** (P13): background rates and conditional
+  triggers.
+- **More objective types** (P12, C23) as the registries grow.
 
-### v0.4: data durability
+### v0.4: sites and hardware
+
+Builds on the [on-prem-hardware](research/on-prem-hardware.md) note (Q8,
+P19).
+
+- **Sites** carry traits:
+  - power profile: cuts per year, their length, storm season;
+  - cooling;
+  - network control: your own, or shared;
+  - physical risk;
+  - repair: who fixes it, travel time, where parts come from.
+
+  This version brings the office and shared premises (an incubator or
+  coworking space). The other sites come with v0.9.
+- **Components with seeded, age-banded failure rates:**
+  - disks, in RAID or not;
+  - power supply, memory, RAID controller;
+  - switch, router, ISP line;
+  - UPS and air conditioning.
+
+  Failure times are drawn only at install, repair or an environment
+  change, so a tick costs one comparison. There are two rate presets:
+  "modern" (Backblaze 2025) and "harsh" (the 2007 studies).
+- **Effects in the flow model:**
+  - **degraded RAID:** a rebuild, with a draw for a second failure or an
+    unreadable sector;
+  - **server down:** a power supply or memory failure;
+  - **everything behind the gear down:** a switch or router failure;
+  - **unreachable from outside:** an ISP outage;
+  - **site down:** a power cut longer than the UPS runtime, or an air
+    conditioning failure in summer;
+  - **site lost:** theft or fire.
+- **Repair actions:**
+  - go on site, as the player's own "remote hands";
+  - swap a part: from spares, under a next-business-day contract, or by
+    ordering one (slower during a hardware shortage);
+  - rebuild an array, open a ticket.
+- **Counters, each with a cost:** UPS, RAID level, spare parts, a second
+  switch, a second ISP from another provider, a support contract.
+- **Shared premises:**
+  - bandwidth contended with other tenants;
+  - no control over the firewall, port forwarding or a static IP;
+    possibly carrier-grade NAT;
+  - a shared public IP blacklisted because of another tenant;
+  - the landlord rebooting the network without notice (GM-scheduled
+    events);
+  - paid add-ons: a static IP, dedicated bandwidth.
+- Incident material: OVHcloud 2021 (fire). Gaps to keep in mind: no
+  primary source for power-supply, office-switch or consumer-router
+  failure rates.
+
+### v0.5: data durability
 
 - **Data:** the database's size grows over time, and data can be lost.
 - **Backup policy options:**
@@ -177,15 +253,18 @@ feature set grows.
 - **Restore** as an action, with its duration (RTO). The data lost
   depends on the last good backup (RPO).
 - **Service tiers** with RPO/RTO targets (P2).
+- **RAID is not a backup either:** v0.4's degraded arrays and rebuild
+  failures meet backups here.
 - **Events:** disk failure, accidental deletion (it replicates, so
   replicas don't save you), silent backup failure, an unreachable off-site
   target.
 - Incident material: GitLab 2017, OVHcloud 2021, Atlassian 2022.
 
-### v0.5: observability and alerting
+
+### v0.6: observability and alerting
 
 - **Monitoring options:**
-  - from host metrics (the v0.1 default) to the golden signals (latency,
+  - from host metrics (the foundation's default) to the golden signals (latency,
     traffic, errors, saturation) and per-endpoint RED metrics, then logs
     and traces;
   - each with its cost (per host, per GB ingested).
@@ -196,7 +275,8 @@ feature set grows.
   with it.
 - Incident material: AWS S3 2017 (status page down), Facebook 2021.
 
-### v0.6: scaling out
+
+### v0.7: scaling out
 
 - **Load balancer** on a line, with health checks.
 - **Several app instances; autoscaling policy.**
@@ -209,7 +289,8 @@ feature set grows.
   cache restart, a retry storm.
 - Incident material: Slack 2021, Roblox 2021, Pokémon GO 2016.
 
-### v0.7: change management and maintenance
+
+### v0.8: change management and maintenance
 
 - **Deploys and config pushes** as events: the GM schedules them; some
   are bad.
@@ -221,33 +302,20 @@ feature set grows.
   - patches, version upgrades, schema migrations, hardware replacement,
     certificate renewals;
   - maintenance windows the player schedules and may announce;
-  - zero-downtime techniques now that v0.6 brought redundancy;
+  - zero-downtime techniques now that v0.7 brought redundancy;
   - maintenance debt growing when deferred.
-- **The v0.6 order is deliberate.** Before redundancy, every maintenance
+- **Coming after scaling out (v0.7) is deliberate.** Before redundancy, every maintenance
   needs downtime, and that lesson can show up earlier as a single "patch
-  needs a reboot" event. After v0.6, the player can buy the downtime
+  needs a reboot" event. After v0.7, the player can buy the downtime
   away.
 - Incident material: Knight 2012, CrowdStrike 2024, Cloudflare 2019 and
   2025, Fastly 2021.
 
-### v0.8: going global
 
-- **Geography:** customer segments in regions; latency from distance;
-  handshake round trips.
-- **Several regions and zones:** replication across regions (sync vs
-  async).
-- **CDN and edge caching; DNS and failover between regions.**
-- **Events:**
-  - regional outage;
-  - packet loss for one region;
-  - a network partition between your nodes, with split-brain risk;
-  - a CDN provider outage.
-- **"Unnoticed at night" ends:** some region is always awake.
-- Incident material: AWS us-east-1 2021 and 2025, GitHub 2018, Google
-  Cloud 2019 and 2025.
+### v0.9: hosting models: leaving the office
 
-### v0.9: hosting models
-
+- **Builds on v0.4's sites.** Moving out is a lesson: each step hands a set
+  of risks to someone else, for a price (shared responsibility).
 - **Providers as choices:** hyperscaler cloud, budget cloud or VPS,
   rented dedicated servers, owned bare metal in a colocation facility,
   managed services (PaaS, managed DB).
@@ -264,7 +332,25 @@ feature set grows.
   (real in 2026), a provider price change.
 - Material: 37signals cloud exit, Dropbox, a16z.
 
-### v0.10: contracts: SLI, SLO, SLA
+
+### v0.10: going global
+
+- **Geography:** customer segments in regions; latency from distance;
+  handshake round trips.
+- **Several regions and zones:** replication across regions (sync vs
+  async).
+- **CDN and edge caching; DNS and failover between regions.**
+- **Events:**
+  - regional outage;
+  - packet loss for one region;
+  - a network partition between your nodes, with split-brain risk;
+  - a CDN provider outage.
+- **"Unnoticed at night" ends:** some region is always awake.
+- Incident material: AWS us-east-1 2021 and 2025, GitHub 2018, Google
+  Cloud 2019 and 2025.
+
+
+### v0.11: contracts: SLI, SLO, SLA
 
 - **SLIs and SLOs:** the player defines them per journey and segment.
 - **Error budgets and burn-rate alerts.**
@@ -275,7 +361,8 @@ feature set grows.
   A player can pay no credits and still lose the account.
 - **Optional status page:** incident communication affects trust.
 
-### v0.11: third parties
+
+### v0.12: third parties
 
 - **External dependencies the service needs:** payment, e-mail, identity,
   maps, and so on. Each has its own availability, latency, price and
@@ -287,7 +374,8 @@ feature set grows.
 - Incident material: left-pad, Let's Encrypt root 2021, Google User ID
   2020, Teams certificate 2020.
 
-### v0.12: security
+
+### v0.13: security
 
 - **Attacks:**
   - DDoS (capacity, CDN, rate limiting);
@@ -299,7 +387,7 @@ feature set grows.
 
 ### v1.0: first release
 
-- A campaign of GM-generated, validated scenarios, from the single server
+- A campaign of GM-generated, validated scenarios, from the office server
   to a global service, each playtested.
 - An end-of-scenario summary computed by the engine: cash curve,
   incidents, what customers felt, comparison with the playtest's reference
@@ -312,7 +400,7 @@ feature set grows.
 
 - **The service changes during a game** (C19):
   - feature releases bring new endpoints, journeys and resource
-    profiles, and ship as deploys (v0.7's risks apply);
+    profiles, and ship as deploys (v0.8's risks apply);
   - new customer profiles appear;
   - opportunities, in place since v0.3, can now change the product
     itself, not only bring customers and unlocks.
@@ -335,6 +423,9 @@ feature set grows.
 These run through every version rather than belonging to one.
 
 - **Determinism:** golden replays on amd64 and arm64, from v0.1.
+- **GM and test-agent skills:** every new registry entry ships with its
+  line in the GM's catalogue skill and what the test agent needs to use
+  it (P16).
 - **Teaching layer:**
   - each mechanic explains itself (why a request failed, why a customer
     left), as Server Survival's failure badges do;
@@ -344,14 +435,15 @@ These run through every version rather than belonging to one.
     prices;
   - customer parameters tuned with LLM playtests.
 - **Research:** one note per new theme before its version is specified
-  (customer model now; security, change management and global networking
-  later).
+  (done: customer model, time model, on-prem hardware; to do: security,
+  change management, global networking).
 
 ## Risks
 
 - **The customer model carries the game.** If it feels arbitrary, nothing
-  else matters. That is why v0.2 comes before most features, and why its
-  parameters should be scenario data, not code.
+  else matters. That is why the simplest model is in the foundation and
+  the full one at v0.3, before most features, and why its parameters
+  should be scenario data, not code.
 - **Speed vs fidelity.** At x1000, events shorter than a tick blur. The
   tick size and the slowdown on alerts need to be designed together.
 - **Too many features.** Server Survival has 26 services. Each version
