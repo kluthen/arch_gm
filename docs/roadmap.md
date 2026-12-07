@@ -153,6 +153,15 @@ feature set grows.
     a free tier.
   - Every later version reuses this to introduce its theme. Features
     that change the product itself stay post-v1.0 (C19).
+- **Marketing pushes** (C26, P18): ad campaigns, conferences, forum
+  posts.
+  - Each is a traffic peak of prospects, converted into customers
+    according to how the service held up.
+  - It arrives as a scheduled event, with or without notice, or as an
+    opportunity the player can buy.
+  - On a single server, the counters are resizing ahead of time, or
+    accepting the risk. v0.6 adds autoscaling, and v0.9 the lead time
+    of bare metal against cloud elasticity.
 - **Event kinds** (P13): fixed, windowed, background and conditional,
   with one PRNG stream per event source.
 

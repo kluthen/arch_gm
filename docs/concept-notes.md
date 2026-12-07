@@ -33,6 +33,7 @@ says so. Research lives in [research/](research/README.md).
 | C23 | **Objective types (Q1 settled).** The set proposed in P12 is accepted. The system must let more types be added as the game grows. | 2026-12-07 |
 | C24 | **Options depend on context.** Which options exist depends on the business. A small business with 10 customers may have no SLI, SLO or SLA defined at all. A scenario therefore states which mechanics and options are available in its world. | 2026-12-07 |
 | C25 | **Unavailable options are invisible.** Options that are not available in a scenario are hidden. A single inert "more options locked" entry signals that more exist. | 2026-12-07 |
+| C26 | **Marketing events.** An ad campaign, a conference, a forum post: these temporarily boost usage and in the end bring a few more customers, so capacity must handle the peak. | 2026-12-07 |
 
 ## Consequences drawn (proposals, to confirm)
 
@@ -207,6 +208,27 @@ says so. Research lives in [research/](research/README.md).
   the story needs them, which is also the teaching order. Whether the UI
   hides unavailable concepts entirely or shows them locked is a UX
   question for later. (Follows from C24.)
+
+- **P18: marketing pushes are inorganic growth.** The SRE book separates
+  organic growth (steady adoption) from inorganic growth (launches,
+  campaigns, events) [SRE-01].
+  - **What a push is:** a traffic peak with a shape (ramp, plateau,
+    decay), a visitor mix (new prospects trying the service, not only
+    existing customers), and a conversion into customers.
+  - **Conversion depends on the experience during the peak.** Prospects
+    who meet errors or slowness don't convert. They become negative word
+    of mouth (customer-model §7). Failing during a campaign wastes the ad
+    money and hurts reputation.
+  - **Advance notice is the GM's lever.** With notice ("the marketing
+    team launches on the 14th"), the player can add capacity ahead of time
+    or prepare elastic capacity. Without notice (an unplanned flash crowd,
+    a viral post), they need headroom or autoscaling. Lead time is where
+    cloud elasticity and bare metal differ (v0.9).
+  - **It can come as an event or as an opportunity.** As an event,
+    marketing runs it and the player is told. As an opportunity (P14), the
+    player decides to buy the campaign, pays for it, and owns the
+    capacity risk.
+  (Follows from C26.)
 
 ## Open questions
 
