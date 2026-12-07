@@ -1,8 +1,8 @@
 # Sources register
 
-Every source cited in the research notes, by id. The "what it supports" column stays in each note's own Sources table; this register answers "where did that come from" and "have we used this before". Generated from the notes' tables on 2026-12-07; regenerate after a note changes rather than editing by hand.
+Every source cited in the research notes, by id. The "what it supports" column stays in each note's own Sources table; this register answers "where did that come from" and "have we used this before". Generated from the notes' tables (last 2026-12-07); regenerate after a note changes rather than editing by hand.
 
-225 entries across 5 notes.
+259 entries across 6 notes.
 
 ## SRE and HA fundamentals ([sre-ha-fundamentals.md](sre-ha-fundamentals.md)) — 37
 
@@ -253,6 +253,45 @@ Every source cited in the research notes, by id. The "what it supports" column s
 | INC-31 | How and why the leap second affected Cloudflare DNS | Cloudflare | https://blog.cloudflare.com/how-and-why-the-leap-second-affected-cloudflare-dns/ |
 | INC-32 | Roblox Return to Service 10/28-10/31 2021 | Roblox | https://about.roblox.com/newsroom/2022/01/roblox-return-to-service-10-28-10-31-2021/ |
 | INC-33 | October 21 post-incident analysis | GitHub | https://github.blog/news-insights/company-news/oct21-post-incident-analysis/ |
+
+## Customer model ([customer-model.md](customer-model.md)) — 34
+
+| id | title | author/org | URL |
+|---|---|---|---|
+| CUS-01 | Setting SLOs: a step-by-step guide (2020-07-11) | Cindy Quach / Google Cloud | https://cloud.google.com/blog/products/management-tools/practical-guide-to-setting-slos |
+| CUS-02 | Product-Focused Reliability for SRE | Carl Crous, Parker Roth, Victoria Hurd / Google | https://sre.google/resources/practices-and-processes/product-focused-reliability-for-sre/ |
+| CUS-03 | When More Pain Is Preferred to Less: Adding a Better End, Psychological Science 4(6) 1993 | Kahneman, Fredrickson, Schreiber, Redelmeier | https://ius.uzh.ch/dam/jcr:5ae9adc9-61ec-4174-b37c-4b752f36c23b/Kahnemann%20et%20al.%20-%20When%20More%20Pain%20is%20Preferred%20to%20Less%20(1993).pdf |
+| CUS-04 | Memories of colonoscopy: a randomized trial, Pain 104 (2003) | Redelmeier, Katz, Kahneman | https://doi.org/10.1016/S0304-3959(03)00003-4 |
+| CUS-05 | All's well that ends (and peaks) well? A meta-analysis of the peak-end rule and duration neglect, OBHDP 170 (2022) | Alaybek et al. | https://ideas.repec.org/a/eee/jobhdp/v170y2022ics0749597822000334.html |
+| CUS-06 | Service Encounters as a Sequence of Events: The Importance of Peak Experiences, J. Service Research 7(1) 2004 | Verhoef, Antonides, de Hoog | https://doi.org/10.1177/1094670504266137 |
+| CUS-07 | Bad Is Stronger Than Good, Review of General Psychology 5(4) 2001 | Baumeister, Bratslavsky, Finkenauer, Vohs | https://fbaum.unc.edu/teaching/articles/Baumeister_2001.pdf |
+| CUS-08 | Service Recovery Paradox: A Meta-Analysis, J. Service Research 10(1) 2007 | de Matos, Henrique, Rossi | https://doi.org/10.1177/1094670507303012 |
+| CUS-09 | The service recovery paradox: true but overrated?, IJSIM 19(4) 2008 | Stefan Michel, Matthew L. Meuter | https://doi.org/10.1108/09564230810891897 |
+| CUS-10 | Service recovery paradox | Wikipedia | https://en.wikipedia.org/wiki/Service_recovery_paradox |
+| CUS-11 | The science of silence: when saying "sorry" backfires (summary of J. Consumer Research article, 2026) | Belk College (UNC Charlotte), on Jenkins, Fombelle, Steffel | https://belkcollege.charlotte.edu/?p=43131 |
+| CUS-12 | Cloud computing's reliability gap (2008-02-29) | Jon Fortt / Fortune | https://fortune.com/2008/02/29/cloud-computings-reliability-gap/ |
+| CUS-13 | Zone-of-tolerance moderates the service quality-outcome relationship, J. Services Marketing 21(2) 2007 | Yap, Sweeney | https://doi.org/10.1108/08876040710737895 |
+| CUS-14 | Satisfaction, Repurchase Intent, and Repurchase Behavior, JMR 38(1) 2001 | Vikas Mittal, Wagner Kamakura | https://doi.org/10.1509/jmkr.38.1.131.18832 |
+| CUS-15 | A Dynamic Model of the Duration of the Customer's Relationship with a Continuous Service Provider, Marketing Science 17(1) 1998 | Ruth N. Bolton | https://ideas.repec.org/a/inm/ormksc/v17y1998i1p45-65.html |
+| CUS-16 | How to Project Customer Retention, J. Interactive Marketing 21(1) 2007 | Peter Fader, Bruce Hardie | https://faculty.wharton.upenn.edu/wp-content/uploads/2012/04/Fader_hardie_jim_07.pdf |
+| CUS-17 | "How to Project Customer Retention" Revisited: The Role of Duration Dependence, JIM 43 (2018) | Fader, Hardie, Liu, Davin, Steenburgh | https://econpapers.repec.org/RePEc:eee:joinma:v:43:y:2018:i:c:p:1-16 |
+| CUS-18 | Valuing Customers (JMR 41, 2004; working paper 2003) | Sunil Gupta, Donald Lehmann, Jennifer Ames Stuart | https://business.columbia.edu/sites/default/files-efs/pubfiles/534/Valuing_Customers--JMR_2003.pdf |
+| CUS-19 | What Is the True Value of a Lost Customer?, J. Service Research 5(3) 2003 | Hogan, Lemon, Libai | https://studysites.uk.sagepub.com/clow/study/articles/PDFs/14_Hogan.pdf |
+| CUS-20 | The NPV of bad news, IJRM 24(3) 2007 | Goldenberg, Libai, Moldovan, Muller | https://doi.org/10.1016/j.ijresmar.2007.02.003 |
+| CUS-21 | Understanding online firestorms, J. Marketing Communications 20(1–2) 2014 | Pfeffer, Zorbach, Carley | https://doi.org/10.1080/13527266.2013.797778 |
+| CUS-22 | Outage Detection via Real-Time Social Stream Analysis (WWW 2012 companion) | Augustine, Cushing, Dekhtyar, McEntee, Paterson, Tognetti | https://archives.iw3c2.org/www2012/proceedings/companion/p13.pdf |
+| CUS-23 | When Downdetector warns of an outage, some hear it crying wolf (NYT, republished 2026-11-22) | Michael Levenson / The Star | https://www.thestar.com.my/tech/tech-news/2026/11/22/when-downdetector-warns-of-an-outage-some-hear-it-crying-wolf |
+| CUS-24 | The One Number You Need to Grow, HBR Dec 2003 | Frederick F. Reichheld | https://hbr.org/2003/12/the-one-number-you-need-to-grow |
+| CUS-25 | Measuring your Net Promoter Score | Bain & Company | https://www.netpromotersystem.com/about/measuring-your-net-promoter-score/ |
+| CUS-26 | A Longitudinal Examination of Net Promoter and Firm Revenue Growth, J. Marketing 71 (2007) | Keiningham, Cooil, Andreassen, Aksoy | https://research.hub.ku.edu.tr/entities/publication/6c8605c0-154e-4020-bcd9-2e7e3e1f1550 |
+| CUS-27 | Report: Customer Churn Rate (help centre, updated 2026-11-19) | ChartMogul | https://help.chartmogul.com/hc/en-us/articles/203359321 |
+| CUS-28 | Failed payment recovery: a data-based strategy (2026-04-30) | Matthew Calhoun / Recurly | https://recurly.com/blog/failed-payment-recovery-data-based-strategy/ |
+| CUS-29 | Slack waters down cloud SLA after $8.2 million payout (2019-09-05); Slack SLA page (effective 2024-07-11) | Jonathan Dame / TechTarget; Slack | https://www.techtarget.com/searchunifiedcommunications/news/252470248/Slack-waters-down-cloud-SLA-after-82-million-payout |
+| CUS-30 | Cutting Corners and Working Overtime: Quality Erosion in the Service Industry, Management Science 47(7) 2001 | Rogelio Oliva, John D. Sterman | https://ideas.repec.org/a/inm/ormnsc/v47y2001i7p894-914.html |
+| CUS-31 | Business Dynamics: Systems Thinking and Modeling for a Complex World (McGraw-Hill 2000) | John D. Sterman | https://mitmgmtfaculty.mit.edu/jsterman/business-dynamics/ |
+| CUS-32 | 15.871 Introduction to System Dynamics, Assignment 4 (Fall 2013) | MIT OpenCourseWare | https://ocw.mit.edu/courses/15-871-introduction-to-system-dynamics-fall-2013/660f170f78a6df6cb9008ffd4ebe1e99_MIT15_871F13_ass4.pdf |
+| CUS-33 | OpenRCT2 `src/openrct2/entity/Guest.cpp` (develop branch) | OpenRCT2 contributors | https://github.com/OpenRCT2/OpenRCT2/blob/develop/src/openrct2/entity/Guest.cpp |
+| CUS-34 | OpenRCT2 `src/openrct2/world/Park.cpp` (develop branch) | OpenRCT2 contributors | https://github.com/OpenRCT2/OpenRCT2/blob/develop/src/openrct2/world/Park.cpp |
 
 ## Sources cited by more than one id
 

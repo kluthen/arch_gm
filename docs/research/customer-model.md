@@ -1,55 +1,41 @@
 # Customer model: how customers react to the service (research for arch_gm)
 
-Research note on modelling customer behaviour reactively: what customers
-experience, how that experience turns into satisfaction, churn, word of mouth
-and revenue, and which signals a player without monitoring would see. Notes are
-research, not decisions. §7 is a **proposal** for the spec work to accept or
-reject.
-
-Related notes, cited by id rather than repeated: Apdex and latency percentiles
-(simulation-models §3, [SIM-09], [SIM-10]); diurnal and time-zone traffic and
-Bass diffusion (simulation-models §5, [SIM-18], [SIM-19]); churn benchmarks,
-pricing, latency-to-revenue evidence and SLA credits (costs-and-hosting §6,
-[COST-17], [COST-49]–[COST-58]); SLI/SLO/error budget (sre-ha-fundamentals §2,
-[SRE-02], [SRE-05], [WB-01]); incidents with customer impact
-(incidents-catalog, [INC-21], [INC-23]).
+How customer experience turns into satisfaction, churn, word of mouth and
+revenue, and which signals a player without monitoring would see. Research,
+not decisions; §7 is a **proposal**. Cited by id, not repeated: Apdex
+(simulation-models §3), traffic and Bass (§5), churn, pricing, latency-revenue
+evidence and SLA credits (costs-and-hosting §6), SLI/SLO (sre-ha-fundamentals
+§2), incidents (incidents-catalog).
 
 ## Summary
 
-- SRE practice measures reliability as customers experience it: SLOs start
-  from **critical user journeys** (CUJs) ordered by business impact
+- SLOs start from **critical user journeys** ordered by business impact
   [CUS-01][WB-01]. Request-based availability counts failed requests, so an
-  outage when nobody sends requests costs nothing in the SLI [SRE-02]. A server
-  can be "up" while a journey fails, and the reverse [CUS-02].
-- Segments differ in what they value and in how they can leave. Enterprise
-  customers have contracts, SLAs and credits and can only leave at renewal.
-  Self-serve customers leave any month. Free users bring no revenue but drive
-  word of mouth. Monthly churn falls as revenue per account rises: about 6–7%
-  under $10 ARPA, 1–2% at $500+ [CUS-27].
+  outage when nobody sends requests costs nothing [SRE-02]; a server can be
+  "up" while a journey fails [CUS-02].
+- Segments differ in what they value and how they can leave: enterprise only
+  at renewal (SLA credits meanwhile), self-serve any month, free users silently
+  (but they drive word of mouth). Monthly churn is 6–7% under $10 ARPA and
+  1–2% at $500+ [CUS-27].
 - Remembered experience is not the average of experience. Memory is dominated
   by the worst moment and the end (peak-end rule) and largely ignores duration
   [CUS-03][CUS-04]. A 2022 meta-analysis confirms this but finds the plain
   average predicts about as well [CUS-05]. Bad weighs more than good [CUS-07].
   The service recovery paradox is real but rare and small [CUS-09][CUS-10].
-- Churn models that a fixed-timestep flow engine can use directly:
-  proportional hazard on cumulative satisfaction (Bolton) [CUS-15],
-  shifted-beta-geometric renewal for contracts [CUS-16], customer lifetime
-  value [CUS-18], Bass diffusion with negative word of mouth
-  [SIM-19][CUS-20][CUS-19], and Sterman/Oliva stock-and-flow structures
-  [CUS-31][CUS-30]. RollerCoaster Tycoon's open-source reimplementation shows
-  a playable, verified version: per-guest happiness slews toward a target, and
-  the share of happy guests drives a park rating that drives arrivals
-  [CUS-33][CUS-34].
+- Reusable models: hazard on cumulative satisfaction [CUS-15], sBG contract
+  renewals [CUS-16], customer lifetime value [CUS-18], Bass with negative word
+  of mouth [SIM-19][CUS-20], Sterman/Oliva stock-and-flow [CUS-31][CUS-30].
+  OpenRCT2 shows a verified game version: happiness slews toward a target, the
+  happy share drives a rating that drives arrivals [CUS-33][CUS-34].
 - Without monitoring, the player learns of problems late, from support
   tickets (Netflix: 15–60 min after a disruption [CUS-22]; Atlassian: first
   ticket 8 min after the incident [INC-23]), social media spikes against a
   baseline [CUS-23], then refunds and credit claims (days), then non-renewals
   and pipeline stalls (weeks to months).
-- §7 proposes, per segment: a customer count, a satisfaction stock with
-  asymmetric memory, a decaying "worst episode" stock, a public reputation
-  stock, renewal cohorts for contract segments, and delay lines for the
-  signals. Everything is updated per tick from per-journey Apdex weighted by
-  the segment's **active traffic**, so exposure-free failures cost nothing.
+- §7 proposes per segment a count, an asymmetric satisfaction stock, a
+  decaying worst-episode stock, renewal cohorts, a shared reputation stock and
+  signal delay lines, all driven by per-journey Apdex weighted by the
+  segment's **active traffic**, so failures nobody saw cost nothing.
 
 ---
 
@@ -317,13 +303,10 @@ removes the bias; it does not change what customers feel.
 
 ## 6. Reusable quantitative models and game mechanics
 
-**Management science / marketing.**
-- Proportional hazard on cumulative satisfaction, anchor-and-update [CUS-15].
-- sBG renewal model (closed form, spreadsheet-sized) [CUS-16][CUS-17].
-- Customer lifetime value / customer equity: cohorts `n0·r^t`, LV sum
-  [CUS-18]; lost-customer value including word of mouth [CUS-19].
-- Bass diffusion [SIM-19] and its agent-based negative-WOM extension [CUS-20].
-- Zone of tolerance (two thresholds, non-linear response) [CUS-13].
+**Management science / marketing** (detailed in §3–§4): Bolton's hazard with
+anchor-and-update [CUS-15]; sBG renewals [CUS-16][CUS-17]; customer equity
+cohorts `n0·r^t` [CUS-18] and lost-customer value [CUS-19]; Bass with
+negative WOM [SIM-19][CUS-20]; zone of tolerance [CUS-13].
 
 **System dynamics.**
 - Sterman's Business Dynamics: S-shaped growth from a reinforcing
@@ -371,6 +354,7 @@ PRNG.
 | `P_s` | Worst-episode stock (peak badness, decays) | 0–1 |
 | `G_s` | Grievance count: incidents remembered in the window (patience used) | ≥ 0 |
 | `F_s` | Fractional-churn accumulator (to remove whole customers deterministically) | ≥ 0 |
+| `Lost_s` | Prospects lost to negative word of mouth | ≥ 0 |
 | per account a (contract segments) | `renewal_at`, `S_a` (or segment S), `credits_owed` | — |
 | global `Rep` | Public reputation | 0–1 |
 | global `Pipe` | Enterprise sales pipeline stock (leads in negotiation) | ≥ 0 |
@@ -510,14 +494,10 @@ unless they buy monitoring.
 
 ## Open points / not verified
 
-- Status-page effect on churn or trust: no peer-reviewed quantification
-  found; only case evidence [CUS-12], [INC-23].
-- de Matos et al. (2007) [CUS-08] read only through a summary [CUS-10].
-- Keaveney (1995) switching-reasons shares not verified; not used.
-- Freemium conversion 2–5% is commonly attributed to HBR (Kumar 2014); the
-  HBR page does not show it.
-- No source for B2B notice lead time before non-renewal, ticket propensity
-  per segment, or the share of silent churners.
+- No peer-reviewed quantification of status pages' effect on churn or trust;
+  de Matos et al. [CUS-08] read only via [CUS-10]; freemium 2–5% unverified.
+- No source for non-renewal notice lead time, ticket propensity per segment,
+  or the share of silent churners.
 
 ## Sources
 

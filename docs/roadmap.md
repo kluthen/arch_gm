@@ -78,13 +78,32 @@ The game becomes a game. Built on the customer-model research note.
   - a satisfaction stock.
 - **Traffic mix:** endpoints with different costs, and the read/write
   ratio.
-- **Customer behaviour:** satisfaction updated from the experience in
-  each segment's active hours; churn, renewal and acquisition; word of
-  mouth.
+- **Customer behaviour,** following the proposed model in
+  [customer-model](research/customer-model.md) §7:
+  - **A tick only counts if the segment was active.** If a segment sent
+    no traffic in a tick, its satisfaction doesn't move (C11 made
+    mechanical).
+  - **Satisfaction falls fast and recovers slowly.** It is driven by
+    per-journey Apdex.
+  - **The worst episode is remembered,** and decays over weeks.
+  - **Repeat incidents count separately:** a grievance count against
+    each segment's patience.
+  - **Self-serve churn** is a hazard on remembered satisfaction. Whole
+    customers are removed through an accumulator, so the result stays
+    deterministic.
+  - **Contract segments decide only at renewal.** That makes a delayed
+    cliff months later.
+  - **Acquisition:** Bass diffusion with signed word of mouth, scaled by
+    a reputation stock.
 - **Cash flow:** revenue in on a billing cycle, costs out each tick, and
   bankruptcy as the loss condition (C11).
-- **Signals without monitoring:** support tickets and complaints, arriving
-  with a delay.
+- **Signals without monitoring:** support tickets, social-media spikes and
+  refund requests, arriving with a delay (tickets 15–60 min, social 2–10
+  min above baseline, refunds days).
+- **Scenario data, not code:** segment list, sizes, prices, active hours,
+  journeys and their thresholds, patience, market size. The smoothing
+  constants are engine constants, and most of them are still assumptions
+  to tune with playtests.
 - **Panels:** revenue and happiness (Apdex per segment, proposed).
 - Settles Q1 (win condition) and Q4 (time and billing units).
 
@@ -202,6 +221,9 @@ feature set grows.
 - **Error budgets and burn-rate alerts.**
 - **Enterprise segments under contract:** they cannot churn mid-term
   but may not renew, and SLA breaches cost credits.
+- **Credits and churn are measured differently.** Credits use the
+  contract's own measurement window; churn uses what customers perceived.
+  A player can pay no credits and still lose the account.
 - **Optional status page:** incident communication affects trust.
 
 ### v0.11: third parties

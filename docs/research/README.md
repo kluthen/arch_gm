@@ -14,8 +14,8 @@ Notes are research, not decisions: what the game does is decided elsewhere
 | [prior-art.md](prior-art.md) | Existing games, simulators and game-like SRE training practices | `ART-` | draft (ART-01–44) |
 | [costs-and-hosting.md](costs-and-hosting.md) | Hosting models, billing shapes, representative prices, cloud vs bare metal, FinOps, SaaS revenue and the cost of downtime | `COST-` | draft (COST-01–61) |
 | [incidents-catalog.md](incidents-catalog.md) | Notable public outages, their lessons and game-event sketches | `INC-` | draft (33 incidents, 42 sources) |
-| [customer-model.md](customer-model.md) | Reactive customer behaviour: critical user journeys, segments, satisfaction dynamics, churn and acquisition, signals visible without monitoring, a proposed stock-and-flow model | `CUS-` | in progress |
-| [sources.md](sources.md) | Register of every source used, by id (225 entries), generated from the notes' tables | — | current |
+| [customer-model.md](customer-model.md) | Reactive customer behaviour: critical user journeys, segments, satisfaction dynamics, churn and acquisition, signals visible without monitoring, a proposed stock-and-flow model | `CUS-` | draft (CUS-01–34) |
+| [sources.md](sources.md) | Register of every source used, by id (259 entries), generated from the notes' tables | — | current |
 
 ## Conventions
 
@@ -43,3 +43,6 @@ Notes are research, not decisions: what the game does is decided elsewhere
   sources; OVHcloud 2021 has no official postmortem (incidents-catalog).
 - Academic databases (ACM DL, IEEE Xplore) not searched directly
   (prior-art).
+- No peer-reviewed number for the effect of status pages on churn or
+  trust; freemium conversion 2–5% unverified; memory time constants,
+  thresholds and signal propensities are assumptions (customer-model).

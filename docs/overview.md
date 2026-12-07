@@ -112,9 +112,15 @@ From the five notes in [research/](research/README.md):
   shows that GM-run outage drills are an established SRE teaching format.
   ([prior-art](research/prior-art.md))
 
-Still in progress: [customer-model](research/customer-model.md). It covers
-segments, satisfaction dynamics, churn, and the signals visible without
-monitoring.
+- **Customers remember the worst and the latest, and bad weighs more
+  than good.** The service recovery paradox (customers liking you more
+  after a well-handled failure) is rare and small. Silence during an
+  incident frustrates as much as the incident itself. Apologising to
+  customers who never noticed the failure *lowers* their spending.
+  Customer signals arrive late: at Netflix, customer calls revealed
+  disruptions 15–60 minutes in, and tweets in about 2 minutes. The note
+  proposes a deterministic stock-and-flow model per segment, which now
+  backs the roadmap's v0.2. ([customer-model](research/customer-model.md))
 
 ## 5. Stack notes
 
