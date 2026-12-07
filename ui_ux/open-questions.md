@@ -6,7 +6,9 @@ or `ux` prefixes; concept-note IDs (C#, P#) refer to
 [docs/concept-notes.md](../docs/concept-notes.md).
 
 - **Q1 (2026-12-07) — which style direction to take forward.** Three
-  directions are mocked up in [explorations/](explorations/README.md):
+  directions are mocked up in [explorations/](explorations/README.md).
+  *Owner leans towards A, Control Room (C29), and is gathering opinions.*
+  Mocked up:
   Control Room, Service Lines and Workshop. The owner picks one, a
   hybrid, or asks for another round. Recommendation (not a decision):
   Service Lines with Workshop's staging bay and Control Room's min–max
@@ -22,7 +24,10 @@ or `ux` prefixes; concept-note IDs (C#, P#) refer to
   tree. Needed before the Tier 1 strategy, not before Q1.
 
 - **Q3 (2026-12-07) — does the map show flow on an unmonitored box or
-  line?** P10 hides metrics the player has not bought. The dots picture
+  line?** *Owner decision (C27, 2026-12-07): without monitoring the dots
+  are decorative: fixed rate, no information. The mockups that show
+  rate-driven dots on unmonitored lines need adjusting.* Original
+  question: P10 hides metrics the player has not bought. The dots picture
   request rates, so strictly they are a metric too. All three mockups
   assume flow stays visible (the v0.1 brief shows dots before any
   monitoring exists) and only gauges are hidden. If rate is hidden

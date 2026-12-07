@@ -34,6 +34,9 @@ says so. Research lives in [research/](research/README.md).
 | C24 | **Options depend on context.** Which options exist depends on the business. A small business with 10 customers may have no SLI, SLO or SLA defined at all. A scenario therefore states which mechanics and options are available in its world. | 2026-12-07 |
 | C25 | **Unavailable options are invisible.** Options that are not available in a scenario are hidden. A single inert "more options locked" entry signals that more exist. | 2026-12-07 |
 | C26 | **Marketing events.** An ad campaign, a conference, a forum post: these temporarily boost usage and in the end bring a few more customers, so capacity must handle the peak. | 2026-12-07 |
+| C27 | **Without monitoring, the dots are decorative.** On an unmonitored line they move at a fixed rate and carry no information about traffic. | 2026-12-07 |
+| C28 | **Time never runs slower than x1.** There is no slow motion. (Whether pausing is allowed is open: Q6.) | 2026-12-07 |
+| C29 | **UI style: the owner leans towards A, Control Room,** and is waiting for opinions from the people they shared it with (ui_ux/explorations). | 2026-12-07 |
 
 ## Consequences drawn (proposals, to confirm)
 
@@ -230,6 +233,25 @@ says so. Research lives in [research/](research/README.md).
     capacity risk.
   (Follows from C26.)
 
+- **P19: the hosting site is a property of a box or a group.** Sites are
+  the office (on-premises), a colocation facility, a rented dedicated
+  server, a VPS or cloud, or a managed service. Each site decides which
+  physical risks exist and who deals with them. **The office is the
+  richest site:**
+  - power cuts (a UPS helps, for a while);
+  - air-conditioning failure in summer;
+  - a single business internet line, slow upload, a changing IP address;
+  - disk and power-supply failures (RAID helps, until the second disk);
+  - theft, fire, flood;
+  - and the player as "remote hands": someone has to be on site to fix
+    it.
+
+  It is a natural starting point for a small business. Leaving it, for
+  colocation and then cloud, is a lesson in itself. Hardware risks come
+  as background failure rates per component, seeded (P13), backed by
+  real data (Backblaze drive statistics, power reliability figures). The
+  research is pending. (Follows from Q8.)
+
 ## Open questions
 
 - ~~Q1: What is the win condition?~~ Settled: bankruptcy is the loss
@@ -244,3 +266,12 @@ says so. Research lives in [research/](research/README.md).
   billing?~~ Settled in C22 (research/time-model.md, option A).
 - ~~Q5: Do observers watch live, replay later, or both?~~ Settled in C15:
   live watching is the main need, and replay is wanted too.
+- Q6: Does "never slower than x1" (C28) rule out **pause** too? Most
+  management games allow pausing to act during an incident, but it also
+  removes time pressure.
+- Q7: After an alert drops the game to x1 and the player speeds back up,
+  what does that alert do while it stays active? It could block speeding
+  up until it clears, drop the speed again if it fires again, or stay
+  quiet. (ui_ux Q5.)
+- Q8: Should hardware be simulated for servers hosted on-premises (in the
+  office)? See P19.
