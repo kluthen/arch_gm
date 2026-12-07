@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm style exploration B: Service Lines</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Draft design tokens, direction B "Service Lines" (light).
+   Exploration only: not the project's ui_common.css.
+   Segment and state hues start from the Okabe-Ito colour-blind-safe set,
+   darkened where needed to reach 3:1 against the paper and the zone tint.
+   The two segment colours have similar luminance, so segment 2 also carries
+   a dashed dark core: never tell segments apart by hue alone. */
+:root {
+  --sl-paper: #F7F5F0;      /* map and page background */
+  --sl-card: #FFFFFF;       /* stations, panels */
+  --sl-ink: #1B1E23;        /* text, station outline, 15:1 on paper */
+  --sl-ink-2: #555B66;      /* secondary text, 6.6:1 */
+  --sl-rule: #DDD8CE;       /* rules, gauge track */
+  --sl-zone: #E9EEF4;       /* region tint */
+  --sl-seg-1: #0072B2;      /* line colour, segment 1 (blue) */
+  --sl-seg-1-text: #005A8C;
+  --sl-seg-2: #B05C8E;      /* line colour, segment 2 (reddish purple), 3.8:1 on zone; drawn with a dashed core */
+  --sl-seg-2-text: #9B3F73;
+  --sl-sys: #727780;        /* system lines with no customer on them (backup), 3.9:1 on zone */
+  --sl-warn: #B87400;       /* warning ring: dark orange + triangle, 3.5:1 on paper */
+  --sl-warn-fill: #E69F00;  /* warning triangle fill, always with an ink outline */
+  --sl-warn-bg: #FFF3DB;
+  --sl-crit: #D55E00;       /* critical: vermilion + diamond + double ring */
+  --sl-unknown: #B9B4AA;    /* "not monitored": dashed grey + question mark */
+  --sl-font: "Avenir Next", "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+  --sl-text-xs: 11px; --sl-text-sm: 12px; --sl-text-md: 14px; --sl-text-lg: 18px; --sl-text-xl: 28px;
+  --sl-space-1: 4px; --sl-space-2: 8px; --sl-space-3: 12px; --sl-space-4: 16px; --sl-space-6: 24px;
+  --sl-radius: 10px;
+  --sl-line-w: 6px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--sl-paper); color: var(--sl-ink); font-family: var(--sl-font); font-size: var(--sl-text-md); }
+body { min-width: 1280px; display: grid; grid-template-rows: 60px 1fr auto; height: 100vh; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Top bar */
+.top { display: flex; align-items: center; gap: var(--sl-space-6); padding: 0 var(--sl-space-6); border-bottom: 2px solid var(--sl-ink); background: var(--sl-card); }
+.brand { font-weight: 800; font-size: var(--sl-text-lg); }
+.brand small { display: block; font-weight: 500; font-size: var(--sl-text-xs); color: var(--sl-ink-2); }
+.clock { font-weight: 700; font-size: var(--sl-text-lg); font-variant-numeric: tabular-nums; }
+.clock small { font-weight: 500; color: var(--sl-ink-2); font-size: var(--sl-text-sm); margin-left: 6px; }
+.cash { font-weight: 700; font-variant-numeric: tabular-nums; }
+.cash small { font-weight: 500; color: var(--sl-ink-2); font-size: var(--sl-text-sm); }
+.spacer { flex: 1; }
+.speed { display: flex; align-items: center; gap: var(--sl-space-3); }
+.pill { display: flex; background: var(--sl-paper); border: 2px solid var(--sl-ink); border-radius: 999px; padding: 2px; }
+.pill button { font: inherit; font-weight: 700; background: transparent; border: 0; border-radius: 999px; padding: 6px 12px; min-width: 44px; min-height: 32px; color: var(--sl-ink); cursor: pointer; font-variant-numeric: tabular-nums; }
+.pill button[aria-pressed="true"] { background: var(--sl-ink); color: var(--sl-card); }
+.pill button:focus-visible { outline: 3px solid var(--sl-seg-1); outline-offset: 2px; }
+.toggle { font-size: var(--sl-text-sm); color: var(--sl-ink-2); display: flex; align-items: center; gap: 6px; }
+.toggle i { width: 28px; height: 16px; border-radius: 999px; background: var(--sl-ink); position: relative; display: inline-block; }
+.toggle i::after { content: ""; position: absolute; right: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--sl-card); }
+
+main { display: grid; grid-template-columns: 1fr 400px; min-height: 0; }
+.map { min-height: 0; }
+.map svg { width: 100%; height: 100%; display: block; }
+aside { overflow: auto; padding: var(--sl-space-3) var(--sl-space-4); display: flex; flex-direction: column; gap: var(--sl-space-3); border-left: 2px solid var(--sl-ink); background: var(--sl-paper); }
+.card { background: var(--sl-card); border-radius: var(--sl-radius); border: 1px solid var(--sl-rule); padding: var(--sl-space-3) var(--sl-space-4); }
+aside h2 { font-size: var(--sl-text-sm); text-transform: uppercase; letter-spacing: .08em; margin: 0 0 var(--sl-space-2); color: var(--sl-ink-2); }
+
+/* Customers */
+.rider { display: grid; grid-template-columns: 28px 1fr auto; gap: var(--sl-space-3); align-items: start; padding: var(--sl-space-2) 0; }
+.rider + .rider { border-top: 1px solid var(--sl-rule); }
+.badge { width: 26px; height: 26px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; }
+.badge.s1 { background: var(--sl-seg-1); border-radius: 50%; }
+.badge.s2 { background: var(--sl-seg-2); border-radius: 6px; color: #fff; }
+.rider .name { font-weight: 700; }
+.rider .meta { font-size: var(--sl-text-xs); color: var(--sl-ink-2); }
+.apdex { font-size: var(--sl-text-xl); font-weight: 800; line-height: 1; text-align: right; font-variant-numeric: tabular-nums; }
+.apdex small { display: block; font-size: var(--sl-text-xs); font-weight: 600; color: var(--sl-ink-2); }
+.split { grid-column: 2 / 4; }
+.bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; border: 1px solid var(--sl-ink); }
+.bar .s { background: var(--sl-ink); }
+.bar .t { background: #9EA3AB; }
+.bar .f { background: repeating-linear-gradient(45deg, var(--sl-warn) 0 3px, var(--sl-card) 3px 6px); }
+.split .lbl { display: flex; justify-content: space-between; font-size: var(--sl-text-xs); color: var(--sl-ink-2); margin-top: 3px; }
+.chip { display: inline-block; font-size: var(--sl-text-xs); font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--sl-warn-bg); color: #7A4A00; border: 1px solid var(--sl-warn); }
+.facts { grid-column: 2 / 4; display: flex; gap: var(--sl-space-4); font-size: var(--sl-text-sm); color: var(--sl-ink-2); font-variant-numeric: tabular-nums; }
+.facts b { color: var(--sl-ink); }
+
+/* Costs */
+.total { display: flex; align-items: baseline; justify-content: space-between; }
+.total b { font-size: var(--sl-text-xl); font-weight: 800; font-variant-numeric: tabular-nums; }
+.total span { color: var(--sl-ink-2); font-size: var(--sl-text-sm); }
+.stack { position: relative; display: flex; height: 18px; margin: 28px 0 6px; border: 2px solid var(--sl-ink); border-radius: 4px; overflow: visible; }
+.stack i { display: block; height: 100%; border-right: 2px solid var(--sl-card); background: #C9C4BA; }
+.stack i:nth-child(even) { background: #E2DED6; }
+.stack i.on { background: var(--sl-ink); }
+.stack .call { position: absolute; top: -24px; font-size: var(--sl-text-xs); font-weight: 700; white-space: nowrap; }
+.stack .call::after { content: ""; position: absolute; left: 10px; top: 15px; border: 5px solid transparent; border-top-color: var(--sl-ink); }
+ul.rows { list-style: none; margin: var(--sl-space-2) 0 0; padding: 0; font-size: var(--sl-text-sm); font-variant-numeric: tabular-nums; }
+.rows li { display: flex; gap: 6px; padding: 2px 0; color: var(--sl-ink-2); }
+.rows li .dots { flex: 1; border-bottom: 1px dotted var(--sl-rule); transform: translateY(-4px); }
+.rows li.on { color: var(--sl-ink); font-weight: 700; }
+.rows li.sub { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--sl-rule); color: var(--sl-ink); }
+
+/* Notices */
+.notice { display: grid; grid-template-columns: 22px 1fr auto; gap: var(--sl-space-2); padding: 4px 0; font-size: var(--sl-text-sm); align-items: start; }
+.notice + .notice { border-top: 1px solid var(--sl-rule); }
+.notice .when { color: var(--sl-ink-2); font-variant-numeric: tabular-nums; }
+.notice.alert { background: var(--sl-warn-bg); margin: 0 -16px; padding: 8px 16px; border-left: 4px solid var(--sl-warn); }
+.mini { width: 18px; height: 18px; display: grid; place-items: center; font-size: 10px; font-weight: 800; color: #fff; }
+.mini.s1 { background: var(--sl-seg-1); border-radius: 50%; }
+.mini.s2 { background: var(--sl-seg-2); border-radius: 4px; color: #fff; }
+
+footer { white-space: nowrap; display: flex; gap: var(--sl-space-6); padding: 8px var(--sl-space-6); border-top: 2px solid var(--sl-ink); background: var(--sl-card); font-size: var(--sl-text-sm); color: var(--sl-ink-2); align-items: center; }
+footer .ln { display: inline-block; width: 22px; height: 5px; border-radius: 3px; vertical-align: 2px; margin-right: 6px; }
+
+/* SVG classes */
+.zone { fill: var(--sl-zone); }
+.zone-label { fill: #3D5A80; font: 800 13px var(--sl-font); letter-spacing: .06em; }
+.net { fill: none; stroke: #9DB0C7; stroke-width: 1.5; stroke-dasharray: 1 5; stroke-linecap: round; }
+.net-label { fill: #5D7390; font: 600 11px var(--sl-font); }
+.ln-1 { fill: none; stroke: var(--sl-seg-1); stroke-width: var(--sl-line-w); stroke-linejoin: round; stroke-linecap: round; }
+.ln-2 { fill: none; stroke: var(--sl-seg-2); stroke-width: var(--sl-line-w); stroke-linejoin: round; stroke-linecap: round; }
+.ln-2-core { fill: none; stroke: var(--sl-ink); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.ln-sys { fill: none; stroke: var(--sl-sys); stroke-width: 3; stroke-dasharray: 2 6; stroke-linecap: round; }
+.rider-dot { fill: #fff; }
+.stn { fill: var(--sl-card); stroke: var(--sl-ink); stroke-width: 3; }
+.stn-ext { fill: var(--sl-card); stroke: var(--sl-ink-2); stroke-width: 2; stroke-dasharray: 6 4; }
+.stn-name { fill: var(--sl-ink); font: 800 14px var(--sl-font); }
+.stn-sub { fill: var(--sl-ink-2); font: 500 11px var(--sl-font); }
+.stn-num { fill: var(--sl-ink); font: 700 11px var(--sl-font); }
+.trk { fill: none; stroke: var(--sl-rule); stroke-width: 4; }
+.val { fill: none; stroke: var(--sl-ink); stroke-width: 4; }
+.val.warn { stroke: var(--sl-warn); stroke-width: 5; }
+.unk { fill: none; stroke: var(--sl-unknown); stroke-width: 4; stroke-dasharray: 3 3; }
+.g-num { fill: var(--sl-ink); font: 700 10px var(--sl-font); }
+.g-num.warn { fill: #7A4A00; }
+.g-num.unk { fill: var(--sl-ink-2); }
+.g-key { fill: var(--sl-ink-2); font: 600 9px var(--sl-font); }
+.ring-warn { fill: none; stroke: var(--sl-warn); stroke-width: 3; }
+.ring-sel { fill: none; stroke: var(--sl-ink); stroke-width: 2; stroke-dasharray: 8 4; }
+.flag { fill: var(--sl-warn-bg); stroke: var(--sl-warn); stroke-width: 2; }
+.flag-t { fill: #5C3800; font: 700 12px var(--sl-font); }
+.flag-s { fill: #7A4A00; font: 500 11px var(--sl-font); }
+.tkt { fill: var(--sl-card); stroke: var(--sl-ink-2); stroke-width: 1.2; }
+.tkt-t { fill: var(--sl-ink); font: 600 11px var(--sl-font); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">Tillbook <small>Scenario: growing pains</small></div>
+  <div class="clock">Tue 14:20 <small>day 41 · UTC</small></div>
+  <div class="cash">$12,350 <small>cash · +$1,358/mo</small></div>
+  <div class="spacer"></div>
+  <div class="speed">
+    <span class="toggle"><i aria-hidden="true"></i>Slow to x1 on alerts</span>
+    <div class="pill" role="group" aria-label="Game speed">
+      <button aria-pressed="false" aria-label="Pause">❚❚</button>
+      <button aria-pressed="false">x1</button>
+      <button aria-pressed="false">x10</button>
+      <button aria-pressed="true">x100</button>
+      <button aria-pressed="false">x1000</button>
+    </div>
+  </div>
+</header>
+
+<main>
+<div class="map">
+<svg viewBox="0 0 1000 620" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" role="img" aria-label="Service map drawn as lines: each customer segment is a coloured line through the boxes it uses">
+  <defs>
+    <!-- Base routes. Each corridor is drawn twice, offset, once per segment. -->
+    <path id="t-shops" d="M190 150 H220 L296 226 V300"/>
+    <path id="t-ent"   d="M190 450 H220 L310 360 V300"/>
+    <path id="c-a1"    d="M303 300 V230 L381 152 H500"/>
+    <path id="c-a2"    d="M303 300 V370 L381 452 H500"/>
+    <path id="c-1db"   d="M620 152 H640 L700 212 V296 H730"/>
+    <path id="c-2db"   d="M620 452 H640 L700 392 V316 H730"/>
+    <path id="n-bk"    d="M850 306 H932 V500"/>
+  </defs>
+
+  <!-- Region as a fare-zone tint -->
+  <rect x="236" y="62" width="630" height="534" rx="28" class="zone"/>
+  <rect x="252" y="76" width="22" height="22" rx="4" fill="#3D5A80"/><text x="263" y="92" text-anchor="middle" fill="#fff" font-weight="800" font-size="12">1</text>
+  <text x="282" y="92" class="zone-label">EU CENTRAL</text>
+  <rect x="470" y="98" width="388" height="478" rx="18" class="net"/>
+  <text x="848" y="566" text-anchor="end" class="net-label">Private network</text>
+
+  <!-- Lines: segment 1 blue, segment 2 purple; parallel where they share a corridor -->
+  <use xlink:href="#t-shops" class="ln-1"/>
+  <use xlink:href="#t-ent" class="ln-2"/>
+  <use xlink:href="#c-a1" class="ln-1" transform="translate(-4.5 -4.5)"/>
+  <use xlink:href="#c-a1" class="ln-2" transform="translate(4.5 4.5)"/>
+  <use xlink:href="#c-a2" class="ln-1" transform="translate(4.5 -4.5)"/>
+  <use xlink:href="#c-a2" class="ln-2" transform="translate(-4.5 4.5)"/>
+  <use xlink:href="#c-1db" class="ln-1" transform="translate(4.5 -4.5)"/>
+  <use xlink:href="#c-1db" class="ln-2" transform="translate(-4.5 4.5)"/>
+  <use xlink:href="#c-2db" class="ln-1" transform="translate(-4.5 -4.5)"/>
+  <use xlink:href="#c-2db" class="ln-2" transform="translate(4.5 4.5)"/>
+  <use xlink:href="#t-ent" class="ln-2-core"/>
+  <use xlink:href="#c-a1" class="ln-2-core" transform="translate(4.5 4.5)"/>
+  <use xlink:href="#c-a2" class="ln-2-core" transform="translate(-4.5 4.5)"/>
+  <use xlink:href="#c-1db" class="ln-2-core" transform="translate(-4.5 4.5)"/>
+  <use xlink:href="#c-2db" class="ln-2-core" transform="translate(4.5 4.5)"/>
+  <use xlink:href="#n-bk" class="ln-sys"/>
+  <text x="940" y="410" class="stn-sub" transform="rotate(90 940 410)">Nightly backup · 02:00</text>
+
+  <!-- Riders: density = rate, speed = latency -->
+  <g class="rider-dot">
+    <circle r="2.2"><animateMotion dur="3s" begin="0s" repeatCount="indefinite"><mpath xlink:href="#t-shops"/></animateMotion></circle>
+    <circle r="2.2"><animateMotion dur="3s" begin="-0.375s" repeatCount="indefinite"><mpath xlink:href="#t-shops"/></animateMotion></circle>
+    <circle r="2.2"><animateMotion dur="3s" begin="-0.75s" repeatCount="indefinite"><mpath xlink:href="#t-shops"/></animateMotion></circle>
+    <circle r="2.2"><animateMotion dur="3s" begin="-1.125s" repeatCount="indefinite"><mpath xlink:href="#t-shops"/></animateMotion></circle>
+    <circle r="2.2"><animateMotion dur="3s" begin="-1.5s" repeatCount="indefinite"><mpath xlink:href="#t-shops"/></animateMotion></circle>
+    <circle r="2.2"><animateMotion dur="3s" begin="-1.875s" repeatCount="indefinite"><mpath xlink:href="#t-shops"/></animateMotion></circle>
+    <circle r="2.2"><animateMotion dur="3s" begin="-2.25s" repeatCount="indefinite"><mpath xlink:href="#t-shops"/></animateMotion></circle>
+    <circle r="2.2"><animateMotion dur="3s" begin="-2.625s" repeatCount="indefinite"><mpath xlink:href="#t-shops"/></animateMotion></circle>
+    <circle r="2.2"><animateMotion dur="3.6s" begin="0s" repeatCount="indefinite"><mpath xlink:href="#t-ent"/></animateMotion></circle>
+    <circle r="2.2"><animateMotion dur="3.6s" begin="-0.9s" repeatCount="indefinite"><mpath xlink:href="#t-ent"/></animateMotion></circle>
+    <circle r="2.2"><animateMotion dur="3.6s" begin="-1.8s" repeatCount="indefinite"><mpath xlink:href="#t-ent"/></animateMotion></circle>
+    <circle r="2.2"><animateMotion dur="3.6s" begin="-2.7s" repeatCount="indefinite"><mpath xlink:href="#t-ent"/></animateMotion></circle>
+    <!-- to app-1: slow, on both segment lines -->
+    <g transform="translate(-4.5 -4.5)">
+      <circle r="2.2"><animateMotion dur="5.4s" begin="0s" repeatCount="indefinite"><mpath xlink:href="#c-a1"/></animateMotion></circle>
+      <circle r="2.2"><animateMotion dur="5.4s" begin="-1.35s" repeatCount="indefinite"><mpath xlink:href="#c-a1"/></animateMotion></circle>
+      <circle r="2.2"><animateMotion dur="5.4s" begin="-2.7s" repeatCount="indefinite"><mpath xlink:href="#c-a1"/></animateMotion></circle>
+      <circle r="2.2"><animateMotion dur="5.4s" begin="-4.05s" repeatCount="indefinite"><mpath xlink:href="#c-a1"/></animateMotion></circle>
+    </g>
+    <g transform="translate(4.5 4.5)">
+      <circle r="2.2"><animateMotion dur="5.4s" begin="-0.6s" repeatCount="indefinite"><mpath xlink:href="#c-a1"/></animateMotion></circle>
+      <circle r="2.2"><animateMotion dur="5.4s" begin="-3.3s" repeatCount="indefinite"><mpath xlink:href="#c-a1"/></animateMotion></circle>
+    </g>
+    <!-- to app-2: quick -->
+    <g transform="translate(4.5 -4.5)">
+      <circle r="2.2"><animateMotion dur="2.4s" begin="0s" repeatCount="indefinite"><mpath xlink:href="#c-a2"/></animateMotion></circle>
+      <circle r="2.2"><animateMotion dur="2.4s" begin="-0.6s" repeatCount="indefinite"><mpath xlink:href="#c-a2"/></animateMotion></circle>
+      <circle r="2.2"><animateMotion dur="2.4s" begin="-1.2s" repeatCount="indefinite"><mpath xlink:href="#c-a2"/></animateMotion></circle>
+      <circle r="2.2"><animateMotion dur="2.4s" begin="-1.8s" repeatCount="indefinite"><mpath xlink:href="#c-a2"/></animateMotion></circle>
+    </g>
+    <g transform="translate(-4.5 4.5)">
+      <circle r="2.2"><animateMotion dur="2.4s" begin="-0.3s" repeatCount="indefinite"><mpath xlink:href="#c-a2"/></animateMotion></circle>
+      <circle r="2.2"><animateMotion dur="2.4s" begin="-1.5s" repeatCount="indefinite"><mpath xlink:href="#c-a2"/></animateMotion></circle>
+    </g>
+    <!-- to the database -->
+    <g transform="translate(4.5 -4.5)">
+      <circle r="2.2"><animateMotion dur="2.6s" begin="0s" repeatCount="indefinite"><mpath xlink:href="#c-1db"/></animateMotion></circle>
+      <circle r="2.2"><animateMotion dur="2.6s" begin="-1.3s" repeatCount="indefinite"><mpath xlink:href="#c-1db"/></animateMotion></circle>
+    </g>
+    <g transform="translate(-4.5 4.5)">
+      <circle r="2.2"><animateMotion dur="2.6s" begin="-0.6s" repeatCount="indefinite"><mpath xlink:href="#c-1db"/></animateMotion></circle>
+    </g>
+    <g transform="translate(-4.5 -4.5)">
+      <circle r="2.2"><animateMotion dur="2.6s" begin="-0.4s" repeatCount="indefinite"><mpath xlink:href="#c-2db"/></animateMotion></circle>
+      <circle r="2.2"><animateMotion dur="2.6s" begin="-1.7s" repeatCount="indefinite"><mpath xlink:href="#c-2db"/></animateMotion></circle>
+    </g>
+    <g transform="translate(4.5 4.5)">
+      <circle r="2.2"><animateMotion dur="2.6s" begin="-1s" repeatCount="indefinite"><mpath xlink:href="#c-2db"/></animateMotion></circle>
+    </g>
+    <!-- pile-up waiting at app-1's platform -->
+    <circle cx="474" cy="147.5" r="2.2"/><circle cx="480" cy="147.5" r="2.2"/><circle cx="486" cy="147.5" r="2.2"/><circle cx="492" cy="147.5" r="2.2"/><circle cx="498" cy="147.5" r="2.2"/>
+    <circle cx="486" cy="156.5" r="2.2"/><circle cx="492" cy="156.5" r="2.2"/><circle cx="498" cy="156.5" r="2.2"/>
+  </g>
+
+  <!-- Termini: customer segments -->
+  <g transform="translate(40 115)">
+    <rect width="150" height="70" rx="12" class="stn"/>
+    <circle cx="22" cy="24" r="12" fill="#0072B2"/><text x="22" y="28" text-anchor="middle" fill="#fff" font-weight="800" font-size="12">S</text>
+    <text x="42" y="22" class="stn-name">Small shops</text>
+    <text x="42" y="38" class="stn-sub">EU · self-serve</text>
+    <text x="12" y="58" class="stn-num">342 customers · 41/s</text>
+  </g>
+  <g transform="translate(40 192)">
+    <rect width="200" height="26" rx="6" class="tkt"/>
+    <text x="10" y="17" class="tkt-t">✉ 3 tickets: "Invoices take ages…"</text>
+  </g>
+
+  <g transform="translate(40 415)">
+    <rect width="150" height="70" rx="12" class="stn"/>
+    <rect x="10" y="12" width="24" height="24" rx="5" fill="#B05C8E"/><text x="22" y="29" text-anchor="middle" fill="#fff" font-weight="800" font-size="12">E</text>
+    <text x="42" y="22" class="stn-name">Enterprise</text>
+    <text x="42" y="38" class="stn-sub">US · contract</text>
+    <text x="12" y="58" class="stn-num">6 accounts · 18/s</text>
+  </g>
+  <g transform="translate(40 378)">
+    <rect width="200" height="26" rx="6" class="tkt"/>
+    <text x="10" y="17" class="tkt-t">✉ 1 ticket: "Dashboard slow…"</text>
+  </g>
+
+  <!-- lb-1 as an interchange capsule -->
+  <rect x="280" y="240" width="46" height="120" rx="23" class="stn"/>
+  <text x="250" y="232" class="stn-name" text-anchor="end">lb-1</text>
+  <text x="250" y="246" class="stn-sub" text-anchor="end">round robin</text>
+  <g transform="translate(352 285)">
+    <circle r="12" pathLength="100" class="trk" stroke-dasharray="75 100" transform="rotate(135)"/>
+    <circle r="12" pathLength="100" class="val" stroke-dasharray="9 100" transform="rotate(135)"/>
+    <text y="4" text-anchor="middle" class="g-num">12</text><text y="22" text-anchor="middle" class="g-key">CPU</text>
+  </g>
+  <g transform="translate(352 330)">
+    <circle r="12" pathLength="100" class="trk" stroke-dasharray="75 100" transform="rotate(135)"/>
+    <circle r="12" pathLength="100" class="val" stroke-dasharray="15 100" transform="rotate(135)"/>
+    <text y="4" text-anchor="middle" class="g-num">20</text><text y="22" text-anchor="middle" class="g-key">RAM</text>
+  </g>
+
+  <!-- app-1: warning ring, selected -->
+  <rect x="490" y="110" width="140" height="84" rx="20" class="ring-warn"/>
+  <rect x="482" y="102" width="156" height="100" rx="24" class="ring-sel"/>
+  <rect x="500" y="120" width="120" height="64" rx="14" class="stn"/>
+  <text x="514" y="146" class="stn-name">app-1</text>
+  <text x="514" y="164" class="stn-sub">2 vCPU · 410 ms</text>
+  <path d="M622 96 l12 21 h-24 z" fill="#E69F00" stroke="#1B1E23" stroke-width="1.5"/><text x="622" y="114" text-anchor="middle" font-weight="900" font-size="12" fill="#1B1E23">!</text>
+  <text x="482" y="96" class="stn-sub" font-weight="700">Selected</text>
+  <g transform="translate(520 228)">
+    <circle r="13" pathLength="100" class="trk" stroke-dasharray="75 100" transform="rotate(135)"/>
+    <circle r="13" pathLength="100" class="val warn" stroke-dasharray="66 100" transform="rotate(135)"/>
+    <text y="4" text-anchor="middle" class="g-num warn">88</text><text y="24" text-anchor="middle" class="g-key">CPU ▲</text>
+  </g>
+  <g transform="translate(560 228)">
+    <circle r="13" pathLength="100" class="trk" stroke-dasharray="75 100" transform="rotate(135)"/>
+    <circle r="13" pathLength="100" class="val" stroke-dasharray="53 100" transform="rotate(135)"/>
+    <text y="4" text-anchor="middle" class="g-num">71</text><text y="24" text-anchor="middle" class="g-key">RAM</text>
+  </g>
+  <g transform="translate(600 228)">
+    <circle r="13" pathLength="100" class="trk" stroke-dasharray="75 100" transform="rotate(135)"/>
+    <circle r="13" pathLength="100" class="val" stroke-dasharray="25.5 100" transform="rotate(135)"/>
+    <text y="4" text-anchor="middle" class="g-num">34</text><text y="24" text-anchor="middle" class="g-key">DISK</text>
+  </g>
+
+  <!-- alert notice flag on app-1 -->
+  <g transform="translate(648 70)">
+    <path d="M0 8 a8 8 0 0 1 8 -8 h196 a8 8 0 0 1 8 8 v28 a8 8 0 0 1 -8 8 h-180 l-14 12 v-12 a8 8 0 0 1 -10 -8 z" class="flag"/>
+    <text x="12" y="18" class="flag-t">▲ CPU over 85% for 5 min</text>
+    <text x="12" y="34" class="flag-s">since 14:12 · acknowledged 14:13</text>
+  </g>
+
+  <!-- app-2 -->
+  <rect x="500" y="420" width="120" height="64" rx="14" class="stn"/>
+  <text x="514" y="446" class="stn-name">app-2</text>
+  <text x="514" y="464" class="stn-sub">4 vCPU · 118 ms</text>
+  <g transform="translate(520 520)">
+    <circle r="13" pathLength="100" class="trk" stroke-dasharray="75 100" transform="rotate(135)"/>
+    <circle r="13" pathLength="100" class="val" stroke-dasharray="40.5 100" transform="rotate(135)"/>
+    <text y="4" text-anchor="middle" class="g-num">54</text><text y="24" text-anchor="middle" class="g-key">CPU</text>
+  </g>
+  <g transform="translate(560 520)">
+    <circle r="13" pathLength="100" class="trk" stroke-dasharray="75 100" transform="rotate(135)"/>
+    <circle r="13" pathLength="100" class="val" stroke-dasharray="47 100" transform="rotate(135)"/>
+    <text y="4" text-anchor="middle" class="g-num">63</text><text y="24" text-anchor="middle" class="g-key">RAM</text>
+  </g>
+  <g transform="translate(600 520)">
+    <circle r="13" pathLength="100" class="trk" stroke-dasharray="75 100" transform="rotate(135)"/>
+    <circle r="13" pathLength="100" class="val" stroke-dasharray="25 100" transform="rotate(135)"/>
+    <text y="4" text-anchor="middle" class="g-num">33</text><text y="24" text-anchor="middle" class="g-key">DISK</text>
+  </g>
+
+  <!-- db-1 -->
+  <rect x="730" y="270" width="120" height="72" rx="14" class="stn"/>
+  <text x="744" y="298" class="stn-name">db-1</text>
+  <text x="744" y="316" class="stn-sub">database · 48 q/s</text>
+  <g transform="translate(750 376)">
+    <circle r="13" pathLength="100" class="trk" stroke-dasharray="75 100" transform="rotate(135)"/>
+    <circle r="13" pathLength="100" class="val" stroke-dasharray="46 100" transform="rotate(135)"/>
+    <text y="4" text-anchor="middle" class="g-num">61</text><text y="24" text-anchor="middle" class="g-key">CPU</text>
+  </g>
+  <g transform="translate(790 376)">
+    <circle r="13" pathLength="100" class="trk" stroke-dasharray="75 100" transform="rotate(135)"/>
+    <circle r="13" pathLength="100" class="val" stroke-dasharray="58.5 100" transform="rotate(135)"/>
+    <text y="4" text-anchor="middle" class="g-num">78</text><text y="24" text-anchor="middle" class="g-key">RAM</text>
+  </g>
+  <g transform="translate(830 376)">
+    <circle r="13" pathLength="100" class="unk" stroke-dasharray="75 100" transform="rotate(135)"/>
+    <text y="5" text-anchor="middle" class="g-num unk" font-size="13">?</text><text y="24" text-anchor="middle" class="g-key">DISK</text>
+  </g>
+  <text x="790" y="420" text-anchor="middle" class="stn-sub">Disk not monitored</text>
+
+  <!-- vault-offsite: external, outside the zone -->
+  <rect x="876" y="500" width="112" height="64" rx="12" class="stn-ext"/>
+  <text x="888" y="524" class="stn-name" font-size="13">vault-offsite</text>
+  <text x="888" y="540" class="stn-sub">external backup</text>
+  <text x="888" y="555" class="stn-sub">last 02:00 · OK</text>
+</svg>
+</div>
+
+<aside>
+  <section class="card" aria-labelledby="cust-h">
+    <h2 id="cust-h">Customers · $10,398 / month</h2>
+    <div class="rider">
+      <span class="badge s1">S</span>
+      <div><div class="name">Small shops — EU</div><div class="meta">self-serve · $19/mo · active (15:20 local)</div></div>
+      <div class="apdex">0.78<small>Apdex · target 0.85</small></div>
+      <div class="split">
+        <div class="bar" aria-label="68 percent satisfied, 20 tolerating, 12 frustrated"><span class="s" style="width:68%"></span><span class="t" style="width:20%"></span><span class="f" style="width:12%"></span></div>
+        <div class="lbl"><span>68 satisfied</span><span>20 tolerating</span><span>12 frustrated</span></div>
+      </div>
+      <div class="facts"><span><b>342</b> (−3 this week)</span><span>mood <b>64%</b> ↓</span><span class="chip">▲ below target</span></div>
+    </div>
+    <div class="rider">
+      <span class="badge s2">E</span>
+      <div><div class="name">Enterprise — US</div><div class="meta">contract · $650/mo · active (09:20 local)</div></div>
+      <div class="apdex">0.91<small>Apdex · target 0.95</small></div>
+      <div class="split">
+        <div class="bar" aria-label="85 percent satisfied, 12 tolerating, 3 frustrated"><span class="s" style="width:85%"></span><span class="t" style="width:12%"></span><span class="f" style="width:3%"></span></div>
+        <div class="lbl"><span>85 satisfied</span><span>12 tolerating</span><span>3 frustrated</span></div>
+      </div>
+      <div class="facts"><span><b>6</b> accounts</span><span>mood <b>82%</b> →</span><span>renewal in <b>47 d</b></span></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="cost-h">
+    <h2 id="cost-h">Costs</h2>
+    <div class="total"><b>$9,040</b><span>per month · infrastructure $840</span></div>
+    <div class="stack" aria-label="Infrastructure cost by box; app-1 is 9.5 percent">
+      <i style="width:3%"></i><i class="on" style="width:9.5%"></i><i style="width:19%"></i><i style="width:50%"></i><i style="width:5.7%"></i><i style="width:5.4%"></i><i style="width:7.4%"></i>
+      <span class="call" style="left:2%">app-1 · $80 · 9.5%</span>
+    </div>
+    <ul class="rows">
+      <li><span>lb-1</span><span class="dots"></span><span>$25</span></li>
+      <li class="on"><span>app-1 (selected)</span><span class="dots"></span><span>$80</span></li>
+      <li><span>app-2</span><span class="dots"></span><span>$160</span></li>
+      <li><span>db-1</span><span class="dots"></span><span>$420</span></li>
+      <li><span>vault-offsite</span><span class="dots"></span><span>$48</span></li>
+      <li><span>monitoring</span><span class="dots"></span><span>$45</span></li>
+      <li><span>egress</span><span class="dots"></span><span>$62</span></li>
+      <li class="sub"><span>Team and fixed</span><span class="dots"></span><span>$8,200</span></li>
+    </ul>
+  </section>
+
+  <section class="card" aria-labelledby="not-h">
+    <h2 id="not-h">Notices</h2>
+    <div class="notice alert"><span>▲</span><span><b>app-1 CPU over 85% for 5 min.</b> Slowed to x1 at 14:12; you resumed x100.</span><span class="when">14:12</span></div>
+    <div class="notice"><span class="mini s1">S</span><span>3 tickets: "Invoices take ages to open"</span><span class="when">14:19</span></div>
+    <div class="notice"><span class="mini s2">E</span><span>1 ticket: "Dashboard slow this morning"</span><span class="when">14:16</span></div>
+    <div class="notice"><span>·</span><span style="color:var(--sl-ink-2)">No social-media spike. Tickets arrive 15–60 min after customers feel a problem.</span><span class="when">13:58</span></div>
+  </section>
+</aside>
+</main>
+
+<footer>
+  <span><i class="ln" style="background:var(--sl-seg-1)"></i>S Small shops — EU</span>
+  <span><i class="ln" style="background:repeating-linear-gradient(90deg, var(--sl-seg-2) 0 4px, var(--sl-ink) 4px 6px)"></i>E Enterprise — US</span>
+  <span>more riders = more requests</span>
+  <span>slower riders = slower answers</span>
+  <span>▲ ring = warning · ◆ double ring = critical</span>
+  <span>? dashed gauge = not monitored</span>
+</footer>
+
+<script>
+if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.querySelectorAll('svg').forEach(function (s) { if (s.pauseAnimations) s.pauseAnimations(); });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm style exploration C: Workshop</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Draft design tokens, direction C "Workshop" (light, tactile).
+   Exploration only: not the project's ui_common.css. */
+:root {
+  --ws-floor: #E4DFD5;        /* outside any hall */
+  --ws-floor-tile: #D8D2C6;
+  --ws-hall: #F2EFE9;         /* a region's floor plate */
+  --ws-hall-tile: #E6E1D8;
+  --ws-wall: #8C857A;
+  --ws-ink: #2A2723;          /* outlines, text: 13:1 on hall */
+  --ws-ink-2: #5E574F;        /* secondary text: 6.5:1 */
+  --ws-card: #FFFDF8;
+  --ws-belt: #3A3632;
+  --ws-belt-mark: #6B645C;
+  --ws-plate-edge: #1F7F77;     /* load balancer, CDN, DNS */
+  --ws-plate-compute: #2F6DB5;  /* app servers */
+  --ws-plate-data: #7448A8;     /* databases, caches, storage */
+  --ws-plate-client: #A35F0C;   /* customer gates */
+  --ws-token-1: #F5C542;      /* segment 1 token: circle */
+  --ws-token-2: #8EC5FF;      /* segment 2 token: square */
+  --ws-ok: #3CC8B4;           /* lamp: steady teal */
+  --ws-warn: #F2A900;         /* lamp: amber + hazard stripes + triangle */
+  --ws-crit: #E0452B;         /* lamp: vermilion + full stripes + diamond */
+  --ws-paint: #9C7A00;        /* floor paint: network boundaries, 3.5:1 on hall */
+  --ws-cover: #A8A196;        /* cover plate: not monitored */
+  --ws-font: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", "Trebuchet MS", system-ui, sans-serif;
+  --ws-font-num: "DIN Alternate", "Bahnschrift", "Roboto Condensed", "Arial Narrow", sans-serif;
+  --ws-text-xs: 11px; --ws-text-sm: 12px; --ws-text-md: 14px; --ws-text-lg: 18px; --ws-text-xl: 26px;
+  --ws-space-1: 4px; --ws-space-2: 8px; --ws-space-3: 12px; --ws-space-4: 16px; --ws-space-6: 24px;
+  --ws-radius: 8px;
+  --ws-outline: 3px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ws-floor); color: var(--ws-ink); font-family: var(--ws-font); font-size: var(--ws-text-md); }
+body { min-width: 1280px; display: grid; grid-template-rows: 64px 1fr auto; height: 100vh; }
+.num { font-family: var(--ws-font-num); font-variant-numeric: tabular-nums; }
+
+/* Control desk */
+.desk { display: flex; align-items: center; gap: var(--ws-space-6); padding: 0 var(--ws-space-4); background: var(--ws-ink); color: var(--ws-card); }
+.brand { font-weight: 800; font-size: var(--ws-text-lg); }
+.brand small { display: block; font-weight: 600; font-size: var(--ws-text-xs); color: #C9C2B6; }
+.odo { display: flex; align-items: center; gap: 3px; }
+.odo b { display: inline-block; background: var(--ws-card); color: var(--ws-ink); font-family: var(--ws-font-num); font-size: var(--ws-text-lg); width: 20px; text-align: center; border-radius: 3px; padding: 2px 0; }
+.odo .sep { color: #C9C2B6; font-weight: 800; }
+.odo small { margin-left: 6px; color: #C9C2B6; font-size: var(--ws-text-xs); }
+.coin { font-family: var(--ws-font-num); font-size: var(--ws-text-lg); }
+.coin small { font-family: var(--ws-font); font-size: var(--ws-text-xs); color: #C9C2B6; margin-left: 4px; }
+.spacer { flex: 1; }
+.lever { display: flex; align-items: center; gap: var(--ws-space-3); }
+.pausebtn { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--ws-card); background: transparent; color: var(--ws-card); font-weight: 900; cursor: pointer; }
+.gate { position: relative; width: 300px; height: 48px; }
+.gate .slot { position: absolute; left: 16px; right: 16px; top: 10px; height: 8px; border-radius: 4px; background: #57514B; }
+.gate .notch { position: absolute; top: 30px; transform: translateX(-50%); font-family: var(--ws-font-num); font-size: var(--ws-text-sm); color: #C9C2B6; }
+.gate .notch::before { content: ""; position: absolute; left: 50%; top: -20px; width: 2px; height: 8px; background: #8C857A; }
+.gate .notch.on { color: var(--ws-card); font-weight: 700; }
+.gate .knob { position: absolute; top: 1px; width: 20px; height: 20px; border-radius: 50%; background: var(--ws-warn); border: 3px solid var(--ws-card); transform: translateX(-50%); box-shadow: 0 2px 0 #000; }
+.brake { font-size: var(--ws-text-xs); font-weight: 700; border: 2px solid var(--ws-ok); color: var(--ws-ok); border-radius: 999px; padding: 3px 10px; }
+
+main { display: grid; grid-template-columns: 1fr 400px; min-height: 0; }
+.map { position: relative; min-height: 0; }
+.map svg { width: 100%; height: 100%; display: block; }
+.alarm { position: absolute; left: 16px; bottom: 16px; width: 360px; background: var(--ws-card); border: var(--ws-outline) solid var(--ws-ink); border-radius: var(--ws-radius); box-shadow: 4px 4px 0 var(--ws-ink); overflow: hidden; }
+.alarm .stripe { height: 10px; background: repeating-linear-gradient(-45deg, var(--ws-warn) 0 8px, var(--ws-ink) 8px 16px); }
+.alarm .body { padding: var(--ws-space-2) var(--ws-space-3); font-size: var(--ws-text-sm); }
+.alarm b { font-size: var(--ws-text-md); }
+.alarm .row { display: flex; justify-content: space-between; color: var(--ws-ink-2); margin-top: 4px; }
+.alarm .ack { font-weight: 800; color: var(--ws-ink); }
+
+aside { overflow: auto; padding: var(--ws-space-3) var(--ws-space-4); display: flex; flex-direction: column; gap: var(--ws-space-4); background: #D3CDC1; border-left: var(--ws-outline) solid var(--ws-ink); }
+.clip { position: relative; background: var(--ws-card); border: 2px solid var(--ws-ink); border-radius: var(--ws-radius); padding: var(--ws-space-4) var(--ws-space-4) var(--ws-space-3); box-shadow: 3px 3px 0 var(--ws-ink); }
+.clip::before { content: ""; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); width: 64px; height: 14px; border-radius: 4px; background: #8C857A; border: 2px solid var(--ws-ink); }
+.clip h2 { margin: 0 0 var(--ws-space-2); font-size: var(--ws-text-md); font-weight: 800; display: flex; justify-content: space-between; align-items: baseline; }
+.clip h2 .num { font-size: var(--ws-text-xl); }
+
+/* Bill: crates */
+.crates { display: flex; gap: 3px; height: 50px; align-items: flex-end; margin: 26px 0 var(--ws-space-2); }
+.crate .tag { position: absolute; top: -24px; left: -4px; white-space: nowrap; background: var(--ws-ink); color: var(--ws-card); font-size: 10px; padding: 1px 6px; border-radius: 3px; }
+.crate { position: relative; height: 100%; min-width: 14px; white-space: nowrap; background: #E9DDC4; border: 2px solid var(--ws-ink); border-radius: 3px; font-size: 10px; font-weight: 700; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2px; overflow: visible; background-image: linear-gradient(90deg, transparent 45%, rgba(42,39,35,.15) 45% 55%, transparent 55%); }
+.crate.on { background-color: var(--ws-warn); outline: 3px dashed var(--ws-ink); outline-offset: 3px; }
+.crate .h { position: absolute; width: 7px; height: 7px; background: var(--ws-card); border: 2px solid var(--ws-ink); }
+.bill { list-style: none; margin: 0; padding: 0; font-size: var(--ws-text-sm); }
+.bill li { display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px dashed #D8D2C6; }
+.bill li .num { font-size: var(--ws-text-md); }
+.bill li.on { font-weight: 800; }
+.bill li.fixed { border-bottom: 0; color: var(--ws-ink-2); margin-top: 4px; }
+
+/* Customers: mood scale */
+.who { display: grid; grid-template-columns: 22px 1fr auto; gap: var(--ws-space-2); align-items: center; padding: var(--ws-space-2) 0; }
+.who + .who { border-top: 2px dashed #D8D2C6; }
+.tok1 { width: 16px; height: 16px; border-radius: 50%; background: var(--ws-token-1); border: 2px solid var(--ws-ink); }
+.tok2 { width: 15px; height: 15px; background: var(--ws-token-2); border: 2px solid var(--ws-ink); }
+.who .name { font-weight: 800; }
+.who .meta { font-size: var(--ws-text-xs); color: var(--ws-ink-2); }
+.who .ap { text-align: right; font-family: var(--ws-font-num); font-size: var(--ws-text-xl); line-height: 1; }
+.who .ap small { display: block; font-family: var(--ws-font); font-size: 10px; color: var(--ws-ink-2); }
+.mood { grid-column: 2 / 4; }
+.scale { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.scale span { height: 12px; border: 2px solid var(--ws-ink); border-radius: 3px; background: var(--ws-card); }
+.scale span.lit { background: var(--ws-ink-2); }
+.scale .ptr { position: absolute; top: -9px; width: 0; height: 0; border: 6px solid transparent; border-top-color: var(--ws-ink); transform: translateX(-50%); }
+.scale-l { display: flex; justify-content: space-between; font-size: 10px; color: var(--ws-ink-2); margin-top: 2px; }
+.facts { grid-column: 2 / 4; display: flex; gap: var(--ws-space-3); font-size: var(--ws-text-sm); color: var(--ws-ink-2); flex-wrap: wrap; }
+.facts b { color: var(--ws-ink); }
+.below { font-weight: 800; color: var(--ws-ink); background: var(--ws-warn); padding: 0 6px; border-radius: 3px; }
+
+/* Mailbox */
+.letters { display: flex; flex-direction: column; gap: 6px; }
+.letter { display: grid; grid-template-columns: 34px 1fr auto; gap: var(--ws-space-2); align-items: center; font-size: var(--ws-text-sm); }
+.env { position: relative; width: 30px; height: 20px; background: var(--ws-card); border: 2px solid var(--ws-ink); border-radius: 2px; }
+.env::after { content: ""; position: absolute; left: 1px; right: 1px; top: 0; height: 9px; border-bottom: 2px solid var(--ws-ink); transform: skewY(0); background: linear-gradient(to bottom right, transparent 48%, var(--ws-ink) 48% 56%, transparent 56%) left/50% 100% no-repeat, linear-gradient(to bottom left, transparent 48%, var(--ws-ink) 48% 56%, transparent 56%) right/50% 100% no-repeat; border-bottom: 0; }
+.env .n { position: absolute; right: -8px; top: -8px; background: var(--ws-ink); color: var(--ws-card); font-size: 10px; font-weight: 800; border-radius: 999px; padding: 0 5px; }
+.letter .when { font-family: var(--ws-font-num); color: var(--ws-ink-2); }
+.note { font-size: var(--ws-text-xs); color: var(--ws-ink-2); }
+
+footer { display: flex; gap: var(--ws-space-6); align-items: center; padding: 8px var(--ws-space-4); background: var(--ws-card); border-top: var(--ws-outline) solid var(--ws-ink); font-size: var(--ws-text-sm); color: var(--ws-ink-2); }
+footer i { display: inline-block; vertical-align: -2px; margin-right: 4px; }
+
+/* SVG classes */
+.hall { fill: var(--ws-hall); stroke: var(--ws-wall); stroke-width: 6; }
+.sign { fill: var(--ws-ink); }
+.sign-t { fill: var(--ws-card); font: 800 12px var(--ws-font); letter-spacing: .08em; }
+.paint { fill: none; stroke: var(--ws-paint); stroke-width: 3; stroke-dasharray: 14 8; }
+.paint-t { fill: #735A00; font: 800 11px var(--ws-font); letter-spacing: .12em; }
+.belt { fill: none; stroke: var(--ws-belt); stroke-width: 16; stroke-linejoin: round; }
+.belt-mark { fill: none; stroke: var(--ws-belt-mark); stroke-width: 2; stroke-dasharray: 4 8; }
+.belt.idle { stroke: #B8B1A5; }
+.tk1 { fill: var(--ws-token-1); stroke: var(--ws-ink); stroke-width: 1.5; }
+.tk2 { fill: var(--ws-token-2); stroke: var(--ws-ink); stroke-width: 1.5; }
+.mach { fill: var(--ws-card); stroke: var(--ws-ink); stroke-width: 3; }
+.mach-ext { fill: var(--ws-card); stroke: var(--ws-wall); stroke-width: 3; stroke-dasharray: 8 5; }
+.plate-t { fill: #fff; font: 800 13px var(--ws-font); }
+.plate-s { fill: #fff; font: 700 9px var(--ws-font); letter-spacing: .08em; opacity: .9; }
+.m-t { fill: var(--ws-ink); font: 700 12px var(--ws-font-num); }
+.m-s { fill: var(--ws-ink-2); font: 600 10px var(--ws-font); }
+/* Lit vs unlit must not rely on colour: lit segments get an ink outline. */
+.led-off { fill: #EFEAE1; }
+.led-on { fill: var(--ws-ok); stroke: var(--ws-ink); stroke-width: .8; }
+.led-warn { fill: var(--ws-warn); stroke: var(--ws-ink); stroke-width: .8; }
+.led-key { fill: var(--ws-ink-2); font: 800 8px var(--ws-font); }
+.cover { fill: var(--ws-cover); stroke: var(--ws-ink); stroke-width: 1.5; }
+.rivet { fill: #7A7368; }
+.bay { fill: #fff; stroke: var(--ws-ink); stroke-width: 2; }
+.slot { fill: #EFEAE1; }
+.sel-ants { fill: none; stroke: var(--ws-ink); stroke-width: 2; stroke-dasharray: 6 4; }
+.handle { fill: var(--ws-card); stroke: var(--ws-ink); stroke-width: 2; }
+.beacon { fill: var(--ws-warn); stroke: var(--ws-ink); stroke-width: 2; }
+.ray { stroke: var(--ws-warn); stroke-width: 3; stroke-linecap: round; animation: blink 1.2s steps(2, jump-none) infinite; }
+@keyframes blink { 0% { opacity: 1; } 100% { opacity: .1; } }
+.lamp-ok { fill: var(--ws-ok); stroke: var(--ws-ink); stroke-width: 2; }
+.pip { fill: var(--ws-card); stroke: var(--ws-ink); stroke-width: 1.5; }
+.pip.lit { fill: var(--ws-ink-2); }
+@media (prefers-reduced-motion: reduce) { .ray { animation: none; } }
+</style>
+</head>
+<body>
+
+<header class="desk">
+  <div class="brand">Tillbook <small>growing pains</small></div>
+  <div class="odo" aria-label="Day 41, 14:20 UTC"><b>4</b><b>1</b><span class="sep">·</span><b>1</b><b>4</b><span class="sep">:</span><b>2</b><b>0</b><small>day · UTC</small></div>
+  <div class="coin">$12,350<small>in the till</small></div>
+  <div class="coin" style="color:var(--ws-ok)">+$1,358<small>a month</small></div>
+  <div class="spacer"></div>
+  <div class="lever" role="group" aria-label="Game speed">
+    <span class="brake">✓ BRAKES TO x1 ON ALARM</span>
+    <button class="pausebtn" aria-label="Pause">❚❚</button>
+    <div class="gate" aria-label="Speed lever, set to x100">
+      <div class="slot"></div>
+      <span class="notch" style="left:16px">x1</span>
+      <span class="notch" style="left:105px">x10</span>
+      <span class="notch on" style="left:195px">x100</span>
+      <span class="notch" style="left:284px">x1000</span>
+      <span class="knob" style="left:195px"></span>
+    </div>
+  </div>
+</header>
+
+<main>
+<div class="map">
+<svg viewBox="0 0 1000 620" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" role="img" aria-label="Workshop floor: customer gates feed belts into a sorter, two app machines and a database machine">
+  <defs>
+    <pattern id="tiles" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="#E4DFD5"/><path d="M20 0 H0 V20" fill="none" stroke="#D8D2C6"/></pattern>
+    <pattern id="htiles" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="#F2EFE9"/><path d="M20 0 H0 V20" fill="none" stroke="#E6E1D8"/></pattern>
+    <pattern id="hazard" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#F2A900"/><rect width="6" height="12" fill="#2A2723"/></pattern>
+    <path id="b-shops" d="M176 160 H210 V300 H250"/>
+    <path id="b-ent"   d="M176 440 H210 V330 H250"/>
+    <path id="b-a1"    d="M350 290 H390 V180 H432"/>
+    <path id="b-a2"    d="M350 330 H390 V450 H432"/>
+    <path id="b-1db"   d="M610 180 H645 V295 H680"/>
+    <path id="b-2db"   d="M610 450 H645 V335 H680"/>
+    <path id="b-bk"    d="M820 315 H850 V520 H880"/>
+  </defs>
+  <rect width="1000" height="620" fill="url(#tiles)"/>
+
+  <!-- Hall = region -->
+  <rect x="220" y="60" width="640" height="520" rx="6" class="hall" style="fill:url(#htiles)"/>
+  <rect x="236" y="47" width="170" height="26" rx="4" class="sign"/>
+  <text x="321" y="64" text-anchor="middle" class="sign-t">HALL · EU CENTRAL</text>
+  <!-- Floor paint = private network -->
+  <rect x="414" y="86" width="430" height="476" rx="4" class="paint"/>
+  <text x="834" y="552" text-anchor="end" class="paint-t">PRIVATE NET</text>
+
+  <!-- Belts -->
+  <g>
+    <use xlink:href="#b-shops" class="belt"/><use xlink:href="#b-shops" class="belt-mark"/>
+    <use xlink:href="#b-ent" class="belt"/><use xlink:href="#b-ent" class="belt-mark"/>
+    <use xlink:href="#b-a1" class="belt"/><use xlink:href="#b-a1" class="belt-mark"/>
+    <use xlink:href="#b-a2" class="belt"/><use xlink:href="#b-a2" class="belt-mark"/>
+    <use xlink:href="#b-1db" class="belt"/><use xlink:href="#b-1db" class="belt-mark"/>
+    <use xlink:href="#b-2db" class="belt"/><use xlink:href="#b-2db" class="belt-mark"/>
+    <use xlink:href="#b-bk" class="belt idle"/>
+    <text x="866" y="420" class="m-s" transform="rotate(90 866 420)">idle · runs 02:00</text>
+  </g>
+
+  <!-- Tokens: circle = Small shops, square = Enterprise. Density = rate, speed = latency. -->
+  <g>
+    <circle r="4.5" class="tk1"><animateMotion dur="3s" begin="0s" repeatCount="indefinite"><mpath xlink:href="#b-shops"/></animateMotion></circle>
+    <circle r="4.5" class="tk1"><animateMotion dur="3s" begin="-0.5s" repeatCount="indefinite"><mpath xlink:href="#b-shops"/></animateMotion></circle>
+    <circle r="4.5" class="tk1"><animateMotion dur="3s" begin="-1s" repeatCount="indefinite"><mpath xlink:href="#b-shops"/></animateMotion></circle>
+    <circle r="4.5" class="tk1"><animateMotion dur="3s" begin="-1.5s" repeatCount="indefinite"><mpath xlink:href="#b-shops"/></animateMotion></circle>
+    <circle r="4.5" class="tk1"><animateMotion dur="3s" begin="-2s" repeatCount="indefinite"><mpath xlink:href="#b-shops"/></animateMotion></circle>
+    <circle r="4.5" class="tk1"><animateMotion dur="3s" begin="-2.5s" repeatCount="indefinite"><mpath xlink:href="#b-shops"/></animateMotion></circle>
+    <rect x="-4" y="-4" width="8" height="8" class="tk2"><animateMotion dur="3.6s" begin="0s" repeatCount="indefinite"><mpath xlink:href="#b-ent"/></animateMotion></rect>
+    <rect x="-4" y="-4" width="8" height="8" class="tk2"><animateMotion dur="3.6s" begin="-1.2s" repeatCount="indefinite"><mpath xlink:href="#b-ent"/></animateMotion></rect>
+    <rect x="-4" y="-4" width="8" height="8" class="tk2"><animateMotion dur="3.6s" begin="-2.4s" repeatCount="indefinite"><mpath xlink:href="#b-ent"/></animateMotion></rect>
+    <!-- to app-1: slow belt -->
+    <circle r="4.5" class="tk1"><animateMotion dur="5.4s" begin="0s" repeatCount="indefinite"><mpath xlink:href="#b-a1"/></animateMotion></circle>
+    <rect x="-4" y="-4" width="8" height="8" class="tk2"><animateMotion dur="5.4s" begin="-1.35s" repeatCount="indefinite"><mpath xlink:href="#b-a1"/></animateMotion></rect>
+    <circle r="4.5" class="tk1"><animateMotion dur="5.4s" begin="-2.7s" repeatCount="indefinite"><mpath xlink:href="#b-a1"/></animateMotion></circle>
+    <circle r="4.5" class="tk1"><animateMotion dur="5.4s" begin="-4.05s" repeatCount="indefinite"><mpath xlink:href="#b-a1"/></animateMotion></circle>
+    <!-- to app-2: quick belt -->
+    <circle r="4.5" class="tk1"><animateMotion dur="2.4s" begin="0s" repeatCount="indefinite"><mpath xlink:href="#b-a2"/></animateMotion></circle>
+    <circle r="4.5" class="tk1"><animateMotion dur="2.4s" begin="-0.6s" repeatCount="indefinite"><mpath xlink:href="#b-a2"/></animateMotion></circle>
+    <rect x="-4" y="-4" width="8" height="8" class="tk2"><animateMotion dur="2.4s" begin="-1.2s" repeatCount="indefinite"><mpath xlink:href="#b-a2"/></animateMotion></rect>
+    <circle r="4.5" class="tk1"><animateMotion dur="2.4s" begin="-1.8s" repeatCount="indefinite"><mpath xlink:href="#b-a2"/></animateMotion></circle>
+    <!-- to the database -->
+    <circle r="4.5" class="tk1"><animateMotion dur="2.4s" begin="0s" repeatCount="indefinite"><mpath xlink:href="#b-1db"/></animateMotion></circle>
+    <rect x="-4" y="-4" width="8" height="8" class="tk2"><animateMotion dur="2.4s" begin="-0.8s" repeatCount="indefinite"><mpath xlink:href="#b-1db"/></animateMotion></rect>
+    <circle r="4.5" class="tk1"><animateMotion dur="2.4s" begin="-1.6s" repeatCount="indefinite"><mpath xlink:href="#b-1db"/></animateMotion></circle>
+    <circle r="4.5" class="tk1"><animateMotion dur="2.4s" begin="-0.4s" repeatCount="indefinite"><mpath xlink:href="#b-2db"/></animateMotion></circle>
+    <circle r="4.5" class="tk1"><animateMotion dur="2.4s" begin="-1.2s" repeatCount="indefinite"><mpath xlink:href="#b-2db"/></animateMotion></circle>
+    <rect x="-4" y="-4" width="8" height="8" class="tk2"><animateMotion dur="2.4s" begin="-2s" repeatCount="indefinite"><mpath xlink:href="#b-2db"/></animateMotion></rect>
+  </g>
+
+  <!-- Customer gates -->
+  <g transform="translate(24 100)">
+    <rect width="152" height="120" rx="6" class="mach"/>
+    <rect x="1.5" y="1.5" width="149" height="26" rx="4" fill="#A35F0C"/>
+    <text x="10" y="19" class="plate-t">Small shops</text>
+    <text x="142" y="19" text-anchor="end" class="plate-s">EU</text>
+    <circle cx="16" cy="44" r="6" class="tk1"/>
+    <text x="28" y="48" class="m-t">342</text><text x="56" y="48" class="m-s">customers · 41/s</text>
+    <text x="10" y="70" class="m-s">mood</text>
+    <rect x="44" y="62" width="14" height="10" class="pip lit"/><rect x="60" y="62" width="14" height="10" class="pip lit"/><rect x="76" y="62" width="14" height="10" class="pip lit"/><rect x="92" y="62" width="14" height="10" class="pip"/><rect x="108" y="62" width="14" height="10" class="pip"/>
+    <text x="10" y="92" class="m-s">Apdex</text><text x="48" y="92" class="m-t">0.78</text><text x="80" y="92" class="m-s">of 0.85 ▲</text>
+    <!-- letters waiting at the gate -->
+    <g transform="translate(112 130)"><rect width="26" height="17" rx="2" fill="#FFFDF8" stroke="#2A2723" stroke-width="2"/><path d="M1 1 L13 10 L25 1" fill="none" stroke="#2A2723" stroke-width="2"/><circle cx="27" cy="0" r="7" fill="#2A2723"/><text x="27" y="4" text-anchor="middle" fill="#FFFDF8" font-size="10" font-weight="800">3</text></g>
+    <text x="106" y="143" text-anchor="end" class="m-s">tickets</text>
+  </g>
+
+  <g transform="translate(24 380)">
+    <rect width="152" height="120" rx="6" class="mach"/>
+    <rect x="1.5" y="1.5" width="149" height="26" rx="4" fill="#A35F0C"/>
+    <text x="10" y="19" class="plate-t">Enterprise</text>
+    <text x="142" y="19" text-anchor="end" class="plate-s">US</text>
+    <rect x="11" y="39" width="10" height="10" class="tk2"/>
+    <text x="28" y="48" class="m-t">6</text><text x="40" y="48" class="m-s">accounts · 18/s</text>
+    <text x="10" y="70" class="m-s">mood</text>
+    <rect x="44" y="62" width="14" height="10" class="pip lit"/><rect x="60" y="62" width="14" height="10" class="pip lit"/><rect x="76" y="62" width="14" height="10" class="pip lit"/><rect x="92" y="62" width="14" height="10" class="pip lit"/><rect x="108" y="62" width="14" height="10" class="pip"/>
+    <text x="10" y="92" class="m-s">Apdex</text><text x="48" y="92" class="m-t">0.91</text><text x="80" y="92" class="m-s">of 0.95 ▲</text>
+    <g transform="translate(112 130)"><rect width="26" height="17" rx="2" fill="#FFFDF8" stroke="#2A2723" stroke-width="2"/><path d="M1 1 L13 10 L25 1" fill="none" stroke="#2A2723" stroke-width="2"/><circle cx="27" cy="0" r="7" fill="#2A2723"/><text x="27" y="4" text-anchor="middle" fill="#FFFDF8" font-size="10" font-weight="800">1</text></g>
+    <text x="106" y="143" text-anchor="end" class="m-s">ticket</text>
+  </g>
+
+  <!-- lb-1 sorter -->
+  <g transform="translate(250 250)">
+    <rect width="100" height="132" rx="6" class="mach"/>
+    <rect x="1.5" y="1.5" width="97" height="26" rx="4" fill="#1F7F77"/>
+    <text x="10" y="19" class="plate-t">lb-1</text>
+    <circle cx="86" cy="14" r="6" class="lamp-ok"/>
+    <text x="10" y="44" class="m-s">sorter · RR</text>
+    <!-- LED columns: CPU 12 (1 of 10), RAM 20 (2 of 10) -->
+    <g transform="translate(16 52)">
+      <rect y="0" width="14" height="5" class="led-off"/><rect y="6" width="14" height="5" class="led-off"/><rect y="12" width="14" height="5" class="led-off"/><rect y="18" width="14" height="5" class="led-off"/><rect y="24" width="14" height="5" class="led-off"/><rect y="30" width="14" height="5" class="led-off"/><rect y="36" width="14" height="5" class="led-off"/><rect y="42" width="14" height="5" class="led-off"/><rect y="48" width="14" height="5" class="led-off"/><rect y="54" width="14" height="5" class="led-on"/>
+      <text x="7" y="68" text-anchor="middle" class="led-key">CPU 12</text>
+    </g>
+    <g transform="translate(66 52)">
+      <rect y="0" width="14" height="5" class="led-off"/><rect y="6" width="14" height="5" class="led-off"/><rect y="12" width="14" height="5" class="led-off"/><rect y="18" width="14" height="5" class="led-off"/><rect y="24" width="14" height="5" class="led-off"/><rect y="30" width="14" height="5" class="led-off"/><rect y="36" width="14" height="5" class="led-off"/><rect y="42" width="14" height="5" class="led-off"/><rect y="48" width="14" height="5" class="led-on"/><rect y="54" width="14" height="5" class="led-on"/>
+      <text x="7" y="68" text-anchor="middle" class="led-key">RAM 20</text>
+    </g>
+  </g>
+
+  <!-- app-1 staging bay: 9 of 12 slots waiting -->
+  <g transform="translate(432 156)">
+    <rect x="-2" y="-2" width="37" height="50" rx="3" class="bay"/>
+    <g>
+      <rect x="1" y="1" width="9" height="9" class="slot"/><rect x="12" y="1" width="9" height="9" class="slot"/><rect x="23" y="1" width="9" height="9" class="slot"/>
+      <circle cx="5.5" cy="16.5" r="4" class="tk1"/><circle cx="16.5" cy="16.5" r="4" class="tk1"/><rect x="23" y="12.5" width="8" height="8" class="tk2"/>
+      <circle cx="5.5" cy="27.5" r="4" class="tk1"/><rect x="12.5" y="23.5" width="8" height="8" class="tk2"/><circle cx="27.5" cy="27.5" r="4" class="tk1"/>
+      <circle cx="5.5" cy="38.5" r="4" class="tk1"/><circle cx="16.5" cy="38.5" r="4" class="tk1"/><circle cx="27.5" cy="38.5" r="4" class="tk1"/>
+    </g>
+    <text x="16" y="60" text-anchor="middle" class="m-s">9/12</text>
+  </g>
+
+  <!-- app-1: selected, warning -->
+  <g transform="translate(470 110)">
+    <rect x="-10" y="-10" width="160" height="160" class="sel-ants"/>
+    <rect x="-14" y="-14" width="8" height="8" class="handle"/><rect x="146" y="-14" width="8" height="8" class="handle"/><rect x="-14" y="146" width="8" height="8" class="handle"/><rect x="146" y="146" width="8" height="8" class="handle"/>
+    <rect width="140" height="140" rx="6" class="mach"/>
+    <rect x="1.5" y="1.5" width="137" height="26" rx="4" fill="#2F6DB5"/>
+    <text x="10" y="19" class="plate-t">app-1</text>
+    <text x="104" y="19" text-anchor="end" class="plate-s">2 vCPU</text>
+    <rect x="1.5" y="27.5" width="137" height="8" fill="url(#hazard)"/>
+    <!-- beacon -->
+    <g transform="translate(126 -4)">
+      <line x1="-14" y1="-8" x2="-9" y2="-4" class="ray"/><line x1="0" y1="-16" x2="0" y2="-10" class="ray"/><line x1="14" y1="-8" x2="9" y2="-4" class="ray"/>
+      <path d="M-7 6 v-6 a7 7 0 0 1 14 0 v6 z" class="beacon"/>
+      <text x="0" y="5" text-anchor="middle" font-size="9" font-weight="900" fill="#2A2723">!</text>
+    </g>
+    <text x="10" y="54" class="m-t">410 ms</text><text x="62" y="54" class="m-s">slowest 5%</text>
+    <!-- LED columns: CPU 88 (9 lit, amber), RAM 71 (7), DSK 34 (3) -->
+    <g transform="translate(22 62)">
+      <rect y="0" width="18" height="5" class="led-off"/><rect y="6" width="18" height="5" class="led-warn"/><rect y="12" width="18" height="5" class="led-warn"/><rect y="18" width="18" height="5" class="led-warn"/><rect y="24" width="18" height="5" class="led-warn"/><rect y="30" width="18" height="5" class="led-warn"/><rect y="36" width="18" height="5" class="led-warn"/><rect y="42" width="18" height="5" class="led-warn"/><rect y="48" width="18" height="5" class="led-warn"/><rect y="54" width="18" height="5" class="led-warn"/>
+      <text x="9" y="70" text-anchor="middle" class="led-key">CPU 88▲</text>
+    </g>
+    <g transform="translate(61 62)">
+      <rect y="0" width="18" height="5" class="led-off"/><rect y="6" width="18" height="5" class="led-off"/><rect y="12" width="18" height="5" class="led-off"/><rect y="18" width="18" height="5" class="led-on"/><rect y="24" width="18" height="5" class="led-on"/><rect y="30" width="18" height="5" class="led-on"/><rect y="36" width="18" height="5" class="led-on"/><rect y="42" width="18" height="5" class="led-on"/><rect y="48" width="18" height="5" class="led-on"/><rect y="54" width="18" height="5" class="led-on"/>
+      <text x="9" y="70" text-anchor="middle" class="led-key">RAM 71</text>
+    </g>
+    <g transform="translate(100 62)">
+      <rect y="0" width="18" height="5" class="led-off"/><rect y="6" width="18" height="5" class="led-off"/><rect y="12" width="18" height="5" class="led-off"/><rect y="18" width="18" height="5" class="led-off"/><rect y="24" width="18" height="5" class="led-off"/><rect y="30" width="18" height="5" class="led-off"/><rect y="36" width="18" height="5" class="led-off"/><rect y="42" width="18" height="5" class="led-on"/><rect y="48" width="18" height="5" class="led-on"/><rect y="54" width="18" height="5" class="led-on"/>
+      <text x="9" y="70" text-anchor="middle" class="led-key">DSK 34</text>
+    </g>
+  </g>
+
+  <!-- app-2 staging bay: empty -->
+  <g transform="translate(432 426)">
+    <rect x="-2" y="-2" width="37" height="50" rx="3" class="bay"/>
+    <rect x="1" y="1" width="9" height="9" class="slot"/><rect x="12" y="1" width="9" height="9" class="slot"/><rect x="23" y="1" width="9" height="9" class="slot"/>
+    <rect x="1" y="12" width="9" height="9" class="slot"/><rect x="12" y="12" width="9" height="9" class="slot"/><rect x="23" y="12" width="9" height="9" class="slot"/>
+    <rect x="1" y="23" width="9" height="9" class="slot"/><rect x="12" y="23" width="9" height="9" class="slot"/><rect x="23" y="23" width="9" height="9" class="slot"/>
+    <rect x="1" y="34" width="9" height="9" class="slot"/><rect x="12" y="34" width="9" height="9" class="slot"/><rect x="23" y="34" width="9" height="9" class="slot"/>
+    <text x="16" y="60" text-anchor="middle" class="m-s">0/12</text>
+  </g>
+
+  <!-- app-2 -->
+  <g transform="translate(470 380)">
+    <rect width="140" height="140" rx="6" class="mach"/>
+    <rect x="1.5" y="1.5" width="137" height="26" rx="4" fill="#2F6DB5"/>
+    <text x="10" y="19" class="plate-t">app-2</text>
+    <text x="104" y="19" text-anchor="end" class="plate-s">4 vCPU</text>
+    <circle cx="126" cy="14" r="6" class="lamp-ok"/>
+    <text x="10" y="54" class="m-t">118 ms</text><text x="62" y="54" class="m-s">slowest 5%</text>
+    <g transform="translate(22 62)">
+      <rect y="0" width="18" height="5" class="led-off"/><rect y="6" width="18" height="5" class="led-off"/><rect y="12" width="18" height="5" class="led-off"/><rect y="18" width="18" height="5" class="led-off"/><rect y="24" width="18" height="5" class="led-off"/><rect y="30" width="18" height="5" class="led-on"/><rect y="36" width="18" height="5" class="led-on"/><rect y="42" width="18" height="5" class="led-on"/><rect y="48" width="18" height="5" class="led-on"/><rect y="54" width="18" height="5" class="led-on"/>
+      <text x="9" y="70" text-anchor="middle" class="led-key">CPU 54</text>
+    </g>
+    <g transform="translate(61 62)">
+      <rect y="0" width="18" height="5" class="led-off"/><rect y="6" width="18" height="5" class="led-off"/><rect y="12" width="18" height="5" class="led-off"/><rect y="18" width="18" height="5" class="led-off"/><rect y="24" width="18" height="5" class="led-on"/><rect y="30" width="18" height="5" class="led-on"/><rect y="36" width="18" height="5" class="led-on"/><rect y="42" width="18" height="5" class="led-on"/><rect y="48" width="18" height="5" class="led-on"/><rect y="54" width="18" height="5" class="led-on"/>
+      <text x="9" y="70" text-anchor="middle" class="led-key">RAM 63</text>
+    </g>
+    <g transform="translate(100 62)">
+      <rect y="0" width="18" height="5" class="led-off"/><rect y="6" width="18" height="5" class="led-off"/><rect y="12" width="18" height="5" class="led-off"/><rect y="18" width="18" height="5" class="led-off"/><rect y="24" width="18" height="5" class="led-off"/><rect y="30" width="18" height="5" class="led-off"/><rect y="36" width="18" height="5" class="led-off"/><rect y="42" width="18" height="5" class="led-on"/><rect y="48" width="18" height="5" class="led-on"/><rect y="54" width="18" height="5" class="led-on"/>
+      <text x="9" y="70" text-anchor="middle" class="led-key">DSK 33</text>
+    </g>
+  </g>
+
+  <!-- db-1, disk gauge covered: not monitored -->
+  <g transform="translate(680 240)">
+    <rect width="140" height="158" rx="6" class="mach"/>
+    <rect x="1.5" y="1.5" width="137" height="26" rx="4" fill="#7448A8"/>
+    <text x="10" y="19" class="plate-t">db-1</text>
+    <text x="104" y="19" text-anchor="end" class="plate-s">PRIMARY</text>
+    <circle cx="126" cy="14" r="6" class="lamp-ok"/>
+    <text x="10" y="50" class="m-t">48 q/s</text>
+    <g transform="translate(22 62)">
+      <rect y="0" width="18" height="5" class="led-off"/><rect y="6" width="18" height="5" class="led-off"/><rect y="12" width="18" height="5" class="led-off"/><rect y="18" width="18" height="5" class="led-off"/><rect y="24" width="18" height="5" class="led-on"/><rect y="30" width="18" height="5" class="led-on"/><rect y="36" width="18" height="5" class="led-on"/><rect y="42" width="18" height="5" class="led-on"/><rect y="48" width="18" height="5" class="led-on"/><rect y="54" width="18" height="5" class="led-on"/>
+      <text x="9" y="70" text-anchor="middle" class="led-key">CPU 61</text>
+    </g>
+    <g transform="translate(61 62)">
+      <rect y="0" width="18" height="5" class="led-off"/><rect y="6" width="18" height="5" class="led-off"/><rect y="12" width="18" height="5" class="led-on"/><rect y="18" width="18" height="5" class="led-on"/><rect y="24" width="18" height="5" class="led-on"/><rect y="30" width="18" height="5" class="led-on"/><rect y="36" width="18" height="5" class="led-on"/><rect y="42" width="18" height="5" class="led-on"/><rect y="48" width="18" height="5" class="led-on"/><rect y="54" width="18" height="5" class="led-on"/>
+      <text x="9" y="70" text-anchor="middle" class="led-key">RAM 78</text>
+    </g>
+    <g transform="translate(96 60)">
+      <rect width="26" height="64" rx="3" class="cover"/>
+      <circle cx="5" cy="5" r="1.8" class="rivet"/><circle cx="21" cy="5" r="1.8" class="rivet"/><circle cx="5" cy="59" r="1.8" class="rivet"/><circle cx="21" cy="59" r="1.8" class="rivet"/>
+      <text x="13" y="38" text-anchor="middle" font-size="16" font-weight="900" fill="#2A2723">?</text>
+      <text x="13" y="74" text-anchor="middle" class="led-key">DSK</text>
+    </g>
+    <text x="10" y="150" class="m-s">disk gauge not fitted</text>
+  </g>
+
+  <!-- vault-offsite: outside the hall -->
+  <g transform="translate(880 480)">
+    <rect width="108" height="96" rx="6" class="mach-ext"/>
+    <rect x="10" y="12" width="16" height="12" rx="2" fill="none" stroke="#5E574F" stroke-width="2"/><path d="M13 12 v-4 a5 5 0 0 1 10 0 v4" fill="none" stroke="#5E574F" stroke-width="2"/>
+    <text x="32" y="22" class="m-s" font-weight="800">OFF-SITE</text>
+    <text x="10" y="44" class="m-t" font-family="var(--ws-font)">vault-offsite</text>
+    <text x="10" y="62" class="m-s">backup store</text>
+    <text x="10" y="80" class="m-s">last 02:00 · OK</text>
+  </g>
+</svg>
+
+<div class="alarm" role="status">
+  <div class="stripe"></div>
+  <div class="body">
+    <b>▲ Alarm: app-1 is running hot</b>
+    <div>CPU over 85% for 5 minutes.</div>
+    <div class="row"><span>braked to x1 at 14:12 · back to x100 at 14:14</span><span class="ack">✓ seen 14:13</span></div>
+  </div>
+</div>
+</div>
+
+<aside>
+  <section class="clip" aria-labelledby="bill-h">
+    <h2 id="bill-h">This month's bill <span class="num">$9,040</span></h2>
+    <div class="crates" aria-label="Infrastructure cost crates, width by cost; app-1 selected">
+      <div class="crate" style="flex:25" title="lb-1 $25"></div>
+      <div class="crate on" style="flex:80"><span class="tag">app-1 · $80</span><i class="h" style="left:-6px;top:-6px"></i><i class="h" style="right:-6px;top:-6px"></i></div>
+      <div class="crate" style="flex:160">app-2</div>
+      <div class="crate" style="flex:420">db-1</div>
+      <div class="crate" style="flex:48" title="vault-offsite $48"></div>
+      <div class="crate" style="flex:45" title="monitoring $45"></div>
+      <div class="crate" style="flex:62" title="egress $62"></div>
+    </div>
+    <ul class="bill">
+      <li class="on"><span>app-1 (picked up) · 9.5% of kit</span><span class="num">$80</span></li>
+      <li><span>db-1</span><span class="num">$420</span></li>
+      <li><span>app-2</span><span class="num">$160</span></li>
+      <li><span>egress · backup · monitoring · lb</span><span class="num">$180</span></li>
+      <li><span><b>Kit total</b></span><span class="num"><b>$840</b></span></li>
+      <li class="fixed"><span>Team and fixed costs</span><span class="num">$8,200</span></li>
+    </ul>
+  </section>
+
+  <section class="clip" aria-labelledby="cust-h">
+    <h2 id="cust-h">Customers <span class="num">$10,398<small style="font-size:12px"> /mo</small></span></h2>
+    <div class="who">
+      <span class="tok1" aria-label="circle token"></span>
+      <div><div class="name">Small shops — EU</div><div class="meta">342 · self-serve · $6,498/mo</div></div>
+      <div class="ap">0.78<small>Apdex</small></div>
+      <div class="mood">
+        <div class="scale"><span class="lit"></span><span class="lit"></span><span class="lit"></span><span></span><span></span><i class="ptr" style="left:64%"></i></div>
+        <div class="scale-l"><span>leaving</span><span>grumbling</span><span>fine</span><span>happy</span><span>fans</span></div>
+      </div>
+      <div class="facts"><span>mood <b>64%</b> falling</span><span class="below">▲ under 0.85</span><span>−3 this week</span></div>
+    </div>
+    <div class="who">
+      <span class="tok2" aria-label="square token"></span>
+      <div><div class="name">Enterprise — US</div><div class="meta">6 accounts · contract · $3,900/mo</div></div>
+      <div class="ap">0.91<small>Apdex</small></div>
+      <div class="mood">
+        <div class="scale"><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span></span><i class="ptr" style="left:82%"></i></div>
+        <div class="scale-l"><span>leaving</span><span>grumbling</span><span>fine</span><span>happy</span><span>fans</span></div>
+      </div>
+      <div class="facts"><span>mood <b>82%</b> steady</span><span class="below">▲ under 0.95</span><span>renewal in 47 days</span></div>
+    </div>
+  </section>
+
+  <section class="clip" aria-labelledby="mail-h">
+    <h2 id="mail-h">Mailbox</h2>
+    <div class="letters">
+      <div class="letter"><span class="env"><span class="n">3</span></span><span><span class="tok1" style="display:inline-block;width:10px;height:10px;vertical-align:-1px"></span> "Invoices take ages to open"</span><span class="when">14:19</span></div>
+      <div class="letter"><span class="env"><span class="n">1</span></span><span><span class="tok2" style="display:inline-block;width:10px;height:10px;vertical-align:-1px"></span> "Dashboard slow this morning"</span><span class="when">14:16</span></div>
+    </div>
+    <div class="note" style="margin-top:8px">Social media: quiet. Letters arrive 15–60 min after customers feel a problem.</div>
+  </section>
+</aside>
+</main>
+
+<footer>
+  <span><i style="width:12px;height:12px;border-radius:50%;background:var(--ws-token-1);border:2px solid var(--ws-ink)"></i>Small shops</span>
+  <span><i style="width:11px;height:11px;background:var(--ws-token-2);border:2px solid var(--ws-ink)"></i>Enterprise</span>
+  <span>more tokens = more requests · slower belt = slower answers · full bay = queue</span>
+  <span>stripes + ▲ = warning · full stripes + ◆ = critical</span>
+  <span>riveted plate ? = gauge not bought</span>
+</footer>
+
+<script>
+if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.querySelectorAll('svg').forEach(function (s) { if (s.pauseAnimations) s.pauseAnimations(); });
+}
+</script>
+</body>
+</html>
