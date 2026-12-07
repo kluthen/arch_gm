@@ -13,7 +13,7 @@ says so. Research lives in [research/](research/README.md).
 | C3 | Factorio-like view: labelled boxes, lines with moving dots (volume, latency), gauges on each box, and groups for networks and regions. Actions start from a click on a box or a line. There is a cost panel (total, and one box's share highlighted on selection) and a revenue / customer-happiness panel. | 2026-12-07 |
 | C4 | Progression: a single server plus database for 10 customers → backups, observability, policies → scaling (load balancer, more instances) → global users → SLI/SLO/SLA, cloud vs bare metal, CDN, third parties, random incidents. | 2026-12-07 |
 | C5 | **Policies are a large option space.** Each option has a cost (money, plus consumed resources such as disk, bandwidth and CPU) and the failure modes it brings. Example: hourly backups cost disk space. Going off-site costs traffic to an external system, and that system can fail too. Not every service needs a tight policy. | 2026-12-07 |
-| C6 | **Game speed** goes from x1 to x10, x100 and x1000, and drops back to x1 on an alert. | 2026-12-07 |
+| C6 | **Game speed** goes from x1 to x10, x100 and x1000, and drops back to x1 on an alert. *Extended by C22.* | 2026-12-07 |
 | C7 | **Audience:** the owner, students, and possibly the public. The game may be put online. | 2026-12-07 |
 | C8 | **The LLM is needed only to generate a scenario.** A generated scenario restores to its initial state exactly. | 2026-12-07 |
 | C9 | **Publishing:** scenarios are written here, with the GM in this repository, and pushed to the website. Later, if it works and a suitable LLM exists, an online GM may be offered: limited, and for paying users. | 2026-12-07 |
@@ -29,6 +29,7 @@ says so. Research lives in [research/](research/README.md).
 | C19 | **The product evolves (after v1.0).** The service itself changes during a game: new features bring new requirements, and new customer profiles and business opportunities appear. Until v1.0 the service stays the same for a whole game. | 2026-12-07 |
 | C20 | **Open-ended scenarios come after v1.0.** They make sense only once the product evolves (C19). Before that, every scenario has a defined end. | 2026-12-07 |
 | C21 | **Planned maintenance is part of the game.** Services must be updated, and planning the downtime this needs carefully is a game action. | 2026-12-07 |
+| C22 | **Time model (Q4 settled, option A of research/time-model.md).** One tick is one game second, on an integer clock. **x1 is real time.** The speeds are x1, x10, x100, x1000 and **x10,000**, plus a **"run until"** mode: run as fast as possible until the next alert, a chosen date, or the end of the month. Slower layers run inside the tick: customers and traffic tables every game minute, the ledger daily, billing per calendar month. The calendar is real (Gregorian, UTC), starting on a date set by the scenario. Cash is booked at realistic times: cloud usage is billed the next month, payroll at month end, self-serve customers pay monthly or yearly upfront, enterprise customers on invoices at net 30/60, and hardware is paid in full at order (with depreciation in the P&L view). Money is stored as integer minor units. | 2026-12-07 |
 
 ## Consequences drawn (proposals, to confirm)
 
@@ -45,7 +46,9 @@ says so. Research lives in [research/](research/README.md).
   slowdown: the player learns about a problem from customer complaints and
   churn, possibly after many game days. (Follows from C6.)
 - **P4: the simulation ticks on its own clock.** The simulation advances
-  in fixed game-time steps, independent of frame rate and speed. Requests
+  in fixed game-time steps, independent of frame rate and speed. Speed
+  only sets how many ticks run per real second. It never changes the step,
+  and player actions are stamped with the tick they apply at (C22). Requests
   are modelled as flows (rates), not as individual requests. The moving
   dots are only a picture of those rates. (Follows from C6: at x1000, one
   game day passes in about 86 s.)
@@ -183,7 +186,7 @@ says so. Research lives in [research/](research/README.md).
   creation.
 - ~~Q3: Are events fixed or random?~~ Settled in C18: both coexist (see
   P13).
-- Q4: What are the time units for the simulation tick, growth and
-  billing? Research in progress (research/time-model.md).
+- ~~Q4: What are the time units for the simulation tick, growth and
+  billing?~~ Settled in C22 (research/time-model.md, option A).
 - ~~Q5: Do observers watch live, replay later, or both?~~ Settled in C15:
   live watching is the main need, and replay is wanted too.

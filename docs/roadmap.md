@@ -47,7 +47,8 @@ The smallest thing that runs end to end.
   server box, a single database box, a single traffic curve (with a
   day/night cycle), a budget, events.
 - **Engine (Go):**
-  - fixed timestep and a seeded PRNG;
+  - an integer tick clock (1 tick = 1 game second), a fixed step, and a
+    seeded PRNG (C22);
   - a flow model: request rate into each box, utilisation, latency from a
     queueing approximation, saturation;
   - cost per tick;
@@ -63,7 +64,11 @@ The smallest thing that runs end to end.
     rate and latency;
   - gauges on each box;
   - a cost panel, with the selected box's share highlighted;
-  - a speed control (x1 to x1000).
+  - a speed control (x1 to x10,000) and "run until" (next alert, a date,
+    end of month), C22.
+- **Measure the cost per tick.** A game year is 31.5 M ticks. Decide from
+  the measurement whether a quiescent macro-step is needed
+  (time-model §4).
 - **Action log and replay.**
 - **Not yet:** customers as people, revenue, the GM.
 
@@ -96,8 +101,11 @@ The game becomes a game. Built on the customer-model research note.
     cliff months later.
   - **Acquisition:** Bass diffusion with signed word of mouth, scaled by
     a reputation stock.
-- **Cash flow:** revenue in on a billing cycle, costs out each tick, and
-  bankruptcy as the loss condition (C11).
+- **Cash flow:** booked at realistic times (C22): usage accrues each tick
+  and is billed monthly, payroll at month end, self-serve customers pay
+  monthly or yearly, enterprise customers pay invoices at net 30/60.
+  Money is stored as integers. Bankruptcy is checked at each cash event
+  (C11).
 - **Signals without monitoring:** support tickets, social-media spikes and
   refund requests, arriving with a delay (tickets 15–60 min, social 2–10
   min above baseline, refunds days).
@@ -106,7 +114,7 @@ The game becomes a game. Built on the customer-model research note.
   constants are engine constants, and most of them are still assumptions
   to tune with playtests.
 - **Panels:** revenue and happiness (Apdex per segment, proposed).
-- Needs Q4 (time and billing units) settled first.
+- Uses the calendar and booking rules of C22.
 
 ### v0.3: game master and validation loop
 
