@@ -27,7 +27,7 @@ where they first fit, as material for that version's events.
 | v0.4 | Data durability: backups and restore | That replication is not a backup; RPO/RTO; off-site copies; tested restores |
 | v0.5 | Observability and alerting | That seeing costs money; golden signals; alerts; monitoring that fails along with what it watches |
 | v0.6 | Scaling out | Load balancers, instances, caches, connection pools, the limits of adding instances |
-| v0.7 | Change management | Deploys and config pushes as the top cause of outages; canary, blue/green, rollback |
+| v0.7 | Change management and maintenance | Deploys and config pushes as the top cause of outages; canary, blue/green, rollback; planned maintenance windows vs zero-downtime |
 | v0.8 | Going global | Latency from distance, time zones, regions, CDN, DNS, regional outages, partitions |
 | v0.9 | Hosting models | Cloud vs bare metal vs managed; upfront payment vs running cost; lead times; commitments |
 | v0.10 | Contracts: SLI/SLO/SLA | Error budgets, SLA credits, burn-rate alerts, segments under contract |
@@ -173,7 +173,7 @@ feature set grows.
   cache restart, a retry storm.
 - Incident material: Slack 2021, Roblox 2021, Pokémon GO 2016.
 
-### v0.7: change management
+### v0.7: change management and maintenance
 
 - **Deploys and config pushes** as events: the GM schedules them; some
   are bad.
@@ -181,6 +181,16 @@ feature set grows.
   rollback, feature flags.
 - **Failure modes:** latent bugs, config going global, a bad deploy
   caught or missed depending on observability.
+- **Planned maintenance** (C21, P15):
+  - patches, version upgrades, schema migrations, hardware replacement,
+    certificate renewals;
+  - maintenance windows the player schedules and may announce;
+  - zero-downtime techniques now that v0.6 brought redundancy;
+  - maintenance debt growing when deferred.
+- **The v0.6 order is deliberate.** Before redundancy, every maintenance
+  needs downtime, and that lesson can show up earlier as a single "patch
+  needs a reboot" event. After v0.6, the player can buy the downtime
+  away.
 - Incident material: Knight 2012, CrowdStrike 2024, Cloudflare 2019 and
   2025, Fastly 2021.
 

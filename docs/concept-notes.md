@@ -28,6 +28,7 @@ says so. Research lives in [research/](research/README.md).
 | C18 | **Fixed and randomised events coexist (Q3 settled).** | 2026-12-07 |
 | C19 | **The product evolves (after v1.0).** The service itself changes during a game: new features bring new requirements, and new customer profiles and business opportunities appear. Until v1.0 the service stays the same for a whole game. | 2026-12-07 |
 | C20 | **Open-ended scenarios come after v1.0.** They make sense only once the product evolves (C19). Before that, every scenario has a defined end. | 2026-12-07 |
+| C21 | **Planned maintenance is part of the game.** Services must be updated, and planning the downtime this needs carefully is a game action. | 2026-12-07 |
 
 ## Consequences drawn (proposals, to confirm)
 
@@ -153,6 +154,24 @@ says so. Research lives in [research/](research/README.md).
   from a pool the GM writes in advance, or from a deterministic generator
   in the engine. A few scheduled opportunities could appear in bounded
   scenarios before v1.0, as a lighter form. (Follows from C19, C20.)
+
+- **P15: maintenance is a debt that grows when deferred.**
+  - **What needs maintenance:** OS and security patches (some need a
+    reboot), software and database version upgrades before end of life,
+    schema migrations, hardware replacement, certificate renewals.
+  - **The player's tool is a maintenance window:** choose a time (ideally
+    when the affected segments are inactive, C11), a duration, and
+    whether to announce it ahead of time.
+  - **Contracts usually exclude announced maintenance from SLA
+    measurement.** It costs no credits, but customers who were active
+    still feel it (see customer-model §7: credits vs perceived churn).
+  - **Zero-downtime techniques remove the window,** at the price of
+    redundancy: rolling updates behind a load balancer, blue/green,
+    replica promotion for the database.
+  - **Deferring is allowed.** Unpatched software raises the odds of
+    security events (v0.12), end-of-life versions lose support, and
+    expired certificates fail outright.
+  (Follows from C21.)
 
 ## Open questions
 
