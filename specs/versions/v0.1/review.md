@@ -1,0 +1,342 @@
+# v0.1 — owner review register
+
+Status: for the owner, 2026-12-07
+
+The v0.1 spec was written under your delegation ("use best judgement and
+proceed; keep track of the questions and recommendations"). This page
+lists every call made in your stead, ranked by how much it matters and how
+costly it is to undo once code exists, then the places where the spec
+departs from `docs/`, then recommendations and the questions still open.
+
+**How to answer.** For each item: *agree*, *change to …*, or *discuss*.
+Silence on an item is read as agreement once the build plan is written.
+Each item names its decision (`D#`, in [../../decisions.md](../../decisions.md))
+and the spec section that states it.
+
+**Reversal cost** — *low*: a parameter or a paragraph; *medium*: a module
+reworked, tests and goldens regenerated; *high*: pervasive in the code,
+expensive after the first build waves.
+
+## 1. Judgment calls, ranked
+
+| # | Call | Reversal | Ref |
+|---|---|---|---|
+| 1 | Determinism by explicit float rounding plus an analyzer, not fixed point | high | D7 |
+| 2 | The CLI is stateless: every `game` command replays the save | medium | D24 |
+| 3 | `run --until` may watch visible metrics, for free | medium | D24, O6 |
+| 4 | Events declare `expect: felt \| unnoticed`; the validator checks it by ablation | low | D19, D20 |
+| 5 | Churn hazard linear in the satisfaction shortfall, and the customer defaults | low | D13, D14, O5 |
+| 6 | A crash is visible only as "no data" in the box's metrics; no crash notice | medium | D23 |
+| 7 | All money settles on the 1st; mid-month joiners pay from the next 1st | low | D16 |
+| 8 | The playtester's blindness rests on a sandbox, settings and the CLI, not on sealing | low | D28 |
+| 9 | Server-sent events instead of WebSocket for the stream | low | D25 |
+| 10 | Out-of-memory restarts a box (a mechanic the roadmap did not list) | low | D11 |
+| 11 | Resize takes the box down for its boot time, and applies to the database too | low | D12 |
+| 12 | Scenarios authored in strict YAML; schema defined in Go | medium | D5, D6 |
+| 13 | A local HTTP server ships in v0.1, before any UI | low | D25 |
+| 14 | Objectives: `customer_count` is judged at an instant; the game ends at the first failure | low | D18 |
+| 15 | The player's basic host metrics: free, every box, one-minute resolution, 14 days | low | D23 |
+| 16 | Bankruptcy when the balance goes below minus the overdraft (zero survives) | low | D17 |
+| 17 | One branch, nothing sealed, in v0.1 | low | D31, O7 |
+| 18 | Claude Code only; no OpenCode dialect | low | D30 |
+| 19 | Performance budget, and no macro-step or snapshots until measured | low | D33 |
+| 20 | Personas proposed: U1 Learner primary, U2 Teacher-Author, U3 Curious Player | low now, high once v0.2 is designed | D38, O1 |
+| 21 | Format version changes only on incompatible change | low | D5 |
+| 22 | v0.1 accepts one topology, though the format is general | low | D37 |
+| 23 | Own PRNG (xoshiro256\*\*), not `math/rand/v2` | low | D8 |
+| 24 | Pause exists in the engine; no speed drop on alerts in v0.1 | low | D35 |
+| 25 | Currency is scenario-declared, default USD | low | D34 |
+| 26 | Dependencies: standard library plus one YAML parser (and `x/tools` for the analyzer) | low | D36 |
+| 27 | Scenario span limited to 366 days in v0.1 | low | D33 |
+| 28 | No narrative "message" events in v0.1; the briefing is the only story text | low | D19 |
+
+### 1. Determinism: explicit rounding, not fixed point (D7)
+
+- **Options.** (a) Fixed-point integers for all state and all
+  arithmetic. (b) `float64`, with every product explicitly rounded
+  (`float64(a*b)`, which the Go spec says prevents fusion), only exact
+  `math` functions, an in-repo `exp`, integers for money and counts, and a
+  static analyzer enforcing the rules. (c) Floats with no rule, relying on
+  tests.
+- **Choice: (b).** Checked against the Go 1.24 toolchain installed here:
+  the arm64 backend fuses `a + x*y` into `FMADDD` automatically, amd64
+  does not, and `math.Exp`/`math.Log` have per-architecture assembly. So
+  (c) would break replays across machines, as the concept notes feared.
+  (a) gives the same guarantee but needs fixed-point Erlang C, Apdex and
+  customer code; (b) keeps readable formulas and makes the rule
+  mechanically checkable. Golden replays on both architectures are the
+  end-to-end proof.
+- **Undo cost: high** once the model code exists; cheap now.
+
+### 2. Stateless CLI: every command replays (D24)
+
+- **Options.** (a) The test agent talks to a running server; the CLI is a
+  thin client. (b) Each CLI command loads the save, replays to its tick,
+  acts, writes the save back. (c) (b) plus a state snapshot cache.
+- **Choice: (b), with (c) only if measured too slow.** No server
+  lifecycle for an LLM agent to manage, the save file *is* the game, and
+  every command is a replay test. Cost: one replay per command (budget:
+  ≤ 5 s at the end of a 60-day game). The HTTP server exists anyway for
+  the UI.
+- **Undo cost: medium** (adding (c) is contained because the canonical
+  state encoding exists for hashing).
+
+### 3. Free watches on visible metrics (D24, O6)
+
+- **What.** `archgm game run --until app.cpu=nodata` stops the game the
+  minute the server's metrics go blank. Without it, the test agent would
+  have to poll minute by minute through six weeks of game time.
+- **Tension.** The concept is that seeing costs money and that without
+  monitoring the game does not slow down (P3). Watches only read what the
+  player can already see (a person staring at the gauges would notice the
+  same gap), and they stop a headless run rather than slowing live play.
+  But they make the vigilant player perfectly vigilant, which flatters
+  viability.
+- **Choice:** allow them in v0.1; decide in v0.6, when alerting becomes
+  something the player buys, whether they stay (open question O6).
+- **Undo cost: medium** for the test agent's procedure; low for the engine.
+
+### 4. `expect: felt | unnoticed` (D19, D20)
+
+- **What.** The roadmap asks the validator to check that "every event
+  fires and is felt", and the same roadmap's simplest scenario has a crash
+  at night that goes unnoticed. These contradict.
+- **Choice.** Each event declares its intended effect; the validator
+  checks the declaration by running the scenario with and without the
+  event: unnoticed means satisfaction, customers and cash bit-identical;
+  felt means satisfaction differs by at least 0.01 or customers differ;
+  anything in between is rejected as ambiguous.
+- **Why.** It checks the GM's teaching intent, both ways, and exact
+  equality is meaningful in a deterministic engine.
+- **Undo cost: low.**
+
+### 5. Churn form and customer defaults (D13–D15, O5)
+
+- **What.** The research's churn hazard is exponential in the shortfall;
+  with its suggested sensitivity, an hour-long outage costs about a tenth
+  of a customer out of ten, and a large sensitivity is hard to tune.
+- **Choice.** Hazard = base rate + a maximum dissatisfied rate times the
+  shortfall below a threshold (linear, capped). Defaults: fall time 1 h
+  and rise time 72 h of active use, threshold 0.7, base 3%/month,
+  10%/day at zero satisfaction. Resulting orders of magnitude for ten
+  customers: a 3-minute outage costs nothing, 30 minutes about 0.4
+  customers, one hour two or three, a day most of them.
+- **Your call.** Whether those magnitudes feel right for the lesson. They
+  are scenario parameters, so the GM can tune per scenario; the first
+  playtests will calibrate the defaults (O5).
+- **Undo cost: low.**
+
+### 6. A crash shows only as missing metrics (D23)
+
+- **What.** The player never sees "server down". The basic host metrics
+  agent runs on the box and dies with it, so the CPU and memory gauges go
+  blank from the first full minute of the outage. No notice is emitted for
+  a crash, an OOM or a recovery; actions do not reveal it either (restart
+  is offered whether the box is up or down).
+- **Why.** Faithful to "seeing costs money" and to monitoring that fails
+  with what it watches (v0.6's lesson starts here), and it keeps a hint
+  available so the scenario is winnable without monitoring.
+- **Alternative.** A provider "instance status" (a free cloud console
+  field) visible to the player. Rejected for v0.1 as too generous; could
+  come back as a sensor.
+- **Undo cost: medium** (it shapes the first scenario and the test
+  agent's play).
+
+### 7. Everything settles on the 1st (D16)
+
+- **Choice.** Subscriptions, last month's hosting (pro-rated to the
+  second) and recurring expenses all post at 00:00 UTC on the 1st. A
+  customer who joins mid-month pays nothing until the next 1st (a trial,
+  in effect); one who leaves is not refunded. Hosting is billed even while
+  a box is crashed.
+- **Departs from** the time-model's realistic timing (signup and
+  anniversary billing, cloud bill on the 3rd, payroll at month end),
+  which the roadmap schedules for v0.3. The ledger keeps meters, lines and
+  entry kinds so v0.3 adds rules rather than reshaping it.
+- **Undo cost: low.**
+
+### 8. The playtester plays blind by convention (D28)
+
+- **What.** The test agent runs in its own Claude Code session, in a
+  sandbox with only the briefing and a save, under
+  `ARCHGM_PLAYER_ONLY=1` (the CLI refuses the omniscient view and the
+  validator) and settings that deny reading the scenarios. The save in
+  its sandbox still embeds the scenario, events included; a determined
+  agent could decode it.
+- **Choice:** accept this honest-agent model for v0.1; the report
+  records that it played blind. If a playtest is ever found to have used
+  hidden knowledge, seal the save or serve the game from a process the
+  agent cannot read.
+- **Undo cost: low.**
+
+### 9. SSE instead of WebSocket (D25)
+
+- **Departs from** the README and P11 ("HTTP/WebSocket API").
+- **Why.** The stream flows one way; actions are POSTs. Server-sent
+  events need no dependency, reconnect with the last sequence number, and
+  pass proxies. The messages are transport-neutral; a WebSocket transport
+  can be added beside SSE if the v0.2 UI wants one.
+- **Undo cost: low.**
+
+### 10. OOM restarts a box (D11)
+
+- **What.** Not in the roadmap's v0.1 list. Memory = baseline + requests
+  in flight × memory per request; above RAM, the box restarts (invisible
+  but for the metrics gap).
+- **Why.** Without it, RAM (part of every size) and the visible mem%
+  would mean nothing; with it, a slow database can exhaust the server's
+  memory, which is the first cascade the game can show.
+- **Undo cost: low** (one rule; can be disabled by a component default).
+
+### 11. Resize costs downtime, and applies to the database (D12)
+
+- **What.** Resizing takes the box through a `boot_time` restart, as a
+  stop-and-start resize of a cloud machine does; resizing in business
+  hours is felt. The roadmap says "resize the server"; v0.1 allows any box
+  the scenario lists, so the database too.
+- **Undo cost: low.**
+
+### 12. Strict YAML, schema in Go (D5, D6)
+
+- **Options.** YAML or JSON for authoring; JSON Schema or Go types as
+  the authority.
+- **Choice.** YAML for authoring (an LLM writes it, you review it:
+  comments, multi-line briefings), restricted to a safe subset (no
+  anchors, tags, unknown fields); canonical JSON for hashing and saves;
+  the Go types and registry parameter specs are the authority and the
+  JSON Schema is generated from them and checked in CI. Numbers are read
+  from their text, money as decimal strings, so no float ever enters
+  through a file.
+- **Undo cost: medium** once scenarios exist.
+
+### 13. An HTTP server in v0.1 (D25)
+
+- **Why.** The roadmap's v0.1 has speed (ticks per real second), which
+  only means something with a live consumer, and a stream the v0.2 UI
+  will read; building and testing the server now proves both before the
+  UI. It is a thin layer over the same session API as the CLI, and the
+  test suite checks that both produce identical saves and streams.
+- **Alternative.** CLI only in v0.1, the server in v0.2. Smaller v0.1;
+  the stream design would then be untested until the UI.
+- **Undo cost: low** (it can be deferred without touching the engine).
+
+### 14. Objective semantics (D18)
+
+- `customer_count {at_least, on}` is judged at one instant (default the
+  end), which covers both "reach 20" and "keep at least 8".
+  `keep_cash_above` is judged after every cash batch. `survive` is met at
+  the end. The game ends at the first failed objective, not at the end.
+- **Undo cost: low.**
+
+### 15. Free basic host metrics (D23)
+
+- Every box has CPU% and memory% at one-minute resolution, 14 days of
+  history, free and not removable: the roadmap's "CPU% and mem% only",
+  modelled as a hosting provider's basic metrics. v0.6 adds paid sensors
+  beside it. Whether v0.6 makes even these paid is v0.6's call.
+
+### 16. Bankruptcy below minus the overdraft (D17)
+
+- The roadmap says "bankruptcy at zero"; the spec reads it as "the game is
+  lost when a payment leaves the balance below zero" (time-model §4.4):
+  exactly zero survives. A scenario can grant an overdraft.
+
+### 17. One branch, nothing sealed (D31, O7)
+
+- db_audit_gm's `dev`/`main` split and sealed `gm/` folder protect
+  players who play from a clone. v0.1's only players are you and a
+  sandboxed agent, so v0.1 has one branch. When scenarios reach students
+  as files, this comes back (O7).
+
+### 18. Claude Code only (D30)
+
+- No OpenCode dialect in v0.1; the agent prose avoids Claude-Code-only
+  idioms so a port is mechanical. Only the playtest launcher is
+  Claude-Code-specific.
+
+### 19. Performance budget (D33)
+
+- 2 µs a tick for the v0.1 topology (ceiling 10 µs); full validation of
+  the simplest scenario ≤ 60 s; one CLI command ≤ 5 s at the end of a
+  60-day game; x10,000 achieved at ≥ 95%. The quiescent macro-step and
+  state snapshots are built only if the measurement misses these.
+
+### 20. Personas (D38, O1)
+
+- Proposed from your statements of 2026-12-07, with no research behind
+  them: **U1 the Learner** (primary; a student or junior developer, on a
+  laptop, alone or in class), **U2 the Teacher-Author** (you), **U3 the
+  Curious Player** (the public). v0.1 serves U2 fully and lays the ground
+  for U1. Needs your confirmation before the v0.2 UI is designed; the
+  UI/UX tree is waiting on it (ux Q2).
+
+### 21–28. Smaller calls
+
+- **21 (D5).** The format version changes only on an incompatible change;
+  additions (new kinds, optional blocks) never bump it. The
+  [extension-points](../../extension-points.md) table finds no planned
+  version that needs a bump before v1.0.
+- **22 (D37).** The format describes any boxes and links; the v0.1
+  engine accepts only segment → server → database.
+- **23 (D8).** xoshiro256\*\* with SplitMix64 seeding, written in the
+  repository, one stream per key (`event:<id>`), so the streams never
+  depend on a standard-library change.
+- **24 (D35).** Live sessions can pause (the engine needs it for headless
+  play anyway); whether the UI lets a player pause is your open question
+  Q6 (O3). No drop to x1 in v0.1: there are no player alerts yet (Q7,
+  O4).
+- **25 (D34).** Currency declared per scenario, default USD, the
+  research's price basis; EUR is one field away.
+- **26 (D36).** `go.yaml.in/yaml/v3` (the maintained continuation of
+  `gopkg.in/yaml.v3`) and `golang.org/x/tools` for the analyzer only;
+  both go through the dependency check at the first build.
+- **27 (D33).** Scenarios up to 366 days until the macro-step exists.
+- **28 (D19).** No event that only shows text: an event must have an
+  effect the validator can check. Story text lives in the briefing.
+
+## 2. Where the spec departs from `docs/`
+
+`docs/` is the input record and was not edited. These are the places it
+and the spec now disagree; the spec wins for v0.1 if you agree.
+
+| `docs/` says | The spec says | Item |
+|---|---|---|
+| Roadmap v0.1: the validator checks that "every event fires and is felt" | each event declares felt or unnoticed, and is checked against it | 4 |
+| Research customer-model §7.4: churn hazard exponential in the shortfall | linear, capped | 5 |
+| Time-model §4.4: self-serve pays at signup and each anniversary; cloud bill on the 3rd; payroll at month end | all on the 1st in v0.1 (the roadmap already defers realistic timing to v0.3) | 7 |
+| README, overview, P11: HTTP/WebSocket API | HTTP + server-sent events | 9 |
+| Roadmap v0.1 catalogue: "resize the server" | resize any box the scenario allows, with downtime | 11 |
+| Roadmap: "bankruptcy at zero" | lost below zero (minus any overdraft) | 16 |
+| Research customer-model §7.6: τ\_down, τ\_up as engine constants | scenario parameters with engine defaults | 5 |
+| README: "at x1 to x1000 speed" | x1 to x10,000 and "run until" (already settled in C22; the README predates it) | — |
+
+## 3. Recommendations
+
+1. **Confirm the personas** (item 20) before v0.2's design starts.
+2. **Decide the arm64 runner** (O2): a hosted arm64 runner if the plan
+   includes one, else QEMU from day one.
+3. **Read the first playtest report with O5 in mind:** if outages cost
+   too few or too many customers, adjust the defaults before more
+   scenarios are written on them.
+4. **Update the README's speed range and "WebSocket"** wording, if you
+   agree with item 9 (the README is yours; the spec did not touch it).
+5. **At the first build,** have the dependency check run on the two
+   modules and write the project's `.tech`.
+6. **After your review,** hand the master spec to the documentalist for
+   ingestion into the project's declared intent (the repository has an
+   ATD configuration), alongside the build plan.
+7. **Keep v0.1's scope as is.** The tempting additions (narrative events,
+   an instance-status sensor, retries) all have a planned home in a later
+   version ([extension-points](../../extension-points.md)).
+
+## 4. Questions still open
+
+| # | Question | Needed by |
+|---|---|---|
+| O1 | Personas: primary persona and its context of use | v0.2 design |
+| O3 | May the player pause? (concept notes Q6) | v0.2 |
+| O4 | Alert lifecycle after the drop to x1 (concept notes Q7, ux Q5) | v0.2 / v0.6 |
+| O6 | Do free watches survive paid alerting? | v0.6 |
+| O7 | How scenarios are kept from students who have the files | v1.0 at the latest |
+| O2 | arm64 CI: native or QEMU | first build |
+| O5 | Calibration of the customer defaults | after the first playtests |
