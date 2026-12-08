@@ -581,3 +581,23 @@ document and three hidden-only pairs. For the sync: D111's revisions
 empty once the game has ended (spec silent; code lists by the three
 layers); MS §13.3's listing example lacks `api: 1`.
 Figures: 2 agents, 68 tool calls, 6.1M tokens in / 59k out, max context 134k, $3.52 at API prices
+
+**Wave gate** (2026-12-08 18:27 UTC, armenelos, AMD Ryzen 5 PRO 8640HS,
+12 threads, go1.27.4, load about 1 before the run): `make lint test`
+passed (16 packages; race detector on avail, cli, registry, save,
+scenario, validate, version, view); `make generate` left no diff. No
+dependency changed, so no security-advisor check.
+- **M2** (`make bench`, first scenario, six weeks): 192.9 ns per tick
+  overall, 0.700 s for 3,628,800 ticks (budget: idle run ≤ 10 s, mean
+  tick ≤ 10 µs, so no macro-step chunk). Per layer: queue 28.1, flow
+  180.2, minute 4.9, checks 26.4, day 0.1 ns/tick. `BenchmarkTick`
+  192.1 ns/op, 5 B/op, 0 allocs/op.
+- **M2b** (`archgm validate` on the first scenario): 3.7 s (budget ≤ 60 s),
+  valid, stages 1 to 7. Both events behave as declared (night crash
+  unnoticed; day crash felt, 12 customers lost). It raises two warnings,
+  `resize_pointless` (the app's cpu peaks at 24% in the idle run) and
+  `runway_longer_than_game` (10 months against a 1.38-month game), for
+  spec-writer to judge against the first scenario's design.
+- Seen in passing: the text report prints raw floats
+  (`51307.19999999855`, `0.9995912971442467`); a display-rounding point
+  for spec-writer.
