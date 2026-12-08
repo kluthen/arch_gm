@@ -1,7 +1,8 @@
 ---
 id: rule_api_errors_have_stable_codes
 status: DRAFT
-dependents: []
+dependents:
+  - [[api_session]]
 parents:
   - [[req_engine_api]]
 type: RULE

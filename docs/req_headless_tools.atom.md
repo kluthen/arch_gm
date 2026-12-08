@@ -6,6 +6,7 @@ human_name: The headless tools
 parents:
   - [[req_engine_api]]
 dependents:
+  - [[api_replay_command]]
   - [[entity_validation_report]]
   - [[module_cli_commands]]
 type: REQUIREMENT

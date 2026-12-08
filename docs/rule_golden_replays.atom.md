@@ -4,7 +4,8 @@ status: DRAFT
 parents:
   - [[req_quality]]
 human_name: Golden replays
-dependents: []
+dependents:
+  - [[specification_golden_layout]]
 type: RULE
 layer: BUSINESS
 version: 0.1

@@ -5,7 +5,8 @@ version: 0.1
 human_name: An action is stamped with the tick it applies at
 parents:
   - [[req_deterministic_simulation]]
-dependents: []
+dependents:
+  - [[api_session]]
 type: RULE
 layer: BUSINESS
 priority: 2

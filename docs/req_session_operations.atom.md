@@ -9,7 +9,8 @@ layer: BUSINESS
 version: 0.1
 priority: 1
 tags: [v0.1, api, session]
-dependents: []
+dependents:
+  - [[api_session]]
 ---
 
 # Session operations

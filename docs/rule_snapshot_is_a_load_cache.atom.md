@@ -4,7 +4,9 @@ status: DRAFT
 version: 0.1
 parents:
   - [[req_save_and_replay]]
-dependents: []
+dependents:
+  - [[entity_snapshot_file]]
+  - [[specification_snapshot_validity]]
 type: RULE
 layer: BUSINESS
 priority: 2

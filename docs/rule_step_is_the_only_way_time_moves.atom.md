@@ -5,6 +5,7 @@ version: 0.1
 human_name: Stepping is the only way game time moves
 tags: [v0.1, api, session, determinism]
 dependents:
+  - [[api_session]]
   - [[module_alert_engine]]
 type: RULE
 layer: BUSINESS

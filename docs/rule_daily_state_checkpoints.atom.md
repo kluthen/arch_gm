@@ -7,6 +7,7 @@ human_name: Daily state checkpoints
 parents:
   - [[req_deterministic_simulation]]
 dependents:
+  - [[specification_session_replay]]
   - [[specification_state_encoding]]
 type: RULE
 version: 0.1
