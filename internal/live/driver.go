@@ -1,0 +1,168 @@
+// Package live is the live driver (MS §14.2): the server's games, held in
+// memory, each driven by one goroutine that owns its session and runs its
+// ticks in batches at the speed its player sets, serving every request on
+// it between two batches. It is the only package that reads the wall
+// clock, through an injected Clock, and it never computes a game
+// quantity: a game moves only through session.Step. It sits above session
+// and below the transports, and never imports stream or httpapi.
+package live
+
+// @spec-link [[module_live_driver]]
+// @spec-link [[req_live_play]]
+// @spec-link [[rule_new_game_waits_for_its_player]]
+// @spec-link [[specification_package_dependencies]]
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"path/filepath"
+	"regexp"
+	"sync"
+
+	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/save"
+	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/session"
+	"github.com/kluthen/arch_gm/internal/view"
+)
+
+// Options are a driver's settings.
+type Options struct {
+	// Set is the registry set every scenario and save is read against.
+	Set *registry.Set
+	// Scenarios is the scenarios root: Create reads
+	// <Scenarios>/<id>/scenario.yaml.
+	Scenarios string
+	// Data is the server data directory (its games in <Data>/games); empty
+	// keeps nothing on disk.
+	Data string
+	// Clock is the real clock when nil.
+	Clock Clock
+	// Logf reports what the driver cannot hand back to a caller (a save it
+	// could not write, a save it could not reload); nil discards it.
+	Logf func(format string, args ...any)
+}
+
+// Driver holds the server's games.
+type Driver struct {
+	opt Options
+
+	mu     sync.Mutex
+	games  []*Game // in creation order
+	byID   map[string]*Game
+	last   map[string]int // per scenario id, the highest n given
+	closed bool
+}
+
+// ErrNoScenario is Create's error for a scenario id the scenarios root
+// does not hold.
+var ErrNoScenario = errors.New("live: no such scenario")
+
+// ErrShutdown is the error of a request on a game, or a creation, once
+// the driver has shut down.
+var ErrShutdown = errors.New("live: the server is shutting down")
+
+// scenarioID is a scenario id's syntax, an identifier (MS §10.3): never a
+// path.
+var scenarioID = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
+
+// Open starts a driver: with a data directory, it reloads every
+// unfinished save there, each game stopped until its player joins.
+func Open(opt Options) (*Driver, error) {
+	if opt.Set == nil {
+		return nil, errors.New("live: no registry set")
+	}
+	if opt.Clock == nil {
+		opt.Clock = RealClock()
+	}
+	if opt.Logf == nil {
+		opt.Logf = func(string, ...any) {}
+	}
+	return &Driver{opt: opt, byID: map[string]*Game{}, last: map[string]int{}}, nil
+}
+
+// Create creates a game of the scenario id names, read from the scenarios
+// root: stopped at tick 0, waiting for its player.
+func (d *Driver) Create(id string) (*Game, error) {
+	if !scenarioID.MatchString(id) {
+		return nil, fmt.Errorf("%w: %q is not a scenario id", ErrNoScenario, id)
+	}
+	path := filepath.Join(d.opt.Scenarios, id, "scenario.yaml")
+	sc, err := scenario.LoadFile(d.opt.Set, path)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, fmt.Errorf("%w: %s", ErrNoScenario, id)
+		}
+		return nil, err
+	}
+	return d.CreateScenario(sc)
+}
+
+// CreateScenario creates a game of a scenario already read and checked by
+// scenario.Load or LoadFile: an author's scenario document.
+func (d *Driver) CreateScenario(sc *scenario.Scenario) (*Game, error) {
+	s, err := session.New(d.opt.Set, sc)
+	if err != nil {
+		return nil, err
+	}
+	return d.add(s)
+}
+
+// CreateSave creates a game from an author's save, loaded with a verified
+// replay; the new game has its own id and files.
+func (d *Driver) CreateSave(doc *save.Document) (*Game, error) {
+	s, err := session.Load(d.opt.Set, doc, session.LoadOptions{})
+	if err != nil {
+		return nil, err
+	}
+	return d.add(s)
+}
+
+// add holds session s as a new game, stopped, with the next id of its
+// scenario, its save written.
+func (d *Driver) add(s *session.Session) (*Game, error) {
+	d.mu.Lock()
+	if d.closed {
+		d.mu.Unlock()
+		return nil, ErrShutdown
+	}
+	sid := s.State(view.Player).Scenario.ID
+	d.last[sid]++
+	id := fmt.Sprintf("%s-%d", sid, d.last[sid])
+	g := newGame(d, id, s)
+	d.games = append(d.games, g)
+	d.byID[id] = g
+	d.mu.Unlock()
+	g.persist(false)
+	go g.loop()
+	return g, nil
+}
+
+// Game is the game with id, or nil.
+func (d *Driver) Game(id string) *Game {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.byID[id]
+}
+
+// Games lists the games, in creation order.
+func (d *Driver) Games() []*Game {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return append([]*Game(nil), d.games...)
+}
+
+// Shutdown is the server's normal shutdown, on an interrupt or terminate
+// signal: every running game is left, its save written and the leave
+// logged with the reason shutdown; then every game's goroutine ends, and
+// any later request on a game is refused with ErrShutdown.
+func (d *Driver) Shutdown() {
+	d.mu.Lock()
+	d.closed = true
+	games := append([]*Game(nil), d.games...)
+	d.mu.Unlock()
+	for _, g := range games {
+		g.shutdown()
+	}
+}

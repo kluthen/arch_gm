@@ -1,0 +1,798 @@
+package live
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/kluthen/arch_gm/internal/content"
+	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/save"
+	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/session"
+	"github.com/kluthen/arch_gm/internal/sim"
+	"github.com/kluthen/arch_gm/internal/view"
+)
+
+const fewDays = "../../testdata/scenarios/valid/few-days/scenario.yaml"
+
+// noEvents, as an edit, empties the scenario's events.
+const noEvents = "<no events>"
+
+func registries(t testing.TB) *registry.Set {
+	t.Helper()
+	s := registry.NewSet()
+	if err := content.Register(s); err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+// fakeClock is a clock tests move by hand.
+type fakeClock struct {
+	mu     sync.Mutex
+	now    time.Time
+	timers []*fakeTimer
+}
+
+type fakeTimer struct {
+	clk   *fakeClock
+	at    time.Time
+	c     chan time.Time
+	fired bool
+}
+
+func newFakeClock() *fakeClock {
+	return &fakeClock{now: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}
+}
+
+func (c *fakeClock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.now
+}
+
+func (c *fakeClock) NewTimer(d time.Duration) Timer {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	t := &fakeTimer{clk: c, at: c.now.Add(d), c: make(chan time.Time, 1)}
+	if d <= 0 {
+		t.fired = true
+		t.c <- c.now
+		return t
+	}
+	c.timers = append(c.timers, t)
+	return t
+}
+
+// Advance moves the clock by d and fires the timers then due.
+func (c *fakeClock) Advance(d time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = c.now.Add(d)
+	kept := c.timers[:0]
+	for _, t := range c.timers {
+		if !t.at.After(c.now) {
+			t.fired = true
+			t.c <- c.now
+		} else {
+			kept = append(kept, t)
+		}
+	}
+	c.timers = kept
+}
+
+func (t *fakeTimer) C() <-chan time.Time { return t.c }
+
+func (t *fakeTimer) Stop() bool {
+	t.clk.mu.Lock()
+	defer t.clk.mu.Unlock()
+	if t.fired {
+		return false
+	}
+	t.clk.timers = slices.DeleteFunc(t.clk.timers, func(x *fakeTimer) bool { return x == t })
+	return true
+}
+
+// scenarioText is the few-days scenario's text, each pair of edits
+// replacing one text that must be there exactly once, noEvents as the
+// last emptying its events.
+func scenarioText(t testing.TB, edits ...string) string {
+	t.Helper()
+	data, err := os.ReadFile(fewDays)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	if len(edits)%2 == 1 && edits[len(edits)-1] == noEvents {
+		text = text[:strings.Index(text, "\nevents:\n")] + "\nevents: []\n"
+		edits = edits[:len(edits)-1]
+	}
+	for i := 0; i < len(edits); i += 2 {
+		if n := strings.Count(text, edits[i]); n != 1 {
+			t.Fatalf("edit %q: found %d times", edits[i], n)
+		}
+		text = strings.Replace(text, edits[i], edits[i+1], 1)
+	}
+	return text
+}
+
+// setup is a driver on a fake clock whose scenarios root holds few-days
+// with edits, and whose data directory is data ("" for none).
+type setup struct {
+	clk  *fakeClock
+	set  *registry.Set
+	root string
+	data string
+	d    *Driver
+}
+
+func newSetup(t *testing.T, data string, edits ...string) *setup {
+	t.Helper()
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "few-days"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "few-days", "scenario.yaml"), []byte(scenarioText(t, edits...)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	st := &setup{clk: newFakeClock(), set: registries(t), root: root, data: data}
+	st.open(t)
+	return st
+}
+
+// open starts a driver on the setup's clock, scenarios and data.
+func (st *setup) open(t *testing.T) {
+	t.Helper()
+	d, err := Open(Options{Set: st.set, Scenarios: st.root, Data: st.data, Clock: st.clk,
+		Logf: func(f string, a ...any) { t.Errorf(f, a...) }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.d = d
+	t.Cleanup(d.Shutdown)
+}
+
+func (st *setup) create(t *testing.T) *Game {
+	t.Helper()
+	g, err := st.d.Create("few-days")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return g
+}
+
+func info(t *testing.T, g *Game) Info {
+	t.Helper()
+	in, err := g.Info()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return in
+}
+
+func code(err error) string {
+	var e *session.Error
+	if errors.As(err, &e) {
+		return e.Code
+	}
+	return ""
+}
+
+func ok(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func refused(t *testing.T, err error, want string) {
+	t.Helper()
+	if code(err) != want {
+		t.Fatalf("got %v, want %s", err, want)
+	}
+}
+
+func speed(t *testing.T, s string) Speed {
+	t.Helper()
+	sp, err := ParseSpeed(s, "")
+	ok(t, err)
+	return sp
+}
+
+// recorder is an observer that records what it is told and, as a slow
+// machine, moves the clock by cost after every tick.
+type recorder struct {
+	clk     *fakeClock
+	cost    time.Duration
+	mu      sync.Mutex
+	ticks   []int64
+	changes []Change
+	batches []Batch
+	done    bool
+}
+
+func (r *recorder) Attach(s *session.Session, st State) {}
+func (r *recorder) Tick(s *session.Session) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.ticks = append(r.ticks, s.Tick())
+	if r.cost > 0 {
+		r.clk.Advance(r.cost)
+	}
+}
+func (r *recorder) Change(s *session.Session, c Change) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.changes = append(r.changes, c)
+}
+func (r *recorder) Batch(s *session.Session, b Batch) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.batches = append(r.batches, b)
+}
+func (r *recorder) Done() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.done
+}
+
+func (r *recorder) reasons() []Reason {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var out []Reason
+	for _, c := range r.changes {
+		out = append(out, c.Reason)
+	}
+	return out
+}
+
+// A new game is stopped at tick 0 and takes no action; joining starts it
+// at x1, a second join is refused; no speed off the ladder, 0 included, is
+// accepted.
+//
+// @test-link [[rule_new_game_waits_for_its_player]]
+// @test-link [[rule_one_player_per_game]]
+// @test-link [[rule_unjoined_game_takes_no_action]]
+// @test-link [[rule_speed_ladder]]
+// @test-link [[module_live_driver]]
+// @test-link [[req_live_play]]
+func TestNewGameWaitsForItsPlayer(t *testing.T) {
+	st := newSetup(t, "", noEvents)
+	g := st.create(t)
+	if g.ID() != "few-days-1" {
+		t.Fatalf("id %s", g.ID())
+	}
+	if g2 := st.create(t); g2.ID() != "few-days-2" {
+		t.Fatalf("second id %s", g2.ID())
+	}
+	st.clk.Advance(time.Hour)
+	if in := info(t, g); in.Status != Stopped || in.Tick != 0 || in.Target != "1" {
+		t.Fatalf("a new game an hour later: %+v", in)
+	}
+	_, err := g.Act("restart", "app", map[string]json.RawMessage{})
+	refused(t, err, CodeNotJoined)
+	_, err = g.AlertSet("few", "customers<100")
+	refused(t, err, CodeNotJoined)
+	refused(t, g.SetSpeed(speed(t, "10")), CodeNotJoined)
+	refused(t, g.Leave(), CodeNotJoined)
+	var tick int64 = -1
+	ok(t, g.Read(func(s *session.Session) { tick = s.State(view.Player).Tick }))
+	if tick != 0 {
+		t.Fatalf("a state read on a stopped game: tick %d", tick)
+	}
+
+	ok(t, g.Join())
+	refused(t, g.Join(), CodeAlreadyJoined)
+	if in := info(t, g); in.Status != Running || in.Target != "1" {
+		t.Fatalf("joined: %+v", in)
+	}
+	st.clk.Advance(time.Second)
+	if in := info(t, g); in.Tick != 1 {
+		t.Fatalf("a second at x1: tick %d", in.Tick)
+	}
+	st.clk.Advance(5 * time.Second)
+	if in := info(t, g); in.Tick != 6 {
+		t.Fatalf("six seconds at x1: tick %d", in.Tick)
+	}
+
+	for _, s := range []string{"0", "50", "2", "-1", "", "1.0", "100000", "MAX"} {
+		_, err := ParseSpeed(s, "")
+		refused(t, err, CodeInvalidSpeed)
+	}
+	refused(t, g.SetSpeed(Speed{}), CodeInvalidSpeed)
+	refused(t, g.SetSpeed(Speed{Ladder: 50}), CodeInvalidSpeed)
+	_, err = ParseSpeed("10", MonthEnd)
+	refused(t, err, session.CodeInvalidParams)
+	_, err = ParseSpeed(Max, "tomorrow")
+	refused(t, err, session.CodeInvalidParams)
+	if in := info(t, g); in.Target != "1" {
+		t.Fatalf("after the refusals: %+v", in)
+	}
+}
+
+// Each rung of the ladder runs that many ticks per real second.
+//
+// @test-link [[rule_speed_ladder]]
+// @test-link [[module_live_driver]]
+func TestSpeedLadder(t *testing.T) {
+	st := newSetup(t, "", noEvents)
+	g := st.create(t)
+	ok(t, g.Join())
+	for _, rung := range []string{"1", "10", "100", "1000", "10000"} {
+		ok(t, g.SetSpeed(speed(t, rung)))
+		before := info(t, g).Tick
+		st.clk.Advance(time.Second)
+		in := info(t, g)
+		if got := in.Tick - before; got != speed(t, rung).Ladder || in.Target != rung {
+			t.Errorf("x%s: %d ticks in a second, target %s", rung, got, in.Target)
+		}
+	}
+}
+
+// Leaving stops the clock and forgets the speed; the game resumes exactly
+// where it was left, at x1.
+//
+// @test-link [[rule_leave_is_the_only_stop]]
+// @test-link [[rule_one_player_per_game]]
+// @test-link [[rule_no_inactivity_timeout]]
+// @test-link [[module_live_driver]]
+func TestLeaveStopsTheClock(t *testing.T) {
+	st := newSetup(t, "", noEvents)
+	g := st.create(t)
+	ok(t, g.Join())
+	ok(t, g.SetSpeed(speed(t, "100")))
+	st.clk.Advance(time.Second)
+	if in := info(t, g); in.Tick != 100 {
+		t.Fatalf("a second at x100: tick %d", in.Tick)
+	}
+	ok(t, g.Leave())
+	st.clk.Advance(24 * time.Hour)
+	if in := info(t, g); in.Status != Stopped || in.Tick != 100 || in.Target != "1" {
+		t.Fatalf("a day after the leave: %+v", in)
+	}
+	ok(t, g.Join())
+	if in := info(t, g); in.Target != "1" {
+		t.Fatalf("rejoined at %s", in.Target)
+	}
+	st.clk.Advance(time.Second)
+	if in := info(t, g); in.Tick != 101 {
+		t.Fatalf("a second after the rejoin: tick %d", in.Tick)
+	}
+}
+
+// A firing alert stops the batch at its tick and drops the speed to x1;
+// any faster speed is refused with speed_held, listing the alerts, until
+// the alert is acknowledged or its rule deleted.
+//
+// @test-link [[rule_firing_alert_drops_speed_to_x1]]
+// @test-link [[rule_requests_applied_between_batches]]
+// @test-link [[module_live_driver]]
+func TestFiringAlertDropsTheSpeed(t *testing.T) {
+	for _, release := range []string{"ack", "delete"} {
+		t.Run(release, func(t *testing.T) {
+			st := newSetup(t, "", noEvents)
+			g := st.create(t)
+			// With an observer the game steps tick by tick, without in
+			// strides: both stop at the firing tick.
+			rec := &recorder{clk: st.clk}
+			if release == "delete" {
+				ok(t, g.Observe(rec))
+			}
+			ok(t, g.Join())
+			ok(t, g.SetSpeed(speed(t, "10000")))
+			st.clk.Advance(time.Second)
+			at, err := g.AlertSet("few", "customers<100")
+			ok(t, err)
+			_, err = g.AlertSet("cash", "cash<1.00")
+			ok(t, err)
+			st.clk.Advance(time.Second)
+			in := info(t, g)
+			if in.Tick != at+1 || in.Target != "1" {
+				t.Fatalf("the alert set at tick %d: then %+v", at, in)
+			}
+			var log []sim.AlertChange
+			ok(t, g.Read(func(s *session.Session) { log = s.AlertLog(0) }))
+			if len(log) != 1 || log[0].Tick != at || log[0].Change != sim.ChangeFired {
+				t.Fatalf("the alert log: %+v", log)
+			}
+			if got := rec.reasons(); release == "delete" && !slices.Equal(got, []Reason{ReasonJoin, ReasonPlayer, ReasonAlert}) {
+				t.Fatalf("the changes: %v", got)
+			}
+			for _, s := range []string{"10", Max} {
+				err := g.SetSpeed(speed(t, s))
+				refused(t, err, CodeSpeedHeld)
+				if !strings.Contains(err.Error(), "few") || strings.Contains(err.Error(), "cash") {
+					t.Fatalf("speed_held does not list the firing alert alone: %v", err)
+				}
+			}
+			ok(t, g.SetSpeed(speed(t, "1")))
+			st.clk.Advance(3 * time.Second)
+			if in := info(t, g); in.Tick != at+4 {
+				t.Fatalf("held at x1: tick %d", in.Tick)
+			}
+			if release == "ack" {
+				_, err = g.AlertAck("few")
+			} else {
+				_, err = g.AlertDelete("few")
+			}
+			ok(t, err)
+			ok(t, g.SetSpeed(speed(t, "1000")))
+			st.clk.Advance(time.Second)
+			if in := info(t, g); in.Tick != at+1004 || in.Target != "1000" {
+				t.Fatalf("released: %+v", in)
+			}
+		})
+	}
+}
+
+// A batch never passes 10 ms of real time: on a machine too slow for its
+// speed the game runs slower, its achieved speed shows it, and the ticks
+// it could not run are dropped, never caught up.
+//
+// @test-link [[rule_slow_machine_never_catches_up]]
+// @test-link [[module_live_driver]]
+func TestSlowMachineNeverCatchesUp(t *testing.T) {
+	st := newSetup(t, "", noEvents)
+	g := st.create(t)
+	rec := &recorder{clk: st.clk, cost: time.Millisecond}
+	ok(t, g.Observe(rec))
+	ok(t, g.Join())
+	ok(t, g.SetSpeed(speed(t, "10000")))
+	start := info(t, g).Tick
+	for range 100 {
+		st.clk.Advance(time.Millisecond)
+		info(t, g)
+	}
+	in := info(t, g)
+	rec.mu.Lock()
+	var ran int64
+	for _, b := range rec.batches {
+		if d := b.End.Sub(b.Start); d > BatchBudget {
+			t.Errorf("a batch of %d ticks took %v", b.Ticks, d)
+		}
+		ran += b.Ticks
+	}
+	rec.cost = 0
+	rec.mu.Unlock()
+	if in.Tick-start != ran || ran > 101*10 {
+		t.Fatalf("%d ticks run in 100 batches of at most 10 ms (%d by the game)", ran, in.Tick-start)
+	}
+	if in.Achieved <= 0 || in.Achieved > 1000 {
+		t.Fatalf("achieved %v at x10,000 on a machine that runs 1000 ticks a second", in.Achieved)
+	}
+	if in.Target != "10000" {
+		t.Fatalf("the target became %s", in.Target)
+	}
+	// Fast again: the next batch runs what is owed since the last one
+	// started (its 10 ms and 1 ms more), nothing of what was dropped.
+	before := in.Tick
+	st.clk.Advance(time.Millisecond)
+	if got := info(t, g).Tick - before; got != 110 {
+		t.Fatalf("the first fast batch ran %d ticks, want 110", got)
+	}
+}
+
+// Run until stops at its bound, an instant or the month's end, and returns
+// the speed to x1; a bound not after the game's time is refused.
+//
+// @test-link [[rule_run_until_bound]]
+// @test-link [[module_live_driver]]
+func TestRunUntil(t *testing.T) {
+	st := newSetup(t, "", `start: "2027-01-04T00:00:00Z"`, `start: "2027-01-31T23:00:00Z"`,
+		`end:   "2027-01-07T00:00:00Z"`, `end:   "2027-02-03T00:00:00Z"`, noEvents)
+	g := st.create(t)
+	rec := &recorder{clk: st.clk}
+	ok(t, g.Observe(rec))
+	ok(t, g.Join())
+	sp, err := ParseSpeed(Max, "2027-01-31T23:30:00Z")
+	ok(t, err)
+	ok(t, g.SetSpeed(sp))
+	if in := info(t, g); in.Tick != 1800 || in.Target != "1" {
+		t.Fatalf("run until 23:30: %+v", in)
+	}
+	ok(t, g.SetSpeed(speed(t, Max)))
+	if in := info(t, g); in.Tick != 3600 || in.Target != "1" || !in.Time.Equal(time.Date(2027, 2, 1, 0, 0, 0, 0, time.UTC)) {
+		t.Fatalf("run until month-end: %+v", in)
+	}
+	if got := rec.reasons(); !slices.Equal(got, []Reason{ReasonJoin, ReasonPlayer, ReasonUntil, ReasonPlayer, ReasonUntil}) {
+		t.Fatalf("the changes: %v", got)
+	}
+	sp, err = ParseSpeed(Max, "2027-02-01T00:00:00Z")
+	ok(t, err)
+	refused(t, g.SetSpeed(sp), session.CodeInvalidParams)
+}
+
+// waitFor runs a wait in the background, once the game holds it.
+func waitFor(t *testing.T, g *Game, timeout time.Duration, since *int64) <-chan WaitResult {
+	t.Helper()
+	out := make(chan WaitResult, 1)
+	var before int
+	ok(t, g.do(func() { before = len(g.waiters) }))
+	go func() {
+		r, err := g.Wait(context.Background(), timeout, since)
+		if err != nil {
+			t.Error(err)
+		}
+		out <- r
+	}()
+	for {
+		var n int
+		ok(t, g.do(func() { n = len(g.waiters) }))
+		if n > before {
+			return out
+		}
+		select {
+		case r := <-out:
+			out <- r
+			return out
+		case <-time.After(time.Millisecond):
+		}
+	}
+}
+
+func waited(t *testing.T, g *Game, ch <-chan WaitResult) WaitResult {
+	t.Helper()
+	info(t, g) // a request wakes the game: its batch answers the wait
+	select {
+	case r := <-ch:
+		return r
+	case <-time.After(10 * time.Second):
+		t.Fatal("the wait did not return")
+		return WaitResult{}
+	}
+}
+
+func wait(t *testing.T, g *Game, timeout time.Duration, since *int64) WaitResult {
+	t.Helper()
+	r, err := g.Wait(context.Background(), timeout, since)
+	ok(t, err)
+	return r
+}
+
+// The wait returns for each of its reasons, the timeout included, and at
+// once for an alert that fired and resolved since the previous wait.
+//
+// @test-link [[req_blocking_wait]]
+// @test-link [[module_live_driver]]
+func TestWaitReasons(t *testing.T) {
+	st := newSetup(t, "", noEvents)
+	g := st.create(t)
+	if r := wait(t, g, 0, nil); r.Reason != WaitStopped || r.Tick != 0 {
+		t.Fatalf("a wait on a new game: %+v", r)
+	}
+	ok(t, g.Join())
+
+	ch := waitFor(t, g, 5*time.Second, nil)
+	st.clk.Advance(4 * time.Second)
+	info(t, g)
+	select {
+	case r := <-ch:
+		t.Fatalf("returned before its timeout: %+v", r)
+	default:
+	}
+	st.clk.Advance(time.Second)
+	if r := waited(t, g, ch); r.Reason != WaitTimeout || r.Tick != 5 {
+		t.Fatalf("the timeout: %+v", r)
+	}
+
+	// An alert that fires and resolves between two waits.
+	at, err := g.AlertSet("few", "customers<100")
+	ok(t, err)
+	st.clk.Advance(time.Second)
+	_, err = g.AlertDelete("few")
+	ok(t, err)
+	st.clk.Advance(time.Second)
+	var alerts []view.Alert
+	ok(t, g.Read(func(s *session.Session) { alerts = s.Alerts(view.Player) }))
+	if len(alerts) != 0 {
+		t.Fatalf("the rule is still there: %+v", alerts)
+	}
+	r := wait(t, g, time.Second, nil)
+	if r.Reason != WaitAlert || r.Since != 5 || len(r.AlertChanges) != 2 || r.AlertChanges[0].Tick != at {
+		t.Fatalf("the wait after an alert fired and resolved: %+v", r)
+	}
+	// The next one has seen it.
+	ch = waitFor(t, g, time.Second, nil)
+	st.clk.Advance(time.Second)
+	if r := waited(t, g, ch); r.Reason != WaitTimeout || r.Since != at+2 {
+		t.Fatalf("the following wait: %+v", r)
+	}
+
+	// An alert firing while waiting.
+	ch = waitFor(t, g, time.Minute, nil)
+	_, err = g.AlertSet("again", "customers<100")
+	ok(t, err)
+	st.clk.Advance(time.Second)
+	if r := waited(t, g, ch); r.Reason != WaitAlert || len(r.Alerts) != 1 || r.Alerts[0].Rule != "again" {
+		t.Fatalf("an alert while waiting: %+v", r)
+	}
+	if r := wait(t, g, time.Second, nil); r.Reason != WaitAlert {
+		t.Fatalf("an alert firing and unacknowledged: %+v", r)
+	}
+	_, err = g.AlertAck("again")
+	ok(t, err)
+	st.clk.Advance(time.Second)
+
+	// A run-until bound.
+	ch = waitFor(t, g, time.Minute, nil)
+	in := info(t, g)
+	sp, err := ParseSpeed(Max, in.Time.Add(time.Hour).Format(time.RFC3339))
+	ok(t, err)
+	ok(t, g.SetSpeed(sp))
+	if r := waited(t, g, ch); r.Reason != WaitUntilReached || r.Tick != in.Tick+3600 {
+		t.Fatalf("run until: %+v", r)
+	}
+
+	// The player leaves.
+	ch = waitFor(t, g, time.Minute, nil)
+	ok(t, g.Leave())
+	if r := waited(t, g, ch); r.Reason != WaitStopped {
+		t.Fatalf("the leave: %+v", r)
+	}
+
+	// The game ends.
+	ok(t, g.Join())
+	ch = waitFor(t, g, MaxWaitTimeout, nil)
+	ok(t, g.SetSpeed(speed(t, Max)))
+	if r := waited(t, g, ch); r.Reason != WaitEnded || r.Status != Ended {
+		t.Fatalf("the end: %+v", r)
+	}
+	if r := wait(t, g, 0, nil); r.Reason != WaitEnded {
+		t.Fatalf("a wait on an ended game: %+v", r)
+	}
+	if _, err := g.Wait(context.Background(), MaxWaitTimeout+time.Second, nil); code(err) != session.CodeInvalidParams {
+		t.Fatalf("a timeout over 300 s: %v", err)
+	}
+	refused(t, g.Join(), session.CodeGameEnded)
+}
+
+// A live game whose actions landed on ticks set by real time replays
+// identically, and equals the save produced by stepping the same action
+// log on the author path.
+//
+// @test-link [[rule_requests_applied_between_batches]]
+// @test-link [[module_live_driver]]
+// @test-link [[req_live_play]]
+func TestLiveSaveReplaysIdentically(t *testing.T) {
+	st := newSetup(t, "", `end:   "2027-01-07T00:00:00Z"`, `end:   "2027-01-05T00:00:00Z"`, noEvents)
+	g := st.create(t)
+	ok(t, g.Join())
+	ok(t, g.SetSpeed(speed(t, "1000")))
+	steps := []time.Duration{1300 * time.Millisecond, 7 * time.Millisecond, 2500 * time.Millisecond, 999 * time.Millisecond}
+	for i, d := range steps {
+		st.clk.Advance(d)
+		switch i {
+		case 0:
+			_, err := g.Act("restart", "app", map[string]json.RawMessage{})
+			ok(t, err)
+		case 1:
+			_, err := g.AlertSet("low", "customers<9")
+			ok(t, err)
+		case 2:
+			_, err := g.Act("resize", "app", map[string]json.RawMessage{"size": json.RawMessage(`"vm-2"`)})
+			ok(t, err)
+		case 3:
+			_, err := g.AlertDelete("low")
+			ok(t, err)
+		}
+	}
+	st.clk.Advance(time.Second)
+	ok(t, g.Leave())
+	var doc *save.Document
+	ok(t, g.Read(func(s *session.Session) { doc = s.Save() }))
+	if len(doc.Actions) != 4 {
+		t.Fatalf("the save's actions: %+v", doc.Actions)
+	}
+	want := encode(t, doc)
+
+	loaded, err := session.Load(st.set, doc, session.LoadOptions{})
+	ok(t, err)
+	if got := encode(t, loaded.Save()); !bytes.Equal(got, want) {
+		t.Fatal("the loaded save differs from the live one")
+	}
+
+	sc, err := scenario.LoadFile(st.set, filepath.Join(st.root, "few-days", "scenario.yaml"))
+	ok(t, err)
+	author, err := session.New(st.set, sc)
+	ok(t, err)
+	for _, a := range doc.Actions {
+		if n := a.Tick - author.Tick(); n > 0 {
+			_, err := author.Step(n, false)
+			ok(t, err)
+		}
+		if a.Target != "" {
+			_, err = author.Act(a.Kind, a.Target, a.Params)
+		} else {
+			var rule struct{ Rule, Condition string }
+			ok(t, json.Unmarshal(mustJSON(t, a.Params), &rule))
+			switch a.Kind {
+			case "alert_set":
+				_, err = author.AlertSet(rule.Rule, rule.Condition)
+			case "alert_delete":
+				_, err = author.AlertDelete(rule.Rule)
+			}
+		}
+		ok(t, err)
+	}
+	_, err = author.Step(doc.Tick-author.Tick(), false)
+	ok(t, err)
+	if got := encode(t, author.Save()); !bytes.Equal(got, want) {
+		t.Fatal("the author path's save differs from the live one")
+	}
+}
+
+func encode(t *testing.T, d *save.Document) []byte {
+	t.Helper()
+	b, err := save.Encode(d)
+	ok(t, err)
+	return b
+}
+
+func mustJSON(t *testing.T, v any) []byte {
+	t.Helper()
+	b, err := json.Marshal(v)
+	ok(t, err)
+	return b
+}
+
+// An observer that is done is called no more, and the game keeps its pace.
+//
+// @test-link [[module_live_driver]]
+// @test-link [[rule_slow_subscriber_dropped]]
+func TestDoneObserverRemoved(t *testing.T) {
+	st := newSetup(t, "", noEvents)
+	g := st.create(t)
+	rec := &recorder{clk: st.clk}
+	ok(t, g.Observe(rec))
+	ok(t, g.Join())
+	ok(t, g.SetSpeed(speed(t, "100")))
+	st.clk.Advance(time.Second)
+	rec.mu.Lock()
+	rec.done = true
+	seen := len(rec.ticks)
+	rec.mu.Unlock()
+	st.clk.Advance(time.Second)
+	info(t, g)
+	st.clk.Advance(time.Second)
+	if in := info(t, g); in.Tick != 300 {
+		t.Fatalf("tick %d after three seconds at x100", in.Tick)
+	}
+	rec.mu.Lock()
+	defer rec.mu.Unlock()
+	if len(rec.ticks) > seen+100 {
+		t.Fatalf("called for %d ticks once done", len(rec.ticks)-seen)
+	}
+	var n int
+	ok(t, g.do(func() { n = len(g.observers) }))
+	if n != 0 {
+		t.Fatalf("%d observers left", n)
+	}
+}
+
+// live sits below the transports: it never imports stream or httpapi
+// (specification_package_dependencies).
+//
+// @test-link [[specification_package_dependencies]]
+// @test-link [[module_live_driver]]
+func TestLiveNeverImportsTheTransports(t *testing.T) {
+	out, err := exec.Command("go", "list", "-deps", ".").Output()
+	ok(t, err)
+	for _, dep := range strings.Fields(string(out)) {
+		if strings.HasSuffix(dep, "/internal/stream") || strings.HasSuffix(dep, "/internal/httpapi") {
+			t.Errorf("internal/live depends on %s", dep)
+		}
+	}
+	if !strings.Contains(string(out), "/internal/session") {
+		t.Fatalf("go list -deps: %s", out)
+	}
+}
