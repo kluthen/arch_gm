@@ -479,6 +479,17 @@ authors only.
   CONTRACT atom is bound to a version: it is created with v0.1, when the
   documentalist ingests the approved master spec.
 
+### 2026-12-08, delegation
+
+The owner delegates the rest of v0.1's preparation ("handle remaining
+points and finish preparing v0.1"). Under this register's rule, the
+revision's new calls (§7) stand unless a later review changes them;
+every further call is logged here for the owner's end review. The
+sequence: a second global review of the revised spec and a dependency
+check; the spec-writer settles their findings; the build plan; a review
+of the build plan; the documentalist ingests the master spec into ATD
+atoms, the CONTRACT atom included.
+
 ## 7. Revision of 2026-12-08: new calls
 
 The revision that applies §6 and the two reviews made these calls in
