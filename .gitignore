@@ -8,3 +8,5 @@ bin/
 .archgm/
 # state snapshots (a load cache, never committed)
 *.snap
+# atd audit's cache
+docs/.atd_audit.db

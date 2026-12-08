@@ -5,6 +5,7 @@
 package rng
 
 // @spec-link [[module_rng]]
+// @spec-link [[rule_seeded_random_streams]]
 
 import (
 	"hash/fnv"

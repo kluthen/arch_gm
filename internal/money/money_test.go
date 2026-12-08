@@ -196,13 +196,15 @@ func TestTwoDecimalCurrency(t *testing.T) {
 			t.Errorf("%q is not an ISO 4217 alphabetic code", c)
 		}
 	}
-	for _, c := range []string{DefaultCurrency, "USD", "EUR", "GBP", "CHF", "CAD", "INR"} {
+	// Currencies, then fund codes whose minor unit is 2.
+	for _, c := range []string{DefaultCurrency, "USD", "EUR", "GBP", "CHF", "CAD", "INR", "BOV", "CHE", "CHW", "COU", "MXV", "USN", "XAD"} {
 		if !TwoDecimalCurrency(c) {
 			t.Errorf("%s refused", c)
 		}
 	}
-	// No decimals, three, four, none applicable, funds, not codes.
-	for _, c := range []string{"JPY", "KRW", "KWD", "BHD", "CLF", "XAU", "XDR", "XXX", "BOV", "USN", "usd", "US", "USDX", ""} {
+	// No decimals, three, four, funds with no decimals or four, none
+	// applicable, not codes.
+	for _, c := range []string{"JPY", "KRW", "KWD", "BHD", "CLF", "UYI", "UYW", "XAU", "XDR", "XXX", "ZZZ", "usd", "US", "USDX", ""} {
 		if TwoDecimalCurrency(c) {
 			t.Errorf("%q accepted", c)
 		}
