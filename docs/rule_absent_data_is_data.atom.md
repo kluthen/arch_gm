@@ -9,7 +9,9 @@ layer: BUSINESS
 tags: [v0.1, visibility, sensors]
 parents:
   - [[req_visibility_and_availability]]
-dependents: []
+dependents:
+  - [[module_view]]
+  - [[specification_observable_names]]
 ---
 
 # Absent data is data

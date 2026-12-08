@@ -7,6 +7,7 @@ human_name: Order of work inside a tick
 parents:
   - [[req_deterministic_simulation]]
 dependents:
+  - [[module_alert_engine]]
   - [[module_simulation]]
 version: 0.1
 priority: 2

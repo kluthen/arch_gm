@@ -1,0 +1,44 @@
+---
+id: entity_state_document
+status: DRAFT
+type: ENTITY
+layer: ARCHITECTURE
+human_name: The state document of a view
+tags: [v0.1, architecture, visibility, api]
+parents:
+  - [[req_engine_api]]
+  - [[req_player_view]]
+  - [[rule_end_of_game_result]]
+  - [[rule_two_views]]
+dependents: []
+version: 0.1
+priority: 2
+---
+
+# The state document of a view
+
+## INTENT
+Every client receives the same document for the same game, view and tick, so what a player is shown never depends on how they connect.
+
+## THE RULE / LOGIC
+- The state document's fields, in this order, which is the JSON's key order:
+  - api, 1; view, player or omniscient; tick; time, the game's current instant; end, the scenario's end; status, running or ended.
+  - scenario: id, title, briefing, currency. The briefing describes the company: the scenario format has no field of its own for it.
+  - objectives: per objective in file order, index, kind, params (its parameter block as the scenario's canonical JSON writes it) and status (pending, met, failed, unresolved).
+  - boxes: per box in scenario order, id, kind, label, size (a size object), action (null, or the player's own action in progress: kind, then size for a resize, then up_at, the instant the box is due up) and metrics (an object holding each observable the box's sensors grant, by its short name such as cpu and mem: an integer percent, or null for no data).
+  - lines: from, to, in scenario order.
+  - segments: per segment in scenario order, id, label, price_per_month, customers.
+  - catalogue: sizes, each a size object, in catalogue order.
+  - customers, mrr, cash, unbilled.
+  - alerts: per rule in order, rule, condition, state (resolved, firing, acknowledged).
+  - result: null while the game runs; then outcome, reason, failures (each bankrupt or objective_failed:<index>), end, cash, lowest_balance, unbilled, objectives (index, kind, status), and segments (id, customers_start, customers_end, won, lost_unhappy, lost_other, not_won, mrr_start, mrr_end).
+  - omniscient, present only in the omniscient view: seed; gm_notes; boxes (id, state as up, down, restarting or resizing, size, billed_size, own_action, pending_tick or null); events (id, kind, target, expect, tick, time, outcome as not_fired, fired_with_effect, fired_without_effect or left_out); observables (an object holding each omniscient-only observable by its name, a number or null for no data); result (null while the game runs, then segments: id, satisfaction, bad_service_customer_minutes).
+- A size object: id, vcpu, ram_mb, disk_gb, price_per_month.
+- Values: money as a decimal string with the currency's two decimals ("49.00", "-12.50"); instants in RFC 3339 UTC, whole seconds; counts, percents and ticks as JSON integers; omniscient numbers as JSON numbers in their shortest exact form; an object keyed by names has its keys in byte order. An empty list is [], never null.
+
+## TECHNICAL INTERFACE
+The state operation's document in the CLI's --json output and the HTTP bodies; internal/view/view.go's document types, from which the API schema (schema/api-v1.schema.json) is generated with the other API documents.
+
+## EXPECTATION
+- The first scenario's player document at tick 0 has every field above, its metrics null, its result null, and no omniscient key.
+- The omniscient document of the same game adds exactly the omniscient object.

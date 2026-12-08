@@ -9,7 +9,9 @@ human_name: Unavailable actions are absent
 tags: [v0.1, availability]
 parents:
   - [[req_visibility_and_availability]]
-dependents: []
+dependents:
+  - [[entity_actions_listing]]
+  - [[module_availability]]
 ---
 
 # Unavailable actions are absent

@@ -4,7 +4,9 @@ status: DRAFT
 type: RULE
 version: 0.1
 tags: [v0.1, validator]
-dependents: []
+dependents:
+  - [[entity_validation_report]]
+  - [[module_validate]]
 layer: BUSINESS
 priority: 2
 human_name: The validation report

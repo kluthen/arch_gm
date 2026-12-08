@@ -7,7 +7,10 @@ priority: 1
 tags: [v0.1, visibility]
 parents:
   - [[req_visibility_and_availability]]
-dependents: []
+dependents:
+  - [[entity_state_document]]
+  - [[module_view]]
+  - [[specification_observable_names]]
 layer: BUSINESS
 human_name: What the player view shows and hides
 ---
