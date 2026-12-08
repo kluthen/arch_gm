@@ -360,3 +360,41 @@ func TestEventsAfterReplay(t *testing.T) {
 		t.Error("the replayed game's events differ from the played game's")
 	}
 }
+
+// bankruptcyScenario is the short set's bankruptcy: a month's expenses,
+// billed on 1 February, take its 10.00 below the overdraft at tick 86401.
+const bankruptcyScenario = "../../testdata/golden/bankruptcy/scenario.yaml"
+
+// A won game re-recorded under a model where it now goes bankrupt before
+// the save's tick fails with an *EndedError carrying the new end: its
+// tick, its outcome and its reason. The model change is stood in for by
+// the save's embedded scenario, edited and its hash recomputed.
+//
+// @test-link [[specification_session_replay]]
+// @test-link [[rule_reference_solutions_follow_model_changes]]
+func TestRerecordOfAGameNowEndingEarlier(t *testing.T) {
+	end := []string{`end:   "2027-02-05T00:00:00Z"`, `end:   "2027-02-01T06:00:00Z"`}
+	won := newSession(t, bankruptcyScenario, append(end, `starting_cash: "10.00"`, `starting_cash: "5000.00"`)...)
+	step(t, won, 200_000)
+	if r, ok := won.Result(view.Omniscient); !ok || r.Outcome != sim.OutcomeWon {
+		t.Fatalf("the fixture is not won: %+v", r)
+	}
+	doc := reread(t, won.Save())
+	poor := newSession(t, bankruptcyScenario, end...)
+	doc.Scenario = poor.Save().Scenario
+
+	for _, opt := range []ReplayOptions{{Rerecord: true}, {}} {
+		_, err := Replay(won.set, doc, opt)
+		var ee *EndedError
+		if !errors.As(err, &ee) {
+			t.Fatalf("Replay(%+v): %v, want an *EndedError", opt, err)
+		}
+		if ee.Tick != 86401 || ee.SaveTick != doc.Tick || ee.Result.Outcome != sim.OutcomeLost || ee.Result.Reason != "bankrupt" {
+			t.Errorf("Replay(%+v): %+v", opt, ee)
+		}
+		want := "session: the game ended at tick 86401 (lost, bankrupt), before the save's tick 108000"
+		if err.Error() != want {
+			t.Errorf("Replay(%+v): %q, want %q", opt, err, want)
+		}
+	}
+}
