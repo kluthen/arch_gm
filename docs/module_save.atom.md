@@ -1,6 +1,6 @@
 ---
 id: module_save
-status: DRAFT
+status: REVIEW
 type: MODULE
 layer: ARCHITECTURE
 version: 0.1
@@ -20,11 +20,12 @@ Saves are read strictly and written atomically by one package that knows only do
 
 ## THE RULE / LOGIC
 - internal/save holds the save document (entity_save_document) and, later, the snapshot file: their types, their strict reading and their writing, and nothing else. It imports version and the standard library only; never session, sim, scenario, registry or anything above them. The golden replay tests live beside it as an external test package, which may import the session.
-- Reading: a file's size is checked before it is parsed, at most 16 MiB (16 × 1024 × 1024 bytes), and the input is read through a limit one byte above it, so an input whose size is unknown beforehand is bounded too. The JSON is decoded with unknown fields refused, and anything after the document other than white space is refused; then the document's shape is checked. Every error wraps one of two sentinels: ErrTooLarge, or ErrInvalid with the JSON path and a message for people. A caller maps them to its own codes (too_large, invalid_request).
-- Writing: the document is encoded in full first; it is then written to a new temporary file in the target's directory, synced and closed, and renamed over the target. On any failure the temporary file is removed and the previous save is left as it was.
+- Reading: a file's size is checked before it is read, at most 16 MiB (16 × 1024 × 1024 bytes), and the input is read through a limit one byte above it, so an input whose size is unknown beforehand is bounded too. Before any of it is used, the JSON is refused when it holds a field the document does not have (names match exactly, so a miscased key is unknown), a key given twice, a required field missing or null, a value of the wrong type, or anything after the document other than white space; then the document's shape is checked.
+- Errors: a refused save's error wraps one of two sentinels: ErrTooLarge, or ErrInvalid through an *InvalidError carrying the JSON path and a message for people. A caller maps them to its own codes (too_large, invalid_request). A file or reader error wraps the operating system's error.
+- Writing: the document's shape is checked and it is encoded in full first; it is then written to a new temporary file in the target's directory, synced and closed, and renamed over the target. The directory itself is not synced after the rename. On any failure the temporary file is removed and the previous save is left as it was.
 
 ## TECHNICAL INTERFACE
-internal/save/io.go: Read(io.Reader) (*Document, error), ReadFile(path), Encode(*Document) ([]byte, error), WriteFile(path, *Document) error, ErrTooLarge, ErrInvalid, MaxSize. internal/cli/schema.go lists save among the schemas archgm schema prints.
+internal/save/io.go: Read(io.Reader) (*Document, error), ReadFile(path), WriteFile(path, *Document) error, ErrTooLarge, ErrInvalid, InvalidError{Path, Message}, MaxSize. internal/save/document.go: Encode(*Document) ([]byte, error). internal/cli/schema.go lists save among the schemas archgm schema prints.
 
 ## EXPECTATION
 - A save over 16 MiB, one with an unknown field, and one with trailing data are refused before any of it is used.

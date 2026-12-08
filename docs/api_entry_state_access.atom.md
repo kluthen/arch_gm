@@ -1,6 +1,6 @@
 ---
 id: api_entry_state_access
-status: DRAFT
+status: REVIEW
 parents:
   - [[req_box_states]]
   - [[rule_box_changes_unannounced]]
@@ -29,7 +29,7 @@ Entries change the game only through a narrow surface the simulation implements,
 - Entries get no other access: no customer, cash or hidden quantity is reachable through Game. Objectives and sensors receive their inputs as values (api_registry_entry_interfaces).
 
 ## TECHNICAL INTERFACE
-internal/registry/engine.go: Game, BoxState and its four values, BoxChange. Implemented by the simulation's game in internal/sim/boxes.go.
+internal/registry/engine.go: Game, BoxState and its four values, BoxChange. Implemented in internal/sim/boxes.go by an adapter the simulation hands each Action.Apply and EventKind.Fire call, which knows whether the change it makes is the player's.
 
 ## EXPECTATION
 - A restart applied during an auto-recovery wait brings the box up after its boot time; the stale recovery changes nothing.
