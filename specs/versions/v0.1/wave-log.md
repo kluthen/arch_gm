@@ -878,3 +878,15 @@ resumed in the freed slot. For the sync: `entity_validation_report`
 (rounding), `rule_reference_solutions_follow_model_changes`,
 `specification_session_replay` (`EndedError`).
 Figures: 1 agents, 70 tool calls, 8.5M tokens in / 49k out, max context 170k, $3.40 at API prices
+
+**Chunk 21** merged 9352045 (21a 152241b, 21b 65fa7f9). Every Done-when
+item passed on an injected clock: joining, leaving and resuming exactly;
+the drop to x1 on a firing alert; the 10 ms cap with nothing caught up;
+`wait`'s reasons; saves and snapshots at each moment, a crash resuming
+from the last snapshot; a live save replaying identically; the live
+stream equal to the headless one apart from speed; `live` importing no
+`stream`. For the sync: the live log's fields into
+`specification_server_data_directory`, D128's per-batch real time into
+`module_live_driver`. Risk: with a subscriber the game steps tick by
+tick, copying the checkpoint list each step (M4a's subscriber figure).
+Figures: 1 agents, 61 tool calls, 8.6M tokens in / 99k out, max context 212k, $4.62 at API prices
