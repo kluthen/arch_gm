@@ -659,3 +659,11 @@ For the owner (end review, nothing blocks):
 
 Open gates: G4, G5, G6. Branches left: `v0.2-prep` (v0.2's preparation,
 paused; a ux-writer report on ux Q8–Q17 is pending).
+
+## Between waves 4 and 5
+
+- G4: the owner allowed the push (2026-12-08); `main` pushed at 1559072,
+  CI's first run started (48136103275).
+- G6: the owner will do the end review only once there is something to
+  review hands-on (a playable build), not per wave. Calls keep collecting
+  in review.md §7 and §8; G6 still blocks only the release gate.
