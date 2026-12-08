@@ -284,3 +284,8 @@ names on the contract surface once promoted; D98 changes
 
 **Chunk 12** merged fcfcaa3 (d750be5). Every Done-when item passed.
 Figures: 1 agents, 39 tool calls, 3.9M tokens in / 56k out, max context 143k, $2.55 at API prices
+
+**Chunk 11 started early**, once chunk 10a merged (c407ba9: `engine.go`
+with every W3-a interface). It runs beside 10b, with test doubles for
+the entries 10b has not merged yet, and switches to the real ones before
+its final commit. It stops rather than change `engine.go`.
