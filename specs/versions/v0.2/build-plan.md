@@ -1,7 +1,8 @@
 # v0.2 — Build plan
 
-Status: v1 (2026-12-08): first draft, written under the owner's
-delegation of v0.2's preparation. Not yet approved (G1).
+Status: v2 (2026-12-08): the review's findings written in: golden
+replays (spec D105, chunk 3), wave 2's edges and captures, shared lists,
+split rules. v1 was the first draft. Not yet approved (G1).
 Written from: [master-spec.md](master-spec.md) as consolidated
 2026-12-08, with its [access model](access-model.md), the standing
 [personas](../../personas.md), and the UI/UX design set in
@@ -23,8 +24,13 @@ machine).
 - **The v0.1 master spec stays authoritative** for the engine, the
   models, the API, the saves and the agents; v0.2 changes none of their
   rules. v0.2's server additions are all additive (MS §8): the API stays
-  `"api": 1`, and **the golden replays pass unchanged through every
-  chunk** (a change to them is a defect, not a regeneration).
+  `"api": 1`. **The golden replays' checkpoints stay identical through
+  every chunk** (a change to one is a defect); their `result.json` and
+  `stream.ndjson` change only in chunks 3 and 4, by the added fields,
+  with a test that they are otherwise equal (spec D105, MS §5).
+- **File names are indicative** where they name a file inside a v0.1
+  package (`internal/view/player.go`, `internal/stream/frame.go`…): the
+  package is v0.1's, the file is whichever v0.1 shipped (G5).
 - **v0.2 was specified against v0.1's spec, not its code** (MS §5). Each
   chunk's **Files** line for a v0.1 package is the path v0.1's master
   spec (§5.1) gives it; the wave 1 preflight confirms them against the
@@ -51,11 +57,11 @@ machine).
 | Gate | What | Cleared by | Blocks | Status |
 |---|---|---|---|---|
 | G1 | **This plan's review and approval.** An independent `reviewer` pass over the plan against the master spec and the design set; spec-writer applies what it finds; the plan is then approved under the owner's delegation of v0.2's preparation, recorded in `decisions.md`. | reviewer, spec-writer | wave 1 | open |
-| G2 | **Intent ingestion.** `documentalist` ingests the v0.2 master spec and its access model into ATD (skill `atd-spec-ingestion`); wave 1's preflight needs the atoms. | documentalist | wave 1 | open |
+| G2 | **Intent ingestion.** `documentalist` ingested the v0.2 master spec and access model (a7d8f43, 43 atoms). **Open:** a refinement over the spec's changes since (5d2c4d6, spec D104, D105, and the plan review's edits), before wave 1's preflight. | documentalist | wave 1 | ingestion done (2026-12-08, a7d8f43); refinement open |
 | G3 | **Dependency preflight** of the UI stack (skill `dependency-check`). Done on 2026-12-08 (versions below); **re-run when wave 1 starts**, since the build is months away: every pin below, the Node 26 patch and the node image digest first. | security-advisor | chunk 1 | preflight done (2026-12-08, spec D95); re-check open |
 | G4 | **v0.1's release gate passed and merged into `main`.** v0.2's first wave branch is cut from that `main`. | the v0.1 wave driver, owner | wave 1 | open |
 | G5 | **v0.1's shipped code read against MS §5 and §8**: does the stream resume from `Last-Event-ID`; does the player view carry the recurring expense lines and the overdraft; does `history` serve the business observables; what does the games listing give. Done by `codebase-explorer` at wave 1's preflight; spec-writer then trims chunk 3 to what is missing and fixes every **Files** line that names a v0.1 path the code does not have. | wave driver, spec-writer | chunk 3, every chunk's **Files** | open |
-| G6 | **The design set validated** by ux-critic (ALIGNED) and frozen for v0.2 (`ui_ux/versions/v0.2/` once the owner approves it, or the root tier documents at the validated commit). | ux-writer, ux-critic | waves 2–4 | open |
+| G6 | **The design set validated** by ux-critic (ALIGNED) and frozen for v0.2 (`ui_ux/versions/v0.2/` once the owner approves it, or the root tier documents at the validated commit, which this plan's header then names). | ux-writer, ux-critic | waves 2–4 | open |
 | G7 | **Host prerequisites on the reference machine** (`armenelos`): Node 26 (the pinned patch) and npm 12.2.3 on the host (the owner's host-wide change, review.md §4), Playwright's Chromium and Firefox at the pinned version (`npx playwright install chromium firefox`, no root), and the system libraries `npx playwright install-deps --dry-run chromium firefox` lists, installed by the owner if any are missing. | owner | chunk 1 (Node), chunk 8 (browsers) | open |
 | G8 | **Dependency post-change check** after wave 1, which creates `web/package-lock.json` and the Node pins (skill `dependency-check`, post-change): the resolved tree against G3's pins, the lockfile diff listed, the built bundle shipping only Vue, `.tech` brought up to date (the lockfile, Node as a platform, the node image, `actions/setup-node`), and the owner's answer on watching the Playwright browsers recorded. Any later dependency change gets its own preflight and post-change check. | security-advisor | wave 1's merge into `main` | open |
 | G9 | **CI runs on GitHub** with the UI jobs, after the owner pushes `main` once wave 1 has merged; each later wave's run is noted in the wave log. | owner | the release gate (items 6, 9) | open |
@@ -73,7 +79,7 @@ chunk 1):
 | Runtime dependency | `vue` 3.5.47 (3.5.x unless 3.6 is released and needed) |
 | Build | `vite` 8.4.2, `@vitejs/plugin-vue` 6.1.1, `tailwindcss` and `@tailwindcss/vite` 4.3.5 |
 | Types | `typescript` 6.0.3 (not 7: vue-tsc and typescript-eslint need 6.x), `vue-tsc` 3.4.1, `json-schema-to-typescript` 16.0.0 (its `js-yaml` resolved ≥ 5.4.1), `@types/node` 26.6.11 |
-| Tests | `vitest` 5.1.2, `@vue/test-utils` 2.6.0 and `happy-dom` 21.0.4 if a DOM is needed, `@playwright/test` 1.65.2 (Chromium 159 rev 1255, Firefox 159 rev 1572), `@axe-core/playwright` (its version vetted at G3's re-run) |
+| Tests | `vitest` 5.1.2, `@vue/test-utils` 2.6.0 and `happy-dom` 21.0.4 (the component tests' DOM), `@playwright/test` 1.65.2 (Chromium 159 rev 1255, Firefox 159 rev 1572), `@axe-core/playwright` (its version vetted at G3's re-run) |
 | Lint | `eslint` 10.16.0, `@eslint/js` 10.0.1, `globals` 17.15.0, `eslint-plugin-vue` 10.13.0, `typescript-eslint` 8.75.0, `@vue/eslint-config-typescript` 14.9.0, `prettier` 3.10.2; **not** `eslint-config-prettier` or `@vue/eslint-config-prettier` |
 | CI | `actions/setup-node` v7.2.0 at `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`, `package-manager-cache: false` or `cache: npm` with `cache-dependency-path: web/package-lock.json` |
 
@@ -88,8 +94,12 @@ chunk 1):
 
 In-wave edges, each a chain of two whose interface a capture fixes in
 the wave preflight: wave 1, 1 → 2 (W1-a); wave 2, 6 → 10, 7 → 10 and
-8 → 10 (W2-a); wave 3, 11 → 12, 13, 14 (W3-a); wave 4, 15 → 17 and
-16 → 17 (W4-a).
+8 → 10 (W2-a, which fixes the data layer, the shell's routes, messages
+and refusals, and the E2E fixture's interface); wave 3, 11 → 12, 13, 14
+(W3-a); wave 4, 15 → 17 and 16 → 17 (W4-a). Chunks 7 and 9 add no E2E
+spec of their own in wave 2 (the harness, chunk 8, is in the same
+wave): their screens' CSP and axe checks run at wave 2's gate, through
+chunk 10's specs and the harness's.
 
 ```
 w1   1 toolchain, web/ ← G3, G4, G7  →  2 serving the UI ← 1
@@ -98,17 +108,16 @@ w1   1 toolchain, web/ ← G3, G4, G7  →  2 serving the UI ← 1
 w2   6 API client and game store ← 1,3,4,5  →  10 home, briefing, start ← 6,7
      7 app shell, glossary, refusals ← 1    →  10
      8 E2E harness ← 1,2, G7                 9 data components ← 1, G6
-w3   11 game screen frame, speed, modes ← 6,7,9  →  12 map ← 6,9,11
-                                                 →  13 box details, actions ← 6,9,11
-                                                 →  14 costs, customers and cash ← 9,11
+w3   11 game screen frame, speed, modes ← 6,7,8,9,10  →  12 map ← 6,9,11
+                                                      →  13 box details, actions ← 6,9,11
+                                                      →  14 costs, customers and cash ← 6,8,9,11
 w4   15 alert rules and firing alerts ← 11,12,13  →  17 image, whole-game, docs ← 2,15,16
      16 result and game end ← 10,11               →  17
 release gate ← every wave, G9, G10, G11
 ```
 
-Every chunk from wave 2 on also runs its own E2E spec, so each waits
-for chunk 8's harness; in wave 2 that is chunk 10 only, which starts
-after 8 when κ = 1 (wave order 6, 7, 8, 9, 10).
+Every chunk from wave 3 on runs its own E2E spec on chunk 8's harness;
+in wave 2 only chunk 10 does, and it depends on 8.
 
 **Critical path:** G4 → 1 → 2 → 8 → 10 → 11 → 13 → 15 → 17.
 
@@ -128,9 +137,17 @@ after 8 when κ = 1 (wave order 6, 7, 8, 9, 10).
   check, skill `dependency-gating-protocol`); `web/src/messages.ts`
   (each screen's strings); `web/src/glossary.json` (each screen's
   terms, after the lexicon); the UI's router table; the error-code
-  list in `internal/httpapi`; `make generate`'s list and `CLAUDE.md`'s
-  list of generated files; `docs/lexicon.md`; `.tech`, which only
-  security-advisor edits.
+  list in `internal/httpapi/errors.go`; the HTTP route table
+  `internal/httpapi/routes.go` (chunks 2, 4, 5 each register theirs);
+  the games listing's field list in `internal/httpapi/games.go`
+  (chunk 4 writes it, chunk 5 adds `leased`); the generated
+  `schema/*.schema.json` and `web/src/api/types.gen.ts` (regenerated
+  with `make generate` at each merge, never merged by hand); the game
+  screen's regions in `web/src/views/GameView.vue` and the rail's tab
+  list in `web/src/components/Rail.vue` (chunk 11 creates each region
+  and tab as a stub per W3-a; chunks 12, 13, 14 and 15 replace their
+  own); `make generate`'s list and `CLAUDE.md`'s list of generated
+  files; `docs/lexicon.md`; `.tech`, which only security-advisor edits.
 - **Chunk checks**, in addition to the model's and to v0.1's (which
   stay for every Go change: `make check-env`, `make lint`, `go test` on
   the packages touched, `make generate` then `git diff --exit-code`,
@@ -142,7 +159,9 @@ after 8 when κ = 1 (wave order 6, 7, 8, 9, 10).
     axe checks for that screen;
   - a Go type behind a schema touched: `make generate` regenerates the
     UI's API types too, then `git diff --exit-code`;
-  - every chunk: the golden replays (`make golden`) pass unchanged.
+  - every chunk: the golden replays (`make golden`) pass, checkpoints
+    identical, result and stream files unchanged outside chunks 3 and 4
+    (spec D105).
 - **Wave gate (the full quality command):** `make lint test`, then
   `make generate` and `git diff --exit-code`, `make golden`, then
   `make e2e` (every E2E spec, Chromium and Firefox); the lockfile check;
@@ -156,6 +175,10 @@ after 8 when κ = 1 (wave order 6, 7, 8, 9, 10).
   package chunk 1 did not add stops and asks.
 - **Performance figures** on the reference machine (`armenelos`), with
   the processor, browser and versions recorded; a CI figure never gates.
+- **Design tokens and components:** every interface chunk builds with
+  the `ui_common.css` blocks its design pieces name (the top bar, the
+  segmented control, tabs, the alert strip, notice rows, overlays,
+  fields, list rows, empty states…), never with values of its own.
 - **Design changes during the build** go to `ux-writer` on the wave
   branch (a design gate for the chunk waiting on it), never decided in a
   chunk.
@@ -169,7 +192,7 @@ after 8 when κ = 1 (wave order 6, 7, 8, 9, 10).
 | M3. A 14-day one-minute history (20,160 points) drawn in under a second | chunk 9, at wave 2's gate | the time |
 | M4. The UI's first load from the local server under 2 s | chunk 2, at wave 1's gate | the time |
 | H1. The game screen projected (1280×720 and 1920×1080) in a lit room, read from about 8 m: the clock, the speed, the gauges, a firing alert and the cash | owner, at the release gate | pass or the screens that fail, in the release notes |
-| H2. A keyboard-only pass of every screen, and one with a screen reader on the map and the alert | release gate | pass or fail per screen |
+| H2. A keyboard-only pass of every screen, and one with a screen reader (Orca, on the reference machine) on the map and the alert | the release gate's driver, with the owner | pass or fail per screen |
 | Every figure of MS §10 again on the merged code | release gate | the v0.2 release notes |
 
 ## Chunks
@@ -200,7 +223,9 @@ most of this capture is the wave log's record, not an atom).
   for `/v1/` rewriting `Host` and `Origin`, loopback only),
   `web/tsconfig.json`, ESLint and Prettier configs (`vue/no-v-html`,
   `vue/no-static-inline-styles` as errors), Tailwind reading
-  `ui_ux/ui_common.css`, an empty app that mounts; `internal/webui`
+  `ui_ux/ui_common.css`, Vitest with `@vue/test-utils` and `happy-dom`,
+  every package of G3's pins (no later chunk adds one), an empty app
+  that mounts; `internal/webui`
   (`embed.go` under `//go:build webui`, `notbuilt.go` otherwise, serving
   the "UI not built: run `make build`" page); `Makefile` targets
   `web` (npm ci and build), `build` with `-tags webui`, `test` and
@@ -306,16 +331,21 @@ in their JSON Schemas, which the UI's generated types follow.
 - Files: `internal/view/costs.go`, `internal/view/player.go`,
   `internal/view/view_test.go`, `internal/stream/frame.go`,
   `internal/stream/messages.go`, `internal/stream/stream_test.go`,
-  `internal/session/result.go`, `schema/api-v1.schema.json`,
-  `schema/stream-v1.schema.json`, `testdata/golden/` (headless streams
-  re-recorded only where a new field appears; no replay changes).
+  `internal/session/result.go`, `internal/save/golden_test.go` (the
+  comparison with the added fields removed), `schema/api-v1.schema.json`,
+  `schema/stream-v1.schema.json`, `testdata/golden/*/stream.ndjson` and
+  `testdata/golden/*/result.json` of the short set (re-recorded by
+  replaying their saves; spec D105).
 - Spec sections: [8](master-spec.md#8-server-additions) items 3, 4, 8;
   [5](master-spec.md#5-what-v02-builds-on); item 3.
 - Atoms: `rule_player_view_costs_block`, `rule_segment_utc_offset_visible`,
   `rule_api_grows_by_addition`, `rule_ui_reads_player_view_only`,
   `req_player_view`, `rule_frames_carry_span_aggregates`,
-  `rule_two_views`.
-- Revisions: none.
+  `rule_two_views`, `rule_golden_replays`.
+- Revisions: `rule_golden_replays` (spec D105: checkpoints identical;
+  the result and stream files may gain v0.2's added fields, re-recorded
+  with a stripped-fields comparison, as a presentation change, not a
+  model change).
 - Done when:
   - the costs block's figures equal the ledger's at the next billing for
     a game with a resize mid-month (a table test);
@@ -325,8 +355,9 @@ in their JSON Schemas, which the UI's generated types follow.
     `nodata_minutes: 3`;
   - the omniscient-only quantities stay absent from every new field
     (a test over the player view's schema);
-  - the golden replays pass unchanged; the headless golden streams
-    change only by the added fields.
+  - the golden replays' checkpoints are identical; the short set's
+    `stream.ndjson` and `result.json`, re-recorded, equal the old ones
+    once the added fields are removed (a test); the commit says so.
 - Verification: chunk checks.
 - Split rule: 3a the state's additions (costs, offsets, scenario text,
   `until`, holds, actions in progress); 3b the frames' and messages'
@@ -368,8 +399,11 @@ exclusive `since`, the alerts listing's fields and `limit`, the codes
     the missed entries (a test interleaving reads and ticks);
   - an unknown game id answers `no_such_game`; a run-until instant out
     of range answers `invalid_speed` with `path: "until"`;
-  - the golden replays pass unchanged.
+  - the golden replays' checkpoints are identical; a result or stream
+    file that changes, changes only by the added fields (D105's test).
 - Verification: chunk checks.
+- Split rule: 4a scenarios and games listings, history; 4b journals,
+  alerts listing and the codes.
 
 ### Chunk 5 — The join lease
 
@@ -388,6 +422,8 @@ expiry from the join or the last holding stream, the live log's and the
   side (chunk 6).
 - Files: `internal/live/lease.go`, `internal/live/lease_test.go`,
   `internal/live/game.go`, `internal/httpapi/join.go`,
+  `internal/httpapi/games.go` (shared field list: `leased`),
+  `internal/httpapi/routes.go` (shared route table),
   `internal/httpapi/sse.go`, `internal/httpapi/errors.go` (shared code
   list), `schema/api-v1.schema.json`.
 - Spec sections: [8](master-spec.md#8-server-additions) item 5;
@@ -419,7 +455,10 @@ place and command, the client's functions and its error type (code,
 message, path), the stream reader (fetch-based, lease-aware, the
 reconnection timings), the game store's shape (state, frames, journals,
 alerts, selection, connection status, this tab's lease) and its
-re-read on every connection.
+re-read on every connection; the shell's routes, the messages module
+and the refusals module (chunk 7); the E2E fixture's interface: the
+server it starts, the test scenarios, the command-line helper, the CSP
+and axe hooks (chunk 8). Chunk 10 builds on all three.
 
 - Goal: the UI's model of a game, fed by the stream and re-read from
   the journals on every connection, proven on golden streams.
@@ -441,7 +480,8 @@ re-read on every connection.
   [13](master-spec.md#13-architectural-decisions-and-their-reasoning);
   item 6. Design docs:
   [`flows/connection/handoff.md`](../../../ui_ux/flows/connection/handoff.md)
-  (Connecting; Reconnecting; Server Unreachable; Routing Rules),
+  (Flow; Connecting; Reconnecting; Server Unreachable; Routing Rules) —
+  the "Stream Drop" section's 5-second stall included,
   [`flows/leave-and-watch/handoff.md`](../../../ui_ux/flows/leave-and-watch/handoff.md)
   (Joining With a Lease; The Lease in This Tab),
   [`screens/game/handoff.md`](../../../ui_ux/screens/game/handoff.md)
@@ -489,9 +529,12 @@ Architecture capture: none (W2-a covers the shell's routes).
   Glossary Entries; Where Terms Are Marked; Focus and Keyboard; States),
   [`flows/connection/handoff.md`](../../../ui_ux/flows/connection/handoff.md)
   (Refusals in Words),
-  [`ui_common.css`](../../../ui_ux/ui_common.css), its blocks 4.11 Term
-  and 4.12 Banner,
-  [`motion.md`](../../../ui_ux/motion.md) (Reduced Motion).
+  [`screens/glossary/handoff.md`](../../../ui_ux/screens/glossary/handoff.md)
+  (Layout Tree; Responsive Behavior),
+  [`ui_common.css`](../../../ui_ux/ui_common.css), its blocks 4.11 Term,
+  4.12 Banner, 4.15 Overlays and 1.13 Projection mode,
+  [`motion.md`](../../../ui_ux/motion.md) (Reduced Motion; Durations and
+  Easing).
 - Atoms: `rule_on_screen_definitions_from_lexicon`,
   `rule_ui_shows_refusals_in_words`, `rule_ui_accessibility`,
   `rule_ui_legible_when_projected`.
@@ -501,9 +544,12 @@ Architecture capture: none (W2-a covers the shell's routes).
     bold marks, " / " forms and **(later)**), and passes on the real one;
   - every error code of v0.1 and v0.2 has its words; an unknown code
     shows the server's message;
-  - the shell's E2E spec (once chunk 8 lands, in wave order) passes with
-    no CSP violation and no serious axe finding.
-- Verification: chunk checks.
+  - the term tip and drawer open and close by pointer and keyboard
+    (component tests).
+- Verification: chunk checks; the shell's CSP and axe checks at wave 2's
+  gate (through chunk 10's E2E specs).
+- Split rule: 7a router, messages, refusals, banner, Projection mode;
+  7b the glossary file, its check, the term tip and the drawer.
 
 ### Chunk 8 — The E2E harness
 
@@ -580,7 +626,8 @@ Architecture capture: none.
     component that shows a value;
   - a 25-minute gap stays visible in a 14-day chart; 20,160 points draw
     in under a second (M3);
-  - the components pass their axe checks in a test page.
+  - every component has an accessible name and role (component tests);
+    their axe checks run where wave 3's chunks place them.
 - Verification: chunk checks; M3 at wave 2's gate.
 - Split rule: 9a gauge, stat, progress, share bar; 9b history chart and
   its reduction, data table.
@@ -606,11 +653,11 @@ Architecture capture: none (W2-a).
 - Spec sections: [7.1](master-spec.md#71-scenarios-and-games),
   [7.2](master-spec.md#72-briefing-and-start); item 4. Design docs:
   [`screens/home/handoff.md`](../../../ui_ux/screens/home/handoff.md)
-  (Header; Games; Scenarios; Delete Dialog: Delete dialog; What Home Reads; Focus and
-  Keyboard; Responsive Behavior; States),
+  (Layout Tree; Header; Games; Scenarios; Delete Dialog: Delete dialog;
+  What Home Reads; Focus and Keyboard; Responsive Behavior; States),
   [`screens/briefing/handoff.md`](../../../ui_ux/screens/briefing/handoff.md)
-  (Page; In-game Drawer; Briefing Text; Objective Wording; Starting a
-  Game; Focus and Keyboard; States),
+  (Layout Tree; Page; In-game Drawer; Briefing Text; Objective Wording;
+  Starting a Game; Focus and Keyboard; Responsive Behavior; States),
   [`flows/home-to-game/handoff.md`](../../../ui_ux/flows/home-to-game/handoff.md)
   (Opening the UI; Starting a Game; From the Games List; Refusals and an
   Unreachable Server; Routing Rules).
@@ -632,11 +679,12 @@ Architecture capture: none (W2-a).
 
 Status: planned
 Wave: 3
-Depends on: 6, 7, 9
+Depends on: 6, 7, 8, 9, 10
 Architecture capture: W3-a: the game screen's regions and the
 component each later chunk mounts there (map, notices strip, rail tabs,
-alert strip), and the mode (playing, watching, ended, reconnecting)
-every component reads to show or remove its controls.
+alert strip), created by this chunk as stubs, and the mode (playing,
+watching, ended, reconnecting) every component reads to show or remove
+its controls.
 
 - Goal: the game screen with its top bar, clock, speed control, banners,
   rail frame and objectives, in each mode, with leaving, the lease's
@@ -655,7 +703,11 @@ every component reads to show or remove its controls.
   `web/src/components/SpeedControl.vue`, `web/src/components/Clock.vue`,
   `web/src/components/Rail.vue`, `web/src/components/Objectives.vue`,
   `web/tests/e2e/speed.spec.ts`, `web/tests/e2e/lease-watch.spec.ts`,
-  `web/tests/e2e/connection.spec.ts`.
+  `web/tests/e2e/connection.spec.ts`; the stubs of
+  `web/src/components/map/MapView.vue`,
+  `web/src/components/NoticesStrip.vue`,
+  `web/src/components/AlertStrip.vue` and the rail tabs, which their
+  chunks replace.
 - Spec sections: [7.3](master-spec.md#73-the-game-screen),
   [7.5](master-spec.md#75-leaving-and-closing-the-browser),
   [7.6](master-spec.md#76-watching),
@@ -732,6 +784,9 @@ Architecture capture: none (W3-a).
     motion;
   - M2 holds at x10,000.
 - Verification: chunk checks; M2 at wave 3's gate.
+- Split rule: 12a the layout, boxes, segments, lines and dots, the map
+  key; 12b selection, the marks of firing rules, the notices strip and
+  the E2E spec.
 
 ### Chunk 13 — Box details and actions
 
@@ -775,7 +830,7 @@ Architecture capture: none (W3-a).
 
 Status: planned
 Wave: 3
-Depends on: 9, 11
+Depends on: 6, 8, 9, 11
 Architecture capture: none (W3-a).
 
 - Goal: the Costs and the Customers tabs, from the costs block and the
@@ -818,20 +873,23 @@ Architecture capture: none.
   firing alert that reaches the player everywhere on the screen.
 - Scope: in: the Alerts tab (the new rule form composing v0.1's
   condition syntax with a proposed rule id, the rule list, the log), the
-  alert strip, the attention motion, the map marks, the tab title's
-  count, "New rule on this box" in the Box tab, refusals by field; E2E on
+  alert strip, the attention motion, the tab title's count, "New rule on
+  this box" in the Box tab, refusals by field (the map's marks are
+  chunk 12's, from the store); E2E on
   the alert test scenario: set, fire at x1, the speed held, acknowledge,
   released, delete, resolve by itself. Out: sound and desktop
   notifications (none).
 - Files: `web/src/components/rail/AlertsTab.vue`,
   `web/src/components/RuleForm.vue`, `web/src/components/AlertStrip.vue`,
-  `web/src/condition.ts`, `web/tests/condition.test.ts`,
+  `web/src/condition.ts`, `web/src/components/rail/BoxTab.vue` (the
+  "New rule on this box" line), `web/tests/condition.test.ts`,
   `web/tests/e2e/alerts.spec.ts`.
 - Spec sections: [7.4](master-spec.md#74-alert-rules-and-firing-alerts),
   [7.3](master-spec.md#73-the-game-screen); item 4. Design docs:
   [`screens/alert-rules/handoff.md`](../../../ui_ux/screens/alert-rules/handoff.md)
-  (Header and View Switch; New Rule Form; Rule List; Log; Composing the
-  Condition; Opening the Tab; Focus and Keyboard; States),
+  (Layout Tree; Header and View Switch; New Rule Form; Rule List; Log;
+  Composing the Condition; Opening the Tab; Focus and Keyboard;
+  Responsive Behavior; States),
   [`flows/alerts/handoff.md`](../../../ui_ux/flows/alerts/handoff.md)
   (Setting a Rule; Seeing the Rules; An Alert Fires; Acknowledging;
   Deleting a Rule; Resolving by Itself; Firing Again; The Alert Log;
@@ -873,8 +931,9 @@ Architecture capture: none.
 - Spec sections: [7.7](master-spec.md#77-the-end-of-a-game); item 4.
   Design docs:
   [`screens/result/handoff.md`](../../../ui_ux/screens/result/handoff.md)
-  (Context and Outcome; Objectives; Customers; Money; Actions; Outcome
-  Wording; What the Result Reads; Focus and Keyboard; States),
+  (Layout Tree; Context and Outcome; Objectives; Customers; Money;
+  Actions; Outcome Wording; What the Result Reads; Focus and Keyboard;
+  Responsive Behavior; States),
   [`flows/game-end/handoff.md`](../../../ui_ux/flows/game-end/handoff.md)
   (The Live End; The Final Game Screen; Reviewing Later; Routing Rules).
 - Atoms: `rule_ui_shows_result_at_end`, `rule_end_of_game_result`,
@@ -906,7 +965,8 @@ browser run of the first scenario on the game image.
   "Play in the browser", `CLAUDE.md`'s commands. Out: publishing the
   image (never).
 - Files: `Dockerfile`, `.dockerignore`, `web/tests/e2e/whole-game.spec.ts`,
-  `tools/whole-game.sh`, `.github/workflows/whole-game.yml`,
+  `tools/image-check.sh` (v0.1's image step, which the UI step extends),
+  `Makefile` (`whole-game`), `.github/workflows/whole-game.yml`,
   `README.md`, `CLAUDE.md`.
 - Spec sections: [11.4](master-spec.md#114-the-game-image),
   [12](master-spec.md#12-quality); items 6, 9. 
@@ -920,13 +980,18 @@ browser run of the first scenario on the game image.
     (run once in this chunk, then at the release gate);
   - the image's size grows by the UI only (recorded).
 - Verification: chunk checks; the whole-game UI step once.
+- Split rule: 17a the Dockerfile's `web` stage and the image check;
+  17b the whole-game UI step, README and `CLAUDE.md`.
 
 ## Release gate
 
 On `v0.2-rg`, cut from `main` once wave 4 has merged:
 
-- every item of MS §14 on the merged code: items 1 to 6 and 8 by the
-  full suite with E2E on both browsers (and CI green, G9); item 7 by the
+- every item of MS §14 on the merged code: items 1 to 6 by the full
+  suite with E2E on both browsers (and CI green, G9); item 8 by a
+  `ux-critic` critique of the built screens (skill `ux-critique`)
+  against each handoff's States, Focus and Keyboard and Responsive
+  Behavior sections, its serious findings fixed or ruled on; item 7 by the
   measurements on the reference machine; item 9 by the development
   container, CI, `make check-env` and chunk 17's image; item 10 by G10;
   item 11 by the glossary check and a read of the lexicon;

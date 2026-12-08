@@ -165,7 +165,10 @@ and this document is corrected.
 **The modules v0.2 touches:** `internal/httpapi` (the UI's files, their
 headers, the scenarios listing, the fuller games listing, the lease's
 stream parameter), `internal/live` (the lease and its expiry),
-`internal/view` (the costs block, the segments' UTC offset), a new
+`internal/view` (the costs block, the segments' UTC offset, the state's
+added fields), `internal/stream` (the frames' and messages' added
+fields), `internal/session` (the journals' entry numbers and `since`,
+the result's fields), a new
 `internal/webui` (the embedded files), `cmd/archgm` (the address printed
 on start), the generated `schema/`, the `Makefile`, `.devcontainer/`,
 CI, and the game image's Dockerfile. It does not touch the simulation
@@ -179,8 +182,14 @@ packages, the scenario format, the save format or the agents.
   provide (section 6).
 - **Determinism.** Nothing v0.2 adds is game state: the lease and its
   expiry are an ordinary leave (not in the save or the state hash), the
-  new view fields are read from state that exists. The golden replays
-  pass unchanged; a change that alters them is a defect.
+  new view fields are read from state that exists. The golden replays'
+  checkpoints (the state hashes) stay identical through every v0.2
+  change; a change that alters one is a defect. Their expected result
+  and stream files may gain only the fields section 8 adds: they are
+  re-recorded in the change that adds the fields, a test shows that
+  with those fields removed they equal the files before, and the change
+  says so. That is a change of what clients are shown, not a model
+  change, so no reference solution is re-recorded for it.
 - **The playtester's blindness.** The playtest server serves no UI, and
   the new view fields are what a business owner knows (prices, where
   its customers are), not hidden state.
@@ -668,10 +677,14 @@ as in v0.1, then the printed address on the host's loopback.
     browser reports, on both browsers, so the policy of section 6 is
     proven against the real build.
 - **CI:** every push that touches `web/`, `schema/`, `internal/httpapi`,
-  `internal/live`, `internal/view` or `internal/webui` runs the UI's lint,
+  `internal/live`, `internal/view`, `internal/stream`,
+  `internal/session` or `internal/webui` runs the UI's lint,
   type check, unit tests and the E2E tests on Chromium; the whole-game
   checks, run by hand, add Firefox and the game image with its UI.
-- **The golden replays pass unchanged** through every v0.2 change.
+- **The golden replays' checkpoints stay identical** through every v0.2
+  change; their result and stream files change only by the added fields
+  (section 5, "Determinism"). The whole-game set's files are re-recorded
+  the same way, by replaying its saves, at the release gate.
 
 ## 13. Architectural decisions and their reasoning
 
@@ -721,8 +734,9 @@ v0.2 is done when all of these hold, on the reference machine:
 3. The scenarios listing, the fuller games listing, the costs block, the
    segments' UTC offsets, the join lease with its expiry and
    `no_such_lease`, and the business observables' history behave as
-   section 8 says, with their JSON Schemas generated, and the golden
-   replays unchanged.
+   section 8 says, with their JSON Schemas generated; the golden
+   replays' checkpoints identical, and their result and stream files
+   changed only by the added fields.
 4. In the UI, a player can do everything section 7 lists, and nothing it
    rules out: scenarios and games, briefing and start, the game screen,
    alert rules and firing alerts, leaving and the lease, watching, the

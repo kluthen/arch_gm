@@ -419,3 +419,11 @@ authoritative.
   being played stays deletable through the API (rejected: refusing it
   server-side, a v0.1 change for a case the UI never offers). Call V15.
   Now in: MS v0.2 §8 item 8; O11 (e).
+- **D105 (2026-12-08): v0.2's added fields and the golden replays.**
+  Checkpoints (state hashes) stay identical; the expected `result.json`
+  and `stream.ndjson` may gain only MS v0.2 §8's fields, re-recorded in
+  the chunk that adds them, with a test that they equal the old files
+  once those fields are removed. A presentation change, not a model
+  change (v0.1 MS §15.3): no reference solution re-recorded. Found by
+  the plan's review. Call B6. Now in: MS v0.2 §5, §12, §14 item 3; plan
+  chunk 3.
