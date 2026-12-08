@@ -1,8 +1,9 @@
 # v0.1 — Build plan
 
-Status: v1 (2026-12-08): the first plan, written from the master spec
-settled on 2026-12-08 (spec D55, D61–D66) under the owner's delegation.
-**Draft, not approved:** it waits for its review and approval (G1).
+Status: v2 (2026-12-08): G1's review applied (host prerequisite G7,
+replay and snapshots in `session`, notices from the tick, the launcher's
+smoke run, two return paths) and G2's atoms filled in; writes in spec
+D67–D70. **Approved** under the owner's delegation (spec D71).
 Written from: [master-spec.md](master-spec.md) as settled 2026-12-08,
 with its [access model](access-model.md) and
 [first scenario's brief](first-scenario.md). No design set: v0.1 is
@@ -29,7 +30,9 @@ master spec's [definition of done](master-spec.md#21-definition-of-done).
   the shutdown leave (MS §14.2–14.8); the launcher in Go with a time
   limit (MS §16.3); YAML v4, the toolchain pin and the input limits
   (MS §5.3, §5.5, §10.1, §14.6); arm64 under QEMU unless
-  `ARM64_RUNNER` names a runner (MS §17.2).
+  `ARM64_RUNNER` names a runner (MS §17.2); replay and snapshot capture
+  live in `session`, `save` keeps the documents and their files
+  (MS §5.1).
 - **Tests stay to the point** (concept notes C34, MS §17): no chunk and
   no wave gate plays a whole scenario. The whole-game checks run at the
   release gate only.
@@ -38,8 +41,9 @@ master spec's [definition of done](master-spec.md#21-definition-of-done).
 
 | Gate | What | Cleared by | Blocks | Status |
 |---|---|---|---|---|
-| G1 | **This plan's review and approval.** An independent `reviewer` pass over the plan against the master spec; spec-writer applies what it finds; the plan is then approved under the owner's delegation (review.md §6, "2026-12-08, delegation"), recorded in `decisions.md`. | reviewer, spec-writer | wave 1 | open |
-| G2 | **Intent ingestion.** `documentalist` ingests the master spec and its access model into ATD (skill `atd-spec-ingestion`): the v0.1 BUSINESS atoms, the **CONTRACT atom, initiated with v0.1** (the owner's wish, review.md §6, "on the vision"), the VISION atom `vision_arch_gm` checked against v0.1. Wave 1's preflight needs these atoms. | documentalist | wave 1 | open |
+| G1 | **This plan's review and approval.** An independent `reviewer` pass over the plan against the master spec; spec-writer applies what it finds; the plan is then approved under the owner's delegation (review.md §6, "2026-12-08, delegation"), recorded in `decisions.md`. | reviewer, spec-writer | wave 1 | done (2026-12-08, spec D71) |
+| G2 | **Intent ingestion.** `documentalist` ingests the master spec and its access model into ATD (skill `atd-spec-ingestion`): the v0.1 BUSINESS atoms, the **CONTRACT atom, initiated with v0.1** (the owner's wish, review.md §6, "on the vision"), the VISION atom `vision_arch_gm` checked against v0.1. Wave 1's preflight needs these atoms. | documentalist | wave 1 | done (2026-12-08: 161 BUSINESS atoms, `contract_arch_gm` 0.1.0 draft) |
+| G7 | **Host prerequisites on the reference machine** (`armenelos`), before wave 1: `qemu-user-static` installed (Debian's package, which registers the aarch64 binfmt entry; it needs root), so `qemu-aarch64-static` runs an arm64 Go test binary; network access for `GOTOOLCHAIN=auto` to fetch go1.27.4 (the host's `go` is 1.24.4), or go1.27.4 installed by hand. Checked by `qemu-aarch64-static --version`, `ls /proc/sys/fs/binfmt_misc/ \| grep aarch64` and `go version` inside the module once chunk 1 has written `go.mod`. | owner | wave 1 (chunk 1's `make test-arm64` and every chunk's arm64 run) | open (the owner was asked to run `sudo apt install qemu-user-static`) |
 | G3 | **Dependency post-change check** after wave 1, which creates `go.mod` and adds both outside modules (skill `dependency-check`, post-change): the resolved `go.mod`/`go.sum` against MS §5.3 and §5.5 (`toolchain go1.27.4` or later, `go.yaml.in/yaml/v4` v4.0.0, `golang.org/x/tools` v0.53.0); **if `github.com/yuin/goldmark` lands in `go.mod` (through x/tools), it must be 1.7.17 or later**; `.tech` brought up to date (the lockfile exists, the Go platform's source line). A module added by any later chunk gets its own preflight and post-change check (skill `dependency-gating-protocol`). | security-advisor | wave 1's merge into `main` | open |
 | G4 | **CI runs on GitHub.** The owner pushes `main` once wave 1 has merged; `ci.yml` runs green, `test-arm64` under QEMU (or natively, if the owner sets the repository variable `ARM64_RUNNER`). Each later wave's run is noted in the wave log after the owner's push. | owner | the release gate (items 5, 6 say "in CI") | open |
 | G5 | **The LLM acceptance runs.** The game master's run (chunk 30) and the playtest (chunk 31) cost time and money (MS §16.3): they start on the owner's go-ahead, given when wave 9 starts. | owner | chunks 30, 31 | open |
@@ -49,7 +53,7 @@ master spec's [definition of done](master-spec.md#21-definition-of-done).
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3, 4, 5 | G1, G2 | planned |
+| 1 | 1, 2, 3, 4, 5 | G1, G2, G7 | planned |
 | 2 | 6, 7, 8, 9 | wave 1, G3 | planned |
 | 3 | 10, 11, 12 | wave 2 | planned |
 | 4 | 13, 14, 15, 16 | wave 3 | planned |
@@ -62,11 +66,12 @@ master spec's [definition of done](master-spec.md#21-definition-of-done).
 In-wave edges, each a chain of two whose interface a capture fixes in
 the wave preflight: wave 1, 1 → 2, 3, 4, 5 (W1-a); wave 3, 10 → 11
 (W3-a); wave 4, 13 → 14 (W4-a); wave 5, 17 → 18, 19 (W5-a); wave 6,
-20 → 21 (W6-a); wave 7, 24 → 25 (W7-a); wave 8, 27 → 28, 29 (W8-a);
-wave 9, 30 → 31 (W9).
+20 → 21, 23 (W6-a); wave 7, 24 → 25, 26 (W7-a); wave 8, 27 → 28, 29
+(W8-a); wave 9, 30 → 31 (W9).
 
 ```
-w1   1 ──┬─ 2 (detmath, rng, money)
+w1   1 ← G7
+     1 ──┬─ 2 (detmath, rng, money)
          ├─ 3 (detfloat)
          ├─ 4 (registry)
          └─ 5 (strict YAML)
@@ -77,9 +82,10 @@ w4   13 alerts ← 11  →  14 view, avail ← 10,13
 w5   17 session ← 6,12,13,14  →  18 replay, golden ← 12,17
                               →  19 snapshots ← 12,17
 w6   20 stream ← 17,18  →  21 live ← 17,19,20
-     22 author ← 17,19        23 whole-game harness ← 1,15,16,18
+                        →  23 whole-game harness ← 1,15,16,18,20
+     22 author ← 17,19
 w7   24 HTTP ← 20,21  →  25 client, game commands ← 22,24
-     26 launcher ← 18,21
+                      →  26 launcher ← 18,21,24
 w8   27 catalog ← 10,24,25  →  28 GM ← 15,22,27
                             →  29 playtester ← 25,26,27
 w9   30 first scenario ← 28, G5  →  31 first playtest ← 23,26,29,30, G5
@@ -146,7 +152,7 @@ every wave holds one link of it.
 | M2. **The tick budget** (first-build task, MS §17.4): `archgm bench` on the §10.4 example, six weeks, mean tick overall and per layer; the idle run ≤ 10 s | chunk 16, at wave 4's gate | figures; a mean tick over 10 µs triggers the macro-step rule (MS §17.4), and spec-writer inserts its chunk before wave 5 |
 | M2b. Full validation of the §10.4 example (two events, five runs) ≤ 60 s | chunk 15, at wave 4's gate | the time |
 | M3. Load from a snapshot ≤ 1 s, at day 60 and day 366 of a synthetic game; a full verified replay of a 60-day game ≤ 15 s | chunk 19, at wave 5's gate | the times |
-| M4a. A live game holds x1, x10, x100, x1000 and x10,000 (achieved ≥ 95% of the target at x10,000) on the real clock | chunk 21, at wave 6's gate | achieved speeds |
+| M4a. A live game holds x1, x10, x100, x1000 and x10,000 (achieved ≥ 95% of the target at x10,000) on the real clock | chunk 21, at wave 6's gate | achieved speeds; x10,000 achieved under 95% of its target goes to spec-writer before wave 7 starts (a pacing fix on the wave branch, the macro-step rule of MS §17.4, or a ruling on the budget), as M2 does |
 | M4b. A player's request applied or answered within 50 ms at any speed, through HTTP; a one-year game held by the server under 200 MB | chunk 24, at wave 7's gate | latencies (median, max), memory |
 | H1. The playtester's settings deny reading `scenarios/`, `specs/`, `docs/`, `testdata/`, `.archgm/` and the playtest server's directory from the sandbox | chunk 29 | pass or fail, in the wave log |
 | M5. The first playtest's real time, games played and cost | chunk 31 | in the wave log and the release notes |
@@ -158,7 +164,7 @@ every wave holds one link of it.
 
 Status: planned
 Wave: 1
-Depends on: G1, G2
+Depends on: G1, G2, G7
 Architecture capture: W1-a: the repository and build interface: module
 path `github.com/kluthen/arch_gm`; the `internal/` packages, each one's
 set (simulation, presentation or neither) and the dependency direction
@@ -173,7 +179,8 @@ statuses 0, 1, 2); the CI jobs and the `ARM64_RUNNER` switch.
   yet); `Makefile` with `build`, `test`, `test-arm64` (QEMU, `PKG`
   variable), `lint` (gofmt, `go vet`), `generate` (empty until chunk 6
   fills it), `fma-probe`, builds pinned to `GOAMD64=v1` and
-  `GOARM64=v8.0`; `.gitignore` adds `bin/`, `.archgm/` and `*.snap`;
+  `GOARM64=v8.0`; `.gitignore` adds `bin/`, `.archgm/` and `*.snap`,
+  keeping its existing `.agent/` and `.playtest/` entries;
   `cmd/archgm` and `internal/cli` with the command table and `version`
   (engine and API versions); `ci.yml` with `lint`, `test-amd64`,
   `test-arm64` (QEMU on the amd64 runner, a native runner when
@@ -195,7 +202,9 @@ statuses 0, 1, 2); the CI jobs and the `ARM64_RUNNER` switch.
   [17.2](master-spec.md#172-continuous-integration),
   [17.3](master-spec.md#173-what-done-means-for-a-change); items 5, 6
   (their CI part).
-- Atoms: `vision_arch_gm`; the CONTRACT atom G2 creates.
+- Atoms: `vision_arch_gm`, `contract_arch_gm`, `req_quality`,
+  `rule_targeted_tests_every_push`, `rule_ci_never_gated_on_wall_clock`,
+  `rule_change_definition_of_done`, `rule_one_engine_one_binary`.
 - Revisions: none.
 - Done when:
   - `make build` produces `bin/archgm`; `archgm version` prints the
@@ -206,6 +215,7 @@ statuses 0, 1, 2); the CI jobs and the `ARM64_RUNNER` switch.
     under QEMU;
   - `ci.yml`'s `test-arm64` reads `vars.ARM64_RUNNER` and falls back to
     QEMU (its first real run is G4);
+  - `.gitignore` still holds `.agent/` and `.playtest/`;
   - M1 recorded.
 - Verification: chunk checks; M1.
 
@@ -230,7 +240,9 @@ the range constants).
   six decimals, no exponent), micro-units, display rounded half away
   from zero, the embedded list of two-decimal currencies, the ranges of
   MS §9.1, the integer pro-rating (price × seconds / seconds in the
-  month, rounded down). Out: `Log` (only if a model needs it).
+  month, rounded down); every float product written `float64(...)` from
+  the start (MS §6.5 rule 1), since these are the analyzer's first
+  packages (chunk 3). Out: `Log` (only if a model needs it).
 - Files: `internal/detmath/exp.go`, `internal/detmath/convert.go`,
   `internal/detmath/detmath_test.go`, `internal/rng/rng.go`,
   `internal/rng/rng_test.go`, `internal/money/money.go`,
@@ -239,7 +251,9 @@ the range constants).
   [6.5](master-spec.md#65-arithmetic-rules-determinism-across-architectures),
   [9.1](master-spec.md#91-money), [10.3](master-spec.md#103-values),
   [17.1](master-spec.md#171-test-layers); items 4, 5.
-- Atoms: `vision_arch_gm`; the CONTRACT atom (determinism).
+- Atoms: `vision_arch_gm`, `contract_arch_gm`,
+  `req_deterministic_simulation`, `rule_seeded_random_streams`,
+  `rule_money_exact_micro_units`, `rule_single_currency_label`.
 - Revisions: none.
 - Done when:
   - `Exp` meets its accuracy bound against reference values and returns
@@ -249,7 +263,9 @@ the range constants).
   - the PRNG matches its fixed vectors; Lemire's bounds hold;
   - money parsing refuses a seventh decimal, an exponent and an
     out-of-range amount; pro-rating is exact to the micro-unit over 28-,
-    29-, 30- and 31-day months.
+    29-, 30- and 31-day months;
+  - once chunk 3 has merged, `make lint` is clean on the three packages
+    (whichever of 2 and 3 merges second runs it).
 - Verification: chunk checks (with the arm64 run of the three packages).
 - Split rule: 2a `detmath` and `rng`; 2b `money`.
 
@@ -261,7 +277,8 @@ Depends on: 1
 Architecture capture: W1-c: the analyzer's rules (MS §6.5 rules 1, 2,
 5 and 7) and where the simulation and presentation package sets are
 listed (one list in `tools/detfloat`, which each new package's chunk
-extends).
+extends; it starts with `detmath`, `rng` and `money`); `detmath`'s own
+conversions are exempt from rule 7, being its implementation.
 
 - Goal: `tools/detfloat` enforces the arithmetic rules mechanically, so
   no unrounded product or hidden nondeterminism reaches a model.
@@ -271,20 +288,28 @@ extends).
   allowed list (`math.FMA` included), iteration over a map, `math/rand`
   and `unsafe` in both sets; wall-clock reads and `go` statements in
   the simulation set; a float converted to an integer other than
-  through `detmath`; `make lint` and CI's `lint` run it. Out: the
-  packages themselves.
+  through `detmath`, except inside `detmath` itself (its `RoundHalfUp`
+  and `Trunc64` are rule 7's implementation; every other rule applies
+  to it, its `Exp` polynomial included); the simulation set starting
+  with `internal/detmath`, `internal/rng` and `internal/money`, a listed
+  package not yet in the tree skipped; `make lint` and CI's `lint` run
+  it. Out: the packages themselves.
 - Files: `tools/detfloat/main.go`, `tools/detfloat/analyzer.go`,
   `tools/detfloat/sets.go`, `tools/detfloat/analyzer_test.go`,
   `tools/detfloat/testdata/`, `Makefile`, `go.mod`, `go.sum`.
 - Spec sections: [6.5](master-spec.md#65-arithmetic-rules-determinism-across-architectures),
   [5.3](master-spec.md#53-dependencies); item 5.
-- Atoms: `vision_arch_gm`; the CONTRACT atom (determinism).
+- Atoms: `vision_arch_gm`, `contract_arch_gm`,
+  `req_deterministic_simulation`, `rule_targeted_tests_every_push`.
 - Revisions: none.
 - Done when:
   - each rule has a fixture it flags and a correct counterpart it does
     not (`float64(a*b) + c` passes, `a*b + c` is flagged, `int64(x)` on
-    a float is flagged, `detmath.Trunc64(x)` passes);
-  - `make lint` runs it over the sets and is clean on the tree.
+    a float is flagged, `detmath.Trunc64(x)` passes, an `int64(x)` in a
+    fixture standing for `detmath` passes, a bare product in it is
+    flagged);
+  - `make lint` runs it over the sets and is clean on the tree, chunk
+    2's packages included once they are there.
 - Verification: chunk checks.
 
 ### Chunk 4 — The registry framework
@@ -313,7 +338,11 @@ engine knows: …" error.
   `internal/registry/docs.go`, `internal/registry/registry_test.go`.
 - Spec sections: [10.5](master-spec.md#105-registries),
   [10.2](master-spec.md#102-format-version); items 10, 18.
-- Atoms: `vision_arch_gm`; G2's atoms for the scenario contract.
+- Atoms: `vision_arch_gm`, `req_scenario_contract`,
+  `rule_registry_entry_contract`,
+  `rule_incompatible_change_means_new_entry`,
+  `rule_segment_traits_are_models`,
+  `rule_unknown_rejected_with_known_list`.
 - Revisions: none.
 - Done when:
   - a parameter block is checked against its specification (each type,
@@ -338,21 +367,29 @@ consumes, and the limits it enforces before any decoding.
   over 1 MiB refused before parsing; nesting stopped at depth 32 (the
   `loaderlimits` plugin); anchors, aliases, merge keys, explicit tags,
   duplicate keys and extra documents refused; every refusal with its
-  line and path; the reader's fuzz target with its seed corpus. Out:
-  typed decoding and unknown fields (chunk 6).
+  line and path; the reader's fuzz target with its seed corpus.
+  **Fallback** (spec D70): if `loaderlimits` misbehaves (it does not
+  stop the parse at depth 33, cannot be used with the node API, or
+  panics), the reader enforces the depth itself while it walks the node
+  tree, the 1 MiB cap bounding what the parser builds; the chunk's
+  Record line says which mechanism shipped. Out: typed decoding and
+  unknown fields (chunk 6).
 - Files: `internal/scenario/reader.go`,
   `internal/scenario/reader_test.go`,
   `testdata/scenarios/invalid/yaml-*.yaml`, `go.mod`, `go.sum`.
 - Spec sections: [10.1](master-spec.md#101-authoring-format-and-schema),
   [5.3](master-spec.md#53-dependencies),
   [14.6](master-spec.md#146-http) (Limits); items 10, 14.
-- Atoms: `vision_arch_gm`; G2's atoms for the scenario contract.
+- Atoms: `vision_arch_gm`, `req_scenario_contract`,
+  `rule_scenario_yaml_strict_subset`, `rule_scenario_input_bounded`.
 - Revisions: none.
 - Done when:
   - each refused construct has a fixture whose finding names its line
     and path;
   - a file of 1 MiB plus one byte is refused without being parsed;
-    nesting 33 deep is refused;
+    nesting 33 deep is refused, in block and in flow style, and a file
+    just under 1 MiB nested as deep as it can be is refused without a
+    crash or a stack overflow;
   - the fuzz target's seed corpus passes.
 - Verification: chunk checks.
 
@@ -395,7 +432,11 @@ stages 1 to 3 (code, path, line).
   [10.7](master-spec.md#107-scenario-folder),
   [12.1](master-spec.md#121-stages) (stages 1–3),
   [9.1](master-spec.md#91-money); items 9, 10.
-- Atoms: `vision_arch_gm`; G2's atoms for the scenario contract.
+- Atoms: `vision_arch_gm`, `req_scenario_contract`,
+  `req_scenario_structure`, `req_scenario_values`,
+  `rule_scenario_canonical_json`, `rule_scenario_format_version`,
+  `rule_unknown_rejected_with_known_list`,
+  `rule_scenario_schema_generated`, `rule_real_utc_calendar`.
 - Revisions: none.
 - Done when:
   - the §10.4 example loads (with test registry entries until chunk 10)
@@ -439,7 +480,10 @@ signal) and the minute integrals it accumulates.
   [7.3](master-spec.md#73-memory-exhaustion-oom),
   [7.4](master-spec.md#74-outputs),
   [6.2](master-spec.md#62-layers-and-cadences); items 2, 3.
-- Atoms: `vision_arch_gm`; G2's atoms for the flow model.
+- Atoms: `vision_arch_gm`, `req_flow_model`,
+  `rule_down_box_fails_every_request`,
+  `rule_saturation_builds_backlog_then_rejects`,
+  `rule_request_holds_upstream_box`, `rule_out_of_memory_kill`.
 - Revisions: none.
 - Done when:
   - the M/M/1 response time at utilisation 0.5, 0.8, 0.9, 0.95, 0.99
@@ -483,7 +527,15 @@ to grow (MS §19, v0.5's row).
   [8.5](master-spec.md#85-parameters-and-defaults),
   [11.2](master-spec.md#112-segment-kind-self_serve-and-its-trait-models);
   item 4.
-- Atoms: `vision_arch_gm`; G2's atoms for the customer model.
+- Atoms: `vision_arch_gm`, `req_customer_model`,
+  `rule_satisfaction_falls_fast_recovers_slowly`,
+  `rule_no_traffic_no_satisfaction_change`,
+  `rule_base_churn_on_calendar_time`,
+  `rule_dissatisfaction_churn_in_active_time`,
+  `rule_churn_counted_by_cause`,
+  `rule_whole_customers_through_accumulators`,
+  `rule_acquisition_scaled_by_satisfaction`,
+  `rule_customers_not_won_tracked`.
 - Revisions: none.
 - Done when:
   - a minute without traffic changes nothing; dissatisfaction churn
@@ -519,7 +571,11 @@ checks' result (bankruptcy, then cash objectives in file order).
 - Spec sections: [9.2](master-spec.md#92-ledger),
   [9.3](master-spec.md#93-cash-checks),
   [11.8](master-spec.md#118-ledger-entry-kinds); item 4.
-- Atoms: `vision_arch_gm`; G2's atoms for the economy.
+- Atoms: `vision_arch_gm`, `req_economy`, `rule_single_currency_label`,
+  `rule_money_exact_micro_units`, `rule_ledger_append_only`,
+  `rule_billing_on_the_first`, `rule_hosting_prorated_to_the_second`,
+  `rule_box_billed_in_every_state`, `rule_customers_pay_in_advance`,
+  `rule_unbilled_hosting_reported`, `rule_bankruptcy_below_overdraft`.
 - Revisions: none.
 - Done when:
   - billing is exact over 28-, 29-, 30- and 31-day months and leap
@@ -567,7 +623,13 @@ that `sim` and `content` import each other in one direction only.
   [11.7](master-spec.md#117-notices),
   [11.8](master-spec.md#118-ledger-entry-kinds),
   [13.3](master-spec.md#133-availability); items 3, 10, 18.
-- Atoms: `vision_arch_gm`; G2's atoms for the catalogue.
+- Atoms: `vision_arch_gm`, `req_simplest_catalogue`,
+  `rule_restart_action`, `rule_resize_action`, `rule_crash_event`,
+  `rule_event_timing_fixed_or_windowed`,
+  `rule_event_declares_felt_or_unnoticed`,
+  `rule_host_metrics_basic_sensor`, `rule_objective_survive`,
+  `rule_objective_customer_count`, `rule_objective_keep_cash_above`,
+  `rule_notice_kinds`, `rule_ledger_append_only`.
 - Revisions: none.
 - Done when:
   - every entry is registered with its parameters and complete
@@ -590,7 +652,10 @@ Wave: 3
 Depends on: 6, 7, 8, 9, 10
 Architecture capture: W3-a (with chunk 10); W3-b: the canonical state
 encoding (what it covers, field order) and the checkpoint record; the
-queue's classes; the per-layer timing hook `archgm bench` reads.
+queue's classes; the notice record (tick, kind, severity, text and
+fields) and how a tick hands its notices out, in order, to the caller
+that journals them (chunk 17's session); the per-layer timing hook
+`archgm bench` reads.
 
 - Goal: the deterministic tick loop: a scenario and an action log
   produce one game, with daily checkpoints, identical on amd64 and
@@ -602,23 +667,41 @@ queue's classes; the per-layer timing hook `archgm bench` reads.
   (§6.2); box states with their generation counter, stale completions
   ignored, OOM restarts and auto-recovery (§7.3, §7.5); actions applied
   at their stamp; the game checks, the end and the result (§11.6,
-  player and omniscient parts); day checkpoints (canonical encoding,
+  player and omniscient parts); **the notices of §11.7**, each emitted
+  at its moment with its severity: `game_started` at tick 0 with the
+  briefing, `customers_lost` (with the count by cause) and
+  `customers_won` at the end of a minute, `billing` after each batch,
+  `action_started` when a player action applies, `action_completed`
+  when a restart or resize finishes, `objective_met`,
+  `objective_failed`, `game_ended` with the result; none for what
+  happens to a box unprompted; day checkpoints (canonical encoding,
   SHA-256); NaN and infinity aborts; `Step(n)` returning why it
   stopped; a per-layer timing hook, off by default. Out: the alert
-  step (chunk 13); submission checks (chunk 17).
+  step (chunk 13); submission checks (chunk 17); the notices journal
+  and `since` (chunk 17).
 - Files: `internal/sim/clock.go`, `internal/sim/state.go`,
   `internal/sim/queue.go`, `internal/sim/tick.go`,
   `internal/sim/boxes.go`, `internal/sim/encode.go`,
-  `internal/sim/result.go`, `internal/sim/sim_test.go`.
+  `internal/sim/result.go`, `internal/sim/notices.go`,
+  `internal/sim/sim_test.go`.
 - Spec sections: [6.1](master-spec.md#61-clock),
   [6.2](master-spec.md#62-layers-and-cadences),
   [6.3](master-spec.md#63-tick-processing-order),
   [6.6](master-spec.md#66-state-hash-and-checkpoints),
   [7.5](master-spec.md#75-box-states),
   [9.3](master-spec.md#93-cash-checks),
-  [11.6](master-spec.md#116-objectives); items 1, 3, 4, 7.
-- Atoms: `vision_arch_gm`; the CONTRACT atom (determinism); G2's atoms
-  for the engine.
+  [11.6](master-spec.md#116-objectives),
+  [11.7](master-spec.md#117-notices); items 1, 3, 4, 7.
+- Atoms: `vision_arch_gm`, `contract_arch_gm`,
+  `req_deterministic_simulation`, `rule_tick_is_one_game_second`,
+  `rule_real_utc_calendar`, `rule_tick_processing_order`,
+  `rule_slow_layers_read_minute_integrals`,
+  `rule_daily_state_checkpoints`, `rule_action_stamped_with_current_tick`,
+  `rule_one_action_per_box_or_rule_per_tick`, `req_box_states`,
+  `rule_player_action_replaces_pending_recovery`,
+  `req_winning_and_losing`, `rule_objective_status`,
+  `rule_failures_on_one_tick_ordered`, `rule_end_of_game_result`,
+  `rule_box_changes_unannounced`, `rule_notice_kinds`.
 - Revisions: none.
 - Done when:
   - a tick runs its steps in §6.3's order; an action stamped `n` applies
@@ -628,11 +711,14 @@ queue's classes; the per-layer timing hook `archgm bench` reads.
   - the same run twice ends on the same state hash; money is conserved
     and customers never negative over seeded runs;
   - several failures on one tick are reported in order, and the result
-    carries every field of §11.6.
+    carries every field of §11.6;
+  - a seeded run emits each notice kind of §11.7 at its moment, with
+    its severity (`game_ended` critical if lost, info if won), and a
+    crash, an OOM restart and an auto-recovery emit none.
 - Verification: chunk checks (with the arm64 run).
 - Split rule: 11a clock, state, queue, tick order and layers, encoding
   and checkpoints, the timing hook; 11b box states and completions,
-  actions and events applied, game checks, end and result.
+  actions and events applied, game checks, end and result, the notices.
 
 ### Chunk 12 — The save document
 
@@ -647,14 +733,17 @@ Architecture capture: W3-c: the save document's Go type and JSON
   the action log with alert actions, the checkpoints); pretty JSON in a
   stable key order; strict reading (16 MiB, unknown fields and trailing
   data refused); the atomic write (write, then rename);
-  `archgm schema save` and its committed schema. Out: replay (chunk 18),
-  snapshots (chunk 19).
+  `archgm schema save` and its committed schema. `save` holds documents
+  and their files only, and imports neither `session` nor anything
+  above it (MS §5.1). Out: replay (chunks 17, 18, in `session`), the
+  snapshot file (chunk 19).
 - Files: `internal/save/document.go`, `internal/save/io.go`,
   `internal/save/document_test.go`, `internal/cli/schema.go`,
   `schema/save-v1.schema.json`.
 - Spec sections: [15.1](master-spec.md#151-the-save-document),
   [14.6](master-spec.md#146-http) (Limits); items 9, 14.
-- Atoms: `vision_arch_gm`; G2's atoms for saves and replay.
+- Atoms: `vision_arch_gm`, `req_save_and_replay`,
+  `rule_save_document_contents`, `rule_save_input_bounded`.
 - Revisions: none.
 - Done when:
   - a save round-trips byte for byte;
@@ -687,7 +776,10 @@ alert state in the canonical encoding; `Step`'s stop-on-alert.
 - Spec sections: [6.3](master-spec.md#63-tick-processing-order) (step
   7), [14.3](master-spec.md#143-alert-rules),
   [13.2](master-spec.md#132-the-player-view-in-v01); items 1, 15.
-- Atoms: `vision_arch_gm`; G2's atoms for alerting.
+- Atoms: `vision_arch_gm`, `req_alert_rules`,
+  `rule_alert_condition_forms`, `rule_alert_evaluation_points`,
+  `rule_alert_lifecycle`, `rule_alert_actions_are_player_actions`,
+  `rule_notices_are_not_alerts`.
 - Revisions: none.
 - Done when:
   - a rule fires when its condition becomes true, resolves when it goes
@@ -722,7 +814,12 @@ omniscient states, §13.2) and the actions listing (§13.3).
 - Spec sections: [13.1](master-spec.md#131-views),
   [13.2](master-spec.md#132-the-player-view-in-v01),
   [13.3](master-spec.md#133-availability); item 13.
-- Atoms: `vision_arch_gm`; G2's atoms for visibility.
+- Atoms: `vision_arch_gm`, `req_visibility_and_availability`,
+  `rule_two_views`, `req_player_view`, `rule_absent_data_is_data`,
+  `rule_observables_granted_by_sensors`,
+  `rule_availability_three_layers`,
+  `rule_preconditions_depend_on_visible_state`,
+  `rule_unavailable_actions_absent`.
 - Revisions: none.
 - Done when:
   - the player view shows exactly §13.2's observables;
@@ -761,7 +858,10 @@ and its schema.
   [12.2](master-spec.md#122-felt-and-unnoticed),
   [12.3](master-spec.md#123-report), [12.4](master-spec.md#124-cost);
   items 10, 11.
-- Atoms: `vision_arch_gm`; G2's atoms for the validator.
+- Atoms: `vision_arch_gm`, `req_validator`,
+  `rule_validator_reference_checks`, `rule_felt_or_unnoticed_by_ablation`,
+  `rule_validator_report_contents`, `rule_validator_warnings`,
+  `rule_supported_topology`, `rule_event_declares_felt_or_unnoticed`.
 - Revisions: none.
 - Done when:
   - an unnoticed event leaves satisfaction, customers and the ledger
@@ -792,7 +892,8 @@ Architecture capture: none.
   `testdata/scenarios/valid/six-weeks.yaml`, `Makefile`.
 - Spec sections: [17.4](master-spec.md#174-performance-budget),
   [18.3](master-spec.md#183-indicative-parameters); item 22.
-- Atoms: `vision_arch_gm`; G2's atoms for performance.
+- Atoms: `vision_arch_gm`, `req_performance_budget`,
+  `rule_ci_never_gated_on_wall_clock`.
 - Revisions: none.
 - Done when: `archgm bench` reports the overall and per-layer cost of
   the fixture, and the Go benchmark runs.
@@ -806,12 +907,20 @@ Depends on: 6, 12, 13, 14
 Architecture capture: W5-a: the session's Go API (§14.1's operations
 and their error documents) and the session state kept beside the
 simulation (the journals: notices, ledger, alert log; the 14-day
-minute histories), which chunks 18 and 19 build on.
+minute histories), which chunks 18 and 19 build on; **the one replay**,
+in `internal/session/replay.go`: it runs a save's actions from a given
+session state (a new game at tick 0, or a state restored from a
+snapshot) to the save's tick, verifying every checkpoint it passes and
+naming the first diverging day, with options chunk 18 fills in (each
+event's tick and effect, re-recording) and a per-tick observer chunk
+20's stream uses; the package split of MS §5.1 (spec D67): `session`
+imports `save` for the documents and their files, never the reverse.
 
 - Goal: one deterministic game object every client goes through, with
   the one-action-per-tick rule enforced at submission.
-- Scope: in: `new` (stages 1 to 3), `load` (a full verified replay,
-  naming the first diverging day), `state`, `history` (minute samples,
+- Scope: in: `new` (stages 1 to 3), `load` (a full verified replay
+  through the session's replay, naming the first diverging day),
+  `state`, `history` (minute samples,
   14 days, player view), `actions`, `act`, the alert actions, `alerts`,
   the journals with `since`, `step(ticks, stop_on_alert)`, `result`,
   `save`; submission checks: the listing, parameters, at most one
@@ -822,11 +931,16 @@ minute histories), which chunks 18 and 19 build on.
   Out: snapshots (chunk 19); joining, speed, waiting (chunk 21).
 - Files: `internal/session/session.go`, `internal/session/act.go`,
   `internal/session/journals.go`, `internal/session/history.go`,
-  `internal/session/session_test.go`.
+  `internal/session/replay.go`, `internal/session/session_test.go`,
+  `internal/session/replay_test.go`.
 - Spec sections: [14.1](master-spec.md#141-session-operations),
   [6.3](master-spec.md#63-tick-processing-order),
   [15.2](master-spec.md#152-replay); items 1, 7, 12, 15.
-- Atoms: `vision_arch_gm`; G2's atoms for the engine API.
+- Atoms: `vision_arch_gm`, `req_engine_api`, `req_session_operations`,
+  `rule_step_is_the_only_way_time_moves`,
+  `rule_api_errors_have_stable_codes`,
+  `rule_speed_never_changes_the_game`,
+  `rule_one_action_per_box_or_rule_per_tick`.
 - Revisions: none.
 - Done when:
   - a second action on the same box, or alert action on the same rule,
@@ -835,8 +949,9 @@ minute histories), which chunks 18 and 19 build on.
   - a tampered save fails to load, naming the first diverging day;
   - each operation of §14.1 is reachable from Go.
 - Verification: chunk checks (with the arm64 run).
-- Split rule: 17a new, load, step, journals, histories, result, save;
-  17b `act`, the alert actions and their submission checks.
+- Split rule: 17a new, load and the replay, step, journals, histories,
+  result, save; 17b `act`, the alert actions and their submission
+  checks.
 
 ### Chunk 18 — Replay and the golden replays
 
@@ -844,7 +959,9 @@ Status: planned
 Wave: 5
 Depends on: 12, 17
 Architecture capture: W5-b: the golden directory's layout (§15.3) and
-`archgm replay`'s flags.
+`archgm replay`'s flags; the golden harness is an external test package
+(`package save_test`), so it may import `session` (and later `stream`)
+without a cycle.
 
 - Goal: any save replays exactly, and a short golden set proves it on
   amd64 and arm64 at every push.
@@ -853,19 +970,23 @@ Architecture capture: W5-b: the golden directory's layout (§15.3) and
   with effect; `--rerecord` rewrites the checkpoints and the engine
   version; the version mismatch message; the golden harness
   (`testdata/golden/<name>/`, `-update-golden`, `make golden`) with
-  `game.save.json` and `result.json`; the short set: saturation, OOM,
+  `game.save.json` and `result.json`; `--events` and `--rerecord` added
+  as options of chunk 17's replay in `session`, never a second replay;
+  the short set: saturation, OOM,
   bankruptcy, a resize, an alert that fires, resolves, is acknowledged
   and is deleted, a hand-written action log with arbitrary stamps. Out:
   `stream.ndjson` and `--stream` (chunk 20); the whole-game set
   (chunks 23, 31).
-- Files: `internal/save/replay.go`, `internal/save/replay_test.go`,
-  `internal/save/golden_test.go`, `internal/cli/replay.go`,
-  `testdata/golden/`, `Makefile`.
+- Files: `internal/session/replay.go`, `internal/session/replay_test.go`,
+  `internal/save/golden_test.go` (`package save_test`),
+  `internal/cli/replay.go`, `testdata/golden/`, `Makefile`.
 - Spec sections: [15.2](master-spec.md#152-replay),
   [15.3](master-spec.md#153-golden-replays-and-reference-solutions);
   items 6, 7.
-- Atoms: `vision_arch_gm`; the CONTRACT atom (determinism); G2's atoms
-  for saves and replay.
+- Atoms: `vision_arch_gm`, `contract_arch_gm`, `req_save_and_replay`,
+  `rule_replay_verifies_checkpoints`, `rule_replay_events_and_rerecord`,
+  `rule_golden_replays_on_both_architectures`,
+  `rule_daily_state_checkpoints`.
 - Revisions: none.
 - Done when:
   - the short golden set passes on amd64 and under QEMU on arm64, with
@@ -880,24 +1001,30 @@ Status: planned
 Wave: 5
 Depends on: 12, 17
 Architecture capture: W5-c: the snapshot file (its fields, encoding and
-version) and its validity rule (§15.4).
+version) and its validity rule (§15.4); the file (the recorded fields,
+the state payload, strict reading, the atomic write) in `save`, the
+capture of a session's state into the payload, the validity check and
+the restore in `session`.
 
 - Goal: a save loads from the snapshot beside it in well under a
   second, and never differently from a full replay.
 - Scope: in: the session state at a daily checkpoint encoded (the
   simulation's canonical encoding, the journals, the histories, the
-  recorded fields of §15.4) and decoded; the validity check (engine
-  version, scenario hash, checkpoint tick, action count and prefix
-  hash, the decoded state hashing to the checkpoint); `load` using a
-  valid snapshot and replaying the rest, else replaying in full; the
-  atomic write beside a save. Out: who writes it and when (chunks 21,
-  22).
+  recorded fields of §15.4) and decoded, in `session`; the snapshot
+  file and its atomic write beside a save, in `save`; the validity
+  check (engine version, scenario hash, checkpoint tick, action count
+  and prefix hash, the decoded state hashing to the checkpoint); `load`
+  restoring a valid snapshot and running chunk 17's replay from it for
+  the rest, else replaying in full. Out: who writes it and when
+  (chunks 21, 22).
 - Files: `internal/save/snapshot.go`, `internal/save/snapshot_test.go`,
+  `internal/session/snapshot.go`, `internal/session/snapshot_test.go`,
   `internal/sim/decode.go`, `internal/session/session.go`.
 - Spec sections: [15.4](master-spec.md#154-snapshots-a-cache-for-loading),
   [6.6](master-spec.md#66-state-hash-and-checkpoints),
   [17.4](master-spec.md#174-performance-budget); items 7, 22.
-- Atoms: `vision_arch_gm`; G2's atoms for saves and replay.
+- Atoms: `vision_arch_gm`, `req_save_and_replay`,
+  `rule_snapshot_is_a_load_cache`.
 - Revisions: none.
 - Done when:
   - a session loaded from a snapshot equals the same session replayed
@@ -915,7 +1042,8 @@ Depends on: 17, 18
 Architecture capture: W6-a: the stream messages (§14.7), the frame
 cutter by game-time cadence shared by headless and live streams, and
 the subscriber interface (bounded buffer, dropped when behind) the live
-driver and the HTTP server use.
+driver and the HTTP server use; `stream.ndjson` in the golden layout,
+which chunk 23's whole-game set reuses.
 
 - Goal: one message stream, rendered through a view, the same over SSE
   and NDJSON, golden-tested.
@@ -934,7 +1062,9 @@ driver and the HTTP server use.
   `schema/stream-v1.schema.json`.
 - Spec sections: [14.7](master-spec.md#147-the-state-stream); items 6,
   9, 12.
-- Atoms: `vision_arch_gm`; G2's atoms for the stream.
+- Atoms: `vision_arch_gm`, `req_state_stream`,
+  `rule_frames_carry_span_aggregates`, `rule_stream_cadence`,
+  `rule_slow_subscriber_dropped`.
 - Revisions: none.
 - Done when:
   - a headless stream is a pure function of the save, the view and the
@@ -976,7 +1106,14 @@ loop with its injected clock); the server data directory's layout
 - Spec sections: [14.2](master-spec.md#142-live-games-in-the-server),
   [14.4](master-spec.md#144-the-blocking-wait),
   [6.7](master-spec.md#67-speed-and-pacing); items 8, 15, 16, 17, 23.
-- Atoms: `vision_arch_gm`; G2's atoms for live play.
+- Atoms: `vision_arch_gm`, `req_live_play`,
+  `rule_new_game_waits_for_its_player`, `rule_one_player_per_game`,
+  `rule_leave_is_the_only_stop`, `rule_no_inactivity_timeout`,
+  `rule_unjoined_game_takes_no_action`, `rule_speed_ladder`,
+  `rule_run_until_bound`, `rule_slow_machine_never_catches_up`,
+  `rule_requests_applied_between_batches`, `rule_server_writes_saves`,
+  `rule_server_reloads_unfinished_games`, `rule_live_log_beside_save`,
+  `req_blocking_wait`, `rule_firing_alert_drops_speed_to_x1`.
 - Revisions: none.
 - Done when, with the clock injected:
   - joining starts at x1, no speed 0 is accepted, leaving stops the
@@ -1002,7 +1139,9 @@ Status: planned
 Wave: 6
 Depends on: 17, 19
 Architecture capture: W6-c: the stop-condition grammar of §14.8 and
-the author commands' contract.
+the author commands' contract; each command's class in the command
+table (player, author, headless, `version`), from which the
+player-only guard refuses.
 
 - Goal: authors and tests step a save file deterministically, at full
   speed; no player can.
@@ -1012,28 +1151,33 @@ the author commands' contract.
   passed a checkpoint; `advance` running past alerts; `run --until`
   with every condition of §14.8 and their player and omniscient forms;
   text and `--json`; the player-only guard (`ARCHGM_PLAYER_ONLY=1`
-  refuses the author and headless commands but `version`). Out: the
-  player commands (chunk 25).
+  refuses every author and headless command but `version`, MS §14.5,
+  spec D68), read from each command's class so that a command
+  registered later is covered. Out: the player commands (chunk 25).
 - Files: `internal/cli/author.go`, `internal/cli/author_run.go`,
   `internal/cli/playeronly.go`, `internal/cli/author_test.go`.
 - Spec sections: [14.5](master-spec.md#145-cli) (author commands),
   [14.8](master-spec.md#148-the-author-path-stepping-and-its-stop-conditions);
   items 12, 14.
-- Atoms: `vision_arch_gm`; G2's atoms for the author path.
+- Atoms: `vision_arch_gm`, `req_author_path`,
+  `rule_stepping_runs_past_alerts`, `rule_run_stop_conditions`,
+  `req_headless_tools`.
 - Revisions: none.
 - Done when:
   - the same action log stepped twice gives identical saves;
   - `run` stops after the first tick a condition holds, and on an
     alert only with `alert`;
-  - under `ARCHGM_PLAYER_ONLY=1` every author command is refused with
-    `forbidden_for_player`.
+  - under `ARCHGM_PLAYER_ONLY=1` every author command and every
+    headless command registered so far (`validate`, `schema`, `replay`,
+    `bench`) is refused with `forbidden_for_player` and exit status 1,
+    and `version` still works.
 - Verification: chunk checks.
 
 ### Chunk 23 — The whole-game checks harness
 
 Status: planned
 Wave: 6
-Depends on: 1, 15, 16, 18
+Depends on: 1, 15, 16, 18, 20
 Architecture capture: none.
 
 - Goal: the dedicated whole-game check exists, to run by hand (C34).
@@ -1046,12 +1190,15 @@ Architecture capture: none.
   with the same `ARM64_RUNNER` switch). With no scenario yet it runs
   empty and says so. Out: the first scenario's entries (chunk 31).
 - Files: `Makefile`, `.github/workflows/whole-game.yml`,
-  `internal/save/wholegame_test.go`.
+  `internal/save/wholegame_test.go` (`package save_test`, like the
+  golden harness).
 - Spec sections: [17.1](master-spec.md#171-test-layers),
   [17.2](master-spec.md#172-continuous-integration),
   [15.3](master-spec.md#153-golden-replays-and-reference-solutions);
   item 21.
-- Atoms: `vision_arch_gm`; G2's atoms for quality.
+- Atoms: `vision_arch_gm`, `req_quality`,
+  `rule_whole_game_checks_by_hand`,
+  `rule_golden_replays_on_both_architectures`.
 - Revisions: none.
 - Done when: `make whole-game` runs every step on an empty
   `scenarios/` and on a fixture scenario folder; `go test ./...` does
@@ -1087,8 +1234,13 @@ error codes and statuses) with its guards and limits, which the client
   [14.2](master-spec.md#142-live-games-in-the-server),
   [13.1](master-spec.md#131-views); [access model](access-model.md)
   items 12, 14.
-- Atoms: `vision_arch_gm`; G2's atoms for the local server and the
-  access model.
+- Atoms: `vision_arch_gm`, `req_http_api`,
+  `rule_server_loopback_by_default`, `rule_host_and_origin_checked`,
+  `rule_scenarios_by_id_only`, `rule_request_inputs_bounded`,
+  `req_access_model`, `rule_actor_follows_from_how_started`,
+  `rule_omniscient_view_author_only`, `rule_saves_author_only`,
+  `rule_author_mode_server`, `rule_playtest_mode_server`,
+  `rule_denials_visible_but_blocked`.
 - Revisions: none.
 - Done when:
   - a foreign `Host` or `Origin`, a file path as scenario, an author
@@ -1099,7 +1251,9 @@ error codes and statuses) with its guards and limits, which the client
   - a `wait` of 300 s and a stream of an hour outlive the write
     timeout;
   - an interrupt leaves every running game with its save written and
-    `shutdown` in its live log.
+    `shutdown` in its live log;
+  - under `ARCHGM_PLAYER_ONLY=1`, `archgm serve` is refused with
+    `forbidden_for_player` (chunk 22's guard, by its class).
 - Verification: chunk checks; M4b at the wave gate.
 - Split rule: 24a `serve`, routes and handlers, SSE, shutdown; 24b the
   guards, limits and modes, with their tests.
@@ -1132,7 +1286,8 @@ the client side.
 - Spec sections: [14.5](master-spec.md#145-cli) (player commands),
   [14.4](master-spec.md#144-the-blocking-wait),
   [13.1](master-spec.md#131-views); items 8, 12, 14, 16.
-- Atoms: `vision_arch_gm`; G2's atoms for the player's interface.
+- Atoms: `vision_arch_gm`, `req_player_cli`, `rule_player_only_mode`,
+  `req_engine_api`, `rule_denials_visible_but_blocked`.
 - Revisions: none.
 - Done when:
   - every player command works against a server and writes no file;
@@ -1148,10 +1303,13 @@ the client side.
 
 Status: planned
 Wave: 7
-Depends on: 18, 21
+Depends on: 18, 21, 24
 Architecture capture: W7-c: `summary.json`'s document and the
 launcher's layout (`.playtest/<id>-<k>/sandbox`, `server/`), and the
-Claude Code invocation it uses.
+Claude Code invocation it uses: how the session, working in
+`sandbox/`, gets the playtester definition, its skills and its
+settings file; the test seam that puts another command in its place.
+Uses W7-a's `serve --playtest` flags.
 
 - Goal: `bin/playtest` runs a blind playtest on a server of its own
   and decides the verdict from the saves, not from the agent's word.
@@ -1167,15 +1325,22 @@ Claude Code invocation it uses.
   or cut by the limit, real time and speeds); the verdict (viable, not
   viable, inconclusive), dodged events, the reference solution; the
   files written into `scenarios/<id>/playtest/`; the summary's tests on
-  hand-written saves and live logs. Out: the playtester agent (chunk
-  29); the first playtest (chunk 31).
+  hand-written saves and live logs; **a smoke run of the launch path**
+  with a stub in place of the Claude Code command (through the test
+  seam), on a fixture scenario of a few game days and a short time
+  limit, writing into a temporary scenarios folder. Out: the playtester
+  agent (chunk 29); the first playtest (chunk 31).
 - Files: `tools/playtest/main.go`, `tools/playtest/launch.go`,
   `tools/playtest/summary.go`, `tools/playtest/summary_test.go`,
+  `tools/playtest/launch_test.go` (the smoke run and its stub),
   `tools/playtest/testdata/`, `Makefile`.
 - Spec sections: [16.3](master-spec.md#163-the-playtester),
   [10.7](master-spec.md#107-scenario-folder),
   [17.1](master-spec.md#171-test-layers); items 18, 20.
-- Atoms: `vision_arch_gm`; G2's atoms for the playtest.
+- Atoms: `vision_arch_gm`, `req_playtest`, `req_playtest_launcher`,
+  `rule_playtest_summary_from_saves`, `rule_playtest_verdict`,
+  `rule_dodged_event_flagged`, `rule_reference_solution_choice`,
+  `rule_live_log_beside_save`.
 - Revisions: none.
 - Done when, on hand-written saves and live logs:
   - a win in any game gives viable, the first game reported apart;
@@ -1184,10 +1349,18 @@ Claude Code invocation it uses.
   - an event that fired without effect after the first game is flagged
     as dodged, and the reference solution is the first win without a
     dodge, else the first win, flagged;
-  - a game left mid-game is recorded.
-- Verification: chunk checks.
+  - a game left mid-game is recorded;
+  - the smoke run, with the stub: when the stub starts, its working
+    directory is the sandbox and holds only `briefing.md`, and it sees
+    `ARCHGM_PLAYER_ONLY=1` and an `ARCHGM_SERVER` on a free loopback
+    port; through `archgm game` it creates and joins a game, then
+    outlives the time limit; the launcher ends it, the server shuts
+    down normally (`shutdown` in the game's live log), and the
+    launcher writes `summary.json` (inconclusive, the game cut by the
+    limit) and `games/1.save.json`, which replays with `--verify`.
+- Verification: chunk checks; the smoke run (its point).
 - Split rule: 26a the summary and its tests; 26b the launch (sandbox,
-  server, session, time limit, files written).
+  server, session, time limit, files written) and the smoke run.
 
 ### Chunk 27 — The generated catalogue and references
 
@@ -1216,13 +1389,17 @@ into.
   `.claude/skills/player-cli/reference.md`, `Makefile`, `CLAUDE.md`.
 - Spec sections: [16.4](master-spec.md#164-keeping-the-skills-in-step-with-the-registries);
   item 18.
-- Atoms: `vision_arch_gm`; G2's atoms for the agents' references.
+- Atoms: `vision_arch_gm`, `req_generated_references`,
+  `rule_player_reference_names_no_scenario`.
 - Revisions: none.
 - Done when:
   - both references are generated, and `make generate` leaves the tree
     unchanged;
   - the player reference contains no event kind and no scenario name,
-    and teaches the alert on no data.
+    and teaches the alert on no data;
+  - under `ARCHGM_PLAYER_ONLY=1`, `archgm catalog` is refused at either
+    audience (the playtester reads the generated reference through its
+    skill, never by running `catalog`).
 - Verification: chunk checks.
 
 ### Chunk 28 — The game master agent and its skills
@@ -1251,7 +1428,9 @@ Architecture capture: none.
 - Spec sections: [16.1](master-spec.md#161-what-differs-from-db_audit_gm),
   [16.2](master-spec.md#162-the-game-master),
   [16.5](master-spec.md#165-tools); item 19.
-- Atoms: `vision_arch_gm`; G2's atoms for the game master.
+- Atoms: `vision_arch_gm`, `req_scenario_authoring`,
+  `user_story_game_master_writes_a_scenario`,
+  `rule_game_master_never_edits_engine`.
 - Revisions: none.
 - Done when: the agent loads; the template scenario passes `archgm
   validate`; the skills cite only commands and files that exist.
@@ -1280,8 +1459,9 @@ Architecture capture: none.
 - Spec sections: [16.3](master-spec.md#163-the-playtester),
   [16.5](master-spec.md#165-tools); [access model](access-model.md);
   item 20.
-- Atoms: `vision_arch_gm`; G2's atoms for the playtester and the access
-  model.
+- Atoms: `vision_arch_gm`, `user_story_playtester_plays_a_scenario`,
+  `rule_playtester_plays_blind`, `req_access_model`,
+  `rule_player_only_mode`, `domain_local_trust_limits`.
 - Revisions: none.
 - Done when: the agent loads; H1 passes; the skills cite only commands
   and files that exist.
@@ -1313,7 +1493,8 @@ reads it: the id `first-server`, `scenario.yaml`'s briefing, and the
   [18.2](master-spec.md#182-what-the-result-must-show),
   [18.3](master-spec.md#183-indicative-parameters),
   [16.2](master-spec.md#162-the-game-master); item 19.
-- Atoms: `vision_arch_gm`; G2's atoms for the first scenario.
+- Atoms: `vision_arch_gm`, `req_first_scenario`,
+  `rule_scenario_folder_layout`.
 - Revisions: none.
 - Done when: `archgm validate scenarios/first-server/scenario.yaml`
   passes with the night crash unnoticed, the day crash felt and
@@ -1348,8 +1529,10 @@ Architecture capture: W9 (with chunk 30).
   [18.2](master-spec.md#182-what-the-result-must-show),
   [15.3](master-spec.md#153-golden-replays-and-reference-solutions);
   items 20, 21.
-- Atoms: `vision_arch_gm`; G2's atoms for the playtest and the first
-  scenario.
+- Atoms: `vision_arch_gm`, `req_first_scenario`, `req_playtest`,
+  `rule_playtest_never_in_ci`,
+  `rule_reference_solutions_follow_model_changes`,
+  `rule_golden_replays_on_both_architectures`.
 - Revisions: none.
 - Done when: the summary says viable, the first game reported apart and
   dodged events flagged; the reference solution replays with

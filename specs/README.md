@@ -7,8 +7,8 @@ roadmap, concept notes, research, the [lexicon](../docs/lexicon.md)) is
 [../docs/](../docs/overview.md); it is not rewritten (D1), except the
 lexicon, which every spec change keeps current.
 
-Phase: **v0.1 settled; its build plan written, awaiting its review
-(plan gate G1).** The v0.1 spec was written under the owner's
+Phase: **v0.1 settled; its build plan approved (D71), wave 1 waiting
+on the host prerequisites (plan gate G7).** The v0.1 spec was written under the owner's
 delegation (D2), reviewed by the owner and by two independent reviews,
 revised on 2026-12-08 (D41–D54), then settled on the second global
 review and the dependency check (D55, D61–D66) under the owner's
@@ -16,7 +16,8 @@ delegation of the rest of v0.1's preparation. Every call made in the
 owner's stead is listed in [versions/v0.1/review.md](versions/v0.1/review.md)
 (§7 the revision's, §8 the delegated preparation's), for the owner's
 end review. The [build plan](versions/v0.1/build-plan.md) has 31 chunks
-in 9 waves.
+in 9 waves; its review settled D67–D70 (replay in `session`,
+player-only mode, the reference solution, a YAML depth fallback).
 
 **The [v0.1 master spec](versions/v0.1/master-spec.md) is authoritative.**
 The topic drafts below feed it, section by section; where a draft and
@@ -27,7 +28,7 @@ master spec (and to its draft, while the drafts are kept).
 
 | Document | Purpose | Status |
 |---|---|---|
-| [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [review register](versions/v0.1/review.md) and [build plan](versions/v0.1/build-plan.md) | v0.1 settled 2026-12-08; build plan v1, for review |
+| [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [review register](versions/v0.1/review.md) and [build plan](versions/v0.1/build-plan.md) | v0.1 settled 2026-12-08; build plan v2, approved 2026-12-08 (D71) |
 | [personas.md](personas.md) | Who arch_gm is for: U1 Learner, U2 Teacher-Author, U3 Curious Player | draft v1, proposed (O1) |
 | [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build | draft v3, feeds master §5 |
 | [engine.md](engine.md) | Clock, layers and their order, the alert step, randomness, arithmetic rules for determinism, state hash, speed | draft v3, feeds master §6 |

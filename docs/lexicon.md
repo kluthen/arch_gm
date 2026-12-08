@@ -25,7 +25,7 @@ not in the game yet, named so that it is named once.
 | playtester **(game)** | The LLM agent that plays a scenario as a player would, to check that it can be won. | test agent |
 | author **(game)** | Whoever writes and checks scenarios: the owner or the game master. Only an author may see the omniscient view or a save. | |
 | validator **(game)** | The deterministic program that checks a scenario is well formed, runs, and that its events have the effect they declare. | |
-| reference solution **(game)** | The playtest's won game kept as the baseline: anyone can replay it. Never one won by a dodged event. | |
+| reference solution **(game)** | The playtest's won game kept as the baseline: anyone can replay it. The first win in which no event was dodged; if every win dodged one, the first win, flagged as such. | |
 | dodged event **(game)** | An event that fired without effect because the player, knowing it was coming from an earlier game, acted just before it. Playtests flag it. | |
 | objective | A condition the scenario sets for winning, e.g. "at least 8 customers on 2027-03-01". | goal, win condition (fine in conversation) |
 | bankruptcy | The loss: cash below the allowed overdraft. | game over (fine in conversation) |

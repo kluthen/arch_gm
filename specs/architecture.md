@@ -23,8 +23,8 @@ internal/
   validate/                  validator stages and report                               (presentation)
   view/                      visibility: views, observables, sensors                    (presentation)
   avail/                     availability: the three layers, the listing                (presentation)
-  session/                   the game: new, load, act, alert actions, step, journals, save   (presentation)
-  save/                      save format, replay, checkpoint verification, snapshots
+  session/                   the game: new, load (the verified replay), act, alert actions, step, journals, snapshot capture and restore, save   (presentation)
+  save/                      the save document and the snapshot file: format, strict reading, atomic writing; the golden replay tests
   stream/                    stream messages, NDJSON and SSE encoders                  (presentation)
   live/                      the live driver: games held, join and leave, pacing, speed, the drop to x1, wait
   httpapi/                   the HTTP server and its guards
@@ -64,9 +64,14 @@ docs/  specs/  ui_ux/        input record, spec tree, UI/UX tree
   packages know `rng`, `detmath`, `money` and `registry` only; `view`,
   `avail` and `session` sit above `sim`; `live` sits above `session`;
   transports (`httpapi`, `stream`) sit above `live` and `session` and
-  never touch `sim` directly; `cli` uses `client` for the player
-  commands and `session` for the author and headless ones. No cycle,
-  checked by the Go compiler and kept by review.
+  never touch `sim` directly; `session` uses `save` for the save
+  document and the snapshot file, and `save` never imports `session`
+  or anything above it: replay, checkpoint verification and the
+  snapshot's capture, validity check and restore live in `session`
+  (the golden tests, an external test package, may import both);
+  `cli` uses `client` for the player commands and `session` for the
+  author and headless ones. No cycle, checked by the Go compiler and
+  kept by review.
 
 ## 2. One binary — D4
 

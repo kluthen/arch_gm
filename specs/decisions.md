@@ -297,3 +297,28 @@ authoritative.
   review and the dependency check applied, the master spec stands as
   approved for the build plan; the owner reviews every delegated call at
   the end (review.md §8). Now in: MS header, [versions/v0.1/build-plan.md](versions/v0.1/build-plan.md).
+- **D67 (2026-12-08): replay and snapshots live in `session`.** The one
+  verified replay (with its events and re-record options) and the
+  snapshot's capture, check and restore are in `session`; `save` keeps
+  the save document, the snapshot file and the golden tests, and never
+  imports `session` (build plan review G1, item 2: an import cycle).
+  Now in: MS §5.1.
+- **D68 (2026-12-08): player-only mode refuses every author and
+  headless command but `version`.** The master spec's list stands; the
+  access model's denial row was narrower and now matches. `serve` would
+  let a confined process start a server of its own; the playtester
+  reads the player reference generated ahead of time, never through
+  `catalog`. Now in: MS §14.5, access model §7.
+- **D69 (2026-12-08): a reference solution may be a dodging win,
+  flagged, when no clean win exists.** The master spec's rule stands
+  (the first clean win, else the first win, flagged), so every viable
+  playtest leaves a replayable baseline; the lexicon said "never" and is
+  corrected. Now in: MS §16.3, [lexicon](../docs/lexicon.md).
+- **D70 (2026-12-08): a fallback for the YAML depth limit.** If the
+  `loaderlimits` plugin proves unsuitable, the loader refuses nesting
+  past 32 itself while walking the node tree, the 1 MiB cap bounding
+  the parse (build plan review G1, item 8). Now in: MS §10.1.
+- **D71 (2026-12-08): the v0.1 build plan is approved.** After the
+  reviewer's OKAY and its should-fix items applied (plan v2), under the
+  owner's delegation (review.md §6); wave 1 still waits on the host
+  prerequisites (G7). Now in: [versions/v0.1/build-plan.md](versions/v0.1/build-plan.md).

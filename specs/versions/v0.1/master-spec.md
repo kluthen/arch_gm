@@ -201,8 +201,8 @@ internal/
   validate/                  validator stages and report                               (presentation)
   view/                      visibility: views, observables, sensors                    (presentation)
   avail/                     availability: the three layers, the listing                (presentation)
-  session/                   the game: new, load, act, alert actions, step, journals, save   (presentation)
-  save/                      save format, replay, checkpoint verification, snapshots
+  session/                   the game: new, load (the verified replay), act, alert actions, step, journals, snapshot capture and restore, save   (presentation)
+  save/                      the save document and the snapshot file: format, strict reading, atomic writing; the golden replay tests
   stream/                    stream messages, NDJSON and SSE encoders                  (presentation)
   live/                      the live driver: games held, join and leave, pacing, speed, the drop to x1, wait
   httpapi/                   the HTTP server and its guards
@@ -242,9 +242,14 @@ docs/  specs/  ui_ux/        input record, spec tree, UI/UX tree
   packages know `rng`, `detmath`, `money` and `registry` only; `view`,
   `avail` and `session` sit above `sim`; `live` sits above `session`;
   transports (`httpapi`, `stream`) sit above `live` and `session` and
-  never touch `sim` directly; `cli` uses `client` for the player
-  commands and `session` for the author and headless ones. No cycle,
-  checked by the Go compiler and kept by review.
+  never touch `sim` directly; `session` uses `save` for the save
+  document and the snapshot file, and `save` never imports `session`
+  or anything above it: replay, checkpoint verification and the
+  snapshot's capture, validity check and restore live in `session`
+  (the golden tests, an external test package, may import both);
+  `cli` uses `client` for the player commands and `session` for the
+  author and headless ones. No cycle, checked by the Go compiler and
+  kept by review.
 
 ### 5.2 One binary
 
@@ -986,9 +991,11 @@ plus the player's action log.
   Every rejection names the line and the path (`events[1].timing.window.to`).
 - **Bounded before it is parsed.** A scenario is untrusted input (an
   LLM writes it, and the online stage will take uploads): a file
-  over 1 MiB is refused before parsing, and the parser stops at a
-  nesting depth of 32 (`go.yaml.in/yaml/v4`'s `loaderlimits` plugin; a
-  v0.1 scenario nests about six deep). A scenario given as JSON is
+  over 1 MiB is refused before parsing, and nesting deeper than 32 is
+  refused (`go.yaml.in/yaml/v4`'s `loaderlimits` plugin stops the
+  parser there; should it prove unsuitable, the loader checks the
+  depth itself while it walks the node tree, the size cap bounding
+  what the parser builds; a v0.1 scenario nests about six deep). A scenario given as JSON is
   decoded with unknown fields refused and anything after the document
   rejected.
 - **Canonical form is JSON.** After loading, the engine works on a typed
@@ -2372,7 +2379,7 @@ the saves and live logs (section 17.1). From it:
 - **The reference solution** is the first won game in which no event was
   dodged; if every win dodged one, the first won game, flagged. Its save
   is anyone's to replay, and its result is the baseline later scoring
-  bands would come from, so a dodge never sets it.
+  bands would come from, so a dodge never sets it unflagged.
 
 #### Playing blind
 

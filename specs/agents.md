@@ -155,7 +155,7 @@ the saves and live logs ([quality.md](quality.md) §1). From it:
 - **The reference solution** is the first won game in which no event was
   dodged; if every win dodged one, the first won game, flagged. Its save
   is anyone's to replay, and its result is the baseline later scoring
-  bands would come from, so a dodge never sets it.
+  bands would come from, so a dodge never sets it unflagged.
 
 ### Playing blind
 

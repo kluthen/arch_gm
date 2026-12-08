@@ -3,7 +3,9 @@
 Companion to the [v0.1 master spec](master-spec.md). Revised 2026-12-08
 for live play: every game runs in the local server, and the player's
 command-line client is a thin client of it; settled 2026-12-08 with the
-master spec (one action per box or rule per tick, input limits).
+master spec (one action per box or rule per tick, input limits); the
+player-only denial in section 7 aligned with the master spec's §14.5 on
+2026-12-08.
 
 ## 1. Purpose and scope
 
@@ -125,7 +127,7 @@ actions, which are absent from the listing when unavailable.
 |---|---|
 | Omniscient view asked by a `player` or `playtester` | Error `view_forbidden`, naming the reason (`ARCHGM_PLAYER_ONLY` is set, or the server lacks `--author`, or it is a playtest server); exit status 1; nothing else changes |
 | An author operation (save download, a game from a save or a document) on a server without `--author` | Error `author_only`; nothing else changes |
-| `validate`, `replay`, the author commands, the GM catalogue or `--server` under `ARCHGM_PLAYER_ONLY` | Error `forbidden_for_player`; exit status 1 |
+| Under `ARCHGM_PLAYER_ONLY`: an author command, a headless command other than `version` (`validate`, `schema`, `catalog` for either audience, `replay`, `bench`, `serve`), or `--server` | Error `forbidden_for_player`; exit status 1. The playtester reads the player reference through its skill, generated ahead of time; it never runs `catalog` |
 | An action not in the current listing (unavailable in the scenario, in the game state, or unknown) | Error `action_unavailable`; not logged; unavailable actions are hidden from the listing, with one "more options locked" flag |
 | A second action on the same box, or a second alert action on the same rule, in the same tick | Error `already_pending`; not logged; the first one stands |
 | A request body or file over its size cap, or a JSON body with unknown fields or data after the document | Error `too_large` or `invalid_request`; nothing changes |
@@ -147,8 +149,9 @@ lockout.
   which acts as `author`. The validator is a tool the author runs, not an
   actor.
 - **No elevation:** a `playtester` has no path to `author`: its server
-  runs in playtest mode, its client refuses author commands and any other
-  server, and its settings deny reading outside its sandbox.
+  runs in playtest mode, its client refuses author and headless commands
+  and any other server, and its settings deny reading outside its
+  sandbox.
 - **The honest-agent limit:** the playtest server keeps its saves, which
   embed the scenario and its events, in a data directory on the same
   machine, outside the sandbox. The playtester's settings deny reading

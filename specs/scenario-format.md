@@ -19,9 +19,11 @@ plus the player's action log.
   Every rejection names the line and the path (`events[1].timing.window.to`).
 - **Bounded before it is parsed** (D64). A scenario is untrusted input
   (an LLM writes it, and the online stage will take uploads): a file
-  over 1 MiB is refused before parsing, and the parser stops at a
-  nesting depth of 32 (`go.yaml.in/yaml/v4`'s `loaderlimits` plugin; a
-  v0.1 scenario nests about six deep). A scenario given as JSON is
+  over 1 MiB is refused before parsing, and nesting deeper than 32 is
+  refused (`go.yaml.in/yaml/v4`'s `loaderlimits` plugin stops the
+  parser there; should it prove unsuitable, the loader checks the
+  depth itself while it walks the node tree, the size cap bounding
+  what the parser builds; a v0.1 scenario nests about six deep). A scenario given as JSON is
   decoded with unknown fields refused and anything after the document
   rejected.
 - **Canonical form is JSON.** After loading, the engine works on a typed
