@@ -1,0 +1,73 @@
+package ledger
+
+// @spec-link [[entity_ledger_entry]]
+// @spec-link [[rule_ledger_append_only]]
+// @spec-link [[rule_money_exact_micro_units]]
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/kluthen/arch_gm/internal/money"
+)
+
+// The ledger entry kinds of v0.1 (MS §11.8), named as the registry names
+// them. The ledger imports no registry entry.
+const (
+	KindSubscriptionRevenue = "subscription_revenue"
+	KindHostingCharge       = "hosting_charge"
+	KindRecurringExpense    = "recurring_expense"
+)
+
+// Entry is one cash entry of the journal (MS §9.2).
+type Entry struct {
+	Tick         int64        // the tick it was booked at
+	Kind         string       // a ledger entry kind's registry name
+	Subject      string       // the id of the segment, box or expense line it is for
+	Description  string       // for people
+	Amount       money.Amount // signed
+	BalanceAfter money.Amount // the balance once it is booked
+}
+
+// Journal is the append-only journal of cash entries: no entry is changed
+// or removed, and each entry's balance after is the previous balance plus
+// its amount, the first counting from the starting cash.
+type Journal struct {
+	startingCash money.Amount
+	balance      money.Amount
+	entries      []Entry
+}
+
+// NewJournal makes an empty journal whose balance is the starting cash.
+func NewJournal(startingCash money.Amount) *Journal {
+	return &Journal{startingCash: startingCash, balance: startingCash}
+}
+
+// Append books an entry, a zero amount like any other, and returns it.
+// It panics if the balance would leave the int64 range, which the ranges
+// of MS §9.1 keep far away.
+func (j *Journal) Append(tick int64, kind, subject, description string, amount money.Amount) Entry {
+	after := j.balance + amount
+	if (amount > 0 && after < j.balance) || (amount < 0 && after > j.balance) {
+		panic(fmt.Sprintf("ledger: balance %d plus %d overflows", j.balance, amount))
+	}
+	e := Entry{Tick: tick, Kind: kind, Subject: subject, Description: description, Amount: amount, BalanceAfter: after}
+	j.entries = append(j.entries, e)
+	j.balance = after
+	return e
+}
+
+// StartingCash is the balance before the first entry.
+func (j *Journal) StartingCash() money.Amount { return j.startingCash }
+
+// Balance is the current balance: the starting cash plus every entry.
+func (j *Journal) Balance() money.Amount { return j.balance }
+
+// Len is the number of entries booked.
+func (j *Journal) Len() int { return len(j.entries) }
+
+// Entries returns a copy of the entries booked from index from on, in
+// booking order.
+func (j *Journal) Entries(from int) []Entry {
+	return slices.Clone(j.entries[from:])
+}
