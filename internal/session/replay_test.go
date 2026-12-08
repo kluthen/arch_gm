@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -298,5 +299,64 @@ func TestEndedSaveReplays(t *testing.T) {
 	}
 	if !loaded.Ended() || !bytes.Equal(encode(t, loaded.Save()), encode(t, d)) {
 		t.Error("the ended game's save does not replay to itself")
+	}
+}
+
+// Re-recording replays without comparing, and its save carries this
+// engine's checkpoints and version, which a verified load then accepts.
+//
+// @test-link [[rule_replay_events_and_rerecord]]
+// @test-link [[specification_session_replay]]
+func TestRerecordRewritesCheckpointsAndEngine(t *testing.T) {
+	s, d := played(t)
+	doc := reread(t, d)
+	doc.Engine = "0.0.9"
+	doc.Checkpoints[0].State = "sha256:" + strings.Repeat("1", 64)
+	if _, err := Load(s.set, reread(t, doc), LoadOptions{}); err == nil {
+		t.Fatal("the tampered save loads")
+	}
+	r, err := Replay(s.set, doc, ReplayOptions{Rerecord: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := r.Save()
+	if out.Engine != version.EngineVersion || !slices.Equal(out.Checkpoints, d.Checkpoints) {
+		t.Fatalf("re-recorded: engine %s, checkpoints %+v; want %s, %+v", out.Engine, out.Checkpoints, version.EngineVersion, d.Checkpoints)
+	}
+	if !bytes.Equal(encode(t, out), encode(t, d)) {
+		t.Error("the re-recorded save differs from the one this engine recorded")
+	}
+	if _, err := Load(s.set, reread(t, out), LoadOptions{}); err != nil {
+		t.Errorf("the re-recorded save fails to load: %v", err)
+	}
+	if _, err := Replay(s.set, d, ReplayOptions{Verify: true, Rerecord: true}); err == nil {
+		t.Error("Verify with Rerecord accepted")
+	}
+}
+
+// Events gives each event's drawn tick and outcome after a replay: a
+// crash on a box that was not up fired without effect.
+//
+// @test-link [[rule_replay_events_and_rerecord]]
+// @test-link [[specification_session_replay]]
+func TestEventsAfterReplay(t *testing.T) {
+	s := newSession(t, fewDays, `params: {recovery: auto, recover_after: "25m"}`, `params: {recovery: manual}`)
+	step(t, s, 140_000) // past the day crash's window, the app still down
+	r, err := Replay(s.set, reread(t, s.Save()), ReplayOptions{Verify: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ev := r.Events()
+	if len(ev) != 2 {
+		t.Fatalf("events: %+v", ev)
+	}
+	if ev[0].ID != "night-crash" || ev[0].Outcome != sim.EventFiredWithEffect || ev[0].Tick != 93600 || ev[0].Target != "app" {
+		t.Errorf("the night crash: %+v", ev[0])
+	}
+	if ev[1].ID != "day-crash" || ev[1].Outcome != sim.EventFiredWithoutEffect || ev[1].Tick < 118800 || ev[1].Tick >= 136800 {
+		t.Errorf("the day crash on a box already down: %+v", ev[1])
+	}
+	if !slices.Equal(ev, s.Events()) {
+		t.Error("the replayed game's events differ from the played game's")
 	}
 }

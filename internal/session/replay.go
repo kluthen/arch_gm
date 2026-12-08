@@ -4,6 +4,7 @@ package session
 // @spec-link [[req_save_and_replay]]
 // @spec-link [[rule_replay_verifies_checkpoints]]
 // @spec-link [[rule_action_stamped_with_current_tick]]
+// @spec-link [[rule_replay_events_and_rerecord]]
 
 import (
 	"encoding/json"
@@ -26,6 +27,10 @@ type ReplayOptions struct {
 	// Observer, when set, is called after every tick replayed; the replay
 	// then steps one tick at a time, and in strides without it.
 	Observer func(*Session)
+	// Rerecord replays without comparing the checkpoints: the session's
+	// are the ones this engine records, and its Save carries them with
+	// this engine's version. It excludes Verify.
+	Rerecord bool
 }
 
 // ActionError is a save's action the replay could not submit: refused by
@@ -66,6 +71,9 @@ func (e *DivergenceError) Error() string {
 // Load, archgm replay, the golden tests and the headless stream all go
 // through it.
 func Replay(set *registry.Set, doc *save.Document, opt ReplayOptions) (*Session, error) {
+	if opt.Verify && opt.Rerecord {
+		return nil, fmt.Errorf("session: a replay verifies or re-records, not both")
+	}
 	if err := doc.Check(); err != nil {
 		return nil, err
 	}
@@ -82,7 +90,11 @@ func Replay(set *registry.Set, doc *save.Document, opt ReplayOptions) (*Session,
 	}
 	embed := doc.Scenario
 	embed.Document = append(json.RawMessage(nil), doc.Scenario.Document...)
-	s, err := start(set, sc, embed, doc.Engine)
+	engine := doc.Engine
+	if opt.Rerecord {
+		engine = version.EngineVersion
+	}
+	s, err := start(set, sc, embed, engine)
 	if err != nil {
 		return nil, err
 	}
@@ -180,6 +192,11 @@ func (s *Session) divergence(doc *save.Document, tick int64) error {
 	return &DivergenceError{Tick: tick, Day: end.Add(-time.Second).UTC().Format(time.DateOnly),
 		Recorded: doc.Engine, Running: version.EngineVersion}
 }
+
+// Events lists each scenario event, in file order, with its drawn tick
+// and its outcome so far: not yet fired, fired with or without effect, or
+// left out.
+func (s *Session) Events() []sim.EventStatus { return s.g.Events() }
 
 // submit submits a save's action through the submission check its kind
 // names.

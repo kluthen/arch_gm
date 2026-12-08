@@ -1,0 +1,313 @@
+{
+  "format": "archgm/save",
+  "version": 1,
+  "engine": "0.1.0",
+  "scenario": {
+    "id": "arbitrary-ticks",
+    "sha256": "f0e8a7905c08fb0f47d26243a8b427e568c894cd0f1ec37f1c72fcaab2950f5a",
+    "document": {
+      "format": "archgm/scenario",
+      "version": 1,
+      "id": "arbitrary-ticks",
+      "title": "A live game, two days",
+      "seed": 4242,
+      "start": "2027-01-04T00:00:00Z",
+      "end": "2027-01-06T00:00:00Z",
+      "currency": "USD",
+      "briefing": "You run Ledgerly, invoicing for small bakeries.\n",
+      "gm_notes": "A golden replay of the short set (MS §15.3).\n",
+      "catalogue": {
+        "sizes": [
+          {
+            "id": "vm-1",
+            "for": "server",
+            "vcpu": 1,
+            "ram_mb": 2048,
+            "disk_gb": 40,
+            "price_per_month": "15.00"
+          },
+          {
+            "id": "vm-2",
+            "for": "server",
+            "vcpu": 2,
+            "ram_mb": 4096,
+            "disk_gb": 80,
+            "price_per_month": "30.00"
+          },
+          {
+            "id": "db-1",
+            "for": "database",
+            "vcpu": 1,
+            "ram_mb": 2048,
+            "disk_gb": 20,
+            "price_per_month": "25.00"
+          }
+        ]
+      },
+      "architecture": {
+        "boxes": [
+          {
+            "id": "app",
+            "kind": "server",
+            "label": "App server",
+            "size": "vm-1",
+            "params": {
+              "boot_time": "1m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 2,
+              "max_queue": 500
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "size": "db-1",
+            "params": {
+              "boot_time": "2m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 8,
+              "max_queue": 100
+            }
+          }
+        ],
+        "lines": [
+          {
+            "from": "bakeries",
+            "to": "app"
+          },
+          {
+            "from": "app",
+            "to": "db"
+          }
+        ]
+      },
+      "customers": {
+        "segments": [
+          {
+            "id": "bakeries",
+            "kind": "self_serve",
+            "label": "Bakeries",
+            "initial_customers": 40,
+            "price_per_month": "49.00",
+            "utc_offset": "+00:00",
+            "activity": {
+              "model": "weekly_table",
+              "weekdays": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.3",
+                "1",
+                "1",
+                "1",
+                "0.8",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.3",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ],
+              "weekend": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ]
+            },
+            "journey": {
+              "model": "request_response",
+              "requests_per_customer_per_second": "0.5",
+              "apdex_t": "500ms",
+              "timeout": "30s",
+              "steps": [
+                {
+                  "box": "app",
+                  "cpu_ms": "40",
+                  "calls": 1
+                },
+                {
+                  "box": "db",
+                  "cpu_ms": "4",
+                  "calls": 3
+                }
+              ]
+            },
+            "satisfaction": {
+              "model": "asymmetric_stock",
+              "initial": "0.95",
+              "adequacy": "0.85",
+              "fall_time": "1h",
+              "rise_time": "3d"
+            },
+            "churn": {
+              "model": "linear_hazard",
+              "threshold": "0.7",
+              "base_per_month": "0.03",
+              "dissatisfied_per_active_day": "0.3"
+            },
+            "acquisition": {
+              "model": "steady_rate",
+              "per_month": "4",
+              "threshold": "0.7",
+              "independent_share": "0.05"
+            },
+            "billing": {
+              "model": "monthly_calendar"
+            }
+          }
+        ]
+      },
+      "economy": {
+        "starting_cash": "800.00",
+        "overdraft": "0.00",
+        "recurring_expenses": [
+          {
+            "id": "tools",
+            "label": "Domain, e-mail, accounting",
+            "amount": "40.00"
+          }
+        ]
+      },
+      "availability": {
+        "actions": [
+          "restart",
+          "resize"
+        ],
+        "sizes": {
+          "app": [
+            "vm-1",
+            "vm-2"
+          ],
+          "db": [
+            "db-1"
+          ]
+        }
+      },
+      "objectives": [
+        {
+          "kind": "survive",
+          "params": {}
+        },
+        {
+          "kind": "customer_count",
+          "params": {
+            "at_least": 8
+          }
+        }
+      ],
+      "events": [
+        {
+          "id": "night-crash",
+          "kind": "crash",
+          "target": "app",
+          "timing": {
+            "at": "2027-01-04T02:00:00Z"
+          },
+          "params": {
+            "recovery": "auto",
+            "recover_after": "25m"
+          },
+          "expect": "unnoticed"
+        },
+        {
+          "id": "day-crash",
+          "kind": "crash",
+          "target": "app",
+          "timing": {
+            "window": {
+              "from": "2027-01-05T09:00:00Z",
+              "to": "2027-01-05T14:00:00Z"
+            }
+          },
+          "params": {
+            "recovery": "manual"
+          },
+          "expect": "felt"
+        }
+      ]
+    }
+  },
+  "tick": 172800,
+  "status": "ended",
+  "actions": [
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "customers<35",
+        "rule": "few-customers"
+      }
+    },
+    {
+      "tick": 31337,
+      "kind": "resize",
+      "target": "app",
+      "params": {
+        "size": "vm-2"
+      }
+    },
+    {
+      "tick": 99991,
+      "kind": "restart",
+      "target": "db",
+      "params": {}
+    },
+    {
+      "tick": 123457,
+      "kind": "alert_delete",
+      "params": {
+        "rule": "few-customers"
+      }
+    },
+    {
+      "tick": 150001,
+      "kind": "resize",
+      "target": "app",
+      "params": {
+        "size": "vm-1"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "tick": 86400,
+      "state": "sha256:00a44318c0455204c71f839a86efaca09d3b528184b554423689300ced978fc3"
+    },
+    {
+      "tick": 172800,
+      "state": "sha256:201b4b61216fe3d6ed2d5dd07bfe3ff3a4f31c8d82bf181c8ff4f42248444cdd"
+    }
+  ]
+}
