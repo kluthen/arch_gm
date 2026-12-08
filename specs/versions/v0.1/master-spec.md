@@ -1226,9 +1226,11 @@ defaults (section 11.1).
 
 Everything that varies by type has the same shape: an `id` where it can be
 referenced, a `kind` (or, for a segment trait, a `model`) naming a
-registry entry, and that entry's parameters, either inline (sizes, boxes,
-segment traits) or under `params:` (events, objectives). The schema of the
-parameters is the registry entry's.
+registry entry, and that entry's parameters, either inline (a segment's
+kind parameters, segment traits) or under `params:` (boxes, events,
+objectives). A `params:` block may be left out: an absent block is an
+empty one, so every parameter takes its default and a required one is
+reported missing. The schema of the parameters is the registry entry's.
 
 #### Activity tables
 
