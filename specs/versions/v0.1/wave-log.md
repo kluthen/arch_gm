@@ -738,3 +738,15 @@ through the game's end; 13 kinds of mismatch are ignored and replay in
 full. For the sync: `module_ledger` (`Meters.Restore`) and `api_session`
 (`LoadOptions.Snapshot`, `FromSnapshot`) besides the chunk's Revisions.
 Figures: 1 agents, 62 tool calls, 8.0M tokens in / 63k out, max context 183k, $3.65 at API prices
+
+**Wave gate** (2026-12-08 20:35, armenelos, AMD Ryzen 5 PRO 8640HS, 12
+threads, go1.27.4; load about 3, from another session working on v0.2):
+`make lint test` passed (17 packages; race detector outside the
+simulation set); `make generate` left no diff. No dependency changed, so
+no security-advisor check.
+- **M3** (`go test -run '^$' -bench 'LoadFromSnapshot|FullReplay'
+  -benchtime 3x ./internal/session`): load from a snapshot 25.5 ms at day
+  60 and 25.7 ms at day 366 (budget ≤ 1 s), snapshots of 3.25 MB; a full
+  verified replay of a 60-day game 1.16 s (budget ≤ 15 s).
+- `internal/validate`'s tests took 103 s, `internal/cli` 29 s and
+  `internal/session` 24 s under the race detector: `make test` is slowing.
