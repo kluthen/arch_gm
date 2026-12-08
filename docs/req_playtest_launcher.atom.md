@@ -9,7 +9,8 @@ layer: BUSINESS
 version: 0.1
 parents:
   - [[req_playtest]]
-dependents: []
+dependents:
+  - [[specification_playtest_launch]]
 ---
 
 # The playtest launcher

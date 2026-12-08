@@ -9,7 +9,8 @@ version: 0.1
 tags: [v0.1, api, http, guards]
 parents:
   - [[req_http_api]]
-dependents: []
+dependents:
+  - [[api_http_server]]
 ---
 
 # Every input is bounded before it is read

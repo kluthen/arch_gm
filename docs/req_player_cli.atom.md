@@ -4,7 +4,8 @@ status: DRAFT
 type: REQUIREMENT
 priority: 1
 human_name: The player commands
-dependents: []
+dependents:
+  - [[api_player_client]]
 layer: BUSINESS
 version: 0.1
 tags: [v0.1, api, cli, player]

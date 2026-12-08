@@ -10,6 +10,7 @@ parents:
 type: REQUIREMENT
 human_name: The state stream
 dependents:
+  - [[api_http_server]]
   - [[rule_frames_carry_span_aggregates]]
   - [[rule_slow_subscriber_dropped]]
   - [[rule_stream_cadence]]

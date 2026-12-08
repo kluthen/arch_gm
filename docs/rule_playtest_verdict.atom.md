@@ -5,7 +5,8 @@ layer: BUSINESS
 tags: [v0.1, playtest]
 parents:
   - [[req_playtest]]
-dependents: []
+dependents:
+  - [[entity_playtest_summary]]
 type: RULE
 version: 0.1
 priority: 2

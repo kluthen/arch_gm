@@ -7,7 +7,8 @@ layer: BUSINESS
 priority: 2
 parents:
   - [[req_playtest]]
-dependents: []
+dependents:
+  - [[entity_playtest_summary]]
 type: RULE
 version: 0.1
 ---

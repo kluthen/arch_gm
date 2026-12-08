@@ -2,6 +2,7 @@
 id: rule_api_errors_have_stable_codes
 status: DRAFT
 dependents:
+  - [[api_http_server]]
   - [[api_session]]
 parents:
   - [[req_engine_api]]

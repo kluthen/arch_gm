@@ -6,6 +6,7 @@ version: 0.1
 priority: 1
 human_name: The local HTTP API
 dependents:
+  - [[api_http_server]]
   - [[rule_host_and_origin_checked]]
   - [[rule_request_inputs_bounded]]
   - [[rule_scenarios_by_id_only]]

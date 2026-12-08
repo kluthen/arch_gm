@@ -9,7 +9,8 @@ parents:
 type: RULE
 version: 0.1
 priority: 2
-dependents: []
+dependents:
+  - [[specification_playtest_launch]]
 ---
 
 # The playtester plays blind

@@ -7,7 +7,9 @@ priority: 2
 human_name: Playtest mode of the server
 parents:
   - [[req_access_model]]
-dependents: []
+dependents:
+  - [[api_http_server]]
+  - [[specification_playtest_launch]]
 layer: BUSINESS
 tags: [v0.1, access, http, playtest]
 ---
