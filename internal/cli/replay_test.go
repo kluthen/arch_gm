@@ -224,3 +224,73 @@ func TestReplayStatuses(t *testing.T) {
 		}
 	}
 }
+
+// archgm replay --stream writes the headless stream of the same replay,
+// at the golden cadence in the omniscient view the golden stream.ndjson
+// byte for byte, and leaves the result printed as it is; --cadence goes
+// with --stream, in whole seconds of the scenario's duration form.
+//
+// @test-link [[api_replay_command]]
+// @test-link [[specification_state_stream]]
+// @test-link [[rule_stream_cadence]]
+func TestReplayStream(t *testing.T) {
+	dir := filepath.Join(goldenDir, "alert-lifecycle")
+	out := filepath.Join(t.TempDir(), "out.ndjson")
+	status, stdout, stderr := run("replay", filepath.Join(dir, "game.save.json"), "--verify", "--json",
+		"--view", "omniscient", "--stream", out, "--cadence", "1h")
+	if status != 0 {
+		t.Fatalf("status %d, stderr %q", status, stderr)
+	}
+	want, err := os.ReadFile(filepath.Join(dir, "result.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stdout != string(want) {
+		t.Errorf("--stream changed the printed result:\n%s", stdout)
+	}
+	got, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want, _ := os.ReadFile(filepath.Join(dir, "stream.ndjson")); string(got) != string(want) {
+		t.Error("the stream differs from the golden stream.ndjson")
+	}
+
+	// The default cadence is one minute, in the player view.
+	if status, _, stderr := run("replay", filepath.Join(dir, "game.save.json"), "--stream", out); status != 0 {
+		t.Fatalf("status %d, stderr %q", status, stderr)
+	}
+	got, _ = os.ReadFile(out)
+	lines := strings.Split(strings.TrimSuffix(string(got), "\n"), "\n")
+	if n := strings.Count(string(got), `"type":"frame"`); n != 2*24*60 {
+		t.Errorf("%d frames at the default cadence, want %d", n, 2*24*60)
+	}
+	if !strings.Contains(lines[0], `"view":"player"`) || !strings.HasPrefix(lines[len(lines)-1], `{"type":"end"`) {
+		t.Errorf("first and last lines: %s … %s", lines[0][:80], lines[len(lines)-1][:40])
+	}
+
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"--cadence", "10s"}, "--cadence goes with --stream"},
+		{[]string{"--stream", out, "--cadence", "10"}, `--cadence: "10" is not a duration`},
+		{[]string{"--stream", out, "--cadence", "500ms"}, "ms only for a latency"},
+		{[]string{"--stream", out, "--cadence", "0s"}, "a cadence is at least 1s"},
+		{[]string{"--stream", filepath.Join(t.TempDir(), "no", "such", "dir", "out.ndjson")}, "archgm replay: --stream: "},
+	} {
+		status, _, stderr := run(append([]string{"replay", filepath.Join(dir, "game.save.json")}, c.args...)...)
+		if status != 2 || !strings.Contains(stderr, c.want) {
+			t.Errorf("%v: status %d, stderr %q, want 2 and %q", c.args, status, stderr, c.want)
+		}
+	}
+	// A refused save leaves no stream file behind.
+	gone := filepath.Join(t.TempDir(), "gone.ndjson")
+	tampered := goldenSave(t, "resize", func(d *save.Document) { d.Checkpoints[0].State = d.Checkpoints[1].State })
+	if status, _, _ := run("replay", tampered, "--verify", "--stream", gone); status != 1 {
+		t.Errorf("a diverging save: status %d, want 1", status)
+	}
+	if entries, _ := os.ReadDir(filepath.Dir(gone)); len(entries) != 0 {
+		t.Errorf("left behind: %v", entries)
+	}
+}

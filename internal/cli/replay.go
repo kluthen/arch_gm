@@ -5,27 +5,34 @@ package cli
 // @spec-link [[req_headless_tools]]
 // @spec-link [[rule_replay_verifies_checkpoints]]
 // @spec-link [[rule_replay_events_and_rerecord]]
+// @spec-link [[specification_state_stream]]
+// @spec-link [[rule_stream_cadence]]
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/save"
 	"github.com/kluthen/arch_gm/internal/session"
 	"github.com/kluthen/arch_gm/internal/sim"
+	"github.com/kluthen/arch_gm/internal/stream"
 	"github.com/kluthen/arch_gm/internal/version"
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
 var replayCommand = command{
 	name:    "replay",
-	usage:   "<save> [--verify] [--events] [--rerecord] [--view player|omniscient] [--json]",
-	summary: "replay a save in full: verify it, list its events, or re-record it",
+	usage:   "<save> [--verify] [--events] [--rerecord] [--stream <out.ndjson>] [--cadence <duration>] [--view player|omniscient] [--json]",
+	summary: "replay a save in full: verify it, list its events, re-record it, or write its state stream",
 	run:     runReplay,
 }
 
@@ -33,8 +40,10 @@ var replayCommand = command{
 // prints the tick reached and, once the game has ended, its result in the
 // view asked; --events prints the scenario events instead. --rerecord
 // writes the save back in place with this engine's checkpoints and
-// version. Exit status: 0 success, 1 a save refused or a divergence, 2
-// usage or I/O error.
+// version. --stream writes the headless state stream of the same replay,
+// in the view asked at --cadence of game time, as NDJSON, and leaves the
+// rest of the output as it is. Exit status: 0 success, 1 a save refused or
+// a divergence, 2 usage or I/O error.
 func runReplay(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	verify := fs.Bool("verify", false, "compare every checkpoint with the save's; fail at the first difference")
@@ -42,6 +51,8 @@ func runReplay(c command, args []string, e *env) int {
 	rerecord := fs.Bool("rerecord", false, "replay under this engine and write the save back with its checkpoints and version")
 	viewName := fs.String("view", "player", "the result's view: player or omniscient")
 	asJSON := fs.Bool("json", false, "print the documents instead of short text")
+	streamOut := fs.String("stream", "", "write the state stream, as NDJSON, to this file")
+	cadenceText := fs.String("cadence", "", "the stream's frame cadence, in game time (90s, 1h30m); 1m by default")
 	pos, err := parseBenchArgs(fs, args)
 	if err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -62,6 +73,20 @@ func runReplay(c command, args []string, e *env) int {
 		fmt.Fprintf(e.stderr, "archgm replay: --view: %v\n", err)
 		return exitUsage
 	}
+	cadence := stream.DefaultCadence
+	if *cadenceText != "" {
+		if *streamOut == "" {
+			fmt.Fprintln(e.stderr, "archgm replay: --cadence goes with --stream")
+			return exitUsage
+		}
+		if cadence, err = registry.ParseDuration(*cadenceText); err == nil && cadence < time.Second {
+			err = fmt.Errorf("%q: a cadence is at least 1s", *cadenceText)
+		}
+		if err != nil {
+			fmt.Fprintf(e.stderr, "archgm replay: --cadence: %v\n", err)
+			return exitUsage
+		}
+	}
 	path := pos[0]
 
 	doc, err := save.ReadFile(path)
@@ -72,7 +97,17 @@ func runReplay(c command, args []string, e *env) int {
 		}
 		return exitUsage
 	}
-	s, err := session.Replay(registries(), doc, session.ReplayOptions{Verify: *verify, Rerecord: *rerecord})
+	opt := session.ReplayOptions{Verify: *verify, Rerecord: *rerecord}
+	var s *session.Session
+	if *streamOut != "" {
+		s, err = replayStream(doc, opt, v, cadence, *streamOut)
+	} else {
+		s, err = session.Replay(registries(), doc, opt)
+	}
+	if werr := (*streamWriteError)(nil); errors.As(err, &werr) {
+		fmt.Fprintf(e.stderr, "archgm replay: --stream: %v\n", werr.err)
+		return exitUsage
+	}
 	if err != nil {
 		fmt.Fprintf(e.stderr, "archgm replay: %s: %v\n", path, err)
 		return exitRejected
@@ -119,6 +154,43 @@ func runReplay(c command, args []string, e *env) int {
 		writeResult(e.stdout, r)
 	}
 	return exitOK
+}
+
+// streamWriteError is the stream file that could not be written.
+type streamWriteError struct{ err error }
+
+func (e *streamWriteError) Error() string { return e.err.Error() }
+
+// replayStream replays doc once with opt, writing its headless stream to
+// out: into a temporary file beside it, renamed over out once the replay
+// has succeeded, and removed otherwise.
+func replayStream(doc *save.Document, opt session.ReplayOptions, v view.View, cadence time.Duration, out string) (*session.Session, error) {
+	f, err := os.CreateTemp(filepath.Dir(out), "."+filepath.Base(out)+".*.tmp")
+	if err != nil {
+		return nil, &streamWriteError{err}
+	}
+	defer os.Remove(f.Name()) // gone once renamed
+	defer f.Close()
+	w := bufio.NewWriter(f)
+	s, err := stream.Headless(registries(), doc, opt, v, cadence, func(m stream.Message) error {
+		return stream.WriteNDJSON(w, m)
+	})
+	if s == nil {
+		return nil, err
+	}
+	if err == nil {
+		err = w.Flush()
+	}
+	if err == nil {
+		err = f.Close()
+	}
+	if err == nil {
+		err = os.Rename(f.Name(), out)
+	}
+	if err != nil {
+		return nil, &streamWriteError{err}
+	}
+	return s, nil
 }
 
 // encodeDocument is a document as archgm prints it: indented by two

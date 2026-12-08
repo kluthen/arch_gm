@@ -518,6 +518,11 @@ var durationUnits = []durationUnit{
 
 var errDurationTooLarge = fmt.Errorf("duration too large")
 
+// ParseDuration reads a duration as a scenario writes one (MS §10.3), in
+// whole seconds: its d, h, m and s parts, largest first, each at most once
+// ("90s", "1h30m"). The command line's durations read through it.
+func ParseDuration(text string) (time.Duration, error) { return parseDuration(text, false) }
+
 func parseDuration(text string, latency bool) (time.Duration, error) {
 	if text == "" {
 		return 0, fmt.Errorf(`"" is not a duration such as "90s" or "1h30m"`)
