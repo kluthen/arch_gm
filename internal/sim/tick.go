@@ -1,0 +1,223 @@
+package sim
+
+// @spec-link [[module_simulation]]
+// @spec-link [[rule_tick_processing_order]]
+// @spec-link [[rule_slow_layers_read_minute_integrals]]
+// @spec-link [[rule_box_billed_in_every_state]]
+// @spec-link [[rule_billing_on_the_first]]
+
+import (
+	"fmt"
+
+	"github.com/kluthen/arch_gm/internal/customers"
+	"github.com/kluthen/arch_gm/internal/detmath"
+	"github.com/kluthen/arch_gm/internal/flow"
+	"github.com/kluthen/arch_gm/internal/ledger"
+	"github.com/kluthen/arch_gm/internal/registry"
+)
+
+// StopReason is why Step stopped.
+type StopReason int
+
+// The reasons Step stops. A later one (an alert firing) is added beside
+// them.
+const (
+	StopDone  StopReason = iota + 1 // the ticks asked for have run
+	StopEnded                       // the game has ended
+)
+
+func (r StopReason) String() string {
+	switch r {
+	case StopDone:
+		return "done"
+	case StopEnded:
+		return "ended"
+	}
+	return fmt.Sprintf("StopReason(%d)", int(r))
+}
+
+// Stop is what Step ran and why it stopped.
+type Stop struct {
+	Reason StopReason
+	Ticks  int64 // the ticks run
+}
+
+// tickCash is what the queue phase's cash checks found in the tick being
+// processed.
+type tickCash struct {
+	checked  bool             // a billing batch ran, and its cash checks
+	failures []ledger.Failure // in the ledger's order: bankruptcy, then the cash objectives in file order
+}
+
+// Step runs up to n ticks and stops early, after the tick, when the game
+// ends. An error is a NaN or an infinity in game state, a
+// *detmath.NonFiniteError naming the tick, the layer and the quantity, or
+// an invalid flow input, which is a bug: the game is then unusable, and
+// every later call returns the same error.
+func (g *Game) Step(n int64) (Stop, error) {
+	if g.err != nil {
+		return Stop{}, g.err
+	}
+	var ran int64
+	for ran < n && g.status == running {
+		if err := g.step(); err != nil {
+			g.err = err
+			return Stop{Ticks: ran}, err
+		}
+		ran++
+	}
+	if g.status == ended {
+		return Stop{Reason: StopEnded, Ticks: ran}, nil
+	}
+	return Stop{Reason: StopDone, Ticks: ran}, nil
+}
+
+// step runs one tick, t, in the order of MS §6.3.
+func (g *Game) step() error {
+	t := g.tick
+
+	g.begin(LayerQueue)
+	cash := g.queuePhase(t)
+	g.end(LayerQueue)
+
+	g.begin(LayerFlow)
+	if err := g.flowPhase(t); err != nil {
+		return err
+	}
+	g.end(LayerFlow)
+
+	if endsMinute(t) {
+		g.begin(LayerMinute)
+		if err := g.minutePhase(t); err != nil {
+			return err
+		}
+		g.end(LayerMinute)
+	}
+
+	// The day layer only marks the tick: its checkpoint is taken once the
+	// whole tick has run.
+	dayEnd := g.clock.endsDay(t)
+
+	g.begin(LayerChecks)
+	g.checks(t, cash)
+	g.end(LayerChecks)
+
+	g.tick = t + 1
+	if dayEnd {
+		g.begin(LayerDay)
+		g.checkpoints = append(g.checkpoints, Checkpoint{Tick: g.tick, Hash: g.Hash()})
+		g.end(LayerDay)
+	}
+	return nil
+}
+
+func (g *Game) begin(l Layer) {
+	if g.hook != nil {
+		g.hook(l, true)
+	}
+}
+
+func (g *Game) end(l Layer) {
+	if g.hook != nil {
+		g.hook(l, false)
+	}
+}
+
+// queuePhase applies every entry due at t, in class then sequence order.
+func (g *Game) queuePhase(t int64) tickCash {
+	var cash tickCash
+	for _, e := range g.due(t) {
+		switch e.class {
+		case classBilling:
+			cash = g.bill(t)
+		default:
+			panic(fmt.Sprintf("sim: queue class %d has no application", e.class))
+		}
+	}
+	g.actions = g.actions[:0]
+	return cash
+}
+
+// bill books the month's batch, then runs its cash checks once, and queues
+// the next month's.
+func (g *Game) bill(t int64) tickCash {
+	bills := make([]ledger.SegmentBill, len(g.segments))
+	for i := range g.segments {
+		s := &g.segments[i]
+		bills[i] = ledger.SegmentBill{ID: s.ID, Customers: s.Customers, PricePerMonth: s.spec.PricePerMonth}
+	}
+	_, failures := g.ledger.Bill(t, bills, g.expenses)
+	g.nextBilling = g.ledger.NextBilling(t)
+	return tickCash{checked: true, failures: failures}
+}
+
+// flowPhase runs the flow for tick t: each box's backlog carried from the
+// previous tick's output, the minute integrals advanced, and every box
+// metered at the size it is billed at, whatever its state.
+func (g *Game) flowPhase(t int64) error {
+	seg := &g.segments[0]
+	activity := seg.ActivityAt(g.clock.instant(t))
+	g.in.Tick = t
+	g.in.Activity = activity
+	g.in.Arrivals = float64(seg.Customers) * seg.journey.RequestsPerCustomerPerSecond * activity
+	for i, st := range g.path {
+		b := &g.boxes[st.box]
+		z := g.sizeOf(b.size)
+		g.in.Path[i] = flow.Step{
+			CPU:   st.cpu,
+			Calls: st.calls,
+			Box: flow.Box{
+				Serves:         b.state == registry.BoxUp,
+				VCPUs:          int(z.VCPU),
+				RAM:            float64(z.RAMMB),
+				BaseMem:        float64(b.spec.BaseMemMB),
+				MemPerInFlight: float64(b.spec.MemPerInflightMB),
+				MaxQueue:       float64(b.spec.MaxQueue),
+				Backlog:        b.backlog,
+			},
+		}
+	}
+	if err := flow.Run(&g.in, &g.out); err != nil {
+		return err
+	}
+	for i, st := range g.path {
+		g.boxes[st.box].backlog = g.out.Boxes[i].Backlog
+	}
+	if err := g.minute.Add(&g.out); err != nil {
+		return err
+	}
+	meters := g.ledger.Meters()
+	for i := range g.boxes {
+		meters.Add(i, g.boxes[i].billed)
+	}
+	return nil
+}
+
+// minutePhase runs the minute layer at the end of the minute t ends: each
+// segment's customer model on the minute's integrals, then the integrals
+// emptied for the next minute.
+func (g *Game) minutePhase(t int64) error {
+	in := customers.MinuteInputs{E: g.minute.E, XE: g.minute.XE, Asum: g.minute.Asum}
+	for i := range g.segments {
+		s := &g.segments[i]
+		if in.HasTraffic() && in.Apdex() < s.adequacy {
+			s.badMinutes += float64(s.Customers) * in.ActiveShare()
+			if err := detmath.CheckFinite(t, "minute", "segment "+s.ID+" customer-minutes of bad service", s.badMinutes); err != nil {
+				return err
+			}
+		}
+		if _, err := s.Minute(t, in); err != nil {
+			return err
+		}
+	}
+	g.minute.Reset()
+	return nil
+}
+
+// checks runs the game checks of tick t; on the last tick, the end of the
+// game.
+func (g *Game) checks(t int64, _ tickCash) {
+	if t+1 == g.clock.endTick {
+		g.status = ended
+	}
+}
