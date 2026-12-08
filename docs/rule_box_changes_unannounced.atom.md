@@ -4,7 +4,9 @@ status: DRAFT
 version: 0.1
 priority: 2
 human_name: What happens to a box unprompted is never announced
-dependents: []
+dependents:
+  - [[api_entry_state_access]]
+  - [[entity_notice]]
 tags: [v0.1, visibility, notices]
 parents:
   - [[req_visibility_and_availability]]

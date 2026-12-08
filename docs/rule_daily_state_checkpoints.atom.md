@@ -6,7 +6,8 @@ priority: 2
 human_name: Daily state checkpoints
 parents:
   - [[req_deterministic_simulation]]
-dependents: []
+dependents:
+  - [[specification_state_encoding]]
 type: RULE
 version: 0.1
 tags: [v0.1, determinism, saves]

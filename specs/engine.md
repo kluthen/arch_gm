@@ -37,7 +37,7 @@ Every layer runs inside the tick; none depends on speed (D9).
 | Queue | every tick, first | scheduled entries due at this tick: billing, internal completions (a restart finishing), scenario events, player actions |
 | Flow | every tick | [flow-model.md](flow-model.md): rates, backlog, latency, errors, Apdex, memory; adds to the minute integrals |
 | Minute | ticks where `(t + 1) mod 60 = 0` | customer model on the minute's integrals; sensor samples published; minute notices |
-| Day | ticks ending on 00:00 UTC | state checkpoint hash |
+| Day | ticks ending on 00:00 UTC | the state checkpoint, taken once the whole tick has run (§3; D98) |
 | Month | the Queue entry at the first tick of each calendar month (00:00 UTC on the 1st) | billing ([economy.md](economy.md)) |
 
 **Slow layers read integrals, not samples.** The flow layer accumulates,
@@ -63,7 +63,9 @@ For tick `t` (D9):
    4. player actions, in log order.
 2. **Flow** for tick `t`.
 3. **Minute** layer, if `t` ends a minute.
-4. **Day** layer, if `t` ends a UTC day.
+4. **Day** layer, if `t` ends a UTC day: it marks the tick whose end
+   records the day's checkpoint, `(t + 1, the state hash)`, taken once
+   every step of the tick has run, the alerts included (§6; D98).
 5. **Game checks:** objectives dated at the instant `start + t + 1` are
    judged on the state now reached; a failed objective, or bankruptcy
    found in step 1, ends the game at this tick (the game is then at
@@ -184,8 +186,9 @@ above floats are deterministic already.
   Its SHA-256 is the **state hash**. The state includes the player's
   alert rules and their alerts (D43); it does not include the speed,
   which is not game state.
-- At every Day layer the engine records a **checkpoint**
-  `(tick, state hash)`. Saves carry them; replay compares them and names
+- At the end of every tick that ends a UTC day, once the whole tick has
+  run, the engine records a **checkpoint** `(tick, state hash)`, the
+  tick being the one the game is then at (D98). Saves carry them; replay compares them and names
   the first diverging day ([saves-and-replay.md](saves-and-replay.md)).
 - The encoding also decodes: a **snapshot** of the state at a daily
   checkpoint, checked against that checkpoint's hash, lets a save load

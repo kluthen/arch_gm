@@ -1,0 +1,53 @@
+package content
+
+// @spec-link [[rule_notice_kinds]]
+// @spec-link [[module_content]]
+
+import "github.com/kluthen/arch_gm/internal/registry"
+
+// noticeKind is a notice kind (MS §11.7). It carries no behaviour: the
+// simulation emits it, naming it by a constant equal to its name.
+type noticeKind struct{}
+
+// noticeKindEntries are v0.1's notice kinds, in the order of MS §11.7.
+func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
+	const (
+		whenToUse = "The engine emits it; a scenario never names it."
+		values    = "None: it takes no parameter."
+	)
+	entry := func(name, summary, teaches, sees string) registry.Entry[registry.NoticeKind] {
+		return registry.Entry[registry.NoticeKind]{
+			Name: name, Params: registry.NoParams, Impl: noticeKind{},
+			Doc: registry.Doc{Summary: summary, Teaches: teaches, WhenToUse: whenToUse, TypicalValues: values, PlayerSees: sees},
+		}
+	}
+	return []registry.Entry[registry.NoticeKind]{
+		entry("game_started", "Info, at tick 0: the game has started, with the briefing.",
+			"The briefing is the business the player runs: who the customers are and what they expect.",
+			"The briefing, as the first notice of the game."),
+		entry("customers_lost", "Warning, in a minute in which customers left: how many, by reason.",
+			"Customers leave unhappy with the service, or for other reasons; only the first are the player's to prevent.",
+			`A sentence such as "2 customers cancelled their subscription: 1 unhappy with the service, 1 for other reasons."`),
+		entry("customers_won", "Info, in a minute in which customers joined: how many.",
+			"Growth follows a service customers are happy with.",
+			"How many customers joined the segment."),
+		entry("billing", "Info, at each billing batch: revenue, charges, expenses and the balance.",
+			"Cash flow: the month's revenue against what hosting and expenses cost.",
+			"The batch's revenue, hosting charges, expenses and the balance after it."),
+		entry("action_started", "Info, when a player action is applied: its kind, its target, and when the box is due up.",
+			"Every action takes time, and a restart or a resize costs downtime.",
+			"The action, its box, the new size for a resize, and the instant the box is due up."),
+		entry("action_completed", "Info, when the player's restart or resize has finished.",
+			"An action's effect arrives once it completes, not when it is asked for.",
+			"The action and its box, up again."),
+		entry("objective_met", "Info, when an objective is met before the end.",
+			"What the business set out to do, done.",
+			"The objective's index and kind."),
+		entry("objective_failed", "Critical, when an objective has failed.",
+			"Failing what the business set out to do ends the game.",
+			"The objective's index and kind."),
+		entry("game_ended", "At the end of the game, with the result: critical if lost, info if won.",
+			"How the game ended, and why, is the start of the post-mortem.",
+			"The outcome, won or lost, and the reason."),
+	}
+}

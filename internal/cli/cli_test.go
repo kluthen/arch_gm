@@ -104,7 +104,7 @@ func TestCommandTableHasNoDuplicates(t *testing.T) {
 }
 
 // archgm schema scenario prints the committed schema: generated from the
-// binary's registries, which hold no entry yet, so no kind or model is
+// binary's registries, v0.1's entries, so crash is the one event kind
 // admitted.
 //
 // @test-link [[rule_scenario_schema_generated]]
@@ -137,19 +137,36 @@ func TestSchemaScenarioIsTheCommittedFile(t *testing.T) {
 	if err := json.Unmarshal(committed, &sch); err != nil {
 		t.Fatal(err)
 	}
-	if kinds := sch.Properties.Events.Items.Properties.Kind.Enum; kinds == nil || len(kinds) != 0 {
-		t.Fatalf("event kinds admitted: %v, want an empty list", kinds)
+	if kinds := sch.Properties.Events.Items.Properties.Kind.Enum; len(kinds) != 1 || kinds[0] != "crash" {
+		t.Fatalf("event kinds admitted: %v, want [crash]", kinds)
+	}
+}
+
+// archgm schema save prints the committed save schema.
+//
+// @test-link [[entity_save_document]]
+func TestSchemaSaveIsTheCommittedFile(t *testing.T) {
+	status, stdout, stderr := run("schema", "save")
+	if status != 0 {
+		t.Fatalf("status = %d, want 0 (stderr %q)", status, stderr)
+	}
+	committed, err := os.ReadFile("../../schema/save-v1.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stdout != string(committed) {
+		t.Fatalf("schema/save-v1.schema.json differs from archgm schema save: run make generate")
 	}
 }
 
 // @test-link [[module_cli_commands]]
 func TestSchemaRefusesUnknownDocumentAndMissingArgument(t *testing.T) {
 	status, _, stderr := run("schema", "savegame")
-	if status != 2 || !strings.Contains(stderr, `unknown schema "savegame"; this engine knows: scenario`) {
+	if status != 2 || !strings.Contains(stderr, `unknown schema "savegame"; this engine knows: save, scenario`) {
 		t.Fatalf("status = %d, stderr %q", status, stderr)
 	}
 	status, _, stderr = run("schema")
-	if status != 2 || !strings.Contains(stderr, "usage: archgm schema <scenario>") {
+	if status != 2 || !strings.Contains(stderr, "usage: archgm schema <scenario|save>") {
 		t.Fatalf("status = %d, stderr %q", status, stderr)
 	}
 }

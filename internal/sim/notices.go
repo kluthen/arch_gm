@@ -1,0 +1,201 @@
+package sim
+
+// @spec-link [[entity_notice]]
+// @spec-link [[rule_notice_kinds]]
+// @spec-link [[rule_box_changes_unannounced]]
+// @spec-link [[rule_churn_counted_by_cause]]
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/kluthen/arch_gm/internal/money"
+)
+
+// The notice kinds the simulation emits (MS §11.7), each equal to its
+// registry entry's name.
+const (
+	NoticeGameStarted     = "game_started"
+	NoticeCustomersLost   = "customers_lost"
+	NoticeCustomersWon    = "customers_won"
+	NoticeBilling         = "billing"
+	NoticeActionStarted   = "action_started"
+	NoticeActionCompleted = "action_completed"
+	NoticeObjectiveMet    = "objective_met"
+	NoticeObjectiveFailed = "objective_failed"
+	NoticeGameEnded       = "game_ended"
+)
+
+// NoticeKinds lists the notice kinds the simulation emits, in the order of
+// MS §11.7.
+var NoticeKinds = []string{
+	NoticeGameStarted, NoticeCustomersLost, NoticeCustomersWon, NoticeBilling, NoticeActionStarted,
+	NoticeActionCompleted, NoticeObjectiveMet, NoticeObjectiveFailed, NoticeGameEnded,
+}
+
+// Severity is a notice's severity.
+type Severity int
+
+// The severities.
+const (
+	Info Severity = iota + 1
+	Warning
+	Critical
+)
+
+func (s Severity) String() string {
+	switch s {
+	case Info:
+		return "info"
+	case Warning:
+		return "warning"
+	case Critical:
+		return "critical"
+	}
+	return fmt.Sprintf("Severity(%d)", int(s))
+}
+
+// Field is one of a notice's fields: its name and its value as text in its
+// canonical form (integers in decimal, money with at least two decimals,
+// instants in RFC 3339 UTC).
+type Field struct {
+	Name  string
+	Value string
+}
+
+// Notice is a player-visible, tick-stamped message (entity_notice). Notices
+// are not game state: they are not encoded and change no hash.
+type Notice struct {
+	Tick     int64 // the tick being processed when it was emitted; 0 for game_started
+	Kind     string
+	Severity Severity
+	Text     string // the sentence the player reads
+	Fields   []Field
+}
+
+// TakeNotices returns the notices emitted since the last call, in emission
+// order, and empties the outbox.
+func (g *Game) TakeNotices() []Notice {
+	out := g.outbox
+	g.outbox = nil
+	return out
+}
+
+func (g *Game) notify(kind string, sev Severity, text string, fields ...Field) {
+	g.outbox = append(g.outbox, Notice{Tick: g.tick, Kind: kind, Severity: sev, Text: text, Fields: fields})
+}
+
+func intText(v int64) string { return strconv.FormatInt(v, 10) }
+
+// moneyText writes an amount exactly, with at least two decimals and no
+// trailing zero beyond them: 49.00, 0.0125, -3.50.
+func moneyText(a money.Amount) string {
+	m := uint64(a)
+	sign := ""
+	if a < 0 {
+		sign, m = "-", -uint64(a)
+	}
+	frac := strings.TrimRight(fmt.Sprintf("%06d", m%money.MicrosPerUnit), "0")
+	for len(frac) < 2 {
+		frac += "0"
+	}
+	return fmt.Sprintf("%s%d.%s", sign, m/money.MicrosPerUnit, frac)
+}
+
+func instantText(t time.Time) string { return t.UTC().Format(time.RFC3339) }
+
+func customersText(n int64) string {
+	if n == 1 {
+		return "1 customer"
+	}
+	return intText(n) + " customers"
+}
+
+// started emits game_started, at tick 0, with the briefing.
+func (g *Game) started() {
+	text := "The game has started."
+	if b := strings.TrimSpace(g.sc.Briefing); b != "" {
+		text += " " + b
+	}
+	g.notify(NoticeGameStarted, Info, text, Field{"briefing", g.sc.Briefing})
+}
+
+// customersLost emits customers_lost for a minute in which customers left,
+// with the count by cause.
+func (g *Game) customersLost(segment string, unhappy, other int64) {
+	g.notify(NoticeCustomersLost, Warning,
+		fmt.Sprintf("%s cancelled their subscription: %d unhappy with the service, %d for other reasons.",
+			customersText(unhappy+other), unhappy, other),
+		Field{"segment", segment}, Field{"unhappy", intText(unhappy)}, Field{"other", intText(other)})
+}
+
+// customersWon emits customers_won for a minute in which customers joined.
+func (g *Game) customersWon(segment string, count int64) {
+	g.notify(NoticeCustomersWon, Info, customersText(count)+" subscribed.",
+		Field{"segment", segment}, Field{"count", intText(count)})
+}
+
+// billed emits billing for a batch: its revenue, its hosting charges and
+// its expenses, the last two as what they cost, and the balance after it.
+func (g *Game) billed(revenue, charges, expenses, balance money.Amount) {
+	g.notify(NoticeBilling, Info,
+		fmt.Sprintf("Billing: revenue %s, hosting charges %s, expenses %s; balance %s.",
+			revenue.Display(), charges.Display(), expenses.Display(), balance.Display()),
+		Field{"revenue", moneyText(revenue)}, Field{"charges", moneyText(charges)},
+		Field{"expenses", moneyText(expenses)}, Field{"balance", moneyText(balance)})
+}
+
+// actionStarted emits action_started for a player action applied: its kind
+// and target, the new size for a resize, and the instant the box is due up
+// when it is.
+func (g *Game) actionStarted(kind, target, size string, upAt int64) {
+	text := fmt.Sprintf("%s of %s started", kind, target)
+	fields := []Field{{"kind", kind}, {"target", target}}
+	if size != "" {
+		text = fmt.Sprintf("%s of %s to %s started", kind, target, size)
+		fields = append(fields, Field{"size", size})
+	}
+	if upAt >= 0 {
+		at := g.clock.instant(upAt)
+		text += fmt.Sprintf("; %s is due up at %s", target, instantText(at))
+		fields = append(fields, Field{"up_at", instantText(at)})
+	}
+	g.notify(NoticeActionStarted, Info, capitalize(text)+".", fields...)
+}
+
+// actionCompleted emits action_completed when the player's restart or
+// resize has finished.
+func (g *Game) actionCompleted(kind, target string) {
+	g.notify(NoticeActionCompleted, Info, capitalize(fmt.Sprintf("%s of %s completed; %s is up.", kind, target, target)),
+		Field{"kind", kind}, Field{"target", target})
+}
+
+func (g *Game) objectiveMet(index int, kind string) {
+	g.notify(NoticeObjectiveMet, Info, fmt.Sprintf("Objective %d met: %s.", index, kind),
+		Field{"index", intText(int64(index))}, Field{"kind", kind})
+}
+
+func (g *Game) objectiveFailed(index int, kind string) {
+	g.notify(NoticeObjectiveFailed, Critical, fmt.Sprintf("Objective %d failed: %s.", index, kind),
+		Field{"index", intText(int64(index))}, Field{"kind", kind})
+}
+
+// gameEnded emits game_ended with the outcome and the reason: critical if
+// the game is lost, info if it is won.
+func (g *Game) gameEnded(outcome, reason string) {
+	sev := Info
+	if outcome == OutcomeLost {
+		sev = Critical
+	}
+	g.notify(NoticeGameEnded, sev, fmt.Sprintf("The game has ended: %s (%s).", outcome, reason),
+		Field{"outcome", outcome}, Field{"reason", reason})
+}
+
+func capitalize(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
+}

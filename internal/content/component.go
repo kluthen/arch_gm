@@ -1,0 +1,51 @@
+package content
+
+// @spec-link [[module_content]]
+// @spec-link [[req_simplest_catalogue]]
+// @spec-link [[api_registry_entry_interfaces]]
+
+import "github.com/kluthen/arch_gm/internal/registry"
+
+// The component parameters (MS §11.1). The scenario loader keys its stage 3
+// check of base_mem_mb against the sizes' RAM on this name.
+const (
+	paramBootTime         = "boot_time"
+	paramBaseMemMB        = "base_mem_mb"
+	paramMemPerInflightMB = "mem_per_inflight_mb"
+	paramMaxQueue         = "max_queue"
+)
+
+// component is a box kind: server and database differ only by their
+// defaults.
+type component struct{}
+
+// Box reads the box's parameters.
+func (component) Box(p registry.Block) registry.BoxSpec {
+	return registry.BoxSpec{
+		BootTime:         value(p, paramBootTime, registry.Duration).Duration,
+		BaseMemMB:        value(p, paramBaseMemMB, registry.Integer).Int,
+		MemPerInflightMB: value(p, paramMemPerInflightMB, registry.Integer).Int,
+		MaxQueue:         value(p, paramMaxQueue, registry.Integer).Int,
+	}
+}
+
+// componentDefaults are what a component's parameters default to.
+type componentDefaults struct {
+	bootTime, baseMemMB, memPerInflightMB, maxQueue string
+}
+
+// componentParams is a component's parameter specification with its
+// defaults. base_mem_mb's maximum here is the largest RAM a size may have;
+// the box's own sizes bound it at stage 3.
+func componentParams(d componentDefaults, inflight string) registry.Spec {
+	return registry.Spec{
+		{Name: paramBootTime, Type: registry.Duration, Unit: "s", Min: "5s", Max: "30m", Default: d.bootTime,
+			Doc: "Time from a restart, a resize or running out of memory until the box is up again."},
+		{Name: paramBaseMemMB, Type: registry.Integer, Unit: "MB", Min: "0", Max: "1048576", Default: d.baseMemMB,
+			Doc: "Memory used at idle; at most the RAM of the box's size and of every size it may be resized to."},
+		{Name: paramMemPerInflightMB, Type: registry.Integer, Unit: "MB", Min: "0", Max: "4096", Default: d.memPerInflightMB,
+			Doc: "Memory per " + inflight + " in flight."},
+		{Name: paramMaxQueue, Type: registry.Integer, Unit: "requests", Min: "1", Max: "100000", Default: d.maxQueue,
+			Doc: "Backlog beyond which requests are rejected."},
+	}
+}

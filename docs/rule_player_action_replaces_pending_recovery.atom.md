@@ -4,7 +4,8 @@ status: DRAFT
 tags: [v0.1, box-states]
 parents:
   - [[req_box_states]]
-dependents: []
+dependents:
+  - [[api_entry_state_access]]
 type: RULE
 layer: BUSINESS
 version: 0.1

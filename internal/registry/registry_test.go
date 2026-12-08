@@ -4,17 +4,30 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"github.com/kluthen/arch_gm/internal/customers"
 )
 
 type testEvent struct{}
+
+func (testEvent) Fire(Game, int, Block) bool { return false }
 
 type testKind struct{ traits []TraitRule }
 
 func (k testKind) Traits() []TraitRule { return k.traits }
 
+func (testKind) Segment(Block) SegmentSpec { return SegmentSpec{} }
+
+// testModel is a model of any trait: it implements every trait's interface.
 type testModel struct{ trait string }
 
-func (m testModel) Trait() string { return m.trait }
+func (m testModel) Trait() string                                      { return m.trait }
+func (testModel) Activity(Block) customers.Activity                    { return nil }
+func (testModel) Journey(Block) Journey                                { return Journey{} }
+func (testModel) Satisfaction(Block) (customers.Satisfaction, float64) { return nil, 0 }
+func (testModel) Churn(Block) customers.Churn                          { return nil }
+func (testModel) Acquisition(Block) customers.Acquisition              { return nil }
+func (testModel) Billing()                                             {}
 
 func fullDoc() Doc {
 	return Doc{

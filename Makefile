@@ -16,7 +16,7 @@ MODULE := github.com/kluthen/arch_gm
 # The simulation packages (MS §5.1), tested without the race detector: they
 # start no goroutine. A chunk adding one lists it here as well as in
 # internal/detmath's rules test.
-SIM_PKGS := detmath rng money flow customers ledger
+SIM_PKGS := sim detmath rng money flow customers ledger content
 
 .PHONY: check-env build test lint generate
 
@@ -48,3 +48,5 @@ lint: check-env
 generate: check-env
 	go run ./cmd/archgm schema scenario > schema/scenario-v1.schema.json.tmp
 	mv schema/scenario-v1.schema.json.tmp schema/scenario-v1.schema.json
+	go run ./cmd/archgm schema save > schema/save-v1.schema.json.tmp
+	mv schema/save-v1.schema.json.tmp schema/save-v1.schema.json

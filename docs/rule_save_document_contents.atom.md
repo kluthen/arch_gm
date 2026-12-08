@@ -8,7 +8,8 @@ human_name: What a save contains
 tags: [v0.1, saves]
 parents:
   - [[req_save_and_replay]]
-dependents: []
+dependents:
+  - [[entity_save_document]]
 layer: BUSINESS
 ---
 

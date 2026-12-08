@@ -1,6 +1,13 @@
 # v0.1 — Build plan
 
-Status: v8 (2026-12-08): wave 2's records carried into chunks 10, 11
+Status: v10 (2026-12-08): chunk 10's record (chunk 15 builds stage 3's
+`market_size` check; chunk 10's Revisions name the atoms its stage 3
+and `customer_count` calls change); writes in spec D101–D103. v9:
+wave 3's preflight corrections (chunks 10 to
+15, 17 and 18: `registry`'s engine methods first in chunk 10, `sim`'s
+`Options.Without`, `Events()` and sensor readings in chunk 11, the save
+schema in `make generate`, the atoms of chunks 10 to 13); writes in
+spec D98–D100. v8: wave 2's records carried into chunks 10, 11
 and 15 (stage 3 keyed on parameter names, the models' parameter
 structs and real defaults, the flow and ledger calls of the tick); the
 owner's κ = 3; writes in spec D96, D97. v7: wave 2's preflight corrections (atoms of
@@ -92,7 +99,7 @@ before the `@` so `make check-env` still reads it):
 |---|---|---|---|
 | 1 | 1, 2, 4, 5 (chunk 3 dropped) | G1, G2, G7, G8 | merged (2026-12-08) |
 | 2 | 6, 7, 8, 9 | wave 1, G3 | merged (2026-12-08) |
-| 3 | 10, 11, 12 | wave 2 | planned |
+| 3 | 10, 11, 12 | wave 2 | merged (2026-12-08) |
 | 4 | 13, 14, 15, 16 | wave 3 | planned |
 | 5 | 17, 18, 19 | wave 4 | planned |
 | 6 | 20, 21, 22, 23 | wave 5 | planned |
@@ -763,7 +770,17 @@ checks' result (bankruptcy, then cash objectives in file order).
 
 ### Chunk 10 — Content: the v0.1 registry entries
 
-Status: planned
+Status: merged (w3, 46644b2)
+Record: 10a dfb7d3b merged c407ba9 (early, so chunk 11 could build on
+`engine.go`); 10b f564963 merged 46644b2. Added files `content/component.go`,
+`values.go`, `timings.go`; also changed `cli/cli_test.go`. Beyond the spec,
+reported to spec-writer: a stage 3 check `recover_after_with_auto_only`
+(MS §11.4, absent from §12.1's list; without it a crash with `auto` and no
+`recover_after` would panic in `Fire`), with fixture `recover-after-missing.yaml`.
+Calls: `market_size` ≥ initial customers (§8.5) stated in the entry's
+documentation, not checked; `weekly_table`'s `weekdays`/`weekend` and
+`request_response`'s `steps` required; `customer_count` with `on` = `start`
+is due at tick 0.
 Wave: 3
 Depends on: 4, 6, 7, 8, 9
 Architecture capture: W3-a (shared with chunk 11): the interfaces
@@ -775,14 +792,19 @@ that `sim` and `content` import each other in one direction only.
 The trait models' interfaces are `customers`' own (W2-c,
 `module_customer_segment`): the registry entries wrap them and never
 define a second set; `keep_cash_above` is judged from `ledger`'s cash
-check result (W2-d), never by comparing the balance again. W3-a also
-says where stage 3's cross-parameter checks live: chunk 6 keys them on
-parameter names, since the registry interfaces had no methods before
-W3-a; W3-a may move them onto the entries, or leave them keyed on names.
+check result (W2-d), never by comparing the balance again. W3-a leaves
+stage 3's cross-parameter checks in the loader, keyed on the parameter
+names the entries declare.
 
 - Goal: the simplest catalogue as registry entries, each with its
   parameters, its behaviour and its documentation.
-- Scope: in: one file per entry: components `server` and `database`
+- Scope: in: **first, `internal/registry/engine.go`** (W3-a): the
+  methods the simulation calls on the registries' element types, their
+  value types, and `Game` with the box states and changes; and
+  `CheckComplete` in `registry.go` requiring each trait model to
+  implement its trait's interface. The chunk commits it before the
+  entries, so chunk 11 builds against it. Then one file per entry:
+  components `server` and `database`
   (§11.1 defaults and ranges) and sizes; segment kind `self_serve` and
   its six trait models, each entry wrapping the model `customers`
   implements behind its trait's interface; actions `restart` and
@@ -798,9 +820,13 @@ W3-a; W3-a may move them onto the entries, or leave them keyed on names.
   **The parameter names stage 3 keys on** (chunk 6): a journey step's
   box is `steps[].box`; the journey model's `timeout` and `apdex_t`;
   the satisfaction model's `rise_time` and `fall_time`; an objective's
-  instant is `on` (which may equal `end`). The entries use these names; if W3-a
-  moves the checks onto the entries, their codes, paths and messages
-  stay as they are and chunk 6's fixtures per rule pass unchanged.
+  instant is `on` (which may equal `end`). The entries use these names
+  and the checks stay in the loader, so chunk 6's fixtures per rule pass
+  unchanged. **One more stage 3 check** (spec D99), in the loader and
+  keyed on the name `base_mem_mb` like the others: each box's value,
+  after defaults, at most the `ram_mb` of its size and of every size in
+  its availability list, else the finding `base_mem_above_ram`, with
+  an invalid fixture.
   **Registry values map onto the models' parameter structs**
   (chunk 8: `customers`' `*Params`, a list read into a
   `[24]float64`, durations as durations, an absent `market_size` as
@@ -812,10 +838,13 @@ W3-a; W3-a may move them onto the entries, or leave them keyed on names.
   `internal/scenario/testdata/standins.schema.json` changes only if the
   stand-ins themselves change.
   Out: the tick loop that calls them (chunk 11).
-- Files: `internal/content/` (about fifteen small files, one per entry),
-  `internal/content/content_test.go`, `internal/cli/registries.go`,
-  `schema/scenario-v1.schema.json`; `internal/scenario/semantics.go`
-  and its tests only if W3-a moves stage 3's cross-parameter checks.
+- Files: `internal/registry/engine.go`, `internal/registry/registry.go`,
+  `internal/registry/registry_test.go`,
+  `internal/registry/engine_test.go`, `internal/content/` (about
+  fifteen small files, one per entry), `internal/content/content_test.go`,
+  `internal/cli/registries.go`, `schema/scenario-v1.schema.json`,
+  `internal/scenario/semantics.go`, `internal/scenario/fixtures_test.go`,
+  `testdata/scenarios/invalid/base-mem-above-ram.yaml`.
 - Spec sections: [11.1](master-spec.md#111-components),
   [11.2](master-spec.md#112-segment-kind-self_serve-and-its-trait-models),
   [11.3](master-spec.md#113-actions),
@@ -824,16 +853,27 @@ W3-a; W3-a may move them onto the entries, or leave them keyed on names.
   [11.6](master-spec.md#116-objectives),
   [11.7](master-spec.md#117-notices),
   [11.8](master-spec.md#118-ledger-entry-kinds),
+  [12.1](master-spec.md#121-stages) (stage 3),
   [13.3](master-spec.md#133-availability); items 3, 10, 18.
 - Atoms: `vision_arch_gm`, `req_simplest_catalogue`,
+  `module_content`, `api_registry_entry_interfaces`,
+  `api_entry_state_access`, `rule_registry_entry_contract`,
+  `rule_segment_traits_are_models`, `rule_seeded_random_streams`,
+  `rule_absent_data_is_data`,
   `rule_restart_action`, `rule_resize_action`, `rule_crash_event`,
   `rule_event_timing_fixed_or_windowed`,
   `rule_event_declares_felt_or_unnoticed`,
   `rule_host_metrics_basic_sensor`, `rule_objective_survive`,
   `rule_objective_customer_count`, `rule_objective_keep_cash_above`,
   `rule_notice_kinds`, `rule_ledger_append_only`.
-- Revisions: none.
+- Revisions: `rule_validator_reference_checks` (stage 3 also checks
+  each box's `base_mem_mb` against the RAM of its sizes, spec D99, and
+  that a crash's `recover_after` is given when its `recovery` is
+  `auto`, and only then, spec D101); `rule_objective_customer_count`
+  (an `on` equal to `start` is judged after tick 0, spec D103).
 - Done when:
+  - a trait model registered for a trait without that trait's
+    interface fails the completeness check;
   - every entry is registered with its parameters and complete
     documentation;
   - the §10.4 example loads against the real entries, and the committed
@@ -848,15 +888,31 @@ W3-a; W3-a may move them onto the entries, or leave them keyed on names.
   - each action's precondition depends only on the player's own action
     in progress;
   - a windowed crash draws the same tick for the same seed, anywhere in
-    its window, both ends included.
+    its window, both ends included;
+  - a box whose `base_mem_mb` is above the RAM of its size, or of a size
+    in its availability list, is refused at stage 3 with
+    `base_mem_above_ram`, and one equal to the RAM loads.
 - Verification: chunk checks.
-- Split rule: 10a components, sizes, segment kind and trait models,
-  sensor, notice and ledger kinds; 10b actions, the crash and its
-  timings, objectives.
+- Split rule: 10a `engine.go` and the completeness check (first),
+  components, sizes, segment kind and trait models, sensor, notice and
+  ledger kinds; 10b actions, the crash and its timings, objectives, the
+  `base_mem_mb` check.
 
 ### Chunk 11 — The simulation core
 
-Status: planned
+Status: merged (w3, 5485803)
+Record: 11a 1013333, 11b a03ca0d, merged 5485803. No deviation from the
+spec; `engine.go` unchanged. Calls: hook layers `queue`, `flow`, `minute`,
+`checks`, `day`; the encoding's fixed-count sections carry no length
+prefix, bankrupt written −1 in the failure list; objectives judged on
+cash-check ticks, their dated tick and the last tick, a failure leaving the
+rest unresolved, `survive` failing alongside bankruptcy, a won game's
+reason `end`; `objective_met` only before the end; customer-minutes of bad
+service add N × Asum/60 for each minute with traffic below adequacy;
+accessors for chunks 13 and 14 (`Boxes`, `BoxState`, `Readings`,
+`Customers`, `Balance`, `Objectives`, `Encode`, …); `New` refuses anything
+but one segment. Risk: `complete()` derives the finished action's kind from
+`restart`/`resize` by name.
 Wave: 3
 Depends on: 6, 7, 8, 9, 10
 Architecture capture: W3-a (with chunk 10); W3-b: the canonical state
@@ -897,8 +953,15 @@ that journals them (chunk 17's session); the per-layer timing hook
   when a restart or resize finishes, `objective_met`,
   `objective_failed`, `game_ended` with the result; none for what
   happens to a box unprompted; day checkpoints (canonical encoding,
-  SHA-256); NaN and infinity aborts; `Step(n)` returning why it
-  stopped; a per-layer timing hook, off by default. Out: the alert
+  SHA-256), taken as MS §6.3 says (spec D98); NaN and infinity aborts;
+  `Step(n)` returning why it stopped; a per-layer timing hook, off by
+  default; **the sensors sampled at the minute layer**, each box's
+  latest readings kept as game state (encoded), which chunk 13's alerts
+  and chunk 14's views read; **`Options.Without`**, a game built
+  without some events (the validator's healthy and ablation runs), and
+  **`Events()`**, each event's drawn tick and outcome (validator
+  stage 5, `replay --events`): chunks 15 and 18 don't touch `sim`, so
+  chunk 11 provides both (`module_simulation`). Out: the alert
   step (chunk 13); submission checks (chunk 17); the notices journal
   and `since` (chunk 17).
 - Files: `internal/sim/clock.go`, `internal/sim/state.go`,
@@ -912,9 +975,12 @@ that journals them (chunk 17's session); the per-layer timing hook
   [6.6](master-spec.md#66-state-hash-and-checkpoints),
   [7.5](master-spec.md#75-box-states),
   [9.3](master-spec.md#93-cash-checks),
+  [11.5](master-spec.md#115-sensor-host_metrics_basic),
   [11.6](master-spec.md#116-objectives),
   [11.7](master-spec.md#117-notices); items 1, 3, 4, 7.
 - Atoms: `vision_arch_gm`, `contract_arch_gm`,
+  `module_simulation`, `specification_state_encoding`,
+  `entity_notice`, `api_entry_state_access`,
   `req_deterministic_simulation`, `rule_tick_is_one_game_second`,
   `rule_real_utc_calendar`, `rule_tick_processing_order`,
   `rule_slow_layers_read_minute_integrals`,
@@ -924,11 +990,23 @@ that journals them (chunk 17's session); the per-layer timing hook
   `rule_out_of_memory_kill`, `rule_box_billed_in_every_state`,
   `req_winning_and_losing`, `rule_objective_status`,
   `rule_failures_on_one_tick_ordered`, `rule_end_of_game_result`,
-  `rule_box_changes_unannounced`, `rule_notice_kinds`.
-- Revisions: none.
+  `rule_box_changes_unannounced`, `rule_notice_kinds`,
+  `rule_billing_on_the_first`, `rule_bankruptcy_below_overdraft`,
+  `rule_saturation_builds_backlog_then_rejects`,
+  `rule_churn_counted_by_cause`, `rule_unbilled_hosting_reported`,
+  `rule_customers_not_won_tracked`, `rule_host_metrics_basic_sensor`.
+- Revisions: `rule_tick_processing_order` (step 4 no longer takes the
+  checkpoint; spec D98), revised by the documentalist at the wave sync.
 - Done when:
   - a tick runs its steps in §6.3's order; an action stamped `n` applies
     in tick `n`'s queue phase;
+  - a game started at 00:00 UTC records its first checkpoint at tick
+    86400, hashing the state once that day's last tick has run;
+  - with an event left out, it never fires and every other event fires
+    at the same tick; `Events()` gives each event's drawn tick and
+    outcome;
+  - a box's sensor readings change only at a minute's end, and give no
+    data for a minute the box was never up;
   - every box-state transition of §7.5 is covered, including a restart
     during an auto-recovery wait and one during an OOM restart;
   - a saturated box's backlog grows across ticks (carried back, not
@@ -946,12 +1024,20 @@ that journals them (chunk 17's session); the per-layer timing hook
     crash, an OOM restart and an auto-recovery emit none.
 - Verification: chunk checks.
 - Split rule: 11a clock, state, queue, tick order and layers, encoding
-  and checkpoints, the timing hook; 11b box states and completions,
-  actions and events applied, game checks, end and result, the notices.
+  and checkpoints, the timing hook, `Options.Without`; 11b box states
+  and completions, actions and events applied, `Events()`, the sensor
+  readings, game checks, end and result, the notices.
 
 ### Chunk 12 — The save document
 
-Status: planned
+Status: merged (w3, fcfcaa3)
+Record: d750be5, merged fcfcaa3. No deviation from the spec. Also changed
+`internal/cli/cli_test.go`. Calls: shape checks also require a non-empty
+`engine` and `scenario.id`, `scenario.document` an object, required fields
+present and not null, and refuse miscased and repeated keys; an action's
+`kind` is only checked non-empty and its tick against the save's tick is
+left to replay; `Encode` checks shape before writing; file errors wrap the
+OS error; no directory fsync after the rename.
 Wave: 3
 Depends on: 6
 Architecture capture: W3-c: the save document's Go type and JSON
@@ -962,18 +1048,19 @@ Architecture capture: W3-c: the save document's Go type and JSON
   the action log with alert actions, the checkpoints); pretty JSON in a
   stable key order; strict reading (16 MiB, unknown fields and trailing
   data refused); the atomic write (write, then rename);
-  `archgm schema save` and its committed schema. `save` holds documents
-  and their files only, and imports neither `session` nor anything
+  `archgm schema save` and its committed schema, which `make generate`
+  also writes and `CLAUDE.md`'s list of generated files names. `save`
+  holds documents and their files only, and imports neither `session` nor anything
   above it (MS §5.1); the engine version it records read from
   `internal/version` (chunk 6, spec D80), never from `cli`. Out: replay
   (chunks 17, 18, in `session`), the snapshot file (chunk 19).
 - Files: `internal/save/document.go`, `internal/save/io.go`,
   `internal/save/document_test.go`, `internal/cli/schema.go`,
-  `schema/save-v1.schema.json`.
+  `schema/save-v1.schema.json`, `Makefile`, `CLAUDE.md`.
 - Spec sections: [15.1](master-spec.md#151-the-save-document),
   [14.6](master-spec.md#146-http) (Limits); items 9, 14.
-- Atoms: `vision_arch_gm`, `req_save_and_replay`,
-  `rule_save_document_contents`, `rule_save_input_bounded`.
+- Atoms: `vision_arch_gm`, `req_save_and_replay`, `entity_save_document`,
+  `module_save`, `rule_save_document_contents`, `rule_save_input_bounded`.
 - Revisions: none.
 - Done when:
   - a save round-trips byte for byte;
@@ -988,7 +1075,9 @@ Wave: 4
 Depends on: 11
 Architecture capture: W4-a: the alert condition grammar; the observable
 name space and its value lookup, shared with chunk 14's views; the
-alert state in the canonical encoding; `Step`'s stop-on-alert.
+alert state in the canonical encoding, a section appended to
+`specification_state_encoding` after its section 9; `Step`'s
+stop-on-alert.
 
 - Goal: the player's alert rules are game state, evaluated in the
   tick's last step, and can stop a run at the firing tick.
@@ -1007,6 +1096,7 @@ alert state in the canonical encoding; `Step`'s stop-on-alert.
   7), [14.3](master-spec.md#143-alert-rules),
   [13.2](master-spec.md#132-the-player-view-in-v01); items 1, 15.
 - Atoms: `vision_arch_gm`, `req_alert_rules`,
+  `specification_state_encoding`,
   `rule_alert_condition_forms`, `rule_alert_evaluation_points`,
   `rule_alert_lifecycle`, `rule_alert_actions_are_player_actions`,
   `rule_notices_are_not_alerts`.
@@ -1040,7 +1130,9 @@ omniscient states, §13.2) and the actions listing (§13.3).
   17).
 - Files: `internal/view/view.go`, `internal/view/observables.go`,
   `internal/view/view_test.go`, `internal/avail/avail.go`,
-  `internal/avail/avail_test.go`.
+  `internal/avail/avail_test.go`; `internal/registry/engine.go` if the
+  resize listing's size enum needs a method on `registry.Action`
+  (W4-b).
 - Spec sections: [13.1](master-spec.md#131-views),
   [13.2](master-spec.md#132-the-player-view-in-v01),
   [13.3](master-spec.md#133-availability); item 13.
@@ -1070,12 +1162,14 @@ and its schema.
 - Goal: `archgm validate` is the deterministic gate: well-formed, runs,
   every event fires, each felt or unnoticed as declared.
 - Scope: in: stages 1 to 3 taken as the scenario loader reports them
-  (chunk 6's finding document, whether W3-a leaves stage 3's
-  cross-parameter checks in `scenario` or moves them onto the entries:
-  codes and paths are the same either way); stages 4 to 7 (the idle and
-  healthy runs, events firing
-  with effect, an ablation run per event against `expect`, the
-  determinism repeat); the felt, unnoticed and ambiguous thresholds;
+  (chunk 6's finding document; W3-a left stage 3's cross-parameter
+  checks in `scenario`); one stage 3 check added to the loader,
+  `market_size_below_initial_customers` (each segment's `market_size`,
+  when given, at least its `initial_customers`; spec D102), keyed on
+  the parameter names like chunk 10's, with its invalid fixture;
+  stages 4 to 7, through `sim`'s `Options.Without` and `Events()`
+  (chunk 11) (the idle and healthy runs, events firing with effect, an
+  ablation run per event against `expect`, the determinism repeat); the felt, unnoticed and ambiguous thresholds;
   the report (summaries, the lowest balance, the runway at zero
   customers, the settle level over the last seven days, drawn ticks,
   felt measurements) and its warnings; text and `--json`, `--write`,
@@ -1087,8 +1181,11 @@ and its schema.
   `internal/validate/warnings.go`, `internal/validate/validate_test.go`,
   `internal/cli/validate.go`,
   `schema/validation-report-v1.schema.json`,
-  `testdata/scenarios/valid/`.
-- Spec sections: [12.1](master-spec.md#121-stages),
+  `testdata/scenarios/valid/`; `internal/scenario/semantics.go` and
+  its test (the `market_size` check),
+  `testdata/scenarios/invalid/market-size-below-initial-customers.yaml`.
+- Spec sections: [8.5](master-spec.md#85-parameters-and-defaults),
+  [12.1](master-spec.md#121-stages),
   [12.2](master-spec.md#122-felt-and-unnoticed),
   [12.3](master-spec.md#123-report), [12.4](master-spec.md#124-cost);
   items 10, 11.
@@ -1096,13 +1193,17 @@ and its schema.
   `rule_validator_reference_checks`, `rule_felt_or_unnoticed_by_ablation`,
   `rule_validator_report_contents`, `rule_validator_warnings`,
   `rule_supported_topology`, `rule_event_declares_felt_or_unnoticed`.
-- Revisions: none.
+- Revisions: `rule_validator_reference_checks` (stage 3 also checks
+  `market_size` against the segment's initial customers, spec D102).
 - Done when:
   - an unnoticed event leaves satisfaction, customers and the ledger
     bit-identical; a felt one differs by 0.01 or a customer; an event
     in between is refused as ambiguous;
   - each warning of §12.3 has a fixture that raises it;
-  - an event that fires without effect in the idle run is refused.
+  - an event that fires without effect in the idle run is refused;
+  - a segment whose `market_size` is below its `initial_customers` is
+    refused at stage 3 with `market_size_below_initial_customers`, one
+    equal to them loads, and one without `market_size` loads.
 - Verification: chunk checks; M2b at the wave
   gate.
 - Split rule: 15a stages 4 to 7 and the ablation; 15b the report, the
@@ -1165,7 +1266,8 @@ imports `save` for the documents and their files, never the reverse.
 - Files: `internal/session/session.go`, `internal/session/act.go`,
   `internal/session/journals.go`, `internal/session/history.go`,
   `internal/session/replay.go`, `internal/session/session_test.go`,
-  `internal/session/replay_test.go`.
+  `internal/session/replay_test.go`; `internal/registry/engine.go` if
+  submission's `size` check needs a method on `registry.Action` (W5-a).
 - Spec sections: [14.1](master-spec.md#141-session-operations),
   [6.3](master-spec.md#63-tick-processing-order),
   [15.2](master-spec.md#152-replay); items 1, 7, 12, 15.
@@ -1198,7 +1300,7 @@ Architecture capture: W5-b: the golden directory's layout (§15.3) and
   every push.
 - Scope: in: `archgm replay <save> [--verify] [--events] [--rerecord]
   [--view]`; `--events` lists each event's tick and whether it fired
-  with effect; `--rerecord` rewrites the checkpoints and the engine
+  with effect (from `sim`'s `Events()`, chunk 11); `--rerecord` rewrites the checkpoints and the engine
   version; the version mismatch message; the golden harness, an
   external test package (`package save_test`) so it may import
   `session` (and later `stream`) without a cycle

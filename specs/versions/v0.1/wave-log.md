@@ -244,3 +244,120 @@ For the owner (end review, nothing blocks):
 
 Open gates after wave 2: G4 (push), G5 (LLM runs, wave 9), G6 (end
 review). The branch `v0.2-prep` stays open (v0.2's preparation).
+
+## Wave 3 — chunks 10, 11, 12
+
+Started 2026-12-08. Branch `v0.1-w3`, worktree
+`/home/bastien/work/arch_gm-wt/v0.1-w3`, cut from `main` at f233aff. κ = 3;
+chunk 11 runs after chunk 10 (an in-wave chain on W3-a).
+
+**Preflight** (documentalist, c2015f9): every chunk proceeds. Chunk 11 has
+a business wording point, `rule_tick_processing_order`, settled by D98 and
+revised at the sync.
+
+| Chunk | Verdict | Captures |
+|---|---|---|
+| 10 | proceed | W3-a: `module_content`, `api_registry_entry_interfaces`, `api_entry_state_access` (+ `specification_package_dependencies` revised) |
+| 11 | proceed (D98 for the checkpoint) | W3-a, W3-b: `module_simulation`, `specification_state_encoding`, `entity_notice` |
+| 12 | proceed | W3-c: `entity_save_document`, `module_save` |
+
+The preflight's corrections went to spec-writer as plan v9 (4513da5):
+- D98: the daily checkpoint is taken once the tick ending at a UTC
+  midnight has run, recorded as t+1.
+- D99: stage 3 checks `base_mem_mb` against the RAM of the box's sizes,
+  built by chunk 10.
+- D100: MS §5.1's imports. The model packages know only `rng`, `detmath`
+  and `money`; `registry` imports `customers`, `money` and `rng`.
+- Calls L57 to L59; the chunks' Files, Atoms and Scope lines.
+
+For the sync: `specification_package_dependencies` still says the model
+packages know `registry`, against D100.
+
+For the owner's end review: W3-a's design calls (the interfaces in
+`registry`; `sim` and `content` never import each other; stage 3's checks
+keyed on names; marker entries; `mem` rounded half up); W3-b's (the state
+encoding's field order, the queue derived, notices not game state); W3-c's
+(raw action params, the scenario hash checked in `session`, the save schema
+`$ref`s the scenario schema); `entity_save_document` and `module_content`'s
+names on the contract surface once promoted; D98 changes
+`rule_tick_processing_order`, a BUSINESS atom (delegated sign-off).
+
+**Chunk 12** merged fcfcaa3 (d750be5). Every Done-when item passed.
+Figures: 1 agents, 39 tool calls, 3.9M tokens in / 56k out, max context 143k, $2.55 at API prices
+
+**Chunk 11 started early**, once chunk 10a merged (c407ba9: `engine.go`
+with every W3-a interface). It runs beside 10b, with test doubles for
+the entries 10b has not merged yet, and switches to the real ones before
+its final commit. It stops rather than change `engine.go`.
+
+**Chunk 10** merged 46644b2 (10a dfb7d3b / c407ba9, 10b f564963). Every
+Done-when item passed. For spec-writer at the wave's end: §12.1 should list
+`recover_after_with_auto_only`; decide whether stage 3 checks
+`market_size` ≥ initial customers (§8.5). The two-way check of notice-kind
+constants against the entries moves to chunk 11's tests (passed on).
+Figures: 1 agents, 60 tool calls, 9.2M tokens in / 76k out, max context 221k, $4.40 at API prices
+
+**Chunk 11** merged 5485803 (11a 1013333, 11b a03ca0d). Every Done-when
+item passed (31 tests); it ended on the real content entries. An informal
+reading of about 0.2 µs per tick (not a measurement; M2 is chunk 16's,
+wave 4).
+Figures: 1 agents, 72 tool calls, 11.5M tokens in / 89k out, max context 233k, $5.10 at API prices
+
+**Wave gate** (2026-12-08, armenelos, go1.27.4): `make lint test` passed
+(13 packages; race detector on cli, registry, save, scenario, version);
+`make generate` left no diff. No measurement is assigned to wave 3. No
+dependency changed.
+
+**Spec points during the wave** (spec-writer, plan v10, 8fde6f0):
+- D101 ratifies chunk 10's `recover_after_with_auto_only`, which also
+  refuses `manual` with a `recover_after`; the code already did.
+- D102: `market_size_below_initial_customers` becomes a stage 3 check,
+  built by chunk 15 in wave 4.
+- D103: the required entry parameters, and `customer_count` with `on` =
+  `start` judged at tick 0.
+- Calls L60 to L62.
+
+**Sync** (documentalist, 918d65f). It applied D98 to
+`rule_tick_processing_order`, D99 and D101 to
+`rule_validator_reference_checks`, D103 to `rule_objective_customer_count`,
+and D100 to `specification_package_dependencies`. It aligned the W3
+captures with the code. Moved from DRAFT to REVIEW: `module_content`,
+`api_registry_entry_interfaces`, `api_entry_state_access`,
+`module_simulation`, `entity_notice`, `entity_save_document`,
+`module_save`. `specification_state_encoding` stays DRAFT until the decoder
+exists (chunk 19). No drift. The driver added two missing test links
+(ed28e19).
+
+**For wave 4:**
+- Chunk 13 must record the daily checkpoint after the alert step (D98).
+  Today `tick.go` records it after the game checks, because the alert step
+  doesn't exist yet.
+- Chunk 15 builds D102.
+
+**Report.** Chunks 10, 11 and 12 merged; none moved, none stopped.
+- Order: chunk 10 merged its first half early so chunk 11 could start on
+  `engine.go`; chunk 11 ended on the real entries.
+- Wave cost: 8 agents, 373 tool calls, 48.6M tokens in / 391k out, max
+  context 282k (the driver), $23.42 at API prices.
+- By role: coding-leader 51%, documentalist 29%, spec-writer 13%, driver
+  7%.
+- By chunk: 10 $4.40, 11 $5.10, 12 $2.55.
+- No agent above 300k. The driver's context is the largest; a fresh driver
+  session after this wave is advisable.
+- `doc-ids compare main v0.1-w3`: no collision. Merged into `main` under
+  the standing authority.
+
+For the owner (end review, nothing blocks):
+- calls L57 to L62 and rulings D98 to D103;
+- W3's design calls;
+- at the end of the game, an objective entry still Pending would leave
+  the objective `unresolved` and the game won, while MS §11.6 says every
+  objective resolves. No v0.1 entry can do this;
+- `complete()` names a finished player action `restart` or `resize` from
+  the box state, so a third box action would be announced wrongly;
+- `req_simplest_catalogue` doesn't mention D103's required parameters
+  (wording only, no contradiction);
+- `entity_save_document` and `module_content`'s names on the contract
+  surface once promoted.
+
+Open gates: G4, G5, G6. Branch `v0.2-prep` still open.

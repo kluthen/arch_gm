@@ -68,7 +68,10 @@
               },
               "for": {
                 "type": "string",
-                "enum": []
+                "enum": [
+                  "database",
+                  "server"
+                ]
               },
               "vcpu": {
                 "description": "Virtual CPUs.",
@@ -130,7 +133,10 @@
               },
               "kind": {
                 "type": "string",
-                "enum": []
+                "enum": [
+                  "database",
+                  "server"
+                ]
               },
               "label": {
                 "description": "The box's name on the map.",
@@ -151,7 +157,117 @@
               "label",
               "size"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "database"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "params": {
+                      "type": "object",
+                      "properties": {
+                        "boot_time": {
+                          "description": "Time from a restart, a resize or running out of memory until the box is up again.",
+                          "type": "string",
+                          "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                          "minLength": 2,
+                          "x-range": {
+                            "minimum": "5s",
+                            "maximum": "30m"
+                          },
+                          "default": "120s"
+                        },
+                        "base_mem_mb": {
+                          "description": "Memory used at idle; at most the RAM of the box's size and of every size it may be resized to.",
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1048576,
+                          "default": 512
+                        },
+                        "mem_per_inflight_mb": {
+                          "description": "Memory per active query in flight.",
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4096,
+                          "default": 8
+                        },
+                        "max_queue": {
+                          "description": "Backlog beyond which requests are rejected.",
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100000,
+                          "default": 100
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "server"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "params": {
+                      "type": "object",
+                      "properties": {
+                        "boot_time": {
+                          "description": "Time from a restart, a resize or running out of memory until the box is up again.",
+                          "type": "string",
+                          "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                          "minLength": 2,
+                          "x-range": {
+                            "minimum": "5s",
+                            "maximum": "30m"
+                          },
+                          "default": "60s"
+                        },
+                        "base_mem_mb": {
+                          "description": "Memory used at idle; at most the RAM of the box's size and of every size it may be resized to.",
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1048576,
+                          "default": 512
+                        },
+                        "mem_per_inflight_mb": {
+                          "description": "Memory per request in flight.",
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4096,
+                          "default": 2
+                        },
+                        "max_queue": {
+                          "description": "Backlog beyond which requests are rejected.",
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100000,
+                          "default": 500
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            ]
           }
         },
         "lines": {
@@ -199,7 +315,9 @@
               },
               "kind": {
                 "type": "string",
-                "enum": []
+                "enum": [
+                  "self_serve"
+                ]
               },
               "label": {
                 "description": "The segment's name.",
@@ -210,6 +328,456 @@
               "id",
               "kind",
               "label"
+            ],
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "self_serve"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "initial_customers": {
+                      "description": "Customers subscribed at the start of the game.",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000
+                    },
+                    "price_per_month": {
+                      "description": "The monthly subscription each customer pays, billed on the 1st.",
+                      "type": "string",
+                      "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                      "x-range": {
+                        "minimum": "0",
+                        "maximum": "100000"
+                      }
+                    },
+                    "utc_offset": {
+                      "description": "The segment's local time, a fixed offset from UTC (\"+01:00\"): its activity table is read at that time.",
+                      "type": "string",
+                      "pattern": "^(\\+((0[0-9]|1[0-3]):[0-5][0-9]|14:00)|-(00:(0[1-9]|[1-5][0-9])|(0[1-9]|1[01]):[0-5][0-9]|12:00))$"
+                    },
+                    "activity": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "weekly_table"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "model"
+                      ],
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "weekly_table"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "weekdays": {
+                                "description": "Monday to Friday: the share of customers active in each local hour, 00 to 23, each from 0 to 1.",
+                                "type": "array",
+                                "items": {
+                                  "type": [
+                                    "number",
+                                    "string"
+                                  ],
+                                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                },
+                                "minItems": 24,
+                                "maxItems": 24
+                              },
+                              "weekend": {
+                                "description": "Saturday and Sunday: the share of customers active in each local hour, 00 to 23, each from 0 to 1.",
+                                "type": "array",
+                                "items": {
+                                  "type": [
+                                    "number",
+                                    "string"
+                                  ],
+                                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                },
+                                "minItems": 24,
+                                "maxItems": 24
+                              }
+                            },
+                            "required": [
+                              "weekdays",
+                              "weekend"
+                            ]
+                          }
+                        }
+                      ],
+                      "unevaluatedProperties": false
+                    },
+                    "journey": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "request_response"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "model"
+                      ],
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "request_response"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "requests_per_customer_per_second": {
+                                "description": "Requests each active customer sends per second.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1000
+                              },
+                              "apdex_t": {
+                                "description": "The Apdex threshold T: a response within T satisfies, within 4T is tolerated, later frustrates.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?([0-9]+ms)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "10ms",
+                                  "maximum": "60s"
+                                }
+                              },
+                              "timeout": {
+                                "description": "When a waiting request gives up; at least 4 × apdex_t.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?([0-9]+ms)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "",
+                                  "maximum": "300s"
+                                }
+                              },
+                              "steps": {
+                                "description": "The boxes a request goes through, in order.",
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "box": {
+                                      "description": "The box this step calls.",
+                                      "type": "string",
+                                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                                    },
+                                    "cpu_ms": {
+                                      "description": "CPU time one call takes on the box.",
+                                      "type": [
+                                        "number",
+                                        "string"
+                                      ],
+                                      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                      "minimum": 0.01,
+                                      "maximum": 60000
+                                    },
+                                    "calls": {
+                                      "description": "Calls to the box per request.",
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 1000,
+                                      "default": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "box",
+                                    "cpu_ms"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "minItems": 1
+                              }
+                            },
+                            "required": [
+                              "requests_per_customer_per_second",
+                              "apdex_t",
+                              "timeout",
+                              "steps"
+                            ]
+                          }
+                        }
+                      ],
+                      "unevaluatedProperties": false
+                    },
+                    "satisfaction": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "asymmetric_stock"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "model"
+                      ],
+                      "description": "Optional: asymmetric_stock with its defaults when omitted.",
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "asymmetric_stock"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "initial": {
+                                "description": "Satisfaction at the start, from 0 to 1.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.95"
+                              },
+                              "adequacy": {
+                                "description": "The Apdex under which a minute counts as bad service, for the validator and the post-mortem.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.85"
+                              },
+                              "fall_time": {
+                                "description": "How fast satisfaction falls toward a worse Apdex, in active time.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1m",
+                                  "maximum": "30d"
+                                },
+                                "default": "1h"
+                              },
+                              "rise_time": {
+                                "description": "How fast satisfaction climbs back toward a better Apdex, in active time; at least fall_time.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1m",
+                                  "maximum": "90d"
+                                },
+                                "default": "3d"
+                              }
+                            }
+                          }
+                        }
+                      ],
+                      "unevaluatedProperties": false
+                    },
+                    "churn": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "linear_hazard"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "model"
+                      ],
+                      "description": "Optional: linear_hazard with its defaults when omitted.",
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "linear_hazard"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "threshold": {
+                                "description": "The satisfaction under which customers start leaving because of the service.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0.05,
+                                "maximum": 0.95,
+                                "default": "0.7"
+                              },
+                              "base_per_month": {
+                                "description": "The share of customers leaving in a 30-day month for other reasons, whatever the service (base churn).",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 0.5,
+                                "default": "0.03"
+                              },
+                              "dissatisfied_per_active_day": {
+                                "description": "The share of customers leaving in a day of full activity at zero satisfaction; it scales with the shortfall below threshold.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.3"
+                              }
+                            }
+                          }
+                        }
+                      ],
+                      "unevaluatedProperties": false
+                    },
+                    "acquisition": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "steady_rate"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "model"
+                      ],
+                      "description": "Optional: steady_rate with its defaults when omitted.",
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "steady_rate"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "per_month": {
+                                "description": "Sign-ups in a 30-day month with full word of mouth.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 10000,
+                                "default": "0"
+                              },
+                              "threshold": {
+                                "description": "The satisfaction at or under which word of mouth stops, leaving only the independent share.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 0.95,
+                                "default": "0.7"
+                              },
+                              "independent_share": {
+                                "description": "The share of sign-ups that comes whatever the service: search, ads, chance.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.05"
+                              },
+                              "market_size": {
+                                "description": "Customers the market holds; sign-ups slow as it fills. Absent: the market never fills. At least the initial customers.",
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            }
+                          }
+                        }
+                      ],
+                      "unevaluatedProperties": false
+                    },
+                    "billing": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "monthly_calendar"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "model"
+                      ],
+                      "description": "Optional: monthly_calendar with its defaults when omitted.",
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "monthly_calendar"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {}
+                          }
+                        }
+                      ],
+                      "unevaluatedProperties": false
+                    }
+                  },
+                  "required": [
+                    "initial_customers",
+                    "price_per_month",
+                    "utc_offset",
+                    "activity",
+                    "journey"
+                  ]
+                }
+              }
             ],
             "unevaluatedProperties": false
           }
@@ -288,7 +856,10 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": []
+            "enum": [
+              "resize",
+              "restart"
+            ]
           }
         },
         "sizes": {
@@ -320,7 +891,11 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": []
+            "enum": [
+              "customer_count",
+              "keep_cash_above",
+              "survive"
+            ]
           },
           "params": {
             "type": "object"
@@ -329,7 +904,100 @@
         "required": [
           "kind"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "customer_count"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "at_least": {
+                      "description": "The customers to have, all segments together.",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000000
+                    },
+                    "on": {
+                      "description": "When the customers are counted: the state after the last tick before this instant. The scenario's end by default, which it may equal.",
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                    }
+                  },
+                  "required": [
+                    "at_least"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "keep_cash_above"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "description": "The floor: after any cash batch, a balance below it fails the objective.",
+                      "type": "string",
+                      "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                      "x-range": {
+                        "minimum": "-1000000000",
+                        "maximum": "1000000000"
+                      }
+                    }
+                  },
+                  "required": [
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "survive"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ]
       },
       "minItems": 1
     },
@@ -345,7 +1013,9 @@
           },
           "kind": {
             "type": "string",
-            "enum": []
+            "enum": [
+              "crash"
+            ]
           },
           "target": {
             "description": "The id of what it refers to.",
@@ -355,7 +1025,33 @@
           "timing": {
             "description": "One timing.",
             "type": "object",
-            "properties": {},
+            "properties": {
+              "at": {
+                "description": "The instant the event happens.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+              },
+              "window": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "description": "The window's first instant.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                  },
+                  "to": {
+                    "description": "The window's last instant (included).",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            },
             "minProperties": 1,
             "maxProperties": 1,
             "additionalProperties": false
@@ -379,7 +1075,52 @@
           "timing",
           "expect"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "crash"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "recovery": {
+                      "description": "auto: the provider or a watchdog brings the box back; manual: it stays down until the player restarts or resizes it.",
+                      "type": "string",
+                      "enum": [
+                        "auto",
+                        "manual"
+                      ]
+                    },
+                    "recover_after": {
+                      "description": "With auto recovery, and only then (required): how long after the crash the box is back up.",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "1m",
+                        "maximum": "7d"
+                      }
+                    }
+                  },
+                  "required": [
+                    "recovery"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ]
       }
     }
   },

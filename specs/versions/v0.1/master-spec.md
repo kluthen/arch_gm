@@ -11,7 +11,11 @@ x86-64 Linux, with no ARM support (section 6.5), a development
 container, and a Dockerfile for the whole game (sections 5.6, 5.7);
 `Exp`'s accuracy test corrected during the build (sections 6.5, 17.1);
 the UTC offset made a value of the format (sections 10.3, 11.2) and the
-versions given a package of their own (section 5.1), after wave 1.
+versions given a package of their own (section 5.1), after wave 1;
+at wave 3's preflight, `content`'s and `registry`'s imports (section
+5.1), the daily checkpoint taken once the whole tick has run
+(sections 6.2, 6.3, 6.6) and `base_mem_mb` checked against the sizes'
+RAM (sections 11.1, 12.1).
 This document is
 the authoritative v0.1 specification; the topic drafts it was built from
 feed it and no longer override it. Companions: the
@@ -256,7 +260,16 @@ docs/  specs/  ui_ux/        input record, spec tree, UI/UX tree
   surface. A package moves out of `internal/` only when an outside
   consumer needs it (for instance a Go-side tool of the online stage).
 - **Dependency direction:** `sim` knows the model packages; the model
-  packages know `rng`, `detmath`, `money` and `registry` only; `view`,
+  packages (`flow`, `customers`, `ledger`) know `rng`, `detmath` and
+  `money` only, never `registry`; `registry` imports `customers`,
+  `money` and `rng` for its interfaces' signatures (the methods the
+  simulation calls on the entries), and none of them imports it;
+  `content`, the registry entries, knows `registry` and the models it
+  wraps (`customers`), with `money` and `rng`; `cli` imports `content`
+  to build the binary's registry set, and `sim` never does, nor
+  `content` `sim`: the simulation calls the entries only through the
+  registries' interfaces (`sim`'s tests may import `content` to play
+  the real entries); `view`,
   `avail` and `session` sit above `sim`; `live` sits above `session`;
   transports (`httpapi`, `stream`) sit above `live` and `session` and
   never touch `sim` directly; `session` uses `save` for the save
@@ -431,7 +444,7 @@ Every layer runs inside the tick; none depends on speed.
 | Queue | every tick, first | scheduled entries due at this tick: billing, internal completions (a restart finishing), scenario events, player actions |
 | Flow | every tick | section 7: rates, backlog, latency, errors, Apdex, memory; adds to the minute integrals |
 | Minute | ticks where `(t + 1) mod 60 = 0` | customer model on the minute's integrals; sensor samples published; minute notices |
-| Day | ticks ending on 00:00 UTC | state checkpoint hash |
+| Day | ticks ending on 00:00 UTC | the state checkpoint, taken once the whole tick has run (section 6.3) |
 | Month | the Queue entry at the first tick of each calendar month (00:00 UTC on the 1st) | billing (section 9) |
 
 **Slow layers read integrals, not samples.** The flow layer accumulates,
@@ -457,7 +470,9 @@ For tick `t`:
    4. player actions, in log order.
 2. **Flow** for tick `t`.
 3. **Minute** layer, if `t` ends a minute.
-4. **Day** layer, if `t` ends a UTC day.
+4. **Day** layer, if `t` ends a UTC day: it marks the tick whose end
+   records the day's checkpoint, taken once the whole tick has run
+   (below).
 5. **Game checks:** objectives dated at the instant `start + t + 1` are
    judged on the state now reached; a failed objective, or bankruptcy
    found in step 1, ends the game at this tick (the game is then at
@@ -470,6 +485,14 @@ For tick `t`:
    fires stops `step` after this tick when its caller asked for that: the
    live driver always does, the author path only when told to
    (section 14.1).
+
+**The daily checkpoint.** When tick `t` ends a UTC day
+(`start + t + 1` is 00:00 UTC), the checkpoint is recorded once every
+step of tick `t` has run, the alerts included: it is
+`(t + 1, the state hash then)`, `t + 1` being the tick the game is at.
+It hashes the state between two ticks, the state a snapshot restores
+(section 15.4); a game started at 00:00 UTC records its first at tick
+86400. A game that ends on such a tick still records it.
 
 **Action stamping.** A player action submitted while the game is at tick
 `n` applies in the Queue phase of tick `n`: it is stamped `n`. The action
@@ -578,9 +601,11 @@ above floats are deterministic already.
   Its SHA-256 is the **state hash**. The state includes the player's
   alert rules and their alerts; it does not include the speed,
   which is not game state.
-- At every Day layer the engine records a **checkpoint**
-  `(tick, state hash)`. Saves carry them; replay compares them and names
-  the first diverging day (section 15).
+- At the end of every tick that ends a UTC day, once the whole tick has
+  run, the engine records a **checkpoint** `(tick, state hash)`, the
+  tick being the one the game is then at (section 6.3). Saves carry
+  them; replay compares them and names the first diverging day
+  (section 15).
 - The encoding also decodes: a **snapshot** of the state at a daily
   checkpoint, checked against that checkpoint's hash, lets a save load
   without replaying the whole game (section 15.4).
@@ -943,7 +968,7 @@ parameter.
 | `per_month` | `acquisition` | 0 | 0–10,000 |
 | `threshold` (`θ_acq`) | `acquisition` | 0.70 | 0–0.95 |
 | `independent_share` | `acquisition` | 0.05 | 0–1 |
-| `market_size` | `acquisition` | none | ≥ initial customers |
+| `market_size` | `acquisition` | none | ≥ initial customers (checked at stage 3, section 12.1) |
 
 The defaults are first guesses, to be calibrated by the first playtests. `initial` is 0.95, close to the level a healthy service settles
 at, so the first weeks are not a warm-up the player did not cause.
@@ -1325,7 +1350,7 @@ belong to the engine and are always available (section 14.3).
 | Parameter | `server` default | `database` default | Range | Meaning |
 |---|---|---|---|---|
 | `boot_time` | 60s | 120s | 5s–30m | time from restart, resize or OOM to `up` |
-| `base_mem_mb` | 512 | 512 | 0–RAM | memory used at idle |
+| `base_mem_mb` | 512 | 512 | 0–RAM: at most the `ram_mb` of the box's size and of every size it may be resized to (checked at stage 3, section 12.1) | memory used at idle |
 | `mem_per_inflight_mb` | 2 | 8 | 0–4096 | memory per request (server) or per active query (database) in flight |
 | `max_queue` | 500 | 100 | 1–100,000 | backlog beyond which requests are rejected (worker queue; database connections) |
 
@@ -1350,8 +1375,8 @@ the v0.1 models with their defaults when omitted.
 
 | Trait | Model | Parameters | Spec |
 |---|---|---|---|
-| activity | `weekly_table` | `weekdays[24]`, `weekend[24]`, each 0–1 | section 10.4 |
-| journey | `request_response` | `requests_per_customer_per_second` (0–1,000), `apdex_t` (10ms–60s), `timeout` (≥ 4 × `apdex_t`, ≤ 300s), `steps[]`: `{box, cpu_ms (0.01–60,000), calls (default 1; 0–1,000)}` | section 7 |
+| activity | `weekly_table` | `weekdays[24]`, `weekend[24]`, each 0–1; both required | section 10.4 |
+| journey | `request_response` | `requests_per_customer_per_second` (0–1,000), `apdex_t` (10ms–60s), `timeout` (≥ 4 × `apdex_t`, ≤ 300s), `steps[]` (at least one): `{box, cpu_ms (0.01–60,000), calls (default 1; 0–1,000)}`; every parameter required but `calls` | section 7 |
 | satisfaction | `asymmetric_stock` | `initial`, `adequacy`, `fall_time`, `rise_time` | sections 8.2 and 8.5 |
 | churn | `linear_hazard` | `threshold`, `base_per_month`, `dissatisfied_per_active_day` | section 8.3 |
 | acquisition | `steady_rate` | `per_month`, `threshold`, `independent_share`, `market_size` | section 8.4 |
@@ -1383,7 +1408,7 @@ The box stops: from the event's tick it is `down` and serves nothing.
 |---|---|---|
 | `target` (top-level field) | a box id | required |
 | `recovery` | `auto` (the provider or a watchdog brings it back) or `manual` (it stays down until the player restarts or resizes it) | required |
-| `recover_after` | duration, 1m–7d; with `auto` only | required with `auto` |
+| `recover_after` | duration, 1m–7d; with `auto` only | required with `auto`, refused with `manual` (stage 3, section 12.1) |
 
 **Fires with effect** only if the target is `up` at the event's tick; a
 crash on a box that is not up is recorded as fired without effect, and
@@ -1431,6 +1456,9 @@ section 13.2.
 | `keep_cash_above` | `amount` (money) | at the end, if never failed | after any cash batch, balance < `amount` |
 
 - "At the instant `on`" means the state after the last tick before `on`.
+  An `on` equal to `start` has no tick before it: the objective is
+  judged after tick 0, whose state still has the starting customers
+  (customers change only at a minute's end).
 - **An objective's status** is `pending` during play, then `met`,
   `failed`, or `unresolved`: the game ended before the objective could be
   judged (a `customer_count` dated after a loss, a `keep_cash_above` in a
@@ -1503,7 +1531,7 @@ line.
 |---|---|---|
 | 1 | Parse | the YAML subset (section 10.1); `format` and `version` known |
 | 2 | Schema | every field known and typed; required fields present; values in range; every `kind` and `model` in the engine's registries |
-| 3 | References and semantics | ids unique and well-formed; every reference resolves (box sizes and their `for`, line ends, journey steps, event targets, availability entries); `start < end`, span ≤ 366 days; instants in `[start, end)` (`on` may equal `end`); `window.from ≤ window.to`; `timeout ≥ 4 × apdex_t`; `rise_time ≥ fall_time`; the currency has two decimals; each box's size is in its availability list when `resize` is available; at least one objective; the v0.1 topology rule (section 10.6); the `id` equals its folder's name when the file is a folder's `scenario.yaml` (section 10.7) |
+| 3 | References and semantics | ids unique and well-formed; every reference resolves (box sizes and their `for`, line ends, journey steps, event targets, availability entries); `start < end`, span ≤ 366 days; instants in `[start, end)` (`on` may equal `end`); `window.from ≤ window.to`; `timeout ≥ 4 × apdex_t`; `rise_time ≥ fall_time`; each box's `base_mem_mb` at most the `ram_mb` of its size and of every size in its availability list; a crash's `recover_after` given when its `recovery` is `auto`, and only then; each segment's `market_size`, when given, at least its `initial_customers`; the currency has two decimals; each box's size is in its availability list when `resize` is available; at least one objective; the v0.1 topology rule (section 10.6); the `id` equals its folder's name when the file is a folder's `scenario.yaml` (section 10.7) |
 | 4 | Idle and healthy runs | two full deterministic runs with no player action, each to the end or to a loss, without an engine error (NaN, infinity, invariant breach): the **idle run**, with every event, and the **healthy run**, with no event at all |
 | 5 | Events fire | in the idle run, every event's tick is before the game ended, and the event fired with effect (a crash found its target up) |
 | 6 | Felt or unnoticed | for each event, an ablation run: the idle run without that event; the two runs are compared (section 12.2) against the event's `expect` |
