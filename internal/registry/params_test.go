@@ -2,6 +2,7 @@ package registry
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -197,6 +198,63 @@ func TestInstantParameter(t *testing.T) {
 	} {
 		_, err = checkOne(t, p, str(bad))
 		wantKind(t, err, ErrSyntax)
+	}
+}
+
+// A UTC offset is ±HH:MM, the sign always written, minutes 00 to 59, from
+// -12:00 to +14:00, -00:00 refused; it is held as whole minutes and written
+// back as it reads (MS §10.3, spec D78).
+//
+// @test-link [[entity_parameter_specification]]
+// @test-link [[req_scenario_values]]
+func TestUTCOffsetParameter(t *testing.T) {
+	p := Param{Name: "utc_offset", Type: UTCOffset, Required: true, Doc: "local time"}
+	for text, minutes := range map[string]int{
+		"+05:30": 330, "-05:30": -330, "+00:00": 0, "+01:00": 60, "-12:00": -720, "+14:00": 840,
+		"-00:30": -30, "+13:59": 839, "-11:59": -719,
+	} {
+		v, err := checkOne(t, p, str(text))
+		if err != nil || v.Type != UTCOffset || v.UTCOffset != minutes {
+			t.Fatalf("%s: got %+v, %v; want %d minutes", text, v, err, minutes)
+		}
+		if back := FormatUTCOffset(v.UTCOffset); back != text {
+			t.Errorf("%s: written back as %s", text, back)
+		}
+	}
+	for _, bad := range []string{"05:30", "01:00", "+1:00", "+01:0", "+0100", "+01:00:00", " +01:00", "", "-00:00", "+05:60", "+05:99", "UTC"} {
+		_, err := checkOne(t, p, str(bad))
+		wantKind(t, err, ErrSyntax)
+	}
+	for _, far := range []string{"-12:01", "-13:00", "+14:01", "+15:00", "+99:00"} {
+		_, err := checkOne(t, p, str(far))
+		wantKind(t, err, ErrRange)
+	}
+	_, err := checkOne(t, p, num("1"))
+	wantKind(t, err, ErrType)
+
+	// Every text the syntax admits reads back to itself, and no two read to
+	// the same minutes.
+	seen := map[int]string{}
+	for _, sign := range "+-" {
+		for h := 0; h < 100; h++ {
+			for m := 0; m < 100; m++ {
+				text := fmt.Sprintf("%c%02d:%02d", sign, h, m)
+				minutes, err := ParseUTCOffset(text)
+				if err != nil {
+					continue
+				}
+				if FormatUTCOffset(minutes) != text || minutes < -720 || minutes > 840 {
+					t.Fatalf("%s: read as %d, written %s", text, minutes, FormatUTCOffset(minutes))
+				}
+				if other, dup := seen[minutes]; dup {
+					t.Fatalf("%s and %s both read as %d", text, other, minutes)
+				}
+				seen[minutes] = text
+			}
+		}
+	}
+	if len(seen) != 840+720+1 {
+		t.Fatalf("%d offsets accepted, want every minute from -720 to 840", len(seen))
 	}
 }
 
@@ -403,6 +461,10 @@ func TestSpecValidity(t *testing.T) {
 		{Name: "weekdays", Type: List, MinItems: 24, MaxItems: 24, Elem: &Param{Type: Decimal, Min: "0", Max: "1"}, Doc: "hours"},
 		{Name: "recovery", Type: Enum, Values: []string{"auto", "manual"}, Required: true, Doc: "how"},
 		{Name: "at", Type: Instant, Doc: "when"},
+		{Name: "utc_offset", Type: UTCOffset, Default: "+00:00", Doc: "local time"},
+	}
+	if errs := (Spec{{Name: "utc_offset", Type: UTCOffset, Min: "-05:00", Doc: "x"}}).Validate(); len(errs) == 0 {
+		t.Errorf("a utc_offset with a range of its own: no error")
 	}
 	if errs := good.Validate(); len(errs) != 0 {
 		t.Errorf("a valid specification: %v", errs)

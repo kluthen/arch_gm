@@ -42,4 +42,4 @@ and after any dependency change.
   moves `go.mod`'s `toolchain` line and every Dockerfile's `FROM golang`
   line in one change.
 - Generated files are never edited by hand: change their source and run
-  `make generate`. The generated files: none yet.
+  `make generate`. The generated files: `schema/scenario-v1.schema.json`.
