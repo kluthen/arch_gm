@@ -7,7 +7,8 @@ human_name: A segment is a kind plus one model per trait
 tags: [v0.1, scenario-format, registries, customer-model]
 parents:
   - [[req_scenario_contract]]
-dependents: []
+dependents:
+  - [[module_customer_segment]]
 type: RULE
 priority: 2
 ---

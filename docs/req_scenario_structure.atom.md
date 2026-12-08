@@ -7,7 +7,8 @@ parents:
   - [[req_scenario_contract]]
 version: 0.1
 tags: [v0.1, scenario-format]
-dependents: []
+dependents:
+  - [[entity_scenario]]
 type: REQUIREMENT
 layer: BUSINESS
 ---

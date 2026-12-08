@@ -5,7 +5,8 @@ version: 0.1
 priority: 2
 parents:
   - [[req_flow_model]]
-dependents: []
+dependents:
+  - [[api_flow_step]]
 human_name: A box that is not up fails every request through it
 tags: [v0.1, flow-model]
 type: RULE

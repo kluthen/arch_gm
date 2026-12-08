@@ -3,7 +3,8 @@ id: rule_scenario_canonical_json
 status: DRAFT
 type: RULE
 priority: 2
-dependents: []
+dependents:
+  - [[specification_scenario_canonical_json]]
 layer: BUSINESS
 version: 0.1
 human_name: A scenario has one canonical JSON form

@@ -8,6 +8,7 @@ parents:
   - [[req_scenario_contract]]
 dependents:
   - [[entity_parameter_specification]]
+  - [[entity_scenario]]
 type: REQUIREMENT
 layer: BUSINESS
 priority: 1

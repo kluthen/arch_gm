@@ -3,7 +3,8 @@ id: rule_real_utc_calendar
 status: DRAFT
 version: 0.1
 human_name: Real UTC calendar, bounded span
-dependents: []
+dependents:
+  - [[entity_parameter_specification]]
 type: RULE
 layer: BUSINESS
 priority: 2

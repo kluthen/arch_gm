@@ -10,6 +10,8 @@ human_name: Flow model: requests as rates through boxes
 parents:
   - [[req_run_an_online_service]]
 dependents:
+  - [[api_flow_step]]
+  - [[entity_flow_minute_integrals]]
   - [[rule_down_box_fails_every_request]]
   - [[rule_out_of_memory_kill]]
   - [[rule_request_holds_upstream_box]]
