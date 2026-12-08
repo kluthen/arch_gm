@@ -48,3 +48,5 @@ lint: check-env
 generate: check-env
 	go run ./cmd/archgm schema scenario > schema/scenario-v1.schema.json.tmp
 	mv schema/scenario-v1.schema.json.tmp schema/scenario-v1.schema.json
+	go run ./cmd/archgm schema save > schema/save-v1.schema.json.tmp
+	mv schema/save-v1.schema.json.tmp schema/save-v1.schema.json
