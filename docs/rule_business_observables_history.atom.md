@@ -1,0 +1,27 @@
+---
+id: rule_business_observables_history
+status: DRAFT
+type: RULE
+version: 0.2
+tags: [v0.2, api, http, history]
+dependents: []
+layer: BUSINESS
+priority: 2
+human_name: The business figures have a history
+parents:
+  - [[req_http_api]]
+---
+
+# The business figures have a history
+
+## INTENT
+The player can look back at how customers, revenue and cash moved, as they can for a box's metrics.
+
+## THE RULE / LOGIC
+The history read serves the business observables (customers in total, each segment's customers, MRR, cash, unbilled hosting) at one-minute resolution over the last 14 game days, like the box metrics.
+
+## TECHNICAL INTERFACE
+GET /v1/games/{id}/history/{observable} with customers, <segment>.customers, mrr, cash, unbilled.
+
+## EXPECTATION
+A history read of each business observable returns its one-minute series over 14 game days.

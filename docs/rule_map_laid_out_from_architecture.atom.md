@@ -1,0 +1,27 @@
+---
+id: rule_map_laid_out_from_architecture
+status: DRAFT
+tags: [v0.2, ui, game-screen, map]
+parents:
+  - [[req_ui_game_screen]]
+layer: BUSINESS
+version: 0.2
+human_name: The UI lays out the map from the architecture
+dependents: []
+type: RULE
+priority: 2
+---
+
+# The UI lays out the map from the architecture
+
+## INTENT
+The same game always draws the same map, without scenarios having to say where boxes go.
+
+## THE RULE / LOGIC
+The UI lays out the map itself, left to right along the customers' journey: the segments first, then the boxes in the order requests reach them. The layout depends only on the architecture. Scenarios carry no map positions.
+
+## TECHNICAL INTERFACE
+The player view's segments, boxes and lines.
+
+## EXPECTATION
+The same architecture always gives the same layout.

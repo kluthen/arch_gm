@@ -7,7 +7,9 @@ priority: 1
 tags: [v0.1, visibility]
 parents:
   - [[req_visibility_and_availability]]
-dependents: []
+dependents:
+  - [[rule_player_view_costs_block]]
+  - [[rule_segment_utc_offset_visible]]
 layer: BUSINESS
 human_name: What the player view shows and hides
 ---
