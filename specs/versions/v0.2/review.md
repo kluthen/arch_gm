@@ -37,6 +37,8 @@ code, expensive after the first build waves.
 | V11 | Every on-screen game term defined one action away, from a glossary checked against the lexicon | low | spec D93, MS §9.2 |
 | V12 | Personas settled v2: contexts of use made concrete (U1's laptop and class, U2's projector), phones and tablets a non-target | low now | spec D94, personas.md |
 | V1 | v0.2's scope: the UI for v0.1's game and only the server additions it needs | low | spec D84, MS §2 |
+| V13 | The UI's stack: Node 26 LTS, npm 12 (not pnpm), TypeScript 6 (not 7), Vue the only runtime dependency, charts in hand-written SVG (no chart library) | low now, medium once built | spec D95, MS §11.2 |
+| V14 | Supply-chain and page-security rules: no install scripts, a 7-day minimum release age, a lockfile check, a CSP with no `unsafe-*`, no `v-html`, no static inline styles, tests that fail on a CSP violation | low | spec D95, MS §6, §11.2, §12 |
 
 ### V2. Closing the browser leaves the game (spec D85)
 
@@ -119,6 +121,8 @@ code, expensive after the first build waves.
 | The omniscient view in the UI, for authors | you, by v1.0 | spec O12 |
 | Watching a playtest live | you, any later version | spec O13 |
 | Points of v0.1 the UI relies on | the v0.1 wave driver | spec O11, §5 below |
+| **Node 26 on armenelos, host-wide.** The host runs Node 22 (NodeSource), shared with your other projects (affilio-retours, infinite-flow-*), whose engines accept 26. Switch now, or at v0.2's start (Node 22 reaches end of life on 2027-04-30 either way). Independently: update the host's Node 22 after the Node.js security release of 2026-12-09. | you, before v0.2's wave 1 (plan G7) | security-advisor preflight |
+| **Watch the Playwright browsers in the daily sweep?** (a, recommended) record Chrome and Firefox as platforms with CPEs: more items, triaged "batch with the Playwright bump"; (b) record them without CPE, with a rule that Playwright moves at least every two months. | you, at the first post-change check (plan G8) | security-advisor preflight |
 
 ## 5. What v0.2 asks of v0.1
 

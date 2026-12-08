@@ -404,3 +404,9 @@ authoritative.
   projector against the owner's dark direction a tension the design
   resolves inside that direction. Call V12. Now in:
   [personas.md](personas.md).
+- **D95 (2026-12-08): the UI's stack and supply-chain rules,** from the
+  dependency preflight: Node 26 LTS, npm 12 (not pnpm: npm 12 blocks
+  install scripts and has a minimum release age, without another tool),
+  Vue the only runtime dependency, charts in hand-written SVG, a CSP with
+  no `unsafe-*`. TypeScript stays on 6.x (7 breaks vue-tsc and
+  typescript-eslint). Calls V13, V14. Now in: MS §6, §11.2; plan G3.

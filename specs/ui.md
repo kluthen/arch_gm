@@ -316,11 +316,13 @@ it is a lexicon term, so the two cannot drift apart.
 
 ## 9. Build and tooling (D95)
 
-Pending the dependency preflight. Vue 3 with TypeScript, Tailwind CSS,
-Vite; the UI's source in `web/`; npm with a committed lockfile; Node
-pinned like Go, in the development container, the host prerequisites,
-CI and the game image's build stage; `make` builds and tests the UI
-like the rest.
+Vue 3 with TypeScript, Tailwind CSS 4, Vite; the UI's source in `web/`;
+Node 26 LTS and npm 12, pinned like Go in the development container, the
+host prerequisites, CI and the game image's build stage; npm with a
+committed lockfile, no install scripts, a 7-day minimum release age;
+charts in hand-written SVG; Vue the only runtime dependency; a CSP with
+no `unsafe-*`, no `v-html`, no static inline styles. Versions and rules
+from the dependency preflight of 2026-12-08 (master spec §6, §11.2).
 
 ## 10. Open points
 

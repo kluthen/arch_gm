@@ -198,13 +198,21 @@ packages, the scenario format, the save format or the agents.
 - **No UI in playtest mode.** A server started with `--playtest` answers
   404 at `/`: the playtest server belongs to the playtester.
 - **Headers on every UI response:**
-  - `Content-Security-Policy: default-src 'self'; script-src 'self';
-    style-src 'self'; img-src 'self' data:; connect-src 'self';
-    frame-ancestors 'none'; base-uri 'none'; form-action 'none'` (the
-    build emits no inline script or style; the dependency check
-    confirmed what the stack needs);
+  - `Content-Security-Policy: default-src 'none'; script-src 'self';
+    style-src 'self'; img-src 'self'; font-src 'self'; connect-src
+    'self'; base-uri 'none'; form-action 'none'; object-src 'none';
+    frame-ancestors 'none'`, with no `unsafe-*` source. The production
+    build emits only external scripts and stylesheets and inlines no
+    asset as a `data:` address; Vue's style bindings go through the
+    CSSOM, which `style-src` does not govern. Two source rules keep it
+    true: no static `style="…"` attribute in a template (Vue may turn
+    one into parsed markup, which the policy blocks), and no `v-html`
+    anywhere (scenario text comes from an LLM and is untrusted: it is
+    shown by interpolation only). Both are lint errors.
   - `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
-    `X-Frame-Options: DENY` (for older browsers);
+    `X-Frame-Options: DENY` (for older browsers),
+    `Cross-Origin-Opener-Policy: same-origin`,
+    `Cross-Origin-Resource-Policy: same-origin`;
   - the HTML page `Cache-Control: no-cache`; assets with a content hash
     in their name, `Cache-Control: max-age=31536000, immutable`.
 
@@ -517,16 +525,37 @@ ui_ux/ui_common.css          the design tokens, imported by web/ (owned by the U
 
 ### 11.2 Stack
 
-Vue 3 (the Composition API, single-file components), TypeScript in
-strict mode, Tailwind CSS reading the design tokens of
-`ui_ux/ui_common.css`, Vite to build, Vitest for unit tests, Playwright
-for browser tests, a JSON-Schema-to-TypeScript generator for the API
-types. Charts are drawn in SVG by the UI's own code unless the
-dependency check names a small library worth its cost. The versions,
-the package manager and the supply-chain rules are those of the
-dependency check, recorded in the build plan and in `.tech`; every
-dependency is pinned exactly, the lockfile is committed and installed
-with its integrity hashes, and installation runs no package scripts.
+Vue 3 (the Composition API, single-file components, the runtime-only
+build), TypeScript in strict mode, Tailwind CSS 4 reading the design
+tokens of `ui_ux/ui_common.css`, Vite to build, Vitest for unit tests,
+Playwright for browser tests, `json-schema-to-typescript` for the API
+types, ESLint (with the Vue and TypeScript rules, no formatting rules)
+and Prettier. **Charts are drawn in SVG by the UI's own code**, with no
+chart library: four series do not justify a runtime dependency, and a
+14-day series is reduced to a minimum and a maximum per pixel column
+before it is drawn. **Vue is the only runtime dependency;** everything
+else is a development dependency, and nothing from Node runs in
+production.
+
+The versions are those of the dependency check (Node 26 LTS, npm 12),
+recorded in the build plan and re-checked when the build starts.
+**The supply-chain rules:**
+
+- npm, with `web/package-lock.json` committed and installed with
+  `npm ci` everywhere; only a leader changes it, after a dependency
+  check.
+- `web/.npmrc`: no package install scripts, exact versions, a minimum
+  release age of 7 days (a younger security fix is admitted by name at a
+  dependency check), no git dependencies, the engines enforced.
+- `web/package.json`: private, exact versions, no `pre`/`post` scripts,
+  Node and npm declared with a hard failure on any other.
+- A check fails when the lockfile resolves a package from anywhere but
+  the public npm registry, lacks a `sha512` integrity, or marks a
+  package as having install scripts; CI verifies the registry
+  signatures after installing.
+- Development servers bind the loopback only: Vite never with `--host`
+  and with its file-serving restrictions left on; Vitest's UI and API
+  servers never run; Playwright's UI and trace viewer on the loopback.
 
 ### 11.3 Build and run
 
@@ -535,7 +564,8 @@ with its integrity hashes, and installation runs no package scripts.
   the tag) and the UI's unit tests; `make lint` adds the UI's lint and
   type check; `make e2e` runs the browser tests against a freshly built
   `archgm`; `make generate` regenerates the UI's API types with the rest.
-- `make check-env` also checks the Node version against the pinned one.
+- `make check-env` also checks the Node, npm and Playwright versions
+  against the pinned ones.
 - **Node** is pinned like Go: in the development container, on the host
   (a prerequisite, like Go's toolchain), in CI, and in the game image's
   build stage. Nothing from Node reaches the game image's runtime but the
@@ -573,7 +603,10 @@ as in v0.1, then the printed address on the host's loopback.
     game joined from the command line, then join it once it is left; see
     a game end and its result; reconnect after the stream is cut.
   - an accessibility scan of each screen (axe), with no serious or
-    critical finding.
+    critical finding;
+  - every test fails on any Content-Security-Policy violation the
+    browser reports, on both browsers, so the policy of section 6 is
+    proven against the real build.
 - **CI:** every push that touches `web/`, `schema/`, `internal/httpapi`,
   `internal/live`, `internal/view` or `internal/webui` runs the UI's lint,
   type check, unit tests and the E2E tests on Chromium; the whole-game
