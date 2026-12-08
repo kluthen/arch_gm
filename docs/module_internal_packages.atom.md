@@ -19,7 +19,7 @@ dependents: []
 The engine is one Go module whose only public surface is the archgm binary, each concern in a package of its own.
 
 ## THE RULE / LOGIC
-- Module path github.com/kluthen/arch_gm; go.mod pins go 1.27 and toolchain go1.27.4.
+- Module path github.com/kluthen/arch_gm.
 - cmd/archgm is the single binary's entry point. Every other engine package is under internal/; a package leaves internal/ only when an outside consumer needs it. The playtest launcher lives under tools/playtest, outside the binary.
 - The packages: sim, detmath, rng, money, flow, customers, ledger, registry, content, scenario, validate, view, avail, session, save, stream, live, httpapi, client, cli, each holding the one concern its name gives (the clock and tick loop; the exponential and platform guard; randomness; amounts; the flow model; segments; the ledger; the registry framework; the registry entries; the scenario format and loader; the validator; views; availability; the game's operations; the save and snapshot files; stream messages; the live driver; the HTTP server; the player commands' client; the commands).
 - Their dependency direction is specification_package_dependencies; which of them fall under the determinism rules is specification_determinism_rules_test.

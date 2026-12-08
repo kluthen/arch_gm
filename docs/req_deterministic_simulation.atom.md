@@ -19,7 +19,6 @@ dependents:
   - [[rule_tick_is_one_game_second]]
   - [[rule_tick_processing_order]]
   - [[specification_determinism_rules_test]]
-  - [[specification_toolchain_pins]]
 layer: BUSINESS
 version: 0.1
 ---

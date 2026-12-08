@@ -2,7 +2,6 @@
 # make check-env: stops, naming the cause, unless the Go in use is go.mod's
 # toolchain, the target is linux/amd64 at GOAMD64=v1, and every Dockerfile
 # that exists names that toolchain's version in its golang FROM lines.
-# @spec-link [[specification_toolchain_pins]]
 set -u
 cd "$(dirname "$0")/.." || exit 1
 

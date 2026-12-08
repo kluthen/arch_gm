@@ -1,7 +1,5 @@
 # The one entry point for building and checking arch_gm (MS §5.5). Every
 # target runs check-env first, here, in the development container and in CI.
-# @spec-link [[specification_make_targets]]
-# @spec-link [[specification_toolchain_pins]]
 
 SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
