@@ -340,3 +340,40 @@ and the spec now disagree; the spec wins for v0.1 if you agree.
 | O7 | How scenarios are kept from students who have the files | v1.0 at the latest |
 | O2 | arm64 CI: native or QEMU | first build |
 | O5 | Calibration of the customer defaults | after the first playtests |
+
+## 5. Owner rulings
+
+Recorded as the owner answers; the spec-writer applies them in one
+revision once the register has been gone through.
+
+### 2026-12-08
+
+- **Item 1 (D7), agree.** The owner defers to the recommendation.
+- **Item 2 (D24), change: the game runs live in a server, the agent
+  joins it.** The owner's concern was scale ("disk heavy"). The save
+  itself stays a few tens of kB; the real cost of replay-per-command is
+  CPU, growing with game length × map size (about 40× from the first
+  scenario to a year-long, twenty-box game). Ruling:
+  - The game runs in `archgm serve` at a speed the player sets; the CLI
+    becomes a thin client of it. Actions are stamped with the tick they
+    land on, so the save still replays exactly. Full replays move to the
+    tests.
+  - **No agent-driven clock.** The test agent plays like a human: it
+    sets the speed and its own alarms. Running at x1000 means trusting
+    the system or having alarms to wake you; missing an event is a
+    player failure, not a scenario defect.
+  - Consequences to apply:
+    - player-set alarms move into v0.1, at least on the free basic
+      metrics (the `run --until` conditions become persistent alarms);
+      an alarm drops the speed to x1 (C6, C28);
+    - the CLI needs a blocking wait ("until an alarm fires or the game
+      ends"), so the agent waits instead of polling;
+    - item 3 (free watches) and item 8 (blindness) change: watches are
+      now alarms; a game held in a process the agent cannot read seals
+      the scenario for free;
+    - O3 (pause) and O4 (alert lifecycle) are now needed in v0.1, not
+      v0.2.
+- **Playtest attempts: up to 3 to 5 games per playtest** (the spec had
+  at most three). With the same seed, games after the first know what
+  is coming, so the report separates the first, blind game from the best
+  of N.
