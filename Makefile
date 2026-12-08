@@ -43,7 +43,8 @@ lint: check-env
 	fi; \
 	echo "lint: a build at GOAMD64=v3 fails, as required"
 
-# Rewrites every generated file. None yet: the list grows with the chunks
-# that generate, and CLAUDE.md lists the same files.
+# Rewrites every generated file. The list grows with the chunks that
+# generate, and CLAUDE.md lists the same files.
 generate: check-env
-	@:
+	go run ./cmd/archgm schema scenario > schema/scenario-v1.schema.json.tmp
+	mv schema/scenario-v1.schema.json.tmp schema/scenario-v1.schema.json

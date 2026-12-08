@@ -67,6 +67,9 @@ func Load(reg *registry.Set, data []byte, in Input) (*Scenario, error) {
 		sortFindings(d.fs)
 		return nil, d.fs
 	}
+	if fs := checkSemantics(s, root, in.Folder); fs != nil {
+		return nil, fs
+	}
 	return s, nil
 }
 

@@ -2,6 +2,8 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 )
@@ -98,5 +100,56 @@ func TestCommandTableHasNoDuplicates(t *testing.T) {
 		if c.name == "" || c.summary == "" || c.run == nil {
 			t.Fatalf("command %q is incomplete", strings.TrimSpace(key))
 		}
+	}
+}
+
+// archgm schema scenario prints the committed schema: generated from the
+// binary's registries, which hold no entry yet, so no kind or model is
+// admitted.
+//
+// @test-link [[rule_scenario_schema_generated]]
+// @test-link [[req_headless_tools]]
+func TestSchemaScenarioIsTheCommittedFile(t *testing.T) {
+	status, stdout, stderr := run("schema", "scenario")
+	if status != 0 {
+		t.Fatalf("status = %d, want 0 (stderr %q)", status, stderr)
+	}
+	committed, err := os.ReadFile("../../schema/scenario-v1.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stdout != string(committed) {
+		t.Fatalf("schema/scenario-v1.schema.json differs from archgm schema scenario: run make generate")
+	}
+	var sch struct {
+		Properties struct {
+			Events struct {
+				Items struct {
+					Properties struct {
+						Kind struct {
+							Enum []string `json:"enum"`
+						} `json:"kind"`
+					} `json:"properties"`
+				} `json:"items"`
+			} `json:"events"`
+		} `json:"properties"`
+	}
+	if err := json.Unmarshal(committed, &sch); err != nil {
+		t.Fatal(err)
+	}
+	if kinds := sch.Properties.Events.Items.Properties.Kind.Enum; kinds == nil || len(kinds) != 0 {
+		t.Fatalf("event kinds admitted: %v, want an empty list", kinds)
+	}
+}
+
+// @test-link [[module_cli_commands]]
+func TestSchemaRefusesUnknownDocumentAndMissingArgument(t *testing.T) {
+	status, _, stderr := run("schema", "savegame")
+	if status != 2 || !strings.Contains(stderr, `unknown schema "savegame"; this engine knows: scenario`) {
+		t.Fatalf("status = %d, stderr %q", status, stderr)
+	}
+	status, _, stderr = run("schema")
+	if status != 2 || !strings.Contains(stderr, "usage: archgm schema <scenario>") {
+		t.Fatalf("status = %d, stderr %q", status, stderr)
 	}
 }

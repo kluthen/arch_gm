@@ -1,0 +1,207 @@
+package scenario
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+// fixture is the finding an invalid fixture is refused with.
+type fixture struct {
+	stage int
+	code  string
+	line  int
+	path  string
+}
+
+// invalidFixtures lists every file under testdata/scenarios/invalid with its
+// expected findings, at least one rule of stages 1 to 3 per fixture and a
+// fixture per rule. The file too large to commit is made by the test.
+var invalidFixtures = map[string][]fixture{
+	// Stage 1: the reader's refusals, codes unchanged, then the format.
+	"syntax-error.yaml":            {{1, CodeSyntax, 7, ""}},
+	"empty-file.yaml":              {{1, CodeEmpty, 1, ""}},
+	"yaml-anchor.yaml":             {{1, CodeAnchor, 7, "events[0].timing"}},
+	"yaml-alias.yaml":              {{1, CodeAnchor, 7, "events[0].timing"}, {1, CodeAlias, 10, "events[1].timing"}},
+	"yaml-merge-key.yaml":          {{1, CodeMergeKey, 9, `events[0].timing.window["<<"]`}},
+	"yaml-explicit-tag.yaml":       {{1, CodeExplicitTag, 13, "events[1].timing.window.to"}},
+	"yaml-duplicate-key.yaml":      {{1, CodeDuplicateKey, 9, "events[0].target"}},
+	"yaml-multiple-documents.yaml": {{1, CodeMultipleDocuments, 4, ""}},
+	"yaml-too-deep-block.yaml":     {{1, CodeTooDeep, 34, "a1.a2.a3.a4.a5.a6.a7.a8.a9.a10.a11.a12.a13.a14.a15.a16.a17.a18.a19.a20.a21.a22.a23.a24.a25.a26.a27.a28.a29.a30.a31.a32"}},
+	"yaml-too-deep-flow.yaml":      {{1, CodeTooDeep, 2, "deep" + strings.Repeat("[0]", 31)}},
+	"yaml-too-deep-mixed.yaml":     {{1, CodeTooDeep, 18, "a1.a2.a3.a4.a5.a6.a7.a8.a9.a10.a11.a12.a13.a14.a15.a16.flow" + strings.Repeat("[0]", 15)}},
+	"too-many-refusals.yaml":       nil, // checked below
+	"unknown-format.yaml":          {{1, CodeUnknownFormat, 2, "format"}},
+	"unsupported-version.yaml":     {{1, CodeUnsupportedVersion, 3, "version"}},
+	"json-syntax.json":             {{1, CodeJSONSyntax, 1, ""}},
+	"json-trailing-data.json":      {{1, CodeJSONTrailingData, 2, ""}},
+	"json-duplicate-key.json":      {{1, CodeJSONDuplicateKey, 1, "seed"}},
+
+	// Stage 2.
+	"unknown-field.yaml":    {{2, CodeUnknownField, 35, "customers.segments[0].region"}},
+	"missing-field.yaml":    {{2, CodeMissingField, 2, "title"}},
+	"wrong-type.yaml":       {{2, CodeWrongType, 6, "seed"}},
+	"bad-value.yaml":        {{2, CodeBadValue, 62, "events[0].id"}},
+	"out-of-range.yaml":     {{2, CodeOutOfRange, 19, "catalogue.sizes[1].vcpu"}},
+	"unknown-value.yaml":    {{2, CodeUnknownValue, 73, "events[1].expect"}},
+	"unknown-kind.yaml":     {{2, CodeUnknownKind, 63, "events[0].kind"}},
+	"unknown-model.yaml":    {{2, CodeUnknownModel, 44, "customers.segments[0].churn.model"}},
+	"unknown-timing.yaml":   {{2, CodeUnknownTiming, 65, "events[0].timing.every"}},
+	"unknown-action.yaml":   {{2, CodeUnknownAction, 54, "availability.actions[1]"}},
+	"not-whole-minute.yaml": {{2, CodeNotWholeMin, 7, "start"}},
+
+	// Stage 3.
+	"reserved-id.yaml":                         {{3, CodeReservedID, 51, "economy.recurring_expenses[0].id"}},
+	"duplicate-id.yaml":                        {{3, CodeDuplicateID, 32, "customers.segments[0].id"}},
+	"unknown-reference-box-size.yaml":          {{3, CodeUnknownReference, 24, "architecture.boxes[0].size"}},
+	"unknown-reference-line-end.yaml":          {{3, CodeUnknownReference, 28, "architecture.lines[1].to"}},
+	"unknown-reference-journey-step.yaml":      {{3, CodeUnknownReference, 42, "customers.segments[0].journey.steps[1].box"}},
+	"unknown-reference-event-target.yaml":      {{3, CodeUnknownReference, 70, "events[1].target"}},
+	"unknown-reference-availability-box.yaml":  {{3, CodeUnknownReference, 55, "availability.sizes.cache"}},
+	"unknown-reference-availability-size.yaml": {{3, CodeUnknownReference, 55, "availability.sizes.db[1]"}},
+	"size-for-mismatch-box.yaml":               {{3, CodeSizeForMismatch, 25, "architecture.boxes[1].size"}},
+	"size-for-mismatch-availability.yaml":      {{3, CodeSizeForMismatch, 55, "availability.sizes.db[1]"}},
+	"end-not-after-start.yaml":                 {{3, CodeEndNotAfterStart, 8, "end"}},
+	"span-too-long.yaml":                       {{3, CodeSpanTooLong, 8, "end"}},
+	"instant-outside-game.yaml":                {{3, CodeInstantOutside, 65, "events[0].timing.at"}},
+	"window-reversed.yaml":                     {{3, CodeWindowReversed, 71, "events[1].timing.window"}},
+	"timeout-too-short.yaml":                   {{3, CodeTimeoutTooShort, 41, "customers.segments[0].journey.timeout"}},
+	"rise-time-below-fall-time.yaml":           {{3, CodeRiseBelowFall, 43, "customers.segments[0].satisfaction.rise_time"}},
+	"currency-not-two-decimals.yaml":           {{3, CodeCurrency, 9, "currency"}},
+	"size-not-available.yaml":                  {{3, CodeSizeNotAvailable, 24, "architecture.boxes[0].size"}},
+	"no-objective.yaml":                        {{3, CodeNoObjective, 57, "objectives"}},
+	"topology-not-supported-two-servers.yaml":  {{3, CodeTopology, 24, "architecture.boxes"}},
+	"topology-not-supported-journey.yaml":      {{3, CodeTopology, 42, "customers.segments[0].journey.steps"}},
+	"id-not-folder-name/scenario.yaml":         {{3, CodeIDNotFolderName, 4, "id"}},
+}
+
+func checkFindings(t *testing.T, got Findings, want []fixture) {
+	t.Helper()
+	if len(got) != len(want) {
+		t.Fatalf("%d findings, want %d:\n%v", len(got), len(want), got)
+	}
+	for i, w := range want {
+		g := got[i]
+		if g.Stage != w.stage || g.Code != w.code || g.Line != w.line || g.Path != w.path {
+			t.Errorf("finding %d: stage %d, %s, line %d, path %q; want stage %d, %s, line %d, path %q (%s)",
+				i, g.Stage, g.Code, g.Line, g.Path, w.stage, w.code, w.line, w.path, g.Message)
+		}
+		if g.Message == "" {
+			t.Errorf("finding %d has no message", i)
+		}
+	}
+}
+
+// Every rule of validator stages 1 to 3 has an invalid fixture refused with
+// its expected finding: stage, code, line and path. Every fixture is listed
+// here, and every listed one exists.
+//
+// @test-link [[req_validator]]
+// @test-link [[entity_scenario_finding]]
+// @test-link [[rule_validator_reference_checks]]
+// @test-link [[rule_supported_topology]]
+// @test-link [[rule_scenario_yaml_strict_subset]]
+// @test-link [[rule_scenario_input_bounded]]
+// @test-link [[rule_scenario_folder_layout]]
+func TestInvalidFixtures(t *testing.T) {
+	reg := standIns(t)
+	files, err := filepath.Glob(filepath.Join(invalidDir, "*.*"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	folders, err := filepath.Glob(filepath.Join(invalidDir, "*", FolderFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, f := range append(files, folders...) {
+		rel, _ := filepath.Rel(invalidDir, f)
+		names = append(names, filepath.ToSlash(rel))
+	}
+	for name := range invalidFixtures {
+		if !slices.Contains(names, name) {
+			t.Errorf("%s: listed here but missing from %s", name, invalidDir)
+		}
+	}
+	codes := map[string]bool{}
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			want, ok := invalidFixtures[name]
+			if !ok {
+				t.Fatalf("fixture %s has no expected finding in this test", name)
+			}
+			_, err := LoadFile(reg, filepath.Join(invalidDir, name))
+			fs, ok := err.(Findings)
+			if !ok {
+				t.Fatalf("LoadFile: %v (%T), want Findings", err, err)
+			}
+			if name == "too-many-refusals.yaml" {
+				want = nil
+				for i := 1; i <= maxRefusals; i++ {
+					want = append(want, fixture{1, CodeAnchor, i + 3, "a" + strconv.Itoa(i)})
+				}
+				want = append(want, fixture{1, CodeTooMany, maxRefusals + 4, "a" + strconv.Itoa(maxRefusals+1)})
+			}
+			checkFindings(t, fs, want)
+			for _, f := range fs {
+				codes[f.Code] = true
+			}
+		})
+	}
+
+	// The file over 1 MiB, made here rather than committed.
+	big := append(readFile(t, example), "\nbriefing2: |\n"...)
+	big = append(big, bytes.Repeat([]byte("  line\n"), MaxFileSize/7)...)
+	path := filepath.Join(t.TempDir(), "too-large.yaml")
+	if err := os.WriteFile(path, big, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, err = LoadFile(reg, path)
+	fs, _ := err.(Findings)
+	checkFindings(t, fs, []fixture{{1, CodeTooLarge, 0, ""}})
+	codes[CodeTooLarge] = true
+
+	// A fixture per rule: every code is met.
+	for _, code := range []string{
+		CodeTooLarge, CodeTooDeep, CodeSyntax, CodeEmpty, CodeMultipleDocuments, CodeAnchor, CodeAlias, CodeMergeKey,
+		CodeExplicitTag, CodeDuplicateKey, CodeTooMany, CodeUnknownFormat, CodeUnsupportedVersion,
+		CodeJSONSyntax, CodeJSONTrailingData, CodeJSONDuplicateKey,
+		CodeUnknownField, CodeMissingField, CodeWrongType, CodeBadValue, CodeOutOfRange, CodeUnknownValue,
+		CodeUnknownKind, CodeUnknownModel, CodeUnknownTiming, CodeUnknownAction, CodeNotWholeMin,
+		CodeReservedID, CodeDuplicateID, CodeUnknownReference, CodeSizeForMismatch, CodeEndNotAfterStart,
+		CodeSpanTooLong, CodeInstantOutside, CodeWindowReversed, CodeTimeoutTooShort, CodeRiseBelowFall,
+		CodeCurrency, CodeSizeNotAvailable, CodeNoObjective, CodeTopology, CodeIDNotFolderName,
+	} {
+		if !codes[code] {
+			t.Errorf("no fixture is refused with %s", code)
+		}
+	}
+}
+
+// The id is checked against the folder's name only when the file is read as
+// a folder's scenario.yaml: the same content in a file of another name loads.
+//
+// @test-link [[rule_scenario_folder_layout]]
+// @test-link [[entity_scenario_finding]]
+func TestIDIsTheFolderName(t *testing.T) {
+	reg := standIns(t)
+	data := readFile(t, filepath.Join(invalidDir, "id-not-folder-name", FolderFile))
+	other := filepath.Join(t.TempDir(), "first-server.yaml")
+	if err := os.WriteFile(other, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadFile(reg, other); err != nil {
+		t.Fatalf("the same content under another name: %v", err)
+	}
+	if _, err := Load(reg, data, Input{}); err != nil {
+		t.Fatalf("the same content, read as no folder's: %v", err)
+	}
+	one(t, findings(t, reg, data, Input{Folder: "second-server"}), StageSemantics, CodeIDNotFolderName, "id")
+	if _, err := Load(reg, data, Input{Folder: "first-server"}); err != nil {
+		t.Fatalf("read as the scenario.yaml of a folder named first-server: %v", err)
+	}
+}
