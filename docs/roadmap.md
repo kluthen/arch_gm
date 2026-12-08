@@ -428,9 +428,11 @@ P19).
 - **Hosting the server; accounts and login; PostgreSQL** for users,
   saved games and the scenario library. Until then the game runs locally,
   and building and starting it locally is for development.
-- **Shipped as a container image** (Docker): the server, the UI and the
-  database started together, for x86-64 Linux, the one platform the
-  determinism promise covers (C41).
+- **Shipped with a Dockerfile** (C42, from v0.1): it builds an image of
+  the server, the UI and the database started together, for x86-64
+  Linux, the one platform the determinism promise covers (C41). Where
+  the image is hosted is decided at the online stage; until then it is
+  never published.
 - **Observers** (C15): read-only viewers of a game. Live watching comes
   first: extra WebSocket subscribers. Replay is also wanted: the action
   log replayed into a viewer, with its own speed control and seeking.
