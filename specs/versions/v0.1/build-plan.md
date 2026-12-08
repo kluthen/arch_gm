@@ -1741,7 +1741,7 @@ snapshots, live logs) and the live log's lines.
 
 ### Chunk 22 — The author commands
 
-Status: blocked (on judging a stop condition on an observable in a view: no capture; WIP 94957e4)
+Status: ready (resumes from WIP 94957e4)
 Wave: 6
 Depends on: 17, 19
 Architecture capture: W6-c: the stop-condition grammar of §14.8 and
