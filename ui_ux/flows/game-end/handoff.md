@@ -15,6 +15,7 @@ flowchart TD
   home[home] -->|Review on an ended game| result
   home -->|Resume refused with game_ended| result
   reopen([/games/id opened with this tab's lease, game found ended]) --> result
+  reconnect([game screen reconnecting, game found ended]) --> result
   result -->|See the final game screen| final[game, Ended: read-only]
   final -->|Ended banner: See the result| result
   result -->|Back to games| home
@@ -90,6 +91,9 @@ flowchart TD
 - **Resume, game ended.** From home: `/games/{id}/result`.
 - **Ended game, tab holds its lease.** `/games/{id}` opened and the game
   found ended: `/games/{id}/result` (proposed); the lease is forgotten.
+- **Ended while reconnecting.** The game screen's reconnection finds the
+  game ended (`flows/connection`, Routing Rules): `/games/{id}/result`,
+  replacing the history entry; the lease is forgotten.
 - **Ended game, no lease.** `/games/{id}` opened by a link, a watcher's
   reload, or the result's button: the game screen in its Ended state.
 - **Result of a game not ended.** `/games/{id}/result` for a game still

@@ -437,3 +437,10 @@ is listed for the owner's end review in
   and the routing rules too. Now in:
   [flows/connection/handoff.md](flows/connection/handoff.md#connecting),
   [flows/game-end/handoff.md](flows/game-end/handoff.md).
+
+- **D62 (2026-12-08): no Try again while disconnected.** A failed
+  part's Try again is unavailable while Reconnecting or Server
+  unreachable; the next connection reads it anyway. Game-end's diagram
+  and routing rules gain the reconnection route. Now in:
+  [flows/connection/handoff.md](flows/connection/handoff.md#connecting),
+  [flows/game-end/handoff.md](flows/game-end/handoff.md#routing-rules).

@@ -55,7 +55,7 @@ is missed whatever the stream itself resumes.
   before its failure.
 - **Apply.** The reads replace the screen's state, rules and listing.
   Each journal's read is the truth from the first tick it covers (the
-  tick after `since`; every tick on the first connection): the rows
+  tick after `since`; every tick when it is read without `since`): the rows
   held for those ticks are replaced by the read's entries, in the
   read's order (`n`), so a partly received tick is neither repeated nor
   missed, whether the rows held came from a read or from the stream
@@ -80,7 +80,8 @@ is missed whatever the stream itself resumes.
   - **Journal messages.** A `notice`, a `ledger` entry, and an `alert`
     as an alert-log row: applied when their tick is later than the last
     tick that journal's read returned, or than `since` when it returned
-    none; on the first connection, with an empty read, all are applied.
+    none; when the read had no `since` and returned nothing, all are
+    applied.
   - **Dropped.** A message that fails its cut-off is dropped. `hello`
     and `end` have no cut-off: they always apply.
 - **Connected.** The connection banner goes, the controls are enabled
@@ -96,6 +97,9 @@ is missed whatever the stream itself resumes.
   cut-off, and the buffered messages are then applied or dropped by it.
   A Try again still in flight when the stream drops is abandoned: its
   answer is ignored, and the reconnection reads the part as above.
+  While Reconnecting or Server unreachable, a failed part's Try again
+  is `aria-disabled="true"`, described by "Reconnecting…": the next
+  connection reads that part anyway.
 
 ## Stream Drop
 

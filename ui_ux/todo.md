@@ -22,6 +22,10 @@ review).
 - **Validation by ux-critic: ALIGNED** (round 3, commit 1730e95; rounds
   1 and 2 returned DRIFT, fixed in D40 to D45). Its residual
   non-blocking notes were applied.
+- **Re-validation of the Q8 to Q17 closure: paused (owner's request).**
+  Five rounds, each DRIFT, each fixed (D56 to D62). Round 5's one
+  finding (a Try again pressed while reconnecting) is fixed in D62 but
+  not yet re-validated.
 - **Not yet: the owner's review.** Every call made in the owner's stead
   is in decisions.md (D2 to D55) and goes to the owner through
   spec-writer's review register. The design is not approved and not
@@ -29,6 +33,9 @@ review).
 
 ## Next Unit of Work
 
+0. Resume: run ux-critic (skill `ux-validate`) on D62's commit, round
+   6, scoped to `flows/connection/handoff.md` and
+   `flows/game-end/handoff.md`; repeat until ALIGNED.
 1. The owner reviews the judgement calls; reversals land here as new
    decisions.
 2. On the owner's approval: freeze the set into `versions/v0.2/`.
