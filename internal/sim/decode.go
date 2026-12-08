@@ -1,0 +1,377 @@
+package sim
+
+// @spec-link [[specification_state_encoding]]
+// @spec-link [[specification_snapshot_validity]]
+// @spec-link [[module_simulation]]
+
+import (
+	"bytes"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"math"
+
+	"github.com/kluthen/arch_gm/internal/ledger"
+	"github.com/kluthen/arch_gm/internal/money"
+	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/scenario"
+)
+
+// outputsVersion is the outputs encoding's version.
+const outputsVersion = 1
+
+// outputsMagic opens every encoded outputs.
+const outputsMagic = "archgm-outputs"
+
+// errDecode is why an encoding was refused; every decoding error wraps it.
+var errDecode = errors.New("sim: decoding")
+
+// decoder reads what encoder writes. Its first failure sticks: every later
+// read gives a zero value, and err says where it failed.
+type decoder struct {
+	buf []byte
+	off int
+	err error
+}
+
+func (d *decoder) fail(format string, args ...any) {
+	if d.err == nil {
+		d.err = fmt.Errorf("%w: at byte %d: %s", errDecode, d.off, fmt.Sprintf(format, args...))
+	}
+}
+
+func (d *decoder) take(n int) []byte {
+	if d.err != nil {
+		return nil
+	}
+	if n < 0 || n > len(d.buf)-d.off {
+		d.fail("%d bytes wanted, %d left", n, len(d.buf)-d.off)
+		return nil
+	}
+	b := d.buf[d.off : d.off+n]
+	d.off += n
+	return b
+}
+
+func (d *decoder) int() int64 {
+	b := d.take(8)
+	if b == nil {
+		return 0
+	}
+	return int64(binary.LittleEndian.Uint64(b))
+}
+
+func (d *decoder) float() float64 {
+	b := d.take(8)
+	if b == nil {
+		return 0
+	}
+	return math.Float64frombits(binary.LittleEndian.Uint64(b))
+}
+
+func (d *decoder) byte() uint8 {
+	b := d.take(1)
+	if b == nil {
+		return 0
+	}
+	return b[0]
+}
+
+// enum reads an enumeration of n values, numbered from 0.
+func (d *decoder) enum(n uint8, what string) uint8 {
+	v := d.byte()
+	if v >= n {
+		d.fail("%s %d is not one of its %d values", what, v, n)
+		return 0
+	}
+	return v
+}
+
+func (d *decoder) bool() bool { return d.enum(2, "boolean") == 1 }
+
+// count reads a list's length; each item takes at least least bytes, so a
+// length the rest cannot hold is refused before anything is allocated.
+func (d *decoder) count(least int) int {
+	n := d.int()
+	if n < 0 || n > int64((len(d.buf)-d.off)/max(least, 1)) {
+		d.fail("a length of %d does not fit in what is left", n)
+		return 0
+	}
+	return int(n)
+}
+
+func (d *decoder) string() string { return string(d.take(d.count(1))) }
+
+// magic reads a header's bytes.
+func (d *decoder) magic(m string) {
+	if b := d.take(len(m)); d.err == nil && string(b) != m {
+		d.fail("the header is not %s", m)
+	}
+}
+
+// done fails when anything is left.
+func (d *decoder) done() error {
+	if d.err == nil && d.off != len(d.buf) {
+		d.fail("%d bytes left over", len(d.buf)-d.off)
+	}
+	return d.err
+}
+
+// EncodeOutputs returns what the views read of the last tick and the last
+// minute and the state encoding leaves out (spec D120): whether a tick has
+// run, the last tick's flow output, and the last minute's Apdex and error
+// rate. Restore takes them back, so a restored game's omniscient view
+// equals the original's before its next tick. The format is the state
+// encoding's: the bytes archgm-outputs, the version 1, then the fields in
+// order, the boxes' per step of the path.
+func (g *Game) EncodeOutputs() []byte {
+	e := &encoder{}
+	e.buf = append(e.buf, outputsMagic...)
+	e.int(outputsVersion)
+	e.bool(g.flowRan)
+	o := &g.out
+	e.int(o.Tick)
+	e.float(o.Arrivals)
+	e.float(o.Activity)
+	e.bool(o.Exposure)
+	e.float(o.PAdmit)
+	e.float(o.RTot)
+	e.float(o.Apdex)
+	e.float(o.ErrorRate)
+	for i := range o.Boxes {
+		b := &o.Boxes[i]
+		e.bool(b.Serves)
+		e.float(b.Arrivals)
+		e.float(b.Admitted)
+		e.float(b.Backlog)
+		e.float(b.Utilisation)
+		e.float(b.Response)
+		e.float(b.Busy)
+		e.float(b.Hold)
+		e.float(b.InFlight)
+		e.float(b.Mem)
+		e.float(b.RAM)
+		e.bool(b.OOM)
+	}
+	m := &g.lastMinute
+	e.bool(m.ran)
+	e.bool(m.traffic)
+	e.float(m.apdex)
+	e.float(m.errorRate)
+	return e.buf
+}
+
+// Restore builds the game of a checked scenario as New does, with no event
+// left out, then sets its state from state, a Game.Encode encoding, and
+// its outputs from outputs, a Game.EncodeOutputs encoding: each header and
+// version checked, every section read with the counts the scenario fixes,
+// every value in its range, nothing left over, and the state re-encoding
+// to the same bytes. Its notices outbox is empty, and its Checkpoints()
+// lists only those recorded after it. Whether the state is the one a
+// checkpoint names is its caller's check, on the hash.
+func Restore(s *scenario.Scenario, set *registry.Set, state, outputs []byte) (*Game, error) {
+	g, err := New(s, set, Options{})
+	if err != nil {
+		return nil, err
+	}
+	g.outbox = nil
+	if err := g.decodeState(state); err != nil {
+		return nil, err
+	}
+	if !bytes.Equal(g.Encode(), state) {
+		return nil, fmt.Errorf("%w: the state does not encode back to the same bytes", errDecode)
+	}
+	if err := g.decodeOutputs(outputs); err != nil {
+		return nil, err
+	}
+	return g, nil
+}
+
+// decodeState reads the sections encode writes, in its order.
+func (g *Game) decodeState(state []byte) error {
+	d := &decoder{buf: state}
+
+	// 1. Header.
+	d.magic(encodingMagic)
+	if v := d.int(); d.err == nil && v != encodingVersion {
+		d.fail("encoding version %d, not %d", v, encodingVersion)
+	}
+
+	// 2. Clock.
+	g.tick = d.int()
+	if d.err == nil && (g.tick < 0 || g.tick > g.clock.endTick) {
+		d.fail("tick %d is outside the game's 0 to %d", g.tick, g.clock.endTick)
+	}
+	g.status = status(d.enum(uint8(ended)+1, "status"))
+
+	// 3. Boxes.
+	for i := range g.boxes {
+		b := &g.boxes[i]
+		b.state = registry.BoxUp + registry.BoxState(d.enum(boxStateCode(registry.BoxResizing)+1, "box state"))
+		b.gen = d.int()
+		b.size = g.sizeID(d, d.string())
+		b.billed = g.sizeID(d, d.string())
+		b.own = d.bool()
+		b.pending = d.int()
+		b.backlog = d.float()
+		for k := range b.readings {
+			b.readings[k] = registry.Reading{Value: d.int(), Data: d.bool()}
+		}
+	}
+
+	// 4. Segments.
+	for i := range g.segments {
+		s := &g.segments[i]
+		s.Customers = d.int()
+		s.Satisfaction = d.float()
+		s.BaseChurnAcc = d.float()
+		s.DissatisfactionChurnAcc = d.float()
+		s.AcquisitionAcc = d.float()
+		s.NotWon = d.float()
+		s.Won = d.int()
+		s.LostUnhappy = d.int()
+		s.LostOther = d.int()
+		s.badMinutes = d.float()
+	}
+
+	// 5. The minute integrals.
+	g.minute.E = d.float()
+	g.minute.XE = d.float()
+	g.minute.ErrE = d.float()
+	g.minute.Asum = d.float()
+	for i := range g.minute.Boxes {
+		bm := &g.minute.Boxes[i]
+		bm.Up = d.int()
+		bm.BusySum = d.float()
+		bm.MemShareSum = d.float()
+	}
+
+	// 6. Ledger.
+	g.nextBilling = d.int()
+	meters := g.ledger.Meters()
+	for i := range g.boxes {
+		usage := make([]ledger.SizeSeconds, d.count(16))
+		for k := range usage {
+			usage[k] = ledger.SizeSeconds{Size: g.sizeID(d, d.string()), Seconds: d.int()}
+			if d.err == nil && usage[k].Seconds < 1 {
+				d.fail("box %s: %d seconds at %s", g.boxes[i].id, usage[k].Seconds, usage[k].Size)
+			}
+			for _, u := range usage[:k] {
+				if d.err == nil && u.Size == usage[k].Size {
+					d.fail("box %s: size %s metered twice", g.boxes[i].id, u.Size)
+				}
+			}
+		}
+		if d.err == nil {
+			meters.Restore(i, usage)
+		}
+	}
+	journal := g.ledger.Journal()
+	for range d.count(48) {
+		tick, kind, subject, description := d.int(), d.string(), d.string(), d.string()
+		amount, after := money.Amount(d.int()), money.Amount(d.int())
+		if d.err != nil {
+			break
+		}
+		if sum := journal.Balance() + amount; (amount > 0 && sum < journal.Balance()) || (amount < 0 && sum > journal.Balance()) || sum != after {
+			d.fail("a journal entry's balance after is not the balance plus its amount")
+			break
+		}
+		journal.Append(tick, kind, subject, description, amount)
+	}
+
+	// 7. Events.
+	for i := range g.events {
+		g.events[i].outcome = EventOutcome(d.enum(uint8(EventLeftOut)+1, "event outcome"))
+	}
+
+	// 8. Objectives.
+	for i := range g.objectives {
+		g.objectives[i].status = ObjectiveStatus(d.enum(uint8(ObjectiveUnresolved)+1, "objective status"))
+	}
+
+	// 9. The final tick's failures.
+	for range d.count(8) {
+		f := d.int()
+		switch {
+		case f == -1:
+			g.failures = append(g.failures, Failure{Bankrupt: true})
+		case f >= 0 && f < int64(len(g.objectives)):
+			g.failures = append(g.failures, Failure{Objective: int(f)})
+		default:
+			d.fail("failure %d is neither bankruptcy nor an objective", f)
+		}
+	}
+
+	// 10. Alerts.
+	n := d.count(17)
+	if d.err == nil && n > MaxAlertRules {
+		d.fail("%d alert rules, over the %d a game holds", n, MaxAlertRules)
+	}
+	for range n {
+		id, text := d.string(), d.string()
+		st := AlertState(d.enum(uint8(AlertAcknowledged)+1, "alert state"))
+		if d.err != nil {
+			break
+		}
+		if g.ruleIndex(id) >= 0 {
+			d.fail("alert rule %q set twice", id)
+			break
+		}
+		cond, err := g.CheckCondition(text)
+		if err != nil {
+			d.fail("alert rule %q: %v", id, err)
+			break
+		}
+		g.rules = append(g.rules, alertRule{id: id, cond: cond, state: st})
+	}
+	return d.done()
+}
+
+// sizeID is id when it is a size of the catalogue, else a failure.
+func (g *Game) sizeID(d *decoder, id string) string {
+	if _, ok := g.sizes[id]; d.err == nil && !ok {
+		d.fail("unknown size %q", id)
+	}
+	return id
+}
+
+// decodeOutputs reads what EncodeOutputs writes.
+func (g *Game) decodeOutputs(outputs []byte) error {
+	d := &decoder{buf: outputs}
+	d.magic(outputsMagic)
+	if v := d.int(); d.err == nil && v != outputsVersion {
+		d.fail("outputs version %d, not %d", v, outputsVersion)
+	}
+	g.flowRan = d.bool()
+	o := &g.out
+	o.Tick = d.int()
+	o.Arrivals = d.float()
+	o.Activity = d.float()
+	o.Exposure = d.bool()
+	o.PAdmit = d.float()
+	o.RTot = d.float()
+	o.Apdex = d.float()
+	o.ErrorRate = d.float()
+	for i := range o.Boxes {
+		b := &o.Boxes[i]
+		b.Serves = d.bool()
+		b.Arrivals = d.float()
+		b.Admitted = d.float()
+		b.Backlog = d.float()
+		b.Utilisation = d.float()
+		b.Response = d.float()
+		b.Busy = d.float()
+		b.Hold = d.float()
+		b.InFlight = d.float()
+		b.Mem = d.float()
+		b.RAM = d.float()
+		b.OOM = d.bool()
+	}
+	m := &g.lastMinute
+	m.ran = d.bool()
+	m.traffic = d.bool()
+	m.apdex = d.float()
+	m.errorRate = d.float()
+	return d.done()
+}
