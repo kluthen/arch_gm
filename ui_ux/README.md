@@ -1,22 +1,41 @@
 # arch_gm: UI/UX
 
-The interface design for arch_gm: a map of boxes and lines with moving
-dots, per-box gauges, cost and customer panels, and a speed control, as
-described in [docs/concept-notes.md](../docs/concept-notes.md) (C3, C6)
-and [docs/roadmap.md](../docs/roadmap.md).
+The interface design for arch_gm's browser UI, which v0.2 adds to the
+game: a dark operations console (direction A, "Control Room") where the
+player runs a service on a map of boxes and lines, with gauges, a speed
+control, alert rules, the game's notices, and the customers and money
+that decide the game. The behaviour it serves is the v0.2 master spec
+([specs/versions/v0.2/master-spec.md](../specs/versions/v0.2/master-spec.md));
+the words are the [lexicon](../docs/lexicon.md)'s.
 
-The work is at its first step: choosing a visual direction. No design
-set exists yet.
+The root describes v0.2, the UI's first version. No version has been
+approved and frozen yet, so there is no `versions/` folder and nothing
+is marked as changed.
 
-## Map
+## How to Read It
+
+Start with [strategy.md](strategy.md): who the interface is for, what it
+must make visible, the trade-offs, and the policy every screen applies
+to its empty, loading, error and other states. Then the design system,
+then the flow or screen you need.
 
 | Document | What |
 |---|---|
-| [todo.md](todo.md) | Where the work stands and what comes next. Read first. |
-| [open-questions.md](open-questions.md) | Questions still open, with stable IDs. |
-| [explorations/](explorations/README.md) | Three style directions with static mockups of one shared scene, a comparison table, and a recommendation. |
+| [strategy.md](strategy.md) | Tier 1: problem, context of use, mental models, trade-offs, edge-case policy, the index of flows and screens, what later versions will strain |
+| [ui_common.css](ui_common.css) | Tier 2: the design tokens and component classes, with each component's states. Imported by `web/`; read by Tailwind |
+| [motion.md](motion.md) | Tier 2: what moves and what must not: dots, alert attention, reduced motion |
+| `flows/<name>/` | Tier 3: each flow's `intent.md` (why) and `handoff.md` (the steps and routing, for builders) |
+| `screens/<name>/` | Tier 3: each screen's `intent.md` (focal point, hierarchy) and `handoff.md` (layout tree, components, keyboard, breakpoints, states) |
+| [todo.md](todo.md) | Where the work stands and what comes next. Read first when resuming |
+| [open-questions.md](open-questions.md) | Questions still open, with stable IDs |
+| [decisions.md](decisions.md) | Append-only log of design decisions |
+| [explorations/](explorations/README.md) | The three style directions mocked up before the choice; A is the one taken |
+| [archive/](archive/README.md) | Closed working records |
 
-When a direction is chosen, this tree grows the usual set: `strategy.md`
-(intent and trade-offs), `ui_common.css` and `motion.md` (the design
-system), `flows/` and `screens/` (each with `intent.md` and
-`handoff.md`), and `decisions.md`.
+The flows and screens are listed, with links, in the strategy's
+[Flow Index](strategy.md#flow-index). Screens are specified once, in
+`screens/`, and flows refer to them by name.
+
+Builders read the tier documents a piece at a time: `doc-get toc --ui
+screens/game` lists a document's sections and labelled items, and
+`doc-get ui game "States: Held"` prints one.

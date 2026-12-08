@@ -28,8 +28,10 @@ not in the game yet, named so that it is named once.
 | reference solution **(game)** | The playtest's won game kept as the baseline: anyone can replay it. The first win in which no event was dodged; if every win dodged one, the first win, flagged as such. | |
 | dodged event **(game)** | An event that fired without effect because the player, knowing it was coming from an earlier game, acted just before it. Playtests flag it. | |
 | objective | A condition the scenario sets for winning, e.g. "at least 8 customers on 2027-03-01". | goal, win condition (fine in conversation) |
+| objective status | Where an objective stands: *pending* during play, then *met* or *failed*, or *unresolved* when the game ended before it could be judged. | |
 | bankruptcy | The loss: cash below the allowed overdraft. | game over (fine in conversation) |
 | speed | How many game seconds pass per real second: x1, x10, x100, x1000, x10,000. x1 is the minimum. The *target speed* is the one set; the *achieved speed* is what the machine delivered, lower when it cannot keep up. | |
+| held (speed) **(game)** | The speed kept at x1 by a firing alert nobody has acknowledged: faster speeds and run until cannot be chosen until the alert is acknowledged or its rule deleted. | locked, frozen |
 | run until | The fastest speed: as fast as the machine allows, until an alert fires, a chosen date, or the end of the month; then back to x1 (concept notes C22; kept, global review G1). | max speed |
 | briefing | The scenario's opening text: the company, its situation and what is expected of the player. Shown before the game starts and reachable during it. | intro |
 | result | What the engine reports when a game ends: won or lost and why, the objectives' status, customers lost by cause, customers not won, MRR and cash. The raw material of the post-mortem. | score |
@@ -99,6 +101,7 @@ not in the game yet, named so that it is named once.
 | monitoring | Collecting metrics and raising alerts on known conditions. | |
 | observability **(later)** | Being able to understand what a system is doing from what it emits (metrics, logs, traces), including problems nobody anticipated. Wider than monitoring. | |
 | no data | A metric that stopped arriving, e.g. because its box crashed. | |
+| not monitored **(game)** | Something no sensor lets the player see: shown as such, never as zero. In v0.2 every line is not monitored, so the dots moving along it are decoration. | unknown, N/M |
 | alert rule | A condition the player sets on a metric or a business figure, e.g. "database CPU above 80%", "no data from the app server", "fewer than 9 customers". | alarm, trigger, forewarning, watch, run condition |
 | alert | The state an alert rule produces. | alarm |
 | firing | An alert whose condition holds. Firing notifies the player and drops the speed to x1. | set, raised |
@@ -108,6 +111,7 @@ not in the game yet, named so that it is named once.
 | silence **(later)** | Muting a rule for a set time; a feature of bought monitoring tools. | pause a rule |
 | alert policy **(later)** | What happens when an alert fires, e.g. keep the speed instead of dropping to x1. | |
 | notice **(game)** | A message the game itself shows the player, with a severity: customers lost or won, a bill, an action finished. Not an alert: the player does not define notices, and nothing that happens to a box unprompted (a crash) produces one. | |
+| severity | How serious a notice is: *info*, *warning* or *critical*. | level, priority |
 | lagging indicator | A signal that shows a problem only after the harm is done, e.g. customers cancelling days after an outage. Its opposite, a *leading indicator*, warns before (CPU climbing, metrics going blank). | |
 | forecast **(later)** | An estimate of where a metric is heading ("database CPU hits 80% in 12 days"); a feature of bought monitoring tools. | |
 
@@ -148,6 +152,9 @@ not in the game yet, named so that it is named once.
 | marketing push **(later)** | A campaign, a conference, a forum post: a temporary surge of traffic that brings some customers. | ad event |
 | MRR | Monthly recurring revenue: what all customers pay per month. | |
 | ledger | The record of every money movement. | |
+| hosting | What the provider charges for the boxes: each box's size at its monthly price. | server costs |
+| unbilled hosting | Hosting used this month and not billed yet: it is billed on the 1st. | |
+| recurring expense | A fixed monthly cost other than hosting, e.g. a software subscription. | fixed cost (fine in conversation) |
 | cash | Money in the bank now. | |
 | overdraft | How far below zero cash may go before bankruptcy. | |
 | cash flow | Money in minus money out over a period. The game is lost on cash flow, not on profit. | |

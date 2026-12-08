@@ -2,36 +2,34 @@
 
 Read this first. Then [open-questions.md](open-questions.md).
 
-## Status (2026-12-07)
+## Status (2026-12-08)
 
-- **Style exploration: done, awaiting the owner's choice.** Three
-  directions with mockups and notes in [explorations/](explorations/README.md),
-  all drawing [the same scene](explorations/reference-scene.md). The
-  choice is open question Q1.
-- **Tier 1 (`strategy.md`): not started.** Blocked on Q1 and, for
-  problem alignment, on a personas document (Q2).
-- **Tier 2 (`ui_common.css`, `motion.md`): not started.** Blocked on Q1.
-  The chosen direction's draft tokens (in its mockup's `:root` and notes)
-  are the starting point, not the design system.
-- **Tier 3 (flows, screens): not started.** The first flow is v0.1's
-  game screen (map, gauges, cost panel, speed control), per
-  docs/roadmap.md.
-- **No `decisions.md` yet.** Nothing is decided; create it with the
-  first ruling (Q1).
+v0.2's design, prepared under the owner's delegation (no owner dialogue;
+every call logged in [decisions.md](decisions.md) for the owner's end
+review).
+
+- **Style direction: chosen** (A, Control Room; D1).
+- **Tier 1 [strategy.md](strategy.md): written**, scoped to v0.2.
+- **Tier 2 [ui_common.css](ui_common.css), [motion.md](motion.md):
+  written.** Contrast verified for the default palette and Projection
+  mode.
+- **Tier 3: not started.** Decisions D4 to D27 settle what each flow and
+  screen holds.
+- **Validation by ux-critic: not run.**
 
 ## Next Unit of Work
 
-1. The owner answers Q1 (and, if possible, which audience comes first).
-2. Write `strategy.md` and the first `ui_common.css` with the owner, in
-   direct dialogue, scoped to v0.1 to v0.2 and with v0.8's density rules
-   noted (for Service Lines: the corridor line limit and segment focus).
-3. Then the v0.1 game screen as the first flow and screen.
+1. Write Tier 3: the flows and screens listed in the strategy's
+   [Flow Index](strategy.md#flow-index).
+2. Validate with ux-critic; fix drift.
+3. Report the judgement calls to spec-writer for the owner's review
+   register.
 
-## Not Yet Covered by the Explorations
+## Tier 3 Progress
 
-- Selecting a box and its actions panel (C3: actions start from a click
-  on a box or a line).
-- The scenario start and end screens, and the end-of-scenario summary
-  (v1.0).
-- Editing the architecture (adding, removing, connecting boxes).
-- Observer and replay views (after v1.0).
+| Unit | State |
+|---|---|
+| screens/game, flows/control-speed, flows/leave-and-watch, flows/connection | not started |
+| screens/box-details, screens/costs, screens/customers-and-cash, flows/act-on-a-box | not started |
+| screens/alert-rules, screens/glossary, flows/alerts | not started |
+| screens/home, screens/briefing, screens/result, flows/home-to-game, flows/game-end | not started |
