@@ -29,7 +29,8 @@ master spec (and to its draft, while the drafts are kept).
 | Document | Purpose | Status |
 |---|---|---|
 | [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [review register](versions/v0.1/review.md) and [build plan](versions/v0.1/build-plan.md) | v0.1 settled 2026-12-08; build plan approved 2026-12-08 (D71), now v6 (D78, D79) |
-| [personas.md](personas.md) | Who arch_gm is for: U1 Learner, U2 Teacher-Author, U3 Curious Player | draft v1, proposed (O1) |
+| [personas.md](personas.md) | Who arch_gm is for: U1 Learner, U2 Teacher-Author, U3 Curious Player | settled v2 (O1, D94) |
+| [ui.md](ui.md) | v0.2: the browser UI's behaviour and the server additions it needs | draft v1, feeds the v0.2 master spec |
 | [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image | draft v4, feeds master §5 |
 | [engine.md](engine.md) | Clock, layers and their order, the alert step, randomness, arithmetic rules for determinism on one platform, state hash, speed | draft v5, feeds master §6 |
 | [flow-model.md](flow-model.md) | Requests as rates: the v0.1 equations, OOM, box states | draft v2, feeds master §7 |
@@ -44,8 +45,27 @@ master spec (and to its draft, while the drafts are kept).
 | [agents.md](agents.md) | The game master and the playtester, their skills, the live playtest and its launcher, generated references | draft v3, feeds master §16 |
 | [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget | draft v5, feeds master §17 |
 | [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design | draft v3, feeds master §19 |
-| [open-questions.md](open-questions.md) | Open-questions register (O4–O8 open; O1, O2 settled) | live |
-| [decisions.md](decisions.md) | Decisions log (up to D79) | live |
+| [open-questions.md](open-questions.md) | Open-questions register (O5–O7, O11–O13 open) | live |
+| [decisions.md](decisions.md) | Decisions log | live |
+
+**v0.2 (the UI)** is being prepared on branch `v0.2-prep` under the
+owner's delegation: [versions/v0.2/](versions/v0.2/README.md) holds its
+master spec, access model and review register; the design set is in
+[../ui_ux/](../ui_ux/README.md) (direction A, Control Room, owner's
+ruling).
+
+## Status snapshot — v0.2, settled under delegation
+
+- The UI is served by `archgm serve` from files embedded behind a build
+  tag; strict CSP, no framing; no UI on a playtest server (D87).
+- Closing the browser leaves the game: a lease held by the UI's stream,
+  30 s grace (D85). Firing alerts shown on screen, no sound (D86).
+- Watching: a game another client plays opens read-only (D89).
+- The UI holds no rule; additive server changes (scenarios listing,
+  games listing, costs block, segment UTC offsets, lease), `api` stays 1
+  (D88, D90).
+- Desktop browsers from 1280×720, WCAG 2.2 AA, English (D92); glossary
+  from the lexicon (D93); map laid out along the journey (D91).
 
 ## Status snapshot — what is settled
 

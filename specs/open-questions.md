@@ -16,8 +16,9 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   native runner when the repository variable `ARM64_RUNNER` names one.
   Moot since D74: arm64 is not a supported platform, and nothing runs on
   it.
-- **O4 (2026-12-07, reworded 2026-12-08) — how the UI tells the player an
-  alert is firing.** (concept notes Q7, ux Q5.) The lifecycle is settled
+- ~~**O4 (2026-12-07, reworded 2026-12-08) — how the UI tells the player an
+  alert is firing.**~~ **Settled 2026-12-08 (D86):** on screen
+  everywhere, without colour alone, one action to acknowledge; no sound. (concept notes Q7, ux Q5.) The lifecycle is settled
   (D43): firing drops the speed to x1, an unacknowledged alert holds it,
   an acknowledged one stays quiet until it resolves. For the playtester
   the blocking wait returns. What the v0.2 UI shows or plays is open.
@@ -40,10 +41,31 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   handed to students as files, do they need a game-only distribution (as
   db_audit_gm's `main`), a sealed event block, or only the website? At
   the latest for v1.0.
-- **O8 (2026-12-08) — does closing the UI leave the game?** v0.1 has no
+- ~~**O8 (2026-12-08) — does closing the UI leave the game?**~~
+  **Settled 2026-12-08 (D85):** through a lease; the server leaves a
+  UI-joined game 30 s after its last lease-holding stream closed. v0.1 has no
   inactivity timeout: a joined game runs until its player leaves
   explicitly (D41), so an agent's thinking time never stops the clock. A
   person who closes the browser tab without leaving would leave the game
   running to its end. Options: the UI sends `leave` when it closes (best
   effort), the server leaves a game whose last stream subscriber has gone
   for a while (for UI-joined games only), or nothing. Needed for v0.2.
+
+- **O11 (2026-12-08) — v0.1 points the v0.2 UI relies on.** For the v0.1
+  wave driver; none blocks v0.1. (a) Does a reconnecting stream resume
+  from `Last-Event-ID`, or start afresh at `seq` 1 (MS §14.6 says the
+  first, §14.7 "seq from 1, per stream" suggests the second)? The UI
+  re-syncs from the journals either way (ui.md §3.8). (b) Does the player
+  view carry the recurring expense lines and the overdraft? MS §9.3 says
+  they are visible; §13.2's list omits them. (c) Does `history` serve the
+  business observables (`customers`, `mrr`, `cash`, `unbilled`)? (d) What
+  does `GET /v1/games` give per game beyond its status? v0.2 adds what
+  is missing (ui.md §4); an answer only moves work between versions.
+- **O12 (2026-12-08) — the omniscient view in the UI, for authors.** An
+  author's overlay (hidden states, rates, the event schedule) would help
+  a teacher explain a game afterwards and an author tune one. Out of
+  v0.2; for v1.0's post-mortem at the latest. Owner.
+- **O13 (2026-12-08) — watching a playtest live.** The playtest server
+  serves no UI in v0.2 (D87). A read-only UI there would let the owner
+  watch the playtester play; it must then offer nothing that changes a
+  game. Owner, any later version.

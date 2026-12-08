@@ -1,0 +1,139 @@
+# v0.2 — owner review register
+
+Status: for the owner, 2026-12-08. Opened during the delegated
+preparation of v0.2; items are added as the preparation goes on (the
+spec, the UI/UX design set, the dependency check, the build plan).
+
+You delegated v0.2's preparation ("decide on best judgement, proceed,
+keep a register"), with one ruling: the style direction is **A, Control
+Room**. This page lists every call made in your stead, ranked by how
+much it matters and how costly it is to undo once code exists; then
+where the spec departs from `docs/`, recommendations, the questions
+still open, and what v0.2 asks of v0.1.
+
+**How to answer.** For each item: *agree*, *change to …*, or *discuss*.
+Silence on an item is read as agreement once v0.2's build starts. Each
+item names its decision (`spec D#` in [../../decisions.md](../../decisions.md),
+`ux D#` in [../../../ui_ux/decisions.md](../../../ui_ux/decisions.md))
+and the document that states it.
+
+**Reversal cost** — *low*: a parameter or a paragraph; *medium*: a
+module or a screen reworked, tests regenerated; *high*: pervasive in the
+code, expensive after the first build waves.
+
+## 1. Judgment calls, ranked
+
+| # | Call | Reversal | Ref |
+|---|---|---|---|
+| V2 | Closing the browser leaves the game, through a lease held by the UI's stream; 30 s grace | medium | spec D85, MS §7.5, §8 |
+| V4 | `archgm serve` serves the UI, embedded behind a build tag; a strict CSP and a framing ban; no UI on a playtest server; development through a rewriting proxy, no allowed-origins list | medium | spec D87, MS §6 |
+| V8 | The UI holds no rule: figures come from the server (hence a `costs` block in the view), API types generated from `schema/`, journals re-read on every connection | medium | spec D90, MS §7.8, §8, §13 |
+| V5 | Server additions: a scenarios listing, a fuller games listing, a `costs` block, business-figure history; all additive, `api` stays 1 | low | spec D88, MS §8 |
+| V6 | Each segment's UTC offset joins the player view, and the clock shows the customers' local time | low | spec D88, MS §7.3, §8 |
+| V7 | A game another client plays opens read-only ("watching"); no take-over | low | spec D89, MS §7.6 |
+| V3 | A firing alert is shown everywhere on screen and counted in the tab title; no sound, no desktop notification | low | spec D86, MS §7.4 |
+| V9 | The map lays itself out along the journey; no positions in the scenario until v0.7 | low now, medium at v0.7 | spec D91, MS §9.1 |
+| V10 | Desktop browsers from 1280×720; WCAG 2.2 AA; English with one message file; projection legibility; x10,000 followed live | low | spec D92, MS §10 |
+| V11 | Every on-screen game term defined one action away, from a glossary checked against the lexicon | low | spec D93, MS §9.2 |
+| V12 | Personas settled v2: contexts of use made concrete (U1's laptop and class, U2's projector), phones and tablets a non-target | low now | spec D94, personas.md |
+| V1 | v0.2's scope: the UI for v0.1's game and only the server additions it needs | low | spec D84, MS §2 |
+
+### V2. Closing the browser leaves the game (spec D85)
+
+- **Options.** (a) Nothing: the game runs until its end when the tab
+  closes (v0.1's rule, no timeout). (b) The UI sends `leave` when the
+  page closes. (c) The server leaves a game once its last stream
+  subscriber has gone. (d) A lease: the UI joins with one, its stream
+  holds it, the server leaves the game 30 s after the last holding
+  stream closed.
+- **Choice: (d).** (a) loses a student's game to a closed lid or a
+  crashed tab; (b) is lost exactly when it matters (a crash, a killed
+  tab); (c) lets a watching tab keep alive a game nobody plays. (d)
+  survives a reload, ties the game to the one tab that plays it, and
+  leaves the command line's behaviour as v0.1 settled it.
+- **Accepted cost:** a tab closed at x10,000 lets about 3.5 game days
+  pass before the game stops. Dropping to x1 when the stream closes was
+  rejected: a speed change nobody asked for.
+- **Undo cost: medium** once built (the server's live driver, the
+  stream, the UI's join).
+
+### V4. The server serves the UI (spec D87)
+
+- **Options.** (a) A separate static server, with an allowed-origins
+  list in `archgm serve`. (b) The UI embedded in `archgm`, behind a build
+  tag so the Go build never needs Node. (c) Embedded unconditionally,
+  with the built files committed.
+- **Choice: (b).** Same origin, so v0.1's guards hold unchanged; one
+  binary and one command, in the game image too. (c) commits build
+  output and makes every UI change a binary diff. A framing ban is added
+  because the `Origin` check does not stop clickjacking.
+- **Undo cost: medium.**
+
+### V8. The UI holds no rule (spec D90)
+
+- The v0.1 extension points already forbid rules in a client; the call
+  here is what that costs: a `costs` block in the view (so the UI never
+  adds prices up), generated types, and journals re-read on reconnect
+  rather than trusting the stream's resumption.
+- **Undo cost: medium** (loosening it later is easy; tightening it after
+  the UI has grown rules is not).
+
+### V6. Customers' local time on screen (spec D88)
+
+- The customers' active hours are local, and the clock is UTC; without
+  the offset a student cannot tell whether 14:00 UTC is business hours.
+  The offset is something a business owner knows; the activity tables
+  stay hidden. It adds one field to the player view, which the
+  playtester then sees too.
+- **Discuss if** you want the player to work it out from the briefing.
+
+### V7. Watching (spec D89)
+
+- Needed anyway for a second tab, or a game joined from the command line.
+  It serves U2.G3 a little: a teacher can show a game an agent or a
+  terminal is playing. No take-over: with no accounts, one client could
+  silently push another out.
+
+## 2. Where the spec departs from `docs/`
+
+| `docs/` says | The spec says | Why |
+|---|---|---|
+| Roadmap v0.2: "live stream for observers later" | Watching, local and read-only, is in v0.2 | The UI needs a read-only state anyway (a second tab, a command-line game); remote observers stay at the online stage |
+| Roadmap v0.2: "Dots follow rate and latency where monitored" | Every line's dots are decorative in v0.2 | No v0.1 sensor grants rate or latency (C27); the rule stands for v0.6 |
+| Concept notes C3: "a revenue / customer-happiness panel"; actions from a click "on a box or a line" | Customers and cash, no satisfaction; lines not selectable | Satisfaction is hidden in v0.1's player view; v0.1 has no line action |
+| ui_ux/explorations recommendation: B, Service Lines | A, Control Room | Your ruling of 2026-12-08 |
+
+## 3. Recommendations
+
+- **Watch a playtest live** (spec O13): a read-only UI on the playtest
+  server would show you how the playtester plays. Not in v0.2, because
+  nothing there may risk changing its games.
+- **An author's omniscient overlay** (spec O12) before or with v1.0's
+  post-mortem: it is the natural way for a teacher to explain a game to
+  a class afterwards.
+
+## 4. Questions still open
+
+| Question | For | Ref |
+|---|---|---|
+| The omniscient view in the UI, for authors | you, by v1.0 | spec O12 |
+| Watching a playtest live | you, any later version | spec O13 |
+| Points of v0.1 the UI relies on | the v0.1 wave driver | spec O11, §5 below |
+
+## 5. What v0.2 asks of v0.1
+
+Nothing in v0.1 must change for v0.1's own sake, and v0.2 builds after
+v0.1's release, so every addition below is v0.2's work (MS §8). Four
+points need confirming against v0.1's code (spec O11); an answer only
+moves work between the versions:
+
+1. Does a reconnecting stream resume from `Last-Event-ID`, or start
+   afresh at `seq` 1? (v0.1 MS §14.6 and §14.7 read both ways.)
+2. Does the player view carry the recurring expense lines and the
+   overdraft? (v0.1 MS §9.3 says visible; §13.2 does not list them.)
+3. Does `history` serve `customers`, `mrr`, `cash`, `unbilled`?
+4. What does `GET /v1/games` give per game beyond its status?
+
+If the v0.1 wave driver prefers, (2) to (4) are cheap to settle inside
+v0.1's own chunks (the view and the server are waves 4 to 7), which
+would shrink v0.2's first wave.

@@ -1,6 +1,9 @@
 # Personas
 
-Status: draft v1 (proposed; not yet confirmed by the owner)
+Status: settled v2 (2026-12-08). The order of the personas was settled by
+the owner on 2026-12-08 (O1); their contexts of use were settled for v0.2
+under the owner's delegation of v0.2's preparation (D94), listed for the
+owner's end review in [versions/v0.2/review.md](versions/v0.2/review.md).
 
 Who arch_gm is for, what each of them is trying to get done, and the
 circumstances they use it in. Standing document, never archived. Persona
@@ -12,27 +15,29 @@ Names are working names.
 
 | ID | Persona | Priority | Core want | Acts as | Served mainly by |
 |---|---|---|---|---|---|
-| U1 | The Learner (a student) | First | Understand why services fail and what it costs, by running one | `player` | v0.2 onward (v0.1: headless only) |
-| U2 | The Teacher-Author (a CS teacher) | Second | Get a scenario that teaches a chosen lesson, and trust it works | `author`, sometimes `player` | v0.1 |
+| U1 | The Learner (a student) | First (primary) | Understand why services fail and what it costs, by running one | `player` | v0.2 onward (v0.1: headless only) |
+| U2 | The Teacher-Author (a CS teacher) | Second | Get a scenario that teaches a chosen lesson, trust it works, and show it to a class | `author`, sometimes `player` | v0.1 (scenarios), v0.2 (showing a game) |
 | U3 | The Curious Player | Third | A game with real stakes, without needing a course first | `player` | v0.2, v1.0 |
 
-**Settled by the owner, 2026-12-08:** students first, CS teachers
-second, players at large third; when their needs conflict, the
-student's win. Teachers do not grade with the game: it is a learning
-tool, not an assessment tool, so nothing needs to make scores
-comparable between students.
+Students first, CS teachers second, players at large third; when their
+needs conflict, the student's win. Teachers do not grade with the game:
+it is a learning tool, not an assessment tool, so nothing needs to make
+scores comparable between students.
 
 ## 2. Basis and bias
 
 Assumption-based proto-personas, from the owner's statements of
-2026-12-07 (audience: "the owner, students, and possibly the public";
-a teaching environment; possibly put online) and from db_audit_gm, the
-sibling, which serves a teacher and students. No user research.
+2026-12-07 and 2026-12-08 (audience: "the owner, students, and possibly
+the public"; a teaching environment; possibly put online later) and from
+db_audit_gm, the sibling, which serves a teacher and students. No user
+research.
 
-**Bias: the owner is U2,** and the one who will play v0.1 first. U1 is
-the counterweight: v0.1's design choices that only an author would
-accept (reading the CLI, decoding a validator report) must not leak into
-what U1 meets from v0.2 on.
+**Bias: the owner is U2,** and the one who plays first. U1 is the
+counterweight: what only an author would accept (reading the command
+line, decoding a validator report, SRE vocabulary unexplained) must not
+reach what U1 meets in the UI. The owner's chosen visual direction (a
+dark operations console) is also the one the style explorations judged
+to serve SRE-minded people first; U1 and U3 are the check on it.
 
 ## 3. Personas
 
@@ -41,7 +46,7 @@ what U1 meets from v0.2 on.
 **Who.** A computing student or a junior developer. Can write and deploy
 a small web application; has not run one in production, has not been on
 call, knows "SLO" as a word at most. Comfortable with a laptop and a
-browser; not necessarily with a terminal.
+browser; not necessarily with a terminal. No age target.
 
 **Goals.**
 - **U1.G1** See why a service fails: the cause, and what customers felt.
@@ -50,13 +55,22 @@ browser; not necessarily with a terminal.
 - **U1.G3** Learn from a finished game: what happened, when, and what
   would have helped.
 
-**Context of use** (proposed, O1): on a laptop, alone or in a class
-session led by a teacher, for 30 to 90 minutes at a time; attention on
-the screen, but in a class with interruptions; a game may span more than
-one session.
+**Context of use.** On their own laptop, in a browser, from a 1366×768
+screen up; with a mouse or a trackpad, and the keyboard. Alone, or in a
+class session led by a teacher, often both in one course: the teacher
+projects a game, then students play their own. Sessions of 30 to 90
+minutes, with interruptions in class (the teacher talks, a neighbour
+asks); a game may span several sessions, so a returning student starts
+from where they left. Attention on the screen while the game runs fast,
+elsewhere while it runs at x1.
+
+**Current alternative.** Lectures and post-mortems read as text;
+system-design sandboxes with no stakes (no money, no customers who
+leave); for the lucky, an internship's on-call rota. None shows the cost
+of an outage as it happens.
 
 **Boundaries.** Being graded on a game they did not understand;
-randomness that feels unfair.
+randomness that feels unfair; jargon that is never explained.
 
 ### U2 — The Teacher-Author (second)
 
@@ -71,9 +85,15 @@ willing to write engine code for each lesson.
   events land as intended, and it can be won.
 - **U2.G3** Show a game to a group, live or afterwards.
 
-**Context of use.** At their desk, in a terminal and an editor, between
-classes; hours per scenario at most. For U2.G3, a projector in a
-classroom (later versions).
+**Context of use.** For U2.G1 and U2.G2: at their desk, in a terminal
+and an editor, between classes; hours per scenario at most. For U2.G3:
+in a classroom, a laptop driving a projector (often 1280×720 or
+1920×1080, washed out by room light), the class reading from the back of
+the room, the teacher talking over the game, sometimes standing away
+from the keyboard.
+
+**Current alternative.** Slides and war stories; db_audit_gm for
+databases; nothing that runs an incident live in front of the class.
 
 ### U3 — The Curious Player (third)
 
@@ -84,12 +104,15 @@ teacher.
 **Goals.**
 - **U3.G1** A game with stakes that explains itself as it goes.
 
-**Context of use.** Home computer, alone, sessions of an evening;
-leaves when bored.
+**Context of use.** Home computer, a desktop browser, alone, sessions of
+an evening; leaves when bored or lost.
+
+**Current alternative.** Management games whose systems are not real
+ones; system-design videos.
 
 **Why they matter to the spec.** They stress-test what U1 does not: no
-teacher to explain a mechanic, so every mechanic must explain itself (the
-roadmap's teaching layer).
+teacher to explain a mechanic, so every mechanic and every term must
+explain itself on screen.
 
 ## 4. Non-target personas
 
@@ -98,34 +121,40 @@ roadmap's teaching layer).
   goal.
 - **Interview preparation for system design:** sandboxes without stakes
   already serve it.
+- **Phone and tablet players:** the map and its panels need a desktop
+  screen; no touch-first layout is planned before the online stage.
 
 ## 5. Actor mapping
 
 U1 and U3 act as `player`. U2 acts as `author` (writes and validates
 scenarios, uses the omniscient view, runs playtests) and as `player` when
-trying a scenario. The playtester and the game master are not personas;
-they are actors ([versions/v0.1/access-model.md](versions/v0.1/access-model.md)).
+trying or projecting a scenario. The playtester and the game master are
+not personas; they are actors
+([versions/v0.2/access-model.md](versions/v0.2/access-model.md)).
 
 ## 6. Tensions
 
 | Tension | Personas | Resolution |
 |---|---|---|
-| Hidden information vs feeling of unfairness | U1.G2 (decide with incomplete information) vs U1's boundary (unfair randomness) | Hidden by default (the game is about seeing costing money), with every hidden cause explained after the game (U1.G3, v1.0 debrief) (proposed) |
-| A terminal-first foundation | U2 (comfortable) vs U1, U3 (not necessarily) | v0.1 is headless and serves U2; nothing in v0.1 is offered to U1 before the v0.2 UI (proposed) |
+| Hidden information vs feeling of unfairness | U1.G2 (decide with incomplete information) vs U1's boundary (unfair randomness) | Hidden by default (the game is about seeing costing money); every hidden cause explained after the game (v1.0's post-mortem); during play, every term the UI shows is defined on screen |
+| A terminal-first foundation | U2 (comfortable) vs U1, U3 (not necessarily) | v0.1 is headless and serves U2; from v0.2 everything a player does is in the UI |
+| A dark console look vs a lit classroom's projector | The owner's choice (direction A) vs U2.G3 and U1 in a class | The owner chose the dark direction; the design keeps it and makes it legible when projected, rather than reopening the choice (D94) |
+| Fast play vs a class's interruptions | U1.G2 (time pressure) vs U1's context (attention elsewhere at x1) | No pause, by the owner's rule; the drop to x1 on a firing alert is the safety net, and closing the browser leaves the game |
 
 ## 7. Goal coverage
 
 | Goal | v0.1 | v0.2 | v0.3+ | v1.0 |
 |---|---|---|---|---|
-| U1.G1 | partial (the mechanics exist; visible only through the CLI) | full for v0.1's mechanics | grows per theme | full |
-| U1.G2 | partial (cash, crashes, resize; CLI only) | full for v0.1's mechanics | grows | full |
-| U1.G3 | partial (exact replay; no debrief) | partial | partial | full (engine-computed debrief) |
+| U1.G1 | partial (command line only) | full for v0.1's mechanics | grows per theme | full |
+| U1.G2 | partial (command line only) | full for v0.1's mechanics | grows | full |
+| U1.G3 | partial (exact replay; no post-mortem) | partial (the result on screen) | partial | full (engine-computed post-mortem) |
 | U2.G1 | full (the GM) | full | full | full |
 | U2.G2 | full (validator, playtest) | full | full | full |
-| U2.G3 | not yet (the stream exists) | partial (local UI, projected) | partial | partial (replay; remote observers are the online stage) |
-| U3.G1 | not yet | partial | partial | full |
+| U2.G3 | not yet (the stream exists) | partial (a local game projected, or watched read-only) | partial | partial (replay; remote observers are the online stage) |
+| U3.G1 | not yet | partial (on-screen terms and notices; no post-mortem) | partial | full |
 
-## 8. Open questions
+## 8. Known gaps
 
-- O1: confirm the primary persona and U1's context of use (classroom vs
-  alone; session length; projector).
+- No user research: the contexts of use are the owner's and the
+  sibling project's experience. The first classroom session with v0.2 is
+  the first evidence; what it shows should revise this page.

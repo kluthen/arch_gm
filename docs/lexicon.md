@@ -31,10 +31,14 @@ not in the game yet, named so that it is named once.
 | bankruptcy | The loss: cash below the allowed overdraft. | game over (fine in conversation) |
 | speed | How many game seconds pass per real second: x1, x10, x100, x1000, x10,000. x1 is the minimum. The *target speed* is the one set; the *achieved speed* is what the machine delivered, lower when it cannot keep up. | |
 | run until | The fastest speed: as fast as the machine allows, until an alert fires, a chosen date, or the end of the month; then back to x1 (concept notes C22; kept, global review G1). | max speed |
+| briefing | The scenario's opening text: the company, its situation and what is expected of the player. Shown before the game starts and reachable during it. | intro |
+| result | What the engine reports when a game ends: won or lost and why, the objectives' status, customers lost by cause, customers not won, MRR and cash. The raw material of the post-mortem. | score |
 | joining a game | Taking a game as its one player: the clock starts, at x1. | |
+| lease | A claim that lasts only while its holder keeps renewing it. The UI holds its game through a lease kept alive by its stream; once the stream has been gone for 30 seconds, the lease expires and the game is left. | heartbeat (the renewal, not the claim) |
+| watching **(game)** | Opening, read-only, a game another client is playing on the same machine. The local form of an observer. | spectating |
 | leaving the game | The only way to stop the clock: nobody plays, nothing happens, and the game resumes where it was left. The player cannot pause. | pause |
 | stepping **(game)** | Moving a game forward by a set duration, or until a stop condition (a date, a notice, a metric), on a save file: the authors' and the tests' way to reproduce a game. Never offered to a player. | advance, run (as player commands) |
-| observer **(later)** | Someone who watches a game, live or as a replay, without playing it. | spectator |
+| observer **(later)** | Someone who watches a game, live or as a replay, without playing it, over the network (the online stage). Watching (above) is its local form, from v0.2. | spectator |
 | save | The scenario plus the player's accepted actions, each stamped with the second it applied at. Replaying it reproduces the game exactly. | |
 | replay | Re-running a save to reproduce a game. | |
 | snapshot | A copy of a game's whole state at the end of a game day, kept beside its save so the game loads without replaying from the start. A cache: the save stays the authority. | |

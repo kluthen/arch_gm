@@ -357,3 +357,50 @@ authoritative.
   `internal/version`,** moved there from `internal/cli` by chunk 12, so
   `save`, `session`, `stream` and `httpapi` read them without importing
   `cli`. Call L45. Now in: MS §5.1; plan v6, chunk 12.
+- **D84 (2026-12-08): v0.2's scope: a browser UI for v0.1's game, and
+  only the server additions it needs.** No new mechanic, action or
+  component; no architecture editing, omniscient view, post-mortem,
+  sound, mobile layout or second language. Under the owner's delegation
+  of v0.2's preparation. Call V1. Now in: [ui.md](ui.md) §1.
+- **D85 (2026-12-08): closing the UI leaves the game, through a lease.**
+  The UI joins with a lease held by its stream; 30 s after the last such
+  stream closed, the server leaves the game. Rejected: a `leave` sent on
+  page close (lost on a crash or a killed tab) and leaving on any
+  subscriber's absence (a watching tab would keep the game). Closes O8.
+  Call V2. Now in: [ui.md](ui.md) §3.5, §4.
+- **D86 (2026-12-08): a firing alert reaches the UI player on screen,
+  everywhere, without colour alone,** with one action to acknowledge, a
+  map mark on its box and a count in the tab's title; no sound or desktop
+  notification in v0.2. Closes O4. Call V3. Now in: [ui.md](ui.md) §3.4.
+- **D87 (2026-12-08): `archgm serve` serves the UI, embedded behind a
+  build tag,** with a strict CSP and `frame-ancestors 'none'`; not in
+  playtest mode; development through a proxy that rewrites `Host` and
+  `Origin`. Rejected: an allowed-origins list in the server. Call V4.
+  Now in: [ui.md](ui.md) §2.
+- **D88 (2026-12-08): v0.2's server additions:** a scenarios listing, a
+  fuller games listing, a `costs` block and each segment's UTC offset in
+  the player view, the join lease, business-figure history if missing;
+  all additive, `api` stays 1. Calls V5, V6. Now in: [ui.md](ui.md) §4.
+- **D89 (2026-12-08): a game another client is playing opens
+  read-only in the UI (watching),** with no control that changes it; the
+  tab holding the lease plays. No take-over. Call V7. Now in:
+  [ui.md](ui.md) §3.6.
+- **D90 (2026-12-08): the UI holds no game rule:** it formats what the
+  server sends, its API types are generated from `schema/`, and it
+  re-reads the journals on every (re)connection. Call V8. Now in:
+  [ui.md](ui.md) §3.8, §4.
+- **D91 (2026-12-08): the map lays itself out along the journey;** no
+  positions in the scenario format until v0.7 decides; dots decorative
+  in v0.2 (C27). Call V9. Now in: [ui.md](ui.md) §3.3, §5.
+- **D92 (2026-12-08): desktop browsers from 1280×720, WCAG 2.2 AA,
+  English with one message file, projection legibility,** and a live
+  stream followed at x10,000. Call V10. Now in: [ui.md](ui.md) §7.
+- **D93 (2026-12-08): on-screen definitions of the game's terms,** from
+  a glossary file checked against the lexicon. Call V11. Now in:
+  [ui.md](ui.md) §6.
+- **D94 (2026-12-08): personas settled v2 for v0.2:** contexts of use
+  made concrete (U1's laptop and class, U2's projector), a current
+  alternative per persona, phones and tablets a non-target, and the
+  projector against the owner's dark direction a tension the design
+  resolves inside that direction. Call V12. Now in:
+  [personas.md](personas.md).
