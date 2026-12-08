@@ -30,6 +30,12 @@ review).
   for the owner's review before integration: one page per group of
   components, every state each handoff specifies, with a review
   checklist matching review.md's X items. Review material only.
+  Reviewed once by ux-critic against the handoffs; its findings were
+  fixed in the specimens, and the design defects it surfaced in D67.
+  D65 to D67 were validated by that pass (one stale state comment,
+  fixed in D67), not by a separate ux-validate round.
+- **Open: Q18 to Q22**, found while drawing the specimens. Q18 goes to
+  spec-writer; Q19 to Q22 are design calls for the next session.
 - **Not yet: the owner's review.** Every call made in the owner's stead
   is in decisions.md (D2 to D55) and goes to the owner through
   spec-writer's review register. The design is not approved and not
@@ -37,6 +43,9 @@ review).
 
 ## Next Unit of Work
 
+0. Settle Q19 to Q22 (map tag and box text at 1280, the top bar and
+   alert row in Projection, what Tier 2 names, the smaller list); route
+   Q18 to spec-writer. Update the specimens' notes as each closes.
 1. The owner reviews the judgement calls, with the specimens; reversals
    land here as new decisions, then in the specimens.
 2. On the owner's approval: freeze the set into `versions/v0.2/`.
