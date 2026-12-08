@@ -372,7 +372,14 @@ the platform constraint and the rules test (MS §6.5).
 
 ### Chunk 4 — The registry framework
 
-Status: planned
+Status: merged (w1, ccc27fc)
+Record: fed02e0, merged ccc27fc. No deviation from the spec. It needed
+chunk 2b (`money`) for the money parameter type, a dependency the plan did
+not list; it waited for chunk 2's merge. Test file split in two
+(`registry_test.go`, `params_test.go`). Calls: bounds and defaults written
+as file text; a duration's unit sets its resolution (`ms` for latencies
+only); a list holds scalars or parameter blocks (for `steps[]`); the game
+master's guidance is `WhenToUse` and `TypicalValues`.
 Wave: 1
 Depends on: 1
 Architecture capture: W1-d: the registry entry contract (MS §10.5,

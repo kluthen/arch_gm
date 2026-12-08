@@ -56,3 +56,11 @@ merge. The `module_detmath` atom's wording (EXPECTATION, line 22) goes to the
 wave sync as a revision D77 authorizes. Chunk 4 started while the ruling was
 pending.
 Figures: 2 agents, 80 tool calls, 6.8M tokens in / 78k out, max context 151k, $3.86 at API prices
+
+**Chunk 4** stopped once, on a dependency the plan did not list: its money
+parameter type needs chunk 2b's `money`. It resumed after chunk 2 merged
+and merged ccc27fc (fed02e0). For spec-writer at the wave's end: chunk 4's
+Depends on should read "1, 2"; `self_serve`'s `utc_offset` (±HH:MM) fits
+none of the eight parameter types, so chunk 6 or 10 needs a scenario field
+type or a ninth parameter type (a capture).
+Figures: 1 agents, 33 tool calls, 3.0M tokens in / 60k out, max context 133k, $2.34 at API prices
