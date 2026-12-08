@@ -35,3 +35,12 @@ For the owner's end review (documentalist):
   should say so explicitly when they are promoted (a PATCH);
 - tooling: `atd index` does not index atoms, and the bloat judge flags
   even two-sentence atoms.
+
+**Chunk 1** merged 0fea2da (3d305b3). Every Done-when item passed on the
+host and in the development container. Notes for the gate: `atd check`
+does not scan `#` link tags in the Makefile, `check-env.sh`, the
+Dockerfile or `ci.yml`; the two CI actions go to G3; `docker build` warns
+`FromPlatformFlagConstDisallowed` on G8's `--platform` line (kept as
+written); the container runs as root, so files it writes into the mount
+are root-owned.
+Figures: 1 agents, 37 tool calls, 2.8M tokens in / 36k out, max context 111k, $1.80 at API prices.

@@ -192,7 +192,13 @@ every wave holds one link of it.
 
 ### Chunk 1 — Repository, toolchain and CI
 
-Status: planned
+Status: merged (w1, 0fea2da)
+Record: 3d305b3, merged 0fea2da. No deviation from the spec. Calls:
+`check-env` lives in `tools/check-env.sh`; the target variables are set
+with `?=` so a stray value is refused; `make test` skips `-race` for
+`SIM_PKGS`; `EngineVersion`/`APIVersion` sit in `internal/cli` for now and
+move below `cli` when `save` or the API needs them; CI actions pinned by
+commit (checkout v7.0.1, setup-go v7.1.0), vetted at G3.
 Wave: 1
 Depends on: G1, G2, G7
 Architecture capture: W1-a: the repository and build interface: module
