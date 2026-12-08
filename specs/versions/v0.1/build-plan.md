@@ -1449,7 +1449,16 @@ W5-a builds on W4-a and W4-b: the alert log from
 
 ### Chunk 18 — Replay and the golden replays
 
-Status: planned
+Status: merged (w5, dc1290c)
+Record: 48d2d36 merged dc1290c. Files as listed. No deviation from the
+spec. Calls: `--events` replaces the result in the output; `--json`
+prints the result document alone (`null` while running, D118); six
+two-day golden cases (saturation, out-of-memory, bankruptcy, resize,
+alert-lifecycle, arbitrary-ticks), the last a recorded case with no
+sources so the re-record path runs; the harness submits through the
+session's public `Act`/`Alert*`. Risk for chunks 23 and 31:
+`Rerecord` keeps the replay's strict end checks, so a model change that
+moves a game's end fails re-recording instead of rewriting the save.
 Wave: 5
 Depends on: 12, 17
 Architecture capture: W5-b: the golden directory's layout (§15.3) and
