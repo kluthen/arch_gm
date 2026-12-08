@@ -1001,7 +1001,14 @@ that journals them (chunk 17's session); the per-layer timing hook
 
 ### Chunk 12 — The save document
 
-Status: planned
+Status: merged (w3, fcfcaa3)
+Record: d750be5, merged fcfcaa3. No deviation from the spec. Also changed
+`internal/cli/cli_test.go`. Calls: shape checks also require a non-empty
+`engine` and `scenario.id`, `scenario.document` an object, required fields
+present and not null, and refuse miscased and repeated keys; an action's
+`kind` is only checked non-empty and its tick against the save's tick is
+left to replay; `Encode` checks shape before writing; file errors wrap the
+OS error; no directory fsync after the rename.
 Wave: 3
 Depends on: 6
 Architecture capture: W3-c: the save document's Go type and JSON

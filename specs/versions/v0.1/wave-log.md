@@ -281,3 +281,6 @@ encoding's field order, the queue derived, notices not game state); W3-c's
 `$ref`s the scenario schema); `entity_save_document` and `module_content`'s
 names on the contract surface once promoted; D98 changes
 `rule_tick_processing_order`, a BUSINESS atom (delegated sign-off).
+
+**Chunk 12** merged fcfcaa3 (d750be5). Every Done-when item passed.
+Figures: 1 agents, 39 tool calls, 3.9M tokens in / 56k out, max context 143k, $2.55 at API prices
