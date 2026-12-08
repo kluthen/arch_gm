@@ -123,6 +123,7 @@ changes it during play; v0.3's events and accepted opportunities will
 
 ```json
 {
+  "api": 1,
   "tick": 1234567,
   "actions": [
     {"kind": "restart", "target": "app", "label": "Restart App server", "params": {}},
@@ -139,6 +140,11 @@ changes it during play; v0.3's events and accepted opportunities will
 - `more_locked` is true when the engine knows action kinds the scenario
   does not enable: the single inert "more options locked" entry the UI
   shows.
+- **Once the game has ended the listing is empty** (`actions` `[]`,
+  `more_locked` false), whatever the three layers say: an ended game
+  takes no action. An action or an alert action submitted to an ended
+  game is refused with `game_ended`, before the listing is checked
+  (D115).
 - Submitting an action not in the current listing is rejected with
   `action_unavailable` and changes nothing; it is not logged.
 - The alert actions are not in the listing: they are always available

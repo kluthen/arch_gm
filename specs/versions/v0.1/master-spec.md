@@ -1564,6 +1564,17 @@ The comparison is made up to the earlier of the two runs' ends.
 
 - Human-readable text by default; `--json` gives the same content as a
   JSON document (schema committed under `schema/`).
+- **The JSON keeps full precision; the text rounds.** The JSON's
+  numbers are the measures as computed. The text form, and every
+  warning's and finding's message (prose in both forms), prints a
+  measure rounded half away from zero to fixed decimals: four for a
+  fraction of one (Apdex, satisfaction, the settle level, a
+  satisfaction difference, an adequacy or a churn threshold), three for
+  seconds (a response time), one for months (the runway, the game's
+  length) and for customer-minutes. A measure that is not zero but
+  rounds to zero prints as `<` and the smallest step (`< 0.0001`).
+  Warnings and verdicts compare the full values, never the printed
+  ones.
 - On success: the idle run's summary (outcome, reason, end cash, the
   lowest balance and when it was reached, customers, bad
   customer-minutes); the **runway at zero customers** (the starting cash
@@ -1720,6 +1731,7 @@ changes it during play; v0.3's events and accepted opportunities will
 
 ```json
 {
+  "api": 1,
   "tick": 1234567,
   "actions": [
     {"kind": "restart", "target": "app", "label": "Restart App server", "params": {}},
@@ -1736,6 +1748,11 @@ changes it during play; v0.3's events and accepted opportunities will
 - `more_locked` is true when the engine knows action kinds the scenario
   does not enable: the single inert "more options locked" entry the UI
   shows.
+- **Once the game has ended the listing is empty** (`actions` `[]`,
+  `more_locked` false), whatever the three layers say: an ended game
+  takes no action. An action or an alert action submitted to an ended
+  game is refused with `game_ended` (the access model), before the
+  listing is checked.
 - Submitting an action not in the current listing is rejected with
   `action_unavailable` and changes nothing; it is not logged.
 - The alert actions are not in the listing: they are always available

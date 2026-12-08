@@ -457,3 +457,16 @@ authoritative.
   plan v12, chunks 20, 24.
 - **D114 (2026-12-08): κ = 2 from wave 4's resume** (the owner),
   replacing D96's 3. Now in: plan v12, workflow deltas.
+- **D115 (2026-12-08): an ended game's action listing is empty
+  (`actions` `[]`, `more_locked` false); an action or alert action
+  sent to it is refused with `game_ended` before the listing is
+  checked** (chunk 14's record): the spec was silent, and an ended game
+  takes no action. Built by chunk 17's `actions` and submission check;
+  `avail.List` keeps the three layers. Call L68. Now in: MS §13.3,
+  access model; plan v13, chunk 17.
+- **D116 (2026-12-08): the validator's text and messages round each
+  measure to fixed decimals (four for a fraction of one, three for
+  seconds, one for months and customer-minutes); the JSON's numbers keep
+  full precision** (wave 4 gate): §12.3 was silent and the text printed
+  `51307.19999999855`. Built by chunk 23. Call L69. Now in: MS §12.3;
+  plan v13, chunk 23.

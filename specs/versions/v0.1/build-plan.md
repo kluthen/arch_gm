@@ -1,6 +1,11 @@
 # v0.1 — Build plan
 
-Status: v12 (2026-12-08): v0.2's questions to v0.1 (its spec O11): the
+Status: v13 (2026-12-08): wave 4's records carried forward: an ended
+game's empty listing and `game_ended` in chunk 17 (with `avail.List`
+and the alert actions checked before queuing); the validator's display
+rounding in chunk 23 (with `archgm bench` as the bench step's figure);
+the first scenario's two expected warnings named in chunk 30; writes
+in spec D115, D116. v12: v0.2's questions to v0.1 (its spec O11): the
 recurring expense lines and the overdraft in chunk 14's state document;
 the business figures' history in chunk 17; a frame whose span closes no
 minute in chunk 20; the games listing and a reconnection starting afresh
@@ -1368,8 +1373,14 @@ W5-a builds on W4-a and W4-b: the alert log from
   action per box and one alert action per rule per tick, the rule count
   with the rules already set for the tick (`already_pending`,
   `too_many_rules`), the alert errors of §14.3; a box action checked
-  with `avail.Listing.Find` and its `size` against the listed size
-  enum (no `registry` method); `act` answering
+  against `avail.List(g, sc, set)`'s listing with `Listing.Find`, and
+  its `size` against the listed size enum (a size object; no `registry`
+  method); an alert action checked (`CheckCondition`, the rule count)
+  before it is queued, since a misfit one panics in `sim`; an ended
+  game (spec D115): `actions` gives the empty listing (`actions` `[]`,
+  `more_locked` false) and every action or alert action is refused
+  with `game_ended`, before the listing is checked, `avail.List` left
+  as chunk 14 built it; `act` answering
   "accepted, stamped tick n"; error documents (code, message, path).
   Out: snapshots (chunk 19); joining, speed, waiting (chunk 21).
 - Files: `internal/session/session.go`, `internal/session/act.go`,
@@ -1378,17 +1389,21 @@ W5-a builds on W4-a and W4-b: the alert log from
   `internal/session/replay_test.go`.
 - Spec sections: [14.1](master-spec.md#141-session-operations),
   [6.3](master-spec.md#63-tick-processing-order),
-  [15.2](master-spec.md#152-replay); items 1, 7, 12, 15.
+  [13.3](master-spec.md#133-availability),
+  [15.2](master-spec.md#152-replay); items 1, 7, 12, 13, 15.
 - Atoms: `vision_arch_gm`, `req_engine_api`, `req_session_operations`,
   `rule_step_is_the_only_way_time_moves`,
   `rule_api_errors_have_stable_codes`,
   `rule_speed_never_changes_the_game`,
   `rule_one_action_per_box_or_rule_per_tick`.
 - Revisions: `req_session_operations` (history serves every player
-  observable), spec D112, unless the sync has updated it first.
+  observable), spec D112; `entity_actions_listing` (empty once the game
+  has ended), spec D115; each unless the sync has updated it first.
 - Done when:
   - `history` serves each of the first scenario's nine player
     observables, `cash` and `customers` included, one sample per minute;
+  - on an ended game, `actions` is empty with `more_locked` false, and
+    `act` and each alert action are refused with `game_ended`;
   - a second action on the same box, or alert action on the same rule,
     in one tick is refused with `already_pending` and not logged, and
     every accepted action applies;
@@ -1638,22 +1653,40 @@ Architecture capture: none.
   whole-game golden set (behind a build tag, so `go test ./...` skips
   it), the fuzz targets for a fixed time, `archgm bench`;
   `.github/workflows/whole-game.yml` (manual dispatch). With no
-  scenario yet it runs empty and says so. Out: the first scenario's
+  scenario yet it runs empty and says so. The bench step runs `archgm
+  bench` (the figure of record; `BenchmarkTick` restarts at tick 0).
+  **The validator's display rounding** (spec D116): the text report
+  and every warning's and finding's message print each measure rounded
+  half away from zero, four decimals for a fraction of one, three for
+  seconds, one for months and customer-minutes, `< 0.0001` (the
+  smallest step) for a nonzero measure that rounds to zero; the JSON's
+  numeric fields unchanged; the warning fixtures' golden
+  `validation.json` files re-recorded with `-update` and their diff
+  read (only messages move). Out: the first scenario's
   entries (chunk 31); the game image's step (chunk 32).
 - Files: `Makefile`, `.github/workflows/whole-game.yml`,
   `internal/save/wholegame_test.go` (`package save_test`, like the
-  golden harness).
+  golden harness); `internal/validate/report.go`,
+  `internal/validate/warnings.go`, `internal/validate/ablation.go`
+  (`measure`), their tests, `testdata/scenarios/valid/` (the golden
+  reports).
 - Spec sections: [17.1](master-spec.md#171-test-layers),
   [17.2](master-spec.md#172-continuous-integration),
-  [15.3](master-spec.md#153-golden-replays-and-reference-solutions);
-  item 21.
+  [15.3](master-spec.md#153-golden-replays-and-reference-solutions),
+  [12.3](master-spec.md#123-report);
+  items 11, 21.
 - Atoms: `vision_arch_gm`, `req_quality`, `req_game_image`,
   `rule_whole_game_checks_by_hand`,
-  `rule_golden_replays`.
-- Revisions: none.
+  `rule_golden_replays`, `rule_validator_report_contents`,
+  `entity_validation_report`.
+- Revisions: `entity_validation_report` (the text and the messages
+  round, the JSON's numbers keep full precision), spec D116, unless the
+  sync has updated it first.
 - Done when: `make whole-game` runs every step on an empty
   `scenarios/` and on a fixture scenario folder; `go test ./...` does
-  not run the whole-game set.
+  not run the whole-game set; a test shows the text report printing
+  customer-minutes to one decimal, an Apdex to four, `< 0.0001` for a
+  tiny nonzero difference, and the JSON's numbers unchanged.
 - Verification: chunk checks; `make whole-game` on the fixture (its
   point).
 
@@ -1947,7 +1980,10 @@ reads it: the id `first-server`, `scenario.yaml`'s briefing, and the
   G5's go-ahead); `scenarios/first-server/brief.md`, `scenario.yaml`
   and `validation.json` (`--write`); §18.2's validator rows checked
   (night crash unnoticed, day crash felt and windowed, idle run lost);
-  the two expected warnings (§18.3); the run's time and cost in the
+  the two expected warnings (§18.3), `resize_pointless` and
+  `runway_longer_than_game`, and no other (the §10.4 example raised
+  exactly these at wave 4's gate: cpu at most 24%, runway 10 months);
+  the run's time and cost in the
   wave log. The chunk owner does not edit the scenario by hand: a
   defect in it goes back to the game master; an engine defect becomes
   a fix on the wave branch or an inserted chunk.
