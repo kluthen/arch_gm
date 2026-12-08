@@ -1,8 +1,8 @@
 # v0.2 — Build plan
 
-Status: v2 (2026-12-08): the review's findings written in: golden
-replays (spec D105, chunk 3), wave 2's edges and captures, shared lists,
-split rules. v1 was the first draft. Not yet approved (G1).
+Status: v3 (2026-12-08): the second review's should-fix items written
+in; **approved** under the owner's delegation (spec D106) after the
+reviewer's OKAY. v2 wrote in the first review's findings (spec D105).
 Written from: [master-spec.md](master-spec.md) as consolidated
 2026-12-08, with its [access model](access-model.md), the standing
 [personas](../../personas.md), and the UI/UX design set in
@@ -25,9 +25,11 @@ machine).
   models, the API, the saves and the agents; v0.2 changes none of their
   rules. v0.2's server additions are all additive (MS §8): the API stays
   `"api": 1`. **The golden replays' checkpoints stay identical through
-  every chunk** (a change to one is a defect); their `result.json` and
-  `stream.ndjson` change only in chunks 3 and 4, by the added fields,
-  with a test that they are otherwise equal (spec D105, MS §5).
+  every chunk** (a change to one is a defect); the short set's
+  `result.json` and `stream.ndjson` change only in chunks 3 and 4, by
+  the added fields, with a test that they are otherwise equal; the
+  whole-game set's are re-recorded the same way at the release gate
+  (spec D105, MS §5).
 - **File names are indicative** where they name a file inside a v0.1
   package (`internal/view/player.go`, `internal/stream/frame.go`…): the
   package is v0.1's, the file is whichever v0.1 shipped (G5).
@@ -56,7 +58,7 @@ machine).
 
 | Gate | What | Cleared by | Blocks | Status |
 |---|---|---|---|---|
-| G1 | **This plan's review and approval.** An independent `reviewer` pass over the plan against the master spec and the design set; spec-writer applies what it finds; the plan is then approved under the owner's delegation of v0.2's preparation, recorded in `decisions.md`. | reviewer, spec-writer | wave 1 | open |
+| G1 | **This plan's review and approval.** An independent `reviewer` pass over the plan against the master spec and the design set; spec-writer applies what it finds; the plan is then approved under the owner's delegation of v0.2's preparation, recorded in `decisions.md`. | reviewer, spec-writer | wave 1 | done (2026-12-08, spec D106) |
 | G2 | **Intent ingestion.** `documentalist` ingested the v0.2 master spec and access model (a7d8f43, 43 atoms). **Open:** a refinement over the spec's changes since (5d2c4d6, spec D104, D105, and the plan review's edits), before wave 1's preflight. | documentalist | wave 1 | ingestion done (2026-12-08, a7d8f43); refinement open |
 | G3 | **Dependency preflight** of the UI stack (skill `dependency-check`). Done on 2026-12-08 (versions below); **re-run when wave 1 starts**, since the build is months away: every pin below, the Node 26 patch and the node image digest first. | security-advisor | chunk 1 | preflight done (2026-12-08, spec D95); re-check open |
 | G4 | **v0.1's release gate passed and merged into `main`.** v0.2's first wave branch is cut from that `main`. | the v0.1 wave driver, owner | wave 1 | open |
@@ -142,7 +144,10 @@ in wave 2 only chunk 10 does, and it depends on 8.
   the games listing's field list in `internal/httpapi/games.go`
   (chunk 4 writes it, chunk 5 adds `leased`); the generated
   `schema/*.schema.json` and `web/src/api/types.gen.ts` (regenerated
-  with `make generate` at each merge, never merged by hand); the game
+  with `make generate` at each merge, never merged by hand); the short
+  golden set's `result.json` and `stream.ndjson` and the stripped-fields
+  list in `internal/save/golden_test.go` (chunks 3 and 4; re-recorded by
+  replaying the saves at each merge, never merged by hand); the game
   screen's regions in `web/src/views/GameView.vue` and the rail's tab
   list in `web/src/components/Rail.vue` (chunk 11 creates each region
   and tab as a stub per W3-a; chunks 12, 13, 14 and 15 replace their
@@ -383,7 +388,11 @@ exclusive `since`, the alerts listing's fields and `limit`, the codes
   `internal/httpapi/history.go`, `internal/httpapi/routes.go` (shared
   route table), `internal/httpapi/errors.go` (shared code list),
   `internal/httpapi/listings_test.go`, `internal/session/journals.go`,
-  `internal/live/games.go`, `schema/api-v1.schema.json`.
+  `internal/live/games.go`, `schema/api-v1.schema.json`,
+  `internal/save/golden_test.go` and `testdata/golden/*/stream.ndjson`,
+  `testdata/golden/*/result.json` of the short set (shared lists: only
+  if the journals' `n` or the alerts' fields reach the stream or the
+  result).
 - Spec sections: [8](master-spec.md#8-server-additions) items 1, 2, 6,
   8; [7.1](master-spec.md#71-scenarios-and-games); item 3.
 - Atoms: `rule_scenarios_listing`, `rule_games_listing_fields`,
@@ -444,6 +453,9 @@ expiry from the join or the last holding stream, the live log's and the
   - the expiry writes the save, logs `lease_expired`, and the golden
     replays and state hash are unchanged by a lease.
 - Verification: chunk checks.
+- Split rule: 5a the lease in `live` and its tests; 5b the HTTP side
+  (join, the stream parameter, `leased`, `no_such_lease`) and the
+  schema.
 
 ### Chunk 6 — The API client and the game store
 
@@ -558,7 +570,8 @@ Wave: 2
 Depends on: 1, 2, G7
 Architecture capture: none.
 
-- Goal: Playwright against a real `archgm serve` built with the UI, on
+- Goal (capture: W2-a fixes the fixture's interface): Playwright against
+  a real `archgm serve` built with the UI, on
   test scenarios, failing on any CSP violation and any serious axe
   finding, for every later chunk to add its spec to.
 - Scope: in: the Playwright config (Chromium; Firefox at the wave gate),
@@ -672,7 +685,12 @@ Architecture capture: none (W2-a).
     `already_joined`;
   - "Delete" never appears on a game being played;
   - the E2E spec passes with its states (no games, no scenarios,
-    unreachable server).
+    unreachable server); it also opens a term tip and the glossary
+    drawer and shows a refusal in words, so chunk 7's CSP and axe checks
+    run there;
+  - the games list uses the `.data-table` block of `ui_common.css`
+    directly (chunk 9's `DataTable.vue`, built in the same wave, is for
+    wave 3's tables).
 - Verification: chunk checks.
 
 ### Chunk 11 — The game screen's frame, the speed and the modes
@@ -911,8 +929,8 @@ Architecture capture: none.
   - the attention runs three cycles then stays; none under reduced
     motion.
 - Verification: chunk checks.
-- Split rule: 15a the rule form, list and log; 15b the alert strip, the
-  marks, the title count and the E2E spec.
+- Split rule: 15a the rule form, list and log, "New rule on this box";
+  15b the alert strip, its attention, the title count and the E2E spec.
 
 ### Chunk 16 — The result and the end of a game
 
@@ -952,7 +970,10 @@ Status: planned
 Wave: 4
 Depends on: 2, 15, 16
 Architecture capture: W4-a: the whole-game UI step: the scripted
-browser run of the first scenario on the game image.
+browser run of the first scenario on the game image, and what it drives
+in chunks 15 and 16 (the rule form's fields, the alert strip's
+Acknowledge, the result screen's sections), which those chunks keep
+stable.
 
 - Goal: the game image serves the UI; the whole-game checks play the
   first scenario in the browser; the README says how to play.
@@ -995,8 +1016,10 @@ On `v0.2-rg`, cut from `main` once wave 4 has merged:
   measurements on the reference machine; item 9 by the development
   container, CI, `make check-env` and chunk 17's image; item 10 by G10;
   item 11 by the glossary check and a read of the lexicon;
-- `make whole-game`, with chunk 17's UI step, the only whole-game run of
-  the build;
+- the whole-game golden set's result and stream files re-recorded by
+  replaying its saves, checkpoints identical, the stripped-fields test
+  passing (spec D105); then `make whole-game`, with chunk 17's UI step,
+  the only whole-game run of the build;
 - the hand checks H1 and H2;
 - the release notes, `specs/versions/v0.2/release-notes.md`: how to play
   in the browser, the figures with machine, browser and versions, G10's

@@ -427,3 +427,9 @@ authoritative.
   change (v0.1 MS §15.3): no reference solution re-recorded. Found by
   the plan's review. Call B6. Now in: MS v0.2 §5, §12, §14 item 3; plan
   chunk 3.
+- **D106 (2026-12-08): the v0.2 build plan is approved** (v3), under
+  the owner's delegation of v0.2's preparation, after a reviewer's
+  REJECT (fixed: D105, wave 2's edges) and OKAY, its should-fix items
+  applied. The owner's end review (plan G11) may still change any call;
+  wave 1 waits for v0.1's release (G4). Call B1. Now in:
+  [versions/v0.2/build-plan.md](versions/v0.2/build-plan.md).
