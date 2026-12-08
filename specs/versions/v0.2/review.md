@@ -97,6 +97,16 @@ code, expensive after the first build waves.
   terminal is playing. No take-over: with no accounts, one client could
   silently push another out.
 
+## 1c. Build plan calls
+
+| # | Call | Reversal | Ref |
+|---|---|---|---|
+| B1 | **The plan's shape:** 17 chunks in 4 waves: the server additions and the toolchain first (wave 1), the data layer, shell, harness and components (wave 2), the game screen (wave 3), alerts, the end, the image and the whole-game step (wave 4); κ = 1 | low (plan) | [build-plan.md](build-plan.md) |
+| B2 | **v0.2's first wave waits for v0.1's release** (G4), and the dependency preflight is re-run then (G3), since the pins will be months old | low | plan G3, G4 |
+| B3 | **A first-time player's game is a release gate** (G10): someone other than its author plays v0.1's first scenario to its end in the UI and says why customers left. You arrange it. | low | MS §14 item 10, plan G10 |
+| B4 | **The whole-game checks gain a browser run of the first scenario on the game image**, at the release gate only | low | plan chunk 17 |
+| B5 | **No data preflight:** no data register exists, and v0.2 stores no user data | low | plan, Read first |
+
 ## 1b. Design calls (ux-writer), ranked
 
 Made by ux-writer in your stead and validated by ux-critic (ALIGNED,

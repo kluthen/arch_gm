@@ -1,7 +1,11 @@
 # The v0.2 UI: product behaviour
 
 Status: draft v1 (2026-12-08), written under the owner's delegation of
-v0.2's preparation; feeds the v0.2 master spec. Every call made in the
+v0.2's preparation; consolidated into the
+[v0.2 master spec](versions/v0.2/master-spec.md) the same day. **The
+master spec is authoritative and was refined after consolidation**
+(D95, D104 and the ingestion's fixes); this draft is kept as the
+working record and is not updated further. Every call made in the
 owner's stead is in [versions/v0.2/review.md](versions/v0.2/review.md).
 
 What the browser UI does, for whom, and what it needs from the server.
