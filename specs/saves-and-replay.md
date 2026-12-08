@@ -1,6 +1,7 @@
 # Saves, replay and golden replays
 
-Status: draft v4 (2026-12-08, snapshots: D61; input limits: D64; one
+Status: draft v5 (2026-12-08, `make golden` and `--rerecord`: D119;
+the snapshot's outputs: D120; snapshots: D61; input limits: D64; one
 platform: D74). Feeds the
 master spec §15; the master spec is authoritative.
 
@@ -78,7 +79,8 @@ action at its stamped tick, and stops at `tick`.
 - **`--rerecord`** (authors only) replays the actions under the current
   engine, rewrites the checkpoints and the engine version, and prints the
   new result. It is how a reference solution follows a model change
-  (§3).
+  (§3). Given with `--verify`, it is a usage error (exit status 2)
+  (D119).
 - **Across engine versions** determinism is promised for one engine
   version on the supported platform ([engine.md](engine.md) §5), not across versions: a balance
   change legitimately changes a game. A save recorded by another engine
@@ -99,8 +101,11 @@ action at its stamped tick, and stops at `tick`.
 
 The golden test replays each save on the machine running the tests and
 requires identical checkpoints, result and stream.
-`go test ./... -update-golden` rewrites the files; a change to them in
-a commit is a model change and says so in the commit message.
+`make golden` rewrites the files (`go test ./internal/save/ -run
+TestGolden -update-golden`: the flag is the golden test's own, so
+`go test ./...` with it would fail in every other package) (D119); a
+change to them in a commit is a model change and says so in the commit
+message.
 
 **Two sets** (D52), following the test tiers of [quality.md](quality.md) §1:
 
@@ -129,8 +134,13 @@ a save, so v0.1 keeps a **snapshot** beside each save and loads from it.
 - **What it holds:** the session's whole state at one of the save's
   daily checkpoints, normally its last: the simulation state, in the
   canonical encoding whose hash is that checkpoint ([engine.md](engine.md)
-  §6), and what the session keeps beside it for the views (the journals
-  and the 14-day minute histories). It also records the engine version,
+  §6), the ledger's journal included; the simulation's outputs the
+  views read and the encoding leaves out (the last tick's flow output,
+  the last minute's Apdex and error rate), so a restored game's
+  omniscient view equals a replayed one's before its next tick (D120);
+  and what the session keeps beside it for the views (the notices
+  journal, the alert log and the 14-day minute histories). It also
+  records the engine version,
   the scenario's hash, the checkpoint's tick, and the number and hash of
   the actions stamped before that tick.
 - **Where:** beside its save, same name plus `.snap`

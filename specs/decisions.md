@@ -470,3 +470,25 @@ authoritative.
   full precision** (wave 4 gate): §12.3 was silent and the text printed
   `51307.19999999855`. Built by chunk 23. Call L69. Now in: MS §12.3;
   plan v13, chunk 23.
+- **D117 (2026-12-08): a `game_ended` error carries `result`, the
+  game's result in the caller's view** (wave 5 preflight): the access
+  model said "with the result" while §14.1's error documents had only
+  code, message and path; a named key is what a client can read. Call
+  L71. Now in: MS §14.1, access model; plan v14, chunk 17.
+- **D118 (2026-12-08): `history` keeps series for player observables
+  only, any other refused `unknown_observable` in either view, `from`
+  and `to` selecting [`from`, `to`); journals' `since` is "at or after";
+  `result` before the end is `null`, not an error** (wave 5 preflight,
+  W5-a): §14.1 was silent on each. Call L72. Now in: MS §14.1; plan
+  v14, chunk 17.
+- **D119 (2026-12-08): `make golden` rewrites the golden files;
+  `--rerecord` with `--verify` is a usage error (exit 2)** (wave 5
+  preflight, W5-b): `go test ./... -update-golden` fails in packages
+  without the flag. Call L73. Now in: MS §15.2, §15.3; plan v14, chunk 18.
+- **D120 (2026-12-08): a snapshot also carries the simulation's outputs
+  the state encoding leaves out (last tick's flow output, last minute's
+  Apdex and error rate); the ledger's journal is game state, read from
+  the simulation, not a session journal** (wave 5 preflight, W5-c,
+  W5-a): without them a restored game's omniscient view differs from a
+  replayed one's until its next tick. Call L74. Now in: MS §15.4; plan
+  v14, chunks 17, 19.

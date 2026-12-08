@@ -1,6 +1,11 @@
 # v0.1 — Build plan
 
-Status: v13 (2026-12-08): wave 4's records carried forward: an ended
+Status: v14 (2026-12-08): wave 5's preflight corrections (chunks 17 to
+19: the W5-a to W5-c atoms and revisions; `Game.LedgerEntries` in chunk
+17, the ledger's journal staying game state; `game_ended`'s `result`
+key; the session's reads; `make golden` and `--rerecord` with
+`--verify`; the snapshot's outputs); writes in spec D117–D120. v13:
+wave 4's records carried forward: an ended
 game's empty listing and `game_ended` in chunk 17 (with `avail.List`
 and the alert actions checked before queuing); the validator's display
 rounding in chunk 23 (with `archgm bench` as the bench step's figure);
@@ -1348,7 +1353,8 @@ Wave: 5
 Depends on: 6, 12, 13, 14
 Architecture capture: W5-a: the session's Go API (§14.1's operations
 and their error documents) and the session state kept beside the
-simulation (the journals: notices, ledger, alert log; the 14-day
+simulation (the journals: notices and alert log, the ledger's journal
+being game state read through `Game.LedgerEntries`; the 14-day
 minute histories), which chunks 18 and 19 build on; **the one replay**,
 in `internal/session/replay.go`: it runs a save's actions from a given
 session state (a new game at tick 0, or a state restored from a
@@ -1367,9 +1373,13 @@ W5-a builds on W4-a and W4-b: the alert log from
   through the session's replay, naming the first diverging day),
   `state`, `history` (every player observable, the business figures
   included: one sample per minute, a business figure's value at the
-  minute's end; 14 days; player view), `actions`, `act`, the alert actions, `alerts`,
-  the journals with `since`, `step(ticks, stop_on_alert)`, `result`,
-  `save`; submission checks: the listing, parameters, at most one
+  minute's end; 14 days; in either view, any other observable refused
+  with `unknown_observable`; `from`/`to` selecting [`from`, `to`), spec
+  D118), `actions`, `act`, the alert actions, `alerts`,
+  the journals with `since` (entries at or after it; the ledger's read
+  from `sim`'s new `Game.LedgerEntries(since)`, spec D120),
+  `step(ticks, stop_on_alert)`, `result` (none while the game runs,
+  spec D118), `save`; submission checks: the listing, parameters, at most one
   action per box and one alert action per rule per tick, the rule count
   with the rules already set for the tick (`already_pending`,
   `too_many_rules`), the alert errors of §14.3; a box action checked
@@ -1379,14 +1389,17 @@ W5-a builds on W4-a and W4-b: the alert log from
   before it is queued, since a misfit one panics in `sim`; an ended
   game (spec D115): `actions` gives the empty listing (`actions` `[]`,
   `more_locked` false) and every action or alert action is refused
-  with `game_ended`, before the listing is checked, `avail.List` left
+  with `game_ended`, carrying `result` in the caller's view (spec
+  D117), before the listing is checked, `avail.List` left
   as chunk 14 built it; `act` answering
-  "accepted, stamped tick n"; error documents (code, message, path).
+  "accepted, stamped tick n"; error documents (code, message, path;
+  `result` on `game_ended`).
   Out: snapshots (chunk 19); joining, speed, waiting (chunk 21).
 - Files: `internal/session/session.go`, `internal/session/act.go`,
   `internal/session/journals.go`, `internal/session/history.go`,
   `internal/session/replay.go`, `internal/session/session_test.go`,
-  `internal/session/replay_test.go`.
+  `internal/session/replay_test.go`, `internal/sim/state.go`
+  (`Game.LedgerEntries(since)`).
 - Spec sections: [14.1](master-spec.md#141-session-operations),
   [6.3](master-spec.md#63-tick-processing-order),
   [13.3](master-spec.md#133-availability),
@@ -1395,15 +1408,25 @@ W5-a builds on W4-a and W4-b: the alert log from
   `rule_step_is_the_only_way_time_moves`,
   `rule_api_errors_have_stable_codes`,
   `rule_speed_never_changes_the_game`,
-  `rule_one_action_per_box_or_rule_per_tick`.
+  `rule_one_action_per_box_or_rule_per_tick`,
+  `rule_alert_actions_are_player_actions`,
+  `rule_action_stamped_with_current_tick`,
+  `rule_unavailable_actions_absent`, `rule_denials_visible_but_blocked`,
+  `rule_end_of_game_result`, `req_save_and_replay`,
+  `rule_replay_verifies_checkpoints`.
 - Revisions: `req_session_operations` (history serves every player
   observable), spec D112; `entity_actions_listing` (empty once the game
-  has ended), spec D115; each unless the sync has updated it first.
+  has ended), spec D115; `rule_unavailable_actions_absent` (once the
+  game has ended the listing is empty; actions refused with
+  `game_ended` before the listing), spec D115; `api_game_reads` and
+  `module_simulation` (the new `Game.LedgerEntries` read), spec D120;
+  each unless the sync has updated it first.
 - Done when:
   - `history` serves each of the first scenario's nine player
     observables, `cash` and `customers` included, one sample per minute;
   - on an ended game, `actions` is empty with `more_locked` false, and
-    `act` and each alert action are refused with `game_ended`;
+    `act` and each alert action are refused with `game_ended`, carrying
+    the result;
   - a second action on the same box, or alert action on the same rule,
     in one tick is refused with `already_pending` and not logged, and
     every accepted action applies;
@@ -1430,8 +1453,11 @@ Architecture capture: W5-b: the golden directory's layout (§15.3) and
   version; the version mismatch message; the golden harness, an
   external test package (`package save_test`) so it may import
   `session` (and later `stream`) without a cycle
-  (`testdata/golden/<name>/`, `-update-golden`, `make golden`) with
-  `game.save.json` and `result.json`; `--events` and `--rerecord` added
+  (`testdata/golden/<name>/`, the package's own `-update-golden` flag,
+  run by `make golden` as `go test ./internal/save/ -run TestGolden
+  -update-golden`, spec D119) with
+  `game.save.json` and `result.json`; `--rerecord` with `--verify` a
+  usage error, exit 2 (spec D119); `--events` and `--rerecord` added
   as options of chunk 17's replay in `session`, never a second replay;
   the short set: saturation, OOM,
   bankruptcy, a resize, an alert that fires, resolves, is acknowledged
@@ -1447,7 +1473,8 @@ Architecture capture: W5-b: the golden directory's layout (§15.3) and
 - Atoms: `vision_arch_gm`, `contract_arch_gm`, `req_save_and_replay`,
   `rule_replay_verifies_checkpoints`, `rule_replay_events_and_rerecord`,
   `rule_golden_replays`,
-  `rule_daily_state_checkpoints`.
+  `rule_daily_state_checkpoints`, `req_headless_tools`,
+  `module_cli_commands`.
 - Revisions: none.
 - Done when:
   - the short golden set passes, with identical checkpoints and
@@ -1471,7 +1498,10 @@ the restore in `session`.
   second, and never differently from a full replay.
 - Scope: in: the session state at a daily checkpoint encoded (the
   simulation's canonical encoding, the journals, the histories, the
-  recorded fields of §15.4) and decoded, in `session`; the snapshot
+  recorded fields of §15.4, and the simulation's outputs the encoding
+  leaves out: the last tick's flow output, the last minute's Apdex and
+  error rate, through `sim`'s `EncodeOutputs` and `Restore`, spec D120)
+  and decoded, in `session`; the snapshot
   file and its atomic write beside a save, in `save`; the validity
   check (engine version, scenario hash, checkpoint tick, action count
   and prefix hash, the decoded state hashing to the checkpoint); `load`
@@ -1485,8 +1515,12 @@ the restore in `session`.
   [6.6](master-spec.md#66-state-hash-and-checkpoints),
   [17.4](master-spec.md#174-performance-budget); items 7, 22.
 - Atoms: `vision_arch_gm`, `req_save_and_replay`,
-  `rule_snapshot_is_a_load_cache`.
-- Revisions: none.
+  `rule_snapshot_is_a_load_cache`, `rule_daily_state_checkpoints`,
+  `req_performance_budget`.
+- Revisions: `specification_state_encoding` (its decoding now built),
+  `module_save` (the snapshot file no longer "later"),
+  `module_simulation` (`Restore`, `EncodeOutputs`), spec D120; each
+  unless the sync has updated it first.
 - Done when:
   - a session loaded from a snapshot equals the same session replayed
     in full: state, views, journals, histories, and the next days of

@@ -1787,14 +1787,14 @@ scenario's.
 | `new(scenario)` | a game at tick 0 | loads and checks the scenario (validator stages 1–3) |
 | `load(save)` | replays a save to its tick | verifies checkpoints (section 15); starts from a valid snapshot when one is given (section 15.4) |
 | `state(view)` | the current view | section 13 |
-| `history(view, observable, from, to)` | a series | player view: every player observable (section 13.2), business figures included, one sample per minute (a business figure's value at the minute's end), 14 days |
+| `history(view, observable, from, to)` | a series | a series for every player observable (section 13.2), business figures included, one sample per minute (a business figure's value at the minute's end), 14 days, in either view; any other observable is refused with `unknown_observable`; `from` and `to` are instants and select the samples in [`from`, `to`) |
 | `actions(view)` | the available actions | section 13.3 |
 | `act(kind, target, params)` | accepts an action for the current tick | stamped `n`, applied in tick `n`'s queue phase (section 6.3); returns "accepted, stamped tick `n`", or `action_unavailable` / `invalid_params` / `already_pending` |
 | `alert_set(rule, condition)`, `alert_delete(rule)`, `alert_ack(rule)` | the alert actions | section 14.3; stamped and logged like `act` |
 | `alerts(view)` | the alert rules and their alerts | section 14.3 |
-| `notices(since)`, `ledger(since)`, `alert_log(since)` | the journals | `since` is a tick |
+| `notices(since)`, `ledger(since)`, `alert_log(since)` | the journals | `since` is a tick: the entries at or after it |
 | `step(ticks, stop_on_alert)` | runs up to that many ticks | stops early, after the tick, when the game ends, or when an alert fires if `stop_on_alert` is set; returns why it stopped |
-| `result(view)` | the end-of-game result | only once ended |
+| `result(view)` | the end-of-game result | once ended; before, there is none: a client gets `null`, not an error |
 | `save()` | the save document | section 15 |
 | `stream(view, cadence)` | the message stream | section 14.7 |
 
@@ -1804,7 +1804,8 @@ The session itself never reads the wall clock.
 
 Errors are JSON documents with a stable `code`, a `message` for people,
 and a `path` where it applies. Nothing is coerced: a bad parameter is an
-error, not a default.
+error, not a default. A `game_ended` error also carries `result`: the
+game's result in the caller's view, as `result(view)` gives it.
 
 ### 14.2 Live games in the server
 
@@ -2334,7 +2335,8 @@ action at its stamped tick, and stops at `tick`.
 - **`--rerecord`** (authors only) replays the actions under the current
   engine, rewrites the checkpoints and the engine version, and prints the
   new result. It is how a reference solution follows a model change
-  (section 15.3).
+  (section 15.3). Given with `--verify`, it is a usage error (exit
+  status 2).
 - **Across engine versions** determinism is promised for one engine
   version on the supported platform (section 6.5), not across versions: a balance
   change legitimately changes a game. A save recorded by another engine
@@ -2355,8 +2357,10 @@ action at its stamped tick, and stops at `tick`.
 
 The golden test replays each save on the machine running the tests and
 requires identical checkpoints, result and stream.
-`go test ./... -update-golden` rewrites the files; a change to them in
-a commit is a model change and says so in the commit message.
+`make golden` rewrites the files (`go test ./internal/save/ -run
+TestGolden -update-golden`: the flag is the golden test's own, so
+`go test ./...` with it would fail in every other package); a change to
+them in a commit is a model change and says so in the commit message.
 
 **Two sets**, following the test tiers of section 17.1:
 
@@ -2385,8 +2389,12 @@ v0.1 keeps a **snapshot** beside each save and loads from it.
 - **What it holds:** the session's whole state at one of the save's
   daily checkpoints, normally its last: the simulation state, in the
   canonical encoding whose hash
-  is that checkpoint (section 6.6), and what the session keeps beside it
-  for the views (the journals and the 14-day minute histories). It also
+  is that checkpoint (section 6.6), the ledger's journal included; the
+  simulation's outputs the views read and the encoding leaves out (the
+  last tick's flow output, the last minute's Apdex and error rate), so a
+  restored game's omniscient view equals a replayed one's before its
+  next tick; and what the session keeps beside it for the views (the
+  notices journal, the alert log and the 14-day minute histories). It also
   records the engine version, the scenario's hash, the checkpoint's
   tick, and the number and hash of the actions stamped before that tick.
 - **Where:** beside its save, same name plus `.snap`
