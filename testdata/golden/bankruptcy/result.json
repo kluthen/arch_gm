@@ -1,0 +1,41 @@
+{
+  "outcome": "lost",
+  "reason": "bankrupt",
+  "failures": [
+    "bankrupt",
+    "objective_failed:0"
+  ],
+  "end": "2027-02-01T00:00:01Z",
+  "cash": "-101.29",
+  "lowest_balance": "-101.29",
+  "unbilled": "0.00",
+  "objectives": [
+    {
+      "index": 0,
+      "kind": "survive",
+      "status": "failed"
+    }
+  ],
+  "segments": [
+    {
+      "id": "bakeries",
+      "customers_start": 10,
+      "customers_end": 10,
+      "won": 0,
+      "lost_unhappy": 0,
+      "lost_other": 0,
+      "not_won": 0,
+      "mrr_start": "490.00",
+      "mrr_end": "490.00"
+    }
+  ],
+  "omniscient": {
+    "segments": [
+      {
+        "id": "bakeries",
+        "satisfaction": 0.95,
+        "bad_service_customer_minutes": 0
+      }
+    ]
+  }
+}
