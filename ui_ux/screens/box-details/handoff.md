@@ -339,7 +339,8 @@ history-chart          (figure .stack)
   keeps the old series until the new one arrives.
 - **Error.** The plot area holds "Could not load the CPU utilisation
   history." (the caption's words) and `.btn .btn-sm` "Try again"; the
-  range toolbar stays usable.
+  range toolbar stays usable. While Reconnecting or Server unreachable
+  that "Try again" is disabled (Not current).
 - **Younger than the range.** When the game began after the range's
   start, the x axis starts at the game's first minute and its left label
   is "start"; the pressed range stays; the summary opens "Since the
