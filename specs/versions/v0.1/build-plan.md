@@ -1895,7 +1895,18 @@ document's segment `utc_offset`.
 
 ### Chunk 23 — The whole-game checks harness
 
-Status: planned
+Status: merged (w6, 8000769)
+Record: c6c0137 merged 8000769. No spec deviation. Beyond the Files
+line: `internal/save/rerecord_test.go` (the "no longer wins" report, on
+every push), `tools/whole-game.sh`, `testdata/wholegame/README.md` (the
+set's layout: the idle case under the scenario's id, the reference
+solution under `<id>-solution/`; chunk 31 follows it). `SIM_PKGS`
+renamed `NO_RACE_PKGS` (D127): `internal/validate` 91.3 s with the race
+detector, 6.7 s without. Calls for spec-writer: a tiny negative measure
+prints `> -0.0001`; "no longer wins" is reported by the golden harness
+only (`replay --rerecord` shows the session's `EndedError`);
+`make whole-game` verifies saves and re-records nothing (`make golden`
+does, now with `-tags wholegame`).
 Wave: 6
 Depends on: 1, 15, 16, 18, 20
 Architecture capture: none.
