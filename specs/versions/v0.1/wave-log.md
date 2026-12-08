@@ -898,3 +898,15 @@ minute's end, but billing runs in the tick starting at 00:00 UTC on the
 1st; the chunk judges `cash` after that tick too. The list routes' JSON
 shapes are left to chunk 24.
 Figures: 3 agents, 201 tool calls, 23.3M tokens in / 148k out, max context 182k, $9.86 at API prices
+
+**Wave gate** (2026-12-08 21:34, armenelos, AMD Ryzen 5 PRO 8640HS, 12
+threads, go1.27.4; load 2.4 to 6, the owner's v0.2 session alongside):
+`make lint test` passed (19 packages; `validate` now without the race
+detector, 7.4 s); `make generate` left no diff. No dependency changed.
+- **M4a** (`ARCHGM_M4A=1 ARCHGM_M4A_SECONDS=10 go test -count=1 -v -run
+  TestM4aAchievedSpeeds ./internal/stream/`, few-days without events, 10 s
+  per speed, real clock): x1, x10, x100, x1000 and x10,000 each at 100.0%
+  of target with no subscriber; x10,000 with one omniscient subscriber at
+  a 1-minute cadence 9,999.9 ticks/s (100.0%). Well above the 95% bar.
+- Slowest packages under the race detector: `cli` 39.7 s, `session`
+  26.7 s, `save` 20.8 s, `stream` 13.3 s.
