@@ -1,6 +1,7 @@
 # Visibility and availability
 
-Status: draft v2 (2026-12-08, live play and alerts). Feeds the master
+Status: draft v3 (2026-12-08, a segment's UTC offset in the player
+view: D136); v2 (live play and alerts). Feeds the master
 spec §13; the master spec is authoritative.
 
 Two filters stand between the engine's state and any client. **Visibility**
@@ -34,7 +35,7 @@ playtest launcher sets it).
 - the scenario's title and briefing (which describes the company), its
   objectives and their status;
 - the architecture: boxes (id, kind, label, size and its specs), lines,
-  segments (id, label, price);
+  segments (id, label, price, UTC offset; D136);
 - the catalogue entries the scenario makes available, with prices;
 - each box's metrics from its sensors: `cpu` and `mem` per minute, or
   "no data", with 14 days of history;

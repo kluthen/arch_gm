@@ -547,3 +547,21 @@ authoritative.
   session's dead engine choice; `registry.ParseDuration` is shared by
   chunks 20 and 22** (no path among 20, 22, 23). Call L85. Now in:
   plan v16, chunks 20–24, 26.
+- **D134 (2026-12-08): a stop condition on an observable is checked and
+  judged by `sim`'s condition code, reached through two session
+  operations, `check_condition(view, condition)` and `holds`** (wave 6,
+  chunk 22 blocked): one grammar and judgment for alerts and stops; `sim`
+  takes a scope flag, never `view`; number-unit limits are decimals
+  compared as binary64. Call L86. Now in: MS §14.1, §14.8; plan v17,
+  chunk 22.
+- **D135 (2026-12-08): every stop condition on an observable is judged
+  at each minute's end and is level-triggered; a run steps at least one
+  tick** (§14.8's open points): in v0.1 minute ends cover every customer
+  count change and cash batch. Call L87. Now in: MS §4, §14.8; lexicon;
+  plan v17, chunk 22.
+- **D136 (2026-12-08): the author commands' calls confirmed** (chunk 22's
+  report): `--json` documents are the HTTP routes', journal entries the
+  stream messages' content; text times add the segments' local time from
+  a new `utc_offset` in the state document; `--param` read as JSON else
+  a string; `author new` removes a stale snapshot. Call L88. Now in: MS
+  §13.2, §14.5, §15.4; plan v17, chunks 22, 24, 25.
