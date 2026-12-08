@@ -407,3 +407,16 @@ is listed for the owner's end review in
   holds the speed (the Held line names the ones left otherwise). Now
   in: [screens/home/handoff.md](screens/home/handoff.md),
   [flows/control-speed/handoff.md](flows/control-speed/handoff.md#reason-lines).
+
+- **D59 (2026-12-08): every stream message meets its read's cut-off.**
+  The reads wait for the stream to be accepted; each read's cut-off
+  holds for every message of the connection, not only the buffered ones:
+  frames, `speed` and `action` at or after the state's tick (a read at
+  tick n holds nothing of tick n), an `alert` after its rule's `since`,
+  a journal message after its read's last tick; a failed journal sets
+  its cut-off on Try again. Unbilled hosting takes the newer of frame
+  and state. Also: the result shows "MRR at the start" only when the
+  result gives that total (narrows D55). Now in:
+  [flows/connection/handoff.md](flows/connection/handoff.md#connecting),
+  [screens/costs/handoff.md](screens/costs/handoff.md#components-and-content),
+  [screens/result/handoff.md](screens/result/handoff.md#money).

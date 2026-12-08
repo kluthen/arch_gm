@@ -591,7 +591,9 @@ are applied (`flows/connection`, Connecting).
   this message or the `speed` message of the same tick comes first:
   the speed options lose `data-held` once no alert holds, the held
   explanation drops the alert's row, and once the last holding alert
-  has ended (while another still holds, the line keeps its text) the
+  has ended (while another still holds, the line is as
+  `flows/control-speed`, Reason Lines, says: the Held line naming the
+  ones left, or its drop line) the
   reason line takes the released or the hold-ended line, its wording
   from this message (`flows/control-speed`, Reason Lines; Drop to x1:
   Hold ended by resolution).

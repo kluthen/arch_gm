@@ -193,9 +193,10 @@ closed list, and from the `alert` messages: `alert_released` does not
 say how the hold ended, so a release's wording comes from the `alert`
 message that ended it (acknowledged, rule deleted or resolved), in
 whichever order the two arrive. A release line is written only when no
-rule holds the speed any more (the `speed` message's holding rule ids
-are empty); while others still hold it, the line is the Held line
-naming the ones left, or keeps its drop line (Drop to x1: What shows).
+rule holds the speed any more, by the UI's held set (Held), whichever
+of the two messages came first; while others still hold it, the line
+is the Held line naming the ones left, or keeps its drop line (Drop to
+x1: What shows).
 
 | Reason | Line |
 |---|---|

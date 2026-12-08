@@ -39,7 +39,8 @@ is missed whatever the stream itself resumes.
 - **Read through fetch.** The stream is read with `fetch` and a reader
   of the response body, not `EventSource`, so a refused stream's error
   document (its `code`, such as `no_such_lease`) can be read.
-- **Then the reads.** In parallel: the state (`GET /v1/games/{id}`),
+- **Then the reads.** Once the stream is accepted (so every message
+  from then on reaches the screen), in parallel: the state (`GET /v1/games/{id}`),
   the alert rules (`GET /alerts`), the actions listing (`GET /actions`),
   and the journals: `GET /notices`, `/alert-log` and `/ledger`. On the
   first connection, without `since` (the whole journal); on every later
@@ -47,28 +48,42 @@ is missed whatever the stream itself resumes.
   a message for, since `since` is exclusive (the entries after that
   tick) and entries of that last tick may have been only partly
   received (without `since` when that tick is 0).
-- **Apply.** The reads replace the screen's state. Each journal's read
-  is the truth from the first tick it covers (the tick after `since`;
-  every tick on the first connection): the rows held for those ticks
-  are replaced by the read's entries, in the read's order (`n`), so a
-  partly received tick is neither repeated nor missed, whether the rows
-  held came from a read or from the stream (the stream's `alert`
-  messages, which feed the alert log, carry no journal index). The
-  server answers requests between batches of whole ticks (v0.1's live
-  loop), so a read never holds part of a tick. Then the buffered stream
-  messages are applied in order: a frame, `speed`, `action` or `alert`
-  message when its tick is later than the state's tick; a journal's
-  message (`notice`, `ledger`, and `alert` for the alert log) when its
-  tick is later than the last tick that journal's read returned (or
-  than `since`, when it returned none). The others are dropped. An open
-  history chart re-reads its range (`screens/box-details`, History
-  Chart).
+- **Apply.** The reads replace the screen's state, rules and listing.
+  Each journal's read is the truth from the first tick it covers (the
+  tick after `since`; every tick on the first connection): the rows
+  held for those ticks are replaced by the read's entries, in the
+  read's order (`n`), so a partly received tick is neither repeated nor
+  missed, whether the rows held came from a read or from the stream
+  (the stream's `alert` messages, which feed the alert log, carry no
+  journal index). The server answers requests between batches of whole
+  ticks (v0.1's live loop), so a read never holds part of a tick, and a
+  read at tick n holds what ticks before n produced, nothing of tick n
+  (an action sent at tick n is stamped n). An open history chart
+  re-reads its range (`screens/box-details`, History Chart).
+- **Cut-offs.** Each read sets a cut-off that holds for every stream
+  message of this connection, buffered or arriving after Apply (the
+  stream and the reads travel apart, so a message can come after the
+  read that already holds it):
+  - **Frames, `speed` and `action`.** Applied when their tick is at or
+    after the state's tick; re-applying one at the boundary does no
+    harm, since each carries whole values.
+  - **`alert`, for its rule.** Applied when its tick is later than that
+    rule's `since` as the rules read gave it (a rule the read did not
+    list: always); an older one would undo a newer state.
+  - **Journal messages.** A `notice`, a `ledger` entry, and an `alert`
+    as an alert-log row: applied when their tick is later than the last
+    tick that journal's read returned, or than `since` when it returned
+    none; on the first connection, with an empty read, all are applied.
+  - **Dropped.** Any other message is dropped.
 - **Connected.** The connection banner goes, the controls are enabled
   per the screen's mode (`screens/game`, Controls by Mode), and data is
   no longer marked not current.
 - **A read fails.** A journal or listing that fails while the stream is
   accepted shows its own Error state in its part of the screen, with
-  "Try again"; the connection counts as made.
+  "Try again"; the connection counts as made. A failed journal has no
+  cut-off yet: its stream messages are added as they come, and its Try
+  again reads from the same `since` and replaces as Apply does, then
+  sets the journal's cut-off.
 
 ## Stream Drop
 
