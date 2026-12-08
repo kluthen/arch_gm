@@ -42,6 +42,19 @@ func (g *Game) due(t int64) []entry {
 	if g.nextBilling == t {
 		q = append(q, entry{class: classBilling})
 	}
+	for i := range g.boxes {
+		if g.boxes[i].pending == t {
+			q = append(q, entry{class: classCompletion, seq: int64(i), gen: g.boxes[i].gen})
+		}
+	}
+	for i := range g.events {
+		if e := &g.events[i]; e.tick == t && e.outcome == EventNotFired {
+			q = append(q, entry{class: classEvent, seq: int64(i)})
+		}
+	}
+	for i := range g.actions {
+		q = append(q, entry{class: classAction, seq: int64(i)})
+	}
 	slices.SortStableFunc(q, compareEntries)
 	g.queue = q
 	return q

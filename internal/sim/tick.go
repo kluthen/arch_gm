@@ -13,6 +13,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/flow"
 	"github.com/kluthen/arch_gm/internal/ledger"
+	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 )
 
@@ -130,8 +131,12 @@ func (g *Game) queuePhase(t int64) tickCash {
 		switch e.class {
 		case classBilling:
 			cash = g.bill(t)
-		default:
-			panic(fmt.Sprintf("sim: queue class %d has no application", e.class))
+		case classCompletion:
+			g.complete(int(e.seq), e.gen)
+		case classEvent:
+			g.fire(int(e.seq))
+		case classAction:
+			g.apply(int(e.seq))
 		}
 	}
 	g.actions = g.actions[:0]
@@ -146,14 +151,27 @@ func (g *Game) bill(t int64) tickCash {
 		s := &g.segments[i]
 		bills[i] = ledger.SegmentBill{ID: s.ID, Customers: s.Customers, PricePerMonth: s.spec.PricePerMonth}
 	}
-	_, failures := g.ledger.Bill(t, bills, g.expenses)
+	entries, failures := g.ledger.Bill(t, bills, g.expenses)
 	g.nextBilling = g.ledger.NextBilling(t)
+	var revenue, charges, expenses money.Amount
+	for _, e := range entries {
+		switch e.Kind {
+		case ledger.KindSubscriptionRevenue:
+			revenue += e.Amount
+		case ledger.KindHostingCharge:
+			charges -= e.Amount
+		case ledger.KindRecurringExpense:
+			expenses -= e.Amount
+		}
+	}
+	g.billed(revenue, charges, expenses, g.ledger.Balance())
 	return tickCash{checked: true, failures: failures}
 }
 
 // flowPhase runs the flow for tick t: each box's backlog carried from the
 // previous tick's output, the minute integrals advanced, and every box
-// metered at the size it is billed at, whatever its state.
+// metered at the size it is billed at, whatever its state. A box whose
+// memory passed its RAM is killed: restarting from the next tick.
 func (g *Game) flowPhase(t int64) error {
 	seg := &g.segments[0]
 	activity := seg.ActivityAt(g.clock.instant(t))
@@ -182,6 +200,9 @@ func (g *Game) flowPhase(t int64) error {
 	}
 	for i, st := range g.path {
 		g.boxes[st.box].backlog = g.out.Boxes[i].Backlog
+		if g.out.Boxes[i].OOM {
+			g.oom(st.box, t)
+		}
 	}
 	if err := g.minute.Add(&g.out); err != nil {
 		return err
@@ -194,8 +215,8 @@ func (g *Game) flowPhase(t int64) error {
 }
 
 // minutePhase runs the minute layer at the end of the minute t ends: each
-// segment's customer model on the minute's integrals, then the integrals
-// emptied for the next minute.
+// segment's customer model on the minute's integrals and its notices, each
+// box's sensor readings, then the integrals emptied for the next minute.
 func (g *Game) minutePhase(t int64) error {
 	in := customers.MinuteInputs{E: g.minute.E, XE: g.minute.XE, Asum: g.minute.Asum}
 	for i := range g.segments {
@@ -206,18 +227,18 @@ func (g *Game) minutePhase(t int64) error {
 				return err
 			}
 		}
-		if _, err := s.Minute(t, in); err != nil {
+		res, err := s.Minute(t, in)
+		if err != nil {
 			return err
 		}
+		if lost := res.Unhappy + res.Other; lost > 0 {
+			g.customersLost(s.ID, res.Unhappy, res.Other)
+		}
+		if res.Won > 0 {
+			g.customersWon(s.ID, res.Won)
+		}
 	}
+	g.sample()
 	g.minute.Reset()
 	return nil
-}
-
-// checks runs the game checks of tick t; on the last tick, the end of the
-// game.
-func (g *Game) checks(t int64, _ tickCash) {
-	if t+1 == g.clock.endTick {
-		g.status = ended
-	}
 }

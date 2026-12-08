@@ -98,24 +98,24 @@ type segment struct {
 	badMinutes float64
 }
 
-// eventOutcome is an event's outcome so far.
-type eventOutcome uint8
+// EventOutcome is an event's outcome so far.
+type EventOutcome uint8
 
 // The event outcomes, numbered as the encoding writes them.
 const (
-	EventNotFired eventOutcome = iota
+	EventNotFired EventOutcome = iota
 	EventFiredWithEffect
 	EventFiredWithoutEffect
 	EventLeftOut
 )
 
-var eventOutcomeNames = map[eventOutcome]string{
+var EventOutcomeNames = map[EventOutcome]string{
 	EventNotFired: "not_fired", EventFiredWithEffect: "fired_with_effect",
 	EventFiredWithoutEffect: "fired_without_effect", EventLeftOut: "left_out",
 }
 
-func (o eventOutcome) String() string {
-	if n, ok := eventOutcomeNames[o]; ok {
+func (o EventOutcome) String() string {
+	if n, ok := EventOutcomeNames[o]; ok {
 		return n
 	}
 	return fmt.Sprintf("EventOutcome(%d)", int(o))
@@ -129,26 +129,26 @@ type event struct {
 	target  int
 	params  registry.Block
 	tick    int64 // drawn once, at New
-	outcome eventOutcome
+	outcome EventOutcome
 }
 
-// objectiveStatus is an objective's status (MS §11.6).
-type objectiveStatus uint8
+// ObjectiveStatus is an objective's status (MS §11.6).
+type ObjectiveStatus uint8
 
 // The objective statuses, numbered as the encoding writes them.
 const (
-	ObjectivePending objectiveStatus = iota
+	ObjectivePending ObjectiveStatus = iota
 	ObjectiveMet
 	ObjectiveFailed
 	ObjectiveUnresolved
 )
 
-var objectiveStatusNames = map[objectiveStatus]string{
+var ObjectiveStatusNames = map[ObjectiveStatus]string{
 	ObjectivePending: "pending", ObjectiveMet: "met", ObjectiveFailed: "failed", ObjectiveUnresolved: "unresolved",
 }
 
-func (s objectiveStatus) String() string {
-	if n, ok := objectiveStatusNames[s]; ok {
+func (s ObjectiveStatus) String() string {
+	if n, ok := ObjectiveStatusNames[s]; ok {
 		return n
 	}
 	return fmt.Sprintf("ObjectiveStatus(%d)", int(s))
@@ -161,7 +161,7 @@ type objective struct {
 	params registry.Block
 	due    int64 // the tick it is judged on by date, when dated
 	dated  bool
-	status objectiveStatus
+	status ObjectiveStatus
 }
 
 // sensor is one sensor on every box.
@@ -234,6 +234,7 @@ type Game struct {
 
 	actions     []queuedAction // queued for the tick the game is at
 	queue       []entry        // reused by the queue phase
+	outbox      []Notice
 	checkpoints []Checkpoint
 	enc         encoder
 
@@ -281,6 +282,7 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 	if err := g.buildEvents(opt.Without); err != nil {
 		return nil, err
 	}
+	g.started()
 	return g, nil
 }
 
