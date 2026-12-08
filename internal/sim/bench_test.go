@@ -46,7 +46,7 @@ func benchTicks(b *testing.B, opt Options) {
 			g = newGame()
 			b.StartTimer()
 		}
-		stop, err := g.Step(left)
+		stop, err := g.Step(left, false)
 		if err != nil {
 			b.Fatal(err)
 		}
