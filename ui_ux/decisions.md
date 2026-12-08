@@ -428,3 +428,12 @@ is listed for the owner's end review in
   and `end` have no cut-off; an alert's cut-off compares ticks. A Game
   left whose state read finds the game ended opens the result. Now in:
   [flows/connection/handoff.md](flows/connection/handoff.md#connecting).
+
+- **D61 (2026-12-08): each journal remembers where it is complete.** A
+  journal's `since` comes from the last connection where its own read
+  succeeded, so a failed read is made good by the next connection; a
+  Try again in flight at a drop is abandoned. A refused lease whose
+  state read finds the game ended opens the result, in the flow diagram
+  and the routing rules too. Now in:
+  [flows/connection/handoff.md](flows/connection/handoff.md#connecting),
+  [flows/game-end/handoff.md](flows/game-end/handoff.md).

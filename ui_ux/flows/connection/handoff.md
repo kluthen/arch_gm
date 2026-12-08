@@ -19,7 +19,8 @@ flowchart TD
   AT -->|no answer from the server| SU[screens/game: Server unreachable]
   SU -->|next try or Retry now| AT
   AT -->|other error answer| RC
-  AT -->|no_such_lease| GL[screens/game: Game left]
+  AT -->|no_such_lease, game not ended| GL[screens/game: Game left]
+  AT -->|no_such_lease, state read finds it ended| GE
   AT -->|game not found| NF[screens/game: Game not found]
   AT -->|status ended| GE[flows/game-end]
   OK -->|status stopped while playing| GL
@@ -42,12 +43,16 @@ is missed whatever the stream itself resumes.
 - **Then the reads.** Once the stream is accepted (so every message
   from then on reaches the screen), in parallel: the state (`GET /v1/games/{id}`),
   the alert rules (`GET /alerts`), the actions listing (`GET /actions`),
-  and the journals: `GET /notices`, `/alert-log` and `/ledger`. On the
-  first connection, without `since` (the whole journal); on every later
-  one, with `since` one tick before the latest tick the screen received
-  a message for, since `since` is exclusive (the entries after that
-  tick) and entries of that last tick may have been only partly
-  received (without `since` when that tick is 0).
+  and the journals: `GET /notices`, `/alert-log` and `/ledger`. Each
+  journal keeps the tick it is complete to: one tick before the latest
+  tick the screen received a message for on the last connection where
+  that journal's read (first or Try again) succeeded, since that last
+  tick may have been only partly received. A journal is read with
+  `since` that tick, `since` being exclusive (the entries after it);
+  without `since` on the first connection, while its read has never
+  succeeded, or when that tick is 0 or less. A failed read leaves the
+  tick where it was, so the next connection reads the journal from
+  before its failure.
 - **Apply.** The reads replace the screen's state, rules and listing.
   Each journal's read is the truth from the first tick it covers (the
   tick after `since`; every tick on the first connection): the rows
@@ -89,6 +94,8 @@ is missed whatever the stream itself resumes.
   messages are buffered while the read is in flight; the read replaces
   as Apply does (the journal from the same `since`), sets the part's
   cut-off, and the buffered messages are then applied or dropped by it.
+  A Try again still in flight when the stream drops is abandoned: its
+  answer is ignored, and the reconnection reads the part as above.
 
 ## Stream Drop
 
@@ -152,8 +159,9 @@ The game was left without this tab's player asking.
   "Join again" and "Back to games" (`screens/game`, Banners: Game left
   banner); the screen read-only as when waiting for its player; the
   dots still. The state is read once more so the screen shows where the
-  game stopped; if that read finds the game ended (it ended during the
-  outage), the result opens instead (`flows/game-end`).
+  game stopped. That read comes first: if it finds the game ended (it
+  ended during the outage), the result opens (`flows/game-end`) and the
+  Game left banner never shows.
 - **Join again.** `flows/leave-and-watch`, Joining With a Lease.
 - **A watching tab.** It holds no lease, so it never shows Game left: a
   stopped status turns it to Waiting for its player
@@ -254,7 +262,8 @@ as markup.
 - **Attempt with no answer.** Server unreachable.
 - **Attempt answered with a server error.** Stays Reconnecting; the
   schedule goes on.
-- **Attempt refused no_such_lease.** Game left.
+- **Attempt refused no_such_lease.** Game left, unless the state read
+  that follows finds the game ended: then `flows/game-end`.
 - **Attempt finds the game gone.** Game not found; attempts stop.
 - **Attempt finds status ended.** `flows/game-end`; attempts stop.
 - **Attempt refused forbidden_origin.** The Wrong address page;

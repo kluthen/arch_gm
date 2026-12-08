@@ -64,8 +64,12 @@ flowchart TD
   `/games/{id}/result`, read with `GET /v1/games/{id}/result`.
 - **Ended while away.** The player's game ended while they were not on
   its screen (a tab closed at speed: the game runs on for up to 30
-  seconds). They find it one of three ways, and each lands on the
+  seconds). They find it one of four ways, and each lands on the
   result:
+  - **While reconnecting.** The game screen's reconnection finds the
+    game ended, by its state or after its lease was refused
+    (`flows/connection`, Game Left; Routing Rules): the result opens
+    as at a live end.
   - **On home.** The row says "Ended · lost" or "Ended · won" with its
     reason, and offers Review.
   - **Resume from a stale row.** `game_ended` on join: the result opens,
