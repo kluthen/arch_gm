@@ -400,3 +400,9 @@ contract surface once promoted.
 figure of record (M2) is taken at the gate. Chunk 13 adapts the bench's
 `Step` calls when it merges (passed on).
 Figures: 1 agents, 32 tool calls, 2.4M tokens in / 24k out, max context 97k, $1.39 at API prices
+
+**Chunk 13** merged 5752ccd (13a ca6e0d1 / ece534f, 13b 1bb0fad). Every
+Done-when item passed. The daily checkpoint now comes after the alert step
+(D98). Chunk 15 told to merge the wave branch and use the real API; chunk 14
+started.
+Figures: 1 agents, 42 tool calls, 4.8M tokens in / 56k out, max context 165k, $2.83 at API prices

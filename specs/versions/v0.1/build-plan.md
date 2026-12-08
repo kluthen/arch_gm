@@ -1075,7 +1075,19 @@ Architecture capture: W3-c: the save document's Go type and JSON
 
 ### Chunk 13 — Alert rules in the engine
 
-Status: planned
+Status: merged (w4, 5752ccd)
+Record: 13a ca6e0d1 merged ece534f (the read surface and conditions,
+first, for chunks 14 and 15); 13b 1bb0fad merged 5752ccd (the alert
+engine; it also moved chunk 16's calls to `Step(n, false)`). Added files
+`observables.go`, `conditions.go`, `alerts.go`. No deviation from the
+spec. Calls: `GrantGame = "game"`; units percent, count, money, number
+(a sensor observable is percent); `AlertStatus{Rule, Condition, State}`
+with states resolved, firing, acknowledged (0 to 2); `AlertChange` kinds
+fired, resolved, acknowledged, deleted; `MaxAlertRules = 32`;
+`journey.tick_*` read no data on a tick without exposure, `journey.apdex`
+and `journey.error_rate` for a minute below `customers.MinTraffic`; a
+misfit alert action panics when queued or applied (its caller checks
+first).
 Wave: 4
 Depends on: 11
 Architecture capture: W4-a, recorded at the preflight and shared with
