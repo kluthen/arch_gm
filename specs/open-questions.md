@@ -11,10 +11,9 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   Proposed: U1 the Learner primary, U2 the Teacher-Author and U3 the
   Curious Player secondary; U1 on a laptop, alone or in a class, 30–90
   minutes. Needed settled before v0.2's UI design (ux Q2). For the owner.
-- **O2 (2026-12-07) — arm64 in CI: native runner or QEMU.** Depends on
-  the repository's GitHub plan (hosted arm64 runners) or a self-hosted
-  machine. QEMU works either way; native is faster. For the owner, at the
-  first build.
+- ~~**O2 (2026-12-07) — arm64 in CI: native runner or QEMU.**~~
+  **Settled 2026-12-08 (D65):** QEMU on the amd64 runner by default, a
+  native runner when the repository variable `ARM64_RUNNER` names one.
 - **O4 (2026-12-07, reworded 2026-12-08) — how the UI tells the player an
   alert is firing.** (concept notes Q7, ux Q5.) The lifecycle is settled
   (D43): firing drops the speed to x1, an unacknowledged alert holds it,

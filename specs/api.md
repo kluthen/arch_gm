@@ -1,7 +1,7 @@
 # Engine API, CLI, HTTP and the state stream
 
-Status: draft v2 (2026-12-08, live play). Feeds the master spec §14; the
-master spec is authoritative.
+Status: draft v3 (2026-12-08, second review settled: D55, D62, D64).
+Feeds the master spec §14; the master spec is authoritative.
 
 The game runs live in a server, at a speed the player sets, and the
 player's command-line client is a thin client of that server (D41). One
@@ -28,15 +28,15 @@ scenario's.
 | Operation | Does | Notes |
 |---|---|---|
 | `new(scenario)` | a game at tick 0 | loads and checks the scenario (validator stages 1–3) |
-| `load(save)` | replays a save to its tick | verifies checkpoints ([saves-and-replay.md](saves-and-replay.md)) |
+| `load(save)` | replays a save to its tick | verifies checkpoints ([saves-and-replay.md](saves-and-replay.md)); starts from a valid snapshot when one is given ([saves-and-replay.md](saves-and-replay.md) §4) |
 | `state(view)` | the current view | [visibility-and-availability.md](visibility-and-availability.md) |
 | `history(view, observable, from, to)` | a series | player view: minute samples, 14 days |
 | `actions(view)` | the available actions | [visibility-and-availability.md](visibility-and-availability.md) §3 |
-| `act(kind, target, params)` | applies at the current tick | stamped `n`; returns the action's notice, or `action_unavailable` / `invalid_params` |
+| `act(kind, target, params)` | accepts an action for the current tick | stamped `n`, applied in tick `n`'s queue phase ([engine.md](engine.md) §3); returns "accepted, stamped tick `n`", or `action_unavailable` / `invalid_params` / `already_pending` (D55) |
 | `alert_set(rule, condition)`, `alert_delete(rule)`, `alert_ack(rule)` | the alert actions | §3; stamped and logged like `act` |
 | `alerts(view)` | the alert rules and their alerts | §3 |
 | `notices(since)`, `ledger(since)`, `alert_log(since)` | the journals | `since` is a tick |
-| `step(ticks)` | runs up to that many ticks | stops early, after the tick, when an alert fires or the game ends; returns why it stopped |
+| `step(ticks, stop_on_alert)` | runs up to that many ticks | stops early, after the tick, when the game ends, or when an alert fires if `stop_on_alert` is set; returns why it stopped |
 | `result(view)` | the end-of-game result | only once ended |
 | `save()` | the save document | [saves-and-replay.md](saves-and-replay.md) |
 | `stream(view, cadence)` | the message stream | §7 |
@@ -110,16 +110,20 @@ owns its session; every request on a game is serialised through it.
 ### The live loop and how actions are stamped
 
 The game's goroutine runs ticks in **batches**: each batch runs the ticks
-the target speed owes since the last one (at `max`, as many as fit in
-10 ms of real time), then serves the requests that arrived meanwhile,
-then sleeps to hold the speed. It measures the achieved speed (ticks per
-real second over the last second).
+the target speed owes since the last one, then serves the requests that
+arrived meanwhile, then sleeps to hold the speed. **Every batch stops
+after 10 ms of real time,** at any speed (D62): at `max` it runs as many
+ticks as fit, and at a ladder speed the machine cannot hold, the ticks
+it owed and could not run are dropped from what it owes, never caught up
+later in a burst. The game then runs slower than its target, and the
+achieved speed (ticks per real second over the last second) shows it.
 
 - **A player request is applied between two batches,** at the tick the
-  game is then at: an action, or an alert action, is stamped with that
-  tick and applies in its queue phase ([engine.md](engine.md) §3). Which
-  tick an action lands on depends on real time; the save records it, so
-  the game replays exactly.
+  game is then at: an action, or an alert action, is checked and
+  accepted for that tick, stamped with it, and applied in its queue phase
+  at the start of the next batch ([engine.md](engine.md) §3). Which tick
+  an action lands on depends on real time; the save records it, so the
+  game replays exactly.
 - **A batch stops early** after the tick at which an alert fires (the
   speed drops to x1 before any further tick), the game ends, or a
   run-until bound is reached.
@@ -133,11 +137,15 @@ The server writes a game's save, atomically (write then rename), to
 
 - after every accepted player action, alert actions included;
 - on `leave`;
-- at every daily checkpoint ([engine.md](engine.md) §6);
-- when the game ends.
+- at every daily checkpoint ([engine.md](engine.md) §6), with the day's
+  snapshot beside it ([saves-and-replay.md](saves-and-replay.md) §4);
+- when the game ends;
+- on a normal shutdown (an interrupt or terminate signal): the server
+  leaves every running game, writes its save, and records the leave in
+  its live log with the reason `shutdown` (D62).
 
-If the server process dies, the game resumes from its last save, at most
-one game day earlier than where it was.
+If the server process dies without a normal shutdown, the game resumes
+from its last save, at most one game day earlier than where it was.
 
 Beside each save the server appends a **live log**
 (`<data>/games/<game-id>.live.ndjson`): every join, leave and speed
@@ -182,7 +190,8 @@ view's values, and its result is game state, in the state hash.
 
 ### States
 
-The rule is the trigger; the **alert** is its state:
+The **alert rule** is the condition the player sets; the **alert** is
+its state:
 
 | State | Entered when | Effect |
 |---|---|---|
@@ -218,7 +227,8 @@ the alert actions.
 Rejected, not logged: `invalid_condition`, `unknown_observable` (not in
 the player's view), `rule_exists` (delete it first), `too_many_rules`,
 `no_such_rule`, `not_firing` (acknowledging an alert that is not firing
-or is already acknowledged).
+or is already acknowledged), `already_pending` (another alert action on
+the same rule was accepted for this tick, [engine.md](engine.md) §3).
 
 ### Notices are not alerts
 
@@ -230,21 +240,29 @@ set. A player who wants to be woken when customers leave sets a rule on
 
 ## 4. The blocking wait — D44
 
-`wait(timeout)` blocks until the first of:
+`wait(timeout, since)` blocks until the first of:
 
 | Reason | When |
 |---|---|
-| `alert` | an alert is firing and unacknowledged; at once if one already is |
+| `alert` | an alert is firing and unacknowledged, or an alert fired since `since`, even one that has resolved since; at once if either already holds |
 | `ended` | the game has ended; at once if it already has |
-| `until_reached` | a run-until bound was reached during the wait |
+| `until_reached` | a run-until bound was reached since `since` |
 | `stopped` | the game is not running (nobody joined, or the player left); at once |
 | `timeout` | the real-time timeout elapsed: default 60 s, at most 300 s |
 
+**`since`** is a game tick (D62): by default, the tick the game was at
+when the previous `wait` on this game returned (the server keeps it per
+game; before any wait, the tick of the last join). So an alert that
+fired and resolved while the player was busy between two waits is never
+missed: the speed has dropped to x1 for it, and the next wait returns at
+once and says so.
+
 It returns the reason, the tick, the game time, the speed, the alerts
-firing and the notices emitted since the wait began. The timeout exists
-because an agent's shell gives up after a few minutes; a wait that times
-out changes nothing, and the game keeps running. **Waiting never holds
-the clock:** the game runs at its speed whether anyone waits or not.
+firing, and every alert change (fired, resolved, acknowledged, rule
+deleted) and notice since `since`. The timeout exists because an agent's
+shell gives up after a few minutes; a wait that times out changes
+nothing, and the game keeps running. **Waiting never holds the clock:**
+the game runs at its speed whether anyone waits or not.
 
 ## 5. CLI — D41, D45
 
@@ -256,7 +274,7 @@ archgm game list
 archgm game join
 archgm game leave
 archgm game speed    1|10|100|1000|10000|max [--until <instant>|month-end]
-archgm game wait     [--timeout <duration>]
+archgm game wait     [--timeout <duration>] [--since <tick>]
 archgm game state    [--json] [--view player|omniscient]
 archgm game actions  [--json]
 archgm game act      <kind> [<target>] [--param k=v]...
@@ -325,7 +343,7 @@ GET    /v1/games/{id}                     state       ?view=
 POST   /v1/games/{id}/join
 POST   /v1/games/{id}/leave
 PUT    /v1/games/{id}/speed               {speed: 1|10|100|1000|10000|"max", until?: <instant>|"month-end"}
-GET    /v1/games/{id}/wait                ?timeout=
+GET    /v1/games/{id}/wait                ?timeout=&since=
 GET    /v1/games/{id}/actions
 POST   /v1/games/{id}/actions             {kind, target, params}
 GET    /v1/games/{id}/alerts              the rules and their alerts
@@ -371,6 +389,26 @@ sequence number), and passes proxies. The message format is
 transport-neutral, so a WebSocket transport can be added beside it if
 the UI needs one.
 
+### Limits — D64
+
+Every input is bounded before it is read, so a malformed or hostile
+request cannot exhaust the server:
+
+- **Request bodies** are capped with `http.MaxBytesReader`: 64 KiB, and
+  16 MiB for an author's game created from a scenario or save document.
+  A larger body is refused (`too_large`).
+- **Files** are size-checked before parsing: a scenario at most 1 MiB, a
+  save at most 16 MiB ([scenario-format.md](scenario-format.md) §1,
+  [saves-and-replay.md](saves-and-replay.md) §1).
+- **JSON bodies and documents** are decoded with unknown fields refused
+  and anything after the document rejected (`invalid_request`).
+- **The HTTP server** sets a read-header timeout (5 s), a read timeout
+  (30 s), a write timeout (30 s), an idle timeout (120 s) and a header
+  size limit (64 KiB). Two responses lift the write timeout for
+  themselves: `wait` extends it to its own timeout plus 30 s, and the
+  stream clears it, since a stream stays open for as long as its
+  subscriber reads.
+
 ## 7. The state stream — D26
 
 The stream is a sequence of JSON messages, the same over SSE
@@ -393,11 +431,16 @@ Every message has `seq` (from 1, per stream) and `tick`.
 - **Frames carry the span's aggregates, not the last state** (min, max,
   mean, last), so a short outage between two frames is not lost at high
   speed (time-model §4.6).
-- **Cadence:** live games send a frame about every 100 ms of real time
-  while running; headless streams (`archgm replay --stream`) every
-  `--cadence` of game time (default 1m). A headless stream is a pure
-  function of the save, the view and the cadence (it has no `speed`
-  messages), so it is golden-tested.
+- **Cadence:** headless streams (`archgm replay --stream`) send a frame
+  every `--cadence` of game time (default 1m). A headless stream is a
+  pure function of the save, the view and the cadence (it has no `speed`
+  messages), so it is golden-tested. A live stream sends a frame about
+  every 100 ms of real time while the game runs, unless its subscriber
+  asks for a `cadence` (D62): then its frames are cut at the same
+  game-time boundaries as a headless stream's, by the same code, and the
+  two streams carry the same messages apart from the live-only `speed`
+  messages and the frames' `speed` field. That is how the live stream is
+  tested against the headless one ([quality.md](quality.md) §1).
 - **The omniscient view's frames** add the flow quantities per tick
   aggregated over the span, per box state, satisfaction and accumulators.
 - **Observers (online stage)** are more subscribers to the same live
@@ -417,6 +460,12 @@ both at full speed over a save file. Tests also replay hand-written
 action logs (saves written by hand, [saves-and-replay.md](saves-and-replay.md)
 §3). Stepping is never offered to a player: the server has no stepping
 endpoint, and the player-only CLI refuses `author` commands.
+
+**Stepping runs past a firing alert** (D62). An alert fires on the
+author path as it would live (it enters the alert log, and its state is
+game state), but nothing drops a speed there: `advance` runs its whole
+duration whatever fires, and `run` stops on an alert only when `alert`
+is one of its conditions.
 
 `run` stops after the first tick at which any condition holds, and
 always when the game ends:

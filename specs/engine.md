@@ -1,7 +1,7 @@
 # Engine: clock, layers, determinism
 
-Status: draft v2 (2026-12-08, live play and alerts). Feeds the master
-spec §6; the master spec is authoritative.
+Status: draft v3 (2026-12-08, second review settled: D55, D61, D62). Feeds the
+master spec §6; the master spec is authoritative.
 
 The engine is a deterministic Go library. Given a scenario and an action
 log, it produces exactly one game, bit for bit, on amd64 and arm64. This
@@ -71,7 +71,9 @@ For tick `t` (D9):
 7. **Alerts**, if the game is still running: the player's alert rules
    are evaluated ([api.md](api.md) §3) at a tick that ends a minute, a
    tick with a cash batch, and the tick a rule was created. A rule that
-   fires stops `step` after this tick ([api.md](api.md) §1).
+   fires stops `step` after this tick when its caller asked for that: the
+   live driver always does, the author path only when told to
+   ([api.md](api.md) §1, §8; D62).
 
 **Action stamping.** A player action submitted while the game is at tick
 `n` applies in the Queue phase of tick `n`: it is stamped `n`. The action
@@ -81,6 +83,16 @@ an action is applied between two batches of ticks, at the tick the game
 has reached when it arrives, and stamped with it ([api.md](api.md) §2).
 Alert actions (setting or deleting a rule, acknowledging an alert) are
 player actions and are stamped the same way (D41, D43).
+
+**An accepted action always applies** (D55). An action is checked when
+it is submitted, against the state at tick `n` and the actions already
+accepted for tick `n`: at most one action per box, and one alert action
+per rule, may be stamped with a given tick, and the 32-rule limit
+([api.md](api.md) §3) counts the rules already set for that tick. A
+second action on the same box or rule is rejected (`already_pending`)
+and not logged. So an action accepted at submission cannot fail when its
+queue phase applies it; `act` answers "accepted, stamped tick `n`", and
+the action's notice follows when it applies.
 
 ## 4. Randomness
 
@@ -168,9 +180,10 @@ guarantee at a fraction of the code (D7).
 - At every Day layer the engine records a **checkpoint**
   `(tick, state hash)`. Saves carry them; replay compares them and names
   the first diverging day ([saves-and-replay.md](saves-and-replay.md)).
-- Decoding a state back from its encoding (restoring a snapshot) is not
-  required in v0.1 unless the measurement in [quality.md](quality.md) §4
-  says replay is too slow (D33).
+- The encoding also decodes: a **snapshot** of the state at a daily
+  checkpoint, checked against that checkpoint's hash, lets a save load
+  without replaying the whole game ([saves-and-replay.md](saves-and-replay.md)
+  §4; D61).
 
 ## 7. Speed and pacing
 
@@ -188,8 +201,11 @@ guarantee at a fraction of the code (D7).
   ticks stops at the tick it fired. While any alert is firing and
   unacknowledged, the speed stays at x1 (D43).
 - Pacing lives outside the engine, in the live driver
-  ([api.md](api.md) §2): it runs ticks in batches and sleeps to hold the
-  target speed, and reports target and achieved speed. Speed is not game
-  state: a given action log produces the same game at any speed.
+  ([api.md](api.md) §2): it runs ticks in batches of at most 10 ms of
+  real time and sleeps to hold the target speed, and reports the target
+  and the achieved speed. A machine too slow for the target never catches
+  up later: the game runs slower, and the achieved speed shows it (D62).
+  Speed is not game state: a given action log produces the same game at
+  any speed.
 - Headless runs (the author path, the validator, replay, bench) run at
   full speed, without pacing.

@@ -1,7 +1,8 @@
 # v0.1 — global review
 
 Status: for the owner and the spec-writer, 2026-12-08; applied in the
-spec revision of 2026-12-08 ([review.md](review.md) §7)
+spec revision of 2026-12-08 ([review.md](review.md) §7); the second
+pass (§8) applied the same day ([review.md](review.md) §8, L4–L13)
 
 An independent reviewer read the whole v0.1 spec (master spec, access
 model, first scenario, topic drafts, decisions), against the owner's

@@ -1,6 +1,7 @@
 # The game master and the playtester
 
-Status: draft v2 (2026-12-08, live playtest). Feeds the master spec §16;
+Status: draft v3 (2026-12-08, launcher in Go with a time limit: D63).
+Feeds the master spec §16;
 the master spec is authoritative.
 
 Two Claude Code agents live in the repository, following db_audit_gm's
@@ -89,7 +90,9 @@ Skills:
    high, customers below their count, cash low).
 4. **Then set the speed:** a ladder speed or run until, its choice.
 5. **Then wait** (`archgm game wait --timeout 240s`, under a shell
-   timeout above it), in a loop:
+   timeout above it), in a loop; each wait reports what happened since
+   the previous one returned, so nothing that fired in between is
+   missed ([api.md](api.md) §4):
    - on `alert`: look (state, history, notices), act, acknowledge the
      alert or delete its rule, set the speed again;
    - on `until_reached`: set the speed again;
@@ -109,8 +112,11 @@ could not see, and anything that looked broken.
 
 ### The launcher, and what decides the verdict
 
-**`tools/playtest <scenario-id> [--games <n>]`** (3 to 5 games, default
-5):
+**`bin/playtest <scenario-id> [--games <n>] [--time-limit <duration>]`**
+(3 to 5 games, default 5; a time limit of 3 hours of real time by
+default; D63). The launcher is a Go command in `tools/playtest/`, built
+by `make build` beside `archgm` and not linked into it; it is the only
+Claude-Code-specific piece. It:
 
 1. creates `.playtest/<id>-<k>/` (git-ignored) with a `sandbox/` holding
    only `briefing.md`, and a `server/` data directory;
@@ -121,19 +127,28 @@ could not see, and anything that looked broken.
    its own settings file (`.claude/playtester.settings.json`), working in
    `sandbox/`, with `ARCHGM_PLAYER_ONLY=1` and `ARCHGM_SERVER` set to its
    server;
-4. when the session ends, stops the server and, as an author, reads every
-   game's save and live log, then writes into `scenarios/<id>/playtest/`:
-   `report.md`, `games/<n>.save.json`, `summary.json` and
-   `solution.save.json`.
+4. ends the session if it is still running when the time limit is
+   reached;
+5. when the session ends, stops the server (a normal shutdown, which
+   leaves any running game and writes its save, [api.md](api.md) §2)
+   and, as an author, reads every game's save and live log, then writes
+   into `scenarios/<id>/playtest/`: `report.md`, `games/<n>.save.json`,
+   `summary.json` and `solution.save.json`.
 
 `summary.json` is computed from the saves, not taken from the agent's
 word: per game, the outcome and result, the events that fired with or
-without effect (`archgm replay --verify --events`), whether the player
-left mid-game, and the real time and speeds played. From it:
+without effect (the same replay as `archgm replay --verify --events`),
+whether the player left mid-game, whether the time limit cut it, and
+the real time and speeds played. The summary is a tested function of
+the saves and live logs ([quality.md](quality.md) §1). From it:
 
 - **Viable** when a game is won, in any of the allowed games (concept
   notes C35): a scenario must be solvable, not solved perfectly on the
   first try. The first game, played blind, is reported separately.
+  **Not viable** when every allowed game was played to its end and
+  lost. **Inconclusive** when no game was won and the time limit cut the
+  playtest before the games ran out: a game cut short is neither won nor
+  lost, and the playtest is run again with more time.
 - **A dodged event is flagged:** one that fired without effect in a game
   after the first (the player, knowing it was coming, restarted or
   resized the box just before it).
@@ -162,7 +177,7 @@ The playtester sees what a player sees and nothing more:
   interface by its instructions, its permissions and the server; the
   report records that it played blind.
 
-Who runs it: the owner, or the GM through `tools/playtest` after
+Who runs it: the owner, or the GM through the launcher after
 validation. Playtests are per scenario, at publication, never in CI
 (D52): they cost time and money.
 

@@ -29,7 +29,7 @@ not in the game yet, named so that it is named once.
 | dodged event **(game)** | An event that fired without effect because the player, knowing it was coming from an earlier game, acted just before it. Playtests flag it. | |
 | objective | A condition the scenario sets for winning, e.g. "at least 8 customers on 2027-03-01". | goal, win condition (fine in conversation) |
 | bankruptcy | The loss: cash below the allowed overdraft. | game over (fine in conversation) |
-| speed | How many game seconds pass per real second: x1, x10, x100, x1000, x10,000. x1 is the minimum. | |
+| speed | How many game seconds pass per real second: x1, x10, x100, x1000, x10,000. x1 is the minimum. The *target speed* is the one set; the *achieved speed* is what the machine delivered, lower when it cannot keep up. | |
 | run until | The fastest speed: as fast as the machine allows, until an alert fires, a chosen date, or the end of the month; then back to x1 (concept notes C22; kept, global review G1). | max speed |
 | joining a game | Taking a game as its one player: the clock starts, at x1. | |
 | leaving the game | The only way to stop the clock: nobody plays, nothing happens, and the game resumes where it was left. The player cannot pause. | pause |
@@ -37,6 +37,7 @@ not in the game yet, named so that it is named once.
 | observer **(later)** | Someone who watches a game, live or as a replay, without playing it. | spectator |
 | save | The scenario plus the player's accepted actions, each stamped with the second it applied at. Replaying it reproduces the game exactly. | |
 | replay | Re-running a save to reproduce a game. | |
+| snapshot | A copy of a game's whole state at the end of a game day, kept beside its save so the game loads without replaying from the start. A cache: the save stays the authority. | |
 | seed | The number that fixes every random draw of a scenario, so a game is the same each time it is played the same way. | |
 | tick **(game)** | One game second: the engine's step. | |
 | idle run **(game)** | The scenario played with no player action at all. | |

@@ -3,7 +3,9 @@
 Consolidated 2026-12-07 from the spec tree's drafts, under the owner's
 delegation; **revised 2026-12-08** to apply the owner's rulings (the game
 runs live in a server, no pause, player alert rules) and two independent
-reviews (the business mechanics and the whole spec). This document is
+reviews (the business mechanics and the whole spec); **settled
+2026-12-08** on the second global review and the dependency check, and
+approved for the build plan under the owner's delegation. This document is
 the authoritative v0.1 specification; the topic drafts it was built from
 feed it and no longer override it. Companions: the
 [access model](access-model.md) and the
@@ -163,7 +165,7 @@ follows it.
 | firing | an alert whose condition holds: it notifies the player and drops the speed to x1 |
 | resolved | an alert whose condition no longer holds; it can fire again |
 | acknowledge | the player's "seen it": the alert keeps firing but no longer notifies or holds the speed, and cannot fire again until it has resolved |
-| speed | game seconds per real second: x1 (the minimum), x10, x100, x1000, x10,000 |
+| speed | game seconds per real second: x1 (the minimum), x10, x100, x1000, x10,000; the target speed is the one set, the achieved speed what the machine delivered |
 | run until | the fastest speed: as fast as the machine allows until an alert fires, a chosen instant or the end of the month, then x1 |
 | joining, leaving | taking a game as its one player, which starts the clock at x1; leaving is the only way to stop it |
 | stepping | moving a game on a save file by a duration or to a stop condition; for authors and tests only |
@@ -174,6 +176,7 @@ follows it.
 | ablation run | the idle run without one given event |
 | dodged event | an event that fired without effect because the player, knowing it from an earlier game, acted just before it |
 | save | a scenario plus the accepted player actions, stamped by tick, with checkpoint hashes |
+| snapshot | a copy of a game's whole state at the end of a game day, kept beside its save so the game loads without replaying from the start; a cache, the save stays the authority |
 | reference solution | the playtest's won game kept as the baseline, replayable by anyone |
 
 ## 5. Architecture: repository, Go module, binary
@@ -199,7 +202,7 @@ internal/
   view/                      visibility: views, observables, sensors                    (presentation)
   avail/                     availability: the three layers, the listing                (presentation)
   session/                   the game: new, load, act, alert actions, step, journals, save   (presentation)
-  save/                      save format, replay, checkpoint verification
+  save/                      save format, replay, checkpoint verification, snapshots
   stream/                    stream messages, NDJSON and SSE encoders                  (presentation)
   live/                      the live driver: games held, join and leave, pacing, speed, the drop to x1, wait
   httpapi/                   the HTTP server and its guards
@@ -207,7 +210,7 @@ internal/
   cli/                       the commands: player, author, headless
 tools/
   detfloat/                  the determinism analyzer (go/analysis)
-  playtest                   the playtest launcher
+  playtest/                  the playtest launcher (Go, not linked into archgm) and its summary
   gen-sources.py             (existing) research sources register
 schema/                      generated JSON Schemas (scenario, save, api, stream, validation report)
 scenarios/<id>/              GM-written scenarios (section 10.7)
@@ -256,13 +259,14 @@ Standard library first. v0.1 needs two outside modules:
 
 | Module | For | Why not the standard library |
 |---|---|---|
-| a maintained YAML v3 parser (`go.yaml.in/yaml/v3`, the YAML organisation's continuation of `gopkg.in/yaml.v3`) | the scenario loader, through its node API | no YAML in the standard library |
-| `golang.org/x/tools/go/analysis` | `tools/detfloat` only (not linked into `archgm`) | the analysis framework |
+| `go.yaml.in/yaml/v4`, v4.0.0 (the YAML organisation's maintained parser; v3 only receives security fixes) | the scenario loader, through its node API, with `WithKnownFields` and the `loaderlimits` plugin's nesting-depth limit (section 10.1) | no YAML in the standard library |
+| `golang.org/x/tools/go/analysis`, v0.53.0 | `tools/detfloat` only (not linked into `archgm`) | the analysis framework |
 
 Command-line parsing uses `flag`; HTTP routing uses `net/http`'s
-method-and-path patterns; SSE needs nothing. Each dependency goes through
-the dependency check before it is added, and the project gets its `.tech`
-file at the first build.
+method-and-path patterns; SSE needs nothing. Both modules passed the
+dependency check of 2026-12-08 at these versions, and the project's
+`.tech` file lists the platform; the check runs again once `go.mod`
+exists, on the versions it resolved.
 
 ### 5.4 Branches
 
@@ -276,19 +280,20 @@ the online stage); it is an open question.
 
 ### 5.5 Build and run
 
-- `make build` → `bin/archgm`; `make test`; `make test-arm64` (QEMU, see
+- `make build` → `bin/archgm` and `bin/playtest`; `make test`; `make test-arm64` (QEMU, see
   section 17); `make golden`; `make generate`; `make lint`
   (gofmt, `go vet`, `tools/detfloat`); `make bench`.
 - The Go version is pinned by `go.mod`'s `go` and `toolchain` lines; CI
   uses exactly that toolchain, since a compiler change may legitimately
-  change code generation. **v0.1 pins Go 1.27** (`go 1.27`, `toolchain`
-  the latest 1.27 patch at the first build; 1.27.4 on 2026-12-08). Go
-  1.24, on which the arm64 fusion was observed, is out of support; 1.26
-  leaves support when 1.28 ships in February 2027, likely during the
+  change code generation. **v0.1 pins Go 1.27** (`go 1.27`, and
+  `toolchain go1.27.4` at least: 1.27.4 fixes a crash of the HTTP server
+  in `http.MaxBytesReader`, which the server relies on, section 14.6).
+  Go 1.24, on which the arm64 fusion was observed, is out of support;
+  1.26 leaves support when 1.28 ships in February 2027, likely during the
   build. At the first build: check again that the arm64 backend
   fuses a multiply and an add (the rounding rule does not depend on it,
   but the evidence for it was gathered on 1.24), and run the dependency
-  check on the toolchain and the two modules.
+  check on the toolchain and the two modules as resolved in `go.mod`.
 - Moving to a newer Go during v0.1 is a deliberate change: the golden
   replays are re-verified on both architectures in the same change.
 - Builds pin `GOAMD64=v1` and `GOARM64=v8.0`, the baseline instruction
@@ -364,7 +369,9 @@ For tick `t`:
 7. **Alerts**, if the game is still running: the player's alert rules
    are evaluated (section 14.3) at a tick that ends a minute, a
    tick with a cash batch, and the tick a rule was created. A rule that
-   fires stops `step` after this tick (section 14.1).
+   fires stops `step` after this tick when its caller asked for that: the
+   live driver always does, the author path only when told to
+   (section 14.1).
 
 **Action stamping.** A player action submitted while the game is at tick
 `n` applies in the Queue phase of tick `n`: it is stamped `n`. The action
@@ -374,6 +381,16 @@ an action is applied between two batches of ticks, at the tick the game
 has reached when it arrives, and stamped with it (section 14.2).
 Alert actions (setting or deleting a rule, acknowledging an alert) are
 player actions and are stamped the same way.
+
+**An accepted action always applies.** An action is checked when it is
+submitted, against the state at tick `n` and the actions already
+accepted for tick `n`: at most one action per box, and one alert action
+per rule, may be stamped with a given tick, and the 32-rule limit
+(section 14.3) counts the rules already set for that tick. A second
+action on the same box or rule is rejected (`already_pending`) and not
+logged. So an action accepted at submission cannot fail when its queue
+phase applies it; `act` answers "accepted, stamped tick `n`", and the
+action's notice follows when it applies.
 
 ### 6.4 Randomness
 
@@ -461,9 +478,9 @@ guarantee at a fraction of the code.
 - At every Day layer the engine records a **checkpoint**
   `(tick, state hash)`. Saves carry them; replay compares them and names
   the first diverging day (section 15).
-- Decoding a state back from its encoding (restoring a snapshot) is not
-  required in v0.1 unless the measurement in section 17.4
-  says replay is too slow.
+- The encoding also decodes: a **snapshot** of the state at a daily
+  checkpoint, checked against that checkpoint's hash, lets a save load
+  without replaying the whole game (section 15.4).
 
 ### 6.7 Speed and pacing
 
@@ -481,9 +498,11 @@ guarantee at a fraction of the code.
   ticks stops at the tick it fired. While any alert is firing and
   unacknowledged, the speed stays at x1.
 - Pacing lives outside the engine, in the live driver
-  (section 14.2): it runs ticks in batches and sleeps to hold the
-  target speed, and reports target and achieved speed. Speed is not game
-  state: a given action log produces the same game at any speed.
+  (section 14.2): it runs ticks in batches of at most 10 ms of real
+  time and sleeps to hold the target speed, and reports the target and
+  the achieved speed. A machine too slow for the target never catches up
+  later: the game runs slower, and the achieved speed shows it. Speed is
+  not game state: a given action log produces the same game at any speed.
 - Headless runs (the author path, the validator, replay, bench) run at
   full speed, without pacing.
 
@@ -965,6 +984,13 @@ plus the player's action log.
   rejects anchors, aliases, merge keys, explicit tags, duplicate keys and
   multi-document files before decoding; decoding rejects unknown fields.
   Every rejection names the line and the path (`events[1].timing.window.to`).
+- **Bounded before it is parsed.** A scenario is untrusted input (an
+  LLM writes it, and the online stage will take uploads): a file
+  over 1 MiB is refused before parsing, and the parser stops at a
+  nesting depth of 32 (`go.yaml.in/yaml/v4`'s `loaderlimits` plugin; a
+  v0.1 scenario nests about six deep). A scenario given as JSON is
+  decoded with unknown fields refused and anything after the document
+  rejected.
 - **Canonical form is JSON.** After loading, the engine works on a typed
   Go value. Its canonical JSON encoding (keys in schema order, defaults
   filled in, numbers as decimal strings) is what saves embed and what the
@@ -1590,15 +1616,15 @@ scenario's.
 | Operation | Does | Notes |
 |---|---|---|
 | `new(scenario)` | a game at tick 0 | loads and checks the scenario (validator stages 1–3) |
-| `load(save)` | replays a save to its tick | verifies checkpoints (section 15) |
+| `load(save)` | replays a save to its tick | verifies checkpoints (section 15); starts from a valid snapshot when one is given (section 15.4) |
 | `state(view)` | the current view | section 13 |
 | `history(view, observable, from, to)` | a series | player view: minute samples, 14 days |
 | `actions(view)` | the available actions | section 13.3 |
-| `act(kind, target, params)` | applies at the current tick | stamped `n`; returns the action's notice, or `action_unavailable` / `invalid_params` |
+| `act(kind, target, params)` | accepts an action for the current tick | stamped `n`, applied in tick `n`'s queue phase (section 6.3); returns "accepted, stamped tick `n`", or `action_unavailable` / `invalid_params` / `already_pending` |
 | `alert_set(rule, condition)`, `alert_delete(rule)`, `alert_ack(rule)` | the alert actions | section 14.3; stamped and logged like `act` |
 | `alerts(view)` | the alert rules and their alerts | section 14.3 |
 | `notices(since)`, `ledger(since)`, `alert_log(since)` | the journals | `since` is a tick |
-| `step(ticks)` | runs up to that many ticks | stops early, after the tick, when an alert fires or the game ends; returns why it stopped |
+| `step(ticks, stop_on_alert)` | runs up to that many ticks | stops early, after the tick, when the game ends, or when an alert fires if `stop_on_alert` is set; returns why it stopped |
 | `result(view)` | the end-of-game result | only once ended |
 | `save()` | the save document | section 15 |
 | `stream(view, cadence)` | the message stream | section 14.7 |
@@ -1671,16 +1697,20 @@ owns its session; every request on a game is serialised through it.
 #### The live loop and how actions are stamped
 
 The game's goroutine runs ticks in **batches**: each batch runs the ticks
-the target speed owes since the last one (at `max`, as many as fit in
-10 ms of real time), then serves the requests that arrived meanwhile,
-then sleeps to hold the speed. It measures the achieved speed (ticks per
-real second over the last second).
+the target speed owes since the last one, then serves the requests that
+arrived meanwhile, then sleeps to hold the speed. **Every batch stops
+after 10 ms of real time,** at any speed: at `max` it runs as many ticks
+as fit, and at a ladder speed the machine cannot hold, the ticks it owed
+and could not run are dropped from what it owes, never caught up later
+in a burst. The game then runs slower than its target, and the achieved
+speed (ticks per real second over the last second) shows it.
 
 - **A player request is applied between two batches,** at the tick the
-  game is then at: an action, or an alert action, is stamped with that
-  tick and applies in its queue phase (section 6.3). Which
-  tick an action lands on depends on real time; the save records it, so
-  the game replays exactly.
+  game is then at: an action, or an alert action, is checked and
+  accepted for that tick, stamped with it, and applied in its queue phase
+  at the start of the next batch (section 6.3). Which tick an action
+  lands on depends on real time; the save records it, so the game
+  replays exactly.
 - **A batch stops early** after the tick at which an alert fires (the
   speed drops to x1 before any further tick), the game ends, or a
   run-until bound is reached.
@@ -1694,11 +1724,15 @@ The server writes a game's save, atomically (write then rename), to
 
 - after every accepted player action, alert actions included;
 - on `leave`;
-- at every daily checkpoint (section 6.6);
-- when the game ends.
+- at every daily checkpoint (section 6.6), with the day's snapshot
+  beside it (section 15.4);
+- when the game ends;
+- on a normal shutdown (an interrupt or terminate signal): the server
+  leaves every running game, writes its save, and records the leave in
+  its live log with the reason `shutdown`.
 
-If the server process dies, the game resumes from its last save, at most
-one game day earlier than where it was.
+If the server process dies without a normal shutdown, the game resumes
+from its last save, at most one game day earlier than where it was.
 
 Beside each save the server appends a **live log**
 (`<data>/games/<game-id>.live.ndjson`): every join, leave and speed
@@ -1742,7 +1776,8 @@ view's values, and its result is game state, in the state hash.
 
 #### States
 
-The rule is the trigger; the **alert** is its state:
+The **alert rule** is the condition the player sets; the **alert** is
+its state:
 
 | State | Entered when | Effect |
 |---|---|---|
@@ -1778,7 +1813,8 @@ the alert actions.
 Rejected, not logged: `invalid_condition`, `unknown_observable` (not in
 the player's view), `rule_exists` (delete it first), `too_many_rules`,
 `no_such_rule`, `not_firing` (acknowledging an alert that is not firing
-or is already acknowledged).
+or is already acknowledged), `already_pending` (another alert action on
+the same rule was accepted for this tick, section 6.3).
 
 #### Notices are not alerts
 
@@ -1790,21 +1826,29 @@ set. A player who wants to be woken when customers leave sets a rule on
 
 ### 14.4 The blocking wait
 
-`wait(timeout)` blocks until the first of:
+`wait(timeout, since)` blocks until the first of:
 
 | Reason | When |
 |---|---|
-| `alert` | an alert is firing and unacknowledged; at once if one already is |
+| `alert` | an alert is firing and unacknowledged, or an alert fired since `since`, even one that has resolved since; at once if either already holds |
 | `ended` | the game has ended; at once if it already has |
-| `until_reached` | a run-until bound was reached during the wait |
+| `until_reached` | a run-until bound was reached since `since` |
 | `stopped` | the game is not running (nobody joined, or the player left); at once |
 | `timeout` | the real-time timeout elapsed: default 60 s, at most 300 s |
 
+**`since`** is a game tick: by default, the tick the game was at when
+the previous `wait` on this game returned (the server keeps it per game;
+before any wait, the tick of the last join). So an alert that fired and
+resolved while the player was busy between two waits is never missed:
+the speed has dropped to x1 for it, and the next wait returns at once
+and says so.
+
 It returns the reason, the tick, the game time, the speed, the alerts
-firing and the notices emitted since the wait began. The timeout exists
-because an agent's shell gives up after a few minutes; a wait that times
-out changes nothing, and the game keeps running. **Waiting never holds
-the clock:** the game runs at its speed whether anyone waits or not.
+firing, and every alert change (fired, resolved, acknowledged, rule
+deleted) and notice since `since`. The timeout exists because an agent's
+shell gives up after a few minutes; a wait that times out changes
+nothing, and the game keeps running. **Waiting never holds the clock:**
+the game runs at its speed whether anyone waits or not.
 
 ### 14.5 CLI
 
@@ -1816,7 +1860,7 @@ archgm game list
 archgm game join
 archgm game leave
 archgm game speed    1|10|100|1000|10000|max [--until <instant>|month-end]
-archgm game wait     [--timeout <duration>]
+archgm game wait     [--timeout <duration>] [--since <tick>]
 archgm game state    [--json] [--view player|omniscient]
 archgm game actions  [--json]
 archgm game act      <kind> [<target>] [--param k=v]...
@@ -1885,7 +1929,7 @@ GET    /v1/games/{id}                     state       ?view=
 POST   /v1/games/{id}/join
 POST   /v1/games/{id}/leave
 PUT    /v1/games/{id}/speed               {speed: 1|10|100|1000|10000|"max", until?: <instant>|"month-end"}
-GET    /v1/games/{id}/wait                ?timeout=
+GET    /v1/games/{id}/wait                ?timeout=&since=
 GET    /v1/games/{id}/actions
 POST   /v1/games/{id}/actions             {kind, target, params}
 GET    /v1/games/{id}/alerts              the rules and their alerts
@@ -1931,6 +1975,25 @@ sequence number), and passes proxies. The message format is
 transport-neutral, so a WebSocket transport can be added beside it if
 the UI needs one.
 
+#### Limits
+
+Every input is bounded before it is read, so a malformed or hostile
+request cannot exhaust the server:
+
+- **Request bodies** are capped with `http.MaxBytesReader`: 64 KiB, and
+  16 MiB for an author's game created from a scenario or save document.
+  A larger body is refused (`too_large`).
+- **Files** are size-checked before parsing: a scenario at most 1 MiB, a
+  save at most 16 MiB (section 10.1, section 15.1).
+- **JSON bodies and documents** are decoded with unknown fields refused
+  and anything after the document rejected (`invalid_request`).
+- **The HTTP server** sets a read-header timeout (5 s), a read timeout
+  (30 s), a write timeout (30 s), an idle timeout (120 s) and a header
+  size limit (64 KiB). Two responses lift the write timeout for
+  themselves: `wait` extends it to its own timeout plus 30 s, and the
+  stream clears it, since a stream stays open for as long as its
+  subscriber reads.
+
 ### 14.7 The state stream
 
 The stream is a sequence of JSON messages, the same over SSE
@@ -1953,11 +2016,16 @@ Every message has `seq` (from 1, per stream) and `tick`.
 - **Frames carry the span's aggregates, not the last state** (min, max,
   mean, last), so a short outage between two frames is not lost at high
   speed (time-model §4.6).
-- **Cadence:** live games send a frame about every 100 ms of real time
-  while running; headless streams (`archgm replay --stream`) every
-  `--cadence` of game time (default 1m). A headless stream is a pure
-  function of the save, the view and the cadence (it has no `speed`
-  messages), so it is golden-tested.
+- **Cadence:** headless streams (`archgm replay --stream`) send a frame
+  every `--cadence` of game time (default 1m). A headless stream is a
+  pure function of the save, the view and the cadence (it has no `speed`
+  messages), so it is golden-tested. A live stream sends a frame about
+  every 100 ms of real time while the game runs, unless its subscriber
+  asks for a `cadence`: then its frames are cut at the same game-time
+  boundaries as a headless stream's, by the same code, and the two
+  streams carry the same messages apart from the live-only `speed`
+  messages and the frames' `speed` field. That is how the live stream is
+  tested against the headless one (section 17.1).
 - **The omniscient view's frames** add the flow quantities per tick
   aggregated over the span, per box state, satisfaction and accumulators.
 - **Observers (online stage)** are more subscribers to the same live
@@ -1976,6 +2044,12 @@ duration, and `archgm author run` runs until a stop condition holds,
 both at full speed over a save file. Tests also replay hand-written
 action logs (saves written by hand, section 15.3). Stepping is never offered to a player: the server has no stepping
 endpoint, and the player-only CLI refuses `author` commands.
+
+**Stepping runs past a firing alert.** An alert fires on the author path
+as it would live (it enters the alert log, and its state is game state),
+but nothing drops a speed there: `advance` runs its whole duration
+whatever fires, and `run` stops on an alert only when `alert` is one of
+its conditions.
 
 `run` stops after the first tick at which any condition holds, and
 always when the game ends:
@@ -2040,7 +2114,8 @@ a game played live replays exactly like one stepped by an author.
 - **`checkpoints`**: the state hash at the end of every game day
   (section 6.6), up to `tick`.
 - JSON, pretty-printed with a stable key order, so a save diffs cleanly
-  in git.
+  in git. A save is read like a scenario given as JSON: at most 16 MiB,
+  unknown fields refused, nothing after the document (section 14.6).
 
 #### Who writes the save, and when
 
@@ -2061,7 +2136,11 @@ action at its stamped tick, and stops at `tick`.
 - **`--verify`** compares every checkpoint and fails at the first
   difference, naming the day: "state differs from the recording at the end
   of 2027-01-21 (tick 1555200)".
-- Loading a save (the server, the author commands) always verifies.
+- Loading a save (the server, the author commands) always verifies: by
+  replaying it in full, or from a valid snapshot beside it, whose state
+  is checked against the save's checkpoint for that day before the rest
+  is replayed (section 15.4). `archgm replay` itself always replays in
+  full.
 - **`--events`** (authors only) lists each scenario event with its tick
   and whether it fired with or without effect: the playtest launcher uses
   it to flag an event a player dodged (section 16.3).
@@ -2108,6 +2187,38 @@ actions at the same ticks may no longer win. When the model changes, the
 reference solutions are re-recorded (`archgm replay --rerecord`), and
 each must still win; one that no longer wins sends its scenario back to
 a playtest.
+
+### 15.4 Snapshots: a cache for loading
+
+A verified replay costs the whole game's ticks: at the tick budget
+(section 17.4), about 10 s for a 60-day game and about a minute for a
+year-long one. A server start and every author command load a save, so
+v0.1 keeps a **snapshot** beside each save and loads from it.
+
+- **What it holds:** the session's whole state at one of the save's
+  daily checkpoints, normally its last: the simulation state, in the
+  canonical encoding whose hash
+  is that checkpoint (section 6.6), and what the session keeps beside it
+  for the views (the journals and the 14-day minute histories). It also
+  records the engine version, the scenario's hash, the checkpoint's
+  tick, and the number and hash of the actions stamped before that tick.
+- **Where:** beside its save, same name plus `.snap`
+  (`<data>/games/<game-id>.save.json.snap`, `game.json.snap`). A binary
+  file, git-ignored, never handed to a player, and never the authority:
+  deleting it only costs time.
+- **Written** whenever its save is written at a daily checkpoint: by the
+  server (section 14.2), and by an author command that passed one.
+- **Used** only when every recorded field matches the save and the
+  running engine, and the decoded simulation state hashes to the save's
+  checkpoint at that tick. Then the session replays only the ticks after
+  it (less than one game day when the snapshot is the last checkpoint's),
+  verifying every later checkpoint. Otherwise the
+  snapshot is ignored and the save is replayed in full. A save from
+  another engine version is always replayed in full.
+- **Checked by tests:** a session loaded from a snapshot equals the same
+  session loaded by a full replay (state, views, journals, histories,
+  and the game that follows), and a snapshot that does not match its
+  save, or is corrupted, is ignored, never used.
 
 ## 16. The game master and the playtester
 
@@ -2197,7 +2308,9 @@ Skills:
    high, customers below their count, cash low).
 4. **Then set the speed:** a ladder speed or run until, its choice.
 5. **Then wait** (`archgm game wait --timeout 240s`, under a shell
-   timeout above it), in a loop:
+   timeout above it), in a loop; each wait reports what happened since
+   the previous one returned, so nothing that fired in between is
+   missed:
    - on `alert`: look (state, history, notices), act, acknowledge the
      alert or delete its rule, set the speed again;
    - on `until_reached`: set the speed again;
@@ -2217,8 +2330,11 @@ could not see, and anything that looked broken.
 
 #### The launcher, and what decides the verdict
 
-**`tools/playtest <scenario-id> [--games <n>]`** (3 to 5 games, default
-5):
+**`bin/playtest <scenario-id> [--games <n>] [--time-limit <duration>]`**
+(3 to 5 games, default 5; a time limit of 3 hours of real time by
+default). The launcher is a Go command in `tools/playtest/`, built by
+`make build` beside `archgm` and not linked into it; it is the only
+Claude-Code-specific piece. It:
 
 1. creates `.playtest/<id>-<k>/` (git-ignored) with a `sandbox/` holding
    only `briefing.md`, and a `server/` data directory;
@@ -2229,18 +2345,27 @@ could not see, and anything that looked broken.
    its own settings file (`.claude/playtester.settings.json`), working in
    `sandbox/`, with `ARCHGM_PLAYER_ONLY=1` and `ARCHGM_SERVER` set to its
    server;
-4. when the session ends, stops the server and, as an author, reads every
-   game's save and live log, then writes into `scenarios/<id>/playtest/`:
-   `report.md`, `games/<n>.save.json`, `summary.json` and
-   `solution.save.json`.
+4. ends the session if it is still running when the time limit is
+   reached;
+5. when the session ends, stops the server (a normal shutdown, which
+   leaves any running game and writes its save, section 14.2) and, as
+   an author, reads every game's save and live log, then writes into
+   `scenarios/<id>/playtest/`: `report.md`, `games/<n>.save.json`,
+   `summary.json` and `solution.save.json`.
 
 `summary.json` is computed from the saves, not taken from the agent's
 word: per game, the outcome and result, the events that fired with or
-without effect (`archgm replay --verify --events`), whether the player
-left mid-game, and the real time and speeds played. From it:
+without effect (the same replay as `archgm replay --verify --events`),
+whether the player left mid-game, whether the time limit cut it, and
+the real time and speeds played. The summary is a tested function of
+the saves and live logs (section 17.1). From it:
 
 - **Viable** when a game is won, in any of the allowed games: a scenario must be solvable, not solved perfectly on the
   first try. The first game, played blind, is reported separately.
+  **Not viable** when every allowed game was played to its end and
+  lost. **Inconclusive** when no game was won and the time limit cut the
+  playtest before the games ran out: a game cut short is neither won nor
+  lost, and the playtest is run again with more time.
 - **A dodged event is flagged:** one that fired without effect in a game
   after the first (the player, knowing it was coming, restarted or
   resized the box just before it).
@@ -2269,7 +2394,7 @@ The playtester sees what a player sees and nothing more:
   interface by its instructions, its permissions and the server; the
   report records that it played blind.
 
-Who runs it: the owner, or the GM through `tools/playtest` after
+Who runs it: the owner, or the GM through the launcher after
 validation. Playtests are per scenario, at publication, never in CI: they cost time and money.
 
 ### 16.4 Keeping the skills in step with the registries
@@ -2319,15 +2444,16 @@ automated.
 |---|---|---|---|
 | Unit | each package; the flow equations against **exact values** of the closed forms (M/M/1 `R = D/(1 − ρ)`, Erlang C from its definition), computed by a test helper in high precision, to a relative 1e−9; the research's rounded tables (R/S = 2, 5, 10, 20, 100 at ρ = 0.5…0.99) only as a sanity check; `detmath.Exp` against reference values and its accuracy bound; the `detmath` float-to-integer conversions at and beyond their range; PRNG fixed vectors (xoshiro256\*\*, SplitMix64, Lemire bounds); money parsing and pro-rating to the micro-unit, at the range limits; calendar billing across month lengths and leap years, a game starting on a 1st; the customer model's accumulators and causes | `internal/...` | every push |
 | Invariants | randomised checks over seeded inputs: backlog never negative or above `max_queue`; `p_admit`, `X`, `S` in `[0, 1]`; customers never negative; money conserved (balance = start + Σ entries); two states differing only in hidden fields give the same player view, the same actions listing and the same alert evaluations | `internal/...` | every push |
-| Loader fuzzing | Go fuzzing of the YAML loader and the canonical JSON round trip (`load(canonical(s)) = s`): the seed corpus on every push, fuzzing proper in the whole-game checks | `internal/scenario` | every push, whole-game |
+| Loader fuzzing | Go fuzzing of the YAML loader and the canonical JSON round trip (`load(canonical(s)) = s`): the seed corpus on every push, fuzzing proper in the whole-game checks; the input limits (a file over its size cap, nesting past the depth limit, unknown JSON fields, data after the document) refused | `internal/scenario` | every push, whole-game |
 | Validator | a fixture per rule: `testdata/scenarios/invalid/<rule>.yaml` with its expected finding (path, line, message code); valid fixtures with their expected reports and warnings, on scenarios of a few game days | `internal/validate` | every push |
-| Determinism | the short golden set (section 15.3) on amd64 and arm64; the same run twice in one process gives the same hash; `tools/detfloat` clean | `testdata/golden`, CI | every push |
-| Alerts and live play | the alert lifecycle (fire, resolve, fire again; acknowledge, no second firing until resolved; delete resolves); the speed held at x1 and `speed_held`; the batch stopping at the firing tick; every reason `wait` returns for; join, leave and resume, a server restart included; the save written after an action, on leave, at a checkpoint and at the end; a live game whose actions landed on arbitrary ticks replays identically, and equals the same action log stepped on the author path. The live driver's clock is injected, so these tests never depend on real time. | `internal/live`, `internal/session` | every push |
-| Server guards | a foreign `Host` or `Origin` refused; a file path as scenario refused; author operations refused without `--author`; the playtest mode's limits | `internal/httpapi` | every push |
-| CLI and HTTP | end-to-end on a two-day synthetic scenario: played through the `archgm game` commands against a test server, and through the author path with the same action log, giving identical saves; the SSE stream and the NDJSON one carry the same messages for the same cadence (but the live-only `speed` messages) | `internal/cli`, `internal/httpapi` | every push |
+| Determinism | the short golden set (section 15.3) on amd64 and arm64; the same run twice in one process gives the same hash; `tools/detfloat` clean; a session loaded from a snapshot equals the same session replayed in full, and a mismatched or corrupted snapshot is ignored (section 15.4) | `testdata/golden`, `internal/save`, CI | every push |
+| Alerts and live play | the alert lifecycle (fire, resolve, fire again; acknowledge, no second firing until resolved; delete resolves); the speed held at x1 and `speed_held`; the batch stopping at the firing tick, and lasting at most 10 ms at a speed the machine cannot hold, with no catch-up; a second action on the same box or rule in one tick refused (`already_pending`); every reason `wait` returns for, including an alert that fired and resolved between two waits; author stepping running past a firing alert unless asked to stop on one; join, leave and resume, a server restart included; the save written after an action, on leave, at a checkpoint, at the end and on a normal shutdown; a live game whose actions landed on arbitrary ticks replays identically, and equals the same action log stepped on the author path. The live driver's clock is injected, so these tests never depend on real time. | `internal/live`, `internal/session` | every push |
+| Server guards | a foreign `Host` or `Origin` refused; a file path as scenario refused; author operations refused without `--author`; the playtest mode's limits; a body over its cap refused (`too_large`); unknown JSON fields and trailing data refused; the server's timeouts set, with `wait` and the stream lifting the write timeout | `internal/httpapi` | every push |
+| CLI and HTTP | end-to-end on a two-day synthetic scenario: played through the `archgm game` commands against a test server, and through the author path with the same action log, giving identical saves; the live SSE stream, opened with a game-time `cadence`, and the NDJSON stream of the same save at that cadence carry the same messages, apart from the live-only `speed` messages and the frames' `speed` field (section 14.7) | `internal/cli`, `internal/httpapi` | every push |
 | Generated files | `make generate` leaves the tree unchanged | CI | every push |
 | Whole-game checks | `archgm validate` on every `scenarios/*/scenario.yaml`; `archgm replay --verify` on every reference solution and playtest game, on amd64 and arm64; the whole-game golden set; fuzzing for a fixed time; `archgm bench` | `make whole-game` | by hand (section 17.2) |
-| Agents | the LLM playtest of each scenario, at publication, by the owner or the GM; one-off acceptance runs | `tools/playtest` | never in CI |
+| Playtest summary | the launcher's summary on hand-written saves and live logs: the verdict (viable, not viable, inconclusive), the first game apart, a dodged event flagged, the reference solution chosen (the first won game without a dodge, else the first won game, flagged), a game left mid-game, a game cut by the time limit | `tools/playtest` | every push |
+| Agents | the LLM playtest of each scenario, at publication, by the owner or the GM; one-off acceptance runs | `bin/playtest` | never in CI |
 
 Bugs are fixed test-first: the failing test reproduces the defect before
 the fix.
@@ -2339,8 +2465,8 @@ GitHub Actions, **on every push and pull request** (`ci.yml`):
 1. `lint`: gofmt, `go vet`, `tools/detfloat`;
 2. `test-amd64`: every test marked "every push" above, race detector on
    the packages outside the simulation set;
-3. `test-arm64`: the same tests, the short golden set included, on an
-   arm64 machine;
+3. `test-arm64`: the same tests, the short golden set included, on
+   arm64 (emulated or native, below);
 4. `generated`: `make generate` then `git diff --exit-code`.
 
 **The whole-game checks** (`whole-game.yml`, `make whole-game` locally)
@@ -2349,15 +2475,19 @@ acceptance; and after a model change, which also re-records the
 reference solutions (section 15.3).
 Nothing in CI is gated on wall-clock speed.
 
-**How arm64 runs.** On a native arm64 runner when the repository's plan
-provides one (GitHub's hosted `ubuntu-24.04-arm`, or a self-hosted
-machine). Otherwise, on the amd64 runner under QEMU user-mode emulation:
-`GOARCH=arm64 go test -exec qemu-aarch64 ./...`. QEMU is sufficient for
-this purpose because it executes the arm64 instructions the compiler
-emitted, fused multiply-adds included, with their exact arm64 results:
-an unrounded product fused on arm64 diverges under QEMU exactly as on
-hardware. Native is faster; which one is used depends on the plan.
-`make test-arm64` does the same locally.
+**How arm64 runs.** By default on the amd64 runner, under QEMU
+user-mode emulation: `GOARCH=arm64 go test -exec qemu-aarch64 ./...`
+(without the race detector, which emulation does not support). QEMU is
+sufficient for this purpose because it executes the arm64 instructions
+the compiler emitted, fused multiply-adds included, with their exact
+arm64 results: an unrounded product fused on arm64 diverges under QEMU
+exactly as on hardware. The repository is private, under a personal
+account, so a hosted arm64 runner may or may not be offered to it: when
+the repository variable `ARM64_RUNNER` names a native arm64 runner
+(GitHub's hosted `ubuntu-24.04-arm`, or a self-hosted machine),
+`test-arm64` runs there natively instead, with the same tests. The
+workflow works either way, and switching is that one variable.
+`make test-arm64` runs the QEMU form locally.
 
 ### 17.3 What "done" means for a change
 
@@ -2383,7 +2513,8 @@ never fails on them.
 | Mean tick, v0.1 topology | ≤ 2 µs (ceiling 10 µs) | x10,000 allows 100 µs per tick; the rest is headroom for later topologies |
 | Idle run of a six-week scenario (3.6 M ticks) | ≤ 10 s | the validator runs several |
 | Full validation of the simplest scenario | ≤ 60 s | the GM iterates on it |
-| Load and resume: a verified replay of the save of a 60-day game | ≤ 5 s | a server start, a join after a restart, each author command |
+| Load and resume from a snapshot, at any point of a game up to 366 days | ≤ 1 s | a server start, a join after a restart, each author command (section 15.4) |
+| A full verified replay of a 60-day game (no snapshot) | ≤ 15 s | `archgm replay --verify`, the first load after an engine change; at the tick target it takes about 10 s |
 | Live game at x10,000 | achieved ≥ 95% of target | the speed ladder must be honest |
 | A player's request in a live game, at any speed | applied or answered within 50 ms | batches last at most 10 ms of real time |
 | Memory, one-year game held by the server | ≤ 200 MB | 14 days of minute history per observable is small |
@@ -2393,10 +2524,11 @@ never fails on them.
 - **Quiescent macro-step** (time-model §4.5): not built in v0.1. Built
   when a measured mean tick for a supported topology exceeds 10 µs, or a
   year-long validation exceeds 10 minutes.
-- **State snapshots** (decoding a saved state instead of replaying): not
-  built in v0.1 unless the load-and-resume budget above is missed on the
-  simplest scenario. The canonical encoding exists anyway for the state
-  hash, so adding the decoder is contained.
+- **State snapshots** are built in v0.1 (section 15.4), not left to the
+  measurement: at the tick target a full replay of a 60-day save takes
+  about 10 s and of a year-long one about a minute, and every author
+  command and every server start would pay it. The canonical encoding
+  exists anyway for the state hash, so the decoder is contained.
 
 The measured figures are recorded in the v0.1 release notes.
 
@@ -2496,7 +2628,7 @@ breaks a row here is a scope event to raise with the owner.
 
 | Version | Theme | Plugs into (v0.1) | v0.1 must not |
 |---|---|---|---|
-| v0.2 | UI | the HTTP API and the SSE stream (sections 14.6 and 14.7), the actions listing with `more_locked` (section 13.3), live games with join and leave, the speed ladder and run until, alert rules and the `alert` and `speed` messages, frames with min/max/mean; how the UI notifies a firing alert and whether closing it leaves the game are to be settled for v0.2; E2E parity tests compare the UI's offered actions with the listing | put any rule in a client; let a transport bypass the session or the view; emit frames that carry only the last state; give any client a way to stop the clock other than leaving |
+| v0.2 | UI | the HTTP API and the SSE stream (sections 14.6 and 14.7), the actions listing with `more_locked` (section 13.3), live games with join and leave, the speed ladder and run until, alert rules and the `alert` and `speed` messages, frames with min/max/mean; how the UI notifies a firing alert and whether closing it leaves the game are to be settled for v0.2; the Origin check (section 14.6) refuses a UI served from any other origin (a development server, say), so v0.2 either serves its UI from `archgm serve` or adds a configured list of allowed origins; E2E parity tests compare the UI's offered actions with the listing | put any rule in a client; let a transport bypass the session or the view; emit frames that carry only the last state; give any client a way to stop the clock other than leaving |
 | v0.3 | Customers in depth | new segment kinds (`contract`) and trait models (peak-end satisfaction, Bass acquisition, anniversary and invoice billing) chosen per segment (section 10.5); several journeys per segment (the journey is already a step list), each weighted, so a chatty journey does not drown out a critical one; signals as new notice kinds fed by delay lines in the minute layer; opportunities as an event kind plus a player decision action, unlocking entries by changing the availability state; marketing pushes as event kinds that modulate the segment's arrivals, with newcomers keeping their own satisfaction for a while (a group per arrival wave) and churned customers going to a pool rather than straight back to the market; per-customer billing dates, with customers held as groups by billing day; background and conditional timings beside `at` and `window`, each on its own PRNG stream; more objectives, and a shared `during {from, to}` parameter giving every objective both judging modes (at an instant, over a period); realistic cash timing as new ledger kinds and dated queue entries; the felt/unnoticed check generalised from one satisfaction number to each segment's whole customer state | hard-code one segment, one journey or one billing day outside the trait models; assume one customer count per segment in the ledger code; tie notices to monitoring; draw randomness from a shared stream |
 | v0.4 | Sites and hardware | sites as a property of boxes (a new optional block and field: an addition, so no format version change); hardware components as registry entries with failure draws on their own streams, drawn at install, repair or environment change (a queue entry, so a tick costs one comparison); failures reuse box states (`down`) and the crash mechanics; repair actions with durations reuse the restart/resize completion mechanism; hardware paid at order as a ledger kind | assume every box is a cloud VM in the engine core (the "billed while crashed" rule belongs to the cloud rate card); make box states a closed set in the API |
 | v0.5 | Data durability | database data size as new state on the `database` component; backup policies as registry entries attached to boxes, with their resource and money costs as ordinary flow load and ledger lines; restore as an action with a duration; data loss as a customer-model shock (a satisfaction-model input) | let satisfaction depend only on Apdex (keep the minute inputs a struct that can grow) |
@@ -2591,8 +2723,11 @@ rulings of 2026-12-08.
 - **Tests stay to the point.** Every push runs targeted tests on short
   inputs; whole games are checked by dedicated runs every few milestones,
   and the LLM playtest is a one-off acceptance run per scenario.
-- **Measure before optimising:** no quiescent macro-step and no state
-  snapshots in v0.1 unless the measured costs miss the budget.
+- **Measure before optimising,** except where the arithmetic is already
+  known: no quiescent macro-step in v0.1 unless the measured costs miss
+  the budget; state snapshots are built now, because a full replay on
+  every author command and every server start is a cost certain to grow
+  with game length.
 
 ## 21. Definition of done
 
@@ -2635,7 +2770,9 @@ measured on the reference machine, never gated in CI.
    passes in the whole-game checks.
 7. The same run twice in one process ends on the same state hash; a
    save replayed with verification names the first diverging day when
-   tampered with.
+   tampered with; a save loaded from its snapshot gives the same session
+   as the same save replayed in full, and a snapshot that does not match
+   its save is ignored.
 8. A live game whose actions landed on ticks set by real time replays
    identically, and equals the save produced by stepping the same action
    log on the author path.
@@ -2657,9 +2794,10 @@ measured on the reference machine, never gated in CI.
     through HTTP and the player commands, the stepping operations through
     the author commands. A two-day synthetic scenario played through the
     player commands against a server, and stepped on the author path with
-    the same action log, produces identical saves; the SSE stream carries
-    the same messages as the NDJSON stream at the same cadence, apart from
-    the live-only speed messages.
+    the same action log, produces identical saves; the live SSE stream
+    opened with a game-time cadence carries the same messages as the
+    NDJSON stream at that cadence, apart from the live-only speed
+    messages and the frames' speed field.
 13. The player view shows exactly the observables of section 13.2;
     tests show that two states differing only in hidden fields give the
     same player view, the same actions listing and the same alert
@@ -2668,26 +2806,33 @@ measured on the reference machine, never gated in CI.
     from documents without `--author`, and always in playtest mode;
     `ARCHGM_PLAYER_ONLY=1` makes the CLI refuse the omniscient view, the
     author and headless commands and any other server; requests with a
-    foreign `Host` or `Origin`, and file paths as scenarios, are refused.
+    foreign `Host` or `Origin`, and file paths as scenarios, are refused;
+    request bodies and files over their caps, YAML past the depth limit,
+    and JSON with unknown fields or trailing data are refused.
 15. **The alert lifecycle:** a rule fires when its condition becomes
     true, resolves when it becomes false and can fire again; an
     acknowledged alert sends no more notifications and cannot fire again
     until it has resolved; deleting a rule resolves its alert; a firing
     alert drops the speed to x1 at the firing tick; while an alert is
     firing and unacknowledged, a faster speed is refused with
-    `speed_held`; acknowledging or deleting releases it.
+    `speed_held`; acknowledging or deleting releases it. A second action
+    on the same box or rule in one tick is refused with
+    `already_pending`, so an accepted action always applies.
 16. **Joining, leaving, waiting:** a new game waits for its player;
     joining starts it at x1; no speed of 0 is accepted; leaving stops the
     clock, and the game resumes exactly where it was left, after a leave
     and after a server restart; the blocking wait returns for each of its
-    reasons, the real-time timeout included.
+    reasons, the real-time timeout included, and returns at once for an
+    alert that fired and resolved since the previous wait.
 17. **Saves written to disk:** the server writes a game's save after
-    every accepted action, on leave, at every daily checkpoint and at
-    the end, atomically.
+    every accepted action, on leave, at every daily checkpoint (with its
+    snapshot), at the end and on a normal shutdown, atomically.
 18. The game master's catalogue and the player reference are generated
     from the registries, and CI fails when they are stale; every registry
     entry has its documentation; the player reference teaches alerting
-    on no data without naming any scenario.
+    on no data without naming any scenario. The playtest launcher's
+    summary is tested on hand-written saves and live logs: its verdict,
+    dodged events, and choice of reference solution.
 
 **Agents and the first scenario** (one-off acceptance runs)
 
@@ -2695,7 +2840,7 @@ measured on the reference machine, never gated in CI.
     `scenarios/first-server/scenario.yaml` and `brief.md`; the validator
     passes, with the night crash unnoticed, the day crash felt, and the
     idle run lost.
-20. The playtester, launched by `tools/playtest first-server`, plays
+20. The playtester, launched by `bin/playtest first-server`, plays
     live and blind through the player commands and wins one of its
     allowed games; the scenario folder holds its report, every game's
     save, the summary (the first game reported apart, dodged events
@@ -2720,19 +2865,12 @@ cash timing (signup and anniversary billing, the cloud bill a few days
 into the month, payroll at month end) to v0.3; the full customer model,
 signals, opportunities and marketing pushes to v0.3; bought monitoring
 (more sensors, alert policies such as keeping the speed when an alert
-fires, timed silences, forecasts) to v0.6; a quiescent macro-step and
-state snapshots until measured necessary; an OpenCode version of the
+fires, timed silences, forecasts) to v0.6; a quiescent macro-step until
+measured necessary; an OpenCode version of the
 agents; a separate game-only distribution of scenarios.
 
 **Open questions, none blocking the v0.1 build:**
 
-- **Who comes first among the personas, and in what context.** The
-  proposal makes the Learner primary, on a laptop, alone or in class; the
-  owner has not confirmed it. Needed before the v0.2 UI is designed.
-- **How arm64 runs in CI.** A native hosted arm64 runner if the
-  repository's plan provides one, otherwise QEMU user-mode emulation,
-  which is correct for this purpose and slower. Decided at the first
-  build.
 - **How the UI tells the player an alert is firing.** The lifecycle is
   settled; for the playtester, the blocking wait returns. What the v0.2
   UI shows or plays is open. Needed for v0.2.
@@ -2753,6 +2891,7 @@ agents; a separate game-only distribution of scenarios.
   website only. At the latest for v1.0.
 - **Known limits accepted:** the playtester's blindness rests on its own
   server, its settings and its instructions; the server's saves, which
-  embed the scenario, are on the same machine, outside its sandbox. With
+  embed the scenario, and their snapshots are on the same machine,
+  outside its sandbox. With
   no accounts, "one player per game" holds between cooperating clients
   only.

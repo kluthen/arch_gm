@@ -7,13 +7,16 @@ roadmap, concept notes, research, the [lexicon](../docs/lexicon.md)) is
 [../docs/](../docs/overview.md); it is not rewritten (D1), except the
 lexicon, which every spec change keeps current.
 
-Phase: **v0.1 revised on the owner's rulings, for the owner to read
-before the build plan.** The v0.1 spec was written under the owner's
+Phase: **v0.1 settled; its build plan written, awaiting its review
+(plan gate G1).** The v0.1 spec was written under the owner's
 delegation (D2), reviewed by the owner and by two independent reviews,
-and revised on 2026-12-08 (D41–D54). Every call made in the owner's
-stead is listed, ranked, in [versions/v0.1/review.md](versions/v0.1/review.md)
-(the revision's own calls in its §7). No build plan yet: the owner wants
-to see the revised spec first.
+revised on 2026-12-08 (D41–D54), then settled on the second global
+review and the dependency check (D55, D61–D66) under the owner's
+delegation of the rest of v0.1's preparation. Every call made in the
+owner's stead is listed in [versions/v0.1/review.md](versions/v0.1/review.md)
+(§7 the revision's, §8 the delegated preparation's), for the owner's
+end review. The [build plan](versions/v0.1/build-plan.md) has 31 chunks
+in 9 waves.
 
 **The [v0.1 master spec](versions/v0.1/master-spec.md) is authoritative.**
 The topic drafts below feed it, section by section; where a draft and
@@ -24,24 +27,24 @@ master spec (and to its draft, while the drafts are kept).
 
 | Document | Purpose | Status |
 |---|---|---|
-| [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md) and [review register](versions/v0.1/review.md) | v0.1 revised 2026-12-08 |
+| [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [review register](versions/v0.1/review.md) and [build plan](versions/v0.1/build-plan.md) | v0.1 settled 2026-12-08; build plan v1, for review |
 | [personas.md](personas.md) | Who arch_gm is for: U1 Learner, U2 Teacher-Author, U3 Curious Player | draft v1, proposed (O1) |
-| [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build | draft v2, feeds master §5 |
-| [engine.md](engine.md) | Clock, layers and their order, the alert step, randomness, arithmetic rules for determinism, state hash, speed | draft v2, feeds master §6 |
+| [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build | draft v3, feeds master §5 |
+| [engine.md](engine.md) | Clock, layers and their order, the alert step, randomness, arithmetic rules for determinism, state hash, speed | draft v3, feeds master §6 |
 | [flow-model.md](flow-model.md) | Requests as rates: the v0.1 equations, OOM, box states | draft v2, feeds master §7 |
 | [customer-model.md](customer-model.md) | Satisfaction, churn by cause, acquisition (v0.1 subset); what outages cost | draft v2, feeds master §8 |
 | [economy.md](economy.md) | Money, ledger, billing, bankruptcy | draft v2, feeds master §9 |
-| [scenario-format.md](scenario-format.md) | The scenario file: format, values, structure, registries, versions, topology rule, folder | draft v2, feeds master §10 |
+| [scenario-format.md](scenario-format.md) | The scenario file: format, values, structure, registries, versions, topology rule, folder | draft v3, feeds master §10 |
 | [catalogue.md](catalogue.md) | v0.1's registry entries: components, sizes, segment models, actions, events, sensor, objectives and the result, notices | draft v2, feeds master §11 |
 | [validator.md](validator.md) | The deterministic gate: stages, idle and healthy runs, felt or unnoticed, report and warnings | draft v2, feeds master §12 |
 | [visibility-and-availability.md](visibility-and-availability.md) | Views, observables, sensors; the three layers of availability and the listing | draft v2, feeds master §13 |
-| [api.md](api.md) | Live games in the server, alert rules, the wait, the CLI (player, author, headless), HTTP and its guards, the stream, the author path | draft v2, feeds master §14 |
-| [saves-and-replay.md](saves-and-replay.md) | Save format, who writes it, replay, golden replays, reference solutions | draft v2, feeds master §15 |
-| [agents.md](agents.md) | The game master and the playtester, their skills, the live playtest and its launcher, generated references | draft v2, feeds master §16 |
-| [quality.md](quality.md) | Test layers and tiers, CI on amd64 and arm64, whole-game checks, performance budget | draft v2, feeds master §17 |
-| [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design | draft v2, feeds master §19 |
-| [open-questions.md](open-questions.md) | Open-questions register (O1, O2, O4–O8) | live |
-| [decisions.md](decisions.md) | Decisions log (D1–D54) | live |
+| [api.md](api.md) | Live games in the server, alert rules, the wait, the CLI (player, author, headless), HTTP and its guards, the stream, the author path | draft v3, feeds master §14 |
+| [saves-and-replay.md](saves-and-replay.md) | Save format, who writes it, replay, golden replays, reference solutions, snapshots | draft v3, feeds master §15 |
+| [agents.md](agents.md) | The game master and the playtester, their skills, the live playtest and its launcher, generated references | draft v3, feeds master §16 |
+| [quality.md](quality.md) | Test layers and tiers, CI on amd64 and arm64, whole-game checks, performance budget | draft v3, feeds master §17 |
+| [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design | draft v3, feeds master §19 |
+| [open-questions.md](open-questions.md) | Open-questions register (O4–O8 open; O1, O2 settled) | live |
+| [decisions.md](decisions.md) | Decisions log (up to D66) | live |
 
 ## Status snapshot — what is settled
 
@@ -79,7 +82,14 @@ master spec (and to its draft, while the drafts are kept).
 - Playtest: live, blind, on the launcher's own server; viable when any
   of 3–5 games is won; dodges flagged (D47).
 - Tests to the point: targeted tests on every push, whole-game checks by
-  hand every few milestones (D52).
+  hand every few milestones (D52); arm64 under QEMU unless
+  `ARM64_RUNNER` names a native runner (D65).
+- An accepted action always applies: one per box, one alert action per
+  rule, per tick (D55). Saves load from a snapshot at their last daily
+  checkpoint (D61). `wait` reports since the previous wait; a live
+  stream may take a game-time cadence; batches stop at 10 ms (D62).
+- YAML v4, `toolchain go1.27.4` at least, input limits on every file and
+  request (D64); the playtest launcher in Go, with a time limit (D63).
 
 ## History
 

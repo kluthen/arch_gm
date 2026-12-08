@@ -2,7 +2,8 @@
 
 Companion to the [v0.1 master spec](master-spec.md). Revised 2026-12-08
 for live play: every game runs in the local server, and the player's
-command-line client is a thin client of it.
+command-line client is a thin client of it; settled 2026-12-08 with the
+master spec (one action per box or rule per tick, input limits).
 
 ## 1. Purpose and scope
 
@@ -126,6 +127,8 @@ actions, which are absent from the listing when unavailable.
 | An author operation (save download, a game from a save or a document) on a server without `--author` | Error `author_only`; nothing else changes |
 | `validate`, `replay`, the author commands, the GM catalogue or `--server` under `ARCHGM_PLAYER_ONLY` | Error `forbidden_for_player`; exit status 1 |
 | An action not in the current listing (unavailable in the scenario, in the game state, or unknown) | Error `action_unavailable`; not logged; unavailable actions are hidden from the listing, with one "more options locked" flag |
+| A second action on the same box, or a second alert action on the same rule, in the same tick | Error `already_pending`; not logged; the first one stands |
+| A request body or file over its size cap, or a JSON body with unknown fields or data after the document | Error `too_large` or `invalid_request`; nothing changes |
 | A speed other than x1 while an alert is firing and unacknowledged | Error `speed_held`, listing the alerts holding the speed; the speed stays at x1 |
 | A speed off the ladder (including 0) | Error `invalid_speed` |
 | `act`, an alert action or a speed change on a game nobody has joined | Error `not_joined`; reads are still answered |

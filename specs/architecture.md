@@ -1,7 +1,7 @@
 # Architecture: repository, Go module, binary
 
-Status: draft v2 (2026-12-08, live play; Go 1.27). Feeds the master spec
-§5; the master spec is authoritative.
+Status: draft v3 (2026-12-08, YAML v4 and pins: D64). Feeds the master
+spec §5; the master spec is authoritative.
 
 ## 1. Repository layout — D3
 
@@ -24,7 +24,7 @@ internal/
   view/                      visibility: views, observables, sensors                    (presentation)
   avail/                     availability: the three layers, the listing                (presentation)
   session/                   the game: new, load, act, alert actions, step, journals, save   (presentation)
-  save/                      save format, replay, checkpoint verification
+  save/                      save format, replay, checkpoint verification, snapshots
   stream/                    stream messages, NDJSON and SSE encoders                  (presentation)
   live/                      the live driver: games held, join and leave, pacing, speed, the drop to x1, wait
   httpapi/                   the HTTP server and its guards
@@ -32,7 +32,7 @@ internal/
   cli/                       the commands: player, author, headless
 tools/
   detfloat/                  the determinism analyzer (go/analysis)
-  playtest                   the playtest launcher
+  playtest/                  the playtest launcher (Go, not linked into archgm) and its summary
   gen-sources.py             (existing) research sources register
 schema/                      generated JSON Schemas (scenario, save, api, stream, validation report)
 scenarios/<id>/              GM-written scenarios ([scenario-format.md](scenario-format.md) §7)
@@ -75,19 +75,20 @@ server ([api.md](api.md) §5). One binary means one engine: the GM's
 validator, the playtester's server and the UI's server cannot disagree
 about the rules.
 
-## 3. Dependencies — D36
+## 3. Dependencies — D36, D64
 
 Standard library first. v0.1 needs two outside modules:
 
 | Module | For | Why not the standard library |
 |---|---|---|
-| a maintained YAML v3 parser (`go.yaml.in/yaml/v3`, the YAML organisation's continuation of `gopkg.in/yaml.v3`) | the scenario loader, through its node API | no YAML in the standard library |
-| `golang.org/x/tools/go/analysis` | `tools/detfloat` only (not linked into `archgm`) | the analysis framework |
+| `go.yaml.in/yaml/v4`, v4.0.0 (the YAML organisation's maintained parser; v3 only receives security fixes) | the scenario loader, through its node API, with `WithKnownFields` and the `loaderlimits` plugin's nesting-depth limit ([scenario-format.md](scenario-format.md) §1) | no YAML in the standard library |
+| `golang.org/x/tools/go/analysis`, v0.53.0 | `tools/detfloat` only (not linked into `archgm`) | the analysis framework |
 
 Command-line parsing uses `flag`; HTTP routing uses `net/http`'s
-method-and-path patterns; SSE needs nothing. Each dependency goes through
-the dependency check before it is added, and the project gets its `.tech`
-file at the first build.
+method-and-path patterns; SSE needs nothing. Both modules passed the
+dependency check of 2026-12-08 at these versions, and the project's
+`.tech` file lists the platform; the check runs again once `go.mod`
+exists, on the versions it resolved.
 
 ## 4. Branches — D31
 
@@ -101,19 +102,21 @@ the online stage); it is an open question (O7).
 
 ## 5. Build and run
 
-- `make build` → `bin/archgm`; `make test`; `make test-arm64` (QEMU, see
+- `make build` → `bin/archgm` and `bin/playtest`; `make test`; `make test-arm64` (QEMU, see
   [quality.md](quality.md)); `make golden`; `make generate`; `make lint`
   (gofmt, `go vet`, `tools/detfloat`); `make bench`.
 - The Go version is pinned by `go.mod`'s `go` and `toolchain` lines; CI
   uses exactly that toolchain, since a compiler change may legitimately
-  change code generation. **v0.1 pins Go 1.27** (`go 1.27`, `toolchain`
-  the latest 1.27 patch at the first build; 1.27.4 on 2026-12-08). Go
-  1.24, on which the arm64 fusion was observed, is out of support; 1.26
-  leaves support when 1.28 ships in February 2027, likely during the
-  build (D51). At the first build: check again that the arm64 backend
-  fuses a multiply and an add (the rounding rule does not depend on it,
-  but the evidence for it was gathered on 1.24), and run the dependency
-  check on the toolchain and the two modules.
+  change code generation. **v0.1 pins Go 1.27** (`go 1.27`, and
+  `toolchain go1.27.4` at least: 1.27.4 fixes a crash of the HTTP server
+  in `http.MaxBytesReader`, which the server relies on, [api.md](api.md)
+  §6; D64). Go 1.24, on which the arm64 fusion was observed, is out of
+  support; 1.26 leaves support when 1.28 ships in February 2027, likely
+  during the build (D51). At the first build: check again that the arm64
+  backend fuses a multiply and an add (the rounding rule does not depend
+  on it, but the evidence for it was gathered on 1.24), and run the
+  dependency check on the toolchain and the two modules as resolved in
+  `go.mod`.
 - Moving to a newer Go during v0.1 is a deliberate change: the golden
   replays are re-verified on both architectures in the same change.
 - Builds pin `GOAMD64=v1` and `GOARM64=v8.0`, the baseline instruction

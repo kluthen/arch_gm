@@ -123,7 +123,8 @@ authoritative.
 - **D26 (2026-12-07): stream messages.** hello, frame (span aggregates),
   notice, action, ledger, end; one format over SSE and NDJSON; headless
   streams are golden-testable. Now in: [api.md](api.md) §6. *Revised by
-  D43 (`alert` and `speed` messages).*
+  D43 (`alert` and `speed` messages), and by D62 (a game-time cadence
+  on a live stream).*
 - **D27 (2026-12-07): saves embed the scenario; daily checkpoints.**
   Determinism promised per engine version, not across versions. Now in:
   [saves-and-replay.md](saves-and-replay.md). *Revised by D41 (the
@@ -150,7 +151,7 @@ authoritative.
   tick; macro-step and state snapshots only when the measurement misses
   the stated thresholds; span limit 366 days. Now in:
   [quality.md](quality.md) §4. *Revised by D52 (load-and-resume budget,
-  the reference machine).*
+  the reference machine), and by D61 (snapshots built in v0.1).*
 - **D34 (2026-12-07): money in micro-units of a scenario-declared
   currency, default USD** (the research's price basis). Now in:
   [economy.md](economy.md) §1.
@@ -161,7 +162,7 @@ authoritative.
   of 2026-12-08 (no pause; alerts in v0.1).*
 - **D36 (2026-12-07): dependencies.** Standard library plus a maintained
   YAML v3 parser, and `x/tools` for the analyzer only. Now in:
-  [architecture.md](architecture.md) §3.
+  [architecture.md](architecture.md) §3. *Revised by D64 (YAML v4).*
 - **D37 (2026-12-07): v0.1 accepts one topology.** The format is general;
   the validator restricts v0.1 to segment → server → database. Now in:
   [scenario-format.md](scenario-format.md) §6.
@@ -185,7 +186,7 @@ authoritative.
   clock); live actions are stamped with the tick they land on; the server
   writes the save after each action, on leave, daily and at the end, and
   reloads its games at start. Replaces D24 (owner, review item 2). Now in:
-  MS §14.2, §14.5, §15.1.
+  MS §14.2, §14.5, §15.1. *Revised by D55 and D62.*
 - **D42 (2026-12-08): speed ladder, run until, no pause.** x1 to
   x10,000, and run until (`max` bounded by an instant or the month's end,
   then back to x1) as the fastest speed (G1); no speed 0; leaving is the
@@ -202,12 +203,12 @@ authoritative.
   stopped game, or the timeout (default 60 s, at most 300 s), because an
   agent's shell gives up after minutes. Polling was rejected: it costs a
   turn per look and still misses what happens between looks. Now in:
-  MS §14.4.
+  MS §14.4. *Revised by D62 (`since`).*
 - **D45 (2026-12-08): the author path keeps stepping.** `archgm author`
   steps a save file at full speed (advance, run until stop conditions,
   the omniscient view) for the GM, the validator and the tests, never for
   a player; tests also replay hand-written action logs (G2). Now in:
-  MS §14.5, §14.8.
+  MS §14.5, §14.8. *Revised by D62 (stepping runs past alerts).*
 - **D46 (2026-12-08): the local server guards itself.** Host and Origin
   checked; scenarios by id, never a client's file path; `--author` (was
   `--allow-omniscient`) gates the omniscient view, save download and games
@@ -218,7 +219,7 @@ authoritative.
   is won (C35), the first, blind game reported apart; events dodged with
   foreknowledge flagged; the reference solution is the first won game
   without a dodge. The verdict comes from the saves, not the agent's
-  word. Revises D28, D29. Now in: MS §16.3, §16.4.
+  word. Revises D28, D29. Now in: MS §16.3, §16.4. *Revised by D63.*
 - **D48 (2026-12-08): customer model after the mechanics review.**
   Dissatisfaction churn in active time only (M2), its rate rescaled to
   0.30 per day of full activity so outages cost what they did; churn
@@ -240,13 +241,15 @@ authoritative.
   cover the presentation packages too, and floats become integers only
   through checked `detmath` conversions. Go 1.24 is out of support:
   1.27 is pinned, 1.26 leaving support in February 2027; the arm64 fusion
-  check is redone at the first build. Now in: MS §5.5, §6.5.
+  check is redone at the first build. Now in: MS §5.5, §6.5. *Revised by
+  D64 (`toolchain go1.27.4` at least).*
 - **D52 (2026-12-08): tests to the point (C34).** Every push runs
   targeted tests on short inputs; whole-game checks (every scenario, the
   reference solutions, long goldens, fuzzing, bench) run by hand every few
   milestones and after a model change, which re-records the reference
   solutions; budgets measured on a reference machine, never gated in CI;
   load-and-resume replaces the per-command budget. Now in: MS §15.3, §17.
+  *Revised by D61 (snapshots), D65 (arm64).*
 - **D53 (2026-12-08): restart and resize stay offered during an
   out-of-memory restart.** The precondition is "no restart or resize of
   the player's in progress", so the listing no longer reveals an OOM.
@@ -257,3 +260,40 @@ authoritative.
   authors; the master glossary follows the lexicon. After this revision
   the master spec is authoritative and the topic drafts feed it. Now in:
   MS §4, §10.4, [README.md](README.md).
+- **D55 (2026-12-08): an accepted action always applies.** At most one
+  action per box and one alert action per rule per tick, checked at
+  submission against the actions already accepted for that tick
+  (`already_pending`); `act` answers with the stamp (second global review
+  §8 item 1). Now in: MS §6.3, §14.1, §14.3.
+- **D61 (2026-12-08): state snapshots in v0.1, as a cache for loading.**
+  A snapshot at a daily checkpoint, checked against its hash, beside each
+  save; loads replay under a day; `replay` stays a full replay. Chosen
+  over raising the load budget: the full replay grows with game length
+  and every author command and server start pays it (review §8 item 2).
+  Revises D33, D52. Now in: MS §15.4, §17.4.
+- **D62 (2026-12-08): live play, closer rules.** Every batch capped at
+  10 ms with no catch-up; a live stream may ask for a game-time cadence;
+  `wait` reports since the previous wait; author stepping runs past an
+  alert unless told to stop; a normal shutdown leaves every game (review
+  §8 items 3, 4, 6, 7, 9). Revises D26, D41, D44, D45. Now in: MS §14.2,
+  §14.4, §14.7, §14.8.
+- **D63 (2026-12-08): the playtest launcher is a Go command with a time
+  limit.** `tools/playtest/`, its summary a tested function of the saves
+  and live logs; a time limit (3 h by default) and an `inconclusive`
+  verdict when it cuts a playtest without a win (review §8 item 8).
+  Revises D47. Now in: MS §16.3, §17.1.
+- **D64 (2026-12-08): YAML v4, pins, input limits.** `go.yaml.in/yaml/v4`
+  v4.0.0, `toolchain go1.27.4` at least, x/tools v0.53.0; size caps,
+  a YAML depth limit, strict JSON and HTTP timeouts (dependency check,
+  review.md §8 L1–L3). Revises D36, D51. Now in: MS §5.3, §5.5, §10.1,
+  §14.6.
+- **D65 (2026-12-08): arm64 in CI under QEMU, native by one variable.**
+  QEMU on the amd64 runner by default; a native runner when the
+  repository variable `ARM64_RUNNER` names one. The private repository's
+  plan may not offer hosted arm64 runners; QEMU is exact for this check.
+  Closes O2. Now in: MS §17.2.
+- **D66 (2026-12-08): the v0.1 master spec is settled for the build.**
+  Under the owner's delegation (review.md §6), with the second global
+  review and the dependency check applied, the master spec stands as
+  approved for the build plan; the owner reviews every delegated call at
+  the end (review.md §8). Now in: MS header, [versions/v0.1/build-plan.md](versions/v0.1/build-plan.md).

@@ -1,6 +1,6 @@
 # Scenario format and registries
 
-Status: draft v2 (2026-12-08: `links` renamed `lines`). Feeds the master
+Status: draft v3 (2026-12-08: input limits, D64). Feeds the master
 spec §10; the master spec is authoritative.
 
 The scenario file is the only contract between the game master and the
@@ -17,6 +17,13 @@ plus the player's action log.
   rejects anchors, aliases, merge keys, explicit tags, duplicate keys and
   multi-document files before decoding; decoding rejects unknown fields.
   Every rejection names the line and the path (`events[1].timing.window.to`).
+- **Bounded before it is parsed** (D64). A scenario is untrusted input
+  (an LLM writes it, and the online stage will take uploads): a file
+  over 1 MiB is refused before parsing, and the parser stops at a
+  nesting depth of 32 (`go.yaml.in/yaml/v4`'s `loaderlimits` plugin; a
+  v0.1 scenario nests about six deep). A scenario given as JSON is
+  decoded with unknown fields refused and anything after the document
+  rejected.
 - **Canonical form is JSON.** After loading, the engine works on a typed
   Go value. Its canonical JSON encoding (keys in schema order, defaults
   filled in, numbers as decimal strings) is what saves embed and what the

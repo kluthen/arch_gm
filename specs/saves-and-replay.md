@@ -1,6 +1,6 @@
 # Saves, replay and golden replays
 
-Status: draft v2 (2026-12-08, saves written by the server). Feeds the
+Status: draft v3 (2026-12-08, snapshots: D61; input limits: D64). Feeds the
 master spec §15; the master spec is authoritative.
 
 A game is its scenario plus the player's actions. The save records both,
@@ -44,7 +44,9 @@ a game played live replays exactly like one stepped by an author.
 - **`checkpoints`**: the state hash at the end of every game day
   ([engine.md](engine.md) §6), up to `tick`.
 - JSON, pretty-printed with a stable key order, so a save diffs cleanly
-  in git.
+  in git. A save is read like a scenario given as JSON: at most 16 MiB,
+  unknown fields refused, nothing after the document ([api.md](api.md)
+  §6; D64).
 
 ### Who writes the save, and when — D41
 
@@ -65,7 +67,10 @@ action at its stamped tick, and stops at `tick`.
 - **`--verify`** compares every checkpoint and fails at the first
   difference, naming the day: "state differs from the recording at the end
   of 2027-01-21 (tick 1555200)".
-- Loading a save (the server, the author commands) always verifies.
+- Loading a save (the server, the author commands) always verifies: by
+  replaying it in full, or from a valid snapshot beside it, whose state
+  is checked against the save's checkpoint for that day before the rest
+  is replayed (§4). `archgm replay` itself always replays in full.
 - **`--events`** (authors only) lists each scenario event with its tick
   and whether it fired with or without effect: the playtest launcher uses
   it to flag an event a player dodged ([agents.md](agents.md) §3).
@@ -112,3 +117,35 @@ actions at the same ticks may no longer win. When the model changes, the
 reference solutions are re-recorded (`archgm replay --rerecord`), and
 each must still win; one that no longer wins sends its scenario back to
 a playtest.
+
+## 4. Snapshots: a cache for loading — D61
+
+A verified replay costs the whole game's ticks: at the tick budget
+([quality.md](quality.md) §4), about 10 s for a 60-day game and about a
+minute for a year-long one. A server start and every author command load
+a save, so v0.1 keeps a **snapshot** beside each save and loads from it.
+
+- **What it holds:** the session's whole state at one of the save's
+  daily checkpoints, normally its last: the simulation state, in the
+  canonical encoding whose hash is that checkpoint ([engine.md](engine.md)
+  §6), and what the session keeps beside it for the views (the journals
+  and the 14-day minute histories). It also records the engine version,
+  the scenario's hash, the checkpoint's tick, and the number and hash of
+  the actions stamped before that tick.
+- **Where:** beside its save, same name plus `.snap`
+  (`<data>/games/<game-id>.save.json.snap`, `game.json.snap`). A binary
+  file, git-ignored, never handed to a player, and never the authority:
+  deleting it only costs time.
+- **Written** whenever its save is written at a daily checkpoint: by the
+  server ([api.md](api.md) §2), and by an author command that passed one.
+- **Used** only when every recorded field matches the save and the
+  running engine, and the decoded simulation state hashes to the save's
+  checkpoint at that tick. Then the session replays only the ticks after
+  it (less than one game day when the snapshot is the last checkpoint's),
+  verifying every later checkpoint. Otherwise the snapshot is ignored and
+  the save is replayed in full. A save from another engine version is
+  always replayed in full.
+- **Checked by tests:** a session loaded from a snapshot equals the same
+  session loaded by a full replay (state, views, journals, histories,
+  and the game that follows), and a snapshot that does not match its
+  save, or is corrupted, is ignored, never used.
