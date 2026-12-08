@@ -1,6 +1,6 @@
 ---
 id: entity_alert_change
-status: DRAFT
+status: REVIEW
 layer: ARCHITECTURE
 version: 0.1
 priority: 2
@@ -26,7 +26,7 @@ Every change of an alert is recorded with what the watched observable showed, so
 - Changes are not game state: they are not encoded and change no hash. The alert log, and reading it since a tick, are the session's journal; the stream's alert message is built from a change.
 
 ## TECHNICAL INTERFACE
-internal/sim/alerts.go: AlertChange, AlertChangeKind with fired, resolved, acknowledged and deleted; Game.TakeAlertChanges (module_alert_engine).
+internal/sim/alerts.go: AlertChange; ChangeKind, with ChangeFired, ChangeResolved, ChangeAcknowledged and ChangeDeleted (fired, resolved, acknowledged, deleted); Game.TakeAlertChanges (module_alert_engine).
 
 ## EXPECTATION
 - A rule that fires, then resolves, yields fired then resolved, each with the value read.

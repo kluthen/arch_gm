@@ -1,6 +1,6 @@
 ---
 id: entity_validation_report
-status: DRAFT
+status: REVIEW
 human_name: The validation report document and its schema
 tags: [v0.1, architecture, validator]
 dependents: []
@@ -26,7 +26,7 @@ The validator's verdict and what it measured are one document, the same as text 
   - valid; stage, the last stage run (7 when valid).
   - findings: each stage, code, path, line, column and message; [] when valid.
   - idle: outcome, reason, end, cash, lowest_balance, lowest_balance_at, customers, bad_service_customer_minutes.
-  - runway_months: a number, or null when the monthly costs at the start are zero.
+  - runway_months: a number, or null when the monthly costs at the start are zero or less.
   - healthy: outcome, reason, customers, lowest_active_apdex (null without an active minute), mean_response_time (seconds, null without traffic), settle_level.
   - events: per event in file order, id, kind, target, expect, windowed, tick, time, outcome, measured (felt or unnoticed), max_satisfaction_difference, customers_lost.
   - warnings: each code and message; [] when none.

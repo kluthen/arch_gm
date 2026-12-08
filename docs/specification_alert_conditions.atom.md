@@ -1,6 +1,6 @@
 ---
 id: specification_alert_conditions
-status: DRAFT
+status: REVIEW
 type: SPECIFICATION
 layer: ARCHITECTURE
 tags: [v0.1, architecture, alerting]
@@ -27,7 +27,7 @@ An alert condition is written one way, read one way and judged one way, so the p
 - ParseCondition(text) checks the syntax alone. Game.CheckCondition(text) checks all three against the game's player observables, which are the player view's: the session's check of alert_set and the alert engine both call it, so a condition accepted at submission always applies.
 
 ## TECHNICAL INTERFACE
-internal/sim/conditions.go: Condition, ParseCondition(text string) (Condition, error), Game.CheckCondition(text string) (Condition, error), and *ConditionError{Code, Message} with the codes invalid_condition and unknown_observable.
+internal/sim/conditions.go: Condition, ParseCondition(text string) (Condition, error), Game.CheckCondition(text string) (Condition, error), and *ConditionError{Code, Condition, Reason}, its Code one of CodeInvalidCondition (invalid_condition) and CodeUnknownObservable (unknown_observable).
 
 ## EXPECTATION
 - On the first scenario, app.cpu>80, db.mem>=90, app.cpu=nodata, customers<9, bakeries.customers<=5 and cash<100.00 are accepted; app.backlog>3 and web.cpu>80 are refused with unknown_observable; app.cpu>80.5, app.cpu>101, cash=nodata, cash<1.001 and "app.cpu >80" with invalid_condition.
