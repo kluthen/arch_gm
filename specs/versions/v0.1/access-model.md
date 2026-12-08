@@ -136,7 +136,7 @@ actions, which are absent from the listing when unavailable.
 | A speed off the ladder (including 0) | Error `invalid_speed` |
 | `act`, an alert action or a speed change on a game nobody has joined | Error `not_joined`; reads are still answered |
 | `join` on a game that has a player | Error `already_joined` |
-| Anything that changes a game that has ended | Error `game_ended`, carrying the result (its `result` key, in the caller's view), checked before the listing; the action listing of an ended game is empty |
+| Anything that changes a game that has ended | Error `game_ended`, carrying the result (its `result` key, in the player view: the operations that change a game take no view), checked before the listing; the action listing of an ended game is empty |
 | A game beyond the playtest server's budget, or a game deletion on it | Error `playtest_limit` |
 | A request from a foreign web page (wrong `Host` or `Origin`) | Error `forbidden_origin`; nothing else changes |
 | The playtester reading outside its sandbox | Refused by its Claude Code settings; the launcher's summary notes any refusal seen in the session |

@@ -1,6 +1,13 @@
 # v0.1 — Build plan
 
-Status: v14 (2026-12-08): wave 5's preflight corrections (chunks 17 to
+Status: v15 (2026-12-08): wave 5's records carried forward: the
+replay's observer, output and golden cases in chunk 20; the snapshot
+load and no `step` of zero ticks in chunk 21; the save's running
+engine (`Session.Save`) and a zero `advance` in chunk 22; a reference
+solution that no longer wins, the rebuildable idle entry and
+`internal/validate` off the race detector in chunk 23; history's
+dating in chunk 25; `replay --events --json` in chunk 26; the
+re-record report in chunk 31; writes in spec D121–D127. v14: wave 5's preflight corrections (chunks 17 to
 19: the W5-a to W5-c atoms and revisions; `Game.LedgerEntries` in chunk
 17, the ledger's journal staying game state; `game_ended`'s `result`
 key; the session's reads; `make golden` and `--rerecord` with
@@ -1575,8 +1582,14 @@ which chunk 23's whole-game set reuses.
   game-time cadence; subscribers with bounded buffers;
   `archgm replay --stream <out> [--cadence] [--view]`; `stream.ndjson`
   (1-hour cadence, omniscient) added to the golden set;
-  `archgm schema stream`. Out: live frames by real time and `speed`
-  messages (chunk 21).
+  `archgm schema stream`. From wave 5: the headless stream is cut
+  through the replay's `ReplayOptions.Observer` (called after every
+  tick, the replay then stepping one tick at a time), never a second
+  replay; `--stream` writes its file and leaves `replay`'s output (the
+  result, or the events, `--json` one document) as it is (spec D124);
+  each of the six short golden cases gains its `stream.ndjson`, written
+  by `make golden`, the arbitrary-ticks case through the re-record
+  path. Out: live frames by real time and `speed` messages (chunk 21).
 - Files: `internal/stream/messages.go`, `internal/stream/frames.go`,
   `internal/stream/encode.go`, `internal/stream/subscribe.go`,
   `internal/stream/stream_test.go`, `internal/cli/replay.go`,
@@ -1624,7 +1637,13 @@ loop with its injected clock); the server data directory's layout
   snapshot, at the end, and on shutdown (a `Shutdown` the server calls);
   the live log; unfinished saves reloaded at start, `stopped`; live
   frames about every 100 ms, or by a subscriber's game-time cadence,
-  and `speed` messages. Out: the HTTP layer and signals (chunk 24).
+  and `speed` messages. From wave 5: a save loaded with
+  `session.LoadOptions.Snapshot` from `save.ReadSnapshot` beside it (a
+  read error is no snapshot, never a failure); the snapshot written
+  from `Session.Snapshot()` with `save`'s atomic write; a batch with no
+  tick owed calls no `step` (`step` refuses 0, spec D122); about 4 MB
+  of minute histories per held game (chunk 17's record). Out: the HTTP
+  layer and signals (chunk 24).
 - Files: `internal/live/driver.go`, `internal/live/game.go`,
   `internal/live/pacing.go`, `internal/live/wait.go`,
   `internal/live/store.go`, `internal/live/livelog.go`,
@@ -1679,18 +1698,30 @@ player-only guard refuses.
   text and `--json`; the player-only guard (`ARCHGM_PLAYER_ONLY=1`
   refuses every author and headless command but `version`, MS §14.5,
   spec D68), read from each command's class so that a command
-  registered later is covered. Out: the player commands (chunk 25).
+  registered later is covered. From wave 5: `Session.Save` records the
+  running engine's version, not the loaded save's (spec D123), with a
+  test loading a save labelled with another version whose checkpoints
+  match; `advance` of a zero duration refused `invalid_params` (the
+  session's `step`, spec D122); a `game_ended` refusal shows the player
+  view's result (spec D121). Out: the player commands (chunk 25).
 - Files: `internal/cli/author.go`, `internal/cli/author_run.go`,
-  `internal/cli/playeronly.go`, `internal/cli/author_test.go`.
+  `internal/cli/playeronly.go`, `internal/cli/author_test.go`,
+  `internal/session/session.go`, `internal/session/session_test.go`.
 - Spec sections: [14.5](master-spec.md#145-cli) (author commands),
-  [14.8](master-spec.md#148-the-author-path-stepping-and-its-stop-conditions);
+  [14.8](master-spec.md#148-the-author-path-stepping-and-its-stop-conditions),
+  [15.1](master-spec.md#151-the-save-document);
   items 12, 14.
 - Atoms: `vision_arch_gm`, `req_author_path`,
   `rule_stepping_runs_past_alerts`, `rule_run_stop_conditions`,
-  `req_headless_tools`.
-- Revisions: none.
+  `req_headless_tools`, `entity_save_document`, `api_session`.
+- Revisions: `api_session` (a `game_ended` error's `result` is the
+  player view's, spec D121; `Save` records the running engine, spec
+  D123), unless the sync has updated it first.
 - Done when:
   - the same action log stepped twice gives identical saves;
+  - a save labelled with another engine version, whose checkpoints
+    match, is written back with the running version, and its snapshot
+    is then used on the next load;
   - `run` stops after the first tick a condition holds, and on an
     alert only with `alert`;
   - under `ARCHGM_PLAYER_ONLY=1` every author command and every
@@ -1722,14 +1753,27 @@ Architecture capture: none.
   smallest step) for a nonzero measure that rounds to zero; the JSON's
   numeric fields unchanged; the warning fixtures' golden
   `validation.json` files re-recorded with `-update` and their diff
-  read (only messages move). Out: the first scenario's
-  entries (chunk 31); the game image's step (chunk 32).
+  read (only messages move). **A reference solution that no longer
+  wins** (spec D125): a re-record (`Rerecord`, its end checks kept)
+  that fails because the game now ends before the save's tick is
+  reported as "no longer wins", with the new end's tick, outcome and
+  reason (the session's error carrying the replayed game's result, a
+  change in `internal/session/replay.go`); the whole-game set's idle
+  entry takes the sources form (a scenario and an empty action log),
+  rebuilt when the golden files are rewritten. **`internal/validate`
+  off the race detector** (spec D127): the Makefile's no-race list
+  (today `SIM_PKGS`) gains `validate`, its comment saying a package
+  joins it only if it starts no goroutine; `go test -race` and plain
+  `go test` times of the package before and after, in the Record.
+  Out: the first scenario's entries (chunk 31); the game image's step
+  (chunk 32).
 - Files: `Makefile`, `.github/workflows/whole-game.yml`,
   `internal/save/wholegame_test.go` (`package save_test`, like the
   golden harness); `internal/validate/report.go`,
   `internal/validate/warnings.go`, `internal/validate/ablation.go`
   (`measure`), their tests, `testdata/scenarios/valid/` (the golden
-  reports).
+  reports); `internal/session/replay.go`, `internal/session/replay_test.go`
+  (the early end's error).
 - Spec sections: [17.1](master-spec.md#171-test-layers),
   [17.2](master-spec.md#172-continuous-integration),
   [15.3](master-spec.md#153-golden-replays-and-reference-solutions),
@@ -1738,15 +1782,24 @@ Architecture capture: none.
 - Atoms: `vision_arch_gm`, `req_quality`, `req_game_image`,
   `rule_whole_game_checks_by_hand`,
   `rule_golden_replays`, `rule_validator_report_contents`,
-  `entity_validation_report`.
+  `entity_validation_report`,
+  `rule_reference_solutions_follow_model_changes`,
+  `rule_replay_events_and_rerecord`.
 - Revisions: `entity_validation_report` (the text and the messages
-  round, the JSON's numbers keep full precision), spec D116, unless the
-  sync has updated it first.
+  round, the JSON's numbers keep full precision), spec D116;
+  `rule_reference_solutions_follow_model_changes` (a re-record whose
+  game now ends earlier is reported as no longer winning), spec D125;
+  each unless the sync has updated it first.
 - Done when: `make whole-game` runs every step on an empty
   `scenarios/` and on a fixture scenario folder; `go test ./...` does
   not run the whole-game set; a test shows the text report printing
   customer-minutes to one decimal, an Apdex to four, `< 0.0001` for a
-  tiny nonzero difference, and the JSON's numbers unchanged.
+  tiny nonzero difference, and the JSON's numbers unchanged; a won
+  fixture save whose embedded scenario is edited (its hash recomputed)
+  so the game now goes bankrupt earlier, standing in for a model
+  change, is reported as no longer winning, naming the new end;
+  `make test` runs
+  `internal/validate` without the race detector.
 - Verification: chunk checks; `make whole-game` on the fixture (its
   point).
 
@@ -1832,7 +1885,8 @@ the client side.
   same game.
 - Scope: in: `internal/client`; `archgm game new|list|join|leave|speed|wait|state|actions|act|alert|history|notices|ledger|result`
   with readable text and `--json`, times in UTC and the segment's local
-  time, the exit statuses; under `ARCHGM_PLAYER_ONLY=1`, `--server` and
+  time (a history sample printed at its minute's start, the value at the
+  minute's end, spec D122), the exit statuses; under `ARCHGM_PLAYER_ONLY=1`, `--server` and
   the omniscient view refused; the end-to-end test of item 12 (a
   two-day synthetic scenario played through these commands against a
   test server with an injected clock, and stepped on the author path
@@ -1886,8 +1940,12 @@ settings file. Uses W7-a's `serve --playtest` flags.
   hand-written saves and live logs; **a smoke run of the launch path**
   with a stub in place of the Claude Code command (through the test
   seam), on a fixture scenario of a few game days and a short time
-  limit, writing into a temporary scenarios folder. Out: the playtester
-  agent (chunk 29); the first playtest (chunk 31).
+  limit, writing into a temporary scenarios folder. From wave 5: the
+  events with or without effect read from each save as `archgm replay
+  --events --json` gives them (one document, the events list; spec
+  D124), or through `session`'s replay and `Events()` directly; never a
+  second replay. Out: the playtester agent (chunk 29); the first
+  playtest (chunk 31).
 - Files: `tools/playtest/main.go`, `tools/playtest/launch.go`,
   `tools/playtest/summary.go`, `tools/playtest/summary_test.go`,
   `tools/playtest/launch_test.go` (the smoke run and its stub),
@@ -2079,8 +2137,11 @@ Architecture capture: W9 (with chunk 30).
   set's first entries (the scenario played idle, and its reference
   solution); M5. An inconclusive playtest is run again with more time;
   a scenario found not viable goes back to the game master (chunk 30)
-  and is reported to the owner. Out: the whole-game checks themselves
-  (the release gate).
+  and is reported to the owner. The idle entry goes in the sources form
+  (the scenario and an empty action log, spec D125), the reference
+  solution as the recorded save, which later model changes re-record
+  through chunk 23's step. Out: the whole-game checks themselves (the
+  release gate).
 - Files: `scenarios/first-server/playtest/report.md`,
   `scenarios/first-server/playtest/summary.json`,
   `scenarios/first-server/playtest/games/`,
