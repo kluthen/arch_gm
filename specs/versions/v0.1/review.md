@@ -417,3 +417,38 @@ revision once the register has been gone through.
     bought monitoring tools (v0.6), not of basic alerts (owner).
   - Creating and deleting a rule and acknowledging an alert are player
     actions, so they go in the save's action log and replay exactly.
+
+### 2026-12-08, on the reviews
+
+Business mechanics ([mechanics-review.md](mechanics-review.md) §2):
+
+- **M1, agree:** bankruptcy cannot happen in the first scenario; say so
+  in its notes; GM guidance on a reference P&L and a founder salary for
+  scenarios meant to teach cost; the validator reports the lowest
+  balance and the runway at zero customers.
+- **M2, agree:** dissatisfaction churn builds up in active time only;
+  base churn stays on the calendar.
+- **M3, change:** reviving a service is what ad campaigns (marketing
+  pushes, v0.3) are for. A few loners may still come in on their own,
+  but 20% of sign-ups is too high. Apply: a small share of sign-ups
+  independent of satisfaction, a segment parameter whose default is
+  well below 20% (5% proposed), calibrated with O5.
+- **M4, no change:** the first scenario is the most basic one; it only
+  has to validate the whole stack as it exists. "At least 8 customers
+  at the end" stays. **Testing principle** (concept notes C34): full
+  scenarios are not run at every milestone; dedicated runs check the
+  game as a whole every few milestones; automated tests stay to the
+  point.
+- **M5, agree:** in v0.1 growth levels off before it overloads the
+  server; the capacity lesson comes with v0.3's marketing pushes.
+- **M6, change: the scenario must be solvable, not solved perfectly on
+  the first try** (concept notes C35). Learning from one game to the
+  next is the point. Viability is a win in any of the allowed games
+  (3–5); the report still gives the first, blind game separately, and
+  flags an event the playtester dodged with foreknowledge (an event
+  that fired without effect), so a later score baseline is not set by
+  a dodge.
+
+Global review ([global-review.md](global-review.md) §1): **G1 and G2
+not answered; taken as recommended** under this register's rule (keep
+"run until" as the fastest speed; stepping for authors only).

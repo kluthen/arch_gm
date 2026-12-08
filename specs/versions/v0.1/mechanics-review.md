@@ -30,6 +30,10 @@ bracketed interval in the drafts found no other loss.
 ## 2. Decisions for the owner
 
 Each has a recommendation. Silence means the recommendation is taken.
+**Answered by the owner on 2026-12-08** ([review.md](review.md) §6):
+M1, M2 and M5 agreed; M3 changed (a smaller share, revival is for ad
+campaigns); M4 not changed; M6 changed (solvable within the allowed
+games, not on the first try).
 
 | # | Question | Recommendation | Raised by |
 |---|---|---|---|

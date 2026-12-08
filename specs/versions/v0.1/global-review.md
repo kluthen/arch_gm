@@ -21,6 +21,8 @@ else is missing beyond the three passages already restored.
 
 ## 1. Decisions for the owner
 
+Not answered by the owner; taken as recommended ([review.md](review.md) §6).
+
 | # | Question | Recommendation |
 |---|---|---|
 | G1 | **Does "run until" (C22) survive?** It is a speed: as fast as possible until the next alert, a date, or the end of the month. It is not a clock that waits for the player, so the ruling "no agent-driven clock" does not forbid it, and the roadmap's v0.2 relies on it. | **Keep it** as the fastest speed setting, for humans and the playtester alike. |
