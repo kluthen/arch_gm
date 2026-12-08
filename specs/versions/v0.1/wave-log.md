@@ -667,3 +667,12 @@ paused; a ux-writer report on ux Q8–Q17 is pending).
 - G6: the owner will do the end review only once there is something to
   review hands-on (a playable build), not per wave. Calls keep collecting
   in review.md §7 and §8; G6 still blocks only the release gate.
+- G5 done (the owner, 2026-12-08): the LLM runs of wave 9 may go ahead,
+  "so long it's the local claude".
+- G6 (the owner): nothing to review yet; the owner waits for the first
+  full test reports (the whole-game checks and wave 9's runs).
+- **Standing authority, extended** (the owner, 2026-12-08): "proceed on
+  the following waves at the same rhythm without interruption. push after
+  each wave." Each gated wave merges into `main` and is pushed. κ stays
+  2. Another session works on v0.2's spec and design on its own; this
+  driver leaves `v0.2-prep` alone.
