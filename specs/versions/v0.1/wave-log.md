@@ -798,3 +798,10 @@ D117–D127; the W5 capture calls; when `req_session_operations` and
 its MINOR bump with the owner's sign-off.
 
 Open gates: G6. Branches left: `v0.2-prep` (the owner's other session).
+
+## Wave 6 — chunks 20, 21, 22, 23
+
+Started 2026-12-08. Branch `v0.1-w6`, worktree
+`/home/bastien/work/arch_gm-wt/v0.1-w6`, cut from `main` at e1e7f3f (wave 5
+pushed; CI run 48145869462). κ = 2; chunks 21 and 23 follow chunk 20
+(in-wave chain on W6-a); chunk 22 is independent.
