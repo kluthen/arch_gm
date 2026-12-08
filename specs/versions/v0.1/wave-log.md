@@ -890,3 +890,11 @@ stream equal to the headless one apart from speed; `live` importing no
 `module_live_driver`. Risk: with a subscriber the game steps tick by
 tick, copying the checkpoint list each step (M4a's subscriber figure).
 Figures: 1 agents, 61 tool calls, 8.6M tokens in / 99k out, max context 212k, $4.62 at API prices
+
+**Chunk 22** merged 7cec40d (22a 2b17332, 22b 3e396a9). Every Done-when
+item passed, the omniscient `journey.apdex<0.85` run checked against an
+independent oracle. For spec-writer: §14.8 says a cash batch falls at a
+minute's end, but billing runs in the tick starting at 00:00 UTC on the
+1st; the chunk judges `cash` after that tick too. The list routes' JSON
+shapes are left to chunk 24.
+Figures: 3 agents, 201 tool calls, 23.3M tokens in / 148k out, max context 182k, $9.86 at API prices

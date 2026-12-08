@@ -1753,7 +1753,17 @@ snapshots, live logs) and the live log's lines.
 
 ### Chunk 22 — The author commands
 
-Status: ready (resumes from WIP 94957e4)
+Status: merged (w6, 7cec40d)
+Record: stopped once (WIP 94957e4, D134–D136); 22a 2b17332, 22b 3e396a9,
+merged 7cec40d. Beyond the Files line: `internal/registry/params_test.go`
+(its `ParseDuration` test kept on chunk 20's function). Deviation,
+reported to spec-writer: `cash` conditions are also judged right after
+the billing tick (00:00 UTC on the 1st, not a minute's end), as §14.8's
+own clause for cash between minute ends says, since §14.8 wrongly puts
+that batch at a minute's end; `unbilled` stays at minute ends. Open for
+chunk 24: the list routes' documents (notices, ledger, alerts) print as
+bare arrays without `api`. Segment `utc_offset` between
+`price_per_month` and `customers`.
 Wave: 6
 Depends on: 17, 19
 Architecture capture: W6-c: the stop-condition grammar of §14.8 and
