@@ -1201,7 +1201,18 @@ the listing (`module_availability`) and its document
 
 ### Chunk 15 — The validator
 
-Status: planned
+Status: merged (w4, 6c2b4c1)
+Record: 15a 58bba22 (the two stage 3 changes, stages 4 to 7, the
+ablation); 15b 9d64e3f (the report, the warnings, `archgm validate`, the
+report schema) merged 6c2b4c1. Added file `internal/validate/schema.go`
+(the schema generator, since `validate` may not import `save`), tests in
+`report_test.go` and `internal/cli/validate_test.go`; eight warning
+fixtures over a `no-warnings` base. No deviation from the spec. Calls:
+the lowest balance also sampled at a run's last tick; runway null when
+monthly costs are ≤ 0; `felt_event_after_last_billing` also fires with
+no billing day; customers and bad-service customer-minutes summed over
+segments, the settle level on segment 0; `--write` only for a file
+named `scenario.yaml` (else exit 2).
 Wave: 4
 Depends on: 6, 10, 11, 13
 Architecture capture: W4-c, recorded at the preflight: the runs, the

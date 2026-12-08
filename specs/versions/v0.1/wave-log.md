@@ -562,3 +562,13 @@ player observable (chunk 17) and `GET /v1/games`'s per-game fields
 revises `req_state_stream` at that wave's sync) and an empty-span frame
 repeats the latest sample (chunk 20); D114 κ = 2. Calls L65–L67. Chunk 14
 starts with D111 in its brief.
+
+**Chunk 15** merged 6c2b4c1 (15a 58bba22, 15b 9d64e3f). Every Done-when
+item passed; eight warning fixtures, each raising exactly its warning,
+with golden `validation.json` files; `make generate` left no diff. For the
+sync: `req_headless_tools` gains `validation-report` (D109, L63), plus the
+chunk's Revisions. For the gate: M2b on the first scenario (few-days
+validates in about 0.25 s). Risk noted: the golden reports store float
+measures in full, so an engine numerics change will need `-update` and a
+review. Chunk 14 resolves `commands.go` when it merges.
+Figures: 2 agents, 126 tool calls, 15.3M tokens in / 116k out, max context 209k, $7.12 at API prices
