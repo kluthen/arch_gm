@@ -433,3 +433,10 @@ authoritative.
   applied. The owner's end review (plan G11) may still change any call;
   wave 1 waits for v0.1's release (G4). Call B1. Now in:
   [versions/v0.2/build-plan.md](versions/v0.2/build-plan.md).
+- **D107 (2026-12-08): three wording points from the ingestion's
+  refinement.** The UI re-reads the journals from the tick before the
+  last it holds and drops repeats by `n` (a drop may cut a tick's
+  messages); ledger entries keep v0.1's `description`, not a new
+  `label`; every refusal of a request with body fields names the field
+  in `path`, not only the alerts'. Now in: MS v0.2 §7.8, §8 item 8;
+  plan G2.

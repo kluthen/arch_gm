@@ -412,8 +412,10 @@ v1.0's.
 
 - If the stream drops, the UI says so at once and reconnects. On every
   connection, the first included, it reads the state and the journals
-  (notices, alert log, ledger) since the last tick it holds, so nothing
-  is missed whatever the stream itself resumes.
+  (notices, alert log, ledger) from the tick before the last tick it
+  holds, and drops the entries it already has by their number, so
+  nothing is missed or doubled whatever the stream itself resumes, even
+  when a drop cut a tick's messages in half.
 - A server restart leaves every game; the UI shows the game as left and
   offers to join it again.
 - A server that cannot be reached is shown as such, and the UI retries
@@ -501,7 +503,8 @@ the rest.
      done_tick, size}` (`size` for a resize). The `action` and `speed`
      messages carry the same fields.
    - **Notices** carry their `kind`, `severity` and an English `message`;
-     ledger entries their `kind`, `label` and `amount`; `speed` messages a
+     ledger entries their `kind`, `description` and `amount` (v0.1's
+     names); `speed` messages a
      `reason` from a closed list (`join`, `leave`, `player`,
      `alert_fired`, `until_reached`, `alert_released`, `lease_expired`,
      `shutdown`); the result its outcome reason and every failure of the
@@ -510,12 +513,15 @@ the rest.
    - **Alerts:** per rule `rule`, `condition`, `observable`, `op`,
      `value`, `state`, `acknowledged`, `observed`, `since`; the listing
      also gives the game's `limit` (32). A malformed rule id is refused
-     with `invalid_condition` and `path: "rule"`; every refusal names
-     the field it concerns in `path`.
+     with `invalid_condition` and `path: "rule"`.
+   - **Refusals:** every refusal of a request whose body has fields (an
+     alert rule, a speed with `until`, an action's parameters, a join)
+     names the field it concerns in `path`, so the UI shows it under that
+     field.
    - **Journals** (notices, ledger, alert log): each entry carries its
      index in its journal (`n`, from 1), and `since` is exclusive (the
-     entries after that tick), so a re-read after a reconnection never
-     repeats or misses an entry.
+     entries after that tick). The UI re-reads from the tick before the
+     last one it holds and drops entries by `n` (section 7.8).
    - **Run until:** the instant is RFC 3339 in UTC, after the current
      game time and before the game's end; any other is refused with
      `invalid_speed` and `path: "until"`.

@@ -59,7 +59,7 @@ machine).
 | Gate | What | Cleared by | Blocks | Status |
 |---|---|---|---|---|
 | G1 | **This plan's review and approval.** An independent `reviewer` pass over the plan against the master spec and the design set; spec-writer applies what it finds; the plan is then approved under the owner's delegation of v0.2's preparation, recorded in `decisions.md`. | reviewer, spec-writer | wave 1 | done (2026-12-08, spec D106) |
-| G2 | **Intent ingestion.** `documentalist` ingested the v0.2 master spec and access model (a7d8f43, 43 atoms). **Open:** a refinement over the spec's changes since (5d2c4d6, spec D104, D105, and the plan review's edits), before wave 1's preflight. | documentalist | wave 1 | ingestion done (2026-12-08, a7d8f43); refinement open |
+| G2 | **Intent ingestion.** `documentalist` ingested the v0.2 master spec and access model (a7d8f43, 43 atoms) and refined it over D104 and D105 (a7c75d1). **Open:** three wording points of spec D107 (the journals' re-read from the tick before, ledger `description`, `path` on every body refusal) for `rule_journals_resume_exactly`, `rule_ui_rereads_journals_on_connect` and `rule_api_errors_have_stable_codes`, at wave 1's preflight at the latest. | documentalist | wave 1 | done (2026-12-08, a7d8f43, a7c75d1) but for D107's wording |
 | G3 | **Dependency preflight** of the UI stack (skill `dependency-check`). Done on 2026-12-08 (versions below); **re-run when wave 1 starts**, since the build is months away: every pin below, the Node 26 patch and the node image digest first. | security-advisor | chunk 1 | preflight done (2026-12-08, spec D95); re-check open |
 | G4 | **v0.1's release gate passed and merged into `main`.** v0.2's first wave branch is cut from that `main`. | the v0.1 wave driver, owner | wave 1 | open |
 | G5 | **v0.1's shipped code read against MS §5 and §8**: does the stream resume from `Last-Event-ID`; does the player view carry the recurring expense lines and the overdraft; does `history` serve the business observables; what does the games listing give. Done by `codebase-explorer` at wave 1's preflight; spec-writer then trims chunk 3 to what is missing and fixes every **Files** line that names a v0.1 path the code does not have. | wave driver, spec-writer | chunk 3, every chunk's **Files** | open |
@@ -302,9 +302,8 @@ Architecture capture: none (W1-a fixes `internal/webui`'s interface).
 - Atoms: `req_browser_ui`, `rule_ui_forbids_framing`,
   `rule_no_ui_on_playtest_server`, `rule_host_and_origin_checked`,
   `req_http_api`.
-- Revisions: `rule_denials_visible_but_blocked` (the UI on a playtest
-  server is a second hidden case, beside unavailable actions; access
-  model §7).
+- Revisions: none (`rule_denials_visible_but_blocked` was revised at the
+  ingestion's refinement, a7c75d1).
 - Done when:
   - `/`, an asset and an unknown UI path answer with the exact headers
     of MS §6, `no-cache` on the page and `immutable` on hashed assets;
@@ -347,10 +346,8 @@ in their JSON Schemas, which the UI's generated types follow.
   `rule_api_grows_by_addition`, `rule_ui_reads_player_view_only`,
   `req_player_view`, `rule_frames_carry_span_aggregates`,
   `rule_two_views`, `rule_golden_replays`.
-- Revisions: `rule_golden_replays` (spec D105: checkpoints identical;
-  the result and stream files may gain v0.2's added fields, re-recorded
-  with a stripped-fields comparison, as a presentation change, not a
-  model change).
+- Revisions: none (`rule_golden_replays` was revised at the ingestion's
+  refinement, a7c75d1).
 - Done when:
   - the costs block's figures equal the ledger's at the next billing for
     a game with a resize mid-month (a table test);
