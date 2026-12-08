@@ -361,3 +361,36 @@ For the owner (end review, nothing blocks):
   surface once promoted.
 
 Open gates: G4, G5, G6. Branch `v0.2-prep` still open.
+
+## Wave 4 — chunks 13, 14, 15, 16
+
+Started 2026-12-08. Branch `v0.1-w4`, worktree
+`/home/bastien/work/arch_gm-wt/v0.1-w4`, cut from `main` at 28a8103. κ = 3.
+
+**Preflight** (documentalist, ef16d1a): every chunk proceeds; chunk 15 has
+a delegated business sign-off (`req_headless_tools` gains
+`validation-report`, call L63).
+
+| Chunk | Verdict | Captures |
+|---|---|---|
+| 13 | proceed | W4-a: `specification_observable_names`, `api_game_reads`, `specification_alert_conditions`, `module_alert_engine`, `entity_alert_change` (+ `specification_state_encoding` section 10) |
+| 14 | proceed | W4-b: `module_view`, `entity_state_document`, `module_availability`, `entity_actions_listing` |
+| 15 | proceed (L63) | W4-c: `module_validate`, `entity_validation_report` |
+| 16 | proceed | none (the bench serves `req_performance_budget`) |
+
+The preflight's corrections went to spec-writer as plan v11 (c7a01a8):
+- D108: chunk 15 depends on 13, so the in-wave edges are 13 → 14, 15.
+- D109: `archgm schema validation-report`; §13.2's "company" corrected.
+- D110: `journey` becomes a reserved identifier, built by chunk 15.
+- Calls L63 and L64; the chunks' Files, Atoms and Revisions lines.
+
+Order: chunks 13, 15 and 16 start together. Chunk 15 builds against W4-a
+with test doubles until 13 merges, as chunk 11 did in wave 3. Whichever of
+13 and 16 merges second adapts `Step(n, false)`. Chunk 14 follows 13.
+
+For the owner's end review: the preflight's eight design calls (the resize
+size enum found by the parameter name; conditions stored as typed; flow
+values as outputs, not state; the validator's measure definitions; the new
+finding codes; the report's `format`/`version`; the state document without
+journals; the state encoding staying at version 1); every W4 capture on the
+contract surface once promoted.
