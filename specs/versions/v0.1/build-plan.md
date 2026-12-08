@@ -91,7 +91,7 @@ before the `@` so `make check-env` still reads it):
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 4, 5 (chunk 3 dropped) | G1, G2, G7, G8 | in progress |
+| 1 | 1, 2, 4, 5 (chunk 3 dropped) | G1, G2, G7, G8 | merged (2026-12-08) |
 | 2 | 6, 7, 8, 9 | wave 1, G3 | planned |
 | 3 | 10, 11, 12 | wave 2 | planned |
 | 4 | 13, 14, 15, 16 | wave 3 | planned |

@@ -70,3 +70,51 @@ Figures: 1 agents, 33 tool calls, 3.0M tokens in / 60k out, max context 133k, $2
 `api_strict_yaml_reader` is narrowed to it at the sync. Note for chunk 6:
 a plain `<<` value resolves as `!!merge`, not `!!str`.
 Figures: 1 agents, 39 tool calls, 3.9M tokens in / 57k out, max context 140k, $2.52 at API prices
+
+**Wave gate** (2026-12-08, armenelos, go1.27.4): `make lint test` passed
+(race detector on cli, registry, scenario; detmath, rng, money without it),
+`make generate` left no diff; passed again after the gate fix. No
+measurement is assigned to wave 1. G3 done (security-advisor, 1439ae4).
+
+**Sync** (documentalist, bece55b, e58b6b1): D77 applied to `module_detmath`;
+`api_strict_yaml_reader` narrowed to the reader's walk. DRAFT → REVIEW:
+`module_detmath`, `module_rng`, `module_registry`,
+`entity_parameter_specification`, `api_strict_yaml_reader`,
+`module_cli_commands`, `specification_development_container`,
+`module_money`, `specification_determinism_rules_test` (with the dot-import
+line, a chunk 2 call the driver confirmed). One drift, settled by the
+driver: chunk 2 had left ISO 4217's fund codes out of the currency list,
+against MS §9.1 and `rule_single_currency_label`; the spec wins, and gate fix
+5dcb9c0 put the seven fund codes with minor unit 2 back (and added `rng`'s
+missing link tag and the `.gitignore` entry for atd's audit cache).
+
+**Plan revisions during the wave:** v4 (0644e92, preflight corrections), v5
+(0ca080e, D77), v6 (937d0b8: chunk 4 depends on 2; D78, `utc_offset` as a
+ninth parameter type, added by chunk 6; D79, the version constants move to
+`internal/version` in chunk 12; L46, chunk 5's codes and `<<` for chunk 6).
+
+**Report.** Chunks 1, 2, 4, 5 merged; none moved. Stops: chunk 2 on a
+spec point (D77), chunk 4 on an unlisted dependency on chunk 2. Wave cost:
+12 agents, 381 tool calls, 32.4M tokens in / 356k out, max context 151k,
+$19.05 at API prices (coding-leader 51%, documentalist 22%, spec-writer 13%,
+driver 9%, security-advisor 3%, coding-executor 2%; by chunk: 1 $1.80,
+2 $3.86, 4 $2.34, 5 $2.52, outside chunks $8.53). No agent above 300k.
+`doc-ids compare main v0.1-w1`: no collision. Merged into `main` under the
+standing authority above.
+
+For the owner (end review, nothing blocks):
+- calls L42–L46 in review.md §8 and rulings D77–D79;
+- `.atd`'s `supported_extensions`: `atd check` does not read the `#` link
+  tags in the Makefile, `tools/check-env.sh`, the devcontainer Dockerfile
+  and `ci.yml` (adding `.sh` and extensionless files would cover the first
+  two; dot-directories stay unread);
+- the 14 wave 1 captures are internal to the contract surface;
+  `contract_arch_gm` should say so when they are promoted;
+- tooling: `atd index` skips atoms; the bloat judge flags short atoms;
+- CI actions are not watched by the daily sweep (Dependabot for
+  `github-actions` would do it); the docker-ce 5:29.10.1 upgrade on
+  armenelos is still pending from G8;
+- G4: push `main` so `ci.yml` runs for the first time.
+
+Open gates after wave 1: G4 (owner: push), G5 (owner: LLM runs, wave 9),
+G6 (owner: end review). Branches left: none.
