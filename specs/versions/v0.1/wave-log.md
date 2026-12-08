@@ -910,3 +910,64 @@ detector, 7.4 s); `make generate` left no diff. No dependency changed.
   a 1-minute cadence 9,999.9 ticks/s (100.0%). Well above the 95% bar.
 - Slowest packages under the race detector: `cli` 39.7 s, `session`
   26.7 s, `save` 20.8 s, `stream` 13.3 s.
+
+**Spec points at the wave's end** (spec-writer, plan v18, 2da9157):
+- D137 (revises D135's reason): billing runs in the first tick of the
+  1st, not at a minute's end; money conditions (`cash`, `mrr`,
+  `unbilled`) are also judged after each tick with a cash batch, where
+  alert rules are; chunk 25 extends chunk 22's `judgesCash`.
+- D138: list routes are documents, `{api, tick, notices|ledger|
+  alert_log|alerts}`, `tick` being the next `since`; chunk 24 builds them
+  and aligns chunk 22's author `--json`.
+- D139: chunk 21's calls confirmed (save at creation, unreadable saves
+  skipped, `speed_held`, ack/delete release, frames by real time).
+- D140: `DELETE /v1/games/{id}` removes a game and its files, `{api, id}`,
+  refused `playtest_limit` on a playtest server; chunk 24 with
+  `Driver.Delete`.
+- D141, D142: chunk 20's and 23's calls confirmed.
+- Calls L89–L94; carried into chunks 24, 25, 26, 31.
+
+**Sync** (documentalist, 36daaa0, 49f4c39). It applied the chunks'
+Revisions and the relayed points: `req_state_stream` (D113, and
+`Last-Event-ID` ignored), `api_replay_command`,
+`specification_state_stream`, `module_live_driver`,
+`specification_server_data_directory` (the live log's fields),
+`rule_run_stop_conditions` and `specification_author_stop_conditions`
+(cash after the billing tick; D137's `mrr`/`unbilled` wait for chunk
+25's sync), `entity_validation_report`,
+`rule_reference_solutions_follow_model_changes`,
+`specification_session_replay`, `specification_golden_layout` (aligned to
+`make golden` and the whole-game layout, D142). Moved from DRAFT to
+REVIEW: `specification_state_stream`, `module_live_driver`,
+`specification_server_data_directory`, `specification_command_classes`,
+`specification_author_stop_conditions`. `api_author_commands` stays DRAFT
+until chunk 24 builds D138. Open for spec-writer at wave 7: `live`'s
+`SetSpeed` refuses a run-until bound not after the game's time
+(`invalid_params`, path `until`), which the spec doesn't state.
+
+**Report.** Chunks 20, 21, 22 and 23 merged; none moved. Chunk 22
+stopped once on an uncaptured architecture point (judging a condition
+in a view), settled as D134–D136 and resumed by a fresh owner. A usage
+limit interrupted the sync and the spec points; both resumed.
+- Wave cost (v0.1 agents): coding-leader $20.40, documentalist $7.92,
+  spec-writer $7.87, driver $5.09, about $41.28. By chunk: 20 $5.31, 21
+  $4.62, 22 $9.86 (three owners), 23 $3.40.
+- Largest context: the driver at 294k, carrying waves 4 to 6. No agent
+  above 300k. A fresh driver session for wave 7 is advisable.
+- `doc-ids compare main v0.1-w6`: no collision. Merged into `main` and
+  pushed under the standing authority.
+
+For the owner (end review, nothing blocks): calls L82–L94 and rulings
+D128–D142; the W6 capture calls; business wording delegated in
+`rule_run_stop_conditions`, `req_player_view`, `req_state_stream`; when
+the contract surface is promoted, `req_state_stream` (Last-Event-ID
+ignored) and `rule_run_stop_conditions` (billing tick) changed meaning.
+
+**For wave 7** (chunks 24, 25, 26; 24 first, 25 and 26 follow it):
+chunk 24 builds on chunk 21's API as merged, serves D138's list
+documents and D140's deletion, and removes the dead engine choice in
+`session` (D131, 24a); chunk 25 extends the money stop conditions
+(D137); chunk 26 reads the live log's fields (D131, in
+`specification_server_data_directory`). M4b at wave 7's gate.
+
+Open gates: G6. Branches left: `v0.2-prep` (the owner's other session).
