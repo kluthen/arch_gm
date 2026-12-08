@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: Alerts tab</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+<style>
+/* Specimen layout only; no component is restyled here.
+   .spec-pad stands in for the inner padding of the tab's heads (view
+   switch, rules head, log head): the handoff names no container for them
+   and .panel-head has no padding of its own (reported as a gap). */
+.spec-pad { padding: var(--space-3) var(--space-4); }
+.spec-pad > * + * { margin-top: var(--space-2); }
+/* Stand-in for a base reset ui_common.css §2 lacks (reported as a gap):
+   without it the UA's heading and list margins would show. */
+.spec-rail-frame h3, .spec-rail-frame h4 { margin: 0; }
+.spec-rail-frame h3 { font-size: inherit; }
+.spec-rail-frame ul { list-style: none; margin: 0; padding: 0; }
+.spec-rail-frame form { margin: 0; }
+.spec-skel-line { height: var(--space-3); }
+.spec-skel-short { width: 40%; }
+.spec-skel-mid { width: 70%; }
+</style>
+</head>
+<body class="spec-body">
+<header class="spec-header">
+  <h1>Alerts tab</h1>
+  <nav><a href="index.html" data-spec-carry>All specimens</a></nav>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+  <p class="spec-lead">The rail's "Alerts" tab, each case drawn at the rail's width: the view switch and rules heading, the new-rule form, the rule list with its states and the inline delete confirmation, the alert log, and every state the tab can be in. The story is the first scenario's day crash: on Wednesday 2027-01-20 the App server crashed at 10:38:00 UTC, the player's rule <span class="data">app-nodata</span> fired and dropped the speed from x100 to x1; the player acknowledged at 10:41:20, restarted the box (up at 10:42:30) and the alert resolved at 10:43:00. Both rules were set on Thursday 2027-01-14, after the night crash of Tuesday 01-12 02:00 UTC, which no rule saw.</p>
+
+  <!-- ================================================================== -->
+  <section class="spec-component" id="header">
+    <h2>Header and view switch</h2>
+    <p class="spec-source"><b>screens/alert-rules/handoff.md</b> › Layout Tree · Components and Content › Header and View Switch · Focus and Keyboard › View switch keys · ux D22, D34</p>
+    <div class="spec-grid">
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
+            </div></div>
+            <div class="panel-head">
+              <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
+              <span class="panel-figure data"><span aria-hidden="true">2 of 32</span><span class="visually-hidden">2 of 32 alert rules set</span></span>
+              <button type="button" class="btn btn-sm">New rule</button>
+            </div>
+            <div class="ink-2">An <button type="button" class="term" data-term="alert">alert</button> is ● <button type="button" class="term" data-term="resolved">resolved</button>, ▲ <button type="button" class="term" data-term="firing">firing</button>, or △ firing and <button type="button" class="term" data-term="acknowledge">acknowledged</button>.</div>
+          </div>
+        </div></div>
+        <figcaption><b>Default: Rules pressed.</b> The view switch, the "Alert rules" heading (a term), the rule count "2 of 32" (read as "2 of 32 alert rules set"), "New rule", and the one-line states key with its four terms. <span class="spec-ref">§ Header and View Switch › View switch, Rules heading, Rule count, New rule button, States key · ux D34</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="false">Rules</button><button type="button" class="seg-option" aria-pressed="true">Log</button>
+            </div></div>
+            <div class="panel-head"><h3><button type="button" class="term" data-term="alert log">Alert log</button></h3></div>
+          </div>
+        </div></div>
+        <figcaption><b>Log pressed.</b> The pressed option is the view shown; only one view at a time. The view chosen is kept while the game screen is open. <span class="spec-ref">§ Layout Tree › One panel, two views · § Log › Log heading</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option spec-focus" aria-pressed="false">Log</button>
+            </div></div>
+          </div>
+        </div></div>
+        <figcaption><b>Focus-visible on "Log".</b> Each option is a button and a tab stop; Enter or Space presses it, and focus stays on it after the view changes. The ring is inset (§4.2). <span class="spec-ref">§ Focus and Keyboard › View switch keys</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option spec-hover" aria-pressed="false">Log</button>
+            </div></div>
+            <div class="panel-head">
+              <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
+              <span class="panel-figure data"><span aria-hidden="true">2 of 32</span><span class="visually-hidden">2 of 32 alert rules set</span></span>
+              <button type="button" class="btn btn-sm spec-focus">New rule</button>
+            </div>
+          </div>
+        </div></div>
+        <figcaption><b>Hover on "Log", focus-visible on "New rule".</b> "New rule" opens the form at the top of the list and moves focus to Watch; while the form is open the button is absent. <span class="spec-ref">§ Header and View Switch › New rule button · § Focus and Keyboard › Opening the form</span></figcaption>
+      </figure>
+
+    </div>
+    <p class="spec-note">The handoff does not say what gives the tab's heads their inner padding: <code>.panel-head</code> has none and no <code>.panel</code> wraps them, so this page adds a specimen-only padding. ui_common.css §2 also has no reset for the margins of <code>h3</code>, <code>h4</code>, <code>ul</code> and <code>form</code> that this tab's markup uses; the page zeroes them for the frames only.</p>
+  </section>
+
+  <!-- ================================================================== -->
+  <section class="spec-component" id="form">
+    <h2>New rule form</h2>
+    <p class="spec-source"><b>screens/alert-rules/handoff.md</b> › New Rule Form · Composing the Condition · Opening the Tab › Open the form with an observable · Focus and Keyboard · <b>flows/alerts/handoff.md</b> › Setting a Rule · ux D22, D34, D50</p>
+    <div class="spec-grid">
+
+      <!-- f1: just opened, empty -->
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <form class="panel stack" aria-labelledby="f1-h" novalidate onsubmit="return false">
+            <h4 id="f1-h">New alert rule</h4>
+            <div class="field">
+              <label class="field-label" for="f1-watch">Watch</label>
+              <select class="select spec-focus" id="f1-watch">
+                <option value="" selected>Choose…</option>
+                <optgroup label="App server"><option value="app.cpu">App server: CPU</option><option value="app.mem">App server: memory</option></optgroup>
+                <optgroup label="Database"><option value="db.cpu">Database: CPU</option><option value="db.mem">Database: memory</option></optgroup>
+                <optgroup label="Customers"><option value="customers">Customers, all segments</option><option value="bakeries.customers">Customers: Bakeries</option></optgroup>
+                <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
+              </select>
+            </div>
+            <div class="cluster">
+              <div class="field">
+                <label class="field-label" for="f1-cond">Condition</label>
+                <select class="select" id="f1-cond"><option value="" selected>Choose…</option><option>is above</option><option>is at or above</option><option>is below</option><option>is at or below</option><option>has no data</option></select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="f1-val">Value</label>
+                <span class="input-suffix"><input class="input data" id="f1-val" inputmode="decimal" value=""></span>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="f1-id">Rule id</label>
+              <input class="input data" id="f1-id" value="" aria-describedby="f1-id-hint">
+              <span class="field-hint" id="f1-id-hint">Lowercase letters, digits and hyphens, starting with a letter. Proposed from the condition; you may change it.</span>
+            </div>
+            <div class="stack">
+              <div class="ink-2">Choose what to watch and a condition.</div>
+            </div>
+            <div class="cluster">
+              <button type="submit" class="btn btn-primary">Set rule</button>
+              <button type="button" class="btn btn-quiet">Cancel</button>
+            </div>
+          </form>
+        </div></div>
+        <figcaption><b>Opened by "New rule": empty, focus on Watch.</b> Inline at the top of the Rules view, under the states key, never a dialog. Watch shows "Choose…"; the watch list groups the first scenario's observables by box (map order), then Customers, then Money. The preview says what is missing; no raw condition, no "Now" line yet. <span class="spec-ref">§ New Rule Form › Form frame, Watch field, Preview · § Composing the Condition › Observable words · ux D22</span></figcaption>
+      </figure>
+
+      <!-- f2: composed, threshold, proposed id -->
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <form class="panel stack" aria-labelledby="f2-h" novalidate onsubmit="return false">
+            <h4 id="f2-h">New alert rule</h4>
+            <div class="field">
+              <label class="field-label" for="f2-watch">Watch</label>
+              <select class="select" id="f2-watch">
+                <option value="">Choose…</option>
+                <optgroup label="App server"><option value="app.cpu" selected>App server: CPU</option><option value="app.mem">App server: memory</option></optgroup>
+                <optgroup label="Database"><option value="db.cpu">Database: CPU</option><option value="db.mem">Database: memory</option></optgroup>
+                <optgroup label="Customers"><option value="customers">Customers, all segments</option><option value="bakeries.customers">Customers: Bakeries</option></optgroup>
+                <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
+              </select>
+            </div>
+            <div class="cluster">
+              <div class="field">
+                <label class="field-label" for="f2-cond">Condition</label>
+                <select class="select" id="f2-cond"><option selected>is above</option><option>is at or above</option><option>is below</option><option>is at or below</option><option>has no data</option></select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="f2-val">Value</label>
+                <span class="input-suffix"><input class="input data" id="f2-val" inputmode="decimal" value="80" aria-describedby="f2-val-hint"> %</span>
+                <span class="field-hint" id="f2-val-hint">A whole number of percent, as the gauges show it.</span>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="f2-id">Rule id</label>
+              <input class="input data" id="f2-id" value="app-cpu-above-80" aria-describedby="f2-id-hint">
+              <span class="field-hint" id="f2-id-hint">Lowercase letters, digits and hyphens, starting with a letter. Proposed from the condition; you may change it.</span>
+            </div>
+            <div class="stack">
+              <div class="ink-1">Fires when App server CPU is above 80%.</div>
+              <div class="data ink-2">Condition: app.cpu&gt;80</div>
+              <div class="data ink-2">Now: 21%</div>
+            </div>
+            <div class="cluster">
+              <button type="submit" class="btn btn-primary">Set rule</button>
+              <button type="button" class="btn btn-quiet">Cancel</button>
+            </div>
+          </form>
+        </div></div>
+        <figcaption><b>Composed: a threshold, with the proposed id.</b> Thu 2027-01-14, a healthy moment. Condition took the box metric's default "is above"; Value carries "%" and its hint; Rule id is proposed as <span class="data">app-cpu-above-80</span> and follows the condition until the player types in it (the player later named this rule <span class="data">app-cpu-high</span>). The "Now" line reports the value and never says whether the rule would fire. <span class="spec-ref">§ New Rule Form › Condition field, Value field, Rule id field, Preview · § Composing the Condition › Default condition, Raw condition, Proposed rule id · ux D22, D34</span></figcaption>
+      </figure>
+
+      <!-- f3: has no data, value removed -->
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <form class="panel stack" aria-labelledby="f3-h" novalidate onsubmit="return false">
+            <h4 id="f3-h">New alert rule</h4>
+            <div class="field">
+              <label class="field-label" for="f3-watch">Watch</label>
+              <select class="select" id="f3-watch">
+                <option value="">Choose…</option>
+                <optgroup label="App server"><option value="app.cpu" selected>App server: CPU</option><option value="app.mem">App server: memory</option></optgroup>
+                <optgroup label="Database"><option value="db.cpu">Database: CPU</option><option value="db.mem">Database: memory</option></optgroup>
+                <optgroup label="Customers"><option value="customers">Customers, all segments</option><option value="bakeries.customers">Customers: Bakeries</option></optgroup>
+                <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
+              </select>
+            </div>
+            <div class="cluster">
+              <div class="field">
+                <label class="field-label" for="f3-cond">Condition</label>
+                <select class="select" id="f3-cond"><option>is above</option><option>is at or above</option><option>is below</option><option>is at or below</option><option selected>has no data</option></select>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="f3-id">Rule id</label>
+              <input class="input data" id="f3-id" value="app-cpu-nodata" aria-describedby="f3-id-hint">
+              <span class="field-hint" id="f3-id-hint">Lowercase letters, digits and hyphens, starting with a letter. Proposed from the condition; you may change it.</span>
+            </div>
+            <div class="stack">
+              <div class="ink-1">Fires when App server CPU has no data.</div>
+              <div class="data ink-2">Condition: app.cpu=nodata</div>
+              <div class="data ink-2">Now: 21%</div>
+            </div>
+            <div class="cluster">
+              <button type="submit" class="btn btn-primary">Set rule</button>
+              <button type="button" class="btn btn-quiet">Cancel</button>
+            </div>
+          </form>
+        </div></div>
+        <figcaption><b>Composed: "has no data".</b> The Value field is removed, not disabled. The proposed id is <span class="data">app-cpu-nodata</span>; the player shortened it to <span class="data">app-nodata</span>, the rule that wakes them on the day crash. <span class="spec-ref">§ New Rule Form › Value field (removed for "has no data") · § Composing the Condition › Operators, Proposed rule id · ux D22</span></figcaption>
+      </figure>
+
+      <!-- f4: opened from a box -->
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <form class="panel stack" aria-labelledby="f4-h" novalidate onsubmit="return false">
+            <h4 id="f4-h">New alert rule</h4>
+            <div class="field">
+              <label class="field-label" for="f4-watch">Watch</label>
+              <select class="select" id="f4-watch">
+                <option value="">Choose…</option>
+                <optgroup label="App server"><option value="app.cpu" selected>App server: CPU</option><option value="app.mem">App server: memory</option></optgroup>
+                <optgroup label="Database"><option value="db.cpu">Database: CPU</option><option value="db.mem">Database: memory</option></optgroup>
+                <optgroup label="Customers"><option value="customers">Customers, all segments</option><option value="bakeries.customers">Customers: Bakeries</option></optgroup>
+                <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
+              </select>
+            </div>
+            <div class="cluster">
+              <div class="field">
+                <label class="field-label" for="f4-cond">Condition</label>
+                <select class="select spec-focus" id="f4-cond"><option selected>is above</option><option>is at or above</option><option>is below</option><option>is at or below</option><option>has no data</option></select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="f4-val">Value</label>
+                <span class="input-suffix"><input class="input data" id="f4-val" inputmode="decimal" value="" aria-describedby="f4-val-hint"> %</span>
+                <span class="field-hint" id="f4-val-hint">A whole number of percent, as the gauges show it.</span>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="f4-id">Rule id</label>
+              <input class="input data" id="f4-id" value="app-cpu-above" aria-describedby="f4-id-hint">
+              <span class="field-hint" id="f4-id-hint">Lowercase letters, digits and hyphens, starting with a letter. Proposed from the condition; you may change it.</span>
+            </div>
+            <div class="stack">
+              <div class="ink-2">Choose what to watch and a condition.</div>
+              <div class="data ink-2">Now: 21%</div>
+            </div>
+            <div class="cluster">
+              <button type="submit" class="btn btn-primary">Set rule</button>
+              <button type="button" class="btn btn-quiet">Cancel</button>
+            </div>
+          </form>
+        </div></div>
+        <figcaption><b>Opened from a box: "New rule on this box".</b> From the App server's Box tab: the Alerts tab shows the Rules view, Watch is the box's CPU, Condition its default, the id proposed from what is there (<span class="data">app-cpu-above</span>, the trailing hyphen removed), and focus goes to Condition. <span class="spec-ref">§ Opening the Tab › Open the form with an observable · <b>flows/alerts</b> › Setting a Rule › Where it starts · ux D22</span></figcaption>
+      </figure>
+
+      <!-- f5: required fields -->
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <form class="panel stack" aria-labelledby="f5-h" novalidate onsubmit="return false">
+            <h4 id="f5-h">New alert rule</h4>
+            <div class="field">
+              <label class="field-label" for="f5-watch">Watch</label>
+              <select class="select spec-focus" id="f5-watch" aria-invalid="true" aria-describedby="f5-watch-err">
+                <option value="" selected>Choose…</option>
+                <optgroup label="App server"><option value="app.cpu">App server: CPU</option><option value="app.mem">App server: memory</option></optgroup>
+                <optgroup label="Database"><option value="db.cpu">Database: CPU</option><option value="db.mem">Database: memory</option></optgroup>
+                <optgroup label="Customers"><option value="customers">Customers, all segments</option><option value="bakeries.customers">Customers: Bakeries</option></optgroup>
+                <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
+              </select>
+              <span class="field-error" id="f5-watch-err">Choose what to watch.</span>
+            </div>
+            <div class="cluster">
+              <div class="field">
+                <label class="field-label" for="f5-cond">Condition</label>
+                <select class="select" id="f5-cond" aria-invalid="true" aria-describedby="f5-cond-err"><option value="" selected>Choose…</option><option>is above</option><option>is at or above</option><option>is below</option><option>is at or below</option><option>has no data</option></select>
+                <span class="field-error" id="f5-cond-err">Choose a condition.</span>
+              </div>
+              <div class="field">
+                <label class="field-label" for="f5-val">Value</label>
+                <span class="input-suffix"><input class="input data" id="f5-val" inputmode="decimal" value="" aria-invalid="true" aria-describedby="f5-val-err"></span>
+                <span class="field-error" id="f5-val-err">Enter a value.</span>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="f5-id">Rule id</label>
+              <input class="input data" id="f5-id" value="" aria-invalid="true" aria-describedby="f5-id-err f5-id-hint">
+              <span class="field-hint" id="f5-id-hint">Lowercase letters, digits and hyphens, starting with a letter. Proposed from the condition; you may change it.</span>
+              <span class="field-error" id="f5-id-err">Enter a rule id.</span>
+            </div>
+            <div class="stack">
+              <div class="ink-2">Choose what to watch and a condition.</div>
+            </div>
+            <div class="cluster">
+              <button type="submit" class="btn btn-primary">Set rule</button>
+              <button type="button" class="btn btn-quiet">Cancel</button>
+            </div>
+          </form>
+        </div></div>
+        <figcaption><b>Required fields.</b> "Set rule" on an empty form: each empty field gets <code>aria-invalid</code> and its words; focus moves to the first empty one (Watch, ring shown). Nothing else is checked in the browser. <span class="spec-ref">§ New Rule Form › Required fields · § Focus and Keyboard › Submitting</span></figcaption>
+      </figure>
+
+      <!-- f6: refusal under its field -->
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <form class="panel stack" aria-labelledby="f6-h" novalidate onsubmit="return false">
+            <h4 id="f6-h">New alert rule</h4>
+            <div class="field">
+              <label class="field-label" for="f6-watch">Watch</label>
+              <select class="select" id="f6-watch">
+                <option value="">Choose…</option>
+                <optgroup label="App server"><option value="app.cpu" selected>App server: CPU</option><option value="app.mem">App server: memory</option></optgroup>
+                <optgroup label="Database"><option value="db.cpu">Database: CPU</option><option value="db.mem">Database: memory</option></optgroup>
+                <optgroup label="Customers"><option value="customers">Customers, all segments</option><option value="bakeries.customers">Customers: Bakeries</option></optgroup>
+                <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
+              </select>
+            </div>
+            <div class="cluster">
+              <div class="field">
+                <label class="field-label" for="f6-cond">Condition</label>
+                <select class="select" id="f6-cond"><option>is above</option><option>is at or above</option><option>is below</option><option>is at or below</option><option selected>has no data</option></select>
+              </div>
+            </div>
+            <div class="field" aria-live="polite">
+              <label class="field-label" for="f6-id">Rule id</label>
+              <input class="input data spec-focus" id="f6-id" value="app-nodata" aria-invalid="true" aria-describedby="f6-id-err f6-id-hint">
+              <span class="field-hint" id="f6-id-hint">Lowercase letters, digits and hyphens, starting with a letter. Proposed from the condition; you may change it.</span>
+              <span class="field-error" id="f6-id-err">A rule called app-nodata already exists. Choose another id, or delete that rule first.</span>
+            </div>
+            <div class="stack">
+              <div class="ink-1">Fires when App server CPU has no data.</div>
+              <div class="data ink-2">Condition: app.cpu=nodata</div>
+              <div class="data ink-2">Now: 21%</div>
+            </div>
+            <div class="cluster">
+              <button type="submit" class="btn btn-primary">Set rule</button>
+              <button type="button" class="btn btn-quiet">Cancel</button>
+            </div>
+          </form>
+        </div></div>
+        <figcaption><b>Refusal under its field: <span class="data">rule_exists</span>.</b> The form stays open with what the player wrote; the refusal sits under Rule id in the connection flow's words, focus moves to that field (ring and edge shown), and the error clears when the field changes or the rule is sent again. Never retried. <span class="spec-ref">§ New Rule Form › Refusal under its field · § Focus and Keyboard › After a refusal · <b>flows/connection</b> › Refusals in Words › rule_exists · ux D50</span></figcaption>
+      </figure>
+
+      <!-- f7: busy -->
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <form class="panel stack" aria-labelledby="f7-h" novalidate onsubmit="return false">
+            <h4 id="f7-h">New alert rule</h4>
+            <div class="field">
+              <label class="field-label" for="f7-watch">Watch</label>
+              <select class="select" id="f7-watch">
+                <option value="">Choose…</option>
+                <optgroup label="App server"><option value="app.cpu" selected>App server: CPU</option><option value="app.mem">App server: memory</option></optgroup>
+                <optgroup label="Database"><option value="db.cpu">Database: CPU</option><option value="db.mem">Database: memory</option></optgroup>
+                <optgroup label="Customers"><option value="customers">Customers, all segments</option><option value="bakeries.customers">Customers: Bakeries</option></optgroup>
+                <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
+              </select>
+            </div>
+            <div class="cluster">
+              <div class="field">
+                <label class="field-label" for="f7-cond">Condition</label>
+                <select class="select" id="f7-cond"><option selected>is above</option><option>is at or above</option><option>is below</option><option>is at or below</option><option>has no data</option></select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="f7-val">Value</label>
+                <span class="input-suffix"><input class="input data" id="f7-val" inputmode="decimal" value="80" aria-describedby="f7-val-hint"> %</span>
+                <span class="field-hint" id="f7-val-hint">A whole number of percent, as the gauges show it.</span>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="f7-id">Rule id</label>
+              <input class="input data" id="f7-id" value="app-cpu-high" aria-describedby="f7-id-hint">
+              <span class="field-hint" id="f7-id-hint">Lowercase letters, digits and hyphens, starting with a letter. Proposed from the condition; you may change it.</span>
+            </div>
+            <div class="stack">
+              <div class="ink-1">Fires when App server CPU is above 80%.</div>
+              <div class="data ink-2">Condition: app.cpu&gt;80</div>
+              <div class="data ink-2">Now: 21%</div>
+            </div>
+            <div class="cluster">
+              <button type="submit" class="btn btn-primary" aria-busy="true">Set rule</button>
+              <button type="button" class="btn btn-quiet">Cancel</button>
+            </div>
+          </form>
+        </div></div>
+        <figcaption><b>Busy: "Set rule" sent.</b> <code>aria-busy="true"</code>: label kept with a trailing "…", no second send, until the rule appears in the list or a refusal arrives. The id here is the player's own, <span class="data">app-cpu-high</span>, so it no longer follows the condition. <span class="spec-ref">§ New Rule Form › Set rule button · § States › Busy · § Composing the Condition › Proposed rule id</span></figcaption>
+      </figure>
+
+      <!-- f8: draft kept -->
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option spec-focus" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
+            </div></div>
+            <div class="panel-head">
+              <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
+              <span class="panel-figure data"><span aria-hidden="true">1 of 32</span><span class="visually-hidden">1 of 32 alert rules set</span></span>
+            </div>
+            <div class="ink-2">An <button type="button" class="term" data-term="alert">alert</button> is ● <button type="button" class="term" data-term="resolved">resolved</button>, ▲ <button type="button" class="term" data-term="firing">firing</button>, or △ firing and <button type="button" class="term" data-term="acknowledge">acknowledged</button>.</div>
+          </div>
+          <form class="panel stack" aria-labelledby="f8-h" novalidate onsubmit="return false">
+            <h4 id="f8-h">New alert rule</h4>
+            <div class="field">
+              <label class="field-label" for="f8-watch">Watch</label>
+              <select class="select" id="f8-watch">
+                <option value="">Choose…</option>
+                <optgroup label="App server"><option value="app.cpu" selected>App server: CPU</option><option value="app.mem">App server: memory</option></optgroup>
+                <optgroup label="Database"><option value="db.cpu">Database: CPU</option><option value="db.mem">Database: memory</option></optgroup>
+                <optgroup label="Customers"><option value="customers">Customers, all segments</option><option value="bakeries.customers">Customers: Bakeries</option></optgroup>
+                <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
+              </select>
+            </div>
+            <div class="cluster">
+              <div class="field">
+                <label class="field-label" for="f8-cond">Condition</label>
+                <select class="select" id="f8-cond"><option selected>is above</option><option>is at or above</option><option>is below</option><option>is at or below</option><option>has no data</option></select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="f8-val">Value</label>
+                <span class="input-suffix"><input class="input data" id="f8-val" inputmode="decimal" value="80" aria-describedby="f8-val-hint"> %</span>
+                <span class="field-hint" id="f8-val-hint">A whole number of percent, as the gauges show it.</span>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="f8-id">Rule id</label>
+              <input class="input data" id="f8-id" value="app-cpu-high" aria-describedby="f8-id-hint">
+              <span class="field-hint" id="f8-id-hint">Lowercase letters, digits and hyphens, starting with a letter. Proposed from the condition; you may change it.</span>
+            </div>
+            <div class="stack">
+              <div class="ink-1">Fires when App server CPU is above 80%.</div>
+              <div class="data ink-2">Condition: app.cpu&gt;80</div>
+              <div class="data ink-2">Now: 22%</div>
+            </div>
+            <div class="cluster">
+              <button type="submit" class="btn btn-primary">Set rule</button>
+              <button type="button" class="btn btn-quiet">Cancel</button>
+            </div>
+          </form>
+        </div></div>
+        <figcaption><b>Draft kept.</b> The player looked at the Log, then pressed "Rules" again (focus stays on it): the draft is as they left it. It survives a switch to the Log view or to another rail tab, and goes on Cancel, on a rule set, or on leaving the game screen. "New rule" stays absent while the form is open. <span class="spec-ref">§ New Rule Form › Draft kept, Cancel button · § Header and View Switch › New rule button</span></figcaption>
+      </figure>
+
+      <!-- f9: now line no data -->
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <form class="panel stack" aria-labelledby="f9-h" novalidate onsubmit="return false">
+            <h4 id="f9-h">New alert rule</h4>
+            <div class="field">
+              <label class="field-label" for="f9-watch">Watch</label>
+              <select class="select" id="f9-watch">
+                <option value="">Choose…</option>
+                <optgroup label="App server"><option value="app.cpu">App server: CPU</option><option value="app.mem" selected>App server: memory</option></optgroup>
+                <optgroup label="Database"><option value="db.cpu">Database: CPU</option><option value="db.mem">Database: memory</option></optgroup>
+                <optgroup label="Customers"><option value="customers">Customers, all segments</option><option value="bakeries.customers">Customers: Bakeries</option></optgroup>
+                <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
+              </select>
+            </div>
+            <div class="cluster">
+              <div class="field">
+                <label class="field-label" for="f9-cond">Condition</label>
+                <select class="select" id="f9-cond"><option selected>is above</option><option>is at or above</option><option>is below</option><option>is at or below</option><option>has no data</option></select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="f9-val">Value</label>
+                <span class="input-suffix"><input class="input data spec-focus" id="f9-val" inputmode="decimal" value="90" aria-describedby="f9-val-hint"> %</span>
+                <span class="field-hint" id="f9-val-hint">A whole number of percent, as the gauges show it.</span>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="f9-id">Rule id</label>
+              <input class="input data" id="f9-id" value="app-mem-above-90" aria-describedby="f9-id-hint">
+              <span class="field-hint" id="f9-id-hint">Lowercase letters, digits and hyphens, starting with a letter. Proposed from the condition; you may change it.</span>
+            </div>
+            <div class="stack">
+              <div class="ink-1">Fires when App server memory is above 90%.</div>
+              <div class="data ink-2">Condition: app.mem&gt;90</div>
+              <div class="data ink-2">Now: ⊘ no data</div>
+            </div>
+            <div class="cluster">
+              <button type="submit" class="btn btn-primary">Set rule</button>
+              <button type="button" class="btn btn-quiet">Cancel</button>
+            </div>
+          </form>
+        </div></div>
+        <figcaption><b>Focus-visible on a field; "Now" with no data.</b> Wed 01-20 10:41, the App server down: the now line reads "⊘ no data", never "0" or blank. Focus on Value: the ring plus the ink-1 edge. <span class="spec-ref">§ New Rule Form › Preview (now line) · § States › No data · ui_common.css §4.9</span></figcaption>
+      </figure>
+
+    </div>
+    <p class="spec-note">The handoff does not say what Condition shows before an observable is chosen (it names a "Choose a condition." error but no empty option), nor which unit and hint Value carries then. Drawn: Condition with an empty "Choose…" option like Watch's, and Value with no unit and no hint. It also does not say whether the preview's "Choose what to watch and a condition." stays when only the value is missing (opened from a box): drawn as the handoff reads, "until the condition is complete".</p>
+    <p class="spec-note">At the standard rail width the Value hint ("A whole number of percent, as the gauges show it.") is wider than what is left beside Condition, so <code>.cluster</code> wraps Value under Condition: the handoff's "Condition and Value side by side" at standard does not hold with the hint as written. Drawn as ui_common.css renders it.</p>
+    <p class="spec-note">The handoff's example list ends with "Customers: Small businesses"; the first scenario's segment is "Bakeries", so this page uses "Customers: Bakeries".</p>
+  </section>
+
+  <!-- ================================================================== -->
+  <section class="spec-component" id="rules">
+    <h2>Rule list</h2>
+    <p class="spec-source"><b>screens/alert-rules/handoff.md</b> › Rule List · Composing the Condition › Condition in words, Wording a listed rule · Focus and Keyboard · <b>flows/alerts/handoff.md</b> › table "What the screen shows", Acknowledging, Deleting a Rule · ux D7, D22, D34, D50</p>
+    <div class="spec-grid">
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <ul role="list">
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-cpu-high</h4><span class="chip chip-ok">● RESOLVED</span></div>
+              <div><span class="ink-1">App server CPU is above 80%</span> <span class="data ink-2">app.cpu&gt;80</span></div>
+              <div class="data ink-2">Observed ⊘ no data · since Thu 01-14 09:20:00 UTC</div>
+              <div class="cluster"><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
+            </li>
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
+              <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
+              <div class="data ink-2">Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
+              <div class="cluster"><button type="button" class="btn btn-alert btn-sm">Acknowledge</button><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
+            </li>
+          </ul>
+        </div></div>
+        <figcaption><b>The key moment: Wed 01-20 10:41:00 UTC.</b> Sorted by id, never by state. <span class="data">app-nodata</span> is firing: solid "▲ FIRING" chip, condition in words then raw, "Observed ⊘ no data · since 10:38:00 UTC", the hold line ("Holds" a term on the first item that shows one), Acknowledge and Delete. <span class="data">app-cpu-high</span> stays resolved: a CPU with no data is not above 80%; its "since" is when it was set, on an earlier day. <span class="spec-ref">§ Rule List › Rule item, Rule id heading, State chip, Condition line, Observed line, Hold line, Acknowledge button, Delete button · § Layout Tree › Order of the rules · ux D7, D34, D50</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <ul role="list">
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data spec-focus" tabindex="-1">app-nodata</h4><span class="chip chip-warn">△ FIRING · ACKNOWLEDGED</span></div>
+              <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
+              <div class="data ink-2">Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="cluster"><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
+            </li>
+          </ul>
+        </div></div>
+        <figcaption><b>Acknowledged: 10:41:20.</b> Outline amber chip "△ FIRING · ACKNOWLEDGED"; the hold line and Acknowledge are gone; "since" is still when it fired. Focus went to the rule id heading (ring shown). <span class="spec-ref">§ Rule List › State chip, Observed line · § Focus and Keyboard › After acknowledging · <b>flows/alerts</b> › Acknowledging › Applied</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <ul role="list">
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-ok">● RESOLVED</span></div>
+              <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
+              <div class="data ink-2">Observed 19% · since 10:43:00 UTC</div>
+              <div class="cluster"><button type="button" class="btn btn-danger btn-sm spec-hover">Delete</button></div>
+            </li>
+          </ul>
+        </div></div>
+        <figcaption><b>Resolved after the restart: 10:43:00.</b> The box was up at 10:42:30; at the next evaluation the alert resolved: "● RESOLVED", the observed value and the time it resolved. Delete shown with hover. <span class="spec-ref">§ Rule List › State chip, Observed line, Delete button · <b>flows/alerts</b> › Resolving by Itself</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <ul role="list">
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
+              <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
+              <div class="data ink-2">Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
+              <div class="inline-confirm"><span>Delete rule app-nodata? Its alert resolves and stops holding the speed.</span><button type="button" class="btn btn-danger btn-sm">Delete</button><button type="button" class="btn btn-quiet btn-sm spec-focus">Cancel</button></div>
+            </li>
+          </ul>
+        </div></div>
+        <figcaption><b>Delete confirmation: firing, not acknowledged.</b> Replaces the rule's actions; focus on its Cancel. Escape or Cancel restores the actions and returns focus to Delete. <span class="spec-ref">§ Rule List › Delete confirmation · § Focus and Keyboard › Delete asks · ux D22, D34</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <ul role="list">
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-warn">△ FIRING · ACKNOWLEDGED</span></div>
+              <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
+              <div class="data ink-2">Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="inline-confirm"><span>Delete rule app-nodata? Its alert resolves.</span><button type="button" class="btn btn-danger btn-sm">Delete</button><button type="button" class="btn btn-quiet btn-sm">Cancel</button></div>
+            </li>
+          </ul>
+        </div></div>
+        <figcaption><b>Delete confirmation: firing, acknowledged.</b> If the alert's state changes while the question is shown, its words change and the buttons stay put. <span class="spec-ref">§ Rule List › Delete confirmation · ux D34</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <ul role="list">
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-cpu-high</h4><span class="chip chip-ok">● RESOLVED</span></div>
+              <div><span class="ink-1">App server CPU is above 80%</span> <span class="data ink-2">app.cpu&gt;80</span></div>
+              <div class="data ink-2">Observed 19% · since Thu 01-14 09:20:00 UTC</div>
+              <div class="inline-confirm"><span>Delete rule app-cpu-high?</span><button type="button" class="btn btn-danger btn-sm" aria-busy="true">Delete</button><button type="button" class="btn btn-quiet btn-sm">Cancel</button></div>
+            </li>
+          </ul>
+        </div></div>
+        <figcaption><b>Delete confirmation: resolved, then busy.</b> Confirming sends the deletion; the confirm's Delete turns busy (<code>aria-busy</code>, trailing "…") until the rule leaves the list or a refusal arrives. <span class="spec-ref">§ Rule List › Delete confirmation · § States › Busy</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <ul role="list">
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
+              <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
+              <div class="data ink-2">Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
+              <div class="cluster"><button type="button" class="btn btn-alert btn-sm" aria-busy="true">Acknowledge</button><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
+            </li>
+          </ul>
+        </div></div>
+        <figcaption><b>Acknowledge busy.</b> It does not ask; it sends and turns busy until the stream reports the alert acknowledged or a refusal arrives. <span class="spec-ref">§ Rule List › Acknowledge button · § States › Busy · ux D22</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <ul role="list">
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
+              <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
+              <div class="data ink-2">Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
+              <div class="cluster"><button type="button" class="btn btn-alert btn-sm spec-focus">Acknowledge</button><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
+              <div aria-live="polite"><div class="field-error">Another change to rule app-nodata was accepted in this same game second. Wait for it to show, then try again if you still need to.</div></div>
+            </li>
+          </ul>
+        </div></div>
+        <figcaption><b>Rule refusal: <span class="data">already_pending</span> on Acknowledge.</b> Under the rule's actions, in the connection flow's words; it clears on the rule's next state change or the player's next action on it. <span class="spec-ref">§ Rule List › Rule refusal · <b>flows/connection</b> › Refusals in Words › already_pending › On an alert action</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
+            </div></div>
+            <div class="panel-head">
+              <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
+              <span class="panel-figure data"><span aria-hidden="true">0 of 32</span><span class="visually-hidden">0 of 32 alert rules set</span></span>
+              <button type="button" class="btn btn-sm">New rule</button>
+            </div>
+            <div class="ink-2">An <button type="button" class="term" data-term="alert">alert</button> is ● <button type="button" class="term" data-term="resolved">resolved</button>, ▲ <button type="button" class="term" data-term="firing">firing</button>, or △ firing and <button type="button" class="term" data-term="acknowledge">acknowledged</button>.</div>
+          </div>
+          <div class="empty-state">No alert rules yet. Set one to be woken when something changes: when its alert fires, the speed drops to x1 until you acknowledge it.</div>
+        </div></div>
+        <figcaption><b>Rules empty text.</b> Mon 01-04, a new game (the rail opens on Alerts while there is no rule). The heading, "0 of 32", "New rule" and the states key stay. <span class="spec-ref">§ Rule List › Rules empty text · § States › Empty · ux D30, D34</span></figcaption>
+      </figure>
+
+    </div>
+    <p class="spec-note">At the rail's width <code>.inline-confirm</code> does not wrap: the question takes the room and the confirm's Delete and Cancel shrink until their labels touch their edges. The handoff and §4.16 do not say how the confirmation lays out when its question is long. Drawn as ui_common.css renders it.</p>
+  </section>
+
+  <!-- ================================================================== -->
+  <section class="spec-component" id="log">
+    <h2>Log</h2>
+    <p class="spec-source"><b>screens/alert-rules/handoff.md</b> › Log · States › Empty, Loading, Error · <b>screens/game/handoff.md</b> › Formats › Row time · <b>flows/alerts/handoff.md</b> › The Alert Log · ux D7, D37</p>
+    <div class="spec-grid">
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="false">Rules</button><button type="button" class="seg-option" aria-pressed="true">Log</button>
+            </div></div>
+            <div class="panel-head"><h3><button type="button" class="term" data-term="alert log">Alert log</button></h3></div>
+          </div>
+          <table class="data-table">
+            <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Rule</th><th scope="col">Change</th><th scope="col">Observed</th></tr></thead>
+            <tbody>
+              <tr><td>01-20 10:43:00</td><td class="data">app-nodata</td><td class="ink-1">● resolved</td><td class="num">19%</td></tr>
+              <tr><td>01-20 10:41:20</td><td class="data">app-nodata</td><td class="ink-1">△ acknowledged</td><td class="num">⊘ no data</td></tr>
+              <tr><td>01-20 10:38:00</td><td class="data">app-nodata</td><td class="ink-1">▲ fired</td><td class="num">⊘ no data</td></tr>
+            </tbody>
+          </table>
+        </div></div>
+        <figcaption><b>Log at Wed 01-20 10:45.</b> Newest first; "Row time" without a zone (the header says UTC); rule ids are plain text; Change is glyph and word in ink-1, never a chip. Rows have no hover, selection or focus. The night crash of Tue 01-12 is not here: no rule existed then. <span class="spec-ref">§ Log › Log heading, Log table, Log rows not interactive · ux D7</span></figcaption>
+      </figure>
+      <p class="spec-note">In the rail's width the four columns wrap: row times break between date and time, the rule id breaks at its hyphen ("app-" / "nodata"), and "△" separates from "acknowledged". The handoff folds Observed only at compact; nothing in it or in §4.10 keeps ids, times or glyph-and-word together. Drawn as ui_common.css renders it.</p>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="false">Rules</button><button type="button" class="seg-option" aria-pressed="true">Log</button>
+            </div></div>
+            <div class="panel-head"><h3><button type="button" class="term" data-term="alert log">Alert log</button></h3></div>
+          </div>
+          <div class="empty-state">No alert changes yet. Every firing, resolution, acknowledgement and deleted rule is listed here, newest first.</div>
+        </div></div>
+        <figcaption><b>Log empty text.</b> Thu 01-14, both rules set, nothing fired yet. <span class="spec-ref">§ Log › Log empty text · § States › Empty</span></figcaption>
+      </figure>
+
+    </div>
+  </section>
+
+  <!-- ================================================================== -->
+  <section class="spec-component" id="states">
+    <h2>States</h2>
+    <p class="spec-source"><b>screens/alert-rules/handoff.md</b> › States · Focus and Keyboard › Waiting controls stay focusable · <b>screens/game/handoff.md</b> › Controls by Mode · <b>flows/alerts/handoff.md</b> › Routing Rules · ux D16, D62, D63</p>
+    <p class="spec-note">Refused, Held, Busy and No data are drawn above with their components (form: Refusal under its field, Busy, "Now: ⊘ no data"; rule list: Rule refusal, the key moment, Acknowledge and confirm busy). The cases below are the ones that change the whole tab.</p>
+    <div class="spec-grid">
+
+      <!-- Loading -->
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
+            </div></div>
+            <div class="panel-head">
+              <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
+              <span class="panel-figure data">…</span>
+            </div>
+            <div class="ink-2">An <button type="button" class="term" data-term="alert">alert</button> is ● <button type="button" class="term" data-term="resolved">resolved</button>, ▲ <button type="button" class="term" data-term="firing">firing</button>, or △ firing and <button type="button" class="term" data-term="acknowledge">acknowledged</button>.</div>
+          </div>
+          <ul role="list" aria-busy="true">
+            <li class="list-row"><div class="skeleton spec-skel-line spec-skel-short"></div><div class="skeleton spec-skel-line spec-skel-mid"></div></li>
+            <li class="list-row"><div class="skeleton spec-skel-line spec-skel-short"></div><div class="skeleton spec-skel-line spec-skel-mid"></div></li>
+            <li class="list-row"><div class="skeleton spec-skel-line spec-skel-short"></div><div class="skeleton spec-skel-line spec-skel-mid"></div></li>
+          </ul>
+          <div class="empty-state ink-2">Loading…</div>
+        </div></div>
+        <figcaption><b>Loading (rules).</b> First load: three static skeleton items, no shimmer; after <code>--skeleton-label-after</code> a "Loading…" line; the count reads "…" until the rules and their limit are read. A refresh after a reconnection keeps what is shown. <span class="spec-ref">§ States › Loading</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="false">Rules</button><button type="button" class="seg-option" aria-pressed="true">Log</button>
+            </div></div>
+            <div class="panel-head"><h3><button type="button" class="term" data-term="alert log">Alert log</button></h3></div>
+          </div>
+          <table class="data-table" aria-busy="true">
+            <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Rule</th><th scope="col">Change</th><th scope="col">Observed</th></tr></thead>
+            <tbody>
+              <tr><td colspan="4"><div class="skeleton spec-skel-line"></div></td></tr>
+              <tr><td colspan="4"><div class="skeleton spec-skel-line"></div></td></tr>
+              <tr><td colspan="4"><div class="skeleton spec-skel-line"></div></td></tr>
+            </tbody>
+          </table>
+          <div class="empty-state ink-2">Loading…</div>
+        </div></div>
+        <figcaption><b>Loading (log).</b> The alert log journal loads the same way, with three skeleton rows. <span class="spec-ref">§ States › Loading</span></figcaption>
+      </figure>
+
+      <!-- Error -->
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
+            </div></div>
+            <div class="panel-head">
+              <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
+              <span class="panel-figure data">…</span>
+            </div>
+            <div class="ink-2">An <button type="button" class="term" data-term="alert">alert</button> is ● <button type="button" class="term" data-term="resolved">resolved</button>, ▲ <button type="button" class="term" data-term="firing">firing</button>, or △ firing and <button type="button" class="term" data-term="acknowledge">acknowledged</button>.</div>
+          </div>
+          <div class="empty-state stack"><span>The alert rules could not be loaded.</span><span><button type="button" class="btn btn-sm">Try again</button></span></div>
+        </div></div>
+        <figcaption><b>Error (rules).</b> In the list's place, with "Try again"; "New rule" is absent until the rules load. The rest of the game screen keeps working. <span class="spec-ref">§ States › Error</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="false">Rules</button><button type="button" class="seg-option" aria-pressed="true">Log</button>
+            </div></div>
+            <div class="panel-head"><h3><button type="button" class="term" data-term="alert log">Alert log</button></h3></div>
+          </div>
+          <div class="empty-state stack"><span>The alert log could not be loaded.</span><span><button type="button" class="btn btn-sm">Try again</button></span></div>
+        </div></div>
+        <figcaption><b>Error (log).</b> <span class="spec-ref">§ States › Error</span></figcaption>
+      </figure>
+
+      <!-- Limit reached -->
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
+            </div></div>
+            <div class="panel-head">
+              <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
+              <span class="panel-figure data"><span aria-hidden="true">32 of 32</span><span class="visually-hidden">32 of 32 alert rules set</span></span>
+              <button type="button" class="btn btn-sm spec-focus" aria-disabled="true" aria-describedby="s-lim-note">New rule</button>
+            </div>
+            <div class="field-hint" id="s-lim-note">32 of 32 rules: delete one to set another.</div>
+            <div class="ink-2">An <button type="button" class="term" data-term="alert">alert</button> is ● <button type="button" class="term" data-term="resolved">resolved</button>, ▲ <button type="button" class="term" data-term="firing">firing</button>, or △ firing and <button type="button" class="term" data-term="acknowledge">acknowledged</button>.</div>
+          </div>
+          <ul role="list">
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-cpu-high</h4><span class="chip chip-ok">● RESOLVED</span></div>
+              <div><span class="ink-1">App server CPU is above 80%</span> <span class="data ink-2">app.cpu&gt;80</span></div>
+              <div class="data ink-2">Observed 19% · since Thu 01-14 09:20:00 UTC</div>
+              <div class="cluster"><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
+            </li>
+          </ul>
+        </div></div>
+        <figcaption><b>Limit reached: 32 of 32.</b> "New rule" is <code>aria-disabled</code>, keeps its tab stop (focus shown) and is described by the limit note under the heading. The list is cut after its first item here. <span class="spec-ref">§ States › Limit reached · § Focus and Keyboard › Waiting controls stay focusable</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <form class="panel stack" aria-labelledby="s-f-h" novalidate onsubmit="return false">
+            <h4 id="s-f-h">New alert rule</h4>
+            <div class="field">
+              <label class="field-label" for="s-f-watch">Watch</label>
+              <select class="select" id="s-f-watch">
+                <option value="">Choose…</option>
+                <optgroup label="App server"><option value="app.cpu">App server: CPU</option><option value="app.mem">App server: memory</option></optgroup>
+                <optgroup label="Database"><option value="db.cpu">Database: CPU</option><option value="db.mem" selected>Database: memory</option></optgroup>
+                <optgroup label="Customers"><option value="customers">Customers, all segments</option><option value="bakeries.customers">Customers: Bakeries</option></optgroup>
+                <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
+              </select>
+            </div>
+            <div class="cluster">
+              <div class="field">
+                <label class="field-label" for="s-f-cond">Condition</label>
+                <select class="select" id="s-f-cond"><option selected>is above</option><option>is at or above</option><option>is below</option><option>is at or below</option><option>has no data</option></select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="s-f-val">Value</label>
+                <span class="input-suffix"><input class="input data" id="s-f-val" inputmode="decimal" value="85" aria-describedby="s-f-val-hint"> %</span>
+                <span class="field-hint" id="s-f-val-hint">A whole number of percent, as the gauges show it.</span>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="s-f-id">Rule id</label>
+              <input class="input data" id="s-f-id" value="db-mem-above-85" aria-describedby="s-f-id-hint">
+              <span class="field-hint" id="s-f-id-hint">Lowercase letters, digits and hyphens, starting with a letter. Proposed from the condition; you may change it.</span>
+            </div>
+            <div class="stack">
+              <div class="ink-1">Fires when Database memory is above 85%.</div>
+              <div class="data ink-2">Condition: db.mem&gt;85</div>
+              <div class="data ink-2">Now: 38%</div>
+            </div>
+            <div aria-live="polite"><div class="field-error">This game already has 32 rules, the most it can hold. Delete one to set another.</div></div>
+            <div class="cluster">
+              <button type="submit" class="btn btn-primary spec-focus">Set rule</button>
+              <button type="button" class="btn btn-quiet">Cancel</button>
+            </div>
+          </form>
+        </div></div>
+        <figcaption><b>Limit reached while the form was open: <span class="data">too_many_rules</span>.</b> The open form stays open; the refusal shows in the form's own error line above the buttons, and focus stays on "Set rule". <span class="spec-ref">§ States › Limit reached · § New Rule Form › Refusal under its field (form-error) · <b>flows/connection</b> › Refusals in Words › too_many_rules</span></figcaption>
+      </figure>
+
+      <!-- Watching -->
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
+            </div></div>
+            <div class="panel-head">
+              <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
+              <span class="panel-figure data"><span aria-hidden="true">2 of 32</span><span class="visually-hidden">2 of 32 alert rules set</span></span>
+            </div>
+            <div class="ink-2">An <button type="button" class="term" data-term="alert">alert</button> is ● <button type="button" class="term" data-term="resolved">resolved</button>, ▲ <button type="button" class="term" data-term="firing">firing</button>, or △ firing and <button type="button" class="term" data-term="acknowledge">acknowledged</button>.</div>
+          </div>
+          <ul role="list">
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-cpu-high</h4><span class="chip chip-ok">● RESOLVED</span></div>
+              <div><span class="ink-1">App server CPU is above 80%</span> <span class="data ink-2">app.cpu&gt;80</span></div>
+              <div class="data ink-2">Observed ⊘ no data · since Thu 01-14 09:20:00 UTC</div>
+            </li>
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
+              <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
+              <div class="data ink-2">Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
+            </li>
+          </ul>
+        </div></div>
+        <figcaption><b>Watching.</b> The key moment, seen from a second browser tab while another client plays: "New rule", the form, Acknowledge, Delete and the confirmation are absent from the DOM, not disabled; heading, count, states key, chips, observed and hold lines, and the log stay. <span class="spec-ref">§ States › Watching · <b>screens/game</b> › Controls by Mode › Watching · <b>flows/alerts</b> › Routing Rules › Watching or ended</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
+            </div></div>
+            <div class="panel-head">
+              <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
+              <span class="panel-figure data"><span aria-hidden="true">0 of 32</span><span class="visually-hidden">0 of 32 alert rules set</span></span>
+            </div>
+            <div class="ink-2">An <button type="button" class="term" data-term="alert">alert</button> is ● <button type="button" class="term" data-term="resolved">resolved</button>, ▲ <button type="button" class="term" data-term="firing">firing</button>, or △ firing and <button type="button" class="term" data-term="acknowledge">acknowledged</button>.</div>
+          </div>
+          <div class="empty-state">No alert rules in this game yet.</div>
+        </div></div>
+        <figcaption><b>Watching, no rules.</b> The watcher's empty text. <span class="spec-ref">§ States › Watching</span></figcaption>
+      </figure>
+
+      <!-- Ended -->
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
+            </div></div>
+            <div class="panel-head">
+              <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
+              <span class="panel-figure data"><span aria-hidden="true">2 of 32</span><span class="visually-hidden">2 of 32 alert rules set</span></span>
+            </div>
+            <div class="ink-2">An <button type="button" class="term" data-term="alert">alert</button> is ● <button type="button" class="term" data-term="resolved">resolved</button>, ▲ <button type="button" class="term" data-term="firing">firing</button>, or △ firing and <button type="button" class="term" data-term="acknowledge">acknowledged</button>.</div>
+          </div>
+          <ul role="list">
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-cpu-high</h4><span class="chip chip-ok">● RESOLVED</span></div>
+              <div><span class="ink-1">App server CPU is above 80%</span> <span class="data ink-2">app.cpu&gt;80</span></div>
+              <div class="data ink-2">Observed 14% · since Thu 01-14 09:20:00 UTC</div>
+            </li>
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-ok">● RESOLVED</span></div>
+              <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
+              <div class="data ink-2">Observed 14% · since Wed 01-20 10:43:00 UTC</div>
+            </li>
+          </ul>
+        </div></div>
+        <figcaption><b>Ended.</b> As Watching, at the final instant Mon 2027-02-15 · 00:00:00 UTC; "since" on an earlier game day carries weekday and month-day. <span class="spec-ref">§ States › Ended · <b>screens/game</b> › Formats › Short time</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
+            </div></div>
+            <div class="panel-head">
+              <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
+              <span class="panel-figure data"><span aria-hidden="true">0 of 32</span><span class="visually-hidden">0 of 32 alert rules set</span></span>
+            </div>
+            <div class="ink-2">An <button type="button" class="term" data-term="alert">alert</button> is ● <button type="button" class="term" data-term="resolved">resolved</button>, ▲ <button type="button" class="term" data-term="firing">firing</button>, or △ firing and <button type="button" class="term" data-term="acknowledge">acknowledged</button>.</div>
+          </div>
+          <div class="empty-state">No alert rules were set in this game.</div>
+        </div></div>
+        <figcaption><b>Ended, no rules.</b> The idle run's ending. <span class="spec-ref">§ States › Ended</span></figcaption>
+      </figure>
+
+      <!-- Game left -->
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
+            </div></div>
+            <div class="panel-head">
+              <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
+              <span class="panel-figure data"><span aria-hidden="true">2 of 32</span><span class="visually-hidden">2 of 32 alert rules set</span></span>
+            </div>
+            <div class="ink-2">An <button type="button" class="term" data-term="alert">alert</button> is ● <button type="button" class="term" data-term="resolved">resolved</button>, ▲ <button type="button" class="term" data-term="firing">firing</button>, or △ firing and <button type="button" class="term" data-term="acknowledge">acknowledged</button>.</div>
+          </div>
+          <ul role="list">
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-cpu-high</h4><span class="chip chip-ok">● RESOLVED</span></div>
+              <div><span class="ink-1">App server CPU is above 80%</span> <span class="data ink-2">app.cpu&gt;80</span></div>
+              <div class="data ink-2">Observed ⊘ no data · since Thu 01-14 09:20:00 UTC</div>
+            </li>
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
+              <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
+              <div class="data ink-2">Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
+            </li>
+          </ul>
+        </div></div>
+        <figcaption><b>Game left.</b> The connection was down more than 30 seconds at the key moment; the server left the game, its clock stopped at 10:41. The tab reads as Watching until the player joins again (the game screen's banner offers "Join again"). <span class="spec-ref">§ States › Game left · <b>screens/game</b> › Controls by Mode › Game left · ux D16</span></figcaption>
+      </figure>
+
+      <!-- Reconnecting -->
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
+            </div></div>
+            <div class="panel-head">
+              <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
+              <span class="panel-figure data"><span aria-hidden="true">2 of 32</span><span class="visually-hidden">2 of 32 alert rules set</span></span>
+              <button type="button" class="btn btn-sm" aria-disabled="true" aria-describedby="s-rc-hint">New rule</button>
+            </div>
+            <div class="field-hint" id="s-rc-hint">Reconnecting…</div>
+            <div class="ink-2">An <button type="button" class="term" data-term="alert">alert</button> is ● <button type="button" class="term" data-term="resolved">resolved</button>, ▲ <button type="button" class="term" data-term="firing">firing</button>, or △ firing and <button type="button" class="term" data-term="acknowledge">acknowledged</button>.</div>
+          </div>
+          <ul role="list">
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-cpu-high</h4><span class="chip chip-ok">● RESOLVED</span></div>
+              <div><span class="ink-1">App server CPU is above 80%</span> <span class="data ink-2">app.cpu&gt;80</span></div>
+              <div class="data ink-2">last known · Observed ⊘ no data · since Thu 01-14 09:20:00 UTC</div>
+              <div class="cluster"><button type="button" class="btn btn-danger btn-sm" aria-disabled="true" aria-describedby="s-rc-hint">Delete</button></div>
+            </li>
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
+              <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
+              <div class="data ink-2">last known · Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
+              <div class="cluster"><button type="button" class="btn btn-alert btn-sm spec-focus" aria-disabled="true" aria-describedby="s-rc-hint">Acknowledge</button><button type="button" class="btn btn-danger btn-sm" aria-disabled="true" aria-describedby="s-rc-hint">Delete</button></div>
+            </li>
+          </ul>
+        </div></div>
+        <figcaption><b>Reconnecting, after <code>--stale-after</code>.</b> The controls stay in place as <code>aria-disabled</code>, each described by the one hint "Reconnecting…" under the heading, and keep their tab stops (focus on Acknowledge). Each observed line starts "last known · ". On reconnection the rules and log are read again and the hint and marks go. <span class="spec-ref">§ States › Reconnecting · § Focus and Keyboard › Waiting controls stay focusable · <b>screens/game</b> › Controls by Mode › Reconnecting · ux D16, D63</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div class="panel-head">
+              <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
+              <span class="panel-figure data"><span aria-hidden="true">2 of 32</span><span class="visually-hidden">2 of 32 alert rules set</span></span>
+            </div>
+            <div class="field-hint" id="s-rc2-hint">Reconnecting…</div>
+          </div>
+          <form class="panel stack" aria-labelledby="s-rc2-h" novalidate onsubmit="return false">
+            <h4 id="s-rc2-h">New alert rule</h4>
+            <div class="field">
+              <label class="field-label" for="s-rc2-watch">Watch</label>
+              <select class="select" id="s-rc2-watch">
+                <option value="">Choose…</option>
+                <optgroup label="App server"><option value="app.cpu">App server: CPU</option><option value="app.mem">App server: memory</option></optgroup>
+                <optgroup label="Database"><option value="db.cpu">Database: CPU</option><option value="db.mem">Database: memory</option></optgroup>
+                <optgroup label="Customers"><option value="customers" selected>Customers, all segments</option><option value="bakeries.customers">Customers: Bakeries</option></optgroup>
+                <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
+              </select>
+            </div>
+            <div class="cluster">
+              <div class="field">
+                <label class="field-label" for="s-rc2-cond">Condition</label>
+                <select class="select" id="s-rc2-cond"><option>is above</option><option>is at or above</option><option selected>is below</option><option>is at or below</option></select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="s-rc2-val">Value</label>
+                <span class="input-suffix"><input class="input data spec-focus" id="s-rc2-val" inputmode="decimal" value="9" aria-describedby="s-rc2-val-hint"> customers</span>
+                <span class="field-hint" id="s-rc2-val-hint">A whole number of customers.</span>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="s-rc2-id">Rule id</label>
+              <input class="input data" id="s-rc2-id" value="customers-below-9" aria-describedby="s-rc2-id-hint">
+              <span class="field-hint" id="s-rc2-id-hint">Lowercase letters, digits and hyphens, starting with a letter. Proposed from the condition; you may change it.</span>
+            </div>
+            <div class="stack">
+              <div class="ink-1">Fires when there are fewer than 9 customers.</div>
+              <div class="data ink-2">Condition: customers&lt;9</div>
+              <div class="data ink-2">Now: 11 customers</div>
+            </div>
+            <div class="cluster">
+              <button type="submit" class="btn btn-primary" aria-disabled="true" aria-describedby="s-rc2-hint">Set rule</button>
+              <button type="button" class="btn btn-quiet">Cancel</button>
+            </div>
+          </form>
+        </div></div>
+        <figcaption><b>Reconnecting with the form open.</b> The fields stay editable (focus in Value); "Set rule" waits, <code>aria-disabled</code> and described by the hint. Cancel stays usable. A customer count shows its unit after the input; Condition lists no "has no data" for it. <span class="spec-ref">§ States › Reconnecting · § New Rule Form › Value field · § Composing the Condition › Default condition, Condition in words</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <ul role="list">
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
+              <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
+              <div class="data ink-2">Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
+              <div class="inline-confirm"><span>Delete rule app-nodata? Its alert resolves and stops holding the speed.</span><button type="button" class="btn btn-danger btn-sm" aria-disabled="true" aria-describedby="s-rc-hint">Delete</button><button type="button" class="btn btn-quiet btn-sm">Cancel</button></div>
+            </li>
+          </ul>
+        </div></div>
+        <figcaption><b>Reconnecting with the confirmation open</b> (before <code>--stale-after</code>, so no "last known"). The confirmation's Delete waits as <code>aria-disabled</code>; its Cancel stays usable. <span class="spec-ref">§ States › Reconnecting</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
+            </div></div>
+            <div class="panel-head">
+              <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
+              <span class="panel-figure data">…</span>
+            </div>
+            <div class="field-hint" id="s-rc3-hint">Reconnecting…</div>
+            <div class="ink-2">An <button type="button" class="term" data-term="alert">alert</button> is ● <button type="button" class="term" data-term="resolved">resolved</button>, ▲ <button type="button" class="term" data-term="firing">firing</button>, or △ firing and <button type="button" class="term" data-term="acknowledge">acknowledged</button>.</div>
+          </div>
+          <div class="empty-state stack"><span>The alert rules could not be loaded.</span><span><button type="button" class="btn btn-sm spec-focus" aria-disabled="true" aria-describedby="s-rc3-hint">Try again</button></span></div>
+        </div></div>
+        <figcaption><b>Error while reconnecting (rules), any mode.</b> "Try again" is <code>aria-disabled</code>, described by "Reconnecting…", and keeps its tab stop: the next connection reads the rules anyway. This holds in Watching and Ended too, where it is the only thing disabled. <span class="spec-ref">§ States › Reconnecting · <b>screens/game</b> › Controls by Mode › Reconnecting · ux D62, D63</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="false">Rules</button><button type="button" class="seg-option" aria-pressed="true">Log</button>
+            </div></div>
+            <div class="panel-head"><h3><button type="button" class="term" data-term="alert log">Alert log</button></h3></div>
+            <div class="field-hint" id="s-rc4-hint">Reconnecting…</div>
+          </div>
+          <div class="empty-state stack"><span>The alert log could not be loaded.</span><span><button type="button" class="btn btn-sm" aria-disabled="true" aria-describedby="s-rc4-hint">Try again</button></span></div>
+        </div></div>
+        <figcaption><b>Error while reconnecting (log).</b> As for the rules. <span class="spec-ref">§ States › Reconnecting · ux D62, D63</span></figcaption>
+      </figure>
+
+      <!-- Server unreachable -->
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <div class="spec-pad">
+            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+              <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
+            </div></div>
+            <div class="panel-head">
+              <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
+              <span class="panel-figure data"><span aria-hidden="true">2 of 32</span><span class="visually-hidden">2 of 32 alert rules set</span></span>
+              <button type="button" class="btn btn-sm" aria-disabled="true" aria-describedby="s-un-hint">New rule</button>
+            </div>
+            <div class="field-hint" id="s-un-hint">Reconnecting…</div>
+            <div class="ink-2">An <button type="button" class="term" data-term="alert">alert</button> is ● <button type="button" class="term" data-term="resolved">resolved</button>, ▲ <button type="button" class="term" data-term="firing">firing</button>, or △ firing and <button type="button" class="term" data-term="acknowledge">acknowledged</button>.</div>
+          </div>
+          <ul role="list">
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
+              <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
+              <div class="data ink-2">last known · Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
+              <div class="cluster"><button type="button" class="btn btn-alert btn-sm" aria-disabled="true" aria-describedby="s-un-hint">Acknowledge</button><button type="button" class="btn btn-danger btn-sm" aria-disabled="true" aria-describedby="s-un-hint">Delete</button></div>
+            </li>
+          </ul>
+        </div></div>
+        <figcaption><b>Server unreachable.</b> As Reconnecting, the hint "Reconnecting…" included; only the game screen's banner says the server is unreachable. Only <span class="data">app-nodata</span> is drawn here. <span class="spec-ref">§ States › Server unreachable · ux D16, D63</span></figcaption>
+      </figure>
+
+      <!-- Lost request -->
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <form class="panel stack" aria-labelledby="s-lr-h" novalidate onsubmit="return false">
+            <h4 id="s-lr-h">New alert rule</h4>
+            <div class="field">
+              <label class="field-label" for="s-lr-watch">Watch</label>
+              <select class="select" id="s-lr-watch">
+                <option value="">Choose…</option>
+                <optgroup label="App server"><option value="app.cpu">App server: CPU</option><option value="app.mem">App server: memory</option></optgroup>
+                <optgroup label="Database"><option value="db.cpu">Database: CPU</option><option value="db.mem">Database: memory</option></optgroup>
+                <optgroup label="Customers"><option value="customers">Customers, all segments</option><option value="bakeries.customers">Customers: Bakeries</option></optgroup>
+                <optgroup label="Money"><option value="mrr">MRR</option><option value="cash" selected>Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
+              </select>
+            </div>
+            <div class="cluster">
+              <div class="field">
+                <label class="field-label" for="s-lr-cond">Condition</label>
+                <select class="select" id="s-lr-cond"><option>is above</option><option>is at or above</option><option selected>is below</option><option>is at or below</option></select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="s-lr-val">Value</label>
+                <span class="input-suffix">$<input class="input data" id="s-lr-val" inputmode="decimal" value="100.00" aria-describedby="s-lr-val-hint"></span>
+                <span class="field-hint" id="s-lr-val-hint">An amount, such as 100.00.</span>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="s-lr-id">Rule id</label>
+              <input class="input data" id="s-lr-id" value="cash-below-100" aria-describedby="s-lr-id-hint">
+              <span class="field-hint" id="s-lr-id-hint">Lowercase letters, digits and hyphens, starting with a letter. Proposed from the condition; you may change it.</span>
+            </div>
+            <div class="stack">
+              <div class="ink-1">Fires when cash is below $100.00.</div>
+              <div class="data ink-2">Condition: cash&lt;100.00</div>
+              <div class="data ink-2">Now: $800.00</div>
+            </div>
+            <div aria-live="polite"><div class="field-error">Not sent: the connection dropped. Try again.</div></div>
+            <div class="cluster">
+              <button type="submit" class="btn btn-primary">Set rule</button>
+              <button type="button" class="btn btn-quiet">Cancel</button>
+            </div>
+          </form>
+        </div></div>
+        <figcaption><b>Lost request (form).</b> The connection dropped while "Set rule" waited; the button stopped being busy, and once the reconnection re-read the rules and the rule was not there, the form says so. The UI never sends it again by itself. A money observable puts the currency symbol before the input; the id drops the trailing ".00". <span class="spec-ref">§ States › Lost request · § New Rule Form › Value field · § Composing the Condition › Condition in words, Proposed rule id</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <ul role="list">
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
+              <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
+              <div class="data ink-2">Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
+              <div class="cluster"><button type="button" class="btn btn-alert btn-sm">Acknowledge</button><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
+              <div aria-live="polite"><div class="field-error">Not sent: the connection dropped. Try again.</div></div>
+            </li>
+          </ul>
+        </div></div>
+        <figcaption><b>Lost request (rule).</b> An Acknowledge lost in the drop: after the re-read the alert is still firing unacknowledged, so the rule shows the line as its rule refusal. <span class="spec-ref">§ States › Lost request · § Rule List › Rule refusal</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage"><div class="spec-rail-frame">
+          <ul role="list">
+            <li class="list-row">
+              <div class="list-row-head"><h4 class="data" tabindex="-1">app-cpu-high</h4><span class="chip chip-ok">● RESOLVED</span></div>
+              <div><span class="ink-1">App server CPU is above 80%</span> <span class="data ink-2">app.cpu&gt;80</span></div>
+              <div class="data ink-2">Observed 19% · since Thu 01-14 09:20:00 UTC</div>
+              <div class="cluster"><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
+              <div aria-live="polite"><div class="field-error">Rule app-cpu-high no longer exists.</div></div>
+            </li>
+          </ul>
+        </div></div>
+        <figcaption><b>Refused: <span class="data">no_such_rule</span> on Delete.</b> Shown in words next to the rule, never retried; the rules are then re-read. <span class="spec-ref">§ States › Refused · § Rule List › Rule refusal · <b>flows/connection</b> › Refusals in Words › no_such_rule</span></figcaption>
+      </figure>
+
+    </div>
+    <p class="spec-note">The handoff does not say where the "Reconnecting…" hint sits in the Log view: it is "under the rules heading", which the Log view hides, yet it describes the log's "Try again". Drawn under the "Alert log" heading. It also does not say whether "New rule" shows during Loading (Error says it is absent "until they load"): drawn absent. Nor does it name a class for the Error block or the "Loading…" line: drawn in <code>.empty-state</code>.</p>
+    <p class="spec-note">Not drawn: the log's "Show {n} more" (the fixture has three entries), the log's empty Observed cell (every entry here carries a value), the compact rail's folded Observed column, and the game screen's banners that accompany Watching, Ended, Game left, Reconnecting and Server unreachable (see the game screen's page).</p>
+  </section>
+
+</main>
+</body>
+</html>

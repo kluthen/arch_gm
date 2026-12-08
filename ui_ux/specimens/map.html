@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: Map</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+<style>
+/* Specimen layout only: no component is restyled here. */
+.spec-mapkey { margin: 0; font-size: var(--text-sm); }      /* the map key's one line: see the note in "Map key" */
+.spec-map-svg { display: block; }
+.spec-gauge-stage { width: calc(var(--map-box-w) - 2 * var(--space-3)); padding: var(--space-2) 0; }
+.spec-gauge-pair { display: flex; gap: var(--space-4); }
+.spec-tip-anchor { position: relative; display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-1); }
+.spec-frame-wrap { position: relative; overflow: hidden; border: var(--stroke-hair) solid var(--color-edge); }
+.spec-frame-wrap > iframe { position: absolute; top: 0; left: 0; border: 0; transform: scale(0.75); transform-origin: top left; }
+.spec-frame-1440 { width: calc(1440px * 0.75); height: calc(900px * 0.75); }
+.spec-frame-1280 { width: calc(1280px * 0.75); height: calc(720px * 0.75); }
+/* Frame mode (this page loaded inside one of its own frames). */
+.spec-ph { display: flex; align-items: center; justify-content: center; height: 100%; font-family: var(--font-data); font-size: var(--text-xs); color: var(--color-ink-3); border: var(--stroke-hair) dashed var(--color-rule); }
+.spec-region { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
+.spec-region > .spec-mapkey { padding: var(--space-1) var(--space-4); }
+.spec-fit { flex: 1; min-height: 0; overflow: auto; display: flex; }
+.spec-fit > svg { margin: auto; flex: none; }
+</style>
+</head>
+<body class="spec-body">
+<header class="spec-header">
+  <h1>Map</h1>
+  <nav><a href="index.html" data-spec-carry>All specimens</a></nav>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+  <p class="spec-lead">The game screen's map: the map key with its dots toggle, a box in every state the handoffs give, the customer segment, the lines with their decorative dots, the gauges alone and in a box, and the whole map of "Ten customers, one server" (bakeries → app → db), at the design size and at the smallest supported window. Example moments come from Wednesday 2027-01-20: healthy at 10:30 UTC, the day crash at 10:38, the restart at 10:41.</p>
+  <p class="spec-note">The boxes, segments and lines are drawn by a small script from the tokens (<code>--map-box-w</code>, <code>--map-col-gap</code>, <code>--map-row-gap</code>, <code>--map-pad</code>, <code>--space-*</code>, <code>--text-*</code>), so they follow Projection mode and the breakpoint overrides. The handoff gives the box's elements and their order but not its inner geometry (header band height, paddings, where the label sits relative to the header): the drawing places the kind tag and the alert glyph in the header band, then the label, the size line, the gauges and the progress row below it, with <code>--space-*</code> paddings. Treat that inner geometry as the specimen's, not the design's.</p>
+
+  <!-- ================================================================ -->
+  <section class="spec-component" id="map-key">
+    <h2>Map key</h2>
+    <p class="spec-source"><b>screens/game/handoff.md</b> › Map › map key, dots toggle · Focus and Keyboard › dots toggle keys · Responsive Behavior › map key · <b>motion.md</b> › Decorative Dots, Reduced Motion · ux D31, D41, D45</p>
+    <p class="spec-note">The handoff describes the map key as "a <code>p</code> … one line in <code>--text-sm</code>, ink-2 (<code>.ink-2</code>)"; ui_common.css has no class that sets <code>--text-sm</code> on a line of text, so this page sets it in its own layout style. The four words are <code>.term</code> triggers whose tips are the glossary's (screens/glossary), not drawn here.</p>
+    <div class="spec-grid">
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-stage-panel" style="padding: var(--space-2) var(--space-4);">
+          <p class="ink-2 spec-mapkey spread"><span>⊘ <button type="button" class="term">no data</button> · ⊘ <button type="button" class="term">not monitored</button> · ▲ <button type="button" class="term">firing</button> · △ <button type="button" class="term">acknowledged</button></span>
+          <button type="button" class="btn btn-quiet btn-sm" aria-pressed="true">Moving dots</button></p>
+        </div>
+        <figcaption><b>Default: dots toggle pressed.</b> Nothing stored in <code>archgm.dots</code>, so the toggle is pressed: "✓ Moving dots". Pressed follows the player's choice, not whether the dots move now (they also stand still when the game is not running). Screen reader: "Moving dots, toggle button, pressed". <span class="spec-ref">§ Map › map key › dots toggle · ux D31, D45</span></figcaption>
+      </figure>
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-stage-panel" style="padding: var(--space-2) var(--space-4);">
+          <p class="ink-2 spec-mapkey spread"><span>⊘ <button type="button" class="term">no data</button> · ⊘ <button type="button" class="term">not monitored</button> · ▲ <button type="button" class="term">firing</button> · △ <button type="button" class="term">acknowledged</button></span>
+          <button type="button" class="btn btn-quiet btn-sm" aria-pressed="false">Moving dots</button></p>
+        </div>
+        <figcaption><b>Player stopped the dots.</b> Unpressed: the same label, an empty slot where the ✓ was, so the label does not move. Stored as <code>stopped</code>; the dots stand still evenly spaced. <span class="spec-ref">§ Map › map key › dots toggle · ux D41, D45</span></figcaption>
+      </figure>
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-stage-panel" style="padding: var(--space-2) var(--space-4) var(--space-12);">
+          <p class="ink-2 spec-mapkey spread"><span>⊘ <button type="button" class="term">no data</button> · ⊘ <button type="button" class="term">not monitored</button> · ▲ <button type="button" class="term">firing</button> · △ <button type="button" class="term">acknowledged</button></span>
+          <span class="spec-tip-anchor"><button type="button" class="btn btn-quiet btn-sm" aria-pressed="false" aria-disabled="true" aria-describedby="tip-reduced">Moving dots</button>
+          <span class="tip spec-inplace" id="tip-reduced" role="tooltip">Dots stay still while your system asks for reduced motion.</span></span></p>
+        </div>
+        <figcaption><b>System asks for reduced motion.</b> The system wins: unpressed and <code>aria-disabled="true"</code>, whatever is stored; its tip (shown here in place, opened on hover or focus) is also its accessible description. The stored choice applies again when the system stops asking. <span class="spec-ref">§ Map › map key › dots toggle · motion.md › Reduced Motion · ux D45</span></figcaption>
+      </figure>
+      <figure class="spec-case">
+        <div class="spec-stage-panel" style="padding: var(--space-3) var(--space-4);">
+          <button type="button" class="btn btn-quiet btn-sm spec-focus" aria-pressed="true">Moving dots</button>
+        </div>
+        <figcaption><b>Toggle, focus-visible.</b> One Tab stop after the key's terms; Enter or Space toggles it and focus stays. <span class="spec-ref">§ Focus and Keyboard › dots toggle keys</span></figcaption>
+      </figure>
+      <figure class="spec-case">
+        <div class="spec-stage-panel" style="padding: var(--space-3) var(--space-4);">
+          <button type="button" class="btn btn-quiet btn-sm spec-hover" aria-pressed="true">Moving dots</button>
+        </div>
+        <figcaption><b>Toggle, hover.</b> <code>.btn-quiet</code> hover over the pressed state. <span class="spec-ref">ui_common.css § 4.1</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ================================================================ -->
+  <section class="spec-component" id="map-box">
+    <h2>Map box</h2>
+    <p class="spec-source"><b>screens/game/handoff.md</b> › Map › box, box attributes, box accessible name, selection · Gauge Values · Formats · Focus and Keyboard › map focus ring · States · <b>flows/act-on-a-box/handoff.md</b> › Progress and Completion · <b>motion.md</b> › Alert Attention · ux D5, D16, D20, D21</p>
+    <p class="spec-note">There is no "down" badge and no crash or out-of-memory treatment, by design: "the game shows only what the player has" (strategy.md, Mental Models; screens/game/intent.md). A crashed box shows only "no data" on its gauges; the box's state (up, down, restarting after running out of memory) is not shown (screens/box-details/intent.md, What Was Left Out). The only own state a box shows is the player's own restart or resize in progress. So an out-of-memory crash looks exactly like the crash below, and before it the MEM gauge is neutral grey however high it climbs, unless the player set a rule on it.</p>
+    <div class="spec-grid">
+      <figure class="spec-case"><div class="spec-stage" data-spec-box="app-healthy"></div>
+        <figcaption><b>Default: healthy app.</b> Kind tag "SERVER" (blue, a category, never a state), label, size line "vm-1 · 1 vCPU · 2 GB", gauges CPU then MEM, neutral fills and the min–max whisker. MEM's whisker is a single tick (min equals max). Wed 10:30 UTC.
+          <span class="spec-ref">Accessible name: “<span data-spec-aname="app-healthy"></span>”</span>
+          <span class="spec-ref">§ Map › box, box accessible name · Gauge Values › value, range · ux D5, D21</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage" data-spec-box="db-healthy"></div>
+        <figcaption><b>Default: healthy database.</b> Kind tag "DATABASE", size "db-1 · 1 vCPU · 2 GB".
+          <span class="spec-ref">Accessible name: “<span data-spec-aname="db-healthy"></span>”</span>
+          <span class="spec-ref">§ Map › box › kind tag, size line</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage" data-spec-box="app-hover" data-spec-force="spec-hover"></div>
+        <figcaption><b>Hover.</b> The edge turns ink-2. <span class="spec-ref">ui_common.css § 5.1 · § Map › box</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage" data-spec-box="app-focus" data-spec-force="spec-focus"></div>
+        <figcaption><b>Focus-visible.</b> <code>rect.map-focus</code> drawn outside the box. The map is one Tab stop with a roving tabindex. <span class="spec-ref">§ Focus and Keyboard › map keys, map focus ring</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage" data-spec-box="app-selected"></div>
+        <figcaption><b>Selected.</b> Select-colour corner brackets (<code>path.map-select</code>), the same mark as the selected cost row; <code>aria-pressed="true"</code>. No box is selected on entry.
+          <span class="spec-ref">§ Map › selection · ux D20</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage" data-spec-box="app-selected-focus" data-spec-force="spec-focus"></div>
+        <figcaption><b>Selected and focus-visible.</b> The brackets and the focus ring show together. <span class="spec-ref">§ Focus and Keyboard › map focus ring</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage" data-spec-box="app-night-crash"></div>
+        <figcaption><b>After a crash, no rule set.</b> The night crash, Tue 2027-01-12 02:05 UTC: both gauges "⊘ no data", hatched, never 0%. Nothing else marks the box: no badge, no colour, no glyph. It recovered after 25 minutes, unnoticed.
+          <span class="spec-ref">Accessible name: “<span data-spec-aname="app-night-crash"></span>”</span>
+          <span class="spec-ref">§ Gauge Values › no data · strategy.md › Unknown is not zero, Seeing costs effort</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage" data-spec-box="app-firing" data-spec-pulse></div>
+        <figcaption><b>Alert firing (the day crash).</b> Wed 10:38: the player's rule <code>app-nodata</code> fires. Amber 2px edge, "▲" at the header's right end, CPU "⊘ no data" in bold amber (a "no data" rule on it); MEM keeps plain "no data". The outline pulses 3 times in step with the strip's row, then the steady edge stays. "Replay animations" re-runs it; under reduced motion the edge appears at once.
+          <span class="spec-ref">Accessible name: “<span data-spec-aname="app-firing"></span>”</span>
+          <span class="spec-ref">§ Map › box › alert glyph, box attributes · Gauge Values › no data alert · motion.md › Alert Attention</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage" data-spec-box="app-acked"></div>
+        <figcaption><b>Alert acknowledged.</b> Amber dashed edge, "△" in the header, no pulse; the CPU gauge stays bold amber "⊘ no data" (the rule is still firing).
+          <span class="spec-ref">Accessible name: “<span data-spec-aname="app-acked"></span>”</span>
+          <span class="spec-ref">§ Map › box › alert glyph · Gauge Values › no data alert</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage" data-spec-box="app-restarting"></div>
+        <figcaption><b>Action in progress: restarting after the crash.</b> Wed 10:41:45: the player restarted at 10:41:00. Progress row "Restarting · up at 10:42:30 UTC" and the bar half full; it moves only as game time moves. Gauges show what frames carry: "no data" while the box is down. A resize reads "Resizing to vm-2 · up at 10:44:00 UTC".
+          <span class="spec-ref">Accessible name: “<span data-spec-aname="app-restarting"></span>”</span>
+          <span class="spec-ref">§ Map › box › progress row · flows/act-on-a-box › Progress and Completion › in progress</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage" data-spec-box="app-gap"></div>
+        <figcaption><b>Gap in the span.</b> At x10,000 a frame spans many minutes: the night crash's recovery, Tue 02:26. The value is back (23%, range 18 to 31%) but some minutes had no data: a ⊘ notch at the track's end.
+          <span class="spec-ref">Accessible name: “<span data-spec-aname="app-gap"></span>”</span>
+          <span class="spec-ref">§ Gauge Values › gap in span · ux D47</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage" data-spec-box="app-stale"></div>
+        <figcaption><b>Not current (reconnecting).</b> After <code>--stale-after</code> without a frame: <code>data-stale="true"</code> on the box and its gauges, fills and values in ink-3. The last data stays on screen.
+          <span class="spec-ref">Accessible name: “<span data-spec-aname="app-stale"></span>”</span>
+          <span class="spec-ref">§ States › reconnecting · Gauge Values › not current · ux D16</span></figcaption></figure>
+    </div>
+    <p class="spec-note"><b>The progress row does not fit on one line.</b> The handoff calls it "a line … at <code>--text-xs</code>", but "Restarting · up at 10:42:30 UTC" in the data face is wider than the box's content at <code>--map-box-w</code> (standard and compact alike), so it wraps to two lines here, and "Resizing to vm-2 · up at 10:44:00 UTC", or an up-at time with a weekday ("up at Wed 01-13 00:12:00 UTC"), is longer still. The handoff does not say whether it wraps, truncates or abbreviates. It also names no class for a line at <code>--text-xs</code>: drawn with <code>.data .ink-2</code> and the token set inline.</p>
+    <p class="spec-note">Two drawings the handoff leaves open. <b>The attention outline</b> (<code>rect.map-attention</code>) has no offset or stroke width in the handoff or in ui_common.css § 5.1 (no <code>stroke-width</code>, so 1px): drawn here 3px outside the box, so the pulse is not hidden under the 2px amber edge. <b>The selection brackets</b> (<code>path.map-select</code>) have no offset or arm length: drawn at <code>--space-2</code> outside the box with <code>--space-4</code> arms, outside the focus ring (offset 4, ui_common.css § 5.1). The not-current accessible name follows the handoff's "last known CPU 23%" literally; it does not say whether the range follows, nor the capital.</p>
+  </section>
+
+  <!-- ================================================================ -->
+  <section class="spec-component" id="map-segment">
+    <h2>Customer segment</h2>
+    <p class="spec-source"><b>screens/game/handoff.md</b> › Map › segment · Tab Switching › segment opens customers · Formats › local time, counts · ux D18</p>
+    <p class="spec-note">The handoff's example names the segment "Small businesses"; this page uses the shared fixture's label, "Bakeries".</p>
+    <div class="spec-grid">
+      <figure class="spec-case"><div class="spec-stage" data-spec-box="seg"></div>
+        <figcaption><b>Default.</b> Dashed outline on the canvas colour, "CUSTOMERS", the label, the count, the segment's local time with its offset. Never selected: activating it opens the Customers tab at the segment.
+          <span class="spec-ref">Accessible name: “<span data-spec-aname="seg"></span>”</span>
+          <span class="spec-ref">§ Map › segment · ux D18</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage" data-spec-box="seg-hover" data-spec-force="spec-hover"></div>
+        <figcaption><b>Hover.</b> Edge ink-2. <span class="spec-ref">ui_common.css § 5.2</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage" data-spec-box="seg-focus" data-spec-force="spec-focus"></div>
+        <figcaption><b>Focus-visible.</b> <code>rect.map-focus</code> outside the segment, as on the box. <span class="spec-ref">§ Focus and Keyboard › map focus ring</span></figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ================================================================ -->
+  <section class="spec-component" id="map-line">
+    <h2>Lines and decorative dots</h2>
+    <p class="spec-source"><b>screens/game/handoff.md</b> › Map › line, line description, dots · States · <b>motion.md</b> › Decorative Dots, Reduced Motion · ux D3, D6, D41, D45</p>
+    <p class="spec-note">The first figure is live: its dots move at <code>--flow-dot-speed</code> (40 px per real second), never following the game speed, while its game runs, this tab is visible, motion is allowed and the toggle beside it is pressed. Try the toolbar's "Reduced motion", the toggle, or switching tabs. The others are fixed states and never move. The handoff does not say whether the dots pass over or under the "⊘ not monitored" tag. The tag is about as wide as <code>--map-col-gap</code> at standard (and wider at compact and in Projection), so dots passing under it would be hidden on almost the whole line: here they pass over it, crossing the text.</p>
+    <div class="spec-grid">
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-stage" data-spec-line="running"></div>
+        <div class="spec-stage-panel" style="padding: var(--space-1) var(--space-4);"><p class="ink-2 spec-mapkey"><button type="button" class="btn btn-quiet btn-sm" data-spec-dots aria-pressed="true">Moving dots</button></p></div>
+        <figcaption><b>Moving: the game runs.</b> Neutral <code>--color-flow-decor</code> dots, from the customers towards the database, one direction (requests only). The line is not interactive and not focusable; "⊘ not monitored" sits at its midpoint. <span class="spec-ref">§ Map › line, dots · motion.md › Decorative Dots · ux D6, D45</span></figcaption>
+      </figure>
+      <figure class="spec-case"><div class="spec-stage" data-spec-line="still"></div>
+        <figcaption><b>Still: reduced motion.</b> The system asks for reduced motion: evenly spaced, still, so the line still shows its direction; the toggle is unavailable. <span class="spec-ref">motion.md › Reduced Motion · ux D45</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage" data-spec-line="still"></div>
+        <figcaption><b>Still: ended.</b> An ended game, or one reviewed from home: the same still dots. Also on a game left, and on one watched after its player left. <span class="spec-ref">motion.md › Decorative Dots · § States › ended, game left, waiting for its player</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage" data-spec-line="still"></div>
+        <figcaption><b>Still: reconnecting.</b> The stream dropped; dots still, the line unchanged (it is not data, so it is not marked not current). <span class="spec-ref">§ States › reconnecting</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage" data-spec-line="still"></div>
+        <figcaption><b>Still: background tab.</b> While the page is hidden the loop stops entirely; the dots resume when the tab is visible again. <span class="spec-ref">§ States › background tab · motion.md › drawn cheaply</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage" data-spec-line="still"></div>
+        <figcaption><b>Still: player stopped them.</b> The map key's toggle unpressed. <span class="spec-ref">§ Map › map key › dots toggle · ux D41</span></figcaption></figure>
+    </div>
+    <p class="spec-note">Line description (the map's <code>.visually-hidden</code> text, with the fixture's segment label): “Lines, in the direction of requests: Bakeries to App server, not monitored. App server to Database, not monitored.”</p>
+  </section>
+
+  <!-- ================================================================ -->
+  <section class="spec-component" id="gauge">
+    <h2>Gauge</h2>
+    <p class="spec-source"><b>screens/game/handoff.md</b> › Gauge Values › value, range, no data, held value, gap in span, alert, no data alert, not current · Formats › percentage · <b>strategy.md</b> › Unknown is not zero · ux D5, D46, D47</p>
+    <p class="spec-note">Shown at the width a gauge has inside a box. The handoff has no "not monitored" gauge: a box shows one gauge per metric its sensors grant, and in v0.2 every box is granted CPU and MEM. What a box with no granted metric shows (no gauge at all, or a "⊘ not monitored" line) is not specified; nothing is drawn for it here.</p>
+    <div class="spec-grid">
+      <figure class="spec-case"><div class="spec-stage-panel spec-gauge-stage">
+          <div class="gauge"><span class="gauge-label">CPU</span><div class="gauge-track"><div class="gauge-fill" style="width:20%"></div><div class="gauge-whisker" style="left:14%;width:13%"></div></div><span class="gauge-value">20%</span></div>
+        </div>
+        <figcaption><b>Value with range.</b> Fill 0 to <code>last</code> (20%); whisker under the track from <code>min</code> to <code>max</code> (14 to 27%) with end ticks. The range is not written; it is in the box's accessible name. <span class="spec-ref">§ Gauge Values › value, range · ux D5</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage-panel spec-gauge-stage">
+          <div class="gauge"><span class="gauge-label">MEM</span><div class="gauge-track"><div class="gauge-fill" style="width:41%"></div><div class="gauge-whisker" style="left:41%;width:0"></div></div><span class="gauge-value">41%</span></div>
+        </div>
+        <figcaption><b>Range, min equals max.</b> The whisker is a single tick. <span class="spec-ref">§ Gauge Values › range</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage-panel spec-gauge-stage">
+          <div class="gauge" data-state="nodata"><span class="gauge-label">CPU</span><div class="gauge-track"><div class="gauge-fill"></div><div class="gauge-whisker"></div></div><span class="gauge-value">⊘ no data</span></div>
+        </div>
+        <figcaption><b>No data.</b> <code>last</code> is <code>null</code>: hatched track, no fill, no whisker, "⊘ no data". Never 0%. <span class="spec-ref">§ Gauge Values › no data · strategy.md › Unknown is not zero</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage-panel spec-gauge-stage stack">
+          <div class="gauge" data-gap="true"><span class="gauge-label">CPU</span><div class="gauge-track"><div class="gauge-fill" style="width:23%"></div><div class="gauge-whisker" style="left:18%;width:13%"></div></div><span class="gauge-value">23%</span></div>
+          <div class="gauge" data-gap="true"><span class="gauge-label">CPU</span><div class="gauge-track"><div class="gauge-fill" style="width:23%"></div><div class="gauge-whisker" style="left:18%;width:13%"></div></div><span class="gauge-value">23%</span></div>
+        </div>
+        <figcaption><b>Held value.</b> Top: a frame with new samples (23%, 18 to 31%, a gap). Bottom: the next frame, <code>samples</code> 0, as most live frames at x100 and below: the gauge is left exactly as it was, value, range and gap mark included, until a frame with samples replaces them. <span class="spec-ref">§ Gauge Values › held value · ux D46</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage-panel spec-gauge-stage">
+          <div class="gauge" data-gap="true"><span class="gauge-label">CPU</span><div class="gauge-track"><div class="gauge-fill" style="width:23%"></div><div class="gauge-whisker" style="left:18%;width:13%"></div></div><span class="gauge-value">23%</span></div>
+        </div>
+        <figcaption><b>Gap in span.</b> <code>nodata_minutes</code> above 0 and the value not <code>null</code>: the ⊘ notch at the track's end. <span class="spec-ref">§ Gauge Values › gap in span · ux D47</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage-panel spec-gauge-stage">
+          <div class="gauge"><span class="gauge-label">CPU</span><div class="gauge-track"><div class="gauge-fill" style="width:92%"></div><div class="gauge-whisker" style="left:84%;width:13%"></div></div><span class="gauge-value">92%</span></div>
+        </div>
+        <figcaption><b>High, no rule: neutral.</b> 92% with no rule of the player's on it stays grey: no UI threshold colours a gauge. <span class="spec-ref">§ Gauge Values › alert · strategy.md › Seeing costs effort · ux D5</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage-panel spec-gauge-stage">
+          <div class="gauge" data-state="alert"><span class="gauge-label">CPU</span><div class="gauge-track"><div class="gauge-fill" style="width:92%"></div><div class="gauge-whisker" style="left:84%;width:13%"></div></div><span class="gauge-value">▲ 92%</span></div>
+        </div>
+        <figcaption><b>Alert firing.</b> The same 92% while the player's <code>app-cpu-high</code> (CPU above 80%) fires, unacknowledged: amber fill, bold amber "▲ 92%". <span class="spec-ref">§ Gauge Values › alert · ux D5</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage-panel spec-gauge-stage">
+          <div class="gauge" data-state="alert"><span class="gauge-label">CPU</span><div class="gauge-track"><div class="gauge-fill" style="width:92%"></div><div class="gauge-whisker" style="left:84%;width:13%"></div></div><span class="gauge-value">△ 92%</span></div>
+        </div>
+        <figcaption><b>Alert acknowledged.</b> Still amber while it fires; "△" once acknowledged. <span class="spec-ref">§ Gauge Values › alert</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage-panel spec-gauge-stage">
+          <div class="gauge" data-state="nodata"><span class="gauge-label">CPU</span><div class="gauge-track"><div class="gauge-fill"></div><div class="gauge-whisker"></div></div><span class="gauge-value">⊘ no data</span></div>
+        </div>
+        <figcaption><b>Alert on a metric with no data.</b> <code>app-cpu-high</code> firing when CPU then has no data: <code>nodata</code> wins, plain "⊘ no data"; the box's edge and header glyph carry the alert. <span class="spec-ref">§ Gauge Values › alert</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage-panel spec-gauge-stage">
+          <div class="gauge" data-state="nodata" data-alert="true"><span class="gauge-label">CPU</span><div class="gauge-track"><div class="gauge-fill"></div><div class="gauge-whisker"></div></div><span class="gauge-value">⊘ no data</span></div>
+        </div>
+        <figcaption><b>No-data alert.</b> The rule firing is a "no data" rule (<code>app-nodata</code>, condition <code>=nodata</code>), acknowledged or not: hatched track and "⊘ no data" in bold amber. <span class="spec-ref">§ Gauge Values › no data alert</span></figcaption></figure>
+      <figure class="spec-case"><div class="spec-stage-panel spec-gauge-stage">
+          <div class="gauge" data-stale="true"><span class="gauge-label">CPU</span><div class="gauge-track"><div class="gauge-fill" style="width:20%"></div><div class="gauge-whisker" style="left:14%;width:13%"></div></div><span class="gauge-value">20%</span></div>
+        </div>
+        <figcaption><b>Not current.</b> Reconnecting, past <code>--stale-after</code>: fill and value in ink-3; the box's accessible name reads "last known CPU 20%". <span class="spec-ref">§ Gauge Values › not current · ux D16</span></figcaption></figure>
+    </div>
+    <p class="spec-note">Gauges inside a box are drawn in every map-box figure above, in a <code>foreignObject</code> as the handoff asks: healthy, no data, no-data alert, gap, not current.</p>
+  </section>
+
+  <!-- ================================================================ -->
+  <section class="spec-component" id="whole-map">
+    <h2>The whole map</h2>
+    <p class="spec-source"><b>screens/game/handoff.md</b> › Map › columns, fit, map key, line description · Focus and Keyboard › map keys · Responsive Behavior · ux D21, D31</p>
+    <div class="spec-grid">
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-stage" data-spec-map="healthy" data-status="running"></div>
+        <div class="spec-stage-panel" style="padding: var(--space-1) var(--space-4);">
+          <p class="ink-2 spec-mapkey spread"><span>⊘ <button type="button" class="term">no data</button> · ⊘ <button type="button" class="term">not monitored</button> · ▲ <button type="button" class="term">firing</button> · △ <button type="button" class="term">acknowledged</button></span>
+          <button type="button" class="btn btn-quiet btn-sm" data-spec-dots aria-pressed="true">Moving dots</button></p>
+        </div>
+        <figcaption><b>Live, at scale 1 for this browser window.</b> Wed 2027-01-20 10:30 UTC, healthy, running. Segments first, then the boxes in the journey's order; columns <code>--map-col-gap</code> apart, nodes <code>--map-box-w</code> wide, <code>--map-pad</code> around. Keyboard: Tab into the map (one stop, first the segment, or the selected box), Left/Right between columns, Home/End, Enter or Space selects a box, Escape deselects. <span class="spec-ref">§ Map › columns · Focus and Keyboard › map keys · ux D21</span></figcaption>
+      </figure>
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-frame-wrap spec-frame-1440"><iframe data-spec-frame="map.html" width="1440" height="900" title="Game screen at 1440 by 900, the map at the day crash"></iframe></div>
+        <figcaption><b>Standard: a 1440×900 window (shown at 75%).</b> The day crash at Wed 10:41 UTC, x1: <code>app-nodata</code> firing on the app. Top bar, alert strip, notices and rail are placeholders of their real heights and widths, so the map region has its real size; the scale the fit rule chose is written in the top-bar placeholder. <span class="spec-ref">§ Map › fit · Responsive Behavior › standard</span></figcaption>
+      </figure>
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-frame-wrap spec-frame-1280"><iframe data-spec-frame="map.html" width="1280" height="720" title="Game screen at 1280 by 720, the map at the day crash"></iframe></div>
+        <figcaption><b>Compact: a 1280×720 window (shown at 75%), the smallest supported.</b> Compact tokens apply (narrower nodes and gaps, narrower rail); the height is short (shorter notices strip). The drawing scales down uniformly to fit the region, never above 1 and never below <code>--map-scale-min</code> (0.75); below that the region scrolls. No pan, no zoom. <span class="spec-ref">§ Map › fit · Responsive Behavior › compact, short · ux D21, D24</span></figcaption>
+      </figure>
+    </div>
+    <p class="spec-note">With this three-node map the drawing fits at 1280×720 in the default display, so the fit rule leaves it at scale 1; in Projection mode (toolbar) the wider nodes and wider rail no longer leave room, and the drawing scales down slightly at both sizes (the frame writes the scale). The floor, <code>--map-scale-min</code>, is not reached by this scenario. At compact and in Projection the "⊘ not monitored" tag is wider than <code>--map-col-gap</code>, so the boxes cover its ends; the handoff does not say what gives way.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var SVG = "http://www.w3.org/2000/svg";
+
+  /* ---------- Fixture ---------------------------------------------------- */
+  var APP = { type: "box", id: "app", kindTag: "SERVER", kindWord: "server", label: "App server", size: "vm-1", vcpu: "1 vCPU", ram: "2 GB" };
+  var DB = { type: "box", id: "db", kindTag: "DATABASE", kindWord: "database", label: "Database", size: "db-1", vcpu: "1 vCPU", ram: "2 GB" };
+  function g(label, last, min, max, more) { var o = { label: label, last: last, min: min, max: max }; for (var k in more || {}) o[k] = more[k]; return o; }
+  function nd(label, more) { var o = { label: label, last: null }; for (var k in more || {}) o[k] = more[k]; return o; }
+  function box(base, more) { var o = {}; for (var k in base) o[k] = base[k]; for (k in more) o[k] = more[k]; return o; }
+  var appHealthy = [g("CPU", 20, 14, 27), g("MEM", 41, 41, 41)];
+  var appDown = [nd("CPU", { alert: true }), nd("MEM")];
+  var SEG = { type: "segment", id: "bakeries", label: "Bakeries", count: "11 customers", local: "11:30", offset: "UTC+01:00" };
+
+  var NODES = {
+    "app-healthy": box(APP, { gauges: appHealthy }),
+    "db-healthy": box(DB, { gauges: [g("CPU", 6, 4, 9), g("MEM", 38, 38, 38)] }),
+    "app-hover": box(APP, { gauges: appHealthy }),
+    "app-focus": box(APP, { gauges: appHealthy }),
+    "app-selected": box(APP, { gauges: appHealthy, selected: true }),
+    "app-selected-focus": box(APP, { gauges: appHealthy, selected: true }),
+    "app-night-crash": box(APP, { gauges: [nd("CPU"), nd("MEM")] }),
+    "app-firing": box(APP, { gauges: appDown, alert: "firing", rule: "app-nodata", isNew: true }),
+    "app-acked": box(APP, { gauges: appDown, alert: "acknowledged", rule: "app-nodata" }),
+    "app-restarting": box(APP, { gauges: appDown, alert: "acknowledged", rule: "app-nodata",
+      busy: { text: "Restarting · up at 10:42:30 UTC", name: "Restarting, up at 10:42:30 UTC.", valuetext: "Up at 10:42:30 UTC", pct: 50 } }),
+    "app-gap": box(APP, { gauges: [g("CPU", 23, 18, 31, { gap: true }), g("MEM", 41, 40, 42, { gap: true })] }),
+    "app-stale": box(APP, { gauges: appHealthy, stale: true }),
+    "seg": SEG, "seg-hover": SEG, "seg-focus": SEG
+  };
+  var MAPS = {
+    healthy: { columns: [[SEG], [box(APP, { gauges: appHealthy })], [box(DB, { gauges: [g("CPU", 6, 4, 9), g("MEM", 38, 38, 38)] })]] },
+    crash: { columns: [[box(SEG, { local: "11:41" })], [box(APP, { gauges: appDown, alert: "firing", rule: "app-nodata" })], [box(DB, { gauges: [g("CPU", 3, 2, 6), g("MEM", 38, 38, 38)] })]] }
+  };
+  var LINES = [["bakeries", "app"], ["app", "db"]];
+
+  /* ---------- Tokens ----------------------------------------------------- */
+  function tok(n) { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(n)); }
+  var T;
+  function readTokens() {
+    T = { w: tok("--map-box-w"), col: tok("--map-col-gap"), row: tok("--map-row-gap"), pad: tok("--map-pad"),
+      s1: tok("--space-1"), s2: tok("--space-2"), s3: tok("--space-3"), s4: tok("--space-4"), s6: tok("--space-6"), s12: tok("--space-12"),
+      xs: tok("--text-xs"), md: tok("--text-md"), lead: tok("--leading-tight"), rsm: tok("--radius-sm"), rmd: tok("--radius-md"),
+      dotGap: tok("--flow-dot-gap"), dotR: tok("--flow-dot-r"), speed: tok("--flow-dot-speed"), minScale: tok("--map-scale-min") };
+  }
+
+  /* ---------- Helpers ---------------------------------------------------- */
+  function el(name, attrs, parent, text) {
+    var e = document.createElementNS(SVG, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function h(tag, cls, parent, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  function gaugeEl(gg, stale, alertState) {
+    var d = h("div", "gauge");
+    var nodata = gg.last == null;
+    if (nodata) d.setAttribute("data-state", "nodata");
+    else if (gg.ruleAlert) d.setAttribute("data-state", "alert");
+    if (nodata && gg.alert) d.setAttribute("data-alert", "true");
+    if (!nodata && gg.gap) d.setAttribute("data-gap", "true");
+    if (stale) d.setAttribute("data-stale", "true");
+    h("span", "gauge-label", d, gg.label);
+    var tr = h("div", "gauge-track", d);
+    var f = h("div", "gauge-fill", tr), wk = h("div", "gauge-whisker", tr);
+    if (!nodata) { f.style.width = gg.last + "%"; wk.style.left = gg.min + "%"; wk.style.width = (gg.max - gg.min) + "%"; }
+    h("span", "gauge-value", d, nodata ? "⊘ no data" : gg.last + "%");
+    return d;
+  }
+
+  function accessibleName(n) {
+    if (n.type === "segment") return n.label + ", customers, " + n.count + ", local time " + n.local + ". Opens the Customers tab.";
+    var s = n.label + ", " + n.kindWord + ", size " + n.size + ", " + n.vcpu + ", " + n.ram + ".";
+    n.gauges.forEach(function (gg) {
+      var lk = n.stale ? "last known " : "";
+      if (gg.last == null) s += " " + lk + gg.label + " no data.";
+      else s += " " + lk + gg.label + " " + gg.last + "%, range " + gg.min + " to " + gg.max + "%" + (gg.gap ? ", with minutes of no data" : "") + ".";
+    });
+    s += n.alert === "firing" ? " Alert firing: " + n.rule + "." : n.alert === "acknowledged" ? " Alert acknowledged: " + n.rule + "." : " No alert.";
+    if (n.busy) s += " " + n.busy.name;
+    return s;
+  }
+
+  /* Draw one node into svg parent at (0,0); returns {g, w, h}. */
+  function drawNode(parent, n, opts) {
+    opts = opts || {};
+    var w = T.w, isBox = n.type === "box";
+    var grp = el("g", { "class": isBox ? "map-box-hit" : "map-segment-hit", role: "button", tabindex: opts.tabindex != null ? opts.tabindex : "0", "aria-label": accessibleName(n), "data-node": n.id }, parent);
+    if (isBox) {
+      grp.setAttribute("aria-pressed", n.selected ? "true" : "false");
+      if (n.selected) grp.setAttribute("data-selected", "true");
+      if (n.alert) grp.setAttribute("data-alert", n.alert);
+      if (n.isNew) { grp.setAttribute("data-new", "true"); grp.setAttribute("data-spec-pulse", ""); }
+      if (n.busy) grp.setAttribute("data-busy", "true");
+      if (n.stale) grp.setAttribute("data-stale", "true");
+    }
+    if (opts.force) grp.classList.add(opts.force);
+    var att = isBox ? el("rect", { "class": "map-attention", rx: T.rsm }, grp) : null;
+    var foc = el("rect", { "class": "map-focus", rx: T.rmd }, grp);
+    var sel = isBox ? el("path", { "class": "map-select" }, grp) : null;
+    var body = el("rect", { "class": isBox ? "map-box" : "map-segment", width: w, rx: T.rsm }, grp);
+    var y;
+    if (isBox) {
+      var headH = Math.round(T.xs * T.lead + 2 * T.s2);
+      el("rect", { "class": "map-box-head", x: 1, y: 1, width: w - 2, height: headH - 1 }, grp);
+      el("text", { "class": "map-kind", x: T.s3, y: headH / 2, "dominant-baseline": "central" }, grp, n.kindTag);
+      if (n.alert) el("text", { "class": "map-glyph-alert", x: w - T.s3, y: headH / 2, "text-anchor": "end", "dominant-baseline": "central" }, grp, n.alert === "firing" ? "▲" : "△");
+      y = headH + T.s2;
+      el("text", { "class": "map-name", x: T.s3, y: y + T.md * 0.85 }, grp, n.label);
+      y += T.md * T.lead + T.s1;
+      el("text", { "class": "map-sub", x: T.s3, y: y + T.xs * 0.85 }, grp, n.size + " · " + n.vcpu + " · " + n.ram);
+      y += T.xs * T.lead + T.s2;
+      var fo = el("foreignObject", { x: T.s3, y: y, width: w - 2 * T.s3, height: 1000 }, grp);
+      var st = h("div", "stack"); fo.appendChild(st);
+      n.gauges.forEach(function (gg) { st.appendChild(gaugeEl(gg, n.stale)); });
+      if (n.busy) {
+        var pr = h("div", "stack", st); pr.style.gap = "var(--space-1)";
+        var line = h("div", "data ink-2", pr, n.busy.text); line.style.fontSize = "var(--text-xs)";
+        var bar = h("div", "progress", pr); bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-valuetext", n.busy.valuetext);
+        h("div", "progress-fill", bar).style.width = n.busy.pct + "%";
+      }
+      var fh = st.offsetHeight;
+      fo.setAttribute("height", fh);
+      y += fh + T.s3;
+    } else {
+      y = T.s3;
+      el("text", { "class": "map-kind", x: T.s3, y: y + T.xs * 0.85 }, grp, "CUSTOMERS");
+      y += T.xs * T.lead + T.s1;
+      el("text", { "class": "map-name", x: T.s3, y: y + T.md * 0.85 }, grp, n.label);
+      y += T.md * T.lead + T.s1;
+      el("text", { "class": "map-sub", x: T.s3, y: y + T.xs * 0.85 }, grp, n.count);
+      y += T.xs * T.lead + T.s1;
+      el("text", { "class": "map-sub", x: T.s3, y: y + T.xs * 0.85 }, grp, n.local + " local (" + n.offset + ")");
+      y += T.xs * T.lead + T.s3;
+    }
+    var hh = Math.round(y);
+    body.setAttribute("height", hh);
+    var f = 4; /* focus ring offset, ui_common.css § 5.1 ("offset 4") */
+    foc.setAttribute("x", -f); foc.setAttribute("y", -f); foc.setAttribute("width", w + 2 * f); foc.setAttribute("height", hh + 2 * f);
+    if (att) { var a = 3; att.setAttribute("x", -a); att.setAttribute("y", -a); att.setAttribute("width", w + 2 * a); att.setAttribute("height", hh + 2 * a); }
+    if (sel) {
+      var o = T.s2, L = T.s4, x0 = -o, y0 = -o, x1 = w + o, y1 = hh + o;
+      sel.setAttribute("d", "M" + x0 + " " + (y0 + L) + "V" + y0 + "H" + (x0 + L) + "M" + (x1 - L) + " " + y0 + "H" + x1 + "V" + (y0 + L) +
+        "M" + x1 + " " + (y1 - L) + "V" + y1 + "H" + (x1 - L) + "M" + (x0 + L) + " " + y1 + "H" + x0 + "V" + (y1 - L));
+    }
+    return { g: grp, w: w, h: hh, node: n };
+  }
+
+  /* ---------- Lines and dots -------------------------------------------- */
+  var lines = [], raf = null;
+  function dotsChoice() { try { return localStorage.getItem("archgm.dots") || "moving"; } catch (e) { return window.__dots || "moving"; } }
+  function setDotsChoice(v) { try { localStorage.setItem("archgm.dots", v); } catch (e) { window.__dots = v; } }
+  function reduced() { return window.archgmSpec ? archgmSpec.reduced() : matchMedia("(prefers-reduced-motion: reduce)").matches; }
+  function moving(L) { return L.status === "running" && !document.hidden && !reduced() && dotsChoice() === "moving"; }
+
+  function drawLine(parent, x0, y0, x1, y1, status) {
+    var grp = el("g", { "aria-hidden": "true" }, parent);
+    var arrow = T.s2, half = T.s1;
+    var dx = x1 - x0, dy = y1 - y0, len = Math.sqrt(dx * dx + dy * dy), ux = dx / len, uy = dy / len;
+    var bx = x1 - ux * arrow, by = y1 - uy * arrow;
+    el("path", { "class": "map-line", d: "M" + x0 + " " + y0 + "L" + bx + " " + by }, grp);
+    el("path", { "class": "map-line-arrow", d: "M" + x1 + " " + y1 + "L" + (bx - uy * half) + " " + (by + ux * half) + "L" + (bx + uy * half) + " " + (by - ux * half) + "Z" }, grp);
+    var mx = (x0 + bx) / 2, my = (y0 + by) / 2;
+    var bg = el("rect", { "class": "map-line-tag-bg" }, grp);
+    var tx = el("text", { "class": "map-line-tag", x: mx, y: my, "text-anchor": "middle", "dominant-baseline": "central" }, grp, "⊘ not monitored");
+    var bb = tx.getBBox();
+    bg.setAttribute("x", bb.x - T.s1); bg.setAttribute("y", bb.y - 1); bg.setAttribute("width", bb.width + 2 * T.s1); bg.setAttribute("height", bb.height + 2);
+    /* dots over the tag: under it they would be hidden on most of a line (see the note) */
+    var dl = len - arrow, n = Math.floor(dl / T.dotGap) + 1, circles = [];
+    for (var i = 0; i < n; i++) circles.push(el("circle", { "class": "map-dot", r: T.dotR }, grp));
+    var L = { x0: x0, y0: y0, ux: ux, uy: uy, len: dl, circles: circles, status: status, phase: 0 };
+    lines.push(L);
+    place(L, 0);
+    return L;
+  }
+  function place(L, phase) {
+    L.phase = phase;
+    L.circles.forEach(function (c, k) {
+      var p = phase + k * T.dotGap;
+      if (p > L.len) { c.setAttribute("visibility", "hidden"); return; }
+      c.removeAttribute("visibility");
+      c.setAttribute("cx", L.x0 + L.ux * p); c.setAttribute("cy", L.y0 + L.uy * p);
+    });
+  }
+  function frame(ts) {
+    var any = false, phase = (ts / 1000 * T.speed) % T.dotGap;
+    lines.forEach(function (L) { if (moving(L)) { any = true; place(L, phase); } });
+    raf = any ? requestAnimationFrame(frame) : null;
+  }
+  function updateDots() {
+    if (!raf && lines.some(moving)) raf = requestAnimationFrame(frame);
+    document.querySelectorAll("[data-spec-dots]").forEach(function (b) {
+      if (reduced()) { b.setAttribute("aria-pressed", "false"); b.setAttribute("aria-disabled", "true"); b.setAttribute("aria-describedby", "tip-reduced"); }
+      else { b.setAttribute("aria-pressed", dotsChoice() === "moving" ? "true" : "false"); b.removeAttribute("aria-disabled"); b.removeAttribute("aria-describedby"); }
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-spec-dots]");
+    if (b) { if (b.getAttribute("aria-disabled") !== "true") { setDotsChoice(dotsChoice() === "moving" ? "stopped" : "moving"); updateDots(); } return; }
+    if (e.target.closest("[data-spec-replay]")) {
+      document.querySelectorAll("[data-spec-pulse]").forEach(function (gp) { gp.setAttribute("data-new", "false"); void gp.getBoundingClientRect(); gp.setAttribute("data-new", "true"); });
+    }
+  });
+  /* The app clears data-new after the attention cycles; so does this page. */
+  document.addEventListener("animationend", function (e) {
+    var gp = e.target.closest && e.target.closest("[data-spec-pulse]");
+    if (gp && e.animationName === "map-attention") gp.setAttribute("data-new", "false");
+  }, true);
+  document.addEventListener("visibilitychange", updateDots);
+
+  /* ---------- Map -------------------------------------------------------- */
+  function drawMap(host, def, status, interactive) {
+    host.innerHTML = "";
+    var svg = el("svg", { "class": "map-canvas spec-map-svg", role: "group", "aria-label": "Map" }, null);
+    var desc = el("desc", {}, svg, "Lines, in the direction of requests: Bakeries to App server, not monitored. App server to Database, not monitored.");
+    desc.id = "map-desc-" + Math.random().toString(36).slice(2);
+    svg.setAttribute("aria-describedby", desc.id);
+    host.appendChild(svg);
+    var gridG = el("g", { "aria-hidden": "true" }, svg);
+    var segG = el("g", {}, svg), lineG = el("g", {}, svg), boxG = el("g", {}, svg);
+    var placed = {}, cols = [];
+    def.columns.forEach(function (col) {
+      var items = col.map(function (n) { var d = drawNode(n.type === "box" ? boxG : segG, n, { tabindex: "-1" }); placed[n.id] = d; return d; });
+      cols.push(items);
+    });
+    var colH = cols.map(function (c) { return c.reduce(function (s, d) { return s + d.h; }, 0) + (c.length - 1) * T.row; });
+    var maxH = Math.max.apply(null, colH);
+    var W = 2 * T.pad + cols.length * T.w + (cols.length - 1) * T.col, H = 2 * T.pad + maxH;
+    cols.forEach(function (c, i) {
+      var x = T.pad + i * (T.w + T.col), y = T.pad + (maxH - colH[i]) / 2;
+      c.forEach(function (d) { d.x = x; d.y = y; d.g.setAttribute("transform", "translate(" + x + " " + y + ")"); y += d.h + T.row; });
+    });
+    for (var gx = T.s6; gx < W; gx += T.s6) for (var gy = T.s6; gy < H; gy += T.s6) el("circle", { "class": "map-grid-dot", cx: gx, cy: gy, r: 1 }, gridG);
+    LINES.forEach(function (p) {
+      var a = placed[p[0]], b = placed[p[1]];
+      drawLine(lineG, a.x + a.w, a.y + a.h / 2, b.x, b.y + b.h / 2, status);
+    });
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("width", W); svg.setAttribute("height", H);
+    /* roving tabindex: segment first, else the selected box */
+    var order = []; cols.forEach(function (c, i) { c.forEach(function (d, j) { order.push({ d: d, col: i, row: j }); }); });
+    var start = order.filter(function (o) { return o.d.g.getAttribute("data-selected") === "true"; })[0] || order[0];
+    start.d.g.setAttribute("tabindex", "0");
+    if (interactive) wireKeys(order);
+    return { svg: svg, W: W, H: H };
+  }
+  function wireKeys(order) {
+    function idx(g) { for (var i = 0; i < order.length; i++) if (order[i].d.g === g) return i; return -1; }
+    function go(i) { order.forEach(function (o) { o.d.g.setAttribute("tabindex", "-1"); }); var g = order[i].d.g; g.setAttribute("tabindex", "0"); g.focus(); }
+    function activate(g) {
+      if (!g.classList.contains("map-box-hit")) return;   /* a segment opens the Customers tab: no rail on this page */
+      var was = g.getAttribute("data-selected") === "true";
+      order.forEach(function (o) { if (o.d.g.classList.contains("map-box-hit")) { o.d.g.removeAttribute("data-selected"); o.d.g.setAttribute("aria-pressed", "false"); } });
+      if (!was) { g.setAttribute("data-selected", "true"); g.setAttribute("aria-pressed", "true"); }
+    }
+    order.forEach(function (o) {
+      o.d.g.addEventListener("click", function () { activate(o.d.g); });
+      o.d.g.addEventListener("keydown", function (e) {
+        var i = idx(o.d.g), c = order[i].col;
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          var tc = c + (e.key === "ArrowRight" ? 1 : -1), best = -1, bd = Infinity;
+          order.forEach(function (p, j) { if (p.col === tc) { var dd = Math.abs((p.d.y + p.d.h / 2) - (o.d.y + o.d.h / 2)); if (dd < bd) { bd = dd; best = j; } } });
+          if (best >= 0) go(best); e.preventDefault();
+        } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          var t = i + (e.key === "ArrowDown" ? 1 : -1); if (order[t] && order[t].col === c) go(t); e.preventDefault();
+        } else if (e.key === "Home") { go(0); e.preventDefault(); }
+        else if (e.key === "End") { go(order.length - 1); e.preventDefault(); }
+        else if (e.key === "Enter" || e.key === " ") { activate(o.d.g); e.preventDefault(); }
+        else if (e.key === "Escape") { order.forEach(function (p) { if (p.d.g.getAttribute("data-selected") === "true") activate(p.d.g); }); }
+      });
+    });
+  }
+
+  /* ---------- Single node and line-strip figures ------------------------- */
+  function drawSingle(host) {
+    host.innerHTML = "";
+    var n = NODES[host.getAttribute("data-spec-box")], m = T.s2 + T.s3;
+    var svg = el("svg", { "class": "map-canvas spec-map-svg" }, null);
+    host.appendChild(svg);
+    var d = drawNode(svg, n, { force: host.getAttribute("data-spec-force") || null, tabindex: "0" });
+    d.g.setAttribute("transform", "translate(" + m + " " + m + ")");
+    svg.setAttribute("width", d.w + 2 * m); svg.setAttribute("height", d.h + 2 * m);
+    if (d.g.classList.contains("map-box-hit")) d.g.addEventListener("click", function () {
+      var on = d.g.getAttribute("data-selected") !== "true";
+      if (on) d.g.setAttribute("data-selected", "true"); else d.g.removeAttribute("data-selected");
+      d.g.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    var cap = document.querySelector('[data-spec-aname="' + host.getAttribute("data-spec-box") + '"]');
+    if (cap) cap.textContent = accessibleName(n);
+  }
+  function drawStrip(host) {
+    host.innerHTML = "";
+    var status = host.getAttribute("data-spec-line"), stub = T.s6, hh = T.s12 + T.s4;
+    var W = T.col + 2 * stub, svg = el("svg", { "class": "map-canvas spec-map-svg", width: W, height: hh, "aria-hidden": "true" }, null);
+    host.appendChild(svg);
+    el("rect", { "class": "map-segment", x: -T.w + stub, y: T.s2, width: T.w, height: hh - 2 * T.s2, rx: T.rsm }, svg);
+    var lg = el("g", {}, svg);
+    el("rect", { "class": "map-box", x: W - stub, y: T.s2, width: T.w, height: hh - 2 * T.s2, rx: T.rsm }, svg);
+    drawLine(lg, stub, hh / 2, W - stub, hh / 2, status === "running" ? "running" : "still");
+  }
+
+  /* ---------- Frame mode: this page inside its own window frames --------- */
+  var framed = window.self !== window.top;
+  if (framed) {
+    document.body.className = "";
+    document.body.innerHTML =
+      '<div class="layout-game">' +
+      '<div class="layout-game-topbar topbar"><div class="spec-ph">top bar, not drawn here · map scale <b id="spec-scale"></b></div></div>' +
+      '<div class="layout-game-banners"></div>' +
+      '<section class="layout-game-alerts alert-strip"><div class="spec-ph" style="height: var(--alert-row-h)">alert strip: one row, app-nodata firing (not drawn here)</div></section>' +
+      '<div class="layout-game-body">' +
+      '<main class="layout-stage"><section class="spec-region" aria-labelledby="map-h"><h2 id="map-h" class="visually-hidden">Map</h2><div class="spec-fit"></div>' +
+      '<p class="ink-2 spec-mapkey spread"><span>⊘ <button type="button" class="term">no data</button> · ⊘ <button type="button" class="term">not monitored</button> · ▲ <button type="button" class="term">firing</button> · △ <button type="button" class="term">acknowledged</button></span>' +
+      '<button type="button" class="btn btn-quiet btn-sm" data-spec-dots aria-pressed="true">Moving dots</button></p>' +
+      '<span class="visually-hidden" id="tip-reduced">Dots stay still while your system asks for reduced motion.</span></section>' +
+      '<section><div class="spec-ph">notices strip (--notices-h), not drawn here</div></section></main>' +
+      '<aside class="layout-rail"><div class="spec-ph">rail (--rail-w), not drawn here</div></aside>' +
+      '</div></div>';
+  }
+
+  function renderAll() {
+    if (raf) { cancelAnimationFrame(raf); raf = null; }
+    lines = [];
+    readTokens();
+    if (framed) {
+      var fit = document.querySelector(".spec-fit");
+      var m = drawMap(fit, MAPS.crash, "running", true);
+      var rw = fit.clientWidth, rh = fit.clientHeight;
+      var s = Math.min(1, rw / m.W, rh / m.H);
+      if (s < T.minScale) s = T.minScale;
+      m.svg.setAttribute("width", Math.floor(m.W * s)); m.svg.setAttribute("height", Math.floor(m.H * s));
+      document.getElementById("spec-scale").textContent = s.toFixed(2) + (s === 1 ? " (fits)" : s === T.minScale ? " (floor: region scrolls)" : " (scaled to fit)");
+    } else {
+      document.querySelectorAll("[data-spec-box]").forEach(drawSingle);
+      document.querySelectorAll("[data-spec-line]").forEach(drawStrip);
+      document.querySelectorAll("[data-spec-map]").forEach(function (host) { drawMap(host, MAPS[host.getAttribute("data-spec-map")], host.getAttribute("data-status"), true); });
+    }
+    updateDots();
+  }
+  document.addEventListener("spec-change", renderAll);
+  window.addEventListener("resize", function () { if (framed) renderAll(); });
+})();
+</script>
+</body>
+</html>

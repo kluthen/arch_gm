@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: Home and result</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+<style>
+  /* SPECIMEN LAYOUT ONLY: stage widths and skeleton bar widths. No
+     component is restyled here. */
+  .stage-page { width: 100%; }
+  .stage-dialog { width: var(--dialog-w); }
+  .stage-half { width: calc(var(--page-w) / 2); }
+  .stage-row { width: calc(var(--page-w) - var(--space-12)); }
+  .sk-w-20 { width: 20%; } .sk-w-30 { width: 30%; } .sk-w-50 { width: 50%; }
+  .sk-w-70 { width: 70%; } .sk-w-90 { width: 90%; }
+  .sk-hero { width: 30%; min-height: var(--text-hero); }
+  /* Stand-ins for a text size the handoff names and ui_common.css has no
+     class for (see the notes on this page). */
+  .spec-text-sm { font-size: var(--text-sm); }
+  .spec-text-lg { font-size: var(--text-lg); }
+</style>
+</head>
+<body class="spec-body">
+<header class="spec-header">
+  <h1>Home and result</h1>
+  <nav><a href="index.html" data-spec-carry>All specimens</a></nav>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+  <p class="spec-lead">Home (route <span class="data">/</span>: the games on this server, then the scenarios, and the delete dialog) and the result (route <span class="data">/games/{id}/result</span>), in every state their handoffs give. The games are all of "Ten customers, one server": one played from this tab, one played in another browser, one waiting, one lost with 2 customers after the day crash was never fixed, one won with 11.</p>
+
+  <p class="spec-note">Two stand-in classes on this page, <span class="data">.spec-text-sm</span> and <span class="data">.spec-text-lg</span>, set a text size the handoffs name (<span class="data">--text-sm</span>, <span class="data">--text-lg</span>) on an element for which ui_common.css has no class. The handoff does not say which class carries those sizes.</p>
+
+  <!-- =================================================================
+       HOME
+       ================================================================= -->
+
+  <section class="spec-component" id="home-header">
+    <h2>Home: header</h2>
+    <p class="spec-source"><b>screens/home/handoff.md</b> › Components and Content › Header · Layout Tree › page title · ux D17</p>
+    <div class="spec-grid">
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <header class="stack">
+            <h1 class="page-title" tabindex="-1">arch_gm</h1>
+            <p class="ink-2">A teaching game about service architecture and SRE: run a service, keep its customers, watch the money.</p>
+          </header>
+        </div>
+        <figcaption><b>Default.</b> Product name (<span class="data">h1.page-title</span>, <span class="data">tabindex -1</span>: focus lands here after an in-app move to home) and the tagline. The document title is "arch_gm". <span class="spec-ref">§ Header › Product name, Tagline · Layout Tree › Page title · ux D17</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="spec-component" id="home-games">
+    <h2>Home: games list</h2>
+    <p class="spec-source"><b>screens/home/handoff.md</b> › Components and Content › Games · Focus and Keyboard · <b>flows/home-to-game/handoff.md</b> › From the Games List · ux D17, D33, D38, D52, D58</p>
+    <p class="spec-note">The chip sits inside a plain <span class="data">span</span> in the status cell: a <span class="data">.chip</span> placed directly in the cell's <span class="data">.stack</span> (a flex column) stretches to the cell's full width. The handoff does not say how to keep it at its own width.</p>
+    <p class="spec-note">The column heads "Status" and "Game time" are <span class="data">button.term</span> inside a <span class="data">th</span>. A button does not inherit the header's capitals and letter spacing (the browser resets <span class="data">text-transform</span> and <span class="data">letter-spacing</span> on buttons, and <span class="data">.term</span> resets only <span class="data">font</span>), so these two heads render in mixed case beside the capitalised ones. Drawn as ui_common.css renders it.</p>
+    <p class="spec-note">Watch, Review and Return to the game are links styled <span class="data">.btn.btn-sm</span>. ui_common.css's <span class="data">a</span> rule underlines them and <span class="data">.btn</span> does not remove it, so they render underlined, unlike Resume and Delete. Drawn as it renders.</p>
+    <p class="spec-note">At the standard width (the design size) the table's automatic layout wraps the game id at its hyphen ("first-server-" / "5") and the game time onto two lines, while the handoff's Responsive Behavior has the game time wrap only at compact width and says nothing about the game id. ui_common.css sets no column widths and no <span class="data">nowrap</span> on these cells. Drawn as it renders.</p>
+    <div class="spec-grid">
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-stage stage-page">
+          <div class="layout-page">
+            <section class="stack-lg" aria-labelledby="g1-h">
+              <h2 class="caps ink-3" id="g1-h" tabindex="-1">Games</h2>
+              <p role="status" class="ink-2 spec-text-sm"></p>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Scenario</th>
+                    <th scope="col">Game</th>
+                    <th scope="col"><button type="button" class="term" data-term="game status">Status</button></th>
+                    <th scope="col"><button type="button" class="term" data-term="game time">Game time</button></th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ink-1">Ten customers, one server</td>
+                    <td class="data">first-server-5</td>
+                    <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2">Being played from this tab. Unless you return, it is left within 30 seconds.</span></div></td>
+                    <td class="num">Wed 2027-01-20 10:41 UTC</td>
+                    <td><div class="stack"><div class="cluster"><a class="btn btn-sm" href="#" aria-label="Return to the game first-server-5">Return to the game</a></div></div></td>
+                  </tr>
+                  <tr>
+                    <td class="ink-1">Ten customers, one server</td>
+                    <td class="data">first-server-4</td>
+                    <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2">Being played in a browser. A closed tab frees it within 30 seconds.</span></div></td>
+                    <td class="num">Tue 2027-01-12 02:10 UTC</td>
+                    <td><div class="stack"><div class="cluster"><a class="btn btn-sm" href="#" aria-label="Watch first-server-4">Watch</a></div></div></td>
+                  </tr>
+                  <tr>
+                    <td class="ink-1">Ten customers, one server</td>
+                    <td class="data">first-server-3</td>
+                    <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2">The clock is stopped. It resumes at x1.</span></div></td>
+                    <td class="num">Mon 2027-01-04 00:00 UTC</td>
+                    <td><div class="stack"><div class="cluster"><button type="button" class="btn btn-sm" aria-label="Resume first-server-3">Resume</button><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-3">Delete</button></div></div></td>
+                  </tr>
+                  <tr>
+                    <td class="ink-1">Ten customers, one server</td>
+                    <td class="data">first-server-2</td>
+                    <td><div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2">Objective 2 failed: At least 8 customers on Mon 2027-02-15.</span></div></td>
+                    <td class="num">Mon 2027-02-15 00:00 UTC</td>
+                    <td><div class="stack"><div class="cluster"><a class="btn btn-sm" href="#" aria-label="Review first-server-2">Review</a><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-2">Delete</button></div></div></td>
+                  </tr>
+                  <tr>
+                    <td class="ink-1">Ten customers, one server</td>
+                    <td class="data">first-server-1</td>
+                    <td><div class="stack"><span><span class="chip chip-ok">● Ended · won</span></span><span class="ink-2">All objectives met.</span></div></td>
+                    <td class="num">Mon 2027-02-15 00:00 UTC</td>
+                    <td><div class="stack"><div class="cluster"><a class="btn btn-sm" href="#" aria-label="Review first-server-1">Review</a><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-1">Delete</button></div></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+          </div>
+        </div>
+        <figcaption><b>Default: every status, in the games order.</b> Being played first (newest first by <span class="data">created</span>), then waiting, then ended. Rows: played from this tab (status line and "Return to the game" are proposed), played in another browser (Watch, no Delete), waiting and never joined (its start instant; Resume and Delete), ended lost (short reason, Review and Delete), ended won. Each action's accessible name adds the game id ("Resume first-server-3"). The games message (<span class="data">role=status</span>) is empty. <span class="spec-ref">§ Games › Column heads, Scenario cell, Game cell, Status cell, Status line, Game time cell, Row actions, Accessible names, Delete, Games order · ux D17, D33, D38, D52, D58</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-row">
+          <table class="data-table">
+            <tbody>
+              <tr>
+                <td class="ink-1">Ten customers, one server</td>
+                <td class="data">first-server-4</td>
+                <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2">Being played from the command line or by an agent.</span></div></td>
+                <td class="num">Tue 2027-01-12 02:10 UTC</td>
+                <td><div class="stack"><div class="cluster"><a class="btn btn-sm" href="#" aria-label="Watch first-server-4">Watch</a></div></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption><b>Being played, no lease.</b> <span class="data">leased: false</span>: the game is played from the command line or by an agent. Watch, never Delete. <span class="spec-ref">§ Games › Status line · Row actions · ux D17</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-row">
+          <table class="data-table">
+            <tbody>
+              <tr>
+                <td class="ink-1">Ten customers, one server</td>
+                <td class="data">first-server-2</td>
+                <td><div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2">Objective 2 failed.</span></div></td>
+                <td class="num">Mon 2027-02-15 00:00 UTC</td>
+                <td><div class="stack"><div class="cluster"><a class="btn btn-sm" href="#" aria-label="Review first-server-2">Review</a><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-2">Delete</button></div></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption><b>Ended, objective words not read yet.</b> Until the game's own state is read (or when that read fails), the short reason goes without the objective's words. <span class="spec-ref">§ What Home Reads › Objectives for ended games · ux D58</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-row">
+          <table class="data-table">
+            <tbody>
+              <tr>
+                <td class="ink-1">Ten customers, one server</td>
+                <td class="data">first-server-3</td>
+                <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2">The clock is stopped. It resumes at x1.</span></div></td>
+                <td class="num">Mon 2027-01-04 00:00 UTC</td>
+                <td><div class="stack"><div class="cluster"><button type="button" class="btn btn-sm spec-hover" aria-label="Resume first-server-3">Resume</button><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-3">Delete</button></div></div></td>
+              </tr>
+              <tr>
+                <td class="ink-1">Ten customers, one server</td>
+                <td class="data">first-server-2</td>
+                <td><div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2">Objective 2 failed: At least 8 customers on Mon 2027-02-15.</span></div></td>
+                <td class="num">Mon 2027-02-15 00:00 UTC</td>
+                <td><div class="stack"><div class="cluster"><a class="btn btn-sm spec-hover" href="#" aria-label="Review first-server-2">Review</a><button type="button" class="btn btn-sm btn-danger spec-hover" aria-label="Delete first-server-2">Delete</button></div></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption><b>Hover.</b> On the row's controls: Resume, Review (a link styled as a button) and Delete (danger tint). The row itself has no hover: home's rows are not interactive (no <span class="data">data-interactive</span>), only their controls are. <span class="spec-ref">§ Focus and Keyboard › Tab order · ui_common.css 4.1, 4.10 · ux D17</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-row">
+          <table class="data-table">
+            <tbody>
+              <tr>
+                <td class="ink-1">Ten customers, one server</td>
+                <td class="data">first-server-4</td>
+                <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2">Being played in a browser. A closed tab frees it within 30 seconds.</span></div></td>
+                <td class="num">Tue 2027-01-12 02:10 UTC</td>
+                <td><div class="stack"><div class="cluster"><a class="btn btn-sm spec-focus" href="#" aria-label="Watch first-server-4">Watch</a></div></div></td>
+              </tr>
+              <tr>
+                <td class="ink-1">Ten customers, one server</td>
+                <td class="data">first-server-3</td>
+                <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2">The clock is stopped. It resumes at x1.</span></div></td>
+                <td class="num">Mon 2027-01-04 00:00 UTC</td>
+                <td><div class="stack"><div class="cluster"><button type="button" class="btn btn-sm" aria-label="Resume first-server-3">Resume</button><button type="button" class="btn btn-sm btn-danger spec-focus" aria-label="Delete first-server-3">Delete</button></div></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption><b>Focus-visible.</b> The tab stops are the controls (main action, then Delete, row by row), never the rows or cells; shown on Watch and on Delete. After a refresh that turns Resume into Watch, focus moves to the new action in the same row. <span class="spec-ref">§ Focus and Keyboard › Tab order, Focus across a refresh · ux D17</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <div class="stack">
+            <p role="status" class="ink-2 spec-text-sm">Game first-server-2 deleted.</p>
+            <p role="status" class="ink-2 spec-text-sm">Game first-server-3 is no longer on this server.</p>
+            <p role="status" class="ink-2 spec-text-sm">Could not refresh the games; the list may be out of date.</p>
+          </div>
+        </div>
+        <figcaption><b>Games message, its three sentences.</b> Under the "Games" heading, one at a time: after a deletion; after a refusal made a game vanish; after a failed 5-second refresh (clears on the next good refresh). The first two clear on the player's next action on home. <span class="spec-ref">§ Games › Games message · States › Error: Refresh failed · ux D17, D52</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="spec-component" id="home-scenarios">
+    <h2>Home: scenarios list</h2>
+    <p class="spec-source"><b>screens/home/handoff.md</b> › Components and Content › Scenarios · Layout Tree › No game, no section · <b>flows/home-to-game/handoff.md</b> › Starting a Game · ux D17</p>
+    <p class="spec-note">The handoff says the opening keeps the briefing's line breaks; ui_common.css has no class that keeps line breaks in plain text (<span class="data">white-space: pre-line</span>), and <span class="data">.line-clamp-3</span> does not set one. Drawn with <span class="data">&lt;br&gt;</span> in the markup.</p>
+    <div class="spec-grid">
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-stage stage-page">
+          <div class="layout-page">
+            <header class="stack">
+              <h1 class="page-title" tabindex="-1">arch_gm</h1>
+              <p class="ink-2">A teaching game about service architecture and SRE: run a service, keep its customers, watch the money.</p>
+            </header>
+            <section class="stack-lg" aria-labelledby="s1-h">
+              <h2 class="caps ink-3" id="s1-h" tabindex="-1"><button type="button" class="term" data-term="scenario">Scenarios</button></h2>
+              <p class="ink-2">Pick a scenario and read its briefing. Your game starts when you start it, and you can leave and resume it later.</p>
+              <ul class="stack">
+                <li>
+                  <article class="panel">
+                    <h3 class="section-title">Ten customers, one server</h3>
+                    <p class="ink-2">Ledgerly · <span class="data">Mon 2027-01-04 <span aria-hidden="true">→</span><span class="visually-hidden"> to </span> Mon 2027-02-15</span></p>
+                    <p class="line-clamp-3 ink-1">You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each, and they send their invoices in office hours on weekdays.<br>Everything runs on one server and one database at a cloud provider. Servers crash: a crash at night goes unnoticed, a crash in business hours does not.<br>Keep at least eight customers to the end, without running out of cash.<br>Your cash is $800.00 and the bills come on the 1st.</p>
+                    <a class="btn" href="#" aria-label="Read the briefing: Ten customers, one server">Read the briefing</a>
+                  </article>
+                </li>
+              </ul>
+            </section>
+          </div>
+        </div>
+        <figcaption><b>No game yet: first visit.</b> The games section is not rendered at all; the scenarios come first, with the first-game sentence. A scenario row: title, company and dates (arrow hidden from screen readers, " to " read instead), the briefing's first three lines (the fourth is cut), and Read the briefing. <span class="spec-ref">§ Scenarios › Scenarios heading, First-game sentence, Scenario row, Title, Company and dates, Opening, Read the briefing · States › Empty: No games · ux D17</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <section class="stack-lg" aria-labelledby="s2-h">
+            <h2 class="caps ink-3" id="s2-h"><button type="button" class="term" data-term="scenario">Scenarios</button></h2>
+            <ul class="stack">
+              <li>
+                <article class="panel">
+                  <h3 class="section-title">Ten customers, one server</h3>
+                  <p class="ink-2">Ledgerly · <span class="data">Mon 2027-01-04 <span aria-hidden="true">→</span><span class="visually-hidden"> to </span> Mon 2027-02-15</span></p>
+                  <p class="line-clamp-3 ink-1">You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each, and they send their invoices in office hours on weekdays.<br>Everything runs on one server and one database at a cloud provider. Servers crash: a crash at night goes unnoticed, a crash in business hours does not.<br>Keep at least eight customers to the end, without running out of cash.</p>
+                  <a class="btn spec-focus" href="#" aria-label="Read the briefing: Ten customers, one server">Read the briefing</a>
+                </article>
+              </li>
+            </ul>
+          </section>
+        </div>
+        <figcaption><b>With games; Read the briefing focus-visible.</b> Below the games section there is no first-game sentence. <span class="spec-ref">§ Scenarios › First-game sentence · Focus and Keyboard › Tab order · ux D17</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <article class="panel">
+            <h3 class="section-title">Ten customers, one server</h3>
+            <p class="ink-2">Ledgerly · <span class="data">Mon 2027-01-04 <span aria-hidden="true">→</span><span class="visually-hidden"> to </span> Mon 2027-02-15</span></p>
+            <p class="line-clamp-3 ink-1">You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each, and they send their invoices in office hours on weekdays.<br>Everything runs on one server and one database at a cloud provider.</p>
+            <a class="btn spec-hover" href="#" aria-label="Read the briefing: Ten customers, one server">Read the briefing</a>
+          </article>
+        </div>
+        <figcaption><b>Read the briefing hover.</b> <span class="spec-ref">§ Scenarios › Read the briefing · ui_common.css 4.1</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="spec-component" id="home-delete">
+    <h2>Home: delete dialog</h2>
+    <p class="spec-source"><b>screens/home/handoff.md</b> › Components and Content › Delete Dialog · Focus and Keyboard › Dialog opens, Dialog keys, Dialog closes · <b>flows/home-to-game/handoff.md</b> › From the Games List › Delete · ux D17, D52</p>
+    <p class="spec-note">The handoff does not say what happens to the dialog when Delete is refused with a game not found: the dialog's Refused item keeps it open with the words, while home's States › Refused › Game gone re-reads the list, removes the row and writes the games message. Drawn as the dialog's item says (open, with the words).</p>
+    <div class="spec-grid">
+      <figure class="spec-case">
+        <div class="spec-stage stage-dialog">
+          <dialog open class="dialog spec-inplace" aria-labelledby="d1-h">
+            <div class="dialog-head" id="d1-h">Delete game first-server-2?</div>
+            <div class="dialog-body">
+              <p>Its save is deleted. This cannot be undone.</p>
+              <div aria-live="polite"></div>
+            </div>
+            <div class="dialog-foot">
+              <button type="button" class="btn spec-focus">Cancel</button>
+              <button type="button" class="btn btn-danger">Delete</button>
+            </div>
+          </dialog>
+        </div>
+        <figcaption><b>Open.</b> Modal (drawn in place here); focus on Cancel; Escape is Cancel; Tab cycles Cancel and Delete; the page behind is inert. Cancel returns focus to the row's Delete. <span class="spec-ref">§ Delete Dialog › Title, Body, Buttons · Focus and Keyboard · ux D17</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-dialog">
+          <dialog open class="dialog spec-inplace" aria-labelledby="d2-h">
+            <div class="dialog-head" id="d2-h">Delete game first-server-2?</div>
+            <div class="dialog-body">
+              <p>Its save is deleted. This cannot be undone.</p>
+              <div aria-live="polite"></div>
+            </div>
+            <div class="dialog-foot">
+              <button type="button" class="btn">Cancel</button>
+              <button type="button" class="btn btn-danger" aria-busy="true">Delete</button>
+            </div>
+          </dialog>
+        </div>
+        <figcaption><b>Sending.</b> Delete takes <span class="data">aria-busy="true"</span> (a trailing "…") while the request runs, the still-deletable read included. Cancel stays usable but does not undo a sent request. <span class="spec-ref">§ Delete Dialog › Sending · ux D52</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-dialog">
+          <dialog open class="dialog spec-inplace" aria-labelledby="d3-h">
+            <div class="dialog-head" id="d3-h">Delete game first-server-3?</div>
+            <div class="dialog-body">
+              <p>Its save is deleted. This cannot be undone.</p>
+              <div aria-live="polite"><div class="field-error">first-server-3 is now being played. A game being played cannot be deleted.</div></div>
+            </div>
+            <div class="dialog-foot">
+              <button type="button" class="btn">Cancel</button>
+              <button type="button" class="btn btn-danger" aria-disabled="true">Delete</button>
+            </div>
+          </dialog>
+        </div>
+        <figcaption><b>Still deletable check: now being played.</b> The read before the delete found the waiting game taken by a player: nothing is sent, the dialog says why and Delete is <span class="data">aria-disabled</span>. <span class="spec-ref">§ Delete Dialog › Still deletable check · flows/home-to-game › Routing Rules › Delete, now being played · ux D52</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-dialog">
+          <dialog open class="dialog spec-inplace" aria-labelledby="d4-h">
+            <div class="dialog-head" id="d4-h">Delete game first-server-2?</div>
+            <div class="dialog-body">
+              <p>Its save is deleted. This cannot be undone.</p>
+              <div aria-live="polite"><div class="field-error">There is no game first-server-2 on this server. It may have been deleted.</div></div>
+            </div>
+            <div class="dialog-foot">
+              <button type="button" class="btn">Cancel</button>
+              <button type="button" class="btn btn-danger">Delete</button>
+            </div>
+          </dialog>
+        </div>
+        <figcaption><b>Refused.</b> The refusal in the dialog's error, worded from its code (here <span class="data">no_such_game</span>); the dialog stays open and the UI does not resend. <span class="spec-ref">§ Delete Dialog › Refused · flows/connection › Refusals in Words › Game not found · ux D52, D55</span></figcaption>
+      </figure>
+
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-stage stage-page">
+          <div class="layout-page">
+            <section class="stack-lg" aria-labelledby="d5-h">
+              <h2 class="caps ink-3" id="d5-h" tabindex="-1">Games</h2>
+              <p role="status" class="ink-2 spec-text-sm">Game first-server-2 deleted.</p>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Scenario</th>
+                    <th scope="col">Game</th>
+                    <th scope="col"><button type="button" class="term" data-term="game status">Status</button></th>
+                    <th scope="col"><button type="button" class="term" data-term="game time">Game time</button></th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ink-1">Ten customers, one server</td>
+                    <td class="data">first-server-3</td>
+                    <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2">The clock is stopped. It resumes at x1.</span></div></td>
+                    <td class="num">Mon 2027-01-04 00:00 UTC</td>
+                    <td><div class="stack"><div class="cluster"><button type="button" class="btn btn-sm" aria-label="Resume first-server-3">Resume</button><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-3">Delete</button></div></div></td>
+                  </tr>
+                  <tr>
+                    <td class="ink-1">Ten customers, one server</td>
+                    <td class="data">first-server-1</td>
+                    <td><div class="stack"><span><span class="chip chip-ok">● Ended · won</span></span><span class="ink-2">All objectives met.</span></div></td>
+                    <td class="num">Mon 2027-02-15 00:00 UTC</td>
+                    <td><div class="stack"><div class="cluster"><a class="btn btn-sm spec-focus" href="#" aria-label="Review first-server-1">Review</a><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-1">Delete</button></div></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+          </div>
+        </div>
+        <figcaption><b>Deleted.</b> The dialog closed, first-server-2's row is gone and the games message says so. Focus goes as when a focused row disappears: the next row's main action (Review on first-server-1). The being-played rows are left out of this frame for brevity. <span class="spec-ref">§ Delete Dialog › Deleted · Focus and Keyboard › Dialog closes · ux D17, D52</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="spec-component" id="home-states">
+    <h2>Home: states</h2>
+    <p class="spec-source"><b>screens/home/handoff.md</b> › States · <b>flows/home-to-game/handoff.md</b> › Refusals and an Unreachable Server, Routing Rules · <b>strategy.md</b> › Edge-case Mapping · ux D17, D52</p>
+    <p class="spec-note">The handoff does not name the element or class of the "Loading…" line, of the "Could not load …" sentence, or how it sits with its Try again. Drawn as <span class="data">p.ink-2</span> for Loading…, and a plain <span class="data">p</span> over the button in a <span class="data">.stack</span>.</p>
+    <p class="spec-note">The handoff's Layout Tree puts the banner slot inside <span class="data">main.layout-page</span>, the column; its text says "full page width, above the column". Drawn above the column, full width, as the text says.</p>
+    <div class="spec-grid">
+
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-stage stage-page">
+          <div class="layout-page">
+            <section class="stack-lg" aria-labelledby="l1-h" aria-busy="true">
+              <h2 class="caps ink-3" id="l1-h">Games</h2>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Scenario</th>
+                    <th scope="col">Game</th>
+                    <th scope="col"><button type="button" class="term" data-term="game status">Status</button></th>
+                    <th scope="col"><button type="button" class="term" data-term="game time">Game time</button></th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td colspan="5"><div class="skeleton sk-w-90"></div></td></tr>
+                  <tr><td colspan="5"><div class="skeleton sk-w-90"></div></td></tr>
+                  <tr><td colspan="5"><div class="skeleton sk-w-90"></div></td></tr>
+                </tbody>
+              </table>
+            </section>
+            <section class="stack-lg" aria-labelledby="l1-s" aria-busy="true">
+              <h2 class="caps ink-3" id="l1-s"><button type="button" class="term" data-term="scenario">Scenarios</button></h2>
+              <ul class="stack">
+                <li><article class="panel stack"><div class="skeleton sk-w-30"></div><div class="skeleton sk-w-50"></div><div class="skeleton sk-w-90"></div></article></li>
+                <li><article class="panel stack"><div class="skeleton sk-w-30"></div><div class="skeleton sk-w-50"></div><div class="skeleton sk-w-90"></div></article></li>
+              </ul>
+            </section>
+          </div>
+        </div>
+        <figcaption><b>Loading, first entry.</b> Both frames: "Games" and the table head with three skeleton rows, "Scenarios" with two skeleton scenario rows. Static raised blocks, no shimmer. A refresh marks nothing. <span class="spec-ref">§ States › Loading · strategy › Edge-case Mapping › Loading · ux D17</span></figcaption>
+      </figure>
+
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-stage stage-page">
+          <div class="layout-page">
+            <section class="stack-lg" aria-labelledby="l2-h" aria-busy="true">
+              <h2 class="caps ink-3" id="l2-h">Games</h2>
+              <p class="ink-2">Loading…</p>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Scenario</th>
+                    <th scope="col">Game</th>
+                    <th scope="col"><button type="button" class="term" data-term="game status">Status</button></th>
+                    <th scope="col"><button type="button" class="term" data-term="game time">Game time</button></th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td colspan="5"><div class="skeleton sk-w-90"></div></td></tr>
+                  <tr><td colspan="5"><div class="skeleton sk-w-90"></div></td></tr>
+                  <tr><td colspan="5"><div class="skeleton sk-w-90"></div></td></tr>
+                </tbody>
+              </table>
+            </section>
+            <section class="stack-lg" aria-labelledby="l2-s" aria-busy="true">
+              <h2 class="caps ink-3" id="l2-s"><button type="button" class="term" data-term="scenario">Scenarios</button></h2>
+              <p class="ink-2">Loading…</p>
+              <ul class="stack">
+                <li><article class="panel stack"><div class="skeleton sk-w-30"></div><div class="skeleton sk-w-50"></div><div class="skeleton sk-w-90"></div></article></li>
+                <li><article class="panel stack"><div class="skeleton sk-w-30"></div><div class="skeleton sk-w-50"></div><div class="skeleton sk-w-90"></div></article></li>
+              </ul>
+            </section>
+          </div>
+        </div>
+        <figcaption><b>Loading, after <span class="data">--skeleton-label-after</span>.</b> Each frame adds a "Loading…" line. If the games listing comes back empty, the games section goes and the first-game sentence appears (see the scenarios list's first figure). <span class="spec-ref">§ States › Loading · ux D17</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <section class="stack-lg" aria-labelledby="e1-s">
+            <h2 class="caps ink-3" id="e1-s"><button type="button" class="term" data-term="scenario">Scenarios</button></h2>
+            <p class="ink-2">Pick a scenario and read its briefing. Your game starts when you start it, and you can leave and resume it later.</p>
+            <ul class="stack">
+              <li>
+                <article class="panel">
+                  <h3 class="section-title">Ten customers, one server</h3>
+                  <p class="ink-2">Ledgerly · <span class="data">Mon 2027-01-04 <span aria-hidden="true">→</span><span class="visually-hidden"> to </span> Mon 2027-02-15</span></p>
+                  <p class="line-clamp-3 ink-1">You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each, and they send their invoices in office hours on weekdays.<br>Everything runs on one server and one database at a cloud provider.</p>
+                  <a class="btn" href="#" aria-label="Read the briefing: Ten customers, one server">Read the briefing</a>
+                </article>
+              </li>
+            </ul>
+          </section>
+        </div>
+        <figcaption><b>Empty: no games.</b> No games section (no heading, no empty table); the scenarios open with the first-game sentence. <span class="spec-ref">§ States › Empty: No games · Layout Tree › No game, no section · ux D17</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <section class="stack-lg" aria-labelledby="e2-s">
+            <h2 class="caps ink-3" id="e2-s"><button type="button" class="term" data-term="scenario">Scenarios</button></h2>
+            <div class="empty-state">No scenarios found. The server lists the scenarios in its scenarios folder that load.</div>
+            <p class="ink-2 spec-text-sm">Authors: put a scenario in the server's scenarios folder (<span class="data">scenarios/</span> unless the server was started with <span class="data">--scenarios</span>) and check it with <span class="data">archgm validate</span>. A scenario that does not load is reported on the server's console.</p>
+          </section>
+        </div>
+        <figcaption><b>Empty: no scenarios</b> (with games above it, not drawn). The empty state and the authors' hint, folder and command in <span class="data">.data</span>. <span class="spec-ref">§ States › Empty: No scenarios · ux D17</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <div class="stack-lg">
+            <header class="stack">
+              <h1 class="page-title" tabindex="-1">arch_gm</h1>
+              <p class="ink-2">A teaching game about service architecture and SRE: run a service, keep its customers, watch the money.</p>
+            </header>
+            <section class="stack-lg" aria-labelledby="e3-s">
+              <h2 class="caps ink-3" id="e3-s"><button type="button" class="term" data-term="scenario">Scenarios</button></h2>
+              <div class="empty-state">No scenarios found. The server lists the scenarios in its scenarios folder that load.</div>
+              <p class="ink-2 spec-text-sm">Authors: put a scenario in the server's scenarios folder (<span class="data">scenarios/</span> unless the server was started with <span class="data">--scenarios</span>) and check it with <span class="data">archgm validate</span>. A scenario that does not load is reported on the server's console.</p>
+            </section>
+          </div>
+        </div>
+        <figcaption><b>Empty: neither.</b> No games section and no first-game sentence: only the message and its hint under the header. <span class="spec-ref">§ States › Empty: Neither · ux D17</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <section class="stack-lg" aria-labelledby="r1-h">
+            <h2 class="caps ink-3" id="r1-h" tabindex="-1">Games</h2>
+            <div class="stack">
+              <p>Could not load the games.</p>
+              <div><button type="button" class="btn">Try again</button></div>
+            </div>
+          </section>
+        </div>
+        <figcaption><b>Error: games not loaded.</b> Inside the games section; the scenarios below keep working. <span class="spec-ref">§ States › Error: Games not loaded · strategy › Edge-case Mapping › Error · ux D17</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <section class="stack-lg" aria-labelledby="r2-s">
+            <h2 class="caps ink-3" id="r2-s"><button type="button" class="term" data-term="scenario">Scenarios</button></h2>
+            <div class="stack">
+              <p>Could not load the scenarios.</p>
+              <div><button type="button" class="btn spec-focus">Try again</button></div>
+            </div>
+          </section>
+        </div>
+        <figcaption><b>Error: scenarios not loaded</b> (Try again shown focus-visible). The scenarios listing is read again only on this Try again, never on the 5-second cycle. <span class="spec-ref">§ States › Error: Scenarios not loaded · What Home Reads › Scenarios listing · ux D17</span></figcaption>
+      </figure>
+
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-stage stage-page">
+          <div class="layout-page">
+            <section class="stack-lg" aria-labelledby="r3-h">
+              <h2 class="caps ink-3" id="r3-h" tabindex="-1">Games</h2>
+              <p role="status" class="ink-2 spec-text-sm">Could not refresh the games; the list may be out of date.</p>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Scenario</th>
+                    <th scope="col">Game</th>
+                    <th scope="col"><button type="button" class="term" data-term="game status">Status</button></th>
+                    <th scope="col"><button type="button" class="term" data-term="game time">Game time</button></th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ink-1">Ten customers, one server</td>
+                    <td class="data">first-server-5</td>
+                    <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2">Being played from this tab. Unless you return, it is left within 30 seconds.</span></div></td>
+                    <td class="num">Wed 2027-01-20 10:41 UTC</td>
+                    <td><div class="stack"><div class="cluster"><a class="btn btn-sm" href="#" aria-label="Return to the game first-server-5">Return to the game</a></div></div></td>
+                  </tr>
+                  <tr>
+                    <td class="ink-1">Ten customers, one server</td>
+                    <td class="data">first-server-3</td>
+                    <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2">The clock is stopped. It resumes at x1.</span></div></td>
+                    <td class="num">Mon 2027-01-04 00:00 UTC</td>
+                    <td><div class="stack"><div class="cluster"><button type="button" class="btn btn-sm" aria-label="Resume first-server-3">Resume</button><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-3">Delete</button></div></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+          </div>
+        </div>
+        <figcaption><b>Error: refresh failed.</b> A 5-second refresh got an error answer: the list stays as it was and the games message says it may be out of date; the cycle carries on. (Rows shortened.) <span class="spec-ref">§ States › Error: Refresh failed · ux D17</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-row">
+          <p role="status" class="ink-2 spec-text-sm">Someone else is already playing this game.</p>
+          <table class="data-table">
+            <tbody>
+              <tr>
+                <td class="ink-1">Ten customers, one server</td>
+                <td class="data">first-server-3</td>
+                <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2">The clock is stopped. It resumes at x1.</span></div></td>
+                <td class="num">Mon 2027-01-04 00:00 UTC</td>
+                <td><div class="stack"><div class="cluster"><button type="button" class="btn btn-sm spec-focus" aria-label="Resume first-server-3">Resume</button><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-3">Delete</button></div><div aria-live="polite"><div class="field-error">Someone else is already playing this game.</div></div></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption><b>Refused: someone joined first, at once.</b> <span class="data">already_joined</span> on Resume: the row error under the actions; focus stays on Resume; the error is announced through the games message's live region as well (drawn above the row). The games listing is read again at once. <span class="spec-ref">§ States › Refused: Someone joined first · Games › Row error · Focus and Keyboard › Resume refused · ux D17, D52</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-row">
+          <table class="data-table">
+            <tbody>
+              <tr>
+                <td class="ink-1">Ten customers, one server</td>
+                <td class="data">first-server-3</td>
+                <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2">Being played in a browser. A closed tab frees it within 30 seconds.</span></div></td>
+                <td class="num">Mon 2027-01-04 00:07 UTC</td>
+                <td><div class="stack"><div class="cluster"><a class="btn btn-sm spec-focus" href="#" aria-label="Watch first-server-3">Watch</a></div><div aria-live="polite"><div class="field-error">Someone else is already playing this game.</div></div></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption><b>Refused: someone joined first, after the re-read.</b> The row now says "Being played" and offers Watch (focus moved to it); Delete is gone. The row error stays until the player's next action on home. <span class="spec-ref">§ States › Refused: Someone joined first · Games › Row error · Focus and Keyboard › Focus across a refresh · flows/home-to-game › Routing Rules › Resume, already joined · ux D17, D52</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-row">
+          <table class="data-table">
+            <tbody>
+              <tr>
+                <td class="ink-1">Ten customers, one server</td>
+                <td class="data">first-server-3</td>
+                <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2">The clock is stopped. It resumes at x1.</span></div></td>
+                <td class="num">Mon 2027-01-04 00:00 UTC</td>
+                <td><div class="stack"><div class="cluster"><button type="button" class="btn btn-sm" aria-label="Resume first-server-3">Resume</button><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-3">Delete</button></div><div aria-live="polite"><div class="field-error">There is no game first-server-3 on this server. It may have been deleted.</div></div></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption><b>Refused: game gone, at once.</b> A game not found (<span class="data">no_such_game</span>) on Resume or Delete: its words next to the control, then the listing is read again. <span class="spec-ref">§ States › Refused: Game gone · flows/connection › Refusals in Words › Game not found · ux D52, D55</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-row">
+          <section class="stack-lg" aria-labelledby="g9-h">
+            <h2 class="caps ink-3" id="g9-h" tabindex="-1">Games</h2>
+            <p role="status" class="ink-2 spec-text-sm">Game first-server-3 is no longer on this server.</p>
+            <table class="data-table">
+              <tbody>
+                <tr>
+                  <td class="ink-1">Ten customers, one server</td>
+                  <td class="data">first-server-2</td>
+                  <td><div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2">Objective 2 failed: At least 8 customers on Mon 2027-02-15.</span></div></td>
+                  <td class="num">Mon 2027-02-15 00:00 UTC</td>
+                  <td><div class="stack"><div class="cluster"><a class="btn btn-sm spec-focus" href="#" aria-label="Review first-server-2">Review</a><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-2">Delete</button></div></div></td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+        <figcaption><b>Refused: game gone, after the re-read.</b> The row has disappeared; the games message names the game; focus went to the next row's main action. <span class="spec-ref">§ States › Refused: Game gone · Focus and Keyboard › Focus across a refresh · ux D52</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-row">
+          <table class="data-table">
+            <tbody>
+              <tr>
+                <td class="ink-1">Ten customers, one server</td>
+                <td class="data">first-server-3</td>
+                <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2">The clock is stopped. It resumes at x1.</span></div></td>
+                <td class="num">Mon 2027-01-04 00:00 UTC</td>
+                <td><div class="stack"><div class="cluster"><button type="button" class="btn btn-sm" aria-label="Resume first-server-3">Resume</button><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-3">Delete</button></div></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption><b>Refused: ended meanwhile.</b> <span class="data">game_ended</span> on Resume (the game ran on and ended while the row still said waiting) is not shown as an error: nothing appears in the row, and the UI opens <span class="data">/games/first-server-3/result</span> (the result, below). <span class="spec-ref">§ States › Refused: Ended meanwhile · flows/game-end › Reviewing Later › Resume from a stale row · ux D26, D33</span></figcaption>
+      </figure>
+
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-stage stage-page">
+          <div class="banner banner-crit">
+            <span aria-hidden="true">◆</span>
+            <span class="banner-lead">Server unreachable.</span>
+            <span>Cannot reach the server at 127.0.0.1:8765. Is the game server still running? Next try in 8 s.</span>
+            <div class="banner-actions"><button type="button" class="btn btn-sm">Retry now</button></div>
+          </div>
+          <div class="layout-page">
+            <section class="stack-lg" aria-labelledby="u1-h">
+              <h2 class="caps ink-3" id="u1-h" tabindex="-1">Games</h2>
+              <p role="status" class="ink-2 spec-text-sm"></p>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Scenario</th>
+                    <th scope="col">Game</th>
+                    <th scope="col"><button type="button" class="term" data-term="game status">Status</button></th>
+                    <th scope="col"><button type="button" class="term" data-term="game time">Game time</button></th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ink-1">Ten customers, one server</td>
+                    <td class="data">first-server-4</td>
+                    <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2">Being played in a browser. A closed tab frees it within 30 seconds.</span></div></td>
+                    <td class="num">Tue 2027-01-12 02:10 UTC</td>
+                    <td><div class="stack"><div class="cluster"><a class="btn btn-sm" href="#" aria-label="Watch first-server-4">Watch</a></div></div></td>
+                  </tr>
+                  <tr>
+                    <td class="ink-1">Ten customers, one server</td>
+                    <td class="data">first-server-3</td>
+                    <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2">The clock is stopped. It resumes at x1.</span></div></td>
+                    <td class="num">Mon 2027-01-04 00:00 UTC</td>
+                    <td><div class="stack"><div class="cluster"><button type="button" class="btn btn-sm" aria-disabled="true" aria-label="Resume first-server-3">Resume</button><button type="button" class="btn btn-sm btn-danger" aria-disabled="true" aria-label="Delete first-server-3">Delete</button></div><div aria-live="polite"><div class="field-error">The server cannot be reached right now.</div></div></div></td>
+                  </tr>
+                  <tr>
+                    <td class="ink-1">Ten customers, one server</td>
+                    <td class="data">first-server-2</td>
+                    <td><div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2">Objective 2 failed: At least 8 customers on Mon 2027-02-15.</span></div></td>
+                    <td class="num">Mon 2027-02-15 00:00 UTC</td>
+                    <td><div class="stack"><div class="cluster"><a class="btn btn-sm" href="#" aria-label="Review first-server-2">Review</a><button type="button" class="btn btn-sm btn-danger" aria-disabled="true" aria-label="Delete first-server-2">Delete</button></div></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+          </div>
+        </div>
+        <figcaption><b>Server unreachable.</b> The connection flow's banner, full width above the column, with the address, the countdown to the next try and Retry now. The last games stay on screen; Resume and Delete are <span class="data">aria-disabled</span> and, activated, say why in the row error (first-server-3 shows it); Watch and Review stay links. When the server answers, the banner goes and the listing is read at once. <span class="spec-ref">§ States › Server unreachable · flows/connection › Server Unreachable › Banner · flows/home-to-game › Refusals and an Unreachable Server · ux D17</span></figcaption>
+      </figure>
+
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-stage stage-page">
+          <div class="banner banner-crit">
+            <span aria-hidden="true">◆</span>
+            <span class="banner-lead">Server unreachable.</span>
+            <span>Cannot reach the server at 127.0.0.1:8765. Is the game server still running? Trying again…</span>
+            <div class="banner-actions"><button type="button" class="btn btn-sm" aria-busy="true">Retry now</button></div>
+          </div>
+        </div>
+        <figcaption><b>Server unreachable, during an attempt.</b> The last sentence reads "Trying again…" and Retry now is <span class="data">aria-busy</span>. <span class="spec-ref">flows/connection › Server Unreachable › Banner, Retry now</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- =================================================================
+       RESULT
+       ================================================================= -->
+
+  <section class="spec-component" id="result-page">
+    <h2>Result: the whole page</h2>
+    <p class="spec-source"><b>screens/result/handoff.md</b> › Layout Tree · Components and Content · Focus and Keyboard · <b>flows/game-end/handoff.md</b> › The Live End, Reviewing Later · ux D26, D33, D55, D59</p>
+    <p class="spec-note">The objective rows are <span class="data">li.spread</span> in an <span class="data">ol.stack</span>, as the handoff's Layout Tree says. A flex <span class="data">li</span> is no longer a list item, so the browser draws no number, though the handoff wants them "numbered as on the briefing". Drawn as it renders: no numbers.</p>
+    <p class="spec-note">The customers table's row labels are drawn as <span class="data">th scope="row"</span>, which <span class="data">.data-table</span> styles as its column heads (capitals, <span class="data">--color-ink-3</span>). The handoff says "a first column of row labels" without saying whether they are <span class="data">th</span> or <span class="data">td</span>.</p>
+    <p class="spec-note">The eyebrow "Result" is a <span class="data">button.term</span> inside <span class="data">p.caps</span>; as with home's column heads, the button does not inherit the capitals, so it renders "Result", not "RESULT". The same happens to the terms in the table's row labels ("Won", "Not won") and in the money stats' labels ("Cash at the end" reads "Cash AT THE END").</p>
+    <div class="spec-grid">
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-stage stage-page">
+          <div class="layout-page">
+            <header class="stack">
+              <p class="caps ink-3"><button type="button" class="term" data-term="result">Result</button></p>
+              <p class="ink-2">Ten customers, one server · <span class="data">first-server-2</span> · ended <span class="data">Mon 2027-02-15 00:00 UTC</span></p>
+            </header>
+            <section class="stack" aria-labelledby="p-out">
+              <h1 class="hero-title text-crit spec-focus" id="p-out" tabindex="-1"><span aria-hidden="true">◆</span> Lost</h1>
+              <p class="spec-text-lg ink-1">Objective 2 failed on Mon 2027-02-15 00:00 UTC: At least 8 customers on Mon 2027-02-15.</p>
+            </section>
+            <section class="stack" aria-labelledby="p-obj">
+              <h2 class="caps ink-3" id="p-obj"><button type="button" class="term" data-term="objective">Objectives</button></h2>
+              <ol class="stack">
+                <li class="spread"><span>Survive to the end without going bankrupt</span><span class="chip chip-ok">● Met</span></li>
+                <li class="spread"><span>At least 8 customers on Mon 2027-02-15</span><span class="chip chip-crit">◆ Failed</span></li>
+              </ol>
+            </section>
+            <section class="stack" aria-labelledby="p-cus">
+              <h2 class="caps ink-3" id="p-cus">Customers</h2>
+              <table class="data-table">
+                <caption class="visually-hidden">Customers and MRR by segment</caption>
+                <thead><tr><td></td><th scope="col">Bakeries</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">At the start</th><td class="num">10</td></tr>
+                  <tr><th scope="row">At the end</th><td class="num">2</td></tr>
+                  <tr><th scope="row"><button type="button" class="term" data-term="customers won">Won</button></th><td class="num">1</td></tr>
+                  <tr><th scope="row">Lost, unhappy with the service</th><td class="num">9</td></tr>
+                  <tr><th scope="row">Lost for other reasons</th><td class="num">0</td></tr>
+                  <tr><th scope="row"><button type="button" class="term" data-term="customers not won">Not won</button></th><td class="num">2.4</td></tr>
+                  <tr><th scope="row"><button type="button" class="term" data-term="MRR">MRR</button> at the start</th><td class="num">$490.00</td></tr>
+                  <tr><th scope="row">MRR at the end</th><td class="num">$98.00</td></tr>
+                </tbody>
+              </table>
+            </section>
+            <section class="stack" aria-labelledby="p-mon">
+              <h2 class="caps ink-3" id="p-mon">Money</h2>
+              <div class="cluster">
+                <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="cash">Cash</button> at the end</span><span class="stat-value">$965.00</span></div>
+                <div class="stat stat-lg"><span class="stat-label">Lowest cash reached</span><span class="stat-value">$800.00</span></div>
+                <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="unbilled hosting">Unbilled hosting</button> at the end</span><span class="stat-value">$20.00</span></div>
+                <div class="stat stat-lg"><span class="stat-label">MRR at the end</span><span class="stat-value">$98.00</span></div>
+              </div>
+            </section>
+            <div class="cluster">
+              <a class="btn btn-primary" href="#">See the final game screen</a>
+              <a class="btn" href="#">Back to games</a>
+            </div>
+          </div>
+        </div>
+        <figcaption><b>Lost, as it opens.</b> first-server-2: the day crash of Wed 2027-01-20 was never fixed; 2 customers at the end. Focus lands on the outcome heading (shown focused), so "Lost" is announced first, then the reason. Document title "Lost · first-server-2 · arch_gm". This result does not give an MRR total for the start, so the money section has no "MRR at the start". <span class="spec-ref">§ Layout Tree › Page title, Sections are independent · Focus and Keyboard › On entering · ux D26, D55, D59</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="spec-component" id="result-outcome">
+    <h2>Result: context and outcome</h2>
+    <p class="spec-source"><b>screens/result/handoff.md</b> › Components and Content › Context and Outcome · ux D26, D55</p>
+    <div class="spec-grid">
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <div class="stack-lg">
+            <header class="stack">
+              <p class="caps ink-3"><button type="button" class="term" data-term="result">Result</button></p>
+              <p class="ink-2">Ten customers, one server · <span class="data">first-server-1</span> · ended <span class="data">Mon 2027-02-15 00:00 UTC</span></p>
+            </header>
+            <section class="stack" aria-labelledby="o-won">
+              <h1 class="hero-title text-ok" id="o-won" tabindex="-1"><span aria-hidden="true">●</span> Won</h1>
+              <p class="spec-text-lg ink-1">Every objective was met at the end of the scenario.</p>
+            </section>
+          </div>
+        </div>
+        <figcaption><b>Won.</b> Eyebrow (a term), context line (title · game id · ended instant, id and instant in <span class="data">.data</span>), "Won" at <span class="data">--text-hero</span> in <span class="data">.text-ok</span> after "●" (glyph hidden from screen readers), the reason in long form. <span class="spec-ref">§ Context and Outcome › Eyebrow, Context line, Outcome, Reason sentence · ux D26</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <div class="stack-lg">
+            <header class="stack">
+              <p class="caps ink-3"><button type="button" class="term spec-focus" data-term="result">Result</button></p>
+              <p class="ink-2">Ten customers, one server · <span class="data">first-server-2</span> · ended <span class="data">Mon 2027-02-15 00:00 UTC</span></p>
+            </header>
+            <section class="stack" aria-labelledby="o-lost">
+              <h1 class="hero-title text-crit" id="o-lost" tabindex="-1"><span aria-hidden="true">◆</span> Lost</h1>
+              <p class="spec-text-lg ink-1">Objective 2 failed on Mon 2027-02-15 00:00 UTC: At least 8 customers on Mon 2027-02-15.</p>
+            </section>
+          </div>
+        </div>
+        <figcaption><b>Lost; the eyebrow's term focus-visible.</b> "Lost" in <span class="data">.text-crit</span> after "◆". The term tips come first in the tab order (Result, Objectives, Won, Not won, MRR, Cash, Unbilled hosting), then the two actions. <span class="spec-ref">§ Context and Outcome › Outcome · Focus and Keyboard › Tab order · ux D26, D55</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="spec-component" id="result-objectives">
+    <h2>Result: objectives</h2>
+    <p class="spec-source"><b>screens/result/handoff.md</b> › Components and Content › Objectives · <b>screens/briefing/handoff.md</b> › Objective Wording · ux D55</p>
+    <p class="spec-note">The handoff draws the unresolved note as a child of the <span class="data">li.spread</span>; as a third flex item it would sit on the objective's line, beside the chip. Drawn with the words and the note together in the row's first item, so the note sits under the words and the chip stays at the right.</p>
+    <div class="spec-grid">
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <section class="stack" aria-labelledby="ob1">
+            <h2 class="caps ink-3" id="ob1"><button type="button" class="term" data-term="objective">Objectives</button></h2>
+            <ol class="stack">
+              <li class="spread"><span>Survive to the end without going bankrupt</span><span class="chip chip-ok">● Met</span></li>
+              <li class="spread"><span>At least 8 customers on Mon 2027-02-15</span><span class="chip chip-ok">● Met</span></li>
+            </ol>
+          </section>
+        </div>
+        <figcaption><b>Met</b> (first-server-1, won with 11 customers). Chips render in capitals. <span class="spec-ref">§ Objectives › Objective row, Status chips · ux D55</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <section class="stack" aria-labelledby="ob2">
+            <h2 class="caps ink-3" id="ob2"><button type="button" class="term" data-term="objective">Objectives</button></h2>
+            <ol class="stack">
+              <li class="spread"><span>Survive to the end without going bankrupt</span><span class="chip chip-ok">● Met</span></li>
+              <li class="spread"><span>At least 8 customers on Mon 2027-02-15</span><span class="chip chip-crit">◆ Failed</span></li>
+            </ol>
+          </section>
+        </div>
+        <figcaption><b>Failed</b> (first-server-2, lost with 2 customers). <span class="spec-ref">§ Objectives › Status chips · ux D55</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <section class="stack" aria-labelledby="ob3">
+            <h2 class="caps ink-3" id="ob3"><button type="button" class="term" data-term="objective">Objectives</button></h2>
+            <ol class="stack">
+              <li class="spread"><span>Survive to the end without going bankrupt</span><span class="chip chip-crit">◆ Failed</span></li>
+              <li class="spread"><div class="stack"><span>At least 8 customers on Mon 2027-02-15</span><p class="ink-2 spec-text-sm">The game ended before this could be judged.</p></div><span class="chip chip-neutral">– Unresolved</span></li>
+            </ol>
+          </section>
+        </div>
+        <figcaption><b>Unresolved, with its note.</b> A game bankrupt on Wed 2027-01-27: the customer objective, due on Mon 2027-02-15, was never judged. <span class="spec-ref">§ Objectives › Status chips, Unresolved note · ux D55</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="spec-component" id="result-customers">
+    <h2>Result: customers</h2>
+    <p class="spec-source"><b>screens/result/handoff.md</b> › Components and Content › Customers · ux D55</p>
+    <div class="spec-grid">
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <section class="stack" aria-labelledby="c1">
+            <h2 class="caps ink-3" id="c1">Customers</h2>
+            <table class="data-table">
+              <caption class="visually-hidden">Customers and MRR by segment</caption>
+              <thead><tr><td></td><th scope="col">Bakeries</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">At the start</th><td class="num">10</td></tr>
+                <tr><th scope="row">At the end</th><td class="num">11</td></tr>
+                <tr><th scope="row"><button type="button" class="term" data-term="customers won">Won</button></th><td class="num">3</td></tr>
+                <tr><th scope="row">Lost, unhappy with the service</th><td class="num">1</td></tr>
+                <tr><th scope="row">Lost for other reasons</th><td class="num">1</td></tr>
+                <tr><th scope="row"><button type="button" class="term" data-term="customers not won">Not won</button></th><td class="num">0.6</td></tr>
+                <tr><th scope="row"><button type="button" class="term" data-term="MRR">MRR</button> at the start</th><td class="num">$490.00</td></tr>
+                <tr><th scope="row">MRR at the end</th><td class="num">$539.00</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+        <figcaption><b>Won game</b> (first-server-1). Rows in the handoff's order; one value column, headed by the segment's name; "Not won" as given, one decimal. Terms on Won, Not won and MRR, once each. Caption hidden: "Customers and MRR by segment". <span class="spec-ref">§ Customers › Customers table, Terms, Caption · ux D55</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <section class="stack" aria-labelledby="c2">
+            <h2 class="caps ink-3" id="c2">Customers</h2>
+            <table class="data-table">
+              <caption class="visually-hidden">Customers and MRR by segment</caption>
+              <thead><tr><td></td><th scope="col">Bakeries</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">At the start</th><td class="num">10</td></tr>
+                <tr><th scope="row">At the end</th><td class="num">2</td></tr>
+                <tr><th scope="row"><button type="button" class="term" data-term="customers won">Won</button></th><td class="num">1</td></tr>
+                <tr><th scope="row">Lost, unhappy with the service</th><td class="num">9</td></tr>
+                <tr><th scope="row">Lost for other reasons</th><td class="num">0</td></tr>
+                <tr><th scope="row"><button type="button" class="term" data-term="customers not won">Not won</button></th><td class="num">2.4</td></tr>
+                <tr><th scope="row"><button type="button" class="term" data-term="MRR">MRR</button> at the start</th><td class="num">$490.00</td></tr>
+                <tr><th scope="row">MRR at the end</th><td class="num">$98.00</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+        <figcaption><b>Lost game</b> (first-server-2). No total row or column: the UI adds nothing up, and v0.2 has one segment. The segment's MRR stays here; the game's total MRR is in the money section. <span class="spec-ref">§ Customers › No totals, MRR placement · ux D55, D59</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="spec-component" id="result-money">
+    <h2>Result: money</h2>
+    <p class="spec-source"><b>screens/result/handoff.md</b> › Components and Content › Money · <b>screens/game/handoff.md</b> › Formats › Amount · ux D55, D59</p>
+    <div class="spec-grid">
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-stage stage-page">
+          <section class="stack" aria-labelledby="m1">
+            <h2 class="caps ink-3" id="m1">Money</h2>
+            <div class="cluster">
+              <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="cash">Cash</button> at the end</span><span class="stat-value">$1,180.00</span></div>
+              <div class="stat stat-lg"><span class="stat-label">Lowest cash reached</span><span class="stat-value">$800.00</span></div>
+              <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="unbilled hosting">Unbilled hosting</button> at the end</span><span class="stat-value">$20.00</span></div>
+              <div class="stat stat-lg"><span class="stat-label">MRR at the start</span><span class="stat-value">$490.00</span></div>
+              <div class="stat stat-lg"><span class="stat-label">MRR at the end</span><span class="stat-value">$539.00</span></div>
+            </div>
+          </section>
+        </div>
+        <figcaption><b>With "MRR at the start"</b> (first-server-1, won): shown, before "MRR at the end", because this result gives a total for the start. With one segment both repeat the table's MRR rows. Static stats, not buttons. <span class="spec-ref">§ Money › Money stats, Cash at the end, Lowest cash, Unbilled hosting, MRR · ux D55, D59</span></figcaption>
+      </figure>
+
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-stage stage-page">
+          <section class="stack" aria-labelledby="m2">
+            <h2 class="caps ink-3" id="m2">Money</h2>
+            <div class="cluster">
+              <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="cash">Cash</button> at the end</span><span class="stat-value">$965.00</span></div>
+              <div class="stat stat-lg"><span class="stat-label">Lowest cash reached</span><span class="stat-value">$800.00</span></div>
+              <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="unbilled hosting">Unbilled hosting</button> at the end</span><span class="stat-value">$20.00</span></div>
+              <div class="stat stat-lg"><span class="stat-label">MRR at the end</span><span class="stat-value">$98.00</span></div>
+            </div>
+          </section>
+        </div>
+        <figcaption><b>Without "MRR at the start"</b> (first-server-2, lost): the result gives no total for the start, so that stat is absent. <span class="spec-ref">§ Money › MRR · ux D59</span></figcaption>
+      </figure>
+
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-stage stage-page">
+          <section class="stack" aria-labelledby="m3">
+            <h2 class="caps ink-3" id="m3">Money</h2>
+            <div class="cluster">
+              <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="cash">Cash</button> at the end</span><span class="stat-value">−$42.10</span></div>
+              <div class="stat stat-lg"><span class="stat-label">Lowest cash reached</span><span class="stat-value">−$42.10</span></div>
+              <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="unbilled hosting">Unbilled hosting</button> at the end</span><span class="stat-value">$34.29</span></div>
+              <div class="stat stat-lg"><span class="stat-label">MRR at the end</span><span class="stat-value">$196.00</span></div>
+            </div>
+          </section>
+        </div>
+        <figcaption><b>Negative amounts</b> (the bankrupt game of Wed 2027-01-27): written with a minus sign, never by colour alone; the value stays in ink-1. <span class="spec-ref">§ Money › Lowest cash, Money format · game Formats › Amount · ux D55</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="spec-component" id="result-actions">
+    <h2>Result: actions</h2>
+    <p class="spec-source"><b>screens/result/handoff.md</b> › Components and Content › Actions · <b>flows/game-end/handoff.md</b> › The Final Game Screen, Routing Rules · ux D26, D33</p>
+    <p class="spec-note">Hovering the real "See the final game screen" with a pointer shows a problem in ui_common.css: on a link, the <span class="data">a:hover</span> rule (text <span class="data">--color-ink-1</span>) outranks <span class="data">.btn-primary</span>'s text colour, while <span class="data">.btn-primary:hover</span> turns the fill to <span class="data">--color-select</span> (white), so the words nearly vanish. The forced hover below copies only the <span class="data">.btn-primary:hover</span> rule and does not show it; hover the first figure's button to see it.</p>
+    <div class="spec-grid">
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <div class="cluster">
+            <a class="btn btn-primary" href="#">See the final game screen</a>
+            <a class="btn" href="#">Back to games</a>
+          </div>
+        </div>
+        <figcaption><b>Default.</b> The page's one primary action opens <span class="data">/games/{id}</span> read-only in its Ended state, whose banner links back with "See the result"; Back to games opens <span class="data">/</span>. <span class="spec-ref">§ Actions › See the final game screen, Back to games · ux D26</span></figcaption>
+      </figure>
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <div class="cluster">
+            <a class="btn btn-primary spec-hover" href="#">See the final game screen</a>
+            <a class="btn spec-hover" href="#">Back to games</a>
+          </div>
+        </div>
+        <figcaption><b>Hover</b> (forced, from the <span class="data">.btn</span> rules only). <span class="spec-ref">ui_common.css 4.1</span></figcaption>
+      </figure>
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <div class="cluster">
+            <a class="btn btn-primary spec-focus" href="#">See the final game screen</a>
+            <a class="btn" href="#">Back to games</a>
+          </div>
+        </div>
+        <figcaption><b>Focus-visible.</b> <span class="spec-ref">§ Focus and Keyboard › Tab order · ui_common.css 2</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="spec-component" id="result-wording">
+    <h2>Result: outcome wording</h2>
+    <p class="spec-source"><b>screens/result/handoff.md</b> › Outcome Wording · <b>screens/home/handoff.md</b> › Games › Status line · <b>screens/briefing/handoff.md</b> › Objective Wording · ux D55, D58</p>
+    <p class="spec-lead">Each reason in its long form (the result's outcome) and its short form (home's status line, under the row's chip).</p>
+    <p class="spec-note">The handoff's "Other failures on the same tick" says each further failure is "named as above" but its example names it without its words ("objective 1 failed"). The handoff does not say whether the further failure carries its objective's words. Drawn as the example.</p>
+    <p class="spec-note">"When the objective's words cannot be found, the text ends after 'failed'": the handoff does not say whether the long form keeps "on {instant}" before the cut. Drawn as the literal reading, "Objective 2 failed.", in both forms.</p>
+    <div class="spec-grid">
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <div class="stack-lg">
+            <section class="stack"><h1 class="hero-title text-ok" tabindex="-1"><span aria-hidden="true">●</span> Won</h1><p class="spec-text-lg ink-1">Every objective was met at the end of the scenario.</p></section>
+            <div class="stack"><span><span class="chip chip-ok">● Ended · won</span></span><span class="ink-2 spec-text-sm">All objectives met.</span></div>
+          </div>
+        </div>
+        <figcaption><b>Won at the end.</b> Reason <span class="data">end</span>, won. <span class="spec-ref">§ Outcome Wording › Won at the end · ux D55</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <div class="stack-lg">
+            <section class="stack"><h1 class="hero-title text-crit" tabindex="-1"><span aria-hidden="true">◆</span> Lost</h1><p class="spec-text-lg ink-1">Bankrupt on Wed 2027-01-27 14:05 UTC: cash fell below the overdraft.</p></section>
+            <div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2 spec-text-sm">Bankrupt: cash fell below the overdraft.</span></div>
+          </div>
+        </div>
+        <figcaption><b>Bankrupt.</b> Reason <span class="data">bankrupt</span>; the instant is the result's end instant. <span class="spec-ref">§ Outcome Wording › Bankrupt</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <div class="stack-lg">
+            <section class="stack"><h1 class="hero-title text-crit" tabindex="-1"><span aria-hidden="true">◆</span> Lost</h1><p class="spec-text-lg ink-1">Objective 2 failed on Mon 2027-02-15 00:00 UTC: At least 8 customers on Mon 2027-02-15.</p></section>
+            <div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2 spec-text-sm">Objective 2 failed: At least 8 customers on Mon 2027-02-15.</span></div>
+          </div>
+        </div>
+        <figcaption><b>Objective failed.</b> Reason <span class="data">objective_failed:1</span>: index from 0, shown plus 1; the objective's words per the briefing's Objective Wording. <span class="spec-ref">§ Outcome Wording › Objective failed · briefing › Objective Wording › Customer count · ux D55, D58</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <div class="stack-lg">
+            <section class="stack"><h1 class="hero-title text-crit" tabindex="-1"><span aria-hidden="true">◆</span> Lost</h1><p class="spec-text-lg ink-1">Objective 2 failed.</p></section>
+            <div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2 spec-text-sm">Objective 2 failed.</span></div>
+          </div>
+        </div>
+        <figcaption><b>Objective failed, words not found.</b> The text ends after "failed". <span class="spec-ref">§ Outcome Wording › Objective failed · home › What Home Reads › Objectives for ended games · ux D58</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <div class="stack-lg">
+            <section class="stack"><h1 class="hero-title text-crit" tabindex="-1"><span aria-hidden="true">◆</span> Lost</h1><p class="spec-text-lg ink-1">Not every objective was met at the end.</p></section>
+            <div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2 spec-text-sm">Not every objective was met at the end.</span></div>
+          </div>
+        </div>
+        <figcaption><b>Lost at the end.</b> Reason <span class="data">end</span>, lost: should not happen (a failure at the end names its objective). Same words in both forms. <span class="spec-ref">§ Outcome Wording › Lost at the end</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <div class="stack-lg">
+            <section class="stack"><h1 class="hero-title text-crit" tabindex="-1"><span aria-hidden="true">◆</span> Lost</h1><p class="spec-text-lg ink-1">Objective 2 failed on Mon 2027-02-15 00:00 UTC: At least 8 customers on Mon 2027-02-15. On the same tick: objective 1 failed.</p></section>
+            <div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2 spec-text-sm">Objective 2 failed: At least 8 customers on Mon 2027-02-15.</span></div>
+          </div>
+        </div>
+        <figcaption><b>Other failures on the same tick.</b> The result lists more than one failure of the final tick: the long form adds a second sentence (further failures joined by "; "); the short form does not. The objective chips show every failure in any case. <span class="spec-ref">§ Outcome Wording › Other failures on the same tick · ux D55</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <div class="stack-lg">
+            <section class="stack"><h1 class="hero-title text-crit" tabindex="-1"><span aria-hidden="true">◆</span> Lost</h1><p class="spec-text-lg ink-1">Lost. <span class="data">contract_breached</span></p></section>
+            <div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2 spec-text-sm">Lost. <span class="data">contract_breached</span></span></div>
+          </div>
+        </div>
+        <figcaption><b>Unknown reason.</b> A code this version does not know (<span class="data">contract_breached</span> is an invented example): "Won." or "Lost.", then the code in <span class="data">.data</span>. The handoff gives one wording, used in both forms. <span class="spec-ref">§ Outcome Wording › Unknown reason</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="spec-component" id="result-states">
+    <h2>Result: states</h2>
+    <p class="spec-source"><b>screens/result/handoff.md</b> › States · What the Result Reads · <b>flows/game-end/handoff.md</b> › Routing Rules · <b>strategy.md</b> › Edge-case Mapping · ux D26, D33, D55, D63, D64</p>
+    <p class="spec-note">The handoff does not say whether the header (eyebrow and context line) shows in the Error, Not ended and Game not found states, nor where the Error's "Try again" sits relative to Back to games. Drawn: header kept in Error (the game's state was read first, so the context is known); no header in Not ended and Game not found; Error's sentence and Try again in a <span class="data">.stack</span>, Back to games in the actions' <span class="data">.cluster</span> below.</p>
+    <div class="spec-grid">
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <div class="stack-lg" aria-busy="true">
+            <header class="stack">
+              <p class="caps ink-3"><button type="button" class="term" data-term="result">Result</button></p>
+              <div class="skeleton sk-w-70"></div>
+            </header>
+            <div class="skeleton sk-hero"></div>
+            <section class="stack"><h2 class="caps ink-3"><button type="button" class="term" data-term="objective">Objectives</button></h2><div class="skeleton sk-w-90"></div><div class="skeleton sk-w-90"></div></section>
+            <section class="stack"><h2 class="caps ink-3">Customers</h2><div class="skeleton sk-w-90"></div><div class="skeleton sk-w-90"></div><div class="skeleton sk-w-90"></div></section>
+            <section class="stack"><h2 class="caps ink-3">Money</h2><div class="skeleton sk-w-50"></div></section>
+          </div>
+        </div>
+        <figcaption><b>Loading.</b> A skeleton context line, a skeleton block in the outcome's place, skeleton rows in each section. Only when the result is read (from home's Review, a reload, or after a reconnection found the game ended); a live end brings the result with the <span class="data">end</span> message and has no loading. <span class="spec-ref">§ States › Loading · What the Result Reads › The result · flows/game-end › Reviewing Later › While reconnecting · ux D63, D64</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <div class="stack-lg" aria-busy="true">
+            <header class="stack">
+              <p class="caps ink-3"><button type="button" class="term" data-term="result">Result</button></p>
+              <div class="skeleton sk-w-70"></div>
+            </header>
+            <p class="ink-2">Loading…</p>
+            <div class="skeleton sk-hero"></div>
+            <section class="stack"><h2 class="caps ink-3"><button type="button" class="term" data-term="objective">Objectives</button></h2><div class="skeleton sk-w-90"></div><div class="skeleton sk-w-90"></div></section>
+            <section class="stack"><h2 class="caps ink-3">Customers</h2><div class="skeleton sk-w-90"></div><div class="skeleton sk-w-90"></div><div class="skeleton sk-w-90"></div></section>
+            <section class="stack"><h2 class="caps ink-3">Money</h2><div class="skeleton sk-w-50"></div></section>
+          </div>
+        </div>
+        <figcaption><b>Loading, after <span class="data">--skeleton-label-after</span>.</b> "Loading…" appears. The handoff does not place it; drawn once, above the outcome's skeleton. <span class="spec-ref">§ States › Loading · ux D64</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <div class="stack-lg">
+            <header class="stack">
+              <p class="caps ink-3"><button type="button" class="term" data-term="result">Result</button></p>
+              <p class="ink-2">Ten customers, one server · <span class="data">first-server-2</span></p>
+            </header>
+            <div class="stack">
+              <p>Could not load the result.</p>
+              <div><button type="button" class="btn">Try again</button></div>
+            </div>
+            <div class="cluster"><a class="btn" href="#">Back to games</a></div>
+          </div>
+        </div>
+        <figcaption><b>Error.</b> The result read failed: the sentence and Try again in place of the sections; Back to games stays. The context line has no ended instant: that comes from the result. <span class="spec-ref">§ States › Error · strategy › Edge-case Mapping › Error</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <div class="stack-lg">
+            <div class="empty-state">This game has not ended yet, so it has no result.</div>
+            <div class="cluster">
+              <a class="btn" href="#">Open the game</a>
+              <a class="btn" href="#">Back to games</a>
+            </div>
+          </div>
+        </div>
+        <figcaption><b>Not ended.</b> <span class="data">/games/first-server-3/result</span> for a game still waiting or being played: the game's state is read first, and the result is not read. <span class="spec-ref">§ States › Not ended · What the Result Reads › The game's state · flows/game-end › Routing Rules › Result of a game not ended · ux D26</span></figcaption>
+      </figure>
+
+      <figure class="spec-case">
+        <div class="spec-stage stage-half">
+          <div class="stack-lg">
+            <div class="empty-state">There is no game first-server-9 on this server. It may have been deleted.</div>
+            <div class="cluster"><a class="btn" href="#">Back to games</a></div>
+          </div>
+        </div>
+        <figcaption><b>Game not found.</b> <span class="data">no_such_game</span>, worded per the connection flow's Refusals in Words. <span class="spec-ref">§ States › Game not found · flows/connection › Refusals in Words › Game not found · flows/home-to-game › Refusals › A game gone · ux D55</span></figcaption>
+      </figure>
+
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-stage stage-page">
+          <div class="banner banner-crit">
+            <span aria-hidden="true">◆</span>
+            <span class="banner-lead">Server unreachable.</span>
+            <span>Cannot reach the server at 127.0.0.1:8765. Is the game server still running? Next try in 8 s.</span>
+            <div class="banner-actions"><button type="button" class="btn btn-sm">Retry now</button></div>
+          </div>
+          <div class="layout-page">
+            <header class="stack">
+              <p class="caps ink-3"><button type="button" class="term" data-term="result">Result</button></p>
+              <p class="ink-2">Ten customers, one server · <span class="data">first-server-1</span> · ended <span class="data">Mon 2027-02-15 00:00 UTC</span></p>
+            </header>
+            <section class="stack" aria-labelledby="u-won">
+              <h1 class="hero-title text-ok" id="u-won" tabindex="-1"><span aria-hidden="true">●</span> Won</h1>
+              <p class="spec-text-lg ink-1">Every objective was met at the end of the scenario.</p>
+            </section>
+            <div class="cluster">
+              <a class="btn btn-primary" href="#">See the final game screen</a>
+              <a class="btn" href="#">Back to games</a>
+            </div>
+          </div>
+        </div>
+        <figcaption><b>Server unreachable, result shown.</b> The connection flow's banner above the column; the result stays as it was (an ended game no longer changes); the links stay links. Middle sections left out of this frame for brevity. <span class="spec-ref">§ States › Server unreachable · flows/connection › Server Unreachable › Banner · ux D26</span></figcaption>
+      </figure>
+
+      <figure class="spec-case spec-case-wide">
+        <div class="spec-stage stage-page">
+          <div class="banner banner-crit">
+            <span aria-hidden="true">◆</span>
+            <span class="banner-lead">Server unreachable.</span>
+            <span>Cannot reach the server at 127.0.0.1:8765. Is the game server still running? Next try in 8 s.</span>
+            <div class="banner-actions"><button type="button" class="btn btn-sm">Retry now</button></div>
+          </div>
+          <div class="layout-page">
+            <div class="stack-lg" aria-busy="true">
+              <header class="stack">
+                <p class="caps ink-3"><button type="button" class="term" data-term="result">Result</button></p>
+                <div class="skeleton sk-w-70"></div>
+              </header>
+              <p class="ink-2">Loading…</p>
+              <div class="skeleton sk-hero"></div>
+              <section class="stack"><h2 class="caps ink-3"><button type="button" class="term" data-term="objective">Objectives</button></h2><div class="skeleton sk-w-90"></div><div class="skeleton sk-w-90"></div></section>
+            </div>
+          </div>
+        </div>
+        <figcaption><b>Server unreachable, result not yet loaded.</b> The banner and the loading frame until the server answers. <span class="spec-ref">§ States › Server unreachable</span></figcaption>
+      </figure>
+    </div>
+  </section>
+</main>
+</body>
+</html>

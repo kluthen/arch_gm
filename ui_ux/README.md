@@ -29,6 +29,7 @@ then the flow or screen you need.
 | [todo.md](todo.md) | Where the work stands and what comes next. Read first when resuming |
 | [open-questions.md](open-questions.md) | Questions still open, with stable IDs |
 | [decisions.md](decisions.md) | Append-only log of design decisions |
+| [specimens/](specimens/index.html) | Review material, not design source: static pages drawing each key component in every state with the real tokens and classes, for the owner's review. The handoffs and `ui_common.css` stay authoritative |
 | [explorations/](explorations/README.md) | The three style directions mocked up before the choice; A is the one taken |
 | [archive/](archive/README.md) | Closed working records |
 

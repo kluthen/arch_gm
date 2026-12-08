@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: Game screen (window)</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+<!--
+  REVIEW MATERIAL. The whole game screen at the key moment of the shared
+  fixture (Wed 2027-01-20, 10:41 UTC: app crashed at 10:38, rule
+  app-nodata firing since 10:39, speed dropped from x100 to x1), meant to
+  be shown in an <iframe> of 1280x720 or 1440x900 from game-chrome.html,
+  so that ui_common.css's real breakpoints apply (compact and short at
+  1280x720). Opened on its own it fills the browser window.
+-->
+<style>
+  /* ---- Specimen stand-ins: rules the screen needs that ui_common.css
+     does not have (each one is reported to the lead as a gap). ---- */
+  [hidden] { display: none !important; }                 /* .btn's display beats the UA [hidden] */
+  .topbar h1 { margin: 0; font-size: inherit; font-weight: inherit; min-width: 0; }  /* UA h1 size inside the bar */
+  .layout-game { grid-template-columns: minmax(0, 1fr); }  /* else the bar's min-content widens the page */
+  .spec-push { margin-left: auto; }                        /* right-hand cluster of the top bar */
+  .topbar > .cluster { flex-wrap: nowrap; flex-shrink: 0; }   /* the bar folds by rule, never by wrapping */
+  .topbar > .clock { flex-shrink: 0; white-space: nowrap; }
+  .topbar > h1 { flex-shrink: 1; }
+  .topbar > h1 > .topbar-title { max-width: 100%; }
+  .topbar-title > .data { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }  /* game id line */
+  .spec-h { margin: 0; font-size: inherit; font-weight: var(--weight-bold); }   /* h2/h3 with no class */
+  .spec-list { margin: 0; padding: 0; list-style: none; }  /* ol of notices and objectives */
+
+  .spec-reason-cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 28ch; } /* reason line truncation */
+
+  /* ---- Specimen layout of regions the handoff names without a class ---- */
+  .spec-map { display: flex; flex-direction: column; min-height: 0; }
+  .spec-map-area { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: auto; }
+  .spec-map-area > svg { display: block; width: 100%; height: 100%; }
+  .spec-map-key { margin: 0; padding: var(--space-1) var(--space-4); font-size: var(--text-sm); display: flex; align-items: center; gap: var(--space-2); flex-wrap: nowrap; white-space: nowrap; }
+  .spec-notices { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; background: var(--color-panel); border-top: var(--stroke-hair) solid var(--color-rule); }
+  .spec-notices-head { padding: var(--space-1) var(--space-4); }
+  .spec-notices > ol { overflow-y: auto; min-height: 0; }
+  .spec-summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1); }
+  .spec-obj { font-size: var(--text-sm); color: var(--color-ink-1); }
+  .spec-dl { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-4); margin: 0; font-size: var(--text-sm); }
+  .spec-dl dt { color: var(--color-ink-3); }
+  .spec-dl dd { margin: 0; }
+  .spec-axis { display: flex; justify-content: space-between; font-family: var(--font-data); font-size: var(--text-xs); color: var(--color-ink-3); }
+</style>
+</head>
+<body>
+<div class="layout-game">
+
+  <!-- ================= Top bar ================= -->
+  <header class="layout-game-topbar topbar" data-region="topbar">
+    <a class="brand" href="index.html" data-fold="brand" aria-label="arch_gm, games list. Leaves the game.">arch_gm</a>
+    <h1 tabindex="-1">
+      <button type="button" class="topbar-title" aria-expanded="false" aria-controls="drawer-briefing"
+              aria-label="Ten customers, one server, game first-server-1" aria-describedby="title-desc">
+        <b>Ten customers, one server</b>
+        <span class="data ink-2" data-fold="gameid" style="font-size: var(--text-sm)">first-server-1</span>
+      </button>
+      <span id="title-desc" class="visually-hidden">Opens the briefing.</span>
+    </h1>
+    <div class="clock" role="group" aria-label="Game clock">
+      <span class="clock-main">Wed 2027-01-20 · 10:41:12 UTC</span>
+      <span class="clock-sub">Bakeries 11:41 (UTC+01:00)</span>
+      <span class="clock-sub">Mon 2027-01-04 → Mon 2027-02-15</span>
+      <div class="progress progress-neutral" aria-hidden="true"><div class="progress-fill" style="width: 39.2%"></div></div>
+    </div>
+    <div class="cluster" aria-describedby="speed-reason-text">
+      <div class="seg-control" role="group" aria-label="Speed">
+        <button type="button" class="seg-option" aria-pressed="true" tabindex="0">x1</button>
+        <button type="button" class="seg-option" aria-pressed="false" data-held="true" aria-disabled="true" aria-describedby="held-desc" tabindex="-1">x10</button>
+        <button type="button" class="seg-option" aria-pressed="false" data-held="true" aria-disabled="true" aria-describedby="held-desc" tabindex="-1">x100</button>
+        <button type="button" class="seg-option" aria-pressed="false" data-held="true" aria-disabled="true" aria-describedby="held-desc" tabindex="-1">x1000</button>
+        <button type="button" class="seg-option" aria-pressed="false" data-held="true" aria-disabled="true" aria-describedby="held-desc" tabindex="-1">x10,000</button>
+        <button type="button" class="seg-option" aria-pressed="false" data-held="true" aria-disabled="true" aria-describedby="held-desc" aria-haspopup="dialog" aria-expanded="false" tabindex="-1">Run until</button>
+      </div>
+      <span id="held-desc" class="visually-hidden">Held at x1 by a firing alert.</span>
+      <div class="stack" style="gap: 0">
+        <div class="speed-readout">
+          <div>target x1</div>
+          <div class="speed-achieved"><button type="button" class="term">achieved</button> x1</div>
+        </div>
+        <div class="speed-reason spec-reason-cut" id="speed-reason-text" data-fold="reason">‖ Dropped to x1: alert app-nodata fired.</div>
+      </div>
+    </div>
+    <div class="cluster spec-push">
+      <button type="button" class="btn btn-quiet" data-fold="std" aria-expanded="false" aria-controls="drawer-glossary">Terms</button>
+      <button type="button" class="btn btn-sm" data-fold="std" aria-pressed="false" data-spec-projection>Projection</button>
+      <button type="button" class="btn btn-sm" data-fold="compact" aria-haspopup="menu" aria-expanded="false">View</button>
+      <button type="button" class="btn" data-fold="leave" aria-describedby="leave-desc">Leave game</button>
+      <span id="leave-desc" class="visually-hidden">Stops the clock. The game resumes from the games list.</span>
+    </div>
+  </header>
+
+  <!-- ================= Banners (none while playing and connected) ================= -->
+  <div class="layout-game-banners" data-region="banners" aria-live="polite"></div>
+
+  <!-- ================= Alert strip ================= -->
+  <section class="layout-game-alerts alert-strip" data-region="alert-strip" aria-label="Firing alerts">
+    <div class="alert-row" data-new="true">
+      <span class="chip chip-alert">▲ ALERT</span>
+      <span class="data" style="font-weight: var(--weight-bold)">app-nodata</span>
+      <span>App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
+      <span class="alert-row-meta">observed ⊘ no data</span>
+      <span class="alert-row-meta">fired 10:39:00 UTC</span>
+      <span class="alert-row-meta">‖ <button type="button" class="term">Holds</button> speed at x1</span>
+      <span class="alert-row-actions">
+        <button type="button" class="btn btn-alert btn-sm">Acknowledge</button>
+        <button type="button" class="btn btn-quiet btn-sm">Rules</button>
+      </span>
+    </div>
+    <div class="visually-hidden" aria-live="polite">Alert app-nodata firing: App server CPU has no data. The speed is held at x1.</div>
+  </section>
+
+  <!-- ================= Body ================= -->
+  <div class="layout-game-body">
+    <main class="layout-stage" data-region="stage">
+      <section class="spec-map" data-region="map" aria-labelledby="map-h">
+        <h2 id="map-h" class="visually-hidden">Map</h2>
+        <div class="spec-map-area" id="map-area" role="group" aria-label="Map" aria-describedby="map-desc"></div>
+        <p id="map-desc" class="visually-hidden">Lines, in the direction of requests: Bakeries to App server, not monitored. App server to Database, not monitored.</p>
+        <p class="spec-map-key ink-2">
+          <span>⊘ <button type="button" class="term">no data</button></span><span>·</span>
+          <span>⊘ <button type="button" class="term">not monitored</button></span><span>·</span>
+          <span>▲ <button type="button" class="term">firing</button></span><span>·</span>
+          <span>△ <button type="button" class="term">acknowledged</button></span>
+          <button type="button" class="btn btn-quiet btn-sm" id="dots-toggle" aria-pressed="true">Moving dots</button>
+        </p>
+      </section>
+
+      <section class="spec-notices" data-region="notices-strip" aria-labelledby="notices-h">
+        <div class="spread spec-notices-head">
+          <h2 id="notices-h" class="spec-h" style="font-size: var(--text-sm)"><button type="button" class="term">Notices</button></h2>
+          <button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="notices-list">Collapse</button>
+        </div>
+        <ol class="spec-list" id="notices-list">
+          <li class="notice-row" tabindex="-1"><span class="notice-time">01-15 11:12:00<span class="visually-hidden"> Fri 2027-01-15 · 11:12:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
+          <li class="notice-row" tabindex="-1"><span class="notice-time">01-13 16:40:00<span class="visually-hidden"> Wed 2027-01-13 · 16:40:00 UTC</span></span><span><span class="chip chip-warn">△ WARNING</span></span><span class="notice-text">1 customer cancelled their subscription: 1 for other reasons.</span></li>
+          <li class="notice-row" tabindex="-1"><span class="notice-time">01-08 10:20:00<span class="visually-hidden"> Fri 2027-01-08 · 10:20:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
+          <li class="notice-row" tabindex="-1"><span class="notice-time">01-04 00:00:00<span class="visually-hidden"> Mon 2027-01-04 · 00:00:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">Game started. <button type="button" class="link">Read the briefing</button></span></li>
+        </ol>
+      </section>
+    </main>
+
+    <aside class="layout-rail" data-region="rail" aria-label="Business and details">
+      <section class="panel" data-region="rail-summary" aria-labelledby="business-h">
+        <h2 id="business-h" class="visually-hidden">Business</h2>
+        <div class="spec-summary-grid">
+          <div class="stat"><span class="stat-label"><button type="button" class="term">Customers</button></span><span class="stat-value">11</span></div>
+          <div class="stat"><span class="stat-label"><button type="button" class="term">MRR</button></span><span class="stat-value">$539.00</span></div>
+          <div class="stat"><span class="stat-label"><button type="button" class="term">Cash</button></span><span class="stat-value">$800.00</span><span class="stat-sub"><button type="button" class="term">overdraft</button> $0.00</span></div>
+          <div class="stat"><span class="stat-label"><button type="button" class="term">Monthly cost</button></span><span class="stat-value">$80.00</span></div>
+        </div>
+      </section>
+
+      <section class="panel" data-region="rail-objectives">
+        <h2 class="panel-head"><button type="button" class="term">Objectives</button></h2>
+        <ol class="spec-list stack">
+          <li class="spread" aria-label="Objective 1: survive to the end without going bankrupt. Pending."><span class="spec-obj">Survive to the end without going bankrupt</span><span class="chip chip-neutral">○ PENDING</span></li>
+          <li class="spread" aria-label="Objective 2: at least 8 customers on Mon 2027-02-15. Pending."><span class="spec-obj">At least 8 customers on Mon 2027-02-15</span><span class="chip chip-neutral">○ PENDING</span></li>
+        </ol>
+      </section>
+
+      <div class="tabs" role="tablist" aria-label="Details" data-region="rail-tabs">
+        <button type="button" class="tab" role="tab" aria-selected="true" aria-controls="panel-box" tabindex="0">Box</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Costs</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Customers</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1" aria-label="Alerts, 1 firing">Alerts<span class="tab-badge tab-badge-alert">▲ 1</span></button>
+      </div>
+
+      <div class="layout-rail-scroll" role="tabpanel" id="panel-box" aria-label="Box">
+        <section aria-labelledby="box-title">
+          <div class="panel spread">
+            <div class="cluster">
+              <span class="kind-tag">server</span>
+              <h2 id="box-title" class="panel-figure spec-h">App server</h2>
+              <span class="data ink-2">app</span>
+            </div>
+            <button type="button" class="btn btn-quiet btn-sm" aria-label="Deselect App server">Deselect</button>
+          </div>
+
+          <div class="panel stack">
+            <h3 class="panel-head"><button type="button" class="term">Utilisation</button></h3>
+            <div class="gauge" data-state="nodata" data-alert="true" aria-describedby="r-cpu">
+              <span class="gauge-label">CPU</span>
+              <span class="gauge-track"><span class="gauge-fill"></span><span class="gauge-whisker"></span></span>
+              <span class="gauge-value">⊘ no data</span>
+            </div>
+            <span class="stat-sub" id="r-cpu">No data</span>
+            <div class="gauge" data-state="nodata" aria-describedby="r-mem">
+              <span class="gauge-label">MEM</span>
+              <span class="gauge-track"><span class="gauge-fill"></span><span class="gauge-whisker"></span></span>
+              <span class="gauge-value">⊘ no data</span>
+            </div>
+            <span class="stat-sub" id="r-mem">No data</span>
+          </div>
+
+          <div class="panel stack-lg">
+            <h3 class="panel-head"><button type="button" class="term">Actions</button></h3>
+            <div class="stack">
+              <button type="button" class="btn" aria-describedby="restart-hint">Restart App server</button>
+              <span class="field-hint" id="restart-hint">The box is down while it restarts.</span>
+            </div>
+            <div class="stack field">
+              <label class="field-label" for="resize-size">Resize App server</label>
+              <select class="select" id="resize-size" aria-label="New size"><option>vm-2 · 2 vCPU · 4 GB · $30.00/mo</option></select>
+              <button type="button" class="btn">Review resize…</button>
+            </div>
+          </div>
+
+          <div class="panel spread">
+            <a class="link" href="#">Alert rules on this box: 2 · ▲ 1 firing</a>
+            <button type="button" class="btn btn-quiet btn-sm">New rule on this box</button>
+          </div>
+
+          <div class="panel">
+            <h3 class="panel-head"><button type="button" class="term">Size</button><span class="panel-figure">$15.00/mo</span></h3>
+            <dl class="spec-dl data">
+              <dt>Size</dt><dd>vm-1</dd>
+              <dt><button type="button" class="term">vCPU</button></dt><dd>1</dd>
+              <dt>Memory</dt><dd>2 GB</dd>
+              <dt>Disk</dt><dd>40 GB</dd>
+            </dl>
+          </div>
+
+          <div class="panel stack">
+            <h3 class="panel-head">Share of monthly cost</h3>
+            <p class="data" style="margin: 0">$15.00 of $80.00 a month</p>
+            <div class="share-bar" aria-hidden="true"><i data-selected="true" style="flex-grow: 15"></i><i style="flex-grow: 25"></i><i style="flex-grow: 40"></i></div>
+          </div>
+
+          <div class="panel stack-lg">
+            <figure class="stack" style="margin: 0" data-chart="cpu">
+              <div class="chart-head">
+                <figcaption><button type="button" class="term">CPU utilisation</button></figcaption>
+                <div class="seg-control view-switch" role="toolbar" aria-label="Range for CPU utilisation">
+                  <button type="button" class="seg-option" aria-pressed="false">1 h</button><button type="button" class="seg-option" aria-pressed="false">6 h</button><button type="button" class="seg-option" aria-pressed="true">24 h</button><button type="button" class="seg-option" aria-pressed="false">14 d</button>
+                </div>
+              </div>
+              <div class="chart-slot"></div>
+              <div class="spec-axis"><span>Tue 01-19 10:41:00 UTC</span><span>10:41:00 UTC</span></div>
+            </figure>
+            <figure class="stack" style="margin: 0" data-chart="mem">
+              <div class="chart-head">
+                <figcaption>Memory utilisation</figcaption>
+                <div class="seg-control view-switch" role="toolbar" aria-label="Range for Memory utilisation">
+                  <button type="button" class="seg-option" aria-pressed="false">1 h</button><button type="button" class="seg-option" aria-pressed="false">6 h</button><button type="button" class="seg-option" aria-pressed="true">24 h</button><button type="button" class="seg-option" aria-pressed="false">14 d</button>
+                </div>
+              </div>
+              <div class="chart-slot"></div>
+              <div class="spec-axis"><span>Tue 01-19 10:41:00 UTC</span><span>10:41:00 UTC</span></div>
+            </figure>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+/* Specimen behaviour only: what the app decides in code (folding the top
+   bar by range and display mode, laying out the map from the tokens,
+   drawing the history charts, moving the decorative dots). */
+(function () {
+  var root = document.documentElement;
+  function px(name) { return parseFloat(getComputedStyle(root).getPropertyValue(name)); }
+  function proj() { return root.getAttribute("data-display") === "projection"; }
+
+  /* ---- Top bar fold (screens/game, Responsive Behavior) ---- */
+  function fold() {
+    var w = window.innerWidth, compact = w < 1440, wide = w >= 1920, p = proj();
+    document.querySelectorAll("[data-fold]").forEach(function (el) {
+      var k = el.getAttribute("data-fold"), hide = false;
+      if (k === "brand") hide = compact;
+      if (k === "std") hide = compact;
+      if (k === "compact") hide = !compact;
+      if (k === "gameid" || k === "reason") hide = p && !wide;
+      el.hidden = hide;
+      if (k === "leave" || k === "std") {
+        if (k === "leave" || el.textContent === "Terms") el.classList.toggle("btn-sm", compact || p);
+      }
+    });
+    var pt = document.querySelector("[data-spec-projection]");
+    if (pt) pt.setAttribute("aria-pressed", p ? "true" : "false");
+  }
+
+  /* ---- Map (screens/game, Map), laid out from the tokens ---- */
+  var lines = [];
+  function gaugeHTML(label, state, value, fill, wl, ww, alert) {
+    var attrs = state ? ' data-state="' + state + '"' : "";
+    if (alert) attrs += ' data-alert="true"';
+    return '<div class="gauge"' + attrs + '><span class="gauge-label">' + label + '</span>' +
+      '<span class="gauge-track"><span class="gauge-fill" style="width:' + fill + '%"></span>' +
+      '<span class="gauge-whisker" style="left:' + wl + '%;width:' + ww + '%"></span></span>' +
+      '<span class="gauge-value">' + value + '</span></div>';
+  }
+  function buildMap() {
+    var W = px("--map-box-w"), G = px("--map-col-gap"), P = px("--map-pad");
+    var xs = px("--text-xs"), md = px("--text-md"), sm = px("--text-sm");
+    var gh = px("--gauge-h"), wh = px("--whisker-h");
+    var headH = Math.round(xs * 2.2);
+    var nameY = headH + Math.round(md * 1.5);
+    var subY = nameY + Math.round(xs * 1.7);
+    var gTop = subY + Math.round(xs * 0.8);
+    var row = Math.max(Math.ceil(sm * 1.45), gh + wh + 3);
+    var gH = row * 2 + 8 + 4;
+    var H = gTop + gH + 10;
+    var TW = P * 2 + W * 3 + G * 2, TH = P * 2 + H;
+    var x0 = P, x1 = P + W + G, x2 = P + 2 * (W + G), y = P, cy = P + H / 2;
+
+    function box(x, id, kind, name, sub, glyph, gauges, attrs, tab, aria) {
+      var b = 14, o = 6;
+      var br = "M" + (x - o) + " " + (y - o + b) + "V" + (y - o) + "H" + (x - o + b) +
+        " M" + (x + W + o - b) + " " + (y - o) + "H" + (x + W + o) + "V" + (y - o + b) +
+        " M" + (x + W + o) + " " + (y + H + o - b) + "V" + (y + H + o) + "H" + (x + W + o - b) +
+        " M" + (x - o + b) + " " + (y + H + o) + "H" + (x - o) + "V" + (y + H + o - b);
+      return '<g class="map-box-hit" role="button" tabindex="' + tab + '" ' + attrs + ' aria-label="' + aria + '">' +
+        '<rect class="map-attention" x="' + (x - 3) + '" y="' + (y - 3) + '" width="' + (W + 6) + '" height="' + (H + 6) + '" rx="3"/>' +
+        '<rect class="map-focus" x="' + (x - 4) + '" y="' + (y - 4) + '" width="' + (W + 8) + '" height="' + (H + 8) + '" rx="3"/>' +
+        '<path class="map-select" d="' + br + '"/>' +
+        '<rect class="map-box" x="' + x + '" y="' + y + '" width="' + W + '" height="' + H + '" rx="2"/>' +
+        '<rect class="map-box-head" x="' + (x + 1) + '" y="' + (y + 1) + '" width="' + (W - 2) + '" height="' + headH + '"/>' +
+        '<text class="map-kind" x="' + (x + 10) + '" y="' + (y + headH * 0.7) + '">' + kind + '</text>' +
+        (glyph ? '<text class="map-glyph-alert" x="' + (x + W - 10) + '" y="' + (y + headH * 0.75) + '" text-anchor="end">' + glyph + '</text>' : "") +
+        '<text class="map-name" x="' + (x + 10) + '" y="' + (y + nameY) + '">' + name + '</text>' +
+        '<text class="map-sub" x="' + (x + 10) + '" y="' + (y + subY) + '">' + sub + '</text>' +
+        '<foreignObject x="' + (x + 10) + '" y="' + (y + gTop) + '" width="' + (W - 20) + '" height="' + gH + '">' +
+        '<div xmlns="http://www.w3.org/1999/xhtml" class="stack">' + gauges + '</div></foreignObject></g>';
+    }
+    var seg = '<g class="map-segment-hit" role="button" tabindex="-1" aria-label="Bakeries, customers, 11 customers, local time 11:41. Opens the Customers tab.">' +
+      '<rect class="map-focus" x="' + (x0 - 4) + '" y="' + (y - 4) + '" width="' + (W + 8) + '" height="' + (H + 8) + '" rx="3"/>' +
+      '<rect class="map-segment" x="' + x0 + '" y="' + y + '" width="' + W + '" height="' + H + '" rx="2"/>' +
+      '<text class="map-kind" x="' + (x0 + 10) + '" y="' + (y + headH * 0.7) + '">CUSTOMERS</text>' +
+      '<text class="map-name" x="' + (x0 + 10) + '" y="' + (y + nameY) + '">Bakeries</text>' +
+      '<text class="map-sub" x="' + (x0 + 10) + '" y="' + (y + subY) + '">11 customers</text>' +
+      '<text class="map-sub" x="' + (x0 + 10) + '" y="' + (y + subY + Math.round(xs * 1.6)) + '">11:41 local (UTC+01:00)</text></g>';
+
+    lines = [[x0 + W, x1], [x1 + W, x2]];
+    var lineSvg = "", dotSvg = "", tagSvg = "";
+    lines.forEach(function (l, i) {
+      lineSvg += '<path class="map-line" d="M' + l[0] + " " + cy + "H" + (l[1] - 6) + '"/>' +
+        '<path class="map-line-arrow" d="M' + (l[1] - 7) + " " + (cy - 4) + "L" + l[1] + " " + cy + "L" + (l[1] - 7) + " " + (cy + 4) + 'Z"/>';
+      dotSvg += '<g data-dots="' + i + '"></g>';
+      var mid = (l[0] + l[1]) / 2;
+      tagSvg += '<rect class="map-line-tag-bg" data-tag-bg="' + i + '" x="' + mid + '" y="' + (cy - xs) + '" width="0" height="' + (xs * 1.6) + '"/>' +
+        '<text class="map-line-tag" data-tag="' + i + '" x="' + mid + '" y="' + (cy + xs * 0.35) + '" text-anchor="middle">⊘ not monitored</text>';
+    });
+
+    var app = box(x1, "app", "SERVER", "App server", "vm-1 · 1 vCPU · 2 GB", "▲",
+      gaugeHTML("CPU", "nodata", "⊘ no data", 0, 0, 0, true) + gaugeHTML("MEM", "nodata", "⊘ no data", 0, 0, 0, false),
+      'aria-pressed="true" data-selected="true" data-alert="firing" data-new="true"', 0,
+      "App server, server, size vm-1, 1 vCPU, 2 GB. CPU no data. MEM no data. Alert firing: app-nodata.");
+    var db = box(x2, "db", "DATABASE", "Database", "db-1 · 1 vCPU · 2 GB", "",
+      gaugeHTML("CPU", "", "6%", 6, 4, 5, false) + gaugeHTML("MEM", "", "34%", 34, 34, 1, false),
+      'aria-pressed="false"', -1,
+      "Database, database, size db-1, 1 vCPU, 2 GB. CPU 6%, range 4 to 9%. MEM 34%, range 34 to 35%. No alert.");
+
+    var area = document.getElementById("map-area");
+    area.innerHTML = '<svg class="map-canvas" viewBox="0 0 ' + TW + " " + TH + '" preserveAspectRatio="xMidYMid meet" ' +
+      'style="max-width:' + TW + "px;max-height:" + TH + 'px">' +
+      '<defs><pattern id="map-grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle class="map-grid-dot" cx="1" cy="1" r="1"/></pattern></defs>' +
+      '<rect width="100%" height="100%" fill="url(#map-grid)"/>' +
+      lineSvg + dotSvg + tagSvg + seg + app + db + "</svg>";
+    area.querySelectorAll("[data-tag]").forEach(function (t) {
+      var bb = t.getBBox(), bg = area.querySelector('[data-tag-bg="' + t.getAttribute("data-tag") + '"]');
+      bg.setAttribute("x", bb.x - 3); bg.setAttribute("width", bb.width + 6);
+      bg.setAttribute("y", bb.y - 1); bg.setAttribute("height", bb.height + 2);
+    });
+    window.__cy = cy;
+    drawDots(performance.now());
+  }
+
+  /* ---- Decorative dots (motion.md, Decorative Dots) ---- */
+  var moving = true;
+  function dotsMove() { return moving && !(window.archgmSpec && archgmSpec.reduced()) && document.visibilityState === "visible"; }
+  var t0 = performance.now(), frozen = 0;
+  function drawDots(now) {
+    var gap = px("--flow-dot-gap"), speed = px("--flow-dot-speed");
+    var off = dotsMove() ? ((now - t0) / 1000 * speed) % gap : frozen;
+    frozen = off;
+    lines.forEach(function (l, i) {
+      var g = document.querySelector('[data-dots="' + i + '"]');
+      if (!g) return;
+      var s = "";
+      for (var x = l[0] + off; x < l[1] - 8; x += gap) s += '<circle class="map-dot" cx="' + x + '" cy="' + window.__cy + '" style="r: var(--flow-dot-r)"/>';
+      g.innerHTML = s;
+    });
+  }
+  function loop(now) { if (dotsMove()) drawDots(now); requestAnimationFrame(loop); }
+
+  function syncDotsToggle() {
+    var t = document.getElementById("dots-toggle");
+    var sys = matchMedia("(prefers-reduced-motion: reduce)").matches || root.getAttribute("data-motion") === "reduced";
+    if (sys) {
+      t.setAttribute("aria-pressed", "false"); t.setAttribute("aria-disabled", "true");
+      t.title = "Dots stay still while your system asks for reduced motion.";
+    } else {
+      t.setAttribute("aria-pressed", moving ? "true" : "false"); t.removeAttribute("aria-disabled"); t.removeAttribute("title");
+    }
+  }
+
+  /* ---- History charts (screens/box-details, History Chart), simplified ---- */
+  function drawCharts() {
+    document.querySelectorAll("[data-chart]").forEach(function (fig) {
+      var slot = fig.querySelector(".chart-slot");
+      var w = slot.clientWidth || 320, h = px("--chart-h");
+      var kind = fig.getAttribute("data-chart");
+      var n = 1440, gapFrom = 1437;    /* the last three minutes: no data since 10:38 */
+      function val(m) {                /* m minutes after Tue 10:41 UTC; bakeries active 08:00-17:00 UTC */
+        var hourUTC = (10 + 41 / 60 + m / 60) % 24;
+        var busy = hourUTC >= 8 && hourUTC < 17;
+        if (kind === "mem") return 40 + (busy ? 2 : 0) + Math.sin(m / 50);
+        return (busy ? 20 : 5) + 4 * Math.sin(m / 7) + 2 * Math.sin(m / 3.1);
+      }
+      var pts = [];
+      for (var m = 0; m < gapFrom; m += 4) pts.push((m / n * w).toFixed(1) + "," + (h - val(m) / 100 * h).toFixed(1));
+      var gx = gapFrom / n * w;
+      var thr = kind === "cpu" ? '<line class="chart-threshold" x1="0" x2="' + w + '" y1="' + (h * 0.2) + '" y2="' + (h * 0.2) + '"/>' +
+        '<text class="chart-threshold-label" x="' + (w - 4) + '" y="' + (h * 0.2 - 4) + '" text-anchor="end">app-cpu-high</text>' : "";
+      slot.innerHTML = '<svg class="chart" width="' + w + '" height="' + h + '" tabindex="0" role="slider" aria-label="' +
+        (kind === "cpu" ? "CPU utilisation" : "Memory utilisation") + '" aria-valuetext="10:41:00 UTC · no data">' +
+        '<defs><pattern id="hatch-' + kind + '" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+        '<rect width="5" height="5" style="fill: var(--color-panel)"/><rect width="2" height="5" style="fill: var(--color-unknown)"/></pattern></defs>' +
+        '<rect class="chart-plot" width="' + w + '" height="' + h + '"/>' +
+        '<line class="chart-gridline" x1="0" x2="' + w + '" y1="0.5" y2="0.5"/><line class="chart-gridline" x1="0" x2="' + w + '" y1="' + (h - 0.5) + '" y2="' + (h - 0.5) + '"/>' +
+        '<text class="chart-axis-label" x="4" y="' + (px("--text-xs") + 2) + '">100%</text><text class="chart-axis-label" x="4" y="' + (h - 4) + '">0%</text>' +
+        thr +
+        '<rect class="chart-gap" style="fill: url(#hatch-' + kind + ')" x="' + gx + '" y="0" width="' + Math.max(w - gx, 2) + '" height="' + h + '"/>' +
+        '<polyline class="chart-line" points="' + pts.join(" ") + '"/></svg>';
+    });
+  }
+
+  function all() { fold(); buildMap(); drawCharts(); syncDotsToggle(); }
+  document.addEventListener("DOMContentLoaded", function () {
+    document.getElementById("dots-toggle").addEventListener("click", function () {
+      if (this.getAttribute("aria-disabled") === "true") return;
+      moving = !moving; syncDotsToggle();
+    });
+    all();
+    requestAnimationFrame(loop);
+  });
+  document.addEventListener("spec-change", function () { requestAnimationFrame(all); });
+  window.addEventListener("resize", all);
+})();
+</script>
+</body>
+</html>
