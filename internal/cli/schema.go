@@ -4,6 +4,7 @@ package cli
 // @spec-link [[req_headless_tools]]
 // @spec-link [[rule_scenario_schema_generated]]
 // @spec-link [[entity_save_document]]
+// @spec-link [[entity_validation_report]]
 
 import (
 	"errors"
@@ -15,19 +16,21 @@ import (
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/save"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/validate"
 )
 
 var schemaCommand = command{
 	name:    "schema",
-	usage:   "<scenario|save>",
+	usage:   "<scenario|save|validation-report>",
 	summary: "print a JSON Schema",
 	run:     runSchema,
 }
 
 // schemas are the documents archgm schema prints, by name.
 var schemas = map[string]func(*registry.Set) ([]byte, error){
-	"scenario": scenario.Schema,
-	"save":     func(*registry.Set) ([]byte, error) { return save.Schema() },
+	"scenario":          scenario.Schema,
+	"save":              func(*registry.Set) ([]byte, error) { return save.Schema() },
+	"validation-report": func(*registry.Set) ([]byte, error) { return validate.Schema() },
 }
 
 func runSchema(c command, args []string, e *env) int {

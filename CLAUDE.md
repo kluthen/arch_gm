@@ -43,4 +43,4 @@ and after any dependency change.
   line in one change.
 - Generated files are never edited by hand: change their source and run
   `make generate`. The generated files: `schema/scenario-v1.schema.json`,
-  `schema/save-v1.schema.json`.
+  `schema/save-v1.schema.json`, `schema/validation-report-v1.schema.json`.

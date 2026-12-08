@@ -10,4 +10,5 @@ var commands = []command{
 	versionCommand,
 	schemaCommand,
 	benchCommand,
+	validateCommand,
 }
