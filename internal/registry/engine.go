@@ -1,0 +1,298 @@
+package registry
+
+// @spec-link [[api_registry_entry_interfaces]]
+// @spec-link [[api_entry_state_access]]
+// @spec-link [[rule_registry_entry_contract]]
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/kluthen/arch_gm/internal/customers"
+	"github.com/kluthen/arch_gm/internal/money"
+	"github.com/kluthen/arch_gm/internal/rng"
+)
+
+// The Go interfaces each registry's implementations satisfy: the methods
+// through which the simulation calls the entries (W3-a). Every method that
+// takes a parameter block p takes it as the scenario loader checked it,
+// every default filled in; a method never fails on a checked block, and a
+// missing or mistyped value there is a bug that panics.
+type (
+	// Component is a box kind (`server`, `database`).
+	Component interface {
+		// Box reads the box's parameters.
+		Box(p Block) BoxSpec
+	}
+
+	// SegmentKind is a kind of customer segment (`self_serve`). It lists the
+	// traits a segment of its kind has and the models it accepts for each.
+	SegmentKind interface {
+		Traits() []TraitRule
+		// Segment reads the segment's own parameters.
+		Segment(p Block) SegmentSpec
+	}
+
+	// TraitModel is a model of one segment trait (`churn: linear_hazard`).
+	// Each model also implements its trait's interface (ActivityModel,
+	// JourneyModel, ...), which the completeness check requires.
+	TraitModel interface {
+		Trait() string
+	}
+
+	// Action is a player action on a box (`restart`, `resize`).
+	Action interface {
+		// Available is the action's precondition on the game state. By its
+		// signature it reads nothing but whether the player's own restart
+		// or resize is in progress on the target: a precondition may only
+		// depend on what the player can see (MS §13.3).
+		Available(ownActionInProgress bool) bool
+		// Apply is the action's effect on the box at index box, in the
+		// queue phase of the tick the action is stamped with. What the
+		// parameters may be for this box is checked when the action is
+		// submitted, not here.
+		Apply(g Game, box int, p Block)
+	}
+
+	// EventKind is a scripted event's kind (`crash`).
+	EventKind interface {
+		// Fire applies the event to the box at index box at the event's
+		// tick, and says whether it had an effect.
+		Fire(g Game, box int, p Block) (effect bool)
+	}
+
+	// EventTiming is how an event's tick is set (`at`, `window`).
+	EventTiming interface {
+		// Tick is the event's tick, fixed once at load: at from the
+		// instant at, a window from the instants from and to, both ends
+		// included, drawn from s, the event's own stream (event:<id>).
+		Tick(start, at, from, to time.Time, s *rng.Stream) int64
+	}
+
+	// Objective is a scenario objective (`survive`).
+	Objective interface {
+		// Due is the tick on which the objective is judged by date (the
+		// last tick before its instant) and whether it is dated at all.
+		Due(start, end time.Time, p Block) (tick int64, dated bool)
+		// CashFloor is the threshold the ledger's cash checks test for an
+		// objective judged on cash, and whether it is one.
+		CashFloor(p Block) (money.Amount, bool)
+		// Judge judges the objective on a tick where its judgment can
+		// change.
+		Judge(c ObjectiveCheck, p Block) Judgment
+	}
+
+	// Sensor is a source of observables on a box (`host_metrics_basic`).
+	Sensor interface {
+		// Observables are the names the sensor grants on its box.
+		Observables() []string
+		// Sample is one reading per observable, in that order, from the
+		// box's sums over a minute.
+		Sample(m BoxMinute) []Reading
+	}
+
+	// NoticeKind is a kind of notice the engine emits. It carries no
+	// behaviour: the simulation names it by a constant equal to its name.
+	NoticeKind interface{}
+
+	// LedgerEntryKind is a kind of ledger entry the engine writes. It
+	// carries no behaviour: the ledger names it by a constant equal to its
+	// name.
+	LedgerEntryKind interface{}
+)
+
+// The trait interfaces: each trait model implements its trait's. The
+// customers interfaces are customers' own; the registry defines no other.
+type (
+	// ActivityModel is a model of the activity trait.
+	ActivityModel interface {
+		TraitModel
+		Activity(p Block) customers.Activity
+	}
+	// JourneyModel is a model of the journey trait: the journey is data the
+	// flow reads.
+	JourneyModel interface {
+		TraitModel
+		Journey(p Block) Journey
+	}
+	// SatisfactionModel is a model of the satisfaction trait. The second
+	// value is the adequacy, the Apdex under which a minute counts as bad,
+	// which the result and the validator read.
+	SatisfactionModel interface {
+		TraitModel
+		Satisfaction(p Block) (customers.Satisfaction, float64)
+	}
+	// ChurnModel is a model of the churn trait.
+	ChurnModel interface {
+		TraitModel
+		Churn(p Block) customers.Churn
+	}
+	// AcquisitionModel is a model of the acquisition trait.
+	AcquisitionModel interface {
+		TraitModel
+		Acquisition(p Block) customers.Acquisition
+	}
+	// BillingModel is a model of the billing trait. It has no behaviour:
+	// the monthly calendar is the ledger's.
+	BillingModel interface {
+		TraitModel
+		Billing()
+	}
+)
+
+// implementsTrait reports whether a trait model implements its trait's
+// interface. An unknown trait implements none.
+func implementsTrait(m TraitModel) bool {
+	switch m.Trait() {
+	case TraitActivity:
+		_, ok := m.(ActivityModel)
+		return ok
+	case TraitJourney:
+		_, ok := m.(JourneyModel)
+		return ok
+	case TraitSatisfaction:
+		_, ok := m.(SatisfactionModel)
+		return ok
+	case TraitChurn:
+		_, ok := m.(ChurnModel)
+		return ok
+	case TraitAcquisition:
+		_, ok := m.(AcquisitionModel)
+		return ok
+	case TraitBilling:
+		_, ok := m.(BillingModel)
+		return ok
+	}
+	return false
+}
+
+// traitInterface names the interface a trait's models implement.
+var traitInterface = map[string]string{
+	TraitActivity:     "ActivityModel",
+	TraitJourney:      "JourneyModel",
+	TraitSatisfaction: "SatisfactionModel",
+	TraitChurn:        "ChurnModel",
+	TraitAcquisition:  "AcquisitionModel",
+	TraitBilling:      "BillingModel",
+}
+
+// BoxSpec is a box's component parameters. server and database differ only
+// by their defaults.
+type BoxSpec struct {
+	BootTime         time.Duration // from restart, resize or out of memory to up
+	BaseMemMB        int64         // memory used at idle
+	MemPerInflightMB int64         // memory per request or query in flight
+	MaxQueue         int64         // backlog beyond which requests are rejected
+}
+
+// SegmentSpec is a segment's own parameters.
+type SegmentSpec struct {
+	InitialCustomers int64
+	PricePerMonth    money.Amount
+	UTCOffset        int // minutes east of UTC
+}
+
+// Journey is a segment's journey: what each active customer asks of the
+// boxes, which the flow reads.
+type Journey struct {
+	RequestsPerCustomerPerSecond float64
+	ApdexT                       time.Duration
+	Timeout                      time.Duration
+	Steps                        []JourneyStep
+}
+
+// JourneyStep is one box a request goes through.
+type JourneyStep struct {
+	Box   string  // the box id
+	CPUms float64 // CPU time per call, in milliseconds
+	Calls int64   // calls per request
+}
+
+// ObjectiveCheck is what an objective is judged on, at one tick.
+type ObjectiveCheck struct {
+	Tick       int64
+	Customers  int64 // all segments, after the tick
+	Bankrupt   bool  // the tick's cash checks found bankruptcy
+	CashFailed bool  // the tick's cash check result lists this objective
+	Due        bool  // this is the objective's dated tick
+	End        bool  // the end-of-game evaluation
+}
+
+// Judgment is an objective's judgment at a tick.
+type Judgment int
+
+// The judgments.
+const (
+	Pending Judgment = iota + 1
+	Met
+	Failed
+)
+
+var judgmentNames = map[Judgment]string{Pending: "pending", Met: "met", Failed: "failed"}
+
+func (j Judgment) String() string {
+	if n, ok := judgmentNames[j]; ok {
+		return n
+	}
+	return fmt.Sprintf("Judgment(%d)", int(j))
+}
+
+// BoxMinute is a box's sums over one minute's ticks, which a sensor samples.
+type BoxMinute struct {
+	Up          int64   // the ticks of the minute the box was up
+	BusySum     float64 // the busy share, summed over those ticks
+	MemShareSum float64 // memory ÷ RAM, summed over those ticks
+}
+
+// Reading is one observable's value for a minute: Data false is no data.
+type Reading struct {
+	Value int64
+	Data  bool
+}
+
+// Game is the surface through which an action or an event changes the game,
+// implemented by the simulation. A box is addressed by its index in the
+// scenario's order of boxes. No customer, cash or hidden quantity is
+// reachable through it.
+type Game interface {
+	// Tick is the tick being processed.
+	Tick() int64
+	// BoxState is the box's state.
+	BoxState(box int) BoxState
+	// BoxSize is the box's current size id.
+	BoxSize(box int) string
+	// BootTime is the box's boot time, from its component's parameters.
+	BootTime(box int) time.Duration
+	// Change puts the box in c.To from the current tick: its backlog
+	// dropped, every completion scheduled before it ignored, a return to up
+	// c.For later when c.For is above 0, and for a resize, metered, billed
+	// and brought up at c.Size.
+	Change(box int, c BoxChange)
+}
+
+// BoxState is a box's state (MS §7.5).
+type BoxState int
+
+// The box states.
+const (
+	BoxUp BoxState = iota + 1
+	BoxDown
+	BoxRestarting
+	BoxResizing
+)
+
+var boxStateNames = map[BoxState]string{BoxUp: "up", BoxDown: "down", BoxRestarting: "restarting", BoxResizing: "resizing"}
+
+func (s BoxState) String() string {
+	if n, ok := boxStateNames[s]; ok {
+		return n
+	}
+	return fmt.Sprintf("BoxState(%d)", int(s))
+}
+
+// BoxChange is a change of a box's state.
+type BoxChange struct {
+	To   BoxState      // BoxDown, BoxRestarting or BoxResizing
+	For  time.Duration // until the box is back up; 0: no scheduled return
+	Size string        // for BoxResizing only, the new size id
+}

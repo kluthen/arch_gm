@@ -2,8 +2,12 @@ package scenario
 
 import (
 	"testing"
+	"time"
 
+	"github.com/kluthen/arch_gm/internal/customers"
+	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/rng"
 )
 
 // The stand-in registry entries: what the tests load scenarios against
@@ -11,15 +15,44 @@ import (
 // §11 where it gives them; the defaults it leaves to the models are the
 // tests' own.
 
+// standIn implements every registry's interface but the segment kinds' and
+// the trait models', with no behaviour: the loader calls none of them.
 type standIn struct{}
+
+func (standIn) Box(registry.Block) registry.BoxSpec            { return registry.BoxSpec{} }
+func (standIn) Available(bool) bool                            { return false }
+func (standIn) Apply(registry.Game, int, registry.Block)       {}
+func (standIn) Fire(registry.Game, int, registry.Block) bool   { return false }
+func (standIn) Tick(_, _, _, _ time.Time, _ *rng.Stream) int64 { return 0 }
+func (standIn) Due(_, _ time.Time, _ registry.Block) (int64, bool) {
+	return 0, false
+}
+func (standIn) CashFloor(registry.Block) (money.Amount, bool) { return 0, false }
+func (standIn) Judge(registry.ObjectiveCheck, registry.Block) registry.Judgment {
+	return registry.Pending
+}
+func (standIn) Observables() []string                        { return nil }
+func (standIn) Sample(registry.BoxMinute) []registry.Reading { return nil }
 
 type standInKind struct{ traits []registry.TraitRule }
 
 func (k standInKind) Traits() []registry.TraitRule { return k.traits }
 
+func (standInKind) Segment(registry.Block) registry.SegmentSpec { return registry.SegmentSpec{} }
+
+// standInModel is a model of any trait: it implements every trait's
+// interface, with no behaviour.
 type standInModel struct{ trait string }
 
-func (m standInModel) Trait() string { return m.trait }
+func (m standInModel) Trait() string                            { return m.trait }
+func (standInModel) Activity(registry.Block) customers.Activity { return nil }
+func (standInModel) Journey(registry.Block) registry.Journey    { return registry.Journey{} }
+func (standInModel) Satisfaction(registry.Block) (customers.Satisfaction, float64) {
+	return nil, 0
+}
+func (standInModel) Churn(registry.Block) customers.Churn             { return nil }
+func (standInModel) Acquisition(registry.Block) customers.Acquisition { return nil }
+func (standInModel) Billing()                                         {}
 
 func doc(summary string) registry.Doc {
 	return registry.Doc{Summary: summary, Teaches: "A test stand-in.", WhenToUse: "In tests.", TypicalValues: "Those of MS §11.", PlayerSees: "Nothing."}
