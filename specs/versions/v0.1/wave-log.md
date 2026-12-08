@@ -731,3 +731,10 @@ golden set runs at every push through `make test`. Risk passed to
 chunks 23 and 31: re-recording fails, rather than rewrites, when a model
 change moves a game's end.
 Figures: 1 agents, 52 tool calls, 5.5M tokens in / 42k out, max context 141k, $2.52 at API prices
+
+**Chunk 19** merged 0fc65a5 (666c308). Every Done-when item passed: a
+snapshot load equals a full replay on everything a client reads, then
+through the game's end; 13 kinds of mismatch are ignored and replay in
+full. For the sync: `module_ledger` (`Meters.Restore`) and `api_session`
+(`LoadOptions.Snapshot`, `FromSnapshot`) besides the chunk's Revisions.
+Figures: 1 agents, 62 tool calls, 8.0M tokens in / 63k out, max context 183k, $3.65 at API prices

@@ -1504,7 +1504,14 @@ Architecture capture: W5-b: the golden directory's layout (§15.3) and
 
 ### Chunk 19 — Snapshots
 
-Status: planned
+Status: merged (w5, 0fc65a5)
+Record: 666c308 merged 0fc65a5. No deviation from the spec. Beyond the
+Files line: `internal/ledger/meters.go` (`Meters.Restore`),
+`internal/save/io.go` (`writeAtomic` shared), `internal/sim/decode_test.go`,
+`internal/session/snapshot_bench_test.go` (M3:
+`go test -run '^$' -bench 'LoadFromSnapshot|FullReplay' -timeout 30m
+./internal/session`). The session part of the payload has no checksum of
+its own (the file's covers it on disk); `MaxSnapshotSize` 64 MiB.
 Wave: 5
 Depends on: 12, 17
 Architecture capture: W5-c: the snapshot file (its fields, encoding and
