@@ -39,8 +39,8 @@ says so. Research lives in [research/](research/README.md).
 | C29 | **UI style: the owner leans towards A, Control Room,** and is waiting for opinions from the people they shared it with (ui_ux/explorations). | 2026-12-07 |
 | C30 | **Foundation first.** The first work establishes, before any theme: the engine set up correctly, the API, a hardened scenario schema (the contract), the GM and its skills, API access for a test agent with its own skills, the most basic tools for the simplest possible scenario, and a first, most basic customer behaviour model. The roadmap is to be reordered around this once the hardware research is in. **The foundation is headless:** the UI comes in a later version. | 2026-12-07 |
 | C31 | **The player cannot pause.** x1 is the minimum speed. The only pause is leaving the game: it stops while nobody plays it, and resumes where it was left. This applies to human players and the test agent alike. A pause may become necessary someday, but the owner dislikes it: dropping back to x1 is pressure enough. | 2026-12-08 |
-| C32 | **An alarm, by default, notifies the player and sets the speed to x1.** How the player is notified is a separate question. Later, alarm policies may say what to do on an alarm, including keeping the speed as it is instead of dropping to x1. The test agent sets its own alarms like any player: running fast means trusting the system or having alarms in place, and missing an event is a player failure. | 2026-12-08 |
-| C33 | **An alarm has a state.** It is *set* when its trigger becomes true, and stays set as long as the trigger holds. The player can **acknowledge** it: it stays set, sends no more notifications, and cannot fire again until its trigger has gone false. The player can **discard** it: the trigger is removed or paused, and the alarm is unset. When the trigger goes false, the alarm is unset and can fire again. | 2026-12-08 |
+| C32 | **An alert, by default, notifies the player and sets the speed to x1.** How the player is notified is a separate question. Later, alert policies may say what to do when an alert fires, including keeping the speed as it is instead of dropping to x1. The test agent sets its own alerts like any player: running fast means trusting the system or having alerts in place, and missing an event is a player failure. | 2026-12-08 |
+| C33 | **An alert has a state** (industry terms, owner's choice). An *alert rule* is the trigger the player defines; the *alert* is its state. It is **firing** from the moment the trigger becomes true, for as long as it holds; it is **resolved** when the trigger goes false, and can fire again. The player can **acknowledge** it: it keeps firing but sends no more notifications, and cannot fire again until it has resolved. The player can **delete** the rule, which resolves the alert; setting it again is up to the player. While any alert is firing and unacknowledged, the speed stays at x1. A timed **silence** (pausing a rule for a while) is a feature of bought monitoring tools, not of basic alerts. | 2026-12-08 |
 
 ## Consequences drawn (proposals, to confirm)
 
@@ -289,10 +289,9 @@ says so. Research lives in [research/](research/README.md).
   what does that alert do while it stays active? It could block speeding
   up until it clears, drop the speed again if it fires again, or stay
   quiet. (ui_ux Q5.) *Settled in C32 and C33:* on firing, notify and drop
-  to x1; an acknowledged alarm stays quiet until its trigger clears.
-  Still open: how the player is notified (UI, v0.2), and what an alarm
-  that is set but not yet acknowledged does when the player speeds back
-  up (see the review register's rulings).
+  to x1; an unacknowledged alert holds the speed at x1; an acknowledged
+  alert stays quiet until it resolves. Still open: how the player is
+  notified (UI, v0.2).
 - ~~Q8: Should hardware be simulated for on-premises servers?~~ Settled:
   yes, together with local networking and shared premises (owner,
   2026-12-07). Research: research/on-prem-hardware.md. Roadmap v0.4.

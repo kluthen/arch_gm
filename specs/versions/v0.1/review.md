@@ -359,17 +359,17 @@ revision once the register has been gone through.
     land on, so the save still replays exactly. Full replays move to the
     tests.
   - **No agent-driven clock.** The test agent plays like a human: it
-    sets the speed and its own alarms. Running at x1000 means trusting
-    the system or having alarms to wake you; missing an event is a
+    sets the speed and its own alerts. Running at x1000 means trusting
+    the system or having alerts to wake you; missing an event is a
     player failure, not a scenario defect.
   - Consequences to apply:
-    - player-set alarms move into v0.1, at least on the free basic
-      metrics (the `run --until` conditions become persistent alarms);
-      an alarm drops the speed to x1 (C6, C28);
-    - the CLI needs a blocking wait ("until an alarm fires or the game
+    - player-set alerts move into v0.1, at least on the free basic
+      metrics (the `run --until` conditions become persistent alert
+      rules); an alert drops the speed to x1 (C6, C28);
+    - the CLI needs a blocking wait ("until an alert fires or the game
       ends"), so the agent waits instead of polling;
     - item 3 (free watches) and item 8 (blindness) change: watches are
-      now alarms; a game held in a process the agent cannot read seals
+      now alert rules; a game held in a process the agent cannot read seals
       the scenario for free;
     - O3 (pause) and O4 (alert lifecycle) are now needed in v0.1, not
       v0.2.
@@ -383,26 +383,24 @@ revision once the register has been gone through.
   that and for headless runs; no client may set speed 0. This removes
   speed 0 from `PUT /speed` and the paused-at-start of live sessions:
   a new game waits for its player to join, then runs at x1 at least.
-- **O4, partly settled: an alarm notifies the player and sets the speed
-  to x1** (C32). Later, alarm policies (v0.6 with monitoring) choose the
+- **O4, partly settled: an alert notifies the player and sets the speed
+  to x1** (C32). Later, alert policies (v0.6 with monitoring) choose the
   reaction, including keeping the speed. Still open: how the player is
   notified (the agent: the blocking wait returns; the UI: v0.2).
-- **O4, further: an alarm has a state** (C33). Rule vs alarm: the
-  *alarm rule* is the trigger the player defines; the *alarm* is its
-  state.
-  - **unset → set** when the trigger becomes true: notify, drop to x1;
-  - **set → unset** when the trigger goes false (it can fire again);
-  - **acknowledge:** stays set, no more notifications, cannot fire
-    again until the trigger has gone false;
-  - **discard:** the rule is deleted or paused (in monitoring tools,
-    pausing a rule for a while is a *silence*); the alarm is unset.
-  - Setting, acknowledging, discarding and pausing a rule are player
+- **O4, further: an alert has a state** (C33). **Industry terms**
+  throughout (owner's ruling): "alert", not "alarm", in the spec, the
+  API and the game. The *alert rule* is the trigger the player defines;
+  the *alert* is its state.
+  - **firing** when the trigger becomes true: notify, drop to x1;
+  - **resolved** when the trigger goes false (it can fire again);
+  - **acknowledge:** keeps firing, no more notifications, cannot fire
+    again until it has resolved;
+  - **delete the rule:** the alert resolves; setting the rule again is
+    up to the player. Basic alerts have no pause.
+  - **While any alert is firing and unacknowledged, the speed stays at
+    x1;** acknowledging it or deleting its rule releases the speed
+    (owner: agreed).
+  - **Timed silences** (pausing a rule for a while) are a feature of
+    bought monitoring tools (v0.6), not of basic alerts (owner).
+  - Creating and deleting a rule and acknowledging an alert are player
     actions, so they go in the save's action log and replay exactly.
-  - **Pause duration (proposal):** a paused rule resumes on its own
-    after a duration the player gives, as monitoring tools do, so a
-    forgotten silence is a real risk the player can learn from.
-  - **Still to rule: an alarm that is set but not acknowledged, when
-    the player speeds back up.** Proposal: while any alarm is set and
-    unacknowledged, the speed stays at x1; acknowledging or discarding
-    releases it. Otherwise speeding up silently skips an alarm the
-    player may not have read, and acknowledging would mean nothing.
