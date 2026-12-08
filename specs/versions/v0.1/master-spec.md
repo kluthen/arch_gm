@@ -320,7 +320,23 @@ the game.
   first four outputs of SplitMix64 seeded with
   `seed XOR FNV-1a-64(key)`. Adding or removing a source never shifts the
   draws of another.
-- **The scenario seed** is an integer in `section 5):
+- **The scenario seed** is an integer in `[0, 2^53)` (exact in JSON).
+- **v0.1 draws** only one number per windowed event, at load: the event's
+  tick, uniform over the window's whole seconds, both ends included. The
+  customer model in v0.1 uses no randomness (whole customers leave and
+  join through accumulators).
+
+### 6.5 Arithmetic rules (determinism across architectures)
+
+Go's specification lets the compiler fuse `x*y + z` into one
+fused multiply-add, which rounds once instead of twice. The Go 1.24 arm64
+backend does this automatically (`FADDD (FMULD x y)` becomes `FMADDD`);
+amd64 does not. `math.Exp` and `math.Log` also have per-architecture
+assembly on amd64 and arm64. Either would make a replay recorded on one
+machine diverge on the other (D7).
+
+The rules, for every package under `internal/` that computes game state
+(the **simulation packages**, listed in section 5):
 
 1. **Every floating-point product is rounded explicitly:** written
    `float64(a * b)`, so it is never fused, even across statements. This
@@ -552,7 +568,12 @@ subscription, all with the same price, activity pattern and journey.
 |---|---|---|
 | `N` | integer ≥ 0 | customers |
 | `S` | float in `[0, 1]` | satisfaction stock |
-| `F_churn` | float in `section 7.4):
+| `F_churn` | float in `[0, 1)` | churn accumulator (fraction of a customer) |
+| `F_acq` | float in `[0, 1)` | acquisition accumulator |
+
+### 8.2 Satisfaction (minute layer)
+
+From the minute's integrals (section 7.4):
 offered requests `E`, request-weighted Apdex sum `XE`, activity sum
 `Asum`.
 
@@ -1138,7 +1159,7 @@ line.
 |---|---|---|
 | 1 | Parse | the YAML subset (section 10.1); `format` and `version` known |
 | 2 | Schema | every field known and typed; required fields present; values in range; every `kind` and `model` in the engine's registries |
-| 3 | References and semantics | ids unique and well-formed; every reference resolves (box sizes and their `for`, link ends, journey steps, event targets, availability entries); `start < end`, span ≤ 366 days; instants in `section 10.6) |
+| 3 | References and semantics | ids unique and well-formed; every reference resolves (box sizes and their `for`, link ends, journey steps, event targets, availability entries); `start < end`, span ≤ 366 days; instants in `[start, end)` (`on` may equal `end`); `window.from ≤ window.to`; `timeout ≥ 4 × apdex_t`; `rise_time ≥ fall_time`; each box's size is in its availability list when `resize` is available; at least one objective; the v0.1 topology rule (section 10.6) |
 | 4 | Idle run | a full deterministic run with no player action, to the end or to a loss, without an engine error (NaN, infinity, invariant breach) |
 | 5 | Events fire | in the idle run, every event's tick is before the game ended, and the event fired with effect (a crash found its target up) |
 | 6 | Felt or unnoticed | for each event, an ablation run: the idle run without that event; the two runs are compared (section 12.2) against the event's `expect` |

@@ -23,7 +23,14 @@ This one is simulated.
 **v0.1 specified, awaiting owner review** (started 2026-12-07). No code
 yet. v0.1 is the headless foundation: engine, API, scenario contract,
 game master, test agent. The judgement calls made in the owner's stead
-are listed in [specs/versions/v0.1/review.md](specs/versions/v0.1/review.md).
+are listed in [specs/versions/v0.1/review.md](specs/versions/v0.1/review.md),
+with the owner's rulings so far. Each business mechanic has been reviewed
+by an independent agent ([mechanics-review.md](specs/versions/v0.1/mechanics-review.md)):
+all are sound enough to build, with six decisions (M1–M6) for the owner.
+A global review of the v0.1 spec follows.
+
+The project's words are kept in [docs/lexicon.md](docs/lexicon.md):
+industry terms wherever the trade has one.
 
 | Document | What |
 |---|---|

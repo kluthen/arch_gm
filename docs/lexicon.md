@@ -93,6 +93,7 @@ not in the game yet, named so that it is named once.
 | silence **(later)** | Muting a rule for a set time; a feature of bought monitoring tools. | pause a rule |
 | alert policy **(later)** | What happens when an alert fires, e.g. keep the speed instead of dropping to x1. | |
 | notice **(game)** | A message the game itself shows the player, with a severity: customers lost or won, a bill, an action finished. Not an alert: the player does not define notices, and nothing that happens to a box unprompted (a crash) produces one. | |
+| lagging indicator | A signal that shows a problem only after the harm is done, e.g. customers cancelling days after an outage. Its opposite, a *leading indicator*, warns before (CPU climbing, metrics going blank). | |
 | forecast **(later)** | An estimate of where a metric is heading ("database CPU hits 80% in 12 days"); a feature of bought monitoring tools. | |
 
 ## Reliability (SRE)
@@ -125,6 +126,7 @@ not in the game yet, named so that it is named once.
 | Apdex | A standard score of how well requests are served: satisfied requests count fully, tolerating ones count half. | |
 | satisfaction **(game)** | A segment's remembered experience, 0 to 1: falls fast on bad service, recovers slowly. | happiness (fine on screen) |
 | churn | Customers leaving. "Churn rate": the share leaving per period. | |
+| base churn | Customers who leave for reasons unrelated to the service's quality (budget, moved on). In the game, a small steady rate. | |
 | acquisition | New customers arriving. Organic: by word of mouth and reputation; inorganic: bought, e.g. an ad campaign. | |
 | marketing push **(later)** | A campaign, a conference, a forum post: a temporary surge of traffic that brings some customers. | ad event |
 | MRR | Monthly recurring revenue: what all customers pay per month. | |
@@ -132,6 +134,8 @@ not in the game yet, named so that it is named once.
 | cash | Money in the bank now. | |
 | overdraft | How far below zero cash may go before bankruptcy. | |
 | cash flow | Money in minus money out over a period. The game is lost on cash flow, not on profit. | |
+| runway | How long the cash lasts at the current rate of spending, e.g. "10 months of runway at zero customers". | |
+| P&L | Profit and loss: revenue minus costs over a period, line by line. | |
 | upfront cost **(later)** | A one-off payment, e.g. buying hardware, as opposed to a monthly price. | |
 | bare metal **(later)** | Physical servers the company owns or rents whole. | |
 | cloud **(later)** | Servers rented by the hour or month from a provider, usually virtual. | |

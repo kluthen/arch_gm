@@ -341,7 +341,14 @@ and the spec now disagree; the spec wins for v0.1 if you agree.
 | O2 | arm64 CI: native or QEMU | first build |
 | O5 | Calibration of the customer defaults | after the first playtests |
 
-## 5. Owner rulings
+## 5. Business mechanics review
+
+Each business mechanic (satisfaction, churn, acquisition, revenue and
+costs, cash and objectives) was reviewed by an independent agent on
+2026-12-08: [mechanics-review.md](mechanics-review.md). All five are
+sound enough to build. Six decisions (M1–M6) await the owner there.
+
+## 6. Owner rulings
 
 Recorded as the owner answers; the spec-writer applies them in one
 revision once the register has been gone through.
