@@ -1,6 +1,9 @@
 # v0.1 — Build plan
 
-Status: v9 (2026-12-08): wave 3's preflight corrections (chunks 10 to
+Status: v10 (2026-12-08): chunk 10's record (chunk 15 builds stage 3's
+`market_size` check; chunk 10's Revisions name the atoms its stage 3
+and `customer_count` calls change); writes in spec D101–D103. v9:
+wave 3's preflight corrections (chunks 10 to
 15, 17 and 18: `registry`'s engine methods first in chunk 10, `sim`'s
 `Options.Without`, `Events()` and sensor readings in chunk 11, the save
 schema in `make generate`, the atoms of chunks 10 to 13); writes in
@@ -863,7 +866,11 @@ names the entries declare.
   `rule_host_metrics_basic_sensor`, `rule_objective_survive`,
   `rule_objective_customer_count`, `rule_objective_keep_cash_above`,
   `rule_notice_kinds`, `rule_ledger_append_only`.
-- Revisions: none.
+- Revisions: `rule_validator_reference_checks` (stage 3 also checks
+  each box's `base_mem_mb` against the RAM of its sizes, spec D99, and
+  that a crash's `recover_after` is given when its `recovery` is
+  `auto`, and only then, spec D101); `rule_objective_customer_count`
+  (an `on` equal to `start` is judged after tick 0, spec D103).
 - Done when:
   - a trait model registered for a trait without that trait's
     interface fails the completeness check;
@@ -1144,11 +1151,13 @@ and its schema.
   every event fires, each felt or unnoticed as declared.
 - Scope: in: stages 1 to 3 taken as the scenario loader reports them
   (chunk 6's finding document; W3-a left stage 3's cross-parameter
-  checks in `scenario`); stages 4 to 7, through `sim`'s
-  `Options.Without` and `Events()` (chunk 11) (the idle and
-  healthy runs, events firing
-  with effect, an ablation run per event against `expect`, the
-  determinism repeat); the felt, unnoticed and ambiguous thresholds;
+  checks in `scenario`); one stage 3 check added to the loader,
+  `market_size_below_initial_customers` (each segment's `market_size`,
+  when given, at least its `initial_customers`; spec D102), keyed on
+  the parameter names like chunk 10's, with its invalid fixture;
+  stages 4 to 7, through `sim`'s `Options.Without` and `Events()`
+  (chunk 11) (the idle and healthy runs, events firing with effect, an
+  ablation run per event against `expect`, the determinism repeat); the felt, unnoticed and ambiguous thresholds;
   the report (summaries, the lowest balance, the runway at zero
   customers, the settle level over the last seven days, drawn ticks,
   felt measurements) and its warnings; text and `--json`, `--write`,
@@ -1160,8 +1169,11 @@ and its schema.
   `internal/validate/warnings.go`, `internal/validate/validate_test.go`,
   `internal/cli/validate.go`,
   `schema/validation-report-v1.schema.json`,
-  `testdata/scenarios/valid/`.
-- Spec sections: [12.1](master-spec.md#121-stages),
+  `testdata/scenarios/valid/`; `internal/scenario/semantics.go` and
+  its test (the `market_size` check),
+  `testdata/scenarios/invalid/market-size-below-initial-customers.yaml`.
+- Spec sections: [8.5](master-spec.md#85-parameters-and-defaults),
+  [12.1](master-spec.md#121-stages),
   [12.2](master-spec.md#122-felt-and-unnoticed),
   [12.3](master-spec.md#123-report), [12.4](master-spec.md#124-cost);
   items 10, 11.
@@ -1169,13 +1181,17 @@ and its schema.
   `rule_validator_reference_checks`, `rule_felt_or_unnoticed_by_ablation`,
   `rule_validator_report_contents`, `rule_validator_warnings`,
   `rule_supported_topology`, `rule_event_declares_felt_or_unnoticed`.
-- Revisions: none.
+- Revisions: `rule_validator_reference_checks` (stage 3 also checks
+  `market_size` against the segment's initial customers, spec D102).
 - Done when:
   - an unnoticed event leaves satisfaction, customers and the ledger
     bit-identical; a felt one differs by 0.01 or a customer; an event
     in between is refused as ambiguous;
   - each warning of §12.3 has a fixture that raises it;
-  - an event that fires without effect in the idle run is refused.
+  - an event that fires without effect in the idle run is refused;
+  - a segment whose `market_size` is below its `initial_customers` is
+    refused at stage 3 with `market_size_below_initial_customers`, one
+    equal to them loads, and one without `market_size` loads.
 - Verification: chunk checks; M2b at the wave
   gate.
 - Split rule: 15a stages 4 to 7 and the ablation; 15b the report, the
