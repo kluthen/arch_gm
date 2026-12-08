@@ -90,9 +90,14 @@ type Result struct {
 	Omniscient *view.OmniscientResult `json:"omniscient,omitempty"`
 }
 
-// LoadOptions are how a save is loaded beyond its content. v0.1's snapshot
-// is added here (specification_snapshot_validity).
-type LoadOptions struct{}
+// LoadOptions are how a save is loaded beyond its content.
+type LoadOptions struct {
+	// Snapshot, when set, is the snapshot read beside the save
+	// (save.ReadSnapshot). Load uses it only when it is valid for the save
+	// and this engine, and ignores it otherwise
+	// (specification_snapshot_validity).
+	Snapshot *save.Snapshot
+}
 
 // Session is one game and what its operations keep beside it.
 type Session struct {
@@ -110,6 +115,8 @@ type Session struct {
 	hist        *histories
 
 	pending pending // the actions accepted for the tick the game is at
+
+	fromSnapshot bool // Load restored it from a snapshot
 }
 
 // pending is what was accepted for the tick the game is at.
@@ -157,8 +164,19 @@ func start(set *registry.Set, sc *scenario.Scenario, embed save.Scenario, engine
 
 // Load loads a save: its embedded scenario, refused when it does not hash
 // to the save's sha256, replayed to the save's tick through the one replay,
-// always verifying its checkpoints.
+// always verifying its checkpoints. With a snapshot valid for the save,
+// the session is restored from it and only the save's ticks after it are
+// replayed, every later checkpoint verified; any other snapshot is
+// ignored, and the save replayed in full.
 func Load(set *registry.Set, doc *save.Document, opt LoadOptions) (*Session, error) {
+	if opt.Snapshot != nil {
+		if s := fromSnapshot(set, doc, opt.Snapshot); s != nil {
+			if err := s.replay(doc, ReplayOptions{Verify: true}); err != nil {
+				return nil, err
+			}
+			return s, nil
+		}
+	}
 	return Replay(set, doc, ReplayOptions{Verify: true})
 }
 
