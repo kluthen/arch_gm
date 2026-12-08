@@ -572,3 +572,12 @@ validates in about 0.25 s). Risk noted: the golden reports store float
 measures in full, so an engine numerics change will need `-update` and a
 review. Chunk 14 resolves `commands.go` when it merges.
 Figures: 2 agents, 126 tool calls, 15.3M tokens in / 116k out, max context 209k, $7.12 at API prices
+
+**Chunk 14** merged d848347 (bd55834). Every Done-when item passed,
+including D111's `costs` checked byte for byte in the tick-0 player
+document and three hidden-only pairs. For the sync: D111's revisions
+(`entity_state_document`, `req_player_view`) and `avail.List` in
+`module_availability`. For spec-writer at the wave's end: is the listing
+empty once the game has ended (spec silent; code lists by the three
+layers); MS §13.3's listing example lacks `api: 1`.
+Figures: 2 agents, 68 tool calls, 6.1M tokens in / 59k out, max context 134k, $3.52 at API prices

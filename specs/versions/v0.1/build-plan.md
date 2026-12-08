@@ -108,7 +108,7 @@ before the `@` so `make check-env` still reads it):
 | 1 | 1, 2, 4, 5 (chunk 3 dropped) | G1, G2, G7, G8 | merged (2026-12-08) |
 | 2 | 6, 7, 8, 9 | wave 1, G3 | merged (2026-12-08) |
 | 3 | 10, 11, 12 | wave 2 | merged (2026-12-08) |
-| 4 | 13, 14, 15, 16 | wave 3 | in progress |
+| 4 | 13, 14, 15, 16 | wave 3 | gate |
 | 5 | 17, 18, 19 | wave 4 | planned |
 | 6 | 20, 21, 22, 23 | wave 5 | planned |
 | 7 | 24, 25, 26 | wave 6 | planned |
@@ -1147,7 +1147,15 @@ stop-on-alert (`module_alert_engine`), the alert log's entry
 
 ### Chunk 14 — Views and availability
 
-Status: planned
+Status: merged (w4, d848347)
+Record: bd55834 merged d848347. Files as listed. No deviation from the
+spec. Calls: the listing function is `avail.List` (Go can't name a type
+and a function `Listing`; `module_availability` to follow at the sync);
+an ended game still lists actions by the three layers (the spec is
+silent, sent to spec-writer); a resize's box `action.size` is a size
+object; objective `params` keys in byte order; `avail` keeps its own
+`Size` so it doesn't import `view`; `api: 1` first in the listing as the
+atom says (MS §13.3's example lacks it, sent to spec-writer).
 Wave: 4
 Depends on: 10, 13
 Architecture capture: W4-b, recorded at the preflight: the views
