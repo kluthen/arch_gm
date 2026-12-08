@@ -84,17 +84,19 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
 - **Deselect.** `.btn .btn-quiet .btn-sm` "Deselect", `aria-label`
   "Deselect App server". Deselects the box (the game screen's
   deselection), which shows `box-none`.
-- **Progress line.** `progress-text`, `.data`, from the action in
-  progress: restart "Restarting · up at 10:42:30 UTC"; resize "Resizing
-  to vm-2 · up at 10:44:00 UTC". The up-at time is written per
+- **Progress line.** `progress-text`, `.data`, from the box's action in
+  progress (`kind`, `started_tick`, `done_tick`, and `size` for a
+  resize; in the state and the `action` message): restart "Restarting ·
+  up at 10:42:30 UTC"; resize "Resizing to vm-2 · up at 10:44:00 UTC",
+  the up-at time being `done_tick`'s instant. The up-at time is written per
   [screens/game](../game/handoff.md#formats) (Formats: Short time),
   which also gives it its weekday and month-day when it falls on another
   game day than the clock's: "up at Wed 01-13 00:12:00 UTC". Same words
   as the box on the map.
 - **Progress bar.** `.progress` with `.progress-fill`, `role="progressbar"`,
   `aria-valuetext` "Up at 10:42:30 UTC". Its fill is the share of game time
-  elapsed between the action's start and its up-at time, drawn from those
-  two server times (presentation); it moves only as game time moves.
+  elapsed between `started_tick` and `done_tick`, drawn from those two
+  server ticks (presentation); it moves only as game time moves.
 - **Gauges.** `gauge-cpu` labelled "CPU" and `gauge-mem` labelled "MEM",
   `.gauge`, with the same data and states as the box's gauges on the map
   ([screens/game](../game/handoff.md)): last value "23%", the whisker
@@ -170,7 +172,7 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   monthly cost, both from the costs block. `.share-bar`, `aria-hidden`:
   one `i` per box in map order, then one for the recurring expenses
   total, each sized by its own costs-block amount (as a flex-grow
-  factor, so the UI computes no share), the selected box's `i`
+  factor: the lengths are presentation, not a figure), the selected box's `i`
   `data-selected="true"`.
 - **History charts.** Two history charts ([History Chart](#history-chart)):
   "CPU utilisation" (`<box>.cpu`) and "Memory utilisation" (`<box>.mem`),
@@ -414,8 +416,9 @@ history-chart          (figure .stack)
 - **Action in progress.** `box-progress` shown, under the header; the
   actions are as listed (normally `actions-none` "Actions return when
   the box is up."); the gauges show what the frames carry, usually no
-  data while the box is down. On the `action_completed` notice the panel
-  re-reads the state and the listing, and `box-progress` leaves.
+  data while the box is down. On the `action_completed` notice
+  `box-progress` leaves, and the panel re-reads the state (the new size
+  and price) and the listing.
 - **Held.** Nothing changes here: holding concerns the speed only, and
   the actions stay usable.
 - **Watching.** `box-actions`, `new-rule` and the dialog are absent; the

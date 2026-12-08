@@ -95,9 +95,9 @@ main.layout-page                              (route /games/{id}/result)
   - **No totals.** The UI adds nothing up: a total column or row appears
     only if the result gives one. With v0.2's one segment there is one
     value column.
-  - **MRR placement.** If the result gives MRR for the whole game rather
-    than per segment, its two rows move to the money section as two
-    stats, "MRR at the start" and "MRR at the end".
+  - **MRR placement.** The two MRR rows hold each segment's MRR; the
+    game's total MRR, which the result also gives, is in the money
+    section ([Money](#money): MRR), so no MRR is added up here.
 - **Caption.** The table's `caption` is `.visually-hidden`: "Customers
   and MRR by segment".
 
@@ -113,6 +113,9 @@ main.layout-page                              (route /games/{id}/result)
     never by colour alone.
   - **Unbilled hosting.** Label "Unbilled hosting at the end" (`.term`:
     unbilled hosting), the result's unbilled hosting.
+  - **MRR.** Two stats, "MRR at the start" and "MRR at the end", the
+    result's total MRR. With one segment they repeat the table's MRR
+    rows; the money section still shows them, beside the cash.
 - **Money format.** Amounts in the scenario's currency, formatted as
   everywhere in the UI ("$1,234.50").
 
@@ -125,9 +128,9 @@ main.layout-page                              (route /games/{id}/result)
 
 ## Outcome Wording
 
-The reason, from the result's reason code (proposed: the reason is a
-code), in a long form for this screen and a short form for home's
-status line.
+The reason, from the result's reason code, in a long form for this
+screen and a short form for home's status line (the games listing's
+`outcome` reason is worded with the same table).
 
 - **Won at the end.** Reason `end`, won. Long: "Every objective was met
   at the end of the scenario." Short: "All objectives met."
@@ -138,16 +141,18 @@ status line.
 - **Objective failed.** Reason `objective_failed:<index>`. Long:
   "Objective 2 failed on Mon 2027-02-15 00:00 UTC: At least 8 customers
   on Mon 2027-02-15." Short: "Objective 2 failed: At least 8 customers
-  on Mon 2027-02-15." The number counts from 1 in the scenario's order
-  (proposed: the index is counted from 0 in the file; to confirm). When
-  the objective's words cannot be found, the text ends after "failed".
+  on Mon 2027-02-15." The code names the objective by its index in the
+  scenario's order, from 0; the number shown is the index plus 1, as
+  the objectives are numbered on every screen. When the objective's
+  words cannot be found, the text ends after "failed".
 - **Lost at the end.** Reason `end`, lost (should not happen: a failure
   at the end names its objective). Long and short: "Not every objective
   was met at the end."
-- **Other failures on the same tick.** When the result lists more than
-  the first failure, the long form adds a second sentence: "On the same
-  tick: objective 1 failed." (each further failure named as above,
-  joined by "; "). The objective chips show them all in any case.
+- **Other failures on the same tick.** The result lists every failure
+  of the final tick as codes, the reason's first. When it lists more
+  than one, the long form adds a second sentence: "On the same tick:
+  objective 1 failed." (each further failure named as above, joined by
+  "; "). The objective chips show them all in any case.
 - **Unknown reason.** A code this version does not know: "Won." or
   "Lost.", then the code in `.data`.
 

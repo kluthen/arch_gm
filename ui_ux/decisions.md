@@ -303,3 +303,82 @@ is listed for the owner's end review in
   pressed state. Now in: [motion.md](motion.md#decorative-dots),
   [screens/game/handoff.md](screens/game/handoff.md#map),
   [ui_common.css](ui_common.css) (4.1).
+
+- **D46 (2026-12-08): a frame with no new sample leaves the gauge as it
+  was.** Per spec D104, `samples` 0 repeats the latest sample and `null`
+  means only "no data". Design call: such a frame keeps the gauge's
+  range and gap mark from the last frame with samples, rather than
+  collapsing the whisker to a tick for a tenth of a second. Closes ux
+  Q8. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#gauge-values).
+
+- **D47 (2026-12-08): the gap mark reads `nodata_minutes`.** Shown when
+  the field is above 0 and the value is not `null` (spec D104). Closes ux
+  Q9. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#gauge-values).
+
+- **D48 (2026-12-08): which texts come worded.** As assumed (spec D104):
+  notices and the briefing come worded, objectives, ledger entries and
+  the result as codes and parameters the UI words; `speed` reasons are
+  spec §8's closed list, one reason line each, `leave`, `lease_expired`
+  and `shutdown` none. A release's line still takes its wording from
+  the `alert` message, since `alert_released` does not say how. Closes ux
+  Q10. Now in:
+  [flows/control-speed/handoff.md](flows/control-speed/handoff.md#reason-lines).
+
+- **D49 (2026-12-08): progress from the action's own fields.** The
+  progress line and bar read `{kind, started_tick, done_tick, size}`
+  from the `action` message or the state; only the listing is re-read at
+  the start, the state again at completion (new size and costs). Closes
+  ux Q11. Now in:
+  [flows/act-on-a-box/handoff.md](flows/act-on-a-box/handoff.md#progress-and-completion),
+  [screens/box-details/handoff.md](screens/box-details/handoff.md#components-and-content).
+
+- **D50 (2026-12-08): the rules as the endpoint gives them.** Observed,
+  since and `limit` from the rules endpoint; a listed rule is worded
+  from `observable`, `op`, `value`, never by parsing `condition`; a
+  refusal is placed by its `path`, a malformed id (`invalid_condition`,
+  `path` `rule`) under Rule id with its own words. Closes ux Q12. Now in:
+  [screens/alert-rules/handoff.md](screens/alert-rules/handoff.md),
+  [flows/connection/handoff.md](flows/connection/handoff.md#refusals-in-words).
+
+- **D51 (2026-12-08): frames carry segments and objectives; journals
+  re-read by index.** Segment counts and objective statuses follow the
+  frames, so the state is re-read only on an action completed or a
+  billing batch (replaces D40). Design call: the first connection reads
+  each journal whole; later ones read from one tick before the last tick
+  received (`since` is exclusive, and that tick may be partly received)
+  and skip entries by `n`. Closes ux Q13. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#stream-to-screen),
+  [flows/connection/handoff.md](flows/connection/handoff.md#connecting).
+
+- **D52 (2026-12-08): deleting, ordering, and a start someone else
+  joined.** The API deletes a game being played (spec D104); the UI
+  keeps its pre-delete read and accepts the narrow race. Games are
+  ordered by `created`. Design call: a start whose join is refused
+  `already_joined` keeps the game (it is theirs) and says it can be
+  watched from the games list, staying on the briefing. Closes ux Q14.
+  Now in: [screens/home/handoff.md](screens/home/handoff.md),
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#starting-a-game).
+
+- **D53 (2026-12-08): the in-game briefing from the game's state.** The
+  drawer reads the scenario text from the state, so it has no loading
+  or error of its own and never reads the scenarios listing. Closes ux
+  Q15. Now in:
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#briefing-text).
+
+- **D54 (2026-12-08): run until's bound is known to every tab.** The
+  instant is RFC 3339 UTC; the UI's own check stays and a refusal with
+  `path` `until` shows under the fields; the reason lines name the bound
+  from `until`, so a watcher reads what the player reads; the held state
+  follows the holding rule ids. Closes ux Q16. Now in:
+  [flows/control-speed/handoff.md](flows/control-speed/handoff.md).
+
+- **D55 (2026-12-08): `no_such_game`, objectives from 0, total MRR.**
+  Game not found is the code `no_such_game`; objective indexes count
+  from 0 and show plus 1; every failure of the final tick is listed.
+  Design call: the result's total MRR, at the start and the end, is two
+  money stats beside the cash, the table keeping per-segment MRR. The
+  games listing's reason is worded with the result's table. Closes ux
+  Q17. Now in: [screens/result/handoff.md](screens/result/handoff.md),
+  [flows/connection/handoff.md](flows/connection/handoff.md#refusals-in-words).

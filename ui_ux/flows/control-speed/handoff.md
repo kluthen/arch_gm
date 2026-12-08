@@ -7,9 +7,11 @@ group ([handoff](../../screens/game/handoff.md), Top Bar). Why it is
 shaped this way: [intent.md](intent.md).
 
 The API: `PUT /v1/games/{id}/speed` with `{speed: 1|10|100|1000|10000}`
-or `{speed: "max", until: "month-end" | <instant>}`; the stream's
-`speed` messages (status, target, reason) and each frame's `speed:
-{target, achieved}`; the state's speed and what holds it at x1.
+or `{speed: "max", until: "month-end" | <instant>}`, the instant in
+RFC 3339, UTC; the stream's `speed` messages (status, target, the
+run-until bound `until`, the rule ids holding the speed, reason) and
+each frame's `speed: {target, achieved}`; the state's speed, `until`
+and the rule ids holding it at x1.
 
 ## Flow
 
@@ -73,12 +75,14 @@ flowchart TD
     Both start on the current game date and the next whole hour.
   - **Reopened.** Opening the popover while running until shows the
     current bound chosen.
-- **Instant check.** (proposed) Before sending, the UI checks that the
-  chosen instant is after the current game time and before the game's
-  end; otherwise the fields get `aria-invalid="true"` and a
-  `.field-error`: "Choose an instant after the game's current time and
-  before its end, Mon 2027-02-15 · 00:00 UTC." This mirrors the bound
-  the API documents; the server still decides.
+- **Instant check.** Before sending, the UI checks that the chosen
+  instant is after the current game time and before the game's end;
+  otherwise the fields get `aria-invalid="true"` and a `.field-error`:
+  "Choose an instant after the game's current time and before its end,
+  Mon 2027-02-15 · 00:00 UTC." This mirrors the API's bound; the server
+  still decides, and its refusal (`invalid_speed`, `path` `until`, when
+  the game moved past the instant meanwhile) shows under the same
+  fields.
 - **Run.** `.btn .btn-primary` "Run" sends `PUT speed {speed: "max",
   until: "month-end"}` or `{speed: "max", until:
   "2027-01-19T09:00:00Z"}`, with `aria-busy` while sending. Accepted:
@@ -89,15 +93,16 @@ flowchart TD
 - **Cancel.** `.btn .btn-quiet` "Cancel", Escape, or a click outside
   closes the popover without sending; focus returns to "Run until".
 - **While running.** The reason line reads "Running until the end of
-  the month." or "Running until Tue 2027-01-19 · 09:00:00 UTC." (the
-  bound this tab sent; a watcher, who does not know it, sees "Running
-  until its bound.").
+  the month." or "Running until Tue 2027-01-19 · 09:00:00 UTC.", from
+  the bound in force (`until` in the state and the `speed` message), so
+  a watcher reads the same line.
 
 ## Held
 
 While a firing, unacknowledged alert holds the speed at x1. The UI
-takes the holding alerts from the state and the `alert` messages; it
-does not decide them.
+takes the holding alerts from the rule ids the state and the `speed`
+messages list, and drops one at once when an `alert` message ends its
+hold; it does not decide them.
 
 - **Held options.** "x10", "x100", "x1000", "x10,000" and "Run until"
   get `data-held="true"` and `aria-disabled="true"`, and stay
@@ -157,9 +162,10 @@ does not decide them.
   `speed` message with that reason.
 - **What shows.** "x1" pressed, and the reason line "Run until reached
   the end of the month. Back at x1." or "Run until reached Tue
-  2027-01-19 · 09:00:00 UTC. Back at x1." (a watcher: "Run until reached
-  its bound. Back at x1."). It stays until the player's next speed
-  change.
+  2027-01-19 · 09:00:00 UTC. Back at x1.", naming the last bound the
+  screen knew (when it knew none, having opened at that very moment:
+  "Run until reached its bound. Back at x1."). It stays until the
+  player's next speed change.
 - **The game's end.** Run until reaching the game's end ends the game:
   `flows/game-end`, not this line.
 
@@ -180,25 +186,24 @@ does not decide them.
 
 ## Reason Lines
 
-The `.speed-reason` line, from the `speed` messages' reasons and from
-the `alert` messages: a release (by acknowledgement, deletion or
-resolution) changes no speed and sends no `speed` message, so its line
-comes from the `alert` message that ends the hold. (proposed: the
-reasons come from a closed list naming the player's change, an alert's
-drop with its rule ids, a run-until bound, join and leave.)
+The `.speed-reason` line, from the `speed` messages' `reason`, a
+closed list, and from the `alert` messages: `alert_released` does not
+say how the hold ended, so a release's wording comes from the `alert`
+message that ended it (acknowledged, rule deleted or resolved), in
+whichever order the two arrive.
 
 | Reason | Line |
 |---|---|
-| Join | "Game resumed at x1." |
-| The player's change to a ladder speed | (the line is cleared) |
-| The player's change to run until | "Running until the end of the month." / "Running until Tue 2027-01-19 · 09:00:00 UTC." |
-| An alert's drop | "‖ Dropped to x1: alert app-nodata fired." |
-| An alert fires at x1, or the game opens held | "‖ Held at x1 by alert app-nodata." |
-| Released by acknowledgement | "Released: alert app-nodata acknowledged. Choose a speed." |
-| Released by deleting the rule | "Released: rule app-nodata deleted. Choose a speed." |
-| Released by the alert resolving | "x1 since alert app-nodata fired at 03:00:00 UTC. It resolved at 03:25:00 UTC." |
-| A run-until bound | "Run until reached the end of the month. Back at x1." |
-| Leave | (no line: the screen leaves or shows Game left) |
+| `join` | "Game resumed at x1." |
+| `player`, to a ladder speed | (the line is cleared) |
+| `player`, to run until | "Running until the end of the month." / "Running until Tue 2027-01-19 · 09:00:00 UTC." |
+| `alert_fired`, the speed was above x1 | "‖ Dropped to x1: alert app-nodata fired." |
+| `alert_fired` at x1, or the game opens held | "‖ Held at x1 by alert app-nodata." |
+| `alert_released`, by acknowledgement | "Released: alert app-nodata acknowledged. Choose a speed." |
+| `alert_released`, by deleting the rule | "Released: rule app-nodata deleted. Choose a speed." |
+| `alert_released`, by the alert resolving | "x1 since alert app-nodata fired at 03:00:00 UTC. It resolved at 03:25:00 UTC." |
+| `until_reached` | "Run until reached the end of the month. Back at x1." |
+| `leave`, `lease_expired`, `shutdown` | (no line: the screen leaves, or shows Game left or Waiting for its player) |
 
 - **Unknown reason.** A reason the UI does not know clears the line.
 - **Not announced.** The reason line is not a live region; the alert

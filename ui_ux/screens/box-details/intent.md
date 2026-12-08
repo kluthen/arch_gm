@@ -78,8 +78,11 @@ tip says what a locked action is, without listing what they are.
 ## The Share as Two Figures
 
 The box's share of the monthly cost is two server figures, "$15.00 of
-$80.00 a month", with a bar. A percentage would be a figure the UI
-computed; the two amounts let the player see the share and check it.
+$80.00 a month", with a bar. The bar's length is presentation drawn
+from those two amounts, not a game figure. A percentage rounded for
+display would be presentation too, and is left out: the two amounts
+already show the share, and let the player check it against the Costs
+tab.
 The bar has one segment per box and one for the recurring expenses, the
 selected box's segment in the selection colour, the same mark the cost
 rows and the map use, so "this box" reads the same everywhere.

@@ -72,17 +72,21 @@ dialog names the game and says the save goes, with Cancel focused
 first, because the commonest key press after a misclick is Enter.
 
 Before sending a delete, the UI checks the game is still not being
-played (proposed): the list can be up to five seconds old, and the
-server itself does not refuse to delete a game someone plays.
+played: the list can be up to five seconds old, and the server itself
+does not refuse to delete a game someone plays (the API keeps v0.1's
+rule; never offering it is the UI's part). A game joined in the instant
+between the check and the delete is still deleted: a narrow race,
+accepted rather than changing v0.1's API for a case the UI never
+offers.
 
 ## Order and Freshness
 
 Games being played come first because they are the ones changing; a
 teacher looking for the game they are showing finds it at the top. Waiting
 games come next, since they are the ones a student resumes, and ended
-games last. Within each group the newest game comes first (proposed:
-the listing has no creation time, so the number at the end of the game
-id stands in for it).
+games last. Within each group the newest game comes first, by the
+listing's creation time: the one a student just started is the one
+they look for.
 
 The list refreshes every 5 seconds while visible and never while the
 tab is hidden. A refresh never reorders the page under a keyboard

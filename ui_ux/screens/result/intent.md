@@ -42,7 +42,10 @@ computes no figure the server did not give.
 The money section shows the cash at the end beside the lowest cash
 reached, because a game survived with a hair's breadth of overdraft is
 a different lesson from one survived comfortably, and the end balance
-alone hides it.
+alone hides it. The game's total MRR, at the start and the end, sits
+there too: the server gives it beside the per-segment figures, and
+next to the cash it shows what late churn costs even when the game
+ends before the next bill.
 
 ## Ready for the Post-mortem
 

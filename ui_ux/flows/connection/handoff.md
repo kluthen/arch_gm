@@ -41,12 +41,15 @@ is missed whatever the stream itself resumes.
   document (its `code`, such as `no_such_lease`) can be read.
 - **Then the reads.** In parallel: the state (`GET /v1/games/{id}`),
   the alert rules (`GET /alerts`), the actions listing (`GET /actions`),
-  and the journals since the last tick the screen holds: `GET
-  /notices?since=`, `/alert-log?since=` and `/ledger?since=`, with
-  `since` the tick of the last state applied (0 on the first
-  connection).
+  and the journals: `GET /notices`, `/alert-log` and `/ledger`. On the
+  first connection, without `since` (the whole journal); on every later
+  one, with `since` one tick before the latest tick the screen received
+  a message for, since `since` is exclusive (the entries after that
+  tick) and entries of that last tick may have been only partly
+  received (without `since` when that tick is 0).
 - **Apply.** The reads replace the screen's state and append the
-  journals' entries, skipping any entry already held. Then the buffered
+  journals' entries, skipping any entry whose index `n` is at or below
+  the highest `n` already held in that journal. Then the buffered
   stream messages whose tick is later than the state's tick are applied
   in order; older ones are dropped. An open history chart re-reads its
   range (`screens/box-details`, History Chart).
@@ -161,15 +164,17 @@ as markup.
   by a firing alert."
 - **invalid_speed:** "The server did not accept this speed or run-until
   bound: {message}" Under the speed group, or inside the run-until
-  popover above its buttons (`flows/control-speed`).
+  popover above its buttons (`flows/control-speed`); with `path`
+  `until`, under the popover's date and time fields.
 - **not_joined:** "Nobody is playing this game now, so it cannot be
   changed." Next to the control; the screen then reads the state and
   shows Game left or Waiting for its player.
 - **already_joined:** "Someone else is already playing this game." In
   the game screen's banner, with ". You are watching it." appended
   after a Join game ("Someone else joined this game first. You are
-  watching it."); next to Resume on home and next to Start on the
-  briefing (`screens/home`, `screens/briefing`).
+  watching it."); next to Resume on home (`screens/home`). On the
+  briefing, after a start, the start error's own words
+  (`screens/briefing`, Starting a Game: Joined first by another).
 - **game_ended:** "This game has ended." Next to the control, briefly;
   the result then replaces the game screen (`flows/game-end`).
 - **forbidden_origin:** "The server refused this page's address. Open
@@ -180,14 +185,19 @@ as markup.
 - **no_such_lease:** not shown as a refusal: it routes to
   [Game Left](#game-left) (or, on opening, per `flows/leave-and-watch`,
   Opening a Game).
-- **invalid_condition:** "The server could not read this condition:
-  {message}" Under the rule form's condition (`screens/alert-rules`).
+- **invalid_condition:** two wordings, by the refusal's `path`:
+  - **On the rule id.** `path` `rule`: "The server did not accept this
+    rule id: {message}" Under the rule form's Rule id.
+  - **On the condition.** Any other `path`: "The server could not read
+    this condition: {message}" Under the rule form's condition
+    (`screens/alert-rules`).
 - **unknown_observable:** "This game does not show {observable}, so a
   rule cannot watch it." Under the rule form's observable.
 - **rule_exists:** "A rule called {rule} already exists. Choose another
   id, or delete that rule first." Under the rule form's id field.
-- **too_many_rules:** "This game already has 32 rules, the most it can
-  hold. Delete one to set another." Under the rule form's submit
+- **too_many_rules:** "This game already has {limit} rules, the most it
+  can hold. Delete one to set another." (`{limit}` the rules endpoint's
+  `limit`, 32 in v0.2.) Under the rule form's submit
   button; the form then shows its Limit reached state
   (`screens/alert-rules`).
 - **no_such_rule:** "Rule {rule} no longer exists." Next to the rule's
@@ -196,8 +206,8 @@ as markup.
   acknowledged." Next to the Acknowledge that sent it (the rule's, the
   alert strip row's, or the held explanation's); the rules are then
   re-read.
-- **Game not found:** (proposed: the server's answer to an unknown game
-  id is HTTP 404, whatever its code) "There is no game {game id} on this
+- **Game not found:** the code `no_such_game`, the server's answer to a
+  game id it does not know: "There is no game {game id} on this
   server. It may have been deleted." On the game screen as its Game not
   found state; next to the row's action on home (`screens/home`); on
   the result page (`screens/result`).

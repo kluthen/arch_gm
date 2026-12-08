@@ -16,24 +16,23 @@ review).
 - **Tier 3: written** (four delegated ux-writer runs from D4 to D27),
   then consolidated across units (D28 to D39: top bar fit, summary,
   map key, one source for formats and objective wording). Product gaps
-  logged as Q8 to Q17, all for spec-writer.
+  logged as Q8 to Q17 were answered by the spec (spec D104) and closed
+  in D46 to D55; the design now reads them as settled. No question is
+  open.
 - **Validation by ux-critic: ALIGNED** (round 3, commit 1730e95; rounds
   1 and 2 returned DRIFT, fixed in D40 to D45). Its residual
   non-blocking notes were applied.
 - **Not yet: the owner's review.** Every call made in the owner's stead
-  is in decisions.md (D2 to D45) and goes to the owner through
+  is in decisions.md (D2 to D55) and goes to the owner through
   spec-writer's review register. The design is not approved and not
   frozen in `versions/` until the owner says so.
 
 ## Next Unit of Work
 
-1. spec-writer settles Q8 to Q17 (data and behaviour gaps); each answer
-   changes only the "(proposed)" items it names. Re-run ux-critic on
-   what changes.
-2. The owner reviews the judgement calls; reversals land here as new
+1. The owner reviews the judgement calls; reversals land here as new
    decisions.
-3. On the owner's approval: freeze the set into `versions/v0.2/`.
-4. Before v0.6 / v0.7: the strategy's Growth Ahead section.
+2. On the owner's approval: freeze the set into `versions/v0.2/`.
+3. Before v0.6 / v0.7: the strategy's Growth Ahead section.
 
 ## Tier 3 Progress
 

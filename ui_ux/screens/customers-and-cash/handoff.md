@@ -37,8 +37,9 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 ## Components and Content
 
 - **Data sources.** Customers in total, MRR and cash from the stream's
-  frames (business figures) and the state; each segment's label, price,
-  UTC offset and customers from the state's segments; the overdraft
+  frames (business figures) and the state; each segment's label, price
+  and UTC offset from the state's segments, and its customers from the
+  frames' `segments` (the state's until the first frame); the overdraft
   from the state's costs block; histories from
   `GET /v1/games/{id}/history/{observable}`. The panel computes no
   figure.
@@ -51,10 +52,9 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 - **Segment.** One `section` per segment, `id` "segment-" + its id:
   - **Segment head.** `h3` the segment's label ("Small businesses");
     `.panel-figure` its customers ("10"), `aria-label` "10 customers".
-    The count is the state's, re-read on each customers lost or won
-    notice as the map segment's is
-    ([screens/game](../game/handoff.md#stream-to-screen), Stream to
-    Screen: State re-read), so it agrees with the map and the total.
+    The count is the latest frame's `segments` entry, as the map
+    segment's is ([screens/game](../game/handoff.md#stream-to-screen),
+    Stream to Screen: Frame), so it agrees with the map and the total.
   - **Price.** `dl` row "Price", "$49.00 a month per customer": the
     segment's price as sent.
   - **Local time.** `dl` row "Local time", "10:42 (UTC+01:00)": the game

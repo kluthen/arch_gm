@@ -80,7 +80,8 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   (glossary key "alert rule").
 - **Rule count.** `.panel-figure .data`: "{n} of {limit}", e.g. "3 of
   32". Its accessible text: "{n} of {limit} alert rules set". `{limit}`
-  is 32, the server's limit (see the States item Limit reached).
+  is the rules endpoint's `limit`, 32 in v0.2 (see the States item
+  Limit reached).
 - **New rule button.** `.btn .btn-sm` "New rule". Opens the rule form at
   the top of the list, empty. While the form is open the button is
   absent (the form is the one place a rule is being written).
@@ -147,11 +148,12 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   [flows/connection/handoff.md](../../flows/connection/handoff.md)
   (Refusals in Words), placed by code:
   - `unknown_observable`: under Watch;
-  - `invalid_condition`: under Value, or under Condition when "has no
-    data" is chosen;
+  - `invalid_condition`: under Rule id when its `path` is `rule` (a
+    malformed id); otherwise under Value, or under Condition when "has
+    no data" is chosen;
   - `rule_exists`: under Rule id;
-  - an error that names its field (`field`: `rule` or `condition`,
-    proposed): under Rule id, or under Value;
+  - any other refusal whose `path` names a field of the form (`rule` or
+    `condition`): under Rule id, or under Value;
   - every other code (`too_many_rules`, `already_pending`, `not_joined`,
     `game_ended`, `invalid_request`, an unknown code with the server's
     message): in `form-error`, above the buttons.
@@ -183,8 +185,9 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   (Formats: Short time), so one on an earlier game day than the clock's
   reads "since Mon 01-11 10:41:00 UTC". "Since" is when the alert
   entered its state: when it fired, for a firing alert, acknowledged or
-  not; when it resolved, or the rule was set, for a resolved one
-  (proposed; see the States item Loading for where it comes from).
+  not; when it resolved, or the rule was set, for a resolved one. Both
+  come from the rule as the rules endpoint gives it (`observed`, `null`
+  for no data; `since`, a tick) and from the `alert` messages.
 - **Hold line.** Only while the alert is firing and not acknowledged,
   `.ink-2`: "‖ Holds speed at x1", the same words as the alert strip's
   row. On the first rule item in the list that shows it, the word
@@ -325,11 +328,11 @@ words; it decides nothing about the condition. The server judges it.
   It follows the condition as the player composes it. Once the player
   types in the Rule id field, it stops following; emptying the field
   makes it follow again.
-- **Wording a listed rule.** A listed rule's raw condition is worded by
-  reading it back with the same table: an observable of the game, one
-  of the five operators, then a value. A condition that does not read
-  back (an observable the game no longer has, another form) is shown
-  raw only.
+- **Wording a listed rule.** A listed rule is worded from its parts as
+  the rules endpoint gives them (`observable`, `op`, `value`), with the
+  same table; the UI does not parse `condition`. A rule whose parts do
+  not word (an observable the game no longer has, an operator this
+  version does not know) shows its raw `condition` only.
 
 ## Opening the Tab
 
@@ -417,13 +420,11 @@ tab with one of these requests, and the tab does the rest.
 - **Loading.** On the first load of the game screen, before the rules
   are read (the rules endpoint, `GET /v1/games/{id}/alerts`), the rule
   list shows three `.skeleton` rule items, and after
-  `--skeleton-label-after` a "Loading…" line; the count reads "… of
-  32". The log loads from the alert log journal the same way, with
-  three skeleton rows. Each rule's observed value and "since" come from
-  the rules endpoint (fields proposed: `observed`, `since`); until the
-  server gives them, the UI takes them from the rule's latest alert log
-  entry, and leaves the observed line out for a rule that has none. A
-  refresh (after a reconnection) keeps what is shown.
+  `--skeleton-label-after` a "Loading…" line; the count reads "…" until
+  the rules and their `limit` are read. The log loads from the alert log
+  journal the same way, with three skeleton rows. Each rule's observed
+  value and "since" come with the rule. A refresh (after a
+  reconnection) keeps what is shown.
 - **Error.** The rules cannot be read: the list's place says "The alert
   rules could not be loaded." with "Try again" (`.btn .btn-sm`), and
   "New rule" is absent until they load. The log cannot be read: "The
@@ -444,8 +445,8 @@ tab with one of these requests, and the tab does the rest.
   and `limit-note` under the heading reads "32 of 32 rules: delete one
   to set another." (the button's `aria-describedby`). An open form
   stays open; a `too_many_rules` refusal shows in `form-error`. The
-  limit of 32 is the server's; the UI takes it from the rules endpoint
-  when the server gives it (`limit`, proposed), else 32.
+  limit is the server's: the rules endpoint's `limit` (32 in v0.2), and
+  the "32" in these words is that figure.
 - **Watching.** New rule, the form, Acknowledge, Delete and the inline
   confirmation are absent. The heading, count, states key, rules with
   their states, observed lines and hold lines, and the log stay. Empty

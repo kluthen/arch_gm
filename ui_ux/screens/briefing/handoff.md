@@ -104,19 +104,18 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
   then "Objectives" (`h3.caps.ink-3`, marked as a `.term`) and the
   objective list, exactly as on the page. No objective status: the
   rail's objectives show it.
-- **Source.** The briefing of the game's own scenario: from the player
-  view's state if it carries it, otherwise from the scenarios listing
-  by the game's scenario id (proposed; see
+- **Source.** The briefing of the game's own scenario, from the player
+  view's state, which carries the scenario's text (see
   [Briefing Text](#briefing-text)).
 - **One drawer at a time.** Opening the glossary drawer closes this one,
   and the reverse; the opener of the one that closed gets no focus.
 
 ## Briefing Text
 
-- **Plain text.** The `briefing` is shown as plain text, by
-  interpolation only, never parsed as markup (proposed: the briefing is
-  plain text; scenario text is untrusted, so no `v-html`). Characters
-  such as `*` or `#` show as written.
+- **Plain text.** The `briefing` is plain text and is shown by
+  interpolation only, never parsed as markup (scenario text is
+  untrusted, so no `v-html`). Characters such as `*` or `#` show as
+  written.
 - **Paragraphs.** One or more blank lines separate paragraphs; each
   paragraph is a `p`. A single line break inside a paragraph is kept as
   a line break.
@@ -124,16 +123,16 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
   drawer: its paragraph spacing, type, leading and ink are `.prose`'s.
 - **Line length.** The text runs at most `--prose-w` wide (`.prose`'s
   measure); in the drawer the narrower drawer bounds it.
-- **Source in game.** The game's own scenario block in the player view
-  when the API gives one; until then, the scenarios listing's entry for
-  the game's scenario id (proposed). If the scenario is no longer
-  listed, the drawer shows its Error state.
+- **Source in game.** The game's state: its `title`, `company`,
+  `start`, `end`, `briefing` and objectives, so a game never depends on
+  its scenario file still being there or still loading. The scenarios
+  listing is read on the page only.
 
 ## Objective Wording
 
-The UI words each objective from its kind and parameters (proposed: the
-player view gives objectives as kind and parameters). The same words
-are used wherever an objective is named: this screen, the drawer, the
+The UI words each objective from its kind and parameters, as the
+scenarios listing and the game's state give it. The same words are
+used wherever an objective is named: this screen, the drawer, the
 result screen and the home list's reasons.
 
 - **Survive.** `survive`: "Survive to the end without going bankrupt"
@@ -166,6 +165,12 @@ result screen and the home list's reasons.
 - **Join refused.** The UI deletes the game it has just created
   (`DELETE /v1/games/{new id}`), then shows the join's refusal in the
   start error. No game is left behind.
+  - **Joined first by another.** A refusal `already_joined` is the one
+    exception: another client joined the new game first, and the game is
+    theirs, so nothing is deleted. The start error says: "Someone else
+    joined the game first-server-3 before you could, so it is theirs.
+    You can watch it from your games." The button returns to its
+    default.
 - **Left behind.** If the join fails without an answer (the server
   could not be reached), or the delete after a refused join fails, the
   start error says: "The game first-server-3 was created but could not
@@ -213,11 +218,13 @@ result screen and the home list's reasons.
   `.skeleton` paragraph blocks and two `.skeleton` objective lines;
   "Loading…" after `--skeleton-label-after`; the start section is not
   shown until the scenario is loaded. Drawer: the same skeletons in the
-  drawer body. When the page is reached from home, the scenario already
-  read there is shown at once (proposed), with no skeleton.
-- **Error:** "Could not load the briefing." and a `.btn` "Try again", in
-  place of the content (page and drawer alike). In the drawer, the rest
-  of the game screen keeps working.
+  drawer body until the game's state is first read. When the page is
+  reached from home, the scenario already read there is shown at once
+  (proposed), with no skeleton.
+- **Error:** Page only: "Could not load the briefing." and a `.btn`
+  "Try again", in place of the content. The drawer has no error of its
+  own: its content is the game's state, which the game screen already
+  holds.
 - **Scenario not found:** The listing loaded but has no scenario with
   this id: `.empty-state` "No scenario first-server here. It may have
   been removed, or it no longer loads." and an `a.btn` "Back to games"

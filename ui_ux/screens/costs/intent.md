@@ -34,7 +34,8 @@ state. The UI adds nothing up, even where the sum is plain arithmetic,
 so the UI can never disagree with the engine about money, and a future
 mechanic (a discount, a tax, a reserved price) changes the server only.
 The share bar under the hosting rows draws each box's amount against the
-others without the UI computing a share.
+others: its lengths are presentation drawn from the server's amounts,
+never a figure of their own.
 
 ## Selection Joins the Map and the Bill
 
@@ -65,9 +66,10 @@ cash and its history are in the Customers tab.
 
 ## What Was Left Out
 
-- **A percentage per box, a projected next bill, a runway.** Figures the
-  UI would compute; runway belongs to a later version's business panel
-  if the engine gives it.
+- **A percentage per box, a projected next bill, a runway.** A
+  percentage would only restate the amounts beside it; a projected bill
+  and a runway are figures the UI would compute, and runway belongs to
+  a later version's business panel if the engine gives it.
 - **A per-box price history.** The ledger's hosting charges and the
   unbilled hosting chart carry it.
 - **Colour for money in and money out.** The sign carries it; red and

@@ -547,14 +547,16 @@ chart (`screens/box-details`, History Chart) shows every minute instead.
   range is not written on the map; it is in the box's accessible name.
 - **No data.** A value of `null` sets `data-state="nodata"`: hatched
   track, no fill, no whisker, `.gauge-value` "⊘ no data". Never 0%.
-- **Held value.** (proposed) A frame whose span holds no new sample for
-  the observable leaves the gauge as it was: its last value and range
-  stay until a frame carries a new sample. The server is asked to omit
-  the observable from such a frame (or mark it so); until it does, only
-  `null` means no data.
-- **Gap in span.** (proposed) `data-gap="true"` only when the frame
-  carries a `nodata_minutes` field for the observable and it is above
-  0; without that field the mark is never shown.
+- **Held value.** A frame whose span holds no new minute sample for the
+  observable (its `samples` is 0, as in most live frames below x100)
+  repeats the latest sample, so it leaves the gauge as it was: its value,
+  its range and its gap mark stay until a frame with `samples` above 0
+  replaces them. Only `null` means no data: the latest sample is "no
+  data", whether or not the frame has a new one.
+- **Gap in span.** `data-gap="true"` when the frame's `nodata_minutes`
+  for the observable is above 0 and its value is not `null`: some
+  minutes of the span had no data though the latest has a value. A
+  value of `null` shows No data instead.
 - **Alert.** `data-state="alert"` while a rule on this observable is
   firing, acknowledged or not: amber fill, and before the value "▲"
   while the alert is unacknowledged ("▲ 92%"), "△" once it is
@@ -575,35 +577,38 @@ Which stream message updates which part, once the connection's reads
 are applied (`flows/connection`, Connecting).
 
 - **Frame.** Clock, status, speed readout (`speed.target`,
-  `speed.achieved`), gauges, summary figures, the clock's progress
-  line, the action progress rows. No tween: each value is replaced.
+  `speed.achieved`), gauges, summary figures, each segment's customers
+  (`segments`: the map segments and the Customers tab's segment heads),
+  the objectives' statuses, the clock's progress line, the action
+  progress rows. No tween: each value is replaced.
 - **Notice message.** A new row at the top of the notices strip; a
   critical one is announced.
 - **Alert message.** Firing: a strip row with attention, the box mark,
   the tab badge, the announcement, the tab title. Acknowledged,
   resolved or rule deleted: the row leaves, the marks update, and, when
-  that alert was holding the speed, the hold's end is applied here (no
-  `speed` message comes for it): the speed options lose `data-held`
-  once no alert holds, the held explanation drops the alert's row, and
-  once the last holding alert has ended (while another still holds, the
-  line keeps its text) the reason line takes the released or the
-  hold-ended line
-  (`flows/control-speed`, Reason Lines; Drop to x1: Hold ended by
-  resolution).
-- **Speed message.** Status and target speed, and the reason line
+  that alert was holding the speed, it stops holding at once, whether
+  this message or the `speed` message of the same tick comes first:
+  the speed options lose `data-held` once no alert holds, the held
+  explanation drops the alert's row, and once the last holding alert
+  has ended (while another still holds, the line keeps its text) the
+  reason line takes the released or the hold-ended line, its wording
+  from this message (`flows/control-speed`, Reason Lines; Drop to x1:
+  Hold ended by resolution).
+- **Speed message.** Status, target speed, the run-until bound
+  (`until`), the rule ids holding the speed, and the reason line
   (`flows/control-speed`, Reason Lines). A status of `stopped` while
   this tab plays: Game left; while watching: Waiting for its player.
-- **Action message.** The box's progress row starts; the box's details
-  and the actions listing are re-read (`flows/act-on-a-box`).
+- **Action message.** The box's progress row starts from the message's
+  action in progress (`kind`, `started_tick`, `done_tick`, and `size`
+  for a resize); the actions listing is re-read (`flows/act-on-a-box`).
 - **Ledger message.** Passed to the Costs and Customers panels.
 - **End message.** The game-end flow (`flows/game-end`): the result
   replaces this screen.
-- **State re-read.** The state is re-read when a notice of an objective
-  met or failed, an action completed, a billing batch, customers lost
-  (`customers_lost`) or customers won (`customers_won`) arrives: the
-  objectives, the costs and each segment's customers come from it, so
-  the map segment's count, the Customers tab's segment heads and the
-  total customers agree. (proposed: the frame does not carry them)
+- **State re-read.** The state is re-read when an action completed
+  (`action_completed`) or a billing batch notice arrives: the costs
+  block, the boxes' sizes and the actions in progress come from it.
+  Segment customers and objective statuses need no re-read: the frames
+  carry them.
 
 ## Formats
 

@@ -18,6 +18,7 @@ flowchart TD
   briefing -->|Start the game: create, then join with a lease| startok{join accepted?}
   startok -->|yes| game[game, playing at x1]
   startok -->|refused| del[delete the new game] --> briefing
+  startok -->|already_joined: the game is theirs, kept| briefing
   startok -->|no answer, or delete failed| briefing
   home -->|Resume: join with a lease| resume{join accepted?}
   resume -->|yes| game
@@ -61,9 +62,11 @@ flowchart TD
    gives the requests and every failure's words.
 
 - **Nothing left behind.** A refused join is followed by deleting the
-  game just created; only a server that stops answering between the two
-  requests leaves a game, and the message says it waits in the games
-  list.
+  game just created, unless the refusal is `already_joined` (another
+  client joined it first, and it is theirs to play; the message says it
+  can be watched from the games list); only a server that stops
+  answering between the two requests leaves a game of the player's, and
+  the message says it waits in the games list.
 
 ## From the Games List
 

@@ -71,7 +71,8 @@ What the screen shows in each state of an alert:
 - **Refused.** The form stays open with what the player wrote; the
   refusal shows under the field it concerns (see
   [Refusals](#refusals)). Nothing is retried.
-- **At the limit.** At 32 rules "New rule" is unavailable and says why;
+- **At the limit.** At the server's `limit` (32 rules in v0.2) "New
+  rule" is unavailable and says why;
   a `too_many_rules` refusal can still arrive if the limit was reached
   while the form was open.
 
@@ -94,8 +95,9 @@ What the screen shows in each state of an alert:
 ## An Alert Fires
 
 The stream's `alert` message (state firing) and its `speed` message
-(the drop to x1, with the rule as its reason) arrive for the same tick,
-in either order; the UI applies both and depends on neither order.
+(reason `alert_fired`, with the rule among those holding the speed)
+arrive for the same tick, in either order; the UI applies both and
+depends on neither order.
 
 - **The strip.** A row enters the game screen's alert strip
   ([screens/game](../../screens/game/handoff.md), region `alert-strip`):

@@ -119,9 +119,8 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
   (see [Refused](#states)). It stays until the player's next action on
   home or until a refresh removes the row.
 - **Games order.** Being played first, then waiting, then ended; within
-  each group, the newest game first, by the number after the game id's
-  last hyphen, highest first, then by game id (proposed: the listing
-  gives no creation time).
+  each group, the newest game first, by the listing's `created` (the
+  real time the game was created), latest first, then by game id.
 
 ### Scenarios
 
@@ -139,8 +138,8 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
     by a `.visually-hidden` " to ".
   - **Opening.** The briefing's first lines: its text as plain text in a
     `p.line-clamp-3`, in `--color-ink-1`, which shows the first three
-    lines and cuts the rest (proposed: the briefing is plain text; see
-    the briefing screen's
+    lines and cuts the rest (the briefing is plain text; see the
+    briefing screen's
     [Briefing Text](../briefing/handoff.md#briefing-text)). Its line
     breaks are kept, so a short first paragraph is followed by the start
     of the next. The whole text is one action away, on the briefing page.
@@ -160,8 +159,9 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
     the UI reads the game (`GET /v1/games/{id}`); if it is now being
     played, nothing is sent and the dialog says "first-server-2 is now
     being played. A game being played cannot be deleted." in its
-    `.field-error`, with Delete `aria-disabled` (proposed: the server
-    would delete a game being played).
+    `.field-error`, with Delete `aria-disabled`. The server itself
+    deletes a game being played, so this read is what keeps the UI from
+    offering it.
   - **Deleted.** On success the dialog closes, the row goes, and the
     games message says "Game first-server-2 deleted."
   - **Refused.** A refusal shows in the dialog's `.field-error`, from its

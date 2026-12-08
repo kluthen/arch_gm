@@ -37,14 +37,16 @@ reads a briefing and goes back leaves nothing behind; the games list
 holds only games someone actually started. While the two requests run,
 Back is unavailable (proposed): leaving between them is the one way to
 strand a created, never-joined game. If the join is refused, the UI
-deletes the game it just made and says why. Only when even that cannot
+deletes the game it just made and says why, unless another client
+joined it first: then the game is theirs, and the message says where to
+watch it. Only when even that cannot
 be done (the server stopped answering in between) does a game wait in
 the list, and the message says so plainly and says where to find it,
 rather than pretending nothing happened.
 
 ## Objectives in Words
 
-Objectives arrive as a kind and parameters (proposed), and the UI words
+Objectives arrive as a kind and parameters, and the UI words
 them: "At least 8 customers on Mon 2027-02-15", never `customer_count
 at_least=8`. They are numbered, because the result names a failed
 objective by its number and the student should find the same number
@@ -54,7 +56,7 @@ line they read before starting.
 
 ## Plain Text, Read Safely
 
-The briefing is plain text (proposed): paragraphs separated by blank
+The briefing is plain text: paragraphs separated by blank
 lines, nothing else rendered. Scenario text is written by an LLM game
 master and is untrusted, so it is shown by interpolation only; plain
 paragraphs also keep the briefing readable when projected, with no

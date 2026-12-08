@@ -95,16 +95,19 @@ flowchart TD
 
 - **Started.** The server's `action` stream message and the
   `action_started` notice (in the notices strip, `○ INFO`, the server's
-  words) mark the start; the UI re-reads the state and the listing on
-  either.
+  words) mark the start. The progress comes from the `action` message's
+  action in progress (`kind`, `started_tick`, `done_tick`, `size`), or
+  from the state's when the state is read first; the UI re-reads the
+  listing on either.
 - **In progress.** "Restarting · up at 10:42:30 UTC" (or "Resizing to
   vm-2 · up at 10:44:00 UTC") on the map box (`data-busy`) and in the Box tab, with
   the progress bar. The listing omits the box's actions meanwhile, and
   the Box tab says "Actions return when the box is up." The gauges show
   what the frames carry, normally "no data" while the box is down.
-- **Completed.** The `action_completed` notice (`○ INFO`) arrives; the UI
-  re-reads the state and the listing; the progress line and bar leave
-  the map box and the Box tab; the actions return as listed. Gauges show
+- **Completed.** The `action_completed` notice (`○ INFO`) arrives; the
+  progress line and bar leave the map box and the Box tab at once; the UI
+  re-reads the state (size, price and costs) and the listing; the
+  actions return as listed. Gauges show
   values again from the first minute with a sample.
 - **Unselected box.** An action in progress shows on its map box whether
   or not the box is selected; selecting it later shows the progress in
@@ -152,8 +155,10 @@ flowchart TD
 - **Answer refused.** Show the words under the control; re-read the
   listing; close the dialog if it was open; focus to the control that
   sent it, or to "Review resize…" for a resize.
-- **Action started or completed.** On the `action` message or either
-  notice, re-read the state and the listing.
+- **Action started or completed.** On the `action` message or the
+  `action_started` notice, show the progress from the action's fields
+  and re-read the listing; on the `action_completed` notice, remove the
+  progress and re-read the state and the listing.
 - **Game ends.** Close the dialog without sending; the game screen's
   Ended mode removes every action.
 - **Watching, Ended or Game left.** No actions, no dialog, no "New rule
