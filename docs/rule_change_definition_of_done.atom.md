@@ -18,10 +18,10 @@ type: RULE
 Every change leaves the project in a state that can be trusted.
 
 ## THE RULE / LOGIC
-A change is done when its tests pass on both architectures; the determinism analyzer is clean; generated files are current; a model change regenerates the golden files in the same commit, says so, and is followed by a whole-game check; and the specification is updated in the same change when a behaviour changes.
+A change is done when its tests pass; make check-env and the lint are clean; generated files are current; a model change regenerates the golden files in the same commit, says so, and is followed by a whole-game check; a change of the Go toolchain leaves the golden files unchanged or is treated as a model change; and the specification is updated in the same change when a behaviour changes.
 
 ## TECHNICAL INTERFACE
 CI and review.
 
 ## EXPECTATION
-No change merges with stale generated files or a failing architecture.
+No change merges with stale generated files, a failing test, or a build for another target or level.

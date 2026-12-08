@@ -87,7 +87,8 @@ and replayed identically.
     measurement decides whether a quiescent macro-step is needed
     (time-model §4).
   - **Action log and replay:** every player action is stamped with its
-    tick. Golden replay tests run on amd64 and arm64 (P6).
+    tick. Golden replay tests run on the one supported platform,
+    x86-64 Linux (C41).
 - **API and CLI (P8, P11):**
   - start or load a scenario, advance or run until, read state, act;
   - **list the available actions**, after the three layers of P17;
@@ -446,7 +447,7 @@ P19).
 
 These run through every version rather than belonging to one.
 
-- **Determinism:** golden replays on amd64 and arm64, from v0.1.
+- **Determinism:** golden replays from v0.1, on x86-64 Linux only (C41).
 - **GM and playtester skills:** every new registry entry ships with its
   line in the GM's catalogue skill and what the playtester needs to use
   it (P16).

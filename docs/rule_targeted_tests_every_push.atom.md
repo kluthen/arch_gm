@@ -4,7 +4,7 @@ status: DRAFT
 type: RULE
 version: 0.1
 priority: 2
-human_name: Targeted tests on every push, on both architectures
+human_name: Targeted tests on every push
 tags: [v0.1, quality, ci]
 dependents: []
 layer: BUSINESS
@@ -12,16 +12,16 @@ parents:
   - [[req_quality]]
 ---
 
-# Targeted tests on every push, on both architectures
+# Targeted tests on every push
 
 ## INTENT
-Every push is checked quickly and on both architectures the game must replay on.
+Every push is checked quickly.
 
 ## THE RULE / LOGIC
-On every push and pull request CI runs: lint (formatting, vet, the determinism analyzer); every test marked "every push" on amd64, with the race detector on the packages outside the simulation set; the same tests on arm64, the short golden set included; and a regeneration of the generated files followed by a check that nothing changed. arm64 runs under user-mode emulation on the amd64 runner by default (which executes the arm64 instructions the compiler emitted, fused multiply-adds included, with their exact arm64 results), or natively when a repository variable names a native arm64 runner; the workflow works either way.
+On every push and pull request CI runs, all through make, so make check-env holds each job to the pinned toolchain and to linux/amd64 at GOAMD64=v1: lint (formatting, vet, and a build at GOAMD64=v3 that must fail); every test marked "every push", with the race detector on the packages outside the simulation set; a regeneration of the generated files followed by a check that nothing changed; and, when the development container, go.mod or the Makefile changed, a build of the development container with make check-env run inside it. No test runs on any other architecture.
 
 ## TECHNICAL INTERFACE
-.github/workflows/ci.yml; make test-arm64 runs the emulated form locally; repository variable ARM64_RUNNER.
+.github/workflows/ci.yml; make check-env, make lint, make test, make generate.
 
 ## EXPECTATION
-A float product left unrounded in a simulation package fails CI on arm64 or in the analyzer.
+A push that uses math/rand or math.Exp in a simulation package, or builds for another target or level, fails CI.

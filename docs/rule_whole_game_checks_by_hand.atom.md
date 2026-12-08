@@ -18,7 +18,7 @@ dependents: []
 Whole games are checked thoroughly but deliberately, not on every push.
 
 ## THE RULE / LOGIC
-The whole-game checks run: archgm validate on every scenario; archgm replay --verify on every reference solution and playtest game, on amd64 and arm64; the whole-game golden set; loader fuzzing for a fixed time; archgm bench. They run by hand: every few milestones as the owner decides, once for each version's acceptance, and after a model change (which also re-records the reference solutions).
+The whole-game checks run: archgm validate on every scenario; archgm replay --verify on every reference solution and playtest game; the whole-game golden set; loader fuzzing for a fixed time; archgm bench; the game image builds from the Dockerfile, starts with one command, and serves a game joined, played and left through the client against it, its save then on the volume and reloaded by a new container. They run by hand: every few milestones as the owner decides, once for each version's acceptance, and after a model change (which also re-records the reference solutions).
 
 ## TECHNICAL INTERFACE
 make whole-game; .github/workflows/whole-game.yml (manual).

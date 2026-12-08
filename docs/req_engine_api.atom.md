@@ -7,6 +7,7 @@ human_name: One engine API for every client
 tags: [v0.1, api]
 dependents:
   - [[req_author_path]]
+  - [[req_game_image]]
   - [[req_headless_tools]]
   - [[req_http_api]]
   - [[req_player_cli]]

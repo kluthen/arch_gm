@@ -226,6 +226,7 @@ statuses 0, 1, 2); the CI jobs; the development container and
   [17.3](master-spec.md#173-what-done-means-for-a-change); items 5, 6
   (their CI part), 24 (the development container).
 - Atoms: `vision_arch_gm`, `contract_arch_gm`, `req_quality`,
+  `req_development_environment`,
   `rule_targeted_tests_every_push`, `rule_ci_never_gated_on_wall_clock`,
   `rule_change_definition_of_done`, `rule_one_engine_one_binary`.
 - Revisions: the development environment's atom from spec D75, if the
@@ -992,7 +993,7 @@ without a cycle.
   items 6, 7.
 - Atoms: `vision_arch_gm`, `contract_arch_gm`, `req_save_and_replay`,
   `rule_replay_verifies_checkpoints`, `rule_replay_events_and_rerecord`,
-  `rule_golden_replays_on_both_architectures`,
+  `rule_golden_replays`,
   `rule_daily_state_checkpoints`.
 - Revisions: none.
 - Done when:
@@ -1203,9 +1204,9 @@ Architecture capture: none.
   [17.2](master-spec.md#172-continuous-integration),
   [15.3](master-spec.md#153-golden-replays-and-reference-solutions);
   item 21.
-- Atoms: `vision_arch_gm`, `req_quality`,
+- Atoms: `vision_arch_gm`, `req_quality`, `req_game_image`,
   `rule_whole_game_checks_by_hand`,
-  `rule_golden_replays_on_both_architectures`.
+  `rule_golden_replays`.
 - Revisions: none.
 - Done when: `make whole-game` runs every step on an empty
   `scenarios/` and on a fixture scenario folder; `go test ./...` does
@@ -1547,7 +1548,7 @@ Architecture capture: W9 (with chunk 30).
 - Atoms: `vision_arch_gm`, `req_first_scenario`, `req_playtest`,
   `rule_playtest_never_in_ci`,
   `rule_reference_solutions_follow_model_changes`,
-  `rule_golden_replays_on_both_architectures`.
+  `rule_golden_replays`.
 - Revisions: none.
 - Done when: the summary says viable, the first game reported apart and
   dodged events flagged; the reference solution replays with
@@ -1589,11 +1590,10 @@ that starts it (MS §5.7).
   [14.6](master-spec.md#146-http),
   [14.2](master-spec.md#142-live-games-in-the-server),
   [17.1](master-spec.md#171-test-layers); item 24.
-- Atoms: `vision_arch_gm`, `rule_server_loopback_by_default`,
-  `rule_host_and_origin_checked`, `rule_server_writes_saves`,
-  `rule_server_reloads_unfinished_games`, `rule_scenarios_by_id_only`.
-- Revisions: the game image's atom from spec D76, if the ingestion has
-  created it by then.
+- Atoms: `vision_arch_gm`, `req_game_image`,
+  `rule_server_loopback_by_default`, `rule_host_and_origin_checked`,
+  `rule_server_writes_saves`, `rule_server_reloads_unfinished_games`,
+  `rule_scenarios_by_id_only`.
 - Done when:
   - `docker build` succeeds from a clean clone, and the image is
     linux/amd64 and runs as a non-root user;
