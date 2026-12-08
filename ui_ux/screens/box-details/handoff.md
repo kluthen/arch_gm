@@ -338,7 +338,9 @@ history-chart          (figure .stack)
   `--skeleton-label-after`, the summary reads "Loading…". A range change
   keeps the old series until the new one arrives.
 - **Error.** The plot area holds "Could not load the CPU utilisation
-  history." (the caption's words) and `.btn .btn-sm` "Try again"; the
+  history." (the caption's words, lower case but for "CPU", "MRR" and
+  a box's or segment's label: "the cash history", "the customers in
+  Bakeries history") and `.btn .btn-sm` "Try again"; the
   range toolbar stays usable. While Reconnecting or Server unreachable
   that "Try again" is disabled (Not current).
 - **Younger than the range.** When the game began after the range's

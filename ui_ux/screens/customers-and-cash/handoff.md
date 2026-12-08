@@ -61,8 +61,8 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     time shifted by the segment's `utc_offset`, written per
     [screens/game](../game/handoff.md#formats) (Formats: Local time). It
     follows the game clock.
-  - **Segment chart.** History chart, caption "Customers in Small
-    businesses", observable `<segment>.customers`, count.
+  - **Segment chart.** History chart, caption "Customers in
+    Bakeries", observable `<segment>.customers`, count.
 - **MRR.** `.panel-head` "MRR" ("MRR" marked as a term), `.panel-figure`
   "$490.00".
 - **MRR chart.** History chart, caption "MRR", observable `mrr`, money.

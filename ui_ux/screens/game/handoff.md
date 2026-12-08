@@ -34,6 +34,8 @@ div.layout-game                                  (whole viewport)
     div.alert-more         "+n more firing"
     div.visually-hidden    polite live region (firing alerts)
   div.layout-game-body
+    div.drawer             first child: drawer-briefing or drawer-glossary (one at a time,
+                           over the stage; role=dialog, aria-modal=false, aria-labelledby its heading)
     main.layout-stage                             region "stage"
       section              region "map"
         svg.map-canvas     segments (g.map-segment-hit), lines, boxes (g.map-box-hit)
@@ -45,8 +47,6 @@ div.layout-game                                  (whole viewport)
       section rail-objectives  .panel: head "Objectives" + ol of objectives
       div.tabs                 rail-tabs: Box · Costs · Customers · Alerts
       div.layout-rail-scroll   the selected tab's panel (sibling screens)
-    div.drawer             drawer-briefing or drawer-glossary (one at a time, over the stage;
-                           role=dialog, aria-modal=false, aria-labelledby its heading)
     div.popover            run-until popover, held explanation (anchored to the speed group);
                            the View menu (anchored to its button, compact only)
 ```
@@ -691,7 +691,7 @@ order: top bar, banners, alert strip, map, notices strip, rail.
   speed is what the player does next.
 - **Drawers.** The title button moves focus to the briefing drawer's
   heading; Terms moves focus to the glossary drawer's filter input (it
-  is a search, `screens/glossary`); Escape closes either and returns focus to the control that
+  a text filter, `screens/glossary`); Escape closes either and returns focus to the control that
   opened it: the title button, "Terms", or "View" when the drawer was
   opened from the View menu. Opening the briefing from a notice row
   returns focus to that row's link.

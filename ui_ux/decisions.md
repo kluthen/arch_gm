@@ -489,3 +489,14 @@ is listed for the owner's end review in
   dialog's alert slot and banner actions wrap or hold their labels;
   `.layout-game` never widens past the window. Now in:
   [ui_common.css](ui_common.css).
+
+- **D67 (2026-12-08): what the specimens' review found in the design.**
+  The segment chart's caption is "Customers in Bakeries"; a chart's
+  error words its caption in lower case; the drawer is the game body's
+  first child (the glossary's Tab order needs it) and the glossary
+  filter a text filter; the button block lists its expanded state; a
+  danger button keeps its crit edge on hover. Now in:
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#components-and-content),
+  [screens/box-details/handoff.md](screens/box-details/handoff.md#history-chart),
+  [screens/game/handoff.md](screens/game/handoff.md#layout-tree),
+  [ui_common.css](ui_common.css).

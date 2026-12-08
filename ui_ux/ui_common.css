@@ -437,7 +437,8 @@ button.link { font: inherit; background: none; border: 0; padding: 0; }
    send). Error is shown beside the button (.field-error), never on it.
    Variants: .btn-primary (one per view), .btn-alert (Acknowledge only),
    .btn-danger (Delete), .btn-quiet (secondary, text-like).
-   pressed ([aria-pressed="true"], toggles only: see below).
+   pressed ([aria-pressed="true"], toggles only: see below), expanded
+   ([aria-expanded="true"]: raised, while its drawer or menu is open).
    Sizes: default --hit-std high; .btn-sm --hit-min high.              */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
@@ -476,7 +477,7 @@ button.link { font: inherit; background: none; border: 0; padding: 0; }
 .btn-alert:hover { background: var(--color-ink-1); border-color: var(--color-ink-1); }
 
 .btn-danger { color: var(--color-crit); border-color: var(--color-crit); }
-.btn-danger:hover { background: var(--color-crit-tint); }
+.btn-danger:hover { background: var(--color-crit-tint); border-color: var(--color-crit); }
 
 .btn-quiet { border-color: transparent; color: var(--color-info); }
 .btn-quiet:hover { background: var(--color-raised); border-color: transparent; color: var(--color-ink-1); }
