@@ -20,17 +20,24 @@ This one is simulated.
 
 ## Status
 
-**v0.1 specified and revised, awaiting owner review** (started
-2026-12-07). No code yet. v0.1 is the headless foundation: engine, live
-API, scenario contract, game master, playtester. The
-[master spec](specs/versions/v0.1/master-spec.md) is the authoritative
-document. It applies the owner's rulings, an independent review of each
-business mechanic ([mechanics-review.md](specs/versions/v0.1/mechanics-review.md))
-and a [global review](specs/versions/v0.1/global-review.md). The
-judgement calls made in the owner's stead, the rulings and the
-revision's new calls are in
-[specs/versions/v0.1/review.md](specs/versions/v0.1/review.md). Next:
-the owner reads the revision, then the build plan.
+**v0.1 ready to build** (started 2026-12-07). No code yet. v0.1 is the
+headless foundation: engine, live API, scenario contract, game master,
+playtester.
+
+- The [master spec](specs/versions/v0.1/master-spec.md) is settled and
+  authoritative. It passed an independent review of each business
+  mechanic ([mechanics-review.md](specs/versions/v0.1/mechanics-review.md))
+  and two [global reviews](specs/versions/v0.1/global-review.md).
+- The [build plan](specs/versions/v0.1/build-plan.md) (31 chunks in 9
+  waves) passed its review. Wave 1 waits only for the build machine's
+  prerequisites (gate G7: ARM emulation and the Go 1.27 toolchain).
+- The declared intent is in ATD atoms under `docs/`: the
+  [Vision](docs/vision_arch_gm.atom.md) (stable), the v0.1 contract
+  (draft) and the business rules.
+- The judgement calls made in the owner's stead, and the owner's
+  rulings, are in
+  [specs/versions/v0.1/review.md](specs/versions/v0.1/review.md), for
+  the owner's end review.
 
 The project's words are kept in [docs/lexicon.md](docs/lexicon.md):
 industry terms wherever the trade has one.

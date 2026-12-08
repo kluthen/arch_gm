@@ -18,7 +18,7 @@ version: 0.1
 A scenario is untrusted input (an LLM writes it, and an online version would take uploads), so it cannot exhaust the engine.
 
 ## THE RULE / LOGIC
-A scenario file over 1 MiB is refused before parsing, and parsing stops at a nesting depth of 32. A scenario given as JSON is decoded with unknown fields refused and anything after the document rejected.
+A scenario file over 1 MiB is refused before parsing, and nesting deeper than 32 is refused. A scenario given as JSON is decoded with unknown fields refused and anything after the document rejected.
 
 ## TECHNICAL INTERFACE
 The scenario loader.

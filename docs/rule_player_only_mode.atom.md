@@ -24,4 +24,4 @@ Under ARCHGM_PLAYER_ONLY=1 the command line refuses --server (the address comes 
 Environment variable ARCHGM_PLAYER_ONLY; error forbidden_for_player.
 
 ## EXPECTATION
-Under ARCHGM_PLAYER_ONLY=1, validate, replay, the author commands, catalog --audience gm, --server and --view omniscient are each refused; version still works.
+Under ARCHGM_PLAYER_ONLY=1, validate, schema, catalog (either audience), replay, bench, serve, the author commands, --server and --view omniscient are each refused; version and the game (player) commands still work.
