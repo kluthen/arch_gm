@@ -75,8 +75,36 @@ func (c *fakeClock) NewTimer(d time.Duration) Timer {
 	return t
 }
 
-// Advance moves the clock by d and fires the timers then due.
+// Advance waits until a running game sleeps on the clock, then moves the
+// clock by d. A game sleeps on a timer once it has run its batch and
+// served the requests that arrived meanwhile; moved before that, the
+// clock would let the test's next request be served before the batch the
+// move owes, on the tick the game was at. For a game that is not running
+// (it sleeps on no timer), and from an observer, use move.
 func (c *fakeClock) Advance(d time.Duration) {
+	c.asleep()
+	c.move(d)
+}
+
+// asleep waits until a timer is pending on the clock.
+func (c *fakeClock) asleep() {
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		c.mu.Lock()
+		n := len(c.timers)
+		c.mu.Unlock()
+		if n > 0 {
+			return
+		}
+		if time.Now().After(deadline) {
+			panic("fakeClock: no game sleeps on the clock: a game not running is moved with move")
+		}
+		time.Sleep(50 * time.Microsecond)
+	}
+}
+
+// move moves the clock by d and fires the timers then due.
+func (c *fakeClock) move(d time.Duration) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.now = c.now.Add(d)
@@ -181,6 +209,31 @@ func info(t *testing.T, g *Game) Info {
 	return in
 }
 
+// settled polls the game until its info meets cond. A request is served
+// after the batch its arrival woke the game for, so a run at max starts in
+// the batch that follows it: a call made right after the request can be
+// served before that run.
+func settled(t *testing.T, g *Game, cond func(Info) bool) Info {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		in := info(t, g)
+		if cond(in) {
+			return in
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the game never settled: %+v", in)
+		}
+		time.Sleep(50 * time.Microsecond)
+	}
+}
+
+// backToX1 is a run at max over: its bound reached, the speed back to x1.
+func backToX1(in Info) bool { return in.Target == "1" }
+
+// over is a game ended.
+func over(in Info) bool { return in.Status == Ended }
+
 func code(err error) string {
 	var e *session.Error
 	if errors.As(err, &e) {
@@ -228,7 +281,7 @@ func (r *recorder) Tick(s *session.Session) {
 	defer r.mu.Unlock()
 	r.ticks = append(r.ticks, s.Tick())
 	if r.cost > 0 {
-		r.clk.Advance(r.cost)
+		r.clk.move(r.cost)
 	}
 }
 func (r *recorder) Change(s *session.Session, c Change) {
@@ -276,7 +329,7 @@ func TestNewGameWaitsForItsPlayer(t *testing.T) {
 	if g2 := st.create(t); g2.ID() != "few-days-2" {
 		t.Fatalf("second id %s", g2.ID())
 	}
-	st.clk.Advance(time.Hour)
+	st.clk.move(time.Hour)
 	if in := info(t, g); in.Status != Stopped || in.Tick != 0 || in.Target != "1" {
 		t.Fatalf("a new game an hour later: %+v", in)
 	}
@@ -357,7 +410,7 @@ func TestLeaveStopsTheClock(t *testing.T) {
 		t.Fatalf("a second at x100: tick %d", in.Tick)
 	}
 	ok(t, g.Leave())
-	st.clk.Advance(24 * time.Hour)
+	st.clk.move(24 * time.Hour)
 	if in := info(t, g); in.Status != Stopped || in.Tick != 100 || in.Target != "1" {
 		t.Fatalf("a day after the leave: %+v", in)
 	}
@@ -450,9 +503,10 @@ func TestSlowMachineNeverCatchesUp(t *testing.T) {
 	ok(t, g.Join())
 	ok(t, g.SetSpeed(speed(t, "10000")))
 	start := info(t, g).Tick
+	// Each move wakes the game asleep on its timer, for one batch: a
+	// request between two moves could run a second one before it.
 	for range 100 {
 		st.clk.Advance(time.Millisecond)
-		info(t, g)
 	}
 	in := info(t, g)
 	rec.mu.Lock()
@@ -498,11 +552,11 @@ func TestRunUntil(t *testing.T) {
 	sp, err := ParseSpeed(Max, "2027-01-31T23:30:00Z")
 	ok(t, err)
 	ok(t, g.SetSpeed(sp))
-	if in := info(t, g); in.Tick != 1800 || in.Target != "1" {
+	if in := settled(t, g, backToX1); in.Tick != 1800 {
 		t.Fatalf("run until 23:30: %+v", in)
 	}
 	ok(t, g.SetSpeed(speed(t, Max)))
-	if in := info(t, g); in.Tick != 3600 || in.Target != "1" || !in.Time.Equal(time.Date(2027, 2, 1, 0, 0, 0, 0, time.UTC)) {
+	if in := settled(t, g, backToX1); in.Tick != 3600 || !in.Time.Equal(time.Date(2027, 2, 1, 0, 0, 0, 0, time.UTC)) {
 		t.Fatalf("run until month-end: %+v", in)
 	}
 	if got := rec.reasons(); !slices.Equal(got, []Reason{ReasonJoin, ReasonPlayer, ReasonUntil, ReasonPlayer, ReasonUntil}) {
@@ -911,9 +965,7 @@ func TestSavesWrittenAtEachMoment(t *testing.T) {
 	g = st.d.Game(g.ID())
 	ok(t, g.Join())
 	ok(t, g.SetSpeed(speed(t, Max)))
-	if in := info(t, g); in.Status != Ended {
-		t.Fatalf("run until month-end did not end the game: %+v", in)
-	}
+	settled(t, g, over)
 	if doc := readSave(t, st, g.ID()); doc.Status != save.StatusEnded {
 		t.Fatalf("the save at the end: %s", doc.Status)
 	}
@@ -946,6 +998,7 @@ func TestRestartResumesExactly(t *testing.T) {
 	st.clk.Advance(time.Second)
 	ok(t, left.Leave())
 	ok(t, ended.SetSpeed(speed(t, Max)))
+	settled(t, ended, over)
 	wantLeft, wantRunning := liveSave(t, left), liveSave(t, running)
 	st.d.Shutdown()
 
@@ -1040,6 +1093,7 @@ func TestLiveLog(t *testing.T) {
 	sp, err := ParseSpeed(Max, "2027-01-04T01:00:00Z")
 	ok(t, err)
 	ok(t, g.SetSpeed(sp))
+	settled(t, g, backToX1)
 	ok(t, g.Leave())
 	ok(t, g.Join())
 	st.clk.Advance(1500 * time.Millisecond)

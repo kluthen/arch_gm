@@ -50,8 +50,25 @@ func (c *fakeClock) NewTimer(d time.Duration) live.Timer {
 	return t
 }
 
+// Advance waits until the running game sleeps on the clock, then moves
+// the clock by d and fires the timers then due. A game sleeps on a timer
+// once it has run its batch and served the requests that arrived
+// meanwhile; moved before that, the clock would let the test's next
+// request be served before the batch the move owes, on the tick the game
+// was at.
 func (c *fakeClock) Advance(d time.Duration) {
-	c.mu.Lock()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		c.mu.Lock()
+		if len(c.timers) > 0 {
+			break
+		}
+		c.mu.Unlock()
+		if time.Now().After(deadline) {
+			panic("fakeClock: no game sleeps on the clock")
+		}
+		time.Sleep(50 * time.Microsecond)
+	}
 	defer c.mu.Unlock()
 	c.now = c.now.Add(d)
 	kept := c.timers[:0]
@@ -162,6 +179,26 @@ func marshal(t *testing.T, m Message) string {
 	return string(b)
 }
 
+// settled polls the game until its info meets cond. A request is served
+// after the batch its arrival woke the game for, so a run at max starts in
+// the batch that follows it: a call made right after the request can be
+// served before that run.
+func settled(t *testing.T, g *live.Game, cond func(live.Info) bool) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		in, err := g.Info()
+		must(t, err)
+		if cond(in) {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the game never settled: %+v", in)
+		}
+		time.Sleep(50 * time.Microsecond)
+	}
+}
+
 // A live stream at a game-time cadence carries the same messages as the
 // headless stream of the game's save at that cadence, but for the speed
 // messages and the frames' speed field; its speed messages give every
@@ -194,12 +231,9 @@ func TestLiveStreamMatchesHeadless(t *testing.T) {
 			must(t, err)
 			clk.Advance(1234 * time.Millisecond)
 			must(t, g.SetSpeed(ladder(t, live.Max, "2027-01-04T09:00:00Z")))
+			settled(t, g, func(in live.Info) bool { return in.Target == "1" })
 			must(t, g.SetSpeed(ladder(t, live.Max, "")))
-			in, err := g.Info()
-			must(t, err)
-			if in.Status != live.Ended {
-				t.Fatalf("the game did not end: %+v", in)
-			}
+			settled(t, g, func(in live.Info) bool { return in.Status == live.Ended })
 			msgs := drain(sub)
 			if _, open := <-sub.Messages(); open || sub.Err() != nil {
 				t.Fatalf("the subscriber after the end: err %v", sub.Err())
