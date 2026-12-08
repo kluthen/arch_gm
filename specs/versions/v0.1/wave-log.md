@@ -545,3 +545,11 @@ chunk 14's state document now.
 
 Before chunk 14 resumes, the driver should decide point 2 above (the
 expense lines and the overdraft in the player view) with spec-writer.
+
+### Resumed (2026-12-08)
+
+**κ = 2 from the resume** (the owner: "we will reduce number of parallel
+chunk to 2"). The plan's workflow delta still says κ = 3; spec-writer
+updates it at the next revision. Chunk 15b resumes from WIP `3f29b60`.
+Spec-writer gets v0.2's point 2 (the expense lines and the overdraft in
+the player view) before chunk 14 starts, as the pause asked.
