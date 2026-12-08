@@ -682,3 +682,6 @@ paused; a ux-writer report on ux Q8–Q17 is pending).
 Started 2026-12-08. Branch `v0.1-w5`, worktree
 `/home/bastien/work/arch_gm-wt/v0.1-w5`, cut from `main` at 809ea3a. κ = 2;
 chunks 18 and 19 follow chunk 17 (in-wave chain on W5-a).
+
+G4 done: CI's first run on `main` (48136103275) passed all four jobs,
+lint, test, generated and devcontainer.
