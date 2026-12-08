@@ -27,7 +27,11 @@ are listed in [specs/versions/v0.1/review.md](specs/versions/v0.1/review.md),
 with the owner's rulings so far. Each business mechanic has been reviewed
 by an independent agent ([mechanics-review.md](specs/versions/v0.1/mechanics-review.md)):
 all are sound enough to build, with six decisions (M1–M6) for the owner.
-A global review of the v0.1 spec follows.
+A [global review](specs/versions/v0.1/global-review.md) found no design
+flaw, but the spec must first define what replaces the stateless CLI
+under the rulings (live play, alert rules), with two more decisions
+(G1–G2). Next: the owner's answers, then one spec revision applying
+everything, then the build plan.
 
 The project's words are kept in [docs/lexicon.md](docs/lexicon.md):
 industry terms wherever the trade has one.

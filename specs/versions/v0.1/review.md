@@ -341,12 +341,18 @@ and the spec now disagree; the spec wins for v0.1 if you agree.
 | O2 | arm64 CI: native or QEMU | first build |
 | O5 | Calibration of the customer defaults | after the first playtests |
 
-## 5. Business mechanics review
+## 5. Independent reviews
 
-Each business mechanic (satisfaction, churn, acquisition, revenue and
-costs, cash and objectives) was reviewed by an independent agent on
-2026-12-08: [mechanics-review.md](mechanics-review.md). All five are
-sound enough to build. Six decisions (M1–M6) await the owner there.
+- **Business mechanics** (2026-12-08): each mechanic (satisfaction,
+  churn, acquisition, revenue and costs, cash and objectives) reviewed
+  by an independent agent: [mechanics-review.md](mechanics-review.md).
+  All five are sound enough to build. Six decisions (M1–M6) await the
+  owner there.
+- **Global review** (2026-12-08): [global-review.md](global-review.md).
+  Not ready for a build plan until the revision defines what replaces
+  the stateless CLI under the rulings (live API, alert rules, joining
+  and leaving, a deterministic path for authors); no design flaw. Two
+  decisions (G1–G2) await the owner there.
 
 ## 6. Owner rulings
 

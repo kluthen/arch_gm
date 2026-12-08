@@ -22,11 +22,12 @@ not in the game yet, named so that it is named once.
 |---|---|---|
 | scenario | One game's setup, written by the game master: the company, its customers, the starting architecture, the budget, the objectives and the scheduled events. A YAML file. | level, mission |
 | game master (GM) **(game)** | The LLM agent that writes scenarios. It takes no part once the game is running. | |
-| playtester **(game)** | The LLM agent that plays a scenario as a player would, to check that it can be won. Also "test agent". | |
+| playtester **(game)** | The LLM agent that plays a scenario as a player would, to check that it can be won. | test agent |
 | validator **(game)** | The deterministic program that checks a scenario is well formed, runs, and that its events have the effect they declare. | |
 | objective | A condition the scenario sets for winning, e.g. "at least 8 customers on 2027-03-01". | goal, win condition (fine in conversation) |
 | bankruptcy | The loss: cash below the allowed overdraft. | game over (fine in conversation) |
 | speed | How many game seconds pass per real second: x1, x10, x100, x1000, x10,000. x1 is the minimum. | |
+| run until | The fastest speed: as fast as the machine allows, until an alert fires, a chosen date, or the end of the month (concept notes C22; kept if the owner confirms G1 of the global review). | max speed |
 | leaving the game | The only way to stop the clock: nobody plays, nothing happens, and the game resumes where it was left. The player cannot pause. | pause |
 | save | The scenario plus the player's accepted actions, each stamped with the second it applied at. Replaying it reproduces the game exactly. | |
 | replay | Re-running a save to reproduce a game. | |
@@ -68,7 +69,7 @@ not in the game yet, named so that it is named once.
 | latency / response time | How long a request takes to be answered. "Response time" is what the customer feels; "latency" is also used for a single part (e.g. network latency). | |
 | throughput | Requests answered per second. | |
 | saturation | A box at or near full utilisation: requests queue and latency climbs steeply. | |
-| crash | A box stops working unexpectedly and must be restarted. | |
+| crash | A box stops working unexpectedly. Depending on the failure, it comes back by itself after a while or needs the player to restart it. | |
 | out of memory (OOM) | A box that runs out of memory and restarts by itself. | |
 | outage | A period when customers cannot use the service. | downtime (downtime may be planned; an outage is not) |
 | downtime | A period when the service, or a box, is down, planned or not. | |
