@@ -1,0 +1,100 @@
+package cli
+
+import (
+	"bytes"
+	"strings"
+	"testing"
+)
+
+func run(args ...string) (status int, stdout, stderr string) {
+	var out, errOut bytes.Buffer
+	status = Run(args, &out, &errOut)
+	return status, out.String(), errOut.String()
+}
+
+// @test-link [[module_cli_commands]]
+func TestVersionPrintsEngineAndAPIVersions(t *testing.T) {
+	status, stdout, stderr := run("version")
+	if status != 0 {
+		t.Fatalf("status = %d, want 0 (stderr %q)", status, stderr)
+	}
+	want := "engine " + EngineVersion + "\napi " + APIVersion + "\n"
+	if stdout != want {
+		t.Fatalf("stdout = %q, want %q", stdout, want)
+	}
+}
+
+// @test-link [[module_cli_commands]]
+func TestVersionRejectsArguments(t *testing.T) {
+	status, _, stderr := run("version", "extra")
+	if status != 2 {
+		t.Fatalf("status = %d, want 2", status)
+	}
+	if !strings.Contains(stderr, "usage: archgm version") {
+		t.Fatalf("stderr %q does not give the command's usage", stderr)
+	}
+}
+
+// @test-link [[module_cli_commands]]
+func TestUnknownCommandPrintsUsageAndExits2(t *testing.T) {
+	status, stdout, stderr := run("no-such-command")
+	if status != 2 {
+		t.Fatalf("status = %d, want 2", status)
+	}
+	if stdout != "" {
+		t.Fatalf("stdout = %q, want nothing", stdout)
+	}
+	if !strings.Contains(stderr, `unknown command "no-such-command"`) || !strings.Contains(stderr, "usage: archgm <command>") {
+		t.Fatalf("stderr %q does not name the command and give the usage", stderr)
+	}
+	if !strings.Contains(stderr, "version") {
+		t.Fatalf("usage %q does not list the commands", stderr)
+	}
+}
+
+// @test-link [[module_cli_commands]]
+func TestNoCommandPrintsUsageAndExits2(t *testing.T) {
+	status, _, stderr := run()
+	if status != 2 || !strings.Contains(stderr, "usage: archgm <command>") {
+		t.Fatalf("status = %d, stderr %q; want 2 and the usage", status, stderr)
+	}
+}
+
+// @test-link [[module_cli_commands]]
+func TestUnknownCommandInGroupExits2(t *testing.T) {
+	saved := commands
+	t.Cleanup(func() { commands = saved })
+	commands = append(commands[:len(commands):len(commands)], command{group: "game", name: "list", summary: "test", run: func(command, []string, *env) int { return 0 }})
+
+	if status, _, stderr := run("game", "nope"); status != 2 || !strings.Contains(stderr, `unknown command "game nope"`) {
+		t.Fatalf("status = %d, stderr %q; want 2 naming the command", status, stderr)
+	}
+	if status, _, _ := run("game", "list"); status != 0 {
+		t.Fatalf("game list: status = %d, want 0", status)
+	}
+}
+
+// @test-link [[module_cli_commands]]
+func TestHelpPrintsUsageAndExits0(t *testing.T) {
+	for _, arg := range []string{"help", "-h", "--help"} {
+		status, stdout, _ := run(arg)
+		if status != 0 || !strings.Contains(stdout, "usage: archgm <command>") {
+			t.Fatalf("%s: status = %d, stdout %q; want 0 and the usage", arg, status, stdout)
+		}
+	}
+}
+
+// @test-link [[module_cli_commands]]
+func TestCommandTableHasNoDuplicates(t *testing.T) {
+	seen := map[string]bool{}
+	for _, c := range commands {
+		key := c.group + " " + c.name
+		if seen[key] {
+			t.Fatalf("command %q registered twice", strings.TrimSpace(key))
+		}
+		seen[key] = true
+		if c.name == "" || c.summary == "" || c.run == nil {
+			t.Fatalf("command %q is incomplete", strings.TrimSpace(key))
+		}
+	}
+}
