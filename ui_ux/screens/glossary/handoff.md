@@ -28,7 +28,7 @@ drawer-glossary (div.drawer; role=dialog, aria-modal=false, aria-labelledby its 
   drawer-head (.drawer-head)
     h2.section-title "Terms"
     close (.btn .btn-quiet .btn-sm) "Close"
-  drawer-body (.stack-lg; padding --space-4)
+  drawer-body (.stack-lg .drawer-body)
     lead (.ink-2) "Every game term on screen, with its meaning."
     filter (.field)
       label "Filter terms"

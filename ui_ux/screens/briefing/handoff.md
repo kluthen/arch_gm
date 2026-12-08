@@ -35,7 +35,7 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
   .drawer-head
     h2.section-title  "Briefing"              (.term: briefing; tabindex -1)
     button.btn.btn-quiet.btn-sm  "Close"
-  div.stack-lg  drawer-body                   (padding --space-4)
+  div.stack-lg.drawer-body  drawer-body
     p.ink-2  running note                     (only while the game's status is running)
     div.stack
       h3.section-title  title

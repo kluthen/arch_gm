@@ -421,6 +421,7 @@ button.link { font: inherit; background: none; border: 0; padding: 0; }
    words when the line is short. No glyph: .field-error is for refusals. */
 .loading-line { padding: var(--space-4); color: var(--color-ink-2); font-size: var(--text-md); }
 .load-error { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-4); color: var(--color-ink-1); font-size: var(--text-md); }
+.load-error > .field-hint { flex-basis: 100%; }   /* "Reconnecting…" under its Try again */
 
 
 /* --------------------------------------------------------------------------
@@ -911,6 +912,7 @@ a.btn-danger:hover { color: var(--color-crit); }
   background: var(--color-panel); box-shadow: var(--shadow-overlay);
   animation: drawer-enter var(--dur-base) var(--ease-out);
 }
+.drawer-body { padding: var(--space-4); }   /* with .stack-lg: the drawer's content */
 .drawer-head { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: var(--space-3) var(--space-4); background: var(--color-panel); border-bottom: var(--stroke-hair) solid var(--color-rule); }
 @keyframes drawer-enter { from { transform: translateX(-16px); opacity: 0; } to { transform: none; opacity: 1; } }
 

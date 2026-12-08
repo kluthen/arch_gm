@@ -7,18 +7,8 @@
 <link rel="stylesheet" href="specimens.css">
 <script src="specimens.js" defer></script>
 <style>
-/* Specimen layout only; no component is restyled here.
-   .spec-pad stands in for the inner padding of the tab's heads (view
-   switch, rules head, log head): the handoff names no container for them
-   and .panel-head has no padding of its own (reported as a gap). */
-.spec-pad { padding: var(--space-3) var(--space-4); }
-.spec-pad > * + * { margin-top: var(--space-2); }
-/* Stand-in for a base reset ui_common.css §2 lacks (reported as a gap):
-   without it the UA's heading and list margins would show. */
-.spec-rail-frame h3, .spec-rail-frame h4 { margin: 0; }
-.spec-rail-frame h3 { font-size: inherit; }
-.spec-rail-frame ul { list-style: none; margin: 0; padding: 0; }
-.spec-rail-frame form { margin: 0; }
+/* Specimen layout only; no component is restyled here. The skeleton
+   blocks' widths stand in for the app's (any width reads as a row). */
 .spec-skel-line { height: var(--space-3); }
 .spec-skel-short { width: 40%; }
 .spec-skel-mid { width: 70%; }
@@ -41,10 +31,10 @@
 
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head">
               <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
               <span class="panel-figure data"><span aria-hidden="true">2 of 32</span><span class="visually-hidden">2 of 32 alert rules set</span></span>
@@ -53,15 +43,15 @@
             <div class="ink-2">An <button type="button" class="term" data-term="alert">alert</button> is ● <button type="button" class="term" data-term="resolved">resolved</button>, ▲ <button type="button" class="term" data-term="firing">firing</button>, or △ firing and <button type="button" class="term" data-term="acknowledge">acknowledged</button>.</div>
           </div>
         </div></div>
-        <figcaption><b>Default: Rules pressed.</b> The view switch, the "Alert rules" heading (a term), the rule count "2 of 32" (read as "2 of 32 alert rules set"), "New rule", and the one-line states key with its four terms. <span class="spec-ref">§ Header and View Switch › View switch, Rules heading, Rule count, New rule button, States key · ux D34</span></figcaption>
+        <figcaption><b>Default: Rules pressed.</b> The view switch, the "Alert rules" heading (a term), the rule count "2 of 32" (read as "2 of 32 alert rules set"), "New rule", and the one-line states key with its four terms. The view bar is a <code>.panel</code>; the heading, count, button and states key share a <code>.panel .stack</code>. <span class="spec-ref">§ Layout Tree · § Header and View Switch › View switch, Rules heading, Rule count, New rule button, States key · ux D34, D71, D73</span></figcaption>
       </figure>
 
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="false">Rules</button><button type="button" class="seg-option" aria-pressed="true">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head"><h3><button type="button" class="term" data-term="alert log">Alert log</button></h3></div>
           </div>
         </div></div>
@@ -70,21 +60,19 @@
 
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option spec-focus" aria-pressed="false">Log</button>
             </div></div>
-          </div>
         </div></div>
         <figcaption><b>Focus-visible on "Log".</b> Each option is a button and a tab stop; Enter or Space presses it, and focus stays on it after the view changes. The ring is inset (§4.2). <span class="spec-ref">§ Focus and Keyboard › View switch keys</span></figcaption>
       </figure>
 
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option spec-hover" aria-pressed="false">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head">
               <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
               <span class="panel-figure data"><span aria-hidden="true">2 of 32</span><span class="visually-hidden">2 of 32 alert rules set</span></span>
@@ -96,7 +84,7 @@
       </figure>
 
     </div>
-    <p class="spec-note">The handoff does not say what gives the tab's heads their inner padding: <code>.panel-head</code> has none and no <code>.panel</code> wraps them, so this page adds a specimen-only padding. ui_common.css §2 also has no reset for the margins of <code>h3</code>, <code>h4</code>, <code>ul</code> and <code>form</code> that this tab's markup uses; the page zeroes them for the frames only.</p>
+
   </section>
 
   <!-- ================================================================== -->
@@ -109,7 +97,7 @@
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
           <form class="panel stack" aria-labelledby="f1-h" novalidate onsubmit="return false">
-            <h4 id="f1-h">New alert rule</h4>
+            <h4 class="bold" id="f1-h">New alert rule</h4>
             <div class="field">
               <label class="field-label" for="f1-watch">Watch</label>
               <select class="select spec-focus" id="f1-watch">
@@ -120,7 +108,7 @@
                 <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
               </select>
             </div>
-            <div class="cluster">
+            <div class="stack">
               <div class="field">
                 <label class="field-label" for="f1-cond">Condition</label>
                 <select class="select" id="f1-cond"><option value="" selected>Choose…</option><option>is above</option><option>is at or above</option><option>is below</option><option>is at or below</option><option>has no data</option></select>
@@ -144,14 +132,14 @@
             </div>
           </form>
         </div></div>
-        <figcaption><b>Opened by "New rule": empty, focus on Watch.</b> Inline at the top of the Rules view, under the states key, never a dialog. Watch shows "Choose…"; the watch list groups the first scenario's observables by box (map order), then Customers, then Money. The preview says what is missing; no raw condition, no "Now" line yet. <span class="spec-ref">§ New Rule Form › Form frame, Watch field, Preview · § Composing the Condition › Observable words · ux D22</span></figcaption>
+        <figcaption><b>Opened by "New rule": empty, focus on Watch.</b> Inline at the top of the Rules view, under the states key, never a dialog. Watch and Condition show "Choose…" and Value has no unit and no hint until an observable is chosen; Condition sits above Value, as at every rail width. The watch list groups the first scenario's observables by box (map order), then Customers, then Money. The preview says what is missing; no raw condition, no "Now" line yet. <span class="spec-ref">§ New Rule Form › Form frame, Watch field, Preview · § Composing the Condition › Observable words · ux D22, D73</span></figcaption>
       </figure>
 
       <!-- f2: composed, threshold, proposed id -->
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
           <form class="panel stack" aria-labelledby="f2-h" novalidate onsubmit="return false">
-            <h4 id="f2-h">New alert rule</h4>
+            <h4 class="bold" id="f2-h">New alert rule</h4>
             <div class="field">
               <label class="field-label" for="f2-watch">Watch</label>
               <select class="select" id="f2-watch">
@@ -162,7 +150,7 @@
                 <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
               </select>
             </div>
-            <div class="cluster">
+            <div class="stack">
               <div class="field">
                 <label class="field-label" for="f2-cond">Condition</label>
                 <select class="select" id="f2-cond"><option selected>is above</option><option>is at or above</option><option>is below</option><option>is at or below</option><option>has no data</option></select>
@@ -196,7 +184,7 @@
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
           <form class="panel stack" aria-labelledby="f3-h" novalidate onsubmit="return false">
-            <h4 id="f3-h">New alert rule</h4>
+            <h4 class="bold" id="f3-h">New alert rule</h4>
             <div class="field">
               <label class="field-label" for="f3-watch">Watch</label>
               <select class="select" id="f3-watch">
@@ -207,7 +195,7 @@
                 <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
               </select>
             </div>
-            <div class="cluster">
+            <div class="stack">
               <div class="field">
                 <label class="field-label" for="f3-cond">Condition</label>
                 <select class="select" id="f3-cond"><option>is above</option><option>is at or above</option><option>is below</option><option>is at or below</option><option selected>has no data</option></select>
@@ -236,7 +224,7 @@
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
           <form class="panel stack" aria-labelledby="f4-h" novalidate onsubmit="return false">
-            <h4 id="f4-h">New alert rule</h4>
+            <h4 class="bold" id="f4-h">New alert rule</h4>
             <div class="field">
               <label class="field-label" for="f4-watch">Watch</label>
               <select class="select" id="f4-watch">
@@ -247,7 +235,7 @@
                 <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
               </select>
             </div>
-            <div class="cluster">
+            <div class="stack">
               <div class="field">
                 <label class="field-label" for="f4-cond">Condition</label>
                 <select class="select spec-focus" id="f4-cond"><option selected>is above</option><option>is at or above</option><option>is below</option><option>is at or below</option><option>has no data</option></select>
@@ -264,7 +252,7 @@
               <span class="field-hint" id="f4-id-hint">Lowercase letters, digits and hyphens, starting with a letter. Proposed from the condition; you may change it.</span>
             </div>
             <div class="stack">
-              <div class="ink-2">Choose what to watch and a condition.</div>
+              <div class="ink-2">Enter a value to complete the condition.</div>
               <div class="data ink-2">Now: 21%</div>
             </div>
             <div class="cluster">
@@ -273,14 +261,14 @@
             </div>
           </form>
         </div></div>
-        <figcaption><b>Opened from a box: "New rule on this box".</b> From the App server's Box tab: the Alerts tab shows the Rules view, Watch is the box's CPU, Condition its default, the id proposed from what is there (<span class="data">app-cpu-above</span>, the trailing hyphen removed), and focus goes to Condition. <span class="spec-ref">§ Opening the Tab › Open the form with an observable · <b>flows/alerts</b> › Setting a Rule › Where it starts · ux D22</span></figcaption>
+        <figcaption><b>Opened from a box: "New rule on this box".</b> From the App server's Box tab: the Alerts tab shows the Rules view, Watch is the box's CPU, Condition its default, the id proposed from what is there (<span class="data">app-cpu-above</span>, the trailing hyphen removed), and focus goes to Condition. With what to watch and a condition chosen and the value still empty, the preview asks for the value. <span class="spec-ref">§ Opening the Tab › Open the form with an observable · <b>flows/alerts</b> › Setting a Rule › Where it starts · § New Rule Form › Preview · ux D22, D73</span></figcaption>
       </figure>
 
       <!-- f5: required fields -->
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
           <form class="panel stack" aria-labelledby="f5-h" novalidate onsubmit="return false">
-            <h4 id="f5-h">New alert rule</h4>
+            <h4 class="bold" id="f5-h">New alert rule</h4>
             <div class="field">
               <label class="field-label" for="f5-watch">Watch</label>
               <select class="select spec-focus" id="f5-watch" aria-invalid="true" aria-describedby="f5-watch-err">
@@ -292,7 +280,7 @@
               </select>
               <span class="field-error" id="f5-watch-err">Choose what to watch.</span>
             </div>
-            <div class="cluster">
+            <div class="stack">
               <div class="field">
                 <label class="field-label" for="f5-cond">Condition</label>
                 <select class="select" id="f5-cond" aria-invalid="true" aria-describedby="f5-cond-err"><option value="" selected>Choose…</option><option>is above</option><option>is at or above</option><option>is below</option><option>is at or below</option><option>has no data</option></select>
@@ -326,7 +314,7 @@
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
           <form class="panel stack" aria-labelledby="f6-h" novalidate onsubmit="return false">
-            <h4 id="f6-h">New alert rule</h4>
+            <h4 class="bold" id="f6-h">New alert rule</h4>
             <div class="field">
               <label class="field-label" for="f6-watch">Watch</label>
               <select class="select" id="f6-watch">
@@ -337,7 +325,7 @@
                 <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
               </select>
             </div>
-            <div class="cluster">
+            <div class="stack">
               <div class="field">
                 <label class="field-label" for="f6-cond">Condition</label>
                 <select class="select" id="f6-cond"><option>is above</option><option>is at or above</option><option>is below</option><option>is at or below</option><option selected>has no data</option></select>
@@ -367,7 +355,7 @@
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
           <form class="panel stack" aria-labelledby="f7-h" novalidate onsubmit="return false">
-            <h4 id="f7-h">New alert rule</h4>
+            <h4 class="bold" id="f7-h">New alert rule</h4>
             <div class="field">
               <label class="field-label" for="f7-watch">Watch</label>
               <select class="select" id="f7-watch">
@@ -378,7 +366,7 @@
                 <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
               </select>
             </div>
-            <div class="cluster">
+            <div class="stack">
               <div class="field">
                 <label class="field-label" for="f7-cond">Condition</label>
                 <select class="select" id="f7-cond"><option selected>is above</option><option>is at or above</option><option>is below</option><option>is at or below</option><option>has no data</option></select>
@@ -411,10 +399,10 @@
       <!-- f8: draft kept -->
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option spec-focus" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head">
               <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
               <span class="panel-figure data"><span aria-hidden="true">1 of 32</span><span class="visually-hidden">1 of 32 alert rules set</span></span>
@@ -422,7 +410,7 @@
             <div class="ink-2">An <button type="button" class="term" data-term="alert">alert</button> is ● <button type="button" class="term" data-term="resolved">resolved</button>, ▲ <button type="button" class="term" data-term="firing">firing</button>, or △ firing and <button type="button" class="term" data-term="acknowledge">acknowledged</button>.</div>
           </div>
           <form class="panel stack" aria-labelledby="f8-h" novalidate onsubmit="return false">
-            <h4 id="f8-h">New alert rule</h4>
+            <h4 class="bold" id="f8-h">New alert rule</h4>
             <div class="field">
               <label class="field-label" for="f8-watch">Watch</label>
               <select class="select" id="f8-watch">
@@ -433,7 +421,7 @@
                 <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
               </select>
             </div>
-            <div class="cluster">
+            <div class="stack">
               <div class="field">
                 <label class="field-label" for="f8-cond">Condition</label>
                 <select class="select" id="f8-cond"><option selected>is above</option><option>is at or above</option><option>is below</option><option>is at or below</option><option>has no data</option></select>
@@ -467,7 +455,7 @@
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
           <form class="panel stack" aria-labelledby="f9-h" novalidate onsubmit="return false">
-            <h4 id="f9-h">New alert rule</h4>
+            <h4 class="bold" id="f9-h">New alert rule</h4>
             <div class="field">
               <label class="field-label" for="f9-watch">Watch</label>
               <select class="select" id="f9-watch">
@@ -478,7 +466,7 @@
                 <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
               </select>
             </div>
-            <div class="cluster">
+            <div class="stack">
               <div class="field">
                 <label class="field-label" for="f9-cond">Condition</label>
                 <select class="select" id="f9-cond"><option selected>is above</option><option>is at or above</option><option>is below</option><option>is at or below</option><option>has no data</option></select>
@@ -509,8 +497,6 @@
       </figure>
 
     </div>
-    <p class="spec-note">The handoff does not say what Condition shows before an observable is chosen (it names a "Choose a condition." error but no empty option), nor which unit and hint Value carries then. Drawn: Condition with an empty "Choose…" option like Watch's, and Value with no unit and no hint. It also does not say whether the preview's "Choose what to watch and a condition." stays when only the value is missing (opened from a box): drawn as the handoff reads, "until the condition is complete".</p>
-    <p class="spec-note">At the standard rail width the Value hint ("A whole number of percent, as the gauges show it.") is wider than what is left beside Condition, so <code>.cluster</code> wraps Value under Condition: the handoff's "Condition and Value side by side" at standard does not hold with the hint as written. Drawn as ui_common.css renders it.</p>
 
   </section>
 
@@ -527,14 +513,14 @@
               <div class="list-row-head"><h4 class="data" tabindex="-1">app-cpu-high</h4><span class="chip chip-ok">● RESOLVED</span></div>
               <div><span class="ink-1">App server CPU is above 80%</span> <span class="data ink-2">app.cpu&gt;80</span></div>
               <div class="data ink-2">Observed ⊘ no data · since Thu 01-14 09:20:00 UTC</div>
-              <div class="cluster"><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
+              <div class="cluster"><button type="button" class="btn btn-danger btn-sm" aria-label="Delete app-cpu-high">Delete</button></div>
             </li>
             <li class="list-row">
               <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
               <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
               <div class="data ink-2">Observed ⊘ no data · since 10:39:00 UTC</div>
               <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
-              <div class="cluster"><button type="button" class="btn btn-alert btn-sm">Acknowledge</button><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
+              <div class="cluster"><button type="button" class="btn btn-alert btn-sm" aria-label="Acknowledge app-nodata">Acknowledge</button><button type="button" class="btn btn-danger btn-sm" aria-label="Delete app-nodata">Delete</button></div>
             </li>
           </ul>
         </div></div>
@@ -548,7 +534,7 @@
               <div class="list-row-head"><h4 class="data spec-focus" tabindex="-1">app-nodata</h4><span class="chip chip-warn">△ FIRING · ACKNOWLEDGED</span></div>
               <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
               <div class="data ink-2">Observed ⊘ no data · since 10:39:00 UTC</div>
-              <div class="cluster"><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
+              <div class="cluster"><button type="button" class="btn btn-danger btn-sm" aria-label="Delete app-nodata">Delete</button></div>
             </li>
           </ul>
         </div></div>
@@ -562,7 +548,7 @@
               <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-ok">● RESOLVED</span></div>
               <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
               <div class="data ink-2">Observed 19% · since 10:43:00 UTC</div>
-              <div class="cluster"><button type="button" class="btn btn-danger btn-sm spec-hover">Delete</button></div>
+              <div class="cluster"><button type="button" class="btn btn-danger btn-sm spec-hover" aria-label="Delete app-nodata">Delete</button></div>
             </li>
           </ul>
         </div></div>
@@ -620,7 +606,7 @@
               <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
               <div class="data ink-2">Observed ⊘ no data · since 10:39:00 UTC</div>
               <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
-              <div class="cluster"><button type="button" class="btn btn-alert btn-sm" aria-busy="true">Acknowledge</button><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
+              <div class="cluster"><button type="button" class="btn btn-alert btn-sm" aria-busy="true" aria-label="Acknowledge app-nodata">Acknowledge</button><button type="button" class="btn btn-danger btn-sm" aria-label="Delete app-nodata">Delete</button></div>
             </li>
           </ul>
         </div></div>
@@ -635,7 +621,7 @@
               <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
               <div class="data ink-2">Observed ⊘ no data · since 10:39:00 UTC</div>
               <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
-              <div class="cluster"><button type="button" class="btn btn-alert btn-sm spec-focus">Acknowledge</button><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
+              <div class="cluster"><button type="button" class="btn btn-alert btn-sm spec-focus" aria-label="Acknowledge app-nodata">Acknowledge</button><button type="button" class="btn btn-danger btn-sm" aria-label="Delete app-nodata">Delete</button></div>
               <div aria-live="polite"><div class="field-error">Another change to rule app-nodata was accepted in this same game second. Wait for it to show, then try again if you still need to.</div></div>
             </li>
           </ul>
@@ -645,10 +631,10 @@
 
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head">
               <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
               <span class="panel-figure data"><span aria-hidden="true">0 of 32</span><span class="visually-hidden">0 of 32 alert rules set</span></span>
@@ -673,31 +659,31 @@
 
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="false">Rules</button><button type="button" class="seg-option" aria-pressed="true">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head"><h3><button type="button" class="term" data-term="alert log">Alert log</button></h3></div>
           </div>
           <table class="data-table">
             <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Rule</th><th scope="col">Change</th><th scope="col">Observed</th></tr></thead>
             <tbody>
-              <tr><td>01-20 10:43:00</td><td class="data">app-nodata</td><td class="ink-1">● resolved</td><td class="num">19%</td></tr>
-              <tr><td>01-20 10:41:20</td><td class="data">app-nodata</td><td class="ink-1">△ acknowledged</td><td class="num">⊘ no data</td></tr>
-              <tr><td>01-20 10:39:00</td><td class="data">app-nodata</td><td class="ink-1">▲ fired</td><td class="num">⊘ no data</td></tr>
+              <tr><td class="nowrap">01-20 10:43:00</td><td class="data">app-nodata</td><td class="ink-1 nowrap">● resolved</td><td class="num">19%</td></tr>
+              <tr><td class="nowrap">01-20 10:41:20</td><td class="data">app-nodata</td><td class="ink-1 nowrap">△ acknowledged</td><td class="num">⊘ no data</td></tr>
+              <tr><td class="nowrap">01-20 10:39:00</td><td class="data">app-nodata</td><td class="ink-1 nowrap">▲ fired</td><td class="num">⊘ no data</td></tr>
             </tbody>
           </table>
         </div></div>
-        <figcaption><b>Log at Wed 01-20 10:45.</b> Newest first; "Row time" without a zone (the header says UTC); rule ids are plain text; Change is glyph and word in ink-1, never a chip. Rows have no hover, selection or focus. The night crash of Tue 01-12 is not here: no rule existed then. <span class="spec-ref">§ Log › Log heading, Log table, Log rows not interactive · ux D7</span></figcaption>
+        <figcaption><b>Log at Wed 01-20 10:45.</b> Newest first; "Row time" without a zone (the header says UTC); rule ids are plain text; Change is glyph and word in ink-1, never a chip. Time and Change never wrap; the Rule column takes what is left, so at the standard rail width even <span class="data">app-nodata</span> breaks at its hyphen. This is the standard rail's four columns: in the compact rail (1280, either display mode) the log folds Observed under Change, not drawn here, so this frame overflows there. Rows have no hover, selection or focus. The night crash of Tue 01-12 is not here: no rule existed then. <span class="spec-ref">§ Log › Log heading, Log table, Log cell wrapping, Log rows not interactive · ux D7, D73</span></figcaption>
       </figure>
-      <p class="spec-note">In the rail's width the four columns wrap: row times break between date and time, the rule id breaks at its hyphen ("app-" / "nodata"), and "△" separates from "acknowledged". The handoff folds Observed only at compact; nothing in it or in §4.10 keeps ids, times or glyph-and-word together. Drawn as ui_common.css renders it.</p>
+
 
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="false">Rules</button><button type="button" class="seg-option" aria-pressed="true">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head"><h3><button type="button" class="term" data-term="alert log">Alert log</button></h3></div>
           </div>
           <div class="empty-state">No alert changes yet. Every firing, resolution, acknowledgement and deleted rule is listed here, newest first.</div>
@@ -718,10 +704,10 @@
       <!-- Loading -->
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head">
               <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
               <span class="panel-figure data">…</span>
@@ -733,17 +719,17 @@
             <li class="list-row"><div class="skeleton spec-skel-line spec-skel-short"></div><div class="skeleton spec-skel-line spec-skel-mid"></div></li>
             <li class="list-row"><div class="skeleton spec-skel-line spec-skel-short"></div><div class="skeleton spec-skel-line spec-skel-mid"></div></li>
           </ul>
-          <div class="empty-state ink-2">Loading…</div>
+          <p class="loading-line">Loading…</p>
         </div></div>
-        <figcaption><b>Loading (rules).</b> First load: three static skeleton items, no shimmer; after <code>--skeleton-label-after</code> a "Loading…" line; the count reads "…" until the rules and their limit are read. A refresh after a reconnection keeps what is shown. <span class="spec-ref">§ States › Loading</span></figcaption>
+        <figcaption><b>Loading (rules).</b> First load: three static skeleton items, no shimmer; after <code>--skeleton-label-after</code> a "Loading…" line (<code>p.loading-line</code>); the count reads "…" and "New rule" is absent until the rules and their limit are read. A refresh after a reconnection keeps what is shown. <span class="spec-ref">§ States › Loading · ux D71, D73</span></figcaption>
       </figure>
 
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="false">Rules</button><button type="button" class="seg-option" aria-pressed="true">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head"><h3><button type="button" class="term" data-term="alert log">Alert log</button></h3></div>
           </div>
           <table class="data-table" aria-busy="true">
@@ -754,49 +740,49 @@
               <tr><td colspan="4"><div class="skeleton spec-skel-line"></div></td></tr>
             </tbody>
           </table>
-          <div class="empty-state ink-2">Loading…</div>
+          <p class="loading-line">Loading…</p>
         </div></div>
-        <figcaption><b>Loading (log).</b> The alert log journal loads the same way, with three skeleton rows. <span class="spec-ref">§ States › Loading</span></figcaption>
+        <figcaption><b>Loading (log).</b> The alert log journal loads the same way, with three skeleton rows. <span class="spec-ref">§ States › Loading · ux D71</span></figcaption>
       </figure>
 
       <!-- Error -->
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head">
               <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
               <span class="panel-figure data">…</span>
             </div>
             <div class="ink-2">An <button type="button" class="term" data-term="alert">alert</button> is ● <button type="button" class="term" data-term="resolved">resolved</button>, ▲ <button type="button" class="term" data-term="firing">firing</button>, or △ firing and <button type="button" class="term" data-term="acknowledge">acknowledged</button>.</div>
           </div>
-          <div class="empty-state stack"><span>The alert rules could not be loaded.</span><span><button type="button" class="btn btn-sm">Try again</button></span></div>
+          <div class="load-error"><span>The alert rules could not be loaded.</span><button type="button" class="btn btn-sm">Try again</button></div>
         </div></div>
-        <figcaption><b>Error (rules).</b> In the list's place, with "Try again"; "New rule" is absent until the rules load. The rest of the game screen keeps working. <span class="spec-ref">§ States › Error</span></figcaption>
+        <figcaption><b>Error (rules).</b> In the list's place, a <code>.load-error</code>: the words, then "Try again" on the same line; "New rule" is absent until the rules load. The rest of the game screen keeps working. <span class="spec-ref">§ States › Error · ux D71</span></figcaption>
       </figure>
 
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="false">Rules</button><button type="button" class="seg-option" aria-pressed="true">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head"><h3><button type="button" class="term" data-term="alert log">Alert log</button></h3></div>
           </div>
-          <div class="empty-state stack"><span>The alert log could not be loaded.</span><span><button type="button" class="btn btn-sm">Try again</button></span></div>
+          <div class="load-error"><span>The alert log could not be loaded.</span><button type="button" class="btn btn-sm">Try again</button></div>
         </div></div>
-        <figcaption><b>Error (log).</b> <span class="spec-ref">§ States › Error</span></figcaption>
+        <figcaption><b>Error (log).</b> The same <code>.load-error</code>, in the table's place. <span class="spec-ref">§ States › Error · ux D71</span></figcaption>
       </figure>
 
       <!-- Limit reached -->
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head">
               <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
               <span class="panel-figure data"><span aria-hidden="true">32 of 32</span><span class="visually-hidden">32 of 32 alert rules set</span></span>
@@ -810,7 +796,7 @@
               <div class="list-row-head"><h4 class="data" tabindex="-1">app-cpu-high</h4><span class="chip chip-ok">● RESOLVED</span></div>
               <div><span class="ink-1">App server CPU is above 80%</span> <span class="data ink-2">app.cpu&gt;80</span></div>
               <div class="data ink-2">Observed 19% · since Thu 01-14 09:20:00 UTC</div>
-              <div class="cluster"><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
+              <div class="cluster"><button type="button" class="btn btn-danger btn-sm" aria-label="Delete app-cpu-high">Delete</button></div>
             </li>
           </ul>
         </div></div>
@@ -820,7 +806,7 @@
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
           <form class="panel stack" aria-labelledby="s-f-h" novalidate onsubmit="return false">
-            <h4 id="s-f-h">New alert rule</h4>
+            <h4 class="bold" id="s-f-h">New alert rule</h4>
             <div class="field">
               <label class="field-label" for="s-f-watch">Watch</label>
               <select class="select" id="s-f-watch">
@@ -831,7 +817,7 @@
                 <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
               </select>
             </div>
-            <div class="cluster">
+            <div class="stack">
               <div class="field">
                 <label class="field-label" for="s-f-cond">Condition</label>
                 <select class="select" id="s-f-cond"><option selected>is above</option><option>is at or above</option><option>is below</option><option>is at or below</option><option>has no data</option></select>
@@ -865,10 +851,10 @@
       <!-- Watching -->
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head">
               <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
               <span class="panel-figure data"><span aria-hidden="true">2 of 32</span><span class="visually-hidden">2 of 32 alert rules set</span></span>
@@ -894,10 +880,10 @@
 
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head">
               <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
               <span class="panel-figure data"><span aria-hidden="true">0 of 32</span><span class="visually-hidden">0 of 32 alert rules set</span></span>
@@ -912,10 +898,10 @@
       <!-- Ended -->
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head">
               <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
               <span class="panel-figure data"><span aria-hidden="true">2 of 32</span><span class="visually-hidden">2 of 32 alert rules set</span></span>
@@ -940,10 +926,10 @@
 
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head">
               <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
               <span class="panel-figure data"><span aria-hidden="true">0 of 32</span><span class="visually-hidden">0 of 32 alert rules set</span></span>
@@ -958,10 +944,10 @@
       <!-- Game left -->
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head">
               <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
               <span class="panel-figure data"><span aria-hidden="true">2 of 32</span><span class="visually-hidden">2 of 32 alert rules set</span></span>
@@ -988,10 +974,10 @@
       <!-- Reconnecting -->
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head">
               <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
               <span class="panel-figure data"><span aria-hidden="true">2 of 32</span><span class="visually-hidden">2 of 32 alert rules set</span></span>
@@ -1005,14 +991,14 @@
               <div class="list-row-head"><h4 class="data" tabindex="-1">app-cpu-high</h4><span class="chip chip-ok">● RESOLVED</span></div>
               <div><span class="ink-1">App server CPU is above 80%</span> <span class="data ink-2">app.cpu&gt;80</span></div>
               <div class="data ink-2">last known · Observed ⊘ no data · since Thu 01-14 09:20:00 UTC</div>
-              <div class="cluster"><button type="button" class="btn btn-danger btn-sm" aria-disabled="true" aria-describedby="s-rc-hint">Delete</button></div>
+              <div class="cluster"><button type="button" class="btn btn-danger btn-sm" aria-disabled="true" aria-describedby="s-rc-hint" aria-label="Delete app-cpu-high">Delete</button></div>
             </li>
             <li class="list-row">
               <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
               <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
               <div class="data ink-2">last known · Observed ⊘ no data · since 10:39:00 UTC</div>
               <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
-              <div class="cluster"><button type="button" class="btn btn-alert btn-sm spec-focus" aria-disabled="true" aria-describedby="s-rc-hint">Acknowledge</button><button type="button" class="btn btn-danger btn-sm" aria-disabled="true" aria-describedby="s-rc-hint">Delete</button></div>
+              <div class="cluster"><button type="button" class="btn btn-alert btn-sm spec-focus" aria-disabled="true" aria-describedby="s-rc-hint" aria-label="Acknowledge app-nodata">Acknowledge</button><button type="button" class="btn btn-danger btn-sm" aria-disabled="true" aria-describedby="s-rc-hint" aria-label="Delete app-nodata">Delete</button></div>
             </li>
           </ul>
         </div></div>
@@ -1021,7 +1007,7 @@
 
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
+          <div class="panel stack">
             <div class="panel-head">
               <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
               <span class="panel-figure data"><span aria-hidden="true">2 of 32</span><span class="visually-hidden">2 of 32 alert rules set</span></span>
@@ -1029,7 +1015,7 @@
             <div class="field-hint" id="s-rc2-hint">Reconnecting…</div>
           </div>
           <form class="panel stack" aria-labelledby="s-rc2-h" novalidate onsubmit="return false">
-            <h4 id="s-rc2-h">New alert rule</h4>
+            <h4 class="bold" id="s-rc2-h">New alert rule</h4>
             <div class="field">
               <label class="field-label" for="s-rc2-watch">Watch</label>
               <select class="select" id="s-rc2-watch">
@@ -1040,7 +1026,7 @@
                 <optgroup label="Money"><option value="mrr">MRR</option><option value="cash">Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
               </select>
             </div>
-            <div class="cluster">
+            <div class="stack">
               <div class="field">
                 <label class="field-label" for="s-rc2-cond">Condition</label>
                 <select class="select" id="s-rc2-cond"><option>is above</option><option>is at or above</option><option selected>is below</option><option>is at or below</option></select>
@@ -1087,10 +1073,10 @@
 
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head">
               <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
               <span class="panel-figure data">…</span>
@@ -1098,32 +1084,32 @@
             <div class="field-hint" id="s-rc3-hint">Reconnecting…</div>
             <div class="ink-2">An <button type="button" class="term" data-term="alert">alert</button> is ● <button type="button" class="term" data-term="resolved">resolved</button>, ▲ <button type="button" class="term" data-term="firing">firing</button>, or △ firing and <button type="button" class="term" data-term="acknowledge">acknowledged</button>.</div>
           </div>
-          <div class="empty-state stack"><span>The alert rules could not be loaded.</span><span><button type="button" class="btn btn-sm spec-focus" aria-disabled="true" aria-describedby="s-rc3-hint">Try again</button></span></div>
+          <div class="load-error"><span>The alert rules could not be loaded.</span><button type="button" class="btn btn-sm spec-focus" aria-disabled="true" aria-describedby="s-rc3-hint">Try again</button></div>
         </div></div>
         <figcaption><b>Error while reconnecting (rules), any mode.</b> "Try again" is <code>aria-disabled</code>, described by "Reconnecting…", and keeps its tab stop: the next connection reads the rules anyway. This holds in Watching and Ended too, where it is the only thing disabled. <span class="spec-ref">§ States › Reconnecting · <b>screens/game</b> › Controls by Mode › Reconnecting · ux D62, D63</span></figcaption>
       </figure>
 
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="false">Rules</button><button type="button" class="seg-option" aria-pressed="true">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head"><h3><button type="button" class="term" data-term="alert log">Alert log</button></h3></div>
             <div class="field-hint" id="s-rc4-hint">Reconnecting…</div>
           </div>
-          <div class="empty-state stack"><span>The alert log could not be loaded.</span><span><button type="button" class="btn btn-sm" aria-disabled="true" aria-describedby="s-rc4-hint">Try again</button></span></div>
+          <div class="load-error"><span>The alert log could not be loaded.</span><button type="button" class="btn btn-sm" aria-disabled="true" aria-describedby="s-rc4-hint">Try again</button></div>
         </div></div>
-        <figcaption><b>Error while reconnecting (log).</b> As for the rules. <span class="spec-ref">§ States › Reconnecting · ux D62, D63</span></figcaption>
+        <figcaption><b>Error while reconnecting (log).</b> As for the rules; the Log view's own "Reconnecting…" hint sits under "Alert log". <span class="spec-ref">§ States › Reconnecting · ux D62, D63, D73</span></figcaption>
       </figure>
 
       <!-- Server unreachable -->
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
-          <div class="spec-pad">
-            <div><div class="seg-control view-switch" role="group" aria-label="Alerts view">
+          <div class="panel"><div class="seg-control view-switch" role="group" aria-label="Alerts view">
               <button type="button" class="seg-option" aria-pressed="true">Rules</button><button type="button" class="seg-option" aria-pressed="false">Log</button>
             </div></div>
+          <div class="panel stack">
             <div class="panel-head">
               <h3 tabindex="-1"><button type="button" class="term" data-term="alert rule">Alert rules</button></h3>
               <span class="panel-figure data"><span aria-hidden="true">2 of 32</span><span class="visually-hidden">2 of 32 alert rules set</span></span>
@@ -1138,7 +1124,7 @@
               <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
               <div class="data ink-2">last known · Observed ⊘ no data · since 10:39:00 UTC</div>
               <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
-              <div class="cluster"><button type="button" class="btn btn-alert btn-sm" aria-disabled="true" aria-describedby="s-un-hint">Acknowledge</button><button type="button" class="btn btn-danger btn-sm" aria-disabled="true" aria-describedby="s-un-hint">Delete</button></div>
+              <div class="cluster"><button type="button" class="btn btn-alert btn-sm" aria-disabled="true" aria-describedby="s-un-hint" aria-label="Acknowledge app-nodata">Acknowledge</button><button type="button" class="btn btn-danger btn-sm" aria-disabled="true" aria-describedby="s-un-hint" aria-label="Delete app-nodata">Delete</button></div>
             </li>
           </ul>
         </div></div>
@@ -1149,7 +1135,7 @@
       <figure class="spec-case">
         <div class="spec-stage"><div class="spec-rail-frame">
           <form class="panel stack" aria-labelledby="s-lr-h" novalidate onsubmit="return false">
-            <h4 id="s-lr-h">New alert rule</h4>
+            <h4 class="bold" id="s-lr-h">New alert rule</h4>
             <div class="field">
               <label class="field-label" for="s-lr-watch">Watch</label>
               <select class="select" id="s-lr-watch">
@@ -1160,7 +1146,7 @@
                 <optgroup label="Money"><option value="mrr">MRR</option><option value="cash" selected>Cash</option><option value="unbilled">Unbilled hosting</option></optgroup>
               </select>
             </div>
-            <div class="cluster">
+            <div class="stack">
               <div class="field">
                 <label class="field-label" for="s-lr-cond">Condition</label>
                 <select class="select" id="s-lr-cond"><option>is above</option><option>is at or above</option><option selected>is below</option><option>is at or below</option></select>
@@ -1199,7 +1185,7 @@
               <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
               <div class="data ink-2">Observed ⊘ no data · since 10:39:00 UTC</div>
               <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
-              <div class="cluster"><button type="button" class="btn btn-alert btn-sm">Acknowledge</button><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
+              <div class="cluster"><button type="button" class="btn btn-alert btn-sm" aria-label="Acknowledge app-nodata">Acknowledge</button><button type="button" class="btn btn-danger btn-sm" aria-label="Delete app-nodata">Delete</button></div>
               <div aria-live="polite"><div class="field-error">Not sent: the connection dropped. Try again.</div></div>
             </li>
           </ul>
@@ -1214,7 +1200,7 @@
               <div class="list-row-head"><h4 class="data" tabindex="-1">app-cpu-high</h4><span class="chip chip-ok">● RESOLVED</span></div>
               <div><span class="ink-1">App server CPU is above 80%</span> <span class="data ink-2">app.cpu&gt;80</span></div>
               <div class="data ink-2">Observed 19% · since Thu 01-14 09:20:00 UTC</div>
-              <div class="cluster"><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
+              <div class="cluster"><button type="button" class="btn btn-danger btn-sm" aria-label="Delete app-cpu-high">Delete</button></div>
               <div aria-live="polite"><div class="field-error">Rule app-cpu-high no longer exists.</div></div>
             </li>
           </ul>
@@ -1223,7 +1209,7 @@
       </figure>
 
     </div>
-    <p class="spec-note">The handoff does not say where the "Reconnecting…" hint sits in the Log view: it is "under the rules heading", which the Log view hides, yet it describes the log's "Try again". Drawn under the "Alert log" heading. It also does not say whether "New rule" shows during Loading (Error says it is absent "until they load"): drawn absent. Nor does it name a class for the Error block or the "Loading…" line: drawn in <code>.empty-state</code>.</p>
+
     <p class="spec-note">Not drawn: the log's "Show {n} more" (the fixture has three entries), the log's empty Observed cell (every entry here carries a value), the compact rail's folded Observed column, and the game screen's banners that accompany Watching, Ended, Game left, Reconnecting and Server unreachable (see the game screen's page).</p>
   </section>
 

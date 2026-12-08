@@ -614,3 +614,13 @@ is listed for the owner's end review in
   not folded, as the Error state does, the way home being in the map
   region. Fixed after the third round, not re-validated. Now in:
   [screens/game/handoff.md](screens/game/handoff.md#states).
+
+- **D78 (2026-12-08): what the specimens' update found.** A drawer's
+  body is `.drawer-body` (its `--space-4` padding had no class); a
+  `.field-hint` inside a `.load-error` takes its own line under Try
+  again (the ledger's "Reconnecting…"); the result's late "Loading…"
+  sits once, above the outcome's skeleton. The specimens now draw the
+  settled design (D69 to D77); they keep their Q18 notes. Now in:
+  [ui_common.css](ui_common.css) (2, 4.15),
+  [screens/glossary/handoff.md](screens/glossary/handoff.md#layout-tree),
+  [screens/result/handoff.md](screens/result/handoff.md#states).

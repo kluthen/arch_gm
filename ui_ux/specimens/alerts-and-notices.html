@@ -8,25 +8,18 @@
 <script src="specimens.js" defer></script>
 <style>
 /* SPECIMEN LAYOUT ONLY. Nothing here restyles a component of ui_common.css.
-   The notices strip's own frame (section, head, scrolling list) has no
-   class in ui_common.css; the x-notices-* rules below draw it with tokens
-   so the rows can be seen in place (a GAP, noted on the page). */
+   .x-notices gives a strip standing alone the height the stage's grid
+   row gives it on the game screen (--notices-h). */
 .x-wide { width: 100%; }
 .x-stage-col { width: calc(var(--bp-standard) - var(--rail-w)); max-width: 100%; }
 .x-mid { width: 640px; max-width: 100%; }
 .x-stage-frame { height: calc(var(--notices-h) + 120px); }
 .x-map-ph { display: flex; align-items: center; justify-content: center; color: var(--color-ink-3); font-size: var(--text-sm); border-bottom: var(--stroke-hair) solid var(--color-rule); }
-.x-notices { display: flex; flex-direction: column; height: var(--notices-h); min-height: 0; background: var(--color-canvas); }
-[data-notices="collapsed"] .x-notices, .x-notices.x-unbound { height: auto; }
+.x-notices { height: var(--notices-h); }
+.layout-stage .x-notices, [data-notices="collapsed"] .x-notices, .x-notices.x-unbound { height: auto; }
 .spec-grid > .spec-note { flex-basis: 100%; }
-.x-notices-head { padding: var(--space-1) var(--space-4); border-top: var(--stroke-hair) solid var(--color-rule); }
-.x-notices-head h2 { margin: 0; }
-.x-notices-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.x-notices-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; min-height: 0; }
-.x-notices-pin { display: flex; justify-content: center; padding: var(--space-1) var(--space-4); }
 .x-ellipsis { padding: 3px var(--space-4); font-family: var(--font-data); font-size: var(--text-sm); color: var(--color-ink-3); }
 .x-older { padding: var(--space-1) var(--space-4); }
-.x-error { padding: var(--space-4); display: flex; align-items: center; gap: var(--space-3); color: var(--color-ink-1); }
 .x-absent { padding: var(--space-3) var(--space-4); font-size: var(--text-sm); color: var(--color-ink-3); border: var(--stroke-hair) dashed var(--color-rule); }
 .x-dl { margin: 0; padding: var(--space-3) var(--space-4); display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); font-size: var(--text-sm); }
 .x-dl dt { color: var(--color-ink-2); }
@@ -57,14 +50,14 @@
           <section class="alert-strip" aria-label="Firing alerts">
             <div class="alert-row">
               <span class="chip chip-alert">▲ ALERT</span>
-              <b class="data">app-nodata</b>
-              <span>App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
+              <span class="data bold">app-nodata</span>
+              <span class="alert-row-condition">App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
               <span class="alert-row-meta">observed ⊘ no data</span>
               <span class="alert-row-meta">fired 10:39:00 UTC</span>
               <span class="alert-row-meta">‖ <button type="button" class="term" aria-expanded="false">Holds</button> speed at x1</span>
               <div class="alert-row-actions">
-                <button type="button" class="btn btn-alert btn-sm">Acknowledge</button>
-                <button type="button" class="btn btn-quiet btn-sm">Rules</button>
+                <button type="button" class="btn btn-alert btn-sm" aria-label="Acknowledge app-nodata">Acknowledge</button>
+                <button type="button" class="btn btn-quiet btn-sm" aria-label="Rules for app-nodata">Rules</button>
               </div>
             </div>
           </section>
@@ -73,10 +66,10 @@
       </figure>
       <figure class="spec-case">
         <div class="spec-stage">
-          <section class="x-notices" aria-labelledby="n-contrast-h">
-            <div class="x-notices-head spread"><h2 class="caps" id="n-contrast-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-contrast-list">Collapse</button></div>
-            <div class="x-notices-body">
-              <ol class="x-notices-list" id="n-contrast-list">
+          <section class="notices x-notices" aria-labelledby="n-contrast-h">
+            <div class="notices-head"><h2 class="caps" id="n-contrast-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><span class="text-sm ink-2">Game time, UTC</span><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-contrast-list">Collapse</button></div>
+            <div class="notices-body">
+              <ol class="notices-list" id="n-contrast-list">
                 <li class="notice-row" tabindex="-1"><span class="notice-time">01-15 16:31:00<span class="visually-hidden"> Fri 2027-01-15 · 16:31:00 UTC</span></span><span><span class="chip chip-warn">△ WARNING</span></span><span class="notice-text">1 customer cancelled their subscription: 0 unhappy with the service, 1 for other reasons.</span></li>
                 <li class="notice-row" tabindex="-1"><span class="notice-time">01-13 14:05:00<span class="visually-hidden"> Wed 2027-01-13 · 14:05:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
               </ol>
@@ -91,7 +84,7 @@
   <!-- ================================================================== -->
   <section class="spec-component" id="alert-strip">
     <h2>Alert strip</h2>
-    <p class="spec-source"><b>screens/game/handoff.md</b> › Alert Strip · Controls by Mode · Focus and Keyboard › After acknowledging · States · <b>flows/alerts/handoff.md</b> › An Alert Fires · Acknowledging · Refusals · Routing Rules · <b>motion.md</b> › Alert Attention · Reduced Motion · ux D7, D16, D25, D37</p>
+    <p class="spec-source"><b>screens/game/handoff.md</b> › Alert Strip · Controls by Mode · Focus and Keyboard › After acknowledging · States · <b>flows/alerts/handoff.md</b> › An Alert Fires · Acknowledging · Refusals · Routing Rules · <b>motion.md</b> › Alert Attention · Reduced Motion · ux D7, D16, D25, D37, D70, D72</p>
     <div class="spec-grid">
 
       <figure class="spec-case spec-case-wide">
@@ -99,20 +92,20 @@
           <section class="layout-game-alerts alert-strip" aria-label="Firing alerts">
             <div class="alert-row" data-new="true">
               <span class="chip chip-alert">▲ ALERT</span>
-              <b class="data">app-nodata</b>
-              <span>App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
+              <span class="data bold">app-nodata</span>
+              <span class="alert-row-condition">App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
               <span class="alert-row-meta">observed ⊘ no data</span>
               <span class="alert-row-meta">fired 10:39:00 UTC</span>
               <span class="alert-row-meta">‖ <button type="button" class="term" aria-expanded="false">Holds</button> speed at x1</span>
               <div class="alert-row-actions">
-                <button type="button" class="btn btn-alert btn-sm">Acknowledge</button>
-                <button type="button" class="btn btn-quiet btn-sm">Rules</button>
+                <button type="button" class="btn btn-alert btn-sm" aria-label="Acknowledge app-nodata">Acknowledge</button>
+                <button type="button" class="btn btn-quiet btn-sm" aria-label="Rules for app-nodata">Rules</button>
               </div>
             </div>
             <div class="visually-hidden" aria-live="polite">Alert app-nodata firing: App server CPU has no data. The speed is held at x1.</div>
           </section>
         </div>
-        <figcaption><b>One alert firing, entering.</b> A live <code>alert</code> message: the row slides in 8 px over <code>--dur-base</code>, then its background swells to <code>--color-warn-tint-strong</code> and back 3 times at 1.2 s, then stays steady. Press "Replay animations" to see it again; turn on "Reduced motion" and it arrives at once, at full weight, with no slide and no swell. Each part, left to right: tag, rule id, condition in words then raw, observed, fired, hold ("Holds" is a term on the first row only), Acknowledge, Rules.<span class="spec-ref">§ Alert Strip › Alert row · Row attention · motion.md › Alert Attention, Reduced Motion · ux D7</span></figcaption>
+        <figcaption><b>One alert firing, entering.</b> A live <code>alert</code> message: the row slides in 8 px over <code>--dur-base</code>, then its background swells to <code>--color-warn-tint-strong</code> and back 3 times at 1.2 s, then stays steady. Press "Replay animations" to see it again; turn on "Reduced motion" and it arrives at once, at full weight, with no slide and no swell. Each part, left to right: tag, rule id, condition in words then raw (<code>.alert-row-condition</code>), observed, fired, hold ("Holds" is a term on the first row only), Acknowledge, Rules. One line at every width and in both display modes: every part keeps its width and the condition takes what is left, cut with an ellipsis. Acknowledge and Rules are named with the rule id ("Acknowledge app-nodata", "Rules for app-nodata").<span class="spec-ref">§ Alert Strip › Alert row · Row attention · motion.md › Alert Attention, Reduced Motion · ui_common.css 4.13 · ux D7, D70, D72</span></figcaption>
       </figure>
 
       <figure class="spec-case spec-case-wide">
@@ -120,14 +113,14 @@
           <section class="alert-strip" aria-label="Firing alerts">
             <div class="alert-row">
               <span class="chip chip-alert">▲ ALERT</span>
-              <b class="data">app-nodata</b>
-              <span>App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
+              <span class="data bold">app-nodata</span>
+              <span class="alert-row-condition">App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
               <span class="alert-row-meta">observed ⊘ no data</span>
               <span class="alert-row-meta">fired 10:39:00 UTC</span>
               <span class="alert-row-meta">‖ <button type="button" class="term" aria-expanded="false">Holds</button> speed at x1</span>
               <div class="alert-row-actions">
-                <button type="button" class="btn btn-alert btn-sm">Acknowledge</button>
-                <button type="button" class="btn btn-quiet btn-sm">Rules</button>
+                <button type="button" class="btn btn-alert btn-sm" aria-label="Acknowledge app-nodata">Acknowledge</button>
+                <button type="button" class="btn btn-quiet btn-sm" aria-label="Rules for app-nodata">Rules</button>
               </div>
             </div>
           </section>
@@ -140,54 +133,54 @@
           <section class="alert-strip" aria-label="Firing alerts">
             <div class="alert-row">
               <span class="chip chip-alert">▲ ALERT</span>
-              <b class="data">app-nodata</b>
-              <span>App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
+              <span class="data bold">app-mem-nodata</span>
+              <span class="alert-row-condition">App server memory has no data <span class="alert-row-meta">(app.mem=nodata)</span></span>
               <span class="alert-row-meta">observed ⊘ no data</span>
               <span class="alert-row-meta">fired 10:39:00 UTC</span>
               <span class="alert-row-meta">‖ <button type="button" class="term" aria-expanded="false">Holds</button> speed at x1</span>
               <div class="alert-row-actions">
-                <button type="button" class="btn btn-alert btn-sm">Acknowledge</button>
-                <button type="button" class="btn btn-quiet btn-sm">Rules</button>
+                <button type="button" class="btn btn-alert btn-sm" aria-label="Acknowledge app-mem-nodata">Acknowledge</button>
+                <button type="button" class="btn btn-quiet btn-sm" aria-label="Rules for app-mem-nodata">Rules</button>
               </div>
             </div>
             <div class="alert-row">
               <span class="chip chip-alert">▲ ALERT</span>
-              <b class="data">app-mem-nodata</b>
-              <span>App server memory has no data <span class="alert-row-meta">(app.mem=nodata)</span></span>
+              <span class="data bold">app-nodata</span>
+              <span class="alert-row-condition">App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
               <span class="alert-row-meta">observed ⊘ no data</span>
               <span class="alert-row-meta">fired 10:39:00 UTC</span>
               <span class="alert-row-meta">‖ Holds speed at x1</span>
               <div class="alert-row-actions">
-                <button type="button" class="btn btn-alert btn-sm">Acknowledge</button>
-                <button type="button" class="btn btn-quiet btn-sm">Rules</button>
+                <button type="button" class="btn btn-alert btn-sm" aria-label="Acknowledge app-nodata">Acknowledge</button>
+                <button type="button" class="btn btn-quiet btn-sm" aria-label="Rules for app-nodata">Rules</button>
               </div>
             </div>
             <div class="alert-more"><button type="button" class="btn btn-quiet btn-sm">+1 more firing</button></div>
           </section>
         </div>
-        <figcaption><b>Several firing.</b> A player who set three rules: no data on the App server's CPU and memory, and "Database CPU is below 2% (db.cpu&lt;2)", which fires too when no request reaches the database. Two rows (<code>--alert-rows-max</code> is 2), then "+1 more firing", which opens the Alerts tab on the firing rules; the counted alert gets no attention animation. "Holds" is a term on the first row only.<span class="spec-ref">§ Alert Strip › More firing · Hold · flows/alerts › An Alert Fires › Several at once · Routing Rules › More firing · ux D7</span></figcaption>
+        <figcaption><b>Several firing.</b> A player who set three rules: no data on the App server's CPU and memory, and "Database CPU is below 2% (db.cpu&lt;2)", which fires too when no request reaches the database. All three fired on the same tick, so they are ordered by rule id (code-point order, as the rules list sorts): app-mem-nodata, app-nodata, db-cpu-below-2. Two rows (<code>--alert-rows-max</code> is 2), then "+1 more firing", a <code>.btn .btn-quiet .btn-sm</code> in <code>div.alert-more</code>, which opens the Alerts tab on the firing rules; the counted alert gets no attention animation. "Holds" is a term on the first row only.<span class="spec-ref">§ Alert Strip › Alert row, More firing · Hold · flows/alerts › An Alert Fires › Several at once · Routing Rules › More firing · ux D7, D72</span></figcaption>
       </figure>
-      <p class="spec-note">The handoff says rows are "newest firing first" but not how to order alerts that fired at the same tick, as these three did. Drawn: by rule id.</p>
+
 
       <figure class="spec-case spec-case-wide">
         <div class="spec-stage x-wide" style="--alert-rows-max: 1">
           <section class="alert-strip" aria-label="Firing alerts">
             <div class="alert-row">
               <span class="chip chip-alert">▲ ALERT</span>
-              <b class="data">app-nodata</b>
-              <span>App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
+              <span class="data bold">app-mem-nodata</span>
+              <span class="alert-row-condition">App server memory has no data <span class="alert-row-meta">(app.mem=nodata)</span></span>
               <span class="alert-row-meta">observed ⊘ no data</span>
               <span class="alert-row-meta">fired 10:39:00 UTC</span>
               <span class="alert-row-meta">‖ <button type="button" class="term" aria-expanded="false">Holds</button> speed at x1</span>
               <div class="alert-row-actions">
-                <button type="button" class="btn btn-alert btn-sm">Acknowledge</button>
-                <button type="button" class="btn btn-quiet btn-sm">Rules</button>
+                <button type="button" class="btn btn-alert btn-sm" aria-label="Acknowledge app-mem-nodata">Acknowledge</button>
+                <button type="button" class="btn btn-quiet btn-sm" aria-label="Rules for app-mem-nodata">Rules</button>
               </div>
             </div>
             <div class="alert-more"><button type="button" class="btn btn-quiet btn-sm">+2 more firing</button></div>
           </section>
         </div>
-        <figcaption><b>Several firing, short window.</b> Below <code>bp-short</code> (height under 860 px) <code>--alert-rows-max</code> is 1: the same three alerts show one row and "+2 more firing".<span class="spec-ref">§ Alert Strip › More firing · Responsive Behavior › Short · ui_common.css 1.12 · ux D24</span></figcaption>
+        <figcaption><b>Several firing, short window.</b> Below <code>bp-short</code> (height under 860 px) <code>--alert-rows-max</code> is 1: the same three alerts show the first by rule id, app-mem-nodata, and "+2 more firing".<span class="spec-ref">§ Alert Strip › More firing · Responsive Behavior › Short · ui_common.css 1.12 · ux D24</span></figcaption>
       </figure>
 
       <figure class="spec-case spec-case-wide">
@@ -195,14 +188,14 @@
           <section class="alert-strip" aria-label="Firing alerts">
             <div class="alert-row">
               <span class="chip chip-alert">▲ ALERT</span>
-              <b class="data">app-nodata</b>
-              <span>App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
+              <span class="data bold">app-nodata</span>
+              <span class="alert-row-condition">App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
               <span class="alert-row-meta">observed ⊘ no data</span>
               <span class="alert-row-meta">fired 10:39:00 UTC</span>
               <span class="alert-row-meta">‖ <button type="button" class="term" aria-expanded="false">Holds</button> speed at x1</span>
               <div class="alert-row-actions">
-                <button type="button" class="btn btn-alert btn-sm spec-hover">Acknowledge</button>
-                <button type="button" class="btn btn-quiet btn-sm">Rules</button>
+                <button type="button" class="btn btn-alert btn-sm spec-hover" aria-label="Acknowledge app-nodata">Acknowledge</button>
+                <button type="button" class="btn btn-quiet btn-sm" aria-label="Rules for app-nodata">Rules</button>
               </div>
             </div>
           </section>
@@ -215,14 +208,14 @@
           <section class="alert-strip" aria-label="Firing alerts">
             <div class="alert-row">
               <span class="chip chip-alert">▲ ALERT</span>
-              <b class="data">app-nodata</b>
-              <span>App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
+              <span class="data bold">app-nodata</span>
+              <span class="alert-row-condition">App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
               <span class="alert-row-meta">observed ⊘ no data</span>
               <span class="alert-row-meta">fired 10:39:00 UTC</span>
               <span class="alert-row-meta">‖ <button type="button" class="term" aria-expanded="false">Holds</button> speed at x1</span>
               <div class="alert-row-actions">
-                <button type="button" class="btn btn-alert btn-sm spec-focus">Acknowledge</button>
-                <button type="button" class="btn btn-quiet btn-sm">Rules</button>
+                <button type="button" class="btn btn-alert btn-sm spec-focus" aria-label="Acknowledge app-nodata">Acknowledge</button>
+                <button type="button" class="btn btn-quiet btn-sm" aria-label="Rules for app-nodata">Rules</button>
               </div>
             </div>
           </section>
@@ -233,23 +226,23 @@
       <figure class="spec-case spec-case-wide">
         <div class="spec-stage x-wide">
           <section class="alert-strip" aria-label="Firing alerts">
-            <div class="alert-row" aria-busy="true">
+            <div class="alert-row">
               <span class="chip chip-alert">▲ ALERT</span>
-              <b class="data">app-nodata</b>
-              <span>App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
+              <span class="data bold">app-nodata</span>
+              <span class="alert-row-condition">App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
               <span class="alert-row-meta">observed ⊘ no data</span>
               <span class="alert-row-meta">fired 10:39:00 UTC</span>
               <span class="alert-row-meta">‖ <button type="button" class="term" aria-expanded="false">Holds</button> speed at x1</span>
               <div class="alert-row-actions">
-                <button type="button" class="btn btn-alert btn-sm" aria-busy="true">Acknowledge</button>
-                <button type="button" class="btn btn-quiet btn-sm">Rules</button>
+                <button type="button" class="btn btn-alert btn-sm" aria-busy="true" aria-label="Acknowledge app-nodata">Acknowledge</button>
+                <button type="button" class="btn btn-quiet btn-sm" aria-label="Rules for app-nodata">Rules</button>
               </div>
             </div>
           </section>
         </div>
-        <figcaption><b>Acknowledge busy.</b> Sent: <code>aria-busy="true"</code>, the label kept with a trailing "…", a progress cursor, no second send. The row stays until the stream reports the alert acknowledged. The Alerts tab's Acknowledge for the same alert stays as it is.<span class="spec-ref">§ Alert Strip › Acknowledge · flows/alerts › Acknowledging › Three places, one request · ui_common.css 4.1 loading</span></figcaption>
+        <figcaption><b>Acknowledge busy.</b> Sent: <code>aria-busy="true"</code>, the label kept with a trailing "…", a progress cursor, no second send. Busy is the button's only: the row itself is not marked. The row stays until the stream reports the alert acknowledged. The Alerts tab's Acknowledge for the same alert stays as it is.<span class="spec-ref">§ Alert Strip › Acknowledge · flows/alerts › Acknowledging › Three places, one request · ui_common.css 4.1 loading, 4.13 · ux D72</span></figcaption>
       </figure>
-      <p class="spec-note">ui_common.css 4.13 lists "row busy (its Acknowledge [aria-busy])" as a state but defines no selector for it; drawn with <code>aria-busy</code> on both the row and its button, which only the button's rule styles.</p>
+
 
       <figure class="spec-case">
         <div class="spec-stage x-mid">
@@ -263,31 +256,31 @@
           <section class="alert-strip" aria-label="Firing alerts">
             <div class="alert-row">
               <span class="chip chip-alert">▲ ALERT</span>
-              <b class="data">app-mem-nodata</b>
-              <span>App server memory has no data <span class="alert-row-meta">(app.mem=nodata)</span></span>
+              <span class="data bold">app-mem-nodata</span>
+              <span class="alert-row-condition">App server memory has no data <span class="alert-row-meta">(app.mem=nodata)</span></span>
               <span class="alert-row-meta">observed ⊘ no data</span>
               <span class="alert-row-meta">fired 10:39:00 UTC</span>
               <span class="alert-row-meta">‖ <button type="button" class="term" aria-expanded="false">Holds</button> speed at x1</span>
               <div class="alert-row-actions">
-                <button type="button" class="btn btn-alert btn-sm spec-focus">Acknowledge</button>
-                <button type="button" class="btn btn-quiet btn-sm">Rules</button>
+                <button type="button" class="btn btn-alert btn-sm" aria-label="Acknowledge app-mem-nodata">Acknowledge</button>
+                <button type="button" class="btn btn-quiet btn-sm" aria-label="Rules for app-mem-nodata">Rules</button>
               </div>
             </div>
             <div class="alert-row">
               <span class="chip chip-alert">▲ ALERT</span>
-              <b class="data">db-cpu-below-2</b>
-              <span>Database CPU is below 2% <span class="alert-row-meta">(db.cpu&lt;2)</span></span>
+              <span class="data bold">db-cpu-below-2</span>
+              <span class="alert-row-condition">Database CPU is below 2% <span class="alert-row-meta">(db.cpu&lt;2)</span></span>
               <span class="alert-row-meta">observed 0%</span>
               <span class="alert-row-meta">fired 10:39:00 UTC</span>
               <span class="alert-row-meta">‖ Holds speed at x1</span>
               <div class="alert-row-actions">
-                <button type="button" class="btn btn-alert btn-sm">Acknowledge</button>
-                <button type="button" class="btn btn-quiet btn-sm">Rules</button>
+                <button type="button" class="btn btn-alert btn-sm spec-focus" aria-label="Acknowledge db-cpu-below-2">Acknowledge</button>
+                <button type="button" class="btn btn-quiet btn-sm" aria-label="Rules for db-cpu-below-2">Rules</button>
               </div>
             </div>
           </section>
         </div>
-        <figcaption><b>After acknowledging, others still firing.</b> From the three-alert case, <span class="data">app-nodata</span> acknowledged: its row left, the one counted in "+1 more firing" takes the freed place, and focus is on the next row's Acknowledge. The speed stays held, naming the two left. "Holds" stays a term on whichever row is first.<span class="spec-ref">§ Focus and Keyboard › After acknowledging · flows/alerts › Acknowledging › The speed is released · Alert Strip › Hold</span></figcaption>
+        <figcaption><b>After acknowledging, others still firing.</b> From the three-alert case, <span class="data">app-nodata</span> acknowledged: its row (the second) left, the one counted in "+1 more firing", db-cpu-below-2, takes the freed place, and focus is on the next row's Acknowledge, db-cpu-below-2's. The speed stays held, naming the two left. "Holds" stays a term on whichever row is first.<span class="spec-ref">§ Focus and Keyboard › After acknowledging · flows/alerts › Acknowledging › The speed is released · Alert Strip › Hold</span></figcaption>
       </figure>
 
       <figure class="spec-case spec-case-wide">
@@ -298,13 +291,13 @@
           <section class="alert-strip" aria-label="Firing alerts">
             <div class="alert-row">
               <span class="chip chip-alert">▲ ALERT</span>
-              <b class="data">app-nodata</b>
-              <span>App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
+              <span class="data bold">app-nodata</span>
+              <span class="alert-row-condition">App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
               <span class="alert-row-meta">observed ⊘ no data</span>
               <span class="alert-row-meta">fired 10:39:00 UTC</span>
               <span class="alert-row-meta">‖ <button type="button" class="term" aria-expanded="false">Holds</button> speed at x1</span>
               <div class="alert-row-actions">
-                <button type="button" class="btn btn-quiet btn-sm">Rules</button>
+                <button type="button" class="btn btn-quiet btn-sm" aria-label="Rules for app-nodata">Rules</button>
               </div>
             </div>
           </section>
@@ -320,14 +313,14 @@
           <section class="alert-strip" aria-label="Firing alerts">
             <div class="alert-row">
               <span class="chip chip-alert">▲ ALERT</span>
-              <b class="data">app-nodata</b>
-              <span>App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
+              <span class="data bold">app-nodata</span>
+              <span class="alert-row-condition">App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
               <span class="alert-row-meta">observed ⊘ no data</span>
               <span class="alert-row-meta">fired 10:39:00 UTC</span>
               <span class="alert-row-meta">‖ <button type="button" class="term" aria-expanded="false">Holds</button> speed at x1</span>
               <div class="alert-row-actions">
-                <button type="button" class="btn btn-alert btn-sm" aria-disabled="true" aria-describedby="x-reconn-ack">Acknowledge</button>
-                <button type="button" class="btn btn-quiet btn-sm">Rules</button>
+                <button type="button" class="btn btn-alert btn-sm" aria-disabled="true" aria-describedby="x-reconn-ack" aria-label="Acknowledge app-nodata">Acknowledge</button>
+                <button type="button" class="btn btn-quiet btn-sm" aria-label="Rules for app-nodata">Rules</button>
               </div>
             </div>
             <span class="visually-hidden" id="x-reconn-ack">Reconnecting…</span>
@@ -341,22 +334,22 @@
           <section class="alert-strip" aria-label="Firing alerts">
             <div class="alert-row">
               <span class="chip chip-alert">▲ ALERT</span>
-              <b class="data">app-nodata</b>
-              <span>App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
+              <span class="data bold">app-nodata</span>
+              <span class="alert-row-condition">App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
               <span class="alert-row-meta">observed ⊘ no data</span>
               <span class="alert-row-meta">fired 10:39:00 UTC</span>
               <span class="alert-row-meta">‖ <button type="button" class="term" aria-expanded="false">Holds</button> speed at x1</span>
               <div class="alert-row-actions">
-                <button type="button" class="btn btn-alert btn-sm">Acknowledge</button>
-                <button type="button" class="btn btn-quiet btn-sm">Rules</button>
+                <button type="button" class="btn btn-alert btn-sm" aria-label="Acknowledge app-nodata">Acknowledge</button>
+                <button type="button" class="btn btn-quiet btn-sm" aria-label="Rules for app-nodata">Rules</button>
               </div>
-              <div aria-live="polite"><span class="field-error">Another change to rule app-nodata was accepted in this same game second. Wait for it to show, then try again if you still need to.</span></div>
+              <span class="field-error" aria-live="polite">Another change to rule app-nodata was accepted in this same game second. Wait for it to show, then try again if you still need to.</span>
             </div>
           </section>
         </div>
-        <figcaption><b>A refusal in a row.</b> <code>already_pending</code>: the player acknowledged from the Alerts tab and the strip in the same game second. A <code>.field-error</code> (◆ and the words) inside the row, in a polite live container; it stays until Acknowledge is used again; nothing is retried. A refusal whose button has already gone (the alert was reported acknowledged first) is not shown.<span class="spec-ref">§ Alert Strip › Acknowledge · flows/alerts › Refusals · flows/connection › Refusals in Words › already_pending</span></figcaption>
+        <figcaption><b>A refusal in a row.</b> <code>already_pending</code>: the player acknowledged from the Alerts tab and the strip in the same game second. A <code>.field-error</code> (◆ and the words), the row's last child, which the row shows as its second line; it is a polite live region; it stays until Acknowledge is used again; nothing is retried. A refusal whose button has already gone (the alert was reported acknowledged first) is not shown.<span class="spec-ref">§ Alert Strip › Acknowledge · flows/alerts › Refusals · flows/connection › Refusals in Words › already_pending · ui_common.css 4.13 · ux D70</span></figcaption>
       </figure>
-      <p class="spec-note">The handoff says the refusal is "a <code>.field-error</code> line in the row" but not where in the row's single flex line it goes. Drawn: after the actions, so it pushes nothing out of place but may run past the window's edge on a long sentence; a second line under the row may be what was meant.</p>
+
 
       <figure class="spec-case spec-case-wide">
         <div class="spec-stage x-wide">
@@ -375,18 +368,18 @@
   <!-- ================================================================== -->
   <section class="spec-component" id="notices-strip">
     <h2>Notices strip</h2>
-    <p class="spec-source"><b>screens/game/handoff.md</b> › Notices Strip · Stream to Screen › Notice message · Formats › Row time · Controls by Mode › Reconnecting · Focus and Keyboard › New notices button · States › Loading, Error, Empty · <b>motion.md</b> › Never Animated › Notices · ux D7, D25, D37, D48, D62, D63</p>
-    <p class="spec-note">ui_common.css has classes for a notice's row, time and text but none for the strip around them (the section at <code>--notices-h</code>, its head, the scrolling <code>ol</code>, the pinned "new notices" button, the error line). Drawn with specimen-only layout using tokens; the heading uses <code>.caps</code>, the nearest existing style.</p>
+    <p class="spec-source"><b>screens/game/handoff.md</b> › Notices Strip · Stream to Screen › Notice message · Formats › Row time · Controls by Mode › Reconnecting · Focus and Keyboard › New notices button · States › Loading, Error, Empty · <b>motion.md</b> › Never Animated › Notices · <b>ui_common.css</b> 4.14 · ux D7, D25, D37, D48, D62, D63, D71, D72</p>
+
     <div class="spec-grid">
 
       <figure class="spec-case spec-case-wide">
         <div class="spec-stage x-stage-col">
           <div class="layout-stage x-stage-frame">
             <div class="x-map-ph">map</div>
-            <section class="x-notices" aria-labelledby="n-def-h">
-              <div class="x-notices-head spread"><h2 class="caps" id="n-def-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-def-list">Collapse</button></div>
-              <div class="x-notices-body">
-                <ol class="x-notices-list" id="n-def-list">
+            <section class="notices x-notices" aria-labelledby="n-def-h">
+              <div class="notices-head"><h2 class="caps" id="n-def-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><span class="text-sm ink-2">Game time, UTC</span><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-def-list">Collapse</button></div>
+              <div class="notices-body">
+                <ol class="notices-list" id="n-def-list">
                   <li class="notice-row" tabindex="-1"><span class="notice-time">01-15 16:31:00<span class="visually-hidden"> Fri 2027-01-15 · 16:31:00 UTC</span></span><span><span class="chip chip-warn">△ WARNING</span></span><span class="notice-text">1 customer cancelled their subscription: 0 unhappy with the service, 1 for other reasons.</span></li>
                   <li class="notice-row" tabindex="-1"><span class="notice-time">01-13 14:05:00<span class="visually-hidden"> Wed 2027-01-13 · 14:05:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
                   <li class="notice-row" tabindex="-1"><span class="notice-time">01-07 10:12:00<span class="visually-hidden"> Thu 2027-01-07 · 10:12:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
@@ -396,16 +389,16 @@
             </section>
           </div>
         </div>
-        <figcaption><b>Default, at the key moment.</b> Wed 01-20 10:41: newest first, four notices in sixteen days. Nothing for the night crash of Tue 01-12 02:00 nor for the day crash at 10:38: the game sends no notice for what happens to a box unprompted, only the player's alert rules tell. The firing alert is in the strip above, not here. Row time is month-day and time; the full instant is read to assistive technology. The game-started row ends with "Read the briefing", which opens the briefing drawer.<span class="spec-ref">§ Notices Strip › Notice row (Time, Severity, Message, Briefing link) · Formats › Row time · spec v0.1 §11.7 · ux D25, D37, D48</span></figcaption>
+        <figcaption><b>Default, at the key moment.</b> Wed 01-20 10:41: newest first, four notices in sixteen days. Nothing for the night crash of Tue 01-12 02:00 nor for the day crash at 10:38: the game sends no notice for what happens to a box unprompted, only the player's alert rules tell. The firing alert is in the strip above, not here. Row time is month-day and time; the full instant is read to assistive technology. The head's "Game time, UTC" gives the rows' times their zone. The game-started row ends with "Read the briefing", which opens the briefing drawer.<span class="spec-ref">§ Notices Strip › Head, Notice row (Time, Severity, Message, Briefing link) · Formats › Row time · spec v0.1 §11.7 · ux D25, D37, D48, D71, D72</span></figcaption>
       </figure>
-      <p class="spec-note">Formats › Row time says the zone is given by the "column header or caption" that says UTC; the notices strip's head is only "Notices" and Collapse, so nothing on screen says these times are UTC.</p>
+
 
       <figure class="spec-case spec-case-wide">
         <div class="spec-stage x-stage-col">
-          <section class="x-notices" aria-labelledby="n-late-h">
-            <div class="x-notices-head spread"><h2 class="caps" id="n-late-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-late-list">Collapse</button></div>
-            <div class="x-notices-body">
-              <ol class="x-notices-list" id="n-late-list">
+          <section class="notices x-notices" aria-labelledby="n-late-h">
+            <div class="notices-head"><h2 class="caps" id="n-late-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><span class="text-sm ink-2">Game time, UTC</span><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-late-list">Collapse</button></div>
+            <div class="notices-body">
+              <ol class="notices-list" id="n-late-list">
                 <li class="notice-row" tabindex="-1"><span class="notice-time">02-01 00:00:00<span class="visually-hidden"> Mon 2027-02-01 · 00:00:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">Billing: revenue 539.00, hosting charges 36.13, expenses 40.00; balance 1262.87.</span></li>
                 <li class="notice-row" tabindex="-1"><span class="notice-time">01-20 10:42:30<span class="visually-hidden"> Wed 2027-01-20 · 10:42:30 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">Restart of app completed; app is up.</span></li>
                 <li class="notice-row" tabindex="-1"><span class="notice-time">01-20 10:41:30<span class="visually-hidden"> Wed 2027-01-20 · 10:41:30 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">Restart of app started; app is due up at 2027-01-20T10:42:30Z.</span></li>
@@ -422,10 +415,10 @@
 
       <figure class="spec-case">
         <div class="spec-stage x-mid">
-          <section class="x-notices" aria-labelledby="n-crit-h">
-            <div class="x-notices-head spread"><h2 class="caps" id="n-crit-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-crit-list">Collapse</button></div>
-            <div class="x-notices-body">
-              <ol class="x-notices-list" id="n-crit-list">
+          <section class="notices x-notices" aria-labelledby="n-crit-h">
+            <div class="notices-head"><h2 class="caps" id="n-crit-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><span class="text-sm ink-2">Game time, UTC</span><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-crit-list">Collapse</button></div>
+            <div class="notices-body">
+              <ol class="notices-list" id="n-crit-list">
                 <li class="notice-row" tabindex="-1"><span class="notice-time">02-15 00:00:00<span class="visually-hidden"> Mon 2027-02-15 · 00:00:00 UTC</span></span><span><span class="chip chip-crit">◆ CRITICAL</span></span><span class="notice-text">The game has ended: lost (objective_failed:1).</span></li>
                 <li class="notice-row" tabindex="-1"><span class="notice-time">02-15 00:00:00<span class="visually-hidden"> Mon 2027-02-15 · 00:00:00 UTC</span></span><span><span class="chip chip-crit">◆ CRITICAL</span></span><span class="notice-text">Objective 1 failed: customer_count.</span></li>
                 <li class="notice-row" tabindex="-1"><span class="notice-time">02-11 15:02:00<span class="visually-hidden"> Thu 2027-02-11 · 15:02:00 UTC</span></span><span><span class="chip chip-warn">△ WARNING</span></span><span class="notice-text">1 customer cancelled their subscription: 1 unhappy with the service, 0 for other reasons.</span></li>
@@ -441,31 +434,31 @@
 
       <figure class="spec-case">
         <div class="spec-stage x-mid">
-          <section class="x-notices" aria-labelledby="n-new-h">
-            <div class="x-notices-head spread"><h2 class="caps" id="n-new-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-new-list">Collapse</button></div>
-            <div class="x-notices-body">
-              <div class="x-notices-pin"><button type="button" class="btn btn-sm">↑ 2 new notices</button></div>
-              <ol class="x-notices-list" id="n-new-list">
+          <section class="notices x-notices" aria-labelledby="n-new-h">
+            <div class="notices-head"><h2 class="caps" id="n-new-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><span class="text-sm ink-2">Game time, UTC</span><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-new-list">Collapse</button></div>
+            <div class="notices-body">
+              <ol class="notices-list" id="n-new-list">
                 <li class="notice-row" tabindex="-1" data-new="true"><span class="notice-time">01-20 10:42:30<span class="visually-hidden"> Wed 2027-01-20 · 10:42:30 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">Restart of app completed; app is up.</span></li>
                 <li class="notice-row" tabindex="-1" data-new="true"><span class="notice-time">01-20 10:41:30<span class="visually-hidden"> Wed 2027-01-20 · 10:41:30 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">Restart of app started; app is due up at 2027-01-20T10:42:30Z.</span></li>
                 <li class="notice-row" tabindex="-1"><span class="notice-time">01-15 16:31:00<span class="visually-hidden"> Fri 2027-01-15 · 16:31:00 UTC</span></span><span><span class="chip chip-warn">△ WARNING</span></span><span class="notice-text">1 customer cancelled their subscription: 0 unhappy with the service, 1 for other reasons.</span></li>
                 <li class="notice-row" tabindex="-1"><span class="notice-time">01-13 14:05:00<span class="visually-hidden"> Wed 2027-01-13 · 14:05:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
               </ol>
+              <button type="button" class="btn btn-sm notices-new">↑ 2 new notices</button>
             </div>
           </section>
         </div>
-        <figcaption><b>New notices since the last scroll.</b> The player had scrolled down to read the first week; the restart's two notices arrived above, with no motion and no jump. Each new row has <code>data-new</code>, a white tick at its left; "↑ 2 new notices" ("↑ 1 new notice" for one) is pinned at the list's top. Activating it scrolls to the top and focuses the newest row; the ticks clear once the list is back at its top. Drawn as if scrolled just enough to show the ticked rows under the button.<span class="spec-ref">§ Notices Strip › New notices · Focus and Keyboard › New notices button · motion.md › Never Animated › Notices · ux D25</span></figcaption>
+        <figcaption><b>New notices since the last scroll.</b> The player had scrolled down to read the first week; the restart's two notices arrived above, with no motion and no jump. Each new row has <code>data-new</code>, a white tick at its left; "↑ 2 new notices" ("↑ 1 new notice" for one, <code>.btn .btn-sm .notices-new</code>) floats over the list's top, centred, opaque, so the rows under it never show through. Activating it scrolls to the top and focuses the newest row; the ticks clear once the list is back at its top. Drawn as if scrolled just enough to show the ticked rows under the button.<span class="spec-ref">§ Notices Strip › New notices · Focus and Keyboard › New notices button · motion.md › Never Animated › Notices · ui_common.css 4.14 · ux D25, D71, D72</span></figcaption>
       </figure>
-      <p class="spec-note">"Pinned at the list's top" with a <code>.btn .btn-sm</code>: that button has a transparent background, so laid over the rows it is unreadable (tried). Drawn instead on its own line above the list, taking a row's height. ui_common.css has no pinned or floating button style.</p>
+
 
       <figure class="spec-case">
         <div class="spec-stage x-mid">
           <div class="layout-stage x-stage-frame" data-notices="collapsed">
             <div class="x-map-ph">map (takes the height the strip gives up)</div>
-            <section class="x-notices" aria-labelledby="n-col-h">
-              <div class="x-notices-head spread"><h2 class="caps" id="n-col-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><button type="button" class="btn btn-quiet btn-sm" aria-expanded="false" aria-controls="n-col-list">Expand</button></div>
-              <div class="x-notices-body">
-                <ol class="x-notices-list" id="n-col-list">
+            <section class="notices x-notices" aria-labelledby="n-col-h">
+              <div class="notices-head"><h2 class="caps" id="n-col-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><span class="text-sm ink-2">Game time, UTC</span><button type="button" class="btn btn-quiet btn-sm" aria-expanded="false" aria-controls="n-col-list">Expand</button></div>
+              <div class="notices-body">
+                <ol class="notices-list" id="n-col-list">
                   <li class="notice-row" tabindex="-1"><span class="notice-time">01-15 16:31:00<span class="visually-hidden"> Fri 2027-01-15 · 16:31:00 UTC</span></span><span><span class="chip chip-warn">△ WARNING</span></span><span class="notice-text">1 customer cancelled their subscription: 0 unhappy with the service, 1 for other reasons.</span></li>
                 </ol>
               </div>
@@ -477,10 +470,10 @@
 
       <figure class="spec-case">
         <div class="spec-stage x-mid">
-          <section class="x-notices x-unbound" aria-labelledby="n-long-h">
-            <div class="x-notices-head spread"><h2 class="caps" id="n-long-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-long-list">Collapse</button></div>
-            <div class="x-notices-body">
-              <ol class="x-notices-list" id="n-long-list">
+          <section class="notices x-notices x-unbound" aria-labelledby="n-long-h">
+            <div class="notices-head"><h2 class="caps" id="n-long-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><span class="text-sm ink-2">Game time, UTC</span><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-long-list">Collapse</button></div>
+            <div class="notices-body">
+              <ol class="notices-list" id="n-long-list">
                 <li class="x-ellipsis" aria-hidden="true">… 197 newer rows …</li>
                 <li class="notice-row" tabindex="-1"><span class="notice-time">01-13 14:05:00<span class="visually-hidden"> Wed 2027-01-13 · 14:05:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
                 <li class="notice-row" tabindex="-1"><span class="notice-time">01-07 10:12:00<span class="visually-hidden"> Thu 2027-01-07 · 10:12:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
@@ -495,9 +488,9 @@
 
       <figure class="spec-case">
         <div class="spec-stage x-mid">
-          <section class="x-notices" aria-labelledby="n-empty-h">
-            <div class="x-notices-head spread"><h2 class="caps" id="n-empty-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-empty-list">Collapse</button></div>
-            <div class="x-notices-body" id="n-empty-list">
+          <section class="notices x-notices" aria-labelledby="n-empty-h">
+            <div class="notices-head"><h2 class="caps" id="n-empty-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><span class="text-sm ink-2">Game time, UTC</span><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-empty-list">Collapse</button></div>
+            <div class="notices-body" id="n-empty-list">
               <p class="empty-state">No notices yet. The game's messages appear here, newest first: customers won or lost, bills, actions finished.</p>
             </div>
           </section>
@@ -507,10 +500,10 @@
 
       <figure class="spec-case">
         <div class="spec-stage x-mid">
-          <section class="x-notices" aria-labelledby="n-load-h" aria-busy="true">
-            <div class="x-notices-head spread"><h2 class="caps" id="n-load-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-load-list">Collapse</button></div>
-            <div class="x-notices-body">
-              <ol class="x-notices-list" id="n-load-list">
+          <section class="notices x-notices" aria-labelledby="n-load-h" aria-busy="true">
+            <div class="notices-head"><h2 class="caps" id="n-load-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><span class="text-sm ink-2">Game time, UTC</span><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-load-list">Collapse</button></div>
+            <div class="notices-body">
+              <ol class="notices-list" id="n-load-list">
                 <li class="notice-row"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></li>
                 <li class="notice-row"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></li>
                 <li class="notice-row"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></li>
@@ -518,35 +511,34 @@
             </div>
           </section>
         </div>
-        <figcaption><b>Loading.</b> On the game's first load, three static skeleton rows in the raised colour, no shimmer. The "Loading the game…" line that follows after 400 ms is in the map region, not here.<span class="spec-ref">§ States › Loading · motion.md › Never Animated › Loading</span></figcaption>
+        <figcaption><b>Loading.</b> On the game's first load, three static skeleton rows in the raised colour, no shimmer: each a <code>.notice-row</code> whose three columns each hold a <code>.skeleton</code> line. The head and its Collapse are shown. The "Loading the game…" line that follows after 400 ms is in the map region, not here.<span class="spec-ref">§ States › Loading · motion.md › Never Animated › Loading · ux D72</span></figcaption>
       </figure>
-      <p class="spec-note">The handoff says "three notice rows" of skeleton but not their shape; drawn as a row's three columns each filled with a <code>.skeleton</code> block. It also does not say whether the head's Collapse is present while loading; drawn present.</p>
 
       <figure class="spec-case">
         <div class="spec-stage x-mid">
-          <section class="x-notices" aria-labelledby="n-err-h">
-            <div class="x-notices-head spread"><h2 class="caps" id="n-err-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-err-list">Collapse</button></div>
-            <div class="x-notices-body" id="n-err-list">
-              <div class="x-error"><span>Could not load the notices.</span><button type="button" class="btn">Try again</button></div>
+          <section class="notices x-notices" aria-labelledby="n-err-h">
+            <div class="notices-head"><h2 class="caps" id="n-err-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><span class="text-sm ink-2">Game time, UTC</span><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-err-list">Collapse</button></div>
+            <div class="notices-body" id="n-err-list">
+              <div class="load-error"><span>Could not load the notices.</span><button type="button" class="btn btn-sm">Try again</button></div>
             </div>
           </section>
         </div>
-        <figcaption><b>Error.</b> The notices journal could not be read: said in words with "Try again", inside the strip; the rest of the screen keeps working.<span class="spec-ref">§ States › Error · strategy.md › Edge-case Mapping › Error</span></figcaption>
+        <figcaption><b>Error.</b> The notices journal could not be read: a <code>.load-error</code> in the strip's body, the words in ink-1 then "Try again" (<code>.btn .btn-sm</code>), no glyph; the rest of the screen keeps working.<span class="spec-ref">§ States › Error · strategy.md › Edge-case Mapping › Error · ui_common.css 2 · ux D71</span></figcaption>
       </figure>
 
       <figure class="spec-case">
         <div class="spec-stage x-mid">
           <div class="banner banner-warn"><span class="spinner" aria-hidden="true"></span><span class="banner-lead">Reconnecting.</span><span>The connection to the server dropped.</span></div>
-          <section class="x-notices" aria-labelledby="n-errr-h">
-            <div class="x-notices-head spread"><h2 class="caps" id="n-errr-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-errr-list">Collapse</button></div>
-            <div class="x-notices-body" id="n-errr-list">
-              <div class="x-error"><span>Could not load the notices.</span><button type="button" class="btn" aria-disabled="true" aria-describedby="x-reconn-try">Try again</button><span class="visually-hidden" id="x-reconn-try">Reconnecting…</span></div>
+          <section class="notices x-notices" aria-labelledby="n-errr-h">
+            <div class="notices-head"><h2 class="caps" id="n-errr-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><span class="text-sm ink-2">Game time, UTC</span><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-errr-list">Collapse</button></div>
+            <div class="notices-body" id="n-errr-list">
+              <div class="load-error"><span>Could not load the notices.</span><button type="button" class="btn btn-sm" aria-disabled="true" aria-describedby="x-reconn-try">Try again</button><span class="visually-hidden" id="x-reconn-try">Reconnecting…</span></div>
             </div>
           </section>
         </div>
         <figcaption><b>Error while reconnecting.</b> "Try again" stays in place with <code>aria-disabled="true"</code> and the description "Reconnecting…": the next connection reads the notices anyway. The same in every mode, Watching included, where it is the only disabled thing. The banner is the shorter watcher's wording.<span class="spec-ref">§ Controls by Mode › Reconnecting · States › Reconnecting · flows/connection › Connecting › A read fails · ux D62, D63</span></figcaption>
       </figure>
-      <p class="spec-note">The handoff names the error's words and its "Try again" (<code>.btn</code>, as in the map region's error) but no class or layout for the line; drawn as the words then the button on one line, in ink-1, without the ◆ glyph that <code>.field-error</code> would add (that class is for refusals).</p>
+
     </div>
   </section>
 </main>

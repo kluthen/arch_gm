@@ -43,7 +43,16 @@ review).
   progress word, Projection's top bar fold and one-line alert rows
   (checked headless at 1280 × 720 and 1440 × 900, both display modes),
   the classes ui_common.css was missing, and the small ambiguities.
-  The specimens show the fixes.
+  The specimens show the fixes (every page loads without errors, and
+  no top bar overflows, at 1280 and 1440 in both display modes).
+- **Validation of D67 to D77: ux-critic, three rounds.** Round 1
+  DRIFT (intents not updated, result Error header, acceptance
+  breakpoints, held words in Projection; fixed in D75), round 2 DRIFT
+  (View menu wording; fixed in D76), round 3 DRIFT with one low finding
+  (Game not found's product mark), fixed in D77 after the cap of three
+  rounds and not re-validated. D78 (the specimens' update: drawer body,
+  hint in a load error, the result's Loading line) came after and had
+  no round either; the next ux-validate covers D77 and D78.
 - **Open: Q18** (notices as the engine words them; the create-game
   refusal codes), with spec-writer.
 - **Not yet frozen.** `versions/v0.2/` is taken when Q18 is closed and

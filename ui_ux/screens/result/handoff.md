@@ -209,7 +209,8 @@ screen and a short form for home's status line (the games listing's
 
 - **Loading:** The header with a `.skeleton` context line, a
   `.skeleton` block in the outcome's place, then skeleton rows in each
-  section; a `p.loading-line` "Loading…" after `--skeleton-label-after`. When the result
+  section; a `p.loading-line` "Loading…" after `--skeleton-label-after`,
+  once, above the outcome's skeleton. When the result
   replaces a live game screen at its `end` message, it comes with that
   message, so there is no loading. A result that replaces a game screen
   without one (found ended on reconnection or on reopening the game's
