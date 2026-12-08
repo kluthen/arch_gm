@@ -394,3 +394,9 @@ values as outputs, not state; the validator's measure definitions; the new
 finding codes; the report's `format`/`version`; the state document without
 journals; the state encoding staying at version 1); every W4 capture on the
 contract surface once promoted.
+
+**Chunk 16** merged 9b3d4b8 (a828822), first of the wave. The owner's run
+(machine busy) gave 167 ns per tick and a six-week idle run of 0.61 s; the
+figure of record (M2) is taken at the gate. Chunk 13 adapts the bench's
+`Step` calls when it merges (passed on).
+Figures: 1 agents, 32 tool calls, 2.4M tokens in / 24k out, max context 97k, $1.39 at API prices

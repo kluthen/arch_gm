@@ -1258,7 +1258,14 @@ through W4-a (per-minute satisfaction, Apdex, response time, cash).
 
 ### Chunk 16 — Bench and the tick measurement
 
-Status: planned
+Status: merged (w4, 9b3d4b8)
+Record: a828822, merged 9b3d4b8. No deviation from the spec. Added
+`internal/cli/bench_test.go`. Calls: the overall figure comes from a run
+without the layer hook and the per-layer figures from a second run with it
+(the hook reads the clock twice per layer, about 19 ns each); layers are
+whatever the hook reports; exit statuses per MS §14.5; the report prints
+the host name and date. `BenchmarkTick` restarts at tick 0, so use a long
+`-benchtime` or the CLI for the figure of record.
 Wave: 4
 Depends on: 11
 Architecture capture: none.
