@@ -833,3 +833,16 @@ For the sync: D128–D130 into `module_live_driver`,
 `specification_author_stop_conditions`, `api_author_commands`.
 
 Order: chunks 20 and 22 start together; 21 and 23 follow 20.
+
+**Chunk 22 stopped** (WIP 94957e4 on `v0.1-c22-author`, worktree kept):
+`run --until` on an observable (`app.cpu>80`, `=nodata`, `customers<9`,
+`cash<100.00`, and `journey.apdex<0.85` with `--view omniscient`) needs a
+condition check and judgement in a given view, which nothing reachable
+offers: `sim.Game.CheckCondition` checks player observables only, refuses
+the number unit and `Holds` compares integers; `session` exposes no
+condition or value. Building it changes `internal/sim/conditions.go` and
+the session API, outside the chunk's Files. Everything else is built and
+tested (11 commands, classes and the player-only guard, D123's `Save`,
+snapshots at midnights, `ParseDuration`). Sent to spec-writer, with
+§14.8's open points (a condition already true at the start; which ticks
+are cash batches), the local-time display and the `--json` shapes.
