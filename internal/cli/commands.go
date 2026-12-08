@@ -9,4 +9,5 @@ package cli
 var commands = []command{
 	versionCommand,
 	schemaCommand,
+	benchCommand,
 }

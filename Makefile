@@ -18,7 +18,7 @@ MODULE := github.com/kluthen/arch_gm
 # internal/detmath's rules test.
 SIM_PKGS := sim detmath rng money flow customers ledger content
 
-.PHONY: check-env build test lint generate
+.PHONY: check-env build test lint generate bench
 
 check-env:
 	@tools/check-env.sh
@@ -42,6 +42,15 @@ lint: check-env
 		echo "lint: a build at GOAMD64=v3 failed without the platform requirement's message:" >&2; echo "$$out" >&2; exit 1; \
 	fi; \
 	echo "lint: a build at GOAMD64=v3 fails, as required"
+
+# The tick budget (MS §17.4): archgm bench on a scenario, by default the
+# §10.4 example's six weeks, then the Go benchmark of the same loop. The
+# figures that count are taken on the reference machine.
+BENCH_SCENARIO ?= testdata/scenarios/valid/first-server/scenario.yaml
+
+bench: build
+	bin/archgm bench $(BENCH_SCENARIO)
+	go test -run '^$$' -bench . -benchmem ./internal/sim
 
 # Rewrites every generated file. The list grows with the chunks that
 # generate, and CLAUDE.md lists the same files.
