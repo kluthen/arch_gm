@@ -215,6 +215,7 @@ func TestQueueOrderIsClassThenSequence(t *testing.T) {
 
 // @test-link [[rule_daily_state_checkpoints]]
 // @test-link [[specification_state_encoding]]
+// @test-link [[rule_tick_processing_order]]
 func TestFirstCheckpointAtTick86400(t *testing.T) {
 	g := newGame(t, defaults(), Options{}) // starts at 00:00 UTC
 	step(t, g, 86399)

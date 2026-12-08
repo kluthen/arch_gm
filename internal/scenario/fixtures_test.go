@@ -235,6 +235,7 @@ func TestBaseMemoryAgainstRAM(t *testing.T) {
 // recover_after goes with recovery auto only.
 //
 // @test-link [[rule_crash_event]]
+// @test-link [[rule_validator_reference_checks]]
 func TestRecoverAfterWithAutoOnly(t *testing.T) {
 	data := edit(t, `params: {recovery: manual}`, `params: {recovery: manual, recover_after: "10m"}`)
 	one(t, findings(t, standIns(t), data, Input{}), StageSemantics, CodeRecoverAfter, "events[1].params.recover_after")
