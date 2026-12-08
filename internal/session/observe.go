@@ -1,0 +1,65 @@
+package session
+
+// @spec-link [[specification_state_stream]]
+// @spec-link [[api_session]]
+
+import (
+	"cmp"
+	"slices"
+
+	"github.com/kluthen/arch_gm/internal/save"
+	"github.com/kluthen/arch_gm/internal/sim"
+	"github.com/kluthen/arch_gm/internal/view"
+)
+
+// GrantGame is the grant of a business observable: the game grants it.
+const GrantGame = sim.GrantGame
+
+// Observable is one observable of a view, as the state stream reads it
+// after every tick.
+type Observable struct {
+	Name string // its stable name
+	Unit string // percent, count, money or number
+	// Grant is what grants it to the player view: GrantGame for a business
+	// figure, a sensor's registry name for a box's reading sampled each
+	// minute, empty for an omniscient-only quantity.
+	Grant string
+	index int // its index in the game's observables
+}
+
+// Observables lists the observables view v holds, in the game's order
+// (view.Observables).
+func (s *Session) Observables(v view.View) []Observable {
+	infos := view.Observables(s.g, v)
+	out := make([]Observable, 0, len(infos))
+	for _, o := range infos {
+		i, _ := s.g.Lookup(o.Name)
+		out = append(out, Observable{Name: o.Name, Unit: o.Unit.String(), Grant: o.Grant, index: i})
+	}
+	return out
+}
+
+// Read is observable o's value now, between two ticks, as a number in its
+// unit (money in micro-units), and false for no data.
+func (s *Session) Read(o Observable) (float64, bool) {
+	v := s.g.Value(o.index)
+	if !v.Data {
+		return 0, false
+	}
+	if o.Unit == sim.UnitNumber.String() {
+		return v.Float, true
+	}
+	return float64(v.Int), true
+}
+
+// ActionLog is a copy of the accepted actions stamped at or after tick
+// since, alert actions included, in the order they were accepted: the
+// save's action log.
+func (s *Session) ActionLog(since int64) []save.Action {
+	i, _ := slices.BinarySearchFunc(s.actions, since, func(a save.Action, t int64) int { return cmp.Compare(a.Tick, t) })
+	out := make([]save.Action, 0, len(s.actions)-i)
+	for _, a := range s.actions[i:] {
+		out = append(out, cloneAction(a))
+	}
+	return out
+}
