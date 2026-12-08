@@ -1,6 +1,7 @@
 # Saves, replay and golden replays
 
-Status: draft v6 (2026-12-08, the save's `engine`, the replay's output,
+Status: draft v7 (2026-12-08, an author command's snapshot: D130); v6
+(the save's `engine`, the replay's output,
 a re-record that ends earlier, the snapshot's integrity: D123–D126;
 `make golden` and `--rerecord`: D119;
 the snapshot's outputs: D120; snapshots: D61; input limits: D64; one
@@ -167,7 +168,9 @@ a save, so v0.1 keeps a **snapshot** beside each save and loads from it.
   file, git-ignored, never handed to a player, and never the authority:
   deleting it only costs time.
 - **Written** whenever its save is written at a daily checkpoint: by the
-  server ([api.md](api.md) §2), and by an author command that passed one.
+  server ([api.md](api.md) §2), and by an author command that passed one,
+  of the last checkpoint it passed, captured while the session is at
+  that checkpoint's tick (nothing steps back to it; D130).
 - **Used** only when every recorded field matches the save and the
   running engine, and the decoded simulation state hashes to the save's
   checkpoint at that tick. Then the session replays only the ticks after

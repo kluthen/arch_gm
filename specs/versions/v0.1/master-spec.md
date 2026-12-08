@@ -18,7 +18,10 @@ at wave 3's preflight, `content`'s and `registry`'s imports (section
 RAM (sections 11.1, 12.1); at wave 4's preflight, `journey` reserved
 as an identifier (section 10.3), the briefing as where the company is
 described (section 13.2) and the validation report's schema in
-`archgm schema` (section 14.5).
+`archgm schema` (section 14.5); at wave 6's preflight, the live stream
+built in `stream` (section 14.7), `author run`'s view, the command
+line's durations and a refused stop condition (sections 14.5, 14.8),
+and an author command's snapshot (section 15.4).
 This document is
 the authoritative v0.1 specification; the topic drafts it was built from
 feed it and no longer override it. Companions: the
@@ -2063,7 +2066,7 @@ archgm author actions  <game.json> [--json]
 archgm author act      <game.json> <kind> [<target>] [--param k=v]...
 archgm author alert    <game.json> set <rule> <condition> | delete <rule> | ack <rule> | list
 archgm author advance  <game.json> <duration>
-archgm author run      <game.json> --until <condition> [--until ...]
+archgm author run      <game.json> --until <condition> [--until ...] [--view player|omniscient]
 archgm author history  <game.json> <observable> [--from <instant>] [--to <instant>]
 archgm author notices  <game.json> [--since <tick>]
 archgm author ledger   <game.json> [--since <tick>]
@@ -2085,6 +2088,10 @@ archgm bench    <scenario.yaml> [--days <n>]
 archgm serve    [--addr 127.0.0.1:8765] [--public-addr <host:port>] [--data .archgm] [--scenarios scenarios] [--author] [--playtest <scenario-id> --max-games <n>]
 archgm version
 ```
+
+A `<duration>` on the command line (`advance`, `run`'s `for=`,
+`--cadence`, `--timeout`) is written as a scenario's duration is
+(section 10.3), in whole seconds: `90s`, `1h30m`, `3d`.
 
 Default output is short readable text for an agent or a person;
 `--json` gives the API documents. Times print in UTC and in the segment's
@@ -2224,6 +2231,12 @@ Every message has `seq` (from 1, per stream) and `tick`.
   and seeking. A slow subscriber never slows the game: each subscriber has
   a bounded buffer, and one that falls behind is dropped and must
   reconnect.
+- **The live stream is built in `stream`,** from what the live driver
+  offers its observers on the game's goroutine: the game after every
+  tick it runs, each change of status or speed with its reason, and the
+  real time of each batch from the driver's clock. `live` never imports
+  `stream` (section 5.1), only `live` reads the wall clock, and a game
+  with no subscriber has no observer to call.
 
 ### 14.8 The author path: stepping and its stop conditions
 
@@ -2256,10 +2269,15 @@ always when the game ends:
 | customers | `customers<9`, `customers>=20` | when the count changes |
 | cash | `cash<100.00` | after each cash batch |
 
-In the player view a condition reads only player observables; in the
-omniscient view it may read any numeric observable
+`run` judges its conditions in the view `--view` names, the player view
+by default (section 13.1). In the player view a condition reads only
+player observables; in the omniscient view it may read any numeric observable
 (`journey.apdex<0.85`, `bakeries.satisfaction<0.7`). `run` returns the
-stop reason, the tick, and the notices emitted since it started.
+stop reason, the tick, and the notices emitted since it started. A
+condition outside these forms, or naming an observable outside the view,
+is refused as an alert condition is (`invalid_condition`,
+`unknown_observable`) before any tick is stepped, and the save is left
+unchanged.
 
 ## 15. Saves, replay and golden replays
 
@@ -2421,7 +2439,9 @@ v0.1 keeps a **snapshot** beside each save and loads from it.
   file, git-ignored, never handed to a player, and never the authority:
   deleting it only costs time.
 - **Written** whenever its save is written at a daily checkpoint: by the
-  server (section 14.2), and by an author command that passed one.
+  server (section 14.2), and by an author command that passed one, of
+  the last checkpoint it passed, captured while the session is at that
+  checkpoint's tick (nothing steps back to it).
 - **Used** only when every recorded field matches the save and the
   running engine, and the decoded simulation state hashes to the save's
   checkpoint at that tick. Then the session replays only the ticks after

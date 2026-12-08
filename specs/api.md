@@ -1,6 +1,8 @@
 # Engine API, CLI, HTTP and the state stream
 
-Status: draft v6 (2026-12-08, `game_ended`'s result in the player
+Status: draft v7 (2026-12-08, the live stream built in `stream`, `run
+--view`, CLI durations, a refused condition: D128–D130); v6
+(`game_ended`'s result in the player
 view, history's dating, `step`'s ticks, `replay --json`: D121, D122,
 D124; the session's reads and `game_ended`'s result: D117, D118; the server inside a container: D76;
 earlier, second review settled: D55, D62, D64).
@@ -311,7 +313,7 @@ archgm author actions  <game.json> [--json]
 archgm author act      <game.json> <kind> [<target>] [--param k=v]...
 archgm author alert    <game.json> set <rule> <condition> | delete <rule> | ack <rule> | list
 archgm author advance  <game.json> <duration>
-archgm author run      <game.json> --until <condition> [--until ...]
+archgm author run      <game.json> --until <condition> [--until ...] [--view player|omniscient]
 archgm author history  <game.json> <observable> [--from <instant>] [--to <instant>]
 archgm author notices  <game.json> [--since <tick>]
 archgm author ledger   <game.json> [--since <tick>]
@@ -333,6 +335,11 @@ archgm bench    <scenario.yaml> [--days <n>]
 archgm serve    [--addr 127.0.0.1:8765] [--public-addr <host:port>] [--data .archgm] [--scenarios scenarios] [--author] [--playtest <scenario-id> --max-games <n>]
 archgm version
 ```
+
+A `<duration>` on the command line (`advance`, `run`'s `for=`,
+`--cadence`, `--timeout`) is written as a scenario's duration is
+([scenario-format.md](scenario-format.md) §3), in whole seconds: `90s`,
+`1h30m`, `3d` (D130).
 
 Default output is short readable text for an agent or a person;
 `--json` gives the API documents. Times print in UTC and in the segment's
@@ -474,6 +481,13 @@ Every message has `seq` (from 1, per stream) and `tick`.
   and seeking. A slow subscriber never slows the game: each subscriber has
   a bounded buffer, and one that falls behind is dropped and must
   reconnect.
+- **The live stream is built in `stream`** (D128), from what the live
+  driver offers its observers on the game's goroutine: the game after
+  every tick it runs, each change of status or speed with its reason,
+  and the real time of each batch from the driver's clock. `live` never
+  imports `stream` ([architecture.md](architecture.md) §1), only `live`
+  reads the wall clock, and a game with no subscriber has no observer
+  to call.
 
 ## 8. The author path: stepping and its stop conditions — D45
 
@@ -507,7 +521,13 @@ always when the game ends:
 | customers | `customers<9`, `customers>=20` | when the count changes |
 | cash | `cash<100.00` | after each cash batch |
 
-In the player view a condition reads only player observables; in the
-omniscient view it may read any numeric observable
+`run` judges its conditions in the view `--view` names, the player view
+by default ([visibility-and-availability.md](visibility-and-availability.md)
+§1; D129). In the player view a condition reads only player observables;
+in the omniscient view it may read any numeric observable
 (`journey.apdex<0.85`, `bakeries.satisfaction<0.7`). `run` returns the
-stop reason, the tick, and the notices emitted since it started.
+stop reason, the tick, and the notices emitted since it started. A
+condition outside these forms, or naming an observable outside the view,
+is refused as an alert condition is (`invalid_condition`,
+`unknown_observable`) before any tick is stepped, and the save is left
+unchanged (D130).

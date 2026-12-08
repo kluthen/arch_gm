@@ -527,3 +527,23 @@ authoritative.
   detector** (wave 5's gate: 103 s under it): it starts no goroutine,
   like the simulation set. Call L81. Now in: MS §17.2; plan v15,
   chunk 23.
+- **D128 (2026-12-08): the live stream is built in `stream`, on an
+  observer `live` offers; MS §5.1's layering stands** (wave 6
+  preflight): chunk 21 put live frames in `live`, which would make
+  `live` import `stream`. Call L82. Now in: MS §14.7; plan v16,
+  chunks 20, 21.
+- **D129 (2026-12-08): `archgm author run` takes `[--view
+  player|omniscient]`, the player view by default; its conditions are
+  judged in that view** (wave 6 preflight): §14.8 judged them by view,
+  §14.5 gave `run` none. Call L83. Now in: MS §14.5, §14.8; plan v16,
+  chunk 22.
+- **D130 (2026-12-08): a refused stop condition leaves the save
+  unchanged; command-line durations are MS §10.3's, whole seconds; an
+  author command passing daily checkpoints writes the last one's
+  snapshot, captured at that tick** (wave 6 preflight's inferred calls).
+  Call L84. Now in: MS §14.5, §14.8, §15.4; plan v16, chunks 20, 22.
+- **D131 (2026-12-08): plan calls of wave 6's preflight: chunk 21 fixes
+  the live log's field names, chunk 26 reads them; chunk 24 removes the
+  session's dead engine choice; `registry.ParseDuration` is shared by
+  chunks 20 and 22** (no path among 20, 22, 23). Call L85. Now in:
+  plan v16, chunks 20–24, 26.

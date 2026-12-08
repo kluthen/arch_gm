@@ -34,7 +34,8 @@ not in the game yet, named so that it is named once.
 | joining a game | Taking a game as its one player: the clock starts, at x1. | |
 | leaving the game | The only way to stop the clock: nobody plays, nothing happens, and the game resumes where it was left. The player cannot pause. | pause |
 | stepping **(game)** | Moving a game forward by a set duration, or until a stop condition (a date, a notice, a metric), on a save file: the authors' and the tests' way to reproduce a game. Never offered to a player. | advance, run (as player commands) |
-| observer **(later)** | Someone who watches a game, live or as a replay, without playing it. | spectator |
+| observer **(later)** | Someone who watches a game, live or as a replay, without playing it. In the code, an observer is also the hook a replay or the live driver calls after every tick (the observer pattern), on which the state stream is built; a person watching is one of the stream's subscribers. | spectator |
+| subscriber **(engine)** | One reader of a game's state stream (a client's live stream, later an observer's), with a bounded buffer: one that falls behind is dropped and must reconnect, and the game never waits for it. | listener, consumer (fine in conversation) |
 | save | The scenario plus the player's accepted actions, each stamped with the second it applied at. Replaying it reproduces the game exactly. | |
 | replay | Re-running a save to reproduce a game. | |
 | snapshot | A copy of a game's whole state at the end of a game day, kept beside its save so the game loads without replaying from the start. A cache: the save stays the authority. | |
