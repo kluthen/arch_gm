@@ -5,6 +5,9 @@ package sim
 // @spec-link [[rule_slow_layers_read_minute_integrals]]
 // @spec-link [[rule_box_billed_in_every_state]]
 // @spec-link [[rule_billing_on_the_first]]
+// @spec-link [[rule_step_is_the_only_way_time_moves]]
+// @spec-link [[rule_stepping_runs_past_alerts]]
+// @spec-link [[rule_daily_state_checkpoints]]
 
 import (
 	"fmt"
@@ -20,11 +23,11 @@ import (
 // StopReason is why Step stopped.
 type StopReason int
 
-// The reasons Step stops. A later one (an alert firing) is added beside
-// them.
+// The reasons Step stops.
 const (
 	StopDone  StopReason = iota + 1 // the ticks asked for have run
 	StopEnded                       // the game has ended
+	StopAlert                       // an alert fired, and the caller asked to stop on it
 )
 
 func (r StopReason) String() string {
@@ -33,6 +36,8 @@ func (r StopReason) String() string {
 		return "done"
 	case StopEnded:
 		return "ended"
+	case StopAlert:
+		return "alert"
 	}
 	return fmt.Sprintf("StopReason(%d)", int(r))
 }
@@ -51,21 +56,27 @@ type tickCash struct {
 }
 
 // Step runs up to n ticks and stops early, after the tick, when the game
-// ends. An error is a NaN or an infinity in game state, a
-// *detmath.NonFiniteError naming the tick, the layer and the quantity, or
-// an invalid flow input, which is a bug: the game is then unusable, and
-// every later call returns the same error.
-func (g *Game) Step(n int64) (Stop, error) {
+// ends, or, with stopOnAlert, when an alert fired in it (StopAlert, also
+// when that tick is the n-th); without stopOnAlert it runs on whatever
+// fires. The game cannot end on a tick an alert fires. An error is a NaN
+// or an infinity in game state, a *detmath.NonFiniteError naming the tick,
+// the layer and the quantity, or an invalid flow input, which is a bug:
+// the game is then unusable, and every later call returns the same error.
+func (g *Game) Step(n int64, stopOnAlert bool) (Stop, error) {
 	if g.err != nil {
 		return Stop{}, g.err
 	}
 	var ran int64
 	for ran < n && g.status == running {
-		if err := g.step(); err != nil {
+		fired, err := g.step()
+		if err != nil {
 			g.err = err
 			return Stop{Ticks: ran}, err
 		}
 		ran++
+		if fired && stopOnAlert {
+			return Stop{Reason: StopAlert, Ticks: ran}, nil
+		}
 	}
 	if g.status == ended {
 		return Stop{Reason: StopEnded, Ticks: ran}, nil
@@ -73,8 +84,9 @@ func (g *Game) Step(n int64) (Stop, error) {
 	return Stop{Reason: StopDone, Ticks: ran}, nil
 }
 
-// step runs one tick, t, in the order of MS §6.3.
-func (g *Game) step() error {
+// step runs one tick, t, in the order of MS §6.3, and reports whether an
+// alert fired in it.
+func (g *Game) step() (fired bool, err error) {
 	t := g.tick
 
 	g.begin(LayerQueue)
@@ -83,14 +95,14 @@ func (g *Game) step() error {
 
 	g.begin(LayerFlow)
 	if err := g.flowPhase(t); err != nil {
-		return err
+		return false, err
 	}
 	g.end(LayerFlow)
 
 	if endsMinute(t) {
 		g.begin(LayerMinute)
 		if err := g.minutePhase(t); err != nil {
-			return err
+			return false, err
 		}
 		g.end(LayerMinute)
 	}
@@ -103,13 +115,18 @@ func (g *Game) step() error {
 	g.checks(t, cash)
 	g.end(LayerChecks)
 
+	if g.status == running {
+		fired = g.alertStep(t, cash.checked)
+	}
+	g.clearFresh()
+
 	g.tick = t + 1
 	if dayEnd {
 		g.begin(LayerDay)
 		g.checkpoints = append(g.checkpoints, Checkpoint{Tick: g.tick, Hash: g.Hash()})
 		g.end(LayerDay)
 	}
-	return nil
+	return fired, nil
 }
 
 func (g *Game) begin(l Layer) {
@@ -204,6 +221,7 @@ func (g *Game) flowPhase(t int64) error {
 			g.oom(st.box, t)
 		}
 	}
+	g.flowRan = true
 	if err := g.minute.Add(&g.out); err != nil {
 		return err
 	}
@@ -239,6 +257,7 @@ func (g *Game) minutePhase(t int64) error {
 		}
 	}
 	g.sample()
+	g.recordMinute()
 	g.minute.Reset()
 	return nil
 }

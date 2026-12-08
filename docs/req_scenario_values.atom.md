@@ -20,7 +20,7 @@ priority: 1
 Every value in a scenario has one exact reading, whoever wrote it.
 
 ## THE RULE / LOGIC
-- Identifier: [a-z][a-z0-9-]{0,39}, unique within its block; boxes and segments share one namespace; customers, mrr, cash, unbilled and time are reserved (observable names).
+- Identifier: [a-z][a-z0-9-]{0,39}, unique within its block; boxes and segments share one namespace; customers, mrr, cash, unbilled, time and journey are reserved (observable names).
 - Decimal: a YAML number or string, read from its text into an exact decimal, then converted once to the engine's type (0.5, "0.03"); no exponents, no .inf or .nan.
 - Money: a string with at most six decimals ("49.00"), converted to micro-units within the field's range.
 - Integer: a YAML integer within the parameter's range.

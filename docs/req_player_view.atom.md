@@ -7,7 +7,10 @@ priority: 1
 tags: [v0.1, visibility]
 parents:
   - [[req_visibility_and_availability]]
-dependents: []
+dependents:
+  - [[entity_state_document]]
+  - [[module_view]]
+  - [[specification_observable_names]]
 layer: BUSINESS
 human_name: What the player view shows and hides
 ---
@@ -20,12 +23,13 @@ The player runs the service on what its owner could really know: business figure
 ## THE RULE / LOGIC
 Visible:
 - the calendar time and tick, the game status, the speed (target and achieved) and what holds it at x1;
-- the scenario's title, company, briefing, objectives and their status;
+- the scenario's title and briefing (which describes the company), its objectives and their status;
 - the architecture: boxes (id, kind, label, size and its specs), lines, segments (id, label, price);
 - the catalogue entries the scenario makes available, with prices;
 - each box's sensor metrics: cpu and mem per minute, or no data, with 14 days of history;
 - what the player started: an action's progress ("app restarting, up at 10:42:30") and the action log;
 - customers (per segment and in total), monthly recurring revenue (count × price), cash balance, the ledger, the unbilled hosting of the current month;
+- what the scenario fixes of the company's economy: the recurring expense lines (id, label, monthly amount) and the overdraft. They are scenario constants, not observables: no alert rule watches them;
 - notices; the player's alert rules, their alerts' states and the alert log;
 - the available actions; at the end, the player result.
 

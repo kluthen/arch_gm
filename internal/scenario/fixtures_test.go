@@ -82,6 +82,7 @@ var invalidFixtures = map[string][]fixture{
 	"id-not-folder-name/scenario.yaml":         {{3, CodeIDNotFolderName, 4, "id"}},
 	"base-mem-above-ram.yaml":                  {{3, CodeBaseMemAboveRAM, 24, "architecture.boxes[0].params.base_mem_mb"}},
 	"recover-after-missing.yaml":               {{3, CodeRecoverAfter, 66, "events[0].params.recover_after"}},
+	"market-size-below-initial-customers.yaml": {{3, CodeMarketSize, 45, "customers.segments[0].acquisition.market_size"}},
 }
 
 func checkFindings(t *testing.T, got Findings, want []fixture) {
@@ -180,7 +181,7 @@ func TestInvalidFixtures(t *testing.T) {
 		CodeReservedID, CodeDuplicateID, CodeUnknownReference, CodeSizeForMismatch, CodeEndNotAfterStart,
 		CodeSpanTooLong, CodeInstantOutside, CodeWindowReversed, CodeTimeoutTooShort, CodeRiseBelowFall,
 		CodeCurrency, CodeSizeNotAvailable, CodeNoObjective, CodeTopology, CodeIDNotFolderName,
-		CodeBaseMemAboveRAM, CodeRecoverAfter,
+		CodeBaseMemAboveRAM, CodeRecoverAfter, CodeMarketSize,
 	} {
 		if !codes[code] {
 			t.Errorf("no fixture is refused with %s", code)
@@ -241,6 +242,58 @@ func TestRecoverAfterWithAutoOnly(t *testing.T) {
 	one(t, findings(t, standIns(t), data, Input{}), StageSemantics, CodeRecoverAfter, "events[1].params.recover_after")
 }
 
+// A segment's market_size, when given, is at least its initial_customers:
+// one below them is refused, one equal to them loads, and one left out loads.
+//
+// @test-link [[rule_validator_reference_checks]]
+func TestMarketSizeAgainstInitialCustomers(t *testing.T) {
+	for name, reg := range map[string]*registry.Set{"stand-ins": standIns(t), "real entries": realEntries(t)} {
+		t.Run(name, func(t *testing.T) {
+			below := edit(t, `per_month: 4}`, `per_month: 4, market_size: 9}`)
+			f := one(t, findings(t, reg, below, Input{}), StageSemantics, CodeMarketSize, "customers.segments[0].acquisition.market_size")
+			if !strings.Contains(f.Message, "9") || !strings.Contains(f.Message, "10") {
+				t.Errorf("message %q does not name both counts", f.Message)
+			}
+			equal := edit(t, `per_month: 4}`, `per_month: 4, market_size: 10}`)
+			if _, err := Load(reg, equal, Input{}); err != nil {
+				t.Fatalf("market_size equal to initial_customers: %v", err)
+			}
+			if _, err := Load(reg, readFile(t, example), Input{}); err != nil {
+				t.Fatalf("no market_size: %v", err)
+			}
+		})
+	}
+}
+
+// journey is reserved, as every observable name: a box or a segment whose id
+// is journey is refused.
+//
+// @test-link [[req_scenario_values]]
+// @test-link [[specification_observable_names]]
+func TestJourneyIsReserved(t *testing.T) {
+	reg := standIns(t)
+	rename := func(pairs ...string) []byte {
+		return []byte(strings.NewReplacer(pairs...).Replace(string(readFile(t, example))))
+	}
+	box := rename("{id: db,", "{id: journey,", "to: db}", "to: journey}", "{box: db,", "{box: journey,", "db: [db-1]", "journey: [db-1]")
+	f := one(t, findings(t, reg, box, Input{}), StageSemantics, CodeReservedID, "architecture.boxes[1].id")
+	if !strings.Contains(f.Message, "journey") {
+		t.Errorf("message %q does not name journey", f.Message)
+	}
+	segment := rename("id: bakeries", "id: journey", "from: bakeries", "from: journey")
+	one(t, findings(t, reg, segment, Input{}), StageSemantics, CodeReservedID, "customers.segments[0].id")
+}
+
+// realEntries is the registry with the real content entries.
+func realEntries(t testing.TB) *registry.Set {
+	t.Helper()
+	reg := registry.NewSet()
+	if err := content.Register(reg); err != nil {
+		t.Fatal(err)
+	}
+	return reg
+}
+
 // Against the real entries, the per-rule fixtures of the checks keyed on
 // parameter names give the same findings as against the stand-ins, the
 // MS §10.4 example loads, and an objective whose on equals end loads.
@@ -254,7 +307,7 @@ func TestRealEntries(t *testing.T) {
 	}
 	for _, name := range []string{
 		"timeout-too-short.yaml", "rise-time-below-fall-time.yaml", "unknown-reference-journey-step.yaml",
-		"base-mem-above-ram.yaml", "recover-after-missing.yaml",
+		"base-mem-above-ram.yaml", "recover-after-missing.yaml", "market-size-below-initial-customers.yaml",
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := LoadFile(reg, filepath.Join(invalidDir, name))

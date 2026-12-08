@@ -1,6 +1,6 @@
 ---
 id: specification_state_encoding
-status: DRAFT
+status: REVIEW
 type: SPECIFICATION
 layer: ARCHITECTURE
 human_name: The canonical state encoding and the daily checkpoint
@@ -10,6 +10,7 @@ version: 0.1
 priority: 2
 parents:
   - [[req_deterministic_simulation]]
+  - [[rule_alert_evaluation_points]]
   - [[rule_daily_state_checkpoints]]
 ---
 
@@ -19,7 +20,7 @@ parents:
 Two games are equal exactly when their encoded states are, so a hash dates the first day two plays differ, and the same bytes can restore a game between two ticks.
 
 ## THE RULE / LOGIC
-- The encoding is the whole simulation state between two ticks, as bytes. An integer, a count or a length is an int64, little-endian; a float64 is its IEEE 754 bits as a uint64, little-endian; a boolean or an enumeration is one byte (its values numbered from 0 in their declared order); a string is its byte length then its UTF-8 bytes. A list whose length the play can change (a box's meter usage, the ledger's journal, the final tick's failures) is its length then its items; a section whose count the scenario and the registry set fix (the boxes, a box's sensor readings, the segments, the path's steps, the events, the objectives) carries no length prefix. No padding, no map, no pointer.
+- The encoding is the whole simulation state between two ticks, as bytes. An integer, a count or a length is an int64, little-endian; a float64 is its IEEE 754 bits as a uint64, little-endian; a boolean or an enumeration is one byte (its values numbered from 0 in their declared order); a string is its byte length then its UTF-8 bytes. A list whose length the play can change (a box's meter usage, the ledger's journal, the final tick's failures, the alert rules) is its length then its items; a section whose count the scenario and the registry set fix (the boxes, a box's sensor readings, the segments, the path's steps, the events, the objectives) carries no length prefix. No padding, no map, no pointer.
 - Its sections, in this order:
   1. Header: the bytes archgm-state, with no length prefix, then the encoding version, 1.
   2. Clock: the tick the game is at; the status (running, ended).
@@ -30,10 +31,10 @@ Two games are equal exactly when their encoded states are, so a hash dates the f
   7. Events, in file order: not yet fired, fired with effect, fired without effect, or left out.
   8. Objectives, in file order: pending, met, failed or unresolved.
   9. The final tick's failures, empty while the game runs: each −1 for bankruptcy, else the failed objective's index, in order.
-  The alert rules and their alerts are a section added after these by the change that brings them.
-- Not encoded: the speed; the notices and their outbox, and every journal the session keeps; player actions waiting for their tick (they are the session's action log); and anything the scenario alone gives (prices, parameters, the models' constants, the events' drawn ticks). A field added to the state is added to its section in the same change.
+  10. Alerts: the rules, a list in the order they were set, each as its id, its condition as the player set it, and its alert's state (resolved, firing, acknowledged).
+- Not encoded: the speed; the notices and their outbox, the alert changes and their outbox, and every journal the session keeps; the observables' last-tick and last-minute flow values, which are outputs; which rules were set in the tick being run, which never outlives its tick; player actions waiting for their tick (they are the session's action log); and anything the scenario alone gives (prices, parameters, the models' constants, the events' drawn ticks). A field added to the state is added to its section in the same change.
 - The state hash is the SHA-256 of the encoding, written sha256: then 64 lowercase hexadecimal digits.
-- A checkpoint is recorded on every tick t whose end is a UTC midnight (start + t + 1 is 00:00 UTC), once the whole tick has run, every step included: it is (t + 1, the hash of the state then), t + 1 being the tick the game is at. It hashes the state between two ticks, the state a snapshot restores. A game that ends on such a tick still records it.
+- A checkpoint is recorded on every tick t whose end is a UTC midnight (start + t + 1 is 00:00 UTC), once the whole tick has run, every step included, the alert step last: it is (t + 1, the hash of the state then), t + 1 being the tick the game is at. It hashes the state between two ticks, the state a snapshot restores. A game that ends on such a tick still records it.
 - Decoding is not built: the snapshots bring the decoder, which, with the scenario fixing the counts the sections follow, gives back the same state from the bytes.
 
 ## TECHNICAL INTERFACE
@@ -41,5 +42,6 @@ internal/sim/encode.go: Game.Encode() []byte, the encoding of the current state;
 
 ## EXPECTATION
 - Two states differing in any encoded field hash differently; two identical plays have identical checkpoints.
+- Two games differing only in their alert rules or their alerts' states hash differently.
 - A game started at 00:00 UTC records its first checkpoint at tick 86400.
 - The speed, the notices and the session's journals change no hash.

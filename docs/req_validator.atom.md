@@ -8,7 +8,10 @@ tags: [v0.1, validator]
 parents:
   - [[req_scenario_contract]]
 dependents:
+  - [[api_game_reads]]
   - [[entity_scenario_finding]]
+  - [[entity_validation_report]]
+  - [[module_validate]]
   - [[rule_felt_or_unnoticed_by_ablation]]
   - [[rule_validator_reference_checks]]
   - [[rule_validator_report_contents]]

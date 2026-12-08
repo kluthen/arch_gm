@@ -6,7 +6,8 @@ version: 0.1
 priority: 2
 human_name: Felt or unnoticed, by ablation
 tags: [v0.1, validator, events]
-dependents: []
+dependents:
+  - [[module_validate]]
 type: RULE
 parents:
   - [[req_validator]]

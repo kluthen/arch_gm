@@ -49,6 +49,12 @@ The comparison is made up to the earlier of the two runs' ends.
 
 - Human-readable text by default; `--json` gives the same content as a
   JSON document (schema committed under `schema/`).
+- **The JSON keeps full precision; the text rounds** (D116): the text
+  form and every warning's and finding's message print a measure
+  rounded half away from zero, four decimals for a fraction of one,
+  three for seconds, one for months and customer-minutes; a nonzero
+  measure that rounds to zero prints as `< 0.0001` (its smallest step).
+  Warnings and verdicts compare the full values.
 - On success: the idle run's summary (outcome, reason, end cash, the
   lowest balance and when it was reached, customers, bad
   customer-minutes); the **runway at zero customers** (the starting cash

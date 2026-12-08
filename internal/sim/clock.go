@@ -1,9 +1,10 @@
 // Package sim is the simulation (MS §6): one Game runs a game tick by tick
 // from a checked scenario, the registry set and the player actions queued
 // for each tick, and hands its caller what the ticks produced: notices,
-// daily checkpoints, the state hash and, at the end, the result. It never
-// reads the wall clock and decides nothing about when to stop beyond the
-// game's own end. It calls the registry entries only through the
+// alert changes, daily checkpoints, the state hash and, at the end, the
+// result. It never reads the wall clock and decides nothing about when to
+// stop beyond the game's own end and, when its caller asks, a firing
+// alert. It calls the registry entries only through the
 // registries' interfaces and never imports the package that holds them.
 package sim
 

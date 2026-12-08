@@ -6,7 +6,8 @@ layer: BUSINESS
 tags: [v0.1, validator]
 parents:
   - [[req_validator]]
-dependents: []
+dependents:
+  - [[module_validate]]
 version: 0.1
 priority: 2
 human_name: Validator warnings

@@ -7,7 +7,8 @@ parents:
   - [[req_alert_rules]]
 type: RULE
 layer: BUSINESS
-dependents: []
+dependents:
+  - [[specification_alert_conditions]]
 version: 0.1
 priority: 2
 ---

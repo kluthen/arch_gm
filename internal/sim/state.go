@@ -21,18 +21,22 @@ import (
 // Layer is one of a tick's layers, as the layer hook names it.
 type Layer int
 
-// The layers, in the order a tick runs them (MS §6.2, §6.3). LayerDay is
-// the daily checkpoint, taken once the whole tick has run.
+// The layers, in the order a tick runs them (MS §6.2, §6.3). LayerAlerts
+// is the alert step, reported only on a tick whose alert step evaluates a
+// rule; LayerDay is the daily checkpoint, taken once the whole tick has
+// run.
 const (
 	LayerQueue Layer = iota + 1
 	LayerFlow
 	LayerMinute
 	LayerChecks
+	LayerAlerts
 	LayerDay
 )
 
 var layerNames = map[Layer]string{
-	LayerQueue: "queue", LayerFlow: "flow", LayerMinute: "minute", LayerChecks: "checks", LayerDay: "day",
+	LayerQueue: "queue", LayerFlow: "flow", LayerMinute: "minute", LayerChecks: "checks", LayerAlerts: "alerts",
+	LayerDay: "day",
 }
 
 func (l Layer) String() string {
@@ -224,6 +228,14 @@ type Game struct {
 	out    flow.Output
 	minute flow.Minute
 
+	// The observables (specification_observable_names), and what the
+	// last tick and the last minute left for the omniscient ones: outputs,
+	// not state.
+	observables []observable
+	obsByName   map[string]int // lookup only, never iterated
+	flowRan     bool           // a tick has run since the game was built
+	lastMinute  lastMinute
+
 	ledger      *ledger.Ledger
 	nextBilling int64
 	expenses    []ledger.ExpenseLine
@@ -236,16 +248,24 @@ type Game struct {
 	queue       []entry        // reused by the queue phase
 	outbox      []Notice
 	checkpoints []Checkpoint
+
+	rules       []alertRule // in the order they were set
+	alertOutbox []AlertChange
 	enc         encoder
 
 	err error // the error that made the game unusable
 }
 
-// queuedAction is a player action resolved against the registries.
+// queuedAction is a player action: a box action resolved against the
+// registries, or an alert action with its checked condition.
 type queuedAction struct {
 	Action
 	impl registry.Action
 	box  int
+
+	alert       bool
+	alertAction AlertAction
+	cond        Condition // an alert_set's
 }
 
 // New builds the state at tick 0 from a checked scenario and the registry
@@ -282,6 +302,7 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 	if err := g.buildEvents(opt.Without); err != nil {
 		return nil, err
 	}
+	g.buildObservables()
 	g.started()
 	return g, nil
 }

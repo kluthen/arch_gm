@@ -1,0 +1,65 @@
+{
+  "format": "archgm/validation-report",
+  "version": 1,
+  "engine": "0.1.0",
+  "scenario": {
+    "id": "healthy-settles-below-churn-threshold",
+    "sha256": "4f0e0ff89ae0de0225b3c95d260f8bf0f76a528eac8a07aca6d39362dba3a69a"
+  },
+  "valid": true,
+  "stage": 7,
+  "findings": [],
+  "idle": {
+    "outcome": "lost",
+    "reason": "objective_failed:1",
+    "end": "2027-02-02T00:00:00Z",
+    "cash": "350.55",
+    "lowest_balance": "5.00",
+    "lowest_balance_at": "2027-01-27T00:00:00Z",
+    "customers": 7,
+    "bad_service_customer_minutes": 12224.799999999923
+  },
+  "runway_months": 0.0625,
+  "healthy": {
+    "outcome": "won",
+    "reason": "end",
+    "customers": 9,
+    "lowest_active_apdex": 0.9998264854109609,
+    "mean_response_time": 0.06130969407292119,
+    "settle_level": 0.5050137018509794
+  },
+  "events": [
+    {
+      "id": "night-crash",
+      "kind": "crash",
+      "target": "app",
+      "expect": "unnoticed",
+      "windowed": false,
+      "tick": 93600,
+      "time": "2027-01-28T02:00:00Z",
+      "outcome": "fired_with_effect",
+      "measured": "unnoticed",
+      "max_satisfaction_difference": 0,
+      "customers_lost": 0
+    },
+    {
+      "id": "day-crash",
+      "kind": "crash",
+      "target": "app",
+      "expect": "felt",
+      "windowed": true,
+      "tick": 126827,
+      "time": "2027-01-28T11:13:47Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.5086258624777082,
+      "customers_lost": 2
+    }
+  ],
+  "warnings": [
+    {
+      "code": "healthy_settles_below_churn_threshold",
+      "message": "bakeries's satisfaction settles at 0.5050137018509794 in the healthy run, below its churn threshold, 0.7: customers leave with no incident at all"
+    }
+  ]
+}

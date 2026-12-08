@@ -15,7 +15,10 @@ versions given a package of their own (section 5.1), after wave 1;
 at wave 3's preflight, `content`'s and `registry`'s imports (section
 5.1), the daily checkpoint taken once the whole tick has run
 (sections 6.2, 6.3, 6.6) and `base_mem_mb` checked against the sizes'
-RAM (sections 11.1, 12.1).
+RAM (sections 11.1, 12.1); at wave 4's preflight, `journey` reserved
+as an identifier (section 10.3), the briefing as where the company is
+described (section 13.2) and the validation report's schema in
+`archgm schema` (section 14.5).
 This document is
 the authoritative v0.1 specification; the topic drafts it was built from
 feed it and no longer override it. Companions: the
@@ -1086,8 +1089,9 @@ After every batch of cash entries in a tick:
   are listed in the result.
 
 Cash only moves on the 1st in v0.1, so bankruptcy can only happen then.
-The player can see the cliff coming: the balance, the monthly revenue, the
-recurring expenses and the unbilled hosting are all visible.
+The player can see the cliff coming: the balance, the overdraft, the
+monthly revenue, the recurring expense lines and the unbilled hosting
+are all in the player view (section 13.2).
 
 ### 9.4 What v0.1 leaves out, and where it goes
 
@@ -1157,7 +1161,7 @@ plus the player's action log.
 
 | Value | Syntax | Notes |
 |---|---|---|
-| Identifier | `[a-z][a-z0-9-]{0,39}` | unique within its block; boxes and segments share one namespace; `customers`, `mrr`, `cash`, `unbilled`, `time` are reserved (observable names) |
+| Identifier | `[a-z][a-z0-9-]{0,39}` | unique within its block; boxes and segments share one namespace; `customers`, `mrr`, `cash`, `unbilled`, `time`, `journey` are reserved (observable names) |
 | Decimal | a YAML number or string, read from its **text** into an exact decimal, then converted once to the engine's type | `0.5`, `"0.03"`; no exponents, no `.inf`/`.nan` |
 | Money | a string, at most six decimals | `"49.00"`; converted to micro-units, within the field's range (section 9.1) |
 | Integer | a YAML integer | within the parameter's range |
@@ -1560,6 +1564,17 @@ The comparison is made up to the earlier of the two runs' ends.
 
 - Human-readable text by default; `--json` gives the same content as a
   JSON document (schema committed under `schema/`).
+- **The JSON keeps full precision; the text rounds.** The JSON's
+  numbers are the measures as computed. The text form, and every
+  warning's and finding's message (prose in both forms), prints a
+  measure rounded half away from zero to fixed decimals: four for a
+  fraction of one (Apdex, satisfaction, the settle level, a
+  satisfaction difference, an adequacy or a churn threshold), three for
+  seconds (a response time), one for months (the runway, the game's
+  length) and for customer-minutes. A measure that is not zero but
+  rounds to zero prints as `<` and the smallest step (`< 0.0001`).
+  Warnings and verdicts compare the full values, never the printed
+  ones.
 - On success: the idle run's summary (outcome, reason, end cash, the
   lowest balance and when it was reached, customers, bad
   customer-minutes); the **runway at zero customers** (the starting cash
@@ -1625,7 +1640,8 @@ playtest launcher sets it).
 
 - the calendar time and tick, the game status, the speed (target and
   achieved) and what holds it at x1;
-- the scenario's title, company, briefing, objectives and their status;
+- the scenario's title and briefing (which describes the company), its
+  objectives and their status;
 - the architecture: boxes (id, kind, label, size and its specs), lines,
   segments (id, label, price);
 - the catalogue entries the scenario makes available, with prices;
@@ -1634,8 +1650,12 @@ playtest launcher sets it).
 - what the player started: an action's progress ("app restarting, up at
   10:42:30"), the action log;
 - customers (count, per segment and in total), monthly recurring revenue
-  (count × price), cash balance, the ledger, the unbilled hosting of the
-  current month;
+  (count × price), cash balance and the unbilled hosting of the current
+  month, each with 14 days of history like the box metrics; the ledger;
+- what the scenario fixes of its economy: the recurring expense lines
+  (id, label, monthly amount) and the overdraft, in the state document's
+  `costs` object (`recurring_expenses`, then `overdraft`). They are
+  scenario constants, not observables: no alert rule watches them;
 - notices (section 11.7);
 - the player's alert rules, their alerts' states and the alert log
   (section 14.3);
@@ -1711,6 +1731,7 @@ changes it during play; v0.3's events and accepted opportunities will
 
 ```json
 {
+  "api": 1,
   "tick": 1234567,
   "actions": [
     {"kind": "restart", "target": "app", "label": "Restart App server", "params": {}},
@@ -1727,6 +1748,11 @@ changes it during play; v0.3's events and accepted opportunities will
 - `more_locked` is true when the engine knows action kinds the scenario
   does not enable: the single inert "more options locked" entry the UI
   shows.
+- **Once the game has ended the listing is empty** (`actions` `[]`,
+  `more_locked` false), whatever the three layers say: an ended game
+  takes no action. An action or an alert action submitted to an ended
+  game is refused with `game_ended` (the access model), before the
+  listing is checked.
 - Submitting an action not in the current listing is rejected with
   `action_unavailable` and changes nothing; it is not logged.
 - The alert actions are not in the listing: they are always available
@@ -1761,7 +1787,7 @@ scenario's.
 | `new(scenario)` | a game at tick 0 | loads and checks the scenario (validator stages 1–3) |
 | `load(save)` | replays a save to its tick | verifies checkpoints (section 15); starts from a valid snapshot when one is given (section 15.4) |
 | `state(view)` | the current view | section 13 |
-| `history(view, observable, from, to)` | a series | player view: minute samples, 14 days |
+| `history(view, observable, from, to)` | a series | player view: every player observable (section 13.2), business figures included, one sample per minute (a business figure's value at the minute's end), 14 days |
 | `actions(view)` | the available actions | section 13.3 |
 | `act(kind, target, params)` | accepts an action for the current tick | stamped `n`, applied in tick `n`'s queue phase (section 6.3); returns "accepted, stamped tick `n`", or `action_unavailable` / `invalid_params` / `already_pending` |
 | `alert_set(rule, condition)`, `alert_delete(rule)`, `alert_ack(rule)` | the alert actions | section 14.3; stamped and logged like `act` |
@@ -2049,7 +2075,7 @@ the save back (write then rename). Time moves only through `advance` and
 
 ```
 archgm validate <scenario.yaml> [--json] [--write]
-archgm schema   [scenario|save|api|stream]          print a JSON Schema
+archgm schema   [scenario|save|api|stream|validation-report]  print a JSON Schema
 archgm catalog  [--audience gm|player] [--format md|json]
 archgm replay   <game.json> [--verify] [--rerecord] [--events] [--stream <out.ndjson>] [--cadence <duration>] [--view ...]
 archgm bench    <scenario.yaml> [--days <n>]
@@ -2067,7 +2093,7 @@ error.
 
 ```
 POST   /v1/games                          {scenario: "<id>"} → {id}   (authors also {scenario_document} or {save})
-GET    /v1/games                          the server's games, with status
+GET    /v1/games                          the server's games (below)
 GET    /v1/games/{id}                     state       ?view=
 POST   /v1/games/{id}/join
 POST   /v1/games/{id}/leave
@@ -2085,6 +2111,12 @@ GET    /v1/games/{id}/save                authors only
 GET    /v1/games/{id}/stream              text/event-stream   ?view=&cadence=
 DELETE /v1/games/{id}
 ```
+
+**The games listing** gives, per game in creation order: `id`;
+`scenario` (`{id, title}`); `status` (`stopped`, `running` or `ended`);
+`tick` and `time`, where the game stands; and `outcome` and `reason`,
+`null` until the game ends, then the result's. Nothing else of the game
+or its scenario.
 
 #### Local only, and guarded
 
@@ -2123,8 +2155,10 @@ played through it, so it guards what it can:
 
 **Server-sent events, not WebSocket**, for the stream: the stream
 only flows from server to client, actions are ordinary POSTs, SSE needs
-no dependency, reconnects natively (`Last-Event-ID` is the message
-sequence number), and passes proxies. The message format is
+no dependency, reconnects natively, and passes proxies. A reconnected
+stream starts afresh, at `hello` with `seq` 1: the server keeps no past
+messages to resume from, so it ignores `Last-Event-ID`, and the client
+catches up from the state and the journals (`since`). The message format is
 transport-neutral, so a WebSocket transport can be added beside it if
 the UI needs one.
 
@@ -2156,7 +2190,7 @@ message per line). It is rendered through a view, like everything else.
 | Type | When | Content |
 |---|---|---|
 | `hello` | first | api version, game id, scenario id and title, start, end, view, the list of observables in the view |
-| `frame` | each cadence interval | the span (`from_tick`, `to_tick`), time, status; per box and observable `{min, max, mean, last}` over the samples in the span, or `null` for no data; business figures (customers, MRR, cash, unbilled); live games add `speed: {target, achieved}` |
+| `frame` | each cadence interval | the span (`from_tick`, `to_tick`), time, status; per box and observable `{min, max, mean, last, samples}`: `samples` counts the minute samples in the span, the four values aggregate them, each `null` for no data; a span that closes no minute (`samples` 0, as most live frames at low speed) repeats the latest sample, so `null` there means that sample was "no data", never that no minute ended; business figures (customers, MRR, cash, unbilled); live games add `speed: {target, achieved}` |
 | `notice` | each notice | the notice |
 | `action` | each applied action, alert actions included | the log entry |
 | `alert` | each alert change: firing, resolved, acknowledged, rule deleted | the rule, the new state, the observed value, the tick |

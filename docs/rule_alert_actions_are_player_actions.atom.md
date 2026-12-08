@@ -9,7 +9,9 @@ human_name: Alert actions are player actions, always available
 parents:
   - [[req_alert_rules]]
 tags: [v0.1, alerting, actions]
-dependents: []
+dependents:
+  - [[module_alert_engine]]
+  - [[specification_alert_conditions]]
 ---
 
 # Alert actions are player actions, always available

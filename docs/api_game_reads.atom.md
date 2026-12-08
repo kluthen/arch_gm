@@ -1,0 +1,38 @@
+---
+id: api_game_reads
+status: REVIEW
+version: 0.1
+parents:
+  - [[req_validator]]
+  - [[req_visibility_and_availability]]
+  - [[rule_observables_granted_by_sensors]]
+  - [[rule_preconditions_depend_on_visible_state]]
+dependents: []
+type: API
+priority: 2
+human_name: sim: what views, alert rules and the validator read of a game
+tags: [v0.1, architecture, simulation, visibility]
+layer: ARCHITECTURE
+---
+
+# sim: what views, alert rules and the validator read of a game
+
+## INTENT
+The views, the alert rules and the validator read a game through one surface of sim, so none of them reaches into the simulation's internals and none reads more than it needs.
+
+## THE RULE / LOGIC
+- The observables (specification_observable_names): Game.Observables() []ObservableInfo, the game's observables in their fixed order, each with Name, Unit (UnitPercent, UnitCount, UnitMoney, UnitNumber) and Grant (the game, a sensor's name, or empty for an omniscient-only observable); Game.Lookup(name string) (int, bool), an observable's index in that list; Game.Value(i int) Value, its value now. A Value holds Data (false for no data), Int (a percent, a count, or money in micro-units) and Float (a number). A caller resolves a name once and reads its value as often as it steps, with no name lookup per read.
+- The structured reads, beside the accessors the game already has (Tick, Now, EndTick, Ended, Boxes, BoxState, BoxSize, OwnActionInProgress, Readings, SensorObservables, Customers, Balance, Objectives, Events, Result, Checkpoints):
+  - Segments() []SegmentStatus: per segment in scenario order, its ID, Customers and PricePerMonth.
+  - OwnAction(i int) (OwnAction, bool): the player's own restart or resize in progress on box i, and false when there is none: Kind (restart while the box is restarting, resize while it is resizing), Size (the new size, for a resize) and UpAt (the tick of its completion). It never shows a change that is not the player's own: a crash, a recovery or an out-of-memory restart.
+  - BoxStatus(i int) BoxStatus: box i's whole state, for the omniscient view: State, Size, BilledSize, Own and Pending (the completion's tick, −1 when none).
+  - Alerts() []AlertStatus, the alert rules and their alerts' states (module_alert_engine).
+- Every read returns a value or a copy and changes neither the game nor its outputs.
+
+## TECHNICAL INTERFACE
+internal/sim/observables.go: ObservableInfo, Unit and its four values, Value, Game.Observables, Game.Lookup, Game.Value, SegmentStatus and Game.Segments, OwnAction and Game.OwnAction, BoxStatus and Game.BoxStatus. Read by internal/view, internal/avail, internal/validate and the alert engine.
+
+## EXPECTATION
+- Lookup finds every name Observables lists, and nothing else.
+- OwnAction is false for a box down after a crash, recovering automatically, or restarting after running out of memory, and true with its kind, size and completion tick while the player's own restart or resize runs.
+- Reading every observable and every accessor leaves the state hash unchanged.

@@ -22,8 +22,8 @@ const FormatName = "archgm/scenario"
 var Versions = []int64{1}
 
 // ReservedNames are the identifiers no id may take: they are observable
-// names (MS §10.3).
-var ReservedNames = []string{"cash", "customers", "mrr", "time", "unbilled"}
+// names, the journey's among them (MS §10.3).
+var ReservedNames = []string{"cash", "customers", "journey", "mrr", "time", "unbilled"}
 
 // MaxSeed is the largest scenario seed, 2^53 − 1: every seed is exact in
 // JSON (MS §6.4).

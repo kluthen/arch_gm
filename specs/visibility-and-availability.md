@@ -31,7 +31,8 @@ playtest launcher sets it).
 
 - the calendar time and tick, the game status, the speed (target and
   achieved) and what holds it at x1;
-- the scenario's title, company, briefing, objectives and their status;
+- the scenario's title and briefing (which describes the company), its
+  objectives and their status;
 - the architecture: boxes (id, kind, label, size and its specs), lines,
   segments (id, label, price);
 - the catalogue entries the scenario makes available, with prices;
@@ -40,8 +41,13 @@ playtest launcher sets it).
 - what the player started: an action's progress ("app restarting, up at
   10:42:30"), the action log;
 - customers (count, per segment and in total), monthly recurring revenue
-  (count × price), cash balance, the ledger, the unbilled hosting of the
-  current month;
+  (count × price), cash balance and the unbilled hosting of the current
+  month, each with 14 days of history like the box metrics (D112); the
+  ledger;
+- what the scenario fixes of its economy: the recurring expense lines
+  (id, label, monthly amount) and the overdraft, in the state document's
+  `costs` object (`recurring_expenses`, then `overdraft`). They are
+  scenario constants, not observables: no alert rule watches them (D111);
 - notices ([catalogue.md](catalogue.md) §7);
 - the player's alert rules, their alerts' states and the alert log
   ([api.md](api.md) §3);
@@ -117,6 +123,7 @@ changes it during play; v0.3's events and accepted opportunities will
 
 ```json
 {
+  "api": 1,
   "tick": 1234567,
   "actions": [
     {"kind": "restart", "target": "app", "label": "Restart App server", "params": {}},
@@ -133,6 +140,11 @@ changes it during play; v0.3's events and accepted opportunities will
 - `more_locked` is true when the engine knows action kinds the scenario
   does not enable: the single inert "more options locked" entry the UI
   shows.
+- **Once the game has ended the listing is empty** (`actions` `[]`,
+  `more_locked` false), whatever the three layers say: an ended game
+  takes no action. An action or an alert action submitted to an ended
+  game is refused with `game_ended`, before the listing is checked
+  (D115).
 - Submitting an action not in the current listing is rejected with
   `action_unavailable` and changes nothing; it is not logged.
 - The alert actions are not in the listing: they are always available

@@ -361,3 +361,301 @@ For the owner (end review, nothing blocks):
   surface once promoted.
 
 Open gates: G4, G5, G6. Branch `v0.2-prep` still open.
+
+## Wave 4 — chunks 13, 14, 15, 16
+
+Started 2026-12-08. Branch `v0.1-w4`, worktree
+`/home/bastien/work/arch_gm-wt/v0.1-w4`, cut from `main` at 28a8103. κ = 3.
+
+**Preflight** (documentalist, ef16d1a): every chunk proceeds; chunk 15 has
+a delegated business sign-off (`req_headless_tools` gains
+`validation-report`, call L63).
+
+| Chunk | Verdict | Captures |
+|---|---|---|
+| 13 | proceed | W4-a: `specification_observable_names`, `api_game_reads`, `specification_alert_conditions`, `module_alert_engine`, `entity_alert_change` (+ `specification_state_encoding` section 10) |
+| 14 | proceed | W4-b: `module_view`, `entity_state_document`, `module_availability`, `entity_actions_listing` |
+| 15 | proceed (L63) | W4-c: `module_validate`, `entity_validation_report` |
+| 16 | proceed | none (the bench serves `req_performance_budget`) |
+
+The preflight's corrections went to spec-writer as plan v11 (c7a01a8):
+- D108: chunk 15 depends on 13, so the in-wave edges are 13 → 14, 15.
+- D109: `archgm schema validation-report`; §13.2's "company" corrected.
+- D110: `journey` becomes a reserved identifier, built by chunk 15.
+- Calls L63 and L64; the chunks' Files, Atoms and Revisions lines.
+
+Order: chunks 13, 15 and 16 start together. Chunk 15 builds against W4-a
+with test doubles until 13 merges, as chunk 11 did in wave 3. Whichever of
+13 and 16 merges second adapts `Step(n, false)`. Chunk 14 follows 13.
+
+For the owner's end review: the preflight's eight design calls (the resize
+size enum found by the parameter name; conditions stored as typed; flow
+values as outputs, not state; the validator's measure definitions; the new
+finding codes; the report's `format`/`version`; the state document without
+journals; the state encoding staying at version 1); every W4 capture on the
+contract surface once promoted.
+
+**Chunk 16** merged 9b3d4b8 (a828822), first of the wave. The chunk owner's run
+(machine busy) gave 167 ns per tick and a six-week idle run of 0.61 s; the
+figure of record (M2) is taken at the gate. Chunk 13 adapts the bench's
+`Step` calls when it merges (passed on).
+Figures: 1 agents, 32 tool calls, 2.4M tokens in / 24k out, max context 97k, $1.39 at API prices
+
+**Chunk 13** merged 5752ccd (13a ca6e0d1 / ece534f, 13b 1bb0fad). Every
+Done-when item passed. The daily checkpoint now comes after the alert step
+(D98). Chunk 15 told to merge the wave branch and use the real API; chunk 14
+started.
+Figures: 1 agents, 42 tool calls, 4.8M tokens in / 56k out, max context 165k, $2.83 at API prices
+
+### Paused (2026-12-08, the owner: "pause whenever possible")
+
+**Chunk 15: paused, not merged.**
+
+Branch `v0.1-c15-validate`, worktree
+`/home/bastien/work/arch_gm-wt/v0.1-c15-validate`, kept and clean. Chunk
+13 is merged into it (fast-forward).
+
+Commits:
+- 15a `58bba22`, complete: stage 3's two changes (D102 market size, D110
+  `journey` reserved), stages 4 to 7, the ablation, the
+  `engine_error`/`not_deterministic` tests. lint and
+  `go test -race ./internal/validate ./internal/scenario` pass.
+- WIP 15b `3f29b60`: only `internal/validate/warnings.go` (8 warning codes,
+  `RunwayMonths`), untested. Do not merge as is.
+
+Done-when still open:
+- each §12.3 warning has a fixture;
+- the committed report schema equals `archgm schema validation-report`.
+
+Next for a fresh owner (15b), from the chunk owner's report:
+1. `internal/validate/report.go`: report types in
+   `entity_validation_report`'s key order; a builder from `*Outcome`; the
+   JSON encoder (indent 2, no HTML escaping, final newline, money through
+   `Amount.Display()`); the text rendering; the schema generated from the Go
+   types (its own `closedObject`-style helper, since `validate` may not
+   import `save`); an atomic write of `validation.json`.
+2. `internal/cli/validate.go`: `validate <scenario> [--json] [--write]`.
+   `--write` only for a file named `scenario.yaml` (else exit 2), written
+   whether valid or not. Exit 0 valid, 1 invalid, 2 usage or I/O.
+   `parseBenchArgs` handles flags after the file.
+3. Register in `commands.go`. Add `validation-report` to `schema.go` and to
+   the expected list in `TestSchemaRefusesUnknownDocumentAndMissingArgument`.
+4. Makefile `generate`; CLAUDE.md's generated files; `make generate` then
+   `git diff --exit-code`.
+5. Warning fixtures as few-day variants of
+   `testdata/scenarios/valid/few-days/`, one folder per warning, each with a
+   golden `validation.json`, and folder ids of 40 characters or fewer.
+   Never validate `first-server` in a test (C34).
+6. One proper 15b commit (fold in the WIP), merge `--no-ff` into
+   `v0.1-w4`, remove the worktree.
+
+Chunk owner's calls (no deviation):
+- the lowest balance is also sampled at the tick a run ends;
+- runway is null when monthly costs are ≤ 0;
+- `felt_event_after_last_billing` also fires when there is no billing day;
+- customers lost are read at the earlier run's last minute end;
+- single figures use segment 0.
+
+**Chunk 14: paused before any code**, so there is no commit. The branch
+`v0.1-c14-views` and its worktree `/home/bastien/work/arch_gm-wt/v0.1-c14-views`
+are kept and clean, at 4338219. `doc-get pack 14` had nothing unresolved.
+`view` and `avail` are already in the rules test's presentation set, so
+neither the rules test nor the Makefile needs a change.
+
+The chunk owner's design, for a fresh owner to build:
+- `internal/view/view.go`:
+  - `View` (`Player`/`Omniscient`, `Parse`, where an empty name means
+    player);
+  - `State(g, sc, v) Document`, with structs in `entity_state_document`'s
+    order, pointers for nulls, `[]` never nil;
+  - maps for name-keyed objects (byte-order keys);
+  - money via `Display()`; instants in RFC 3339 UTC (an event's instant is
+    `sc.Start` plus its tick);
+  - box metrics via `SensorObservables`, `Lookup` and `Value`; the box
+    action from `OwnAction`;
+  - the omniscient part: seed, gm_notes, `BoxStatus` (`pending_tick` null
+    at −1), `Events()` with `expect`, the omniscient-only observables,
+    `Result().Omniscient`.
+- Objective params: a `map[string]any` built from the `Block` by each
+  `Value.Type`, mirroring `scenario/values.go`'s formats (byte-order keys
+  equal spec order for every v0.1 objective), tested against
+  `scenario.Canonical`.
+- `internal/view/observables.go`: `Observables(g, v)`, where the player
+  view keeps the entries with a Grant.
+- `internal/avail/avail.go`:
+  - types `Listing`, `ListedAction`, `ParamChoice` and a local `Size`;
+  - the function is `List(g, sc, set)`, because Go can't name a type and a
+    function `Listing` (for documentalist: `module_availability` says "the
+    Listing function");
+  - three layers: boxes in order, then kinds in `availability.actions`
+    order, then `set.Actions.Lookup` and `Available(OwnActionInProgress)`;
+  - the `size` enum is `availability.sizes` minus the current size, and an
+    empty enum means the action is not listed;
+  - the label is the capitalised kind plus the box label;
+  - `more_locked` is true when the registry has an action the scenario
+    lacks;
+  - `Listing.Find(kind, target)`.
+- Tests:
+  - the tick-0 player JSON for the first scenario;
+  - the exact list of nine player observables;
+  - `CheckCondition` accepting an observable if and only if the player
+    view has it;
+  - three hidden-only pairs: events against no events, a moved crash
+    compared at its tick + 1, and another seed and gm_notes;
+  - own restart and resize leaving the listing;
+  - the atom's first listing;
+  - restart-only giving `more_locked`;
+  - the ended-game result.
+- Open point to report, not decide: whether the listing is empty once the
+  game has ended. The spec is silent; the plan was to leave it to the
+  three layers and flag it.
+
+**v0.2 preparation: paused** (spec-writer, last commit 38be7a7 on
+`v0.2-prep`, `/home/bastien/work/arch_gm-wt/v0.2-prep`).
+- Written: the master spec, personas v2, the access model, the review
+  register, and build plan v3, approved under delegation (D106). The plan
+  has 17 chunks in 4 waves, starting after v0.1's release gate.
+- `ui_ux/`: Tiers 1 to 3 with direction A and a dark Projection mode,
+  validated ALIGNED.
+- 43 business atoms; dependency preflight CLEAR (Node 26, npm 12, Vue 3.5,
+  TypeScript 6, Vite 8, Tailwind 4).
+- A ux-writer follow-up (ux Q8–Q17 against D104) was asked to pause; its
+  report is pending.
+
+v0.2 asks v0.1 to confirm five points (spec O11, its review §5):
+1. Does a stream reconnecting with `Last-Event-ID` resume, or restart at
+   `seq` 1?
+2. Does the player view carry the recurring expense lines and the
+   overdraft (§9.3 yes, §13.2 silent)?
+3. Does `history` serve customers, mrr, cash and unbilled?
+4. What does `GET /v1/games` give per game?
+5. §14.7: a live frame with no new minute sample reads `null`.
+
+Points 2 to 4 could be folded into v0.1's waves 4 to 7. Point 2 touches
+chunk 14's state document now.
+
+**To resume wave 4:**
+1. Start chunk 14 with a fresh owner, from the design above.
+2. Resume chunk 15 (15b) from WIP `3f29b60`, with the notes above.
+3. When both have merged, run the wave gate: `make lint test`,
+   `make generate` with the diff; M2 (`make bench` on the idle reference
+   machine) and M2b (`archgm validate` on the first scenario, ≤ 60 s).
+4. Then the sync (chunk 13's `module_simulation` revision; chunk 15's
+   Revisions; the `List` naming), the report, and the merge.
+
+Before chunk 14 resumes, the driver should decide point 2 above (the
+expense lines and the overdraft in the player view) with spec-writer.
+
+### Resumed (2026-12-08)
+
+**κ = 2 from the resume** (the owner: "we will reduce number of parallel
+chunk to 2"). The plan's workflow delta still says κ = 3; spec-writer
+updates it at the next revision. Chunk 15b resumes from WIP `3f29b60`.
+Spec-writer gets v0.2's point 2 (the expense lines and the overdraft in
+the player view) before chunk 14 starts, as the pause asked.
+
+**v0.2's questions settled** (spec-writer, plan v12, 3cdfda7): D111 the
+player view carries the recurring expense lines and the overdraft (a
+`costs` object after `unbilled`, chunk 14); D112 `history` serves every
+player observable (chunk 17) and `GET /v1/games`'s per-game fields
+(chunk 24); D113 a reconnected stream restarts at `seq` 1 (chunk 24;
+revises `req_state_stream` at that wave's sync) and an empty-span frame
+repeats the latest sample (chunk 20); D114 κ = 2. Calls L65–L67. Chunk 14
+starts with D111 in its brief.
+
+**Chunk 15** merged 6c2b4c1 (15a 58bba22, 15b 9d64e3f). Every Done-when
+item passed; eight warning fixtures, each raising exactly its warning,
+with golden `validation.json` files; `make generate` left no diff. For the
+sync: `req_headless_tools` gains `validation-report` (D109, L63), plus the
+chunk's Revisions. For the gate: M2b on the first scenario (few-days
+validates in about 0.25 s). Risk noted: the golden reports store float
+measures in full, so an engine numerics change will need `-update` and a
+review. Chunk 14 resolves `commands.go` when it merges.
+Figures: 2 agents, 126 tool calls, 15.3M tokens in / 116k out, max context 209k, $7.12 at API prices
+
+**Chunk 14** merged d848347 (bd55834). Every Done-when item passed,
+including D111's `costs` checked byte for byte in the tick-0 player
+document and three hidden-only pairs. For the sync: D111's revisions
+(`entity_state_document`, `req_player_view`) and `avail.List` in
+`module_availability`. For spec-writer at the wave's end: is the listing
+empty once the game has ended (spec silent; code lists by the three
+layers); MS §13.3's listing example lacks `api: 1`.
+Figures: 2 agents, 68 tool calls, 6.1M tokens in / 59k out, max context 134k, $3.52 at API prices
+
+**Wave gate** (2026-12-08 18:27 UTC, armenelos, AMD Ryzen 5 PRO 8640HS,
+12 threads, go1.27.4, load about 1 before the run): `make lint test`
+passed (16 packages; race detector on avail, cli, registry, save,
+scenario, validate, version, view); `make generate` left no diff. No
+dependency changed, so no security-advisor check.
+- **M2** (`make bench`, first scenario, six weeks): 192.9 ns per tick
+  overall, 0.700 s for 3,628,800 ticks (budget: idle run ≤ 10 s, mean
+  tick ≤ 10 µs, so no macro-step chunk). Per layer: queue 28.1, flow
+  180.2, minute 4.9, checks 26.4, day 0.1 ns/tick. `BenchmarkTick`
+  192.1 ns/op, 5 B/op, 0 allocs/op.
+- **M2b** (`archgm validate` on the first scenario): 3.7 s (budget ≤ 60 s),
+  valid, stages 1 to 7. Both events behave as declared (night crash
+  unnoticed; day crash felt, 12 customers lost). It raises two warnings,
+  `resize_pointless` (the app's cpu peaks at 24% in the idle run) and
+  `runway_longer_than_game` (10 months against a 1.38-month game), for
+  spec-writer to judge against the first scenario's design.
+- Seen in passing: the text report prints raw floats
+  (`51307.19999999855`, `0.9995912971442467`); a display-rounding point
+  for spec-writer.
+
+**Sync** (documentalist, 1cc96fb, 1931b25). It applied every Revision:
+chunk 13's `module_simulation` (D98); chunk 14's `entity_state_document`
+and `req_player_view` (D111); chunk 15's `rule_validator_reference_checks`
+(D102), `entity_scenario_finding`, `req_headless_tools` (D109, L63),
+`req_scenario_values` and `specification_observable_names` (D110). It
+named `avail.List` in `module_availability`. Moved from DRAFT to REVIEW:
+`specification_observable_names`, `api_game_reads`, `module_alert_engine`,
+`specification_state_encoding`, `module_view`, `entity_state_document`,
+`module_availability`, `entity_actions_listing`, and after the drift
+settlement `entity_alert_change`, `specification_alert_conditions`,
+`module_validate`, `entity_validation_report`. No BUSINESS status moved.
+
+The driver settled five drifts (code right where the spec is silent, the
+spec where it speaks):
+- `entity_alert_change` names `ChangeKind`; `specification_alert_conditions`
+  `*ConditionError{Code, Condition, Reason}`;
+- `module_validate` and `entity_validation_report` take chunk 15's edge
+  cases (last-tick lowest balance, runway none at costs ≤ 0, the two
+  warnings' edge forms, sums over segments, settle level on segment 0);
+- `req_player_view` (BUSINESS) follows MS §13.2's "title and briefing
+  (which describes the company)": a delegated business sign-off.
+
+**Spec points at the wave's end** (spec-writer, plan v13, 855394a):
+- D115: the listing is empty once the game has ended, and actions sent
+  to it are refused with `game_ended`; chunk 17 builds it.
+- D116: the validator's text form rounds (four decimals for fractions,
+  three for seconds, one for months and customer-minutes; the JSON
+  keeps full precision); chunk 23 builds it.
+- Calls L68–L70: MS §13.3's example gains `api: 1`; the first scenario's
+  two warnings are as designed (MS §18.3), and chunk 30 expects exactly
+  them.
+- Carried into chunks 17, 23 and 30.
+
+**Report.** Chunks 13, 14, 15 and 16 merged; none moved. Chunk 15 and 14
+were paused at the owner's word and resumed at κ = 2 (D114) by fresh
+owners. v0.2's five questions to v0.1 were settled (D111–D113).
+- Wave cost: 14 agents, 579 tool calls, 64.3M tokens in / 494k out, max
+  context 337k, $31.51 at API prices.
+- By role: coding-leader 47%, documentalist 26%, spec-writer 15%, driver
+  12%. By chunk: 13 $2.83, 14 $3.52, 15 $7.12, 16 $1.39, outside chunks
+  $16.66.
+- Over 300k: the driver session before the pause (337k), which carried
+  waves 3 and 4; the resumed driver started fresh.
+- `doc-ids compare main v0.1-w4`: no collision. Merged into `main` under
+  the standing authority.
+
+For the owner (end review, nothing blocks):
+- calls L63 to L70 and rulings D108 to D116;
+- the five drift settlements above, `req_player_view`'s among them;
+- `internal/validate`'s tests take about 91 s under the race detector
+  (the warning fixtures each run the validator); worth trimming if
+  `make test` gets slow;
+- no fixture covers a scenario with no monthly costs (runway none);
+- the W4 captures on the contract surface once promoted.
+
+Open gates: G4, G5, G6. Branches left: `v0.2-prep` (v0.2's preparation,
+paused; a ux-writer report on ux Q8–Q17 is pending).

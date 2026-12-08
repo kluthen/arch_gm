@@ -3,7 +3,9 @@ id: rule_preconditions_depend_on_visible_state
 status: DRAFT
 human_name: Preconditions depend only on what the player can see
 tags: [v0.1, availability]
-dependents: []
+dependents:
+  - [[api_game_reads]]
+  - [[module_availability]]
 layer: BUSINESS
 parents:
   - [[req_visibility_and_availability]]
