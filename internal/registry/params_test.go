@@ -470,3 +470,23 @@ func TestSpecValidity(t *testing.T) {
 		t.Errorf("a valid specification: %v", errs)
 	}
 }
+
+// ParseDuration reads a command line's duration as a scenario's, in whole
+// seconds (MS §14.5, spec D130).
+//
+// @test-link [[api_author_commands]]
+func TestParseDuration(t *testing.T) {
+	for text, want := range map[string]time.Duration{
+		"90s": 90 * time.Second, "1h30m": 90 * time.Minute, "3d": 72 * time.Hour,
+		"0s": 0, "1d2h3m4s": 26*time.Hour + 3*time.Minute + 4*time.Second,
+	} {
+		if got, err := ParseDuration(text); err != nil || got != want {
+			t.Errorf("ParseDuration(%q) = %v, %v; want %v", text, got, err, want)
+		}
+	}
+	for _, text := range []string{"", "90", "1.5h", "30m1h", "1h1h", "250ms", "-5s", "1 h"} {
+		if got, err := ParseDuration(text); err == nil {
+			t.Errorf("ParseDuration(%q) = %v, want an error", text, got)
+		}
+	}
+}

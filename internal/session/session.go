@@ -223,10 +223,12 @@ func (s *Session) Result(v view.View) (Result, bool) {
 	return r, true
 }
 
-// Save is the save at the tick the game is at.
+// Save is the save at the tick the game is at. It records the running
+// engine's version, whatever engine wrote the save loaded: a load has
+// verified every checkpoint under this engine, so a save written back
+// carries this engine's version and its snapshot can be used.
 func (s *Session) Save() *save.Document {
 	d := save.New(s.embed.ID, s.embed.SHA256, s.embed.Document)
-	d.Engine = s.engine
 	d.Tick = s.g.Tick()
 	if s.g.Ended() {
 		d.Status = save.StatusEnded

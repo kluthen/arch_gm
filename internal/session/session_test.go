@@ -14,6 +14,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/save"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim"
+	"github.com/kluthen/arch_gm/internal/version"
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
@@ -649,5 +650,41 @@ func TestEndedGameRefusesEveryAction(t *testing.T) {
 			t.Errorf("%s: the error document: %s", name, b)
 		}
 		refused(t, s, before, err, CodeGameEnded)
+	}
+}
+
+// A save labelled with another engine whose checkpoints match loads, and
+// its Save records the running engine, so the snapshot taken then is used
+// on the next load (spec D123).
+//
+// @test-link [[api_session]]
+// @test-link [[specification_snapshot_validity]]
+func TestSaveRecordsTheRunningEngine(t *testing.T) {
+	s := newSession(t, fewDays)
+	if _, err := s.AlertSet("app-down", "app.cpu=nodata"); err != nil {
+		t.Fatal(err)
+	}
+	step(t, s, 100_000)
+	doc := reread(t, s.Save())
+	doc.Engine = "0.0.9"
+	loaded, err := Load(s.set, doc, LoadOptions{})
+	if err != nil {
+		t.Fatalf("a save of another engine whose checkpoints match: %v", err)
+	}
+	step(t, loaded, 2*86400-loaded.Tick())
+	snap, err := loaded.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := loaded.Save()
+	if out.Engine != version.EngineVersion {
+		t.Fatalf("Save records engine %s, want the running %s", out.Engine, version.EngineVersion)
+	}
+	again, err := Load(s.set, reread(t, out), LoadOptions{Snapshot: snap})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !again.FromSnapshot() {
+		t.Error("the save written back does not load from its snapshot")
 	}
 }

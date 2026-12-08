@@ -136,11 +136,14 @@ type Line struct {
 	To   string `json:"to"`
 }
 
-// Segment is one customer segment as the player sees it.
+// Segment is one customer segment as the player sees it. UTCOffset is its
+// customers' fixed UTC offset, "+01:00", as the scenario writes it: a
+// client shows times in the segments' local time from it.
 type Segment struct {
 	ID            string `json:"id"`
 	Label         string `json:"label"`
 	PricePerMonth string `json:"price_per_month"`
+	UTCOffset     string `json:"utc_offset"`
 	Customers     int64  `json:"customers"`
 }
 
@@ -319,8 +322,10 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 		d.Lines = append(d.Lines, Line{From: l.From, To: l.To})
 	}
 	for i, s := range g.Segments() {
+		spec := sc.Customers.Segments[i]
 		d.Segments = append(d.Segments, Segment{
-			ID: s.ID, Label: sc.Customers.Segments[i].Label, PricePerMonth: s.PricePerMonth.Display(), Customers: s.Customers,
+			ID: s.ID, Label: spec.Label, PricePerMonth: s.PricePerMonth.Display(),
+			UTCOffset: registry.FormatUTCOffset(spec.Params["utc_offset"].UTCOffset), Customers: s.Customers,
 		})
 	}
 	for _, z := range sc.Catalogue.Sizes {
