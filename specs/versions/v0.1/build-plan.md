@@ -767,7 +767,17 @@ checks' result (bankruptcy, then cash objectives in file order).
 
 ### Chunk 10 — Content: the v0.1 registry entries
 
-Status: planned
+Status: merged (w3, 46644b2)
+Record: 10a dfb7d3b merged c407ba9 (early, so chunk 11 could build on
+`engine.go`); 10b f564963 merged 46644b2. Added files `content/component.go`,
+`values.go`, `timings.go`; also changed `cli/cli_test.go`. Beyond the spec,
+reported to spec-writer: a stage 3 check `recover_after_with_auto_only`
+(MS §11.4, absent from §12.1's list; without it a crash with `auto` and no
+`recover_after` would panic in `Fire`), with fixture `recover-after-missing.yaml`.
+Calls: `market_size` ≥ initial customers (§8.5) stated in the entry's
+documentation, not checked; `weekly_table`'s `weekdays`/`weekend` and
+`request_response`'s `steps` required; `customer_count` with `on` = `start`
+is due at tick 0.
 Wave: 3
 Depends on: 4, 6, 7, 8, 9
 Architecture capture: W3-a (shared with chunk 11): the interfaces

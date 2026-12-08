@@ -289,3 +289,10 @@ Figures: 1 agents, 39 tool calls, 3.9M tokens in / 56k out, max context 143k, $2
 with every W3-a interface). It runs beside 10b, with test doubles for
 the entries 10b has not merged yet, and switches to the real ones before
 its final commit. It stops rather than change `engine.go`.
+
+**Chunk 10** merged 46644b2 (10a dfb7d3b / c407ba9, 10b f564963). Every
+Done-when item passed. For spec-writer at the wave's end: §12.1 should list
+`recover_after_with_auto_only`; decide whether stage 3 checks
+`market_size` ≥ initial customers (§8.5). The two-way check of notice-kind
+constants against the entries moves to chunk 11's tests (passed on).
+Figures: 1 agents, 60 tool calls, 9.2M tokens in / 76k out, max context 221k, $4.40 at API prices
