@@ -553,3 +553,12 @@ chunk to 2"). The plan's workflow delta still says κ = 3; spec-writer
 updates it at the next revision. Chunk 15b resumes from WIP `3f29b60`.
 Spec-writer gets v0.2's point 2 (the expense lines and the overdraft in
 the player view) before chunk 14 starts, as the pause asked.
+
+**v0.2's questions settled** (spec-writer, plan v12, 3cdfda7): D111 the
+player view carries the recurring expense lines and the overdraft (a
+`costs` object after `unbilled`, chunk 14); D112 `history` serves every
+player observable (chunk 17) and `GET /v1/games`'s per-game fields
+(chunk 24); D113 a reconnected stream restarts at `seq` 1 (chunk 24;
+revises `req_state_stream` at that wave's sync) and an empty-span frame
+repeats the latest sample (chunk 20); D114 κ = 2. Calls L65–L67. Chunk 14
+starts with D111 in its brief.
