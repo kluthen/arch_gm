@@ -36,17 +36,18 @@ func runAuthorState(c command, args []string, e *env) int {
 		if *asJSON {
 			return printJSON(c, e, d)
 		}
-		writeState(e.stdout, d)
+		a.writeState(e.stdout, d)
 		return exitOK
 	})
 }
 
-// writeState prints the state document in short text.
-func writeState(w io.Writer, d view.Document) {
-	fmt.Fprintf(w, "tick %d, %s: %s (ends %s)\n", d.Tick, d.Time, d.Status, d.End)
+// writeState prints the state document in short text, its times in UTC
+// and in the segments' local times.
+func (a *authorGame) writeState(w io.Writer, d view.Document) {
+	fmt.Fprintf(w, "tick %d, %s: %s (ends %s)\n", d.Tick, a.times.at(d.Time), d.Status, a.times.at(d.End))
 	fmt.Fprintf(w, "customers %d, MRR %s, cash %s, unbilled %s\n", d.Customers, d.MRR, d.Cash, d.Unbilled)
 	for _, s := range d.Segments {
-		fmt.Fprintf(w, "segment %s: %d customers at %s a month\n", s.ID, s.Customers, s.PricePerMonth)
+		fmt.Fprintf(w, "segment %s (UTC%s): %d customers at %s a month\n", s.ID, s.UTCOffset, s.Customers, s.PricePerMonth)
 	}
 	for _, b := range d.Boxes {
 		fmt.Fprintf(w, "box %s (%s, %s):", b.ID, b.Kind, b.Size.ID)
@@ -58,7 +59,7 @@ func writeState(w io.Writer, d view.Document) {
 			}
 		}
 		if b.Action != nil {
-			fmt.Fprintf(w, "; %s, up at %s", b.Action.Kind, b.Action.UpAt)
+			fmt.Fprintf(w, "; %s, up at %s", b.Action.Kind, a.times.at(b.Action.UpAt))
 		}
 		fmt.Fprintln(w)
 	}
@@ -73,7 +74,7 @@ func writeState(w io.Writer, d view.Document) {
 			fmt.Fprintf(w, "box %s: %s\n", b.ID, b.State)
 		}
 		for _, ev := range d.Omniscient.Events {
-			fmt.Fprintf(w, "event %s: %s on %s at %s: %s\n", ev.ID, ev.Kind, ev.Target, ev.Time, ev.Outcome)
+			fmt.Fprintf(w, "event %s: %s on %s at %s: %s\n", ev.ID, ev.Kind, ev.Target, a.times.at(ev.Time), ev.Outcome)
 		}
 		for _, name := range sortedKeys(d.Omniscient.Observables) {
 			if f := d.Omniscient.Observables[name]; f != nil {
@@ -84,7 +85,7 @@ func writeState(w io.Writer, d view.Document) {
 		}
 	}
 	if d.Result != nil {
-		fmt.Fprintf(w, "result: %s (%s)\n", d.Result.Outcome, d.Result.Reason)
+		fmt.Fprintf(w, "result: %s (%s) at %s\n", d.Result.Outcome, d.Result.Reason, a.times.at(d.Result.End))
 	}
 }
 

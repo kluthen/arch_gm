@@ -39,13 +39,13 @@ func runAuthorAdvance(c command, args []string, e *env) int {
 		before := len(a.s.Notices(from))
 		stop, err := a.step(int64(d/time.Second), false)
 		if err != nil {
-			return refusal(c, e, *asJSON, err)
+			return a.refusal(c, e, *asJSON, err)
 		}
 		r := a.report(stop.Reason.String(), stop.Ticks, a.s.Notices(from)[before:])
 		if *asJSON {
 			return printJSON(c, e, r)
 		}
-		r.write(e.stdout)
+		a.writeReport(e.stdout, r)
 		return exitOK
 	})
 }

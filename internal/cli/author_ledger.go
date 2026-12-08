@@ -45,7 +45,7 @@ func runAuthorLedger(c command, args []string, e *env) int {
 		}
 		for _, en := range out {
 			fmt.Fprintf(e.stdout, "tick %d, %s: %s %s: %s, balance %s (%s)\n",
-				en.Tick, en.Time, en.Kind, en.Subject, en.Amount, en.BalanceAfter, en.Description)
+				en.Tick, a.times.at(en.Time), en.Kind, en.Subject, en.Amount, en.BalanceAfter, en.Description)
 		}
 		return exitOK
 	})

@@ -23,7 +23,7 @@ func runAuthorNotices(c command, args []string, e *env) int {
 		if *asJSON {
 			return printJSON(c, e, ns)
 		}
-		writeNotices(e.stdout, ns)
+		a.writeNotices(e.stdout, ns)
 		return exitOK
 	})
 }

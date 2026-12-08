@@ -61,6 +61,6 @@ func runAuthorNew(c command, args []string, e *env) int {
 		return exitUsage
 	}
 	st := s.State(view.Player)
-	fmt.Fprintf(e.stdout, "new game of %s at tick %d, %s, saved to %s\n", sc.ID, st.Tick, st.Time, *out)
+	fmt.Fprintf(e.stdout, "new game of %s at tick %d, %s, saved to %s\n", sc.ID, st.Tick, zonesOf(st.Segments).at(st.Time), *out)
 	return exitOK
 }

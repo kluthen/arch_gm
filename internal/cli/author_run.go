@@ -176,18 +176,18 @@ func runAuthorRun(c command, args []string, e *env) int {
 		for _, text := range conds {
 			sc, err := a.parseStop(text, v)
 			if err != nil {
-				return refusal(c, e, *asJSON, err)
+				return a.refusal(c, e, *asJSON, err)
 			}
 			stops = append(stops, sc)
 		}
 		r, err := a.run(stops)
 		if err != nil {
-			return refusal(c, e, *asJSON, err)
+			return a.refusal(c, e, *asJSON, err)
 		}
 		if *asJSON {
 			return printJSON(c, e, r)
 		}
-		r.write(e.stdout)
+		a.writeReport(e.stdout, r)
 		return exitOK
 	})
 }

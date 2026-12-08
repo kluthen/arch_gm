@@ -428,3 +428,76 @@ func TestAuthorRunOnObservables(t *testing.T) {
 		t.Fatal("a refused condition changed the save")
 	}
 }
+
+// state prints each segment's utc_offset; a text time prints in UTC and
+// in each distinct segment offset's local time, a JSON time in UTC only.
+//
+// @test-link [[api_author_commands]]
+// @test-link [[entity_state_document]]
+func TestAuthorLocalTimes(t *testing.T) {
+	path := newGame(t, fewDaysYAML) // bakeries at +01:00, from 2027-01-04T00:00:00Z
+	out := author(t, 0, "state", path)
+	for _, want := range []string{"segment bakeries (UTC+01:00)", "2027-01-04T00:00:00Z (2027-01-04 01:00:00 +01:00)"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("state: %q lacks %q", out, want)
+		}
+	}
+	out = author(t, 0, "state", path, "--json")
+	if !strings.Contains(out, `"price_per_month": "49.00",
+      "utc_offset": "+01:00",
+      "customers": 10`) || strings.Contains(out, "01:00:00 +01:00") {
+		t.Errorf("state --json: %q", out)
+	}
+	out = author(t, 0, "advance", path, "90s")
+	if !strings.Contains(out, "advanced 90 ticks to tick 90, 2027-01-04T00:01:30Z (2027-01-04 01:01:30 +01:00)") {
+		t.Errorf("advance: %q", out)
+	}
+
+	z := zonesOf([]view.Segment{{ID: "a", UTCOffset: "+01:00"}, {ID: "b", UTCOffset: "-05:30"}, {ID: "c", UTCOffset: "+01:00"}})
+	if got, want := z.at("2027-01-04T10:00:00Z"), "2027-01-04T10:00:00Z (2027-01-04 11:00:00 +01:00, 2027-01-04 04:30:00 -05:30)"; got != want {
+		t.Errorf("at = %q, want %q", got, want)
+	}
+}
+
+// A --param value is read as JSON when it parses as JSON, else as a
+// string; nothing is coerced afterwards.
+//
+// @test-link [[api_author_commands]]
+func TestAuthorParams(t *testing.T) {
+	ps := params{}
+	for _, kv := range []string{"replicas=2", "size=large", `label="2"`, "on=true"} {
+		if err := ps.Set(kv); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for k, want := range map[string]string{"replicas": `2`, "size": `"large"`, "label": `"2"`, "on": `true`} {
+		if got := string(ps[k]); got != want {
+			t.Errorf("--param %s: %s, want %s", k, got, want)
+		}
+	}
+	if err := ps.Set("size=small"); err == nil {
+		t.Error("a parameter given twice is accepted")
+	}
+
+	path := newGame(t, fewDaysYAML)
+	if out := author(t, 1, "act", path, "resize", "app", "--param", "size=2"); !strings.Contains(out, "invalid_params") {
+		t.Errorf("a number for a size: %q", out)
+	}
+	author(t, 0, "act", path, "resize", "app", "--param", `size="vm-2"`)
+}
+
+// author new removes a snapshot left beside its save by an earlier game.
+//
+// @test-link [[api_author_commands]]
+// @test-link [[specification_snapshot_validity]]
+func TestAuthorNewRemovesTheSnapshot(t *testing.T) {
+	path := newGame(t, fewDaysYAML)
+	author(t, 0, "advance", path, "1d1h")
+	if _, err := os.Stat(save.SnapshotPath(path)); err != nil {
+		t.Fatalf("no snapshot after a checkpoint: %v", err)
+	}
+	author(t, 0, "new", fewDaysYAML, "--save", path)
+	if _, err := os.Stat(save.SnapshotPath(path)); !os.IsNotExist(err) {
+		t.Fatalf("the snapshot is left beside the new save: %v", err)
+	}
+}

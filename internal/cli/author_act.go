@@ -72,7 +72,7 @@ func runAuthorAct(c command, args []string, e *env) int {
 	return withSave(c, pos[0], e, func(a *authorGame) int {
 		n, err := a.s.Act(pos[1], target, ps)
 		if err != nil {
-			return refusal(c, e, *asJSON, err)
+			return a.refusal(c, e, *asJSON, err)
 		}
 		return accepted(c, e, *asJSON, n)
 	})

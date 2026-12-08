@@ -80,7 +80,7 @@ func runAuthorHistory(c command, args []string, e *env) int {
 		}
 		series, err := a.s.History(view.Player, pos[1], from, to)
 		if err != nil {
-			return refusal(c, e, *asJSON, err)
+			return a.refusal(c, e, *asJSON, err)
 		}
 		r := historyReport{API: session.API, Observable: series.Observable, Unit: series.Unit.String(), Samples: []sampleReport{}}
 		for _, s := range series.Samples {
@@ -91,9 +91,9 @@ func runAuthorHistory(c command, args []string, e *env) int {
 		}
 		for _, s := range r.Samples {
 			if s.Value == nil {
-				fmt.Fprintf(e.stdout, "%s nodata\n", s.Time)
+				fmt.Fprintf(e.stdout, "%s nodata\n", a.times.at(s.Time))
 			} else {
-				fmt.Fprintf(e.stdout, "%s %v\n", s.Time, s.Value)
+				fmt.Fprintf(e.stdout, "%s %v\n", a.times.at(s.Time), s.Value)
 			}
 		}
 		return exitOK

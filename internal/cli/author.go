@@ -12,6 +12,7 @@ import (
 	"io"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/save"
 	"github.com/kluthen/arch_gm/internal/session"
 	"github.com/kluthen/arch_gm/internal/sim"
@@ -32,6 +33,53 @@ type authorGame struct {
 	// passed, captured while the session was at it; nil when it passed
 	// none, and the snapshot beside the save is then left as it is.
 	snap *save.Snapshot
+	// times prints a time in UTC and in the segments' local times.
+	times localTimes
+}
+
+// localTimes are the distinct UTC offsets among the segments, in segment
+// order: a time printed as text shows in UTC, then in each of them (MS
+// §14.5). A JSON document's times are UTC instants only.
+type localTimes []*time.Location
+
+// zonesOf is the distinct offsets of the state document's segments.
+func zonesOf(segments []view.Segment) localTimes {
+	var out localTimes
+	seen := map[string]bool{}
+	for _, s := range segments {
+		if seen[s.UTCOffset] {
+			continue
+		}
+		seen[s.UTCOffset] = true
+		minutes, err := registry.ParseUTCOffset(s.UTCOffset)
+		if err != nil {
+			panic(fmt.Sprintf("cli: segment %s's utc_offset: %v", s.ID, err))
+		}
+		out = append(out, time.FixedZone(s.UTCOffset, minutes*60))
+	}
+	return out
+}
+
+// localLayout is how a local time prints: the date, the time and its
+// offset.
+const localLayout = "2006-01-02 15:04:05 -07:00"
+
+// at is an RFC 3339 instant as text prints it: the instant, then its
+// local time in each offset, "2027-01-04T10:00:00Z (2027-01-04 11:00:00
+// +01:00)". Anything else prints as it is.
+func (z localTimes) at(instant string) string {
+	t, err := time.Parse(time.RFC3339, instant)
+	if err != nil || len(z) == 0 {
+		return instant
+	}
+	out := instant + " ("
+	for i, loc := range z {
+		if i > 0 {
+			out += ", "
+		}
+		out += t.In(loc).Format(localLayout)
+	}
+	return out + ")"
 }
 
 // authorArgs parses args with fs, flags and arguments in any order, and
@@ -75,8 +123,9 @@ func withSave(c command, path string, e *env, do func(a *authorGame) int) int {
 		fmt.Fprintf(e.stderr, "archgm %s: %s: %v\n", c.fullName(), path, err)
 		return exitRejected
 	}
-	a := &authorGame{path: path, s: s}
-	if now, err := time.Parse(time.RFC3339, s.State(view.Player).Time); err == nil {
+	st := s.State(view.Player)
+	a := &authorGame{path: path, s: s, times: zonesOf(st.Segments)}
+	if now, err := time.Parse(time.RFC3339, st.Time); err == nil {
 		a.start = now.Unix() - s.Tick()
 	} else {
 		panic(fmt.Sprintf("cli: the state document's time: %v", err))
@@ -146,7 +195,7 @@ func (a *authorGame) capture() {
 // asJSON, its document on stdout; a game_ended refusal also prints the
 // result it carries, the player view's. Its status is 1 for a session
 // error, 2 otherwise.
-func refusal(c command, e *env, asJSON bool, err error) int {
+func (a *authorGame) refusal(c command, e *env, asJSON bool, err error) int {
 	var se *session.Error
 	if !errors.As(err, &se) {
 		fmt.Fprintf(e.stderr, "archgm %s: %v\n", c.fullName(), err)
@@ -158,9 +207,15 @@ func refusal(c command, e *env, asJSON bool, err error) int {
 			return status
 		}
 	} else if se.Result != nil {
-		writeResult(e.stdout, *se.Result)
+		a.writeResult(e.stdout, *se.Result)
 	}
 	return exitRejected
+}
+
+// writeResult prints a result in short text, its end in local times too.
+func (a *authorGame) writeResult(w io.Writer, r session.Result) {
+	r.End = a.times.at(r.End)
+	writeResult(w, r)
 }
 
 // printJSON prints document d as archgm prints documents.
@@ -224,13 +279,19 @@ func (a *authorGame) report(reason string, ticks int64, ns []sim.Notice) stepRep
 		Status: st.Status, Notices: a.notices(ns)}
 }
 
-func writeNotices(w io.Writer, ns []noticeReport) {
+func (a *authorGame) writeNotices(w io.Writer, ns []noticeReport) {
 	for _, n := range ns {
-		fmt.Fprintf(w, "notice at tick %d, %s: %s %s: %s\n", n.Tick, n.Time, n.Severity, n.Kind, n.Text)
+		fmt.Fprintf(w, "notice at tick %d, %s: %s %s: %s\n", n.Tick, a.times.at(n.Time), n.Severity, n.Kind, n.Text)
 	}
 }
 
-func (r stepReport) write(w io.Writer) {
-	fmt.Fprintf(w, "stopped (%s) after %d ticks at tick %d, %s: %s\n", r.Reason, r.Ticks, r.Tick, r.Time, r.Status)
-	writeNotices(w, r.Notices)
+// writeReport prints a step's report: an advance that ran its duration
+// says so, any other stop says why.
+func (a *authorGame) writeReport(w io.Writer, r stepReport) {
+	if r.Reason == sim.StopDone.String() {
+		fmt.Fprintf(w, "advanced %d ticks to tick %d, %s: %s\n", r.Ticks, r.Tick, a.times.at(r.Time), r.Status)
+	} else {
+		fmt.Fprintf(w, "stopped (%s) after %d ticks at tick %d, %s: %s\n", r.Reason, r.Ticks, r.Tick, a.times.at(r.Time), r.Status)
+	}
+	a.writeNotices(w, r.Notices)
 }

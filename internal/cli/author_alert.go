@@ -49,7 +49,7 @@ func runAuthorAlert(c command, args []string, e *env) int {
 			n, err = a.s.AlertAck(pos[2])
 		}
 		if err != nil {
-			return refusal(c, e, *asJSON, err)
+			return a.refusal(c, e, *asJSON, err)
 		}
 		return accepted(c, e, *asJSON, n)
 	})
