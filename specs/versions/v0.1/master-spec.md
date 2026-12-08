@@ -1094,7 +1094,8 @@ plus the player's action log.
   rejected.
 - **Canonical form is JSON.** After loading, the engine works on a typed
   Go value. Its canonical JSON encoding (keys in schema order, defaults
-  filled in, numbers as decimal strings) is what saves embed and what the
+  filled in, integers as JSON integers and every other number as a
+  decimal string) is what saves embed and what the
   scenario hash (SHA-256) is taken over. A scenario can also be given as
   that JSON.
 - **The schema is defined in Go** (types plus each registry entry's
@@ -1292,7 +1293,9 @@ scenarios/<id>/
     solution.save.json     the reference solution: a copy of the chosen won game
 ```
 
-The id is the folder name. Everything here is versioned in git; there is
+The id is the folder name (stage 3 of the validator checks it whenever
+the file is read as a folder's `scenario.yaml`, section 12.1).
+Everything here is versioned in git; there is
 no sealed part in v0.1: the event schedule lives in `scenario.yaml`
 and `gm_notes`, and keeping it from the player is the interface's job
 (section 13).
@@ -1489,7 +1492,7 @@ line.
 |---|---|---|
 | 1 | Parse | the YAML subset (section 10.1); `format` and `version` known |
 | 2 | Schema | every field known and typed; required fields present; values in range; every `kind` and `model` in the engine's registries |
-| 3 | References and semantics | ids unique and well-formed; every reference resolves (box sizes and their `for`, line ends, journey steps, event targets, availability entries); `start < end`, span ≤ 366 days; instants in `[start, end)` (`on` may equal `end`); `window.from ≤ window.to`; `timeout ≥ 4 × apdex_t`; `rise_time ≥ fall_time`; the currency has two decimals; each box's size is in its availability list when `resize` is available; at least one objective; the v0.1 topology rule (section 10.6) |
+| 3 | References and semantics | ids unique and well-formed; every reference resolves (box sizes and their `for`, line ends, journey steps, event targets, availability entries); `start < end`, span ≤ 366 days; instants in `[start, end)` (`on` may equal `end`); `window.from ≤ window.to`; `timeout ≥ 4 × apdex_t`; `rise_time ≥ fall_time`; the currency has two decimals; each box's size is in its availability list when `resize` is available; at least one objective; the v0.1 topology rule (section 10.6); the `id` equals its folder's name when the file is a folder's `scenario.yaml` (section 10.7) |
 | 4 | Idle and healthy runs | two full deterministic runs with no player action, each to the end or to a loss, without an engine error (NaN, infinity, invariant breach): the **idle run**, with every event, and the **healthy run**, with no event at all |
 | 5 | Events fire | in the idle run, every event's tick is before the game ended, and the event fired with effect (a crash found its target up) |
 | 6 | Felt or unnoticed | for each event, an ablation run: the idle run without that event; the two runs are compared (section 12.2) against the event's `expect` |

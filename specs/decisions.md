@@ -357,3 +357,27 @@ authoritative.
   `internal/version`,** moved there from `internal/cli` by chunk 12, so
   `save`, `session`, `stream` and `httpapi` read them without importing
   `cli`. Call L45. Now in: MS §5.1; plan v6, chunk 12.
+  *Revised by D80: chunk 6 makes the move.*
+- **D80 (2026-12-08): chunk 6 moves the versions to `internal/version`,
+  not chunk 12.** `scenario`'s "newer than this engine (archgm 0.1.0)"
+  message needs `EngineVersion` and may not import `cli`, so `scenario`,
+  not `save`, is the first package below `cli` to need it (wave 2
+  preflight). Revises D79. Call L45. Now in: plan v7, chunks 6, 12.
+- **D81 (2026-12-08): stage 3 checks that the `id` equals its folder's
+  name,** whenever the file is read as a folder's `scenario.yaml` (the
+  validator, the server, bench); a file of any other name, or a document
+  sent to the server, has no folder to match. No stage listed it, so
+  nothing enforced MS §10.7. Call L47. Now in: MS §10.7, §12.1; plan v7,
+  chunk 6.
+- **D82 (2026-12-08): in the canonical JSON, integers are JSON integers
+  and every other number a decimal string** (wave 2 preflight, capture
+  `specification_scenario_canonical_json`): reconciles MS §10.1's
+  "numbers as decimal strings" with §6.4's seed "exact in JSON"; every
+  integer of the format is below 2^53. Call L49. Now in: MS §10.1.
+- **D83 (2026-12-08): tooling is outside the intent record** (owner:
+  "atd (and links) are here for business related stuff, tooling (unless
+  explicitly linked to a business requirement) are out of atd scope").
+  No chunk captures or names a tooling atom (Makefile targets, CI jobs,
+  `check-env`, the development container, toolchain pins, harness
+  plumbing); the documentalist retired nine (980cde5). Call L50. Now in:
+  plan v7, chunks 1, 2, 16, 18, 26.
