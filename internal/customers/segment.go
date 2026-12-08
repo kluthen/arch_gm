@@ -1,0 +1,132 @@
+// Package customers holds the customer segments (MS §8, §11.2): a segment's
+// state and one model per trait, stepped once a minute on the minute's
+// integrals. It takes nothing from the registry, the flow or the ledger: the
+// simulation fills the minute's inputs and builds the models from checked
+// parameters.
+package customers
+
+// @spec-link [[module_customer_segment]]
+// @spec-link [[entity_customer_minute_inputs]]
+// @spec-link [[req_customer_model]]
+// @spec-link [[rule_segment_traits_are_models]]
+// @spec-link [[rule_slow_layers_read_minute_integrals]]
+
+import (
+	"time"
+
+	"github.com/kluthen/arch_gm/internal/detmath"
+)
+
+// KindSelfServe is the v0.1 segment kind (MS §11.2), named as the registry
+// names it.
+const KindSelfServe = "self_serve"
+
+// MinTraffic is the fewest offered requests in a minute that count as
+// traffic: below it the minute has none (MS §8.2).
+const MinTraffic = 1e-9
+
+// MinuteInputs is what the customer model reads at the end of each minute,
+// the flow's integrals over its sixty ticks (MS §7.4). The simulation fills
+// it; a later input is a new field, read by the models that need it.
+type MinuteInputs struct {
+	E    float64 // offered requests
+	XE   float64 // request-weighted Apdex sum
+	Asum float64 // activity summed over the minute's ticks
+}
+
+// HasTraffic reports whether anyone used the service in the minute.
+func (in MinuteInputs) HasTraffic() bool { return in.E >= MinTraffic }
+
+// Apdex is the minute's Apdex as customers felt it, XE / E. Meaningful only
+// when the minute has traffic.
+func (in MinuteInputs) Apdex() float64 { return in.XE / in.E }
+
+// ActiveShare is the share of the minute customers were active, Asum / 60.
+func (in MinuteInputs) ActiveShare() float64 { return in.Asum / 60 }
+
+// State is a segment's state (MS §8.1) and its counts so far. The trait
+// models read and advance it.
+type State struct {
+	Customers               int64   // N
+	Satisfaction            float64 // S, in [0, 1]
+	BaseChurnAcc            float64 // F_base, a fraction of a customer
+	DissatisfactionChurnAcc float64 // F_dis
+	AcquisitionAcc          float64 // F_acq
+	NotWon                  float64 // NW, the customers not won
+	Won                     int64   // customers won so far
+	LostUnhappy             int64   // customers lost so far, unhappy with the service
+	LostOther               int64   // customers lost so far, for other reasons
+}
+
+// Models is a segment's model for each trait with behaviour. The journey
+// and the billing are data the flow and the ledger read.
+type Models struct {
+	Activity     Activity
+	Satisfaction Satisfaction
+}
+
+// Segment is one customer segment: its state, its fixed UTC offset and its
+// trait models.
+type Segment struct {
+	ID        string
+	UTCOffset int // minutes east of UTC
+	State
+	models Models
+}
+
+// New makes a segment of initialCustomers customers at the given UTC offset,
+// in whole minutes, with every model set. Its satisfaction starts at the
+// satisfaction model's initial value and its accumulators at one half.
+func New(id string, initialCustomers int64, utcOffset int, m Models) *Segment {
+	return &Segment{
+		ID:        id,
+		UTCOffset: utcOffset,
+		State: State{
+			Customers:               initialCustomers,
+			Satisfaction:            m.Satisfaction.Initial(),
+			BaseChurnAcc:            0.5,
+			DissatisfactionChurnAcc: 0.5,
+			AcquisitionAcc:          0.5,
+		},
+		models: m,
+	}
+}
+
+// ActivityAt is the segment's activity at the UTC instant utc, read at its
+// local time.
+func (s *Segment) ActivityAt(utc time.Time) float64 {
+	return s.models.Activity.Level(utc.Add(time.Duration(s.UTCOffset) * time.Minute))
+}
+
+// MinuteResult is what changed in the segment's customers in one minute.
+type MinuteResult struct {
+	LostUnhappy int64
+	LostOther   int64
+	Won         int64
+}
+
+// Minute runs the customer model at the end of the minute that tick ends:
+// satisfaction, then churn, then acquisition. Customers won count from the
+// next tick. A non-finite result is a bug and ends the run.
+func (s *Segment) Minute(tick int64, in MinuteInputs) (MinuteResult, error) {
+	s.models.Satisfaction.Minute(&s.State, in)
+	return MinuteResult{}, s.checkFinite(tick)
+}
+
+func (s *Segment) checkFinite(tick int64) error {
+	for _, q := range []struct {
+		name string
+		v    float64
+	}{
+		{"satisfaction", s.Satisfaction},
+		{"base churn accumulator", s.BaseChurnAcc},
+		{"dissatisfaction churn accumulator", s.DissatisfactionChurnAcc},
+		{"acquisition accumulator", s.AcquisitionAcc},
+		{"customers not won", s.NotWon},
+	} {
+		if err := detmath.CheckFinite(tick, "minute", "segment "+s.ID+" "+q.name, q.v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
