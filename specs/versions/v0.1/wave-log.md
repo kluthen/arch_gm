@@ -406,3 +406,52 @@ Done-when item passed. The daily checkpoint now comes after the alert step
 (D98). Chunk 15 told to merge the wave branch and use the real API; chunk 14
 started.
 Figures: 1 agents, 42 tool calls, 4.8M tokens in / 56k out, max context 165k, $2.83 at API prices
+
+### Paused (2026-12-08, the owner: "pause whenever possible")
+
+**Chunk 15: paused, not merged.**
+
+Branch `v0.1-c15-validate`, worktree
+`/home/bastien/work/arch_gm-wt/v0.1-c15-validate`, kept and clean. Chunk
+13 is merged into it (fast-forward).
+
+Commits:
+- 15a `58bba22`, complete: stage 3's two changes (D102 market size, D110
+  `journey` reserved), stages 4 to 7, the ablation, the
+  `engine_error`/`not_deterministic` tests. lint and
+  `go test -race ./internal/validate ./internal/scenario` pass.
+- WIP 15b `3f29b60`: only `internal/validate/warnings.go` (8 warning codes,
+  `RunwayMonths`), untested. Do not merge as is.
+
+Done-when still open:
+- each §12.3 warning has a fixture;
+- the committed report schema equals `archgm schema validation-report`.
+
+Next for a fresh owner (15b), from the chunk owner's report:
+1. `internal/validate/report.go`: report types in
+   `entity_validation_report`'s key order; a builder from `*Outcome`; the
+   JSON encoder (indent 2, no HTML escaping, final newline, money through
+   `Amount.Display()`); the text rendering; the schema generated from the Go
+   types (its own `closedObject`-style helper, since `validate` may not
+   import `save`); an atomic write of `validation.json`.
+2. `internal/cli/validate.go`: `validate <scenario> [--json] [--write]`.
+   `--write` only for a file named `scenario.yaml` (else exit 2), written
+   whether valid or not. Exit 0 valid, 1 invalid, 2 usage or I/O.
+   `parseBenchArgs` handles flags after the file.
+3. Register in `commands.go`. Add `validation-report` to `schema.go` and to
+   the expected list in `TestSchemaRefusesUnknownDocumentAndMissingArgument`.
+4. Makefile `generate`; CLAUDE.md's generated files; `make generate` then
+   `git diff --exit-code`.
+5. Warning fixtures as few-day variants of
+   `testdata/scenarios/valid/few-days/`, one folder per warning, each with a
+   golden `validation.json`, and folder ids of 40 characters or fewer.
+   Never validate `first-server` in a test (C34).
+6. One proper 15b commit (fold in the WIP), merge `--no-ff` into
+   `v0.1-w4`, remove the worktree.
+
+Chunk owner's calls (no deviation):
+- the lowest balance is also sampled at the tick a run ends;
+- runway is null when monthly costs are ≤ 0;
+- `felt_event_after_last_billing` also fires when there is no billing day;
+- customers lost are read at the earlier run's last minute end;
+- single figures use segment 0.
