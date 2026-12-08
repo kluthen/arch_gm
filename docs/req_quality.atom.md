@@ -10,8 +10,6 @@ version: 0.1
 human_name: Quality: tests to the point, CI, whole-game checks
 dependents:
   - [[req_performance_budget]]
-  - [[rule_bugs_fixed_test_first]]
-  - [[rule_change_definition_of_done]]
   - [[rule_golden_replays]]
   - [[rule_whole_game_checks_by_hand]]
 ---
