@@ -126,7 +126,7 @@ before the `@` so `make check-env` still reads it):
 | 2 | 6, 7, 8, 9 | wave 1, G3 | merged (2026-12-08) |
 | 3 | 10, 11, 12 | wave 2 | merged (2026-12-08) |
 | 4 | 13, 14, 15, 16 | wave 3 | merged (2026-12-08) |
-| 5 | 17, 18, 19 | wave 4 | in progress |
+| 5 | 17, 18, 19 | wave 4 | merged (2026-12-08) |
 | 6 | 20, 21, 22, 23 | wave 5 | planned |
 | 7 | 24, 25, 26 | wave 6 | planned |
 | 8 | 27, 28, 29 | wave 7 | planned |

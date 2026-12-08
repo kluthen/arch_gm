@@ -750,3 +750,51 @@ no security-advisor check.
   verified replay of a 60-day game 1.16 s (budget ≤ 15 s).
 - `internal/validate`'s tests took 103 s, `internal/cli` 29 s and
   `internal/session` 24 s under the race detector: `make test` is slowing.
+
+**Spec points at the wave's end** (spec-writer, plan v15, 4b94179):
+- D121 (revises D117): `game_ended`'s `result` is the player view's;
+  actions take no view anywhere.
+- D122: chunk 17's calls confirmed (history sample dated at its minute's
+  start; `step` needs ticks ≥ 1; result = player result plus
+  `omniscient`).
+- D123 (overrules chunk 17): `Save()` records the running engine; chunk
+  22 builds it.
+- D124, D125: `replay --json` prints one document; no looser re-record;
+  chunk 23 reports a reference solution that "no longer wins".
+- D126: the snapshot's session part needs no checksum of its own; 64 MiB
+  cap kept.
+- D127: `internal/validate` leaves the race detector (no goroutines);
+  chunk 23.
+- Calls L75–L81; carried into chunks 20–23, 25, 26, 31.
+
+**Sync** (documentalist, 0bc016f). It applied chunk 17's and 19's
+Revisions (`req_session_operations`, `rule_unavailable_actions_absent`,
+`entity_actions_listing`, `api_game_reads`, `module_simulation`,
+`specification_state_encoding`, `module_save`), the relayed
+`module_ledger` (`Meters.Restore`), D121 and D122 in `api_session`, and
+aligned the W5 captures. Moved from DRAFT to REVIEW: `api_session`,
+`specification_session_replay`, `specification_golden_layout`,
+`api_replay_command`, `entity_snapshot_file`,
+`specification_snapshot_validity`. No drift left. Optional tags noted:
+`module_save` on `internal/save/snapshot.go`, a `@test-link` on the M3
+benchmark. For chunk 20's sync: `specification_golden_layout` and
+`api_replay_command` speak of `stream.ndjson` ahead of time.
+
+**Report.** Chunks 17, 18 and 19 merged; none moved, none stopped. 17a
+merged early so 18 started beside 17b; 19 took the freed slot.
+- Wave cost (v0.1 only): coding-leader $9.46, documentalist $5.29,
+  spec-writer $3.61, driver $2.99, so about $21.35. By chunk: 17 $3.30,
+  18 $2.52, 19 $3.65. `agent-stats wave 5` reports $65.41 over 27
+  agents because it counts, by time window, the owner's separate v0.2
+  session (ux-writer $34.45, ux-critic $9.60).
+- Largest context: a v0.2 ux-writer at 257k; in v0.1, chunk 19's owner
+  at 183k. No agent above 300k.
+- `doc-ids compare main v0.1-w5`: no collision. Merged into `main` and
+  pushed under the standing authority.
+
+For the owner (end review, nothing blocks): calls L71–L81 and rulings
+D117–D127; the W5 capture calls; when `req_session_operations` and
+`rule_unavailable_actions_absent` reach STABLE, CONTRACT item 5 needs
+its MINOR bump with the owner's sign-off.
+
+Open gates: G6. Branches left: `v0.2-prep` (the owner's other session).
