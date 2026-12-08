@@ -31,7 +31,7 @@
   <div id="spec-toolbar"></div>
 </header>
 <main class="spec-main">
-  <p class="spec-lead">The rail's "Alerts" tab, each case drawn at the rail's width: the view switch and rules heading, the new-rule form, the rule list with its states and the inline delete confirmation, the alert log, and every state the tab can be in. The story is the first scenario's day crash: on Wednesday 2027-01-20 the App server crashed at 10:38:00 UTC, the player's rule <span class="data">app-nodata</span> fired and dropped the speed from x100 to x1; the player acknowledged at 10:41:20, restarted the box (up at 10:42:30) and the alert resolved at 10:43:00. Both rules were set on Thursday 2027-01-14, after the night crash of Tuesday 01-12 02:00 UTC, which no rule saw.</p>
+  <p class="spec-lead">The rail's "Alerts" tab, each case drawn at the rail's width: the view switch and rules heading, the new-rule form, the rule list with its states and the inline delete confirmation, the alert log, and every state the tab can be in. The story is the first scenario's day crash: on Wednesday 2027-01-20 the App server crashed at 10:38:00 UTC, the player's rule <span class="data">app-nodata</span> fired at 10:39:00 and dropped the speed from x100 to x1; the player acknowledged at 10:41:20, restarted the box (up at 10:42:30) and the alert resolved at 10:43:00. Both rules were set on Thursday 2027-01-14, after the night crash of Tuesday 01-12 02:00 UTC, which no rule saw.</p>
 
   <!-- ================================================================== -->
   <section class="spec-component" id="header">
@@ -511,7 +511,7 @@
     </div>
     <p class="spec-note">The handoff does not say what Condition shows before an observable is chosen (it names a "Choose a condition." error but no empty option), nor which unit and hint Value carries then. Drawn: Condition with an empty "Choose…" option like Watch's, and Value with no unit and no hint. It also does not say whether the preview's "Choose what to watch and a condition." stays when only the value is missing (opened from a box): drawn as the handoff reads, "until the condition is complete".</p>
     <p class="spec-note">At the standard rail width the Value hint ("A whole number of percent, as the gauges show it.") is wider than what is left beside Condition, so <code>.cluster</code> wraps Value under Condition: the handoff's "Condition and Value side by side" at standard does not hold with the hint as written. Drawn as ui_common.css renders it.</p>
-    <p class="spec-note">The handoff's example list ends with "Customers: Small businesses"; the first scenario's segment is "Bakeries", so this page uses "Customers: Bakeries".</p>
+
   </section>
 
   <!-- ================================================================== -->
@@ -532,13 +532,13 @@
             <li class="list-row">
               <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
               <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
-              <div class="data ink-2">Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="data ink-2">Observed ⊘ no data · since 10:39:00 UTC</div>
               <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
               <div class="cluster"><button type="button" class="btn btn-alert btn-sm">Acknowledge</button><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
             </li>
           </ul>
         </div></div>
-        <figcaption><b>The key moment: Wed 01-20 10:41:00 UTC.</b> Sorted by id, never by state. <span class="data">app-nodata</span> is firing: solid "▲ FIRING" chip, condition in words then raw, "Observed ⊘ no data · since 10:38:00 UTC", the hold line ("Holds" a term on the first item that shows one), Acknowledge and Delete. <span class="data">app-cpu-high</span> stays resolved: a CPU with no data is not above 80%; its "since" is when it was set, on an earlier day. <span class="spec-ref">§ Rule List › Rule item, Rule id heading, State chip, Condition line, Observed line, Hold line, Acknowledge button, Delete button · § Layout Tree › Order of the rules · ux D7, D34, D50</span></figcaption>
+        <figcaption><b>The key moment: Wed 01-20 10:41:00 UTC.</b> Sorted by id, never by state. <span class="data">app-nodata</span> is firing: solid "▲ FIRING" chip, condition in words then raw, "Observed ⊘ no data · since 10:39:00 UTC", the hold line ("Holds" a term on the first item that shows one), Acknowledge and Delete. <span class="data">app-cpu-high</span> stays resolved: a CPU with no data is not above 80%; its "since" is when it was set, on an earlier day. <span class="spec-ref">§ Rule List › Rule item, Rule id heading, State chip, Condition line, Observed line, Hold line, Acknowledge button, Delete button · § Layout Tree › Order of the rules · ux D7, D34, D50</span></figcaption>
       </figure>
 
       <figure class="spec-case">
@@ -547,7 +547,7 @@
             <li class="list-row">
               <div class="list-row-head"><h4 class="data spec-focus" tabindex="-1">app-nodata</h4><span class="chip chip-warn">△ FIRING · ACKNOWLEDGED</span></div>
               <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
-              <div class="data ink-2">Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="data ink-2">Observed ⊘ no data · since 10:39:00 UTC</div>
               <div class="cluster"><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
             </li>
           </ul>
@@ -575,7 +575,7 @@
             <li class="list-row">
               <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
               <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
-              <div class="data ink-2">Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="data ink-2">Observed ⊘ no data · since 10:39:00 UTC</div>
               <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
               <div class="inline-confirm"><span>Delete rule app-nodata? Its alert resolves and stops holding the speed.</span><button type="button" class="btn btn-danger btn-sm">Delete</button><button type="button" class="btn btn-quiet btn-sm spec-focus">Cancel</button></div>
             </li>
@@ -590,7 +590,7 @@
             <li class="list-row">
               <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-warn">△ FIRING · ACKNOWLEDGED</span></div>
               <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
-              <div class="data ink-2">Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="data ink-2">Observed ⊘ no data · since 10:39:00 UTC</div>
               <div class="inline-confirm"><span>Delete rule app-nodata? Its alert resolves.</span><button type="button" class="btn btn-danger btn-sm">Delete</button><button type="button" class="btn btn-quiet btn-sm">Cancel</button></div>
             </li>
           </ul>
@@ -618,7 +618,7 @@
             <li class="list-row">
               <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
               <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
-              <div class="data ink-2">Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="data ink-2">Observed ⊘ no data · since 10:39:00 UTC</div>
               <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
               <div class="cluster"><button type="button" class="btn btn-alert btn-sm" aria-busy="true">Acknowledge</button><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
             </li>
@@ -633,7 +633,7 @@
             <li class="list-row">
               <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
               <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
-              <div class="data ink-2">Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="data ink-2">Observed ⊘ no data · since 10:39:00 UTC</div>
               <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
               <div class="cluster"><button type="button" class="btn btn-alert btn-sm spec-focus">Acknowledge</button><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
               <div aria-live="polite"><div class="field-error">Another change to rule app-nodata was accepted in this same game second. Wait for it to show, then try again if you still need to.</div></div>
@@ -662,7 +662,7 @@
       </figure>
 
     </div>
-    <p class="spec-note">At the rail's width <code>.inline-confirm</code> does not wrap: the question takes the room and the confirm's Delete and Cancel shrink until their labels touch their edges. The handoff and §4.16 do not say how the confirmation lays out when its question is long. Drawn as ui_common.css renders it.</p>
+
   </section>
 
   <!-- ================================================================== -->
@@ -684,7 +684,7 @@
             <tbody>
               <tr><td>01-20 10:43:00</td><td class="data">app-nodata</td><td class="ink-1">● resolved</td><td class="num">19%</td></tr>
               <tr><td>01-20 10:41:20</td><td class="data">app-nodata</td><td class="ink-1">△ acknowledged</td><td class="num">⊘ no data</td></tr>
-              <tr><td>01-20 10:38:00</td><td class="data">app-nodata</td><td class="ink-1">▲ fired</td><td class="num">⊘ no data</td></tr>
+              <tr><td>01-20 10:39:00</td><td class="data">app-nodata</td><td class="ink-1">▲ fired</td><td class="num">⊘ no data</td></tr>
             </tbody>
           </table>
         </div></div>
@@ -884,7 +884,7 @@
             <li class="list-row">
               <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
               <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
-              <div class="data ink-2">Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="data ink-2">Observed ⊘ no data · since 10:39:00 UTC</div>
               <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
             </li>
           </ul>
@@ -977,7 +977,7 @@
             <li class="list-row">
               <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
               <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
-              <div class="data ink-2">Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="data ink-2">Observed ⊘ no data · since 10:39:00 UTC</div>
               <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
             </li>
           </ul>
@@ -1010,7 +1010,7 @@
             <li class="list-row">
               <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
               <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
-              <div class="data ink-2">last known · Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="data ink-2">last known · Observed ⊘ no data · since 10:39:00 UTC</div>
               <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
               <div class="cluster"><button type="button" class="btn btn-alert btn-sm spec-focus" aria-disabled="true" aria-describedby="s-rc-hint">Acknowledge</button><button type="button" class="btn btn-danger btn-sm" aria-disabled="true" aria-describedby="s-rc-hint">Delete</button></div>
             </li>
@@ -1076,7 +1076,7 @@
             <li class="list-row">
               <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
               <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
-              <div class="data ink-2">Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="data ink-2">Observed ⊘ no data · since 10:39:00 UTC</div>
               <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
               <div class="inline-confirm"><span>Delete rule app-nodata? Its alert resolves and stops holding the speed.</span><button type="button" class="btn btn-danger btn-sm" aria-disabled="true" aria-describedby="s-rc-hint">Delete</button><button type="button" class="btn btn-quiet btn-sm">Cancel</button></div>
             </li>
@@ -1136,7 +1136,7 @@
             <li class="list-row">
               <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
               <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
-              <div class="data ink-2">last known · Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="data ink-2">last known · Observed ⊘ no data · since 10:39:00 UTC</div>
               <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
               <div class="cluster"><button type="button" class="btn btn-alert btn-sm" aria-disabled="true" aria-describedby="s-un-hint">Acknowledge</button><button type="button" class="btn btn-danger btn-sm" aria-disabled="true" aria-describedby="s-un-hint">Delete</button></div>
             </li>
@@ -1197,7 +1197,7 @@
             <li class="list-row">
               <div class="list-row-head"><h4 class="data" tabindex="-1">app-nodata</h4><span class="chip chip-alert">▲ FIRING</span></div>
               <div><span class="ink-1">App server CPU has no data</span> <span class="data ink-2">app.cpu=nodata</span></div>
-              <div class="data ink-2">Observed ⊘ no data · since 10:38:00 UTC</div>
+              <div class="data ink-2">Observed ⊘ no data · since 10:39:00 UTC</div>
               <div class="ink-2">‖ <button type="button" class="term" data-term="held">Holds</button> speed at x1</div>
               <div class="cluster"><button type="button" class="btn btn-alert btn-sm">Acknowledge</button><button type="button" class="btn btn-danger btn-sm">Delete</button></div>
               <div aria-live="polite"><div class="field-error">Not sent: the connection dropped. Try again.</div></div>

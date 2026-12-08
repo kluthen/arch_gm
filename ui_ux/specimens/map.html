@@ -32,7 +32,7 @@
   <div id="spec-toolbar"></div>
 </header>
 <main class="spec-main">
-  <p class="spec-lead">The game screen's map: the map key with its dots toggle, a box in every state the handoffs give, the customer segment, the lines with their decorative dots, the gauges alone and in a box, and the whole map of "Ten customers, one server" (bakeries → app → db), at the design size and at the smallest supported window. Example moments come from Wednesday 2027-01-20: healthy at 10:30 UTC, the day crash at 10:38, the restart at 10:41.</p>
+  <p class="spec-lead">The game screen's map: the map key with its dots toggle, a box in every state the handoffs give, the customer segment, the lines with their decorative dots, the gauges alone and in a box, and the whole map of "Ten customers, one server" (bakeries → app → db), at the design size and at the smallest supported window. Example moments come from Wednesday 2027-01-20: healthy at 10:30 UTC, the day crash at 10:38 (rule <code>app-nodata</code> fires at 10:39:00), the restart sent at 10:41:30 and the app up at 10:42:30.</p>
   <p class="spec-note">The boxes, segments and lines are drawn by a small script from the tokens (<code>--map-box-w</code>, <code>--map-col-gap</code>, <code>--map-row-gap</code>, <code>--map-pad</code>, <code>--space-*</code>, <code>--text-*</code>), so they follow Projection mode and the breakpoint overrides. The handoff gives the box's elements and their order but not its inner geometry (header band height, paddings, where the label sits relative to the header): the drawing places the kind tag and the alert glyph in the header band, then the label, the size line, the gauges and the progress row below it, with <code>--space-*</code> paddings. Treat that inner geometry as the specimen's, not the design's.</p>
 
   <!-- ================================================================ -->
@@ -106,7 +106,7 @@
           <span class="spec-ref">Accessible name: “<span data-spec-aname="app-night-crash"></span>”</span>
           <span class="spec-ref">§ Gauge Values › no data · strategy.md › Unknown is not zero, Seeing costs effort</span></figcaption></figure>
       <figure class="spec-case"><div class="spec-stage" data-spec-box="app-firing" data-spec-pulse></div>
-        <figcaption><b>Alert firing (the day crash).</b> Wed 10:38: the player's rule <code>app-nodata</code> fires. Amber 2px edge, "▲" at the header's right end, CPU "⊘ no data" in bold amber (a "no data" rule on it); MEM keeps plain "no data". The outline pulses 3 times in step with the strip's row, then the steady edge stays. "Replay animations" re-runs it; under reduced motion the edge appears at once.
+        <figcaption><b>Alert firing (the day crash).</b> The app crashed at 10:38; at Wed 10:39:00 the player's rule <code>app-nodata</code> fires. Amber 2px edge, "▲" at the header's right end, CPU "⊘ no data" in bold amber (a "no data" rule on it); MEM keeps plain "no data". The outline pulses 3 times in step with the strip's row, then the steady edge stays. "Replay animations" re-runs it; under reduced motion the edge appears at once.
           <span class="spec-ref">Accessible name: “<span data-spec-aname="app-firing"></span>”</span>
           <span class="spec-ref">§ Map › box › alert glyph, box attributes · Gauge Values › no data alert · motion.md › Alert Attention</span></figcaption></figure>
       <figure class="spec-case"><div class="spec-stage" data-spec-box="app-acked"></div>
@@ -114,7 +114,7 @@
           <span class="spec-ref">Accessible name: “<span data-spec-aname="app-acked"></span>”</span>
           <span class="spec-ref">§ Map › box › alert glyph · Gauge Values › no data alert</span></figcaption></figure>
       <figure class="spec-case"><div class="spec-stage" data-spec-box="app-restarting"></div>
-        <figcaption><b>Action in progress: restarting after the crash.</b> Wed 10:41:45: the player restarted at 10:41:00. Progress row "Restarting · up at 10:42:30 UTC" and the bar half full; it moves only as game time moves. Gauges show what frames carry: "no data" while the box is down. A resize reads "Resizing to vm-2 · up at 10:44:00 UTC".
+        <figcaption><b>Action in progress: restarting after the crash.</b> Wed 10:42:00: the player restarted at 10:41:30, after acknowledging the alert. Progress row "Restarting · up at 10:42:30 UTC" and the bar half full; it moves only as game time moves. Gauges show what frames carry: "no data" while the box is down. A resize reads "Resizing to vm-2 · up at 10:44:00 UTC".
           <span class="spec-ref">Accessible name: “<span data-spec-aname="app-restarting"></span>”</span>
           <span class="spec-ref">§ Map › box › progress row · flows/act-on-a-box › Progress and Completion › in progress</span></figcaption></figure>
       <figure class="spec-case"><div class="spec-stage" data-spec-box="app-gap"></div>
@@ -134,7 +134,7 @@
   <section class="spec-component" id="map-segment">
     <h2>Customer segment</h2>
     <p class="spec-source"><b>screens/game/handoff.md</b> › Map › segment · Tab Switching › segment opens customers · Formats › local time, counts · ux D18</p>
-    <p class="spec-note">The handoff's example names the segment "Small businesses"; this page uses the shared fixture's label, "Bakeries".</p>
+
     <div class="spec-grid">
       <figure class="spec-case"><div class="spec-stage" data-spec-box="seg"></div>
         <figcaption><b>Default.</b> Dashed outline on the canvas colour, "CUSTOMERS", the label, the count, the segment's local time with its offset. Never selected: activating it opens the Customers tab at the segment.
@@ -206,7 +206,7 @@
       <figure class="spec-case"><div class="spec-stage-panel spec-gauge-stage">
           <div class="gauge" data-state="alert"><span class="gauge-label">CPU</span><div class="gauge-track"><div class="gauge-fill" style="width:92%"></div><div class="gauge-whisker" style="left:84%;width:13%"></div></div><span class="gauge-value">▲ 92%</span></div>
         </div>
-        <figcaption><b>Alert firing.</b> The same 92% while the player's <code>app-cpu-high</code> (CPU above 80%) fires, unacknowledged: amber fill, bold amber "▲ 92%". <span class="spec-ref">§ Gauge Values › alert · ux D5</span></figcaption></figure>
+        <figcaption><b>Alert firing.</b> The same 92% while the player's <code>app-cpu-high</code> (App server CPU is above 80%) fires, unacknowledged: amber fill, bold amber "▲ 92%". <span class="spec-ref">§ Gauge Values › alert · ux D5</span></figcaption></figure>
       <figure class="spec-case"><div class="spec-stage-panel spec-gauge-stage">
           <div class="gauge" data-state="alert"><span class="gauge-label">CPU</span><div class="gauge-track"><div class="gauge-fill" style="width:92%"></div><div class="gauge-whisker" style="left:84%;width:13%"></div></div><span class="gauge-value">△ 92%</span></div>
         </div>

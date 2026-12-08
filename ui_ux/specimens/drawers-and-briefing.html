@@ -31,7 +31,6 @@
 .spec-mapkey { padding: var(--space-1) var(--space-4); font-size: var(--text-sm); }
 .spec-notices { border-top: var(--stroke-hair) solid var(--color-rule); overflow: auto; }
 .spec-pad { padding: var(--space-1) var(--space-4); }
-.spec-linkbtn { font: inherit; background: none; border: 0; padding: 0; }
 .spec-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 /* Drawer body padding (handoffs: padding --space-4; ui_common.css has no class for it). */
 .spec-drawer-body { padding: var(--space-4); }
@@ -68,12 +67,12 @@ button.topbar-title.spec-hover { background: var(--color-raised); }
 </header>
 <main class="spec-main">
 <p class="spec-lead">The term tip and the glossary drawer, the in-game briefing drawer, and the briefing page before the game, in every state their handoffs give. The content is v0.1&#8217;s first scenario at its key moment: Wed 2027-01-20, the app server crashed, alert app-nodata firing, speed dropped to x1.</p>
-<div class="visually-hidden" id="glossary-defs"><span id="glossary-def-acknowledge">Your "seen it" on a firing alert. The alert keeps firing, but it no longer holds the speed at x1, sends no more notifications, and cannot fire again until it has resolved.</span><span id="glossary-def-action">Something you do to the game: restart a box, resize it, set an alert rule.</span><span id="glossary-def-alert">The state of one of your alert rules: resolved, firing, or firing and acknowledged.</span><span id="glossary-def-alert-log">The record of every alert change: each firing, resolution, acknowledgement and deleted rule, with its time and observed value.</span><span id="glossary-def-alert-rule">A condition you set on a metric or a business figure, such as "database CPU above 80%", "no data from the app server" or "fewer than 9 customers". When it holds, its alert fires.</span><span id="glossary-def-bankruptcy">The loss: cash below the allowed overdraft.</span><span id="glossary-def-base-churn">Customers who leave for reasons unrelated to the service's quality, such as their budget. A small, steady rate.</span><span id="glossary-def-box">One component on the map: a server, a database.</span><span id="glossary-def-briefing">The scenario's opening text: the company, its situation and what is expected of you.</span><span id="glossary-def-cash">Money in the bank now.</span><span id="glossary-def-churn">Customers leaving.</span><span id="glossary-def-customer">A paying account of the service.</span><span id="glossary-def-customers-not-won">Sign-ups lost because customers were unhappy and did not recommend the service: what an outage costs in growth, often more than in customers who leave.</span><span id="glossary-def-customers-won">Customers who joined during the game. Not the same as customers not won.</span><span id="glossary-def-delete">Removing an alert rule. Its alert resolves; setting the rule again is up to you.</span><span id="glossary-def-firing">An alert whose condition holds. Firing drops the speed to x1 and holds it there until you acknowledge it.</span><span id="glossary-def-game-status">Where a game stands: waiting for its player (nobody is playing it, so its clock is stopped), being played, or ended.</span><span id="glossary-def-game-time">The date and time inside the game, in UTC, as opposed to real time. At x100, a minute of real time is 100 minutes of game time.</span><span id="glossary-def-held">The speed kept at x1 by a firing alert nobody has acknowledged. Faster speeds and run until come back once it is acknowledged, its rule deleted, or it resolves.</span><span id="glossary-def-hosting">What the provider charges for the boxes: each box's size at its monthly price.</span><span id="glossary-def-lease">This browser's claim on a game, kept alive by its connection. Once the connection has been gone for 30 seconds, the lease expires and the game is left.</span><span id="glossary-def-leaving-the-game">The only way to stop the clock. Nobody plays, nothing happens, and the game resumes where it was left.</span><span id="glossary-def-ledger">The record of every money movement.</span><span id="glossary-def-locked-action">An action that exists in the game but is not available in this scenario, or not yet.</span><span id="glossary-def-metric">A measured quantity over time, such as CPU or memory.</span><span id="glossary-def-monthly-cost">What the service costs per month at its current setup: the hosting of every box plus the recurring expenses.</span><span id="glossary-def-mrr">Monthly recurring revenue: what all customers pay per month.</span><span id="glossary-def-no-data">A metric that stopped arriving, for example because its box crashed. Not the same as zero.</span><span id="glossary-def-not-monitored">Something no sensor lets you see, shown as such and never as zero. In this version no line is monitored: the dots moving along the lines are decoration.</span><span id="glossary-def-notice">A message from the game itself, with a severity: customers lost or won, a bill, an action finished. Not an alert: you do not set notices, and they never change the speed.</span><span id="glossary-def-objective">A condition the scenario sets for winning, such as "at least 8 customers on 2027-03-01".</span><span id="glossary-def-objective-status">Where an objective stands: pending during play, then met or failed, or unresolved when the game ended before it could be judged.</span><span id="glossary-def-overdraft">How far below zero cash may go before bankruptcy.</span><span id="glossary-def-recurring-expense">A fixed monthly cost other than hosting, such as a software subscription.</span><span id="glossary-def-resize">Moving a box to a bigger or smaller size. The box is down while it restarts.</span><span id="glossary-def-resolved">An alert whose condition no longer holds. It can fire again.</span><span id="glossary-def-result">What the game reports when it ends: won or lost and why, the objectives' status, customers lost by cause, customers not won, MRR and cash.</span><span id="glossary-def-review">Opening an ended game's result and its final game screen, read-only.</span><span id="glossary-def-run-until">The fastest speed: as fast as the machine allows, until an alert fires, a chosen date, or the end of the month; then back to x1.</span><span id="glossary-def-scenario">One game's setup: the company, its customers, its starting architecture, its budget and its objectives.</span><span id="glossary-def-segment">A group of customers sharing a price, a usage pattern and expectations.</span><span id="glossary-def-severity">How serious a notice is: info, warning or critical.</span><span id="glossary-def-size">A box's hardware: vCPUs, memory, disk, and its monthly price.</span><span id="glossary-def-speed">How many game seconds pass per real second, from x1 to x10,000. The target speed is the one you set; the achieved speed is what the machine delivered.</span><span id="glossary-def-unbilled-hosting">Hosting used this month and not billed yet. It is billed on the 1st.</span><span id="glossary-def-utilisation">The share of a box's capacity in use, such as CPU at 88%.</span><span id="glossary-def-vcpu">A virtual CPU: one share of a physical processor that a cloud provider rents out. A size's processing power is counted in vCPUs.</span><span id="glossary-def-watching">Opening, read-only, a game another client is playing on this machine.</span></div>
-<p class="spec-note">Scenario title: the shared fixture gives <code>first-server</code> the title &#8220;Ten customers, one server&#8221; (specs/scenario-format.md §4); the handoffs&#8217; examples say &#8220;First server&#8221;. This page uses the fixture&#8217;s title. The document title of the briefing page would read &#8220;Ten customers, one server · Briefing · arch_gm&#8221;.</p>
+<div class="visually-hidden" id="glossary-defs"><span id="glossary-def-acknowledge">Your "seen it" on a firing alert. The alert keeps firing, but it no longer holds the speed at x1, sends no more notifications, and cannot fire again until it has resolved.</span><span id="glossary-def-action">Something you do to the game: restart a box, resize it, set an alert rule.</span><span id="glossary-def-alert">The state of one of your alert rules: resolved, firing, or firing and acknowledged.</span><span id="glossary-def-alert-log">The record of every alert change: each firing, resolution, acknowledgement and deleted rule, with its time and observed value.</span><span id="glossary-def-alert-rule">A condition you set on a metric or a business figure, such as "database CPU above 80%", "no data from the app server" or "fewer than 9 customers". When it holds, its alert fires.</span><span id="glossary-def-bankruptcy">The loss: cash below the allowed overdraft.</span><span id="glossary-def-base-churn">Customers who leave for reasons unrelated to the service's quality, such as their budget. A small, steady rate.</span><span id="glossary-def-box">One component on the map: a server, a database.</span><span id="glossary-def-briefing">The scenario's opening text: the company, its situation and what is expected of you.</span><span id="glossary-def-cash">Money in the bank now.</span><span id="glossary-def-churn">Customers leaving.</span><span id="glossary-def-customer">A paying account of the service.</span><span id="glossary-def-customers-not-won">Sign-ups lost because customers were unhappy and did not recommend the service: what an outage costs in growth, often more than in customers who leave.</span><span id="glossary-def-customers-won">Customers who joined during the game. Not the same as customers not won.</span><span id="glossary-def-delete">Removing an alert rule. Its alert resolves; setting the rule again is up to you.</span><span id="glossary-def-firing">An alert whose condition holds. Firing drops the speed to x1 and holds it there until you acknowledge it.</span><span id="glossary-def-game-status">Where a game stands: waiting for its player (nobody is playing it, so its clock is stopped), being played, or ended.</span><span id="glossary-def-game-time">The date and time inside the game, in UTC, as opposed to real time. At x100, a minute of real time is 100 minutes of game time.</span><span id="glossary-def-held">The speed kept at x1 by a firing alert nobody has acknowledged. Faster speeds and run until come back once it is acknowledged, its rule deleted, or it resolves.</span><span id="glossary-def-hosting">What the provider charges for the boxes: each box's size at its monthly price.</span><span id="glossary-def-lease">This browser's claim on a game, kept alive by its connection. Once the connection has been gone for 30 seconds, the lease expires and the game is left.</span><span id="glossary-def-leaving-the-game">The only way to stop the clock. Nobody plays, nothing happens, and the game resumes where it was left.</span><span id="glossary-def-ledger">The record of every money movement.</span><span id="glossary-def-locked-action">An action that exists in the game but is not available in this scenario, or not yet.</span><span id="glossary-def-metric">A measured quantity over time, such as CPU or memory.</span><span id="glossary-def-monthly-cost">What the service costs per month at its current setup: the hosting of every box plus the recurring expenses.</span><span id="glossary-def-MRR">Monthly recurring revenue: what all customers pay per month.</span><span id="glossary-def-no-data">A metric that stopped arriving, for example because its box crashed. Not the same as zero.</span><span id="glossary-def-not-monitored">Something no sensor lets you see, shown as such and never as zero. In this version no line is monitored: the dots moving along the lines are decoration.</span><span id="glossary-def-notice">A message from the game itself, with a severity: customers lost or won, a bill, an action finished. Not an alert: you do not set notices, and they never change the speed.</span><span id="glossary-def-objective">A condition the scenario sets for winning, such as "at least 8 customers on 2027-03-01".</span><span id="glossary-def-objective-status">Where an objective stands: pending during play, then met or failed, or unresolved when the game ended before it could be judged.</span><span id="glossary-def-overdraft">How far below zero cash may go before bankruptcy.</span><span id="glossary-def-recurring-expense">A fixed monthly cost other than hosting, such as a software subscription.</span><span id="glossary-def-resize">Moving a box to a bigger or smaller size. The box is down while it restarts.</span><span id="glossary-def-resolved">An alert whose condition no longer holds. It can fire again.</span><span id="glossary-def-result">What the game reports when it ends: won or lost and why, the objectives' status, customers lost by cause, customers not won, MRR and cash.</span><span id="glossary-def-review">Opening an ended game's result and its final game screen, read-only.</span><span id="glossary-def-run-until">The fastest speed: as fast as the machine allows, until an alert fires, a chosen date, or the end of the month; then back to x1.</span><span id="glossary-def-scenario">One game's setup: the company, its customers, its starting architecture, its budget and its objectives.</span><span id="glossary-def-segment">A group of customers sharing a price, a usage pattern and expectations.</span><span id="glossary-def-severity">How serious a notice is: info, warning or critical.</span><span id="glossary-def-size">A box's hardware: vCPUs, memory, disk, and its monthly price.</span><span id="glossary-def-speed">How many game seconds pass per real second, from x1 to x10,000. The target speed is the one you set; the achieved speed is what the machine delivered.</span><span id="glossary-def-unbilled-hosting">Hosting used this month and not billed yet. It is billed on the 1st.</span><span id="glossary-def-utilisation">The share of a box's capacity in use, such as CPU at 88%.</span><span id="glossary-def-vCPU">A virtual CPU: one share of a physical processor that a cloud provider rents out. A size's processing power is counted in vCPUs.</span><span id="glossary-def-watching">Opening, read-only, a game another client is playing on this machine.</span></div>
+<span class="visually-hidden" id="topbar-title-desc">Opens the briefing.</span>
 <section class="spec-component" id="term-tip">
 <h2>Term and term tip</h2>
 <p class="spec-source"><b>screens/glossary/handoff.md</b> › Layout Tree; Components and Content › Term Tip; Glossary Entries; Focus and Keyboard; States · <b>ui_common.css</b> 4.11 · ux D13, D31, D34, D43</p>
-<p class="spec-note">The handoff names the tip&#8217;s note <code>tip-note</code> with the class <code>.ink-2</code>; ui_common.css has no <code>.tip-note</code> class, so it is drawn as a <code>div.ink-2</code>. The hidden definitions are <code>span#glossary-def-{key}</code>, but keys hold spaces (&#8220;alert rule&#8221;) and an id cannot: drawn as <code>glossary-def-alert-rule</code>.</p>
+<p class="spec-note">The handoff names the tip&#8217;s note <code>tip-note</code> with the class <code>.ink-2</code>; ui_common.css has no <code>.tip-note</code> class, so it is drawn as a <code>div.ink-2</code>.</p>
 <div class="spec-grid">
 <figure class="spec-case">
 <div class="spec-stage-panel">
@@ -143,7 +142,7 @@ button.topbar-title.spec-hover { background: var(--color-raised); }
 </figure>
 <figure class="spec-case">
 <div class="spec-stage-panel">
-<div class="spec-tipstage spec-edge"><p class="ink-2"><button type="button" class="term" data-term="MRR" aria-describedby="glossary-def-mrr" aria-expanded="true">MRR</button></p><div class="tip spec-inplace spec-tipgap" aria-hidden="true"><span class="tip-term">MRR</span><div>Monthly recurring revenue: what all customers pay per month.</div></div></div>
+<div class="spec-tipstage spec-edge"><p class="ink-2"><button type="button" class="term" data-term="MRR" aria-describedby="glossary-def-MRR" aria-expanded="true">MRR</button></p><div class="tip spec-inplace spec-tipgap" aria-hidden="true"><span class="tip-term">MRR</span><div>Monthly recurring revenue: what all customers pay per month.</div></div></div>
 </div>
 <figcaption><b>At the window&#8217;s right edge</b> (dashed line). The tip moves left to stay <code>--space-2</code> inside the window, so its left edge no longer meets the term&#8217;s. <span class="spec-ref">§ Term Tip › Tip placement</span></figcaption>
 </figure>
@@ -156,7 +155,7 @@ button.topbar-title.spec-hover { background: var(--color-raised); }
 <p class="ink-2 spec-mapkey">⊘ <button type="button" class="term" data-term="no data" aria-describedby="glossary-def-no-data" aria-expanded="false" data-live-term>no data</button> · ⊘ <button type="button" class="term" data-term="not monitored" aria-describedby="glossary-def-not-monitored" aria-expanded="false" data-live-term>not monitored</button> · ▲ <button type="button" class="term" data-term="firing" aria-describedby="glossary-def-firing" aria-expanded="false" data-live-term>firing</button> · △ <button type="button" class="term" data-term="acknowledge" aria-describedby="glossary-def-acknowledge" aria-expanded="false" data-live-term>acknowledged</button></p>
 <div class="spec-2x2">
 <div class="stat"><span class="stat-label"><button type="button" class="term" data-term="customer" aria-describedby="glossary-def-customer" aria-expanded="false" data-live-term>Customers</button></span><span class="stat-value">11</span></div>
-<div class="stat"><span class="stat-label"><button type="button" class="term" data-term="MRR" aria-describedby="glossary-def-mrr" aria-expanded="false" data-live-term>MRR</button></span><span class="stat-value">$539.00</span></div>
+<div class="stat"><span class="stat-label"><button type="button" class="term" data-term="MRR" aria-describedby="glossary-def-MRR" aria-expanded="false" data-live-term>MRR</button></span><span class="stat-value">$539.00</span></div>
 </div></div>
 </div>
 <figcaption><b>Live triggers.</b> Hover for 300 ms opens; moving onto the tip keeps it; leaving both closes after 300 ms. Tab opens at once; Enter, Space or a click pins; Escape closes and keeps focus (it stays closed until the pointer or focus leaves and comes back); one tip at a time. No motion. <span class="spec-ref">§ Term Tip › Opening on hover; Opening on focus; Pinning; Closing; Tip motion; Focus and Keyboard › Term keys</span></figcaption>
@@ -166,7 +165,7 @@ button.topbar-title.spec-hover { background: var(--color-raised); }
 <section class="spec-component" id="glossary-drawer">
 <h2>Glossary drawer</h2>
 <p class="spec-source"><b>screens/glossary/handoff.md</b> › Layout Tree; Components and Content › Glossary Drawer; Focus and Keyboard; Responsive Behavior; States · <b>screens/game/handoff.md</b> › Layout Tree › drawers; Top Bar › Terms button, View menu · <b>ui_common.css</b> 4.15 · ux D11, D13, D36, D44</p>
-<p class="spec-note">Three things the handoffs leave open, drawn as follows: the drawer&#8217;s <code>h2</code> has no class or size (drawn as <code>.section-title</code>, the size of the briefing drawer&#8217;s title); the term list has no class (dt bold and dd spacing drawn by this page&#8217;s layout block); the &#8220;Terms&#8221; button&#8217;s <code>aria-expanded="true"</code> has no visible style in ui_common.css (the title button has one). The game handoff&#8217;s Focus and Keyboard calls the filter &#8220;a search&#8221;; the glossary handoff makes it <code>type="text"</code>, not search, so Escape reaches the drawer: drawn as text.</p>
+<p class="spec-note">Two things the handoffs leave open, drawn as follows: the drawer&#8217;s <code>h2</code> has no class or size (drawn as <code>.section-title</code>, the size of the briefing drawer&#8217;s title); the term list has no class (dt bold and dd spacing drawn by this page&#8217;s layout block). The game handoff&#8217;s Focus and Keyboard calls the filter &#8220;a search&#8221;; the glossary handoff makes it <code>type="text"</code>, not search, so Escape reaches the drawer: drawn as text.</p>
 <div class="spec-grid">
 <figure class="spec-case spec-case-wide">
 <div class="spec-page-stage">
@@ -174,7 +173,7 @@ button.topbar-title.spec-hover { background: var(--color-raised); }
 <div class="layout-game">
 <header class="layout-game-topbar topbar" data-region="topbar">
   <a class="brand" href="#">arch_gm</a>
-  <h1 class="spec-h1"><button type="button" class="topbar-title" aria-expanded="false" aria-controls="gA-briefing" aria-label="Ten customers, one server, game first-server-3" data-opens="briefing" data-title-button><b>Ten customers, one server</b><span class="data ink-2 spec-sm">first-server-3</span></button></h1>
+  <h1 class="spec-h1"><button type="button" class="topbar-title" aria-expanded="false" aria-controls="gA-briefing" aria-label="Ten customers, one server, game first-server-5" aria-describedby="topbar-title-desc" data-opens="briefing" data-title-button><b>Ten customers, one server</b><span class="data ink-2 spec-sm">first-server-5</span></button></h1>
   <div class="clock" role="group" aria-label="Game clock">
     <span class="clock-main">Wed 2027-01-20 · 10:41:12 UTC</span>
     <span class="clock-sub">Bakeries 11:41 (UTC+01:00)</span>
@@ -207,22 +206,6 @@ button.topbar-title.spec-hover { background: var(--color-raised); }
   </div>
 </section>
 <div class="layout-game-body">
-<div class="drawer" id="gA-briefing" role="dialog" aria-modal="false" aria-labelledby="gA-briefing-h" data-drawer="briefing" hidden>
-  <div class="drawer-head">
-    <h2 class="section-title" id="gA-briefing-h" tabindex="-1"><button type="button" class="term" data-term="briefing" aria-describedby="glossary-def-briefing" aria-expanded="false" data-live-term>Briefing</button></h2>
-    <button type="button" class="btn btn-quiet btn-sm " aria-label="Close the briefing" data-close>Close</button>
-  </div>
-  <div class="stack-lg spec-drawer-body">
-    <p class="ink-2">The game keeps running while you read.</p>
-    <div class="stack">
-      <h3 class="section-title">Ten customers, one server</h3>
-      <p class="ink-2">Ledgerly · <span class="data">Mon 2027-01-04 <span aria-hidden="true">&#8594;</span><span class="visually-hidden"> to </span> Mon 2027-02-15</span></p>
-    </div>
-    <div class="prose"><p>You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each to send their invoices. They all work in one time zone, in office hours, on weekdays.</p><p>Ledgerly runs on one server and one database, rented from a cloud provider. Servers crash now and then.<br>Keep at least eight customers to the end, and do not run out of cash.</p></div>
-    <h3 class="caps ink-3"><button type="button" class="term" data-term="objective" aria-describedby="glossary-def-objective" aria-expanded="false" data-live-term>Objectives</button></h3>
-    <ol class="stack"><li>Survive to the end without going bankrupt</li><li>At least 8 customers on Mon 2027-02-15</li></ol>
-  </div>
-</div>
 <div class="drawer" id="gA-glossary" role="dialog" aria-modal="false" aria-labelledby="gA-glossary-h" data-drawer="glossary">
   <div class="drawer-head">
     <h2 class="section-title" id="gA-glossary-h">Terms</h2>
@@ -239,6 +222,22 @@ button.topbar-title.spec-hover { background: var(--color-raised); }
     <p class="empty-state" data-empty hidden>No term matches &#8220;<span data-empty-text></span>&#8221;.</p>
   </div>
 </div>
+<div class="drawer" id="gA-briefing" role="dialog" aria-modal="false" aria-labelledby="gA-briefing-h" data-drawer="briefing" hidden>
+  <div class="drawer-head">
+    <h2 class="section-title" id="gA-briefing-h" tabindex="-1"><button type="button" class="term" data-term="briefing" aria-describedby="glossary-def-briefing" aria-expanded="false" data-live-term>Briefing</button></h2>
+    <button type="button" class="btn btn-quiet btn-sm " aria-label="Close the briefing" data-close>Close</button>
+  </div>
+  <div class="stack-lg spec-drawer-body">
+    <p class="ink-2">The game keeps running while you read.</p>
+    <div class="stack">
+      <h3 class="section-title">Ten customers, one server</h3>
+      <p class="ink-2">Ledgerly · <span class="data">Mon 2027-01-04 <span aria-hidden="true">&#8594;</span><span class="visually-hidden"> to </span> Mon 2027-02-15</span></p>
+    </div>
+    <div class="prose"><p>You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each to send their invoices. They all work in one time zone, in office hours, on weekdays.</p><p>Ledgerly runs on one server and one database, rented from a cloud provider. Servers crash now and then.<br>Keep at least eight customers to the end, and do not run out of cash.</p></div>
+    <h3 class="caps ink-3"><button type="button" class="term" data-term="objective" aria-describedby="glossary-def-objective" aria-expanded="false" data-live-term>Objectives</button></h3>
+    <ol class="stack"><li>Survive to the end without going bankrupt</li><li>At least 8 customers on Mon 2027-02-15</li></ol>
+  </div>
+</div>
   <main class="layout-stage" data-region="stage">
     <section data-region="map" class="spec-map">
       <h2 class="visually-hidden">Map</h2>
@@ -248,7 +247,7 @@ button.topbar-title.spec-hover { background: var(--color-raised); }
     <section data-region="notices-strip" class="spec-notices">
       <div class="spread spec-pad"><h2 class="caps ink-3"><button type="button" class="term" data-term="notice" aria-describedby="glossary-def-notice" aria-expanded="false" data-live-term>Notices</button></h2><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true">Collapse</button></div>
       <ol class="spec-bare">
-        <li class="notice-row"><span class="notice-time">01-04 00:00:00</span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">The game started. <button type="button" class="link spec-linkbtn" data-opens="briefing">Read the briefing</button></span></li>
+        <li class="notice-row"><span class="notice-time">01-04 00:00:00</span><span><span class="chip chip-info">○ INFO</span></span><span><span class="notice-text">The game has started. You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each to send their invoices. They all work in one time zone, in office hours, on weekdays. Ledgerly runs on one server and one database, rented from a cloud provider. Servers crash now and then. Keep at least eight customers to the end, and do not run out of cash.</span> <button type="button" class="link" data-opens="briefing">Read the briefing</button></span></li>
       </ol>
     </section>
   </main>
@@ -257,7 +256,7 @@ button.topbar-title.spec-hover { background: var(--color-raised); }
       <h2 class="visually-hidden">Business</h2>
       <div class="spec-2x2">
         <div class="stat"><span class="stat-label"><button type="button" class="term" data-term="customer" aria-describedby="glossary-def-customer" aria-expanded="false" data-live-term>Customers</button></span><span class="stat-value">11</span></div>
-        <div class="stat"><span class="stat-label"><button type="button" class="term" data-term="MRR" aria-describedby="glossary-def-mrr" aria-expanded="false" data-live-term>MRR</button></span><span class="stat-value">$539.00</span></div>
+        <div class="stat"><span class="stat-label"><button type="button" class="term" data-term="MRR" aria-describedby="glossary-def-MRR" aria-expanded="false" data-live-term>MRR</button></span><span class="stat-value">$539.00</span></div>
         <div class="stat"><span class="stat-label"><button type="button" class="term" data-term="cash" aria-describedby="glossary-def-cash" aria-expanded="false" data-live-term>Cash</button></span><span class="stat-value">$800.00</span><span class="stat-sub"><button type="button" class="term" data-term="overdraft" aria-describedby="glossary-def-overdraft" aria-expanded="false" data-live-term>overdraft</button> $0.00</span></div>
         <div class="stat"><span class="stat-label"><button type="button" class="term" data-term="monthly cost" aria-describedby="glossary-def-monthly-cost" aria-expanded="false" data-live-term>Monthly cost</button></span><span class="stat-value">$80.00</span></div>
       </div>
@@ -392,7 +391,7 @@ button.topbar-title.spec-hover { background: var(--color-raised); }
 <div class="spec-stage-panel">
 <div class="spec-topbar-cell cluster"><button type="button" class="btn btn-quiet " aria-expanded="true" aria-controls="gA-glossary">Terms</button><button type="button" class="btn btn-sm" aria-pressed="false">Projection</button><button type="button" class="btn">Leave game</button></div>
 </div>
-<figcaption><b>Terms button, expanded.</b> <code>aria-expanded="true"</code> while the drawer is open: ui_common.css gives it no visible change (see the note above). <span class="spec-ref">§ Glossary Drawer › Terms button</span></figcaption>
+<figcaption><b>Terms button, expanded.</b> <code>aria-expanded="true"</code> while the drawer is open: raised background, as the title button. <span class="spec-ref">§ Glossary Drawer › Terms button · ui_common.css <code>.btn[aria-expanded="true"]</code></span></figcaption>
 </figure>
 <figure class="spec-case">
 <div class="spec-stage-panel">
@@ -414,7 +413,7 @@ button.topbar-title.spec-hover { background: var(--color-raised); }
 <div class="layout-game">
 <header class="layout-game-topbar topbar" data-region="topbar">
   <a class="brand" href="#">arch_gm</a>
-  <h1 class="spec-h1"><button type="button" class="topbar-title" aria-expanded="true" aria-controls="gB-briefing" aria-label="Ten customers, one server, game first-server-3" data-opens="briefing" data-title-button><b>Ten customers, one server</b><span class="data ink-2 spec-sm">first-server-3</span></button></h1>
+  <h1 class="spec-h1"><button type="button" class="topbar-title" aria-expanded="true" aria-controls="gB-briefing" aria-label="Ten customers, one server, game first-server-5" aria-describedby="topbar-title-desc" data-opens="briefing" data-title-button><b>Ten customers, one server</b><span class="data ink-2 spec-sm">first-server-5</span></button></h1>
   <div class="clock" role="group" aria-label="Game clock">
     <span class="clock-main">Wed 2027-01-20 · 10:41:12 UTC</span>
     <span class="clock-sub">Bakeries 11:41 (UTC+01:00)</span>
@@ -488,7 +487,7 @@ button.topbar-title.spec-hover { background: var(--color-raised); }
     <section data-region="notices-strip" class="spec-notices">
       <div class="spread spec-pad"><h2 class="caps ink-3"><button type="button" class="term" data-term="notice" aria-describedby="glossary-def-notice" aria-expanded="false" data-live-term>Notices</button></h2><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true">Collapse</button></div>
       <ol class="spec-bare">
-        <li class="notice-row"><span class="notice-time">01-04 00:00:00</span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">The game started. <button type="button" class="link spec-linkbtn" data-opens="briefing">Read the briefing</button></span></li>
+        <li class="notice-row"><span class="notice-time">01-04 00:00:00</span><span><span class="chip chip-info">○ INFO</span></span><span><span class="notice-text">The game has started. You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each to send their invoices. They all work in one time zone, in office hours, on weekdays. Ledgerly runs on one server and one database, rented from a cloud provider. Servers crash now and then. Keep at least eight customers to the end, and do not run out of cash.</span> <button type="button" class="link" data-opens="briefing">Read the briefing</button></span></li>
       </ol>
     </section>
   </main>
@@ -497,7 +496,7 @@ button.topbar-title.spec-hover { background: var(--color-raised); }
       <h2 class="visually-hidden">Business</h2>
       <div class="spec-2x2">
         <div class="stat"><span class="stat-label"><button type="button" class="term" data-term="customer" aria-describedby="glossary-def-customer" aria-expanded="false" data-live-term>Customers</button></span><span class="stat-value">11</span></div>
-        <div class="stat"><span class="stat-label"><button type="button" class="term" data-term="MRR" aria-describedby="glossary-def-mrr" aria-expanded="false" data-live-term>MRR</button></span><span class="stat-value">$539.00</span></div>
+        <div class="stat"><span class="stat-label"><button type="button" class="term" data-term="MRR" aria-describedby="glossary-def-MRR" aria-expanded="false" data-live-term>MRR</button></span><span class="stat-value">$539.00</span></div>
         <div class="stat"><span class="stat-label"><button type="button" class="term" data-term="cash" aria-describedby="glossary-def-cash" aria-expanded="false" data-live-term>Cash</button></span><span class="stat-value">$800.00</span><span class="stat-sub"><button type="button" class="term" data-term="overdraft" aria-describedby="glossary-def-overdraft" aria-expanded="false" data-live-term>overdraft</button> $0.00</span></div>
         <div class="stat"><span class="stat-label"><button type="button" class="term" data-term="monthly cost" aria-describedby="glossary-def-monthly-cost" aria-expanded="false" data-live-term>Monthly cost</button></span><span class="stat-value">$80.00</span></div>
       </div>
@@ -528,33 +527,33 @@ button.topbar-title.spec-hover { background: var(--color-raised); }
 <div class="spec-grid">
 <figure class="spec-case">
 <div class="spec-stage-panel">
-<div class="spec-topbar-cell"><h1 class="spec-h1"><button type="button" class="topbar-title " aria-expanded="false" aria-controls="gB-briefing" aria-label="Ten customers, one server, game first-server-3" aria-description="Opens the briefing."><b>Ten customers, one server</b><span class="data ink-2 spec-sm">first-server-3</span></button></h1></div>
+<div class="spec-topbar-cell"><h1 class="spec-h1"><button type="button" class="topbar-title " aria-expanded="false" aria-controls="gB-briefing" aria-label="Ten customers, one server, game first-server-5" aria-describedby="topbar-title-desc"><b>Ten customers, one server</b><span class="data ink-2 spec-sm">first-server-5</span></button></h1></div>
 </div>
-<figcaption><b>Default.</b> Title in a <code>b</code>, game id under it in <code>.data .ink-2</code>; name &#8220;Ten customers, one server, game first-server-3&#8221;, description &#8220;Opens the briefing.&#8221; <span class="spec-ref">game § Top Bar › Title button; Accessible text · ux D28</span></figcaption>
+<figcaption><b>Default.</b> Title in a <code>b</code>, game id under it in <code>.data .ink-2</code>; name &#8220;Ten customers, one server, game first-server-5&#8221;, description &#8220;Opens the briefing.&#8221; <span class="spec-ref">game § Top Bar › Title button; Accessible text · ux D28</span></figcaption>
 </figure>
 <figure class="spec-case">
 <div class="spec-stage-panel">
-<div class="spec-topbar-cell"><h1 class="spec-h1"><button type="button" class="topbar-title spec-hover" aria-expanded="false" aria-controls="gB-briefing" aria-label="Ten customers, one server, game first-server-3" aria-description="Opens the briefing."><b>Ten customers, one server</b><span class="data ink-2 spec-sm">first-server-3</span></button></h1></div>
+<div class="spec-topbar-cell"><h1 class="spec-h1"><button type="button" class="topbar-title spec-hover" aria-expanded="false" aria-controls="gB-briefing" aria-label="Ten customers, one server, game first-server-5" aria-describedby="topbar-title-desc"><b>Ten customers, one server</b><span class="data ink-2 spec-sm">first-server-5</span></button></h1></div>
 </div>
 <figcaption><b>Hover.</b> Raised background. <span class="spec-ref">ui_common.css 4.18 button.topbar-title:hover</span></figcaption>
 </figure>
 <figure class="spec-case">
 <div class="spec-stage-panel">
-<div class="spec-topbar-cell"><h1 class="spec-h1"><button type="button" class="topbar-title spec-focus" aria-expanded="false" aria-controls="gB-briefing" aria-label="Ten customers, one server, game first-server-3" aria-description="Opens the briefing."><b>Ten customers, one server</b><span class="data ink-2 spec-sm">first-server-3</span></button></h1></div>
+<div class="spec-topbar-cell"><h1 class="spec-h1"><button type="button" class="topbar-title spec-focus" aria-expanded="false" aria-controls="gB-briefing" aria-label="Ten customers, one server, game first-server-5" aria-describedby="topbar-title-desc"><b>Ten customers, one server</b><span class="data ink-2 spec-sm">first-server-5</span></button></h1></div>
 </div>
 <figcaption><b>Focus-visible.</b> <span class="spec-ref">game § Top Bar › Title button</span></figcaption>
 </figure>
 <figure class="spec-case">
 <div class="spec-stage-panel">
-<div class="spec-topbar-cell"><h1 class="spec-h1"><button type="button" class="topbar-title " aria-expanded="true" aria-controls="gB-briefing" aria-label="Ten customers, one server, game first-server-3" aria-description="Opens the briefing."><b>Ten customers, one server</b><span class="data ink-2 spec-sm">first-server-3</span></button></h1></div>
+<div class="spec-topbar-cell"><h1 class="spec-h1"><button type="button" class="topbar-title " aria-expanded="true" aria-controls="gB-briefing" aria-label="Ten customers, one server, game first-server-5" aria-describedby="topbar-title-desc"><b>Ten customers, one server</b><span class="data ink-2 spec-sm">first-server-5</span></button></h1></div>
 </div>
 <figcaption><b>Expanded.</b> <code>aria-expanded="true"</code> while the drawer is open: raised background. <span class="spec-ref">game § Top Bar › Opens the briefing · ui_common.css 4.18</span></figcaption>
 </figure>
 <figure class="spec-case">
 <div class="spec-stage-panel">
-<ol class="spec-bare spec-drawer-fig"><li class="notice-row"><span class="notice-time">01-04 00:00:00</span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">The game started. <button type="button" class="link spec-linkbtn">Read the briefing</button></span></li></ol>
+<ol class="spec-bare spec-drawer-fig"><li class="notice-row"><span class="notice-time">01-04 00:00:00</span><span><span class="chip chip-info">○ INFO</span></span><span><span class="notice-text">The game has started. You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each to send their invoices. They all work in one time zone, in office hours, on weekdays. Ledgerly runs on one server and one database, rented from a cloud provider. Servers crash now and then. Keep at least eight customers to the end, and do not run out of cash.</span> <button type="button" class="link">Read the briefing</button></span></li></ol>
 </div>
-<figcaption><b>Second opener.</b> The game-started notice&#8217;s <code>.link</code> button &#8220;Read the briefing&#8221;. The notice text here is a stand-in: notices come worded by the server. <span class="spec-ref">§ In-game Drawer › Opener · game § Notices Strip › Briefing link</span></figcaption>
+<figcaption><b>Second opener.</b> The game-started notice&#8217;s <code>.link</code> button &#8220;Read the briefing&#8221;. The notice is the engine&#8217;s &#8220;The game has started.&#8221; followed by the briefing. <span class="spec-ref">§ In-game Drawer › Opener · game § Notices Strip › Briefing link</span></figcaption>
 </figure>
 </div>
 <h3>Head and close</h3>
@@ -722,7 +721,7 @@ button.topbar-title.spec-hover { background: var(--color-raised); }
   </div>
 </div>
 </div>
-<figcaption><b>Loading.</b> The page&#8217;s skeletons in the drawer body until the game&#8217;s state is first read; &#8220;Loading…&#8221; after <code>--skeleton-label-after</code>. No error of its own. <span class="spec-ref">§ States › Loading; Error · ux D53</span></figcaption>
+<figcaption><b>Loading.</b> The page&#8217;s skeletons in the drawer body until the game&#8217;s state is first read; &#8220;Loading…&#8221; after <code>--skeleton-label-after</code>. This is the game&#8217;s own first read of its state, not a load of the drawer&#8217;s: the drawer reads the scenario text from that state, so it has no loading or error of its own beyond it. <span class="spec-ref">§ States › Loading; Error · ux D53 (no load of its own)</span></figcaption>
 </figure>
 </div>
 <p class="spec-note">The handoff does not say whether the running note shows while the drawer is loading (the status is not known yet): drawn without it.</p>
@@ -1131,6 +1130,9 @@ document.querySelectorAll("[data-spec-game]").forEach(function (frame) {
     d.querySelector("[data-empty]").hidden = !(f && m === 0);
     d.querySelector("[data-empty-text]").textContent = d.querySelector("[data-filter]").value;
   }
+  /* The open drawer is the first child of .layout-game-body (game § Layout Tree). */
+  function toFront(d) { var b = d.parentNode; if (b.firstElementChild !== d) b.insertBefore(d, b.firstElementChild); }
+  Object.keys(drawers).forEach(function (k) { if (!drawers[k].hidden) toFront(drawers[k]); });
   function close(which, giveFocus) {
     var d = drawers[which]; if (d.hidden) return;
     d.hidden = true; setExpanded(which, false);
@@ -1140,7 +1142,7 @@ document.querySelectorAll("[data-spec-game]").forEach(function (frame) {
   function open(which, opener) {
     var other = which === "glossary" ? "briefing" : "glossary";
     close(other, false);
-    var d = drawers[which]; d.hidden = false; setExpanded(which, true); lastOpener[which] = opener;
+    var d = drawers[which]; toFront(d); d.hidden = false; setExpanded(which, true); lastOpener[which] = opener;
     if (which === "glossary") d.querySelector("[data-filter]").focus();
     else d.querySelector("h2").focus();
   }

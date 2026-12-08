@@ -63,4 +63,6 @@ Q8 to Q17 in
   breaks; the pages' banner slot (tree versus text); the compact page
   column; outcome wording with a second failure and with no words;
   the not-current accessible name; a box with no granted metric; dot
-  speed when the map scales.
+  speed when the map scales; an alert row's busy state (listed in
+  ui_common.css, styled only on its button); the games table breaking
+  a game id at its hyphen.

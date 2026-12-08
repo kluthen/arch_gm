@@ -44,7 +44,7 @@
 </header>
 <main class="spec-main">
   <p class="spec-lead">The alert strip (the player's own rules, firing and not yet acknowledged) and the notices strip (the game's messages), in every state their handoffs give, with the moment of the scenario "Ten customers, one server": Wednesday 2027-01-20, the app server crashed at 10:38 UTC, the rule <span class="data">app-nodata</span> fired at 10:39:00 UTC and the speed dropped from x100 to x1. The clock reads Wed 2027-01-20 · 10:41:12 UTC; Ledgerly has 11 customers.</p>
-  <p class="spec-note">Notice messages are the v0.1 engine's own sentences (internal/sim/notices.go on main), as the server sends them: the UI shows them as worded, never reformatted. That is why a billing notice reads "revenue 490.00" without "$", and a restart notice names the box by its id ("app") and gives "2027-01-20T10:45:00Z". The handoff does not say whether that is acceptable on screen; see the report.</p>
+  <p class="spec-note">Notice messages are the v0.1 engine's own sentences (internal/sim/notices.go on main), as the server sends them: the UI shows them as worded, never reformatted. That is why a billing notice reads "revenue 539.00" without "$", and a restart notice names the box by its id ("app") and gives "2027-01-20T10:42:30Z". The handoff does not say whether that is acceptable on screen; see the report.</p>
 
   <!-- ================================================================== -->
   <section class="spec-component" id="contrast">
@@ -77,8 +77,8 @@
             <div class="x-notices-head spread"><h2 class="caps" id="n-contrast-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-contrast-list">Collapse</button></div>
             <div class="x-notices-body">
               <ol class="x-notices-list" id="n-contrast-list">
-                <li class="notice-row" tabindex="-1"><span class="notice-time">01-21 11:20:00<span class="visually-hidden"> Thu 2027-01-21 · 11:20:00 UTC</span></span><span><span class="chip chip-warn">△ WARNING</span></span><span class="notice-text">1 customer cancelled their subscription: 1 unhappy with the service, 0 for other reasons.</span></li>
-                <li class="notice-row" tabindex="-1"><span class="notice-time">01-20 10:45:00<span class="visually-hidden"> Wed 2027-01-20 · 10:45:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">Restart of app completed; app is up.</span></li>
+                <li class="notice-row" tabindex="-1"><span class="notice-time">01-15 16:31:00<span class="visually-hidden"> Fri 2027-01-15 · 16:31:00 UTC</span></span><span><span class="chip chip-warn">△ WARNING</span></span><span class="notice-text">1 customer cancelled their subscription: 0 unhappy with the service, 1 for other reasons.</span></li>
+                <li class="notice-row" tabindex="-1"><span class="notice-time">01-13 14:05:00<span class="visually-hidden"> Wed 2027-01-13 · 14:05:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
               </ol>
             </div>
           </section>
@@ -92,7 +92,6 @@
   <section class="spec-component" id="alert-strip">
     <h2>Alert strip</h2>
     <p class="spec-source"><b>screens/game/handoff.md</b> › Alert Strip · Controls by Mode · Focus and Keyboard › After acknowledging · States · <b>flows/alerts/handoff.md</b> › An Alert Fires · Acknowledging · Refusals · Routing Rules · <b>motion.md</b> › Alert Attention · Reduced Motion · ux D7, D16, D25, D37</p>
-    <p class="spec-note">The handoff gives the row's condition as "App server CPU has no data", "App server CPU above 80%" and says this is the rules list's wording (screens/alert-rules › Composing the Condition › Wording a listed rule). The rules list words them differently ("App server CPU has no data", "App server CPU is above 80%", "There are fewer than 9 customers"). Drawn: the alert strip's own examples, verbatim.</p>
     <div class="spec-grid">
 
       <figure class="spec-case spec-case-wide">
@@ -166,7 +165,7 @@
             <div class="alert-more"><button type="button" class="btn btn-quiet btn-sm">+1 more firing</button></div>
           </section>
         </div>
-        <figcaption><b>Several firing.</b> A player who set three rules: no data on the App server's CPU and memory, and "Database CPU below 2% (db.cpu&lt;2)", which fires too when no request reaches the database. Two rows (<code>--alert-rows-max</code> is 2), then "+1 more firing", which opens the Alerts tab on the firing rules; the counted alert gets no attention animation. "Holds" is a term on the first row only.<span class="spec-ref">§ Alert Strip › More firing · Hold · flows/alerts › An Alert Fires › Several at once · Routing Rules › More firing · ux D7</span></figcaption>
+        <figcaption><b>Several firing.</b> A player who set three rules: no data on the App server's CPU and memory, and "Database CPU is below 2% (db.cpu&lt;2)", which fires too when no request reaches the database. Two rows (<code>--alert-rows-max</code> is 2), then "+1 more firing", which opens the Alerts tab on the firing rules; the counted alert gets no attention animation. "Holds" is a term on the first row only.<span class="spec-ref">§ Alert Strip › More firing · Hold · flows/alerts › An Alert Fires › Several at once · Routing Rules › More firing · ux D7</span></figcaption>
       </figure>
       <p class="spec-note">The handoff says rows are "newest firing first" but not how to order alerts that fired at the same tick, as these three did. Drawn: by rule id.</p>
 
@@ -277,7 +276,7 @@
             <div class="alert-row">
               <span class="chip chip-alert">▲ ALERT</span>
               <b class="data">db-cpu-below-2</b>
-              <span>Database CPU below 2% <span class="alert-row-meta">(db.cpu&lt;2)</span></span>
+              <span>Database CPU is below 2% <span class="alert-row-meta">(db.cpu&lt;2)</span></span>
               <span class="alert-row-meta">observed 0%</span>
               <span class="alert-row-meta">fired 10:39:00 UTC</span>
               <span class="alert-row-meta">‖ Holds speed at x1</span>
@@ -370,7 +369,6 @@
         </div>
         <figcaption><b>Tab title and announcement.</b> While the page is hidden and alerts fire unacknowledged, the title starts with their count and "▲"; it never alternates or blinks, and returns to plain when the page is visible again. The strip's visually hidden polite live region reads each firing once, not again after a reload or reconnection; the Alerts tab does not announce. No sound, no desktop notification.<span class="spec-ref">§ Alert Strip › Tab title · Announcement · States › Background tab · motion.md › Alert Attention › What does not move</span></figcaption>
       </figure>
-      <p class="spec-note">The handoff's examples use the title "First server" ("(2) ▲ First server — arch_gm"); the scenario's title is "Ten customers, one server" (specs/scenario-format.md §4). Drawn with the scenario's title.</p>
     </div>
   </section>
 
@@ -392,7 +390,7 @@
                   <li class="notice-row" tabindex="-1"><span class="notice-time">01-15 16:31:00<span class="visually-hidden"> Fri 2027-01-15 · 16:31:00 UTC</span></span><span><span class="chip chip-warn">△ WARNING</span></span><span class="notice-text">1 customer cancelled their subscription: 0 unhappy with the service, 1 for other reasons.</span></li>
                   <li class="notice-row" tabindex="-1"><span class="notice-time">01-13 14:05:00<span class="visually-hidden"> Wed 2027-01-13 · 14:05:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
                   <li class="notice-row" tabindex="-1"><span class="notice-time">01-07 10:12:00<span class="visually-hidden"> Thu 2027-01-07 · 10:12:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
-                  <li class="notice-row" tabindex="-1"><span class="notice-time">01-04 00:00:00<span class="visually-hidden"> Mon 2027-01-04 · 00:00:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span><span class="notice-text">The game has started. You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each, and your service runs on one server and one database at a cloud provider. Servers crash; your customers notice when it happens in their working hours. Keep at least eight customers to the end.</span> <button type="button" class="link">Read the briefing</button></span></li>
+                  <li class="notice-row" tabindex="-1"><span class="notice-time">01-04 00:00:00<span class="visually-hidden"> Mon 2027-01-04 · 00:00:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span><span class="notice-text">The game has started. You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each to send their invoices. They all work in one time zone, in office hours, on weekdays. Ledgerly runs on one server and one database, rented from a cloud provider. Servers crash now and then. Keep at least eight customers to the end, and do not run out of cash.</span> <button type="button" class="link">Read the briefing</button></span></li>
                 </ol>
               </div>
             </section>
@@ -400,7 +398,7 @@
         </div>
         <figcaption><b>Default, at the key moment.</b> Wed 01-20 10:41: newest first, four notices in sixteen days. Nothing for the night crash of Tue 01-12 02:00 nor for the day crash at 10:38: the game sends no notice for what happens to a box unprompted, only the player's alert rules tell. The firing alert is in the strip above, not here. Row time is month-day and time; the full instant is read to assistive technology. The game-started row ends with "Read the briefing", which opens the briefing drawer.<span class="spec-ref">§ Notices Strip › Notice row (Time, Severity, Message, Briefing link) · Formats › Row time · spec v0.1 §11.7 · ux D25, D37, D48</span></figcaption>
       </figure>
-      <p class="spec-note">Formats › Row time says the zone is given by the "column header or caption" that says UTC; the notices strip's head is only "Notices" and Collapse, so nothing on screen says these times are UTC. The "Read the briefing" <code>.link</code> is a <code>&lt;button&gt;</code>; ui_common.css's <code>.link</code> does not reset a button's own background and border, which is what shows here.</p>
+      <p class="spec-note">Formats › Row time says the zone is given by the "column header or caption" that says UTC; the notices strip's head is only "Notices" and Collapse, so nothing on screen says these times are UTC.</p>
 
       <figure class="spec-case spec-case-wide">
         <div class="spec-stage x-stage-col">
@@ -408,19 +406,18 @@
             <div class="x-notices-head spread"><h2 class="caps" id="n-late-h"><button type="button" class="term" aria-expanded="false">Notices</button></h2><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="n-late-list">Collapse</button></div>
             <div class="x-notices-body">
               <ol class="x-notices-list" id="n-late-list">
-                <li class="notice-row" tabindex="-1"><span class="notice-time">02-01 00:00:00<span class="visually-hidden"> Mon 2027-02-01 · 00:00:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">Billing: revenue 490.00, hosting charges 36.13, expenses 40.00; balance 1213.87.</span></li>
-                <li class="notice-row" tabindex="-1"><span class="notice-time">01-21 11:20:00<span class="visually-hidden"> Thu 2027-01-21 · 11:20:00 UTC</span></span><span><span class="chip chip-warn">△ WARNING</span></span><span class="notice-text">1 customer cancelled their subscription: 1 unhappy with the service, 0 for other reasons.</span></li>
-                <li class="notice-row" tabindex="-1"><span class="notice-time">01-20 10:45:00<span class="visually-hidden"> Wed 2027-01-20 · 10:45:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">Restart of app completed; app is up.</span></li>
-                <li class="notice-row" tabindex="-1"><span class="notice-time">01-20 10:44:00<span class="visually-hidden"> Wed 2027-01-20 · 10:44:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">Restart of app started; app is due up at 2027-01-20T10:45:00Z.</span></li>
+                <li class="notice-row" tabindex="-1"><span class="notice-time">02-01 00:00:00<span class="visually-hidden"> Mon 2027-02-01 · 00:00:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">Billing: revenue 539.00, hosting charges 36.13, expenses 40.00; balance 1262.87.</span></li>
+                <li class="notice-row" tabindex="-1"><span class="notice-time">01-20 10:42:30<span class="visually-hidden"> Wed 2027-01-20 · 10:42:30 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">Restart of app completed; app is up.</span></li>
+                <li class="notice-row" tabindex="-1"><span class="notice-time">01-20 10:41:30<span class="visually-hidden"> Wed 2027-01-20 · 10:41:30 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">Restart of app started; app is due up at 2027-01-20T10:42:30Z.</span></li>
                 <li class="notice-row" tabindex="-1"><span class="notice-time">01-15 16:31:00<span class="visually-hidden"> Fri 2027-01-15 · 16:31:00 UTC</span></span><span><span class="chip chip-warn">△ WARNING</span></span><span class="notice-text">1 customer cancelled their subscription: 0 unhappy with the service, 1 for other reasons.</span></li>
                 <li class="notice-row" tabindex="-1"><span class="notice-time">01-13 14:05:00<span class="visually-hidden"> Wed 2027-01-13 · 14:05:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
                 <li class="notice-row" tabindex="-1"><span class="notice-time">01-07 10:12:00<span class="visually-hidden"> Thu 2027-01-07 · 10:12:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
-                <li class="notice-row" tabindex="-1"><span class="notice-time">01-04 00:00:00<span class="visually-hidden"> Mon 2027-01-04 · 00:00:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span><span class="notice-text">The game has started. You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each, and your service runs on one server and one database at a cloud provider. Servers crash; your customers notice when it happens in their working hours. Keep at least eight customers to the end.</span> <button type="button" class="link">Read the briefing</button></span></li>
+                <li class="notice-row" tabindex="-1"><span class="notice-time">01-04 00:00:00<span class="visually-hidden"> Mon 2027-01-04 · 00:00:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span><span class="notice-text">The game has started. You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each to send their invoices. They all work in one time zone, in office hours, on weekdays. Ledgerly runs on one server and one database, rented from a cloud provider. Servers crash now and then. Keep at least eight customers to the end, and do not run out of cash.</span> <button type="button" class="link">Read the briefing</button></span></li>
               </ol>
             </div>
           </section>
         </div>
-        <figcaption><b>Later in the same game: scrolling.</b> Mon 02-01: the restart the player sent at 10:44 (one minute of boot), a customer who left the next day "unhappy with the service" (the crash was felt for seven minutes), and the February billing: 10 customers × $49.00, January's hosting from the 4th ($40.00 × 28/31), February's expenses, cash $1,213.87. The list scrolls inside the strip's <code>--notices-h</code>; the page never does.<span class="spec-ref">§ Notices Strip › Notice row · Layout Tree › Scrolling · spec v0.1 §11.7 · specs/economy.md</span></figcaption>
+        <figcaption><b>Later in the same game: scrolling.</b> Mon 02-01: the restart the player sent at 10:41:30 (one minute of boot, up at 10:42:30; so quick a restart cost no customer), and the February billing: 11 customers × $49.00, January's hosting from the 4th (App server $13.55 and Database $22.58, $40.00 × 28/31), February's expenses, cash $800.00 → $1,262.87. The list scrolls inside the strip's <code>--notices-h</code>; the page never does.<span class="spec-ref">§ Notices Strip › Notice row · Layout Tree › Scrolling · spec v0.1 §11.7 · specs/economy.md</span></figcaption>
       </figure>
 
       <figure class="spec-case">
@@ -449,8 +446,8 @@
             <div class="x-notices-body">
               <div class="x-notices-pin"><button type="button" class="btn btn-sm">↑ 2 new notices</button></div>
               <ol class="x-notices-list" id="n-new-list">
-                <li class="notice-row" tabindex="-1" data-new="true"><span class="notice-time">01-20 10:45:00<span class="visually-hidden"> Wed 2027-01-20 · 10:45:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">Restart of app completed; app is up.</span></li>
-                <li class="notice-row" tabindex="-1" data-new="true"><span class="notice-time">01-20 10:44:00<span class="visually-hidden"> Wed 2027-01-20 · 10:44:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">Restart of app started; app is due up at 2027-01-20T10:45:00Z.</span></li>
+                <li class="notice-row" tabindex="-1" data-new="true"><span class="notice-time">01-20 10:42:30<span class="visually-hidden"> Wed 2027-01-20 · 10:42:30 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">Restart of app completed; app is up.</span></li>
+                <li class="notice-row" tabindex="-1" data-new="true"><span class="notice-time">01-20 10:41:30<span class="visually-hidden"> Wed 2027-01-20 · 10:41:30 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">Restart of app started; app is due up at 2027-01-20T10:42:30Z.</span></li>
                 <li class="notice-row" tabindex="-1"><span class="notice-time">01-15 16:31:00<span class="visually-hidden"> Fri 2027-01-15 · 16:31:00 UTC</span></span><span><span class="chip chip-warn">△ WARNING</span></span><span class="notice-text">1 customer cancelled their subscription: 0 unhappy with the service, 1 for other reasons.</span></li>
                 <li class="notice-row" tabindex="-1"><span class="notice-time">01-13 14:05:00<span class="visually-hidden"> Wed 2027-01-13 · 14:05:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
               </ol>
@@ -487,7 +484,7 @@
                 <li class="x-ellipsis" aria-hidden="true">… 197 newer rows …</li>
                 <li class="notice-row" tabindex="-1"><span class="notice-time">01-13 14:05:00<span class="visually-hidden"> Wed 2027-01-13 · 14:05:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
                 <li class="notice-row" tabindex="-1"><span class="notice-time">01-07 10:12:00<span class="visually-hidden"> Thu 2027-01-07 · 10:12:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
-                <li class="notice-row" tabindex="-1"><span class="notice-time">01-04 00:00:00<span class="visually-hidden"> Mon 2027-01-04 · 00:00:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span><span class="notice-text">The game has started. You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each, and your service runs on one server and one database at a cloud provider. Servers crash; your customers notice when it happens in their working hours. Keep at least eight customers to the end.</span> <button type="button" class="link">Read the briefing</button></span></li>
+                <li class="notice-row" tabindex="-1"><span class="notice-time">01-04 00:00:00<span class="visually-hidden"> Mon 2027-01-04 · 00:00:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span><span class="notice-text">The game has started. You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each to send their invoices. They all work in one time zone, in office hours, on weekdays. Ledgerly runs on one server and one database, rented from a cloud provider. Servers crash now and then. Keep at least eight customers to the end, and do not run out of cash.</span> <button type="button" class="link">Read the briefing</button></span></li>
                 <li class="x-older"><button type="button" class="btn btn-quiet btn-sm">Show older notices</button></li>
               </ol>
             </div>

@@ -30,6 +30,7 @@
 </header>
 <main class="spec-main">
   <p class="spec-lead">Home (route <span class="data">/</span>: the games on this server, then the scenarios, and the delete dialog) and the result (route <span class="data">/games/{id}/result</span>), in every state their handoffs give. The games are all of "Ten customers, one server": one played from this tab, one played in another browser, one waiting, one lost with 2 customers after the day crash was never fixed, one won with 11.</p>
+  <div class="visually-hidden" id="glossary-defs"><span id="glossary-def-cash">Money in the bank now.</span><span id="glossary-def-customers-not-won">Sign-ups lost because customers were unhappy and did not recommend the service: what an outage costs in growth, often more than in customers who leave.</span><span id="glossary-def-customers-won">Customers who joined during the game. Not the same as customers not won.</span><span id="glossary-def-game-status">Where a game stands: waiting for its player (nobody is playing it, so its clock is stopped), being played, or ended.</span><span id="glossary-def-game-time">The date and time inside the game, in UTC, as opposed to real time. At x100, a minute of real time is 100 minutes of game time.</span><span id="glossary-def-MRR">Monthly recurring revenue: what all customers pay per month.</span><span id="glossary-def-objective">A condition the scenario sets for winning, such as "at least 8 customers on 2027-03-01".</span><span id="glossary-def-result">What the game reports when it ends: won or lost and why, the objectives' status, customers lost by cause, customers not won, MRR and cash.</span><span id="glossary-def-scenario">One game's setup: the company, its customers, its starting architecture, its budget and its objectives.</span><span id="glossary-def-unbilled-hosting">Hosting used this month and not billed yet. It is billed on the 1st.</span></div>
 
   <p class="spec-note">Two stand-in classes on this page, <span class="data">.spec-text-sm</span> and <span class="data">.spec-text-lg</span>, set a text size the handoffs name (<span class="data">--text-sm</span>, <span class="data">--text-lg</span>) on an element for which ui_common.css has no class. The handoff does not say which class carries those sizes.</p>
 
@@ -57,8 +58,8 @@
     <h2>Home: games list</h2>
     <p class="spec-source"><b>screens/home/handoff.md</b> › Components and Content › Games · Focus and Keyboard · <b>flows/home-to-game/handoff.md</b> › From the Games List · ux D17, D33, D38, D52, D58</p>
     <p class="spec-note">The chip sits inside a plain <span class="data">span</span> in the status cell: a <span class="data">.chip</span> placed directly in the cell's <span class="data">.stack</span> (a flex column) stretches to the cell's full width. The handoff does not say how to keep it at its own width.</p>
-    <p class="spec-note">The column heads "Status" and "Game time" are <span class="data">button.term</span> inside a <span class="data">th</span>. A button does not inherit the header's capitals and letter spacing (the browser resets <span class="data">text-transform</span> and <span class="data">letter-spacing</span> on buttons, and <span class="data">.term</span> resets only <span class="data">font</span>), so these two heads render in mixed case beside the capitalised ones. Drawn as ui_common.css renders it.</p>
-    <p class="spec-note">Watch, Review and Return to the game are links styled <span class="data">.btn.btn-sm</span>. ui_common.css's <span class="data">a</span> rule underlines them and <span class="data">.btn</span> does not remove it, so they render underlined, unlike Resume and Delete. Drawn as it renders.</p>
+
+
     <p class="spec-note">At the standard width (the design size) the table's automatic layout wraps the game id at its hyphen ("first-server-" / "5") and the game time onto two lines, while the handoff's Responsive Behavior has the game time wrap only at compact width and says nothing about the game id. ui_common.css sets no column widths and no <span class="data">nowrap</span> on these cells. Drawn as it renders.</p>
     <div class="spec-grid">
       <figure class="spec-case spec-case-wide">
@@ -72,8 +73,8 @@
                   <tr>
                     <th scope="col">Scenario</th>
                     <th scope="col">Game</th>
-                    <th scope="col"><button type="button" class="term" data-term="game status">Status</button></th>
-                    <th scope="col"><button type="button" class="term" data-term="game time">Game time</button></th>
+                    <th scope="col"><button type="button" class="term" data-term="game status" aria-describedby="glossary-def-game-status" aria-expanded="false">Status</button></th>
+                    <th scope="col"><button type="button" class="term" data-term="game time" aria-describedby="glossary-def-game-time" aria-expanded="false">Game time</button></th>
                     <th scope="col"><span class="visually-hidden">Actions</span></th>
                   </tr>
                 </thead>
@@ -81,35 +82,35 @@
                   <tr>
                     <td class="ink-1">Ten customers, one server</td>
                     <td class="data">first-server-5</td>
-                    <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2">Being played from this tab. Unless you return, it is left within 30 seconds.</span></div></td>
+                    <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2 spec-text-sm">Being played from this tab. Unless you return, it is left within 30 seconds.</span></div></td>
                     <td class="num">Wed 2027-01-20 10:41 UTC</td>
                     <td><div class="stack"><div class="cluster"><a class="btn btn-sm" href="#" aria-label="Return to the game first-server-5">Return to the game</a></div></div></td>
                   </tr>
                   <tr>
                     <td class="ink-1">Ten customers, one server</td>
                     <td class="data">first-server-4</td>
-                    <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2">Being played in a browser. A closed tab frees it within 30 seconds.</span></div></td>
+                    <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2 spec-text-sm">Being played in a browser. A closed tab frees it within 30 seconds.</span></div></td>
                     <td class="num">Tue 2027-01-12 02:10 UTC</td>
                     <td><div class="stack"><div class="cluster"><a class="btn btn-sm" href="#" aria-label="Watch first-server-4">Watch</a></div></div></td>
                   </tr>
                   <tr>
                     <td class="ink-1">Ten customers, one server</td>
                     <td class="data">first-server-3</td>
-                    <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2">The clock is stopped. It resumes at x1.</span></div></td>
+                    <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2 spec-text-sm">The clock is stopped. It resumes at x1.</span></div></td>
                     <td class="num">Mon 2027-01-04 00:00 UTC</td>
                     <td><div class="stack"><div class="cluster"><button type="button" class="btn btn-sm" aria-label="Resume first-server-3">Resume</button><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-3">Delete</button></div></div></td>
                   </tr>
                   <tr>
                     <td class="ink-1">Ten customers, one server</td>
                     <td class="data">first-server-2</td>
-                    <td><div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2">Objective 2 failed: At least 8 customers on Mon 2027-02-15.</span></div></td>
+                    <td><div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2 spec-text-sm">Objective 2 failed: At least 8 customers on Mon 2027-02-15.</span></div></td>
                     <td class="num">Mon 2027-02-15 00:00 UTC</td>
                     <td><div class="stack"><div class="cluster"><a class="btn btn-sm" href="#" aria-label="Review first-server-2">Review</a><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-2">Delete</button></div></div></td>
                   </tr>
                   <tr>
                     <td class="ink-1">Ten customers, one server</td>
                     <td class="data">first-server-1</td>
-                    <td><div class="stack"><span><span class="chip chip-ok">● Ended · won</span></span><span class="ink-2">All objectives met.</span></div></td>
+                    <td><div class="stack"><span><span class="chip chip-ok">● Ended · won</span></span><span class="ink-2 spec-text-sm">All objectives met.</span></div></td>
                     <td class="num">Mon 2027-02-15 00:00 UTC</td>
                     <td><div class="stack"><div class="cluster"><a class="btn btn-sm" href="#" aria-label="Review first-server-1">Review</a><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-1">Delete</button></div></div></td>
                   </tr>
@@ -128,7 +129,7 @@
               <tr>
                 <td class="ink-1">Ten customers, one server</td>
                 <td class="data">first-server-4</td>
-                <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2">Being played from the command line or by an agent.</span></div></td>
+                <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2 spec-text-sm">Being played from the command line or by an agent.</span></div></td>
                 <td class="num">Tue 2027-01-12 02:10 UTC</td>
                 <td><div class="stack"><div class="cluster"><a class="btn btn-sm" href="#" aria-label="Watch first-server-4">Watch</a></div></div></td>
               </tr>
@@ -145,7 +146,7 @@
               <tr>
                 <td class="ink-1">Ten customers, one server</td>
                 <td class="data">first-server-2</td>
-                <td><div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2">Objective 2 failed.</span></div></td>
+                <td><div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2 spec-text-sm">Objective 2 failed.</span></div></td>
                 <td class="num">Mon 2027-02-15 00:00 UTC</td>
                 <td><div class="stack"><div class="cluster"><a class="btn btn-sm" href="#" aria-label="Review first-server-2">Review</a><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-2">Delete</button></div></div></td>
               </tr>
@@ -162,14 +163,14 @@
               <tr>
                 <td class="ink-1">Ten customers, one server</td>
                 <td class="data">first-server-3</td>
-                <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2">The clock is stopped. It resumes at x1.</span></div></td>
+                <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2 spec-text-sm">The clock is stopped. It resumes at x1.</span></div></td>
                 <td class="num">Mon 2027-01-04 00:00 UTC</td>
                 <td><div class="stack"><div class="cluster"><button type="button" class="btn btn-sm spec-hover" aria-label="Resume first-server-3">Resume</button><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-3">Delete</button></div></div></td>
               </tr>
               <tr>
                 <td class="ink-1">Ten customers, one server</td>
                 <td class="data">first-server-2</td>
-                <td><div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2">Objective 2 failed: At least 8 customers on Mon 2027-02-15.</span></div></td>
+                <td><div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2 spec-text-sm">Objective 2 failed: At least 8 customers on Mon 2027-02-15.</span></div></td>
                 <td class="num">Mon 2027-02-15 00:00 UTC</td>
                 <td><div class="stack"><div class="cluster"><a class="btn btn-sm spec-hover" href="#" aria-label="Review first-server-2">Review</a><button type="button" class="btn btn-sm btn-danger spec-hover" aria-label="Delete first-server-2">Delete</button></div></div></td>
               </tr>
@@ -186,14 +187,14 @@
               <tr>
                 <td class="ink-1">Ten customers, one server</td>
                 <td class="data">first-server-4</td>
-                <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2">Being played in a browser. A closed tab frees it within 30 seconds.</span></div></td>
+                <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2 spec-text-sm">Being played in a browser. A closed tab frees it within 30 seconds.</span></div></td>
                 <td class="num">Tue 2027-01-12 02:10 UTC</td>
                 <td><div class="stack"><div class="cluster"><a class="btn btn-sm spec-focus" href="#" aria-label="Watch first-server-4">Watch</a></div></div></td>
               </tr>
               <tr>
                 <td class="ink-1">Ten customers, one server</td>
                 <td class="data">first-server-3</td>
-                <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2">The clock is stopped. It resumes at x1.</span></div></td>
+                <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2 spec-text-sm">The clock is stopped. It resumes at x1.</span></div></td>
                 <td class="num">Mon 2027-01-04 00:00 UTC</td>
                 <td><div class="stack"><div class="cluster"><button type="button" class="btn btn-sm" aria-label="Resume first-server-3">Resume</button><button type="button" class="btn btn-sm btn-danger spec-focus" aria-label="Delete first-server-3">Delete</button></div></div></td>
               </tr>
@@ -219,7 +220,7 @@
   <section class="spec-component" id="home-scenarios">
     <h2>Home: scenarios list</h2>
     <p class="spec-source"><b>screens/home/handoff.md</b> › Components and Content › Scenarios · Layout Tree › No game, no section · <b>flows/home-to-game/handoff.md</b> › Starting a Game · ux D17</p>
-    <p class="spec-note">The handoff says the opening keeps the briefing's line breaks; ui_common.css has no class that keeps line breaks in plain text (<span class="data">white-space: pre-line</span>), and <span class="data">.line-clamp-3</span> does not set one. Drawn with <span class="data">&lt;br&gt;</span> in the markup.</p>
+    <p class="spec-note">The handoff says the opening keeps the briefing's line breaks; ui_common.css has no class that keeps line breaks in plain text (<span class="data">white-space: pre-line</span>), and <span class="data">.line-clamp-3</span> does not set one. Drawn with <span class="data">&lt;br&gt;</span> in the markup where the briefing has its line breaks: two at a paragraph break (the blank line <span class="data">pre-line</span> would show), one at a single break.</p>
     <div class="spec-grid">
       <figure class="spec-case spec-case-wide">
         <div class="spec-stage stage-page">
@@ -229,14 +230,14 @@
               <p class="ink-2">A teaching game about service architecture and SRE: run a service, keep its customers, watch the money.</p>
             </header>
             <section class="stack-lg" aria-labelledby="s1-h">
-              <h2 class="caps ink-3" id="s1-h" tabindex="-1"><button type="button" class="term" data-term="scenario">Scenarios</button></h2>
+              <h2 class="caps ink-3" id="s1-h" tabindex="-1"><button type="button" class="term" data-term="scenario" aria-describedby="glossary-def-scenario" aria-expanded="false">Scenarios</button></h2>
               <p class="ink-2">Pick a scenario and read its briefing. Your game starts when you start it, and you can leave and resume it later.</p>
               <ul class="stack">
                 <li>
                   <article class="panel">
                     <h3 class="section-title">Ten customers, one server</h3>
                     <p class="ink-2">Ledgerly · <span class="data">Mon 2027-01-04 <span aria-hidden="true">→</span><span class="visually-hidden"> to </span> Mon 2027-02-15</span></p>
-                    <p class="line-clamp-3 ink-1">You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each, and they send their invoices in office hours on weekdays.<br>Everything runs on one server and one database at a cloud provider. Servers crash: a crash at night goes unnoticed, a crash in business hours does not.<br>Keep at least eight customers to the end, without running out of cash.<br>Your cash is $800.00 and the bills come on the 1st.</p>
+                    <p class="line-clamp-3 ink-1">You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each to send their invoices. They all work in one time zone, in office hours, on weekdays.<br><br>Ledgerly runs on one server and one database, rented from a cloud provider. Servers crash now and then.<br>Keep at least eight customers to the end, and do not run out of cash.</p>
                     <a class="btn" href="#" aria-label="Read the briefing: Ten customers, one server">Read the briefing</a>
                   </article>
                 </li>
@@ -250,13 +251,13 @@
       <figure class="spec-case">
         <div class="spec-stage stage-half">
           <section class="stack-lg" aria-labelledby="s2-h">
-            <h2 class="caps ink-3" id="s2-h"><button type="button" class="term" data-term="scenario">Scenarios</button></h2>
+            <h2 class="caps ink-3" id="s2-h"><button type="button" class="term" data-term="scenario" aria-describedby="glossary-def-scenario" aria-expanded="false">Scenarios</button></h2>
             <ul class="stack">
               <li>
                 <article class="panel">
                   <h3 class="section-title">Ten customers, one server</h3>
                   <p class="ink-2">Ledgerly · <span class="data">Mon 2027-01-04 <span aria-hidden="true">→</span><span class="visually-hidden"> to </span> Mon 2027-02-15</span></p>
-                  <p class="line-clamp-3 ink-1">You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each, and they send their invoices in office hours on weekdays.<br>Everything runs on one server and one database at a cloud provider. Servers crash: a crash at night goes unnoticed, a crash in business hours does not.<br>Keep at least eight customers to the end, without running out of cash.</p>
+                  <p class="line-clamp-3 ink-1">You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each to send their invoices. They all work in one time zone, in office hours, on weekdays.<br><br>Ledgerly runs on one server and one database, rented from a cloud provider. Servers crash now and then.<br>Keep at least eight customers to the end, and do not run out of cash.</p>
                   <a class="btn spec-focus" href="#" aria-label="Read the briefing: Ten customers, one server">Read the briefing</a>
                 </article>
               </li>
@@ -271,7 +272,7 @@
           <article class="panel">
             <h3 class="section-title">Ten customers, one server</h3>
             <p class="ink-2">Ledgerly · <span class="data">Mon 2027-01-04 <span aria-hidden="true">→</span><span class="visually-hidden"> to </span> Mon 2027-02-15</span></p>
-            <p class="line-clamp-3 ink-1">You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each, and they send their invoices in office hours on weekdays.<br>Everything runs on one server and one database at a cloud provider.</p>
+            <p class="line-clamp-3 ink-1">You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each to send their invoices. They all work in one time zone, in office hours, on weekdays.<br><br>Ledgerly runs on one server and one database, rented from a cloud provider. Servers crash now and then.<br>Keep at least eight customers to the end, and do not run out of cash.</p>
             <a class="btn spec-hover" href="#" aria-label="Read the briefing: Ten customers, one server">Read the briefing</a>
           </article>
         </div>
@@ -364,8 +365,8 @@
                   <tr>
                     <th scope="col">Scenario</th>
                     <th scope="col">Game</th>
-                    <th scope="col"><button type="button" class="term" data-term="game status">Status</button></th>
-                    <th scope="col"><button type="button" class="term" data-term="game time">Game time</button></th>
+                    <th scope="col"><button type="button" class="term" data-term="game status" aria-describedby="glossary-def-game-status" aria-expanded="false">Status</button></th>
+                    <th scope="col"><button type="button" class="term" data-term="game time" aria-describedby="glossary-def-game-time" aria-expanded="false">Game time</button></th>
                     <th scope="col"><span class="visually-hidden">Actions</span></th>
                   </tr>
                 </thead>
@@ -373,14 +374,14 @@
                   <tr>
                     <td class="ink-1">Ten customers, one server</td>
                     <td class="data">first-server-3</td>
-                    <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2">The clock is stopped. It resumes at x1.</span></div></td>
+                    <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2 spec-text-sm">The clock is stopped. It resumes at x1.</span></div></td>
                     <td class="num">Mon 2027-01-04 00:00 UTC</td>
                     <td><div class="stack"><div class="cluster"><button type="button" class="btn btn-sm" aria-label="Resume first-server-3">Resume</button><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-3">Delete</button></div></div></td>
                   </tr>
                   <tr>
                     <td class="ink-1">Ten customers, one server</td>
                     <td class="data">first-server-1</td>
-                    <td><div class="stack"><span><span class="chip chip-ok">● Ended · won</span></span><span class="ink-2">All objectives met.</span></div></td>
+                    <td><div class="stack"><span><span class="chip chip-ok">● Ended · won</span></span><span class="ink-2 spec-text-sm">All objectives met.</span></div></td>
                     <td class="num">Mon 2027-02-15 00:00 UTC</td>
                     <td><div class="stack"><div class="cluster"><a class="btn btn-sm spec-focus" href="#" aria-label="Review first-server-1">Review</a><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-1">Delete</button></div></div></td>
                   </tr>
@@ -411,8 +412,8 @@
                   <tr>
                     <th scope="col">Scenario</th>
                     <th scope="col">Game</th>
-                    <th scope="col"><button type="button" class="term" data-term="game status">Status</button></th>
-                    <th scope="col"><button type="button" class="term" data-term="game time">Game time</button></th>
+                    <th scope="col"><button type="button" class="term" data-term="game status" aria-describedby="glossary-def-game-status" aria-expanded="false">Status</button></th>
+                    <th scope="col"><button type="button" class="term" data-term="game time" aria-describedby="glossary-def-game-time" aria-expanded="false">Game time</button></th>
                     <th scope="col"><span class="visually-hidden">Actions</span></th>
                   </tr>
                 </thead>
@@ -424,7 +425,7 @@
               </table>
             </section>
             <section class="stack-lg" aria-labelledby="l1-s" aria-busy="true">
-              <h2 class="caps ink-3" id="l1-s"><button type="button" class="term" data-term="scenario">Scenarios</button></h2>
+              <h2 class="caps ink-3" id="l1-s"><button type="button" class="term" data-term="scenario" aria-describedby="glossary-def-scenario" aria-expanded="false">Scenarios</button></h2>
               <ul class="stack">
                 <li><article class="panel stack"><div class="skeleton sk-w-30"></div><div class="skeleton sk-w-50"></div><div class="skeleton sk-w-90"></div></article></li>
                 <li><article class="panel stack"><div class="skeleton sk-w-30"></div><div class="skeleton sk-w-50"></div><div class="skeleton sk-w-90"></div></article></li>
@@ -446,8 +447,8 @@
                   <tr>
                     <th scope="col">Scenario</th>
                     <th scope="col">Game</th>
-                    <th scope="col"><button type="button" class="term" data-term="game status">Status</button></th>
-                    <th scope="col"><button type="button" class="term" data-term="game time">Game time</button></th>
+                    <th scope="col"><button type="button" class="term" data-term="game status" aria-describedby="glossary-def-game-status" aria-expanded="false">Status</button></th>
+                    <th scope="col"><button type="button" class="term" data-term="game time" aria-describedby="glossary-def-game-time" aria-expanded="false">Game time</button></th>
                     <th scope="col"><span class="visually-hidden">Actions</span></th>
                   </tr>
                 </thead>
@@ -459,7 +460,7 @@
               </table>
             </section>
             <section class="stack-lg" aria-labelledby="l2-s" aria-busy="true">
-              <h2 class="caps ink-3" id="l2-s"><button type="button" class="term" data-term="scenario">Scenarios</button></h2>
+              <h2 class="caps ink-3" id="l2-s"><button type="button" class="term" data-term="scenario" aria-describedby="glossary-def-scenario" aria-expanded="false">Scenarios</button></h2>
               <p class="ink-2">Loading…</p>
               <ul class="stack">
                 <li><article class="panel stack"><div class="skeleton sk-w-30"></div><div class="skeleton sk-w-50"></div><div class="skeleton sk-w-90"></div></article></li>
@@ -474,14 +475,14 @@
       <figure class="spec-case">
         <div class="spec-stage stage-half">
           <section class="stack-lg" aria-labelledby="e1-s">
-            <h2 class="caps ink-3" id="e1-s"><button type="button" class="term" data-term="scenario">Scenarios</button></h2>
+            <h2 class="caps ink-3" id="e1-s"><button type="button" class="term" data-term="scenario" aria-describedby="glossary-def-scenario" aria-expanded="false">Scenarios</button></h2>
             <p class="ink-2">Pick a scenario and read its briefing. Your game starts when you start it, and you can leave and resume it later.</p>
             <ul class="stack">
               <li>
                 <article class="panel">
                   <h3 class="section-title">Ten customers, one server</h3>
                   <p class="ink-2">Ledgerly · <span class="data">Mon 2027-01-04 <span aria-hidden="true">→</span><span class="visually-hidden"> to </span> Mon 2027-02-15</span></p>
-                  <p class="line-clamp-3 ink-1">You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each, and they send their invoices in office hours on weekdays.<br>Everything runs on one server and one database at a cloud provider.</p>
+                  <p class="line-clamp-3 ink-1">You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each to send their invoices. They all work in one time zone, in office hours, on weekdays.<br><br>Ledgerly runs on one server and one database, rented from a cloud provider. Servers crash now and then.<br>Keep at least eight customers to the end, and do not run out of cash.</p>
                   <a class="btn" href="#" aria-label="Read the briefing: Ten customers, one server">Read the briefing</a>
                 </article>
               </li>
@@ -494,7 +495,7 @@
       <figure class="spec-case">
         <div class="spec-stage stage-half">
           <section class="stack-lg" aria-labelledby="e2-s">
-            <h2 class="caps ink-3" id="e2-s"><button type="button" class="term" data-term="scenario">Scenarios</button></h2>
+            <h2 class="caps ink-3" id="e2-s"><button type="button" class="term" data-term="scenario" aria-describedby="glossary-def-scenario" aria-expanded="false">Scenarios</button></h2>
             <div class="empty-state">No scenarios found. The server lists the scenarios in its scenarios folder that load.</div>
             <p class="ink-2 spec-text-sm">Authors: put a scenario in the server's scenarios folder (<span class="data">scenarios/</span> unless the server was started with <span class="data">--scenarios</span>) and check it with <span class="data">archgm validate</span>. A scenario that does not load is reported on the server's console.</p>
           </section>
@@ -510,7 +511,7 @@
               <p class="ink-2">A teaching game about service architecture and SRE: run a service, keep its customers, watch the money.</p>
             </header>
             <section class="stack-lg" aria-labelledby="e3-s">
-              <h2 class="caps ink-3" id="e3-s"><button type="button" class="term" data-term="scenario">Scenarios</button></h2>
+              <h2 class="caps ink-3" id="e3-s"><button type="button" class="term" data-term="scenario" aria-describedby="glossary-def-scenario" aria-expanded="false">Scenarios</button></h2>
               <div class="empty-state">No scenarios found. The server lists the scenarios in its scenarios folder that load.</div>
               <p class="ink-2 spec-text-sm">Authors: put a scenario in the server's scenarios folder (<span class="data">scenarios/</span> unless the server was started with <span class="data">--scenarios</span>) and check it with <span class="data">archgm validate</span>. A scenario that does not load is reported on the server's console.</p>
             </section>
@@ -535,7 +536,7 @@
       <figure class="spec-case">
         <div class="spec-stage stage-half">
           <section class="stack-lg" aria-labelledby="r2-s">
-            <h2 class="caps ink-3" id="r2-s"><button type="button" class="term" data-term="scenario">Scenarios</button></h2>
+            <h2 class="caps ink-3" id="r2-s"><button type="button" class="term" data-term="scenario" aria-describedby="glossary-def-scenario" aria-expanded="false">Scenarios</button></h2>
             <div class="stack">
               <p>Could not load the scenarios.</p>
               <div><button type="button" class="btn spec-focus">Try again</button></div>
@@ -556,8 +557,8 @@
                   <tr>
                     <th scope="col">Scenario</th>
                     <th scope="col">Game</th>
-                    <th scope="col"><button type="button" class="term" data-term="game status">Status</button></th>
-                    <th scope="col"><button type="button" class="term" data-term="game time">Game time</button></th>
+                    <th scope="col"><button type="button" class="term" data-term="game status" aria-describedby="glossary-def-game-status" aria-expanded="false">Status</button></th>
+                    <th scope="col"><button type="button" class="term" data-term="game time" aria-describedby="glossary-def-game-time" aria-expanded="false">Game time</button></th>
                     <th scope="col"><span class="visually-hidden">Actions</span></th>
                   </tr>
                 </thead>
@@ -565,14 +566,14 @@
                   <tr>
                     <td class="ink-1">Ten customers, one server</td>
                     <td class="data">first-server-5</td>
-                    <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2">Being played from this tab. Unless you return, it is left within 30 seconds.</span></div></td>
+                    <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2 spec-text-sm">Being played from this tab. Unless you return, it is left within 30 seconds.</span></div></td>
                     <td class="num">Wed 2027-01-20 10:41 UTC</td>
                     <td><div class="stack"><div class="cluster"><a class="btn btn-sm" href="#" aria-label="Return to the game first-server-5">Return to the game</a></div></div></td>
                   </tr>
                   <tr>
                     <td class="ink-1">Ten customers, one server</td>
                     <td class="data">first-server-3</td>
-                    <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2">The clock is stopped. It resumes at x1.</span></div></td>
+                    <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2 spec-text-sm">The clock is stopped. It resumes at x1.</span></div></td>
                     <td class="num">Mon 2027-01-04 00:00 UTC</td>
                     <td><div class="stack"><div class="cluster"><button type="button" class="btn btn-sm" aria-label="Resume first-server-3">Resume</button><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-3">Delete</button></div></div></td>
                   </tr>
@@ -592,7 +593,7 @@
               <tr>
                 <td class="ink-1">Ten customers, one server</td>
                 <td class="data">first-server-3</td>
-                <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2">The clock is stopped. It resumes at x1.</span></div></td>
+                <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2 spec-text-sm">The clock is stopped. It resumes at x1.</span></div></td>
                 <td class="num">Mon 2027-01-04 00:00 UTC</td>
                 <td><div class="stack"><div class="cluster"><button type="button" class="btn btn-sm spec-focus" aria-label="Resume first-server-3">Resume</button><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-3">Delete</button></div><div aria-live="polite"><div class="field-error">Someone else is already playing this game.</div></div></div></td>
               </tr>
@@ -609,7 +610,7 @@
               <tr>
                 <td class="ink-1">Ten customers, one server</td>
                 <td class="data">first-server-3</td>
-                <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2">Being played in a browser. A closed tab frees it within 30 seconds.</span></div></td>
+                <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2 spec-text-sm">Being played in a browser. A closed tab frees it within 30 seconds.</span></div></td>
                 <td class="num">Mon 2027-01-04 00:07 UTC</td>
                 <td><div class="stack"><div class="cluster"><a class="btn btn-sm spec-focus" href="#" aria-label="Watch first-server-3">Watch</a></div><div aria-live="polite"><div class="field-error">Someone else is already playing this game.</div></div></div></td>
               </tr>
@@ -626,7 +627,7 @@
               <tr>
                 <td class="ink-1">Ten customers, one server</td>
                 <td class="data">first-server-3</td>
-                <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2">The clock is stopped. It resumes at x1.</span></div></td>
+                <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2 spec-text-sm">The clock is stopped. It resumes at x1.</span></div></td>
                 <td class="num">Mon 2027-01-04 00:00 UTC</td>
                 <td><div class="stack"><div class="cluster"><button type="button" class="btn btn-sm" aria-label="Resume first-server-3">Resume</button><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-3">Delete</button></div><div aria-live="polite"><div class="field-error">There is no game first-server-3 on this server. It may have been deleted.</div></div></div></td>
               </tr>
@@ -646,7 +647,7 @@
                 <tr>
                   <td class="ink-1">Ten customers, one server</td>
                   <td class="data">first-server-2</td>
-                  <td><div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2">Objective 2 failed: At least 8 customers on Mon 2027-02-15.</span></div></td>
+                  <td><div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2 spec-text-sm">Objective 2 failed: At least 8 customers on Mon 2027-02-15.</span></div></td>
                   <td class="num">Mon 2027-02-15 00:00 UTC</td>
                   <td><div class="stack"><div class="cluster"><a class="btn btn-sm spec-focus" href="#" aria-label="Review first-server-2">Review</a><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-2">Delete</button></div></div></td>
                 </tr>
@@ -664,7 +665,7 @@
               <tr>
                 <td class="ink-1">Ten customers, one server</td>
                 <td class="data">first-server-3</td>
-                <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2">The clock is stopped. It resumes at x1.</span></div></td>
+                <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2 spec-text-sm">The clock is stopped. It resumes at x1.</span></div></td>
                 <td class="num">Mon 2027-01-04 00:00 UTC</td>
                 <td><div class="stack"><div class="cluster"><button type="button" class="btn btn-sm" aria-label="Resume first-server-3">Resume</button><button type="button" class="btn btn-sm btn-danger" aria-label="Delete first-server-3">Delete</button></div></div></td>
               </tr>
@@ -691,8 +692,8 @@
                   <tr>
                     <th scope="col">Scenario</th>
                     <th scope="col">Game</th>
-                    <th scope="col"><button type="button" class="term" data-term="game status">Status</button></th>
-                    <th scope="col"><button type="button" class="term" data-term="game time">Game time</button></th>
+                    <th scope="col"><button type="button" class="term" data-term="game status" aria-describedby="glossary-def-game-status" aria-expanded="false">Status</button></th>
+                    <th scope="col"><button type="button" class="term" data-term="game time" aria-describedby="glossary-def-game-time" aria-expanded="false">Game time</button></th>
                     <th scope="col"><span class="visually-hidden">Actions</span></th>
                   </tr>
                 </thead>
@@ -700,21 +701,21 @@
                   <tr>
                     <td class="ink-1">Ten customers, one server</td>
                     <td class="data">first-server-4</td>
-                    <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2">Being played in a browser. A closed tab frees it within 30 seconds.</span></div></td>
+                    <td><div class="stack"><span><span class="chip chip-info">● Being played</span></span><span class="ink-2 spec-text-sm">Being played in a browser. A closed tab frees it within 30 seconds.</span></div></td>
                     <td class="num">Tue 2027-01-12 02:10 UTC</td>
                     <td><div class="stack"><div class="cluster"><a class="btn btn-sm" href="#" aria-label="Watch first-server-4">Watch</a></div></div></td>
                   </tr>
                   <tr>
                     <td class="ink-1">Ten customers, one server</td>
                     <td class="data">first-server-3</td>
-                    <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2">The clock is stopped. It resumes at x1.</span></div></td>
+                    <td><div class="stack"><span><span class="chip chip-neutral">○ Waiting for its player</span></span><span class="ink-2 spec-text-sm">The clock is stopped. It resumes at x1.</span></div></td>
                     <td class="num">Mon 2027-01-04 00:00 UTC</td>
                     <td><div class="stack"><div class="cluster"><button type="button" class="btn btn-sm" aria-disabled="true" aria-label="Resume first-server-3">Resume</button><button type="button" class="btn btn-sm btn-danger" aria-disabled="true" aria-label="Delete first-server-3">Delete</button></div><div aria-live="polite"><div class="field-error">The server cannot be reached right now.</div></div></div></td>
                   </tr>
                   <tr>
                     <td class="ink-1">Ten customers, one server</td>
                     <td class="data">first-server-2</td>
-                    <td><div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2">Objective 2 failed: At least 8 customers on Mon 2027-02-15.</span></div></td>
+                    <td><div class="stack"><span><span class="chip chip-crit">◆ Ended · lost</span></span><span class="ink-2 spec-text-sm">Objective 2 failed: At least 8 customers on Mon 2027-02-15.</span></div></td>
                     <td class="num">Mon 2027-02-15 00:00 UTC</td>
                     <td><div class="stack"><div class="cluster"><a class="btn btn-sm" href="#" aria-label="Review first-server-2">Review</a><button type="button" class="btn btn-sm btn-danger" aria-disabled="true" aria-label="Delete first-server-2">Delete</button></div></div></td>
                   </tr>
@@ -749,13 +750,13 @@
     <p class="spec-source"><b>screens/result/handoff.md</b> › Layout Tree · Components and Content · Focus and Keyboard · <b>flows/game-end/handoff.md</b> › The Live End, Reviewing Later · ux D26, D33, D55, D59</p>
     <p class="spec-note">The objective rows are <span class="data">li.spread</span> in an <span class="data">ol.stack</span>, as the handoff's Layout Tree says. A flex <span class="data">li</span> is no longer a list item, so the browser draws no number, though the handoff wants them "numbered as on the briefing". Drawn as it renders: no numbers.</p>
     <p class="spec-note">The customers table's row labels are drawn as <span class="data">th scope="row"</span>, which <span class="data">.data-table</span> styles as its column heads (capitals, <span class="data">--color-ink-3</span>). The handoff says "a first column of row labels" without saying whether they are <span class="data">th</span> or <span class="data">td</span>.</p>
-    <p class="spec-note">The eyebrow "Result" is a <span class="data">button.term</span> inside <span class="data">p.caps</span>; as with home's column heads, the button does not inherit the capitals, so it renders "Result", not "RESULT". The same happens to the terms in the table's row labels ("Won", "Not won") and in the money stats' labels ("Cash at the end" reads "Cash AT THE END").</p>
+
     <div class="spec-grid">
       <figure class="spec-case spec-case-wide">
         <div class="spec-stage stage-page">
           <div class="layout-page">
             <header class="stack">
-              <p class="caps ink-3"><button type="button" class="term" data-term="result">Result</button></p>
+              <p class="caps ink-3"><button type="button" class="term" data-term="result" aria-describedby="glossary-def-result" aria-expanded="false">Result</button></p>
               <p class="ink-2">Ten customers, one server · <span class="data">first-server-2</span> · ended <span class="data">Mon 2027-02-15 00:00 UTC</span></p>
             </header>
             <section class="stack" aria-labelledby="p-out">
@@ -763,7 +764,7 @@
               <p class="spec-text-lg ink-1">Objective 2 failed on Mon 2027-02-15 00:00 UTC: At least 8 customers on Mon 2027-02-15.</p>
             </section>
             <section class="stack" aria-labelledby="p-obj">
-              <h2 class="caps ink-3" id="p-obj"><button type="button" class="term" data-term="objective">Objectives</button></h2>
+              <h2 class="caps ink-3" id="p-obj"><button type="button" class="term" data-term="objective" aria-describedby="glossary-def-objective" aria-expanded="false">Objectives</button></h2>
               <ol class="stack">
                 <li class="spread"><span>Survive to the end without going bankrupt</span><span class="chip chip-ok">● Met</span></li>
                 <li class="spread"><span>At least 8 customers on Mon 2027-02-15</span><span class="chip chip-crit">◆ Failed</span></li>
@@ -777,11 +778,11 @@
                 <tbody>
                   <tr><th scope="row">At the start</th><td class="num">10</td></tr>
                   <tr><th scope="row">At the end</th><td class="num">2</td></tr>
-                  <tr><th scope="row"><button type="button" class="term" data-term="customers won">Won</button></th><td class="num">1</td></tr>
+                  <tr><th scope="row"><button type="button" class="term" data-term="customers won" aria-describedby="glossary-def-customers-won" aria-expanded="false">Won</button></th><td class="num">1</td></tr>
                   <tr><th scope="row">Lost, unhappy with the service</th><td class="num">9</td></tr>
                   <tr><th scope="row">Lost for other reasons</th><td class="num">0</td></tr>
-                  <tr><th scope="row"><button type="button" class="term" data-term="customers not won">Not won</button></th><td class="num">2.4</td></tr>
-                  <tr><th scope="row"><button type="button" class="term" data-term="MRR">MRR</button> at the start</th><td class="num">$490.00</td></tr>
+                  <tr><th scope="row"><button type="button" class="term" data-term="customers not won" aria-describedby="glossary-def-customers-not-won" aria-expanded="false">Not won</button></th><td class="num">2.4</td></tr>
+                  <tr><th scope="row"><button type="button" class="term" data-term="MRR" aria-describedby="glossary-def-MRR" aria-expanded="false">MRR</button> at the start</th><td class="num">$490.00</td></tr>
                   <tr><th scope="row">MRR at the end</th><td class="num">$98.00</td></tr>
                 </tbody>
               </table>
@@ -789,9 +790,9 @@
             <section class="stack" aria-labelledby="p-mon">
               <h2 class="caps ink-3" id="p-mon">Money</h2>
               <div class="cluster">
-                <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="cash">Cash</button> at the end</span><span class="stat-value">$965.00</span></div>
+                <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="cash" aria-describedby="glossary-def-cash" aria-expanded="false">Cash</button> at the end</span><span class="stat-value">$965.00</span></div>
                 <div class="stat stat-lg"><span class="stat-label">Lowest cash reached</span><span class="stat-value">$800.00</span></div>
-                <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="unbilled hosting">Unbilled hosting</button> at the end</span><span class="stat-value">$20.00</span></div>
+                <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="unbilled hosting" aria-describedby="glossary-def-unbilled-hosting" aria-expanded="false">Unbilled hosting</button> at the end</span><span class="stat-value">$20.00</span></div>
                 <div class="stat stat-lg"><span class="stat-label">MRR at the end</span><span class="stat-value">$98.00</span></div>
               </div>
             </section>
@@ -814,7 +815,7 @@
         <div class="spec-stage stage-half">
           <div class="stack-lg">
             <header class="stack">
-              <p class="caps ink-3"><button type="button" class="term" data-term="result">Result</button></p>
+              <p class="caps ink-3"><button type="button" class="term" data-term="result" aria-describedby="glossary-def-result" aria-expanded="false">Result</button></p>
               <p class="ink-2">Ten customers, one server · <span class="data">first-server-1</span> · ended <span class="data">Mon 2027-02-15 00:00 UTC</span></p>
             </header>
             <section class="stack" aria-labelledby="o-won">
@@ -830,7 +831,7 @@
         <div class="spec-stage stage-half">
           <div class="stack-lg">
             <header class="stack">
-              <p class="caps ink-3"><button type="button" class="term spec-focus" data-term="result">Result</button></p>
+              <p class="caps ink-3"><button type="button" class="term spec-focus" data-term="result" aria-describedby="glossary-def-result" aria-expanded="false">Result</button></p>
               <p class="ink-2">Ten customers, one server · <span class="data">first-server-2</span> · ended <span class="data">Mon 2027-02-15 00:00 UTC</span></p>
             </header>
             <section class="stack" aria-labelledby="o-lost">
@@ -852,7 +853,7 @@
       <figure class="spec-case">
         <div class="spec-stage stage-half">
           <section class="stack" aria-labelledby="ob1">
-            <h2 class="caps ink-3" id="ob1"><button type="button" class="term" data-term="objective">Objectives</button></h2>
+            <h2 class="caps ink-3" id="ob1"><button type="button" class="term" data-term="objective" aria-describedby="glossary-def-objective" aria-expanded="false">Objectives</button></h2>
             <ol class="stack">
               <li class="spread"><span>Survive to the end without going bankrupt</span><span class="chip chip-ok">● Met</span></li>
               <li class="spread"><span>At least 8 customers on Mon 2027-02-15</span><span class="chip chip-ok">● Met</span></li>
@@ -865,7 +866,7 @@
       <figure class="spec-case">
         <div class="spec-stage stage-half">
           <section class="stack" aria-labelledby="ob2">
-            <h2 class="caps ink-3" id="ob2"><button type="button" class="term" data-term="objective">Objectives</button></h2>
+            <h2 class="caps ink-3" id="ob2"><button type="button" class="term" data-term="objective" aria-describedby="glossary-def-objective" aria-expanded="false">Objectives</button></h2>
             <ol class="stack">
               <li class="spread"><span>Survive to the end without going bankrupt</span><span class="chip chip-ok">● Met</span></li>
               <li class="spread"><span>At least 8 customers on Mon 2027-02-15</span><span class="chip chip-crit">◆ Failed</span></li>
@@ -878,7 +879,7 @@
       <figure class="spec-case">
         <div class="spec-stage stage-half">
           <section class="stack" aria-labelledby="ob3">
-            <h2 class="caps ink-3" id="ob3"><button type="button" class="term" data-term="objective">Objectives</button></h2>
+            <h2 class="caps ink-3" id="ob3"><button type="button" class="term" data-term="objective" aria-describedby="glossary-def-objective" aria-expanded="false">Objectives</button></h2>
             <ol class="stack">
               <li class="spread"><span>Survive to the end without going bankrupt</span><span class="chip chip-crit">◆ Failed</span></li>
               <li class="spread"><div class="stack"><span>At least 8 customers on Mon 2027-02-15</span><p class="ink-2 spec-text-sm">The game ended before this could be judged.</p></div><span class="chip chip-neutral">– Unresolved</span></li>
@@ -904,11 +905,11 @@
               <tbody>
                 <tr><th scope="row">At the start</th><td class="num">10</td></tr>
                 <tr><th scope="row">At the end</th><td class="num">11</td></tr>
-                <tr><th scope="row"><button type="button" class="term" data-term="customers won">Won</button></th><td class="num">3</td></tr>
+                <tr><th scope="row"><button type="button" class="term" data-term="customers won" aria-describedby="glossary-def-customers-won" aria-expanded="false">Won</button></th><td class="num">3</td></tr>
                 <tr><th scope="row">Lost, unhappy with the service</th><td class="num">1</td></tr>
                 <tr><th scope="row">Lost for other reasons</th><td class="num">1</td></tr>
-                <tr><th scope="row"><button type="button" class="term" data-term="customers not won">Not won</button></th><td class="num">0.6</td></tr>
-                <tr><th scope="row"><button type="button" class="term" data-term="MRR">MRR</button> at the start</th><td class="num">$490.00</td></tr>
+                <tr><th scope="row"><button type="button" class="term" data-term="customers not won" aria-describedby="glossary-def-customers-not-won" aria-expanded="false">Not won</button></th><td class="num">0.6</td></tr>
+                <tr><th scope="row"><button type="button" class="term" data-term="MRR" aria-describedby="glossary-def-MRR" aria-expanded="false">MRR</button> at the start</th><td class="num">$490.00</td></tr>
                 <tr><th scope="row">MRR at the end</th><td class="num">$539.00</td></tr>
               </tbody>
             </table>
@@ -927,11 +928,11 @@
               <tbody>
                 <tr><th scope="row">At the start</th><td class="num">10</td></tr>
                 <tr><th scope="row">At the end</th><td class="num">2</td></tr>
-                <tr><th scope="row"><button type="button" class="term" data-term="customers won">Won</button></th><td class="num">1</td></tr>
+                <tr><th scope="row"><button type="button" class="term" data-term="customers won" aria-describedby="glossary-def-customers-won" aria-expanded="false">Won</button></th><td class="num">1</td></tr>
                 <tr><th scope="row">Lost, unhappy with the service</th><td class="num">9</td></tr>
                 <tr><th scope="row">Lost for other reasons</th><td class="num">0</td></tr>
-                <tr><th scope="row"><button type="button" class="term" data-term="customers not won">Not won</button></th><td class="num">2.4</td></tr>
-                <tr><th scope="row"><button type="button" class="term" data-term="MRR">MRR</button> at the start</th><td class="num">$490.00</td></tr>
+                <tr><th scope="row"><button type="button" class="term" data-term="customers not won" aria-describedby="glossary-def-customers-not-won" aria-expanded="false">Not won</button></th><td class="num">2.4</td></tr>
+                <tr><th scope="row"><button type="button" class="term" data-term="MRR" aria-describedby="glossary-def-MRR" aria-expanded="false">MRR</button> at the start</th><td class="num">$490.00</td></tr>
                 <tr><th scope="row">MRR at the end</th><td class="num">$98.00</td></tr>
               </tbody>
             </table>
@@ -951,9 +952,9 @@
           <section class="stack" aria-labelledby="m1">
             <h2 class="caps ink-3" id="m1">Money</h2>
             <div class="cluster">
-              <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="cash">Cash</button> at the end</span><span class="stat-value">$1,180.00</span></div>
+              <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="cash" aria-describedby="glossary-def-cash" aria-expanded="false">Cash</button> at the end</span><span class="stat-value">$1,180.00</span></div>
               <div class="stat stat-lg"><span class="stat-label">Lowest cash reached</span><span class="stat-value">$800.00</span></div>
-              <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="unbilled hosting">Unbilled hosting</button> at the end</span><span class="stat-value">$20.00</span></div>
+              <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="unbilled hosting" aria-describedby="glossary-def-unbilled-hosting" aria-expanded="false">Unbilled hosting</button> at the end</span><span class="stat-value">$20.00</span></div>
               <div class="stat stat-lg"><span class="stat-label">MRR at the start</span><span class="stat-value">$490.00</span></div>
               <div class="stat stat-lg"><span class="stat-label">MRR at the end</span><span class="stat-value">$539.00</span></div>
             </div>
@@ -967,9 +968,9 @@
           <section class="stack" aria-labelledby="m2">
             <h2 class="caps ink-3" id="m2">Money</h2>
             <div class="cluster">
-              <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="cash">Cash</button> at the end</span><span class="stat-value">$965.00</span></div>
+              <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="cash" aria-describedby="glossary-def-cash" aria-expanded="false">Cash</button> at the end</span><span class="stat-value">$965.00</span></div>
               <div class="stat stat-lg"><span class="stat-label">Lowest cash reached</span><span class="stat-value">$800.00</span></div>
-              <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="unbilled hosting">Unbilled hosting</button> at the end</span><span class="stat-value">$20.00</span></div>
+              <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="unbilled hosting" aria-describedby="glossary-def-unbilled-hosting" aria-expanded="false">Unbilled hosting</button> at the end</span><span class="stat-value">$20.00</span></div>
               <div class="stat stat-lg"><span class="stat-label">MRR at the end</span><span class="stat-value">$98.00</span></div>
             </div>
           </section>
@@ -982,9 +983,9 @@
           <section class="stack" aria-labelledby="m3">
             <h2 class="caps ink-3" id="m3">Money</h2>
             <div class="cluster">
-              <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="cash">Cash</button> at the end</span><span class="stat-value">−$42.10</span></div>
+              <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="cash" aria-describedby="glossary-def-cash" aria-expanded="false">Cash</button> at the end</span><span class="stat-value">−$42.10</span></div>
               <div class="stat stat-lg"><span class="stat-label">Lowest cash reached</span><span class="stat-value">−$42.10</span></div>
-              <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="unbilled hosting">Unbilled hosting</button> at the end</span><span class="stat-value">$34.29</span></div>
+              <div class="stat stat-lg"><span class="stat-label"><button type="button" class="term" data-term="unbilled hosting" aria-describedby="glossary-def-unbilled-hosting" aria-expanded="false">Unbilled hosting</button> at the end</span><span class="stat-value">$34.29</span></div>
               <div class="stat stat-lg"><span class="stat-label">MRR at the end</span><span class="stat-value">$196.00</span></div>
             </div>
           </section>
@@ -997,7 +998,7 @@
   <section class="spec-component" id="result-actions">
     <h2>Result: actions</h2>
     <p class="spec-source"><b>screens/result/handoff.md</b> › Components and Content › Actions · <b>flows/game-end/handoff.md</b> › The Final Game Screen, Routing Rules · ux D26, D33</p>
-    <p class="spec-note">Hovering the real "See the final game screen" with a pointer shows a problem in ui_common.css: on a link, the <span class="data">a:hover</span> rule (text <span class="data">--color-ink-1</span>) outranks <span class="data">.btn-primary</span>'s text colour, while <span class="data">.btn-primary:hover</span> turns the fill to <span class="data">--color-select</span> (white), so the words nearly vanish. The forced hover below copies only the <span class="data">.btn-primary:hover</span> rule and does not show it; hover the first figure's button to see it.</p>
+
     <div class="spec-grid">
       <figure class="spec-case">
         <div class="spec-stage stage-half">
@@ -1015,7 +1016,7 @@
             <a class="btn spec-hover" href="#">Back to games</a>
           </div>
         </div>
-        <figcaption><b>Hover</b> (forced, from the <span class="data">.btn</span> rules only). <span class="spec-ref">ui_common.css 4.1</span></figcaption>
+        <figcaption><b>Hover</b> (forced). The primary link keeps its text colour on the hover fill, and neither link is underlined. <span class="spec-ref">ui_common.css 4.1 · <span class="data">a.btn</span></span></figcaption>
       </figure>
       <figure class="spec-case">
         <div class="spec-stage stage-half">
@@ -1119,11 +1120,11 @@
         <div class="spec-stage stage-half">
           <div class="stack-lg" aria-busy="true">
             <header class="stack">
-              <p class="caps ink-3"><button type="button" class="term" data-term="result">Result</button></p>
+              <p class="caps ink-3"><button type="button" class="term" data-term="result" aria-describedby="glossary-def-result" aria-expanded="false">Result</button></p>
               <div class="skeleton sk-w-70"></div>
             </header>
             <div class="skeleton sk-hero"></div>
-            <section class="stack"><h2 class="caps ink-3"><button type="button" class="term" data-term="objective">Objectives</button></h2><div class="skeleton sk-w-90"></div><div class="skeleton sk-w-90"></div></section>
+            <section class="stack"><h2 class="caps ink-3"><button type="button" class="term" data-term="objective" aria-describedby="glossary-def-objective" aria-expanded="false">Objectives</button></h2><div class="skeleton sk-w-90"></div><div class="skeleton sk-w-90"></div></section>
             <section class="stack"><h2 class="caps ink-3">Customers</h2><div class="skeleton sk-w-90"></div><div class="skeleton sk-w-90"></div><div class="skeleton sk-w-90"></div></section>
             <section class="stack"><h2 class="caps ink-3">Money</h2><div class="skeleton sk-w-50"></div></section>
           </div>
@@ -1135,12 +1136,12 @@
         <div class="spec-stage stage-half">
           <div class="stack-lg" aria-busy="true">
             <header class="stack">
-              <p class="caps ink-3"><button type="button" class="term" data-term="result">Result</button></p>
+              <p class="caps ink-3"><button type="button" class="term" data-term="result" aria-describedby="glossary-def-result" aria-expanded="false">Result</button></p>
               <div class="skeleton sk-w-70"></div>
             </header>
             <p class="ink-2">Loading…</p>
             <div class="skeleton sk-hero"></div>
-            <section class="stack"><h2 class="caps ink-3"><button type="button" class="term" data-term="objective">Objectives</button></h2><div class="skeleton sk-w-90"></div><div class="skeleton sk-w-90"></div></section>
+            <section class="stack"><h2 class="caps ink-3"><button type="button" class="term" data-term="objective" aria-describedby="glossary-def-objective" aria-expanded="false">Objectives</button></h2><div class="skeleton sk-w-90"></div><div class="skeleton sk-w-90"></div></section>
             <section class="stack"><h2 class="caps ink-3">Customers</h2><div class="skeleton sk-w-90"></div><div class="skeleton sk-w-90"></div><div class="skeleton sk-w-90"></div></section>
             <section class="stack"><h2 class="caps ink-3">Money</h2><div class="skeleton sk-w-50"></div></section>
           </div>
@@ -1152,7 +1153,7 @@
         <div class="spec-stage stage-half">
           <div class="stack-lg">
             <header class="stack">
-              <p class="caps ink-3"><button type="button" class="term" data-term="result">Result</button></p>
+              <p class="caps ink-3"><button type="button" class="term" data-term="result" aria-describedby="glossary-def-result" aria-expanded="false">Result</button></p>
               <p class="ink-2">Ten customers, one server · <span class="data">first-server-2</span></p>
             </header>
             <div class="stack">
@@ -1198,7 +1199,7 @@
           </div>
           <div class="layout-page">
             <header class="stack">
-              <p class="caps ink-3"><button type="button" class="term" data-term="result">Result</button></p>
+              <p class="caps ink-3"><button type="button" class="term" data-term="result" aria-describedby="glossary-def-result" aria-expanded="false">Result</button></p>
               <p class="ink-2">Ten customers, one server · <span class="data">first-server-1</span> · ended <span class="data">Mon 2027-02-15 00:00 UTC</span></p>
             </header>
             <section class="stack" aria-labelledby="u-won">
@@ -1225,12 +1226,12 @@
           <div class="layout-page">
             <div class="stack-lg" aria-busy="true">
               <header class="stack">
-                <p class="caps ink-3"><button type="button" class="term" data-term="result">Result</button></p>
+                <p class="caps ink-3"><button type="button" class="term" data-term="result" aria-describedby="glossary-def-result" aria-expanded="false">Result</button></p>
                 <div class="skeleton sk-w-70"></div>
               </header>
               <p class="ink-2">Loading…</p>
               <div class="skeleton sk-hero"></div>
-              <section class="stack"><h2 class="caps ink-3"><button type="button" class="term" data-term="objective">Objectives</button></h2><div class="skeleton sk-w-90"></div><div class="skeleton sk-w-90"></div></section>
+              <section class="stack"><h2 class="caps ink-3"><button type="button" class="term" data-term="objective" aria-describedby="glossary-def-objective" aria-expanded="false">Objectives</button></h2><div class="skeleton sk-w-90"></div><div class="skeleton sk-w-90"></div></section>
             </div>
           </div>
         </div>

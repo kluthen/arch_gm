@@ -17,9 +17,7 @@
 <style>
   /* ---- Specimen stand-ins: rules the screen needs that ui_common.css
      does not have (each one is reported to the lead as a gap). ---- */
-  [hidden] { display: none !important; }                 /* .btn's display beats the UA [hidden] */
   .topbar h1 { margin: 0; font-size: inherit; font-weight: inherit; min-width: 0; }  /* UA h1 size inside the bar */
-  .layout-game { grid-template-columns: minmax(0, 1fr); }  /* else the bar's min-content widens the page */
   .spec-push { margin-left: auto; }                        /* right-hand cluster of the top bar */
   .topbar > .cluster { flex-wrap: nowrap; flex-shrink: 0; }   /* the bar folds by rule, never by wrapping */
   .topbar > .clock { flex-shrink: 0; white-space: nowrap; }
@@ -38,6 +36,7 @@
   .spec-map-key { margin: 0; padding: var(--space-1) var(--space-4); font-size: var(--text-sm); display: flex; align-items: center; gap: var(--space-2); flex-wrap: nowrap; white-space: nowrap; }
   .spec-notices { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; background: var(--color-panel); border-top: var(--stroke-hair) solid var(--color-rule); }
   .spec-notices-head { padding: var(--space-1) var(--space-4); }
+  .spec-notices-head h2 { margin: 0; }
   .spec-notices > ol { overflow-y: auto; min-height: 0; }
   .spec-summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1); }
   .spec-obj { font-size: var(--text-sm); color: var(--color-ink-1); }
@@ -55,9 +54,9 @@
     <a class="brand" href="index.html" data-fold="brand" aria-label="arch_gm, games list. Leaves the game.">arch_gm</a>
     <h1 tabindex="-1">
       <button type="button" class="topbar-title" aria-expanded="false" aria-controls="drawer-briefing"
-              aria-label="Ten customers, one server, game first-server-1" aria-describedby="title-desc">
+              aria-label="Ten customers, one server, game first-server-5" aria-describedby="title-desc">
         <b>Ten customers, one server</b>
-        <span class="data ink-2" data-fold="gameid" style="font-size: var(--text-sm)">first-server-1</span>
+        <span class="data ink-2" data-fold="gameid" style="font-size: var(--text-sm)">first-server-5</span>
       </button>
       <span id="title-desc" class="visually-hidden">Opens the briefing.</span>
     </h1>
@@ -128,18 +127,19 @@
           <span>△ <button type="button" class="term">acknowledged</button></span>
           <button type="button" class="btn btn-quiet btn-sm" id="dots-toggle" aria-pressed="true">Moving dots</button>
         </p>
+        <span class="visually-hidden" id="tip-reduced">Dots stay still while your system asks for reduced motion.</span>
       </section>
 
       <section class="spec-notices" data-region="notices-strip" aria-labelledby="notices-h">
         <div class="spread spec-notices-head">
-          <h2 id="notices-h" class="spec-h" style="font-size: var(--text-sm)"><button type="button" class="term">Notices</button></h2>
+          <h2 id="notices-h" class="caps"><button type="button" class="term" aria-expanded="false">Notices</button></h2>
           <button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="notices-list">Collapse</button>
         </div>
         <ol class="spec-list" id="notices-list">
-          <li class="notice-row" tabindex="-1"><span class="notice-time">01-15 11:12:00<span class="visually-hidden"> Fri 2027-01-15 · 11:12:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
-          <li class="notice-row" tabindex="-1"><span class="notice-time">01-13 16:40:00<span class="visually-hidden"> Wed 2027-01-13 · 16:40:00 UTC</span></span><span><span class="chip chip-warn">△ WARNING</span></span><span class="notice-text">1 customer cancelled their subscription: 1 for other reasons.</span></li>
-          <li class="notice-row" tabindex="-1"><span class="notice-time">01-08 10:20:00<span class="visually-hidden"> Fri 2027-01-08 · 10:20:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
-          <li class="notice-row" tabindex="-1"><span class="notice-time">01-04 00:00:00<span class="visually-hidden"> Mon 2027-01-04 · 00:00:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">Game started. <button type="button" class="link">Read the briefing</button></span></li>
+          <li class="notice-row" tabindex="-1"><span class="notice-time">01-15 16:31:00<span class="visually-hidden"> Fri 2027-01-15 · 16:31:00 UTC</span></span><span><span class="chip chip-warn">△ WARNING</span></span><span class="notice-text">1 customer cancelled their subscription: 0 unhappy with the service, 1 for other reasons.</span></li>
+          <li class="notice-row" tabindex="-1"><span class="notice-time">01-13 14:05:00<span class="visually-hidden"> Wed 2027-01-13 · 14:05:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
+          <li class="notice-row" tabindex="-1"><span class="notice-time">01-07 10:12:00<span class="visually-hidden"> Thu 2027-01-07 · 10:12:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
+          <li class="notice-row" tabindex="-1"><span class="notice-time">01-04 00:00:00<span class="visually-hidden"> Mon 2027-01-04 · 00:00:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span><span class="notice-text">The game has started. You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each to send their invoices. They all work in one time zone, in office hours, on weekdays. Ledgerly runs on one server and one database, rented from a cloud provider. Servers crash now and then. Keep at least eight customers to the end, and do not run out of cash.</span> <button type="button" class="link">Read the briefing</button></span></li>
         </ol>
       </section>
     </main>
@@ -395,9 +395,9 @@
     var sys = matchMedia("(prefers-reduced-motion: reduce)").matches || root.getAttribute("data-motion") === "reduced";
     if (sys) {
       t.setAttribute("aria-pressed", "false"); t.setAttribute("aria-disabled", "true");
-      t.title = "Dots stay still while your system asks for reduced motion.";
+      t.setAttribute("aria-describedby", "tip-reduced");
     } else {
-      t.setAttribute("aria-pressed", moving ? "true" : "false"); t.removeAttribute("aria-disabled"); t.removeAttribute("title");
+      t.setAttribute("aria-pressed", moving ? "true" : "false"); t.removeAttribute("aria-disabled"); t.removeAttribute("aria-describedby");
     }
   }
 
