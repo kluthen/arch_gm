@@ -433,6 +433,7 @@ a:hover, .link:hover { color: var(--color-ink-1); }
    send). Error is shown beside the button (.field-error), never on it.
    Variants: .btn-primary (one per view), .btn-alert (Acknowledge only),
    .btn-danger (Delete), .btn-quiet (secondary, text-like).
+   pressed ([aria-pressed="true"], toggles only: see below).
    Sizes: default --hit-std high; .btn-sm --hit-min high.              */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
@@ -455,6 +456,13 @@ a:hover, .link:hover { color: var(--color-ink-1); }
 .btn[aria-busy="true"] { cursor: progress; }
 .btn[aria-busy="true"]::after { content: "…"; }
 .btn-sm { min-height: var(--hit-min); padding: 0 var(--space-2); font-size: var(--text-sm); }
+/* Pressed (a toggle button, [aria-pressed="true"]): raised background,
+   ink-1 edge and text, and a "✓" before the label, so the state shows
+   without colour. Unpressed toggles show an empty slot of the same
+   width, so the label does not move. */
+.btn[aria-pressed="true"] { background: var(--color-raised); border-color: var(--color-ink-1); color: var(--color-ink-1); }
+.btn[aria-pressed="true"]::before { content: "✓"; }
+.btn[aria-pressed="false"]::before { content: ""; display: inline-block; width: 1ch; }
 
 .btn-primary { background: var(--color-ink-1); color: var(--color-on-fill); border-color: var(--color-ink-1); }
 .btn-primary:hover { background: var(--color-select); border-color: var(--color-select); }
@@ -856,6 +864,7 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 .map-box-hit[data-alert="firing"] .map-box { stroke: var(--color-alert); stroke-width: 2px; }
 .map-box-hit[data-alert="acknowledged"] .map-box { stroke: var(--color-alert); stroke-width: 1.5px; stroke-dasharray: 5 3; }
 .map-box-hit[data-alert="firing"][data-new="true"] .map-attention { stroke: var(--color-alert); fill: none; animation: map-attention var(--attention-period) var(--ease-standard) var(--attention-cycles); }
+.map-focus, .map-attention, .map-select { fill: none; stroke: none; }  /* drawn only in their states */
 .map-box-hit:focus { outline: none; }
 .map-box-hit:focus-visible .map-focus { stroke: var(--color-focus); stroke-width: var(--focus-ring-w); fill: none; }
 @keyframes map-attention { 0%, 100% { opacity: 0; } 50% { opacity: 0.9; } }
@@ -931,5 +940,5 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
   .gauge-fill, .gauge-whisker, .progress-fill { background: CanvasText; forced-color-adjust: none; }
   .gauge[data-state="nodata"] .gauge-track::before { background: Canvas; border: 1px dashed CanvasText; }
   .chip-alert, .btn-alert, .btn-primary { forced-color-adjust: auto; }
-  .seg-option[aria-pressed="true"] { outline: 2px solid Highlight; }
+  .seg-option[aria-pressed="true"], .btn[aria-pressed="true"] { outline: 2px solid Highlight; }
 }

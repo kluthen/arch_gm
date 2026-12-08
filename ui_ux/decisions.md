@@ -294,3 +294,12 @@ is listed for the owner's end review in
 - **D44 (2026-12-08): one drawer pattern.** Both drawers are
   `role="dialog"` with `aria-modal="false"`, labelled by their heading.
   Now in: [screens/game/handoff.md](screens/game/handoff.md#layout-tree).
+
+- **D45 (2026-12-08): the system's reduced motion beats the dots
+  toggle.** While the system asks for reduced motion the dots never
+  move and the toggle is unavailable; otherwise the stored choice
+  applies, pressed by default. Replaces D41's "the player's choice
+  wins", which master spec §10 rules out. Toggle buttons gain a visible
+  pressed state. Now in: [motion.md](motion.md#decorative-dots),
+  [screens/game/handoff.md](screens/game/handoff.md#map),
+  [ui_common.css](ui_common.css) (4.1).

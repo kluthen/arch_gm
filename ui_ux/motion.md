@@ -33,16 +33,17 @@ needs the player now, or something decorative that says so.
 - **Neutral colour.** `--color-flow-decor`, never a state hue: teal dots
   would say "healthy".
 - **They move only while it is true that the game runs.** Dots move when
-  the game's status is running, the tab is visible, and the map key's
-  dots toggle is pressed (moving). The toggle's default, until the
-  player sets it, follows the reduced-motion setting.
+  the game's status is running, the tab is visible, the system does
+  not ask for reduced motion, and the map key's dots toggle is pressed
+  (moving). The toggle can stop the dots; it can never start them while
+  the system asks for reduced motion.
   Otherwise they stand still, evenly spaced,
   so the line still shows its direction: on a game left, ended, watched
   after its player left, reviewed, while reconnecting, and in a
   background tab.
 - **A control on the page stops them.** The map key's "Moving dots"
-  toggle (remembered per browser; its default follows the
-  reduced-motion setting) stops and restarts them, as WCAG 2.2.2 asks of
+  toggle (remembered per browser, pressed by default) stops and
+  restarts them, as WCAG 2.2.2 asks of
   motion that starts on its own and lasts more than five seconds. It is
   in reach of a teacher projecting a game, without the system settings.
 - **Requests only.** Dots travel from the customers towards the
@@ -102,8 +103,8 @@ It is the loudest thing the interface does, and it is bounded.
 When the system asks for reduced motion (`prefers-reduced-motion:
 reduce`):
 
-- **Dots stand still**, evenly spaced: the dots toggle starts unpressed
-  (the player may still choose to move them, which is their call).
+- **Dots stand still**, evenly spaced, whatever the dots toggle says;
+  the toggle is unavailable until the system stops asking.
 - **Alerts arrive without movement:** no slide and no attention cycles;
   the row and the box's amber edge appear at once, at full weight.
 - **Overlays appear and disappear at once.**

@@ -108,8 +108,8 @@ does not decide them.
   instead of sending:
   - **Heading.** "Speed held at x1"; the word "held" is a `.term`.
   - **Text.** "A firing alert holds the speed at x1 until you
-    acknowledge it or delete its rule. Acknowledging does not change
-    the speed: choose one afterwards."
+    acknowledge it, delete its rule, or it resolves. Acknowledging does
+    not change the speed: choose one afterwards."
   - **Holding alerts.** One row per holding alert: "▲" + the rule id
     (`.data`, bold), the condition in words (as in the alert strip),
     "fired 14:12:00 UTC", and "Acknowledge" (`.btn .btn-alert

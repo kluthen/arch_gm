@@ -312,10 +312,13 @@ listing the lines.
     the player's choice, not whether the dots move at that moment (they
     also stand still when the game is not running). The choice is
     stored in `localStorage` under `archgm.dots` (`moving` or
-    `stopped`). With nothing stored, it follows
-    `prefers-reduced-motion`: stopped when reduced motion is asked,
-    moving otherwise. It changes nothing in the game, so it is present
-    in every mode, Watching and Ended included.
+    `stopped`); with nothing stored, it is pressed. The system wins:
+    while `prefers-reduced-motion: reduce` holds, the dots never move,
+    and the toggle is unpressed and `aria-disabled="true"`, with the
+    `.tip` "Dots stay still while your system asks for reduced
+    motion." The stored choice applies again when the system stops
+    asking. It changes nothing in the game, so it is present in every
+    mode, Watching and Ended included.
 - **Fit.** The drawing scales down uniformly to fit the region, never
   below `--map-scale-min`; below that the region scrolls. It never
   scales above 1. No pan, no zoom.
@@ -380,8 +383,8 @@ listing the lines.
   `--flow-dot-gap`, travelling at `--flow-dot-speed` from the customers'
   end towards the database, by one shared animation-frame loop. They
   move only while the game's status is running, this tab is visible,
-  and the map key's dots toggle is at moving ([Map](#map): Map key),
-  whose default follows reduced motion; otherwise they stand still,
+  the system does not ask for reduced motion, and the map key's dots
+  toggle is pressed ([Map](#map): Map key); otherwise they stand still,
   evenly spaced. They are `aria-hidden`. Rules:
   [motion.md](../../motion.md), Decorative Dots.
 - **Selection.** Activating a box selects it (`data-selected`,
@@ -577,7 +580,13 @@ are applied (`flows/connection`, Connecting).
   critical one is announced.
 - **Alert message.** Firing: a strip row with attention, the box mark,
   the tab badge, the announcement, the tab title. Acknowledged,
-  resolved or rule deleted: the row leaves, the marks update.
+  resolved or rule deleted: the row leaves, the marks update, and, when
+  that alert was holding the speed, the hold's end is applied here (no
+  `speed` message comes for it): the speed options lose `data-held`
+  once no alert holds, the held explanation drops the alert's row, and
+  the reason line takes the released or the hold-ended line
+  (`flows/control-speed`, Reason Lines; Drop to x1: Hold ended by
+  resolution).
 - **Speed message.** Status and target speed, and the reason line
   (`flows/control-speed`, Reason Lines). A status of `stopped` while
   this tab plays: Game left; while watching: Waiting for its player.
