@@ -8,6 +8,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/kluthen/arch_gm/internal/content"
+	"github.com/kluthen/arch_gm/internal/registry"
 )
 
 // fixture is the finding an invalid fixture is refused with.
@@ -77,6 +80,8 @@ var invalidFixtures = map[string][]fixture{
 	"topology-not-supported-two-servers.yaml":  {{3, CodeTopology, 24, "architecture.boxes"}},
 	"topology-not-supported-journey.yaml":      {{3, CodeTopology, 42, "customers.segments[0].journey.steps"}},
 	"id-not-folder-name/scenario.yaml":         {{3, CodeIDNotFolderName, 4, "id"}},
+	"base-mem-above-ram.yaml":                  {{3, CodeBaseMemAboveRAM, 24, "architecture.boxes[0].params.base_mem_mb"}},
+	"recover-after-missing.yaml":               {{3, CodeRecoverAfter, 66, "events[0].params.recover_after"}},
 }
 
 func checkFindings(t *testing.T, got Findings, want []fixture) {
@@ -175,6 +180,7 @@ func TestInvalidFixtures(t *testing.T) {
 		CodeReservedID, CodeDuplicateID, CodeUnknownReference, CodeSizeForMismatch, CodeEndNotAfterStart,
 		CodeSpanTooLong, CodeInstantOutside, CodeWindowReversed, CodeTimeoutTooShort, CodeRiseBelowFall,
 		CodeCurrency, CodeSizeNotAvailable, CodeNoObjective, CodeTopology, CodeIDNotFolderName,
+		CodeBaseMemAboveRAM, CodeRecoverAfter,
 	} {
 		if !codes[code] {
 			t.Errorf("no fixture is refused with %s", code)
@@ -203,5 +209,66 @@ func TestIDIsTheFolderName(t *testing.T) {
 	one(t, findings(t, reg, data, Input{Folder: "second-server"}), StageSemantics, CodeIDNotFolderName, "id")
 	if _, err := Load(reg, data, Input{Folder: "first-server"}); err != nil {
 		t.Fatalf("read as the scenario.yaml of a folder named first-server: %v", err)
+	}
+}
+
+// A box's base_mem_mb, after defaults, is at most the RAM of its size and of
+// every size in its availability list: one equal to the RAM loads, one
+// above the RAM of a size it may be resized to is refused.
+//
+// @test-link [[rule_validator_reference_checks]]
+// @test-link [[req_simplest_catalogue]]
+func TestBaseMemoryAgainstRAM(t *testing.T) {
+	reg := standIns(t)
+	equal := edit(t, `size: vm-1}`, `size: vm-1, params: {base_mem_mb: 2048}}`)
+	if _, err := Load(reg, equal, Input{}); err != nil {
+		t.Fatalf("base_mem_mb equal to the RAM: %v", err)
+	}
+	// The box at vm-2 (4096 MB) may be resized to vm-1 (2048 MB).
+	data := edit(t, `size: vm-1}`, `size: vm-2, params: {base_mem_mb: 3000}}`)
+	f := one(t, findings(t, reg, data, Input{}), StageSemantics, CodeBaseMemAboveRAM, "architecture.boxes[0].params.base_mem_mb")
+	if !strings.Contains(f.Message, "vm-1 (2048 MB)") || strings.Contains(f.Message, "vm-2") {
+		t.Errorf("message %q names the wrong sizes", f.Message)
+	}
+}
+
+// recover_after goes with recovery auto only.
+//
+// @test-link [[rule_crash_event]]
+func TestRecoverAfterWithAutoOnly(t *testing.T) {
+	data := edit(t, `params: {recovery: manual}`, `params: {recovery: manual, recover_after: "10m"}`)
+	one(t, findings(t, standIns(t), data, Input{}), StageSemantics, CodeRecoverAfter, "events[1].params.recover_after")
+}
+
+// Against the real entries, the per-rule fixtures of the checks keyed on
+// parameter names give the same findings as against the stand-ins, the
+// MS §10.4 example loads, and an objective whose on equals end loads.
+//
+// @test-link [[module_content]]
+// @test-link [[req_simplest_catalogue]]
+func TestRealEntries(t *testing.T) {
+	reg := registry.NewSet()
+	if err := content.Register(reg); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{
+		"timeout-too-short.yaml", "rise-time-below-fall-time.yaml", "unknown-reference-journey-step.yaml",
+		"base-mem-above-ram.yaml", "recover-after-missing.yaml",
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := LoadFile(reg, filepath.Join(invalidDir, name))
+			fs, ok := err.(Findings)
+			if !ok {
+				t.Fatalf("LoadFile: %v (%T), want Findings", err, err)
+			}
+			checkFindings(t, fs, invalidFixtures[name])
+		})
+	}
+	if _, err := LoadFile(reg, example); err != nil {
+		t.Fatalf("the MS §10.4 example: %v", err)
+	}
+	onEnd := edit(t, `params: {at_least: 8}}`, `params: {at_least: 8, on: "2027-02-15T00:00:00Z"}}`)
+	if _, err := Load(reg, onEnd, Input{}); err != nil {
+		t.Fatalf("an objective whose on equals end: %v", err)
 	}
 }

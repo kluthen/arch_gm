@@ -19,35 +19,43 @@ import (
 
 // The finding codes of stage 3.
 const (
-	CodeReservedID       = "reserved_id"               // an id that is an observable name
-	CodeDuplicateID      = "duplicate_id"              // an id given twice in its block
-	CodeUnknownReference = "unknown_reference"         // a reference to an id that does not exist
-	CodeSizeForMismatch  = "size_for_mismatch"         // a size for another component than the box's
-	CodeEndNotAfterStart = "end_not_after_start"       // end at or before start
-	CodeSpanTooLong      = "span_too_long"             // more than 366 days
-	CodeInstantOutside   = "instant_outside_game"      // an instant outside [start, end)
-	CodeWindowReversed   = "window_reversed"           // window.from after window.to
-	CodeTimeoutTooShort  = "timeout_too_short"         // timeout below 4 × apdex_t
-	CodeRiseBelowFall    = "rise_time_below_fall_time" // rise_time below fall_time
-	CodeCurrency         = "currency_not_two_decimals" // a currency without two decimals
-	CodeSizeNotAvailable = "size_not_available"        // a box's size missing from its availability list
-	CodeNoObjective      = "no_objective"              // no objective
-	CodeTopology         = "topology_not_supported"    // a map the v0.1 engine cannot play (MS §10.6)
-	CodeIDNotFolderName  = "id_not_folder_name"        // a folder's scenario.yaml whose id is not the folder's name
+	CodeReservedID       = "reserved_id"                  // an id that is an observable name
+	CodeDuplicateID      = "duplicate_id"                 // an id given twice in its block
+	CodeUnknownReference = "unknown_reference"            // a reference to an id that does not exist
+	CodeSizeForMismatch  = "size_for_mismatch"            // a size for another component than the box's
+	CodeEndNotAfterStart = "end_not_after_start"          // end at or before start
+	CodeSpanTooLong      = "span_too_long"                // more than 366 days
+	CodeInstantOutside   = "instant_outside_game"         // an instant outside [start, end)
+	CodeWindowReversed   = "window_reversed"              // window.from after window.to
+	CodeTimeoutTooShort  = "timeout_too_short"            // timeout below 4 × apdex_t
+	CodeRiseBelowFall    = "rise_time_below_fall_time"    // rise_time below fall_time
+	CodeCurrency         = "currency_not_two_decimals"    // a currency without two decimals
+	CodeSizeNotAvailable = "size_not_available"           // a box's size missing from its availability list
+	CodeNoObjective      = "no_objective"                 // no objective
+	CodeTopology         = "topology_not_supported"       // a map the v0.1 engine cannot play (MS §10.6)
+	CodeIDNotFolderName  = "id_not_folder_name"           // a folder's scenario.yaml whose id is not the folder's name
+	CodeBaseMemAboveRAM  = "base_mem_above_ram"           // a box's base_mem_mb above the RAM of one of its sizes
+	CodeRecoverAfter     = "recover_after_with_auto_only" // recover_after missing with recovery auto, or given without it
 )
 
 // The parameters stage 3 relates to one another (MS §12.1) wherever a
 // parameter block declares them: a journey's steps and their boxes, its
 // timeout against its Apdex threshold, a satisfaction model's rise against
-// its fall, and an objective's on, which may equal end.
+// its fall, an objective's on, which may equal end, a box's base memory
+// against the RAM of its sizes, and an event's recover_after, which goes
+// with recovery auto only (MS §11.4).
 const (
-	paramSteps    = "steps"
-	paramStepBox  = "box"
-	paramTimeout  = "timeout"
-	paramApdexT   = "apdex_t"
-	paramRiseTime = "rise_time"
-	paramFallTime = "fall_time"
-	paramOn       = "on"
+	paramSteps        = "steps"
+	paramStepBox      = "box"
+	paramTimeout      = "timeout"
+	paramApdexT       = "apdex_t"
+	paramRiseTime     = "rise_time"
+	paramFallTime     = "fall_time"
+	paramOn           = "on"
+	paramBaseMemMB    = "base_mem_mb"
+	paramRecovery     = "recovery"
+	paramRecoverAfter = "recover_after"
+	recoveryAuto      = "auto"
 )
 
 // The components the v0.1 topology rule names (MS §10.6).
@@ -298,8 +306,11 @@ func instants(base string, b registry.Block, f func(path, name string, t time.Ti
 	}
 }
 
-// parameters checks the relations between a segment's trait parameters.
+// parameters checks the relations between parameters: a segment's trait
+// parameters, a box's base memory against its sizes, an event's recovery.
 func (c *semantics) parameters() {
+	c.baseMemory()
+	c.recovery()
 	for i, g := range c.s.Customers.Segments {
 		for _, t := range g.Traits {
 			base := fmt.Sprintf("customers.segments[%d].%s", i, t.Trait)
@@ -314,6 +325,56 @@ func (c *semantics) parameters() {
 					c.add(join(base, paramRiseTime), CodeRiseBelowFall, fmt.Sprintf("rise_time %s is below fall_time %s: satisfaction rises at least as slowly as it falls", canonicalDuration(rise.Duration), canonicalDuration(fall.Duration)))
 				}
 			}
+		}
+	}
+}
+
+// baseMemory refuses a box whose base_mem_mb, after defaults, is above the
+// ram_mb of its size or of a size in its availability list (MS §11.1).
+// Sizes that do not resolve are left to the reference checks.
+func (c *semantics) baseMemory() {
+	sizes := c.sizes()
+	for i, b := range c.s.Architecture.Boxes {
+		mem, ok := b.Params[paramBaseMemMB]
+		if !ok {
+			continue
+		}
+		ids := []string{b.Size}
+		for _, bs := range c.s.Availability.Sizes {
+			if bs.Box == b.ID {
+				ids = append(ids, bs.Sizes...)
+			}
+		}
+		var above []string
+		seen := map[string]bool{}
+		for _, id := range ids {
+			if z, ok := sizes[id]; ok && mem.Int > z.RAMMB && !seen[id] {
+				seen[id] = true
+				above = append(above, fmt.Sprintf("%s (%d MB)", id, z.RAMMB))
+			}
+		}
+		if above != nil {
+			c.add(fmt.Sprintf("architecture.boxes[%d].params.%s", i, paramBaseMemMB), CodeBaseMemAboveRAM,
+				fmt.Sprintf("base_mem_mb %d is above the RAM of the box's size or of a size it may be resized to: %s", mem.Int, strings.Join(above, ", ")))
+		}
+	}
+}
+
+// recovery refuses an event whose recovery is auto without recover_after,
+// or which gives recover_after with another recovery (MS §11.4).
+func (c *semantics) recovery() {
+	for i, e := range c.s.Events {
+		r, ok := e.Params[paramRecovery]
+		if !ok {
+			continue
+		}
+		path := fmt.Sprintf("events[%d].params.%s", i, paramRecoverAfter)
+		_, after := e.Params[paramRecoverAfter]
+		switch {
+		case r.Text == recoveryAuto && !after:
+			c.add(path, CodeRecoverAfter, "recovery auto requires recover_after: when the box is back up")
+		case r.Text != recoveryAuto && after:
+			c.add(path, CodeRecoverAfter, fmt.Sprintf("recover_after goes with recovery auto only, and this event's recovery is %s", r.Text))
 		}
 	}
 }

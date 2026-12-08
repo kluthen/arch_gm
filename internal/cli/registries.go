@@ -1,12 +1,22 @@
 package cli
 
 // @spec-link [[module_registry]]
+// @spec-link [[module_content]]
 
-import "github.com/kluthen/arch_gm/internal/registry"
+import (
+	"fmt"
 
-// registries returns the binary's registry set: the entries every command
-// reads scenarios against and generates the schema from. It holds no entry
-// until v0.1's entries are registered here.
+	"github.com/kluthen/arch_gm/internal/content"
+	"github.com/kluthen/arch_gm/internal/registry"
+)
+
+// registries returns the binary's registry set: v0.1's entries, which every
+// command reads scenarios against and generates the schema from. A refused
+// registration is a bug.
 func registries() *registry.Set {
-	return registry.NewSet()
+	s := registry.NewSet()
+	if err := content.Register(s); err != nil {
+		panic(fmt.Sprintf("cli: registering the entries: %v", err))
+	}
+	return s
 }
