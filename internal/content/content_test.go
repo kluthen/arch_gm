@@ -10,6 +10,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/rng"
 )
 
 func set(t testing.TB) *registry.Set {
@@ -75,6 +76,10 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"segment kinds", s.SegmentKinds.Names(), "self_serve"},
 		{"trait models", s.TraitModels.Names(), "asymmetric_stock linear_hazard monthly_calendar request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
+		{"actions", s.Actions.Names(), "resize restart"},
+		{"event kinds", s.EventKinds.Names(), "crash"},
+		{"event timings", s.EventTimings.Names(), "at window"},
+		{"objectives", s.Objectives.Names(), "customer_count keep_cash_above survive"},
 	} {
 		if got := strings.Join(c.names, " "); got != c.want {
 			t.Errorf("%s: %s, want %s", c.what, got, c.want)
@@ -310,6 +315,232 @@ func TestDurationText(t *testing.T) {
 	} {
 		if got := durationText(d); got != want {
 			t.Errorf("durationText(%s) = %q, want %q", d, got, want)
+		}
+	}
+}
+
+// fakeGame is a game of boxes in given states, recording the changes made.
+type fakeGame struct {
+	states  []registry.BoxState
+	changes []registry.BoxChange
+}
+
+func (g *fakeGame) Tick() int64                          { return 100 }
+func (g *fakeGame) BoxState(box int) registry.BoxState   { return g.states[box] }
+func (g *fakeGame) BoxSize(int) string                   { return "vm-1" }
+func (g *fakeGame) BootTime(int) time.Duration           { return 90 * time.Second }
+func (g *fakeGame) Change(box int, c registry.BoxChange) { g.changes = append(g.changes, c) }
+
+var allStates = []registry.BoxState{registry.BoxUp, registry.BoxDown, registry.BoxRestarting, registry.BoxResizing}
+
+// Each action's precondition depends only on the player's own action in
+// progress: by its signature it reads nothing else, so a box up, down or
+// restarting after running out of memory gets the same answer. Its effect
+// changes the box for its boot time, a resize to the new size.
+//
+// @test-link [[rule_restart_action]]
+// @test-link [[rule_resize_action]]
+// @test-link [[api_registry_entry_interfaces]]
+// @test-link [[api_entry_state_access]]
+func TestActions(t *testing.T) {
+	s := set(t)
+	if got := strings.Join(s.Actions.Names(), " "); got != "resize restart" {
+		t.Fatalf("actions %q", got)
+	}
+	for _, name := range s.Actions.Names() {
+		a, _ := s.Actions.Lookup(name)
+		if !a.Impl.Available(false) || a.Impl.Available(true) {
+			t.Errorf("%s: available %v without and %v with the player's own action in progress; want true, false",
+				name, a.Impl.Available(false), a.Impl.Available(true))
+		}
+	}
+	for _, st := range allStates {
+		r, _ := s.Actions.Lookup("restart")
+		g := &fakeGame{states: []registry.BoxState{st}}
+		r.Impl.Apply(g, 0, check(t, r.Params, block(nil)))
+		if want := []registry.BoxChange{{To: registry.BoxRestarting, For: 90 * time.Second}}; !slices.Equal(g.changes, want) {
+			t.Errorf("restart on a box %v: %+v, want %+v", st, g.changes, want)
+		}
+		z, _ := s.Actions.Lookup("resize")
+		g = &fakeGame{states: []registry.BoxState{st}}
+		z.Impl.Apply(g, 0, check(t, z.Params, block(map[string]registry.Raw{"size": str("vm-2")})))
+		if want := []registry.BoxChange{{To: registry.BoxResizing, For: 90 * time.Second, Size: "vm-2"}}; !slices.Equal(g.changes, want) {
+			t.Errorf("resize on a box %v: %+v, want %+v", st, g.changes, want)
+		}
+	}
+	z, _ := s.Actions.Lookup("resize")
+	if _, errs := z.Params.Check(block(nil)); len(errs) != 1 {
+		t.Errorf("resize without a size: %v, want it required", errs)
+	}
+}
+
+// A crash on an up box puts it down, back up recover_after later with auto
+// recovery and with no return with manual; on a box that is not up it
+// changes nothing and fires without effect.
+//
+// @test-link [[rule_crash_event]]
+// @test-link [[api_registry_entry_interfaces]]
+func TestCrash(t *testing.T) {
+	e, err := set(t).EventKinds.Lookup("crash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	auto := check(t, e.Params, block(map[string]registry.Raw{"recovery": str("auto"), "recover_after": str("25m")}))
+	manual := check(t, e.Params, block(map[string]registry.Raw{"recovery": str("manual")}))
+	for _, c := range []struct {
+		what string
+		p    registry.Block
+		want registry.BoxChange
+	}{
+		{"auto", auto, registry.BoxChange{To: registry.BoxDown, For: 25 * time.Minute}},
+		{"manual", manual, registry.BoxChange{To: registry.BoxDown}},
+	} {
+		g := &fakeGame{states: []registry.BoxState{registry.BoxDown, registry.BoxUp}}
+		if !e.Impl.Fire(g, 1, c.p) || !slices.Equal(g.changes, []registry.BoxChange{c.want}) {
+			t.Errorf("%s crash on an up box: changes %+v, want %+v with effect", c.what, g.changes, c.want)
+		}
+	}
+	for _, st := range allStates[1:] {
+		g := &fakeGame{states: []registry.BoxState{st}}
+		if e.Impl.Fire(g, 0, auto) || g.changes != nil {
+			t.Errorf("crash on a box %v: effect, or changes %+v", st, g.changes)
+		}
+	}
+}
+
+// at gives the instant's tick; window draws the same tick for the same seed
+// and event, anywhere in its window, both ends included.
+//
+// @test-link [[rule_event_timing_fixed_or_windowed]]
+// @test-link [[rule_seeded_random_streams]]
+// @test-link [[api_registry_entry_interfaces]]
+func TestTimings(t *testing.T) {
+	s := set(t)
+	at, _ := s.EventTimings.Lookup("at")
+	window, _ := s.EventTimings.Lookup("window")
+	start := time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC)
+	instant := time.Date(2027, 1, 12, 2, 0, 0, 0, time.UTC)
+	if got := at.Impl.Tick(start, instant, time.Time{}, time.Time{}, nil); got != 8*86400+2*3600 {
+		t.Errorf("at: tick %d", got)
+	}
+
+	from, to := time.Date(2027, 1, 20, 9, 0, 0, 0, time.UTC), time.Date(2027, 1, 20, 14, 0, 0, 0, time.UTC)
+	lo, hi := int64(16*86400+9*3600), int64(16*86400+14*3600)
+	draw := func(seed uint64, id string, from, to time.Time) int64 {
+		return window.Impl.Tick(start, time.Time{}, from, to, rng.New(seed, "event:"+id))
+	}
+	first := draw(4242, "day-crash", from, to)
+	if first < lo || first > hi {
+		t.Fatalf("window: tick %d outside [%d, %d]", first, lo, hi)
+	}
+	for range 3 {
+		if got := draw(4242, "day-crash", from, to); got != first {
+			t.Fatalf("window: tick %d, then %d for the same seed", first, got)
+		}
+	}
+	if draw(4242, "other", from, to) == first && draw(4243, "day-crash", from, to) == first {
+		t.Error("window: another seed and another event both draw the same tick")
+	}
+	// A window of two seconds: over seeds, both ends are drawn and nothing else.
+	two := from.Add(time.Second)
+	seen := map[int64]bool{}
+	for seed := range uint64(64) {
+		tick := draw(seed, "day-crash", from, two)
+		if tick != lo && tick != lo+1 {
+			t.Fatalf("seed %d: tick %d outside the two-second window", seed, tick)
+		}
+		seen[tick] = true
+	}
+	if !seen[lo] || !seen[lo+1] {
+		t.Errorf("over 64 seeds, the ticks drawn were %v; want both ends", seen)
+	}
+	if got := draw(1, "day-crash", from, from); got != lo {
+		t.Errorf("a window of one instant: tick %d, want %d", got, lo)
+	}
+}
+
+// The objectives' dates, cash floors and judgments (MS §11.6).
+//
+// @test-link [[rule_objective_survive]]
+// @test-link [[rule_objective_customer_count]]
+// @test-link [[rule_objective_keep_cash_above]]
+// @test-link [[api_registry_entry_interfaces]]
+func TestObjectives(t *testing.T) {
+	s := set(t)
+	lookup := func(name string, raw map[string]registry.Raw) (registry.Objective, registry.Block) {
+		e, err := s.Objectives.Lookup(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return e.Impl, check(t, e.Params, block(raw))
+	}
+	start, end := time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC), time.Date(2027, 2, 15, 0, 0, 0, 0, time.UTC)
+	last := int64(end.Sub(start)/time.Second) - 1
+
+	survive, sp := lookup("survive", nil)
+	count, cp := lookup("customer_count", map[string]registry.Raw{"at_least": num("8")})
+	dated, dp := lookup("customer_count", map[string]registry.Raw{"at_least": num("8"), "on": str("2027-01-05T00:00:00Z")})
+	cash, kp := lookup("keep_cash_above", map[string]registry.Raw{"amount": str("100.00")})
+
+	for _, c := range []struct {
+		what  string
+		o     registry.Objective
+		p     registry.Block
+		tick  int64
+		dated bool
+	}{
+		{"survive", survive, sp, 0, false},
+		{"customer_count at the end", count, cp, last, true},
+		{"customer_count on a date", dated, dp, 86400 - 1, true},
+		{"keep_cash_above", cash, kp, 0, false},
+	} {
+		if tick, d := c.o.Due(start, end, c.p); tick != c.tick || d != c.dated {
+			t.Errorf("%s: due %d, %v; want %d, %v", c.what, tick, d, c.tick, c.dated)
+		}
+	}
+	atStart, ap := lookup("customer_count", map[string]registry.Raw{"at_least": num("8"), "on": str("2027-01-04T00:00:00Z")})
+	if tick, _ := atStart.Due(start, end, ap); tick != 0 {
+		t.Errorf("customer_count on the start: due %d, want 0", tick)
+	}
+
+	for _, c := range []struct {
+		what  string
+		o     registry.Objective
+		p     registry.Block
+		floor money.Amount
+		ok    bool
+	}{
+		{"survive", survive, sp, 0, false},
+		{"customer_count", count, cp, 0, false},
+		{"keep_cash_above", cash, kp, 100 * money.MicrosPerUnit, true},
+	} {
+		if floor, ok := c.o.CashFloor(c.p); floor != c.floor || ok != c.ok {
+			t.Errorf("%s: cash floor %v, %v; want %v, %v", c.what, floor, ok, c.floor, c.ok)
+		}
+	}
+
+	type check = registry.ObjectiveCheck
+	for _, c := range []struct {
+		what string
+		o    registry.Objective
+		p    registry.Block
+		c    check
+		want registry.Judgment
+	}{
+		{"survive, a tick", survive, sp, check{Tick: 5}, registry.Pending},
+		{"survive, bankrupt", survive, sp, check{Bankrupt: true}, registry.Failed},
+		{"survive, bankrupt on the end tick", survive, sp, check{Bankrupt: true, End: true}, registry.Failed},
+		{"survive, the end", survive, sp, check{End: true}, registry.Met},
+		{"customer_count, not due", count, cp, check{Customers: 0}, registry.Pending},
+		{"customer_count, the end before its date", dated, dp, check{End: true, Customers: 10}, registry.Pending},
+		{"customer_count, due with at_least", count, cp, check{Due: true, Customers: 8}, registry.Met},
+		{"customer_count, due with one fewer", count, cp, check{Due: true, Customers: 7}, registry.Failed},
+		{"keep_cash_above, a tick", cash, kp, check{Bankrupt: true}, registry.Pending},
+		{"keep_cash_above, listed by the cash check", cash, kp, check{CashFailed: true}, registry.Failed},
+		{"keep_cash_above, the end", cash, kp, check{End: true}, registry.Met},
+	} {
+		if got := c.o.Judge(c.c, c.p); got != c.want {
+			t.Errorf("%s: %v, want %v", c.what, got, c.want)
 		}
 	}
 }

@@ -104,7 +104,7 @@ func TestCommandTableHasNoDuplicates(t *testing.T) {
 }
 
 // archgm schema scenario prints the committed schema: generated from the
-// binary's registries, which hold no entry yet, so no kind or model is
+// binary's registries, v0.1's entries, so crash is the one event kind
 // admitted.
 //
 // @test-link [[rule_scenario_schema_generated]]
@@ -137,8 +137,8 @@ func TestSchemaScenarioIsTheCommittedFile(t *testing.T) {
 	if err := json.Unmarshal(committed, &sch); err != nil {
 		t.Fatal(err)
 	}
-	if kinds := sch.Properties.Events.Items.Properties.Kind.Enum; kinds == nil || len(kinds) != 0 {
-		t.Fatalf("event kinds admitted: %v, want an empty list", kinds)
+	if kinds := sch.Properties.Events.Items.Properties.Kind.Enum; len(kinds) != 1 || kinds[0] != "crash" {
+		t.Fatalf("event kinds admitted: %v, want [crash]", kinds)
 	}
 }
 
