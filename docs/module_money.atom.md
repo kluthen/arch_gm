@@ -1,6 +1,6 @@
 ---
 id: module_money
-status: DRAFT
+status: REVIEW
 type: MODULE
 layer: ARCHITECTURE
 version: 0.1
