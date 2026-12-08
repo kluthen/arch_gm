@@ -348,3 +348,12 @@ authoritative.
   `math.Exp`" cannot hold (chunk 2's sweep on go1.27.4); the code is
   unchanged. Rule 2 now says no other `math` function's *result* depends
   on the processor. Call L43. Now in: MS §6.5, §17.1; plan v5, chunk 2.
+- **D78 (2026-12-08): a UTC offset is a value of the format and a ninth
+  registry parameter type, `utc_offset`, added by chunk 6.** It is a
+  parameter of the segment kind (MS §11.2), so the registry checks it and
+  the schema is generated from it like every other; no type of chunk 4
+  fit `±HH:MM`. Call L44. Now in: MS §10.3, §11.2; plan v6, chunk 6.
+- **D79 (2026-12-08): the engine and API versions live in a leaf package
+  `internal/version`,** moved there from `internal/cli` by chunk 12, so
+  `save`, `session`, `stream` and `httpapi` read them without importing
+  `cli`. Call L45. Now in: MS §5.1; plan v6, chunk 12.

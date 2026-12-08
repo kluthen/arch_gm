@@ -1,6 +1,9 @@
 # v0.1 — Build plan
 
-Status: v5 (2026-12-08): `Exp`'s accuracy test held to the exact value
+Status: v6 (2026-12-08): wave 1's corrections for wave 2 on: chunk 4
+depended on 2 too; the `utc_offset` parameter type in chunk 6, the
+reader's codes and `<<` values noted there; the version constants'
+move in chunk 12; writes in spec D78, D79. v5: `Exp`'s accuracy test held to the exact value
 and within two units of `math.Exp` (chunk 2), and wave 1's stale
 "no code yet" note fixed; writes in spec D77. v4: wave 1's preflight
 corrections written in
@@ -99,7 +102,8 @@ before the `@` so `make check-env` still reads it):
 | 9 | 30, 31, 32 | wave 8, G5 (chunks 30, 31), G8 (chunk 32) | planned |
 
 In-wave edges, each a chain of two whose interface a capture fixes in
-the wave preflight: wave 1, 1 → 2, 4, 5 (W1-a); wave 3, 10 → 11
+the wave preflight: wave 1, 1 → 2, 4, 5 (W1-a), and 2 → 4, found
+during the build (chunk 4 waited for chunk 2's merge); wave 3, 10 → 11
 (W3-a); wave 4, 13 → 14 (W4-a); wave 5, 17 → 18, 19 (W5-a); wave 6,
 20 → 21, 23 (W6-a); wave 7, 24 → 25, 26 (W7-a); wave 8, 27 → 28, 29
 (W8-a); wave 9, 30 → 31 (W9).
@@ -107,7 +111,7 @@ the wave preflight: wave 1, 1 → 2, 4, 5 (W1-a); wave 3, 10 → 11
 ```
 w1   1 ← G7, G8
      1 ──┬─ 2 (detmath, rng, money)
-         ├─ 4 (registry)
+         ├─ 4 (registry) ← 2
          └─ 5 (strict YAML)
 w2   6 scenario ← 2,4,5    7 flow ← 2    8 customers ← 2,4    9 ledger ← 2,4
 w3   10 content ← 4,6,7,8,9  →  11 sim core ← 6,7,8,9,10      12 save ← 6
@@ -381,7 +385,8 @@ as file text; a duration's unit sets its resolution (`ms` for latencies
 only); a list holds scalars or parameter blocks (for `steps[]`); the game
 master's guidance is `WhenToUse` and `TypicalValues`.
 Wave: 1
-Depends on: 1
+Depends on: 1, 2 (2b's `money.Parse` and `money.Amount`, for the
+money parameter type)
 Architecture capture: W1-d: the registry entry contract (MS §10.5,
 items 1 to 4): a unique name, a typed parameter specification (type,
 unit, range, default, required), the implementation behind each
@@ -395,7 +400,8 @@ engine knows: …" error. Captured as `module_registry`,
 - Scope: in: the ten registries of MS §10.5 as typed lists; the
   parameter specification and its validation of a parameter block
   (types integer, decimal, money, duration, instant, identifier, enum,
-  list; ranges; defaults filled; required fields); the documentation
+  list; a ninth, `utc_offset`, comes with chunk 6, spec D78; ranges;
+  defaults filled; required fields); the documentation
   fields and a completeness check any test can run over every
   registered entry; lookups that list what the engine knows. Out: the
   v0.1 entries themselves (chunk 10); rendering the catalogue
@@ -476,15 +482,28 @@ Depends on: 2, 4, 5
 Architecture capture: W2-a: the scenario's Go types; its canonical
 JSON (keys in schema order, defaults filled in, numbers as decimal
 strings) and the scenario hash; the finding document of validator
-stages 1 to 3 (code, path, line).
+stages 1 to 3 (code, path, line), which settles the codes of chunk 5's
+reader refusals (`too_large`, `too_deep`, `yaml_syntax`, `yaml_empty`,
+`yaml_multiple_documents`, `yaml_anchor`, `yaml_alias`,
+`yaml_merge_key`, `yaml_explicit_tag`, `yaml_duplicate_key`,
+`yaml_too_many_refusals`): kept, or renamed in `reader.go` and its
+fixtures by this chunk; the registry's ninth parameter type
+`utc_offset` (spec D78): its syntax and range (MS §10.3), its Go value
+(whole minutes, an `int`), its canonical text (`+HH:MM`) and its schema
+form.
 
 - Goal: a scenario file becomes a typed, checked Go value with a
   canonical form and a hash, or is refused loudly with its line and
   path.
 - Scope: in: the types of MS §10.4; the values of §10.3 (identifiers
   and the reserved names, decimals read from their text, money,
-  durations, instants); decoding from chunk 5's tree with unknown
-  fields refused; a scenario given as JSON (1 MiB, unknown fields and
+  durations, instants, UTC offsets); the parameter type `utc_offset`
+  added to `internal/registry/params.go` (spec D78), so `self_serve`'s
+  `utc_offset` is checked through the registry; decoding from chunk 5's
+  tree with unknown fields refused (a plain `<<` in value position
+  reaches the decoder tagged `!!merge`, not `!!str`: it is read as the
+  text `<<` where text is expected, never refused as a merge key); a
+  scenario given as JSON (1 MiB, unknown fields and
   trailing data refused); `format` and `version` (the "newer than this
   engine" message); trait and parameter blocks checked through the
   registries; canonical JSON and SHA-256; stage 3's checks (§12.1),
@@ -496,7 +515,9 @@ stages 1 to 3 (code, path, line).
 - Files: `internal/scenario/types.go`, `internal/scenario/values.go`,
   `internal/scenario/decode.go`, `internal/scenario/canonical.go`,
   `internal/scenario/semantics.go`, `internal/scenario/schema.go`,
-  their tests, `internal/cli/schema.go`,
+  their tests, `internal/registry/params.go` and its test,
+  `internal/scenario/reader.go` and `testdata/scenarios/invalid/yaml-*`
+  only if W2-a renames the refusal codes, `internal/cli/schema.go`,
   `schema/scenario-v1.schema.json`, `testdata/scenarios/valid/`,
   `testdata/scenarios/invalid/`, `Makefile`.
 - Spec sections: [10.1](master-spec.md#101-authoring-format-and-schema),
@@ -512,7 +533,8 @@ stages 1 to 3 (code, path, line).
   `rule_scenario_canonical_json`, `rule_scenario_format_version`,
   `rule_unknown_rejected_with_known_list`,
   `rule_scenario_schema_generated`, `rule_real_utc_calendar`.
-- Revisions: none.
+- Revisions: `req_scenario_values` (the UTC offset value),
+  `entity_parameter_specification` (the ninth type, `utc_offset`).
 - Done when:
   - the §10.4 example loads (with test registry entries until chunk 10)
     and `load(canonical(s)) = s`;
@@ -520,10 +542,13 @@ stages 1 to 3 (code, path, line).
     finding (path, line, code);
   - a newer format version and an unknown kind, model or field are
     refused with the list of what the engine knows;
+  - a UTC offset without its sign, past `-12:00` or `+14:00`, with
+    minutes over 59, or written `-00:00` is refused;
   - the committed schema equals the generated one.
 - Verification: chunk checks.
-- Split rule: 6a types, values, decoding, JSON input, canonical JSON
-  and the hash; 6b stage 3's checks, the schema and `archgm schema`,
+- Split rule: 6a types, values (the `utc_offset` type included),
+  decoding, JSON input, canonical JSON and the hash; 6b stage 3's
+  checks, the schema and `archgm schema`,
   the fixtures per rule.
 
 ### Chunk 7 — The flow model
@@ -580,7 +605,9 @@ Depends on: 2, 4
 Architecture capture: W2-c: a segment's trait models behind their
 registry interfaces (activity, satisfaction, churn, acquisition; the
 journey and billing as data) and the minute inputs struct, kept able
-to grow (MS §19, v0.5's row).
+to grow (MS §19, v0.5's row); the segment's UTC offset taken as whole
+minutes (an `int`, as W2-a gives it), so `customers` needs no
+`registry` value.
 
 - Goal: the v0.1 satisfaction, churn and acquisition of one self-serve
   segment, minute by minute, with whole customers counted by cause.
@@ -800,7 +827,9 @@ Status: planned
 Wave: 3
 Depends on: 6
 Architecture capture: W3-c: the save document's Go type and JSON
-(§15.1) and its schema.
+(§15.1) and its schema; the leaf package `internal/version` (spec D79):
+the engine and API version constants, importing nothing, read by
+`cli`, `save` and every later package that writes or checks a version.
 
 - Goal: a save is read and written exactly, strictly and atomically.
 - Scope: in: the document of §15.1 (status `in_progress` or `ended`,
@@ -809,16 +838,19 @@ Architecture capture: W3-c: the save document's Go type and JSON
   data refused); the atomic write (write, then rename);
   `archgm schema save` and its committed schema. `save` holds documents
   and their files only, and imports neither `session` nor anything
-  above it (MS §5.1). Out: replay (chunks 17, 18, in `session`), the
-  snapshot file (chunk 19).
+  above it (MS §5.1); `EngineVersion` and `APIVersion` moved from
+  `internal/cli/version.go` to `internal/version` (spec D79), `cli`
+  reading them there, since `save` must not import `cli`. Out: replay
+  (chunks 17, 18, in `session`), the snapshot file (chunk 19).
 - Files: `internal/save/document.go`, `internal/save/io.go`,
-  `internal/save/document_test.go`, `internal/cli/schema.go`,
+  `internal/save/document_test.go`, `internal/version/version.go`,
+  `internal/cli/version.go`, `internal/cli/schema.go`,
   `schema/save-v1.schema.json`.
 - Spec sections: [15.1](master-spec.md#151-the-save-document),
   [14.6](master-spec.md#146-http) (Limits); items 9, 14.
 - Atoms: `vision_arch_gm`, `req_save_and_replay`,
   `rule_save_document_contents`, `rule_save_input_bounded`.
-- Revisions: none.
+- Revisions: `module_internal_packages` (the package `version`).
 - Done when:
   - a save round-trips byte for byte;
   - an oversized save, an unknown field and trailing data are refused;
