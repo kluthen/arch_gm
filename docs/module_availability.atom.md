@@ -1,6 +1,6 @@
 ---
 id: module_availability
-status: DRAFT
+status: REVIEW
 version: 0.1
 priority: 2
 human_name: avail: the actions listing
@@ -22,7 +22,7 @@ dependents: []
 The player is offered exactly what they can do now, computed one way for every client and from nothing the player cannot see.
 
 ## THE RULE / LOGIC
-- Listing(g *sim.Game, sc *scenario.Scenario, set *registry.Set) gives the actions listing (entity_actions_listing) at the tick the game is at.
+- List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing gives the actions listing (entity_actions_listing) at the tick the game is at.
 - The three layers: an action kind is offered on a box only if the build's action registry has it, the scenario's availability.actions lists it, and its precondition, Available(g.OwnActionInProgress(box)), holds. Nothing else of the state is read, so a box that is up, down, or restarting after running out of memory is listed alike.
 - Order: boxes in scenario order; on each box, the kinds in availability.actions' order.
 - Parameters are recognised by their names. A parameter named size, an identifier, is the enum of the sizes availability.sizes allows for that box, in that list's order, without the box's current size; an action whose size enum would be empty is absent. Any other parameter is described by its registry type's name. registry.Action gains no method: resize's size, the one parameter of the current actions, is found by its name, as the scenario loader's checks find theirs.
@@ -33,7 +33,7 @@ The player is offered exactly what they can do now, computed one way for every c
 - The alert actions are never listed: they are the engine's, always available.
 
 ## TECHNICAL INTERFACE
-internal/avail/avail.go: Listing, ListedAction, ParamChoice, the Listing function and Listing.Find. avail imports sim, scenario, registry and money, never session or anything above it.
+internal/avail/avail.go: Listing, ListedAction, ParamChoice, the List function and Listing.Find. avail imports sim, scenario, registry and money, never session or anything above it.
 
 ## EXPECTATION
 - An action kind absent from availability.actions is never listed, and more_locked is then true.

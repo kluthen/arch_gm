@@ -1,6 +1,6 @@
 ---
 id: specification_observable_names
-status: DRAFT
+status: REVIEW
 human_name: Observable names, units and grants
 tags: [v0.1, architecture, visibility, alerting]
 dependents: []
@@ -33,7 +33,7 @@ Every quantity a view can show, an alert rule can watch or an author's tool can 
   - per segment: satisfaction, base_churn_accumulator, dissatisfaction_churn_accumulator, acquisition_accumulator, not_won and bad_service_customer_minutes (numbers); won, lost_unhappy and lost_other (counts).
 - Order, fixed for a game's life: customers, each segment's customers in scenario order, mrr, cash, unbilled; then each box in scenario order with its sensor observables (sensors in registry order, names in each sensor's order); then the omniscient-only ones: each box in scenario order (backlog, calls, admitted_calls, utilisation, busy, response, in_flight, mem_mb), the journey's in the order above, each segment in scenario order in the order above.
 - Freshness. Every player observable, a box's backlog and every segment quantity is a function of the encoded state and the scenario, so alert evaluation, which reads only player observables, depends on the state alone. The last tick's and the last minute's flow quantities are outputs, not state: they are not encoded, they read no data until the game has run a tick (a minute's end, for the minute ones) since it was built or restored, and a box on no step of the journey's path has no data for them.
-- Names never collide: boxes and segments share one id namespace, and the suffixes of boxes, segments and the journey are disjoint, so even a box or segment named journey leaves every name unambiguous.
+- Names never collide: boxes and segments share one id namespace, journey is a reserved identifier no box or segment may take (as are customers, mrr, cash, unbilled and time), and the suffixes of boxes, segments and the journey are disjoint.
 
 ## TECHNICAL INTERFACE
 The names in alert conditions, views, history, run stop conditions and stream frames; the stream's hello lists a view's names. Read through api_game_reads (internal/sim/observables.go).

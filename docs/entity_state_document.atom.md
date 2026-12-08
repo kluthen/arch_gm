@@ -1,6 +1,6 @@
 ---
 id: entity_state_document
-status: DRAFT
+status: REVIEW
 type: ENTITY
 layer: ARCHITECTURE
 human_name: The state document of a view
@@ -24,12 +24,13 @@ Every client receives the same document for the same game, view and tick, so wha
 - The state document's fields, in this order, which is the JSON's key order:
   - api, 1; view, player or omniscient; tick; time, the game's current instant; end, the scenario's end; status, running or ended.
   - scenario: id, title, briefing, currency. The briefing describes the company: the scenario format has no field of its own for it.
-  - objectives: per objective in file order, index, kind, params (its parameter block as the scenario's canonical JSON writes it) and status (pending, met, failed, unresolved).
-  - boxes: per box in scenario order, id, kind, label, size (a size object), action (null, or the player's own action in progress: kind, then size for a resize, then up_at, the instant the box is due up) and metrics (an object holding each observable the box's sensors grant, by its short name such as cpu and mem: an integer percent, or null for no data).
+  - objectives: per objective in file order, index, kind, params (its parameter block as the scenario's canonical JSON writes it, its keys in byte order) and status (pending, met, failed, unresolved).
+  - boxes: per box in scenario order, id, kind, label, size (a size object), action (null, or the player's own action in progress: kind, then size for a resize, the new size as a size object, then up_at, the instant the box is due up) and metrics (an object holding each observable the box's sensors grant, by its short name such as cpu and mem: an integer percent, or null for no data).
   - lines: from, to, in scenario order.
   - segments: per segment in scenario order, id, label, price_per_month, customers.
   - catalogue: sizes, each a size object, in catalogue order.
   - customers, mrr, cash, unbilled.
+  - costs: recurring_expenses, per recurring expense line in scenario order, id, label and amount (its monthly amount); then overdraft. These are scenario constants, not observables.
   - alerts: per rule in order, rule, condition, state (resolved, firing, acknowledged).
   - result: null while the game runs; then outcome, reason, failures (each bankrupt or objective_failed:<index>), end, cash, lowest_balance, unbilled, objectives (index, kind, status), and segments (id, customers_start, customers_end, won, lost_unhappy, lost_other, not_won, mrr_start, mrr_end).
   - omniscient, present only in the omniscient view: seed; gm_notes; boxes (id, state as up, down, restarting or resizing, size, billed_size, own_action, pending_tick or null); events (id, kind, target, expect, tick, time, outcome as not_fired, fired_with_effect, fired_without_effect or left_out); observables (an object holding each omniscient-only observable by its name, a number or null for no data); result (null while the game runs, then segments: id, satisfaction, bad_service_customer_minutes).

@@ -1,6 +1,6 @@
 ---
 id: api_game_reads
-status: DRAFT
+status: REVIEW
 version: 0.1
 parents:
   - [[req_validator]]

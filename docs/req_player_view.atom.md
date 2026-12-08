@@ -29,6 +29,7 @@ Visible:
 - each box's sensor metrics: cpu and mem per minute, or no data, with 14 days of history;
 - what the player started: an action's progress ("app restarting, up at 10:42:30") and the action log;
 - customers (per segment and in total), monthly recurring revenue (count × price), cash balance, the ledger, the unbilled hosting of the current month;
+- what the scenario fixes of the company's economy: the recurring expense lines (id, label, monthly amount) and the overdraft. They are scenario constants, not observables: no alert rule watches them;
 - notices; the player's alert rules, their alerts' states and the alert log;
 - the available actions; at the end, the player result.
 
