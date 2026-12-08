@@ -163,7 +163,7 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   box's monthly price from the costs block in `.panel-figure`:
   "$15.00/mo".
 - **Specs.** `dl`, `.data`, two columns: "Size" vm-1, "vCPU" 1, "Memory"
-  2 GB, "Disk" 80 GB; the "vCPU" label is marked as a `.term` (vCPU).
+  2 GB, "Disk" 40 GB; the "vCPU" label is marked as a `.term` (vCPU).
   Memory is `ram_mb` written per
   [screens/game](../game/handoff.md#formats) (Formats: Memory): 2048 →
   "2 GB", 512 → "512 MB".
@@ -200,7 +200,7 @@ resize-confirmation  (.dialog, aria-labelledby its head)
   server").
 - **Comparison.** `.data-table` with a header row "", "Now", "New size"
   and the rows "Size" (vm-1 | vm-2), "vCPU" (1 | 2), "Memory" (2 GB |
-  4 GB), "Disk" (80 GB | 80 GB), "Monthly price" ($15.00 | $30.00). "Now"
+  4 GB), "Disk" (40 GB | 80 GB), "Monthly price" ($15.00 | $30.00). "Now"
   is the box's current size and its costs-block price; "New size" is the
   chosen enum value's specs and `price_per_month`. No difference, no
   percentage, no total.

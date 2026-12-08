@@ -17,7 +17,7 @@ term (button.term, inline; type=button; data-term="{glossary key}"; aria-describ
   the term's words as the screen writes them
 
 glossary-defs (.visually-hidden; one per page, rendered once)
-  span#glossary-def-{key}, one per glossary entry: "{definition}"
+  span#glossary-def-{key}, one per glossary entry, {key} with each space as "-": "{definition}"
 
 tip (.tip, aria-hidden=true; rendered at the end of body, at --z-tip; one at a time)
   tip-term (.tip-term) "{term as the glossary writes it}"
@@ -57,7 +57,8 @@ drawer-glossary (div.drawer; role=dialog, aria-modal=false, aria-labelledby its 
   writes them ("Alert rules", "acknowledged", "MRR"), with
   `data-term` set to its glossary key ("alert rule", "acknowledge",
   "MRR"). Its accessible name is its words; its description is the
-  definition (`aria-describedby="glossary-def-{key}"`), so a screen
+  definition (`aria-describedby="glossary-def-{key}"`, spaces in the
+  key as "-": `glossary-def-alert-rule`), so a screen
   reader reads both on focus without the visual tip.
 - **Opening on hover.** The pointer resting on the term for
   `--tip-delay` opens the tip. Moving the pointer onto the tip keeps it

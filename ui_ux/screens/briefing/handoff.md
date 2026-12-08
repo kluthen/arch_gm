@@ -43,7 +43,7 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
     ol.stack  objective-list
 ```
 
-- **Page title.** The document title is "First server · Briefing ·
+- **Page title.** The document title is "Ten customers, one server · Briefing ·
   arch_gm" (the scenario's title first).
 - **No start in game.** The drawer has no start section: the game has
   started. Everything else is the page's content, in the page's order.
@@ -59,7 +59,7 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
 
 - **Eyebrow.** `p.caps.ink-3` "Scenario", marked as a `.term`
   (scenario).
-- **Title.** `h1.page-title`, the scenario's `title` ("First server").
+- **Title.** `h1.page-title`, the scenario's `title` ("Ten customers, one server").
 - **Company and dates.** `p.ink-2`: the `company`, " · ", then "Mon
   2027-01-04 → Mon 2027-02-15" in `.data` (weekday and date of `start`
   and `end`, UTC; the arrow `aria-hidden`, followed by a

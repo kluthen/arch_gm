@@ -14,7 +14,7 @@ flows that drive this screen are `flows/control-speed`,
 Every visual value is a token or class of
 [ui_common.css](../../ui_common.css); every string below is given
 verbatim and goes into the message file. Example data is v0.1's first
-scenario, "First server".
+scenario, "Ten customers, one server".
 
 ## Layout Tree
 
@@ -85,7 +85,7 @@ div.layout-game                                  (whole viewport)
   every other mode it is "arch_gm, games list".
 - **Title button.** The scenario title is the button that opens the
   briefing: an `h1` holding `button.topbar-title`, which shows the
-  scenario's title in a `b` ("First server") and under it the game id
+  scenario's title in a `b` ("Ten customers, one server") and under it the game id
   in `.data .ink-2` at `--text-sm` ("first-server-1"). It has the hover
   and `:focus-visible` treatment of `.btn-quiet`, with the title kept in
   ink-1.
@@ -95,7 +95,7 @@ div.layout-game                                  (whole viewport)
     the game-started notice's "Read the briefing" also opens the drawer
     ([Notices Strip](#notices-strip): Notice row).
   - **Accessible text.** Its accessible name is the title and the game
-    id, "First server, game first-server-1", whether or not the game id
+    id, "Ten customers, one server, game first-server-1", whether or not the game id
     line is shown; its accessible description is "Opens the briefing."
   - **Truncation.** The title truncates with an ellipsis; its full text
     stays in the accessible name.
@@ -104,7 +104,7 @@ div.layout-game                                  (whole viewport)
     14:20:05 UTC" ([Formats](#formats): Game instant). It is set at
     `--text-lg` below `bp-wide` and at `--text-xl` at wide.
   - **Local times.** `.clock-sub`: each segment's local time from its
-    UTC offset, "Small businesses 15:20 (UTC+01:00)", two segments at
+    UTC offset, "Bakeries 15:20 (UTC+01:00)", two segments at
     most, separated by " · ", then "+n" (`.data`) for the others, in the
     segments' order in the player view. The "+n" is a button
     (`.btn-quiet .btn-sm`) whose accessible name lists every hidden
@@ -240,9 +240,10 @@ strip at once.
   - **Rule id.** The rule id in `.data` at `--weight-bold`
     ("app-nodata").
   - **Condition.** The condition in words, then the raw condition in
-    `.alert-row-meta`: "No data from App server CPU (app.cpu=nodata)",
-    "App server CPU above 80% (app.cpu>80)", "Customers below 9
-    (customers<9)", "Cash below $100.00 (cash<100.00)". The wording is
+    `.alert-row-meta`: "App server CPU has no data (app.cpu=nodata)",
+    "App server CPU is above 80% (app.cpu>80)", "There are fewer than
+    9 customers (customers<9)", "Cash is below $100.00 (cash<100.00)".
+    The wording is
     the rules list's (`screens/alert-rules`, Composing the Condition:
     Wording a listed rule).
   - **Observed.** In `.alert-row-meta`: "observed 92%", "observed 7",
@@ -271,14 +272,14 @@ strip at once.
   from a read (on entry, after a reload or a reconnection) appears
   steady.
 - **Announcement.** A `.visually-hidden` polite live region in the strip
-  reads, once per firing: "Alert app-nodata firing: no data from App
-  server CPU. The speed is held at x1." It is not repeated on a reload
+  reads, once per firing: "Alert app-nodata firing: App server CPU has
+  no data. The speed is held at x1." It is not repeated on a reload
   or a reconnection.
 - **Tab title.** While the page is hidden (`document.visibilityState`
   is `hidden`) and alerts are firing and unacknowledged, the document
-  title is "(2) ▲ First server — arch_gm" (the count of firing,
+  title is "(2) ▲ Ten customers, one server — arch_gm" (the count of firing,
   unacknowledged alerts, then the scenario title). Otherwise, and when
-  the page becomes visible again, it is "First server — arch_gm". It
+  the page becomes visible again, it is "Ten customers, one server — arch_gm". It
   never alternates or blinks.
 
 ### Map
@@ -290,7 +291,7 @@ listing the lines.
 
 - **Columns.** The segments form the first column; the boxes follow in
   the order requests reach them (the journey's order), one column per
-  step: v0.1's map is "Small businesses", then `app`, then `db`. Boxes
+  step: v0.1's map is "Bakeries", then `app`, then `db`. Boxes
   in one column stack with `--map-row-gap` between them; columns are
   `--map-col-gap` apart; every node is `--map-box-w` wide; the drawing
   has `--map-pad` around it and is centred in the region. The layout
@@ -367,10 +368,10 @@ listing the lines.
   `aria-pressed`, holding in order: `rect.map-focus` (drawn outside the
   segment on `:focus-visible`, as on the box), `rect.map-segment`
   (dashed), then the content: `text.map-kind` "CUSTOMERS",
-  `text.map-name` "Small businesses", `text.map-sub` "10 customers",
+  `text.map-name` "Bakeries", `text.map-sub` "10 customers",
   `text.map-sub` "15:20 local (UTC+01:00)". Activating it opens the
   Customers tab at that segment ([Tab Switching](#tab-switching)); a
-  segment is never selected. Accessible name: "Small businesses,
+  segment is never selected. Accessible name: "Bakeries,
   customers, 10 customers, local time 15:20. Opens the Customers tab."
 - **Line.** `path.map-line` from the right edge's middle of the node a
   request leaves to the left edge's middle of the node it reaches,
@@ -378,7 +379,7 @@ listing the lines.
   a `rect.map-line-tag-bg` behind `text.map-line-tag` "⊘ not
   monitored". Lines are not interactive and not focusable.
 - **Line description.** The map's `.visually-hidden` description:
-  "Lines, in the direction of requests: Small businesses to App server,
+  "Lines, in the direction of requests: Bakeries to App server,
   not monitored. App server to Database, not monitored."
 - **Dots.** `circle.map-dot` along each line, `--flow-dot-r`, spaced
   `--flow-dot-gap`, travelling at `--flow-dot-speed` from the customers'

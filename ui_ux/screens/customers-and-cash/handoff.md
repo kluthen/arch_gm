@@ -50,7 +50,7 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 - **Segments heading.** `.panel-head` "Segments", "Segments" marked as a
   term (segment).
 - **Segment.** One `section` per segment, `id` "segment-" + its id:
-  - **Segment head.** `h3` the segment's label ("Small businesses");
+  - **Segment head.** `h3` the segment's label ("Bakeries");
     `.panel-figure` its customers ("10"), `aria-label` "10 customers".
     The count is the latest frame's `segments` entry, as the map
     segment's is ([screens/game](../game/handoff.md#stream-to-screen),

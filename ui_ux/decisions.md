@@ -467,3 +467,25 @@ is listed for the owner's end review in
   [screens/box-details/handoff.md](screens/box-details/handoff.md#history-chart),
   [screens/result/handoff.md](screens/result/handoff.md#states),
   [flows/game-end/handoff.md](flows/game-end/handoff.md).
+
+- **D65 (2026-12-08): the handoffs' examples are the first scenario's.**
+  Drawing the specimens showed examples that the scenario contradicts:
+  the title is "Ten customers, one server", the segment "Bakeries", vm-1's
+  disk 40 GB (scenario-format §4). The alert strip and its announcement
+  word a condition as the rules list does ("App server CPU has no
+  data"); a glossary key's spaces become "-" in its definition's id.
+  Now in: [screens/game/handoff.md](screens/game/handoff.md#alert-strip),
+  [screens/box-details/handoff.md](screens/box-details/handoff.md#components-and-content),
+  [screens/glossary/handoff.md](screens/glossary/handoff.md#layout-tree),
+  and the examples of home, briefing, result, alert-rules and
+  customers-and-cash.
+
+- **D66 (2026-12-08): ui_common.css fixes found by the specimens.** A
+  term keeps a caps label's case; a link drawn as a button has no
+  underline and keeps its text colour on hover (a primary link went
+  white on white); a button drawn as a link loses its button look; a
+  select can be `aria-disabled`; an expanded button is raised;
+  `[hidden]` beats a component's display; the inline confirmation, the
+  dialog's alert slot and banner actions wrap or hold their labels;
+  `.layout-game` never widens past the window. Now in:
+  [ui_common.css](ui_common.css).

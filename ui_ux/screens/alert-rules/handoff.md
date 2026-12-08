@@ -286,7 +286,7 @@ words; it decides nothing about the condition. The server judges it.
 
   Example, the first scenario: App server: CPU, App server: memory,
   Database: CPU, Database: memory; Customers, all segments, Customers:
-  Small businesses; MRR, Cash, Unbilled hosting.
+  Bakeries; MRR, Cash, Unbilled hosting.
 - **Default condition.** When an observable is first chosen, Condition
   takes its kind's default: "is above" for a box metric and for unbilled
   hosting, "is below" for customers, MRR and cash, "is above" for other.
@@ -297,7 +297,7 @@ words; it decides nothing about the condition. The server judges it.
   "is at or below" `<=`, "has no data" `=nodata`.
 - **Raw condition.** `{observable}{operator}{value}`, with the value as
   typed, spaces trimmed from its ends and nothing else changed (e.g.
-  `app.cpu>80`, `small.customers<9`, `cash<100.00`); for "has no data",
+  `app.cpu>80`, `bakeries.customers<9`, `cash<100.00`); for "has no data",
   `{observable}=nodata` (e.g. `app.cpu=nodata`).
 - **Condition in words.** Used in the preview sentence ("Fires when
   {words}.") and on each rule's condition line:
@@ -307,7 +307,7 @@ words; it decides nothing about the condition. The server judges it.
     "at least 9" (`>=`), "fewer than 9" (`<`), "at most 9" (`<=`),
     e.g. "there are fewer than 9 customers";
   - a segment: the same, followed by " in {segment label}", e.g. "there
-    are fewer than 9 customers in Small businesses";
+    are fewer than 9 customers in Bakeries";
   - money: "{MRR | cash | unbilled hosting} is above $500.00", with the
     figure formatted as the game screen formats money; capitalised only
     at the start of a sentence ("MRR" always upper case);
@@ -317,13 +317,13 @@ words; it decides nothing about the condition. The server judges it.
 - **Proposed rule id.** Built from the observable, the operator and the
   value, all lower case:
   - the observable with `.` replaced by `-` (`app-cpu`,
-    `small-customers`, `customers`);
+    `bakeries-customers`, `customers`);
   - then `above`, `at-or-above`, `below`, `at-or-below`, or `nodata`;
   - then the value (none for `nodata`), with a trailing `.00` or `.0`
     dropped and any other `.` replaced by `-` (`100.00` gives `100`,
     `99.50` gives `99-50`);
   - joined by `-`: `app-cpu-above-80`, `app-cpu-nodata`,
-    `customers-below-9`, `small-customers-at-or-below-8`,
+    `customers-below-9`, `bakeries-customers-at-or-below-8`,
     `cash-below-100`;
   - cut to its first 40 characters, then any trailing `-` removed.
   It follows the condition as the player composes it. Once the player

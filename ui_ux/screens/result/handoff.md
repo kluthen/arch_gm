@@ -76,7 +76,7 @@ main.layout-page                              (route /games/{id}/result)
 - **Customers heading.** `h2.caps.ink-3` "Customers".
 - **Customers table.** A `.data-table` with a first column of row
   labels and one column per segment, headed by the segment's name
-  ("Small businesses"); values in `td.num`. Rows, in this order:
+  ("Bakeries"); values in `td.num`. Rows, in this order:
 
   | Row label | Value |
   |---|---|

@@ -336,6 +336,7 @@ body { min-width: var(--bp-min); }   /* below bp-min the page scrolls */
    stays one action away. */
 .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
+[hidden] { display: none !important; }   /* over a component's own display */
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
@@ -362,6 +363,8 @@ a, .link {
   cursor: pointer;
 }
 a:hover, .link:hover { color: var(--color-ink-1); }
+/* A button drawn as a link ("Read the briefing" in a notice). */
+button.link { font: inherit; background: none; border: 0; padding: 0; }
 
 
 /* --------------------------------------------------------------------------
@@ -380,6 +383,7 @@ a:hover, .link:hover { color: var(--color-ink-1); }
    alert strip, then the body. Only the body's panels scroll. */
 .layout-game {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);   /* the bar's content never widens the page */
   grid-template-rows: var(--topbar-h) auto auto minmax(0, 1fr);
   grid-template-areas: "topbar" "banners" "alerts" "body";
   height: 100vh;
@@ -476,6 +480,15 @@ a:hover, .link:hover { color: var(--color-ink-1); }
 
 .btn-quiet { border-color: transparent; color: var(--color-info); }
 .btn-quiet:hover { background: var(--color-raised); border-color: transparent; color: var(--color-ink-1); }
+/* Expanded (a button that opens a drawer or menu, [aria-expanded="true"]):
+   raised background, as the title button.                              */
+.btn[aria-expanded="true"] { background: var(--color-raised); }
+/* A link drawn as a button (Watch, Review, Back to games): no underline,
+   and the variant's own text colour on hover, over the a:hover rule.   */
+a.btn { text-decoration: none; }
+a.btn-primary:hover, a.btn-alert:hover { color: var(--color-on-fill); }
+a.btn:not(.btn-primary):not(.btn-alert):not(.btn-danger):hover { color: var(--color-ink-1); }
+a.btn-danger:hover { color: var(--color-crit); }
 
 /* ---- 4.2 Segmented control (the speed ladder) --------------------------
    States: default, hover, focus-visible, active, pressed
@@ -656,7 +669,7 @@ button.stat:active { background: var(--color-track); }
 }
 .input:hover, .select:hover { border-color: var(--color-ink-2); }
 .input:focus-visible, .select:focus-visible { border-color: var(--color-ink-1); }
-.input:disabled, .select:disabled, .input[aria-disabled="true"] { color: var(--color-ink-disabled); border-color: var(--color-rule); cursor: not-allowed; }
+.input:disabled, .select:disabled, .input[aria-disabled="true"], .select[aria-disabled="true"] { color: var(--color-ink-disabled); border-color: var(--color-rule); cursor: not-allowed; }
 .input[aria-invalid="true"], .select[aria-invalid="true"] { border-color: var(--color-crit); }
 .field-error { font-size: var(--text-sm); color: var(--color-crit); }
 .field-error::before { content: "◆ "; }
@@ -693,6 +706,7 @@ button.stat:active { background: var(--color-track); }
    while hovered, closes on Escape or blur (WCAG 1.4.13).              */
 .term {
   font: inherit; color: inherit; background: none; border: 0; padding: 0;
+  text-transform: inherit; letter-spacing: inherit;  /* keeps a caps label's case */
   text-decoration: underline dotted var(--color-ink-3);
   text-underline-offset: 3px;
   cursor: help;
@@ -726,7 +740,8 @@ button.stat:active { background: var(--color-track); }
 .banner-warn { color: var(--color-warn); background: var(--color-warn-tint); }
 .banner-crit { color: var(--color-crit); background: var(--color-crit-tint); }
 .banner-lead { font-weight: var(--weight-bold); }
-.banner-actions { margin-left: auto; display: flex; gap: var(--space-2); }
+.banner-actions { margin-left: auto; display: flex; gap: var(--space-2); flex-shrink: 0; }
+.banner-actions .btn { white-space: nowrap; }
 
 /* ---- 4.13 Alert strip (firing, unacknowledged alerts) ------------------
    States: row default (steady), row entering ([data-new="true"]: slides
@@ -788,6 +803,7 @@ button.stat:active { background: var(--color-track); }
 .dialog-body { padding: 0 var(--space-4) var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
 .dialog-foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-top: var(--stroke-hair) solid var(--color-rule); }
 .dialog-alert-slot:empty { display: none; }   /* a firing alert shows here */
+.dialog-alert-slot .alert-row { flex-wrap: wrap; padding-block: var(--space-1); }  /* narrower than the strip */
 @keyframes dialog-enter { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* Menu items inside a .popover (the View menu). States: default, hover,
@@ -810,7 +826,7 @@ button.stat:active { background: var(--color-track); }
 /* ---- 4.16 Inline confirm (delete a rule) -------------------------------
    States: default (replaces the row's actions with "Delete rule <id>?"
    and Delete / Cancel).                                                */
-.inline-confirm { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); background: var(--color-crit-tint); border-left: 3px solid var(--color-crit); }
+.inline-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); background: var(--color-crit-tint); border-left: 3px solid var(--color-crit); }
 
 /* ---- 4.17 Empty state, skeleton, spinner -------------------------------
    .empty-state: default. .skeleton: default (static raised block, no

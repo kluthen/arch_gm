@@ -144,7 +144,7 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
     breaks are kept, so a short first paragraph is followed by the start
     of the next. The whole text is one action away, on the briefing page.
   - **Read the briefing.** `a.btn` "Read the briefing" → `/scenarios/{id}`,
-    accessible name "Read the briefing: First server".
+    accessible name "Read the briefing: Ten customers, one server".
 
 ### Delete Dialog
 
