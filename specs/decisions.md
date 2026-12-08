@@ -440,3 +440,21 @@ authoritative.
   `label`; every refusal of a request with body fields names the field
   in `path`, not only the alerts'. Now in: MS v0.2 §7.8, §8 item 8;
   plan G2.
+- **D132 (2026-12-08): the owner approves v0.2's design calls and
+  rules that v0.2 starts only once v0.1 is concluded.** Reviewing the
+  component specimens (ui_ux b2e2ecf), the owner found no obvious
+  defect ("for v0.2 it lays the groundwork quite well") and agreed to
+  approve the design calls X1–X15; the spec calls V1–V15 (V16 came
+  after) and plan calls B1–B6 stay open for the end review, silence
+  rule unchanged. Plan gate
+  G4 is now the owner's ruling, not only the plan's. Now in:
+  [versions/v0.2/review.md](versions/v0.2/review.md) §1c; plan v4, G4.
+- **D133 (2026-12-08): the UI words notices from their kind and
+  fields; creating a game has named refusal codes** (ux Q18). Notices
+  carry `fields` (the engine's own, canonical values) beside `message`;
+  the UI formats them as the rest of the screen, `message` the fallback
+  for an unknown kind. Rejected: the engine writing display text (one
+  sentence cannot serve terminal, agents and screen; presentation in
+  the engine), and the UI parsing `message`. Create adds
+  `no_such_scenario`, `invalid_scenario`. A v0.1 point, not a v0.1
+  change: O11 (f). Call V16. Now in: MS v0.2 §7.3, §7.9, §8 item 8.

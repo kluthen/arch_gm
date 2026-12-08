@@ -334,6 +334,12 @@ appears, and nothing the API refuses is offered as if it would work.
 - **The notices,** as they come, newest first, each with its time and its
   severity in words as well as colour; customers lost show their
   reasons. A notice never interrupts play and never changes the speed.
+  **The UI words each notice itself,** from its kind and its fields
+  (section 8, item 8), in the screen's own formats: amounts with the
+  scenario's currency, boxes and segments by their labels, instants as
+  the clock shows them, objectives as the objectives panel names them,
+  the end's reason in words. The server's English sentence is shown only
+  for a kind, or a field set, the UI's message file does not know.
 
 #### 7.3.1 History
 
@@ -424,8 +430,9 @@ v1.0's.
 ### 7.9 Refusals
 
 Every refusal the server sends, by its stable code (v0.1 §14.3, the
-access model's denials), is shown in plain words near what caused it;
-an unknown code shows the server's own message. The UI never retries a
+access model's denials, section 8 item 8's codes), is shown in plain
+words near what caused it; an unknown code, and a server failure that
+carries no code, show the server's own message. The UI never retries a
 refused action by itself.
 
 ## 8. Server additions
@@ -502,8 +509,18 @@ the rest.
      per box, the player's action in progress as `{kind, started_tick,
      done_tick, size}` (`size` for a resize). The `action` and `speed`
      messages carry the same fields.
-   - **Notices** carry their `kind`, `severity` and an English `message`;
-     ledger entries their `kind`, `description` and `amount` (v0.1's
+   - **Notices** carry their `kind`, `severity`, an English `message`
+     and their `fields`: an object of the kind's fields, each value a
+     string in its canonical form (integers in decimal, money exact with
+     at least two decimals, instants in RFC 3339 UTC, boxes, segments
+     and sizes by their ids, objectives by their index from 0, the end's
+     reason as `end`, `bankrupt` or `objective_failed:<index>`). The
+     kinds and each kind's field names are v0.1 §11.7's, as the engine
+     already records them; they form a closed list in the generated
+     schema, which grows only by addition. `message` stays the sentence
+     the command line and the agents read, unchanged; the UI words
+     notices from `kind` and `fields` (section 7.3). Ledger entries
+     carry their `kind`, `description` and `amount` (v0.1's
      names); `speed` messages a
      `reason` from a closed list (`join`, `leave`, `player`,
      `alert_fired`, `until_reached`, `alert_released`, `lease_expired`,
@@ -532,6 +549,20 @@ the rest.
      it. After a refused join, the UI deletes the game it has just
      created unless the refusal is `already_joined` (another client
      joined it first, and the game is theirs).
+   - **Creating a game** (`POST /v1/games {scenario}`) is refused with:
+     `no_such_scenario` and `path: "scenario"` when the id is not a
+     scenario id or names no scenario folder under the server's
+     scenarios root (a file path included: the server never opens it);
+     `invalid_scenario` and `path: "scenario"` when the scenario exists
+     but does not load (validator stages 1 to 3), its message the first
+     finding, also logged on the server's console; `playtest_limit` on a
+     playtest server for another scenario or beyond its budget;
+     `invalid_request`, `too_large`, `author_only` and
+     `forbidden_origin` as v0.1 §14.6 says. Of these the UI can meet the
+     first two (a scenario removed or broken after the list was read:
+     it then re-reads the scenarios listing) and, through a
+     misconfiguration, `forbidden_origin`; the others need a request
+     the UI never sends or a server it is not served by.
 
 ## 9. The map and the words
 
@@ -746,7 +777,8 @@ v0.2 is done when all of these hold, on the reference machine:
 4. In the UI, a player can do everything section 7 lists, and nothing it
    rules out: scenarios and games, briefing and start, the game screen,
    alert rules and firing alerts, leaving and the lease, watching, the
-   result, reconnection, refusals in words.
+   result, reconnection, refusals in words, and every v0.1 notice kind
+   worded from its fields.
 5. The E2E parity tests pass: the UI offers exactly the listing's
    actions in each tested state, and "more options locked" exactly when
    the listing says so.
@@ -793,8 +825,10 @@ editing (v0.7).
   observables; what the games listing gives beyond the status; and the
   field-by-field shapes of section 8, item 8 (frames with no new sample,
   journals' `since`, the state's scenario text, actions in progress,
-  alert and result fields, error codes). v0.2 adds whatever is missing;
-  an answer only moves work between the two versions.
+  alert and result fields, error codes), whether the notices reach the
+  stream and the journal with their `fields`, and which codes creating a
+  game answers. v0.2 adds whatever is missing; an answer only moves
+  work between the two versions.
 - **Known limits accepted:** with no accounts, the lease is an
   identifier, not a credential, and any local client can still leave a
   game; a tab closed at high speed lets up to 30 seconds of play pass at

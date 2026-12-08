@@ -150,7 +150,9 @@ Everything below comes from the player view, so nothing hidden appears:
 - **Objectives:** each objective and its status, always on screen.
 - **Notices:** the game's notices as they come, newest first, with
   their severity in words as well as colour; customers lost carry their
-  reasons. A notice never interrupts play or changes the speed.
+  reasons. A notice never interrupts play or changes the speed. The UI
+  words each notice from its kind and fields, in the screen's formats;
+  the server's sentence only for a kind it does not know (D133).
 
 #### 3.3.1 History
 
@@ -229,7 +231,9 @@ one-minute resolution (v0.1's history), with gaps drawn as gaps.
 
 Every refusal the server sends (v0.1's stable error codes) is shown in
 words, near what caused it; an unknown code shows the server's message.
-The UI never retries a refused action by itself.
+The UI never retries a refused action by itself. Creating a game is
+refused with `no_such_scenario` or `invalid_scenario` besides v0.1's
+codes (D133; master spec §8 item 8).
 
 ## 4. What the UI reads, and the server additions (D88, D90)
 

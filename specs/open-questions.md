@@ -67,6 +67,14 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   per-segment counts in frames, the scenario text and run-until bound
   in the state, actions in progress, alert and result fields, journals'
   `n` and exclusive `since`, `no_such_game`.
+  (f) Added 2026-12-08 from ux Q18 (D133), for v0.1's chunks 20 and 24,
+  not yet built: serialise each notice's `fields` (the engine's
+  `sim.Notice.Fields`, entity_notice) as an object in the stream's
+  `notice` message and the notices journal; and refuse creating a game
+  with `no_such_scenario` (unknown id, or a file path) and
+  `invalid_scenario` (does not load), `path: "scenario"`, rather than
+  codes of chunk 24's own choosing, which v0.2 could not rename
+  additively.
 - **O12 (2026-12-08) — the omniscient view in the UI, for authors.** An
   author's overlay (hidden states, rates, the event schedule) would help
   a teacher explain a game afterwards and an author tune one. Out of

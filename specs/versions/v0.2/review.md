@@ -1,6 +1,7 @@
 # v0.2 — owner review register
 
-Status: for the owner, 2026-12-08. Opened during the delegated
+Status: for the owner, 2026-12-08; design calls approved by the owner
+the same day (spec D132). Opened during the delegated
 preparation of v0.2; items are added as the preparation goes on (the
 spec, the UI/UX design set, the dependency check, the build plan).
 
@@ -10,6 +11,12 @@ Room**. This page lists every call made in your stead, ranked by how
 much it matters and how costly it is to undo once code exists; then
 where the spec departs from `docs/`, recommendations, the questions
 still open, and what v0.2 asks of v0.1.
+
+**Your rulings so far** (spec D132, 2026-12-08): the design calls X1–X15
+(§1c) are **approved**, after your review of the component specimens;
+and **v0.2 starts only once v0.1 is concluded** (plan gate G4). The
+spec calls (§1, V1–V16) and the plan calls (§1b, B1–B6) remain open for
+your review.
 
 **How to answer.** For each item: *agree*, *change to …*, or *discuss*.
 Silence on an item is read as agreement once v0.2's build starts. Each
@@ -40,6 +47,7 @@ code, expensive after the first build waves.
 | V13 | The UI's stack: Node 26 LTS, npm 12 (not pnpm), TypeScript 6 (not 7), Vue the only runtime dependency, charts in hand-written SVG (no chart library) | low now, medium once built | spec D95, MS §11.2 |
 | V15 | The fields the UI needs from the documents (frames' `samples` and `nodata_minutes`, per-segment counts, scenario text in the state, actions in progress, journals' exclusive `since`…), settled from the design's questions; a game being played stays deletable through the API | low | spec D104, MS §8 item 8 |
 | V14 | Supply-chain and page-security rules: no install scripts, a 7-day minimum release age, a lockfile check, a CSP with no `unsafe-*`, no `v-html`, no static inline styles, tests that fail on a CSP violation | low | spec D95, MS §6, §11.2, §12 |
+| V16 | **Notices worded by the UI:** each notice carries its fields (the engine already records them) beside the English sentence; the UI words it like the rest of the screen ("$490.00", the box's label, the clock's time), the sentence kept for the command line, the agents and unknown kinds. Creating a game gains two refusal codes, `no_such_scenario` and `invalid_scenario`. Both asked of v0.1's server chunks, not yet built (O11 (f)) | low | spec D133, MS §7.3, §8 item 8 |
 
 ### V2. Closing the browser leaves the game (spec D85)
 
@@ -81,6 +89,23 @@ code, expensive after the first build waves.
 - **Undo cost: medium** (loosening it later is easy; tightening it after
   the UI has grown rules is not).
 
+### V16. Notices worded by the UI (spec D133)
+
+- **The problem** (ux Q18): v0.1's notices read "Billing: revenue
+  490.00 …", "Restart of app-1 …", "objective_failed:1", while every
+  other figure on screen is formatted; and nothing said how creating a
+  game is refused.
+- **Options.** (a) Show the sentence as sent. (b) The engine writes
+  display-ready text. (c) Notices carry structured fields; the UI words
+  them from its message file. (d) The UI parses the sentence.
+- **Choice: (c).** The engine already keeps each notice's fields in
+  canonical form; only the wire form is missing, and v0.1 has not built
+  it yet. (b) would put currency, labels and local time in the engine
+  and force one sentence on the terminal, the agents and the screen;
+  (d) breaks on the first rewording. The sentence stays, unchanged, for
+  the command line, the agents, and a kind the UI does not know.
+- **Undo cost: low** (a message file in the UI, a field in the schema).
+
 ### V6. Customers' local time on screen (spec D88)
 
 - The customers' active hours are local, and the clock is UTC; without
@@ -102,7 +127,7 @@ code, expensive after the first build waves.
 | # | Call | Reversal | Ref |
 |---|---|---|---|
 | B1 | **The plan's shape:** 17 chunks in 4 waves: the server additions and the toolchain first (wave 1), the data layer, shell, harness and components (wave 2), the game screen (wave 3), alerts, the end, the image and the whole-game step (wave 4); κ = 1 | low (plan) | [build-plan.md](build-plan.md) |
-| B2 | **v0.2's first wave waits for v0.1's release** (G4), and the dependency preflight is re-run then (G3), since the pins will be months old | low | plan G3, G4 |
+| B2 | **v0.2's first wave waits for v0.1's release** (G4), and the dependency preflight is re-run then (G3), since the pins will be months old. *The wait is now your ruling (spec D132); the re-run is still the plan's call.* | low | plan G3, G4 |
 | B3 | **A first-time player's game is a release gate** (G10): someone other than its author plays v0.1's first scenario to its end in the UI and says why customers left. You arrange it. | low | MS §14 item 10, plan G10 |
 | B4 | **The whole-game checks gain a browser run of the first scenario on the game image**, at the release gate only | low | plan chunk 17 |
 | B6 | **v0.2's added fields and the golden replays:** checkpoints stay identical; the expected result and stream files may gain only the added fields, re-recorded with a test that they are otherwise equal; a presentation change, not a model change, so no reference solution is re-recorded | low | spec D105, MS §5 |
@@ -111,7 +136,11 @@ code, expensive after the first build waves.
 ## 1c. Design calls (ux-writer), ranked
 
 Made by ux-writer in your stead and validated by ux-critic (ALIGNED,
-third round). Each is a `ux D#` in `ui_ux/decisions.md`.
+third round). Each is a `ux D#` in `ui_ux/decisions.md`. **Approved by
+you on 2026-12-08** (spec D132), after your review of the component
+specimens (`ui_ux/specimens/`, b2e2ecf): "no obvious defect as is …
+for v0.2 it lays the groundwork quite well"; the display will evolve
+with the game.
 
 | # | Call | Reversal | Ref |
 |---|---|---|---|
@@ -163,7 +192,7 @@ third round). Each is a `ux D#` in `ui_ux/decisions.md`.
 ## 5. What v0.2 asks of v0.1
 
 Nothing in v0.1 must change for v0.1's own sake, and v0.2 builds after
-v0.1's release, so every addition below is v0.2's work (MS §8). Four
+v0.1's release, so every addition below is v0.2's work (MS §8). These
 points need confirming against v0.1's code (spec O11); an answer only
 moves work between the versions:
 
@@ -180,6 +209,12 @@ moves work between the versions:
    statuses; the state the scenario text, the run-until bound, the
    holding rule ids and actions in progress; journal entries an index
    with an exclusive `since`; is there a `no_such_game` code?
+6. Notices and creating a game (spec D133): do the stream's `notice`
+   message and the notices journal carry each notice's `fields`; and is
+   creating a game refused with `no_such_scenario` and
+   `invalid_scenario`? Both belong to v0.1 chunks not yet built (20 and
+   24) and cost nearly nothing there; the codes matter most, since v0.2
+   could not rename a code v0.1 had shipped.
 
 If the v0.1 wave driver prefers, (2) to (4) are cheap to settle inside
 v0.1's own chunks (the view and the server are waves 4 to 7), which

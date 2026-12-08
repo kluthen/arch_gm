@@ -1,8 +1,12 @@
 # v0.2 — Build plan
 
-Status: v3 (2026-12-08): the second review's should-fix items written
-in; **approved** under the owner's delegation (spec D106) after the
-reviewer's OKAY. v2 wrote in the first review's findings (spec D105).
+Status: v4 (2026-12-08): the owner's ruling that v0.2 starts only once
+v0.1 is concluded, in G4, and the design calls approved, in G6 (spec
+D132); notices worded by the UI from their fields and the create-game
+codes, in G5 and chunks 3, 4 and 12 (spec D133). v3: the second
+review's should-fix items written in; **approved** under the owner's
+delegation (spec D106) after the reviewer's OKAY. v2 wrote in the first
+review's findings (spec D105).
 Written from: [master-spec.md](master-spec.md) as consolidated
 2026-12-08, with its [access model](access-model.md), the standing
 [personas](../../personas.md), and the UI/UX design set in
@@ -18,9 +22,11 @@ machine).
 
 ## Read first
 
-- **v0.2 starts after v0.1's release gate** (G4): its first wave is cut
-  from `main` once v0.1's release branch has merged. Nothing here may
-  start earlier, and no chunk edits `specs/versions/v0.1/`.
+- **v0.2 starts only once v0.1 is concluded** (G4, the owner's ruling
+  of 2026-12-08, spec D132): its first wave is cut from `main` once
+  v0.1's release gate has passed and its release branch has merged.
+  Nothing here may start earlier, and no chunk edits
+  `specs/versions/v0.1/`.
 - **The v0.1 master spec stays authoritative** for the engine, the
   models, the API, the saves and the agents; v0.2 changes none of their
   rules. v0.2's server additions are all additive (MS §8): the API stays
@@ -61,9 +67,9 @@ machine).
 | G1 | **This plan's review and approval.** An independent `reviewer` pass over the plan against the master spec and the design set; spec-writer applies what it finds; the plan is then approved under the owner's delegation of v0.2's preparation, recorded in `decisions.md`. | reviewer, spec-writer | wave 1 | done (2026-12-08, spec D106) |
 | G2 | **Intent ingestion.** `documentalist` ingested the v0.2 master spec and access model (a7d8f43, 43 atoms) and refined it over D104 and D105 (a7c75d1). **Open:** three wording points of spec D107 (the journals' re-read from the tick before, ledger `description`, `path` on every body refusal) for `rule_journals_resume_exactly`, `rule_ui_rereads_journals_on_connect` and `rule_api_errors_have_stable_codes`, at wave 1's preflight at the latest. | documentalist | wave 1 | done (2026-12-08, a7d8f43, a7c75d1) but for D107's wording |
 | G3 | **Dependency preflight** of the UI stack (skill `dependency-check`). Done on 2026-12-08 (versions below); **re-run when wave 1 starts**, since the build is months away: every pin below, the Node 26 patch and the node image digest first. | security-advisor | chunk 1 | preflight done (2026-12-08, spec D95); re-check open |
-| G4 | **v0.1's release gate passed and merged into `main`.** v0.2's first wave branch is cut from that `main`. | the v0.1 wave driver, owner | wave 1 | open |
-| G5 | **v0.1's shipped code read against MS §5 and §8**: does the stream resume from `Last-Event-ID`; does the player view carry the recurring expense lines and the overdraft; does `history` serve the business observables; what does the games listing give. Done by `codebase-explorer` at wave 1's preflight; spec-writer then trims chunk 3 to what is missing and fixes every **Files** line that names a v0.1 path the code does not have. | wave driver, spec-writer | chunk 3, every chunk's **Files** | open |
-| G6 | **The design set validated** by ux-critic (ALIGNED) and frozen for v0.2 (`ui_ux/versions/v0.2/` once the owner approves it, or the root tier documents at the validated commit, which this plan's header then names). | ux-writer, ux-critic | waves 2–4 | open |
+| G4 | **v0.1's release gate passed and merged into `main`.** v0.2's first wave branch is cut from that `main`. The owner's ruling (2026-12-08, spec D132): "when v0.1 is concluded, only then will v0.2 start". | the v0.1 wave driver, owner | wave 1 | open |
+| G5 | **v0.1's shipped code read against MS §5 and §8**: does the stream resume from `Last-Event-ID`; does the player view carry the recurring expense lines and the overdraft; does `history` serve the business observables; what does the games listing give; do notices reach the stream and the journal with their `fields`, and which codes does creating a game answer (MS §8 item 8). Done by `codebase-explorer` at wave 1's preflight; spec-writer then trims chunks 3 and 4 to what is missing and fixes every **Files** line that names a v0.1 path the code does not have. | wave driver, spec-writer | chunks 3 and 4, every chunk's **Files** | open |
+| G6 | **The design set validated** by ux-critic (ALIGNED) and frozen for v0.2 (`ui_ux/versions/v0.2/` once the owner approves it, or the root tier documents at the validated commit, which this plan's header then names). The owner approved the design calls on 2026-12-08 (spec D132), after reviewing the specimens; the freeze is ux-writer's. | ux-writer, ux-critic | waves 2–4 | open |
 | G7 | **Host prerequisites on the reference machine** (`armenelos`): Node 26 (the pinned patch) and npm 12.2.3 on the host (the owner's host-wide change, review.md §4), Playwright's Chromium and Firefox at the pinned version (`npx playwright install chromium firefox`, no root), and the system libraries `npx playwright install-deps --dry-run chromium firefox` lists, installed by the owner if any are missing. | owner | chunk 1 (Node), chunk 8 (browsers) | open |
 | G8 | **Dependency post-change check** after wave 1, which creates `web/package-lock.json` and the Node pins (skill `dependency-check`, post-change): the resolved tree against G3's pins, the lockfile diff listed, the built bundle shipping only Vue, `.tech` brought up to date (the lockfile, Node as a platform, the node image, `actions/setup-node`), and the owner's answer on watching the Playwright browsers recorded. Any later dependency change gets its own preflight and post-change check. | security-advisor | wave 1's merge into `main` | open |
 | G9 | **CI runs on GitHub** with the UI jobs, after the owner pushes `main` once wave 1 has merged; each later wave's run is noted in the wave log. | owner | the release gate (items 6, 9) | open |
@@ -321,9 +327,10 @@ Wave: 1
 Depends on: G5
 Architecture capture: W1-b: the player view's additions (the `costs`
 block, segments' `utc_offset`, the scenario text, `until`, what holds
-the speed as rule ids, actions in progress) and the frames' additions
-(`samples`, `nodata_minutes`, per-segment counts, objective statuses),
-in their JSON Schemas, which the UI's generated types follow.
+the speed as rule ids, actions in progress), the frames' additions
+(`samples`, `nodata_minutes`, per-segment counts, objective statuses)
+and the notices' `fields` (spec D133), in their JSON Schemas, which the
+UI's generated types follow.
 
 - Goal: the state and the stream carry everything MS §8 items 3, 4 and
   8 list for the view, the frames and the `action` and `speed`
@@ -357,6 +364,9 @@ in their JSON Schemas, which the UI's generated types follow.
     `nodata_minutes: 3`;
   - the omniscient-only quantities stay absent from every new field
     (a test over the player view's schema);
+  - every notice in the stream and the notices journal carries its
+    `fields` as v0.1 §11.7's kinds define them, and the schema lists
+    each kind's field names (unless G5 found them shipped);
   - the golden replays' checkpoints are identical; the short set's
     `stream.ndjson` and `result.json`, re-recorded, equal the old ones
     once the added fields are removed (a test); the commit says so.
@@ -373,7 +383,9 @@ Depends on: G5
 Architecture capture: W1-c: `GET /v1/scenarios`, the games listing's
 fields, the business observables' history, the journals' `n` and
 exclusive `since`, the alerts listing's fields and `limit`, the codes
-`no_such_game` and `invalid_speed` with `path: "until"`.
+`no_such_game`, `invalid_speed` with `path: "until"`, and the create
+refusals `no_such_scenario` and `invalid_scenario` with
+`path: "scenario"` (spec D133).
 
 - Goal: the HTTP API gives the UI the scenario list, a full games list,
   every player observable's history and journals it can re-read without
@@ -405,6 +417,10 @@ exclusive `since`, the alerts listing's fields and `limit`, the codes
     the missed entries (a test interleaving reads and ticks);
   - an unknown game id answers `no_such_game`; a run-until instant out
     of range answers `invalid_speed` with `path: "until"`;
+  - creating a game from an unknown id or a file path answers
+    `no_such_scenario`, from a scenario that does not load
+    `invalid_scenario` (its first finding, logged on the console), both
+    with `path: "scenario"` (unless G5 found them shipped);
   - the golden replays' checkpoints are identical; a result or stream
     file that changes, changes only by the added fields (D105's test).
 - Verification: chunk checks.
@@ -770,12 +786,14 @@ Architecture capture: none (W3-a).
   segments, lines tagged "not monitored", the dots and their toggle
   under reduced motion, the map key, selection by pointer and keyboard,
   the marks of firing rules on boxes (from the store), the notices
-  strip; E2E: selection, "no data" after a crash, reduced motion. Out:
-  the box tab (chunk 13).
+  strip, each notice worded from its kind and `fields` through the
+  messages file (MS §7.3, spec D133); E2E: selection, "no data" after
+  a crash, reduced motion. Out: the box tab (chunk 13).
 - Files: `web/src/components/map/MapView.vue`,
   `web/src/components/map/layout.ts`, `web/src/components/map/Box.vue`,
   `web/src/components/map/Line.vue`, `web/src/components/map/MapKey.vue`,
-  `web/src/components/NoticesStrip.vue`, `web/tests/layout.test.ts`,
+  `web/src/components/NoticesStrip.vue`, `web/src/notices.ts`,
+  `web/tests/notices.test.ts`, `web/tests/layout.test.ts`,
   `web/tests/e2e/map.spec.ts`.
 - Spec sections: [7.3](master-spec.md#73-the-game-screen),
   [9.1](master-spec.md#91-layout); items 4, 7. Design docs:
@@ -797,6 +815,11 @@ Architecture capture: none (W3-a).
     player's restart shows its progress;
   - the dots never follow game speed and stand still under reduced
     motion;
+  - every v0.1 notice kind is worded from its fields in the screen's
+    formats (amounts with the currency, boxes by label, instants as the
+    clock, the end's reason in words), over the golden streams'
+    notices; a kind the messages file lacks shows the server's
+    `message`;
   - M2 holds at x10,000.
 - Verification: chunk checks; M2 at wave 3's gate.
 - Split rule: 12a the layout, boxes, segments, lines and dots, the map

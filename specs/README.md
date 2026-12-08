@@ -70,9 +70,14 @@ ruling).
   CSP with no `unsafe-*` (D95). The fields the UI needs from the
   documents (D104); golden replays keep their checkpoints, outputs gain
   only the added fields (D105).
+- Notices worded by the UI from their kind and `fields`, the English
+  sentence a fallback; creating a game refused with `no_such_scenario`
+  or `invalid_scenario` (D133; asked of v0.1 as O11 (f)).
 - Design set: direction A, Control Room (owner), validated by ux-critic;
-  build plan v3, 17 chunks in 4 waves, approved under delegation (D106),
-  starting after v0.1's release.
+  its design calls approved by the owner on 2026-12-08 (D132). Build
+  plan v4, 17 chunks in 4 waves, approved under delegation (D106).
+  **v0.2 starts only once v0.1 is concluded** (owner's ruling, D132;
+  plan G4). The spec and plan calls stay open for the owner's review.
 
 ## Status snapshot — what is settled
 
