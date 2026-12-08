@@ -1,0 +1,138 @@
+# Lexicon
+
+The words this project uses, one per idea. Use them in the discussion, the
+docs, the spec, the code, the API and the game itself. Where the industry
+has a word, the game uses it: players should leave knowing the words
+they will meet at work (owner's ruling, 2026-12-08).
+
+**How it is kept.** Whenever a new idea gets a name, or an everyday word
+turns out to mean something else in the trade, the entry is added or
+corrected here in the same change. The spec's glossary
+([master-spec §4](../specs/versions/v0.1/master-spec.md)) follows this
+page; where the two differ, this page wins and the spec is corrected.
+The "Instead of" column lists words that have come up and should be
+replaced, with no blame implied: they are the natural first guesses.
+
+Marks: **(game)** a term of this game, not of the trade; **(later)**
+not in the game yet, named so that it is named once.
+
+## Playing the game
+
+| Term | Meaning | Instead of |
+|---|---|---|
+| scenario | One game's setup, written by the game master: the company, its customers, the starting architecture, the budget, the objectives and the scheduled events. A YAML file. | level, mission |
+| game master (GM) **(game)** | The LLM agent that writes scenarios. It takes no part once the game is running. | |
+| playtester **(game)** | The LLM agent that plays a scenario as a player would, to check that it can be won. Also "test agent". | |
+| validator **(game)** | The deterministic program that checks a scenario is well formed, runs, and that its events have the effect they declare. | |
+| objective | A condition the scenario sets for winning, e.g. "at least 8 customers on 2027-03-01". | goal, win condition (fine in conversation) |
+| bankruptcy | The loss: cash below the allowed overdraft. | game over (fine in conversation) |
+| speed | How many game seconds pass per real second: x1, x10, x100, x1000, x10,000. x1 is the minimum. | |
+| leaving the game | The only way to stop the clock: nobody plays, nothing happens, and the game resumes where it was left. The player cannot pause. | pause |
+| save | The scenario plus the player's accepted actions, each stamped with the second it applied at. Replaying it reproduces the game exactly. | |
+| replay | Re-running a save to reproduce a game. | |
+| seed | The number that fixes every random draw of a scenario, so a game is the same each time it is played the same way. | |
+| tick **(game)** | One game second: the engine's step. | |
+| idle run **(game)** | The scenario played with no player action at all. | |
+| event | Something the scenario makes happen at a given time or by chance: a crash, an ad campaign. | "dumb event" (a simple scheduled event) |
+| felt / unnoticed **(game)** | What an event declares about itself: whether customers should notice it. | |
+| action | Something the player does: restart a box, resize it, set an alert rule. | option (an *available action* is what the player can do now) |
+| locked action **(game)** | An action that exists in the game but is not available in this scenario or not yet; shown only as "more options locked". | |
+
+## The map
+
+| Term | Meaning | Instead of |
+|---|---|---|
+| box **(game)** | One component on the map: a server, a database, later a load balancer, a cache… | node (fine for a server in a cluster), instance (see below) |
+| line **(game)** | A connection between two boxes on the map; requests flow along it. | link, pipe |
+| instance | One running copy of a server. "Two instances" means two copies doing the same job. | |
+| size | A box's hardware: vCPUs, memory, disk, and its monthly price. | tier, flavour |
+| resize / scale up (vertical scaling) | Moving a box to a bigger or smaller size. The box is down while it restarts. | upgrade (for size) |
+| scale out (horizontal scaling) **(later)** | Adding instances behind a load balancer instead of making one bigger. | replicate (a replica is something else, see below) |
+| load balancer **(later)** | A box that spreads requests over several instances. | proxy (a load balancer is one kind of proxy) |
+| replica **(later)** | A copy of a database kept up to date continuously, which can take over if the main one fails. Not a backup. | |
+| backup **(later)** | A copy of the data taken at a point in time, kept to restore after loss. Off-site when stored away from the main site. | |
+| region / availability zone **(later)** | A region is a geographic area of a provider (e.g. Frankfurt); an availability zone is an independent data centre within it. | "global customers" → customers in several regions |
+| CDN **(later)** | Content delivery network: servers close to customers that serve cached content. | |
+| site **(later)** | Where hardware physically stands: the office, a shared data centre (colocation), a cloud region. | |
+| third party **(later)** | A service run by someone else that the architecture depends on: a payment provider, an email sender, a DNS provider. | |
+
+## Load and performance
+
+| Term | Meaning | Instead of |
+|---|---|---|
+| request | One call from a customer to the service. The game models requests as rates, not one by one. | |
+| traffic / load | The rate of requests a box receives. | |
+| peak | The busiest period of traffic. | pike |
+| utilisation | The share of a box's capacity in use, e.g. CPU at 88%. | |
+| capacity | The most a box can handle before requests queue. | |
+| latency / response time | How long a request takes to be answered. "Response time" is what the customer feels; "latency" is also used for a single part (e.g. network latency). | |
+| throughput | Requests answered per second. | |
+| saturation | A box at or near full utilisation: requests queue and latency climbs steeply. | |
+| crash | A box stops working unexpectedly and must be restarted. | |
+| out of memory (OOM) | A box that runs out of memory and restarts by itself. | |
+| outage | A period when customers cannot use the service. | downtime (downtime may be planned; an outage is not) |
+| downtime | A period when the service, or a box, is down, planned or not. | |
+| availability | The share of time the service works as customers experience it. | uptime (server-side; availability is what customers see) |
+
+## Seeing what happens (monitoring and alerting)
+
+| Term | Meaning | Instead of |
+|---|---|---|
+| metric | A measured quantity over time: CPU, memory, latency, error rate. | |
+| observable **(game)** | A quantity the game can show the player, if they have the means to see it. | |
+| sensor **(game)** | What gives the player a set of observables, e.g. basic host metrics. | |
+| monitoring | Collecting metrics and raising alerts on known conditions. | |
+| observability **(later)** | Being able to understand what a system is doing from what it emits (metrics, logs, traces), including problems nobody anticipated. Wider than monitoring. | |
+| no data | A metric that stopped arriving, e.g. because its box crashed. | |
+| alert rule | A condition the player sets on a metric, e.g. "database CPU above 80%". | alarm, trigger, forewarning |
+| alert | The state an alert rule produces. | alarm |
+| firing | An alert whose condition holds. Firing notifies the player and drops the speed to x1. | set, raised |
+| resolved | An alert whose condition no longer holds. It can fire again. | unset, cleared |
+| acknowledge | The player's "seen it": the alert keeps firing but sends no more notifications, cannot fire again until it has resolved, and no longer holds the speed at x1. | |
+| delete (an alert rule) | Removing the rule; its alert resolves. Setting it again is up to the player. | discard |
+| silence **(later)** | Muting a rule for a set time; a feature of bought monitoring tools. | pause a rule |
+| alert policy **(later)** | What happens when an alert fires, e.g. keep the speed instead of dropping to x1. | |
+| notice **(game)** | A message the game itself shows the player, with a severity: customers lost or won, a bill, an action finished. Not an alert: the player does not define notices, and nothing that happens to a box unprompted (a crash) produces one. | |
+| forecast **(later)** | An estimate of where a metric is heading ("database CPU hits 80% in 12 days"); a feature of bought monitoring tools. | |
+
+## Reliability (SRE)
+
+| Term | Meaning | Instead of |
+|---|---|---|
+| SRE | Site reliability engineering: running services with engineering methods, measuring reliability as users experience it. | |
+| high availability (HA) | Designing a service to keep working when parts fail, usually through redundancy and failover. | |
+| redundancy | Having more than one of something, so one can fail. Helps only if they do not fail together. | |
+| failover | Switching to a standby when the main one fails. | |
+| incident | An unplanned event that harms or threatens the service, and the response to it. | |
+| SLI **(later)** | Service level indicator: a measure of service as users see it, e.g. the share of requests answered within 300 ms. | |
+| SLO **(later)** | Service level objective: the target the team sets for an SLI, e.g. 99.9% over 30 days. | |
+| SLA **(later)** | Service level agreement: a contract with customers, with penalties (often credits) if missed. | |
+| error budget **(later)** | The unreliability an SLO allows (0.1% for 99.9%), spent by incidents and risky changes. | |
+| RPO **(later)** | Recovery point objective: how much recent data you can afford to lose, e.g. 1 hour. Set by backup frequency. | |
+| RTO **(later)** | Recovery time objective: how long you can afford to be down. Set by how fast you can restore. | |
+| planned maintenance **(later)** | Work on the service scheduled in advance, possibly with downtime. | dev downtime |
+| deployment **(later)** | Putting a new version of the software into production. | push (in conversation) |
+| rollback **(later)** | Returning to the previous version after a bad deployment. | |
+| policy | A standing rule the player sets for a box or the service, e.g. a backup policy (how often, where, kept how long). | |
+
+## Customers and money
+
+| Term | Meaning | Instead of |
+|---|---|---|
+| customer | A paying account of the service. | client (in this project "client" means software calling the engine: the UI, the CLI) |
+| segment | A group of customers sharing a price, a usage pattern and expectations. | customer kind, profile |
+| journey | What a segment's customer does: a path of steps through boxes. | |
+| Apdex | A standard score of how well requests are served: satisfied requests count fully, tolerating ones count half. | |
+| satisfaction **(game)** | A segment's remembered experience, 0 to 1: falls fast on bad service, recovers slowly. | happiness (fine on screen) |
+| churn | Customers leaving. "Churn rate": the share leaving per period. | |
+| acquisition | New customers arriving. Organic: by word of mouth and reputation; inorganic: bought, e.g. an ad campaign. | |
+| marketing push **(later)** | A campaign, a conference, a forum post: a temporary surge of traffic that brings some customers. | ad event |
+| MRR | Monthly recurring revenue: what all customers pay per month. | |
+| ledger | The record of every money movement. | |
+| cash | Money in the bank now. | |
+| overdraft | How far below zero cash may go before bankruptcy. | |
+| cash flow | Money in minus money out over a period. The game is lost on cash flow, not on profit. | |
+| upfront cost **(later)** | A one-off payment, e.g. buying hardware, as opposed to a monthly price. | |
+| bare metal **(later)** | Physical servers the company owns or rents whole. | |
+| cloud **(later)** | Servers rented by the hour or month from a provider, usually virtual. | |
+| egress **(later)** | Data leaving a provider's network, often billed per GB. | outbound traffic (fine) |

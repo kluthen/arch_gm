@@ -30,6 +30,7 @@ are listed in [specs/versions/v0.1/review.md](specs/versions/v0.1/review.md).
 | [docs/overview.md](docs/overview.md) | Where the project stands: the game, the core loop, the proposed system, key research findings |
 | [docs/roadmap.md](docs/roadmap.md) | Long-term roadmap, v0.1 to v1.0 and the online stage after it |
 | [docs/concept-notes.md](docs/concept-notes.md) | Discussion record: settled points (C#), proposals (P#), open questions (Q#) |
+| [docs/lexicon.md](docs/lexicon.md) | The words the project uses, one per idea, with the industry term wherever there is one |
 | [docs/research/](docs/research/README.md) | Research notes and the register of every source used |
 | [specs/](specs/README.md) | The specification: v0.1's master spec and its owner review register |
 
