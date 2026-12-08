@@ -184,3 +184,48 @@ Both agreed by the owner ([review.md](review.md) §6).
 - The definition of done, once the fixes above are made: it proves
   v0.1's purpose (a GM-written scenario, validated, played blind
   through the API, replayed identically on both architectures).
+
+## 8. Second pass, after the revision (2026-12-08)
+
+**Verdict: OKAY, ready for a build plan.** The revision settles all four
+blocking points and every should-fix item of the first pass. The two
+deviations are accepted: viability is a win in any allowed game (the
+owner's M6 ruling), and the topic drafts are marked as feeding the
+authoritative master spec. Text integrity checked: every "section N"
+reference resolves, no garbled passage.
+
+Should-fix, for the spec-writer before the build plan:
+
+1. **Two actions in one gap between batches.** An action is applied at
+   the next tick's queue phase; until then, a second conflicting action
+   (a second restart, the same alert rule set twice) passes validation.
+   Validation at submission counts the actions already accepted for that
+   tick (at most one per target or rule per tick), so the check at apply
+   time cannot fail; `act` returns "accepted, stamped tick n", not a
+   notice that does not exist yet.
+2. **The performance budgets contradict each other.** Loading and
+   resuming a 60-day save in 5 s needs under 1 µs per tick; the tick
+   target is 2 µs (about 10 s). Every author command pays this too.
+   Raise the budget, or put state snapshots, checked against the
+   checkpoints, into the build plan now.
+3. **Live and replay streams cannot be compared as written:** live frames
+   are cut by real time, replay frames by game time. Define `cadence` on
+   a live stream in game time, or compare only the non-frame messages.
+4. **`wait` can miss an alert** that fired and resolved while the agent
+   was thinking. Return the alerts fired since the last wait (or since a
+   given tick).
+5. §22's first open question (personas) is stale: O1 is settled.
+6. Say that author stepping continues past a firing alert unless asked
+   to stop on one.
+7. Cap every batch at 10 ms of real time, not only at `max`; ticks the
+   game falls behind on are dropped, and the achieved speed shows it.
+8. Add a targeted test of the playtest launcher's verdict, dodge flag and
+   reference solution on hand-written saves (C34).
+9. Minor: a normal server shutdown writes every live game's save; replace
+   "trigger" (§14.3) with the lexicon's words.
+
+To watch: 5 playtest games by default may take hours (consider a
+wall-time cap in the launcher); the churn rate of 0.30 puts a
+next-morning reaction exactly on the first scenario's bar (accepted
+under M4). For v0.2: the Origin check refuses a UI not served by
+`archgm serve` unless an allowed origin can be configured.

@@ -11,7 +11,7 @@ Going online comes after v1.0.
 - the API;
 - the hardened scenario contract;
 - the GM and its skills;
-- the test agent and its skills;
+- the playtester and its skills;
 - the simplest catalogue and the simplest customer model.
 
 The UI comes next, at v0.2. Each theme after that adds one subject and
@@ -21,7 +21,7 @@ ships:
   and playtested (P9);
 - the engine features and actions it needs, in the API first and then in
   the UI, with E2E tests for the new UI options;
-- the GM's and the test agent's skills updated for the new registry
+- the GM's and the playtester's skills updated for the new registry
   entries (P16).
 
 Incidents from the [catalog](research/incidents-catalog.md) are listed
@@ -31,7 +31,7 @@ where they first fit, as material for that version's events.
 
 | Version | Theme | Player learns |
 |---|---|---|
-| v0.1 | **Foundation (headless):** engine, API, scenario contract, GM, test agent, simplest catalogue, simplest customer model | That a server has limits, that crashes happen, and that customers who suffer leave and take the cash |
+| v0.1 | **Foundation (headless):** engine, API, scenario contract, GM, playtester, simplest catalogue, simplest customer model | That a server has limits, that crashes happen, and that customers who suffer leave and take the cash |
 | v0.2 | **UI:** the map, panels, speed control, live stream for observers later | (Same game, now visible) |
 | v0.3 | **Customers and business, in depth** | Segments, journeys, contracts, delayed signals, opportunities, marketing pushes |
 | v0.4 | **Sites and hardware:** office, shared premises, local network | That hardware fails, that you are the remote hands, and that the landlord's network is not yours |
@@ -69,7 +69,7 @@ where they first fit, as material for that version's events.
 ### v0.1: foundation (headless)
 
 The simplest possible game, proven end to end without a screen. A scenario
-written by the GM is validated, played by the test agent through the API,
+written by the GM is validated, played by the playtester through the API,
 and replayed identically.
 
 - **Engine (Go):**
@@ -104,7 +104,7 @@ and replayed identically.
     every event fires and is felt (P9.1);
   - unknown types and versions are rejected loudly.
 - **Simplest catalogue:**
-  - one client segment, one server, one database;
+  - one customer segment, one server, one database;
   - **actions:** restart a box; resize the server (CPU, RAM, disk);
   - **events:** a server crash, fixed or windowed (P13).
 - **Simplest customer model** (a subset of customer-model §7):
@@ -124,7 +124,7 @@ and replayed identically.
   - a skill to write a scenario from a brief;
   - a catalogue skill listing the registries;
   - the scenario passes the validator before it is handed over.
-- **Test agent** (C10, P9.2, P10):
+- **Playtester** (C10, P9.2, P10):
   - an agent with its own skills, playing through the CLI and API, and
     seeing only what a player sees;
   - it writes a playtest report and a reference solution beside the
@@ -438,8 +438,8 @@ P19).
 These run through every version rather than belonging to one.
 
 - **Determinism:** golden replays on amd64 and arm64, from v0.1.
-- **GM and test-agent skills:** every new registry entry ships with its
-  line in the GM's catalogue skill and what the test agent needs to use
+- **GM and playtester skills:** every new registry entry ships with its
+  line in the GM's catalogue skill and what the playtester needs to use
   it (P16).
 - **Teaching layer:**
   - each mechanic explains itself (why a request failed, why a customer
