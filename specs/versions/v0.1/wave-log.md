@@ -846,3 +846,12 @@ tested (11 commands, classes and the player-only guard, D123's `Save`,
 snapshots at midnights, `ParseDuration`). Sent to spec-writer, with
 §14.8's open points (a condition already true at the start; which ticks
 are cash batches), the local-time display and the `--json` shapes.
+
+**Chunk 20** merged 4162a48 (20a 76bcfcc, 20b 97a46ec). Every Done-when
+item passed; six golden `stream.ndjson` files (about 1 MB); 172 tests
+under the race detector. It added `internal/session/observe.go` (reads in
+a view), passed to spec-writer for chunk 22's blocker. For the sync:
+`req_state_stream` (D113), `api_replay_command` (`--stream`, `--cadence`),
+`specification_state_stream`'s imports (`money`, `registry`). Chunks 21
+and 23 may start.
+Figures: 1 agents, 81 tool calls, 12.4M tokens in / 87k out, max context 233k, $5.31 at API prices

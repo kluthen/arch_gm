@@ -1570,7 +1570,18 @@ the restore in `session`.
 
 ### Chunk 20 — The state stream
 
-Status: planned
+Status: merged (w6, 4162a48)
+Record: 20a 76bcfcc, 20b 97a46ec, merged 4162a48. No spec deviation.
+Beyond the Files line: `internal/session/observe.go` (`Session.Observables`,
+`Read`, `ActionLog`, `GrantGame`: the cutter's per-tick reads, since
+`stream` may not import `sim`), `internal/stream/schema.go`; `stream`
+also imports `money` and `registry`. Calls where the spec is open: the
+frame's shape (sensor aggregates over minute samples; business figures
+at the span's end; omniscient aggregates per tick and box states), the
+message order within a tick (actions, ledger, notices, alert changes,
+frame, end), null aggregates before the first minute ends, `--cadence`
+without `--stream` or under 1 s a usage error. `Feed` must run after
+every tick (chunk 21).
 Wave: 6
 Depends on: 17, 18
 Architecture capture: W6-a: the stream messages (§14.7), the frame
