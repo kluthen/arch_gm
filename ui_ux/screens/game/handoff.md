@@ -52,7 +52,7 @@ div.layout-game                                  (whole viewport)
       div.tabs                 rail-tabs: Box · Costs · Customers · Alerts
       div.layout-rail-scroll   the selected tab's panel (sibling screens)
     div.popover            run-until popover, held explanation (anchored to the speed group);
-                           the View menu (anchored to its button, compact only)
+                           the View menu (anchored to its button, only while the bar is folded)
 ```
 
 - **Region names.** The regions are named exactly `topbar`, `banners`,

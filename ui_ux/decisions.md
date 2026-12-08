@@ -600,3 +600,10 @@ is listed for the owner's end review in
   [screens/game/handoff.md](screens/game/handoff.md#top-bar),
   [screens/result/handoff.md](screens/result/handoff.md#states),
   [flows/control-speed/handoff.md](flows/control-speed/handoff.md#held).
+
+- **D76 (2026-12-08): the View menu is "while the bar is folded"
+  everywhere.** ux-critic round 10 found three places still saying
+  "compact only" for the View menu; they now follow the fold rule (at
+  compact, and in Projection mode below wide). Now in:
+  [screens/glossary/handoff.md](screens/glossary/handoff.md#glossary-drawer),
+  [screens/game/handoff.md](screens/game/handoff.md#layout-tree).

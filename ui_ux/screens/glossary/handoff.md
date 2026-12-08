@@ -96,7 +96,8 @@ drawer-glossary (div.drawer; role=dialog, aria-modal=false, aria-labelledby its 
 - **Terms button.** In the game screen's top bar
   ([screens/game](../game/handoff.md), region `topbar`): "Terms",
   `aria-expanded` reflecting the drawer, `aria-controls` the drawer.
-  Pressing it opens the drawer, or closes it when open. At compact it is
+  Pressing it opens the drawer, or closes it when open. While the top
+  bar is folded (at compact, and in Projection mode below wide) it is
   the "Terms" item of the top bar's View menu
   ([screens/game](../game/handoff.md#top-bar), Top Bar: View menu),
   which does the same.
@@ -256,7 +257,7 @@ The definitions, verbatim:
     "Held" in the held reason line. The speed control's options carry
     none (controls), and its group label "Speed" is not shown. The
     clock, the title button (which opens the briefing), "Terms",
-    "Projection", the View menu at compact and its items, and "Leave
+    "Projection", the View menu (while the bar is folded) and its items, and "Leave
     game" carry none ("leaving the game" is in the drawer).
   - **Speed popovers.** Each popover is its own panel: "run until" on
     the run-until popover's heading "Run until"; "held" on "held" in
@@ -332,8 +333,8 @@ The definitions, verbatim:
 - **Opening the drawer.** "Terms" opens it and moves focus to the
   filter input.
 - **Closing the drawer.** "Close", Escape anywhere in the drawer, or
-  "Terms" again closes it and returns focus to "Terms" ("View" at
-  compact).
+  "Terms" again closes it and returns focus to "Terms" ("View" while
+  the top bar is folded).
 - **Leaving the drawer by Tab.** Non-modal: the drawer is the first
   child of `.layout-game-body`, so Tab past its last control reaches the
   map, and Shift+Tab before its first reaches the alert strip or the top
