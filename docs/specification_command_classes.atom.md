@@ -1,6 +1,6 @@
 ---
 id: specification_command_classes
-status: DRAFT
+status: REVIEW
 tags: [v0.1, architecture, cli, access]
 dependents: []
 version: 0.1

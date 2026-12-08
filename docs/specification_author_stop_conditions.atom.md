@@ -1,6 +1,6 @@
 ---
 id: specification_author_stop_conditions
-status: DRAFT
+status: REVIEW
 human_name: The author run stop-condition grammar
 dependents: []
 layer: ARCHITECTURE
@@ -26,11 +26,11 @@ An author or a test stops a stepped game exactly where something happens, writte
   - day-end, month-end: hold at the next 00:00 UTC that ends a day, or a month;
   - notice>=<severity> (info, warning, critical): holds at a tick that emits a notice of at least that severity;
   - alert: holds at alert evaluation, at a tick an alert fires;
-  - a condition on an observable: a threshold (app.cpu>80, db.mem>=90, customers<9, bakeries.customers<=5, cash<100.00, and in the omniscient view any observable, journey.apdex<0.85) or a gap (app.cpu=nodata): judged at each minute's end, on the values then (a per-tick omniscient quantity as it stands at that tick). In v0.1 every change of a customer count and every cash batch (00:00 UTC on the 1st) falls at a minute's end.
+  - a condition on an observable: a threshold (app.cpu>80, db.mem>=90, customers<9, bakeries.customers<=5, cash<100.00, and in the omniscient view any observable, journey.apdex<0.85) or a gap (app.cpu=nodata): judged at each minute's end, on the values then (a per-tick omniscient quantity as it stands at that tick); a condition on cash is also judged right after the tick that runs a cash batch, the tick starting at 00:00 UTC on the 1st (the billing), which runs just after a minute's end; unbilled is judged at minute ends only. In v0.1 every change of a customer count falls at a minute's end.
 - A condition on an observable is written, checked and judged by the alert condition code (specification_alert_conditions), in the run's view: the same operators, limits, refusals and judgment. The player view accepts exactly what an alert rule may watch; the omniscient view accepts any observable. An observable in the number unit, which only the omniscient view holds, takes a decimal limit compared exactly with the value against the binary64 nearest that decimal; =nodata applies to any observable that can lack data, never to the game's business figures; a threshold against no data is false; counts and money compare as exact integers.
 - Level-triggered: a condition on an observable holds or not on the values at each point it is judged, whatever it was before; one already true when run starts stops it at the first minute's end at which it still holds.
 - A run steps at least one tick: time= at or before the game's time, and for= under one second, are refused invalid_condition.
-- run checks each condition on an observable before stepping with the session's CheckCondition(view, text), and while one is set steps in strides that end at each minute's end and judges it there with the session's Holds(c).
+- run checks each condition on an observable before stepping with the session's CheckCondition(view, text), and while one is set steps in strides that end at each minute's end, and with a condition on cash also after each billing tick, and judges it there with the session's Holds(c).
 - A condition outside these forms, or naming an observable outside the view, is refused before the run steps any tick, with invalid_condition or unknown_observable, and the save is left unchanged, byte for byte.
 - The run returns the stop reason (the condition that held, or the game's end), the tick, and the notices emitted since it started.
 
