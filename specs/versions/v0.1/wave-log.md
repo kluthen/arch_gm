@@ -676,3 +676,9 @@ paused; a ux-writer report on ux Q8–Q17 is pending).
   each wave." Each gated wave merges into `main` and is pushed. κ stays
   2. Another session works on v0.2's spec and design on its own; this
   driver leaves `v0.2-prep` alone.
+
+## Wave 5 — chunks 17, 18, 19
+
+Started 2026-12-08. Branch `v0.1-w5`, worktree
+`/home/bastien/work/arch_gm-wt/v0.1-w5`, cut from `main` at 809ea3a. κ = 2;
+chunks 18 and 19 follow chunk 17 (in-wave chain on W5-a).

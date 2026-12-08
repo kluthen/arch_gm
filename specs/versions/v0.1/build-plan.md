@@ -113,8 +113,8 @@ before the `@` so `make check-env` still reads it):
 | 1 | 1, 2, 4, 5 (chunk 3 dropped) | G1, G2, G7, G8 | merged (2026-12-08) |
 | 2 | 6, 7, 8, 9 | wave 1, G3 | merged (2026-12-08) |
 | 3 | 10, 11, 12 | wave 2 | merged (2026-12-08) |
-| 4 | 13, 14, 15, 16 | wave 3 | merged |
-| 5 | 17, 18, 19 | wave 4 | planned |
+| 4 | 13, 14, 15, 16 | wave 3 | merged (2026-12-08) |
+| 5 | 17, 18, 19 | wave 4 | in progress |
 | 6 | 20, 21, 22, 23 | wave 5 | planned |
 | 7 | 24, 25, 26 | wave 6 | planned |
 | 8 | 27, 28, 29 | wave 7 | planned |
