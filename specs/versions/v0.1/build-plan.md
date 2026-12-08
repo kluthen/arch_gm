@@ -467,7 +467,18 @@ consumes, and the limits it enforces before any decoding. Captured as
 
 ### Chunk 6 — The scenario format, loader and schema
 
-Status: planned
+Status: merged (w2, 837a8b2)
+Record: 6a 3bd639c, 6b 139a16f, merged 837a8b2. No deviation from the spec.
+Added files `finding.go`, `json.go` and five test files. Calls: stage 3's
+cross-parameter checks are keyed on parameter names (`steps[].box`,
+`timeout`/`apdex_t`, `rise_time`/`fall_time`, an objective's `on`), so
+chunk 10's entries must use those names, and W3-a may move the checks onto
+the entries; sizes and timings have fixed Go shapes; new stage 1 codes
+(`unknown_format`, `unsupported_version`, `json_*`), stage 2 and 3 codes
+one per rule; `params:` optional on the file side; economy ranges
+(`overdraft` 0 to 1e9, cash and amounts ±1e9); the topology rule runs only
+when stage 3 found nothing else; money and duration ranges in the schema as
+`x-range`.
 Wave: 2
 Depends on: 2, 4, 5
 Architecture capture: W2-a: the scenario's Go types; its canonical

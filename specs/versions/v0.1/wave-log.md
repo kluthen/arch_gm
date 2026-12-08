@@ -184,3 +184,7 @@ Figures: 1 agents, 37 tool calls, 2.7M tokens in / 47k out, max context 127k, $2
 
 **Chunk 9** merged d7f4b7c (86a2d50). Every Done-when item passed.
 Figures: 1 agents, 26 tool calls, 1.8M tokens in / 36k out, max context 110k, $1.53 at API prices
+
+**Chunk 6** merged 837a8b2 (6a 3bd639c, 6b 139a16f). Every Done-when item
+passed; 50 invalid fixtures; `schema/scenario-v1.schema.json` is generated.
+Figures: 1 agents, 85 tool calls, 15.0M tokens in / 148k out, max context 271k, $7.24 at API prices
