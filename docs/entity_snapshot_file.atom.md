@@ -1,6 +1,6 @@
 ---
 id: entity_snapshot_file
-status: DRAFT
+status: REVIEW
 type: ENTITY
 human_name: The snapshot file: its fields and encoding
 dependents: []

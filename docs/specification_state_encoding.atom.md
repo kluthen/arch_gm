@@ -35,13 +35,14 @@ Two games are equal exactly when their encoded states are, so a hash dates the f
 - Not encoded: the speed; the notices and their outbox, the alert changes and their outbox, and every journal the session keeps; the observables' last-tick and last-minute flow values, which are outputs; which rules were set in the tick being run, which never outlives its tick; player actions waiting for their tick (they are the session's action log); and anything the scenario alone gives (prices, parameters, the models' constants, the events' drawn ticks). A field added to the state is added to its section in the same change.
 - The state hash is the SHA-256 of the encoding, written sha256: then 64 lowercase hexadecimal digits.
 - A checkpoint is recorded on every tick t whose end is a UTC midnight (start + t + 1 is 00:00 UTC), once the whole tick has run, every step included, the alert step last: it is (t + 1, the hash of the state then), t + 1 being the tick the game is at. It hashes the state between two ticks, the state a snapshot restores. A game that ends on such a tick still records it.
-- Decoding is not built: the snapshots bring the decoder, which, with the scenario fixing the counts the sections follow, gives back the same state from the bytes.
+- Decoding: sim.Restore reads an encoding back into a game of the same scenario, the header and encoding version checked, every section read with the counts the scenario fixes, every value in its range, nothing left over, and the state re-encoding to the same bytes; anything else is refused. The outputs the encoding leaves out travel beside it in their own encoding (Game.EncodeOutputs: the bytes archgm-outputs, its version 1, then its fields in the same primitive forms).
 
 ## TECHNICAL INTERFACE
-internal/sim/encode.go: Game.Encode() []byte, the encoding of the current state; Game.Hash() string, the state hash in the sha256: form the save carries. internal/sim/state.go: the checkpoint record Checkpoint{Tick int64; Hash string} and Game.Checkpoints(); internal/sim/tick.go records them.
+internal/sim/encode.go: Game.Encode() []byte, the encoding of the current state; Game.Hash() string, the state hash in the sha256: form the save carries. internal/sim/state.go: the checkpoint record Checkpoint{Tick int64; Hash string} and Game.Checkpoints(); internal/sim/tick.go records them. internal/sim/decode.go: sim.Restore, the decoder, and Game.EncodeOutputs.
 
 ## EXPECTATION
 - Two states differing in any encoded field hash differently; two identical plays have identical checkpoints.
 - Two games differing only in their alert rules or their alerts' states hash differently.
 - A game started at 00:00 UTC records its first checkpoint at tick 86400.
 - The speed, the notices and the session's journals change no hash.
+- A game restored from its encoding encodes to the same bytes, hashes the same, and plays on exactly as the original; an encoding truncated, followed by other bytes or under another header is refused, and one with a byte changed is refused or decodes to another state, never a panic.

@@ -27,10 +27,11 @@ The views, the alert rules and the validator read a game through one surface of 
   - OwnAction(i int) (OwnAction, bool): the player's own restart or resize in progress on box i, and false when there is none: Kind (restart while the box is restarting, resize while it is resizing), Size (the new size, for a resize) and UpAt (the tick of its completion). It never shows a change that is not the player's own: a crash, a recovery or an out-of-memory restart.
   - BoxStatus(i int) BoxStatus: box i's whole state, for the omniscient view: State, Size, BilledSize, Own and Pending (the completion's tick, −1 when none).
   - Alerts() []AlertStatus, the alert rules and their alerts' states (module_alert_engine).
+  - LedgerEntries(since int64) []ledger.Entry: a copy of the ledger journal's entries booked at or after tick since, in booking order; the journal is game state, so the session's ledger journal is read here.
 - Every read returns a value or a copy and changes neither the game nor its outputs.
 
 ## TECHNICAL INTERFACE
-internal/sim/observables.go: ObservableInfo, Unit and its four values, Value, Game.Observables, Game.Lookup, Game.Value, SegmentStatus and Game.Segments, OwnAction and Game.OwnAction, BoxStatus and Game.BoxStatus. Read by internal/view, internal/avail, internal/validate and the alert engine.
+internal/sim/observables.go: ObservableInfo, Unit and its four values, Value, Game.Observables, Game.Lookup, Game.Value, SegmentStatus and Game.Segments, OwnAction and Game.OwnAction, BoxStatus and Game.BoxStatus. internal/sim/state.go: Game.LedgerEntries. Read by internal/view, internal/avail, internal/validate, internal/session and the alert engine.
 
 ## EXPECTATION
 - Lookup finds every name Observables lists, and nothing else.

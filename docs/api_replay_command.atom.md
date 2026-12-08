@@ -1,6 +1,6 @@
 ---
 id: api_replay_command
-status: DRAFT
+status: REVIEW
 tags: [v0.1, architecture, cli, replay]
 type: API
 layer: ARCHITECTURE
@@ -22,9 +22,9 @@ An author replays any save from the command line, to check it, to see what its e
 ## THE RULE / LOGIC
 - archgm replay <save> [--verify] [--events] [--rerecord] [--view player|omniscient] [--json], one file of the command line (internal/cli/replay.go), registered in the command table. --stream and --cadence join it with the state stream.
 - It reads the save with save.ReadFile and replays it in full through the session's one replay (session.Replay), never from a snapshot.
-- Without an option it prints the tick reached and, once the game has ended, the result in the view asked (the player view by default); --json prints the documents instead of short text.
+- Without an option it prints the tick reached and, once the game has ended, the result in the view asked (the player view by default). --json prints one document instead of short text: the result document alone, null while the game runs, or with --events the events document.
 - --verify compares every checkpoint; a divergence prints the replay's message, naming the first diverging day and, across engine versions, both versions.
-- --events lists each scenario event, in file order, with its id, kind, target, drawn tick and outcome: not yet fired, fired with effect, fired without effect, or left out (Session.Events).
+- --events lists, in place of the result, each scenario event, in file order, with its id, kind, target, drawn tick and outcome: not yet fired, fired with effect, fired without effect, or left out (Session.Events).
 - --rerecord replays without comparing, writes the save back in place, atomically (save.WriteFile), with the checkpoints and the engine version of the running engine, and prints the new result. With --verify it is a usage error.
 - Exit statuses: 0 success; 1 a save refused (too large, invalid, an action the checks refuse) or a divergence; 2 usage or I/O error.
 
