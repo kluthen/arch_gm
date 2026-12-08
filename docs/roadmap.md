@@ -429,10 +429,8 @@ P19).
   saved games and the scenario library. Until then the game runs locally,
   and building and starting it locally is for development.
 - **Shipped as a container image** (Docker): the server, the UI and the
-  database started together. Images for both processor families
-  (amd64 and arm64), since the determinism promise holds on both: the
-  server can move to cheaper ARM machines, and a save made on the server
-  must replay on any development machine.
+  database started together, for x86-64 Linux, the one platform the
+  determinism promise covers (C41).
 - **Observers** (C15): read-only viewers of a game. Live watching comes
   first: extra WebSocket subscribers. Replay is also wanted: the action
   log replayed into a viewer, with its own speed control and seeking.
