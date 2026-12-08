@@ -177,7 +177,7 @@ from `main` at 7fc65c4), bringing in ux-writer. It does not edit
 wave gate. Chunk 9 started in the freed slot.
 Figures: 1 agents, 33 tool calls, 2.6M tokens in / 45k out, max context 117k, $1.90 at API prices
 
-**Chunk 8** merged 8ce3817 (8a 5bd47ee, 8b 2581482). The owner resolved a
-SIM_PKGS conflict with chunk 7 as the union. For spec-writer at the wave's
+**Chunk 8** merged 8ce3817 (8a 5bd47ee, 8b 2581482). A
+SIM_PKGS conflict with chunk 7 resolved by the chunk owner as the union. For spec-writer at the wave's
 end: MS §8.3 should say N never goes below 0 (base churn first).
 Figures: 1 agents, 37 tool calls, 2.7M tokens in / 47k out, max context 127k, $2.01 at API prices
