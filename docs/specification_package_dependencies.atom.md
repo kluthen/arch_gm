@@ -1,0 +1,33 @@
+---
+id: specification_package_dependencies
+status: DRAFT
+version: 0.1
+priority: 2
+human_name: The packages' dependency direction
+tags: [v0.1, architecture, repository]
+dependents: []
+type: SPECIFICATION
+layer: ARCHITECTURE
+parents:
+  - [[req_engine_api]]
+---
+
+# The packages' dependency direction
+
+## INTENT
+No client reaches past the session to the simulation, and the save format never depends on the game that writes it.
+
+## THE RULE / LOGIC
+- sim knows the model packages; the model packages know only rng, detmath, money and registry.
+- view, avail and session sit above sim; live sits above session.
+- The transports httpapi and stream sit above live and session and never import sim.
+- session uses save for the save document and the snapshot file; save imports neither session nor anything above it. Replay, checkpoint verification and the snapshot's capture, check and restore live in session. The golden tests, an external test package, may import both.
+- cli uses client for the player commands and session for the author and headless ones.
+- There is no import cycle.
+
+## TECHNICAL INTERFACE
+The import graph of internal/.
+
+## EXPECTATION
+- go build ./... succeeds: the compiler finds no import cycle.
+- No package under internal/httpapi or internal/stream imports internal/sim; internal/save imports no package above it.

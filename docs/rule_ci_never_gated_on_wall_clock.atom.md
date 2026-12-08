@@ -5,7 +5,8 @@ type: RULE
 version: 0.1
 parents:
   - [[req_quality]]
-dependents: []
+dependents:
+  - [[specification_ci_jobs]]
 layer: BUSINESS
 priority: 2
 human_name: CI is never gated on wall-clock speed

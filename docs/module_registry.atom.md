@@ -1,0 +1,35 @@
+---
+id: module_registry
+status: DRAFT
+layer: ARCHITECTURE
+version: 0.1
+priority: 2
+parents:
+  - [[rule_incompatible_change_means_new_entry]]
+  - [[rule_registry_entry_contract]]
+  - [[rule_unknown_rejected_with_known_list]]
+type: MODULE
+human_name: The registry framework
+tags: [v0.1, architecture, scenario-format, registries]
+dependents: []
+---
+
+# The registry framework
+
+## INTENT
+Every type a scenario can name lives in one place, with its parameters and documentation, so the schema and the agents' references are generated from it and an unknown name is refused helpfully.
+
+## THE RULE / LOGIC
+- Ten registries, each a typed list of entries: components, segment kinds, segment trait models, actions, event kinds, event timings, objectives, sensors, notice kinds, ledger entry kinds. Each registry has a Go interface that its entries' implementations satisfy.
+- An entry carries: a name, unique in its registry; a parameter specification (entity_parameter_specification); its implementation, behind the registry's interface; and its documentation fields: a one-line summary, what it teaches, the game master's guidance (when to use it, typical values), and what a player sees of it.
+- A completeness check, which any test can run over every registered entry, fails on an entry missing its name, its parameter specification, its implementation or any documentation field.
+- A lookup by name returns the entry, or an error naming the registry and the unknown name and listing every name the registry knows, in the form: unknown <what> "<name>"; this engine knows: <names>.
+- A name is never reused with another meaning: an incompatible change is a new entry with a new name beside the old one.
+- The registries are the one source from which the scenario schema, the game master's catalogue and the player reference are generated. The framework holds no entries itself; the entries live in the content package.
+
+## TECHNICAL INTERFACE
+internal/registry: the registry and entry types, the parameter specification, the documentation fields, the completeness check, lookup by name.
+
+## EXPECTATION
+- An unknown name is refused with the list of known ones.
+- An entry missing any documentation field fails the completeness check.

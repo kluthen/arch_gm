@@ -9,7 +9,9 @@ tags: [v0.1, api]
 parents:
   - [[req_engine_api]]
 version: 0.1
-dependents: []
+dependents:
+  - [[module_cli_commands]]
+  - [[module_internal_packages]]
 ---
 
 # One engine, one binary

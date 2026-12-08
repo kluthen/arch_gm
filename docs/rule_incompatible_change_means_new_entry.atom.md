@@ -9,7 +9,8 @@ human_name: An incompatible change means a new entry
 tags: [v0.1, scenario-format, registries, versioning]
 parents:
   - [[req_scenario_contract]]
-dependents: []
+dependents:
+  - [[module_registry]]
 ---
 
 # An incompatible change means a new entry

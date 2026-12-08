@@ -9,7 +9,8 @@ version: 0.1
 human_name: Scenarios use a strict subset of YAML
 parents:
   - [[req_scenario_contract]]
-dependents: []
+dependents:
+  - [[api_strict_yaml_reader]]
 ---
 
 # Scenarios use a strict subset of YAML

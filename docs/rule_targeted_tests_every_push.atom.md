@@ -6,7 +6,8 @@ version: 0.1
 priority: 2
 human_name: Targeted tests on every push
 tags: [v0.1, quality, ci]
-dependents: []
+dependents:
+  - [[specification_ci_jobs]]
 layer: BUSINESS
 parents:
   - [[req_quality]]

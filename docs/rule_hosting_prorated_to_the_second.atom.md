@@ -9,7 +9,8 @@ layer: BUSINESS
 version: 0.1
 human_name: Hosting is pro-rated to the second
 tags: [v0.1, economy, billing]
-dependents: []
+dependents:
+  - [[module_money]]
 ---
 
 # Hosting is pro-rated to the second
