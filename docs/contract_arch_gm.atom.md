@@ -32,7 +32,7 @@ The guaranteed surface of product v0.1, by area, with the atoms that state each 
 Outside the surface (internal; changing them never touches this contract):
 - `req_tech_debt_backlog`, an internal governance anchor for work not yet traced to a requirement, not a guarantee.
 - The simulated world and its balance: the flow model, box states, the customer model, the economy, the rules of winning and losing beyond the objective kinds' names and parameters, and every default value. Determinism is promised within one engine version; a balance change legitimately changes a game. These are `req_run_an_online_service` and the atoms below it that the list above does not name.
-- How the project builds and checks itself: `req_quality` and its atoms, the performance budget, the validator's warnings, the game master, the playtester, the playtest launcher and the generated agent references (`req_scenario_authoring` and the atoms below it).
+- How the project checks itself: `req_quality` and its atoms, the performance budget, the validator's warnings, the game master, the playtester, the playtest launcher and the generated agent references (`req_scenario_authoring` and the atoms below it).
 - Every DOMAIN atom.
 
 ## TECHNICAL INTERFACE

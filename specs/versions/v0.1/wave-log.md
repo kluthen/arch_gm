@@ -118,3 +118,129 @@ For the owner (end review, nothing blocks):
 
 Open gates after wave 1: G4 (owner: push), G5 (owner: LLM runs, wave 9),
 G6 (owner: end review). Branches left: none.
+
+## Wave 2 — chunks 6, 7, 8, 9
+
+Started 2026-12-08. Branch `v0.1-w2`, worktree
+`/home/bastien/work/arch_gm-wt/v0.1-w2`, cut from `main` at 7fc65c4.
+
+**Preflight** (documentalist, 36f6a98): every chunk proceeds.
+
+| Chunk | Verdict | Captures |
+|---|---|---|
+| 6 | proceed | W2-a: `entity_scenario`, `specification_scenario_canonical_json`, `entity_scenario_finding`, `entity_parameter_specification` (extended with `utc_offset`, D78) |
+| 7 | proceed | W2-b: `api_flow_step`, `entity_flow_minute_integrals` |
+| 8 | proceed | W2-c: `module_customer_segment`, `entity_customer_minute_inputs` |
+| 9 | proceed | W2-d: `entity_ledger_entry`, `module_ledger` |
+
+The preflight's corrections went to spec-writer: plan v7 (a27a231). D80
+moves the version constants to `internal/version` in chunk 6, since `scenario`
+needs them before `save` does. D81 makes stage 3 check that `id` equals the
+folder name. D82 writes integers as JSON integers in the canonical JSON.
+Calls L47–L51 cover the rest: the Atoms lines, chunk 8's Done when, chunks
+8 and 9 depending on 2 only, and the W3-a notes.
+
+**Owner ruling, given during the preflight:** "atd (and links) are here for
+business related stuff, tooling (unless explicitly linked to a business
+requirement) are out of atd scope." It is recorded as D83 (call L50).
+Documentalist applied it (980cde5, a088499, bc885f7). It retired
+`specification_make_targets`, `specification_toolchain_pins`,
+`specification_development_container`, `specification_ci_jobs`,
+`req_development_environment`, `rule_targeted_tests_every_push`,
+`rule_ci_never_gated_on_wall_clock`, `rule_change_definition_of_done` and
+`rule_bugs_fixed_test_first`. It removed the tags from the Makefile,
+`check-env.sh`, the devcontainer Dockerfile and `ci.yml`. It trimmed the
+tooling wording from `req_quality`, `req_deterministic_simulation`,
+`rule_whole_game_checks_by_hand` and `contract_arch_gm`. Plan v7 dropped
+the retired IDs. Wave 1's end-review item on `.atd`'s
+`supported_extensions` is withdrawn.
+
+For the owner's end review: the preflight's seven capture decisions (codes
+kept, canonical JSON details, `utc_offset` range −12:00 to +14:00, flow
+inputs, package independence, the ledger owning the billing calendar);
+`specification_scenario_canonical_json` and `entity_scenario_finding`'s codes
+arguably belong to the contract surface once promoted.
+
+**κ = 3 from 2026-12-08** (the owner: "you're allowed to work up to 3 chunk
+at a time"). Chunks 7 and 8 started beside chunk 6; chunk 9 starts when a
+slot frees. The plan's workflow delta still says κ = 1; spec-writer updates
+it at the next revision.
+
+**v0.2 preparation started** (the owner, 2026-12-08: style direction A,
+Control Room; one agent prepares v0.2's spec and design set). A spec-writer
+works on branch `v0.2-prep` (`/home/bastien/work/arch_gm-wt/v0.2-prep`, cut
+from `main` at 7fc65c4), bringing in ux-writer. It does not edit
+`specs/versions/v0.1/`; what v0.2 needs of v0.1 comes back to the driver.
+
+**Chunk 7** merged ff20fda (7ca91b0). Every Done-when item passed. M2a
+(`go test -run '^$' -bench FlowStepV01 ./internal/flow/`) waits for the
+wave gate. Chunk 9 started in the freed slot.
+Figures: 1 agents, 33 tool calls, 2.6M tokens in / 45k out, max context 117k, $1.90 at API prices
+
+**Chunk 8** merged 8ce3817 (8a 5bd47ee, 8b 2581482). A
+SIM_PKGS conflict with chunk 7 resolved by the chunk owner as the union. For spec-writer at the wave's
+end: MS §8.3 should say N never goes below 0 (base churn first).
+Figures: 1 agents, 37 tool calls, 2.7M tokens in / 47k out, max context 127k, $2.01 at API prices
+
+**Chunk 9** merged d7f4b7c (86a2d50). Every Done-when item passed.
+Figures: 1 agents, 26 tool calls, 1.8M tokens in / 36k out, max context 110k, $1.53 at API prices
+
+**Chunk 6** merged 837a8b2 (6a 3bd639c, 6b 139a16f). Every Done-when item
+passed; 50 invalid fixtures; `schema/scenario-v1.schema.json` is generated.
+Figures: 1 agents, 85 tool calls, 15.0M tokens in / 148k out, max context 271k, $7.24 at API prices
+
+**Wave gate** (2026-12-08, armenelos, AMD Ryzen 5 PRO 8640HS, 12 threads,
+go1.27.4): `make lint test` passed (race detector on cli, registry,
+scenario, version; detmath, rng, money, flow, customers, ledger without
+it); `make generate` left no diff. **M2a**: `BenchmarkFlowStepV01` 139.6
+to 141.8 ns/op over five runs, 0 B/op, 0 allocs/op. No dependency changed,
+so there was no security-advisor check.
+
+**Sync** (documentalist, e8d4a10, 6eb29b1). It applied chunk 6's
+Revisions: `req_scenario_values`, `rule_scenario_canonical_json` (D82),
+`module_internal_packages` (D80), `entity_scenario_finding` (D81, its
+codes), `entity_parameter_specification`. It aligned the interfaces of
+`api_flow_step`, `module_customer_segment` and `module_ledger`. It moved
+`entity_scenario_finding`, `entity_parameter_specification`,
+`specification_scenario_canonical_json`, `api_flow_step`,
+`entity_flow_minute_integrals`, `module_customer_segment`,
+`entity_customer_minute_inputs`, `module_ledger`, `entity_ledger_entry` and
+`entity_scenario` from DRAFT to REVIEW.
+
+The driver settled two drifts:
+- `entity_scenario`: the code is right, since MS §11.1 fixes a size's
+  fields. Sizes and timings are fixed shapes in the atom.
+- MS §10.4 said box parameters go both inline and under `params:`.
+  Spec-writer fixed it to `params:` (9444075, call L56).
+
+The D81 and D97 wording reached `rule_validator_reference_checks`,
+`rule_scenario_folder_layout` and `rule_churn_counted_by_cause`.
+
+**Plan revisions during the wave:**
+- v7 (a27a231): D80 to D83 and calls L47 to L51.
+- v8 (9d73998): D96 (κ = 3), D97 (§8.3) and calls L52 to L55. It carried
+  wave 2's records into chunks 10, 11 and 15, and added a lexicon section,
+  "Writing and checking scenarios". The decision numbers skip D84 to D95
+  because `v0.2-prep` holds them.
+
+**Report.** Chunks 6, 7, 8 and 9 merged, none moved, no chunk stopped.
+Chunks ran three at a time from the second dispatch. Wave cost: 15 agents,
+604 tool calls, 69.8M tokens in / 725k out, max context 271k, $38.22 at API
+prices. This includes v0.2's preparation, which ran in the same window
+(spec-writer and ux-writer, about $7.40). By chunk, chunk 6 cost $7.24; the
+by-role split is coding-leader 33%, documentalist 26%, spec-writer 23%,
+ux-writer 7%, driver 7%, security-advisor 4%. The largest context was
+chunk 6's owner at 271k, the biggest chunk so far; no agent went above
+300k. `doc-ids compare main v0.1-w2` found no collision. Merged into
+`main` under the standing authority.
+
+For the owner (end review, nothing blocks):
+- calls L47 to L56 and rulings D80 to D83, D96 and D97;
+- the D83 cleanup (nine tooling atoms retired);
+- the wave 2 capture decisions;
+- whether `specification_scenario_canonical_json` and
+  `entity_scenario_finding`'s codes join the contract surface once
+  promoted.
+
+Open gates after wave 2: G4 (push), G5 (LLM runs, wave 9), G6 (end
+review). The branch `v0.2-prep` stays open (v0.2's preparation).

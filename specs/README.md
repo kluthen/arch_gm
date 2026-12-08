@@ -28,7 +28,7 @@ master spec (and to its draft, while the drafts are kept).
 
 | Document | Purpose | Status |
 |---|---|---|
-| [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [review register](versions/v0.1/review.md) and [build plan](versions/v0.1/build-plan.md) | v0.1 settled 2026-12-08; build plan approved 2026-12-08 (D71), now v6 (D78, D79) |
+| [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [review register](versions/v0.1/review.md) and [build plan](versions/v0.1/build-plan.md) | v0.1 settled 2026-12-08; build plan approved 2026-12-08 (D71), now v8 (D96, D97: κ = 3) |
 | [personas.md](personas.md) | Who arch_gm is for: U1 Learner, U2 Teacher-Author, U3 Curious Player | draft v1, proposed (O1) |
 | [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image | draft v4, feeds master §5 |
 | [engine.md](engine.md) | Clock, layers and their order, the alert step, randomness, arithmetic rules for determinism on one platform, state hash, speed | draft v5, feeds master §6 |

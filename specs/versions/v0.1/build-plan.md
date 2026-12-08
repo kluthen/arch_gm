@@ -1,17 +1,16 @@
 # v0.1 — Build plan
 
-Status: v6 (2026-12-08): wave 1's corrections for wave 2 on: chunk 4
-depended on 2 too; the `utc_offset` parameter type in chunk 6, the
-reader's codes and `<<` values noted there; the version constants'
-move in chunk 12; writes in spec D78, D79. v5: `Exp`'s accuracy test held to the exact value
-and within two units of `math.Exp` (chunk 2), and wave 1's stale
-"no code yet" note fixed; writes in spec D77. v4: wave 1's preflight
-corrections written in
-(chunks 1, 2, 4 and 5: atoms, the rules-test fixtures, the capture atom
-IDs). v3: the owner's last rulings written in: one
-platform and no ARM (chunk 3 dropped, chunk 2 reshaped), the
-development container (chunk 1), the game image (new chunk 32, wave 9),
-base images vetted (G8); writes in spec D74–D76. v2, which wrote in
+Status: v8 (2026-12-08): wave 2's records carried into chunks 10, 11
+and 15 (stage 3 keyed on parameter names, the models' parameter
+structs and real defaults, the flow and ledger calls of the tick); the
+owner's κ = 3; writes in spec D96, D97. v7: wave 2's preflight corrections (atoms of
+chunks 6 to 9; the version constants' move, the folder-name check and
+the schema before chunk 10's entries in chunk 6; chunk 8's Done when;
+chunks 10 and 11 reuse W2-c's trait interfaces and chunk 9's cash
+result; chunks 8 and 9 depend on 2 only) and the owner's tooling ruling
+(chunks 1, 2, 16, 18, 26); writes in spec D80–D83. v6: wave 1's
+corrections for wave 2 (chunk 4 depended on 2 too; `utc_offset` and the
+reader's codes in chunk 6); writes in spec D78, D79. v2, which wrote in
 D67–D70, was **approved** under the owner's delegation (spec D71).
 Written from: [master-spec.md](master-spec.md) as settled 2026-12-08,
 with its [access model](access-model.md) and
@@ -92,7 +91,7 @@ before the `@` so `make check-env` still reads it):
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
 | 1 | 1, 2, 4, 5 (chunk 3 dropped) | G1, G2, G7, G8 | merged (2026-12-08) |
-| 2 | 6, 7, 8, 9 | wave 1, G3 | planned |
+| 2 | 6, 7, 8, 9 | wave 1, G3 | merged (2026-12-08) |
 | 3 | 10, 11, 12 | wave 2 | planned |
 | 4 | 13, 14, 15, 16 | wave 3 | planned |
 | 5 | 17, 18, 19 | wave 4 | planned |
@@ -113,7 +112,7 @@ w1   1 ← G7, G8
      1 ──┬─ 2 (detmath, rng, money)
          ├─ 4 (registry) ← 2
          └─ 5 (strict YAML)
-w2   6 scenario ← 2,4,5    7 flow ← 2    8 customers ← 2,4    9 ledger ← 2,4
+w2   6 scenario ← 2,4,5    7 flow ← 2    8 customers ← 2    9 ledger ← 2
 w3   10 content ← 4,6,7,8,9  →  11 sim core ← 6,7,8,9,10      12 save ← 6
 w4   13 alerts ← 11  →  14 view, avail ← 10,13
      15 validator ← 6,10,11        16 bench ← 11
@@ -137,7 +136,8 @@ every wave holds one link of it.
 
 ## Workflow deltas
 
-- **κ = 1** (the model's default; the owner has not set one).
+- **κ = 3** (the owner, 2026-12-08, spec D96): up to three chunks at a
+  time.
 - **Branches and worktrees:** waves are `v0.1-w<n>` in
   `/home/bastien/work/arch_gm-wt/v0.1-w<n>`, cut from `main`, merging
   into `main` on the owner's word; chunks are `v0.1-c<id>-<slug>` in
@@ -210,16 +210,15 @@ move below `cli` when `save` or the API needs them; CI actions pinned by
 commit (checkout v7.0.1, setup-go v7.1.0), vetted at G3.
 Wave: 1
 Depends on: G1, G2, G7
-Architecture capture: W1-a: the repository and build interface: module
+Architecture capture: W1-a: the repository's code structure: module
 path `github.com/kluthen/arch_gm`; the `internal/` packages, each one's
 set (simulation, presentation or neither) and the dependency direction
-(MS §5.1); the Makefile targets; the CLI's command table (one file per
-command under `internal/cli/`, registered in `commands.go`, exit
-statuses 0, 1, 2); the CI jobs; the development container and
-`check-env`'s pins (MS §5.5, §5.6). Captured as `module_internal_packages`,
-`specification_package_dependencies`, `specification_make_targets`,
-`specification_toolchain_pins`, `specification_development_container`,
-`specification_ci_jobs`, `module_cli_commands`.
+(MS §5.1); the CLI's command table (one file per command under
+`internal/cli/`, registered in `commands.go`, exit statuses 0, 1, 2).
+Captured as `module_internal_packages`,
+`specification_package_dependencies`, `module_cli_commands`. The
+Makefile targets, the CI jobs, the development container and
+`check-env`'s pins are tooling, outside the intent record (spec D83).
 
 - Goal: an empty, buildable module pinned to Go 1.27 and to
   linux/amd64 at `GOAMD64=v1`, the `archgm` binary with `version`, the
@@ -266,12 +265,9 @@ statuses 0, 1, 2); the CI jobs; the development container and
   [17.3](master-spec.md#173-what-done-means-for-a-change); items 5, 6
   (their CI part), 24 (the development container).
 - Atoms: `vision_arch_gm`, `contract_arch_gm`, `req_quality`,
-  `req_development_environment`, `req_headless_tools`,
-  `req_generated_references`,
-  `rule_targeted_tests_every_push`, `rule_ci_never_gated_on_wall_clock`,
-  `rule_change_definition_of_done`, `rule_one_engine_one_binary`.
-- Revisions: none (`req_development_environment`, from spec D75, already
-  exists).
+  `req_headless_tools`, `req_generated_references`,
+  `rule_one_engine_one_binary`.
+- Revisions: none.
 - Done when:
   - `make build` produces `bin/archgm`; `archgm version` prints the
     engine and API versions; an unknown command exits 2 with usage;
@@ -344,8 +340,7 @@ the range constants). Captured as `module_detmath`,
 - Atoms: `vision_arch_gm`, `contract_arch_gm`,
   `req_deterministic_simulation`, `rule_seeded_random_streams`,
   `rule_money_exact_micro_units`, `rule_single_currency_label`,
-  `rule_hosting_prorated_to_the_second`, `req_scenario_values`,
-  `rule_targeted_tests_every_push`.
+  `rule_hosting_prorated_to_the_second`, `req_scenario_values`.
 - Revisions: none.
 - Done when:
   - over a sweep of the models' range (within ±700, where `math.Exp`
@@ -476,12 +471,24 @@ consumes, and the limits it enforces before any decoding. Captured as
 
 ### Chunk 6 — The scenario format, loader and schema
 
-Status: planned
+Status: merged (w2, 837a8b2)
+Record: 6a 3bd639c, 6b 139a16f, merged 837a8b2. No deviation from the spec.
+Added files `finding.go`, `json.go` and five test files. Calls: stage 3's
+cross-parameter checks are keyed on parameter names (`steps[].box`,
+`timeout`/`apdex_t`, `rise_time`/`fall_time`, an objective's `on`), so
+chunk 10's entries must use those names, and W3-a may move the checks onto
+the entries; sizes and timings have fixed Go shapes; new stage 1 codes
+(`unknown_format`, `unsupported_version`, `json_*`), stage 2 and 3 codes
+one per rule; `params:` optional on the file side; economy ranges
+(`overdraft` 0 to 1e9, cash and amounts ±1e9); the topology rule runs only
+when stage 3 found nothing else; money and duration ranges in the schema as
+`x-range`.
 Wave: 2
 Depends on: 2, 4, 5
 Architecture capture: W2-a: the scenario's Go types; its canonical
-JSON (keys in schema order, defaults filled in, numbers as decimal
-strings) and the scenario hash; the finding document of validator
+JSON (keys in schema order, defaults filled in, integers as JSON
+integers and every other number a decimal string, spec D82) and the
+scenario hash; the finding document of validator
 stages 1 to 3 (code, path, line), which settles the codes of chunk 5's
 reader refusals (`too_large`, `too_deep`, `yaml_syntax`, `yaml_empty`,
 `yaml_multiple_documents`, `yaml_anchor`, `yaml_alias`,
@@ -490,7 +497,8 @@ reader refusals (`too_large`, `too_deep`, `yaml_syntax`, `yaml_empty`,
 fixtures by this chunk; the registry's ninth parameter type
 `utc_offset` (spec D78): its syntax and range (MS §10.3), its Go value
 (whole minutes, an `int`), its canonical text (`+HH:MM`) and its schema
-form.
+form. The leaf package `internal/version` (spec D79, D80) is no new
+capture: the Revision on `module_internal_packages` below records it.
 
 - Goal: a scenario file becomes a typed, checked Go value with a
   canonical form and a hash, or is refused loudly with its line and
@@ -505,19 +513,36 @@ form.
   text `<<` where text is expected, never refused as a merge key); a
   scenario given as JSON (1 MiB, unknown fields and
   trailing data refused); `format` and `version` (the "newer than this
-  engine" message); trait and parameter blocks checked through the
+  engine (archgm 0.1.0)" message); `EngineVersion` and `APIVersion`
+  moved from `internal/cli/version.go` to the new leaf package
+  `internal/version`, which imports nothing, `cli` and `scenario`
+  reading them there (spec D80: `scenario` may not import `cli`);
+  trait and parameter blocks checked through the
   registries; canonical JSON and SHA-256; stage 3's checks (§12.1),
-  the topology rule (§10.6) included; `archgm schema scenario` and
-  `schema/scenario-v1.schema.json` through `make generate`; an invalid
-  fixture per rule; the canonical round-trip fuzz target's seed corpus.
-  Out: the v0.1 registry entries (chunk 10 registers them and
-  regenerates the schema); stages 4 to 7 (chunk 15).
+  the topology rule (§10.6) included, and the `id` equal to its
+  folder's name whenever the file is read as a folder's
+  `scenario.yaml` (spec D81; finding at the path `id`; its fixture is
+  a folder, `testdata/scenarios/invalid/<rule>/scenario.yaml`);
+  `archgm schema scenario` and `schema/scenario-v1.schema.json`
+  through `make generate`, from the binary's registry set, built in
+  `internal/cli/registries.go`: until chunk 10 that set is empty, so
+  the committed schema has the file's whole structure but admits no
+  `kind` or `model` value (call L48); the stand-in entries the tests
+  need (`self_serve` and the others the §10.4 example names) stay in
+  test code, and a golden test generates the schema from them; an
+  invalid fixture per rule; the canonical round-trip fuzz target's
+  seed corpus. Out: the v0.1 registry entries (chunk 10 registers
+  them, points `registries.go` at them and regenerates the schema);
+  stages 4 to 7 (chunk 15).
 - Files: `internal/scenario/types.go`, `internal/scenario/values.go`,
   `internal/scenario/decode.go`, `internal/scenario/canonical.go`,
   `internal/scenario/semantics.go`, `internal/scenario/schema.go`,
-  their tests, `internal/registry/params.go` and its test,
+  their tests, `internal/scenario/testdata/` (the stand-ins' schema),
+  `internal/registry/params.go` and its test,
   `internal/scenario/reader.go` and `testdata/scenarios/invalid/yaml-*`
-  only if W2-a renames the refusal codes, `internal/cli/schema.go`,
+  only if W2-a renames the refusal codes, `internal/version/version.go`,
+  `internal/cli/version.go`, `internal/cli/registries.go`,
+  `internal/cli/schema.go`,
   `schema/scenario-v1.schema.json`, `testdata/scenarios/valid/`,
   `testdata/scenarios/invalid/`, `Makefile`.
 - Spec sections: [10.1](master-spec.md#101-authoring-format-and-schema),
@@ -527,33 +552,59 @@ form.
   [10.6](master-spec.md#106-v01-topology-rule),
   [10.7](master-spec.md#107-scenario-folder),
   [12.1](master-spec.md#121-stages) (stages 1–3),
+  [6.4](master-spec.md#64-randomness) (the seed),
+  [5.1](master-spec.md#51-repository-layout) (`version/`),
   [9.1](master-spec.md#91-money); items 9, 10.
 - Atoms: `vision_arch_gm`, `req_scenario_contract`,
   `req_scenario_structure`, `req_scenario_values`,
   `rule_scenario_canonical_json`, `rule_scenario_format_version`,
   `rule_unknown_rejected_with_known_list`,
-  `rule_scenario_schema_generated`, `rule_real_utc_calendar`.
+  `rule_scenario_schema_generated`, `rule_real_utc_calendar`,
+  `rule_scenario_input_bounded`, `rule_scenario_yaml_strict_subset`,
+  `rule_scenario_folder_layout`, `rule_segment_traits_are_models`,
+  `rule_registry_entry_contract`, `req_validator`,
+  `rule_validator_reference_checks`, `rule_supported_topology`,
+  `req_headless_tools`, `rule_seeded_random_streams`.
 - Revisions: `req_scenario_values` (the UTC offset value),
-  `entity_parameter_specification` (the ninth type, `utc_offset`).
+  `entity_parameter_specification` (the ninth type, `utc_offset`),
+  `module_internal_packages` (the package `version`, spec D80),
+  `rule_scenario_canonical_json` (integers as JSON integers, spec D82),
+  `entity_scenario_finding` (the folder-name check and its folder
+  fixture, spec D81).
 - Done when:
   - the §10.4 example loads (with test registry entries until chunk 10)
     and `load(canonical(s)) = s`;
   - every rule of stages 1 to 3 has an invalid fixture with its expected
     finding (path, line, code);
-  - a newer format version and an unknown kind, model or field are
-    refused with the list of what the engine knows;
+  - a newer format version is refused with the message of MS §10.2,
+    the engine version read from `internal/version`; an unknown kind,
+    model or field is refused with the list of what the engine knows;
+  - a folder's `scenario.yaml` whose `id` is not the folder's name is
+    refused at stage 3 at the path `id`; the same content in a file of
+    another name loads;
   - a UTC offset without its sign, past `-12:00` or `+14:00`, with
     minutes over 59, or written `-00:00` is refused;
-  - the committed schema equals the generated one.
+  - `archgm version` prints what it printed before; `internal/version`
+    imports nothing;
+  - the committed schema equals the generated one (no `kind` or
+    `model` admitted until chunk 10), and the schema generated from the
+    test stand-ins equals its committed golden file.
 - Verification: chunk checks.
 - Split rule: 6a types, values (the `utc_offset` type included),
-  decoding, JSON input, canonical JSON and the hash; 6b stage 3's
-  checks, the schema and `archgm schema`,
-  the fixtures per rule.
+  decoding, JSON input, canonical JSON and the hash, the move to
+  `internal/version` and the format version check; 6b stage 3's
+  checks (the folder name included), the schema, `registries.go` and
+  `archgm schema`, the fixtures per rule.
 
 ### Chunk 7 — The flow model
 
-Status: planned
+Status: merged (w2, ff20fda)
+Record: 7ca91b0, merged ff20fda. No deviation from the spec. Calls: the
+step function is `flow.Run` (`Step` is the journey's step); per-step outputs
+add λ_i, λadm_i, R_i, hold_i; OOM is raised only for a box that serves;
+rejections capped at λ_i against float rounding. For chunk 11: carry
+`BoxOutput.Backlog` back each tick, act on `OOM`, keep path order stable
+within a minute (`Minute.Boxes` is indexed by step position).
 Wave: 2
 Depends on: 2
 Architecture capture: W2-b: the flow step's inputs (a path of steps
@@ -583,7 +634,8 @@ signal) and the minute integrals it accumulates.
 - Atoms: `vision_arch_gm`, `req_flow_model`,
   `rule_down_box_fails_every_request`,
   `rule_saturation_builds_backlog_then_rejects`,
-  `rule_request_holds_upstream_box`, `rule_out_of_memory_kill`.
+  `rule_request_holds_upstream_box`, `rule_out_of_memory_kill`,
+  `rule_slow_layers_read_minute_integrals`.
 - Revisions: none.
 - Done when:
   - the M/M/1 response time at utilisation 0.5, 0.8, 0.9, 0.95, 0.99
@@ -599,9 +651,17 @@ signal) and the minute integrals it accumulates.
 
 ### Chunk 8 — The customer model
 
-Status: planned
+Status: merged (w2, 8ce3817)
+Record: 8a 5bd47ee, 8b 2581482, merged 8ce3817. No deviation from the
+spec. Calls: when both churn causes cross one on the last customer in the
+same minute, base churn counts first and dissatisfaction churn takes only
+what is left, so N never goes below 0 (for spec-writer: one sentence in MS
+§8.3); no market size is the sentinel `NoMarketSize = -1`, which chunk 10
+maps from an absent parameter. For chunk 10: registry values become the
+models' `*Params` structs (lists into `[24]float64`, durations, the
+sentinel).
 Wave: 2
-Depends on: 2, 4
+Depends on: 2
 Architecture capture: W2-c: a segment's trait models behind their
 registry interfaces (activity, satisfaction, churn, acquisition; the
 journey and billing as data) and the minute inputs struct, kept able
@@ -637,11 +697,13 @@ minutes (an `int`, as W2-a gives it), so `customers` needs no
   `rule_churn_counted_by_cause`,
   `rule_whole_customers_through_accumulators`,
   `rule_acquisition_scaled_by_satisfaction`,
-  `rule_customers_not_won_tracked`.
+  `rule_customers_not_won_tracked`, `rule_segment_traits_are_models`,
+  `rule_real_utc_calendar`, `rule_slow_layers_read_minute_integrals`.
 - Revisions: none.
 - Done when:
-  - a minute without traffic changes nothing; dissatisfaction churn
-    advances only in active time, base churn on the calendar;
+  - a minute without traffic leaves satisfaction unchanged;
+    dissatisfaction churn advances only in active time, base churn
+    and acquisition every calendar minute (MS §8.3, §8.4);
   - only whole customers leave or join, counted by cause; the
     accumulators start at one half;
   - under a repeated daily pattern, satisfaction settles where §8.2's
@@ -652,9 +714,17 @@ minutes (an `int`, as W2-a gives it), so `customers` needs no
 
 ### Chunk 9 — The ledger and the economy
 
-Status: planned
+Status: merged (w2, d7f4b7c)
+Record: 86a2d50, merged d7f4b7c. No deviation from the spec. Added file
+`ledger.go` (package doc, `Config`, `Ledger`). Calls: size prices given once
+as `Config.SizePrices` by size id, boxes by index in scenario order (the
+sync aligns `module_ledger`'s interface wording); entry descriptions ("10
+customers × 49.00", "vm-1 for N of M seconds", an expense's label); panics on
+programmer errors, as `money.Prorate` does. For chunk 11: call
+`Meters().Add` for every box every tick (at the new size during a resize,
+rule_box_billed_in_every_state) and `Bill` on every billing tick.
 Wave: 2
-Depends on: 2, 4
+Depends on: 2
 Architecture capture: W2-d: the ledger's journal entry, the usage
 meters per box and size, the billing batch on the 1st, and the cash
 checks' result (bankruptcy, then cash objectives in file order).
@@ -672,12 +742,15 @@ checks' result (bankruptcy, then cash objectives in file order).
   `internal/ledger/ledger_test.go`.
 - Spec sections: [9.2](master-spec.md#92-ledger),
   [9.3](master-spec.md#93-cash-checks),
+  [11.6](master-spec.md#116-objectives) (`keep_cash_above`, failures
+  on one tick),
   [11.8](master-spec.md#118-ledger-entry-kinds); item 4.
 - Atoms: `vision_arch_gm`, `req_economy`, `rule_single_currency_label`,
   `rule_money_exact_micro_units`, `rule_ledger_append_only`,
   `rule_billing_on_the_first`, `rule_hosting_prorated_to_the_second`,
   `rule_box_billed_in_every_state`, `rule_customers_pay_in_advance`,
-  `rule_unbilled_hosting_reported`, `rule_bankruptcy_below_overdraft`.
+  `rule_unbilled_hosting_reported`, `rule_bankruptcy_below_overdraft`,
+  `rule_failures_on_one_tick_ordered`, `rule_objective_keep_cash_above`.
 - Revisions: none.
 - Done when:
   - billing is exact over 28-, 29-, 30- and 31-day months and leap
@@ -699,23 +772,50 @@ precondition and effect, an event kind firing with or without effect,
 an objective's judgment, a sensor's sample, the trait models) and the
 state access they get; the package that registers the entries, so
 that `sim` and `content` import each other in one direction only.
+The trait models' interfaces are `customers`' own (W2-c,
+`module_customer_segment`): the registry entries wrap them and never
+define a second set; `keep_cash_above` is judged from `ledger`'s cash
+check result (W2-d), never by comparing the balance again. W3-a also
+says where stage 3's cross-parameter checks live: chunk 6 keys them on
+parameter names, since the registry interfaces had no methods before
+W3-a; W3-a may move them onto the entries, or leave them keyed on names.
 
 - Goal: the simplest catalogue as registry entries, each with its
   parameters, its behaviour and its documentation.
 - Scope: in: one file per entry: components `server` and `database`
   (§11.1 defaults and ranges) and sizes; segment kind `self_serve` and
-  its six trait models; actions `restart` and `resize` (preconditions
+  its six trait models, each entry wrapping the model `customers`
+  implements behind its trait's interface; actions `restart` and
+  `resize` (preconditions
   on the player's own action only, D53; effects, `boot_time`, billing
   at the new size, replacing an OOM restart); event kind `crash` and
   its timings `at` and `window` (the draw from `event:<id>`); the three
   objectives with their statuses; sensor `host_metrics_basic` (integer
   percents rounded half up, no data); the notice kinds and the ledger
   entry kinds; full documentation for each, the completeness test
-  passing; the scenario schema regenerated. Out: the tick loop that
-  calls them (chunk 11).
+  passing; `internal/cli/registries.go` returning these entries' set
+  (chunk 6 left it empty) and the scenario schema regenerated from it.
+  **The parameter names stage 3 keys on** (chunk 6): a journey step's
+  box is `steps[].box`; the journey model's `timeout` and `apdex_t`;
+  the satisfaction model's `rise_time` and `fall_time`; an objective's
+  instant is `on` (which may equal `end`). The entries use these names; if W3-a
+  moves the checks onto the entries, their codes, paths and messages
+  stay as they are and chunk 6's fixtures per rule pass unchanged.
+  **Registry values map onto the models' parameter structs**
+  (chunk 8: `customers`' `*Params`, a list read into a
+  `[24]float64`, durations as durations, an absent `market_size` as
+  `customers.NoMarketSize`, −1); each entry's defaults are the master
+  spec's (§8.5, §11), so `Default*Params` and the entry agree. Chunk 6's
+  stand-in entries and their defaults are test code only: the real
+  entries replace them in the binary's set, `schema/scenario-v1.schema.json`
+  is regenerated with the real defaults and ranges, and
+  `internal/scenario/testdata/standins.schema.json` changes only if the
+  stand-ins themselves change.
+  Out: the tick loop that calls them (chunk 11).
 - Files: `internal/content/` (about fifteen small files, one per entry),
-  `internal/content/content_test.go`,
-  `schema/scenario-v1.schema.json`.
+  `internal/content/content_test.go`, `internal/cli/registries.go`,
+  `schema/scenario-v1.schema.json`; `internal/scenario/semantics.go`
+  and its tests only if W3-a moves stage 3's cross-parameter checks.
 - Spec sections: [11.1](master-spec.md#111-components),
   [11.2](master-spec.md#112-segment-kind-self_serve-and-its-trait-models),
   [11.3](master-spec.md#113-actions),
@@ -737,7 +837,14 @@ that `sim` and `content` import each other in one direction only.
   - every entry is registered with its parameters and complete
     documentation;
   - the §10.4 example loads against the real entries, and the committed
-    schema is current;
+    schema is current, with the real defaults;
+  - each trait model's entry builds the model's parameter struct from
+    its registry values, defaults equal to `customers`' own, and a
+    segment without `market_size` gets `NoMarketSize`;
+  - against the real entries, chunk 6's fixtures `timeout-too-short`,
+    `rise-time-below-fall-time` and `unknown-reference-journey-step`
+    give the same findings (code, path, line), and an objective whose
+    `on` equals `end` loads;
   - each action's precondition depends only on the player's own action
     in progress;
   - a windowed crash draws the same tick for the same seed, anywhere in
@@ -766,9 +873,23 @@ that journals them (chunk 17's session); the per-layer timing hook
   (billing then cash checks, internal completions, scenario events,
   player actions); the tick order's steps 1 to 6 (§6.3) and the layers
   (§6.2); box states with their generation counter, stale completions
-  ignored, OOM restarts and auto-recovery (§7.3, §7.5); actions applied
+  ignored, OOM restarts and auto-recovery (§7.3, §7.5); **the flow
+  step each tick** (`flow.Run`, W2-b): each box's `Backlog` from the
+  previous tick's `flow.BoxOutput` carried back as its input, a box's
+  `OOM` signal acted on (the OOM restart), the path's step order kept
+  stable within a minute (`Minute.Boxes` is indexed by step position);
+  **the ledger each tick** (W2-d): built from the scenario
+  (`ledger.Config`, size prices once by size id, boxes by index in
+  scenario order), `ledger.Meters().Add` for every box on every tick
+  whatever its state (up, down, restarting, resizing), at the new size
+  from the tick a resize starts (MS §9.2), and `Bill` on every billing
+  tick; actions applied
   at their stamp; the game checks, the end and the result (§11.6,
-  player and omniscient parts); **the notices of §11.7**, each emitted
+  player and omniscient parts), a tick's failures taken from chunk 9's
+  cash check result (bankruptcy, then the `keep_cash_above` objectives
+  in file order) and merged with the other objectives' failures,
+  bankruptcy first, then the objectives in file order, never
+  recomputed; **the notices of §11.7**, each emitted
   at its moment with its severity: `game_started` at tick 0 with the
   briefing, `customers_lost` (with the count by cause) and
   `customers_won` at the end of a minute, `billing` after each batch,
@@ -800,6 +921,7 @@ that journals them (chunk 17's session); the per-layer timing hook
   `rule_daily_state_checkpoints`, `rule_action_stamped_with_current_tick`,
   `rule_one_action_per_box_or_rule_per_tick`, `req_box_states`,
   `rule_player_action_replaces_pending_recovery`,
+  `rule_out_of_memory_kill`, `rule_box_billed_in_every_state`,
   `req_winning_and_losing`, `rule_objective_status`,
   `rule_failures_on_one_tick_ordered`, `rule_end_of_game_result`,
   `rule_box_changes_unannounced`, `rule_notice_kinds`.
@@ -809,6 +931,12 @@ that journals them (chunk 17's session); the per-layer timing hook
     in tick `n`'s queue phase;
   - every box-state transition of §7.5 is covered, including a restart
     during an auto-recovery wait and one during an OOM restart;
+  - a saturated box's backlog grows across ticks (carried back, not
+    reset), and memory past its RAM restarts it;
+  - a box billed while down and one billed while resizing: each is
+    metered every tick of the month, the resizing one at its new size
+    from the tick the resize starts, and the next bill charges exactly
+    those seconds;
   - the same run twice ends on the same state hash; money is conserved
     and customers never negative over seeded runs;
   - several failures on one tick are reported in order, and the result
@@ -827,9 +955,7 @@ Status: planned
 Wave: 3
 Depends on: 6
 Architecture capture: W3-c: the save document's Go type and JSON
-(§15.1) and its schema; the leaf package `internal/version` (spec D79):
-the engine and API version constants, importing nothing, read by
-`cli`, `save` and every later package that writes or checks a version.
+(§15.1) and its schema.
 
 - Goal: a save is read and written exactly, strictly and atomically.
 - Scope: in: the document of §15.1 (status `in_progress` or `ended`,
@@ -838,19 +964,17 @@ the engine and API version constants, importing nothing, read by
   data refused); the atomic write (write, then rename);
   `archgm schema save` and its committed schema. `save` holds documents
   and their files only, and imports neither `session` nor anything
-  above it (MS §5.1); `EngineVersion` and `APIVersion` moved from
-  `internal/cli/version.go` to `internal/version` (spec D79), `cli`
-  reading them there, since `save` must not import `cli`. Out: replay
+  above it (MS §5.1); the engine version it records read from
+  `internal/version` (chunk 6, spec D80), never from `cli`. Out: replay
   (chunks 17, 18, in `session`), the snapshot file (chunk 19).
 - Files: `internal/save/document.go`, `internal/save/io.go`,
-  `internal/save/document_test.go`, `internal/version/version.go`,
-  `internal/cli/version.go`, `internal/cli/schema.go`,
+  `internal/save/document_test.go`, `internal/cli/schema.go`,
   `schema/save-v1.schema.json`.
 - Spec sections: [15.1](master-spec.md#151-the-save-document),
   [14.6](master-spec.md#146-http) (Limits); items 9, 14.
 - Atoms: `vision_arch_gm`, `req_save_and_replay`,
   `rule_save_document_contents`, `rule_save_input_bounded`.
-- Revisions: `module_internal_packages` (the package `version`).
+- Revisions: none.
 - Done when:
   - a save round-trips byte for byte;
   - an oversized save, an unknown field and trailing data are refused;
@@ -945,7 +1069,11 @@ and its schema.
 
 - Goal: `archgm validate` is the deterministic gate: well-formed, runs,
   every event fires, each felt or unnoticed as declared.
-- Scope: in: stages 4 to 7 (the idle and healthy runs, events firing
+- Scope: in: stages 1 to 3 taken as the scenario loader reports them
+  (chunk 6's finding document, whether W3-a leaves stage 3's
+  cross-parameter checks in `scenario` or moves them onto the entries:
+  codes and paths are the same either way); stages 4 to 7 (the idle and
+  healthy runs, events firing
   with effect, an ablation run per event against `expect`, the
   determinism repeat); the felt, unnoticed and ambiguous thresholds;
   the report (summaries, the lowest balance, the runway at zero
@@ -998,8 +1126,7 @@ Architecture capture: none.
   `testdata/scenarios/valid/six-weeks.yaml`, `Makefile`.
 - Spec sections: [17.4](master-spec.md#174-performance-budget),
   [18.3](master-spec.md#183-indicative-parameters); item 22.
-- Atoms: `vision_arch_gm`, `req_performance_budget`,
-  `rule_ci_never_gated_on_wall_clock`.
+- Atoms: `vision_arch_gm`, `req_performance_budget`.
 - Revisions: none.
 - Done when: `archgm bench` reports the overall and per-layer cost of
   the fixture, and the Go benchmark runs.
@@ -1065,16 +1192,16 @@ Status: planned
 Wave: 5
 Depends on: 12, 17
 Architecture capture: W5-b: the golden directory's layout (§15.3) and
-`archgm replay`'s flags; the golden harness is an external test package
-(`package save_test`), so it may import `session` (and later `stream`)
-without a cycle.
+`archgm replay`'s flags.
 
 - Goal: any save replays exactly, and a short golden set proves it at
   every push.
 - Scope: in: `archgm replay <save> [--verify] [--events] [--rerecord]
   [--view]`; `--events` lists each event's tick and whether it fired
   with effect; `--rerecord` rewrites the checkpoints and the engine
-  version; the version mismatch message; the golden harness
+  version; the version mismatch message; the golden harness, an
+  external test package (`package save_test`) so it may import
+  `session` (and later `stream`) without a cycle
   (`testdata/golden/<name>/`, `-update-golden`, `make golden`) with
   `game.save.json` and `result.json`; `--events` and `--rerecord` added
   as options of chunk 17's replay in `session`, never a second replay;
@@ -1422,8 +1549,7 @@ Architecture capture: W7-c: `summary.json`'s document and the
 launcher's layout (`.playtest/<id>-<k>/sandbox`, `server/`), and the
 Claude Code invocation it uses: how the session, working in
 `sandbox/`, gets the playtester definition, its skills and its
-settings file; the test seam that puts another command in its place.
-Uses W7-a's `serve --playtest` flags.
+settings file. Uses W7-a's `serve --playtest` flags.
 
 - Goal: `bin/playtest` runs a blind playtest on a server of its own
   and decides the verdict from the saves, not from the agent's word.

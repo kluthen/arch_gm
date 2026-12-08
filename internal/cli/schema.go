@@ -1,0 +1,57 @@
+package cli
+
+// @spec-link [[module_cli_commands]]
+// @spec-link [[req_headless_tools]]
+// @spec-link [[rule_scenario_schema_generated]]
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"maps"
+	"slices"
+
+	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/scenario"
+)
+
+var schemaCommand = command{
+	name:    "schema",
+	usage:   "<scenario>",
+	summary: "print a JSON Schema",
+	run:     runSchema,
+}
+
+// schemas are the documents archgm schema prints, by name.
+var schemas = map[string]func(*registry.Set) ([]byte, error){
+	"scenario": scenario.Schema,
+}
+
+func runSchema(c command, args []string, e *env) int {
+	fs := newFlags(c, e)
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return exitOK
+		}
+		return exitUsage
+	}
+	if fs.NArg() != 1 {
+		fs.Usage()
+		return exitUsage
+	}
+	gen, ok := schemas[fs.Arg(0)]
+	if !ok {
+		u := &registry.UnknownError{What: "schema", Name: fs.Arg(0), Known: slices.Sorted(maps.Keys(schemas))}
+		fmt.Fprintf(e.stderr, "archgm schema: %v\n", u)
+		return exitUsage
+	}
+	out, err := gen(registries())
+	if err != nil {
+		fmt.Fprintf(e.stderr, "archgm schema: %v\n", err)
+		return exitUsage
+	}
+	if _, err := e.stdout.Write(out); err != nil {
+		return exitUsage
+	}
+	return exitOK
+}

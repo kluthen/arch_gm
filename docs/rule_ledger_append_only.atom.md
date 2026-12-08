@@ -6,7 +6,8 @@ human_name: The ledger is an append-only journal
 tags: [v0.1, economy, ledger]
 parents:
   - [[req_economy]]
-dependents: []
+dependents:
+  - [[entity_ledger_entry]]
 type: RULE
 version: 0.1
 priority: 2

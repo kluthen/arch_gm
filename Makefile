@@ -1,7 +1,5 @@
 # The one entry point for building and checking arch_gm (MS §5.5). Every
 # target runs check-env first, here, in the development container and in CI.
-# @spec-link [[specification_make_targets]]
-# @spec-link [[specification_toolchain_pins]]
 
 SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
@@ -18,7 +16,7 @@ MODULE := github.com/kluthen/arch_gm
 # The simulation packages (MS §5.1), tested without the race detector: they
 # start no goroutine. A chunk adding one lists it here as well as in
 # internal/detmath's rules test.
-SIM_PKGS := detmath rng money
+SIM_PKGS := detmath rng money flow customers ledger
 
 .PHONY: check-env build test lint generate
 
@@ -45,7 +43,8 @@ lint: check-env
 	fi; \
 	echo "lint: a build at GOAMD64=v3 fails, as required"
 
-# Rewrites every generated file. None yet: the list grows with the chunks
-# that generate, and CLAUDE.md lists the same files.
+# Rewrites every generated file. The list grows with the chunks that
+# generate, and CLAUDE.md lists the same files.
 generate: check-env
-	@:
+	go run ./cmd/archgm schema scenario > schema/scenario-v1.schema.json.tmp
+	mv schema/scenario-v1.schema.json.tmp schema/scenario-v1.schema.json

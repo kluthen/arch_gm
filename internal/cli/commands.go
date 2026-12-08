@@ -8,4 +8,5 @@ package cli
 // and one line here.
 var commands = []command{
 	versionCommand,
+	schemaCommand,
 }

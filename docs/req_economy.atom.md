@@ -3,6 +3,7 @@ id: req_economy
 status: DRAFT
 tags: [v0.1, economy]
 dependents:
+  - [[module_ledger]]
   - [[rule_bankruptcy_below_overdraft]]
   - [[rule_billing_on_the_first]]
   - [[rule_box_billed_in_every_state]]

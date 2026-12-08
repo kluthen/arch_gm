@@ -9,7 +9,9 @@ type: RULE
 layer: BUSINESS
 priority: 2
 human_name: Slow layers read minute integrals
-dependents: []
+dependents:
+  - [[entity_customer_minute_inputs]]
+  - [[entity_flow_minute_integrals]]
 ---
 
 # Slow layers read minute integrals

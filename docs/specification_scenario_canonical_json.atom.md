@@ -1,0 +1,35 @@
+---
+id: specification_scenario_canonical_json
+status: REVIEW
+type: SPECIFICATION
+version: 0.1
+priority: 2
+human_name: The scenario canonical JSON text and hash
+parents:
+  - [[rule_scenario_canonical_json]]
+layer: ARCHITECTURE
+tags: [v0.1, architecture, scenario-format, loader]
+dependents: []
+---
+
+# The scenario canonical JSON text and hash
+
+## INTENT
+A scenario has exactly one canonical byte sequence, so its SHA-256 identifies it whatever the formatting of the file it came from, and that text loads back to the same value.
+
+## THE RULE / LOGIC
+- The canonical text is the scenario Go value (entity_scenario) encoded as compact JSON: UTF-8, no whitespace between tokens, no trailing newline; strings escaped as Go's encoding/json escapes them with HTML escaping turned off.
+- Keys come in schema order: the Go type's field order, which is the file structure's order; in a typed entry, its fixed fields (id, kind or model, label and the like) first, then its parameters in the order its registry entry's specification declares them. The generated schema lists properties in the same order. availability.sizes lists its box keys in byte order.
+- Defaults are filled in: every optional parameter with a default is written with it, and every omitted optional segment trait is written with its default model. An optional field without a default that the file omits is left out; null is never written.
+- Integers (version, the seed, counts, sizes' vCPUs and memory) are JSON integers, exact since every integer of the format is below 2^53. Every other number is a decimal string: a decimal is the shortest text without exponent that reads back to the same float64; money is its exact amount with at least two decimals and no trailing zero beyond them (49.00, 0.0125, -3.50).
+- Other values are their canonical strings: a duration as its parts in d, h, m, s and ms, largest first, zero parts left out (0s for zero; 90s is written 1m30s); an instant as RFC 3339 in UTC with whole seconds and Z; a UTC offset as +HH:MM or -HH:MM (+00:00 for zero); identifiers, enum words and text as written.
+- Lists keep the file's order.
+- The scenario hash is the SHA-256 of the canonical bytes, written as 64 lowercase hexadecimal digits. A save embeds the canonical document; a reader checks the hash by loading the embedded document and encoding it again, so indentation added around it does not matter.
+- Given as JSON, a scenario is read with the same value rules as YAML, so the canonical text is itself a valid input: load(canonical(s)) = s, and canonical(load(canonical(s))) is byte-identical.
+
+## TECHNICAL INTERFACE
+internal/scenario/canonical.go: the canonical encoder and the hash; a Go fuzz target for the round trip with its seed corpus.
+
+## EXPECTATION
+- Two files that differ only in formatting, comments, key order, quoting or default values written out give the same canonical bytes and hash.
+- load(canonical(s)) = s and the encoding is byte-stable over the fuzz seed corpus.

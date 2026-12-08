@@ -6,7 +6,8 @@ human_name: A box out of memory is killed and restarts
 tags: [v0.1, flow-model, box-states]
 parents:
   - [[req_flow_model]]
-dependents: []
+dependents:
+  - [[api_flow_step]]
 type: RULE
 priority: 2
 layer: BUSINESS

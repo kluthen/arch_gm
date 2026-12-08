@@ -30,11 +30,12 @@ const (
 	Identifier                 // [a-z][a-z0-9-]{0,39}
 	Enum                       // one of a fixed list of words
 	List                       // a list of scalars of one type, or of parameter blocks
+	UTCOffset                  // "+01:00", "-05:30": whole minutes from -12:00 to +14:00
 )
 
 var typeNames = map[Type]string{
 	Integer: "integer", Decimal: "decimal", Money: "money", Duration: "duration", Instant: "instant",
-	Identifier: "identifier", Enum: "enum", List: "list",
+	Identifier: "identifier", Enum: "enum", List: "list", UTCOffset: "utc_offset",
 }
 
 func (t Type) String() string {
@@ -105,15 +106,16 @@ type Raw struct {
 
 // Value is a checked parameter value. The field its type gives is set.
 type Value struct {
-	Type     Type
-	Int      int64         // integer
-	Decimal  float64       // decimal
-	Money    money.Amount  // money
-	Duration time.Duration // duration
-	Instant  time.Time     // instant, in UTC
-	Text     string        // identifier, enum
-	Items    []Value       // list of scalars
-	Blocks   []Block       // list of blocks
+	Type      Type
+	Int       int64         // integer
+	Decimal   float64       // decimal
+	Money     money.Amount  // money
+	Duration  time.Duration // duration
+	Instant   time.Time     // instant, in UTC
+	Text      string        // identifier, enum
+	UTCOffset int           // utc_offset, in whole minutes east of UTC
+	Items     []Value       // list of scalars
+	Blocks    []Block       // list of blocks
 }
 
 // Block is a checked parameter block: every parameter given, and every absent
@@ -219,6 +221,14 @@ func (s Spec) names() []string {
 	}
 	slices.Sort(names)
 	return names
+}
+
+// CheckValue checks one value against the parameter, as Check checks it in a
+// block: its type, syntax and range, and for a list each item. Errors carry
+// paths relative to the value (empty for the value itself, "[1].cpu_ms" for
+// an item's field).
+func (p Param) CheckValue(r Raw) (Value, []*ParamError) {
+	return p.check("", r)
 }
 
 func (p Param) check(path string, r Raw) (Value, []*ParamError) {
@@ -392,6 +402,20 @@ func (p Param) parse(path string, r Raw) (Value, *big.Rat, *ParamError) {
 			return Value{}, nil, &ParamError{Path: path, Line: r.Line, Kind: ErrUnknown, Msg: u.Error(), Err: u}
 		}
 		return Value{Type: Enum, Text: r.Text}, nil, nil
+
+	case UTCOffset:
+		if r.Kind != RawString {
+			return Value{}, nil, typeError(path, r, `a UTC offset string such as "+01:00"`)
+		}
+		minutes, err := ParseUTCOffset(r.Text)
+		if err != nil {
+			pe := syntax(err.Error())
+			if errors.Is(err, errUTCOffsetRange) {
+				pe.Kind = ErrRange
+			}
+			return Value{}, nil, pe
+		}
+		return Value{Type: UTCOffset, UTCOffset: minutes}, nil, nil
 	}
 	panic(fmt.Sprintf("registry: parameter %s: type %v has no scalar parser", path, p.Type))
 }
@@ -431,6 +455,55 @@ var (
 )
 
 const instantLayout = "2006-01-02T15:04:05Z"
+
+// The UTC offsets a scenario may write (MS §10.3), in minutes.
+const (
+	MinUTCOffset = -12 * 60
+	MaxUTCOffset = 14 * 60
+)
+
+var (
+	utcOffsetSyntax   = regexp.MustCompile(`^([+-])([0-9]{2}):([0-9]{2})$`)
+	errUTCOffsetRange = errors.New("UTC offset out of range")
+)
+
+// ParseUTCOffset reads a UTC offset, "+01:00" or "-05:30", into whole minutes
+// east of UTC: the sign always written, two digits of hours and two of
+// minutes (00 to 59), from -12:00 to +14:00; "-00:00" is refused, "+00:00"
+// being the one way to write zero. An offset past the bounds is an error
+// wrapping a range error.
+func ParseUTCOffset(text string) (int, error) {
+	m := utcOffsetSyntax.FindStringSubmatch(text)
+	if m == nil {
+		return 0, fmt.Errorf("%q is not a UTC offset such as \"+01:00\" or \"-05:30\" (the sign always written)", text)
+	}
+	hours, _ := strconv.Atoi(m[2])
+	mins, _ := strconv.Atoi(m[3])
+	if mins > 59 {
+		return 0, fmt.Errorf("%q: the minutes of a UTC offset go from 00 to 59", text)
+	}
+	if text == "-00:00" {
+		return 0, fmt.Errorf(`"-00:00" is not a UTC offset: write "+00:00"`)
+	}
+	total := hours*60 + mins
+	if m[1] == "-" {
+		total = -total
+	}
+	if total < MinUTCOffset || total > MaxUTCOffset {
+		return 0, fmt.Errorf("%w: %q is outside -12:00 to +14:00", errUTCOffsetRange, text)
+	}
+	return total, nil
+}
+
+// FormatUTCOffset writes whole minutes east of UTC as a UTC offset, "+05:30"
+// or "-05:00", "+00:00" for zero: the text ParseUTCOffset reads back.
+func FormatUTCOffset(minutes int) string {
+	sign := '+'
+	if minutes < 0 {
+		sign, minutes = '-', -minutes
+	}
+	return fmt.Sprintf("%c%02d:%02d", sign, minutes/60, minutes%60)
+}
 
 type durationUnit struct {
 	name string

@@ -3,7 +3,8 @@ id: rule_scenario_canonical_json
 status: DRAFT
 type: RULE
 priority: 2
-dependents: []
+dependents:
+  - [[specification_scenario_canonical_json]]
 layer: BUSINESS
 version: 0.1
 human_name: A scenario has one canonical JSON form
@@ -18,7 +19,7 @@ parents:
 A scenario has one identity, whatever its formatting.
 
 ## THE RULE / LOGIC
-After loading, the engine works on a typed value. Its canonical JSON encoding (keys in schema order, defaults filled in, numbers as decimal strings) is what saves embed and what the scenario hash (SHA-256) is taken over. A scenario can also be given as that JSON.
+After loading, the engine works on a typed value. Its canonical JSON encoding (keys in schema order, defaults filled in, integers as JSON integers and every other number as a decimal string) is what saves embed and what the scenario hash (SHA-256) is taken over. A scenario can also be given as that JSON.
 
 ## TECHNICAL INTERFACE
 The save's scenario.document and scenario.sha256.

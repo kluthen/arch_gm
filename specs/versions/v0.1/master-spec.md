@@ -166,6 +166,10 @@ follows it.
 | customers not won | sign-ups lost because customers were unhappy and did not recommend the service |
 | MRR | monthly recurring revenue: what all customers pay per month |
 | registry | a list of named, typed entries (components, actions, event kinds, …) that scenarios refer to |
+| canonical JSON | the one JSON encoding of a loaded scenario: keys in schema order, defaults filled in (section 10.1) |
+| scenario hash | the SHA-256 of a scenario's canonical JSON |
+| state hash | the SHA-256 of a game's state encoding; a save's checkpoints carry one per game day (section 6.6) |
+| finding | one problem the validator reports at stages 1 to 7, with its code, its path and, for the file stages, its line; a warning is not a finding |
 | view | a projection of the game state: `player` or `omniscient` |
 | observable | a quantity the game can show a view (`app.cpu`, `cash`), if something grants it |
 | sensor | what gives the player a set of technical observables, e.g. basic host metrics |
@@ -853,6 +857,11 @@ N      −= lost_base + lost_dis
   the satisfaction stock.
 - The accumulators make churn deterministic: only whole customers leave,
   at the minute their expected losses add up to one.
+- **Both causes on the last customers.** Should the two causes together
+  take more customers in one minute than the segment has (only a segment
+  down to its last few can), base churn counts first and dissatisfaction
+  churn takes only what is left, so `N` never goes below 0 (section 8.1).
+  Both accumulators still give up their whole part.
 - **Form chosen for v0.1:** linear in the shortfall, capped at
   `dissatisfied_per_active_day` when `S = 0`. The research's exponential
   form (`h0 · exp(β · (θ − R))`) with its suggested β barely reacts to an
@@ -1094,7 +1103,8 @@ plus the player's action log.
   rejected.
 - **Canonical form is JSON.** After loading, the engine works on a typed
   Go value. Its canonical JSON encoding (keys in schema order, defaults
-  filled in, numbers as decimal strings) is what saves embed and what the
+  filled in, integers as JSON integers and every other number as a
+  decimal string) is what saves embed and what the
   scenario hash (SHA-256) is taken over. A scenario can also be given as
   that JSON.
 - **The schema is defined in Go** (types plus each registry entry's
@@ -1216,9 +1226,11 @@ defaults (section 11.1).
 
 Everything that varies by type has the same shape: an `id` where it can be
 referenced, a `kind` (or, for a segment trait, a `model`) naming a
-registry entry, and that entry's parameters, either inline (sizes, boxes,
-segment traits) or under `params:` (events, objectives). The schema of the
-parameters is the registry entry's.
+registry entry, and that entry's parameters, either inline (a segment's
+kind parameters, segment traits) or under `params:` (boxes, events,
+objectives). A `params:` block may be left out: an absent block is an
+empty one, so every parameter takes its default and a required one is
+reported missing. The schema of the parameters is the registry entry's.
 
 #### Activity tables
 
@@ -1292,7 +1304,9 @@ scenarios/<id>/
     solution.save.json     the reference solution: a copy of the chosen won game
 ```
 
-The id is the folder name. Everything here is versioned in git; there is
+The id is the folder name (stage 3 of the validator checks it whenever
+the file is read as a folder's `scenario.yaml`, section 12.1).
+Everything here is versioned in git; there is
 no sealed part in v0.1: the event schedule lives in `scenario.yaml`
 and `gm_notes`, and keeping it from the player is the interface's job
 (section 13).
@@ -1489,7 +1503,7 @@ line.
 |---|---|---|
 | 1 | Parse | the YAML subset (section 10.1); `format` and `version` known |
 | 2 | Schema | every field known and typed; required fields present; values in range; every `kind` and `model` in the engine's registries |
-| 3 | References and semantics | ids unique and well-formed; every reference resolves (box sizes and their `for`, line ends, journey steps, event targets, availability entries); `start < end`, span ≤ 366 days; instants in `[start, end)` (`on` may equal `end`); `window.from ≤ window.to`; `timeout ≥ 4 × apdex_t`; `rise_time ≥ fall_time`; the currency has two decimals; each box's size is in its availability list when `resize` is available; at least one objective; the v0.1 topology rule (section 10.6) |
+| 3 | References and semantics | ids unique and well-formed; every reference resolves (box sizes and their `for`, line ends, journey steps, event targets, availability entries); `start < end`, span ≤ 366 days; instants in `[start, end)` (`on` may equal `end`); `window.from ≤ window.to`; `timeout ≥ 4 × apdex_t`; `rise_time ≥ fall_time`; the currency has two decimals; each box's size is in its availability list when `resize` is available; at least one objective; the v0.1 topology rule (section 10.6); the `id` equals its folder's name when the file is a folder's `scenario.yaml` (section 10.7) |
 | 4 | Idle and healthy runs | two full deterministic runs with no player action, each to the end or to a loss, without an engine error (NaN, infinity, invariant breach): the **idle run**, with every event, and the **healthy run**, with no event at all |
 | 5 | Events fire | in the idle run, every event's tick is before the game ended, and the event fired with effect (a crash found its target up) |
 | 6 | Felt or unnoticed | for each event, an ablation run: the idle run without that event; the two runs are compared (section 12.2) against the event's `expect` |

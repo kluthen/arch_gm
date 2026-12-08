@@ -9,7 +9,8 @@ human_name: A request holds its box while it waits downstream
 tags: [v0.1, flow-model]
 parents:
   - [[req_flow_model]]
-dependents: []
+dependents:
+  - [[api_flow_step]]
 ---
 
 # A request holds its box while it waits downstream

@@ -1,0 +1,146 @@
+package scenario
+
+import (
+	"testing"
+
+	"github.com/kluthen/arch_gm/internal/registry"
+)
+
+// The stand-in registry entries: what the tests load scenarios against
+// until chunk 10 registers v0.1's own (MS §11). Their parameters follow MS
+// §11 where it gives them; the defaults it leaves to the models are the
+// tests' own.
+
+type standIn struct{}
+
+type standInKind struct{ traits []registry.TraitRule }
+
+func (k standInKind) Traits() []registry.TraitRule { return k.traits }
+
+type standInModel struct{ trait string }
+
+func (m standInModel) Trait() string { return m.trait }
+
+func doc(summary string) registry.Doc {
+	return registry.Doc{Summary: summary, Teaches: "A test stand-in.", WhenToUse: "In tests.", TypicalValues: "Those of MS §11.", PlayerSees: "Nothing."}
+}
+
+func component(bootTime, memPerInflight, maxQueue string) registry.Entry[registry.Component] {
+	return registry.Entry[registry.Component]{
+		Params: registry.Spec{
+			{Name: "boot_time", Type: registry.Duration, Unit: "s", Min: "5s", Max: "30m", Default: bootTime, Doc: "Time from restart, resize or OOM to up."},
+			{Name: "base_mem_mb", Type: registry.Integer, Unit: "MB", Min: "0", Max: "1048576", Default: "512", Doc: "Memory used at idle."},
+			{Name: "mem_per_inflight_mb", Type: registry.Integer, Unit: "MB", Min: "0", Max: "4096", Default: memPerInflight, Doc: "Memory per request in flight."},
+			{Name: "max_queue", Type: registry.Integer, Min: "1", Max: "100000", Default: maxQueue, Doc: "Backlog beyond which requests are rejected."},
+		},
+		Impl: standIn{},
+	}
+}
+
+func hours() *registry.Param {
+	return &registry.Param{Type: registry.Decimal, Min: "0", Max: "1"}
+}
+
+// standIns returns a registry set holding every entry the MS §10.4 example
+// names.
+func standIns(t testing.TB) *registry.Set {
+	t.Helper()
+	s := registry.NewSet()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	server, database := component("60s", "2", "500"), component("120s", "8", "100")
+	server.Name, server.Doc = "server", doc("An application server.")
+	database.Name, database.Doc = "database", doc("A database.")
+	must(s.Components.Register(server))
+	must(s.Components.Register(database))
+
+	must(s.SegmentKinds.Register(registry.Entry[registry.SegmentKind]{
+		Name: "self_serve",
+		Params: registry.Spec{
+			{Name: "initial_customers", Type: registry.Integer, Min: "0", Max: "100000", Required: true, Doc: "Customers at the start."},
+			{Name: "price_per_month", Type: registry.Money, Min: "0", Max: "100000", Required: true, Doc: "The subscription price."},
+			{Name: "utc_offset", Type: registry.UTCOffset, Required: true, Doc: "The segment's local time."},
+		},
+		Impl: standInKind{traits: []registry.TraitRule{
+			{Trait: registry.TraitActivity, Required: true, Models: []string{"weekly_table"}},
+			{Trait: registry.TraitJourney, Required: true, Models: []string{"request_response"}},
+			{Trait: registry.TraitSatisfaction, Models: []string{"asymmetric_stock"}, Default: "asymmetric_stock"},
+			{Trait: registry.TraitChurn, Models: []string{"linear_hazard"}, Default: "linear_hazard"},
+			{Trait: registry.TraitAcquisition, Models: []string{"steady_rate"}, Default: "steady_rate"},
+			{Trait: registry.TraitBilling, Models: []string{"monthly_calendar"}, Default: "monthly_calendar"},
+		}},
+		Doc: doc("Customers who sign up on their own."),
+	}))
+
+	models := []registry.Entry[registry.TraitModel]{
+		{Name: "weekly_table", Impl: standInModel{registry.TraitActivity}, Params: registry.Spec{
+			{Name: "weekdays", Type: registry.List, MinItems: 24, MaxItems: 24, Elem: hours(), Doc: "Monday to Friday, per local hour."},
+			{Name: "weekend", Type: registry.List, MinItems: 24, MaxItems: 24, Elem: hours(), Doc: "Saturday and Sunday, per local hour."},
+		}},
+		{Name: "request_response", Impl: standInModel{registry.TraitJourney}, Params: registry.Spec{
+			{Name: "requests_per_customer_per_second", Type: registry.Decimal, Min: "0", Max: "1000", Required: true, Doc: "Requests per active customer."},
+			{Name: "apdex_t", Type: registry.Duration, Unit: "ms", Min: "10ms", Max: "60s", Required: true, Doc: "The Apdex threshold."},
+			{Name: "timeout", Type: registry.Duration, Unit: "ms", Max: "300s", Required: true, Doc: "When a request gives up."},
+			{Name: "steps", Type: registry.List, MinItems: 1, Doc: "The boxes a request goes through.", Fields: registry.Spec{
+				{Name: "box", Type: registry.Identifier, Required: true, Doc: "The box."},
+				{Name: "cpu_ms", Type: registry.Decimal, Min: "0.01", Max: "60000", Required: true, Doc: "CPU time per call."},
+				{Name: "calls", Type: registry.Integer, Min: "0", Max: "1000", Default: "1", Doc: "Calls per request."},
+			}},
+		}},
+		{Name: "asymmetric_stock", Impl: standInModel{registry.TraitSatisfaction}, Params: registry.Spec{
+			{Name: "initial", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.8", Doc: "Satisfaction at the start."},
+			{Name: "adequacy", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.85", Doc: "The Apdex customers accept."},
+			{Name: "fall_time", Type: registry.Duration, Unit: "s", Min: "1m", Max: "30d", Default: "2h", Doc: "How fast satisfaction falls."},
+			{Name: "rise_time", Type: registry.Duration, Unit: "s", Min: "1m", Max: "90d", Default: "7d", Doc: "How fast satisfaction rises."},
+		}},
+		{Name: "linear_hazard", Impl: standInModel{registry.TraitChurn}, Params: registry.Spec{
+			{Name: "threshold", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.5", Doc: "Satisfaction below which customers leave faster."},
+			{Name: "base_per_month", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.02", Doc: "Churn for other reasons."},
+			{Name: "dissatisfied_per_active_day", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.01", Doc: "Churn per dissatisfied day."},
+		}},
+		{Name: "steady_rate", Impl: standInModel{registry.TraitAcquisition}, Params: registry.Spec{
+			{Name: "per_month", Type: registry.Decimal, Min: "0", Max: "100000", Default: "0", Doc: "New customers per month."},
+			{Name: "threshold", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.7", Doc: "Satisfaction below which word of mouth stops."},
+			{Name: "independent_share", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.5", Doc: "The share won whatever the service."},
+			{Name: "market_size", Type: registry.Integer, Min: "0", Max: "100000000", Default: "100000", Doc: "Customers there are to win."},
+		}},
+		{Name: "monthly_calendar", Impl: standInModel{registry.TraitBilling}, Params: registry.NoParams},
+	}
+	for _, m := range models {
+		m.Doc = doc("The " + m.Name + " model.")
+		must(s.TraitModels.Register(m))
+	}
+
+	for _, name := range []string{"restart", "resize"} {
+		must(s.Actions.Register(registry.Entry[registry.Action]{Name: name, Params: registry.NoParams, Impl: standIn{}, Doc: doc("The " + name + " action.")}))
+	}
+	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
+		Name: "crash",
+		Params: registry.Spec{
+			{Name: "recovery", Type: registry.Enum, Values: []string{"auto", "manual"}, Required: true, Doc: "How the box comes back."},
+			{Name: "recover_after", Type: registry.Duration, Unit: "s", Min: "1m", Max: "7d", Doc: "With auto: when it comes back."},
+		},
+		Impl: standIn{},
+		Doc:  doc("The box stops."),
+	}))
+	for _, name := range []string{TimingAt, TimingWindow} {
+		must(s.EventTimings.Register(registry.Entry[registry.EventTiming]{Name: name, Params: registry.NoParams, Impl: standIn{}, Doc: doc("The " + name + " timing.")}))
+	}
+	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "survive", Params: registry.NoParams, Impl: standIn{}, Doc: doc("Do not go bankrupt.")}))
+	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "customer_count", Impl: standIn{}, Doc: doc("Keep enough customers."), Params: registry.Spec{
+		{Name: "at_least", Type: registry.Integer, Min: "0", Max: "100000000", Required: true, Doc: "The customers to have."},
+		{Name: "on", Type: registry.Instant, Doc: "When; the end by default."},
+	}}))
+	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "keep_cash_above", Impl: standIn{}, Doc: doc("Never let cash fall below an amount."), Params: registry.Spec{
+		{Name: "amount", Type: registry.Money, Min: "-1000000000", Max: "1000000000", Required: true, Doc: "The floor."},
+	}}))
+	must(s.Sensors.Register(registry.Entry[registry.Sensor]{Name: "host_metrics_basic", Params: registry.NoParams, Impl: standIn{}, Doc: doc("Basic host metrics.")}))
+	if err := s.CheckComplete(); err != nil {
+		t.Fatalf("the stand-ins are incomplete: %v", err)
+	}
+	return s
+}

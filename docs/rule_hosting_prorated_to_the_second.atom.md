@@ -10,6 +10,7 @@ version: 0.1
 human_name: Hosting is pro-rated to the second
 tags: [v0.1, economy, billing]
 dependents:
+  - [[module_ledger]]
   - [[module_money]]
 ---
 

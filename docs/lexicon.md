@@ -91,6 +91,7 @@ not in the game yet, named so that it is named once.
 |---|---|---|
 | metric | A measured quantity over time: CPU, memory, latency, error rate. | |
 | observable **(game)** | A quantity the game can show the player, if they have the means to see it. | |
+| view | What one audience may see of the game's state: the `player` view (what the player could know), the `omniscient` view (everything, for authors only). | |
 | sensor **(game)** | What gives the player a set of observables, e.g. basic host metrics. | |
 | monitoring | Collecting metrics and raising alerts on known conditions. | |
 | observability **(later)** | Being able to understand what a system is doing from what it emits (metrics, logs, traces), including problems nobody anticipated. Wider than monitoring. | |
@@ -153,3 +154,27 @@ not in the game yet, named so that it is named once.
 | bare metal **(later)** | Physical servers the company owns or rents whole. | |
 | cloud **(later)** | Servers rented by the hour or month from a provider, usually virtual. | |
 | egress **(later)** | Data leaving a provider's network, often billed per GB. | outbound traffic (fine) |
+
+## Writing and checking scenarios
+
+| Term | Meaning | Instead of |
+|---|---|---|
+| schema | The machine-readable description of what a file may contain: its fields, their types and ranges. The scenario's is defined in Go and published as a JSON Schema (`schema/scenario-v1.schema.json`), generated, never edited by hand. | template |
+| format version | The `version:` a scenario file starts with. It changes only on an incompatible change; an addition (a new kind, a new optional field) keeps it. | schema version |
+| canonical form, canonical JSON | The one way a value is written, so that two inputs meaning the same thing come out byte for byte the same. A scenario's canonical JSON: keys in schema order, defaults filled in, integers as JSON integers, every other number as a decimal string. Saves embed it. Not RFC 8785's JCS, which writes numbers otherwise. | normalised JSON (fine in conversation) |
+| hash (digest) | A fixed-length fingerprint of some bytes, here SHA-256: the same bytes always give the same hash, different bytes practically never do. | checksum (a checksum only catches accidental damage) |
+| scenario hash | The SHA-256 of a scenario's canonical JSON. It names one scenario's content, whatever the comments, the key order or the defaults left out of its file. | |
+| state hash | The SHA-256 of a game's whole state at one tick, in its fixed binary encoding. Two runs that agree on it are in the same state. | |
+| checkpoint | A tick and its state hash, recorded at the end of every game day. A save carries them; a replay that disagrees names the first day it diverged. | |
+| registry | A list of named, typed entries a scenario refers to by name: components, segment kinds, trait models, actions, event kinds, objectives, sensors… Each entry carries its parameters, its behaviour and its documentation. | catalogue (the catalogue is the documentation generated from the registries) |
+| entry, kind | One item of a registry. A box, a segment, an event or an objective names its entry with `kind`; a segment trait names its model with `model`. A changed meaning is a new entry under a new name. | type (in a scenario file) |
+| trait, model **(game)** | A trait is one aspect of a segment's behaviour (activity, journey, satisfaction, churn, acquisition, billing); a model is the registry entry that implements it. Later versions add models beside v0.1's. | behaviour, plugin |
+| parameter | A named, typed setting of an entry, with its unit, range, default and whether it is required: together, the entry's parameter specification, from which the schema is generated. | option; field (a field is part of the file's own structure) |
+| reference | An id used elsewhere in the file: a line's end, a journey step's box, an event's target. One that names nothing is a dangling reference. | link |
+| validation stage | One of the validator's seven checks, in order: parse, schema, references and semantics, idle and healthy runs, events fire, felt or unnoticed, determinism. Each runs only if the previous one passed. | step (a step is part of a journey) |
+| finding | One problem the validator reports: its code (`timeout_too_short`, stable for tools), its path in the file (`events[1].timing.window.to`) and, for the file stages, its line. A stage's findings are reported together; any finding makes the scenario invalid. | error (fine in conversation); issue (an issue is a tracked work item) |
+| warning | Something the validation report points out without making the scenario invalid, for the GM to judge, e.g. "the idle run is already won". Not a finding. | |
+| validation report | What the validator gives back, as text or JSON (`--json`), stored with `--write` as the scenario's `validation.json`: the runs' summaries, each event's drawn tick and felt measurement, the warnings. | |
+| ablation run | The idle run without one given event, compared with the idle run to measure that event's effect. The word comes from ablation studies: remove one part, see what changes. | control run |
+| fixture (test fixture) | A file a test reads as input, e.g. the valid and invalid scenarios under `testdata/scenarios/`, one invalid fixture per rule of the validator. | sample, example file |
+| golden file | A committed expected output a test compares against byte for byte, regenerated on purpose and reviewed, never edited by hand: the generated schema, the golden replays. | snapshot test (a snapshot here is a copy of a game's state) |

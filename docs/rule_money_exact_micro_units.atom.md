@@ -6,6 +6,7 @@ priority: 2
 human_name: Money is exact, in micro-units
 tags: [v0.1, economy, money]
 dependents:
+  - [[entity_ledger_entry]]
   - [[module_money]]
 type: RULE
 layer: BUSINESS

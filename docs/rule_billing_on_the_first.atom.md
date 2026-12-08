@@ -9,7 +9,8 @@ parents:
 layer: BUSINESS
 priority: 2
 tags: [v0.1, economy, billing]
-dependents: []
+dependents:
+  - [[module_ledger]]
 ---
 
 # Billing on the 1st of the month

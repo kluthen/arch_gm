@@ -1,0 +1,166 @@
+package scenario
+
+// @spec-link [[entity_scenario]]
+// @spec-link [[req_scenario_structure]]
+// @spec-link [[req_scenario_contract]]
+
+import (
+	"time"
+
+	"github.com/kluthen/arch_gm/internal/money"
+	"github.com/kluthen/arch_gm/internal/registry"
+)
+
+// Scenario is a loaded scenario (MS §10.4): every field in its engine type,
+// every default filled in. Only the loader builds one, from a file that
+// passed stages 1 to 3 of validation. Its fields follow the file's order,
+// which is the canonical JSON's and the schema's.
+type Scenario struct {
+	Format   string // always FormatName
+	Version  int64  // always one of the versions this engine reads
+	ID       string
+	Title    string
+	Seed     int64 // in [0, 2^53)
+	Start    time.Time
+	End      time.Time // exclusive
+	Currency string    // an ISO 4217 code with two decimals; USD by default
+	Briefing string    // shown to the player at start
+	GMNotes  string    // never shown to the player
+
+	Catalogue    Catalogue
+	Architecture Architecture
+	Customers    Customers
+	Economy      Economy
+	Availability Availability
+	Objectives   []Objective
+	Events       []Event
+}
+
+// Catalogue is what can be bought.
+type Catalogue struct {
+	Sizes []Size
+}
+
+// Size is a machine size a box of its component can have (MS §11.1).
+type Size struct {
+	ID            string
+	For           string // the component it is for: server, database
+	VCPU          int64
+	RAMMB         int64
+	DiskGB        int64
+	PricePerMonth money.Amount
+}
+
+// Architecture is the map: boxes and the lines between them.
+type Architecture struct {
+	Boxes []Box
+	Lines []Line
+}
+
+// Box is a component in the architecture. Params is its component's
+// parameter block, defaults filled in.
+type Box struct {
+	ID     string
+	Kind   string // a component
+	Label  string
+	Size   string // a catalogue size
+	Params registry.Block
+}
+
+// Line connects a segment to a box, or two boxes; requests flow along it.
+type Line struct {
+	From string
+	To   string
+}
+
+// Customers holds the customer segments.
+type Customers struct {
+	Segments []Segment
+}
+
+// Segment is a customer segment: its kind's parameters (initial_customers,
+// price_per_month, utc_offset for self_serve) and one model per trait the
+// kind lists, an omitted optional trait holding the kind's default model.
+type Segment struct {
+	ID     string
+	Kind   string // a segment kind
+	Label  string
+	Params registry.Block
+	// Traits are in the order of registry.Traits (activity, journey,
+	// satisfaction, churn, acquisition, billing), one per trait the kind
+	// lists.
+	Traits []Trait
+}
+
+// Trait is a segment trait's model and its parameter block.
+type Trait struct {
+	Trait  string // activity, journey, ...
+	Model  string
+	Params registry.Block
+}
+
+// Economy is the company's money at the start.
+type Economy struct {
+	StartingCash      money.Amount
+	Overdraft         money.Amount // "0.00" by default
+	RecurringExpenses []Expense
+}
+
+// Expense is a recurring monthly expense.
+type Expense struct {
+	ID     string
+	Label  string
+	Amount money.Amount
+}
+
+// Availability is what the player may do: the actions on the map, and the
+// sizes each box may be resized to.
+type Availability struct {
+	Actions []string
+	// Sizes is the file's box-to-sizes map, held in byte order of the box
+	// ids so that nothing walking the value depends on map order.
+	Sizes []BoxSizes
+}
+
+// BoxSizes is the sizes one box may have.
+type BoxSizes struct {
+	Box   string
+	Sizes []string
+}
+
+// Objective is a condition the game is won or lost on. Params is its kind's
+// parameter block.
+type Objective struct {
+	Kind   string
+	Params registry.Block
+}
+
+// Event is a scripted event.
+type Event struct {
+	ID     string
+	Kind   string // an event kind
+	Target string // a box
+	Timing Timing
+	Params registry.Block
+	Expect string // felt or unnoticed
+}
+
+// Timing is how an event's tick is set: at a fixed instant, or drawn in a
+// window at load.
+type Timing struct {
+	Kind   string    // TimingAt or TimingWindow
+	At     time.Time // with TimingAt
+	Window Window    // with TimingWindow
+}
+
+// Window is a windowed event's span, both ends included.
+type Window struct {
+	From time.Time
+	To   time.Time
+}
+
+// The event timings the format has a shape for (MS §11.4).
+const (
+	TimingAt     = "at"
+	TimingWindow = "window"
+)
