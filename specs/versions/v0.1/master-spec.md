@@ -166,6 +166,10 @@ follows it.
 | customers not won | sign-ups lost because customers were unhappy and did not recommend the service |
 | MRR | monthly recurring revenue: what all customers pay per month |
 | registry | a list of named, typed entries (components, actions, event kinds, …) that scenarios refer to |
+| canonical JSON | the one JSON encoding of a loaded scenario: keys in schema order, defaults filled in (section 10.1) |
+| scenario hash | the SHA-256 of a scenario's canonical JSON |
+| state hash | the SHA-256 of a game's state encoding; a save's checkpoints carry one per game day (section 6.6) |
+| finding | one problem the validator reports at stages 1 to 7, with its code, its path and, for the file stages, its line; a warning is not a finding |
 | view | a projection of the game state: `player` or `omniscient` |
 | observable | a quantity the game can show a view (`app.cpu`, `cash`), if something grants it |
 | sensor | what gives the player a set of technical observables, e.g. basic host metrics |
@@ -853,6 +857,11 @@ N      −= lost_base + lost_dis
   the satisfaction stock.
 - The accumulators make churn deterministic: only whole customers leave,
   at the minute their expected losses add up to one.
+- **Both causes on the last customers.** Should the two causes together
+  take more customers in one minute than the segment has (only a segment
+  down to its last few can), base churn counts first and dissatisfaction
+  churn takes only what is left, so `N` never goes below 0 (section 8.1).
+  Both accumulators still give up their whole part.
 - **Form chosen for v0.1:** linear in the shortfall, capped at
   `dissatisfied_per_active_day` when `S = 0`. The research's exponential
   form (`h0 · exp(β · (θ − R))`) with its suggested β barely reacts to an

@@ -381,3 +381,11 @@ authoritative.
   `check-env`, the development container, toolchain pins, harness
   plumbing); the documentalist retired nine (980cde5). Call L50. Now in:
   plan v7, chunks 1, 2, 16, 18, 26.
+- **D96 (2026-12-08): κ = 3 for v0.1: up to three chunks at a time**
+  (the owner: "you're allowed to work up to 3 chunk at a time"). Replaces
+  the model's default of one, which L14 had kept. Now in: plan v8,
+  workflow deltas.
+- **D97 (2026-12-08): when both churn causes would take more customers
+  than are left, base churn counts first and dissatisfaction churn takes
+  what remains,** so `N` never goes below 0 (MS §8.1). Chunk 8's call
+  (`linear_hazard`); the spec named no order. Call L52. Now in: MS §8.3.

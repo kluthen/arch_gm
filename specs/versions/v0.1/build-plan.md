@@ -1,6 +1,9 @@
 # v0.1 — Build plan
 
-Status: v7 (2026-12-08): wave 2's preflight corrections (atoms of
+Status: v8 (2026-12-08): wave 2's records carried into chunks 10, 11
+and 15 (stage 3 keyed on parameter names, the models' parameter
+structs and real defaults, the flow and ledger calls of the tick); the
+owner's κ = 3; writes in spec D96, D97. v7: wave 2's preflight corrections (atoms of
 chunks 6 to 9; the version constants' move, the folder-name check and
 the schema before chunk 10's entries in chunk 6; chunk 8's Done when;
 chunks 10 and 11 reuse W2-c's trait interfaces and chunk 9's cash
@@ -133,7 +136,8 @@ every wave holds one link of it.
 
 ## Workflow deltas
 
-- **κ = 1** (the model's default; the owner has not set one).
+- **κ = 3** (the owner, 2026-12-08, spec D96): up to three chunks at a
+  time.
 - **Branches and worktrees:** waves are `v0.1-w<n>` in
   `/home/bastien/work/arch_gm-wt/v0.1-w<n>`, cut from `main`, merging
   into `main` on the owner's word; chunks are `v0.1-c<id>-<slug>` in
@@ -771,7 +775,10 @@ that `sim` and `content` import each other in one direction only.
 The trait models' interfaces are `customers`' own (W2-c,
 `module_customer_segment`): the registry entries wrap them and never
 define a second set; `keep_cash_above` is judged from `ledger`'s cash
-check result (W2-d), never by comparing the balance again.
+check result (W2-d), never by comparing the balance again. W3-a also
+says where stage 3's cross-parameter checks live: chunk 6 keys them on
+parameter names, since the registry interfaces had no methods before
+W3-a; W3-a may move them onto the entries, or leave them keyed on names.
 
 - Goal: the simplest catalogue as registry entries, each with its
   parameters, its behaviour and its documentation.
@@ -788,10 +795,27 @@ check result (W2-d), never by comparing the balance again.
   entry kinds; full documentation for each, the completeness test
   passing; `internal/cli/registries.go` returning these entries' set
   (chunk 6 left it empty) and the scenario schema regenerated from it.
+  **The parameter names stage 3 keys on** (chunk 6): a journey step's
+  box is `steps[].box`; the journey model's `timeout` and `apdex_t`;
+  the satisfaction model's `rise_time` and `fall_time`; an objective's
+  instant is `on` (which may equal `end`). The entries use these names; if W3-a
+  moves the checks onto the entries, their codes, paths and messages
+  stay as they are and chunk 6's fixtures per rule pass unchanged.
+  **Registry values map onto the models' parameter structs**
+  (chunk 8: `customers`' `*Params`, a list read into a
+  `[24]float64`, durations as durations, an absent `market_size` as
+  `customers.NoMarketSize`, −1); each entry's defaults are the master
+  spec's (§8.5, §11), so `Default*Params` and the entry agree. Chunk 6's
+  stand-in entries and their defaults are test code only: the real
+  entries replace them in the binary's set, `schema/scenario-v1.schema.json`
+  is regenerated with the real defaults and ranges, and
+  `internal/scenario/testdata/standins.schema.json` changes only if the
+  stand-ins themselves change.
   Out: the tick loop that calls them (chunk 11).
 - Files: `internal/content/` (about fifteen small files, one per entry),
   `internal/content/content_test.go`, `internal/cli/registries.go`,
-  `schema/scenario-v1.schema.json`.
+  `schema/scenario-v1.schema.json`; `internal/scenario/semantics.go`
+  and its tests only if W3-a moves stage 3's cross-parameter checks.
 - Spec sections: [11.1](master-spec.md#111-components),
   [11.2](master-spec.md#112-segment-kind-self_serve-and-its-trait-models),
   [11.3](master-spec.md#113-actions),
@@ -813,7 +837,14 @@ check result (W2-d), never by comparing the balance again.
   - every entry is registered with its parameters and complete
     documentation;
   - the §10.4 example loads against the real entries, and the committed
-    schema is current;
+    schema is current, with the real defaults;
+  - each trait model's entry builds the model's parameter struct from
+    its registry values, defaults equal to `customers`' own, and a
+    segment without `market_size` gets `NoMarketSize`;
+  - against the real entries, chunk 6's fixtures `timeout-too-short`,
+    `rise-time-below-fall-time` and `unknown-reference-journey-step`
+    give the same findings (code, path, line), and an objective whose
+    `on` equals `end` loads;
   - each action's precondition depends only on the player's own action
     in progress;
   - a windowed crash draws the same tick for the same seed, anywhere in
@@ -842,7 +873,17 @@ that journals them (chunk 17's session); the per-layer timing hook
   (billing then cash checks, internal completions, scenario events,
   player actions); the tick order's steps 1 to 6 (§6.3) and the layers
   (§6.2); box states with their generation counter, stale completions
-  ignored, OOM restarts and auto-recovery (§7.3, §7.5); actions applied
+  ignored, OOM restarts and auto-recovery (§7.3, §7.5); **the flow
+  step each tick** (`flow.Run`, W2-b): each box's `Backlog` from the
+  previous tick's `flow.BoxOutput` carried back as its input, a box's
+  `OOM` signal acted on (the OOM restart), the path's step order kept
+  stable within a minute (`Minute.Boxes` is indexed by step position);
+  **the ledger each tick** (W2-d): built from the scenario
+  (`ledger.Config`, size prices once by size id, boxes by index in
+  scenario order), `ledger.Meters().Add` for every box on every tick
+  whatever its state (up, down, restarting, resizing), at the new size
+  from the tick a resize starts (MS §9.2), and `Bill` on every billing
+  tick; actions applied
   at their stamp; the game checks, the end and the result (§11.6,
   player and omniscient parts), a tick's failures taken from chunk 9's
   cash check result (bankruptcy, then the `keep_cash_above` objectives
@@ -880,6 +921,7 @@ that journals them (chunk 17's session); the per-layer timing hook
   `rule_daily_state_checkpoints`, `rule_action_stamped_with_current_tick`,
   `rule_one_action_per_box_or_rule_per_tick`, `req_box_states`,
   `rule_player_action_replaces_pending_recovery`,
+  `rule_out_of_memory_kill`, `rule_box_billed_in_every_state`,
   `req_winning_and_losing`, `rule_objective_status`,
   `rule_failures_on_one_tick_ordered`, `rule_end_of_game_result`,
   `rule_box_changes_unannounced`, `rule_notice_kinds`.
@@ -889,6 +931,12 @@ that journals them (chunk 17's session); the per-layer timing hook
     in tick `n`'s queue phase;
   - every box-state transition of §7.5 is covered, including a restart
     during an auto-recovery wait and one during an OOM restart;
+  - a saturated box's backlog grows across ticks (carried back, not
+    reset), and memory past its RAM restarts it;
+  - a box billed while down and one billed while resizing: each is
+    metered every tick of the month, the resizing one at its new size
+    from the tick the resize starts, and the next bill charges exactly
+    those seconds;
   - the same run twice ends on the same state hash; money is conserved
     and customers never negative over seeded runs;
   - several failures on one tick are reported in order, and the result
@@ -1021,7 +1069,11 @@ and its schema.
 
 - Goal: `archgm validate` is the deterministic gate: well-formed, runs,
   every event fires, each felt or unnoticed as declared.
-- Scope: in: stages 4 to 7 (the idle and healthy runs, events firing
+- Scope: in: stages 1 to 3 taken as the scenario loader reports them
+  (chunk 6's finding document, whether W3-a leaves stage 3's
+  cross-parameter checks in `scenario` or moves them onto the entries:
+  codes and paths are the same either way); stages 4 to 7 (the idle and
+  healthy runs, events firing
   with effect, an ablation run per event against `expect`, the
   determinism repeat); the felt, unnoticed and ambiguous thresholds;
   the report (summaries, the lowest balance, the runway at zero
