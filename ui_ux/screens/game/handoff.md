@@ -316,7 +316,8 @@ listing the lines.
     while `prefers-reduced-motion: reduce` holds, the dots never move,
     and the toggle is unpressed and `aria-disabled="true"`, with the
     `.tip` "Dots stay still while your system asks for reduced
-    motion." The stored choice applies again when the system stops
+    motion.", which is also its accessible description
+    (`aria-describedby`). The stored choice applies again when the system stops
     asking. It changes nothing in the game, so it is present in every
     mode, Watching and Ended included.
 - **Fit.** The drawing scales down uniformly to fit the region, never
@@ -584,7 +585,9 @@ are applied (`flows/connection`, Connecting).
   that alert was holding the speed, the hold's end is applied here (no
   `speed` message comes for it): the speed options lose `data-held`
   once no alert holds, the held explanation drops the alert's row, and
-  the reason line takes the released or the hold-ended line
+  once the last holding alert has ended (while another still holds, the
+  line keeps its text) the reason line takes the released or the
+  hold-ended line
   (`flows/control-speed`, Reason Lines; Drop to x1: Hold ended by
   resolution).
 - **Speed message.** Status and target speed, and the reason line

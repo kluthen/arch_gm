@@ -940,5 +940,7 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
   .gauge-fill, .gauge-whisker, .progress-fill { background: CanvasText; forced-color-adjust: none; }
   .gauge[data-state="nodata"] .gauge-track::before { background: Canvas; border: 1px dashed CanvasText; }
   .chip-alert, .btn-alert, .btn-primary { forced-color-adjust: auto; }
-  .seg-option[aria-pressed="true"], .btn[aria-pressed="true"] { outline: 2px solid Highlight; }
+  /* Pressed is marked by the ✓ (.btn) or an underline (.seg-option), so
+     the outline stays free for the focus ring. */
+  .seg-option[aria-pressed="true"] { text-decoration: underline 2px; text-underline-offset: 3px; }
 }

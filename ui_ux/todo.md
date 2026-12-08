@@ -17,21 +17,29 @@ review).
   then consolidated across units (D28 to D39: top bar fit, summary,
   map key, one source for formats and objective wording). Product gaps
   logged as Q8 to Q17, all for spec-writer.
-- **Validation by ux-critic: not run.**
+- **Validation by ux-critic: ALIGNED** (round 3, commit 1730e95; rounds
+  1 and 2 returned DRIFT, fixed in D40 to D45). Its residual
+  non-blocking notes were applied.
+- **Not yet: the owner's review.** Every call made in the owner's stead
+  is in decisions.md (D2 to D45) and goes to the owner through
+  spec-writer's review register. The design is not approved and not
+  frozen in `versions/` until the owner says so.
 
 ## Next Unit of Work
 
-1. Write Tier 3: the flows and screens listed in the strategy's
-   [Flow Index](strategy.md#flow-index).
-2. Validate with ux-critic; fix drift.
-3. Report the judgement calls to spec-writer for the owner's review
-   register.
+1. spec-writer settles Q8 to Q17 (data and behaviour gaps); each answer
+   changes only the "(proposed)" items it names. Re-run ux-critic on
+   what changes.
+2. The owner reviews the judgement calls; reversals land here as new
+   decisions.
+3. On the owner's approval: freeze the set into `versions/v0.2/`.
+4. Before v0.6 / v0.7: the strategy's Growth Ahead section.
 
 ## Tier 3 Progress
 
 | Unit | State |
 |---|---|
-| screens/game, flows/control-speed, flows/leave-and-watch, flows/connection | written, consolidating |
-| screens/box-details, screens/costs, screens/customers-and-cash, flows/act-on-a-box | written, consolidating |
-| screens/alert-rules, screens/glossary, flows/alerts | written, consolidating |
-| screens/home, screens/briefing, screens/result, flows/home-to-game, flows/game-end | written, consolidating |
+| screens/game, flows/control-speed, flows/leave-and-watch, flows/connection | written, validated |
+| screens/box-details, screens/costs, screens/customers-and-cash, flows/act-on-a-box | written, validated |
+| screens/alert-rules, screens/glossary, flows/alerts | written, validated |
+| screens/home, screens/briefing, screens/result, flows/home-to-game, flows/game-end | written, validated |
