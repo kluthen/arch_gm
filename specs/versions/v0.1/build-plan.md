@@ -1348,7 +1348,17 @@ Architecture capture: none.
 
 ### Chunk 17 — The session
 
-Status: planned
+Status: merged (w5, 62b9b9c)
+Record: 17a dc0f493 merged c7a701a (with `act.go` and all the
+submission checks, since the replay submits through them); 17b 723ef96
+merged 62b9b9c (the submission checks' tests). Files as listed. Calls,
+for spec-writer at the wave's end: `Error.Result` on `game_ended` holds
+the player view's result (the captured `Act`/`Alert*` take no view; an
+omniscient caller replaces it); a history `Sample` is dated at its
+minute's start, holding the minute-end value; `Result` embeds
+`view.Result` plus `omniscient`; `Step(0)` is `invalid_params`; `Save()`
+keeps a loaded save's `engine`; `Replay` runs `doc.Check()` first and
+skips actions before its starting tick (for chunk 19).
 Wave: 5
 Depends on: 6, 12, 13, 14
 Architecture capture: W5-a: the session's Go API (§14.1's operations

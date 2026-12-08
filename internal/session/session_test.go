@@ -373,3 +373,281 @@ func TestErrorDocument(t *testing.T) {
 		t.Errorf("got %s\nwant %s", b, want)
 	}
 }
+
+// refused checks that err carries want and that the refusal left the
+// save as it was.
+func refused(t *testing.T, s *Session, before []byte, err error, want string) {
+	t.Helper()
+	if code(err) != want {
+		t.Errorf("got %v, want %s", err, want)
+	}
+	b, encErr := save.Encode(s.Save())
+	if encErr != nil {
+		t.Fatal(encErr)
+	}
+	if string(b) != string(before) {
+		t.Errorf("the refused %s changed the save", want)
+	}
+}
+
+func saved(t *testing.T, s *Session) []byte {
+	t.Helper()
+	b, err := save.Encode(s.Save())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func size(id string) map[string]json.RawMessage {
+	return map[string]json.RawMessage{"size": json.RawMessage(`"` + id + `"`)}
+}
+
+// An accepted action answers the tick it is stamped with, is logged with
+// that stamp and applies in that tick's queue phase.
+//
+// @test-link [[rule_action_stamped_with_current_tick]]
+// @test-link [[api_session]]
+func TestActionStampedWithTheCurrentTick(t *testing.T) {
+	s := newSession(t, fewDays, noEvents)
+	step(t, s, 100)
+	n, err := s.Act("restart", "app", nil)
+	if err != nil || n != 100 {
+		t.Fatalf("Act: %d, %v", n, err)
+	}
+	if a := s.Save().Actions; len(a) != 1 || a[0].Tick != 100 || a[0].Kind != "restart" || a[0].Target != "app" || a[0].Params == nil {
+		t.Fatalf("the action log: %+v", a)
+	}
+	step(t, s, 1)
+	started := false
+	for _, n := range s.Notices(100) {
+		started = started || (n.Kind == sim.NoticeActionStarted && n.Tick == 100)
+	}
+	if !started || s.g.BoxState(0) != registry.BoxRestarting {
+		t.Errorf("the restart did not apply at tick 100: %+v", s.Notices(100))
+	}
+	// The listing no longer offers the box's actions, and Act refuses them.
+	if _, ok := s.Actions(view.Player).Find("resize", "app"); ok {
+		t.Fatal("resize listed during the restart")
+	}
+	before := saved(t, s)
+	_, err = s.Act("resize", "app", size("vm-2"))
+	refused(t, s, before, err, CodeActionUnavailable)
+}
+
+// One action per box, and one alert action per rule, per tick: a second
+// is refused with already_pending and not logged; every accepted action
+// applies.
+//
+// @test-link [[rule_one_action_per_box_or_rule_per_tick]]
+// @test-link [[rule_alert_actions_are_player_actions]]
+func TestSecondActionInATickAlreadyPending(t *testing.T) {
+	s := newSession(t, fewDays, noEvents)
+	step(t, s, 60)
+	if _, err := s.Act("resize", "app", size("vm-2")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.AlertSet("busy", "app.cpu>80"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.AlertSet("gone", "app.cpu=nodata"); err != nil {
+		t.Fatal(err)
+	}
+	before := saved(t, s)
+	_, err := s.Act("restart", "app", nil)
+	refused(t, s, before, err, CodeAlreadyPending)
+	_, err = s.Act("resize", "app", size("vm-2"))
+	refused(t, s, before, err, CodeAlreadyPending)
+	_, err = s.AlertDelete("busy")
+	refused(t, s, before, err, CodeAlreadyPending)
+	_, err = s.AlertSet("busy", "app.cpu>90")
+	refused(t, s, before, err, CodeAlreadyPending)
+	// Another box, another rule: accepted.
+	if _, err := s.Act("restart", "db", nil); err != nil {
+		t.Fatal(err)
+	}
+	step(t, s, 1)
+	if s.g.BoxState(0) != registry.BoxResizing || s.g.BoxState(1) != registry.BoxRestarting {
+		t.Errorf("the boxes after the tick: %v, %v", s.g.BoxState(0), s.g.BoxState(1))
+	}
+	if a := s.Alerts(view.Player); len(a) != 2 || a[0].Rule != "busy" || a[1].Rule != "gone" {
+		t.Errorf("the rules after the tick: %+v", a)
+	}
+	if got := len(s.Save().Actions); got != 4 {
+		t.Errorf("%d actions logged, want 4", got)
+	}
+	// The next tick takes an action on the rule again.
+	if _, err := s.AlertDelete("busy"); err != nil {
+		t.Errorf("AlertDelete on the next tick: %v", err)
+	}
+}
+
+// The rule count includes the rules set in the tick; a refused alert_set
+// never reaches the simulation.
+//
+// @test-link [[rule_one_action_per_box_or_rule_per_tick]]
+// @test-link [[api_session]]
+func TestTooManyRulesCountsThoseSetInTheTick(t *testing.T) {
+	s := newSession(t, fewDays, noEvents)
+	rule := func(i int) string { return "r" + string(rune('a'+i/26)) + string(rune('a'+i%26)) }
+	for i := range 30 {
+		if _, err := s.AlertSet(rule(i), "cash<1.00"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	step(t, s, 1)
+	for i := 30; i < 32; i++ {
+		if _, err := s.AlertSet(rule(i), "cash<1.00"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.AlertDelete(rule(0)); err != nil {
+		t.Fatal(err)
+	}
+	before := saved(t, s)
+	_, err := s.AlertSet(rule(32), "cash<1.00")
+	refused(t, s, before, err, CodeTooManyRules)
+	step(t, s, 1)
+	if got := len(s.Alerts(view.Player)); got != 31 {
+		t.Errorf("%d rules, want 31", got)
+	}
+	if _, err := s.AlertSet(rule(32), "cash<1.00"); err != nil {
+		t.Errorf("the 32nd rule once one was deleted: %v", err)
+	}
+}
+
+// Each alert action's refusals, in their cases, leave the save unchanged.
+//
+// @test-link [[rule_alert_actions_are_player_actions]]
+// @test-link [[rule_api_errors_have_stable_codes]]
+// @test-link [[rule_denials_visible_but_blocked]]
+func TestAlertActionRefusals(t *testing.T) {
+	s := newSession(t, fewDays, noEvents)
+	if _, err := s.AlertSet("quiet", "customers<1"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.AlertSet("loud", "customers>1"); err != nil {
+		t.Fatal(err)
+	}
+	step(t, s, 1)
+	hidden := ""
+	for _, o := range view.Observables(s.g, view.Omniscient) {
+		if _, err := s.g.CheckCondition(o.Name + "<1"); err != nil {
+			hidden = o.Name
+			break
+		}
+	}
+	before := saved(t, s)
+	for _, c := range []struct {
+		name string
+		do   func() (int64, error)
+		want string
+	}{
+		{"rule id not an identifier", func() (int64, error) { return s.AlertSet("Bad Rule", "cash<1.00") }, CodeInvalidParams},
+		{"empty rule id", func() (int64, error) { return s.AlertAck("") }, CodeInvalidParams},
+		{"condition syntax", func() (int64, error) { return s.AlertSet("x", "cash < 1") }, CodeInvalidCondition},
+		{"limit in the wrong unit", func() (int64, error) { return s.AlertSet("x", "customers<1.5") }, CodeInvalidCondition},
+		{"hidden observable", func() (int64, error) { return s.AlertSet("x", hidden+"<1") }, CodeUnknownObservable},
+		{"rule exists", func() (int64, error) { return s.AlertSet("quiet", "cash<1.00") }, CodeRuleExists},
+		{"delete no such rule", func() (int64, error) { return s.AlertDelete("none") }, CodeNoSuchRule},
+		{"ack no such rule", func() (int64, error) { return s.AlertAck("none") }, CodeNoSuchRule},
+		{"ack a resolved alert", func() (int64, error) { return s.AlertAck("quiet") }, CodeNotFiring},
+	} {
+		_, err := c.do()
+		if code(err) != c.want {
+			t.Errorf("%s: %v, want %s", c.name, err, c.want)
+		}
+		refused(t, s, before, err, c.want)
+	}
+	if _, err := s.AlertAck("loud"); err != nil {
+		t.Fatalf("acknowledging a firing alert: %v", err)
+	}
+	step(t, s, 1)
+	before = saved(t, s)
+	_, err := s.AlertAck("loud")
+	refused(t, s, before, err, CodeNotFiring)
+	if a := s.Alerts(view.Player); a[1].State != "acknowledged" {
+		t.Errorf("the acknowledged alert: %+v", a[1])
+	}
+}
+
+// A box action's parameters must fit the listed action's.
+//
+// @test-link [[rule_unavailable_actions_absent]]
+// @test-link [[rule_api_errors_have_stable_codes]]
+func TestActChecksTheListing(t *testing.T) {
+	s := newSession(t, fewDays, noEvents)
+	before := saved(t, s)
+	for _, c := range []struct {
+		name         string
+		kind, target string
+		params       map[string]json.RawMessage
+		want, path   string
+	}{
+		{"unknown kind", "scale_out", "app", nil, CodeActionUnavailable, ""},
+		{"unknown box", "restart", "cache", nil, CodeActionUnavailable, ""},
+		{"no size to move to", "resize", "db", size("db-1"), CodeActionUnavailable, ""},
+		{"size missing", "resize", "app", nil, CodeInvalidParams, "params.size"},
+		{"the current size", "resize", "app", size("vm-1"), CodeInvalidParams, "params.size"},
+		{"a size not allowed", "resize", "app", size("db-1"), CodeInvalidParams, "params.size"},
+		{"a size as a number", "resize", "app", map[string]json.RawMessage{"size": json.RawMessage(`2`)}, CodeInvalidParams, "params.size"},
+		{"not JSON", "resize", "app", map[string]json.RawMessage{"size": json.RawMessage(`"vm-2`)}, CodeInvalidParams, "params.size"},
+		{"a parameter not listed", "restart", "app", map[string]json.RawMessage{"force": json.RawMessage(`true`)}, CodeInvalidParams, "params.force"},
+	} {
+		_, err := s.Act(c.kind, c.target, c.params)
+		var e *Error
+		if !errors.As(err, &e) || e.Code != c.want || e.Path != c.path {
+			t.Errorf("%s: %v, want %s at %q", c.name, err, c.want, c.path)
+		}
+		refused(t, s, before, err, c.want)
+	}
+	// A size accepted is logged as given.
+	if _, err := s.Act("resize", "app", map[string]json.RawMessage{"size": json.RawMessage(` "vm-2" `)}); err != nil {
+		t.Fatal(err)
+	}
+	if got := string(s.Save().Actions[0].Params["size"]); got != `"vm-2"` {
+		t.Errorf("the logged size: %s", got)
+	}
+}
+
+// On an ended game every action and alert action is refused with
+// game_ended, carrying the result, before the listing is checked.
+//
+// @test-link [[rule_denials_visible_but_blocked]]
+// @test-link [[rule_unavailable_actions_absent]]
+// @test-link [[rule_end_of_game_result]]
+func TestEndedGameRefusesEveryAction(t *testing.T) {
+	s := newSession(t, fewDays, short...)
+	if _, err := s.AlertSet("loud", "customers>1"); err != nil {
+		t.Fatal(err)
+	}
+	step(t, s, 3600)
+	result, ok := s.Result(view.Player)
+	if !ok {
+		t.Fatal("no result")
+	}
+	before := saved(t, s)
+	for name, do := range map[string]func() (int64, error){
+		"act":              func() (int64, error) { return s.Act("restart", "app", nil) },
+		"act not listed":   func() (int64, error) { return s.Act("scale_out", "nowhere", nil) },
+		"alert_set":        func() (int64, error) { return s.AlertSet("x", "cash<1.00") },
+		"alert_set broken": func() (int64, error) { return s.AlertSet("Bad Rule", "nonsense") },
+		"alert_delete":     func() (int64, error) { return s.AlertDelete("loud") },
+		"alert_ack":        func() (int64, error) { return s.AlertAck("loud") },
+	} {
+		_, err := do()
+		var e *Error
+		if !errors.As(err, &e) || e.Code != CodeGameEnded {
+			t.Errorf("%s: %v, want game_ended", name, err)
+			continue
+		}
+		if e.Result == nil || e.Result.Outcome != result.Outcome || e.Result.Omniscient != nil {
+			t.Errorf("%s: the result carried: %+v", name, e.Result)
+		}
+		b, _ := json.Marshal(e)
+		if !strings.Contains(string(b), `"result":{"outcome":`) {
+			t.Errorf("%s: the error document: %s", name, b)
+		}
+		refused(t, s, before, err, CodeGameEnded)
+	}
+}

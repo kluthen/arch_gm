@@ -714,3 +714,12 @@ Order: chunk 17 first; 17a (new, load, replay, step, journals,
 histories, result, save) merges early so chunks 18 (in `replay.go`) and
 19 (in `session.go`, `snapshot.go`) can start on it while 17b builds
 `act`.
+
+**Chunk 17** merged 62b9b9c (17a dc0f493 / c7a701a, 17b 723ef96). Every
+Done-when item passed (37 session tests; the rules test now runs
+`presentation/session`). 17a carried `act.go` whole, since the replay
+submits each action through the session's checks. Chunk 18 started on
+17a's merge. Calls listed in the chunk's Record. Risks: about 4 MB of
+history per game; a session restored from a snapshot (chunk 19) needs
+its histories and journals.
+Figures: 1 agents, 54 tool calls, 6.4M tokens in / 63k out, max context 174k, $3.30 at API prices
