@@ -15,7 +15,7 @@ belong to the engine and are always available ([api.md](api.md) §3).
 | Parameter | `server` default | `database` default | Range | Meaning |
 |---|---|---|---|---|
 | `boot_time` | 60s | 120s | 5s–30m | time from restart, resize or OOM to `up` |
-| `base_mem_mb` | 512 | 512 | 0–RAM | memory used at idle |
+| `base_mem_mb` | 512 | 512 | 0–RAM: at most the `ram_mb` of the box's size and of every size it may be resized to (stage 3; D99) | memory used at idle |
 | `mem_per_inflight_mb` | 2 | 8 | 0–4096 | memory per request (server) or per active query (database) in flight |
 | `max_queue` | 500 | 100 | 1–100,000 | backlog beyond which requests are rejected (worker queue; database connections) |
 

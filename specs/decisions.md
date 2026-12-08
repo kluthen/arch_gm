@@ -389,3 +389,20 @@ authoritative.
   than are left, base churn counts first and dissatisfaction churn takes
   what remains,** so `N` never goes below 0 (MS §8.1). Chunk 8's call
   (`linear_hazard`); the spec named no order. Call L52. Now in: MS §8.3.
+- **D98 (2026-12-08): the daily checkpoint hashes the state once the
+  whole tick ending at a UTC midnight has run, recorded as tick t+1**
+  (wave 3 preflight, W3-b): the alerts of step 7 are in the hash, and
+  only a between-ticks state is what a snapshot restores (MS §15.4);
+  matches the save example's 86400 and 172800. Call L58. Now in:
+  MS §6.2, §6.3, §6.6; plan v9, chunk 11.
+- **D99 (2026-12-08): stage 3 checks each box's `base_mem_mb` against
+  the `ram_mb` of its size and of every size in its availability list**
+  (finding `base_mem_above_ram`, built by chunk 10): §11.1's "0–RAM"
+  was checked by nothing, and a box over its RAM restarts forever.
+  Call L59. Now in: MS §11.1, §12.1; plan v9, chunk 10.
+- **D100 (2026-12-08): `registry` imports `customers`, `money` and
+  `rng` for its interfaces, so the model packages never import
+  `registry`; `content` sits beside `sim`, imported by `cli` only**
+  (wave 3 preflight, W3-a). §5.1 said the model packages knew
+  `registry`, which would now be a cycle; none of them does. Call L57.
+  Now in: MS §5.1.
