@@ -1,0 +1,9 @@
+# Refused: a key given twice in one mapping, where YAML would keep only one.
+format: archgm/scenario
+version: 1
+events:
+  - id: night-crash
+    kind: crash
+    target: app
+    expect: unnoticed
+    target: db
