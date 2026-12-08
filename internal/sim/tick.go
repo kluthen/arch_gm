@@ -204,6 +204,7 @@ func (g *Game) flowPhase(t int64) error {
 			g.oom(st.box, t)
 		}
 	}
+	g.flowRan = true
 	if err := g.minute.Add(&g.out); err != nil {
 		return err
 	}
@@ -239,6 +240,7 @@ func (g *Game) minutePhase(t int64) error {
 		}
 	}
 	g.sample()
+	g.recordMinute()
 	g.minute.Reset()
 	return nil
 }
