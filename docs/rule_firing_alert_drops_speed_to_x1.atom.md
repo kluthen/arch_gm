@@ -8,7 +8,8 @@ parents:
   - [[req_alert_rules]]
 type: RULE
 version: 0.1
-dependents: []
+dependents:
+  - [[module_live_driver]]
 layer: BUSINESS
 ---
 

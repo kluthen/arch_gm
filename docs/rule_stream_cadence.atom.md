@@ -4,7 +4,8 @@ status: DRAFT
 tags: [v0.1, api, stream, determinism]
 parents:
   - [[req_state_stream]]
-dependents: []
+dependents:
+  - [[specification_state_stream]]
 type: RULE
 layer: BUSINESS
 version: 0.1

@@ -7,7 +7,8 @@ human_name: A slow subscriber never slows the game
 tags: [v0.1, api, stream]
 parents:
   - [[req_state_stream]]
-dependents: []
+dependents:
+  - [[specification_state_stream]]
 type: RULE
 version: 0.1
 ---

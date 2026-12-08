@@ -6,8 +6,10 @@ human_name: The author path: stepping a save file
 parents:
   - [[req_engine_api]]
 dependents:
+  - [[api_author_commands]]
   - [[rule_run_stop_conditions]]
   - [[rule_stepping_runs_past_alerts]]
+  - [[specification_command_classes]]
 type: REQUIREMENT
 layer: BUSINESS
 version: 0.1

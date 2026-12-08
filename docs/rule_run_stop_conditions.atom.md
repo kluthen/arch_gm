@@ -4,7 +4,9 @@ status: DRAFT
 type: RULE
 layer: BUSINESS
 tags: [v0.1, api, author]
-dependents: []
+dependents:
+  - [[api_author_commands]]
+  - [[specification_author_stop_conditions]]
 version: 0.1
 priority: 2
 human_name: Stop conditions for author run

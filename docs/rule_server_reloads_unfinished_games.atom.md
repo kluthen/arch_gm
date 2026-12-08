@@ -7,7 +7,8 @@ human_name: The server keeps and reloads its games
 tags: [v0.1, live-play, saves]
 parents:
   - [[req_live_play]]
-dependents: []
+dependents:
+  - [[specification_server_data_directory]]
 type: RULE
 layer: BUSINESS
 ---

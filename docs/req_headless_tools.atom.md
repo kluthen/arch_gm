@@ -9,6 +9,7 @@ dependents:
   - [[api_replay_command]]
   - [[entity_validation_report]]
   - [[module_cli_commands]]
+  - [[specification_command_classes]]
 type: REQUIREMENT
 version: 0.1
 tags: [v0.1, api, cli, author]
