@@ -458,3 +458,12 @@ is listed for the owner's end review in
   [screens/box-details/handoff.md](screens/box-details/handoff.md#states),
   [screens/costs/handoff.md](screens/costs/handoff.md#states),
   [flows/game-end/handoff.md](flows/game-end/handoff.md).
+
+- **D64 (2026-12-08): round 7's notes: charts too, and the result's
+  Loading.** ux-critic round 7 returned ALIGNED. Its notes applied: a
+  history chart's Try again is disabled while disconnected, like a
+  failed journal's; the result screen and game-end's reopening case say
+  a result reached without an `end` message shows its Loading. Now in:
+  [screens/box-details/handoff.md](screens/box-details/handoff.md#history-chart),
+  [screens/result/handoff.md](screens/result/handoff.md#states),
+  [flows/game-end/handoff.md](flows/game-end/handoff.md).

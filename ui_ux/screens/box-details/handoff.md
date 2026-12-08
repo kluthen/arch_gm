@@ -352,6 +352,10 @@ history-chart          (figure .stack)
   frame, the plot has `data-stale="true"` (`.chart[data-stale="true"]`:
   its line in ink-3), the summary gains "Not current: reconnecting.",
   and the chart stops re-reading until the state has been read again.
+  While Reconnecting or Server unreachable, a chart's Error "Try again"
+  is `aria-disabled="true"`, described by "Reconnecting…", as a failed
+  journal's (`flows/connection`, Connecting: A read fails); the chart
+  is read again once the state has been.
 
 ## Focus and Keyboard
 

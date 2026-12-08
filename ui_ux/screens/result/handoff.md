@@ -199,8 +199,10 @@ screen and a short form for home's status line (the games listing's
 - **Loading:** The header with a `.skeleton` context line, a
   `.skeleton` block in the outcome's place, then skeleton rows in each
   section; "Loading…" after `--skeleton-label-after`. When the result
-  replaces a live game screen it comes with the `end` message, so there
-  is no loading.
+  replaces a live game screen at its `end` message, it comes with that
+  message, so there is no loading. A result that replaces a game screen
+  without one (found ended on reconnection or on reopening the game's
+  address) is read and shows this state.
 - **Error:** "Could not load the result." and a `.btn` "Try again", in
   place of the sections; Back to games stays.
 - **Not ended:** The game exists and has not ended: `.empty-state` "This

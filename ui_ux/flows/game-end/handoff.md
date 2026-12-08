@@ -79,7 +79,9 @@ flowchart TD
     not an error.
   - **Reopening the game's address.** `/games/{id}` reloaded or reopened
     while the tab still holds the game's lease, and the game found
-    ended: the result opens in its place (proposed), as at a live end.
+    ended: the result opens in its place (proposed), as at a live end,
+    except that it is read, with its Loading state (`screens/result`,
+    States: Loading).
 
 ## Routing Rules
 
