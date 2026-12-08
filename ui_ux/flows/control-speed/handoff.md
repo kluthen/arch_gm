@@ -25,7 +25,7 @@ flowchart TD
   U -->|yes| H
   U -->|no| P[run-until popover] -->|Run| V[PUT speed max + until] --> D
   P -->|Cancel / Escape| A
-  H -->|Acknowledge last holding alert| Q[popover closes; options free; speed stays x1]
+  H -->|last holding alert acknowledged, deleted or resolved| Q[popover closes; options free; speed stays x1]
   H -->|See rules| T[screens/game: Alerts tab]
   E -->|alert fires| X[drop to x1: reason line, alert strip row]
   E -->|bound reached| Y[back at x1: reason line]
@@ -56,13 +56,15 @@ flowchart TD
 
 - **Trigger.** The sixth `.seg-option`, "Run until", with
   `aria-haspopup="dialog"`. When not held, activating it opens the
-  run-until popover under it (`.popover`, `role="dialog"`, labelled
-  "Run until"); `aria-expanded="true"` while open. It is pressed while
-  the target is run until.
+  run-until popover under it (`.popover`, `role="dialog"`,
+  `aria-labelledby` its heading); `aria-expanded="true"` while open. It
+  is pressed while the target is run until.
+- **Popover heading.** `h3` "Run until", its words a `.term` (the
+  glossary's "run until"). It labels the popover and the bound choice.
 - **Popover text.** First line: "As fast as this computer allows, until
   an alert fires or the bound is reached. Then back to x1."
-- **Bound choice.** A `fieldset` (legend "Run until", `.visually-hidden`)
-  of two radios:
+- **Bound choice.** A `fieldset` with no legend, `aria-labelledby` the
+  popover heading, of two radios:
   - **End of the month.** "The end of the month", checked by default.
   - **Chosen instant.** "A chosen instant". Choosing it shows two
     `.field`s side by side: "Date (UTC)" (`.input`, `type="date"`) and
@@ -114,10 +116,12 @@ does not decide them.
     .btn-sm`), which behaves as the alert strip's Acknowledge.
   - **See rules.** `.btn .btn-quiet .btn-sm` "See rules": closes the
     popover and shows the Alerts tab.
-  - **Released.** When the last holding alert is acknowledged (here,
-    in the strip, or by its rule's deletion), the popover closes, the
-    options lose `data-held`, and focus returns to the option that
-    opened it. Nothing is sent: the player chooses the speed.
+  - **Released.** The popover drops each alert's row as it stops
+    holding: acknowledged (here or in the strip), its rule deleted, or
+    resolved by itself. When no alert holds the speed any more, the
+    popover closes, the options lose `data-held`, and focus returns to
+    the speed option that opened it, whichever way the last one went.
+    Nothing is sent: the player chooses the speed.
 - **Held reason line.** While held, when no drop line is showing (the
   alert fired at x1, or the screen was opened on a held game): "‖ Held
   at x1 by alert app-nodata." or "‖ Held at x1 by alerts app-nodata and
@@ -136,6 +140,13 @@ does not decide them.
   its attention (`screens/game`, Alert Strip). The line keeps this text
   for as long as the speed is held, so the cause stays readable for a
   returning player; it changes to the released line when the hold ends.
+- **Hold ended by resolution.** When the last holding alert resolves by
+  itself, the line keeps naming it and adds when it resolved: "x1 since
+  alert app-nodata fired at 03:00:00 UTC. It resolved at 03:25:00 UTC."
+  (both times per [Formats](../../screens/game/handoff.md#formats):
+  Short time). The same applies after a Held reason line. It stays
+  until the player's next speed change, so a player back from an
+  interruption sees why the game is at x1 though the strip is empty.
 - **Already at x1.** An alert that fires at x1 changes no speed; the
   options become held and the reason line reads as Held.
 
@@ -169,9 +180,12 @@ does not decide them.
 
 ## Reason Lines
 
-The `.speed-reason` line, from the `speed` messages' reasons. (proposed:
-the reasons come from a closed list naming the player's change, an
-alert's drop with its rule ids, a run-until bound, join and leave.)
+The `.speed-reason` line, from the `speed` messages' reasons and from
+the `alert` messages: a release (by acknowledgement, deletion or
+resolution) changes no speed and sends no `speed` message, so its line
+comes from the `alert` message that ends the hold. (proposed: the
+reasons come from a closed list naming the player's change, an alert's
+drop with its rule ids, a run-until bound, join and leave.)
 
 | Reason | Line |
 |---|---|
@@ -182,6 +196,7 @@ alert's drop with its rule ids, a run-until bound, join and leave.)
 | An alert fires at x1, or the game opens held | "‖ Held at x1 by alert app-nodata." |
 | Released by acknowledgement | "Released: alert app-nodata acknowledged. Choose a speed." |
 | Released by deleting the rule | "Released: rule app-nodata deleted. Choose a speed." |
+| Released by the alert resolving | "x1 since alert app-nodata fired at 03:00:00 UTC. It resolved at 03:25:00 UTC." |
 | A run-until bound | "Run until reached the end of the month. Back at x1." |
 | Leave | (no line: the screen leaves or shows Game left) |
 

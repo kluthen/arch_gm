@@ -24,7 +24,7 @@ tip (.tip, aria-hidden=true; rendered at the end of body, at --z-tip; one at a t
   tip-text "{definition}"
   tip-note (.ink-2; for a game term only) "This game's word, not the trade's."
 
-drawer-glossary (.drawer; role=dialog, aria-modal=false, labelled by its h2; in .layout-game-body)
+drawer-glossary (div.drawer; role=dialog, aria-modal=false, aria-labelledby its h2; in .layout-game-body)
   drawer-head (.drawer-head)
     h2 "Terms"
     close (.btn .btn-quiet .btn-sm) "Close"
@@ -99,8 +99,10 @@ drawer-glossary (.drawer; role=dialog, aria-modal=false, labelled by its h2; in 
   the "Terms" item of the top bar's View menu
   ([screens/game](../game/handoff.md#top-bar), Top Bar: View menu),
   which does the same.
-- **Drawer frame.** `.drawer` with `.drawer-head`: `h2` "Terms" and
-  "Close" (`.btn .btn-quiet .btn-sm`). Non-modal: the map behind its
+- **Drawer frame.** `div.drawer` with `role="dialog"`,
+  `aria-modal="false"` and `aria-labelledby` its `h2`, as the briefing
+  drawer. `.drawer-head`: `h2` "Terms" and "Close" (`.btn .btn-quiet
+  .btn-sm`). Non-modal: the map behind its
   right part, the rail, the top bar and the alert strip keep working
   while it is open. Enters as `.drawer` does (`--ease-out-base`).
 - **Drawer lead.** `.ink-2`: "Every game term on screen, with its
@@ -182,7 +184,7 @@ The definitions, verbatim:
 | firing | An alert whose condition holds. Firing drops the speed to x1 and holds it there until you acknowledge it. | |
 | game status | Where a game stands: waiting for its player (nobody is playing it, so its clock is stopped), being played, or ended. | yes |
 | game time | The date and time inside the game, in UTC, as opposed to real time. At x100, a minute of real time is 100 minutes of game time. | yes |
-| held | The speed kept at x1 by a firing alert nobody has acknowledged. Faster speeds and run until come back once it is acknowledged or its rule deleted. | yes |
+| held | The speed kept at x1 by a firing alert nobody has acknowledged. Faster speeds and run until come back once it is acknowledged, its rule deleted, or it resolves. | yes |
 | hosting | What the provider charges for the boxes: each box's size at its monthly price. | |
 | lease | This browser's claim on a game, kept alive by its connection. Once the connection has been gone for 30 seconds, the lease expires and the game is left. | |
 | leaving the game | The only way to stop the clock. Nobody plays, nothing happens, and the game resumes where it was left. | |
@@ -249,13 +251,17 @@ The definitions, verbatim:
 ### Per Screen and Region
 
 - **Game screen** ([screens/game](../game/handoff.md)):
-  - **Top bar.** "speed" on the speed control's group label "Speed";
-    "run until" on the run-until popover's heading; "held" on the held
-    explanation's heading. The clock, the title button (which opens the
-    briefing), "Terms", "Projection", the View menu at compact and its
-    items, and "Leave game" carry none ("leaving the game" is in the
-    drawer).
-  - **Banners.** "watching" on the Watching banner's lead word.
+  - **Top bar.** "speed" on "achieved" in the speed readout; "held" on
+    "Held" in the held reason line. The speed control's options carry
+    none (controls), and its group label "Speed" is not shown. The
+    clock, the title button (which opens the briefing), "Terms",
+    "Projection", the View menu at compact and its items, and "Leave
+    game" carry none ("leaving the game" is in the drawer).
+  - **Speed popovers.** Each popover is its own panel: "run until" on
+    the run-until popover's heading "Run until"; "held" on "held" in
+    the held explanation's heading "Speed held at x1".
+  - **Banners.** "watching" on "Watching", the Watching banner's lead
+    word.
   - **Alert strip.** "held" on "Holds" in the first row's "Holds speed
     at x1". Nothing else: the strip claims attention, and each trigger
     would be a tab stop between the player and Acknowledge.
@@ -269,23 +275,28 @@ The definitions, verbatim:
     "overdraft" on the word "overdraft" in the cash stat's sub-line.
   - **Rail objectives.** "objective" on the heading "Objectives".
 - **Box details** ([screens/box-details](../box-details/handoff.md)):
-  - **Box tab.** "box" in the empty text ("Select a box on the map…");
-    "size" on the "Size" label; "vCPU" on the specs' "vCPU" label;
-    "utilisation" on the gauges' heading;
-    "metric" on the history heading when it names metrics; "action" on
-    the actions heading; "locked action" on the inert "more options
-    locked" entry (it is not a control).
-  - **Resize dialog.** "resize" on the dialog's title.
+  - **Box tab.** "box" on "box" in the empty text "No box selected.";
+    "utilisation" on the gauges' heading "Utilisation"; "action" on the
+    actions heading "Actions"; "locked action" on the inert "More
+    options locked" entry (it is not a control); "alert rule" on "alert
+    rules" in the no-rule line "No alert rules on this box." (with
+    rules, that line is a link and carries none); "size" on the "Size"
+    heading; "vCPU" on the specs' "vCPU" label. The history charts'
+    captions carry none ("utilisation" is marked above).
+  - **Resize dialog.** None: its title is the action's label as the
+    server words it ("resize" is in the drawer).
 - **Costs** ([screens/costs](../costs/handoff.md)):
   - **Costs tab.** "monthly cost" on the heading "Monthly cost";
-    "hosting" on the hosting label; "recurring expense"
-    on the expenses heading; "unbilled hosting" on its label; "ledger"
-    on the ledger's heading.
+    "hosting" on the hosting table's caption "Hosting"; "recurring
+    expense" on the expenses table's caption "Recurring expenses";
+    "unbilled hosting" on its heading "Unbilled hosting"; "ledger" on
+    the ledger's heading "Ledger".
 - **Customers and cash**
   ([screens/customers-and-cash](../customers-and-cash/handoff.md)):
-  - **Customers tab.** "customer" on its heading; "segment" on the
-    per-segment heading or label; "MRR", "cash" and "overdraft" on their
-    labels.
+  - **Customers tab.** "customer" on its heading "Customers"; "segment"
+    on the heading "Segments"; "MRR" and "cash" on their headings;
+    "overdraft" on the "Overdraft" label; "bankruptcy" on "Bankruptcy"
+    in the bankruptcy sentence.
 - **Alert rules** ([screens/alert-rules](../alert-rules/handoff.md)):
   - **Alerts tab.** "alert rule" on the heading "Alert rules"; "alert",
     "resolved", "firing" and "acknowledge" in the states key; "held" on
@@ -293,22 +304,22 @@ The definitions, verbatim:
     heading "Alert log".
 - **Briefing** ([screens/briefing](../briefing/handoff.md)):
   - **Briefing page and drawer.** "briefing" on the "Briefing" heading;
-    "objective" on the "Objectives" heading; "scenario" where the page
-    names it in a label. The briefing's own text carries none.
+    "objective" on the "Objectives" heading; on the page only,
+    "scenario" on the eyebrow "Scenario". The briefing's own text
+    carries none.
 - **Home** ([screens/home](../home/handoff.md)):
   - **Games list.** "game status" on the column head "Status"; "game
-    time" on the column head "Game time"; "lease" in the note on a game
-    held by a browser lease; "watching" on the status of a game played
-    elsewhere when it is a label, not a button. "Review" is a control
-    and carries none ("review" is in the drawer).
+    time" on the column head "Game time". The status chips and lines
+    carry none, and "Watch" and "Review" are controls ("lease",
+    "watching" and "review" are in the drawer).
   - **Scenarios.** "scenario" on the heading "Scenarios".
 - **Result** ([screens/result](../result/handoff.md)):
-  - **Result page.** "result" on the page heading; "objective" on the
-    objectives heading; "bankruptcy" in the outcome's reason when the
-    game was lost by it; "churn" on the customers-lost heading (worded
-    "Customers lost (churn)", proposed); "base churn" on that cause's
-    label; "customers won" on the row label "Won"; "customers not won"
-    on its label; "MRR" and "cash" on their labels.
+  - **Result page.** "result" on the eyebrow "Result"; "objective" on
+    the heading "Objectives"; "customers won" on the row label "Won";
+    "customers not won" on the row label "Not won"; "MRR" on the row
+    label "MRR at the start"; "cash" on the label "Cash at the end";
+    "unbilled hosting" on the label "Unbilled hosting at the end". The
+    outcome's reason sentence carries none.
 - **Glossary drawer.** None: it is the definitions.
 
 ## Focus and Keyboard

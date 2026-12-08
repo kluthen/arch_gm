@@ -7,17 +7,22 @@ refuses something. The steps and the words are in
 
 ## Whom It Serves
 
-U1, the Learner, first. A student's laptop sleeps, the class Wi-Fi
-hiccups, the teacher restarts the game server between two exercises.
+U1, the Learner, first. Each student plays on their own machine, the
+browser talking to a game server on the same machine, so the network
+between them rarely fails: what breaks the connection is mostly the
+server stopping or restarting, because the student stopped it, it
+crashed, or it was updated, and sometimes a laptop that went to sleep.
 None of that is the lesson, and none of it may cost the student their
 game or their trust in what the screen shows. This protects U1.G1 (see
 why a service fails): a screen that silently showed stale figures would
 teach the wrong cause; and U1.G2 (practise trade-offs under incomplete
 information): the incompleteness must be the game's, never the UI's.
 
-U2, the Teacher-Author, who runs the server in a classroom, needs the
-screen to say plainly when the server is gone ("Is the game server
-still running?") so the class is not stuck guessing. U3, the Curious
+U2, the Teacher-Author, runs their own server like each student,
+projecting their screen to the class. Every one of these screens needs
+to say plainly when its server is gone ("Is the game server still
+running?"), so neither a student nor the class watching the projector
+is stuck guessing. U3, the Curious
 Player, alone at home, needs every refusal in words, since there is no
 teacher to decode an error code.
 
@@ -53,8 +58,9 @@ nothing would hide it from a screen-reader user.
 ## Retrying, and When to Stop
 
 Reconnection is automatic, at once and then with a growing delay up to
-every ten seconds, without end: a classroom server that comes back
-after five minutes should find the screen still trying. When the
+every ten seconds, without end: a server that is restarted or updated
+and comes back after five minutes should find the screen still trying.
+When the
 server does not answer at all, the banner turns from "Reconnecting" to
 "Server unreachable", naming the address and the next try, with a
 "Retry now" for the student who has just restarted it. Attempts stop

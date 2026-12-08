@@ -54,8 +54,11 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
 
 - **Order.** The order above is fixed: what the box is, what the player's
   action is doing to it, how it is doing, what can be done, then the
-  slower reading. Actions sit above the fold at `bp-min` × `bp-short`
-  whenever no action is in progress.
+  slower reading. In the default display mode, the actions sit above
+  the fold at `bp-min` × `bp-short` whenever no action is in progress.
+  In Projection mode at compact, with a firing alert row in the strip,
+  the actions may need a scroll; the panel's one scroll keeps them
+  next after the gauges.
 - **One scroll.** The whole panel scrolls inside `.layout-rail-scroll`;
   no part of it scrolls on its own, and the dialog is outside the rail.
 
@@ -71,7 +74,7 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   did not send.
 - **No box selected.** `box-none`, `.empty-state`: "No box selected.
   Select a box on the map to see its gauges, its actions and its
-  history."
+  history." The word "box" in "No box selected." is a `.term` (box).
 - **Kind tag.** `.kind-tag` with the box's kind in words: `server`
   "server", `database` "database"; any other kind shows its id. The
   uppercase comes from `.kind-tag`, not the string.
@@ -96,9 +99,10 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   `.gauge`, with the same data and states as the box's gauges on the map
   ([screens/game](../game/handoff.md)): last value "23%", the whisker
   from the frame's min to max, "⊘ no data" on a hatched track for no
-  data, `data-state="alert"` and "▲" while one of the player's rules on
-  that metric is firing. The panel head "Utilisation" is marked as a
-  term.
+  data, `data-state="alert"` while one of the player's rules on that
+  metric is firing, with "▲" before the value while its alert is
+  unacknowledged and "△" once acknowledged. The panel head
+  "Utilisation" is marked as a term.
   - **Range line.** Under each gauge, `.stat-sub`: "Range 18 to 31%"
     from the frame's min and max, per
     [screens/game](../game/handoff.md#formats) (Formats: Percentage);
@@ -142,12 +146,14 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   on this box, or another box is selected. Never retried.
 - **Alert rules line.** `rules-line`, counting the player's rules whose
   condition names this box's `cpu` or `mem`:
-  - **No rule.** `p .ink-2` "No alert rules on this box."
+  - **No rule.** `p .ink-2` "No alert rules on this box.", the words
+    "alert rules" marked as a term (alert rule).
   - **Rules.** `.link` "Alert rules on this box: 2", then, when any
     applies, " · ▲ 1 firing" (firing, unacknowledged) and " · △ 1
     acknowledged". It opens the Alerts tab
-    ([screens/alert-rules](../alert-rules/handoff.md)). "Alert rules" is
-    marked as a term.
+    ([screens/alert-rules](../alert-rules/handoff.md)). A link's own
+    words carry no term (`screens/glossary`, The Marking Rules: Never
+    on a control's own label).
 - **New rule on this box.** `.btn .btn-quiet .btn-sm` "New rule on this
   box": opens the Alerts tab's new-rule form with the observable
   prefilled to this box's CPU (`app.cpu`).

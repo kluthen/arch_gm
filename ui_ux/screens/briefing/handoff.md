@@ -12,7 +12,7 @@ non-modal drawer over the map column. The reasoning is in
 main.layout-page                              (route /scenarios/{id})
   banner slot                                 (Server unreachable only: the connection flow's banner)
   header.stack
-    p.caps.ink-3  "Scenario"
+    p.caps.ink-3  "Scenario"                  (.term: scenario)
     h1.page-title  title                      (tabindex -1)
     p.ink-2  company · dates                  (dates in .data)
   section.stack  briefing-section
@@ -28,7 +28,8 @@ main.layout-page                              (route /scenarios/{id})
       a.btn  "Back"                           (href /)
     p.field-error  start error                (role=alert; only when the start failed)
 
-aside.drawer  drawer-briefing                 (in game: inside .layout-game-body, over the map column)
+div.drawer  drawer-briefing                   (in game: inside .layout-game-body, over the map column;
+                                               role=dialog, aria-modal=false, aria-labelledby its h2)
   .drawer-head
     h2  "Briefing"                            (.term: briefing; tabindex -1)
     button.btn.btn-quiet.btn-sm  "Close"
@@ -56,7 +57,8 @@ aside.drawer  drawer-briefing                 (in game: inside .layout-game-body
 
 ### Page
 
-- **Eyebrow.** `p.caps.ink-3` "Scenario".
+- **Eyebrow.** `p.caps.ink-3` "Scenario", marked as a `.term`
+  (scenario).
 - **Title.** `h1.page-title`, the scenario's `title` ("First server").
 - **Company and dates.** `p.ink-2`: the `company`, " · ", then "Mon
   2027-01-04 → Mon 2027-02-15" in `.data` (weekday and date of `start`
@@ -88,9 +90,10 @@ aside.drawer  drawer-briefing                 (in game: inside .layout-game-body
   `aria-expanded` and `aria-controls="drawer-briefing"`; and the "Read
   the briefing" link of the `game_started` notice. There is no separate
   "Briefing" button.
-- **Drawer role.** `aside` with `aria-labelledby` its heading; not a
-  dialog and not modal: the map, the rail, the top bar and the alert
-  strip stay usable while it is open.
+- **Drawer role.** `role="dialog"` with `aria-modal="false"` and
+  `aria-labelledby` its heading, as the glossary drawer: non-modal, so
+  the map, the rail, the top bar and the alert strip stay usable while
+  it is open.
 - **Drawer heading.** `h2` "Briefing", marked as a `.term`.
 - **Close.** `button.btn.btn-quiet.btn-sm` "Close", accessible name
   "Close the briefing".

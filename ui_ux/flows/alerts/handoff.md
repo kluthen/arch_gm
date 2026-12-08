@@ -170,11 +170,13 @@ in either order; the UI applies both and depends on neither order.
   gauge return to their default; the tab badge counts one less if it
   was counted; the log gains "● resolved".
 - **The speed.** An unacknowledged alert that resolves stops holding the
-  speed; the speed stays at x1 until the player sets it. The speed
-  control's reason line still names the alert that dropped it
-  ([flows/control-speed](../control-speed/handoff.md)), so a player back
-  from an interruption sees why the game is at x1 even though the strip
-  is empty.
+  speed; the speed stays at x1 until the player sets it. The held
+  explanation drops the alert, and closes when no alert holds the speed
+  any more. When it was the last holding alert, the speed control's
+  reason line keeps naming it and says when it resolved
+  ([flows/control-speed](../control-speed/handoff.md#drop-to-x1): Hold
+  ended by resolution), so a player back from an interruption sees why
+  the game is at x1 even though the strip is empty.
 - **While a control was in use.** If the player was about to
   acknowledge it, the Acknowledge button disappears; focus, if it was
   on it, goes to the rule's id.

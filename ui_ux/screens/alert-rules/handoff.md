@@ -233,8 +233,9 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   - "Rule": the rule id, `.data`, plain text (a deleted rule no longer
     exists, so ids are never links);
   - "Change": "▲ fired", "● resolved", "△ acknowledged" or "rule
-    deleted", glyph and word in `.ink-1`, never a chip (the solid tag
-    belongs to a live firing alert only);
+    deleted", glyph and word in `.ink-1`: the cell carries `.ink-1`,
+    overriding the table's default ink-2 for its cells; never a chip
+    (the solid tag belongs to a live firing alert only);
   - "Observed" (`td.num`): the observed value as on the observed line,
     "⊘ no data" for no data, and an empty cell when the entry carries
     no value.

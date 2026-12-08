@@ -22,8 +22,11 @@ games table with an "empty" message would put a dead block above the
 only thing they can act on.
 
 U2, the Teacher-Author, uses home for U2.G3 (show a game to a group): a
-teacher opens the projector's browser, finds the game a student or an
-agent is playing, and watches it. That is why "Watch" is a first-class
+teacher, on the laptop driving the projector, opens a game played in
+another window of that machine (by the teacher at the command line, or
+by an agent) and watches it, read-only.
+The server is local to each machine, so a student's game is watched on
+that student's own machine, not across the room. That is why "Watch" is a first-class
 row action and why a game being played says who holds it, in so far as
 the server knows.
 
@@ -75,7 +78,7 @@ server itself does not refuse to delete a game someone plays.
 ## Order and Freshness
 
 Games being played come first because they are the ones changing; a
-teacher looking for the class's live game finds it at the top. Waiting
+teacher looking for the game they are showing finds it at the top. Waiting
 games come next, since they are the ones a student resumes, and ended
 games last. Within each group the newest game comes first (proposed:
 the listing has no creation time, so the number at the end of the game

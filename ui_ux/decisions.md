@@ -262,3 +262,35 @@ is listed for the owner's end review in
   newest no-data spells; a displayed chart re-reads new minutes at most
   once a second. Now in:
   [screens/box-details/handoff.md](screens/box-details/handoff.md#history-chart).
+
+- **D40 (2026-12-08): segment counts refresh on customer notices.** The
+  UI re-reads the state on each `customers_lost` and `customers_won`
+  notice too, so a segment's count never disagrees with the total or
+  its chart. Fixes the provisional design of Q13. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#stream-to-screen).
+
+- **D41 (2026-12-08): an in-page control stops the dots.** A
+  "Moving dots" toggle (`aria-pressed`, fixed label) in the map key,
+  remembered per browser; its default follows the reduced-motion
+  setting, and the player's choice wins. WCAG 2.2.2
+  needs a way to stop decorative motion on the page, not only in the
+  system's settings. Now in: [motion.md](motion.md#decorative-dots),
+  [screens/game/handoff.md](screens/game/handoff.md#map).
+
+- **D42 (2026-12-08): a hold that ends by the alert resolving.** The
+  reason line keeps naming the alert and adds when it resolved ("x1
+  since alert app-nodata fired at 03:00:00 UTC. It resolved at
+  03:25:00 UTC."); the held explanation drops each alert as it resolves
+  and closes when none holds. Reason lines come from `speed` and
+  `alert` messages both. Now in:
+  [flows/control-speed/handoff.md](flows/control-speed/handoff.md).
+
+- **D43 (2026-12-08): the screens decide which terms are shown.** The
+  glossary's marking list follows what each screen shows; "run until"
+  gets a visible home: the run-until popover's heading, a term. Now in:
+  [screens/glossary/handoff.md](screens/glossary/handoff.md),
+  [flows/control-speed/handoff.md](flows/control-speed/handoff.md).
+
+- **D44 (2026-12-08): one drawer pattern.** Both drawers are
+  `role="dialog"` with `aria-modal="false"`, labelled by their heading.
+  Now in: [screens/game/handoff.md](screens/game/handoff.md#layout-tree).

@@ -51,6 +51,10 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 - **Segment.** One `section` per segment, `id` "segment-" + its id:
   - **Segment head.** `h3` the segment's label ("Small businesses");
     `.panel-figure` its customers ("10"), `aria-label` "10 customers".
+    The count is the state's, re-read on each customers lost or won
+    notice as the map segment's is
+    ([screens/game](../game/handoff.md#stream-to-screen), Stream to
+    Screen: State re-read), so it agrees with the map and the total.
   - **Price.** `dl` row "Price", "$49.00 a month per customer": the
     segment's price as sent.
   - **Local time.** `dl` row "Local time", "10:42 (UTC+01:00)": the game

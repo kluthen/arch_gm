@@ -17,7 +17,7 @@ main.layout-page                              (route /games/{id}/result)
     h1  outcome word                          (.hero-title; .text-ok or .text-crit; tabindex -1)
     p  reason sentence                        (--text-lg)
   section.stack  result-objectives
-    h2.caps.ink-3  "Objectives"               (.term: objective status)
+    h2.caps.ink-3  "Objectives"               (.term: objective)
     ol.stack  objective rows
       li.spread  objective words | status chip
         p.ink-2  unresolved note              (unresolved only)
@@ -59,7 +59,7 @@ main.layout-page                              (route /games/{id}/result)
 ### Objectives
 
 - **Objectives heading.** `h2.caps.ink-3` "Objectives", marked as a
-  `.term` (objective status).
+  `.term` (objective).
 - **Objective row.** An `li.spread`, one per objective, in the
   scenario's order, numbered as on the briefing: the objective's words
   (per the briefing screen's

@@ -15,8 +15,10 @@ it at x1. The second moment is the commoner one over a course, which is
 why home puts the games first when there are any.
 
 U2, the Teacher-Author, uses the same entry for U2.G3 (show a game to a
-group): open the UI on the projector's machine, find the game being
-played, watch it; or review an ended game with the class afterwards.
+group): on their own machine, projected to the class, open the UI of
+their own server, find the game being played there (in another tab, or
+by an agent), watch it; or review an ended game with the class
+afterwards.
 U3, the Curious Player, takes the first-visit path alone, and the
 briefing is their first explanation of the game (U3.G1).
 
@@ -57,13 +59,17 @@ they would want to see.
 
 Opening a game someone else plays shows it read-only. There is no
 "take over": the access model gives a game one player, and a teacher
-opening a student's game on the projector must not be able to snatch
-it by a misplaced click. Joining a watched game after its player leaves
+projecting a game played in another tab or by an agent must not be
+able to snatch it by a misplaced click. Joining a watched game after
+its player leaves
 is offered on the game screen, by the leave-and-watch flow.
 
 ## An Unreachable Server
 
-The server runs on the student's own machine or the class's; when it
-stops answering, every page says so in the same banner, keeps what it
+The server runs on the student's own machine, beside the browser; in a
+class, each student runs their own and the teacher projects theirs. It
+rarely becomes unreachable through the network: it stops answering when
+it was stopped, restarted, updated or crashed. When it stops answering,
+every page says so in the same banner, keeps what it
 showed, and makes the actions that would send a request unavailable
 with a reason, rather than letting a press fail silently.

@@ -36,15 +36,17 @@ div.layout-game                                  (whole viewport)
   div.layout-game-body
     main.layout-stage                             region "stage"
       section              region "map"
-        svg.map-canvas     segments, lines, boxes
-        p map-key          one line under the SVG: the map's glyphs and their terms
+        svg.map-canvas     segments (g.map-segment-hit), lines, boxes (g.map-box-hit)
+        p map-key          one line under the SVG: the map's glyphs and their terms,
+                           then the dots toggle (.btn .btn-quiet .btn-sm, aria-pressed)
       section              region "notices-strip": head + ol of .notice-row
     aside.layout-rail                             region "rail"
       section rail-summary     2×2 div.stat
       section rail-objectives  .panel: head "Objectives" + ol of objectives
       div.tabs                 rail-tabs: Box · Costs · Customers · Alerts
       div.layout-rail-scroll   the selected tab's panel (sibling screens)
-    aside.drawer           drawer-briefing or drawer-glossary (one at a time, over the stage)
+    div.drawer             drawer-briefing or drawer-glossary (one at a time, over the stage;
+                           role=dialog, aria-modal=false, aria-labelledby its heading)
     div.popover            run-until popover, held explanation (anchored to the speed group);
                            the View menu (anchored to its button, compact only)
 ```
@@ -65,6 +67,11 @@ div.layout-game                                  (whole viewport)
 - **Drawers.** A drawer opens inside `.layout-game-body`, over the stage
   and never over the top bar or the alert strip (`--z-drawer` is below
   both). Only one drawer is open at a time: opening one closes the other.
+  Both follow one pattern: a `div.drawer` with `role="dialog"`,
+  `aria-modal="false"` and `aria-labelledby` its heading; non-modal, so
+  the rest of the screen stays usable while it is open
+  (`screens/briefing`, In-game Drawer; `screens/glossary`, Glossary
+  Drawer).
 
 ## Components and Content
 
@@ -182,7 +189,8 @@ appears.
   + "This game is being played elsewhere: from the command line, by an
   agent or in another tab. You see what its player sees; you cannot
   change anything." Action: "Back to games" (`.btn .btn-quiet
-  .btn-sm`, to `/`).
+  .btn-sm`, to `/`). The lead's word "Watching" is a `.term` (the
+  glossary's "watching").
 - **Waiting banner.** `.banner .banner-info`, when the game has no
   player and has not ended: "○" + lead "Waiting for its player." +
   "Nobody is playing this game: its clock is stopped." When it follows
@@ -242,7 +250,9 @@ strip at once.
   - **Fired.** In `.alert-row-meta`: "fired 14:12:00 UTC", or "fired
     Mon 01-11 14:12:00 UTC" when it fired on an earlier game day
     ([Formats](#formats): Short time).
-  - **Hold.** In `.alert-row-meta`: "‖ Holds speed at x1".
+  - **Hold.** In `.alert-row-meta`: "‖ Holds speed at x1". On the
+    first row only, "Holds" is a `.term` (the glossary's "held"); on
+    the others it is plain text.
   - **Actions.** In `.alert-row-actions`: "Acknowledge" (`.btn
     .btn-alert .btn-sm`) and "Rules" (`.btn .btn-quiet .btn-sm`, opens
     the Alerts tab).
@@ -294,6 +304,18 @@ listing the lines.
   glyphs and separators are not. It is the map's only place for
   definitions: nothing inside the SVG is a term trigger. It shows
   whatever the map holds, from entry on.
+  - **Dots toggle.** At the line's end, a `.btn .btn-quiet .btn-sm`
+    with a fixed label, "Moving dots", and `aria-pressed` (`"true"`
+    while the player's choice is that they move, `"false"` while the
+    player has stopped them); a screen reader reads "Moving dots,
+    toggle button, pressed". The pressed state follows
+    the player's choice, not whether the dots move at that moment (they
+    also stand still when the game is not running). The choice is
+    stored in `localStorage` under `archgm.dots` (`moving` or
+    `stopped`). With nothing stored, it follows
+    `prefers-reduced-motion`: stopped when reduced motion is asked,
+    moving otherwise. It changes nothing in the game, so it is present
+    in every mode, Watching and Ended included.
 - **Fit.** The drawing scales down uniformly to fit the region, never
   below `--map-scale-min`; below that the region scrolls. It never
   scales above 1. No pan, no zoom.
@@ -337,8 +359,10 @@ listing the lines.
   31%, with minutes of no data". Alert: "Alert firing: app-nodata." or
   "Alert acknowledged: app-nodata." Action: "Restarting, up at
   10:42:30 UTC." Not current: the gauges read "last known CPU 23%".
-- **Segment.** A `g` with `role="button"` and no `aria-pressed`, around
-  `rect.map-segment` (dashed): `text.map-kind` "CUSTOMERS",
+- **Segment.** A `g.map-segment-hit`, `role="button"`, no
+  `aria-pressed`, holding in order: `rect.map-focus` (drawn outside the
+  segment on `:focus-visible`, as on the box), `rect.map-segment`
+  (dashed), then the content: `text.map-kind` "CUSTOMERS",
   `text.map-name` "Small businesses", `text.map-sub` "10 customers",
   `text.map-sub` "15:20 local (UTC+01:00)". Activating it opens the
   Customers tab at that segment ([Tab Switching](#tab-switching)); a
@@ -356,9 +380,10 @@ listing the lines.
   `--flow-dot-gap`, travelling at `--flow-dot-speed` from the customers'
   end towards the database, by one shared animation-frame loop. They
   move only while the game's status is running, this tab is visible,
-  and reduced motion is not asked; otherwise they stand still, evenly
-  spaced. They are `aria-hidden`. Rules: [motion.md](../../motion.md),
-  Decorative Dots.
+  and the map key's dots toggle is at moving ([Map](#map): Map key),
+  whose default follows reduced motion; otherwise they stand still,
+  evenly spaced. They are `aria-hidden`. Rules:
+  [motion.md](../../motion.md), Decorative Dots.
 - **Selection.** Activating a box selects it (`data-selected`,
   `aria-pressed="true"`) and opens the Box tab; activating the selected
   box, or Escape, deselects it. At most one box is selected. No box is
@@ -492,8 +517,8 @@ rules.
   changes the game is absent from the DOM, not disabled. The speed
   readout and reason line stay; the alert strip shows its rows with
   "Rules" and without "Acknowledge". The title button, Terms,
-  Projection (the View menu at compact), the tabs, box selection and
-  every read stay.
+  Projection (the View menu at compact), the map key's dots toggle, the
+  tabs, box selection and every read stay.
 - **Waiting for its player.** The game has no player (and this tab
   holds no lease): as Watching, with the Waiting banner and its Join
   game.
@@ -527,8 +552,10 @@ chart (`screens/box-details`, History Chart) shows every minute instead.
   carries a `nodata_minutes` field for the observable and it is above
   0; without that field the mark is never shown.
 - **Alert.** `data-state="alert"` while a rule on this observable is
-  firing, acknowledged or not: amber fill, "▲" before the value
-  ("▲ 92%"). When the observable has no data, `nodata` wins: the hatched
+  firing, acknowledged or not: amber fill, and before the value "▲"
+  while the alert is unacknowledged ("▲ 92%"), "△" once it is
+  acknowledged ("△ 92%"), as on the box's header and in the map key.
+  When the observable has no data, `nodata` wins: the hatched
   track and "⊘ no data" show, and the box's edge and header glyph carry
   the alert.
 - **No-data alert.** When the rule firing on this observable is a "no
@@ -559,9 +586,12 @@ are applied (`flows/connection`, Connecting).
 - **Ledger message.** Passed to the Costs and Customers panels.
 - **End message.** The game-end flow (`flows/game-end`): the result
   replaces this screen.
-- **Objectives and costs.** Re-read from the state when a notice of an
-  objective met or failed, an action completed, or a billing batch
-  arrives. (proposed: the frame does not carry them)
+- **State re-read.** The state is re-read when a notice of an objective
+  met or failed, an action completed, a billing batch, customers lost
+  (`customers_lost`) or customers won (`customers_won`) arrives: the
+  objectives, the costs and each segment's customers come from it, so
+  the map segment's count, the Customers tab's segment heads and the
+  total customers agree. (proposed: the frame does not carry them)
 
 ## Formats
 
@@ -616,6 +646,8 @@ order: top bar, banners, alert strip, map, notices strip, rail.
 - **Map focus ring.** `rect.map-focus` drawn outside the box (or
   segment) on `:focus-visible`; the selection brackets and the focus
   ring can show together.
+- **Dots toggle keys.** The map key's dots toggle is one Tab stop, after
+  the map key's terms; Enter or Space toggles it, and focus stays on it.
 - **Tab bar keys.** The tab bar is one Tab stop; Left and Right move and
   select (automatic activation), Home and End to the first and last;
   Tab moves into the panel.
@@ -672,8 +704,9 @@ token overrides of 1.12 apply on their own.
 - **Short.** Notices strip at the short `--notices-h`; one alert row
   before "+n more firing" (`--alert-rows-max`). When two banners show,
   both stay; the map region gives up the height.
-- **Map key.** One line at every range and in both display modes; its
-  type is never reduced at short (the map region gives up the height).
+- **Map key.** One line at every range and in both display modes, the
+  dots toggle at its end; its type is never reduced at short (the map
+  region gives up the height).
 - **Projection mode.** `data-display="projection"`: the tokens of 1.13
   apply (larger type, heavier strokes, taller top bar and alert rows,
   no tertiary ink). The range rules above apply as well, the View menu

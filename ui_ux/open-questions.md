@@ -73,7 +73,8 @@ or `ux` prefixes. Closed questions are archived: Q1 to Q5 in
   by tick and content (fragile), and whether `since` is inclusive is
   unstated. Asked: `segments: {id: customers}` in frames; an `id` or
   sequence on each journal entry; `since` exclusive. *Provisional:* the
-  UI re-reads the state after an objective, action or billing notice.
+  UI re-reads the state after an objective, action, billing, customers
+  lost or customers won notice, so segment counts stay current.
   See [screens/game/handoff.md](screens/game/handoff.md#stream-to-screen).
 
 - **Q14 (2026-12-08) — for spec-writer: deleting and listing games.**

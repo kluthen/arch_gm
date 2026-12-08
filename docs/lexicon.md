@@ -31,7 +31,7 @@ not in the game yet, named so that it is named once.
 | objective status | Where an objective stands: *pending* during play, then *met* or *failed*, or *unresolved* when the game ended before it could be judged. | |
 | bankruptcy | The loss: cash below the allowed overdraft. | game over (fine in conversation) |
 | speed | How many game seconds pass per real second: x1, x10, x100, x1000, x10,000. x1 is the minimum. The *target speed* is the one set; the *achieved speed* is what the machine delivered, lower when it cannot keep up. | |
-| held (speed) **(game)** | The speed kept at x1 by a firing alert nobody has acknowledged: faster speeds and run until cannot be chosen until the alert is acknowledged or its rule deleted. | locked, frozen |
+| held (speed) **(game)** | The speed kept at x1 by a firing alert nobody has acknowledged: faster speeds and run until cannot be chosen until the alert is acknowledged, its rule deleted, or it resolves. | locked, frozen |
 | run until | The fastest speed: as fast as the machine allows, until an alert fires, a chosen date, or the end of the month; then back to x1 (concept notes C22; kept, global review G1). | max speed |
 | briefing | The scenario's opening text: the company, its situation and what is expected of the player. Shown before the game starts and reachable during it. | intro |
 | result | What the engine reports when a game ends: won or lost and why, the objectives' status, customers lost by cause, customers not won, MRR and cash. The raw material of the post-mortem. | score |

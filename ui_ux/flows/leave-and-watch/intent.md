@@ -66,12 +66,13 @@ accepts.
 A watched game shows everything the player sees (the map, the gauges,
 the history, the rules and the log, the costs, the notices) and nothing
 that changes the game. The controls are absent rather than greyed out,
-and a banner names the situation: a teacher projecting a student's game
-should show a clean screen, not a page of disabled buttons that invite
+and a banner names the situation: a teacher projecting a game played in
+another window (an agent, or the teacher's own command line) should
+show a clean screen, not a page of disabled buttons that invite
 the class to ask why.
 
 When the game's player leaves, the watcher is offered to join, right in
-the banner. A teacher who watched a student's game can carry on with it
+the banner. A teacher who watched an agent's game can carry on with it
 in front of the class. While someone plays, nothing is offered: the
 server would accept a leave from any local client (the lease is an
 identifier, not a credential), but taking a game from another player

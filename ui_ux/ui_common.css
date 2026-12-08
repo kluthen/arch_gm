@@ -315,6 +315,7 @@ body { min-width: var(--bp-min); }   /* below bp-min the page scrolls */
 /* Every number, id, condition and code-like label. */
 .data { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 .caps { text-transform: uppercase; letter-spacing: var(--tracking-caps); font-size: var(--text-xs); font-weight: var(--weight-bold); }
+.ink-1 { color: var(--color-ink-1); }
 .ink-2 { color: var(--color-ink-2); }
 .ink-3 { color: var(--color-ink-3); }
 /* Outcome and state words (always beside a glyph or with the word itself
@@ -592,7 +593,8 @@ button.stat:active { background: var(--color-track); }
    States: default (neutral fill: the UI judges no number), no data
    ([data-state="nodata"]: hatched track, no fill, no whisker, "⊘ no
    data" as the value), alert ([data-state="alert"]: the player's rule on
-   this metric is firing: amber fill and "▲" before the value), stale
+   this metric is firing: amber fill and "▲" before the value; "△" once
+   that alert is acknowledged), stale
    ([data-stale="true"]: fill and value in ink-3), gap in span
    ([data-gap="true"]: a ⊘ notch at the track's end, when the stream
    reports no-data minutes inside a valued update).
@@ -864,9 +866,14 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 .map-glyph-alert { fill: var(--color-alert); font-family: var(--font-data); font-size: var(--text-md); }
 
 /* ---- 5.2 Map segment (customers) ---------------------------------------
-   States: default, hover, focus-visible, as the map box. A segment is a
-   button that opens the Customers tab; it is never "selected".         */
+   States: default, hover (edge ink-2), focus-visible (rect.map-focus
+   outside the segment, as the map box). A segment's group is
+   .map-segment-hit, a button that opens the Customers tab; it is never
+   "selected".                                                          */
 .map-segment { fill: var(--color-canvas); stroke: var(--color-edge); stroke-width: var(--stroke-hair); stroke-dasharray: 6 3; cursor: pointer; }
+.map-segment-hit:hover .map-segment { stroke: var(--color-ink-2); }
+.map-segment-hit:focus { outline: none; }
+.map-segment-hit:focus-visible .map-focus { stroke: var(--color-focus); stroke-width: var(--focus-ring-w); fill: none; }
 
 /* ---- 5.3 Map line and decorative dots ----------------------------------
    States: default (not monitored: the ⊘ tag at its midpoint). Lines are
