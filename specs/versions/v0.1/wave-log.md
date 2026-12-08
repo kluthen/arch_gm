@@ -171,3 +171,8 @@ Control Room; one agent prepares v0.2's spec and design set). A spec-writer
 works on branch `v0.2-prep` (`/home/bastien/work/arch_gm-wt/v0.2-prep`, cut
 from `main` at 7fc65c4), bringing in ux-writer. It does not edit
 `specs/versions/v0.1/`; what v0.2 needs of v0.1 comes back to the driver.
+
+**Chunk 7** merged ff20fda (7ca91b0). Every Done-when item passed. M2a
+(`go test -run '^$' -bench FlowStepV01 ./internal/flow/`) waits for the
+wave gate. Chunk 9 started in the freed slot.
+Figures: 1 agents, 33 tool calls, 2.6M tokens in / 45k out, max context 117k, $1.90 at API prices

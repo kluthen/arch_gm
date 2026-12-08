@@ -583,7 +583,13 @@ capture: the Revision on `module_internal_packages` below records it.
 
 ### Chunk 7 — The flow model
 
-Status: planned
+Status: merged (w2, ff20fda)
+Record: 7ca91b0, merged ff20fda. No deviation from the spec. Calls: the
+step function is `flow.Run` (`Step` is the journey's step); per-step outputs
+add λ_i, λadm_i, R_i, hold_i; OOM is raised only for a box that serves;
+rejections capped at λ_i against float rounding. For chunk 11: carry
+`BoxOutput.Backlog` back each tick, act on `OOM`, keep path order stable
+within a minute (`Minute.Boxes` is indexed by step position).
 Wave: 2
 Depends on: 2
 Architecture capture: W2-b: the flow step's inputs (a path of steps
