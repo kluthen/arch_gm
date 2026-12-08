@@ -296,3 +296,9 @@ Done-when item passed. For spec-writer at the wave's end: §12.1 should list
 `market_size` ≥ initial customers (§8.5). The two-way check of notice-kind
 constants against the entries moves to chunk 11's tests (passed on).
 Figures: 1 agents, 60 tool calls, 9.2M tokens in / 76k out, max context 221k, $4.40 at API prices
+
+**Chunk 11** merged 5485803 (11a 1013333, 11b a03ca0d). Every Done-when
+item passed (31 tests); it ended on the real content entries. An informal
+reading of about 0.2 µs per tick (not a measurement; M2 is chunk 16's,
+wave 4).
+Figures: 1 agents, 72 tool calls, 11.5M tokens in / 89k out, max context 233k, $5.10 at API prices

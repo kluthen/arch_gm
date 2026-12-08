@@ -900,7 +900,19 @@ names the entries declare.
 
 ### Chunk 11 — The simulation core
 
-Status: planned
+Status: merged (w3, 5485803)
+Record: 11a 1013333, 11b a03ca0d, merged 5485803. No deviation from the
+spec; `engine.go` unchanged. Calls: hook layers `queue`, `flow`, `minute`,
+`checks`, `day`; the encoding's fixed-count sections carry no length
+prefix, bankrupt written −1 in the failure list; objectives judged on
+cash-check ticks, their dated tick and the last tick, a failure leaving the
+rest unresolved, `survive` failing alongside bankruptcy, a won game's
+reason `end`; `objective_met` only before the end; customer-minutes of bad
+service add N × Asum/60 for each minute with traffic below adequacy;
+accessors for chunks 13 and 14 (`Boxes`, `BoxState`, `Readings`,
+`Customers`, `Balance`, `Objectives`, `Encode`, …); `New` refuses anything
+but one segment. Risk: `complete()` derives the finished action's kind from
+`restart`/`resize` by name.
 Wave: 3
 Depends on: 6, 7, 8, 9, 10
 Architecture capture: W3-a (with chunk 10); W3-b: the canonical state
