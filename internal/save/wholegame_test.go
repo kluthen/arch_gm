@@ -1,0 +1,79 @@
+//go:build wholegame
+
+// The whole-game golden set (MS §15.3), run by the whole-game checks only
+// (make whole-game): behind the wholegame build tag, so go test ./...
+// never plays a whole scenario (C34). Same layout as the short set.
+package save_test
+
+// @test-link [[rule_golden_replays]]
+// @test-link [[rule_whole_game_checks_by_hand]]
+// @test-link [[rule_reference_solutions_follow_model_changes]]
+// @test-link [[specification_golden_layout]]
+
+import (
+	"flag"
+	"maps"
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"github.com/kluthen/arch_gm/internal/content"
+	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/save"
+)
+
+// wholeGameSet is the whole-game set's folder: one case per directory, a
+// scenario played idle in the sources form (scenario.yaml and an empty
+// actions.json), a reference solution as its recorded save.
+var wholeGameSet = flag.String("whole-game-set", "../../testdata/wholegame", "the whole-game golden set's folder")
+
+// TestWholeGame replays every case of the whole-game set as TestGolden
+// replays the short set. With -update-golden it rewrites them: the idle
+// case rebuilt from its sources, wherever its game now ends; a reference
+// solution re-recorded, its end checks kept, and required to still win.
+func TestWholeGame(t *testing.T) {
+	set := registry.NewSet()
+	if err := content.Register(set); err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]bool{}
+	for _, name := range []string{saveFile, scenarioFile} {
+		found, err := filepath.Glob(filepath.Join(*wholeGameSet, "*", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range found {
+			cases[filepath.Dir(p)] = true
+		}
+	}
+	if len(cases) == 0 {
+		t.Skipf("the whole-game set is empty: no case under %s yet", *wholeGameSet)
+	}
+	for _, dir := range slices.Sorted(maps.Keys(cases)) {
+		t.Run(filepath.Base(dir), func(t *testing.T) {
+			switch {
+			case !*updateGolden:
+				check(t, set, dir)
+			case hasSources(t, dir):
+				rewrite(t, set, dir)
+			default:
+				rerecordCase(t, set, dir)
+			}
+		})
+	}
+}
+
+// rerecordCase re-records a reference solution's case and writes its
+// save, its result and its stream; one that no longer wins fails, naming
+// the new end, and its files are left as they were.
+func rerecordCase(t *testing.T, set *registry.Set, dir string) {
+	doc, err := save.ReadFile(filepath.Join(dir, saveFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, cut, err := rerecordSolution(set, doc)
+	if err != nil {
+		t.Fatalf("%s: %v", filepath.Base(dir), err)
+	}
+	write(t, dir, s, cut)
+}

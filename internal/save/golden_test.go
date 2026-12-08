@@ -151,6 +151,12 @@ func rewrite(t *testing.T, set *registry.Set, dir string) {
 	if !s.Ended() {
 		t.Fatalf("the game has not ended at tick %d", s.Tick())
 	}
+	write(t, dir, s, cut)
+}
+
+// write writes a case's save, its result and its stream.
+func write(t *testing.T, dir string, s *session.Session, cut []byte) {
+	t.Helper()
 	if err := save.WriteFile(filepath.Join(dir, saveFile), s.Save()); err != nil {
 		t.Fatal(err)
 	}
@@ -166,14 +172,20 @@ func rewrite(t *testing.T, set *registry.Set, dir string) {
 // golden cadence in the omniscient view, as NDJSON.
 func headless(t *testing.T, set *registry.Set, doc *save.Document, opt session.ReplayOptions) (*session.Session, []byte) {
 	t.Helper()
+	s, cut, err := replayHeadless(set, doc, opt)
+	if err != nil {
+		t.Fatalf("the replay: %v", err)
+	}
+	return s, cut
+}
+
+// replayHeadless is headless returning the replay's error.
+func replayHeadless(set *registry.Set, doc *save.Document, opt session.ReplayOptions) (*session.Session, []byte, error) {
 	var b bytes.Buffer
 	s, err := stream.Headless(set, doc, opt, view.Omniscient, goldenCadence, func(m stream.Message) error {
 		return stream.WriteNDJSON(&b, m)
 	})
-	if err != nil {
-		t.Fatalf("the replay: %v", err)
-	}
-	return s, b.Bytes()
+	return s, b.Bytes(), err
 }
 
 func hasSources(t *testing.T, dir string) bool {

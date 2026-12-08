@@ -59,7 +59,7 @@
   "warnings": [
     {
       "code": "apdex_t_below_five_response_times",
-      "message": "bakeries's apdex_t, 300ms, is less than five times the healthy run's mean response time, 0.06237854744543693 s: a healthy service already loses score"
+      "message": "bakeries's apdex_t, 300ms, is less than five times the healthy run's mean response time, 0.062 s: a healthy service already loses score"
     }
   ]
 }

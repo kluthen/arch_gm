@@ -855,3 +855,26 @@ a view), passed to spec-writer for chunk 22's blocker. For the sync:
 `specification_state_stream`'s imports (`money`, `registry`). Chunks 21
 and 23 may start.
 Figures: 1 agents, 81 tool calls, 12.4M tokens in / 87k out, max context 233k, $5.31 at API prices
+
+**Chunk 22 unblocked** (spec-writer, plan v17, c52425a): D134 (the
+condition check widened in `sim` with a scope flag; the session's new
+`conditions.go` with `CheckCondition(view, text)` and `Holds`), D135
+(judged at each minute's end, level-triggered, at least one tick), D136
+(`--json` = the HTTP route's document; local times from a segment
+`utc_offset`; `--param`; `author new`); calls L86–L88. Documentalist
+recorded the W6-c revision (102098b) in `rule_run_stop_conditions`,
+`specification_author_stop_conditions`, `specification_alert_conditions`,
+`api_session` (also D121, D123 and chunk 20's reads),
+`api_author_commands`, `entity_state_document`, `req_player_view`
+(business wording delegated). Chunk 21 started meanwhile (critical
+path); chunk 22 resumes in the first free slot.
+
+**Chunk 23** merged 8000769 (c6c0137). Every Done-when item passed:
+`make whole-game` on an empty `scenarios/` and on a scratch fixture (five
+steps; a corrupted save fails only its step, exit 1); the whole-game set
+behind `-tags wholegame`; D116's rounding with the JSON unchanged; D125's
+"no longer wins"; D127, `internal/validate` from 91.3 s to 6.7 s. Chunk 22
+resumed in the freed slot. For the sync: `entity_validation_report`
+(rounding), `rule_reference_solutions_follow_model_changes`,
+`specification_session_replay` (`EndedError`).
+Figures: 1 agents, 70 tool calls, 8.5M tokens in / 49k out, max context 170k, $3.40 at API prices
