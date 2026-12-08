@@ -1,0 +1,27 @@
+---
+id: rule_ledger_append_only
+status: DRAFT
+layer: BUSINESS
+human_name: The ledger is an append-only journal
+tags: [v0.1, economy, ledger]
+parents:
+  - [[req_economy]]
+dependents: []
+type: RULE
+version: 0.1
+priority: 2
+---
+
+# The ledger is an append-only journal
+
+## INTENT
+Every money movement is recorded once, in order, and can be read back as the bill.
+
+## THE RULE / LOGIC
+The ledger is an append-only journal of cash entries (tick, kind, subject, description, signed amount, balance after). Entry kinds form a registry; the current kinds are subscription_revenue (positive, one per segment: customers present × monthly price), hosting_charge (negative, one per box: the previous month's usage) and recurring_expense (negative, one per scenario expense line, for the month starting). An entry whose amount is zero is still booked: it is a line of the bill.
+
+## TECHNICAL INTERFACE
+The ledger journal (ledger operation, ledger stream messages, the billing notice).
+
+## EXPECTATION
+A billing day with no customers still books a zero subscription_revenue entry.

@@ -1,0 +1,27 @@
+---
+id: rule_alert_condition_forms
+status: DRAFT
+human_name: Alert condition forms
+tags: [v0.1, alerting]
+parents:
+  - [[req_alert_rules]]
+type: RULE
+layer: BUSINESS
+dependents: []
+version: 0.1
+priority: 2
+---
+
+# Alert condition forms
+
+## INTENT
+A player can express what would wake a person running the service, and nothing that would reveal hidden state.
+
+## THE RULE / LOGIC
+A condition takes one of four forms: a threshold on a metric (<box>.cpu or <box>.mem, then <, <=, > or >=, then an integer percent: app.cpu>80, db.mem>=90); no data (<box>.cpu=nodata or <box>.mem=nodata); customers (customers or <segment>.customers, an operator, an integer: customers<9); money (cash, mrr or unbilled, an operator, an amount: cash<100.00). A condition may name only an observable in the player's view. A threshold compared with no data is false: a box that crashed resolves its cpu>80 alert and fires its cpu=nodata one.
+
+## TECHNICAL INTERFACE
+Errors invalid_condition and unknown_observable (not in the player's view).
+
+## EXPECTATION
+A condition on a hidden observable is refused with unknown_observable; when a box crashes, its threshold alerts resolve and its nodata alerts fire.

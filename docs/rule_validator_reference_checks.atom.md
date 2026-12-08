@@ -1,0 +1,27 @@
+---
+id: rule_validator_reference_checks
+status: DRAFT
+type: RULE
+version: 0.1
+priority: 2
+human_name: Validator: references and semantics
+dependents: []
+layer: BUSINESS
+tags: [v0.1, validator]
+parents:
+  - [[req_validator]]
+---
+
+# Validator: references and semantics
+
+## INTENT
+A scenario that names things inconsistently never reaches a run.
+
+## THE RULE / LOGIC
+The references and semantics stage checks: ids unique and well-formed; every reference resolves (box sizes and their for, line ends, journey steps, event targets, availability entries); start before end, span at most 366 days; instants within [start, end) (an objective's on may equal end); window.from not after window.to; timeout at least 4 × apdex_t; rise_time at least fall_time; the currency has two decimals; each box's current size is in its availability list when resize is available; at least one objective; the supported topology.
+
+## TECHNICAL INTERFACE
+Validator findings with path, line and code.
+
+## EXPECTATION
+Each check has an invalid fixture rejected with its expected finding.
