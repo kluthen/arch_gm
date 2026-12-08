@@ -105,6 +105,7 @@ code, expensive after the first build waves.
 | B2 | **v0.2's first wave waits for v0.1's release** (G4), and the dependency preflight is re-run then (G3), since the pins will be months old | low | plan G3, G4 |
 | B3 | **A first-time player's game is a release gate** (G10): someone other than its author plays v0.1's first scenario to its end in the UI and says why customers left. You arrange it. | low | MS §14 item 10, plan G10 |
 | B4 | **The whole-game checks gain a browser run of the first scenario on the game image**, at the release gate only | low | plan chunk 17 |
+| B6 | **v0.2's added fields and the golden replays:** checkpoints stay identical; the expected result and stream files may gain only the added fields, re-recorded with a test that they are otherwise equal; a presentation change, not a model change, so no reference solution is re-recorded | low | spec D105, MS §5 |
 | B5 | **No data preflight:** no data register exists, and v0.2 stores no user data | low | plan, Read first |
 
 ## 1b. Design calls (ux-writer), ranked
