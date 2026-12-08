@@ -8,6 +8,7 @@ tags: [v0.1, scenario-format, registries, customer-model]
 parents:
   - [[req_scenario_contract]]
 dependents:
+  - [[api_registry_entry_interfaces]]
   - [[module_customer_segment]]
 type: RULE
 priority: 2

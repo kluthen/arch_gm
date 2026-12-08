@@ -19,6 +19,7 @@ No client reaches past the session to the simulation, and the save format never 
 
 ## THE RULE / LOGIC
 - sim knows the model packages; the model packages know only rng, detmath, money and registry.
+- content, the registry entries, knows registry and the model packages it wraps (customers), money and rng; cli imports content to build the binary's registry set. sim never imports content and content never imports sim: the simulation calls the entries only through the registries' interfaces. registry imports customers, money and rng for those interfaces' signatures, and none of them imports registry.
 - view, avail and session sit above sim; live sits above session.
 - The transports httpapi and stream sit above live and session and never import sim.
 - session uses save for the save document and the snapshot file; save imports neither session nor anything above it. Replay, checkpoint verification and the snapshot's capture, check and restore live in session. The golden tests, an external test package, may import both.

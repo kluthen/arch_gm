@@ -8,6 +8,7 @@ tags: [v0.1, determinism]
 parents: []
 dependents:
   - [[module_detmath]]
+  - [[module_simulation]]
   - [[req_save_and_replay]]
   - [[rule_action_stamped_with_current_tick]]
   - [[rule_daily_state_checkpoints]]
@@ -19,6 +20,7 @@ dependents:
   - [[rule_tick_is_one_game_second]]
   - [[rule_tick_processing_order]]
   - [[specification_determinism_rules_test]]
+  - [[specification_state_encoding]]
 layer: BUSINESS
 version: 0.1
 ---

@@ -1,0 +1,45 @@
+---
+id: specification_state_encoding
+status: DRAFT
+type: SPECIFICATION
+layer: ARCHITECTURE
+human_name: The canonical state encoding and the daily checkpoint
+tags: [v0.1, architecture, simulation, determinism]
+dependents: []
+version: 0.1
+priority: 2
+parents:
+  - [[req_deterministic_simulation]]
+  - [[rule_daily_state_checkpoints]]
+---
+
+# The canonical state encoding and the daily checkpoint
+
+## INTENT
+Two games are equal exactly when their encoded states are, so a hash dates the first day two plays differ, and the same bytes can restore a game between two ticks.
+
+## THE RULE / LOGIC
+- The encoding is the whole simulation state between two ticks, as bytes. An integer, a count or a length is an int64, little-endian; a float64 is its IEEE 754 bits as a uint64, little-endian; a boolean or an enumeration is one byte (its values numbered from 0 in their declared order); a string is its byte length then its UTF-8 bytes; a list is its length then its items. No padding, no map, no pointer.
+- Its sections, in this order:
+  1. Header: the bytes archgm-state, then the encoding version, 1.
+  2. Clock: the tick the game is at; the status (running, ended).
+  3. Boxes, in scenario order: state (up, down, restarting, resizing); generation; current size id; billed size id; whether the player's own action is in progress; the pending completion's tick, −1 when none; backlog; then each sensor's latest readings, sensors in their registry order and readings in their observables' order, each a value and a data flag.
+  4. Segments, in scenario order: customers, satisfaction, the base churn, dissatisfaction churn and acquisition accumulators, customers not won, customers won, customers lost unhappy, customers lost for other reasons, the customer-minutes of bad service.
+  5. The minute integrals: offered requests, the request-weighted Apdex sum, the request-weighted error sum, the activity sum; then per step of the path, in order, the ticks up, the busy sum and the memory share sum.
+  6. Ledger: the next billing tick; the meters, per box in scenario order, each size used this month in the order first used, as size id and seconds; the journal, each entry as tick, kind, subject, description, amount in micro-units and balance after.
+  7. Events, in file order: not yet fired, fired with effect, fired without effect, or left out.
+  8. Objectives, in file order: pending, met, failed or unresolved.
+  9. The final tick's failures, once the game has ended: each bankrupt or an objective's index, in order.
+  The alert rules and their alerts are a section added after these by the change that brings them.
+- Not encoded: the speed; the notices and their outbox, and every journal the session keeps; player actions waiting for their tick (they are the session's action log); and anything the scenario alone gives (prices, parameters, the models' constants, the events' drawn ticks). A field added to the state is added to its section in the same change.
+- The state hash is the SHA-256 of the encoding, written sha256: then 64 lowercase hexadecimal digits.
+- A checkpoint is recorded on every tick t whose end is a UTC midnight (start + t + 1 is 00:00 UTC), once the whole tick has run, every step included: it is (t + 1, the hash of the state then), t + 1 being the tick the game is at. It hashes the state between two ticks, the state a snapshot restores. A game that ends on such a tick still records it.
+- The encoding decodes: with the scenario, which fixes the counts the sections follow, its bytes give back the same state; the decoder is built with the snapshots.
+
+## TECHNICAL INTERFACE
+internal/sim/encode.go: the encoder, the state hash, and the checkpoint record Checkpoint{Tick int64; State string} with State in the sha256: form the save carries. The decoder, internal/sim/decode.go, comes with the snapshots.
+
+## EXPECTATION
+- Two states differing in any encoded field hash differently; two identical plays have identical checkpoints.
+- A game started at 00:00 UTC records its first checkpoint at tick 86400.
+- The speed, the notices and the session's journals change no hash.

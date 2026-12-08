@@ -10,6 +10,8 @@ tags: [v0.1, saves, replay]
 parents:
   - [[req_deterministic_simulation]]
 dependents:
+  - [[entity_save_document]]
+  - [[module_save]]
   - [[rule_replay_events_and_rerecord]]
   - [[rule_replay_verifies_checkpoints]]
   - [[rule_save_document_contents]]

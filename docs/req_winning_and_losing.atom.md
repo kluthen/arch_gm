@@ -10,6 +10,7 @@ version: 0.1
 parents:
   - [[req_run_an_online_service]]
 dependents:
+  - [[module_simulation]]
   - [[rule_end_of_game_result]]
   - [[rule_failures_on_one_tick_ordered]]
   - [[rule_objective_customer_count]]

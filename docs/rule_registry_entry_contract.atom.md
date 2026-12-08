@@ -10,7 +10,9 @@ parents:
 type: RULE
 version: 0.1
 dependents:
+  - [[api_registry_entry_interfaces]]
   - [[entity_parameter_specification]]
+  - [[module_content]]
   - [[module_registry]]
 ---
 
