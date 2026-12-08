@@ -19,23 +19,24 @@ import (
 
 // The finding codes of stage 3.
 const (
-	CodeReservedID       = "reserved_id"                  // an id that is an observable name
-	CodeDuplicateID      = "duplicate_id"                 // an id given twice in its block
-	CodeUnknownReference = "unknown_reference"            // a reference to an id that does not exist
-	CodeSizeForMismatch  = "size_for_mismatch"            // a size for another component than the box's
-	CodeEndNotAfterStart = "end_not_after_start"          // end at or before start
-	CodeSpanTooLong      = "span_too_long"                // more than 366 days
-	CodeInstantOutside   = "instant_outside_game"         // an instant outside [start, end)
-	CodeWindowReversed   = "window_reversed"              // window.from after window.to
-	CodeTimeoutTooShort  = "timeout_too_short"            // timeout below 4 × apdex_t
-	CodeRiseBelowFall    = "rise_time_below_fall_time"    // rise_time below fall_time
-	CodeCurrency         = "currency_not_two_decimals"    // a currency without two decimals
-	CodeSizeNotAvailable = "size_not_available"           // a box's size missing from its availability list
-	CodeNoObjective      = "no_objective"                 // no objective
-	CodeTopology         = "topology_not_supported"       // a map the v0.1 engine cannot play (MS §10.6)
-	CodeIDNotFolderName  = "id_not_folder_name"           // a folder's scenario.yaml whose id is not the folder's name
-	CodeBaseMemAboveRAM  = "base_mem_above_ram"           // a box's base_mem_mb above the RAM of one of its sizes
-	CodeRecoverAfter     = "recover_after_with_auto_only" // recover_after missing with recovery auto, or given without it
+	CodeReservedID       = "reserved_id"                         // an id that is an observable name
+	CodeDuplicateID      = "duplicate_id"                        // an id given twice in its block
+	CodeUnknownReference = "unknown_reference"                   // a reference to an id that does not exist
+	CodeSizeForMismatch  = "size_for_mismatch"                   // a size for another component than the box's
+	CodeEndNotAfterStart = "end_not_after_start"                 // end at or before start
+	CodeSpanTooLong      = "span_too_long"                       // more than 366 days
+	CodeInstantOutside   = "instant_outside_game"                // an instant outside [start, end)
+	CodeWindowReversed   = "window_reversed"                     // window.from after window.to
+	CodeTimeoutTooShort  = "timeout_too_short"                   // timeout below 4 × apdex_t
+	CodeRiseBelowFall    = "rise_time_below_fall_time"           // rise_time below fall_time
+	CodeCurrency         = "currency_not_two_decimals"           // a currency without two decimals
+	CodeSizeNotAvailable = "size_not_available"                  // a box's size missing from its availability list
+	CodeNoObjective      = "no_objective"                        // no objective
+	CodeTopology         = "topology_not_supported"              // a map the v0.1 engine cannot play (MS §10.6)
+	CodeIDNotFolderName  = "id_not_folder_name"                  // a folder's scenario.yaml whose id is not the folder's name
+	CodeBaseMemAboveRAM  = "base_mem_above_ram"                  // a box's base_mem_mb above the RAM of one of its sizes
+	CodeRecoverAfter     = "recover_after_with_auto_only"        // recover_after missing with recovery auto, or given without it
+	CodeMarketSize       = "market_size_below_initial_customers" // a segment's market_size below its initial_customers
 )
 
 // The parameters stage 3 relates to one another (MS §12.1) wherever a
@@ -43,7 +44,8 @@ const (
 // timeout against its Apdex threshold, a satisfaction model's rise against
 // its fall, an objective's on, which may equal end, a box's base memory
 // against the RAM of its sizes, and an event's recover_after, which goes
-// with recovery auto only (MS §11.4).
+// with recovery auto only (MS §11.4), and a segment's market size against
+// its initial customers (MS §8.5).
 const (
 	paramSteps        = "steps"
 	paramStepBox      = "box"
@@ -56,6 +58,8 @@ const (
 	paramRecovery     = "recovery"
 	paramRecoverAfter = "recover_after"
 	recoveryAuto      = "auto"
+	paramMarketSize   = "market_size"
+	paramInitialCust  = "initial_customers"
 )
 
 // The components the v0.1 topology rule names (MS §10.6).
@@ -307,7 +311,8 @@ func instants(base string, b registry.Block, f func(path, name string, t time.Ti
 }
 
 // parameters checks the relations between parameters: a segment's trait
-// parameters, a box's base memory against its sizes, an event's recovery.
+// parameters, among them its market size against its initial customers, a
+// box's base memory against its sizes, an event's recovery.
 func (c *semantics) parameters() {
 	c.baseMemory()
 	c.recovery()
@@ -315,6 +320,11 @@ func (c *semantics) parameters() {
 		for _, t := range g.Traits {
 			base := fmt.Sprintf("customers.segments[%d].%s", i, t.Trait)
 			p := t.Params
+			if market, ok := p[paramMarketSize]; ok {
+				if initial, ok := g.Params[paramInitialCust]; ok && market.Int < initial.Int {
+					c.add(join(base, paramMarketSize), CodeMarketSize, fmt.Sprintf("market_size %d is below the segment's initial_customers %d: the market holds at least the customers there already are", market.Int, initial.Int))
+				}
+			}
 			if to, ok := p[paramTimeout]; ok {
 				if apdex, ok := p[paramApdexT]; ok && to.Duration < 4*apdex.Duration {
 					c.add(join(base, paramTimeout), CodeTimeoutTooShort, fmt.Sprintf("timeout %s is below 4 × apdex_t (%s)", canonicalDuration(to.Duration), canonicalDuration(4*apdex.Duration)))
