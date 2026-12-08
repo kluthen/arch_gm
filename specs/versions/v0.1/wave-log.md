@@ -44,3 +44,15 @@ Dockerfile or `ci.yml`; the two CI actions go to G3; `docker build` warns
 written); the container runs as root, so files it writes into the mount
 are root-owned.
 Figures: 1 agents, 37 tool calls, 2.8M tokens in / 36k out, max context 111k, $1.80 at API prices.
+
+**Chunk 2** stopped built, not merged: its Done-when "Exp within one ulp
+of `math.Exp`" cannot hold on amd64, where `math.Exp` is itself up to
+~1.5 ulp off (detmath.Exp is within 0.87 ulp of the exact value). The driver
+sent it to spec-writer, which ruled under the delegation: spec D77, call L43,
+plan v5 (0ca080e), also correcting MS §6.5's "picks its code by processor"
+and the stale "no code yet" read-first line. The driver merged the branch as
+built: b235f70; lint and the three packages' tests passed again after the
+merge. The `module_detmath` atom's wording (EXPECTATION, line 22) goes to the
+wave sync as a revision D77 authorizes. Chunk 4 started while the ruling was
+pending.
+Figures: 2 agents, 80 tool calls, 6.8M tokens in / 78k out, max context 151k, $3.86 at API prices

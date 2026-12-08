@@ -286,7 +286,14 @@ statuses 0, 1, 2); the CI jobs; the development container and
 
 ### Chunk 2 — Numeric foundations: detmath, rng, money
 
-Status: planned
+Status: merged (w1, b235f70)
+Record: 2a a0b71ab, 2b 2563b6e, merged b235f70. Exp's test differed from
+the spec (one ulp of `math.Exp` cannot hold on amd64): ruled as spec D77
+(0ca080e), no code change. Calls: `detmath.CheckFinite` returns a
+`*NonFiniteError` (added file `finite.go`); the rules test also refuses dot
+imports of `math` and `time`, and covers `time.Since`/`time.Until`;
+`money.Parse` takes the field's range from its caller; the currency list is
+ISO 4217 list one (2026-09-17) without fund codes.
 Wave: 1
 Depends on: 1
 Architecture capture: W1-b: `detmath`'s contract (`Exp`, a copy of the
