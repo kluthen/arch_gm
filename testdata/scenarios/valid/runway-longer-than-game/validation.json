@@ -59,7 +59,7 @@
   "warnings": [
     {
       "code": "runway_longer_than_game",
-      "message": "the runway at zero customers, 10 months, is longer than the game, 0.19712930450317254 months: bankruptcy cannot happen"
+      "message": "the runway at zero customers, 10.0 months, is longer than the game, 0.2 months: bankruptcy cannot happen"
     }
   ]
 }

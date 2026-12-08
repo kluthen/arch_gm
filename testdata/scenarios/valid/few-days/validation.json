@@ -67,7 +67,7 @@
     },
     {
       "code": "runway_longer_than_game",
-      "message": "the runway at zero customers, 10 months, is longer than the game, 0.09856465225158627 months: bankruptcy cannot happen"
+      "message": "the runway at zero customers, 10.0 months, is longer than the game, 0.1 months: bankruptcy cannot happen"
     },
     {
       "code": "felt_event_after_last_billing",

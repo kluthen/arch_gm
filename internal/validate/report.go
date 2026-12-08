@@ -250,9 +250,9 @@ func (o *Outcome) WriteText(w io.Writer) error {
 	line("  cash at the end  %s %s", r.Idle.Cash, o.Scenario.Currency)
 	line("  lowest balance   %s %s at %s", r.Idle.LowestBalance, o.Scenario.Currency, when(idle.LowestBalanceTick))
 	line("  customers        %d", r.Idle.Customers)
-	line("  bad-service customer-minutes  %s", measure(r.Idle.BadServiceCustomerMinutes))
+	line("  bad-service customer-minutes  %s", measure(r.Idle.BadServiceCustomerMinutes, inCustomerMinutes))
 	if r.RunwayMonths != nil {
-		line("runway at zero customers: %s months", measure(*r.RunwayMonths))
+		line("runway at zero customers: %s months", measure(*r.RunwayMonths, inMonths))
 	} else {
 		line("runway at zero customers: none (nothing costs money at the start)")
 	}
@@ -261,16 +261,16 @@ func (o *Outcome) WriteText(w io.Writer) error {
 	line("  outcome          %s (%s) at %s", r.Healthy.Outcome, r.Healthy.Reason, when(healthy.End))
 	line("  customers        %d", r.Healthy.Customers)
 	if r.Healthy.LowestActiveApdex != nil {
-		line("  lowest active Apdex  %s", measure(*r.Healthy.LowestActiveApdex))
+		line("  lowest active Apdex  %s", measure(*r.Healthy.LowestActiveApdex, fractionOfOne))
 	} else {
 		line("  lowest active Apdex  none (no active minute)")
 	}
 	if r.Healthy.MeanResponseTime != nil {
-		line("  mean response time   %s s", measure(*r.Healthy.MeanResponseTime))
+		line("  mean response time   %s s", measure(*r.Healthy.MeanResponseTime, inSeconds))
 	} else {
 		line("  mean response time   none (no traffic)")
 	}
-	line("  settle level     %s", measure(r.Healthy.SettleLevel))
+	line("  settle level     %s", measure(r.Healthy.SettleLevel, fractionOfOne))
 	line("")
 	if len(r.Events) == 0 {
 		line("events: none")
@@ -284,7 +284,7 @@ func (o *Outcome) WriteText(w io.Writer) error {
 		}
 		line("  %s: %s on %s, %s tick %d, %s; %s", e.ID, e.Kind, e.Target, drawn, e.Tick, when(e.Tick), e.Outcome)
 		line("    %s, as declared: largest satisfaction difference %s, %d customer(s) lost",
-			e.Measured, measure(e.MaxSatisfactionDifference), e.CustomersLost)
+			e.Measured, measure(e.MaxSatisfactionDifference, fractionOfOne), e.CustomersLost)
 	}
 	line("")
 	if len(r.Warnings) == 0 {
