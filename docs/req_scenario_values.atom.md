@@ -26,6 +26,7 @@ Every value in a scenario has one exact reading, whoever wrote it.
 - Integer: a YAML integer within the parameter's range.
 - Duration: a string of integer-and-unit parts, units ms, s, m, h, d ("90s", "1h30m", "3d"); ms only where the parameter is a latency, otherwise whole seconds.
 - Instant: RFC 3339 in UTC (Z), whole seconds ("2027-01-20T10:30:00Z"); within [start, end) unless stated; start and end themselves on whole minutes.
+- UTC offset: a string ±HH:MM with the sign always written ("+01:00", "-05:30"); whole minutes, minutes 00 to 59, from -12:00 to +14:00; -00:00 is refused (+00:00 is written instead).
 - Text: a string, block scalars allowed (briefing, labels, notes).
 
 ## TECHNICAL INTERFACE

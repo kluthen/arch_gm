@@ -1,6 +1,6 @@
 ---
 id: entity_parameter_specification
-status: DRAFT
+status: REVIEW
 priority: 2
 dependents: []
 version: 0.1

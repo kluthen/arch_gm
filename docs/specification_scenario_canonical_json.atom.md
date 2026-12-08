@@ -1,6 +1,6 @@
 ---
 id: specification_scenario_canonical_json
-status: DRAFT
+status: REVIEW
 type: SPECIFICATION
 version: 0.1
 priority: 2

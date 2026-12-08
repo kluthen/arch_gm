@@ -1,6 +1,6 @@
 ---
 id: api_flow_step
-status: DRAFT
+status: REVIEW
 type: API
 layer: ARCHITECTURE
 human_name: The flow step
@@ -25,13 +25,13 @@ The flow model is one function of a tick: given a path of steps over boxes, each
 - Inputs, per box on the path: whether it serves (up) or not (down, restarting or resizing, all alike to the flow); its vCPUs, its RAM in MB, its memory at idle and per in-flight request in MB, its maximum queue; and its backlog carried from the previous tick. Each box appears once on the path.
 - The step computes, along the path, the flow model's per-tick equations: each box's service rate, backlog, rejections and response time, with the Erlang C wait computed through the Erlang B recursion (no factorial formed) at utilisation clamped to 0.99; then the admitted share, the mean response time, the Apdex and the error rate; then each box's holding time, in-flight requests by Little's law, and memory. exp is detmath.Exp.
 - Outputs, per tick: λ_1, p_admit, R_tot, the Apdex X, the error rate, and whether the tick had exposure (λ_1 > 0); without exposure X and the error rate are undefined and not used. When nothing gets through, X is 0 and the error rate 1, and no exponential is evaluated.
-- Outputs, per box: its new backlog, utilisation ρ, busy share, in-flight requests, memory in MB, and an out-of-memory signal when its memory exceeds its RAM at the end of the tick's flow. A box that does not serve gets backlog 0, busy 0 and nothing admitted.
+- Outputs, per box, in the order of the path's steps: the calls offered to it λ_i and admitted λadm_i, its new backlog, utilisation ρ (unclamped), response time R_i, busy share, holding time hold_i (its own response time plus the time of the calls it makes downstream), in-flight requests, memory in MB, and an out-of-memory signal when it serves and its memory exceeds its RAM at the end of the tick's flow. A box that does not serve gets backlog 0, busy 0 and nothing admitted, and never raises the signal.
 - The step changes no box state: the caller keeps each box's backlog between ticks and acts on the out-of-memory signal (the restart, the dropped backlog) itself.
 - Every output is checked for NaN and infinity; a non-finite value is an error naming the tick, the flow layer and the quantity.
 - Invariants: each backlog stays within [0, maximum queue]; the admitted share and the Apdex stay within [0, 1].
 
 ## TECHNICAL INTERFACE
-internal/flow: flow.go (the step, its input and output types), erlang.go (the Erlang C wait), integrals.go (entity_flow_minute_integrals). flow imports detmath and the standard library only; the simulation calls it and maps box states and scenario values onto its inputs.
+internal/flow: flow.go (flow.Run, the step, with its Input, Step, Box, Output and BoxOutput types; Step is one step of the journey's path, and Output.Boxes is indexed by the step's position on the path), erlang.go (the Erlang C wait), integrals.go (entity_flow_minute_integrals). flow imports detmath and the standard library only; the simulation calls it and maps box states and scenario values onto its inputs.
 
 ## EXPECTATION
 - The M/M/1 response time at utilisation 0.5, 0.8, 0.9, 0.95 and 0.99, and the Erlang C wait for c = 1, 4, 16 at 0.8 and 0.9, match their exact closed forms to a relative 1e-9.

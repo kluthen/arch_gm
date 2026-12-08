@@ -1,6 +1,6 @@
 ---
 id: entity_flow_minute_integrals
-status: DRAFT
+status: REVIEW
 type: ENTITY
 version: 0.1
 priority: 2
@@ -25,7 +25,7 @@ What runs once a minute reads sums over the whole minute from the flow, so no ti
 - Readers: the customer model (E, XE, Asum), the basic host metrics sensor (the per-box sums), and the omniscient view's minute error rate (ErrE / E).
 
 ## TECHNICAL INTERFACE
-internal/flow/integrals.go: the minute integrals type, its per-tick add from the step's output, and its reset.
+internal/flow/integrals.go: flow.Minute, the minute integrals (E, XE, ErrE, Asum, and per box, indexed by its step's position on the path, its up ticks, busy sum and memory share sum); Add adds one tick's Output, Reset empties it for the next minute.
 
 ## EXPECTATION
 - A 20-second outage inside a minute lowers that minute's XE / E, and the down box's tick count for the minute is 40.
