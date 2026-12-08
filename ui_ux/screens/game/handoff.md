@@ -548,7 +548,8 @@ chart (`screens/box-details`, History Chart) shows every minute instead.
 - **No data.** A value of `null` sets `data-state="nodata"`: hatched
   track, no fill, no whisker, `.gauge-value` "⊘ no data". Never 0%.
 - **Held value.** A frame whose span holds no new minute sample for the
-  observable (its `samples` is 0, as in most live frames below x100)
+  observable (its `samples` is 0, as in most live frames at x100 and
+  below)
   repeats the latest sample, so it leaves the gauge as it was: its value,
   its range and its gap mark stay until a frame with `samples` above 0
   replaces them. Only `null` means no data: the latest sample is "no
@@ -600,7 +601,9 @@ are applied (`flows/connection`, Connecting).
   this tab plays: Game left; while watching: Waiting for its player.
 - **Action message.** The box's progress row starts from the message's
   action in progress (`kind`, `started_tick`, `done_tick`, and `size`
-  for a resize); the actions listing is re-read (`flows/act-on-a-box`).
+  for a resize); the actions listing is re-read, and for a resize the
+  state too, since the costs block changes on a resize
+  (`flows/act-on-a-box`).
 - **Ledger message.** Passed to the Costs and Customers panels.
 - **End message.** The game-end flow (`flows/game-end`): the result
   replaces this screen.
@@ -608,7 +611,8 @@ are applied (`flows/connection`, Connecting).
   (`action_completed`) or a billing batch notice arrives: the costs
   block, the boxes' sizes and the actions in progress come from it.
   Segment customers and objective statuses need no re-read: the frames
-  carry them.
+  carry them. The unbilled hosting follows the frames too
+  (`screens/costs`).
 
 ## Formats
 

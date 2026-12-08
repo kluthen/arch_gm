@@ -39,9 +39,12 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
 - **Data sources.** Every amount from the state's costs block (per box
   monthly hosting price; the recurring expense lines, label and monthly
   amount; the hosting total, the expenses total, the total monthly cost;
-  the unbilled hosting), re-read when the state is; box labels and size
-  ids from the state's boxes; the ledger from
-  `GET /v1/games/{id}/ledger?since=` and the stream's `ledger` messages.
+  the unbilled hosting), re-read when the state is, except the unbilled
+  hosting, which follows each frame's `unbilled` (business figures) as
+  it grows; box labels and size ids from the state's boxes; the ledger
+  from the ledger journal, read as every journal is
+  ([flows/connection](../../flows/connection/handoff.md#connecting),
+  Connecting), and the stream's `ledger` messages.
   The panel adds nothing up.
 - **Monthly cost.** `.panel-head` "Monthly cost", "Monthly cost" marked
   as a term; `.panel-figure` the total monthly cost, "$80.00".
@@ -74,7 +77,8 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
   - **Total monthly cost.** The table's last `tr.row-total`: "Total
     monthly cost", the costs block's total ("$80.00").
 - **Unbilled hosting.** `.panel-head` "Unbilled hosting" (marked as a
-  term), `.panel-figure` the costs block's unbilled hosting ("$12.34").
+  term), `.panel-figure` the unbilled hosting ("$12.34"): the latest
+  frame's `unbilled`, the costs block's until the first frame.
   Under it `.field-hint` "Hosting used this month, billed on the 1st of
   next month."
 - **Unbilled chart.** One history chart

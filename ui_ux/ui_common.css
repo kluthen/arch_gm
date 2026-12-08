@@ -604,10 +604,10 @@ button.stat:active { background: var(--color-track); }
    this metric is firing: amber fill and "▲" before the value; "△" once
    that alert is acknowledged), stale
    ([data-stale="true"]: fill and value in ink-3), gap in span
-   ([data-gap="true"]: a ⊘ notch at the track's end, when the stream
-   reports no-data minutes inside a valued update).
+   ([data-gap="true"]: a ⊘ notch at the track's end, when the last frame
+   with a new sample reports no-data minutes inside a valued span).
    The fill runs 0 to last; the whisker under the track runs min to max of
-   the last update, with end ticks.                                     */
+   the last frame with a new sample, with end ticks.                    */
 .gauge { display: grid; grid-template-columns: 3.5em minmax(0, 1fr) 5.5em; align-items: center; gap: var(--space-2); font-family: var(--font-data); font-size: var(--text-sm); }
 .gauge-label { color: var(--color-ink-3); text-transform: uppercase; font-size: var(--text-xs); letter-spacing: var(--tracking-caps); }
 .gauge-track { position: relative; height: calc(var(--gauge-h) + var(--whisker-h) + 3px); }

@@ -97,8 +97,10 @@ flowchart TD
   `action_started` notice (in the notices strip, `○ INFO`, the server's
   words) mark the start. The progress comes from the `action` message's
   action in progress (`kind`, `started_tick`, `done_tick`, `size`), or
-  from the state's when the state is read first; the UI re-reads the
-  listing on either.
+  from the state's when the state is read first; the notice carries no
+  such fields. The UI re-reads the listing on either, and for a resize
+  the state too, so the box's price and the costs show the new size
+  from the tick the resize applies, for a watcher as for the player.
 - **In progress.** "Restarting · up at 10:42:30 UTC" (or "Resizing to
   vm-2 · up at 10:44:00 UTC") on the map box (`data-busy`) and in the Box tab, with
   the progress bar. The listing omits the box's actions meanwhile, and
@@ -155,10 +157,11 @@ flowchart TD
 - **Answer refused.** Show the words under the control; re-read the
   listing; close the dialog if it was open; focus to the control that
   sent it, or to "Review resize…" for a resize.
-- **Action started or completed.** On the `action` message or the
-  `action_started` notice, show the progress from the action's fields
-  and re-read the listing; on the `action_completed` notice, remove the
-  progress and re-read the state and the listing.
+- **Action started or completed.** On the `action` message, show the
+  progress from its fields; on it or the `action_started` notice,
+  re-read the listing (and the state, for a resize); on the
+  `action_completed` notice, remove the progress and re-read the state
+  and the listing.
 - **Game ends.** Close the dialog without sending; the game screen's
   Ended mode removes every action.
 - **Watching, Ended or Game left.** No actions, no dialog, no "New rule

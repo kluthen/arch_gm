@@ -95,7 +95,9 @@ flowchart TD
 - **While running.** The reason line reads "Running until the end of
   the month." or "Running until Tue 2027-01-19 · 09:00:00 UTC.", from
   the bound in force (`until` in the state and the `speed` message), so
-  a watcher reads the same line.
+  a watcher reads the same line. An `until` of `month-end`, or an
+  instant at the end of the game's current month, reads "the end of the
+  month"; any other instant is written per Formats: Game instant.
 
 ## Held
 
@@ -190,7 +192,10 @@ The `.speed-reason` line, from the `speed` messages' `reason`, a
 closed list, and from the `alert` messages: `alert_released` does not
 say how the hold ended, so a release's wording comes from the `alert`
 message that ended it (acknowledged, rule deleted or resolved), in
-whichever order the two arrive.
+whichever order the two arrive. A release line is written only when no
+rule holds the speed any more (the `speed` message's holding rule ids
+are empty); while others still hold it, the line is the Held line
+naming the ones left, or keeps its drop line (Drop to x1: What shows).
 
 | Reason | Line |
 |---|---|

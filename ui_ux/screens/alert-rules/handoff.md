@@ -187,7 +187,8 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   entered its state: when it fired, for a firing alert, acknowledged or
   not; when it resolved, or the rule was set, for a resolved one. Both
   come from the rule as the rules endpoint gives it (`observed`, `null`
-  for no data; `since`, a tick) and from the `alert` messages.
+  for no data; `since`, the game time it entered its state) and from the
+  `alert` messages.
 - **Hold line.** Only while the alert is firing and not acknowledged,
   `.ink-2`: "‖ Holds speed at x1", the same words as the alert strip's
   row. On the first rule item in the list that shows it, the word

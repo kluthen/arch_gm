@@ -200,9 +200,10 @@ depends on neither order.
   firing, resolution, acknowledgement and deleted rule, newest first,
   with its time, rule id, change and observed value.
 - **Complete after a reconnection.** On every connection, the first
-  included, the UI reads the alert log journal since the last tick it
-  holds, then follows the stream's `alert` messages; entries missed
-  while disconnected are inserted in tick order.
+  included, the UI reads the alert log journal as every journal is read
+  ([flows/connection](../connection/handoff.md#connecting), Connecting:
+  Then the reads; Apply), then follows the stream's `alert` messages;
+  entries missed while disconnected take their place in tick order.
 - **Readable by everyone.** In Watching and Ended, the log is complete
   and the rules readable.
 

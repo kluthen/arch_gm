@@ -382,3 +382,28 @@ is listed for the owner's end review in
   games listing's reason is worded with the result's table. Closes ux
   Q17. Now in: [screens/result/handoff.md](screens/result/handoff.md),
   [flows/connection/handoff.md](flows/connection/handoff.md#refusals-in-words).
+
+- **D56 (2026-12-08): journals re-read by tick, not by `n`.** On a
+  reconnection each journal's read replaces the rows held from its first
+  tick on, and a buffered journal message applies only after the read's
+  last tick; reads hold whole ticks (v0.1's live loop). Replaces D51's
+  skip by `n`: the stream's `alert` messages, which feed the alert log,
+  carry no journal index. The alerts flow and the ledger point to this
+  one rule. Now in:
+  [flows/connection/handoff.md](flows/connection/handoff.md#connecting).
+
+- **D57 (2026-12-08): what follows the frames, and what re-reads.** The
+  Costs tab's unbilled hosting follows each frame's `unbilled`, not the
+  costs block, now read only on an action completed or a billing batch;
+  a resize's `action` message re-reads the state, so its new price shows
+  from the tick it applies, for a watcher too. Now in:
+  [screens/costs/handoff.md](screens/costs/handoff.md#components-and-content),
+  [flows/act-on-a-box/handoff.md](flows/act-on-a-box/handoff.md#progress-and-completion).
+
+- **D58 (2026-12-08): home words an ended game's objective from its own
+  state.** Read once per ended game whose reason names an objective,
+  kept for the page; the short form until then. No screen depends on
+  the scenario file any more. A release line shows only when no rule
+  holds the speed (the Held line names the ones left otherwise). Now
+  in: [screens/home/handoff.md](screens/home/handoff.md),
+  [flows/control-speed/handoff.md](flows/control-speed/handoff.md#reason-lines).

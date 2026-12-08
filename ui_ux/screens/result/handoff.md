@@ -113,9 +113,10 @@ main.layout-page                              (route /games/{id}/result)
     never by colour alone.
   - **Unbilled hosting.** Label "Unbilled hosting at the end" (`.term`:
     unbilled hosting), the result's unbilled hosting.
-  - **MRR.** Two stats, "MRR at the start" and "MRR at the end", the
-    result's total MRR. With one segment they repeat the table's MRR
-    rows; the money section still shows them, beside the cash.
+  - **MRR.** "MRR at the end", the result's total MRR; before it, "MRR
+    at the start" when the result gives a total for the start too. With
+    one segment they repeat the table's MRR rows; the money section
+    still shows them, beside the cash.
 - **Money format.** Amounts in the scenario's currency, formatted as
   everywhere in the UI ("$1,234.50").
 

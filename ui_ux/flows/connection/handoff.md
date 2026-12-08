@@ -47,12 +47,22 @@ is missed whatever the stream itself resumes.
   a message for, since `since` is exclusive (the entries after that
   tick) and entries of that last tick may have been only partly
   received (without `since` when that tick is 0).
-- **Apply.** The reads replace the screen's state and append the
-  journals' entries, skipping any entry whose index `n` is at or below
-  the highest `n` already held in that journal. Then the buffered
-  stream messages whose tick is later than the state's tick are applied
-  in order; older ones are dropped. An open history chart re-reads its
-  range (`screens/box-details`, History Chart).
+- **Apply.** The reads replace the screen's state. Each journal's read
+  is the truth from the first tick it covers (the tick after `since`;
+  every tick on the first connection): the rows held for those ticks
+  are replaced by the read's entries, in the read's order (`n`), so a
+  partly received tick is neither repeated nor missed, whether the rows
+  held came from a read or from the stream (the stream's `alert`
+  messages, which feed the alert log, carry no journal index). The
+  server answers requests between batches of whole ticks (v0.1's live
+  loop), so a read never holds part of a tick. Then the buffered stream
+  messages are applied in order: a frame, `speed`, `action` or `alert`
+  message when its tick is later than the state's tick; a journal's
+  message (`notice`, `ledger`, and `alert` for the alert log) when its
+  tick is later than the last tick that journal's read returned (or
+  than `since`, when it returned none). The others are dropped. An open
+  history chart re-reads its range (`screens/box-details`, History
+  Chart).
 - **Connected.** The connection banner goes, the controls are enabled
   per the screen's mode (`screens/game`, Controls by Mode), and data is
   no longer marked not current.

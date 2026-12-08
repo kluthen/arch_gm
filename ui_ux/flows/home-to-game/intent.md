@@ -36,9 +36,12 @@ Starting is create and join in one step, so a player who reads a
 briefing and goes back, or reads three to choose one, leaves nothing in
 the games list. Every game in the list is one somebody actually
 started; a list cluttered by abandoned creations would make "find my
-game" harder for exactly the returning student the list is for. The
-one case where a game does stay (the server stopped answering between
-the two requests) is said plainly, with where the game now waits.
+game" harder for exactly the returning student the list is for. A
+game stays in two cases, each said plainly: the server stopped
+answering between the two requests (the message says where the game
+now waits), or another client joined the new game first (it is theirs
+now, so deleting it would destroy someone else's game; the message
+says it can be watched from the games list).
 
 ## One Action Per Game, Chosen by Its Status
 

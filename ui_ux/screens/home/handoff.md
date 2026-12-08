@@ -178,10 +178,12 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
 - **Scenarios listing.** `GET /v1/scenarios` once on entering home, and
   on its section's Try again. It is not refreshed on the 5-second cycle.
 - **Objectives for ended games.** An ended game's reason names an
-  objective by its index; the words come from that scenario's
-  objectives in the scenarios listing. A scenario no longer listed
-  gives the short form without the objective's words ("Objective 2
-  failed.").
+  objective by its index; the words come from that game's own state
+  (`GET /v1/games/{id}`), read once per ended game whose reason names
+  an objective and kept for the page's life, since an ended game never
+  changes. Until it is read, or when the read fails, the short form
+  goes without the objective's words ("Objective 2 failed."). The
+  scenarios listing is never used for it.
 - **This tab's lease.** The lease the tab holds, kept for the tab's
   session (the leave-and-watch flow says where), decides between
   "Return to the game" and "Watch".
