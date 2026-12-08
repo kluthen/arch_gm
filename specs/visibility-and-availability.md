@@ -31,7 +31,8 @@ playtest launcher sets it).
 
 - the calendar time and tick, the game status, the speed (target and
   achieved) and what holds it at x1;
-- the scenario's title, company, briefing, objectives and their status;
+- the scenario's title and briefing (which describes the company), its
+  objectives and their status;
 - the architecture: boxes (id, kind, label, size and its specs), lines,
   segments (id, label, price);
 - the catalogue entries the scenario makes available, with prices;

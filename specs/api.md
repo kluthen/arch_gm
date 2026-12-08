@@ -321,7 +321,7 @@ the save back (write then rename). Time moves only through `advance` and
 
 ```
 archgm validate <scenario.yaml> [--json] [--write]
-archgm schema   [scenario|save|api|stream]          print a JSON Schema
+archgm schema   [scenario|save|api|stream|validation-report]  print a JSON Schema
 archgm catalog  [--audience gm|player] [--format md|json]
 archgm replay   <game.json> [--verify] [--rerecord] [--events] [--stream <out.ndjson>] [--cadence <duration>] [--view ...]
 archgm bench    <scenario.yaml> [--days <n>]

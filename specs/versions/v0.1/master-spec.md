@@ -15,7 +15,10 @@ versions given a package of their own (section 5.1), after wave 1;
 at wave 3's preflight, `content`'s and `registry`'s imports (section
 5.1), the daily checkpoint taken once the whole tick has run
 (sections 6.2, 6.3, 6.6) and `base_mem_mb` checked against the sizes'
-RAM (sections 11.1, 12.1).
+RAM (sections 11.1, 12.1); at wave 4's preflight, `journey` reserved
+as an identifier (section 10.3), the briefing as where the company is
+described (section 13.2) and the validation report's schema in
+`archgm schema` (section 14.5).
 This document is
 the authoritative v0.1 specification; the topic drafts it was built from
 feed it and no longer override it. Companions: the
@@ -1157,7 +1160,7 @@ plus the player's action log.
 
 | Value | Syntax | Notes |
 |---|---|---|
-| Identifier | `[a-z][a-z0-9-]{0,39}` | unique within its block; boxes and segments share one namespace; `customers`, `mrr`, `cash`, `unbilled`, `time` are reserved (observable names) |
+| Identifier | `[a-z][a-z0-9-]{0,39}` | unique within its block; boxes and segments share one namespace; `customers`, `mrr`, `cash`, `unbilled`, `time`, `journey` are reserved (observable names) |
 | Decimal | a YAML number or string, read from its **text** into an exact decimal, then converted once to the engine's type | `0.5`, `"0.03"`; no exponents, no `.inf`/`.nan` |
 | Money | a string, at most six decimals | `"49.00"`; converted to micro-units, within the field's range (section 9.1) |
 | Integer | a YAML integer | within the parameter's range |
@@ -1625,7 +1628,8 @@ playtest launcher sets it).
 
 - the calendar time and tick, the game status, the speed (target and
   achieved) and what holds it at x1;
-- the scenario's title, company, briefing, objectives and their status;
+- the scenario's title and briefing (which describes the company), its
+  objectives and their status;
 - the architecture: boxes (id, kind, label, size and its specs), lines,
   segments (id, label, price);
 - the catalogue entries the scenario makes available, with prices;
@@ -2049,7 +2053,7 @@ the save back (write then rename). Time moves only through `advance` and
 
 ```
 archgm validate <scenario.yaml> [--json] [--write]
-archgm schema   [scenario|save|api|stream]          print a JSON Schema
+archgm schema   [scenario|save|api|stream|validation-report]  print a JSON Schema
 archgm catalog  [--audience gm|player] [--format md|json]
 archgm replay   <game.json> [--verify] [--rerecord] [--events] [--stream <out.ndjson>] [--cadence <duration>] [--view ...]
 archgm bench    <scenario.yaml> [--days <n>]

@@ -423,3 +423,19 @@ authoritative.
   which still holds the starting customers. Chunk 10's calls; the spec
   gave no default and no tick before `start`. Call L62. Now in: MS
   §11.2, §11.6.
+- **D108 (2026-12-08): chunk 15 depends on chunk 13** (wave 4
+  preflight): its runs read satisfaction, Apdex, response time and cash
+  through W4-a's observables (`api_game_reads`), so wave 4's in-wave
+  edges are 13 → 14, 15, each fixed by W4-a. Chunk 16's fixture and
+  M2b's are the first scenario's file, the §10.4 example. Now in: plan
+  v11, waves, chunks 13 to 17.
+- **D109 (2026-12-08): `archgm schema validation-report` prints the
+  validation report's schema; §13.2 shows the briefing, which describes
+  the company** (wave 4 preflight, W4-c and W4-b): §14.5 listed four
+  schemas while §5.1's `schema/` holds five, and the format has no
+  company field. Call L63. Now in: MS §13.2, §14.5; plan v11, chunk 15.
+- **D110 (2026-12-08): `journey` is a reserved identifier** (stage 3,
+  `reserved_id`, built by chunk 15): the omniscient `journey.*` names
+  stay unambiguous today, but v0.3's several journeys per segment will
+  want that name space, and reserving it now breaks no scenario. Call
+  L64. Now in: MS §10.3; plan v11, chunk 15.

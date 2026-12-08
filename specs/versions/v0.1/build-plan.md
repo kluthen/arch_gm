@@ -1,6 +1,10 @@
 # v0.1 — Build plan
 
-Status: v10 (2026-12-08): chunk 10's record (chunk 15 builds stage 3's
+Status: v11 (2026-12-08): wave 4's preflight corrections (chunks 13 to
+17: the W4-a to W4-c atoms; chunk 15 on 13; no `registry` method for
+the size enum; the first scenario as chunk 16's and M2b's fixture;
+`journey` reserved and the report's schema command in chunk 15);
+writes in spec D108–D110. v10: chunk 10's record (chunk 15 builds stage 3's
 `market_size` check; chunk 10's Revisions name the atoms its stage 3
 and `customer_count` calls change); writes in spec D101–D103. v9:
 wave 3's preflight corrections (chunks 10 to
@@ -110,7 +114,7 @@ before the `@` so `make check-env` still reads it):
 In-wave edges, each a chain of two whose interface a capture fixes in
 the wave preflight: wave 1, 1 → 2, 4, 5 (W1-a), and 2 → 4, found
 during the build (chunk 4 waited for chunk 2's merge); wave 3, 10 → 11
-(W3-a); wave 4, 13 → 14 (W4-a); wave 5, 17 → 18, 19 (W5-a); wave 6,
+(W3-a); wave 4, 13 → 14, 15 (W4-a); wave 5, 17 → 18, 19 (W5-a); wave 6,
 20 → 21, 23 (W6-a); wave 7, 24 → 25, 26 (W7-a); wave 8, 27 → 28, 29
 (W8-a); wave 9, 30 → 31 (W9).
 
@@ -122,7 +126,8 @@ w1   1 ← G7, G8
 w2   6 scenario ← 2,4,5    7 flow ← 2    8 customers ← 2    9 ledger ← 2
 w3   10 content ← 4,6,7,8,9  →  11 sim core ← 6,7,8,9,10      12 save ← 6
 w4   13 alerts ← 11  →  14 view, avail ← 10,13
-     15 validator ← 6,10,11        16 bench ← 11
+                     →  15 validator ← 6,10,11,13
+     16 bench ← 11
 w5   17 session ← 6,12,13,14  →  18 replay, golden ← 12,17
                               →  19 snapshots ← 12,17
 w6   20 stream ← 17,18  →  21 live ← 17,19,20
@@ -1073,11 +1078,13 @@ Architecture capture: W3-c: the save document's Go type and JSON
 Status: planned
 Wave: 4
 Depends on: 11
-Architecture capture: W4-a: the alert condition grammar; the observable
-name space and its value lookup, shared with chunk 14's views; the
-alert state in the canonical encoding, a section appended to
-`specification_state_encoding` after its section 9; `Step`'s
-stop-on-alert.
+Architecture capture: W4-a, recorded at the preflight and shared with
+chunks 14 and 15: the observable names (`specification_observable_names`)
+and the read surface (`api_game_reads`), the condition grammar
+(`specification_alert_conditions`), the alert engine and `Step`'s
+stop-on-alert (`module_alert_engine`), the alert log's entry
+(`entity_alert_change`); the alerts as section 10 of
+`specification_state_encoding`, the checkpoint after the alert step.
 
 - Goal: the player's alert rules are game state, evaluated in the
   tick's last step, and can stop a run at the firing tick.
@@ -1091,16 +1098,27 @@ stop-on-alert.
   an alert action is submitted (chunk 17); the speed (chunk 21).
 - Files: `internal/sim/alerts.go`, `internal/sim/conditions.go`,
   `internal/sim/observables.go`, `internal/sim/alerts_test.go`,
-  `internal/sim/tick.go`, `internal/sim/encode.go`.
+  `internal/sim/tick.go`, `internal/sim/encode.go`,
+  `internal/sim/state.go`, `internal/sim/queue.go`,
+  `internal/sim/boxes.go`.
 - Spec sections: [6.3](master-spec.md#63-tick-processing-order) (step
   7), [14.3](master-spec.md#143-alert-rules),
   [13.2](master-spec.md#132-the-player-view-in-v01); items 1, 15.
 - Atoms: `vision_arch_gm`, `req_alert_rules`,
-  `specification_state_encoding`,
   `rule_alert_condition_forms`, `rule_alert_evaluation_points`,
   `rule_alert_lifecycle`, `rule_alert_actions_are_player_actions`,
-  `rule_notices_are_not_alerts`.
-- Revisions: none.
+  `rule_notices_are_not_alerts`, `rule_tick_processing_order`,
+  `rule_daily_state_checkpoints`,
+  `rule_step_is_the_only_way_time_moves`,
+  `rule_stepping_runs_past_alerts`, `rule_absent_data_is_data`,
+  `rule_observables_granted_by_sensors`,
+  `specification_state_encoding`, `module_simulation`,
+  `specification_observable_names`, `api_game_reads`,
+  `specification_alert_conditions`, `module_alert_engine`,
+  `entity_alert_change`.
+- Revisions: `module_simulation` (`Step(n, stopOnAlert)`, the reason
+  `StopAlert`, the layer `LayerAlerts` making six, `QueueAlert`, the
+  read surface of `api_game_reads`).
 - Done when:
   - a rule fires when its condition becomes true, resolves when it goes
     false and fires again; an acknowledged alert cannot fire again
@@ -1116,8 +1134,10 @@ stop-on-alert.
 Status: planned
 Wave: 4
 Depends on: 10, 13
-Architecture capture: W4-b: the view documents (the player and
-omniscient states, §13.2) and the actions listing (§13.3).
+Architecture capture: W4-b, recorded at the preflight: the views
+(`module_view`) and their state document (`entity_state_document`),
+the listing (`module_availability`) and its document
+(`entity_actions_listing`); it reads the game through W4-a.
 
 - Goal: every client sees exactly what a player may see, and is offered
   exactly what a player may do.
@@ -1125,14 +1145,14 @@ omniscient states, §13.2) and the actions listing (§13.3).
   the game (business) or by sensors; what is hidden (§13.2), the box
   state shown only while the player's own action runs on it; the result
   in both views; availability's three layers, the listing with its
-  parameter enums and `more_locked`; an alert condition checked against
-  the player view (`unknown_observable`). Out: history storage (chunk
-  17).
+  parameter enums (resize's size enum found by the parameter's name
+  `size`; `registry.Action` gains no method) and `more_locked`;
+  `Listing.Find` for chunk 17's submission check; an alert condition
+  checked against the player view (`unknown_observable`). Out: history
+  storage (chunk 17).
 - Files: `internal/view/view.go`, `internal/view/observables.go`,
   `internal/view/view_test.go`, `internal/avail/avail.go`,
-  `internal/avail/avail_test.go`; `internal/registry/engine.go` if the
-  resize listing's size enum needs a method on `registry.Action`
-  (W4-b).
+  `internal/avail/avail_test.go`.
 - Spec sections: [13.1](master-spec.md#131-views),
   [13.2](master-spec.md#132-the-player-view-in-v01),
   [13.3](master-spec.md#133-availability); item 13.
@@ -1141,7 +1161,10 @@ omniscient states, §13.2) and the actions listing (§13.3).
   `rule_observables_granted_by_sensors`,
   `rule_availability_three_layers`,
   `rule_preconditions_depend_on_visible_state`,
-  `rule_unavailable_actions_absent`.
+  `rule_unavailable_actions_absent`, `rule_end_of_game_result`,
+  `rule_resize_action`, `rule_alert_condition_forms`, `module_view`,
+  `entity_state_document`, `module_availability`,
+  `entity_actions_listing`.
 - Revisions: none.
 - Done when:
   - the player view shows exactly §13.2's observables;
@@ -1155,9 +1178,11 @@ omniscient states, §13.2) and the actions listing (§13.3).
 
 Status: planned
 Wave: 4
-Depends on: 6, 10, 11
-Architecture capture: W4-c: the validation report document (§12.3)
-and its schema.
+Depends on: 6, 10, 11, 13
+Architecture capture: W4-c, recorded at the preflight: the runs, the
+measurements and the verdict (`module_validate`), the report document
+and its schema (`entity_validation_report`); its runs read the game
+through W4-a (per-minute satisfaction, Apdex, response time, cash).
 
 - Goal: `archgm validate` is the deterministic gate: well-formed, runs,
   every event fires, each felt or unnoticed as declared.
@@ -1167,34 +1192,52 @@ and its schema.
   `market_size_below_initial_customers` (each segment's `market_size`,
   when given, at least its `initial_customers`; spec D102), keyed on
   the parameter names like chunk 10's, with its invalid fixture;
+  `journey` added to the reserved identifiers (`reserved_id`, spec
+  D110);
   stages 4 to 7, through `sim`'s `Options.Without` and `Events()`
   (chunk 11) (the idle and healthy runs, events firing with effect, an
   ablation run per event against `expect`, the determinism repeat); the felt, unnoticed and ambiguous thresholds;
   the report (summaries, the lowest balance, the runway at zero
   customers, the settle level over the last seven days, drawn ticks,
   felt measurements) and its warnings; text and `--json`, `--write`,
-  the exit statuses; the report's schema; valid fixtures of a few game
-  days per warning; M2b at the gate on chunk 16's fixture. Out: whether
-  a scenario can be won (the playtest).
+  the exit statuses; the report's schema, printed by `archgm schema
+  validation-report` (spec D109) and regenerated by `make generate`;
+  valid fixtures of a few game days per warning; M2b at the gate on
+  the first scenario's file
+  (`testdata/scenarios/valid/first-server/scenario.yaml`, the §10.4
+  example). Out: whether a scenario can be won (the playtest).
 - Files: `internal/validate/validate.go`,
   `internal/validate/ablation.go`, `internal/validate/report.go`,
   `internal/validate/warnings.go`, `internal/validate/validate_test.go`,
-  `internal/cli/validate.go`,
-  `schema/validation-report-v1.schema.json`,
-  `testdata/scenarios/valid/`; `internal/scenario/semantics.go` and
-  its test (the `market_size` check),
+  `internal/cli/validate.go`, `internal/cli/commands.go`,
+  `internal/cli/schema.go`,
+  `schema/validation-report-v1.schema.json`, `Makefile` (`generate`),
+  `CLAUDE.md` (the generated files' list),
+  `testdata/scenarios/valid/`; `internal/scenario/semantics.go`,
+  `internal/scenario/values.go` and their tests (the `market_size`
+  check, `journey` reserved),
   `testdata/scenarios/invalid/market-size-below-initial-customers.yaml`.
 - Spec sections: [8.5](master-spec.md#85-parameters-and-defaults),
-  [12.1](master-spec.md#121-stages),
+  [10.3](master-spec.md#103-values), [12.1](master-spec.md#121-stages),
   [12.2](master-spec.md#122-felt-and-unnoticed),
-  [12.3](master-spec.md#123-report), [12.4](master-spec.md#124-cost);
-  items 10, 11.
-- Atoms: `vision_arch_gm`, `req_validator`,
+  [12.3](master-spec.md#123-report), [12.4](master-spec.md#124-cost),
+  [14.5](master-spec.md#145-cli); items 10, 11.
+- Atoms: `vision_arch_gm`, `req_validator`, `req_headless_tools`,
+  `req_scenario_values`, `entity_scenario_finding`,
   `rule_validator_reference_checks`, `rule_felt_or_unnoticed_by_ablation`,
   `rule_validator_report_contents`, `rule_validator_warnings`,
-  `rule_supported_topology`, `rule_event_declares_felt_or_unnoticed`.
+  `rule_supported_topology`, `rule_event_declares_felt_or_unnoticed`,
+  `module_validate`, `entity_validation_report`,
+  `specification_observable_names`, `api_game_reads`.
 - Revisions: `rule_validator_reference_checks` (stage 3 also checks
-  `market_size` against the segment's initial customers, spec D102).
+  `market_size` against the segment's initial customers, spec D102);
+  `entity_scenario_finding` (its stage 3 codes add
+  `base_mem_above_ram` and `recover_after_with_auto_only`, which chunk
+  10 built, and `market_size_below_initial_customers`);
+  `req_headless_tools` (`archgm schema` also prints
+  `validation-report`, spec D109, the business wording delegated:
+  call L63); `req_scenario_values` and
+  `specification_observable_names` (`journey` reserved, spec D110).
 - Done when:
   - an unnoticed event leaves satisfaction, customers and the ledger
     bit-identical; a felt one differs by 0.01 or a customer; an event
@@ -1203,11 +1246,15 @@ and its schema.
   - an event that fires without effect in the idle run is refused;
   - a segment whose `market_size` is below its `initial_customers` is
     refused at stage 3 with `market_size_below_initial_customers`, one
-    equal to them loads, and one without `market_size` loads.
+    equal to them loads, and one without `market_size` loads;
+  - a box or segment whose id is `journey` is refused at stage 3 with
+    `reserved_id`;
+  - the committed report schema is what `archgm schema
+    validation-report` prints.
 - Verification: chunk checks; M2b at the wave
   gate.
-- Split rule: 15a stages 4 to 7 and the ablation; 15b the report, the
-  warnings, the command and the schema.
+- Split rule: 15a the two stage 3 changes, stages 4 to 7 and the
+  ablation; 15b the report, the warnings, the commands and the schema.
 
 ### Chunk 16 — Bench and the tick measurement
 
@@ -1220,11 +1267,16 @@ Architecture capture: none.
   as the loop exists.
 - Scope: in: `archgm bench <scenario> [--days n]` (nanoseconds per
   tick overall and per layer, ticks per second, the processor and Go
-  version); a Go benchmark of the same loop; the §10.4 example as a
-  fixture (`testdata/scenarios/valid/six-weeks.yaml`), which chunk 15's
-  M2b also uses; `make bench`. Out: live speed (chunk 21).
-- Files: `internal/cli/bench.go`, `internal/sim/bench_test.go`,
-  `testdata/scenarios/valid/six-weeks.yaml`, `Makefile`.
+  version); a Go benchmark of the same loop; the §10.4 example as its
+  fixture, the existing
+  `testdata/scenarios/valid/first-server/scenario.yaml` (six weeks),
+  which chunk 15's M2b also uses; `make bench`. It steps with
+  `Step(n, false)` once chunk 13 has merged (whichever of the two
+  merges second adapts the call), and its per-layer report lists every
+  layer of the hook, the alerts layer included once 13 is in. Out: live
+  speed (chunk 21).
+- Files: `internal/cli/bench.go`, `internal/cli/commands.go`,
+  `internal/sim/bench_test.go`, `Makefile` (shared with chunk 15).
 - Spec sections: [17.4](master-spec.md#174-performance-budget),
   [18.3](master-spec.md#183-indicative-parameters); item 22.
 - Atoms: `vision_arch_gm`, `req_performance_budget`.
@@ -1249,6 +1301,9 @@ naming the first diverging day, with options chunk 18 fills in (each
 event's tick and effect, re-recording) and a per-tick observer chunk
 20's stream uses; the package split of MS §5.1 (spec D67): `session`
 imports `save` for the documents and their files, never the reverse.
+W5-a builds on W4-a and W4-b: the alert log from
+`Game.TakeAlertChanges`, the alert actions checked with
+`Game.CheckCondition` and `Game.Alerts()`.
 
 - Goal: one deterministic game object every client goes through, with
   the one-action-per-tick rule enforced at submission.
@@ -1260,14 +1315,15 @@ imports `save` for the documents and their files, never the reverse.
   `save`; submission checks: the listing, parameters, at most one
   action per box and one alert action per rule per tick, the rule count
   with the rules already set for the tick (`already_pending`,
-  `too_many_rules`), the alert errors of §14.3; `act` answering
+  `too_many_rules`), the alert errors of §14.3; a box action checked
+  with `avail.Listing.Find` and its `size` against the listed size
+  enum (no `registry` method); `act` answering
   "accepted, stamped tick n"; error documents (code, message, path).
   Out: snapshots (chunk 19); joining, speed, waiting (chunk 21).
 - Files: `internal/session/session.go`, `internal/session/act.go`,
   `internal/session/journals.go`, `internal/session/history.go`,
   `internal/session/replay.go`, `internal/session/session_test.go`,
-  `internal/session/replay_test.go`; `internal/registry/engine.go` if
-  submission's `size` check needs a method on `registry.Action` (W5-a).
+  `internal/session/replay_test.go`.
 - Spec sections: [14.1](master-spec.md#141-session-operations),
   [6.3](master-spec.md#63-tick-processing-order),
   [15.2](master-spec.md#152-replay); items 1, 7, 12, 15.
