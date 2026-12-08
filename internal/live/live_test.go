@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -794,5 +795,281 @@ func TestLiveNeverImportsTheTransports(t *testing.T) {
 	}
 	if !strings.Contains(string(out), "/internal/session") {
 		t.Fatalf("go list -deps: %s", out)
+	}
+}
+
+func readSave(t *testing.T, st *setup, id string) *save.Document {
+	t.Helper()
+	doc, err := save.ReadFile(SavePath(st.data, id))
+	ok(t, err)
+	return doc
+}
+
+func liveSave(t *testing.T, g *Game) *save.Document {
+	t.Helper()
+	var doc *save.Document
+	ok(t, g.Read(func(s *session.Session) { doc = s.Save() }))
+	return doc
+}
+
+// sameSave fails unless the save on disk is the game's save now.
+func sameSave(t *testing.T, st *setup, g *Game, when string) {
+	t.Helper()
+	if !bytes.Equal(encode(t, readSave(t, st, g.ID())), encode(t, liveSave(t, g))) {
+		t.Fatalf("%s: the save on disk is not the game's", when)
+	}
+}
+
+// noTemporaries fails if a write left a temporary file in the games
+// directory.
+func noTemporaries(t *testing.T, st *setup) {
+	t.Helper()
+	entries, err := os.ReadDir(GamesDir(st.data))
+	ok(t, err)
+	for _, e := range entries {
+		if !strings.HasSuffix(e.Name(), saveSuffix) && !strings.HasSuffix(e.Name(), saveSuffix+".snap") &&
+			!strings.HasSuffix(e.Name(), logSuffix) {
+			t.Errorf("a file left in the games directory: %s", e.Name())
+		}
+	}
+}
+
+// The server writes a game's save, atomically, when it is created, after
+// every accepted action, on leave, at every daily checkpoint with its
+// snapshot, when the game ends and on a normal shutdown.
+//
+// @test-link [[rule_server_writes_saves]]
+// @test-link [[specification_server_data_directory]]
+// @test-link [[module_live_driver]]
+func TestSavesWrittenAtEachMoment(t *testing.T) {
+	st := newSetup(t, t.TempDir(), noEvents)
+	g := st.create(t)
+	sameSave(t, st, g, "created")
+	ok(t, g.Join())
+	ok(t, g.SetSpeed(speed(t, "100")))
+	st.clk.Advance(time.Second)
+	_, err := g.Act("restart", "app", map[string]json.RawMessage{})
+	ok(t, err)
+	sameSave(t, st, g, "after an action")
+	st.clk.Advance(time.Second)
+	_, err = g.AlertSet("low", "customers<9")
+	ok(t, err)
+	sameSave(t, st, g, "after an alert action")
+	st.clk.Advance(time.Second)
+	ok(t, g.Leave())
+	sameSave(t, st, g, "on leave")
+	if doc := readSave(t, st, g.ID()); doc.Tick != 300 || len(doc.Actions) != 2 {
+		t.Fatalf("the save on leave: tick %d, %d actions", doc.Tick, len(doc.Actions))
+	}
+
+	// The first daily checkpoint, at tick 86,400: the batch stops there.
+	ok(t, g.Join())
+	ok(t, g.SetSpeed(speed(t, "10000")))
+	st.clk.Advance(9 * time.Second)
+	if in := info(t, g); in.Tick <= 86400 {
+		t.Fatalf("tick %d", in.Tick)
+	}
+	doc := readSave(t, st, g.ID())
+	if doc.Tick != 86400 || len(doc.Checkpoints) != 1 || doc.Checkpoints[0].Tick != 86400 {
+		t.Fatalf("the save at the checkpoint: tick %d, checkpoints %+v", doc.Tick, doc.Checkpoints)
+	}
+	snap, err := save.ReadSnapshot(save.SnapshotPath(SavePath(st.data, g.ID())))
+	ok(t, err)
+	if snap.Tick != 86400 {
+		t.Fatalf("the snapshot's tick %d", snap.Tick)
+	}
+	loaded, err := session.Load(st.set, doc, session.LoadOptions{Snapshot: snap})
+	ok(t, err)
+	if !loaded.FromSnapshot() {
+		t.Fatal("the snapshot written at the checkpoint is not valid for its save")
+	}
+
+	// A normal shutdown leaves the running game and writes its save.
+	other := st.create(t)
+	ok(t, other.Join())
+	st.clk.Advance(3 * time.Second)
+	want := liveSave(t, g)
+	wantOther := liveSave(t, other)
+	st.d.Shutdown()
+	for _, c := range []struct {
+		id   string
+		want *save.Document
+	}{{g.ID(), want}, {other.ID(), wantOther}} {
+		if got := readSave(t, st, c.id); !bytes.Equal(encode(t, got), encode(t, c.want)) {
+			t.Fatalf("game %s: the save on shutdown is not the game's", c.id)
+		}
+	}
+	if _, err := g.Info(); !errors.Is(err, ErrShutdown) {
+		t.Fatalf("a request after the shutdown: %v", err)
+	}
+	if _, err := st.d.Create("few-days"); !errors.Is(err, ErrShutdown) {
+		t.Fatalf("a creation after the shutdown: %v", err)
+	}
+
+	// The end.
+	st.open(t)
+	g = st.d.Game(g.ID())
+	ok(t, g.Join())
+	ok(t, g.SetSpeed(speed(t, Max)))
+	if in := info(t, g); in.Status != Ended {
+		t.Fatalf("run until month-end did not end the game: %+v", in)
+	}
+	if doc := readSave(t, st, g.ID()); doc.Status != save.StatusEnded {
+		t.Fatalf("the save at the end: %s", doc.Status)
+	}
+	sameSave(t, st, g, "at the end")
+	noTemporaries(t, st)
+}
+
+// A restarted server reloads every unfinished save, stopped, each game
+// resuming exactly where it was saved; a game the server did not shut
+// down resumes from its last save, at most a game day earlier. A missing
+// or corrupted snapshot only costs a full replay.
+//
+// @test-link [[rule_server_reloads_unfinished_games]]
+// @test-link [[rule_server_writes_saves]]
+// @test-link [[specification_server_data_directory]]
+// @test-link [[module_live_driver]]
+func TestRestartResumesExactly(t *testing.T) {
+	st := newSetup(t, t.TempDir(), noEvents)
+	left := st.create(t)
+	running := st.create(t)
+	ended := st.create(t)
+	ok(t, left.Join())
+	ok(t, left.SetSpeed(speed(t, "1000")))
+	ok(t, running.Join())
+	ok(t, running.SetSpeed(speed(t, "1000")))
+	ok(t, ended.Join())
+	st.clk.Advance(2 * time.Second)
+	_, err := left.Act("restart", "app", map[string]json.RawMessage{})
+	ok(t, err)
+	st.clk.Advance(time.Second)
+	ok(t, left.Leave())
+	ok(t, ended.SetSpeed(speed(t, Max)))
+	wantLeft, wantRunning := liveSave(t, left), liveSave(t, running)
+	st.d.Shutdown()
+
+	st.open(t)
+	games := st.d.Games()
+	if len(games) != 2 || games[0].ID() != left.ID() || games[1].ID() != running.ID() || st.d.Game(ended.ID()) != nil {
+		t.Fatalf("the games reloaded: %v", games)
+	}
+	for _, c := range []struct {
+		g    *Game
+		want *save.Document
+	}{{games[0], wantLeft}, {games[1], wantRunning}} {
+		in := info(t, c.g)
+		if in.Status != Stopped || in.Tick != c.want.Tick {
+			t.Fatalf("game %s reloaded: %+v", c.g.ID(), in)
+		}
+		if got := liveSave(t, c.g); !bytes.Equal(encode(t, got), encode(t, c.want)) {
+			t.Fatalf("game %s does not resume where it was saved", c.g.ID())
+		}
+	}
+	if g := st.create(t); g.ID() != "few-days-4" {
+		t.Fatalf("a new game after the restart: %s", g.ID())
+	}
+	g := st.d.Game(running.ID())
+	ok(t, g.Join())
+	st.clk.Advance(time.Second)
+	if in := info(t, g); in.Tick != wantRunning.Tick+1 || in.Target != "1" {
+		t.Fatalf("rejoined after the restart: %+v", in)
+	}
+
+	// The server dies past a checkpoint: the next one resumes from the
+	// save at the checkpoint, from its snapshot.
+	ok(t, g.SetSpeed(speed(t, "10000")))
+	st.clk.Advance(9 * time.Second)
+	if in := info(t, g); in.Tick <= 86400 {
+		t.Fatalf("tick %d", in.Tick)
+	}
+	crashed := &setup{clk: st.clk, set: st.set, root: st.root, data: t.TempDir()}
+	copyDir(t, GamesDir(st.data), GamesDir(crashed.data))
+	crashed.open(t)
+	var tick int64
+	var fromSnapshot bool
+	ok(t, crashed.d.Game(g.ID()).Read(func(s *session.Session) { tick, fromSnapshot = s.Tick(), s.FromSnapshot() }))
+	if tick != 86400 || !fromSnapshot {
+		t.Fatalf("after the crash: tick %d, from its snapshot %v", tick, fromSnapshot)
+	}
+
+	// A corrupted snapshot: the save replays in full.
+	corrupt := &setup{clk: st.clk, set: st.set, root: st.root, data: t.TempDir()}
+	copyDir(t, GamesDir(st.data), GamesDir(corrupt.data))
+	snap := save.SnapshotPath(SavePath(corrupt.data, g.ID()))
+	data, err := os.ReadFile(snap)
+	ok(t, err)
+	data[len(data)/2] ^= 0xff
+	ok(t, os.WriteFile(snap, data, 0o644))
+	corrupt.open(t)
+	ok(t, corrupt.d.Game(g.ID()).Read(func(s *session.Session) { tick, fromSnapshot = s.Tick(), s.FromSnapshot() }))
+	if tick != 86400 || fromSnapshot {
+		t.Fatalf("with a corrupted snapshot: tick %d, from it %v", tick, fromSnapshot)
+	}
+}
+
+func copyDir(t *testing.T, from, to string) {
+	t.Helper()
+	ok(t, os.MkdirAll(to, 0o755))
+	entries, err := os.ReadDir(from)
+	ok(t, err)
+	for _, e := range entries {
+		data, err := os.ReadFile(filepath.Join(from, e.Name()))
+		ok(t, err)
+		ok(t, os.WriteFile(filepath.Join(to, e.Name()), data, 0o644))
+	}
+}
+
+// Every join, leave and speed change has its line in the live log, with
+// its tick, the real time and, for a leave on shutdown, the reason
+// shutdown.
+//
+// @test-link [[rule_live_log_beside_save]]
+// @test-link [[specification_server_data_directory]]
+func TestLiveLog(t *testing.T) {
+	st := newSetup(t, t.TempDir(), noEvents)
+	g := st.create(t)
+	ok(t, g.Join())
+	ok(t, g.SetSpeed(speed(t, "1000")))
+	st.clk.Advance(time.Second)
+	_, err := g.AlertSet("few", "customers<100")
+	ok(t, err)
+	st.clk.Advance(time.Second)
+	_, err = g.AlertAck("few")
+	ok(t, err)
+	sp, err := ParseSpeed(Max, "2027-01-04T01:00:00Z")
+	ok(t, err)
+	ok(t, g.SetSpeed(sp))
+	ok(t, g.Leave())
+	ok(t, g.Join())
+	st.clk.Advance(1500 * time.Millisecond)
+	st.d.Shutdown()
+
+	data, err := os.ReadFile(LogPath(st.data, g.ID()))
+	ok(t, err)
+	var got []string
+	for _, l := range strings.Split(strings.TrimSuffix(string(data), "\n"), "\n") {
+		var line LogLine
+		dec := json.NewDecoder(strings.NewReader(l))
+		dec.DisallowUnknownFields()
+		ok(t, dec.Decode(&line))
+		if again := string(mustJSON(t, line)); again != l {
+			t.Fatalf("a line not in LogLine's form:\n%s\n%s", l, again)
+		}
+		got = append(got, strings.Join([]string{line.Event, strconv.FormatInt(line.Tick, 10), line.RealTime,
+			line.Status, line.Target, line.Reason}, " "))
+	}
+	want := []string{
+		"join 0 2026-12-08T12:00:00.000Z running 1 join",
+		"speed 0 2026-12-08T12:00:00.000Z running 1000 player",
+		"speed 1001 2026-12-08T12:00:02.000Z running 1 alert",
+		"speed 1001 2026-12-08T12:00:02.000Z running max player",
+		"speed 3600 2026-12-08T12:00:02.000Z running 1 until_reached",
+		"leave 3600 2026-12-08T12:00:02.000Z stopped 1 leave",
+		"join 3600 2026-12-08T12:00:02.000Z running 1 join",
+		"leave 3601 2026-12-08T12:00:03.500Z stopped 1 shutdown",
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("the live log:\n%s", strings.Join(got, "\n"))
 	}
 }

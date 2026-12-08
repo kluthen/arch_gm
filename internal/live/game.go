@@ -538,10 +538,3 @@ func (g *Game) Unobserve(o Observer) error {
 		}
 	})
 }
-
-// persist writes the game's save, and with snapshot its snapshot beside
-// it. Without a data directory it does nothing.
-func (g *Game) persist(snapshot bool) {}
-
-// logChange appends c to the game's live log.
-func (g *Game) logChange(c Change) {}

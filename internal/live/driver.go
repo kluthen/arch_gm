@@ -79,7 +79,11 @@ func Open(opt Options) (*Driver, error) {
 	if opt.Logf == nil {
 		opt.Logf = func(string, ...any) {}
 	}
-	return &Driver{opt: opt, byID: map[string]*Game{}, last: map[string]int{}}, nil
+	d := &Driver{opt: opt, byID: map[string]*Game{}, last: map[string]int{}}
+	if err := d.reload(); err != nil {
+		return nil, err
+	}
+	return d, nil
 }
 
 // Create creates a game of the scenario id names, read from the scenarios

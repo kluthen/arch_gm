@@ -165,7 +165,8 @@ func marshal(t *testing.T, m Message) string {
 // A live stream at a game-time cadence carries the same messages as the
 // headless stream of the game's save at that cadence, but for the speed
 // messages and the frames' speed field; its speed messages give every
-// change of status or speed with its reason.
+// change of status or speed with its reason, and every message validates
+// against the stream's schema.
 //
 // @test-link [[rule_stream_cadence]]
 // @test-link [[req_state_stream]]
@@ -202,6 +203,18 @@ func TestLiveStreamMatchesHeadless(t *testing.T) {
 			msgs := drain(sub)
 			if _, open := <-sub.Messages(); open || sub.Err() != nil {
 				t.Fatalf("the subscriber after the end: err %v", sub.Err())
+			}
+
+			raw, err := os.ReadFile("../../schema/stream-v1.schema.json")
+			must(t, err)
+			var sch map[string]any
+			must(t, json.Unmarshal(raw, &sch))
+			for _, m := range msgs {
+				data, err := Marshal(m)
+				must(t, err)
+				if errs := check(sch, sch, decode(t, string(data)), ""); errs != nil {
+					t.Fatalf("%.200s: %v", data, errs)
+				}
 			}
 
 			var doc *save.Document
