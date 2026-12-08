@@ -1651,7 +1651,19 @@ which chunk 23's whole-game set reuses.
 
 ### Chunk 21 — The live driver
 
-Status: planned
+Status: merged (w6, 9352045)
+Record: 21a 152241b, 21b 65fa7f9, merged 9352045. Files as listed; no
+spec deviation. The live log (D131): one JSON object per line,
+`{"event","tick","real_time","status","target","reason"}`, `event`
+join, leave or speed, `real_time` RFC 3339 UTC to the millisecond,
+`reason` join, leave, shutdown, player, alert or until_reached; the end
+is not logged. Calls for spec-writer: a save is also written when a game
+is created (not in §14.2's list); an unreadable save at start is logged
+and skipped; `speed_held` names the alerts in its message; an accepted
+ack or delete releases the speed in its own tick; live frames without a
+cadence cut at a batch ≥ 100 ms after the last. M4a:
+`ARCHGM_M4A=1 ARCHGM_M4A_SECONDS=10 go test -count=1 -v -run
+TestM4aAchievedSpeeds ./internal/stream/`.
 Wave: 6
 Depends on: 17, 19, 20
 Architecture capture: W6-b: the live driver's model (one goroutine per
