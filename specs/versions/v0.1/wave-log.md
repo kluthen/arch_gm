@@ -160,3 +160,14 @@ kept, canonical JSON details, `utc_offset` range −12:00 to +14:00, flow
 inputs, package independence, the ledger owning the billing calendar);
 `specification_scenario_canonical_json` and `entity_scenario_finding`'s codes
 arguably belong to the contract surface once promoted.
+
+**κ = 3 from 2026-12-08** (the owner: "you're allowed to work up to 3 chunk
+at a time"). Chunks 7 and 8 started beside chunk 6; chunk 9 starts when a
+slot frees. The plan's workflow delta still says κ = 1; spec-writer updates
+it at the next revision.
+
+**v0.2 preparation started** (the owner, 2026-12-08: style direction A,
+Control Room; one agent prepares v0.2's spec and design set). A spec-writer
+works on branch `v0.2-prep` (`/home/bastien/work/arch_gm-wt/v0.2-prep`, cut
+from `main` at 7fc65c4), bringing in ux-writer. It does not edit
+`specs/versions/v0.1/`; what v0.2 needs of v0.1 comes back to the driver.
