@@ -18,7 +18,9 @@ func TestVersionPrintsEngineAndAPIVersions(t *testing.T) {
 	if status != 0 {
 		t.Fatalf("status = %d, want 0 (stderr %q)", status, stderr)
 	}
-	want := "engine " + EngineVersion + "\napi " + APIVersion + "\n"
+	// What archgm version printed before its constants moved to
+	// internal/version (spec D80).
+	want := "engine 0.1.0\napi 1\n"
 	if stdout != want {
 		t.Fatalf("stdout = %q, want %q", stdout, want)
 	}
