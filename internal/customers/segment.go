@@ -63,6 +63,8 @@ type State struct {
 type Models struct {
 	Activity     Activity
 	Satisfaction Satisfaction
+	Churn        Churn
+	Acquisition  Acquisition
 }
 
 // Segment is one customer segment: its state, its fixed UTC offset and its
@@ -100,9 +102,8 @@ func (s *Segment) ActivityAt(utc time.Time) float64 {
 
 // MinuteResult is what changed in the segment's customers in one minute.
 type MinuteResult struct {
-	LostUnhappy int64
-	LostOther   int64
-	Won         int64
+	Lost
+	Won int64
 }
 
 // Minute runs the customer model at the end of the minute that tick ends:
@@ -110,7 +111,14 @@ type MinuteResult struct {
 // next tick. A non-finite result is a bug and ends the run.
 func (s *Segment) Minute(tick int64, in MinuteInputs) (MinuteResult, error) {
 	s.models.Satisfaction.Minute(&s.State, in)
-	return MinuteResult{}, s.checkFinite(tick)
+	lost := s.models.Churn.Minute(&s.State, in)
+	s.Customers -= lost.Unhappy + lost.Other
+	s.LostUnhappy += lost.Unhappy
+	s.LostOther += lost.Other
+	won := s.models.Acquisition.Minute(&s.State, in)
+	s.Customers += won
+	s.Won += won
+	return MinuteResult{Lost: lost, Won: won}, s.checkFinite(tick)
 }
 
 func (s *Segment) checkFinite(tick int64) error {

@@ -21,6 +21,8 @@ func defaultModels(table Activity) Models {
 	return Models{
 		Activity:     table,
 		Satisfaction: NewAsymmetricStock(DefaultAsymmetricStockParams()),
+		Churn:        NewLinearHazard(DefaultLinearHazardParams()),
+		Acquisition:  NewSteadyRate(DefaultSteadyRateParams()),
 	}
 }
 
@@ -63,7 +65,9 @@ func TestActivityAtLocalTime(t *testing.T) {
 func TestSegmentStartingState(t *testing.T) {
 	p := DefaultAsymmetricStockParams()
 	p.Initial = 0.8
-	seg := New("shop", 12, 60, Models{Activity: distinctTable(), Satisfaction: NewAsymmetricStock(p)})
+	m := defaultModels(distinctTable())
+	m.Satisfaction = NewAsymmetricStock(p)
+	seg := New("shop", 12, 60, m)
 	want := State{Customers: 12, Satisfaction: 0.8, BaseChurnAcc: 0.5, DissatisfactionChurnAcc: 0.5, AcquisitionAcc: 0.5}
 	if seg.State != want {
 		t.Errorf("starting state = %+v; want %+v", seg.State, want)
@@ -81,6 +85,12 @@ func TestDefaults(t *testing.T) {
 	}
 	if got := NewAsymmetricStock(s).Adequacy(); got != 0.85 {
 		t.Errorf("adequacy = %v", got)
+	}
+	if c := DefaultLinearHazardParams(); c != (LinearHazardParams{Threshold: 0.70, BasePerMonth: 0.03, DissatisfiedPerActiveDay: 0.30}) {
+		t.Errorf("churn defaults = %+v", c)
+	}
+	if a := DefaultSteadyRateParams(); a != (SteadyRateParams{PerMonth: 0, Threshold: 0.70, IndependentShare: 0.05, MarketSize: NoMarketSize}) {
+		t.Errorf("acquisition defaults = %+v", a)
 	}
 }
 
@@ -231,5 +241,287 @@ func TestSatisfactionSettleLevel(t *testing.T) {
 		if low > settle || high < settle || !near(low, settle, 0.05) || !near(high, settle, 0.05) {
 			t.Errorf("from %v: the last day ranged over [%v, %v]; want it around %v", start, low, high, settle)
 		}
+	}
+}
+
+// A segment of n customers at satisfaction s, with the given churn and
+// acquisition parameters.
+func segmentWith(n int64, s float64, c LinearHazardParams, a SteadyRateParams) *Segment {
+	m := defaultModels(distinctTable())
+	m.Churn = NewLinearHazard(c)
+	m.Acquisition = NewSteadyRate(a)
+	seg := New("shop", n, 0, m)
+	seg.Satisfaction = s
+	return seg
+}
+
+func step(t *testing.T, seg *Segment, in MinuteInputs) MinuteResult {
+	t.Helper()
+	r, err := seg.Minute(0, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+// With nobody active, base churn and acquisition still run on the calendar;
+// dissatisfaction churn waits for customers to come back.
+//
+// @test-link [[rule_base_churn_on_calendar_time]]
+// @test-link [[rule_dissatisfaction_churn_in_active_time]]
+// @test-link [[rule_acquisition_scaled_by_satisfaction]]
+// @test-link [[rule_customers_not_won_tracked]]
+// @test-link [[module_customer_segment]]
+func TestCalendarTimeAndActiveTime(t *testing.T) {
+	c := DefaultLinearHazardParams()
+	a := DefaultSteadyRateParams()
+	a.PerMonth = 30
+	seg := segmentWith(100, 0.35, c, a) // g = 0.5, below the acquisition threshold
+	night := MinuteInputs{}
+	fBase, fDis, fAcq, nw := seg.BaseChurnAcc, seg.DissatisfactionChurnAcc, seg.AcquisitionAcc, seg.NotWon
+	for range 600 {
+		step(t, seg, night)
+	}
+	if seg.DissatisfactionChurnAcc != fDis {
+		t.Errorf("dissatisfaction churn moved with nobody active: %v", seg.DissatisfactionChurnAcc)
+	}
+	if seg.Satisfaction != 0.35 {
+		t.Errorf("satisfaction moved without traffic: %v", seg.Satisfaction)
+	}
+	if want := fBase + 600*100*0.03/(30*1440); !near(seg.BaseChurnAcc, want, 1e-12) {
+		t.Errorf("base churn accumulator = %v; want %v", seg.BaseChurnAcc, want)
+	}
+	if want := fAcq + 600*30.0/(30*1440)*0.05; !near(seg.AcquisitionAcc, want, 1e-12) {
+		t.Errorf("acquisition accumulator = %v; want %v (the independent share only)", seg.AcquisitionAcc, want)
+	}
+	if want := nw + 600*30.0/(30*1440)*0.95; !near(seg.NotWon, want, 1e-12) {
+		t.Errorf("customers not won = %v; want %v", seg.NotWon, want)
+	}
+
+	// Customers come back, half of them, and send no request: satisfaction
+	// holds, dissatisfaction churn resumes.
+	fDis = seg.DissatisfactionChurnAcc
+	step(t, seg, MinuteInputs{Asum: 30})
+	if want := fDis + 100*(0.30/1440)*0.5*0.5; !near(seg.DissatisfactionChurnAcc, want, 1e-15) {
+		t.Errorf("dissatisfaction churn accumulator = %v; want %v", seg.DissatisfactionChurnAcc, want)
+	}
+
+	// At or above the threshold, active time adds no dissatisfaction churn.
+	seg.Satisfaction = 0.70
+	fDis = seg.DissatisfactionChurnAcc
+	step(t, seg, MinuteInputs{Asum: 60})
+	if seg.DissatisfactionChurnAcc != fDis {
+		t.Errorf("dissatisfaction churn moved at the threshold: %v", seg.DissatisfactionChurnAcc)
+	}
+}
+
+// Only whole customers leave, at the minute their expected loss, from the
+// accumulator's start at one half, adds up to one: an expected loss of half
+// a customer loses one. Each loss is counted by its cause.
+//
+// @test-link [[rule_whole_customers_through_accumulators]]
+// @test-link [[rule_churn_counted_by_cause]]
+// @test-link [[rule_base_churn_on_calendar_time]]
+// @test-link [[req_customer_model]]
+func TestWholeCustomersCountedByCause(t *testing.T) {
+	t.Run("other reasons", func(t *testing.T) {
+		// Ten customers at 3% a month expect to lose half a customer in
+		// 50 days, 72,000 minutes.
+		seg := segmentWith(10, 0.95, DefaultLinearHazardParams(), DefaultSteadyRateParams())
+		first := 0
+		for i := 1; i <= 72_010; i++ {
+			r := step(t, seg, MinuteInputs{})
+			if r.Unhappy != 0 || r.Won != 0 || r.Other > 1 {
+				t.Fatalf("minute %d: %+v", i, r)
+			}
+			if r.Other == 1 && first == 0 {
+				first = i
+			}
+		}
+		if first < 71_990 {
+			t.Errorf("the first customer left at minute %d; want about 72,000", first)
+		}
+		if seg.Customers != 9 || seg.LostOther != 1 || seg.LostUnhappy != 0 {
+			t.Errorf("customers %d, lost %d other and %d unhappy; want 9, 1, 0", seg.Customers, seg.LostOther, seg.LostUnhappy)
+		}
+		if seg.BaseChurnAcc < 0 || seg.BaseChurnAcc >= 1 {
+			t.Errorf("base churn accumulator %v outside [0, 1)", seg.BaseChurnAcc)
+		}
+	})
+	t.Run("unhappy with the service", func(t *testing.T) {
+		// At zero satisfaction and full activity, ten customers expect to
+		// lose 0.3 × 10 / 1440 a minute: half a customer in 240 minutes.
+		seg := segmentWith(10, 0, DefaultLinearHazardParams(), DefaultSteadyRateParams())
+		active := MinuteInputs{Asum: 60} // no traffic: satisfaction holds at 0
+		var lost []int
+		for i := 1; i <= 800; i++ {
+			r := step(t, seg, active)
+			for range r.Unhappy {
+				lost = append(lost, i)
+			}
+			if r.Other != 0 {
+				t.Fatalf("minute %d: a customer left for other reasons", i)
+			}
+		}
+		// The second leaves once the nine left have lost one more:
+		// 1440 / (0.3 × 9) ≈ 533 minutes later.
+		if len(lost) != 2 || lost[0] < 239 || lost[0] > 241 || lost[1] < 772 || lost[1] > 775 {
+			t.Errorf("unhappy customers left at minutes %v; want about 240 and 774", lost)
+		}
+	})
+	t.Run("the causes add up", func(t *testing.T) {
+		c := LinearHazardParams{Threshold: 0.7, BasePerMonth: 0.5, DissatisfiedPerActiveDay: 1}
+		a := SteadyRateParams{PerMonth: 400, Threshold: 0.7, IndependentShare: 0.05, MarketSize: NoMarketSize}
+		seg := segmentWith(200, 0.95, c, a)
+		var unhappy, other, won int64
+		for i := range 20 * 1440 {
+			in := minute(1, 1)
+			if i%1440 >= 600 && i%1440 < 660 {
+				in = minute(0, 1) // an hour of total failure every day
+			}
+			if i%1440 >= 720 {
+				in = MinuteInputs{}
+			}
+			r := step(t, seg, in)
+			unhappy, other, won = unhappy+r.Unhappy, other+r.Other, won+r.Won
+		}
+		if unhappy == 0 || other == 0 || won == 0 {
+			t.Fatalf("lost %d unhappy, %d other, won %d: the test should exercise all three", unhappy, other, won)
+		}
+		if unhappy != seg.LostUnhappy || other != seg.LostOther || won != seg.Won {
+			t.Errorf("minute results %d, %d, %d; totals %d, %d, %d", unhappy, other, won, seg.LostUnhappy, seg.LostOther, seg.Won)
+		}
+		if seg.Customers != 200-unhappy-other+won {
+			t.Errorf("customers %d; want 200 − %d − %d + %d", seg.Customers, unhappy, other, won)
+		}
+	})
+}
+
+// Two causes crossing one in the same minute never take the count below
+// zero.
+//
+// @test-link [[req_customer_model]]
+// @test-link [[rule_churn_counted_by_cause]]
+func TestCustomersNeverNegative(t *testing.T) {
+	seg := segmentWith(1, 0, DefaultLinearHazardParams(), DefaultSteadyRateParams())
+	seg.BaseChurnAcc = 0.9999999
+	seg.DissatisfactionChurnAcc = 0.9999
+	r := step(t, seg, MinuteInputs{Asum: 60})
+	if seg.Customers != 0 || r.Other+r.Unhappy != 1 {
+		t.Errorf("customers %d after losing %+v; want 0 after losing one", seg.Customers, r)
+	}
+	for _, f := range []float64{seg.BaseChurnAcc, seg.DissatisfactionChurnAcc} {
+		if f < 0 || f >= 1 {
+			t.Errorf("accumulator %v outside [0, 1)", f)
+		}
+	}
+	for range 1440 {
+		if r := step(t, seg, MinuteInputs{Asum: 60}); r.Other+r.Unhappy != 0 {
+			t.Fatalf("a segment of no customers lost %+v", r)
+		}
+	}
+}
+
+// @test-link [[rule_acquisition_scaled_by_satisfaction]]
+// @test-link [[rule_customers_not_won_tracked]]
+// @test-link [[rule_whole_customers_through_accumulators]]
+func TestAcquisition(t *testing.T) {
+	perMinute := 30.0 / (30 * 1440)
+	cases := []struct {
+		name           string
+		n, market      int64
+		s              float64
+		wantV, wantM   float64
+		wantNoMoreGain bool
+	}{
+		{"full word of mouth", 10, NoMarketSize, 1, 1, 1, false},
+		{"at the threshold: the independent share only", 10, NoMarketSize, 0.7, 0.05, 1, false},
+		{"below the threshold", 10, NoMarketSize, 0.2, 0.05, 1, false},
+		{"halfway up", 10, NoMarketSize, 0.85, 0.05 + 0.95*0.5, 1, false},
+		{"a market half full", 50, 100, 1, 1, 0.5, false},
+		{"a full market", 100, 100, 1, 1, 0, true},
+		{"a market over full", 120, 100, 0.2, 0.05, 0, true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			a := SteadyRateParams{PerMonth: 30, Threshold: 0.7, IndependentShare: 0.05, MarketSize: c.market}
+			st := State{Customers: c.n, Satisfaction: c.s, AcquisitionAcc: 0.5}
+			won := NewSteadyRate(a).Minute(&st, MinuteInputs{})
+			if won != 0 {
+				t.Errorf("won %d in one minute", won)
+			}
+			if want := 0.5 + perMinute*c.wantV*c.wantM; !near(st.AcquisitionAcc, want, 1e-15) {
+				t.Errorf("acquisition accumulator = %v; want %v", st.AcquisitionAcc, want)
+			}
+			if want := perMinute * (1 - c.wantV) * c.wantM; !near(st.NotWon, want, 1e-15) {
+				t.Errorf("customers not won = %v; want %v", st.NotWon, want)
+			}
+			if c.wantNoMoreGain && (st.AcquisitionAcc != 0.5 || st.NotWon != 0) {
+				t.Errorf("a full market still grew: %+v", st)
+			}
+		})
+	}
+
+	// Four sign-ups a month at full satisfaction: four customers won in a
+	// 30-day month, none not won.
+	a := DefaultSteadyRateParams()
+	a.PerMonth = 4
+	seg := segmentWith(10, 1, LinearHazardParams{Threshold: 0.7}, a)
+	for range 30 * 1440 {
+		step(t, seg, MinuteInputs{})
+	}
+	if seg.Customers != 14 || seg.Won != 4 || seg.NotWon != 0 {
+		t.Errorf("customers %d, won %d, not won %v; want 14, 4, 0", seg.Customers, seg.Won, seg.NotWon)
+	}
+}
+
+// Within a minute: satisfaction, then churn on the new satisfaction, then
+// acquisition on the customers churn left.
+//
+// @test-link [[module_customer_segment]]
+// @test-link [[req_customer_model]]
+func TestMinuteOrder(t *testing.T) {
+	// A bad minute takes 0.71 under the churn threshold of 0.7: the
+	// same minute's churn sees it.
+	seg := segmentWith(100, 0.71, DefaultLinearHazardParams(), DefaultSteadyRateParams())
+	step(t, seg, minute(0, 1))
+	if seg.Satisfaction >= 0.7 || seg.DissatisfactionChurnAcc <= 0.5 {
+		t.Errorf("satisfaction %v, dissatisfaction churn accumulator %v: churn did not see the minute's satisfaction",
+			seg.Satisfaction, seg.DissatisfactionChurnAcc)
+	}
+
+	// A full market loses a customer to base churn: the same minute's
+	// acquisition sees room for one.
+	a := SteadyRateParams{PerMonth: 30, Threshold: 0.7, IndependentShare: 0.05, MarketSize: 10}
+	seg = segmentWith(10, 1, DefaultLinearHazardParams(), a)
+	seg.BaseChurnAcc = 0.9999999
+	r := step(t, seg, MinuteInputs{})
+	if r.Other != 1 || seg.AcquisitionAcc <= 0.5 {
+		t.Errorf("lost %+v, acquisition accumulator %v: acquisition did not see the customer churn took", r, seg.AcquisitionAcc)
+	}
+}
+
+// A churn model written for this test, losing one customer a minute for
+// other reasons.
+type oneAMinute struct{}
+
+func (oneAMinute) Minute(st *State, _ MinuteInputs) Lost {
+	if st.Customers == 0 {
+		return Lost{}
+	}
+	return Lost{Other: 1}
+}
+
+// @test-link [[rule_segment_traits_are_models]]
+// @test-link [[module_customer_segment]]
+func TestModelsAreReplaceable(t *testing.T) {
+	m := defaultModels(distinctTable())
+	m.Churn = oneAMinute{}
+	seg := New("shop", 3, 0, m)
+	for range 5 {
+		step(t, seg, minute(1, 1))
+	}
+	if seg.Customers != 0 || seg.LostOther != 3 {
+		t.Errorf("customers %d, lost %d; want 0, 3", seg.Customers, seg.LostOther)
 	}
 }
