@@ -455,15 +455,17 @@ tab with one of these requests, and the tab does the rest.
 - **Ended.** As Watching. Empty text: "No alert rules were set in this
   game."
 - **Game left.** As Watching until the player joins again.
-- **Reconnecting.** "New rule", "Set rule", "Acknowledge", "Delete" and
-  the confirmation's "Delete" stay in place as `aria-disabled="true"`,
+- **Reconnecting.** "New rule", "Set rule", "Acknowledge", "Delete",
+  the confirmation's "Delete", and the "Try again" of a failed rules or
+  log read (in every mode, Watching included) stay in place as
+  `aria-disabled="true"`,
   each described by "Reconnecting…" shown as a `.field-hint` under the
   rules heading (one line for the tab). The form's fields stay editable.
   After `--stale-after`, each observed line gains "last known · " at its
   start. On reconnection the rules and the log are read again, and the
   hint and the marks go.
-- **Server unreachable.** As Reconnecting, with the hint "Server
-  unreachable…".
+- **Server unreachable.** As Reconnecting, the hint "Reconnecting…"
+  included: the banner says the server is unreachable.
 - **Busy.** "Set rule", "Acknowledge" or a confirmation's "Delete"
   waiting for its answer: `aria-busy="true"`, label kept, no second
   send.

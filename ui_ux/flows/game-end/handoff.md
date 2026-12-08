@@ -70,7 +70,9 @@ flowchart TD
   - **While reconnecting.** The game screen's reconnection finds the
     game ended, by its state or after its lease was refused
     (`flows/connection`, Game Left; Routing Rules): the result opens
-    as at a live end.
+    as at a live end, except that no `end` message brought it: the
+    result is read, with its Loading state (`screens/result`, States:
+    Loading).
   - **On home.** The row says "Ended · lost" or "Ended · won" with its
     reason, and offers Review.
   - **Resume from a stale row.** `game_ended` on join: the result opens,

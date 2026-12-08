@@ -533,7 +533,13 @@ rules.
 - **Reconnecting.** The controls that change the game stay in place
   with `aria-disabled="true"` and the accessible description
   "Reconnecting…"; activating one does nothing. This applies on top of
-  Playing; in the read-only modes there is nothing to disable.
+  Playing. In every mode, the read-only ones included, the "Try again"
+  of a part whose read failed, wherever that part is shown (the notices
+  strip here; the actions, the ledger, the rules and the alert log in
+  the tabs), is
+  `aria-disabled="true"` with the same description: the next
+  connection reads that part anyway (`flows/connection`, Connecting: A
+  read fails). In a read-only mode it is the only thing disabled.
 
 ## Gauge Values
 
@@ -787,14 +793,16 @@ Limit reached does not apply here (`screens/alert-rules`).
 - **Ended:** the Ended banner with See the result; controls per
   [Controls by Mode](#controls-by-mode): Ended. Reached from the result
   or from home's review (`flows/game-end`).
-- **Reconnecting:** the Reconnecting banner at once; controls
-  `aria-disabled`; dots still. After `--stale-after` without a frame,
+- **Reconnecting:** the Reconnecting banner at once; controls, and a
+  failed part's "Try again" in every mode, `aria-disabled` per
+  [Controls by Mode](#controls-by-mode): Reconnecting; dots still. After `--stale-after` without a frame,
   shown data is marked not current: `data-stale="true"` on the stats
   (" · last known" follows the label's term: "Cash · last known"), the gauges and the
   boxes, and the banner gains its "What you see is from…" sentence.
 - **Server unreachable:** the Unreachable banner in place of
-  Reconnecting, with its countdown and Retry now; shown data stays,
-  marked not current.
+  Reconnecting, with its countdown and Retry now; controls and a failed
+  part's "Try again" stay disabled as in Reconnecting; shown data
+  stays, marked not current.
 - **Game left:** the Game left banner with Join again; controls as
   Watching; dots still. Its causes: `flows/connection`, Game Left.
 - **Game not found:** the game id names no game on this server: the

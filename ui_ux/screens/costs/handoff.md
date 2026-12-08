@@ -147,7 +147,9 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
   game.
 - **Ended.** Unchanged; the chart stops following.
 - **Game left.** Unchanged.
-- **Reconnecting.** After `--stale-after`, the monthly cost and the
+- **Reconnecting.** A failed ledger's "Try again" is
+  `aria-disabled="true"`, in every mode, described by a `.field-hint`
+  "Reconnecting…" under it. After `--stale-after`, the monthly cost and the
   unbilled hosting `.panel-figure`s get `data-stale="true"`
   (`.panel-figure[data-stale="true"]`: ink-2) and their panel heads gain
   " · last known"; the tables keep their values; the chart per its Not

@@ -427,7 +427,8 @@ history-chart          (figure .stack)
 - **Game left.** As Watching, until the game is joined again.
 - **Reconnecting.** Every control that changes the game (restart, the
   resize select and "Review resize…", Other action's button, "New rule on
-  this box", the dialog's Resize and Acknowledge) is `aria-disabled`,
+  this box", the dialog's Resize and Acknowledge), and the "Try again"
+  of a failed actions listing, is `aria-disabled`,
   with `.field-hint` "Reconnecting…" as its description; after
   `--stale-after` the gauges and the size's monthly price go stale
   (`data-stale="true"` on each `.gauge` and on the price's

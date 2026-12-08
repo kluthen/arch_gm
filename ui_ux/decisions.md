@@ -444,3 +444,17 @@ is listed for the owner's end review in
   and routing rules gain the reconnection route. Now in:
   [flows/connection/handoff.md](flows/connection/handoff.md#connecting),
   [flows/game-end/handoff.md](flows/game-end/handoff.md#routing-rules).
+
+- **D63 (2026-12-08): the screens disable a failed part's Try again
+  too.** ux-critic round 6: D62's rule lived only in the connection
+  flow, and the game screen still said read-only modes have nothing to
+  disable. The game screen's Reconnecting mode and each tab holding a
+  read part (actions, ledger, rules, log) now say it, in every mode;
+  the alert rules tab keeps one hint, "Reconnecting…", in both
+  connection states. A result reached by reconnection is read, with its
+  Loading. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#controls-by-mode),
+  [screens/alert-rules/handoff.md](screens/alert-rules/handoff.md#states),
+  [screens/box-details/handoff.md](screens/box-details/handoff.md#states),
+  [screens/costs/handoff.md](screens/costs/handoff.md#states),
+  [flows/game-end/handoff.md](flows/game-end/handoff.md).
