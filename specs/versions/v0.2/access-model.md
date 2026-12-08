@@ -74,7 +74,7 @@ used and how it was started.
 | Operation | `player` | `playtester` | `author` |
 |---|---|---|---|
 | `list` scenarios | allow | allow (its one scenario) | allow |
-| `load` the UI | `not-playtest` | deny (a playtest server serves no UI) | `not-playtest` |
+| `load` the UI | `not-playtest` | hidden: its server is a playtest server, which serves no UI (404) | `not-playtest` |
 
 **Live game, player view, actions**
 
@@ -141,8 +141,10 @@ own game.
 ## 7. Denial behaviour
 
 Every denial is **visible but blocked**: the operation exists and is
-refused with an error the caller can read; nothing is hidden, except
-actions, which are absent from the listing when unavailable.
+refused with an error the caller can read. Two things are hidden
+instead: actions, which are absent from the listing when unavailable,
+and the UI on a playtest server, which is not found there (404), since
+nothing on the playtester's server is meant for anyone else.
 
 | Denial | Behaviour |
 |---|---|

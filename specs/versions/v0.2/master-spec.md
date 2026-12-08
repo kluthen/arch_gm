@@ -65,9 +65,11 @@ an alert.
 **Out of v0.2:** any new mechanic, action, event, component or sensor
 (each later version adds its own, in the API first, then the UI);
 editing the architecture (adding, removing or connecting boxes: v0.7);
-the omniscient view in the UI, for authors (open, section 15); the
-post-mortem (v1.0); replay viewers and observers over a network (the
-online stage); a UI on the playtest server (open, section 15); phones,
+the omniscient view in the UI, for authors (whether a later version
+adds it is open, section 15); the post-mortem (v1.0); replay viewers
+and observers over a network (the online stage); any UI on a playtest
+server (settled for v0.2: it serves none; whether a later version adds
+a read-only one is open, section 15); phones,
 tablets and touch-first layouts; languages other than English; sound
 and desktop notifications; accounts.
 
@@ -99,7 +101,10 @@ their needs conflict the student's win. The full reference is the
 | U2.G3 Show a game to a group, live or afterwards | partially | a local game projected, legible in a lit room; watching a game played from another client; no replay viewer yet |
 | U3.G1 A game with stakes that explains itself as it goes | partially | every game term defined on screen, notices that say why customers left; no post-mortem yet |
 
-U2.G1 and U2.G2 stay served by v0.1, unchanged.
+U2.G1 (get a scenario for a stated lesson by describing it, not by
+programming it) and U2.G2 (trust a scenario before students see it:
+well-formed, its events land as intended, and it can be won) stay
+served by v0.1's game master, validator and playtest, unchanged.
 
 **Deferred knowingly:** U1.G3 and U3.G1 in full (the post-mortem, v1.0);
 U2.G3 in full (replay viewers and remote observers).
@@ -234,8 +239,9 @@ appears, and nothing the API refuses is offered as if it would work.
 
 - **The scenarios** offered are the server's loadable scenarios, each
   with its title, company, start and end dates, briefing and objectives
-  (section 8, the scenarios listing). Nothing else about a scenario is
-  shown. A scenario that fails to load is left out of the list and
+  (section 8, the scenarios listing); its currency is used only to
+  format amounts. Nothing else about a scenario is shown. A scenario
+  that fails to load is left out of the list and
   reported on the server's console.
 - **The games** are the server's, each with its scenario's title, its
   status (waiting for its player, being played, ended), the game time it
@@ -254,7 +260,9 @@ appears, and nothing the API refuses is offered as if it would work.
 - Choosing a scenario shows its briefing and objectives. **The game is
   created and joined only when the player starts it,** in one step, so
   backing out of a briefing leaves no game behind. The clock starts at
-  x1.
+  x1. The step is two requests (create, then join with a lease); if the
+  join is refused, the UI deletes the game it has just created and shows
+  the reason, so no game is left behind then either.
 - The briefing stays reachable during the game.
 
 ### 7.3 The game screen
@@ -303,8 +311,12 @@ appears, and nothing the API refuses is offered as if it would work.
 - **The cost panel:** the total monthly cost (the hosting of every box
   at its current size, plus the recurring expenses), the selected box's
   share of it, each recurring expense line, the hosting not yet billed
-  this month, and the ledger. Every figure comes from the server
-  (section 8, the costs block); the UI adds nothing up.
+  this month, and the ledger. Every amount comes from the server
+  (section 8, the costs block); the UI adds nothing up. The selected
+  box's share is its monthly hosting price set against the total
+  monthly cost, both from the costs block; a proportion drawn from two
+  server amounts (a bar's length, a percentage rounded for display) is
+  presentation, not a game figure.
 - **The customers and cash panel:** customers in total and per segment,
   MRR, cash, the overdraft (how far below zero the cash may go before
   bankruptcy), each with its history. Satisfaction is not shown: it is
@@ -371,7 +383,8 @@ live game while it is open.
 - A game being played by another client (the command line, an agent,
   another tab) opens **read-only**: the same game screen, with every
   control that changes the game absent (speed, actions, alert actions,
-  leave) and a banner saying the game is being played elsewhere. It reads
+  leave, delete) and a banner saying the game is being played elsewhere.
+  It reads
   the player view only, like everything in the UI.
 - When the game's player leaves, the UI offers to join it.
 - **A tab knows it is the player** by the lease it holds, kept for the
