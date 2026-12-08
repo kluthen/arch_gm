@@ -177,14 +177,32 @@ func TestSchemaValidationReportIsTheCommittedFile(t *testing.T) {
 	}
 }
 
+// archgm schema stream prints the committed stream schema.
+//
+// @test-link [[specification_state_stream]]
+// @test-link [[req_state_stream]]
+func TestSchemaStreamIsTheCommittedFile(t *testing.T) {
+	status, stdout, stderr := run("schema", "stream")
+	if status != 0 {
+		t.Fatalf("status = %d, want 0 (stderr %q)", status, stderr)
+	}
+	committed, err := os.ReadFile("../../schema/stream-v1.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stdout != string(committed) {
+		t.Fatalf("schema/stream-v1.schema.json differs from archgm schema stream: run make generate")
+	}
+}
+
 // @test-link [[module_cli_commands]]
 func TestSchemaRefusesUnknownDocumentAndMissingArgument(t *testing.T) {
 	status, _, stderr := run("schema", "savegame")
-	if status != 2 || !strings.Contains(stderr, `unknown schema "savegame"; this engine knows: save, scenario, validation-report`) {
+	if status != 2 || !strings.Contains(stderr, `unknown schema "savegame"; this engine knows: save, scenario, stream, validation-report`) {
 		t.Fatalf("status = %d, stderr %q", status, stderr)
 	}
 	status, _, stderr = run("schema")
-	if status != 2 || !strings.Contains(stderr, "usage: archgm schema <scenario|save|validation-report>") {
+	if status != 2 || !strings.Contains(stderr, "usage: archgm schema <scenario|save|stream|validation-report>") {
 		t.Fatalf("status = %d, stderr %q", status, stderr)
 	}
 }

@@ -3,12 +3,17 @@ package stream
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"go/parser"
 	"go/token"
+	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -343,4 +348,300 @@ func TestStreamNeverImportsSim(t *testing.T) {
 			}
 		}
 	}
+}
+
+// The NDJSON and server-sent-event encodings carry the same messages: each
+// event's name is the message's type, its id its seq, its data the NDJSON
+// line.
+//
+// @test-link [[specification_state_stream]]
+// @test-link [[req_state_stream]]
+func TestSSEAndNDJSONCarryTheSameMessages(t *testing.T) {
+	set := registries(t)
+	msgs, nd, _ := cut(t, set, restartGame(t, set), view.Omniscient, 10*time.Minute)
+	var sse bytes.Buffer
+	for _, m := range msgs {
+		if err := WriteSSE(&sse, m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	lines := strings.Split(strings.TrimSuffix(string(nd), "\n"), "\n")
+	events := strings.Split(strings.TrimSuffix(sse.String(), "\n\n"), "\n\n")
+	if len(lines) != len(msgs) || len(events) != len(msgs) {
+		t.Fatalf("%d messages, %d lines, %d events", len(msgs), len(lines), len(events))
+	}
+	for i, ev := range events {
+		var name, id, data string
+		for _, field := range strings.Split(ev, "\n") {
+			k, v, ok := strings.Cut(field, ": ")
+			switch {
+			case !ok:
+				t.Fatalf("event %d: line %q", i, field)
+			case k == "event":
+				name = v
+			case k == "id":
+				id = v
+			case k == "data":
+				data = v
+			default:
+				t.Fatalf("event %d: field %q", i, k)
+			}
+		}
+		h := Head(msgs[i])
+		if name != h.Type || id != strconv.FormatInt(h.Seq, 10) || data != lines[i] {
+			t.Fatalf("event %d: %q %q %q, want %q %d and the NDJSON line %q", i, name, id, data, h.Type, h.Seq, lines[i])
+		}
+	}
+}
+
+// Every message validates against the committed schema: the golden
+// streams', a player stream's, and a live stream's speed messages and
+// frame speeds, which no headless stream carries.
+//
+// @test-link [[specification_state_stream]]
+// @test-link [[req_state_stream]]
+func TestMessagesValidateAgainstTheSchema(t *testing.T) {
+	raw, err := os.ReadFile("../../schema/stream-v1.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if generated, err := Schema(); err != nil || !bytes.Equal(generated, raw) {
+		t.Fatalf("schema/stream-v1.schema.json is not Schema()'s output (%v): run make generate", err)
+	}
+	var sch map[string]any
+	if err := json.Unmarshal(raw, &sch); err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	golden, err := filepath.Glob("../../testdata/golden/*/stream.ndjson")
+	if err != nil || len(golden) == 0 {
+		t.Fatalf("no golden stream: %v", err)
+	}
+	for _, p := range golden {
+		data, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		lines = append(lines, strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")...)
+	}
+	set := registries(t)
+	msgs, _, _ := cut(t, set, restartGame(t, set), view.Player, 10*time.Second)
+	f := *frames(msgs)[0]
+	f.Speed = &FrameSpeed{Target: "max", Achieved: 81234.5}
+	game := "few-days-1"
+	h := *msgs[0].(*Hello)
+	h.Game = &game
+	msgs = append(msgs, &f, &h, &Speed{Header: Header{Type: TypeSpeed, Seq: 9, Tick: 4}, Status: "running", Target: "1", Reason: "join"})
+	for _, m := range msgs {
+		data, err := Marshal(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		lines = append(lines, string(data))
+	}
+	seen := map[string]bool{}
+	for _, line := range lines {
+		v := decode(t, line)
+		seen[v.(map[string]any)["type"].(string)] = true
+		if errs := check(sch, sch, v, ""); errs != nil {
+			t.Fatalf("%.200s: %v", line, errs)
+		}
+	}
+	for _, typ := range []string{TypeHello, TypeFrame, TypeNotice, TypeAction, TypeAlert, TypeLedger, TypeSpeed, TypeEnd} {
+		if !seen[typ] {
+			t.Errorf("no %s message checked", typ)
+		}
+	}
+	// What it refuses.
+	for _, line := range []string{
+		`{"type":"notice","seq":0,"tick":1,"kind":"k","severity":"info","text":"t","fields":[]}`,
+		`{"type":"notice","seq":1,"tick":1,"kind":"k","severity":"loud","text":"t","fields":[]}`,
+		`{"type":"notice","seq":1,"tick":1,"kind":"k","severity":"info","text":"t"}`,
+		`{"type":"ledger","seq":1,"tick":1,"kind":"k","subject":"s","description":"d","amount":"1.5","balance_after":"1.50"}`,
+		`{"type":"frame","seq":1,"tick":1,"from_tick":0,"to_tick":1,"time":"2027-01-04T00:00:01Z","status":"running",` +
+			`"observables":{"app.cpu":{"min":null,"max":null,"mean":null,"last":null}},"customers":1,"mrr":"1.00","cash":"1.00","unbilled":"0.00"}`,
+		`{"type":"chat","seq":1,"tick":1}`,
+	} {
+		if errs := check(sch, sch, decode(t, line), ""); len(errs) == 0 {
+			t.Errorf("%s: admitted", line)
+		}
+	}
+}
+
+func decode(t *testing.T, s string) any {
+	t.Helper()
+	var v any
+	dec := json.NewDecoder(strings.NewReader(s))
+	dec.UseNumber()
+	if err := dec.Decode(&v); err != nil {
+		t.Fatalf("%.200s: %v", s, err)
+	}
+	return v
+}
+
+// check checks v against schema s, the keywords the stream schema uses:
+// $ref into root's $defs, oneOf, type (a name or a list), const, enum,
+// pattern, minimum, items, properties, required, additionalProperties.
+func check(root, s map[string]any, v any, path string) (errs []string) {
+	fail := func(format string, args ...any) { errs = append(errs, path+": "+fmt.Sprintf(format, args...)) }
+	if ref, ok := s["$ref"].(string); ok {
+		def := root["$defs"].(map[string]any)[strings.TrimPrefix(ref, "#/$defs/")].(map[string]any)
+		return check(root, def, v, path)
+	}
+	if alts, ok := s["oneOf"].([]any); ok {
+		n := 0
+		for _, a := range alts {
+			if check(root, a.(map[string]any), v, path) == nil {
+				n++
+			}
+		}
+		if n != 1 {
+			fail("matches %d of oneOf", n)
+		}
+		return errs
+	}
+	if typ, ok := s["type"]; ok {
+		names := []any{typ}
+		if list, ok := typ.([]any); ok {
+			names = list
+		}
+		if !slices.ContainsFunc(names, func(n any) bool { return isType(n.(string), v) }) {
+			fail("%v is not of type %v", v, typ)
+			return errs
+		}
+	}
+	if c, ok := s["const"]; ok && fmt.Sprint(c) != fmt.Sprint(v) {
+		fail("%v is not %v", v, c)
+	}
+	if e, ok := s["enum"].([]any); ok && !slices.ContainsFunc(e, func(x any) bool { return fmt.Sprint(x) == fmt.Sprint(v) }) {
+		fail("%v not in %v", v, e)
+	}
+	if str, ok := v.(string); ok {
+		if p, ok := s["pattern"].(string); ok && !regexp.MustCompile(p).MatchString(str) {
+			fail("%q does not match %s", str, p)
+		}
+	}
+	if n, ok := v.(json.Number); ok {
+		if lo, ok := s["minimum"].(float64); ok {
+			if f, _ := n.Float64(); f < lo {
+				fail("%v below %v", n, lo)
+			}
+		}
+	}
+	if list, ok := v.([]any); ok {
+		if items, ok := s["items"].(map[string]any); ok {
+			for i, x := range list {
+				errs = append(errs, check(root, items, x, fmt.Sprintf("%s[%d]", path, i))...)
+			}
+		}
+	}
+	if m, ok := v.(map[string]any); ok {
+		props, _ := s["properties"].(map[string]any)
+		for _, k := range slices.Sorted(maps.Keys(m)) {
+			p := path + "." + k
+			if ps, ok := props[k].(map[string]any); ok {
+				errs = append(errs, check(root, ps, m[k], p)...)
+			} else if ap, ok := s["additionalProperties"].(map[string]any); ok {
+				errs = append(errs, check(root, ap, m[k], p)...)
+			} else if ap, ok := s["additionalProperties"].(bool); ok && !ap {
+				errs = append(errs, p+": not allowed")
+			}
+		}
+		required, _ := s["required"].([]any)
+		for _, r := range required {
+			if _, ok := m[r.(string)]; !ok {
+				fail("missing %s", r)
+			}
+		}
+	}
+	return errs
+}
+
+func isType(name string, v any) bool {
+	switch name {
+	case "string":
+		_, ok := v.(string)
+		return ok
+	case "integer":
+		n, ok := v.(json.Number)
+		if !ok {
+			return false
+		}
+		_, err := n.Int64()
+		return err == nil
+	case "number":
+		_, ok := v.(json.Number)
+		return ok
+	case "boolean":
+		_, ok := v.(bool)
+		return ok
+	case "null":
+		return v == nil
+	case "object":
+		_, ok := v.(map[string]any)
+		return ok
+	case "array":
+		_, ok := v.([]any)
+		return ok
+	}
+	return false
+}
+
+// A subscriber that stops reading is dropped once its buffer is full,
+// the producer never waiting; its reader reads what was buffered, then
+// learns it fell behind. Closing and sending race safely.
+//
+// @test-link [[rule_slow_subscriber_dropped]]
+// @test-link [[specification_state_stream]]
+func TestSlowSubscriberDropped(t *testing.T) {
+	sub := NewSubscriber(4)
+	for i := range 4 {
+		if !sub.Send(&Notice{Header: Header{Seq: int64(i + 1)}}) {
+			t.Fatalf("message %d refused", i+1)
+		}
+	}
+	done := make(chan bool)
+	go func() { done <- sub.Send(&Notice{Header: Header{Seq: 5}}) }()
+	select {
+	case ok := <-done:
+		if ok {
+			t.Fatal("a full buffer took a fifth message")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the producer waited on a full buffer")
+	}
+	if sub.Send(&Notice{}) || sub.Err() != ErrFellBehind {
+		t.Fatalf("after the drop: err %v", sub.Err())
+	}
+	var got []int64
+	for m := range sub.Messages() {
+		got = append(got, Head(m).Seq)
+	}
+	if !slices.Equal(got, []int64{1, 2, 3, 4}) {
+		t.Fatalf("read %v", got)
+	}
+
+	closed := NewSubscriber(1)
+	closed.Close()
+	closed.Close()
+	if closed.Send(&Notice{}) || closed.Err() != nil {
+		t.Fatalf("a closed subscriber: err %v", closed.Err())
+	}
+
+	racing := NewSubscriber(64)
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		for range 1000 {
+			racing.Send(&Notice{})
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		for range racing.Messages() {
+		}
+	}()
+	racing.Close()
+	wg.Wait()
 }
