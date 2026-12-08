@@ -25,3 +25,21 @@ versions, accepted risks); package dependencies are read from the
 lockfiles. Known vulnerabilities land in `SECURITY_TODO.md` from the daily
 `cve-watch` sweep. `security-advisor` keeps both; leaders call it before
 and after any dependency change.
+
+## Developer sessions
+
+- A developer session works on the engine, its tools and its documents;
+  it is not a game. The game master and the playtester are their own
+  agents (`.claude/agents/`).
+- Read [specs/README.md](specs/README.md) first: it says where the spec,
+  the build plan and the decisions are.
+- Build and test through `make` on the host: `make check-env`, `build`,
+  `test`, `lint`, `generate`. Every target runs `check-env` first.
+- `.devcontainer/` describes the one toolchain (Go 1.27.4, linux/amd64,
+  `GOAMD64=v1`); `make check-env` holds the host to it, where
+  `GOTOOLCHAIN=auto` fetches the toolchain named in `go.mod`. Claude Code
+  runs on the host, never inside the container. Moving the Go version
+  moves `go.mod`'s `toolchain` line and every Dockerfile's `FROM golang`
+  line in one change.
+- Generated files are never edited by hand: change their source and run
+  `make generate`. The generated files: none yet.
