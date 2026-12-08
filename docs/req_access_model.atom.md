@@ -32,7 +32,7 @@ Actors (no authentication; the actor follows from the interface used and how it 
 - author: the owner or the game master agent; writes, validates and playtests scenarios, steps games on save files, inspects games in the omniscient view; an author may also play as player.
 Permissions:
 - Live game: create from a scenario id (player, author: allow; playtester: within the playtest budget); join, with or without a lease (no player yet); leave, set speed (joined, and the speed free or x1), act and alert actions (joined); wait, view the player view, list actions, subscribe to the player stream (allow); subscribe with a lease id (the lease matches); delete a game (player, author: allow; playtester: deny).
-- Scenario listing: list (player, author: allow; playtester: its one scenario). The browser UI: load (player, author: not on a playtest server; playtester: none, a playtest server serves no UI).
+- Scenario listing: list (player, author: allow; playtester: its one scenario). The browser UI: load (player, author: not on a playtest server; playtester: hidden, since a playtest server serves no UI and answers not found).
 - Omniscient view and omniscient stream: author only, and never offered in the UI, even to an author.
 - Saves (download a live game's save, create a game from a save or a scenario document, replay with verification, step): author only.
 - Scenario files (create, edit, view, validate) and the game master catalogue: author; denied to the playtester; not prevented for a person at the machine. The player reference: everyone.

@@ -23,9 +23,9 @@ A client can follow a game as it happens, or a replay, without missing anything 
 ## THE RULE / LOGIC
 The stream is a sequence of JSON messages, rendered through a view, identical over server-sent events (event: <type>, id: <seq>, data: <json>) and in an NDJSON file (one message per line). Every message has seq (from 1, per stream) and tick. Types:
 - hello (first): api version, game id, scenario id and title, start, end, view, the observables in the view;
-- frame (each cadence interval): the span (from_tick, to_tick), time, status; per box and observable {min, max, mean, last} over the samples in the span, or null for no data; business figures (customers, MRR, cash, unbilled); live games add speed {target, achieved};
-- notice (each notice); action (each applied action, alert actions included); alert (each alert change: firing, resolved, acknowledged, rule deleted, with the rule, the new state, the observed value and the tick); ledger (each cash entry);
-- speed (live games only: each change of status or speed, with status, target speed and reason);
+- frame (each cadence interval): the span (from_tick, to_tick), time, status; per box and observable {min, max, mean, last} over the samples in the span, or null for no data, with the count of samples in the span and of minutes without data; business figures (customers in total and per segment, MRR, cash, unbilled) and each objective's status; live games add speed {target, achieved};
+- notice (each notice, with its kind, severity and English message); action (each applied action, alert actions included; an action in progress on a box with the same fields as in the state: its kind, the ticks it started and completes, the new size for a resize); alert (each alert change: firing, resolved, acknowledged, rule deleted, with the rule, the new state, the observed value and the tick); ledger (each cash entry);
+- speed (live games only: each change of status or speed, with status, target speed, the run-until bound in force and the ids of the alert rules holding the speed, as in the state, and a reason from a closed list: join, leave, player, alert_fired, until_reached, alert_released, lease_expired, shutdown);
 - end (once): the result.
 The omniscient view's frames add the flow quantities aggregated over the span, per box state, satisfaction and the accumulators. Reconnecting over server-sent events resumes from Last-Event-ID, the message sequence number.
 
