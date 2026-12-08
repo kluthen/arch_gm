@@ -1,10 +1,12 @@
 # Engine: clock, layers, determinism
 
-Status: draft v3 (2026-12-08, second review settled: D55, D61, D62). Feeds the
+Status: draft v4 (2026-12-08, one platform: D74; earlier, second review
+settled: D55, D61, D62). Feeds the
 master spec §6; the master spec is authoritative.
 
 The engine is a deterministic Go library. Given a scenario and an action
-log, it produces exactly one game, bit for bit, on amd64 and arm64. This
+log, it produces exactly one game, bit for bit, on the one supported
+platform (x86-64 Linux, §5). This
 document fixes the clock, the order of work inside a tick, the
 randomness, and the arithmetic rules that make that true. The models that
 run inside the layers are in [flow-model.md](flow-model.md),
@@ -112,63 +114,67 @@ the action's notice follows when it applies.
   customer model in v0.1 uses no randomness (whole customers leave and
   join through accumulators).
 
-## 5. Arithmetic rules (determinism across architectures)
+## 5. Arithmetic rules (determinism on one platform) — D74
 
-Go's specification lets the compiler fuse `x*y + z` into one
-fused multiply-add, which rounds once instead of twice. The arm64
-backend does this automatically (`FADDD (FMULD x y)` becomes `FMADDD`;
-observed with Go 1.24, to be checked again on the pinned toolchain,
-[architecture.md](architecture.md) §5); amd64 does not. `math.Exp` and
-`math.Log` also have per-architecture assembly on amd64 and arm64. And
-converting a float that is out of an integer type's range (or NaN) to
-that type gives different results on amd64 and arm64. Each would make a
-replay recorded on one machine diverge on the other (D7).
+**The engine is built and supported for one platform: Linux on x86-64
+(`linux/amd64`), at Go's baseline instruction level, `GOAMD64=v1`**
+(D74, concept notes C41). The game will be hosted on a server that does
+not change processor type, replays are read from that server, and local
+builds are for development, on x86-64 machines. Determinism is promised
+for one engine version on that platform, on any x86-64 processor; a
+save is not promised to replay identically on another processor type
+(arm64, for instance), and no test runs there.
 
 The rules apply to every package under `internal/` that computes game
 state (the **simulation packages**) and to every package that computes
 what a client is shown from it, the view, the availability listing, the
-session and the stream (the **presentation packages**): a CPU percentage
-is exactly the kind of product the arm64 compiler fuses (D51). Both sets
-are listed in [architecture.md](architecture.md) §1.
+session and the stream (the **presentation packages**), whose output
+must come out the same, in the same order, on every run. Both sets are
+listed in [architecture.md](architecture.md) §1.
 
-1. **Every floating-point product is rounded explicitly:** written
-   `float64(a * b)`, so it is never fused, even across statements. This
-   applies to every `*` whose operands are floats, including
-   multiplications by constants.
-2. **Allowed `math` functions are the exact ones only:** `Sqrt`, `Abs`,
-   `Floor`, `Ceil`, `Trunc`, `Min`, `Max`, `Ldexp`, `Frexp`, `Float64bits`,
-   `Float64frombits`, `Copysign`, `IsNaN`, `IsInf`, `Inf`. Their result is
-   exact or correctly rounded on every architecture. `math.FMA` and every
-   other `math` function are forbidden.
-3. **Elementary functions come from `internal/detmath`:** `Exp` (and
-   `Log`, if a model needs it) written in plain Go with rule 1, range
-   reduction by powers of two, and a fixed polynomial. Their accuracy is
-   documented (relative error below 1e−14); what matters is that they
-   return the same bits everywhere.
-4. **Integers for what is counted or paid:** money (micro-units, `int64`),
+1. **The build targets `GOAMD64=v1`.** Go's specification lets the
+   compiler fuse `x*y + z` into one fused multiply-add, which rounds once
+   instead of twice; on x86-64 the compiler emits one only from
+   `GOAMD64=v3`. At `v1` it never does, so every float expression is
+   computed as written, with no rule on how code is written. A build at
+   another level, or for another target, is refused twice
+   ([architecture.md](architecture.md) §5).
+2. **`Exp` comes from `internal/detmath`, never `math.Exp`.** On x86-64,
+   `math.Exp` picks its code when the program starts: with the AVX and
+   FMA extensions it uses fused multiply-adds, without them it does not
+   (Go's source, checked on 1.24; to be checked again on the pinned
+   toolchain), so two x86-64 machines, or one machine and a virtual
+   machine that hides those extensions, can disagree on its last bit.
+   `detmath.Exp` is a copy of the standard library's portable `exp`,
+   plain Go with its licence notice, so it returns the same bits on every
+   x86-64 processor. No other `math` function picks its code by
+   processor on x86-64; the models may use them.
+3. **Integers for what is counted or paid:** money (micro-units, `int64`),
    customers (`int64`), ticks, durations, usage seconds. Floats hold
    rates, latencies, backlogs, utilisation and satisfaction.
-5. **No hidden nondeterminism:** no iteration over maps (sorted slices
+4. **No hidden nondeterminism:** no iteration over maps (sorted slices
    instead), no `math/rand`, no `unsafe`; in the simulation packages,
    also no goroutines inside a tick and no wall-clock reads. The live
    driver, which paces the clock, is outside both sets.
-6. **NaN and infinity are bugs.** Each layer checks its outputs; a NaN or
+5. **NaN and infinity are bugs.** Each layer checks its outputs; a NaN or
    an infinity aborts the run with the tick, the layer and the quantity
    (fail loud).
-7. **Floats become integers only through `detmath`:** a conversion
-   (`detmath.RoundHalfUp`, `detmath.Trunc64`) that checks the value is
-   finite and in range first, and aborts like rule 6 if it is not. A
-   plain `int64(x)` on a float is forbidden.
 
-A static analyzer, `tools/detfloat` (a `go/analysis` pass run through
-`go vet -vettool`), enforces rules 1, 2, 5 and 7 on the simulation and
-presentation packages, and CI fails on any finding. The golden replays
-on amd64 and arm64 ([quality.md](quality.md)) are the end-to-end check.
+**How the rules are checked.** Rule 1 by `make check-env` and the build
+constraint. Rules 2 and 4 by a test in `internal/detmath` that reads the
+sources of both package sets with the standard library's parser and
+fails when one of them imports `math/rand`, `math/rand/v2` or `unsafe`
+or calls `math.Exp`, or when a simulation package starts a goroutine or
+calls `time.Now`, `time.Since` or `time.Until`. Map iteration is left to
+review and to the tests: Go randomises the order of a map's iteration,
+so a result that depends on it fails the test that runs the same game
+twice in one process and compares the state hash. The golden replays
+([quality.md](quality.md)), at every push, are the end-to-end check.
 
 Fixed-point arithmetic for all state was considered and rejected for
 v0.1: Erlang C, the Apdex exponentials and the customer model would each
-need fixed-point implementations, and the rules above give the same
-guarantee at a fraction of the code (D7).
+need fixed-point implementations, and on one platform with the rules
+above floats are deterministic already.
 
 ## 6. State hash and checkpoints
 

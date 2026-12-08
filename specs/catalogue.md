@@ -103,8 +103,7 @@ On every box in v0.1, free, not removable: the basic host metrics a
 hosting provider shows. Each minute it publishes, for the box:
 
 - `cpu`: the mean of `busy_b` over the minute's ticks the box was up, as
-  an integer percent (rounded half up, through `detmath`,
-  [engine.md](engine.md) §5);
+  an integer percent (rounded half up);
 - `mem`: the mean of `mem_b / RAM_b` over the same ticks, as an integer
   percent, capped at 100.
 

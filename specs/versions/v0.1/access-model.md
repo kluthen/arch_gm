@@ -5,7 +5,8 @@ for live play: every game runs in the local server, and the player's
 command-line client is a thin client of it; settled 2026-12-08 with the
 master spec (one action per box or rule per tick, input limits); the
 player-only denial in section 7 aligned with the master spec's §14.5 on
-2026-12-08.
+2026-12-08; the server inside the game image (master spec §5.7, §14.6)
+added to section 10 on 2026-12-08.
 
 ## 1. Purpose and scope
 
@@ -168,8 +169,12 @@ and speed changes is a playtest record, not an audit trail.
 Accounts, login, observers attached to a live game, publishing scenarios
 to a website, an online game master: the online stage after v1.0. The
 server binds to the loopback address and is not meant to be exposed; it
-refuses requests whose `Host` or `Origin` is not its own, so that another
-web page in the player's browser cannot drive it or read it.
+refuses requests whose `Host` or `Origin` is not its own public address,
+so that another web page in the player's browser cannot drive it or
+read it. Run from the game image, it binds the container's interface
+and is published on the host's loopback only, with the same checks;
+the image starts without `--author`, so the actors and their rights are
+the same as on the host.
 
 ## 11. Known gaps
 

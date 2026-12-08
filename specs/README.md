@@ -30,8 +30,8 @@ master spec (and to its draft, while the drafts are kept).
 |---|---|---|
 | [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [review register](versions/v0.1/review.md) and [build plan](versions/v0.1/build-plan.md) | v0.1 settled 2026-12-08; build plan v2, approved 2026-12-08 (D71) |
 | [personas.md](personas.md) | Who arch_gm is for: U1 Learner, U2 Teacher-Author, U3 Curious Player | draft v1, proposed (O1) |
-| [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build | draft v3, feeds master §5 |
-| [engine.md](engine.md) | Clock, layers and their order, the alert step, randomness, arithmetic rules for determinism, state hash, speed | draft v3, feeds master §6 |
+| [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image | draft v4, feeds master §5 |
+| [engine.md](engine.md) | Clock, layers and their order, the alert step, randomness, arithmetic rules for determinism on one platform, state hash, speed | draft v4, feeds master §6 |
 | [flow-model.md](flow-model.md) | Requests as rates: the v0.1 equations, OOM, box states | draft v2, feeds master §7 |
 | [customer-model.md](customer-model.md) | Satisfaction, churn by cause, acquisition (v0.1 subset); what outages cost | draft v2, feeds master §8 |
 | [economy.md](economy.md) | Money, ledger, billing, bankruptcy | draft v2, feeds master §9 |
@@ -39,13 +39,13 @@ master spec (and to its draft, while the drafts are kept).
 | [catalogue.md](catalogue.md) | v0.1's registry entries: components, sizes, segment models, actions, events, sensor, objectives and the result, notices | draft v2, feeds master §11 |
 | [validator.md](validator.md) | The deterministic gate: stages, idle and healthy runs, felt or unnoticed, report and warnings | draft v2, feeds master §12 |
 | [visibility-and-availability.md](visibility-and-availability.md) | Views, observables, sensors; the three layers of availability and the listing | draft v2, feeds master §13 |
-| [api.md](api.md) | Live games in the server, alert rules, the wait, the CLI (player, author, headless), HTTP and its guards, the stream, the author path | draft v3, feeds master §14 |
+| [api.md](api.md) | Live games in the server, alert rules, the wait, the CLI (player, author, headless), HTTP and its guards (inside a container too), the stream, the author path | draft v4, feeds master §14 |
 | [saves-and-replay.md](saves-and-replay.md) | Save format, who writes it, replay, golden replays, reference solutions, snapshots | draft v3, feeds master §15 |
 | [agents.md](agents.md) | The game master and the playtester, their skills, the live playtest and its launcher, generated references | draft v3, feeds master §16 |
-| [quality.md](quality.md) | Test layers and tiers, CI on amd64 and arm64, whole-game checks, performance budget | draft v3, feeds master §17 |
+| [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget | draft v4, feeds master §17 |
 | [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design | draft v3, feeds master §19 |
 | [open-questions.md](open-questions.md) | Open-questions register (O4–O8 open; O1, O2 settled) | live |
-| [decisions.md](decisions.md) | Decisions log (up to D66) | live |
+| [decisions.md](decisions.md) | Decisions log (up to D76) | live |
 
 ## Status snapshot — what is settled
 
@@ -64,9 +64,16 @@ master spec (and to its draft, while the drafts are kept).
 - Authors step save files deterministically (`archgm author`); players
   never can (D45). The server guards Host and Origin; `--author` gates
   the omniscient view and saves (D46).
-- Determinism: explicit rounding on simulation and presentation code,
-  checked float-to-integer conversions, own PRNG streams, an analyzer,
-  golden replays on amd64 and arm64 (D7, D8, D32, D51).
+- Determinism on one platform, x86-64 Linux, built at `GOAMD64=v1`
+  (checked by `make` and a build constraint); `Exp` from an in-repo copy
+  of the standard library's portable code; integers for money and
+  counts; own PRNG streams; no map iteration, goroutines or wall clock
+  in a tick; golden replays. No ARM support (D8, D74).
+- One development environment, `.devcontainer/`; agents run on the
+  host. The release delivers a Dockerfile for the whole game, built
+  locally, never pushed; the server binds the container's interface,
+  published on the host's loopback, and checks a public address (D75,
+  D76).
 - Customers: satisfaction stock in active time; churn by cause, the
   dissatisfied part in active time only; 5% of sign-ups independent of
   satisfaction; accumulators start at one half; `initial` 0.95 (D13–D15,
@@ -83,14 +90,15 @@ master spec (and to its draft, while the drafts are kept).
 - Playtest: live, blind, on the launcher's own server; viable when any
   of 3–5 games is won; dodges flagged (D47).
 - Tests to the point: targeted tests on every push, whole-game checks by
-  hand every few milestones (D52); arm64 under QEMU unless
-  `ARM64_RUNNER` names a native runner (D65).
+  hand every few milestones, the game image's check among them (D52,
+  D76).
 - An accepted action always applies: one per box, one alert action per
   rule, per tick (D55). Saves load from a snapshot at their last daily
   checkpoint (D61). `wait` reports since the previous wait; a live
   stream may take a game-time cadence; batches stop at 10 ms (D62).
-- YAML v4, `toolchain go1.27.4` at least, input limits on every file and
-  request (D64); the playtest launcher in Go, with a time limit (D63).
+- YAML v4, the one outside module; `toolchain go1.27.4` at least, input
+  limits on every file and request (D64, D74); the playtest launcher in
+  Go, with a time limit (D63).
 
 ## History
 

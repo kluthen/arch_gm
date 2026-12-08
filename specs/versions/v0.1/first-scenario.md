@@ -5,7 +5,7 @@ master spec §18; the master spec is authoritative.
 
 The scenario that proves the foundation end to end: written by the GM
 from the brief below, validated, playtested live by the playtester,
-replayed identically on both architectures (D40). Its folder is
+replayed identically with verification (D40). Its folder is
 `scenarios/first-server/`. It is the most basic scenario on purpose: it
 only has to prove the whole stack as it exists (owner, 2026-12-08).
 

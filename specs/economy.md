@@ -16,7 +16,7 @@ usage meters, rate lines, dated cash entries of registered kinds.
   the engine embeds the list); any other code is rejected (D49).
 - **Amounts are integers in micro-units** (one millionth of the currency
   unit) in an `int64`: about ±9.2 trillion units of range, exact per-second
-  pricing later, and the same result on every architecture.
+  pricing later, and no rounding in any sum.
 - **In files, amounts are decimal strings** with at most six decimals
   (`"49.00"`, `"0.0125"`), parsed exactly from their text, never through a
   float ([scenario-format.md](scenario-format.md) §3).

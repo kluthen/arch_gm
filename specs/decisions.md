@@ -44,7 +44,7 @@ authoritative.
   guarantee). Grounded in Go 1.24: arm64 fuses `FADDD(FMULD)` into
   `FMADDD`, and `math.Exp`/`math.Log` have per-architecture assembly. Now
   in: [engine.md](engine.md) §5. *Revised by D51 (wider scope, integer
-  conversions, Go 1.27).*
+  conversions, Go 1.27). Superseded by D74 (one platform).*
 - **D8 (2026-12-07): own PRNG.** xoshiro256\*\* with SplitMix64 seeding,
   one stream per key, implemented in-repo rather than `math/rand/v2`, so
   the stream is ours to keep stable. Now in: [engine.md](engine.md) §4.
@@ -146,7 +146,7 @@ authoritative.
 - **D32 (2026-12-07): test layers and CI on two architectures.** arm64
   natively where the plan allows, otherwise QEMU user-mode, which executes
   the fused instructions faithfully. Now in: [quality.md](quality.md) §1–2.
-  *Revised by D52 (tests to the point).*
+  *Revised by D52 (tests to the point). Its arm64 part superseded by D74.*
 - **D33 (2026-12-07): performance budget and measured triggers.** 2 µs a
   tick; macro-step and state snapshots only when the measurement misses
   the stated thresholds; span limit 366 days. Now in:
@@ -162,7 +162,8 @@ authoritative.
   of 2026-12-08 (no pause; alerts in v0.1).*
 - **D36 (2026-12-07): dependencies.** Standard library plus a maintained
   YAML v3 parser, and `x/tools` for the analyzer only. Now in:
-  [architecture.md](architecture.md) §3. *Revised by D64 (YAML v4).*
+  [architecture.md](architecture.md) §3. *Revised by D64 (YAML v4), D74
+  (`x/tools` dropped).*
 - **D37 (2026-12-07): v0.1 accepts one topology.** The format is general;
   the validator restricts v0.1 to segment → server → database. Now in:
   [scenario-format.md](scenario-format.md) §6.
@@ -242,14 +243,15 @@ authoritative.
   through checked `detmath` conversions. Go 1.24 is out of support:
   1.27 is pinned, 1.26 leaving support in February 2027; the arm64 fusion
   check is redone at the first build. Now in: MS §5.5, §6.5. *Revised by
-  D64 (`toolchain go1.27.4` at least).*
+  D64 (`toolchain go1.27.4` at least). Its arithmetic rules and the
+  arm64 check superseded by D74; Go 1.27 stands.*
 - **D52 (2026-12-08): tests to the point (C34).** Every push runs
   targeted tests on short inputs; whole-game checks (every scenario, the
   reference solutions, long goldens, fuzzing, bench) run by hand every few
   milestones and after a model change, which re-records the reference
   solutions; budgets measured on a reference machine, never gated in CI;
   load-and-resume replaces the per-command budget. Now in: MS §15.3, §17.
-  *Revised by D61 (snapshots), D65 (arm64).*
+  *Revised by D61 (snapshots), D65 (arm64), D74 (no arm64).*
 - **D53 (2026-12-08): restart and resize stay offered during an
   out-of-memory restart.** The precondition is "no restart or resize of
   the player's in progress", so the listing no longer reveals an OOM.
@@ -286,12 +288,12 @@ authoritative.
   v4.0.0, `toolchain go1.27.4` at least, x/tools v0.53.0; size caps,
   a YAML depth limit, strict JSON and HTTP timeouts (dependency check,
   review.md §8 L1–L3). Revises D36, D51. Now in: MS §5.3, §5.5, §10.1,
-  §14.6.
+  §14.6. *Its `x/tools` pin dropped by D74.*
 - **D65 (2026-12-08): arm64 in CI under QEMU, native by one variable.**
   QEMU on the amd64 runner by default; a native runner when the
   repository variable `ARM64_RUNNER` names one. The private repository's
   plan may not offer hosted arm64 runners; QEMU is exact for this check.
-  Closes O2. Now in: MS §17.2.
+  Closes O2. Now in: MS §17.2. *Superseded by D74 (no arm64).*
 - **D66 (2026-12-08): the v0.1 master spec is settled for the build.**
   Under the owner's delegation (review.md §6), with the second global
   review and the dependency check applied, the master spec stands as
@@ -322,3 +324,21 @@ authoritative.
   reviewer's OKAY and its should-fix items applied (plan v2), under the
   owner's delegation (review.md §6); wave 1 still waits on the host
   prerequisites (G7). Now in: [versions/v0.1/build-plan.md](versions/v0.1/build-plan.md).
+  *Revised by D74–D76 (plan v3).*
+- **D74 (2026-12-08): one platform, linux/amd64 at `GOAMD64=v1`; no
+  ARM** (owner, concept notes C41; review.md §6 "no ARM"). Determinism
+  is promised for one engine version on that platform. The arm64 tests,
+  QEMU, explicit rounding, the exact-functions list, checked conversions,
+  `tools/detfloat` and `x/tools` go; integers, own PRNG streams, no map
+  iteration, goroutines or wall clock in a tick, NaN checks, checkpoints
+  and golden replays stay. Calls L30–L34. Supersedes D7, D65; revises
+  D32, D36, D51, D52, D64. Now in: MS §5, §6.5, §17, §20–22.
+- **D75 (2026-12-08): one development environment, `.devcontainer/`**
+  (owner, concept notes C42): the pinned toolchain on linux/amd64; the
+  Makefile's check holds the host, CI and the image build to the same
+  pins; agents run on the host. Call L35. Now in: MS §5.6.
+- **D76 (2026-12-08): the release delivers a Dockerfile for the whole
+  game** (owner, C42): built locally, never pushed; saves on a volume;
+  the server binds the container's interface, published on the host's
+  loopback, and checks `Host` against a public address. Calls L36–L37.
+  Now in: MS §5.7, §14.6.

@@ -5,7 +5,11 @@ delegation; **revised 2026-12-08** to apply the owner's rulings (the game
 runs live in a server, no pause, player alert rules) and two independent
 reviews (the business mechanics and the whole spec); **settled
 2026-12-08** on the second global review and the dependency check, and
-approved for the build plan under the owner's delegation. This document is
+approved for the build plan under the owner's delegation; **revised
+2026-12-08** on the owner's last rulings: one supported platform,
+x86-64 Linux, with no ARM support (section 6.5), a development
+container, and a Dockerfile for the whole game (sections 5.6, 5.7).
+This document is
 the authoritative v0.1 specification; the topic drafts it was built from
 feed it and no longer override it. Companions: the
 [access model](access-model.md) and the
@@ -34,8 +38,8 @@ playtester that plays through the API like a human player with its own
 skills, the simplest catalogue, and the simplest customer model. Its
 objective is to prove the whole chain on the simplest possible game:
 **a scenario written by the game master is validated, played live and
-blind by the playtester through the API, and replayed identically on
-amd64 and arm64.**
+blind by the playtester through the API, and replayed identically from
+its save.**
 
 What the player learns in v0.1: that a server has limits, that crashes
 happen, that only the failures customers perceive count, that customers
@@ -48,9 +52,10 @@ in time takes an alert.
 
 - the Go engine: integer tick clock (1 tick = 1 game second), fixed step,
   layered cadences, seeded random streams per source, the arithmetic rules
-  that make replays identical across architectures, the flow model for a
+  that make replays identical on the one supported platform (x86-64
+  Linux), the flow model for a
   customer segment → server → database path, the cost per tick measured,
-  an action log stamped by tick, golden replays on amd64 and arm64
+  an action log stamped by tick, golden replays
   (sections 6, 7, 15, 17);
 - **live play:** games run in a local server at a speed the player sets,
   from x1 to x10,000 and "run until"; no pause, leaving the game is the
@@ -81,7 +86,10 @@ in time takes an alert.
   their references generated from the registries; a playtest launcher
   that gives the playtester a server of its own (section 16);
 - the simplest scenario ever, written by the game master, validated and
-  playtested (section 18).
+  playtested (section 18);
+- a development container describing the one build environment, and a
+  Dockerfile that builds the whole game, scenarios included, into an
+  image that serves it with one command (sections 5.6, 5.7).
 
 **Out of v0.1:** any UI (v0.2); accounts, hosting, observers attached to
 a live game, an online game master (after v1.0); everything beyond the
@@ -185,11 +193,13 @@ follows it.
 
 ```
 go.mod                       module github.com/kluthen/arch_gm (go 1.27)
-Makefile                     build, test, test-arm64, golden, generate, lint, bench, whole-game
+Makefile                     check-env, build, test, golden, generate, lint, bench, whole-game
+Dockerfile, .dockerignore    the game image (section 5.7)
+.devcontainer/               devcontainer.json, Dockerfile: the development environment (section 5.6)
 cmd/archgm/                  the single binary: CLI and server
 internal/
   sim/                       clock, tick loop, layer order, queue, state, state hash   (simulation)
-  detmath/                   Exp (and Log if needed), deterministic                     (simulation)
+  detmath/                   Exp, the platform constraint, the determinism rules' test  (simulation)
   rng/                       xoshiro256**, SplitMix64, streams                          (simulation)
   money/                     micro-unit amounts, exact decimal parsing and display      (simulation)
   flow/                      the flow model                                             (simulation)
@@ -209,7 +219,6 @@ internal/
   client/                    the player commands' HTTP client
   cli/                       the commands: player, author, headless
 tools/
-  detfloat/                  the determinism analyzer (go/analysis)
   playtest/                  the playtest launcher (Go, not linked into archgm) and its summary
   gen-sources.py             (existing) research sources register
 schema/                      generated JSON Schemas (scenario, save, api, stream, validation report)
@@ -232,7 +241,7 @@ docs/  specs/  ui_ux/        input record, spec tree, UI/UX tree
 - **Packages marked (simulation)** compute game state; **packages marked
   (presentation)** compute what a client is shown, or the validator's
   report, from it. Both are under the arithmetic rules of
-  section 6.5, checked by `tools/detfloat`. `live`
+  section 6.5, checked by a test in `internal/detmath`. `live`
   reads the wall clock to pace the game and is under neither: it never
   computes a game quantity.
 - **Everything is `internal/`** in v0.1: the binary is the only public
@@ -260,18 +269,25 @@ about the rules.
 
 ### 5.3 Dependencies
 
-Standard library first. v0.1 needs two outside modules:
+Standard library first. v0.1 needs one outside module:
 
 | Module | For | Why not the standard library |
 |---|---|---|
 | `go.yaml.in/yaml/v4`, v4.0.0 (the YAML organisation's maintained parser; v3 only receives security fixes) | the scenario loader, through its node API, with `WithKnownFields` and the `loaderlimits` plugin's nesting-depth limit (section 10.1) | no YAML in the standard library |
-| `golang.org/x/tools/go/analysis`, v0.53.0 | `tools/detfloat` only (not linked into `archgm`) | the analysis framework |
 
 Command-line parsing uses `flag`; HTTP routing uses `net/http`'s
-method-and-path patterns; SSE needs nothing. Both modules passed the
-dependency check of 2026-12-08 at these versions, and the project's
+method-and-path patterns; SSE needs nothing. The module passed the
+dependency check of 2026-12-08 at this version, and the project's
 `.tech` file lists the platform; the check runs again once `go.mod`
-exists, on the versions it resolved.
+exists, on the version it resolved.
+
+**Base images are dependencies too**, pinned by digest and checked like
+a module before first use: `golang:1.27.4-trixie` (the official Go
+image on Debian 13, linux/amd64) for the development container and the
+game image's build stage, and `gcr.io/distroless/static-debian13:nonroot`
+for the game image's runtime (sections 5.6, 5.7). A newer Go patch
+release moves all three pins (`go.mod`'s `toolchain` line and both
+`FROM` lines) together.
 
 ### 5.4 Branches
 
@@ -285,29 +301,98 @@ the online stage); it is an open question.
 
 ### 5.5 Build and run
 
-- `make build` → `bin/archgm` and `bin/playtest`; `make test`; `make test-arm64` (QEMU, see
-  section 17); `make golden`; `make generate`; `make lint`
-  (gofmt, `go vet`, `tools/detfloat`); `make bench`.
+- `make build` → `bin/archgm` and `bin/playtest`; `make test`;
+  `make golden`; `make generate`; `make lint` (gofmt, `go vet`);
+  `make bench`; `make whole-game`.
 - The Go version is pinned by `go.mod`'s `go` and `toolchain` lines; CI
   uses exactly that toolchain, since a compiler change may legitimately
   change code generation. **v0.1 pins Go 1.27** (`go 1.27`, and
   `toolchain go1.27.4` at least: 1.27.4 fixes a crash of the HTTP server
   in `http.MaxBytesReader`, which the server relies on, section 14.6).
-  Go 1.24, on which the arm64 fusion was observed, is out of support;
-  1.26 leaves support when 1.28 ships in February 2027, likely during the
-  build. At the first build: check again that the arm64 backend
-  fuses a multiply and an add (the rounding rule does not depend on it,
-  but the evidence for it was gathered on 1.24), and run the dependency
-  check on the toolchain and the two modules as resolved in `go.mod`.
+  Go 1.24 is out of support; 1.26 leaves support when 1.28 ships in
+  February 2027, likely during the build. At the first build: run the
+  dependency check on the toolchain and the module as resolved in
+  `go.mod`.
 - Moving to a newer Go during v0.1 is a deliberate change: the golden
-  replays are re-verified on both architectures in the same change.
-- Builds pin `GOAMD64=v1` and `GOARM64=v8.0`, the baseline instruction
-  sets, as a second line of defence beside the explicit rounding rule.
+  replays must pass unchanged in that change; a change that alters them
+  is a model change (section 15.3).
+- **One target, checked twice** (section 6.5). The Makefile exports
+  `GOOS=linux`, `GOARCH=amd64` and `GOAMD64=v1`, and every target first
+  runs `make check-env`, which stops unless the Go in use is `go.mod`'s
+  toolchain, the target is linux/amd64 at `GOAMD64=v1`, and both
+  Dockerfiles' `FROM` lines name that toolchain's version. And the
+  engine does not compile for another target: `internal/detmath`, which
+  every engine build includes, carries a build constraint that fails a
+  build for another system, architecture or level with a message naming
+  the requirement.
+
+### 5.6 Development environment
+
+`.devcontainer/` (`devcontainer.json` and a `Dockerfile`) describes the
+one development environment, linux/amd64: the official Go image at the
+pinned toolchain (`golang:1.27.4-trixie`, which already carries make,
+git and the C compiler the race detector needs), with
+`GOTOOLCHAIN=local`, so nothing is downloaded, and `GOAMD64=v1`.
+
+- **It is the single description of the toolchain;** `make check-env`
+  holds every other place to its pins: the host (`armenelos`), where
+  `GOTOOLCHAIN=auto` fetches go1.27.4 from `go.mod`'s `toolchain` line;
+  CI, which installs Go from `go.mod`; and the game image's build stage,
+  which starts from the same base image. The `make` targets therefore
+  work identically inside the container and on the host.
+- **Who runs where.** The build and the tests run wherever `make` is
+  called, in the container or on the host. Claude Code runs on the
+  host, never in the container: the developer sessions, which work in
+  the repository and its worktrees, and the game master and the
+  playtester (section 16). The container holds no agent and no
+  credential.
+- **CI builds it** whenever `.devcontainer/`, `go.mod` or the
+  `Makefile` changes, and runs `make check-env` inside it
+  (section 17.2).
+
+### 5.7 The game image
+
+`Dockerfile` at the repository root (with a `.dockerignore`) builds the
+whole game into an image that serves it. **The release delivers the
+Dockerfile, not an image:** anyone builds it locally
+(`docker build -t arch_gm .`); v0.1 publishes no image and pushes
+nothing to any registry.
+
+- **Build stage:** `golang:1.27.4-trixie`, the development container's
+  base; `archgm` built through the Makefile (so `make check-env`
+  applies), static (`CGO_ENABLED=0`), linux/amd64, `GOAMD64=v1`.
+- **Runtime stage:** `gcr.io/distroless/static-debian13:nonroot`: no
+  shell, no package manager, a non-root user. It holds:
+  - `/usr/local/bin/archgm`;
+  - `/game/scenarios/`: the repository's `scenarios/`, the first
+    scenario at least (section 18);
+  - `/game/reference/`: the generated references, the player reference
+    and the game master's catalogue, and `schema/` (section 16.4);
+  - `/data`: a volume, the server's data directory (games, saves,
+    snapshots, live logs), writable by the image's user.
+- **One command starts it:**
+  `docker run --rm -p 127.0.0.1:8765:8765 -v archgm-data:/data arch_gm`.
+  Its default command is
+  `archgm serve --addr 0.0.0.0:8765 --data /data --scenarios /game/scenarios`,
+  with `ARCHGM_PUBLIC_ADDR=127.0.0.1:8765` (section 14.6). A player
+  then plays through the client as on the host: the host's
+  `archgm game …`, whose default server address is that one, or the
+  image's own (`docker exec <container> archgm game …`).
+- **Stopping the container is a normal shutdown** (a terminate signal):
+  every game's save is written, and a new container on the same volume
+  reloads the unfinished games (section 14.2).
+- **What stays outside:** author mode (the default command passes no
+  `--author`; an author may start the image with it), the playtest
+  launcher and the LLM agents, which need Claude Code on the host
+  (section 16). Nothing in the image is sealed: whoever runs it can read
+  the scenarios, as on the host (section 22).
+- **One platform:** the image is linux/amd64 only (section 6.5).
 
 ## 6. Engine: clock, layers, determinism
 
 The engine is a deterministic Go library. Given a scenario and an action
-log, it produces exactly one game, bit for bit, on amd64 and arm64. This
+log, it produces exactly one game, bit for bit, on the one supported
+platform (x86-64 Linux, section 6.5). This
 document fixes the clock, the order of work inside a tick, the
 randomness, and the arithmetic rules that make that true. The models that
 run inside the layers are in section 7,
@@ -415,63 +500,67 @@ action's notice follows when it applies.
   customer model in v0.1 uses no randomness (whole customers leave and
   join through accumulators).
 
-### 6.5 Arithmetic rules (determinism across architectures)
+### 6.5 Arithmetic rules (determinism on one platform)
 
-Go's specification lets the compiler fuse `x*y + z` into one
-fused multiply-add, which rounds once instead of twice. The arm64
-backend does this automatically (`FADDD (FMULD x y)` becomes `FMADDD`;
-observed with Go 1.24, to be checked again on the pinned toolchain,
-section 5.5); amd64 does not. `math.Exp` and
-`math.Log` also have per-architecture assembly on amd64 and arm64. And
-converting a float that is out of an integer type's range (or NaN) to
-that type gives different results on amd64 and arm64. Each would make a
-replay recorded on one machine diverge on the other.
+**The engine is built and supported for one platform: Linux on x86-64
+(`linux/amd64`), at Go's baseline instruction level, `GOAMD64=v1`.**
+The game will be hosted on a server that does not change processor
+type, replays are read from that server, and local builds are for
+development, on x86-64 machines (sections 5.5, 5.6). Determinism is
+promised for one engine version on that platform, on any x86-64
+processor; a save is not promised to replay identically on another
+processor type (arm64, for instance), and no test runs there.
 
 The rules apply to every package under `internal/` that computes game
 state (the **simulation packages**) and to every package that computes
 what a client is shown from it, the view, the availability listing, the
-session and the stream (the **presentation packages**): a CPU percentage
-is exactly the kind of product the arm64 compiler fuses. Both sets
-are listed in section 5.1.
+session and the stream (the **presentation packages**), whose output
+must come out the same, in the same order, on every run. Both sets are
+listed in section 5.1.
 
-1. **Every floating-point product is rounded explicitly:** written
-   `float64(a * b)`, so it is never fused, even across statements. This
-   applies to every `*` whose operands are floats, including
-   multiplications by constants.
-2. **Allowed `math` functions are the exact ones only:** `Sqrt`, `Abs`,
-   `Floor`, `Ceil`, `Trunc`, `Min`, `Max`, `Ldexp`, `Frexp`, `Float64bits`,
-   `Float64frombits`, `Copysign`, `IsNaN`, `IsInf`, `Inf`. Their result is
-   exact or correctly rounded on every architecture. `math.FMA` and every
-   other `math` function are forbidden.
-3. **Elementary functions come from `internal/detmath`:** `Exp` (and
-   `Log`, if a model needs it) written in plain Go with rule 1, range
-   reduction by powers of two, and a fixed polynomial. Their accuracy is
-   documented (relative error below 1e−14); what matters is that they
-   return the same bits everywhere.
-4. **Integers for what is counted or paid:** money (micro-units, `int64`),
+1. **The build targets `GOAMD64=v1`.** Go's specification lets the
+   compiler fuse `x*y + z` into one fused multiply-add, which rounds once
+   instead of twice; on x86-64 the compiler emits one only from
+   `GOAMD64=v3`. At `v1` it never does, so every float expression is
+   computed as written, with no rule on how code is written. A build at
+   another level, or for another target, is refused twice (section 5.5).
+2. **`Exp` comes from `internal/detmath`, never `math.Exp`.** On x86-64,
+   `math.Exp` picks its code when the program starts: with the AVX and
+   FMA extensions it uses fused multiply-adds, without them it does not
+   (Go's source, checked on 1.24; to be checked again on the pinned
+   toolchain), so two x86-64 machines, or one machine and a virtual
+   machine that hides those extensions, can disagree on its last bit.
+   `detmath.Exp` is a copy of the standard library's portable `exp`,
+   plain Go with its licence notice, so it returns the same bits on every
+   x86-64 processor. No other `math` function picks its code by
+   processor on x86-64; the models may use them.
+3. **Integers for what is counted or paid:** money (micro-units, `int64`),
    customers (`int64`), ticks, durations, usage seconds. Floats hold
    rates, latencies, backlogs, utilisation and satisfaction.
-5. **No hidden nondeterminism:** no iteration over maps (sorted slices
+4. **No hidden nondeterminism:** no iteration over maps (sorted slices
    instead), no `math/rand`, no `unsafe`; in the simulation packages,
    also no goroutines inside a tick and no wall-clock reads. The live
    driver, which paces the clock, is outside both sets.
-6. **NaN and infinity are bugs.** Each layer checks its outputs; a NaN or
+5. **NaN and infinity are bugs.** Each layer checks its outputs; a NaN or
    an infinity aborts the run with the tick, the layer and the quantity
    (fail loud).
-7. **Floats become integers only through `detmath`:** a conversion
-   (`detmath.RoundHalfUp`, `detmath.Trunc64`) that checks the value is
-   finite and in range first, and aborts like rule 6 if it is not. A
-   plain `int64(x)` on a float is forbidden.
 
-A static analyzer, `tools/detfloat` (a `go/analysis` pass run through
-`go vet -vettool`), enforces rules 1, 2, 5 and 7 on the simulation and
-presentation packages, and CI fails on any finding. The golden replays
-on amd64 and arm64 (section 17) are the end-to-end check.
+**How the rules are checked.** Rule 1 by `make check-env` and the build
+constraint (section 5.5). Rules 2 and 4 by a test in `internal/detmath`
+that reads the sources of both package sets with the standard library's
+parser and fails when one of them imports `math/rand`, `math/rand/v2` or
+`unsafe` or calls `math.Exp`, or when a simulation package starts a
+goroutine or calls `time.Now`, `time.Since` or `time.Until`. Map
+iteration is left to review and to the tests: Go randomises the order
+of a map's iteration, so a result that depends on it fails the test
+that runs the same game twice in one process and compares the state
+hash. The golden replays (section 15.3), at every push, are the
+end-to-end check.
 
 Fixed-point arithmetic for all state was considered and rejected for
 v0.1: Erlang C, the Apdex exponentials and the customer model would each
-need fixed-point implementations, and the rules above give the same
-guarantee at a fraction of the code.
+need fixed-point implementations, and on one platform with the rules
+above floats are deterministic already.
 
 ### 6.6 State hash and checkpoints
 
@@ -875,7 +964,7 @@ usage meters, rate lines, dated cash entries of registered kinds.
   the engine embeds the list); any other code is rejected.
 - **Amounts are integers in micro-units** (one millionth of the currency
   unit) in an `int64`: about ±9.2 trillion units of range, exact per-second
-  pricing later, and the same result on every architecture.
+  pricing later, and no rounding in any sum.
 - **In files, amounts are decimal strings** with at most six decimals
   (`"49.00"`, `"0.0125"`), parsed exactly from their text, never through a
   float (section 10.3).
@@ -1304,8 +1393,7 @@ On every box in v0.1, free, not removable: the basic host metrics a
 hosting provider shows. Each minute it publishes, for the box:
 
 - `cpu`: the mean of `busy_b` over the minute's ticks the box was up, as
-  an integer percent (rounded half up, through `detmath`,
-  section 6.5);
+  an integer percent (rounded half up);
 - `mem`: the mean of `mem_b / RAM_b` over the same ticks, as an integer
   percent, capped at 100.
 
@@ -1917,7 +2005,7 @@ archgm schema   [scenario|save|api|stream]          print a JSON Schema
 archgm catalog  [--audience gm|player] [--format md|json]
 archgm replay   <game.json> [--verify] [--rerecord] [--events] [--stream <out.ndjson>] [--cadence <duration>] [--view ...]
 archgm bench    <scenario.yaml> [--days <n>]
-archgm serve    [--addr 127.0.0.1:8765] [--data .archgm] [--scenarios scenarios] [--author] [--playtest <scenario-id> --max-games <n>]
+archgm serve    [--addr 127.0.0.1:8765] [--public-addr <host:port>] [--data .archgm] [--scenarios scenarios] [--author] [--playtest <scenario-id> --max-games <n>]
 archgm version
 ```
 
@@ -1956,10 +2044,20 @@ The server has no accounts in v0.1 (one local player), and every game is
 played through it, so it guards what it can:
 
 - **Loopback by default.** It binds to `127.0.0.1`; another address needs
-  an explicit `--addr` and prints a warning.
+  an explicit `--addr` and prints a warning. **Inside a container** (the
+  game image, section 5.7) the server binds the container's own
+  interface (`--addr 0.0.0.0:8765`), since the host reaches it only
+  through a published port, and the container is published on the
+  host's loopback only (`-p 127.0.0.1:8765:8765`): the loopback rule then
+  holds at the host. Publishing it on another interface exposes it, as
+  a non-loopback `--addr` does outside a container.
+- **The public address** is the one clients use to reach the server:
+  `--public-addr`, else `ARCHGM_PUBLIC_ADDR`, else the bound address.
+  It differs from the bound address only behind a published port; the
+  game image sets it to `127.0.0.1:8765`.
 - **Host and Origin are checked** on every request: the `Host` header
-  must name the bound address or `localhost` with the bound port, and an
-  `Origin` header, when present, must be the server's own origin.
+  must name the public address or `localhost` with its port, and an
+  `Origin` header, when present, must be the public address's origin.
   Anything else is refused (`forbidden_origin`). This stops another web
   page from sending requests to the server (cross-site request forgery)
   or reading its answers through a rebound domain name (DNS rebinding).
@@ -2156,7 +2254,7 @@ action at its stamped tick, and stops at `tick`.
   new result. It is how a reference solution follows a model change
   (section 15.3).
 - **Across engine versions** determinism is promised for one engine
-  version on every supported architecture, not across versions: a balance
+  version on the supported platform (section 6.5), not across versions: a balance
   change legitimately changes a game. A save recorded by another engine
   version replays, and if a checkpoint differs the error says so
   ("recorded with archgm 0.1.0, replayed with 0.2.0"). Golden replays are
@@ -2180,7 +2278,7 @@ a commit is a model change and says so in the commit message.
 
 **Two sets**, following the test tiers of section 17.1:
 
-- **the short set**, run on every push on amd64 and arm64: synthetic
+- **the short set**, run on every push: synthetic
   saves of a few game days that drive the flow model into saturation,
   into OOM, and into a bankruptcy; a resize; an alert that fires,
   resolves, is acknowledged and is deleted; a live game whose actions
@@ -2433,6 +2531,10 @@ leading ones (metrics) as well as the customer count.
   written as plain procedures with no Claude-Code-only idiom in the prose,
   so an OpenCode port later is a copy plus frontmatter, as db_audit_gm
   does. The launcher is the only Claude-Code-specific piece.
+- **The agents run on the host,** like the developer sessions: neither
+  the development container nor the game image holds Claude Code
+  (sections 5.6, 5.7). The playtest launcher, also on the host, starts
+  its own server there.
 - The repository's `CLAUDE.md` (developer sessions) says that developer
   sessions are not games, points at `specs/README.md`, and lists the
   generated files that must not be edited by hand.
@@ -2443,22 +2545,22 @@ leading ones (metrics) as well as the customer count.
 tests that target what changed, on small inputs; full scenarios are not
 played at every push, nor at every milestone, but by dedicated
 whole-game checks every few milestones; the LLM playtest is never
-automated.
+automated. Everything runs on the one supported platform (section 6.5).
 
 ### 17.1 Test layers
 
 | Layer | What | Where | When |
 |---|---|---|---|
-| Unit | each package; the flow equations against **exact values** of the closed forms (M/M/1 `R = D/(1 − ρ)`, Erlang C from its definition), computed by a test helper in high precision, to a relative 1e−9; the research's rounded tables (R/S = 2, 5, 10, 20, 100 at ρ = 0.5…0.99) only as a sanity check; `detmath.Exp` against reference values and its accuracy bound; the `detmath` float-to-integer conversions at and beyond their range; PRNG fixed vectors (xoshiro256\*\*, SplitMix64, Lemire bounds); money parsing and pro-rating to the micro-unit, at the range limits; calendar billing across month lengths and leap years, a game starting on a 1st; the customer model's accumulators and causes | `internal/...` | every push |
+| Unit | each package; the flow equations against **exact values** of the closed forms (M/M/1 `R = D/(1 − ρ)`, Erlang C from its definition), computed by a test helper in high precision, to a relative 1e−9; the research's rounded tables (R/S = 2, 5, 10, 20, 100 at ρ = 0.5…0.99) only as a sanity check; `detmath.Exp` against `math.Exp` to within one unit in the last place, and its exact bits on a fixed sample of inputs; PRNG fixed vectors (xoshiro256\*\*, SplitMix64, Lemire bounds); money parsing and pro-rating to the micro-unit, at the range limits; calendar billing across month lengths and leap years, a game starting on a 1st; the customer model's accumulators and causes | `internal/...` | every push |
 | Invariants | randomised checks over seeded inputs: backlog never negative or above `max_queue`; `p_admit`, `X`, `S` in `[0, 1]`; customers never negative; money conserved (balance = start + Σ entries); two states differing only in hidden fields give the same player view, the same actions listing and the same alert evaluations | `internal/...` | every push |
 | Loader fuzzing | Go fuzzing of the YAML loader and the canonical JSON round trip (`load(canonical(s)) = s`): the seed corpus on every push, fuzzing proper in the whole-game checks; the input limits (a file over its size cap, nesting past the depth limit, unknown JSON fields, data after the document) refused | `internal/scenario` | every push, whole-game |
 | Validator | a fixture per rule: `testdata/scenarios/invalid/<rule>.yaml` with its expected finding (path, line, message code); valid fixtures with their expected reports and warnings, on scenarios of a few game days | `internal/validate` | every push |
-| Determinism | the short golden set (section 15.3) on amd64 and arm64; the same run twice in one process gives the same hash; `tools/detfloat` clean; a session loaded from a snapshot equals the same session replayed in full, and a mismatched or corrupted snapshot is ignored (section 15.4) | `testdata/golden`, `internal/save`, CI | every push |
+| Determinism | the short golden set (section 15.3); the same run twice in one process gives the same hash; the determinism rules' source test (section 6.5); a build for another target or at another `GOAMD64` level fails; a session loaded from a snapshot equals the same session replayed in full, and a mismatched or corrupted snapshot is ignored (section 15.4) | `testdata/golden`, `internal/save`, `internal/detmath`, CI | every push |
 | Alerts and live play | the alert lifecycle (fire, resolve, fire again; acknowledge, no second firing until resolved; delete resolves); the speed held at x1 and `speed_held`; the batch stopping at the firing tick, and lasting at most 10 ms at a speed the machine cannot hold, with no catch-up; a second action on the same box or rule in one tick refused (`already_pending`); every reason `wait` returns for, including an alert that fired and resolved between two waits; author stepping running past a firing alert unless asked to stop on one; join, leave and resume, a server restart included; the save written after an action, on leave, at a checkpoint, at the end and on a normal shutdown; a live game whose actions landed on arbitrary ticks replays identically, and equals the same action log stepped on the author path. The live driver's clock is injected, so these tests never depend on real time. | `internal/live`, `internal/session` | every push |
-| Server guards | a foreign `Host` or `Origin` refused; a file path as scenario refused; author operations refused without `--author`; the playtest mode's limits; a body over its cap refused (`too_large`); unknown JSON fields and trailing data refused; the server's timeouts set, with `wait` and the stream lifting the write timeout | `internal/httpapi` | every push |
+| Server guards | a foreign `Host` or `Origin` refused, and the public address (`--public-addr`) accepted in place of the bound one; a file path as scenario refused; author operations refused without `--author`; the playtest mode's limits; a body over its cap refused (`too_large`); unknown JSON fields and trailing data refused; the server's timeouts set, with `wait` and the stream lifting the write timeout | `internal/httpapi` | every push |
 | CLI and HTTP | end-to-end on a two-day synthetic scenario: played through the `archgm game` commands against a test server, and through the author path with the same action log, giving identical saves; the live SSE stream, opened with a game-time `cadence`, and the NDJSON stream of the same save at that cadence carry the same messages, apart from the live-only `speed` messages and the frames' `speed` field (section 14.7) | `internal/cli`, `internal/httpapi` | every push |
 | Generated files | `make generate` leaves the tree unchanged | CI | every push |
-| Whole-game checks | `archgm validate` on every `scenarios/*/scenario.yaml`; `archgm replay --verify` on every reference solution and playtest game, on amd64 and arm64; the whole-game golden set; fuzzing for a fixed time; `archgm bench` | `make whole-game` | by hand (section 17.2) |
+| Whole-game checks | `archgm validate` on every `scenarios/*/scenario.yaml`; `archgm replay --verify` on every reference solution and playtest game; the whole-game golden set; fuzzing for a fixed time; `archgm bench`; the game image (section 5.7) builds, starts with one command, and serves a game joined, played for a few actions and left through the client against it, its save then on the volume and reloaded by a new container | `make whole-game` | by hand (section 17.2) |
 | Playtest summary | the launcher's summary on hand-written saves and live logs: the verdict (viable, not viable, inconclusive), the first game apart, a dodged event flagged, the reference solution chosen (the first won game without a dodge, else the first won game, flagged), a game left mid-game, a game cut by the time limit | `tools/playtest` | every push |
 | Agents | the LLM playtest of each scenario, at publication, by the owner or the GM; one-off acceptance runs | `bin/playtest` | never in CI |
 
@@ -2469,36 +2571,30 @@ the fix.
 
 GitHub Actions, **on every push and pull request** (`ci.yml`):
 
-1. `lint`: gofmt, `go vet`, `tools/detfloat`;
-2. `test-amd64`: every test marked "every push" above, race detector on
-   the packages outside the simulation set;
-3. `test-arm64`: the same tests, the short golden set included, on
-   arm64 (emulated or native, below);
-4. `generated`: `make generate` then `git diff --exit-code`.
+1. `lint`: gofmt, `go vet`, and a build at `GOAMD64=v3` that must fail
+   (the platform constraint, section 5.5);
+2. `test`: every test marked "every push" above, race detector on
+   the packages outside the simulation set, with Go installed from
+   `go.mod`'s toolchain line;
+3. `generated`: `make generate` then `git diff --exit-code`;
+4. `devcontainer`, when `.devcontainer/`, `go.mod` or the `Makefile`
+   changed: builds the development container and runs `make check-env`
+   inside it (section 5.6).
+
+Every job runs through `make`, so `make check-env` holds it to the
+pinned toolchain and target.
 
 **The whole-game checks** (`whole-game.yml`, `make whole-game` locally)
 run by hand: every few milestones, as the owner decides; once for v0.1's
 acceptance; and after a model change, which also re-records the
 reference solutions (section 15.3).
-Nothing in CI is gated on wall-clock speed.
-
-**How arm64 runs.** By default on the amd64 runner, under QEMU
-user-mode emulation: `GOARCH=arm64 go test -exec qemu-aarch64 ./...`
-(without the race detector, which emulation does not support). QEMU is
-sufficient for this purpose because it executes the arm64 instructions
-the compiler emitted, fused multiply-adds included, with their exact
-arm64 results: an unrounded product fused on arm64 diverges under QEMU
-exactly as on hardware. The repository is private, under a personal
-account, so a hosted arm64 runner may or may not be offered to it: when
-the repository variable `ARM64_RUNNER` names a native arm64 runner
-(GitHub's hosted `ubuntu-24.04-arm`, or a self-hosted machine),
-`test-arm64` runs there natively instead, with the same tests. The
-workflow works either way, and switching is that one variable.
-`make test-arm64` runs the QEMU form locally.
+Nothing in CI is gated on wall-clock speed. The whole-game checks run
+on the reference machine (`make whole-game`, which needs Docker for the
+game image) or by hand in `whole-game.yml`.
 
 ### 17.3 What "done" means for a change
 
-Tests pass on both architectures; the analyzer is clean; generated files
+Tests pass; `make check-env` and the lint are clean; generated files
 are current; a model change regenerates the golden files in the same
 commit, says so, and is followed by a whole-game check; the spec is
 updated in the same change when a behaviour changes.
@@ -2543,7 +2639,7 @@ The measured figures are recorded in the v0.1 release notes.
 
 The scenario that proves the foundation end to end: written by the GM
 from the brief below, validated, playtested live by the playtester,
-replayed identically on both architectures. Its folder is
+replayed identically with verification. Its folder is
 `scenarios/first-server/`. It is the most basic scenario on purpose: it
 only has to prove the whole stack as it exists (owner, 2026-12-08).
 
@@ -2649,7 +2745,7 @@ breaks a row here is a scope event to raise with the owner.
 | v0.13 | Security | attacks as event kinds adding hostile arrivals to the flow; counters as components and policies with costs | — |
 | v1.0 | Campaign | a campaign file listing scenarios (a new document type, versioned like scenarios); the engine-computed debrief from the result plus the omniscient minute series; comparison with the playtest's reference save | keep the debrief's inputs anywhere but the engine |
 | v1.x | Product evolution, open-ended play | features as events that add journeys or change step demands (journeys are data); open-ended scenarios as an optional `end`, with the span limit lifted once the macro-step exists; content pools as scenario blocks drawn from their own streams | make `end` structurally required beyond the format's validation rule |
-| v1.x | Online | accounts above the HTTP API, replacing the local server's loopback and origin guards; one player per game becomes a joined account; observers as more stream subscribers in the player view; replay viewers from `replay --stream`; saves and scenarios stored as the same JSON documents in PostgreSQL; the online GM through the same validator and playtest | let the stream carry the omniscient view by default; put game logic in the HTTP layer |
+| v1.x | Online | the game image of section 5.7, which the online stage's image extends with the UI and the database, for x86-64 Linux only; accounts above the HTTP API, replacing the local server's loopback and origin guards; one player per game becomes a joined account; observers as more stream subscribers in the player view; replay viewers from `replay --stream`; saves and scenarios stored as the same JSON documents in PostgreSQL; the online GM through the same validator and playtest | let the stream carry the omniscient view by default; put game logic in the HTTP layer |
 
 ### Format versions
 
@@ -2664,20 +2760,27 @@ The decisions above that shape everything else, with why. They were
 taken in the owner's stead on 2026-12-07 and revised on the owner's
 rulings of 2026-12-08.
 
-- **Determinism by explicit rounding, not fixed point.** Go lets the
-  compiler fuse a multiply and an add into one instruction, and the
-  arm64 backend does so automatically while amd64 does not; `exp` and
-  `log` in Go's `math` package also have per-architecture assembly, and
-  converting an out-of-range float to an integer differs between the two.
-  Each would make a game recorded on one machine replay differently on
-  another. Wrapping every float product in an explicit conversion
-  prevents fusion by the language's own rule, using only exact `math`
-  functions and an in-repository `exp` removes the second source, checked
-  conversions remove the third, and an analyzer makes the rules checkable
-  on every package that computes game state or what a client is shown.
-  Fixed point everywhere would give the same guarantee at the cost of
-  fixed-point queueing, Apdex and customer code. Money and counts are
-  integers regardless.
+- **Determinism on one platform, not across processor types.** The
+  owner's ruling: the game will be hosted on a server that does not
+  change processor type, replays are read from it, and local builds are
+  for development. On x86-64 the compiler fuses a multiply and an add
+  only above `GOAMD64=v1`, and among `math`'s functions only `Exp` picks
+  its code by processor; pinning the level and taking `Exp` from a copy
+  of the standard library's portable code leaves floats deterministic
+  with no rule on how code is written. Replays identical across
+  processor types (arm64 too) were designed first and dropped: explicit
+  rounding of every product, an in-house exponential, checked
+  conversions and a code checker, all for a platform no one would run.
+  Fixed point everywhere was rejected earlier for its fixed-point
+  queueing, Apdex and customer code. Money and counts are integers
+  regardless.
+- **One development environment; the release is a Dockerfile.** The
+  development container describes the toolchain once, and `make
+  check-env` holds the host, CI and the image build to it, so agents can
+  work on the host without drifting from it. The game ships as a
+  Dockerfile that anyone builds into an image serving the whole game,
+  the first step towards the online stage's image; nothing is published
+  before there is somewhere to publish it.
 - **The game runs live in a server; the player's command line is a thin
   client.** The owner's ruling: the game runs at the speed the player
   sets, and nothing waits for the player, human or agent; running fast
@@ -2741,7 +2844,8 @@ rulings of 2026-12-08.
 v0.1 is done when all of the following hold. Items 1 to 18 are automated
 tests run at every push; items 19 and 20 are one-off acceptance runs
 with the LLM agents; item 21 is a whole-game check; items 22 and 23 are
-measured on the reference machine, never gated in CI.
+measured on the reference machine, never gated in CI; item 24 is
+checked by CI and by the whole-game check.
 
 **Engine and model**
 
@@ -2764,15 +2868,16 @@ measured on the reference machine, never gated in CI.
    no billing at tick 0 of a game starting on a 1st; bankruptcy exactly
    below minus the overdraft; several failures on one tick reported in
    order.
-5. The determinism analyzer runs in CI over the simulation and
-   presentation packages and reports nothing; no simulation package
-   imports `math/rand`, reads the wall clock or iterates a map; no float
-   becomes an integer but through the checked conversions.
+5. The engine builds only for linux/amd64 at `GOAMD64=v1`: `make`
+   refuses another toolchain, target or level, and a build at another
+   level fails. The determinism rules' source test passes: no
+   simulation or presentation package imports `math/rand` or `unsafe`
+   or calls `math.Exp`; no simulation package starts a goroutine or
+   reads the wall clock.
 
 **Determinism**
 
-6. The short golden set of section 15.3 passes on amd64 and on arm64
-   (native or under QEMU user-mode emulation) at every push, with
+6. The short golden set of section 15.3 passes at every push, with
    identical daily checkpoints, results and streams; the whole-game set
    passes in the whole-game checks.
 7. The same run twice in one process ends on the same state hash; a
@@ -2852,7 +2957,7 @@ measured on the reference machine, never gated in CI.
     allowed games; the scenario folder holds its report, every game's
     save, the summary (the first game reported apart, dodged events
     flagged) and the reference solution, which replays with verification
-    on both architectures in the whole-game checks.
+    in the whole-game checks.
 
 **Performance and whole-game checks**
 
@@ -2865,6 +2970,16 @@ measured on the reference machine, never gated in CI.
     least 95% of the target at x10,000 on the reference machine, and
     applies a player's request within 50 ms at any speed.
 
+**Environment and delivery**
+
+24. The development container builds and `make check-env` passes inside
+    it (CI); `docker build` builds the game image from the repository's
+    Dockerfile, and the image, started with one command, serves the first
+    scenario: a game created, joined, played and left through the client
+    against it, its save on the volume and the game reloaded by a new
+    container on that volume (the whole-game check). The image is built
+    locally and never pushed.
+
 ## 22. Deferred items and open questions
 
 **Deferred by design** (each has its version in section 19): realistic
@@ -2874,7 +2989,9 @@ signals, opportunities and marketing pushes to v0.3; bought monitoring
 (more sensors, alert policies such as keeping the speed when an alert
 fires, timed silences, forecasts) to v0.6; a quiescent macro-step until
 measured necessary; an OpenCode version of the
-agents; a separate game-only distribution of scenarios.
+agents; a separate game-only distribution of scenarios; publishing the
+game image to a registry, until the online stage has somewhere to
+publish it. **Not planned:** any platform but x86-64 Linux.
 
 **Open questions, none blocking the v0.1 build:**
 
@@ -2901,4 +3018,6 @@ agents; a separate game-only distribution of scenarios.
   embed the scenario, and their snapshots are on the same machine,
   outside its sandbox. With
   no accounts, "one player per game" holds between cooperating clients
-  only.
+  only. Determinism holds on x86-64 Linux only: a save is not promised
+  to replay identically on another processor type. The game image seals
+  nothing: whoever runs it can read its scenarios.

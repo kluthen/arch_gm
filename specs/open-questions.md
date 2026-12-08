@@ -14,6 +14,8 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 - ~~**O2 (2026-12-07) — arm64 in CI: native runner or QEMU.**~~
   **Settled 2026-12-08 (D65):** QEMU on the amd64 runner by default, a
   native runner when the repository variable `ARM64_RUNNER` names one.
+  Moot since D74: arm64 is not a supported platform, and nothing runs on
+  it.
 - **O4 (2026-12-07, reworded 2026-12-08) — how the UI tells the player an
   alert is firing.** (concept notes Q7, ux Q5.) The lifecycle is settled
   (D43): firing drops the speed to x1, an unacknowledged alert holds it,

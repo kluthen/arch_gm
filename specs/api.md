@@ -1,6 +1,7 @@
 # Engine API, CLI, HTTP and the state stream
 
-Status: draft v3 (2026-12-08, second review settled: D55, D62, D64).
+Status: draft v4 (2026-12-08, the server inside a container: D76;
+earlier, second review settled: D55, D62, D64).
 Feeds the master spec §14; the master spec is authoritative.
 
 The game runs live in a server, at a speed the player sets, and the
@@ -324,7 +325,7 @@ archgm schema   [scenario|save|api|stream]          print a JSON Schema
 archgm catalog  [--audience gm|player] [--format md|json]
 archgm replay   <game.json> [--verify] [--rerecord] [--events] [--stream <out.ndjson>] [--cadence <duration>] [--view ...]
 archgm bench    <scenario.yaml> [--days <n>]
-archgm serve    [--addr 127.0.0.1:8765] [--data .archgm] [--scenarios scenarios] [--author] [--playtest <scenario-id> --max-games <n>]
+archgm serve    [--addr 127.0.0.1:8765] [--public-addr <host:port>] [--data .archgm] [--scenarios scenarios] [--author] [--playtest <scenario-id> --max-games <n>]
 archgm version
 ```
 
@@ -357,16 +358,27 @@ GET    /v1/games/{id}/stream              text/event-stream   ?view=&cadence=
 DELETE /v1/games/{id}
 ```
 
-### Local only, and guarded — D46
+### Local only, and guarded — D46, D76
 
 The server has no accounts in v0.1 (one local player), and every game is
 played through it, so it guards what it can:
 
 - **Loopback by default.** It binds to `127.0.0.1`; another address needs
-  an explicit `--addr` and prints a warning.
+  an explicit `--addr` and prints a warning. **Inside a container** (the
+  game image, [architecture.md](architecture.md) §7) the server binds the
+  container's own interface (`--addr 0.0.0.0:8765`), since the host
+  reaches it only through a published port, and the container is
+  published on the host's loopback only (`-p 127.0.0.1:8765:8765`): the
+  loopback rule then holds at the host. Publishing it on another
+  interface exposes it, as a non-loopback `--addr` does outside a
+  container.
+- **The public address** is the one clients use to reach the server:
+  `--public-addr`, else `ARCHGM_PUBLIC_ADDR`, else the bound address.
+  It differs from the bound address only behind a published port; the
+  game image sets it to `127.0.0.1:8765`.
 - **Host and Origin are checked** on every request: the `Host` header
-  must name the bound address or `localhost` with the bound port, and an
-  `Origin` header, when present, must be the server's own origin.
+  must name the public address or `localhost` with its port, and an
+  `Origin` header, when present, must be the public address's origin.
   Anything else is refused (`forbidden_origin`). This stops another web
   page from sending requests to the server (cross-site request forgery)
   or reading its answers through a rebound domain name (DNS rebinding).

@@ -1,9 +1,10 @@
 # v0.1 — Build plan
 
-Status: v2 (2026-12-08): G1's review applied (host prerequisite G7,
-replay and snapshots in `session`, notices from the tick, the launcher's
-smoke run, two return paths) and G2's atoms filled in; writes in spec
-D67–D70. **Approved** under the owner's delegation (spec D71).
+Status: v3 (2026-12-08): the owner's last rulings written in: one
+platform and no ARM (chunk 3 dropped, chunk 2 reshaped), the
+development container (chunk 1), the game image (new chunk 32, wave 9),
+base images vetted (G8); writes in spec D74–D76. v2, which wrote in
+D67–D70, was **approved** under the owner's delegation (spec D71).
 Written from: [master-spec.md](master-spec.md) as settled 2026-12-08,
 with its [access model](access-model.md) and
 [first scenario's brief](first-scenario.md). No design set: v0.1 is
@@ -29,10 +30,18 @@ master spec's [definition of done](master-spec.md#21-definition-of-done).
   cadence, `wait`'s `since`, stepping past alerts, the 10 ms batch cap,
   the shutdown leave (MS §14.2–14.8); the launcher in Go with a time
   limit (MS §16.3); YAML v4, the toolchain pin and the input limits
-  (MS §5.3, §5.5, §10.1, §14.6); arm64 under QEMU unless
-  `ARM64_RUNNER` names a runner (MS §17.2); replay and snapshot capture
+  (MS §5.3, §5.5, §10.1, §14.6); replay and snapshot capture
   live in `session`, `save` keeps the documents and their files
   (MS §5.1).
+- **The owner's last rulings** (2026-12-08): one platform, x86-64
+  Linux at `GOAMD64=v1`, and no ARM: no arm64 test anywhere, no
+  explicit-rounding rule, no analyzer (MS §5.5, §6.5); the development
+  container (MS §5.6); the Dockerfile for the whole game and the server
+  inside a container (MS §5.7, §14.6).
+- **Where builds run:** chunk owners run `make` on the host, in their
+  worktree; `make check-env` holds the host to the development
+  container's pins (MS §5.6). Claude Code never runs inside the
+  container.
 - **Tests stay to the point** (concept notes C34, MS §17): no chunk and
   no wave gate plays a whole scenario. The whole-game checks run at the
   release gate only.
@@ -43,9 +52,10 @@ master spec's [definition of done](master-spec.md#21-definition-of-done).
 |---|---|---|---|---|
 | G1 | **This plan's review and approval.** An independent `reviewer` pass over the plan against the master spec; spec-writer applies what it finds; the plan is then approved under the owner's delegation (review.md §6, "2026-12-08, delegation"), recorded in `decisions.md`. | reviewer, spec-writer | wave 1 | done (2026-12-08, spec D71) |
 | G2 | **Intent ingestion.** `documentalist` ingests the master spec and its access model into ATD (skill `atd-spec-ingestion`): the v0.1 BUSINESS atoms, the **CONTRACT atom, initiated with v0.1** (the owner's wish, review.md §6, "on the vision"), the VISION atom `vision_arch_gm` checked against v0.1. Wave 1's preflight needs these atoms. | documentalist | wave 1 | done (2026-12-08: 161 BUSINESS atoms, `contract_arch_gm` 0.1.0 draft) |
-| G7 | **Host prerequisites on the reference machine** (`armenelos`), before wave 1: `qemu-user-static` installed (Debian's package, which registers the aarch64 binfmt entry; it needs root), so `qemu-aarch64-static` runs an arm64 Go test binary; network access for `GOTOOLCHAIN=auto` to fetch go1.27.4 (the host's `go` is 1.24.4), or go1.27.4 installed by hand. Checked by `qemu-aarch64-static --version`, `ls /proc/sys/fs/binfmt_misc/ \| grep aarch64` and `go version` inside the module once chunk 1 has written `go.mod`. | owner | wave 1 (chunk 1's `make test-arm64` and every chunk's arm64 run) | open (the owner was asked to run `sudo apt install qemu-user-static`) |
-| G3 | **Dependency post-change check** after wave 1, which creates `go.mod` and adds both outside modules (skill `dependency-check`, post-change): the resolved `go.mod`/`go.sum` against MS §5.3 and §5.5 (`toolchain go1.27.4` or later, `go.yaml.in/yaml/v4` v4.0.0, `golang.org/x/tools` v0.53.0); **if `github.com/yuin/goldmark` lands in `go.mod` (through x/tools), it must be 1.7.17 or later**; `.tech` brought up to date (the lockfile exists, the Go platform's source line). A module added by any later chunk gets its own preflight and post-change check (skill `dependency-gating-protocol`). | security-advisor | wave 1's merge into `main` | open |
-| G4 | **CI runs on GitHub.** The owner pushes `main` once wave 1 has merged; `ci.yml` runs green, `test-arm64` under QEMU (or natively, if the owner sets the repository variable `ARM64_RUNNER`). Each later wave's run is noted in the wave log after the owner's push. | owner | the release gate (items 5, 6 say "in CI") | open |
+| G7 | **Host prerequisites on the reference machine** (`armenelos`), before wave 1: network access for `GOTOOLCHAIN=auto` to fetch go1.27.4 (the host's `go` is 1.24.4), or go1.27.4 installed by hand, checked by `go version` inside the module once chunk 1 has written `go.mod`; Docker with buildx for the development container (chunk 1) and the game image (chunk 32, the release gate), present (Docker 29.10, buildx 0.39, the user in the `docker` group). No QEMU (spec D74). | owner | wave 1 | done (2026-12-08: `go version` under a `go 1.27` / `toolchain go1.27.4` module gives go1.27.4 linux/amd64, fetched automatically; Docker 29.10 with buildx present; QEMU no longer needed) |
+| G8 | **Base images vetted** (skill `dependency-check`, preflight): `golang:1.27.4-trixie` (linux/amd64; the development container and the image's build stage) and `gcr.io/distroless/static-debian13:nonroot` (the image's runtime), each at its current digest, which the chunk then pins; a post-change check after chunk 1 and after chunk 32, `.tech` brought up to date. | security-advisor | wave 1 (golang), chunk 32 (distroless) | open |
+| G3 | **Dependency post-change check** after wave 1, which creates `go.mod` and adds the one outside module (skill `dependency-check`, post-change): the resolved `go.mod`/`go.sum` against MS §5.3 and §5.5 (`toolchain go1.27.4`, `go.yaml.in/yaml/v4` v4.0.0); `.tech` brought up to date (the lockfile exists, the Go platform's source line). A module added by any later chunk gets its own preflight and post-change check (skill `dependency-gating-protocol`). | security-advisor | wave 1's merge into `main` | open |
+| G4 | **CI runs on GitHub.** The owner pushes `main` once wave 1 has merged; `ci.yml` runs green (`lint`, `test`, `generated`, `devcontainer`). Each later wave's run is noted in the wave log after the owner's push. | owner | the release gate (items 5, 6 say "in CI") | open |
 | G5 | **The LLM acceptance runs.** The game master's run (chunk 30) and the playtest (chunk 31) cost time and money (MS §16.3): they start on the owner's go-ahead, given when wave 9 starts. | owner | chunks 30, 31 | open |
 | G6 | **The owner's end review of the delegated calls** (review.md §7 and §8). A call the owner changes becomes a ruling (`decisions.md`) and a plan revision; nothing waits on it before the release gate. | owner | the release gate | open |
 
@@ -53,7 +63,7 @@ master spec's [definition of done](master-spec.md#21-definition-of-done).
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3, 4, 5 | G1, G2, G7 | planned |
+| 1 | 1, 2, 4, 5 (chunk 3 dropped) | G1, G2, G7, G8 | planned |
 | 2 | 6, 7, 8, 9 | wave 1, G3 | planned |
 | 3 | 10, 11, 12 | wave 2 | planned |
 | 4 | 13, 14, 15, 16 | wave 3 | planned |
@@ -61,18 +71,17 @@ master spec's [definition of done](master-spec.md#21-definition-of-done).
 | 6 | 20, 21, 22, 23 | wave 5 | planned |
 | 7 | 24, 25, 26 | wave 6 | planned |
 | 8 | 27, 28, 29 | wave 7 | planned |
-| 9 | 30, 31 (two chunks: the acceptance runs. Chunk 31 plays the scenario chunk 30's game master writes, an LLM-written artefact no capture can fix ahead; nothing else is left to build, and chunk 30 cannot join wave 8, whose chunk 28 it needs after chunk 27, a chain of three) | wave 8, G5 | planned |
+| 9 | 30, 31, 32 | wave 8, G5 (chunks 30, 31), G8 (chunk 32) | planned |
 
 In-wave edges, each a chain of two whose interface a capture fixes in
-the wave preflight: wave 1, 1 → 2, 3, 4, 5 (W1-a); wave 3, 10 → 11
+the wave preflight: wave 1, 1 → 2, 4, 5 (W1-a); wave 3, 10 → 11
 (W3-a); wave 4, 13 → 14 (W4-a); wave 5, 17 → 18, 19 (W5-a); wave 6,
 20 → 21, 23 (W6-a); wave 7, 24 → 25, 26 (W7-a); wave 8, 27 → 28, 29
 (W8-a); wave 9, 30 → 31 (W9).
 
 ```
-w1   1 ← G7
+w1   1 ← G7, G8
      1 ──┬─ 2 (detmath, rng, money)
-         ├─ 3 (detfloat)
          ├─ 4 (registry)
          └─ 5 (strict YAML)
 w2   6 scenario ← 2,4,5    7 flow ← 2    8 customers ← 2,4    9 ledger ← 2,4
@@ -89,6 +98,7 @@ w7   24 HTTP ← 20,21  →  25 client, game commands ← 22,24
 w8   27 catalog ← 10,24,25  →  28 GM ← 15,22,27
                             →  29 playtester ← 25,26,27
 w9   30 first scenario ← 28, G5  →  31 first playtest ← 23,26,29,30, G5
+     32 game image ← 24,25,27, G8
 release gate ← every wave, G4, G6
 ```
 
@@ -109,29 +119,29 @@ every wave holds one link of it.
   `go.sum` (each chunk's `require` lines; `go mod tidy` at merge);
   `Makefile`'s targets; `.github/workflows/ci.yml`'s steps;
   `.gitignore`; the CLI's command table `internal/cli/commands.go`
-  (one file per command, registered there); `tools/detfloat`'s package
-  sets (each new simulation or presentation package added by its chunk);
+  (one file per command, registered there); the rules test's package
+  sets in `internal/detmath` (each new simulation or presentation
+  package added by its chunk);
   `make generate`'s list of generated files; the golden set's cases
   under `testdata/golden/`; `CLAUDE.md`'s list of generated files;
   `.tech`, which only security-advisor edits.
 - **Chunk checks**, in addition to the model's:
-  - `gofmt -l .` prints nothing; `go vet ./...`; from chunk 3 on,
-    `make lint` (gofmt, vet, `tools/detfloat`);
+  - `make check-env`; `make lint` (gofmt, vet, and from chunk 2 the
+    build at `GOAMD64=v3` that must fail);
   - `go test` on the packages the chunk touches (`go test
     ./internal/<pkg>/...`, `./tools/<tool>/...`), race detector on
     packages outside the simulation set;
-  - **a simulation or presentation package touched** (MS §5.1): its
-    tests on arm64 too, `make test-arm64 PKG=./internal/<pkg>/...`
-    (QEMU), since an unrounded product fails only there;
+  - **a simulation or presentation package added** (MS §5.1): listed in
+    the rules test's sets, which then pass;
   - a generated file's source touched (registry entries and their
     documentation, a Go type behind a schema, the CLI's player help):
     `make generate` then `git diff --exit-code`;
   - an agent definition or skill touched: it loads (`claude -p --agent
     <name> --max-turns 1` from the clone);
   - `specs/` touched: `doc-ids lint spec` and `doc-get lint plan`.
-- **Wave gate (the full quality command):** `make lint test test-arm64`
-  (every test marked "every push" in MS §17.1, on amd64 with the race
-  detector outside the simulation set, and on arm64 under QEMU), then
+- **Wave gate (the full quality command):** `make lint test`
+  (every test marked "every push" in MS §17.1, with the race
+  detector outside the simulation set), then
   `make generate` and `git diff --exit-code`; the measurements this
   plan assigns to the wave; G3 at wave 1; then the documentalist sync.
   Never the whole-game checks (C34).
@@ -140,14 +150,14 @@ every wave holds one link of it.
   chunk changes a model after the first scenario exists (MS §17.3).
 - **Performance figures** are taken on the reference machine, the
   owner's development machine (`armenelos`, 12 threads), with the
-  processor and Go version recorded; a figure taken under QEMU or on a
-  CI runner never gates (MS §17.4).
+  processor and Go version recorded; a figure taken on a CI runner
+  never gates (MS §17.4).
 
 ## Measurements and hand checks
 
 | Measurement or check | Who runs it | Records |
 |---|---|---|
-| M1. **The arm64 fusion check on the pinned toolchain** (first-build task, MS §5.5): `make fma-probe` compiles `a + x*y` and `a + float64(x*y)` for arm64 with go1.27.4 and prints their assembly | chunk 1 | whether `FMADDD` appears for the first form and not the second, in the wave log; either way the rounding rule stands |
+
 | M2a. The flow step alone: a Go benchmark of one tick of the v0.1 path (early warning on the tick budget) | chunk 7, at wave 2's gate | ns per step |
 | M2. **The tick budget** (first-build task, MS §17.4): `archgm bench` on the §10.4 example, six weeks, mean tick overall and per layer; the idle run ≤ 10 s | chunk 16, at wave 4's gate | figures; a mean tick over 10 µs triggers the macro-step rule (MS §17.4), and spec-writer inserts its chunk before wave 5 |
 | M2b. Full validation of the §10.4 example (two events, five runs) ≤ 60 s | chunk 15, at wave 4's gate | the time |
@@ -170,85 +180,114 @@ path `github.com/kluthen/arch_gm`; the `internal/` packages, each one's
 set (simulation, presentation or neither) and the dependency direction
 (MS §5.1); the Makefile targets; the CLI's command table (one file per
 command under `internal/cli/`, registered in `commands.go`, exit
-statuses 0, 1, 2); the CI jobs and the `ARM64_RUNNER` switch.
+statuses 0, 1, 2); the CI jobs; the development container and
+`check-env`'s pins (MS §5.5, §5.6).
 
-- Goal: an empty, buildable module pinned to Go 1.27, the `archgm`
-  binary with `version`, and the build and CI every later chunk plugs
-  into; the arm64 fusion check on the pinned toolchain.
+- Goal: an empty, buildable module pinned to Go 1.27 and to
+  linux/amd64 at `GOAMD64=v1`, the `archgm` binary with `version`, the
+  development container, and the build and CI every later chunk plugs
+  into.
 - Scope: in: `go.mod` (`go 1.27`, `toolchain go1.27.4`, no `require`
-  yet); `Makefile` with `build`, `test`, `test-arm64` (QEMU, `PKG`
-  variable), `lint` (gofmt, `go vet`), `generate` (empty until chunk 6
-  fills it), `fma-probe`, builds pinned to `GOAMD64=v1` and
-  `GOARM64=v8.0`; `.gitignore` adds `bin/`, `.archgm/` and `*.snap`,
-  keeping its existing `.agent/` and `.playtest/` entries;
-  `cmd/archgm` and `internal/cli` with the command table and `version`
-  (engine and API versions); `ci.yml` with `lint`, `test-amd64`,
-  `test-arm64` (QEMU on the amd64 runner, a native runner when
-  `vars.ARM64_RUNNER` is set) and `generated`; `tools/fmaprobe` for M1;
-  `CLAUDE.md`'s developer-session section (sessions are not games, read
-  `specs/README.md` first, generated files never edited by hand; the
-  list itself grows with the chunks that generate). Out: `golden`,
-  `bench`, `whole-game` targets (chunks 18, 16, 23); `whole-game.yml`
-  (chunk 23); any game code.
+  yet); `Makefile` exporting `GOOS=linux`, `GOARCH=amd64` and
+  `GOAMD64=v1`, with `check-env` (the Go in use is `go.mod`'s
+  toolchain, the target and level are those, and both Dockerfiles'
+  `FROM` lines name that version; the game image's Dockerfile is
+  skipped until chunk 32 adds it) run first by every target, `build`,
+  `test`, `lint` (gofmt, `go vet`), `generate` (empty until chunk 6
+  fills it); `.devcontainer/devcontainer.json` and
+  `.devcontainer/Dockerfile` (`golang:1.27.4-trixie` by the digest G8
+  approved, `GOTOOLCHAIN=local`, `GOAMD64=v1`, linux/amd64);
+  `.gitignore` adds `bin/`, `.archgm/` and `*.snap`, keeping its
+  existing `.agent/` and `.playtest/` entries; `cmd/archgm` and
+  `internal/cli` with the command table and `version` (engine and API
+  versions); `ci.yml` with `lint`, `test` (Go from `go.mod`'s toolchain
+  line), `generated`, and `devcontainer` (when `.devcontainer/`,
+  `go.mod` or the `Makefile` changed: build the container, run
+  `make check-env` inside it); `CLAUDE.md`'s developer-session section
+  (sessions are not games, read `specs/README.md` first, build and test
+  through `make` on the host, the devcontainer describing the toolchain,
+  generated files never edited by hand; the list itself grows with the
+  chunks that generate). Out: `golden`, `bench`, `whole-game` targets
+  (chunks 18, 16, 23); `whole-game.yml` (chunk 23); the platform
+  constraint and the lint's build at `GOAMD64=v3` (chunk 2); the game
+  image (chunk 32); any game code.
 - Files: `go.mod`, `Makefile`, `.gitignore`, `cmd/archgm/main.go`,
   `internal/cli/cli.go`, `internal/cli/commands.go`,
   `internal/cli/version.go`, `internal/cli/cli_test.go`,
-  `.github/workflows/ci.yml`, `tools/fmaprobe/probe.go`, `CLAUDE.md`.
+  `.devcontainer/devcontainer.json`, `.devcontainer/Dockerfile`,
+  `.github/workflows/ci.yml`, `CLAUDE.md`.
 - Spec sections: [5.1](master-spec.md#51-repository-layout),
   [5.2](master-spec.md#52-one-binary),
   [5.4](master-spec.md#54-branches),
   [5.5](master-spec.md#55-build-and-run),
+  [5.6](master-spec.md#56-development-environment),
   [16.5](master-spec.md#165-tools),
   [17.2](master-spec.md#172-continuous-integration),
   [17.3](master-spec.md#173-what-done-means-for-a-change); items 5, 6
-  (their CI part).
+  (their CI part), 24 (the development container).
 - Atoms: `vision_arch_gm`, `contract_arch_gm`, `req_quality`,
   `rule_targeted_tests_every_push`, `rule_ci_never_gated_on_wall_clock`,
   `rule_change_definition_of_done`, `rule_one_engine_one_binary`.
-- Revisions: none.
+- Revisions: the development environment's atom from spec D75, if the
+  ingestion (G2's follow-up) has created it by then.
 - Done when:
   - `make build` produces `bin/archgm`; `archgm version` prints the
     engine and API versions; an unknown command exits 2 with usage;
-  - the module builds with go1.27.4 or later (fetched by
-    `GOTOOLCHAIN=auto` from the host's older `go`);
-  - `make lint test test-arm64` pass on the empty module, the arm64 run
-    under QEMU;
-  - `ci.yml`'s `test-arm64` reads `vars.ARM64_RUNNER` and falls back to
-    QEMU (its first real run is G4);
-  - `.gitignore` still holds `.agent/` and `.playtest/`;
-  - M1 recorded.
-- Verification: chunk checks; M1.
+  - the module builds with go1.27.4 (fetched by `GOTOOLCHAIN=auto` from
+    the host's older `go`);
+  - `make check-env` stops, naming the cause, under another toolchain
+    (`GOTOOLCHAIN=go1.27.3`), at `GOAMD64=v3`, and with a `FROM` line
+    naming another Go version;
+  - the development container builds (`docker build .devcontainer`),
+    and `make check-env lint test` pass inside it with the repository
+    mounted, as on the host;
+  - `ci.yml` has the four jobs (its first real run is G4);
+  - `.gitignore` still holds `.agent/` and `.playtest/`.
+- Verification: chunk checks; the development container's build and
+  run (its point).
 
 ### Chunk 2 — Numeric foundations: detmath, rng, money
 
 Status: planned
 Wave: 1
 Depends on: 1
-Architecture capture: W1-b: `detmath`'s contract (`Exp` in plain Go,
-its accuracy, the checked conversions `RoundHalfUp` and `Trunc64` and
-how they abort); `rng`'s streams (keyed by string, `seed XOR
+Architecture capture: W1-b: `detmath`'s contract (`Exp`, a copy of the
+standard library's portable `exp`; the platform constraint; the rules
+test and its two package sets, which each new simulation or
+presentation package's chunk extends); `rng`'s streams (keyed by string, `seed XOR
 FNV-1a-64(key)`, SplitMix64 seeding, Lemire's bounded draw); `money`'s
 representation (micro-units in `int64`, exact decimal parsing, display,
 the range constants).
 
 - Goal: the three leaf packages every model computes with, exact and
-  identical on amd64 and arm64.
-- Scope: in: `detmath.Exp` (rule 1, range reduction by powers of two,
-  a fixed polynomial, relative error under 1e−14), `RoundHalfUp`,
-  `Trunc64`, the finite-value check the layers use (rule 6); xoshiro256\*\*,
+  deterministic on the supported platform, and the guards of MS §6.5.
+- Scope: in: `detmath.Exp`, a copy of the standard library's portable
+  `exp` (go1.27.4's `src/math/exp.go`, with its licence notice); a
+  check of go1.27.4's `src/math` that `Exp` is still the only function
+  picking its code by processor on amd64, recorded in the wave log (a
+  second one found goes to spec-writer before wave 2); the platform
+  constraint (`internal/detmath/platform*.go`: a build for another
+  system, architecture or `GOAMD64` level fails with a message naming
+  the requirement) and the lint's build at `GOAMD64=v3`, which must
+  fail; the rules test (MS §6.5, "How the rules are checked"), its
+  sets starting with `detmath`, `rng` and `money`, a listed package not
+  yet in the tree skipped; the finite-value check the layers use
+  (rule 5); xoshiro256\*\*,
   SplitMix64, streams by key, bounded integers; money parsing (at most
   six decimals, no exponent), micro-units, display rounded half away
   from zero, the embedded list of two-decimal currencies, the ranges of
   MS §9.1, the integer pro-rating (price × seconds / seconds in the
-  month, rounded down); every float product written `float64(...)` from
-  the start (MS §6.5 rule 1), since these are the analyzer's first
-  packages (chunk 3). Out: `Log` (only if a model needs it).
-- Files: `internal/detmath/exp.go`, `internal/detmath/convert.go`,
-  `internal/detmath/detmath_test.go`, `internal/rng/rng.go`,
+  month, rounded down). Out: any other elementary function (none is
+  needed; `math`'s may be used, `Exp` aside).
+- Files: `internal/detmath/exp.go`, `internal/detmath/platform.go`,
+  `internal/detmath/platform_other.go`,
+  `internal/detmath/detmath_test.go`, `internal/detmath/rules_test.go`,
+  `Makefile`, `internal/rng/rng.go`,
   `internal/rng/rng_test.go`, `internal/money/money.go`,
   `internal/money/currency.go`, `internal/money/money_test.go`.
 - Spec sections: [6.4](master-spec.md#64-randomness),
-  [6.5](master-spec.md#65-arithmetic-rules-determinism-across-architectures),
+  [6.5](master-spec.md#65-arithmetic-rules-determinism-on-one-platform),
+  [5.5](master-spec.md#55-build-and-run),
   [9.1](master-spec.md#91-money), [10.3](master-spec.md#103-values),
   [17.1](master-spec.md#171-test-layers); items 4, 5.
 - Atoms: `vision_arch_gm`, `contract_arch_gm`,
@@ -256,61 +295,30 @@ the range constants).
   `rule_money_exact_micro_units`, `rule_single_currency_label`.
 - Revisions: none.
 - Done when:
-  - `Exp` meets its accuracy bound against reference values and returns
-    the same bits on amd64 and on arm64 (fixed expected bit patterns);
-  - the conversions abort on NaN, infinity and out-of-range values, and
-    convert exactly at the limits;
+  - `Exp` is within one unit in the last place of `math.Exp` over a
+    sweep of the models' range, and returns fixed expected bits on a
+    fixed sample of inputs;
+  - a build at `GOAMD64=v3`, or for `GOARCH=arm64`, fails with the
+    requirement's message, and `make lint` runs that check;
+  - the rules test flags a fixture for each thing it refuses (a
+    `math/rand` import, a `math.Exp` call, a `go` statement and a
+    `time.Now` call in a simulation package) and passes the three
+    packages;
   - the PRNG matches its fixed vectors; Lemire's bounds hold;
   - money parsing refuses a seventh decimal, an exponent and an
     out-of-range amount; pro-rating is exact to the micro-unit over 28-,
-    29-, 30- and 31-day months;
-  - once chunk 3 has merged, `make lint` is clean on the three packages
-    (whichever of 2 and 3 merges second runs it).
-- Verification: chunk checks (with the arm64 run of the three packages).
+    29-, 30- and 31-day months.
+- Verification: chunk checks.
 - Split rule: 2a `detmath` and `rng`; 2b `money`.
 
 ### Chunk 3 — The determinism analyzer
 
-Status: planned
+Status: dropped (spec D74)
 Wave: 1
-Depends on: 1
-Architecture capture: W1-c: the analyzer's rules (MS §6.5 rules 1, 2,
-5 and 7) and where the simulation and presentation package sets are
-listed (one list in `tools/detfloat`, which each new package's chunk
-extends; it starts with `detmath`, `rng` and `money`); `detmath`'s own
-conversions are exempt from rule 7, being its implementation.
 
-- Goal: `tools/detfloat` enforces the arithmetic rules mechanically, so
-  no unrounded product or hidden nondeterminism reaches a model.
-- Scope: in: a `go/analysis` pass (`golang.org/x/tools` v0.53.0) run by
-  `go vet -vettool`; it flags a float `*` not wrapped in an explicit
-  `float64(...)` (constants included), any `math` function outside the
-  allowed list (`math.FMA` included), iteration over a map, `math/rand`
-  and `unsafe` in both sets; wall-clock reads and `go` statements in
-  the simulation set; a float converted to an integer other than
-  through `detmath`, except inside `detmath` itself (its `RoundHalfUp`
-  and `Trunc64` are rule 7's implementation; every other rule applies
-  to it, its `Exp` polynomial included); the simulation set starting
-  with `internal/detmath`, `internal/rng` and `internal/money`, a listed
-  package not yet in the tree skipped; `make lint` and CI's `lint` run
-  it. Out: the packages themselves.
-- Files: `tools/detfloat/main.go`, `tools/detfloat/analyzer.go`,
-  `tools/detfloat/sets.go`, `tools/detfloat/analyzer_test.go`,
-  `tools/detfloat/testdata/`, `Makefile`, `go.mod`, `go.sum`.
-- Spec sections: [6.5](master-spec.md#65-arithmetic-rules-determinism-across-architectures),
-  [5.3](master-spec.md#53-dependencies); item 5.
-- Atoms: `vision_arch_gm`, `contract_arch_gm`,
-  `req_deterministic_simulation`, `rule_targeted_tests_every_push`.
-- Revisions: none.
-- Done when:
-  - each rule has a fixture it flags and a correct counterpart it does
-    not (`float64(a*b) + c` passes, `a*b + c` is flagged, `int64(x)` on
-    a float is flagged, `detmath.Trunc64(x)` passes, an `int64(x)` in a
-    fixture standing for `detmath` passes, a bare product in it is
-    flagged);
-  - `make lint` runs it over the sets and is clean on the tree, chunk
-    2's packages included once they are there.
-- Verification: chunk checks.
+Dropped with the cross-architecture discipline: no analyzer and no
+`golang.org/x/tools`. What of its rules still holds moved to chunk 2:
+the platform constraint and the rules test (MS §6.5).
 
 ### Chunk 4 — The registry framework
 
@@ -494,7 +502,7 @@ signal) and the minute integrals it accumulates.
   - saturation grows the backlog by `λ − μ`, rejection starts at
     `max_queue`, and memory past RAM raises the OOM signal;
   - the invariants hold over seeded inputs.
-- Verification: chunk checks (with the arm64 run); M2a at the wave
+- Verification: chunk checks; M2a at the wave
   gate.
 
 ### Chunk 8 — The customer model
@@ -544,7 +552,7 @@ to grow (MS §19, v0.5's row).
     accumulators start at one half;
   - under a repeated daily pattern, satisfaction settles where §8.2's
     formula says.
-- Verification: chunk checks (with the arm64 run).
+- Verification: chunk checks.
 - Split rule: 8a state, activity, satisfaction; 8b churn, acquisition,
   customers not won.
 
@@ -584,7 +592,7 @@ checks' result (bankruptcy, then cash objectives in file order).
   - bankruptcy exactly below minus the overdraft (zero survives);
     several failures on one tick come in order;
   - money is conserved (balance = start + Σ entries) over seeded runs.
-- Verification: chunk checks (with the arm64 run).
+- Verification: chunk checks.
 
 ### Chunk 10 — Content: the v0.1 registry entries
 
@@ -607,7 +615,7 @@ that `sim` and `content` import each other in one direction only.
   at the new size, replacing an OOM restart); event kind `crash` and
   its timings `at` and `window` (the draw from `event:<id>`); the three
   objectives with their statuses; sensor `host_metrics_basic` (integer
-  percents through `detmath`, no data); the notice kinds and the ledger
+  percents rounded half up, no data); the notice kinds and the ledger
   entry kinds; full documentation for each, the completeness test
   passing; the scenario schema regenerated. Out: the tick loop that
   calls them (chunk 11).
@@ -640,7 +648,7 @@ that `sim` and `content` import each other in one direction only.
     in progress;
   - a windowed crash draws the same tick for the same seed, anywhere in
     its window, both ends included.
-- Verification: chunk checks (with the arm64 run).
+- Verification: chunk checks.
 - Split rule: 10a components, sizes, segment kind and trait models,
   sensor, notice and ledger kinds; 10b actions, the crash and its
   timings, objectives.
@@ -658,8 +666,7 @@ that journals them (chunk 17's session); the per-layer timing hook
 `archgm bench` reads.
 
 - Goal: the deterministic tick loop: a scenario and an action log
-  produce one game, with daily checkpoints, identical on amd64 and
-  arm64.
+  produce one game, with daily checkpoints, identical on every run.
 - Scope: in: the clock and calendar (§6.1), the 366-day limit; the
   state built from a scenario; the queue sorted by class and sequence
   (billing then cash checks, internal completions, scenario events,
@@ -715,7 +722,7 @@ that journals them (chunk 17's session); the per-layer timing hook
   - a seeded run emits each notice kind of §11.7 at its moment, with
     its severity (`game_ended` critical if lost, info if won), and a
     crash, an OOM restart and an auto-recovery emit none.
-- Verification: chunk checks (with the arm64 run).
+- Verification: chunk checks.
 - Split rule: 11a clock, state, queue, tick order and layers, encoding
   and checkpoints, the timing hook; 11b box states and completions,
   actions and events applied, game checks, end and result, the notices.
@@ -789,7 +796,7 @@ alert state in the canonical encoding; `Step`'s stop-on-alert.
   - `Step` with stop-on-alert stops after the firing tick, and without
     it runs on;
   - two games differing only in their alert state hash differently.
-- Verification: chunk checks (with the arm64 run).
+- Verification: chunk checks.
 
 ### Chunk 14 — Views and availability
 
@@ -827,7 +834,7 @@ omniscient states, §13.2) and the actions listing (§13.3).
     view, the same listing and the same alert evaluations;
   - an action absent from the scenario is absent from the listing, and
     `more_locked` says the engine has more.
-- Verification: chunk checks (with the arm64 run).
+- Verification: chunk checks.
 
 ### Chunk 15 — The validator
 
@@ -869,7 +876,7 @@ and its schema.
     in between is refused as ambiguous;
   - each warning of §12.3 has a fixture that raises it;
   - an event that fires without effect in the idle run is refused.
-- Verification: chunk checks (with the arm64 run); M2b at the wave
+- Verification: chunk checks; M2b at the wave
   gate.
 - Split rule: 15a stages 4 to 7 and the ablation; 15b the report, the
   warnings, the command and the schema.
@@ -948,7 +955,7 @@ imports `save` for the documents and their files, never the reverse.
     every accepted action applies;
   - a tampered save fails to load, naming the first diverging day;
   - each operation of §14.1 is reachable from Go.
-- Verification: chunk checks (with the arm64 run).
+- Verification: chunk checks.
 - Split rule: 17a new, load and the replay, step, journals, histories,
   result, save; 17b `act`, the alert actions and their submission
   checks.
@@ -963,8 +970,8 @@ Architecture capture: W5-b: the golden directory's layout (§15.3) and
 (`package save_test`), so it may import `session` (and later `stream`)
 without a cycle.
 
-- Goal: any save replays exactly, and a short golden set proves it on
-  amd64 and arm64 at every push.
+- Goal: any save replays exactly, and a short golden set proves it at
+  every push.
 - Scope: in: `archgm replay <save> [--verify] [--events] [--rerecord]
   [--view]`; `--events` lists each event's tick and whether it fired
   with effect; `--rerecord` rewrites the checkpoints and the engine
@@ -989,11 +996,11 @@ without a cycle.
   `rule_daily_state_checkpoints`.
 - Revisions: none.
 - Done when:
-  - the short golden set passes on amd64 and under QEMU on arm64, with
-    identical checkpoints and results;
+  - the short golden set passes, with identical checkpoints and
+    results;
   - `--verify` names the first diverging day of a tampered save;
   - `--rerecord` rewrites checkpoints and prints the new result.
-- Verification: chunk checks (with the arm64 run of the golden set).
+- Verification: chunk checks.
 
 ### Chunk 19 — Snapshots
 
@@ -1032,7 +1039,7 @@ the restore in `session`.
     play;
   - a snapshot that mismatches its save in any recorded field, or is
     corrupted, is ignored and the save replays in full.
-- Verification: chunk checks (with the arm64 run); M3 at the wave gate.
+- Verification: chunk checks; M3 at the wave gate.
 
 ### Chunk 20 — The state stream
 
@@ -1068,10 +1075,10 @@ which chunk 23's whole-game set reuses.
 - Revisions: none.
 - Done when:
   - a headless stream is a pure function of the save, the view and the
-    cadence, and the golden streams match on amd64 and arm64;
+    cadence, and the golden streams match;
   - a 20-second outage between two frames shows in the frame's minimum;
   - the SSE and NDJSON encodings carry the same messages.
-- Verification: chunk checks (with the arm64 run).
+- Verification: chunk checks.
 - Split rule: 20a messages, frames, NDJSON, `--stream`, the golden
   streams; 20b SSE encoding, subscribers, the schema.
 
@@ -1183,12 +1190,12 @@ Architecture capture: none.
 - Goal: the dedicated whole-game check exists, to run by hand (C34).
 - Scope: in: `make whole-game`: `archgm validate` on every
   `scenarios/*/scenario.yaml`, `archgm replay --verify` on every
-  reference solution and playtest game on amd64 and on arm64, the
+  reference solution and playtest game, the
   whole-game golden set (behind a build tag, so `go test ./...` skips
   it), the fuzz targets for a fixed time, `archgm bench`;
-  `.github/workflows/whole-game.yml` (manual dispatch, amd64 and arm64
-  with the same `ARM64_RUNNER` switch). With no scenario yet it runs
-  empty and says so. Out: the first scenario's entries (chunk 31).
+  `.github/workflows/whole-game.yml` (manual dispatch). With no
+  scenario yet it runs empty and says so. Out: the first scenario's
+  entries (chunk 31); the game image's step (chunk 32).
 - Files: `Makefile`, `.github/workflows/whole-game.yml`,
   `internal/save/wholegame_test.go` (`package save_test`, like the
   golden harness).
@@ -1217,9 +1224,11 @@ error codes and statuses) with its guards and limits, which the client
 
 - Goal: `archgm serve` holds the live games behind a guarded local
   HTTP API with a server-sent-events stream.
-- Scope: in: `archgm serve [--addr] [--data] [--scenarios] [--author]
-  [--playtest <id> --max-games <n>]`; every route of §14.6; loopback by
-  default (a warning otherwise); Host and Origin checks; JSON bodies
+- Scope: in: `archgm serve [--addr] [--public-addr] [--data]
+  [--scenarios] [--author] [--playtest <id> --max-games <n>]`; every
+  route of §14.6; loopback by default (a warning otherwise); the public
+  address (`--public-addr`, else `ARCHGM_PUBLIC_ADDR`, else the bound
+  address); Host and Origin checks against it; JSON bodies
   only; scenarios by id; the author-only operations; playtest mode and
   its limits; the limits (body caps through `http.MaxBytesReader`,
   strict JSON, timeouts and header size, `wait` extending and the
@@ -1241,11 +1250,17 @@ error codes and statuses) with its guards and limits, which the client
   `rule_omniscient_view_author_only`, `rule_saves_author_only`,
   `rule_author_mode_server`, `rule_playtest_mode_server`,
   `rule_denials_visible_but_blocked`.
-- Revisions: none.
+- Revisions: `rule_host_and_origin_checked` and
+  `rule_server_loopback_by_default` (the public address, the server
+  inside a container; spec D76), unless the ingestion has updated them
+  first.
 - Done when:
   - a foreign `Host` or `Origin`, a file path as scenario, an author
     operation without `--author` and any author operation in playtest
     mode are refused with their codes;
+  - bound to `0.0.0.0` with `--public-addr 127.0.0.1:<port>`, a request
+    whose `Host` names the public address is served and one naming the
+    bound address is refused (`forbidden_origin`);
   - a body over its cap is refused (`too_large`), unknown JSON fields
     and trailing data (`invalid_request`);
   - a `wait` of 300 s and a stream of an hour outlive the write
@@ -1514,7 +1529,7 @@ Architecture capture: W9 (with chunk 30).
 - Scope: in: `bin/playtest first-server` (5 games, 3 h by default);
   `scenarios/first-server/playtest/` (report, every game's save,
   summary, reference solution); the reference solution replayed with
-  verification on amd64 and on arm64 under QEMU; the whole-game golden
+  verification; the whole-game golden
   set's first entries (the scenario played idle, and its reference
   solution); M5. An inconclusive playtest is run again with more time;
   a scenario found not viable goes back to the game master (chunk 30)
@@ -1536,21 +1551,75 @@ Architecture capture: W9 (with chunk 30).
 - Revisions: none.
 - Done when: the summary says viable, the first game reported apart and
   dodged events flagged; the reference solution replays with
-  verification on both architectures.
+  verification.
 - Verification: chunk checks; `archgm replay --verify` of the playtest's
-  saves on both architectures (its point); M5.
+  saves (its point); M5.
+
+### Chunk 32 — The game image
+
+Status: planned
+Wave: 9
+Depends on: 24, 25, 27, G8
+Architecture capture: W9-b: the image's layout (`/usr/local/bin/archgm`,
+`/game/scenarios`, `/game/reference`, the `/data` volume), its user,
+its default command with `ARCHGM_PUBLIC_ADDR`, and the one command
+that starts it (MS §5.7).
+
+- Goal: the repository's Dockerfile builds the whole game into an
+  image that serves it with one command (item 24); built locally,
+  never pushed.
+- Scope: in: `Dockerfile` (build stage `golang:1.27.4-trixie`, runtime
+  `gcr.io/distroless/static-debian13:nonroot`, both by the digests G8
+  approved; `archgm` built through the Makefile, static,
+  `CGO_ENABLED=0`; the scenarios, the generated references and
+  `schema/` copied in; `/data` a volume writable by the image's user;
+  the default command and environment of MS §5.7) and `.dockerignore`
+  (the build context without `.git`, `bin/`, `.archgm/`, `.playtest/`,
+  `.claude/`, `docs/`, `specs/`, `ui_ux/`); `make check-env` now reading
+  this Dockerfile's `FROM` line too; `make image-check`: builds the
+  image, starts it on a free loopback port with a fresh volume, plays
+  through the host's client (`game new`, `join`, one `act`, `wait`,
+  `leave`), stops the container, starts a new one on the same volume
+  and finds the game there, then removes the container, the volume and
+  the image; `make whole-game` runs it. Out: publishing or tagging a
+  release image (none in v0.1); the first scenario itself (chunk 30).
+- Files: `Dockerfile`, `.dockerignore`, `Makefile`,
+  `tools/image-check.sh`.
+- Spec sections: [5.7](master-spec.md#57-the-game-image),
+  [14.6](master-spec.md#146-http),
+  [14.2](master-spec.md#142-live-games-in-the-server),
+  [17.1](master-spec.md#171-test-layers); item 24.
+- Atoms: `vision_arch_gm`, `rule_server_loopback_by_default`,
+  `rule_host_and_origin_checked`, `rule_server_writes_saves`,
+  `rule_server_reloads_unfinished_games`, `rule_scenarios_by_id_only`.
+- Revisions: the game image's atom from spec D76, if the ingestion has
+  created it by then.
+- Done when:
+  - `docker build` succeeds from a clean clone, and the image is
+    linux/amd64 and runs as a non-root user;
+  - `make image-check` passes on a fixture scenario folder (the release
+    gate runs it on the first scenario);
+  - stopping the container writes every game's save, with `shutdown` in
+    its live log;
+  - started with its default command, the server refuses the omniscient
+    view (`author_only`); the image holds none of the paths
+    `.dockerignore` leaves out.
+- Verification: chunk checks; `make image-check` (its point).
 
 ## Release gate
 
 On `v0.1-rg`, cut from `main` once wave 9 has merged:
 
 - every item of MS §21 on the merged code: items 1 to 18 by the full
-  suite on amd64 and arm64 (and CI green, G4); items 19 and 20 by
-  chunks 30 and 31's outputs; item 21 by `make whole-game` on amd64 and
-  arm64 (the first and only whole-game run of the build); items 22 and
-  23 by the measurements of MS §17.4 on the reference machine;
+  suite (and CI green, G4); items 19 and 20 by chunks 30 and 31's
+  outputs; item 21 by `make whole-game` (the first and only whole-game
+  run of the build, the game image's check on the first scenario
+  included); items 22 and 23 by the measurements of MS §17.4 on the
+  reference machine; item 24 by CI's `devcontainer` job and the
+  whole-game run's image step;
 - the release notes, `specs/versions/v0.1/release-notes.md`: what v0.1
-  does, the measured figures with the machine and Go version, the
+  does, how to build and start the game image (MS §5.7), the measured
+  figures with the machine and Go version, the
   playtest's verdict and cost, the known limits of MS §22;
 - G6 cleared;
 - the documentalist's sync over the whole release.

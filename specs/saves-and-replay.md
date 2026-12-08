@@ -1,6 +1,7 @@
 # Saves, replay and golden replays
 
-Status: draft v3 (2026-12-08, snapshots: D61; input limits: D64). Feeds the
+Status: draft v4 (2026-12-08, snapshots: D61; input limits: D64; one
+platform: D74). Feeds the
 master spec §15; the master spec is authoritative.
 
 A game is its scenario plus the player's actions. The save records both,
@@ -79,7 +80,7 @@ action at its stamped tick, and stops at `tick`.
   new result. It is how a reference solution follows a model change
   (§3).
 - **Across engine versions** determinism is promised for one engine
-  version on every supported architecture, not across versions: a balance
+  version on the supported platform ([engine.md](engine.md) §5), not across versions: a balance
   change legitimately changes a game. A save recorded by another engine
   version replays, and if a checkpoint differs the error says so
   ("recorded with archgm 0.1.0, replayed with 0.2.0"). Golden replays are
@@ -103,7 +104,7 @@ a commit is a model change and says so in the commit message.
 
 **Two sets** (D52), following the test tiers of [quality.md](quality.md) §1:
 
-- **the short set**, run on every push on amd64 and arm64: synthetic
+- **the short set**, run on every push: synthetic
   saves of a few game days that drive the flow model into saturation,
   into OOM, and into a bankruptcy; a resize; an alert that fires,
   resolves, is acknowledged and is deleted; a live game whose actions
