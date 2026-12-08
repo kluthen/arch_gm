@@ -601,3 +601,61 @@ dependency changed, so no security-advisor check.
 - Seen in passing: the text report prints raw floats
   (`51307.19999999855`, `0.9995912971442467`); a display-rounding point
   for spec-writer.
+
+**Sync** (documentalist, 1cc96fb, 1931b25). It applied every Revision:
+chunk 13's `module_simulation` (D98); chunk 14's `entity_state_document`
+and `req_player_view` (D111); chunk 15's `rule_validator_reference_checks`
+(D102), `entity_scenario_finding`, `req_headless_tools` (D109, L63),
+`req_scenario_values` and `specification_observable_names` (D110). It
+named `avail.List` in `module_availability`. Moved from DRAFT to REVIEW:
+`specification_observable_names`, `api_game_reads`, `module_alert_engine`,
+`specification_state_encoding`, `module_view`, `entity_state_document`,
+`module_availability`, `entity_actions_listing`, and after the drift
+settlement `entity_alert_change`, `specification_alert_conditions`,
+`module_validate`, `entity_validation_report`. No BUSINESS status moved.
+
+The driver settled five drifts (code right where the spec is silent, the
+spec where it speaks):
+- `entity_alert_change` names `ChangeKind`; `specification_alert_conditions`
+  `*ConditionError{Code, Condition, Reason}`;
+- `module_validate` and `entity_validation_report` take chunk 15's edge
+  cases (last-tick lowest balance, runway none at costs ≤ 0, the two
+  warnings' edge forms, sums over segments, settle level on segment 0);
+- `req_player_view` (BUSINESS) follows MS §13.2's "title and briefing
+  (which describes the company)": a delegated business sign-off.
+
+**Spec points at the wave's end** (spec-writer, plan v13, 855394a):
+- D115: the listing is empty once the game has ended, and actions sent
+  to it are refused with `game_ended`; chunk 17 builds it.
+- D116: the validator's text form rounds (four decimals for fractions,
+  three for seconds, one for months and customer-minutes; the JSON
+  keeps full precision); chunk 23 builds it.
+- Calls L68–L70: MS §13.3's example gains `api: 1`; the first scenario's
+  two warnings are as designed (MS §18.3), and chunk 30 expects exactly
+  them.
+- Carried into chunks 17, 23 and 30.
+
+**Report.** Chunks 13, 14, 15 and 16 merged; none moved. Chunk 15 and 14
+were paused at the owner's word and resumed at κ = 2 (D114) by fresh
+owners. v0.2's five questions to v0.1 were settled (D111–D113).
+- Wave cost: 14 agents, 579 tool calls, 64.3M tokens in / 494k out, max
+  context 337k, $31.51 at API prices.
+- By role: coding-leader 47%, documentalist 26%, spec-writer 15%, driver
+  12%. By chunk: 13 $2.83, 14 $3.52, 15 $7.12, 16 $1.39, outside chunks
+  $16.66.
+- Over 300k: the driver session before the pause (337k), which carried
+  waves 3 and 4; the resumed driver started fresh.
+- `doc-ids compare main v0.1-w4`: no collision. Merged into `main` under
+  the standing authority.
+
+For the owner (end review, nothing blocks):
+- calls L63 to L70 and rulings D108 to D116;
+- the five drift settlements above, `req_player_view`'s among them;
+- `internal/validate`'s tests take about 91 s under the race detector
+  (the warning fixtures each run the validator); worth trimming if
+  `make test` gets slow;
+- no fixture covers a scenario with no monthly costs (runway none);
+- the W4 captures on the contract surface once promoted.
+
+Open gates: G4, G5, G6. Branches left: `v0.2-prep` (v0.2's preparation,
+paused; a ux-writer report on ux Q8–Q17 is pending).
