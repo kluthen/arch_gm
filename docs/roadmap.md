@@ -433,6 +433,9 @@ P19).
   Linux, the one platform the determinism promise covers (C41). Where
   the image is hosted is decided at the online stage; until then it is
   never published.
+- **Online testing and first hosting** on the project's own VPS
+  (x86-64, Debian, Docker), whenever useful before the online stage:
+  the image is built there from the Dockerfile.
 - **Observers** (C15): read-only viewers of a game. Live watching comes
   first: extra WebSocket subscribers. Replay is also wanted: the action
   log replayed into a viewer, with its own speed control and seeking.
