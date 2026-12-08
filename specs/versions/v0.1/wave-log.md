@@ -676,3 +676,125 @@ paused; a ux-writer report on ux Q8–Q17 is pending).
   each wave." Each gated wave merges into `main` and is pushed. κ stays
   2. Another session works on v0.2's spec and design on its own; this
   driver leaves `v0.2-prep` alone.
+
+## Wave 5 — chunks 17, 18, 19
+
+Started 2026-12-08. Branch `v0.1-w5`, worktree
+`/home/bastien/work/arch_gm-wt/v0.1-w5`, cut from `main` at 809ea3a. κ = 2;
+chunks 18 and 19 follow chunk 17 (in-wave chain on W5-a).
+
+G4 done: CI's first run on `main` (48136103275) passed all four jobs,
+lint, test, generated and devcontainer.
+
+**Preflight** (documentalist, 0cb3d82): every chunk proceeds.
+
+| Chunk | Verdict | Captures |
+|---|---|---|
+| 17 | proceed | W5-a: `api_session`, `specification_session_replay` |
+| 18 | proceed | W5-b: `specification_golden_layout`, `api_replay_command` |
+| 19 | proceed | W5-c: `entity_snapshot_file`, `specification_snapshot_validity` |
+
+The preflight's corrections went to spec-writer as plan v14 (affb254):
+- D117: a `game_ended` error carries `result`, in the caller's view.
+- D118: `history` keeps player observables only (others
+  `unknown_observable` in either view), `[from, to)`; journals' `since`
+  is at or after; `result` is `null` while the game runs (overruling the
+  capture's "transports pick a code").
+- D119: `make golden` rewrites the golden files; `--rerecord` with
+  `--verify` is a usage error.
+- D120: a snapshot also holds the outputs the state encoding leaves out;
+  the ledger's journal stays game state, read through
+  `Game.LedgerEntries`.
+- Calls L71–L74; chunks 17–19's Files, Atoms and Revisions lines.
+
+For the owner's end review: the W5 capture calls above, and the six W5
+atoms on the contract surface once promoted.
+
+Order: chunk 17 first; 17a (new, load, replay, step, journals,
+histories, result, save) merges early so chunks 18 (in `replay.go`) and
+19 (in `session.go`, `snapshot.go`) can start on it while 17b builds
+`act`.
+
+**Chunk 17** merged 62b9b9c (17a dc0f493 / c7a701a, 17b 723ef96). Every
+Done-when item passed (37 session tests; the rules test now runs
+`presentation/session`). 17a carried `act.go` whole, since the replay
+submits each action through the session's checks. Chunk 18 started on
+17a's merge. Calls listed in the chunk's Record. Risks: about 4 MB of
+history per game; a session restored from a snapshot (chunk 19) needs
+its histories and journals.
+Figures: 1 agents, 54 tool calls, 6.4M tokens in / 63k out, max context 174k, $3.30 at API prices
+
+**Chunk 18** merged dc1290c (48d2d36). Every Done-when item passed; six
+golden cases, `make golden` gives no diff, negative checks fail as they
+should; 104 tests under the race detector on session, save and cli. The
+golden set runs at every push through `make test`. Risk passed to
+chunks 23 and 31: re-recording fails, rather than rewrites, when a model
+change moves a game's end.
+Figures: 1 agents, 52 tool calls, 5.5M tokens in / 42k out, max context 141k, $2.52 at API prices
+
+**Chunk 19** merged 0fc65a5 (666c308). Every Done-when item passed: a
+snapshot load equals a full replay on everything a client reads, then
+through the game's end; 13 kinds of mismatch are ignored and replay in
+full. For the sync: `module_ledger` (`Meters.Restore`) and `api_session`
+(`LoadOptions.Snapshot`, `FromSnapshot`) besides the chunk's Revisions.
+Figures: 1 agents, 62 tool calls, 8.0M tokens in / 63k out, max context 183k, $3.65 at API prices
+
+**Wave gate** (2026-12-08 20:35, armenelos, AMD Ryzen 5 PRO 8640HS, 12
+threads, go1.27.4; load about 3, from another session working on v0.2):
+`make lint test` passed (17 packages; race detector outside the
+simulation set); `make generate` left no diff. No dependency changed, so
+no security-advisor check.
+- **M3** (`go test -run '^$' -bench 'LoadFromSnapshot|FullReplay'
+  -benchtime 3x ./internal/session`): load from a snapshot 25.5 ms at day
+  60 and 25.7 ms at day 366 (budget ≤ 1 s), snapshots of 3.25 MB; a full
+  verified replay of a 60-day game 1.16 s (budget ≤ 15 s).
+- `internal/validate`'s tests took 103 s, `internal/cli` 29 s and
+  `internal/session` 24 s under the race detector: `make test` is slowing.
+
+**Spec points at the wave's end** (spec-writer, plan v15, 4b94179):
+- D121 (revises D117): `game_ended`'s `result` is the player view's;
+  actions take no view anywhere.
+- D122: chunk 17's calls confirmed (history sample dated at its minute's
+  start; `step` needs ticks ≥ 1; result = player result plus
+  `omniscient`).
+- D123 (overrules chunk 17): `Save()` records the running engine; chunk
+  22 builds it.
+- D124, D125: `replay --json` prints one document; no looser re-record;
+  chunk 23 reports a reference solution that "no longer wins".
+- D126: the snapshot's session part needs no checksum of its own; 64 MiB
+  cap kept.
+- D127: `internal/validate` leaves the race detector (no goroutines);
+  chunk 23.
+- Calls L75–L81; carried into chunks 20–23, 25, 26, 31.
+
+**Sync** (documentalist, 0bc016f). It applied chunk 17's and 19's
+Revisions (`req_session_operations`, `rule_unavailable_actions_absent`,
+`entity_actions_listing`, `api_game_reads`, `module_simulation`,
+`specification_state_encoding`, `module_save`), the relayed
+`module_ledger` (`Meters.Restore`), D121 and D122 in `api_session`, and
+aligned the W5 captures. Moved from DRAFT to REVIEW: `api_session`,
+`specification_session_replay`, `specification_golden_layout`,
+`api_replay_command`, `entity_snapshot_file`,
+`specification_snapshot_validity`. No drift left. Optional tags noted:
+`module_save` on `internal/save/snapshot.go`, a `@test-link` on the M3
+benchmark. For chunk 20's sync: `specification_golden_layout` and
+`api_replay_command` speak of `stream.ndjson` ahead of time.
+
+**Report.** Chunks 17, 18 and 19 merged; none moved, none stopped. 17a
+merged early so 18 started beside 17b; 19 took the freed slot.
+- Wave cost (v0.1 only): coding-leader $9.46, documentalist $5.29,
+  spec-writer $3.61, driver $2.99, so about $21.35. By chunk: 17 $3.30,
+  18 $2.52, 19 $3.65. `agent-stats wave 5` reports $65.41 over 27
+  agents because it counts, by time window, the owner's separate v0.2
+  session (ux-writer $34.45, ux-critic $9.60).
+- Largest context: a v0.2 ux-writer at 257k; in v0.1, chunk 19's owner
+  at 183k. No agent above 300k.
+- `doc-ids compare main v0.1-w5`: no collision. Merged into `main` and
+  pushed under the standing authority.
+
+For the owner (end review, nothing blocks): calls L71–L81 and rulings
+D117–D127; the W5 capture calls; when `req_session_operations` and
+`rule_unavailable_actions_absent` reach STABLE, CONTRACT item 5 needs
+its MINOR bump with the owner's sign-off.
+
+Open gates: G6. Branches left: `v0.2-prep` (the owner's other session).

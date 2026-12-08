@@ -1,6 +1,8 @@
 # Engine API, CLI, HTTP and the state stream
 
-Status: draft v4 (2026-12-08, the server inside a container: D76;
+Status: draft v6 (2026-12-08, `game_ended`'s result in the player
+view, history's dating, `step`'s ticks, `replay --json`: D121, D122,
+D124; the session's reads and `game_ended`'s result: D117, D118; the server inside a container: D76;
 earlier, second review settled: D55, D62, D64).
 Feeds the master spec §14; the master spec is authoritative.
 
@@ -31,14 +33,14 @@ scenario's.
 | `new(scenario)` | a game at tick 0 | loads and checks the scenario (validator stages 1–3) |
 | `load(save)` | replays a save to its tick | verifies checkpoints ([saves-and-replay.md](saves-and-replay.md)); starts from a valid snapshot when one is given ([saves-and-replay.md](saves-and-replay.md) §4) |
 | `state(view)` | the current view | [visibility-and-availability.md](visibility-and-availability.md) |
-| `history(view, observable, from, to)` | a series | player view: every player observable, business figures included, one sample per minute (a business figure's value at the minute's end), 14 days (D112) |
+| `history(view, observable, from, to)` | a series | a series for every player observable, business figures included, one sample per minute (a business figure's value at the minute's end), 14 days (D112), in either view; any other observable is refused with `unknown_observable`; `from` and `to` are instants and select the samples in [`from`, `to`) (D118); a sample is dated at its minute's start and holds the value at the minute's end, so a `to` at the current instant includes the latest complete minute (D122) |
 | `actions(view)` | the available actions | [visibility-and-availability.md](visibility-and-availability.md) §3 |
 | `act(kind, target, params)` | accepts an action for the current tick | stamped `n`, applied in tick `n`'s queue phase ([engine.md](engine.md) §3); returns "accepted, stamped tick `n`", or `action_unavailable` / `invalid_params` / `already_pending` (D55) |
 | `alert_set(rule, condition)`, `alert_delete(rule)`, `alert_ack(rule)` | the alert actions | §3; stamped and logged like `act` |
 | `alerts(view)` | the alert rules and their alerts | §3 |
-| `notices(since)`, `ledger(since)`, `alert_log(since)` | the journals | `since` is a tick |
-| `step(ticks, stop_on_alert)` | runs up to that many ticks | stops early, after the tick, when the game ends, or when an alert fires if `stop_on_alert` is set; returns why it stopped |
-| `result(view)` | the end-of-game result | only once ended |
+| `notices(since)`, `ledger(since)`, `alert_log(since)` | the journals | `since` is a tick: the entries at or after it (D118) |
+| `step(ticks, stop_on_alert)` | runs up to that many ticks | `ticks` at least 1 (0 is refused, `invalid_params`; D122); stops early, after the tick, when the game ends, or when an alert fires if `stop_on_alert` is set; returns why it stopped |
+| `result(view)` | the end-of-game result | once ended; before, there is none: a client gets `null`, not an error (D118) |
 | `save()` | the save document | [saves-and-replay.md](saves-and-replay.md) |
 | `stream(view, cadence)` | the message stream | §7 |
 
@@ -48,7 +50,10 @@ The session itself never reads the wall clock.
 
 Errors are JSON documents with a stable `code`, a `message` for people,
 and a `path` where it applies. Nothing is coerced: a bad parameter is an
-error, not a default.
+error, not a default. A `game_ended` error also carries `result`: the
+game's result in the player view, as `result(player)` gives it (D117,
+D121). The operations that change a game take no view, in the CLI or
+over HTTP; an author reads the omniscient result with `result`.
 
 ## 2. Live games in the server — D41, D42
 
@@ -323,7 +328,7 @@ the save back (write then rename). Time moves only through `advance` and
 archgm validate <scenario.yaml> [--json] [--write]
 archgm schema   [scenario|save|api|stream|validation-report]  print a JSON Schema
 archgm catalog  [--audience gm|player] [--format md|json]
-archgm replay   <game.json> [--verify] [--rerecord] [--events] [--stream <out.ndjson>] [--cadence <duration>] [--view ...]
+archgm replay   <game.json> [--verify] [--rerecord] [--events] [--stream <out.ndjson>] [--cadence <duration>] [--view ...] [--json]
 archgm bench    <scenario.yaml> [--days <n>]
 archgm serve    [--addr 127.0.0.1:8765] [--public-addr <host:port>] [--data .archgm] [--scenarios scenarios] [--author] [--playtest <scenario-id> --max-games <n>]
 archgm version

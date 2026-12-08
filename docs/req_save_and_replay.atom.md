@@ -17,6 +17,8 @@ dependents:
   - [[rule_save_document_contents]]
   - [[rule_save_input_bounded]]
   - [[rule_snapshot_is_a_load_cache]]
+  - [[specification_session_replay]]
+  - [[specification_snapshot_validity]]
 ---
 
 # Saves and replay

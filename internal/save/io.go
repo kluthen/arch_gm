@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"reflect"
 	"strings"
 )
@@ -310,37 +309,10 @@ var writeTemp = func(f *os.File, data []byte) error {
 // written to a new temporary file in path's directory, synced, closed and
 // renamed over path. On any failure the temporary file is removed and the
 // previous save at path is left as it was.
-func WriteFile(path string, d *Document) (err error) {
+func WriteFile(path string, d *Document) error {
 	data, err := Encode(d)
 	if err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
-	if err != nil {
-		return fmt.Errorf("save: %w", err)
-	}
-	tmp := f.Name()
-	closed := false
-	defer func() {
-		if err != nil {
-			if !closed {
-				f.Close()
-			}
-			os.Remove(tmp)
-		}
-	}()
-	if err := writeTemp(f, data); err != nil {
-		return fmt.Errorf("save: writing %s: %w", tmp, err)
-	}
-	if err := f.Sync(); err != nil {
-		return fmt.Errorf("save: %w", err)
-	}
-	closed = true
-	if err := f.Close(); err != nil {
-		return fmt.Errorf("save: %w", err)
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		return fmt.Errorf("save: %w", err)
-	}
-	return nil
+	return writeAtomic(path, data)
 }

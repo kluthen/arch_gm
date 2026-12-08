@@ -11,4 +11,5 @@ var commands = []command{
 	schemaCommand,
 	benchCommand,
 	validateCommand,
+	replayCommand,
 }

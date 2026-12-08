@@ -470,3 +470,60 @@ authoritative.
   full precision** (wave 4 gate): §12.3 was silent and the text printed
   `51307.19999999855`. Built by chunk 23. Call L69. Now in: MS §12.3;
   plan v13, chunk 23.
+- **D117 (2026-12-08): a `game_ended` error carries `result`, the
+  game's result in the caller's view** (wave 5 preflight): the access
+  model said "with the result" while §14.1's error documents had only
+  code, message and path; a named key is what a client can read. Call
+  L71. Now in: MS §14.1, access model; plan v14, chunk 17. Revised by
+  D121: the player view's result.
+- **D118 (2026-12-08): `history` keeps series for player observables
+  only, any other refused `unknown_observable` in either view, `from`
+  and `to` selecting [`from`, `to`); journals' `since` is "at or after";
+  `result` before the end is `null`, not an error** (wave 5 preflight,
+  W5-a): §14.1 was silent on each. Call L72. Now in: MS §14.1; plan
+  v14, chunk 17.
+- **D119 (2026-12-08): `make golden` rewrites the golden files;
+  `--rerecord` with `--verify` is a usage error (exit 2)** (wave 5
+  preflight, W5-b): `go test ./... -update-golden` fails in packages
+  without the flag. Call L73. Now in: MS §15.2, §15.3; plan v14, chunk 18.
+- **D120 (2026-12-08): a snapshot also carries the simulation's outputs
+  the state encoding leaves out (last tick's flow output, last minute's
+  Apdex and error rate); the ledger's journal is game state, read from
+  the simulation, not a session journal** (wave 5 preflight, W5-c,
+  W5-a): without them a restored game's omniscient view differs from a
+  replayed one's until its next tick. Call L74. Now in: MS §15.4; plan
+  v14, chunks 17, 19.
+- **D121 (2026-12-08): a `game_ended` error's `result` is the player
+  view's** (wave 5, chunk 17's call; revises D117): `act` and the alert
+  actions take no view in the session, the CLI or HTTP, so "the
+  caller's view" named nothing; the omniscient result is read with
+  `result`. Call L75. Now in: MS §14.1, access model.
+- **D122 (2026-12-08): chunk 17's calls confirmed: a history sample is
+  dated at its minute's start, holding the minute-end value; `step`
+  needs `ticks` ≥ 1 (0 is `invalid_params`, path `ticks`); the result
+  document is the player result plus its omniscient additions under
+  `omniscient`** (wave 5): the dating makes [`from`, `to`) with `to` now
+  include the latest minute. Call L76. Now in: MS §14.1; plan v15,
+  chunks 21, 22, 25.
+- **D123 (2026-12-08): a save records the running engine's version,
+  not the loaded save's** (wave 5, overrules chunk 17's call): a load
+  verifies every checkpoint under it, and a save kept on an old label
+  would never load from its snapshot again. Call L77. Now in: MS §15.1;
+  plan v15, chunk 22.
+- **D124 (2026-12-08): `archgm replay` prints the result, or the events
+  with `--events`; `--json` prints that one document** (wave 5, chunk
+  18's calls confirmed). Call L78. Now in: MS §14.5, §15.2; plan v15,
+  chunks 20, 26.
+- **D125 (2026-12-08): re-recording keeps the replay's end checks; a
+  reference solution whose game now ends earlier is reported as no
+  longer winning** (wave 5, chunk 18's risk): a win ends only at `end`,
+  so a looser mode would only hide a loss. Call L79. Now in: MS §15.3;
+  plan v15, chunks 23, 31.
+- **D126 (2026-12-08): a snapshot's session part needs no checksum of
+  its own; a snapshot over 64 MiB is not read** (wave 5, chunk 19's
+  calls confirmed): it is read only through `ReadSnapshot`, which checks
+  the whole file. Call L80. Now in: MS §15.4.
+- **D127 (2026-12-08): `internal/validate` is tested without the race
+  detector** (wave 5's gate: 103 s under it): it starts no goroutine,
+  like the simulation set. Call L81. Now in: MS §17.2; plan v15,
+  chunk 23.

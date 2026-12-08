@@ -1787,14 +1787,14 @@ scenario's.
 | `new(scenario)` | a game at tick 0 | loads and checks the scenario (validator stages 1–3) |
 | `load(save)` | replays a save to its tick | verifies checkpoints (section 15); starts from a valid snapshot when one is given (section 15.4) |
 | `state(view)` | the current view | section 13 |
-| `history(view, observable, from, to)` | a series | player view: every player observable (section 13.2), business figures included, one sample per minute (a business figure's value at the minute's end), 14 days |
+| `history(view, observable, from, to)` | a series | a series for every player observable (section 13.2), business figures included, one sample per minute (a business figure's value at the minute's end), 14 days, in either view; any other observable is refused with `unknown_observable`; `from` and `to` are instants and select the samples in [`from`, `to`); a sample is dated at its minute's start and holds the value at the minute's end, so a `to` at the current instant includes the latest complete minute |
 | `actions(view)` | the available actions | section 13.3 |
 | `act(kind, target, params)` | accepts an action for the current tick | stamped `n`, applied in tick `n`'s queue phase (section 6.3); returns "accepted, stamped tick `n`", or `action_unavailable` / `invalid_params` / `already_pending` |
 | `alert_set(rule, condition)`, `alert_delete(rule)`, `alert_ack(rule)` | the alert actions | section 14.3; stamped and logged like `act` |
 | `alerts(view)` | the alert rules and their alerts | section 14.3 |
-| `notices(since)`, `ledger(since)`, `alert_log(since)` | the journals | `since` is a tick |
-| `step(ticks, stop_on_alert)` | runs up to that many ticks | stops early, after the tick, when the game ends, or when an alert fires if `stop_on_alert` is set; returns why it stopped |
-| `result(view)` | the end-of-game result | only once ended |
+| `notices(since)`, `ledger(since)`, `alert_log(since)` | the journals | `since` is a tick: the entries at or after it |
+| `step(ticks, stop_on_alert)` | runs up to that many ticks | `ticks` at least 1 (0 is refused, `invalid_params`); stops early, after the tick, when the game ends, or when an alert fires if `stop_on_alert` is set; returns why it stopped |
+| `result(view)` | the end-of-game result | once ended; before, there is none: a client gets `null`, not an error |
 | `save()` | the save document | section 15 |
 | `stream(view, cadence)` | the message stream | section 14.7 |
 
@@ -1804,7 +1804,10 @@ The session itself never reads the wall clock.
 
 Errors are JSON documents with a stable `code`, a `message` for people,
 and a `path` where it applies. Nothing is coerced: a bad parameter is an
-error, not a default.
+error, not a default. A `game_ended` error also carries `result`: the
+game's result in the player view, as `result(player)` gives it. The
+operations that change a game take no view, in the CLI or over HTTP;
+an author reads the omniscient result with `result`.
 
 ### 14.2 Live games in the server
 
@@ -2077,7 +2080,7 @@ the save back (write then rename). Time moves only through `advance` and
 archgm validate <scenario.yaml> [--json] [--write]
 archgm schema   [scenario|save|api|stream|validation-report]  print a JSON Schema
 archgm catalog  [--audience gm|player] [--format md|json]
-archgm replay   <game.json> [--verify] [--rerecord] [--events] [--stream <out.ndjson>] [--cadence <duration>] [--view ...]
+archgm replay   <game.json> [--verify] [--rerecord] [--events] [--stream <out.ndjson>] [--cadence <duration>] [--view ...] [--json]
 archgm bench    <scenario.yaml> [--days <n>]
 archgm serve    [--addr 127.0.0.1:8765] [--public-addr <host:port>] [--data .archgm] [--scenarios scenarios] [--author] [--playtest <scenario-id> --max-games <n>]
 archgm version
@@ -2296,6 +2299,10 @@ a game played live replays exactly like one stepped by an author.
   stamped with the tick it applied at, alert actions included. Rejected
   actions changed nothing and are not recorded. The speed is not recorded:
   it is not game state.
+- **`engine`** is the version of the engine that wrote the save. Loading
+  verifies every checkpoint under the running engine, so a save resumed
+  and written again by another version carries that version, and its
+  snapshot can be used (section 15.4).
 - **`tick`** is how far the game has been played; `status` is
   `in_progress` or `ended`.
 - **`checkpoints`**: the state hash at the end of every game day
@@ -2328,13 +2335,19 @@ action at its stamped tick, and stops at `tick`.
   is checked against the save's checkpoint for that day before the rest
   is replayed (section 15.4). `archgm replay` itself always replays in
   full.
+- **Its output** is the game's result in the view asked (none while the
+  game runs); `--events` prints the events in its place. With `--json`,
+  the output is that one document: the result (`null` while the game
+  runs) or the list of events. `--stream` writes its file and leaves
+  this output as it is.
 - **`--events`** (authors only) lists each scenario event with its tick
   and whether it fired with or without effect: the playtest launcher uses
   it to flag an event a player dodged (section 16.3).
 - **`--rerecord`** (authors only) replays the actions under the current
   engine, rewrites the checkpoints and the engine version, and prints the
   new result. It is how a reference solution follows a model change
-  (section 15.3).
+  (section 15.3). Given with `--verify`, it is a usage error (exit
+  status 2).
 - **Across engine versions** determinism is promised for one engine
   version on the supported platform (section 6.5), not across versions: a balance
   change legitimately changes a game. A save recorded by another engine
@@ -2355,8 +2368,10 @@ action at its stamped tick, and stops at `tick`.
 
 The golden test replays each save on the machine running the tests and
 requires identical checkpoints, result and stream.
-`go test ./... -update-golden` rewrites the files; a change to them in
-a commit is a model change and says so in the commit message.
+`make golden` rewrites the files (`go test ./internal/save/ -run
+TestGolden -update-golden`: the flag is the golden test's own, so
+`go test ./...` with it would fail in every other package); a change to
+them in a commit is a model change and says so in the commit message.
 
 **Two sets**, following the test tiers of section 17.1:
 
@@ -2373,7 +2388,12 @@ actions were chosen against one engine; after a model change the same
 actions at the same ticks may no longer win. When the model changes, the
 reference solutions are re-recorded (`archgm replay --rerecord`), and
 each must still win; one that no longer wins sends its scenario back to
-a playtest.
+a playtest. A win ends only at the scenario's `end`, so a re-record
+whose game now ends earlier fails, and the whole-game checks report it
+as a reference solution that no longer wins, with the tick and reason of
+the new end. The idle entry of the whole-game set is a scenario with an
+empty action log, rebuilt from it when the golden files are rewritten,
+wherever its game now ends.
 
 ### 15.4 Snapshots: a cache for loading
 
@@ -2385,10 +2405,17 @@ v0.1 keeps a **snapshot** beside each save and loads from it.
 - **What it holds:** the session's whole state at one of the save's
   daily checkpoints, normally its last: the simulation state, in the
   canonical encoding whose hash
-  is that checkpoint (section 6.6), and what the session keeps beside it
-  for the views (the journals and the 14-day minute histories). It also
+  is that checkpoint (section 6.6), the ledger's journal included; the
+  simulation's outputs the views read and the encoding leaves out (the
+  last tick's flow output, the last minute's Apdex and error rate), so a
+  restored game's omniscient view equals a replayed one's before its
+  next tick; and what the session keeps beside it for the views (the
+  notices journal, the alert log and the 14-day minute histories). It also
   records the engine version, the scenario's hash, the checkpoint's
   tick, and the number and hash of the actions stamped before that tick.
+- **Integrity:** a checksum over the whole file; the decoded simulation
+  state must also hash to the save's checkpoint. A snapshot over 64 MiB
+  is not read (a year-long game's is about 3.3 MB).
 - **Where:** beside its save, same name plus `.snap`
   (`<data>/games/<game-id>.save.json.snap`, `game.json.snap`). A binary
   file, git-ignored, never handed to a player, and never the authority:
@@ -2656,7 +2683,8 @@ GitHub Actions, **on every push and pull request** (`ci.yml`):
 1. `lint`: gofmt, `go vet`, and a build at `GOAMD64=v3` that must fail
    (the platform constraint, section 5.5);
 2. `test`: every test marked "every push" above, race detector on
-   the packages outside the simulation set, with Go installed from
+   the packages outside the simulation set and the validator (neither
+   starts a goroutine), with Go installed from
    `go.mod`'s toolchain line;
 3. `generated`: `make generate` then `git diff --exit-code`;
 4. `devcontainer`, when `.devcontainer/`, `go.mod` or the `Makefile`

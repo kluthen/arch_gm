@@ -71,6 +71,15 @@ func (m *Meters) Usage(box int) []SizeSeconds {
 	return slices.Clone(m.boxes[box].sizes)
 }
 
+// Restore sets box's meters this month to usage, its sizes in the order of
+// first use, as Usage gave them: a restored game's (sim.Restore). The
+// caller checks the sizes are distinct and their seconds positive.
+func (m *Meters) Restore(box int, usage []SizeSeconds) {
+	b := &m.boxes[box]
+	b.sizes = append(b.sizes[:0], usage...)
+	b.last = len(b.sizes) - 1
+}
+
 // reset restarts every meter for a new month.
 func (m *Meters) reset() {
 	for i := range m.boxes {

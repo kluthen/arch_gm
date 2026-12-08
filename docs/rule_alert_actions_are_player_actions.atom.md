@@ -10,6 +10,7 @@ parents:
   - [[req_alert_rules]]
 tags: [v0.1, alerting, actions]
 dependents:
+  - [[api_session]]
   - [[module_alert_engine]]
   - [[specification_alert_conditions]]
 ---
