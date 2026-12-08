@@ -490,14 +490,30 @@ check; the spec-writer settles their findings; the build plan; a review
 of the build plan; the documentalist ingests the master spec into ATD
 atoms, the CONTRACT atom included.
 
-### 2026-12-08, ARM tests
+### 2026-12-08, no ARM
+
+- **ARM dropped entirely** (concept notes C41), superseding the ruling
+  below: the game is hosted on a server that will not change processor
+  type, replays are read from the server, and local builds are for
+  development. No ARM tests, no QEMU, no kickstart run; the
+  cross-architecture arithmetic discipline (D7's explicit rounding,
+  `detmath`, the `detfloat` checker) goes with it. **Call made under
+  the delegation (L-numbered by the spec-writer):** one guard replaces
+  it, the build pins `GOAMD64=v1`, since higher x86-64 target levels let
+  the compiler merge multiply and add and would break replays between
+  builds. Reversal cost: low now (no code), high once a release is
+  hosted on another processor type.
+
+### 2026-12-08, ARM tests (superseded by "no ARM" above)
 
 - **ARM tests run only with the whole-game checks** (concept notes C40),
   not per chunk and not per push. This supersedes L13's per-push arm64
   CI and L17's per-chunk arm64 runs. The owner installs
   `qemu-user-static` (gate G7). Kept: the `detfloat` checker on every
   change, and chunk 1's one-off check that Go 1.27.4 fuses multiply-add
-  on arm64 (the owner accepted it as a one-shot test).
+  on arm64 (the owner accepted it as a one-shot test). v0.1 also gets
+  one early arm64 run of the test suite and golden replays, as a
+  kickstart (owner: "a one off for this version").
 
 ## 7. Revision of 2026-12-08: new calls
 
