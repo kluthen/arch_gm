@@ -1,0 +1,232 @@
+package registry
+
+import (
+	"errors"
+	"strings"
+	"testing"
+)
+
+type testEvent struct{}
+
+type testKind struct{ traits []TraitRule }
+
+func (k testKind) Traits() []TraitRule { return k.traits }
+
+type testModel struct{ trait string }
+
+func (m testModel) Trait() string { return m.trait }
+
+func fullDoc() Doc {
+	return Doc{
+		Summary:       "The box stops.",
+		Teaches:       "Only perceived failures count.",
+		WhenToUse:     "To show a failure.",
+		TypicalValues: "recover_after 25m.",
+		PlayerSees:    "The box goes down.",
+	}
+}
+
+func crash() Entry[EventKind] {
+	return Entry[EventKind]{
+		Name: "crash",
+		Params: Spec{
+			{Name: "recovery", Type: Enum, Values: []string{"auto", "manual"}, Required: true, Doc: "how it comes back"},
+		},
+		Impl: testEvent{},
+		Doc:  fullDoc(),
+	}
+}
+
+// @test-link [[module_registry]]
+// @test-link [[rule_unknown_rejected_with_known_list]]
+func TestLookupRefusesUnknownNameWithKnownList(t *testing.T) {
+	r := New[EventKind]("event kind")
+	for _, name := range []string{"flood", "crash"} {
+		e := crash()
+		e.Name = name
+		if err := r.Register(e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := r.Lookup("crash")
+	if err != nil || got.Name != "crash" {
+		t.Fatalf("Lookup(crash) = %+v, %v", got, err)
+	}
+	_, err = r.Lookup("meteor")
+	if err == nil {
+		t.Fatal("Lookup(meteor): no error")
+	}
+	if want := `unknown event kind "meteor"; this engine knows: crash, flood`; err.Error() != want {
+		t.Fatalf("error %q, want %q", err, want)
+	}
+	var u *UnknownError
+	if !errors.As(err, &u) || u.What != "event kind" || u.Name != "meteor" || strings.Join(u.Known, ",") != "crash,flood" {
+		t.Fatalf("UnknownError %+v", u)
+	}
+	if strings.Join(r.Names(), ",") != "crash,flood" {
+		t.Fatalf("Names() = %v", r.Names())
+	}
+	_, err = New[Action]("action").Lookup("restart")
+	if want := `unknown action "restart"; this engine knows: none`; err == nil || err.Error() != want {
+		t.Fatalf("empty registry: %v, want %q", err, want)
+	}
+}
+
+// @test-link [[module_registry]]
+// @test-link [[rule_incompatible_change_means_new_entry]]
+func TestRegisterRefusesReusedOrMalformedName(t *testing.T) {
+	r := New[EventKind]("event kind")
+	if err := r.Register(crash()); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Register(crash()); err == nil {
+		t.Fatal("a second crash: no error")
+	}
+	for _, name := range []string{"", "Crash", "1crash", "crash-2", "crash 2"} {
+		e := crash()
+		e.Name = name
+		if err := r.Register(e); err == nil {
+			t.Errorf("name %q: no error", name)
+		}
+	}
+	if got := len(r.Entries()); got != 1 {
+		t.Fatalf("%d entries, want 1", got)
+	}
+}
+
+// @test-link [[module_registry]]
+func TestSetHasTheTenRegistries(t *testing.T) {
+	s := NewSet()
+	whats := []string{
+		s.Components.What(), s.SegmentKinds.What(), s.TraitModels.What(), s.Actions.What(),
+		s.EventKinds.What(), s.EventTimings.What(), s.Objectives.What(), s.Sensors.What(),
+		s.NoticeKinds.What(), s.LedgerEntryKinds.What(),
+	}
+	want := "component,segment kind,trait model,action,event kind,event timing,objective,sensor,notice kind,ledger entry kind"
+	if strings.Join(whats, ",") != want {
+		t.Fatalf("registries %v", whats)
+	}
+	if err := s.CheckComplete(); err != nil {
+		t.Fatalf("an empty set: %v", err)
+	}
+}
+
+// @test-link [[module_registry]]
+// @test-link [[rule_registry_entry_contract]]
+func TestCompletenessCheckFailsOnAnyMissingPart(t *testing.T) {
+	cases := map[string]func(e *Entry[EventKind]){
+		"summary":        func(e *Entry[EventKind]) { e.Doc.Summary = "" },
+		"teaches":        func(e *Entry[EventKind]) { e.Doc.Teaches = " " },
+		"when to use":    func(e *Entry[EventKind]) { e.Doc.WhenToUse = "" },
+		"typical values": func(e *Entry[EventKind]) { e.Doc.TypicalValues = "" },
+		"player sees":    func(e *Entry[EventKind]) { e.Doc.PlayerSees = "\n" },
+		"summary line":   func(e *Entry[EventKind]) { e.Doc.Summary = "One.\nTwo." },
+		"parameters":     func(e *Entry[EventKind]) { e.Params = nil },
+		"parameter doc":  func(e *Entry[EventKind]) { e.Params = Spec{{Name: "recovery", Type: Enum, Values: []string{"auto"}}} },
+		"implementation": func(e *Entry[EventKind]) { e.Impl = nil },
+	}
+	for what, spoil := range cases {
+		s := NewSet()
+		e := crash()
+		spoil(&e)
+		if err := s.EventKinds.Register(e); err != nil {
+			t.Fatalf("%s: %v", what, err)
+		}
+		err := s.CheckComplete()
+		if err == nil {
+			t.Errorf("missing %s: no error", what)
+			continue
+		}
+		if !strings.Contains(err.Error(), `event kind "crash"`) {
+			t.Errorf("missing %s: error %q does not name the entry", what, err)
+		}
+	}
+
+	s := NewSet()
+	none := crash()
+	none.Params = NoParams
+	if err := s.EventKinds.Register(none); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.CheckComplete(); err != nil {
+		t.Fatalf("an entry declaring no parameters: %v", err)
+	}
+}
+
+func traitSet(t *testing.T, rules []TraitRule, models map[string]string) *Set {
+	t.Helper()
+	s := NewSet()
+	if err := s.SegmentKinds.Register(Entry[SegmentKind]{
+		Name: "self_serve", Params: NoParams, Impl: testKind{rules}, Doc: fullDoc(),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for name, trait := range models {
+		if err := s.TraitModels.Register(Entry[TraitModel]{
+			Name: name, Params: NoParams, Impl: testModel{trait}, Doc: fullDoc(),
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return s
+}
+
+// @test-link [[module_registry]]
+// @test-link [[rule_segment_traits_are_models]]
+func TestSegmentKindAcceptsOnlyItsModels(t *testing.T) {
+	s := traitSet(t, []TraitRule{
+		{Trait: TraitActivity, Required: true, Models: []string{"weekly_table"}},
+		{Trait: TraitChurn, Models: []string{"linear_hazard"}, Default: "linear_hazard"},
+	}, map[string]string{
+		"weekly_table": TraitActivity, "linear_hazard": TraitChurn, "peak_end_hazard": TraitChurn,
+	})
+	if err := s.CheckComplete(); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.TraitModel("self_serve", TraitChurn, "linear_hazard")
+	if err != nil || got.Name != "linear_hazard" {
+		t.Fatalf("got %+v, %v", got, err)
+	}
+	// A model the engine has, but the kind does not accept.
+	_, err = s.TraitModel("self_serve", TraitChurn, "peak_end_hazard")
+	if want := `unknown churn model "peak_end_hazard"; this engine knows: linear_hazard`; err == nil || err.Error() != want {
+		t.Fatalf("error %v, want %q", err, want)
+	}
+	_, err = s.TraitModel("self_serve", TraitBilling, "monthly_calendar")
+	if want := `unknown self_serve trait "billing"; this engine knows: activity, churn`; err == nil || err.Error() != want {
+		t.Fatalf("error %v, want %q", err, want)
+	}
+	_, err = s.TraitModel("contract", TraitChurn, "linear_hazard")
+	if want := `unknown segment kind "contract"; this engine knows: self_serve`; err == nil || err.Error() != want {
+		t.Fatalf("error %v, want %q", err, want)
+	}
+}
+
+// @test-link [[module_registry]]
+// @test-link [[rule_segment_traits_are_models]]
+func TestCompletenessChecksTraitRules(t *testing.T) {
+	models := map[string]string{"weekly_table": TraitActivity, "linear_hazard": TraitChurn}
+	bad := map[string][]TraitRule{
+		"no rules":           nil,
+		"unknown trait":      {{Trait: "mood", Required: true, Models: []string{"weekly_table"}}},
+		"no models":          {{Trait: TraitActivity, Required: true}},
+		"unregistered model": {{Trait: TraitActivity, Required: true, Models: []string{"monthly_table"}}},
+		"model of another":   {{Trait: TraitActivity, Required: true, Models: []string{"linear_hazard"}}},
+		"default not listed": {{Trait: TraitChurn, Models: []string{"linear_hazard"}, Default: "weekly_table"}},
+		"required default":   {{Trait: TraitChurn, Required: true, Models: []string{"linear_hazard"}, Default: "linear_hazard"}},
+		"trait twice": {
+			{Trait: TraitActivity, Required: true, Models: []string{"weekly_table"}},
+			{Trait: TraitActivity, Required: true, Models: []string{"weekly_table"}},
+		},
+	}
+	for what, rules := range bad {
+		if err := traitSet(t, rules, models).CheckComplete(); err == nil {
+			t.Errorf("%s: no error", what)
+		}
+	}
+	unknownTrait := traitSet(t, []TraitRule{{Trait: TraitActivity, Required: true, Models: []string{"weekly_table"}}},
+		map[string]string{"weekly_table": TraitActivity, "odd": "mood"})
+	if err := unknownTrait.CheckComplete(); err == nil {
+		t.Error("a model of an unknown trait: no error")
+	}
+}

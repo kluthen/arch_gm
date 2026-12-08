@@ -1,0 +1,120 @@
+# v0.1 — Wave log
+
+The execution record of [build-plan.md](build-plan.md): what each wave
+preflight found, each gate's results and figures, what moved and why,
+each report to the owner, and each chunk's and wave's cost figures.
+
+**Standing authority (2026-12-08).** The owner cleared the wave driver to
+work through v0.1 "without interruption". The driver reads it as the
+owner's word for each gated wave's local merge into `main` as well (build
+plan, workflow deltas), so waves follow one another without stopping.
+Pushing `main` (G4) and the paid LLM runs (G5) stay the owner's.
+Judgement calls go to [review.md](review.md) §8 for the end review.
+
+## Wave 1 — chunks 1, 2, 4, 5
+
+Started 2026-12-08. Branch `v0.1-w1`, worktree
+`/home/bastien/work/arch_gm-wt/v0.1-w1`, cut from `main` at 5ad2c5a.
+Gates G1, G2, G7 and G8 were done.
+
+**Preflight** (documentalist, dc2d72b): every chunk can proceed, none is halted.
+
+| Chunk | Verdict | Captures |
+|---|---|---|
+| 1 | proceed, with notes | W1-a: `module_internal_packages`, `specification_package_dependencies`, `specification_make_targets`, `specification_toolchain_pins`, `specification_development_container`, `specification_ci_jobs`, `module_cli_commands` |
+| 2 | proceed, with notes | W1-b: `module_detmath`, `specification_determinism_rules_test`, `module_rng`, `module_money` |
+| 4 | proceed, with notes | W1-d: `module_registry`, `entity_parameter_specification` |
+| 5 | proceed | W1-e: `api_strict_yaml_reader` (the depth-32 mechanism is narrowed at the sync to the one chunk 5's Record names) |
+
+Plan corrections went to spec-writer: plan v4 (0644e92), with chunk
+Atoms lines, chunk 2's six rules-test fixtures, chunk 1's `CLAUDE.md`
+sections kept and its Revisions set to none; call L42.
+
+For the owner's end review (documentalist):
+- the 14 captures are internal to the contract surface; `contract_arch_gm`
+  should say so explicitly when they are promoted (a PATCH);
+- tooling: `atd index` does not index atoms, and the bloat judge flags
+  even two-sentence atoms.
+
+**Chunk 1** merged 0fea2da (3d305b3). Every Done-when item passed on the
+host and in the development container. Notes for the gate: `atd check`
+does not scan `#` link tags in the Makefile, `check-env.sh`, the
+Dockerfile or `ci.yml`; the two CI actions go to G3; `docker build` warns
+`FromPlatformFlagConstDisallowed` on G8's `--platform` line (kept as
+written); the container runs as root, so files it writes into the mount
+are root-owned.
+Figures: 1 agents, 37 tool calls, 2.8M tokens in / 36k out, max context 111k, $1.80 at API prices.
+
+**Chunk 2** stopped built, not merged: its Done-when "Exp within one ulp
+of `math.Exp`" cannot hold on amd64, where `math.Exp` is itself up to
+~1.5 ulp off (detmath.Exp is within 0.87 ulp of the exact value). The driver
+sent it to spec-writer, which ruled under the delegation: spec D77, call L43,
+plan v5 (0ca080e), also correcting MS §6.5's "picks its code by processor"
+and the stale "no code yet" read-first line. The driver merged the branch as
+built: b235f70; lint and the three packages' tests passed again after the
+merge. The `module_detmath` atom's wording (EXPECTATION, line 22) goes to the
+wave sync as a revision D77 authorizes. Chunk 4 started while the ruling was
+pending.
+Figures: 2 agents, 80 tool calls, 6.8M tokens in / 78k out, max context 151k, $3.86 at API prices
+
+**Chunk 4** stopped once, on a dependency the plan did not list: its money
+parameter type needs chunk 2b's `money`. It resumed after chunk 2 merged
+and merged ccc27fc (fed02e0). For spec-writer at the wave's end: chunk 4's
+Depends on should read "1, 2"; `self_serve`'s `utc_offset` (±HH:MM) fits
+none of the eight parameter types, so chunk 6 or 10 needs a scenario field
+type or a ninth parameter type (a capture).
+Figures: 1 agents, 33 tool calls, 3.0M tokens in / 60k out, max context 133k, $2.34 at API prices
+
+**Chunk 5** merged 81f2165 (3235b00), adding go.yaml.in/yaml/v4 v4.0.0
+(`cve-watch check .`: clean). Depth is enforced by the reader's walk;
+`api_strict_yaml_reader` is narrowed to it at the sync. Note for chunk 6:
+a plain `<<` value resolves as `!!merge`, not `!!str`.
+Figures: 1 agents, 39 tool calls, 3.9M tokens in / 57k out, max context 140k, $2.52 at API prices
+
+**Wave gate** (2026-12-08, armenelos, go1.27.4): `make lint test` passed
+(race detector on cli, registry, scenario; detmath, rng, money without it),
+`make generate` left no diff; passed again after the gate fix. No
+measurement is assigned to wave 1. G3 done (security-advisor, 1439ae4).
+
+**Sync** (documentalist, bece55b, e58b6b1): D77 applied to `module_detmath`;
+`api_strict_yaml_reader` narrowed to the reader's walk. DRAFT → REVIEW:
+`module_detmath`, `module_rng`, `module_registry`,
+`entity_parameter_specification`, `api_strict_yaml_reader`,
+`module_cli_commands`, `specification_development_container`,
+`module_money`, `specification_determinism_rules_test` (with the dot-import
+line, a chunk 2 call the driver confirmed). One drift, settled by the
+driver: chunk 2 had left ISO 4217's fund codes out of the currency list,
+against MS §9.1 and `rule_single_currency_label`; the spec wins, and gate fix
+5dcb9c0 put the seven fund codes with minor unit 2 back (and added `rng`'s
+missing link tag and the `.gitignore` entry for atd's audit cache).
+
+**Plan revisions during the wave:** v4 (0644e92, preflight corrections), v5
+(0ca080e, D77), v6 (937d0b8: chunk 4 depends on 2; D78, `utc_offset` as a
+ninth parameter type, added by chunk 6; D79, the version constants move to
+`internal/version` in chunk 12; L46, chunk 5's codes and `<<` for chunk 6).
+
+**Report.** Chunks 1, 2, 4, 5 merged; none moved. Stops: chunk 2 on a
+spec point (D77), chunk 4 on an unlisted dependency on chunk 2. Wave cost:
+12 agents, 381 tool calls, 32.4M tokens in / 356k out, max context 151k,
+$19.05 at API prices (coding-leader 51%, documentalist 22%, spec-writer 13%,
+driver 9%, security-advisor 3%, coding-executor 2%; by chunk: 1 $1.80,
+2 $3.86, 4 $2.34, 5 $2.52, outside chunks $8.53). No agent above 300k.
+`doc-ids compare main v0.1-w1`: no collision. Merged into `main` under the
+standing authority above.
+
+For the owner (end review, nothing blocks):
+- calls L42–L46 in review.md §8 and rulings D77–D79;
+- `.atd`'s `supported_extensions`: `atd check` does not read the `#` link
+  tags in the Makefile, `tools/check-env.sh`, the devcontainer Dockerfile
+  and `ci.yml` (adding `.sh` and extensionless files would cover the first
+  two; dot-directories stay unread);
+- the 14 wave 1 captures are internal to the contract surface;
+  `contract_arch_gm` should say so when they are promoted;
+- tooling: `atd index` skips atoms; the bloat judge flags short atoms;
+- CI actions are not watched by the daily sweep (Dependabot for
+  `github-actions` would do it); the docker-ce 5:29.10.1 upgrade on
+  armenelos is still pending from G8;
+- G4: push `main` so `ci.yml` runs for the first time.
+
+Open gates after wave 1: G4 (owner: push), G5 (owner: LLM runs, wave 9),
+G6 (owner: end review). Branches left: none.

@@ -1,0 +1,6 @@
+# Refused: a second document after "---"; a scenario is one document.
+format: archgm/scenario
+version: 1
+---
+format: archgm/scenario
+version: 1

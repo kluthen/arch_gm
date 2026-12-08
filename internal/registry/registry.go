@@ -1,0 +1,301 @@
+// Package registry is the registry framework (MS §10.5): every type a
+// scenario can name is an entry in one of ten registries, with its parameter
+// specification, its implementation and its documentation, from which the
+// scenario schema, the game master's catalogue and the player reference are
+// generated. The framework holds no entry; the content package registers
+// them, once, before any lookup: a registry is not safe for registering
+// concurrently with lookups.
+package registry
+
+// @spec-link [[module_registry]]
+// @spec-link [[rule_registry_entry_contract]]
+// @spec-link [[rule_unknown_rejected_with_known_list]]
+// @spec-link [[rule_incompatible_change_means_new_entry]]
+// @spec-link [[rule_segment_traits_are_models]]
+
+import (
+	"errors"
+	"fmt"
+	"maps"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+// Entry is one registry entry: a name unique in its registry and never
+// reused with another meaning (an incompatible change is a new entry beside
+// the old one), its parameter specification, its implementation, and its
+// documentation.
+type Entry[T any] struct {
+	Name   string
+	Params Spec // NoParams for an entry without parameters; nil is missing
+	Impl   T
+	Doc    Doc
+}
+
+// Registry is a typed list of entries, looked up by name.
+type Registry[T any] struct {
+	what    string // what an entry is, in an error: "event kind"
+	entries map[string]Entry[T]
+}
+
+// New makes an empty registry whose entries are called what ("event kind").
+func New[T any](what string) *Registry[T] {
+	return &Registry[T]{what: what, entries: map[string]Entry[T]{}}
+}
+
+// What is what the registry's entries are called.
+func (r *Registry[T]) What() string { return r.what }
+
+var entryNameSyntax = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+
+// Register adds an entry. A malformed name, or one already registered, is
+// refused: a name is never reused.
+func (r *Registry[T]) Register(e Entry[T]) error {
+	if !entryNameSyntax.MatchString(e.Name) {
+		return fmt.Errorf("%s %q: the name is not snake_case", r.what, e.Name)
+	}
+	if _, dup := r.entries[e.Name]; dup {
+		return fmt.Errorf("%s %q: already registered", r.what, e.Name)
+	}
+	r.entries[e.Name] = e
+	return nil
+}
+
+// Lookup returns the entry of that name, or an UnknownError listing every
+// name the registry knows.
+func (r *Registry[T]) Lookup(name string) (Entry[T], error) {
+	e, ok := r.entries[name]
+	if !ok {
+		return Entry[T]{}, &UnknownError{What: r.what, Name: name, Known: r.Names()}
+	}
+	return e, nil
+}
+
+// Names lists the names the registry knows, in order.
+func (r *Registry[T]) Names() []string {
+	return slices.Sorted(maps.Keys(r.entries))
+}
+
+// Entries lists the entries in name order.
+func (r *Registry[T]) Entries() []Entry[T] {
+	out := make([]Entry[T], 0, len(r.entries))
+	for _, name := range r.Names() {
+		out = append(out, r.entries[name])
+	}
+	return out
+}
+
+// UnknownError is a name this engine does not know, with every name it does.
+type UnknownError struct {
+	What  string   // what was looked up: "event kind", "churn model", "parameter"
+	Name  string   // the name asked for
+	Known []string // what this engine knows, in order
+}
+
+func (e *UnknownError) Error() string {
+	known := "none"
+	if len(e.Known) > 0 {
+		known = strings.Join(e.Known, ", ")
+	}
+	return fmt.Sprintf("unknown %s %q; this engine knows: %s", e.What, e.Name, known)
+}
+
+// The Go interfaces each registry's implementations satisfy. The methods
+// through which the simulation calls the entries are settled with the
+// entries themselves (W3-a); until then only the segment kinds and the trait
+// models, which the framework checks, carry methods.
+type (
+	// Component is a box kind (`server`, `database`).
+	Component interface{}
+	// SegmentKind is a kind of customer segment (`self_serve`). It lists the
+	// traits a segment of its kind has and the models it accepts for each.
+	SegmentKind interface {
+		Traits() []TraitRule
+	}
+	// TraitModel is a model of one segment trait (`churn: linear_hazard`).
+	TraitModel interface {
+		Trait() string
+	}
+	// Action is a player action on a box (`restart`, `resize`).
+	Action interface{}
+	// EventKind is a scripted event's kind (`crash`).
+	EventKind interface{}
+	// EventTiming is how an event's tick is set (`at`, `window`).
+	EventTiming interface{}
+	// Objective is a scenario objective (`survive`).
+	Objective interface{}
+	// Sensor is a source of observables on a box (`host_metrics_basic`).
+	Sensor interface{}
+	// NoticeKind is a kind of notice the engine emits.
+	NoticeKind interface{}
+	// LedgerEntryKind is a kind of ledger entry the engine writes.
+	LedgerEntryKind interface{}
+)
+
+// The segment traits (MS §10.5, "Segment traits are models").
+const (
+	TraitActivity     = "activity"
+	TraitJourney      = "journey"
+	TraitSatisfaction = "satisfaction"
+	TraitChurn        = "churn"
+	TraitAcquisition  = "acquisition"
+	TraitBilling      = "billing"
+)
+
+// Traits lists the segment traits.
+var Traits = []string{TraitActivity, TraitJourney, TraitSatisfaction, TraitChurn, TraitAcquisition, TraitBilling}
+
+// TraitRule is what a segment kind says of one trait: whether a segment must
+// name its model, the models it accepts, and the model an omitted trait gets.
+type TraitRule struct {
+	Trait    string
+	Required bool
+	Models   []string
+	Default  string // an optional trait's model when omitted; empty for none
+}
+
+// Set is the engine's ten registries (MS §10.5).
+type Set struct {
+	Components       *Registry[Component]
+	SegmentKinds     *Registry[SegmentKind]
+	TraitModels      *Registry[TraitModel]
+	Actions          *Registry[Action]
+	EventKinds       *Registry[EventKind]
+	EventTimings     *Registry[EventTiming]
+	Objectives       *Registry[Objective]
+	Sensors          *Registry[Sensor]
+	NoticeKinds      *Registry[NoticeKind]
+	LedgerEntryKinds *Registry[LedgerEntryKind]
+}
+
+// NewSet makes the ten registries, empty.
+func NewSet() *Set {
+	return &Set{
+		Components:       New[Component]("component"),
+		SegmentKinds:     New[SegmentKind]("segment kind"),
+		TraitModels:      New[TraitModel]("trait model"),
+		Actions:          New[Action]("action"),
+		EventKinds:       New[EventKind]("event kind"),
+		EventTimings:     New[EventTiming]("event timing"),
+		Objectives:       New[Objective]("objective"),
+		Sensors:          New[Sensor]("sensor"),
+		NoticeKinds:      New[NoticeKind]("notice kind"),
+		LedgerEntryKinds: New[LedgerEntryKind]("ledger entry kind"),
+	}
+}
+
+// TraitModel returns the model a segment of that kind names for that trait,
+// refusing a kind, a trait or a model the kind does not accept with the list
+// of what it does.
+func (s *Set) TraitModel(kind, trait, model string) (Entry[TraitModel], error) {
+	k, err := s.SegmentKinds.Lookup(kind)
+	if err != nil {
+		return Entry[TraitModel]{}, err
+	}
+	rules := k.Impl.Traits()
+	i := slices.IndexFunc(rules, func(r TraitRule) bool { return r.Trait == trait })
+	if i < 0 {
+		var known []string
+		for _, r := range rules {
+			known = append(known, r.Trait)
+		}
+		slices.Sort(known)
+		return Entry[TraitModel]{}, &UnknownError{What: kind + " trait", Name: trait, Known: known}
+	}
+	if !slices.Contains(rules[i].Models, model) {
+		return Entry[TraitModel]{}, &UnknownError{What: trait + " model", Name: model, Known: sorted(rules[i].Models)}
+	}
+	return s.TraitModels.Lookup(model)
+}
+
+// CheckComplete checks every registered entry of the ten registries: its
+// parameter specification declared and valid, its implementation present,
+// every documentation field written; and each segment kind's trait rules
+// against the trait models. Any test can run it; it returns every problem.
+func (s *Set) CheckComplete() error {
+	var errs []error
+	errs = append(errs, checkEntries(s.Components)...)
+	errs = append(errs, checkEntries(s.SegmentKinds)...)
+	errs = append(errs, checkEntries(s.TraitModels)...)
+	errs = append(errs, checkEntries(s.Actions)...)
+	errs = append(errs, checkEntries(s.EventKinds)...)
+	errs = append(errs, checkEntries(s.EventTimings)...)
+	errs = append(errs, checkEntries(s.Objectives)...)
+	errs = append(errs, checkEntries(s.Sensors)...)
+	errs = append(errs, checkEntries(s.NoticeKinds)...)
+	errs = append(errs, checkEntries(s.LedgerEntryKinds)...)
+	errs = append(errs, s.checkTraits()...)
+	return errors.Join(errs...)
+}
+
+func checkEntries[T any](r *Registry[T]) []error {
+	var errs []error
+	for _, e := range r.Entries() {
+		fail := func(err error) { errs = append(errs, fmt.Errorf("%s %q: %w", r.what, e.Name, err)) }
+		if e.Params == nil {
+			fail(errors.New("no parameter specification (NoParams for none)"))
+		}
+		for _, err := range e.Params.Validate() {
+			fail(err)
+		}
+		if any(e.Impl) == nil {
+			fail(errors.New("no implementation"))
+		}
+		for _, err := range e.Doc.missing() {
+			fail(err)
+		}
+	}
+	return errs
+}
+
+func (s *Set) checkTraits() []error {
+	var errs []error
+	for _, m := range s.TraitModels.Entries() {
+		if m.Impl != nil && !slices.Contains(Traits, m.Impl.Trait()) {
+			errs = append(errs, fmt.Errorf("trait model %q: unknown trait %q", m.Name, m.Impl.Trait()))
+		}
+	}
+	for _, k := range s.SegmentKinds.Entries() {
+		if k.Impl == nil {
+			continue // reported by checkEntries
+		}
+		fail := func(format string, args ...any) {
+			errs = append(errs, fmt.Errorf("segment kind %q: "+format, append([]any{k.Name}, args...)...))
+		}
+		rules := k.Impl.Traits()
+		if len(rules) == 0 {
+			fail("no traits")
+		}
+		seen := map[string]bool{}
+		for _, r := range rules {
+			if !slices.Contains(Traits, r.Trait) {
+				fail("unknown trait %q", r.Trait)
+				continue
+			}
+			if seen[r.Trait] {
+				fail("trait %q listed twice", r.Trait)
+			}
+			seen[r.Trait] = true
+			if len(r.Models) == 0 {
+				fail("trait %q accepts no model", r.Trait)
+			}
+			for _, name := range r.Models {
+				m, err := s.TraitModels.Lookup(name)
+				switch {
+				case err != nil:
+					fail("trait %q: %v", r.Trait, err)
+				case m.Impl != nil && m.Impl.Trait() != r.Trait:
+					fail("trait %q accepts %q, a %s model", r.Trait, name, m.Impl.Trait())
+				}
+			}
+			if r.Required && r.Default != "" {
+				fail("trait %q: required, yet with a default model", r.Trait)
+			}
+			if r.Default != "" && !slices.Contains(r.Models, r.Default) {
+				fail("trait %q: default model %q not among those accepted", r.Trait, r.Default)
+			}
+		}
+	}
+	return errs
+}

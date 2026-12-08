@@ -1,7 +1,8 @@
 ---
 id: rule_unknown_rejected_with_known_list
 status: DRAFT
-dependents: []
+dependents:
+  - [[module_registry]]
 priority: 2
 human_name: Anything unknown is rejected with what is known
 type: RULE

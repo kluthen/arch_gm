@@ -1,0 +1,10 @@
+# Refused: an alias (*name) repeats an anchored node, and so is its anchor.
+format: archgm/scenario
+version: 1
+events:
+  - id: night-crash
+    kind: crash
+    timing: &night {at: "2027-01-12T02:00:00Z"}
+  - id: day-crash
+    kind: crash
+    timing: *night

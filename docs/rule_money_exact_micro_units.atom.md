@@ -5,7 +5,8 @@ version: 0.1
 priority: 2
 human_name: Money is exact, in micro-units
 tags: [v0.1, economy, money]
-dependents: []
+dependents:
+  - [[module_money]]
 type: RULE
 layer: BUSINESS
 parents:

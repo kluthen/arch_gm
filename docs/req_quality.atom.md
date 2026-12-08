@@ -17,6 +17,7 @@ dependents:
   - [[rule_golden_replays]]
   - [[rule_targeted_tests_every_push]]
   - [[rule_whole_game_checks_by_hand]]
+  - [[specification_make_targets]]
 ---
 
 # Quality: tests to the point, CI, whole-game checks

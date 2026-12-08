@@ -7,7 +7,8 @@ parents:
   - [[req_scenario_contract]]
 type: RULE
 human_name: A scenario is bounded before it is parsed
-dependents: []
+dependents:
+  - [[api_strict_yaml_reader]]
 layer: BUSINESS
 version: 0.1
 ---

@@ -9,7 +9,10 @@ type: REQUIREMENT
 layer: BUSINESS
 priority: 2
 human_name: One development environment
-dependents: []
+dependents:
+  - [[specification_development_container]]
+  - [[specification_make_targets]]
+  - [[specification_toolchain_pins]]
 ---
 
 # One development environment

@@ -4,7 +4,8 @@ status: DRAFT
 tags: [v0.1, economy, money]
 parents:
   - [[req_economy]]
-dependents: []
+dependents:
+  - [[module_money]]
 version: 0.1
 priority: 2
 type: RULE

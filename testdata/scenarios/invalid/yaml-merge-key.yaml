@@ -1,0 +1,10 @@
+# Refused: a merge key (<<) copies another mapping's fields in.
+format: archgm/scenario
+version: 1
+events:
+  - id: day-crash
+    kind: crash
+    timing:
+      window:
+        <<: {from: "2027-01-20T09:00:00Z"}
+        to: "2027-01-20T14:00:00Z"

@@ -2,3 +2,11 @@
 .agent/
 # playtest sandboxes
 .playtest/
+# build output
+bin/
+# the local server's games and saves
+.archgm/
+# state snapshots (a load cache, never committed)
+*.snap
+# atd audit's cache
+docs/.atd_audit.db

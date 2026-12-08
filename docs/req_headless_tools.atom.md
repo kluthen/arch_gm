@@ -5,7 +5,8 @@ priority: 1
 human_name: The headless tools
 parents:
   - [[req_engine_api]]
-dependents: []
+dependents:
+  - [[module_cli_commands]]
 type: REQUIREMENT
 version: 0.1
 tags: [v0.1, api, cli, author]

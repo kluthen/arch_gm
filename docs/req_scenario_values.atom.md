@@ -6,7 +6,8 @@ human_name: Scenario value syntax
 tags: [v0.1, scenario-format]
 parents:
   - [[req_scenario_contract]]
-dependents: []
+dependents:
+  - [[entity_parameter_specification]]
 type: REQUIREMENT
 layer: BUSINESS
 priority: 1

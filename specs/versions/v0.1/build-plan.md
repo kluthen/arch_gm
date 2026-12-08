@@ -1,6 +1,14 @@
 # v0.1 — Build plan
 
-Status: v3 (2026-12-08): the owner's last rulings written in: one
+Status: v6 (2026-12-08): wave 1's corrections for wave 2 on: chunk 4
+depended on 2 too; the `utc_offset` parameter type in chunk 6, the
+reader's codes and `<<` values noted there; the version constants'
+move in chunk 12; writes in spec D78, D79. v5: `Exp`'s accuracy test held to the exact value
+and within two units of `math.Exp` (chunk 2), and wave 1's stale
+"no code yet" note fixed; writes in spec D77. v4: wave 1's preflight
+corrections written in
+(chunks 1, 2, 4 and 5: atoms, the rules-test fixtures, the capture atom
+IDs). v3: the owner's last rulings written in: one
 platform and no ARM (chunk 3 dropped, chunk 2 reshaped), the
 development container (chunk 1), the game image (new chunk 32, wave 9),
 base images vetted (G8); writes in spec D74–D76. v2, which wrote in
@@ -16,11 +24,13 @@ master spec's [definition of done](master-spec.md#21-definition-of-done).
 
 ## Read first
 
-- **There is no code yet.** The repository holds the spec tree, the
-  input record (`docs/`), the UI/UX tree and `tools/gen-sources.py`.
-  Every chunk's **Files** line is the path the master spec's layout
-  (§5.1) gives it, not a claim about existing code; the chunk owner may
-  split a file further and records it.
+- **Code exists from chunk 1 on** (the module, the toolchain pins, the
+  Makefile, CI, the development container and the `archgm` command
+  skeleton in `cmd/archgm`, `internal/cli`). A chunk's **Files** line
+  is the path the master spec's layout (§5.1) gives it; for a package
+  no merged chunk has built yet it is that path, not a claim about
+  existing code. The chunk owner may split a file further and records
+  it.
 - **The master spec is authoritative**, and the topic drafts in `specs/`
   feed it. Where the plan and the spec differ, the spec wins and the
   plan is corrected (spec-writer).
@@ -54,7 +64,7 @@ master spec's [definition of done](master-spec.md#21-definition-of-done).
 | G2 | **Intent ingestion.** `documentalist` ingests the master spec and its access model into ATD (skill `atd-spec-ingestion`): the v0.1 BUSINESS atoms, the **CONTRACT atom, initiated with v0.1** (the owner's wish, review.md §6, "on the vision"), the VISION atom `vision_arch_gm` checked against v0.1. Wave 1's preflight needs these atoms. | documentalist | wave 1 | done (2026-12-08: 161 BUSINESS atoms, `contract_arch_gm` 0.1.0 draft) |
 | G7 | **Host prerequisites on the reference machine** (`armenelos`), before wave 1: network access for `GOTOOLCHAIN=auto` to fetch go1.27.4 (the host's `go` is 1.24.4), or go1.27.4 installed by hand, checked by `go version` inside the module once chunk 1 has written `go.mod`; Docker with buildx for the development container (chunk 1) and the game image (chunk 32, the release gate), present (Docker 29.10, buildx 0.39, the user in the `docker` group). No QEMU (spec D74). | owner | wave 1 | done (2026-12-08: `go version` under a `go 1.27` / `toolchain go1.27.4` module gives go1.27.4 linux/amd64, fetched automatically; Docker 29.10 with buildx present; QEMU no longer needed) |
 | G8 | **Base images vetted** (skill `dependency-check`, preflight): `golang:1.27.4-trixie` (linux/amd64; the development container and the image's build stage) and `gcr.io/distroless/static-debian13:nonroot` (the image's runtime), each at its current digest, which the chunk then pins; a post-change check after chunk 1 and after chunk 32, `.tech` brought up to date. | security-advisor | wave 1 (golang), chunk 32 (distroless) | done (2026-12-08, security-advisor; pins below, `.tech` updated) |
-| G3 | **Dependency post-change check** after wave 1, which creates `go.mod` and adds the one outside module (skill `dependency-check`, post-change): the resolved `go.mod`/`go.sum` against MS §5.3 and §5.5 (`toolchain go1.27.4`, `go.yaml.in/yaml/v4` v4.0.0); `.tech` brought up to date (the lockfile exists, the Go platform's source line). A module added by any later chunk gets its own preflight and post-change check (skill `dependency-gating-protocol`). | security-advisor | wave 1's merge into `main` | open |
+| G3 | **Dependency post-change check** after wave 1, which creates `go.mod` and adds the one outside module (skill `dependency-check`, post-change): the resolved `go.mod`/`go.sum` against MS §5.3 and §5.5 (`toolchain go1.27.4`, `go.yaml.in/yaml/v4` v4.0.0); `.tech` brought up to date (the lockfile exists, the Go platform's source line). A module added by any later chunk gets its own preflight and post-change check (skill `dependency-gating-protocol`). | security-advisor | wave 1's merge into `main` | done (2026-12-08, 1439ae4: go.mod/go.sum match MS §5.3, §5.5 and sum.golang.org; no advisory on yaml/v4 v4.0.0, go1.27.4 or the two CI actions; `.tech` updated) |
 | G4 | **CI runs on GitHub.** The owner pushes `main` once wave 1 has merged; `ci.yml` runs green (`lint`, `test`, `generated`, `devcontainer`). Each later wave's run is noted in the wave log after the owner's push. | owner | the release gate (items 5, 6 say "in CI") | open |
 | G5 | **The LLM acceptance runs.** The game master's run (chunk 30) and the playtest (chunk 31) cost time and money (MS §16.3): they start on the owner's go-ahead, given when wave 9 starts. | owner | chunks 30, 31 | open |
 | G6 | **The owner's end review of the delegated calls** (review.md §7 and §8). A call the owner changes becomes a ruling (`decisions.md`) and a plan revision; nothing waits on it before the release gate. | owner | the release gate | open |
@@ -81,7 +91,7 @@ before the `@` so `make check-env` still reads it):
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 4, 5 (chunk 3 dropped) | G1, G2, G7, G8 | planned |
+| 1 | 1, 2, 4, 5 (chunk 3 dropped) | G1, G2, G7, G8 | merged (2026-12-08) |
 | 2 | 6, 7, 8, 9 | wave 1, G3 | planned |
 | 3 | 10, 11, 12 | wave 2 | planned |
 | 4 | 13, 14, 15, 16 | wave 3 | planned |
@@ -92,7 +102,8 @@ before the `@` so `make check-env` still reads it):
 | 9 | 30, 31, 32 | wave 8, G5 (chunks 30, 31), G8 (chunk 32) | planned |
 
 In-wave edges, each a chain of two whose interface a capture fixes in
-the wave preflight: wave 1, 1 → 2, 4, 5 (W1-a); wave 3, 10 → 11
+the wave preflight: wave 1, 1 → 2, 4, 5 (W1-a), and 2 → 4, found
+during the build (chunk 4 waited for chunk 2's merge); wave 3, 10 → 11
 (W3-a); wave 4, 13 → 14 (W4-a); wave 5, 17 → 18, 19 (W5-a); wave 6,
 20 → 21, 23 (W6-a); wave 7, 24 → 25, 26 (W7-a); wave 8, 27 → 28, 29
 (W8-a); wave 9, 30 → 31 (W9).
@@ -100,7 +111,7 @@ the wave preflight: wave 1, 1 → 2, 4, 5 (W1-a); wave 3, 10 → 11
 ```
 w1   1 ← G7, G8
      1 ──┬─ 2 (detmath, rng, money)
-         ├─ 4 (registry)
+         ├─ 4 (registry) ← 2
          └─ 5 (strict YAML)
 w2   6 scenario ← 2,4,5    7 flow ← 2    8 customers ← 2,4    9 ledger ← 2,4
 w3   10 content ← 4,6,7,8,9  →  11 sim core ← 6,7,8,9,10      12 save ← 6
@@ -190,7 +201,13 @@ every wave holds one link of it.
 
 ### Chunk 1 — Repository, toolchain and CI
 
-Status: planned
+Status: merged (w1, 0fea2da)
+Record: 3d305b3, merged 0fea2da. No deviation from the spec. Calls:
+`check-env` lives in `tools/check-env.sh`; the target variables are set
+with `?=` so a stray value is refused; `make test` skips `-race` for
+`SIM_PKGS`; `EngineVersion`/`APIVersion` sit in `internal/cli` for now and
+move below `cli` when `save` or the API needs them; CI actions pinned by
+commit (checkout v7.0.1, setup-go v7.1.0), vetted at G3.
 Wave: 1
 Depends on: G1, G2, G7
 Architecture capture: W1-a: the repository and build interface: module
@@ -199,7 +216,10 @@ set (simulation, presentation or neither) and the dependency direction
 (MS §5.1); the Makefile targets; the CLI's command table (one file per
 command under `internal/cli/`, registered in `commands.go`, exit
 statuses 0, 1, 2); the CI jobs; the development container and
-`check-env`'s pins (MS §5.5, §5.6).
+`check-env`'s pins (MS §5.5, §5.6). Captured as `module_internal_packages`,
+`specification_package_dependencies`, `specification_make_targets`,
+`specification_toolchain_pins`, `specification_development_container`,
+`specification_ci_jobs`, `module_cli_commands`.
 
 - Goal: an empty, buildable module pinned to Go 1.27 and to
   linux/amd64 at `GOAMD64=v1`, the `archgm` binary with `version`, the
@@ -225,7 +245,9 @@ statuses 0, 1, 2); the CI jobs; the development container and
   (sessions are not games, read `specs/README.md` first, build and test
   through `make` on the host, the devcontainer describing the toolchain,
   generated files never edited by hand; the list itself grows with the
-  chunks that generate). Out: `golden`, `bench`, `whole-game` targets
+  chunks that generate), added beside the existing `## Words`,
+  `## Declared intent` and `## Dependency security` sections, which it
+  leaves intact. Out: `golden`, `bench`, `whole-game` targets
   (chunks 18, 16, 23); `whole-game.yml` (chunk 23); the platform
   constraint and the lint's build at `GOAMD64=v3` (chunk 2); the game
   image (chunk 32); any game code.
@@ -244,11 +266,12 @@ statuses 0, 1, 2); the CI jobs; the development container and
   [17.3](master-spec.md#173-what-done-means-for-a-change); items 5, 6
   (their CI part), 24 (the development container).
 - Atoms: `vision_arch_gm`, `contract_arch_gm`, `req_quality`,
-  `req_development_environment`,
+  `req_development_environment`, `req_headless_tools`,
+  `req_generated_references`,
   `rule_targeted_tests_every_push`, `rule_ci_never_gated_on_wall_clock`,
   `rule_change_definition_of_done`, `rule_one_engine_one_binary`.
-- Revisions: the development environment's atom from spec D75, if the
-  ingestion (G2's follow-up) has created it by then.
+- Revisions: none (`req_development_environment`, from spec D75, already
+  exists).
 - Done when:
   - `make build` produces `bin/archgm`; `archgm version` prints the
     engine and API versions; an unknown command exits 2 with usage;
@@ -267,7 +290,14 @@ statuses 0, 1, 2); the CI jobs; the development container and
 
 ### Chunk 2 — Numeric foundations: detmath, rng, money
 
-Status: planned
+Status: merged (w1, b235f70)
+Record: 2a a0b71ab, 2b 2563b6e, merged b235f70. Exp's test differed from
+the spec (one ulp of `math.Exp` cannot hold on amd64): ruled as spec D77
+(0ca080e), no code change. Calls: `detmath.CheckFinite` returns a
+`*NonFiniteError` (added file `finite.go`); the rules test also refuses dot
+imports of `math` and `time`, and covers `time.Since`/`time.Until`;
+`money.Parse` takes the field's range from its caller; the currency list is
+ISO 4217 list one (2026-09-17) without fund codes.
 Wave: 1
 Depends on: 1
 Architecture capture: W1-b: `detmath`'s contract (`Exp`, a copy of the
@@ -276,15 +306,17 @@ test and its two package sets, which each new simulation or
 presentation package's chunk extends); `rng`'s streams (keyed by string, `seed XOR
 FNV-1a-64(key)`, SplitMix64 seeding, Lemire's bounded draw); `money`'s
 representation (micro-units in `int64`, exact decimal parsing, display,
-the range constants).
+the range constants). Captured as `module_detmath`,
+`specification_determinism_rules_test`, `module_rng`, `module_money`.
 
 - Goal: the three leaf packages every model computes with, exact and
   deterministic on the supported platform, and the guards of MS §6.5.
 - Scope: in: `detmath.Exp`, a copy of the standard library's portable
   `exp` (go1.27.4's `src/math/exp.go`, with its licence notice); a
   check of go1.27.4's `src/math` that `Exp` is still the only function
-  picking its code by processor on amd64, recorded in the wave log (a
-  second one found goes to spec-writer before wave 2); the platform
+  whose result depends on the processor on amd64, recorded in the
+  wave log (a second one found goes to spec-writer before wave 2); the
+  platform
   constraint (`internal/detmath/platform*.go`: a build for another
   system, architecture or `GOAMD64` level fails with a message naming
   the requirement) and the lint's build at `GOAMD64=v3`, which must
@@ -311,18 +343,21 @@ the range constants).
   [17.1](master-spec.md#171-test-layers); items 4, 5.
 - Atoms: `vision_arch_gm`, `contract_arch_gm`,
   `req_deterministic_simulation`, `rule_seeded_random_streams`,
-  `rule_money_exact_micro_units`, `rule_single_currency_label`.
+  `rule_money_exact_micro_units`, `rule_single_currency_label`,
+  `rule_hosting_prorated_to_the_second`, `req_scenario_values`,
+  `rule_targeted_tests_every_push`.
 - Revisions: none.
 - Done when:
-  - `Exp` is within one unit in the last place of `math.Exp` over a
-    sweep of the models' range, and returns fixed expected bits on a
-    fixed sample of inputs;
+  - over a sweep of the models' range (within ±700, where `math.Exp`
+    is finite), `Exp` is within one unit in the last place of `e^x`
+    computed in high precision and within two units of `math.Exp`, and
+    it returns fixed expected bits on a fixed sample of inputs;
   - a build at `GOAMD64=v3`, or for `GOARCH=arm64`, fails with the
     requirement's message, and `make lint` runs that check;
   - the rules test flags a fixture for each thing it refuses (a
-    `math/rand` import, a `math.Exp` call, a `go` statement and a
-    `time.Now` call in a simulation package) and passes the three
-    packages;
+    `math/rand`, a `math/rand/v2` and an `unsafe` import, a `math.Exp`
+    call, and, in a simulation package, a `go` statement and a
+    `time.Now` call) and passes the three packages;
   - the PRNG matches its fixed vectors; Lemire's bounds hold;
   - money parsing refuses a seventh decimal, an exponent and an
     out-of-range amount; pro-rating is exact to the micro-unit over 28-,
@@ -341,14 +376,23 @@ the platform constraint and the rules test (MS §6.5).
 
 ### Chunk 4 — The registry framework
 
-Status: planned
+Status: merged (w1, ccc27fc)
+Record: fed02e0, merged ccc27fc. No deviation from the spec. It needed
+chunk 2b (`money`) for the money parameter type, a dependency the plan did
+not list; it waited for chunk 2's merge. Test file split in two
+(`registry_test.go`, `params_test.go`). Calls: bounds and defaults written
+as file text; a duration's unit sets its resolution (`ms` for latencies
+only); a list holds scalars or parameter blocks (for `steps[]`); the game
+master's guidance is `WhenToUse` and `TypicalValues`.
 Wave: 1
-Depends on: 1
+Depends on: 1, 2 (2b's `money.Parse` and `money.Amount`, for the
+money parameter type)
 Architecture capture: W1-d: the registry entry contract (MS §10.5,
 items 1 to 4): a unique name, a typed parameter specification (type,
 unit, range, default, required), the implementation behind each
 registry's Go interface, the documentation fields; the "unknown …; this
-engine knows: …" error.
+engine knows: …" error. Captured as `module_registry`,
+`entity_parameter_specification`.
 
 - Goal: every type a scenario can name is a registry entry with its
   parameters and documentation, so the schema and the agents'
@@ -356,7 +400,8 @@ engine knows: …" error.
 - Scope: in: the ten registries of MS §10.5 as typed lists; the
   parameter specification and its validation of a parameter block
   (types integer, decimal, money, duration, instant, identifier, enum,
-  list; ranges; defaults filled; required fields); the documentation
+  list; a ninth, `utc_offset`, comes with chunk 6, spec D78; ranges;
+  defaults filled; required fields); the documentation
   fields and a completeness check any test can run over every
   registered entry; lookups that list what the engine knows. Out: the
   v0.1 entries themselves (chunk 10); rendering the catalogue
@@ -369,7 +414,8 @@ engine knows: …" error.
   `rule_registry_entry_contract`,
   `rule_incompatible_change_means_new_entry`,
   `rule_segment_traits_are_models`,
-  `rule_unknown_rejected_with_known_list`.
+  `rule_unknown_rejected_with_known_list`, `req_scenario_values`,
+  `rule_scenario_schema_generated`, `req_generated_references`.
 - Revisions: none.
 - Done when:
   - a parameter block is checked against its specification (each type,
@@ -381,12 +427,20 @@ engine knows: …" error.
 
 ### Chunk 5 — The strict YAML reader
 
-Status: planned
+Status: merged (w1, 81f2165)
+Record: 3235b00, merged 81f2165. No deviation from the spec. Depth 32 is
+enforced by the reader's walk (spec D70's fallback): `loaderlimits` counts
+flow and block nesting apart, so 20 + 20 mixed levels pass
+`DepthValue(32)`; the plugin stays on as the parser's outer limit (64 in
+one style). Calls: `Read`/`ReadFrom`, nodes keep the `yaml.Node` and compute
+their path from parent pointers; refusal codes `too_large`, `too_deep`,
+`yaml_*` (chunk 6 may rename them with W2-a); at most 100 refusals.
 Wave: 1
 Depends on: 1
 Architecture capture: W1-e: the reader's output (the YAML node tree,
 each node with its line and its path) that the scenario decoder
-consumes, and the limits it enforces before any decoding.
+consumes, and the limits it enforces before any decoding. Captured as
+`api_strict_yaml_reader`.
 
 - Goal: untrusted YAML is bounded and reduced to the safe subset before
   anything decodes it.
@@ -428,15 +482,28 @@ Depends on: 2, 4, 5
 Architecture capture: W2-a: the scenario's Go types; its canonical
 JSON (keys in schema order, defaults filled in, numbers as decimal
 strings) and the scenario hash; the finding document of validator
-stages 1 to 3 (code, path, line).
+stages 1 to 3 (code, path, line), which settles the codes of chunk 5's
+reader refusals (`too_large`, `too_deep`, `yaml_syntax`, `yaml_empty`,
+`yaml_multiple_documents`, `yaml_anchor`, `yaml_alias`,
+`yaml_merge_key`, `yaml_explicit_tag`, `yaml_duplicate_key`,
+`yaml_too_many_refusals`): kept, or renamed in `reader.go` and its
+fixtures by this chunk; the registry's ninth parameter type
+`utc_offset` (spec D78): its syntax and range (MS §10.3), its Go value
+(whole minutes, an `int`), its canonical text (`+HH:MM`) and its schema
+form.
 
 - Goal: a scenario file becomes a typed, checked Go value with a
   canonical form and a hash, or is refused loudly with its line and
   path.
 - Scope: in: the types of MS §10.4; the values of §10.3 (identifiers
   and the reserved names, decimals read from their text, money,
-  durations, instants); decoding from chunk 5's tree with unknown
-  fields refused; a scenario given as JSON (1 MiB, unknown fields and
+  durations, instants, UTC offsets); the parameter type `utc_offset`
+  added to `internal/registry/params.go` (spec D78), so `self_serve`'s
+  `utc_offset` is checked through the registry; decoding from chunk 5's
+  tree with unknown fields refused (a plain `<<` in value position
+  reaches the decoder tagged `!!merge`, not `!!str`: it is read as the
+  text `<<` where text is expected, never refused as a merge key); a
+  scenario given as JSON (1 MiB, unknown fields and
   trailing data refused); `format` and `version` (the "newer than this
   engine" message); trait and parameter blocks checked through the
   registries; canonical JSON and SHA-256; stage 3's checks (§12.1),
@@ -448,7 +515,9 @@ stages 1 to 3 (code, path, line).
 - Files: `internal/scenario/types.go`, `internal/scenario/values.go`,
   `internal/scenario/decode.go`, `internal/scenario/canonical.go`,
   `internal/scenario/semantics.go`, `internal/scenario/schema.go`,
-  their tests, `internal/cli/schema.go`,
+  their tests, `internal/registry/params.go` and its test,
+  `internal/scenario/reader.go` and `testdata/scenarios/invalid/yaml-*`
+  only if W2-a renames the refusal codes, `internal/cli/schema.go`,
   `schema/scenario-v1.schema.json`, `testdata/scenarios/valid/`,
   `testdata/scenarios/invalid/`, `Makefile`.
 - Spec sections: [10.1](master-spec.md#101-authoring-format-and-schema),
@@ -464,7 +533,8 @@ stages 1 to 3 (code, path, line).
   `rule_scenario_canonical_json`, `rule_scenario_format_version`,
   `rule_unknown_rejected_with_known_list`,
   `rule_scenario_schema_generated`, `rule_real_utc_calendar`.
-- Revisions: none.
+- Revisions: `req_scenario_values` (the UTC offset value),
+  `entity_parameter_specification` (the ninth type, `utc_offset`).
 - Done when:
   - the §10.4 example loads (with test registry entries until chunk 10)
     and `load(canonical(s)) = s`;
@@ -472,10 +542,13 @@ stages 1 to 3 (code, path, line).
     finding (path, line, code);
   - a newer format version and an unknown kind, model or field are
     refused with the list of what the engine knows;
+  - a UTC offset without its sign, past `-12:00` or `+14:00`, with
+    minutes over 59, or written `-00:00` is refused;
   - the committed schema equals the generated one.
 - Verification: chunk checks.
-- Split rule: 6a types, values, decoding, JSON input, canonical JSON
-  and the hash; 6b stage 3's checks, the schema and `archgm schema`,
+- Split rule: 6a types, values (the `utc_offset` type included),
+  decoding, JSON input, canonical JSON and the hash; 6b stage 3's
+  checks, the schema and `archgm schema`,
   the fixtures per rule.
 
 ### Chunk 7 — The flow model
@@ -532,7 +605,9 @@ Depends on: 2, 4
 Architecture capture: W2-c: a segment's trait models behind their
 registry interfaces (activity, satisfaction, churn, acquisition; the
 journey and billing as data) and the minute inputs struct, kept able
-to grow (MS §19, v0.5's row).
+to grow (MS §19, v0.5's row); the segment's UTC offset taken as whole
+minutes (an `int`, as W2-a gives it), so `customers` needs no
+`registry` value.
 
 - Goal: the v0.1 satisfaction, churn and acquisition of one self-serve
   segment, minute by minute, with whole customers counted by cause.
@@ -752,7 +827,9 @@ Status: planned
 Wave: 3
 Depends on: 6
 Architecture capture: W3-c: the save document's Go type and JSON
-(§15.1) and its schema.
+(§15.1) and its schema; the leaf package `internal/version` (spec D79):
+the engine and API version constants, importing nothing, read by
+`cli`, `save` and every later package that writes or checks a version.
 
 - Goal: a save is read and written exactly, strictly and atomically.
 - Scope: in: the document of §15.1 (status `in_progress` or `ended`,
@@ -761,16 +838,19 @@ Architecture capture: W3-c: the save document's Go type and JSON
   data refused); the atomic write (write, then rename);
   `archgm schema save` and its committed schema. `save` holds documents
   and their files only, and imports neither `session` nor anything
-  above it (MS §5.1). Out: replay (chunks 17, 18, in `session`), the
-  snapshot file (chunk 19).
+  above it (MS §5.1); `EngineVersion` and `APIVersion` moved from
+  `internal/cli/version.go` to `internal/version` (spec D79), `cli`
+  reading them there, since `save` must not import `cli`. Out: replay
+  (chunks 17, 18, in `session`), the snapshot file (chunk 19).
 - Files: `internal/save/document.go`, `internal/save/io.go`,
-  `internal/save/document_test.go`, `internal/cli/schema.go`,
+  `internal/save/document_test.go`, `internal/version/version.go`,
+  `internal/cli/version.go`, `internal/cli/schema.go`,
   `schema/save-v1.schema.json`.
 - Spec sections: [15.1](master-spec.md#151-the-save-document),
   [14.6](master-spec.md#146-http) (Limits); items 9, 14.
 - Atoms: `vision_arch_gm`, `req_save_and_replay`,
   `rule_save_document_contents`, `rule_save_input_bounded`.
-- Revisions: none.
+- Revisions: `module_internal_packages` (the package `version`).
 - Done when:
   - a save round-trips byte for byte;
   - an oversized save, an unknown field and trailing data are refused;

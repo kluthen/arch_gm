@@ -1,0 +1,8 @@
+{
+	"name": "arch_gm",
+	"build": {
+		"dockerfile": "Dockerfile",
+		"options": ["--platform=linux/amd64"]
+	},
+	"runArgs": ["--platform=linux/amd64"]
+}

@@ -9,7 +9,9 @@ parents:
   - [[req_scenario_contract]]
 type: RULE
 version: 0.1
-dependents: []
+dependents:
+  - [[entity_parameter_specification]]
+  - [[module_registry]]
 ---
 
 # What every registry entry carries

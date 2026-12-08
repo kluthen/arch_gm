@@ -8,7 +8,10 @@ reviews (the business mechanics and the whole spec); **settled
 approved for the build plan under the owner's delegation; **revised
 2026-12-08** on the owner's last rulings: one supported platform,
 x86-64 Linux, with no ARM support (section 6.5), a development
-container, and a Dockerfile for the whole game (sections 5.6, 5.7).
+container, and a Dockerfile for the whole game (sections 5.6, 5.7);
+`Exp`'s accuracy test corrected during the build (sections 6.5, 17.1);
+the UTC offset made a value of the format (sections 10.3, 11.2) and the
+versions given a package of their own (section 5.1), after wave 1.
 This document is
 the authoritative v0.1 specification; the topic drafts it was built from
 feed it and no longer override it. Companions: the
@@ -206,6 +209,7 @@ internal/
   customers/                 segments and their trait models                            (simulation)
   ledger/                    journal, usage meters, billing                             (simulation)
   registry/                  the registry framework: entries, parameter specs, docs
+  version/                   the engine and API versions (constants; imports nothing)
   content/                   v0.1's registry entries, one file per entry               (simulation)
   scenario/                  format types, strict YAML loader, canonical JSON, schema generation
   validate/                  validator stages and report                               (presentation)
@@ -527,13 +531,14 @@ listed in section 5.1.
 2. **`Exp` comes from `internal/detmath`, never `math.Exp`.** On x86-64,
    `math.Exp` picks its code when the program starts: with the AVX and
    FMA extensions it uses fused multiply-adds, without them it does not
-   (Go's source, checked on 1.24; to be checked again on the pinned
-   toolchain), so two x86-64 machines, or one machine and a virtual
-   machine that hides those extensions, can disagree on its last bit.
-   `detmath.Exp` is a copy of the standard library's portable `exp`,
-   plain Go with its licence notice, so it returns the same bits on every
-   x86-64 processor. No other `math` function picks its code by
-   processor on x86-64; the models may use them.
+   (Go's source, checked on the pinned go1.27.4), so two x86-64
+   machines, or one machine and a virtual machine that hides those
+   extensions, can disagree on its last bit. `detmath.Exp` is a copy of
+   the standard library's portable `exp`, plain Go with its licence
+   notice, so it returns the same bits on every x86-64 processor. No
+   other `math` function gives a result that depends on the processor on
+   x86-64 (a few pick their code by processor, but every path gives the
+   exact result); the models may use them.
 3. **Integers for what is counted or paid:** money (micro-units, `int64`),
    customers (`int64`), ticks, durations, usage seconds. Floats hold
    rates, latencies, backlogs, utilisation and satisfaction.
@@ -1123,6 +1128,7 @@ plus the player's action log.
 | Integer | a YAML integer | within the parameter's range |
 | Duration | a string of integer-and-unit parts, units `ms`, `s`, `m`, `h`, `d` | `"90s"`, `"1h30m"`, `"3d"`; `ms` only where the parameter is a latency; otherwise whole seconds |
 | Instant | RFC 3339, UTC (`Z`), whole seconds | `"2027-01-20T10:30:00Z"`; must lie in `[start, end)` unless stated; `start` and `end` themselves on whole minutes |
+| UTC offset | a string `±HH:MM`, the sign always written | `"+01:00"`, `"-05:30"`; whole minutes, minutes 00–59, from `-12:00` to `+14:00`; `-00:00` refused (write `+00:00`) |
 | Text | a string (block scalars allowed) | `briefing`, labels, notes |
 
 ### 10.4 Structure
@@ -1324,7 +1330,7 @@ next size about $50. They are labelled game prices.
 ### 11.2 Segment kind `self_serve` and its trait models
 
 `self_serve` requires `initial_customers` (0–100,000), `price_per_month`
-(money), `utc_offset` (`±HH:MM`), and the traits `activity` and
+(money), `utc_offset` (a UTC offset, section 10.3), and the traits `activity` and
 `journey`. `satisfaction`, `churn`, `acquisition` and `billing` default to
 the v0.1 models with their defaults when omitted.
 
@@ -2551,7 +2557,7 @@ automated. Everything runs on the one supported platform (section 6.5).
 
 | Layer | What | Where | When |
 |---|---|---|---|
-| Unit | each package; the flow equations against **exact values** of the closed forms (M/M/1 `R = D/(1 − ρ)`, Erlang C from its definition), computed by a test helper in high precision, to a relative 1e−9; the research's rounded tables (R/S = 2, 5, 10, 20, 100 at ρ = 0.5…0.99) only as a sanity check; `detmath.Exp` against `math.Exp` to within one unit in the last place, and its exact bits on a fixed sample of inputs; PRNG fixed vectors (xoshiro256\*\*, SplitMix64, Lemire bounds); money parsing and pro-rating to the micro-unit, at the range limits; calendar billing across month lengths and leap years, a game starting on a 1st; the customer model's accumulators and causes | `internal/...` | every push |
+| Unit | each package; the flow equations against **exact values** of the closed forms (M/M/1 `R = D/(1 − ρ)`, Erlang C from its definition), computed by a test helper in high precision, to a relative 1e−9; the research's rounded tables (R/S = 2, 5, 10, 20, 100 at ρ = 0.5…0.99) only as a sanity check; `detmath.Exp` within one unit in the last place of `e^x` computed in high precision and within two of `math.Exp` (itself up to about 1.5 off on x86-64), and its exact bits on a fixed sample of inputs; PRNG fixed vectors (xoshiro256\*\*, SplitMix64, Lemire bounds); money parsing and pro-rating to the micro-unit, at the range limits; calendar billing across month lengths and leap years, a game starting on a 1st; the customer model's accumulators and causes | `internal/...` | every push |
 | Invariants | randomised checks over seeded inputs: backlog never negative or above `max_queue`; `p_admit`, `X`, `S` in `[0, 1]`; customers never negative; money conserved (balance = start + Σ entries); two states differing only in hidden fields give the same player view, the same actions listing and the same alert evaluations | `internal/...` | every push |
 | Loader fuzzing | Go fuzzing of the YAML loader and the canonical JSON round trip (`load(canonical(s)) = s`): the seed corpus on every push, fuzzing proper in the whole-game checks; the input limits (a file over its size cap, nesting past the depth limit, unknown JSON fields, data after the document) refused | `internal/scenario` | every push, whole-game |
 | Validator | a fixture per rule: `testdata/scenarios/invalid/<rule>.yaml` with its expected finding (path, line, message code); valid fixtures with their expected reports and warnings, on scenarios of a few game days | `internal/validate` | every push |
@@ -2764,9 +2770,10 @@ rulings of 2026-12-08.
   owner's ruling: the game will be hosted on a server that does not
   change processor type, replays are read from it, and local builds are
   for development. On x86-64 the compiler fuses a multiply and an add
-  only above `GOAMD64=v1`, and among `math`'s functions only `Exp` picks
-  its code by processor; pinning the level and taking `Exp` from a copy
-  of the standard library's portable code leaves floats deterministic
+  only above `GOAMD64=v1`, and among `math`'s functions only `Exp` gives
+  a result that depends on the processor; pinning the level and taking
+  `Exp` from a copy of the standard library's portable code leaves
+  floats deterministic
   with no rule on how code is written. Replays identical across
   processor types (arm64 too) were designed first and dropped: explicit
   rounding of every product, an in-house exponential, checked

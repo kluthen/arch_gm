@@ -6,7 +6,8 @@ version: 0.1
 tags: [v0.1, determinism, randomness]
 parents:
   - [[req_deterministic_simulation]]
-dependents: []
+dependents:
+  - [[module_rng]]
 priority: 2
 human_name: Seeded random streams per source
 type: RULE

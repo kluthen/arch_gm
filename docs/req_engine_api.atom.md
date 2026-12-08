@@ -6,6 +6,7 @@ priority: 1
 human_name: One engine API for every client
 tags: [v0.1, api]
 dependents:
+  - [[module_internal_packages]]
   - [[req_author_path]]
   - [[req_game_image]]
   - [[req_headless_tools]]
@@ -16,6 +17,7 @@ dependents:
   - [[rule_api_errors_have_stable_codes]]
   - [[rule_one_engine_one_binary]]
   - [[rule_step_is_the_only_way_time_moves]]
+  - [[specification_package_dependencies]]
 type: REQUIREMENT
 version: 0.1
 parents: []
