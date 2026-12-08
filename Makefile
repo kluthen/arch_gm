@@ -18,7 +18,7 @@ MODULE := github.com/kluthen/arch_gm
 # The simulation packages (MS §5.1), tested without the race detector: they
 # start no goroutine. A chunk adding one lists it here as well as in
 # internal/detmath's rules test.
-SIM_PKGS :=
+SIM_PKGS := detmath rng
 
 .PHONY: check-env build test lint generate
 
@@ -36,6 +36,14 @@ lint: check-env
 	@unformatted=$$("$$(go env GOROOT)/bin/gofmt" -l $$(go list -f '{{.Dir}}' ./...)); \
 	if [ -n "$$unformatted" ]; then echo "gofmt: not formatted:" >&2; echo "$$unformatted" >&2; exit 1; fi
 	go vet ./...
+	@# The engine builds only at GOAMD64=v1 (MS §6.5): a build at v3 must
+	@# fail, on internal/detmath's constraint, with its message.
+	@if out=$$(GOAMD64=v3 go build ./... 2>&1); then \
+		echo "lint: a build at GOAMD64=v3 succeeded; it must fail (MS §6.5)" >&2; exit 1; \
+	elif ! grep -qF "arch_gm builds only for linux/amd64 at GOAMD64=v1" <<<"$$out"; then \
+		echo "lint: a build at GOAMD64=v3 failed without the platform requirement's message:" >&2; echo "$$out" >&2; exit 1; \
+	fi; \
+	echo "lint: a build at GOAMD64=v3 fails, as required"
 
 # Rewrites every generated file. None yet: the list grows with the chunks
 # that generate, and CLAUDE.md lists the same files.
