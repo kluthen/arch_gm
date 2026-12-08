@@ -188,3 +188,59 @@ Figures: 1 agents, 26 tool calls, 1.8M tokens in / 36k out, max context 110k, $1
 **Chunk 6** merged 837a8b2 (6a 3bd639c, 6b 139a16f). Every Done-when item
 passed; 50 invalid fixtures; `schema/scenario-v1.schema.json` is generated.
 Figures: 1 agents, 85 tool calls, 15.0M tokens in / 148k out, max context 271k, $7.24 at API prices
+
+**Wave gate** (2026-12-08, armenelos, AMD Ryzen 5 PRO 8640HS, 12 threads,
+go1.27.4): `make lint test` passed (race detector on cli, registry,
+scenario, version; detmath, rng, money, flow, customers, ledger without
+it); `make generate` left no diff. **M2a**: `BenchmarkFlowStepV01` 139.6
+to 141.8 ns/op over five runs, 0 B/op, 0 allocs/op. No dependency changed,
+so there was no security-advisor check.
+
+**Sync** (documentalist, e8d4a10, 6eb29b1). It applied chunk 6's
+Revisions: `req_scenario_values`, `rule_scenario_canonical_json` (D82),
+`module_internal_packages` (D80), `entity_scenario_finding` (D81, its
+codes), `entity_parameter_specification`. It aligned the interfaces of
+`api_flow_step`, `module_customer_segment` and `module_ledger`. It moved
+`entity_scenario_finding`, `entity_parameter_specification`,
+`specification_scenario_canonical_json`, `api_flow_step`,
+`entity_flow_minute_integrals`, `module_customer_segment`,
+`entity_customer_minute_inputs`, `module_ledger`, `entity_ledger_entry` and
+`entity_scenario` from DRAFT to REVIEW.
+
+The driver settled two drifts:
+- `entity_scenario`: the code is right, since MS §11.1 fixes a size's
+  fields. Sizes and timings are fixed shapes in the atom.
+- MS §10.4 said box parameters go both inline and under `params:`.
+  Spec-writer fixed it to `params:` (9444075, call L56).
+
+The D81 and D97 wording reached `rule_validator_reference_checks`,
+`rule_scenario_folder_layout` and `rule_churn_counted_by_cause`.
+
+**Plan revisions during the wave:**
+- v7 (a27a231): D80 to D83 and calls L47 to L51.
+- v8 (9d73998): D96 (κ = 3), D97 (§8.3) and calls L52 to L55. It carried
+  wave 2's records into chunks 10, 11 and 15, and added a lexicon section,
+  "Writing and checking scenarios". The decision numbers skip D84 to D95
+  because `v0.2-prep` holds them.
+
+**Report.** Chunks 6, 7, 8 and 9 merged, none moved, no chunk stopped.
+Chunks ran three at a time from the second dispatch. Wave cost: 15 agents,
+604 tool calls, 69.8M tokens in / 725k out, max context 271k, $38.22 at API
+prices. This includes v0.2's preparation, which ran in the same window
+(spec-writer and ux-writer, about $7.40). By chunk, chunk 6 cost $7.24; the
+by-role split is coding-leader 33%, documentalist 26%, spec-writer 23%,
+ux-writer 7%, driver 7%, security-advisor 4%. The largest context was
+chunk 6's owner at 271k, the biggest chunk so far; no agent went above
+300k. `doc-ids compare main v0.1-w2` found no collision. Merged into
+`main` under the standing authority.
+
+For the owner (end review, nothing blocks):
+- calls L47 to L56 and rulings D80 to D83, D96 and D97;
+- the D83 cleanup (nine tooling atoms retired);
+- the wave 2 capture decisions;
+- whether `specification_scenario_canonical_json` and
+  `entity_scenario_finding`'s codes join the contract surface once
+  promoted.
+
+Open gates after wave 2: G4 (push), G5 (LLM runs, wave 9), G6 (end
+review). The branch `v0.2-prep` stays open (v0.2's preparation).
