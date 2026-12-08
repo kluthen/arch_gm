@@ -5,7 +5,9 @@ A resolved question moves to [decisions.md](decisions.md). Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
 
-- **O1 (2026-12-07) — personas: who comes first, and in what context.**
+- ~~**O1 (2026-12-07) — personas: who comes first, and in what context.**~~
+  **Settled 2026-12-08:** students first, CS teachers second, players
+  at large third; no grading (personas.md §1).
   Proposed: U1 the Learner primary, U2 the Teacher-Author and U3 the
   Curious Player secondary; U1 on a laptop, alone or in a class, 30–90
   minutes. Needed settled before v0.2's UI design (ux Q2). For the owner.

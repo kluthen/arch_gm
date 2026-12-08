@@ -96,18 +96,19 @@ section 19.
 
 ## 3. Personas and goals served
 
-The personas are proposed, not yet confirmed by the owner. They are
-assumption-based, from the owner's statement of the audience (the owner,
-students, possibly the public). Persona IDs use `U`.
+The personas are assumption-based. Their order was settled by the owner
+on 2026-12-08: students first, CS teachers second, players at large
+third; when their needs conflict, the student's win. Teachers do not
+grade with the game. Persona IDs use `U`.
 
-- **U1, the Learner (primary, proposed):** a computing student or junior
+- **U1, the Learner (first):** a computing student or junior
   developer who can build a small web application but has never run one
   in production; on a laptop, alone or in a class session, 30 to 90
   minutes at a time.
-- **U2, the Teacher-Author (secondary, proposed):** the owner and
-  teachers like them; know SRE well, want to teach it, comfortable with a
+- **U2, the Teacher-Author (second):** a computer-science teacher, and
+  the owner; know SRE well, want to teach it, comfortable with a
   terminal and Claude Code, unwilling to write engine code per lesson.
-- **U3, the Curious Player (secondary, proposed):** a member of the
+- **U3, the Curious Player (third):** a member of the
   public who likes management games; no teacher.
 
 **Goals v0.1 serves:**

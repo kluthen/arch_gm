@@ -345,7 +345,7 @@ and the spec now disagree; the spec wins for v0.1 if you agree.
 
 | # | Question | Needed by |
 |---|---|---|
-| O1 | Personas: primary persona and its context of use | v0.2 design |
+| ~~O1~~ | ~~Personas: primary persona and its context of use~~ Settled 2026-12-08: students, then CS teachers, then players; no grading | — |
 | O3 | ~~May the player pause? (concept notes Q6)~~ *Closed 2026-12-08: no pause (D42).* | — |
 | O4 | ~~Alert lifecycle after the drop to x1~~ *Settled (D43); still open: how the UI notifies the player (concept notes Q7, ux Q5)* | v0.2 |
 | O6 | ~~Do free watches survive paid alerting?~~ *Reworded: do basic alerts stay free in v0.6?* | v0.6 |
@@ -467,6 +467,14 @@ Global review ([global-review.md](global-review.md) §1): **G1 and G2,
 agree** (owner, confirmed explicitly after first being taken as
 recommended): keep "run until" as the fastest speed; stepping for
 authors only.
+
+### 2026-12-08, on the vision
+
+- **O1 settled, item 20 agreed with an order:** students first, CS
+  teachers second, players at large third; teachers do not grade with
+  the game (concept notes C39).
+- The post-mortem at the end of a game is generated procedurally from
+  the replay, never by an LLM (C38); eras come after v1.0 (C37).
 
 ## 7. Revision of 2026-12-08: new calls
 

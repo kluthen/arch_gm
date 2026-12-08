@@ -34,12 +34,15 @@ not in the game yet, named so that it is named once.
 | joining a game | Taking a game as its one player: the clock starts, at x1. | |
 | leaving the game | The only way to stop the clock: nobody plays, nothing happens, and the game resumes where it was left. The player cannot pause. | pause |
 | stepping **(game)** | Moving a game forward by a set duration, or until a stop condition (a date, a notice, a metric), on a save file: the authors' and the tests' way to reproduce a game. Never offered to a player. | advance, run (as player commands) |
+| observer **(later)** | Someone who watches a game, live or as a replay, without playing it. | spectator |
 | save | The scenario plus the player's accepted actions, each stamped with the second it applied at. Replaying it reproduces the game exactly. | |
 | replay | Re-running a save to reproduce a game. | |
 | seed | The number that fixes every random draw of a scenario, so a game is the same each time it is played the same way. | |
 | tick **(game)** | One game second: the engine's step. | |
 | idle run **(game)** | The scenario played with no player action at all. | |
 | healthy run **(game)** | The scenario played with no player action and no event: how the service does when nothing goes wrong. | |
+| era **(later)** | The period a scenario is set in, from the start of the commercial web (mid-1990s) on. It decides which tools exist, what they cost and how the world's networks behave. | "in the past" |
+| post-mortem | The write-up after an incident, or here after a game: what happened, when, why, what customers felt, what could have been done. *Blameless*: it looks at causes, not at whom to blame. | debrief (fine in conversation) |
 | event | Something the scenario makes happen at a given time or by chance: a crash, an ad campaign. | "dumb event" (a simple scheduled event) |
 | felt / unnoticed **(game)** | What an event declares about itself: whether customers should notice it. | |
 | action | Something the player does: restart a box, resize it, set an alert rule. | option (an *available action* is what the player can do now) |

@@ -12,9 +12,15 @@ Names are working names.
 
 | ID | Persona | Priority | Core want | Acts as | Served mainly by |
 |---|---|---|---|---|---|
-| U1 | The Learner | Primary (proposed) | Understand why services fail and what it costs, by running one | `player` | v0.2 onward (v0.1: headless only) |
-| U2 | The Teacher-Author | Secondary (proposed) | Get a scenario that teaches a chosen lesson, and trust it works | `author`, sometimes `player` | v0.1 |
-| U3 | The Curious Player | Secondary (proposed) | A game with real stakes, without needing a course first | `player` | v0.2, v1.0 |
+| U1 | The Learner (a student) | First | Understand why services fail and what it costs, by running one | `player` | v0.2 onward (v0.1: headless only) |
+| U2 | The Teacher-Author (a CS teacher) | Second | Get a scenario that teaches a chosen lesson, and trust it works | `author`, sometimes `player` | v0.1 |
+| U3 | The Curious Player | Third | A game with real stakes, without needing a course first | `player` | v0.2, v1.0 |
+
+**Settled by the owner, 2026-12-08:** students first, CS teachers
+second, players at large third; when their needs conflict, the
+student's win. Teachers do not grade with the game: it is a learning
+tool, not an assessment tool, so nothing needs to make scores
+comparable between students.
 
 ## 2. Basis and bias
 
@@ -30,7 +36,7 @@ what U1 meets from v0.2 on.
 
 ## 3. Personas
 
-### U1 — The Learner (primary, proposed)
+### U1 — The Learner (first)
 
 **Who.** A computing student or a junior developer. Can write and deploy
 a small web application; has not run one in production, has not been on
@@ -52,7 +58,7 @@ one session.
 **Boundaries.** Being graded on a game they did not understand;
 randomness that feels unfair.
 
-### U2 — The Teacher-Author (secondary, proposed)
+### U2 — The Teacher-Author (second)
 
 **Who.** The owner, and teachers like them: knows SRE and architecture
 well, wants to teach it, comfortable with Claude Code and a terminal. Not
@@ -69,7 +75,7 @@ willing to write engine code for each lesson.
 classes; hours per scenario at most. For U2.G3, a projector in a
 classroom (later versions).
 
-### U3 — The Curious Player (secondary, proposed)
+### U3 — The Curious Player (third)
 
 **Who.** Someone from the public who likes management games (Factorio,
 tycoon games) and has some interest in how online services work; no

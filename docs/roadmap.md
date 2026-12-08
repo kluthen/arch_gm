@@ -408,6 +408,21 @@ P19).
   how long the company lasts. Content comes from a pool the GM writes in
   advance, or from a deterministic generator.
 
+### v1.x: eras: playing in the past (after v1.0)
+
+- **Scenarios set in earlier eras of the commercial web** (C37), from the
+  mid-1990s on: fewer tools and options, and other categories of
+  problems, such as slow or costly long-distance links, a network not
+  scaled for global traffic, servers bought and installed by hand with
+  weeks of lead time, no cloud, CDNs only just appearing.
+- **An era is mostly data:** a dated catalogue (what exists, at what
+  price) and the world's parameters (network latency and bandwidth,
+  hardware lead times). The per-scenario availability already in place
+  carries most of it.
+- To decide when it is specified: whether an era can advance during a
+  game (a technology arriving as a scenario event), and a research note
+  on the history of web infrastructure.
+
 ### v1.x: online (after v1.0)
 
 - **Hosting the server; accounts and login; PostgreSQL** for users,
@@ -429,7 +444,11 @@ These run through every version rather than belonging to one.
 - **Teaching layer:**
   - each mechanic explains itself (why a request failed, why a customer
     left), as Server Survival's failure badges do;
-  - a glossary drawn from the fundamentals note.
+  - the project's [lexicon](lexicon.md), which the game uses on screen;
+  - a **blameless post-mortem** at the end of each game (C38), generated
+    procedurally from the replay, never by an LLM: the timeline of
+    incidents, what customers felt, customers lost and not won, money.
+    v0.1's end-of-game result already holds its raw material.
 - **Balancing:**
   - prices derived from the costs note, rounded and labelled as game
     prices;

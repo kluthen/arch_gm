@@ -1,0 +1,4 @@
+# atd trace logs
+.agent/
+# playtest sandboxes
+.playtest/
