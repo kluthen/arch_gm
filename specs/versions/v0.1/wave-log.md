@@ -118,3 +118,45 @@ For the owner (end review, nothing blocks):
 
 Open gates after wave 1: G4 (owner: push), G5 (owner: LLM runs, wave 9),
 G6 (owner: end review). Branches left: none.
+
+## Wave 2 — chunks 6, 7, 8, 9
+
+Started 2026-12-08. Branch `v0.1-w2`, worktree
+`/home/bastien/work/arch_gm-wt/v0.1-w2`, cut from `main` at 7fc65c4.
+
+**Preflight** (documentalist, 36f6a98): every chunk proceeds.
+
+| Chunk | Verdict | Captures |
+|---|---|---|
+| 6 | proceed | W2-a: `entity_scenario`, `specification_scenario_canonical_json`, `entity_scenario_finding`, `entity_parameter_specification` (extended with `utc_offset`, D78) |
+| 7 | proceed | W2-b: `api_flow_step`, `entity_flow_minute_integrals` |
+| 8 | proceed | W2-c: `module_customer_segment`, `entity_customer_minute_inputs` |
+| 9 | proceed | W2-d: `entity_ledger_entry`, `module_ledger` |
+
+The preflight's corrections went to spec-writer: plan v7 (a27a231). D80
+moves the version constants to `internal/version` in chunk 6, since `scenario`
+needs them before `save` does. D81 makes stage 3 check that `id` equals the
+folder name. D82 writes integers as JSON integers in the canonical JSON.
+Calls L47–L51 cover the rest: the Atoms lines, chunk 8's Done when, chunks
+8 and 9 depending on 2 only, and the W3-a notes.
+
+**Owner ruling, given during the preflight:** "atd (and links) are here for
+business related stuff, tooling (unless explicitly linked to a business
+requirement) are out of atd scope." It is recorded as D83 (call L50).
+Documentalist applied it (980cde5, a088499, bc885f7). It retired
+`specification_make_targets`, `specification_toolchain_pins`,
+`specification_development_container`, `specification_ci_jobs`,
+`req_development_environment`, `rule_targeted_tests_every_push`,
+`rule_ci_never_gated_on_wall_clock`, `rule_change_definition_of_done` and
+`rule_bugs_fixed_test_first`. It removed the tags from the Makefile,
+`check-env.sh`, the devcontainer Dockerfile and `ci.yml`. It trimmed the
+tooling wording from `req_quality`, `req_deterministic_simulation`,
+`rule_whole_game_checks_by_hand` and `contract_arch_gm`. Plan v7 dropped
+the retired IDs. Wave 1's end-review item on `.atd`'s
+`supported_extensions` is withdrawn.
+
+For the owner's end review: the preflight's seven capture decisions (codes
+kept, canonical JSON details, `utc_offset` range −12:00 to +14:00, flow
+inputs, package independence, the ledger owning the billing calendar);
+`specification_scenario_canonical_json` and `entity_scenario_finding`'s codes
+arguably belong to the contract surface once promoted.
