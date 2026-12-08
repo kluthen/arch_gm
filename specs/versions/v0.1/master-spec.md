@@ -194,7 +194,7 @@ follows it.
 | run until | the fastest speed: as fast as the machine allows until an alert fires, a chosen instant or the end of the month, then x1 |
 | joining, leaving | taking a game as its one player, which starts the clock at x1; leaving is the only way to stop it |
 | stepping | moving a game on a save file by a duration or to a stop condition; for authors and tests only |
-| stop condition | what ends an author's `run` (section 14.8); a threshold on an observable is checked at each minute's end and is level-triggered: one already true stops the run at the next check, where an alert rule fires only when its condition becomes true |
+| stop condition | what ends an author's `run` (section 14.8); a threshold on an observable is checked where alert rules are evaluated (each minute's end, and for money each cash batch) and is level-triggered: one already true stops the run at the next check, where an alert rule fires only when its condition becomes true |
 | author | the owner or the game master: writes and checks scenarios, may use the omniscient view |
 | playtester | the LLM agent that plays a scenario as a player would, to check it can be won |
 | idle run | the scenario played with no player action |
@@ -1576,7 +1576,8 @@ The comparison is made up to the earlier of the two runs' ends.
   satisfaction difference, an adequacy or a churn threshold), three for
   seconds (a response time), one for months (the runway, the game's
   length) and for customer-minutes. A measure that is not zero but
-  rounds to zero prints as `<` and the smallest step (`< 0.0001`).
+  rounds to zero prints as `<` and the smallest step (`< 0.0001`), or,
+  below zero, as `>` and the step's negative (`> -0.0001`).
   Warnings and verdicts compare the full values, never the printed
   ones.
 - On success: the idle run's summary (outcome, reason, end cash, the
@@ -1850,7 +1851,20 @@ owns its session; every request on a game is serialised through it.
 - **The server keeps its games** in its data directory (`--data`,
   default `.archgm/`, git-ignored). On start it reloads every unfinished
   save there (a verified replay, section 15.2), each `stopped` until its player joins. A server restart is
-  therefore a leave.
+  therefore a leave. A save that cannot be read or verified is reported
+  in the server's log and left as it is; the server starts without that
+  game.
+
+#### Deleting a game
+
+`DELETE /v1/games/{id}` removes a game from the server, in any status:
+a running game stops at the end of its current batch, its stream
+subscribers are closed without an `end` message, and its save, snapshot
+and live log are removed from the data directory, nothing written
+first. A player may delete any game, an author too; a playtest server
+refuses it (`playtest_limit`). The server does not reuse a deleted
+game's id while it runs; after a restart, `n` counts again from the
+saves present.
 
 #### Speed and "run until"
 
@@ -1864,7 +1878,8 @@ owns its session; every request on a game is serialised through it.
 - **There is no speed 0** and no pause: a request
   for any value off this ladder is refused (`invalid_speed`).
 - While an alert is firing and unacknowledged, any speed other than x1
-  is refused with `speed_held`, listing the alerts that hold it (section 14.3).
+  is refused with `speed_held`, its message listing the alerts that hold
+  it (section 14.3).
 - A speed change on a game that is not running is refused
   (`not_joined`, `game_ended`).
 - **Speed is not game state.** It is not in the save or the state hash,
@@ -1899,6 +1914,8 @@ speed (ticks per real second over the last second) shows it.
 The server writes a game's save, atomically (write then rename), to
 `<data>/games/<game-id>.save.json`:
 
+- when the game is created, so a game nobody has joined yet survives a
+  restart and its id is not given again;
 - after every accepted player action, alert actions included;
 - on `leave`;
 - at every daily checkpoint (section 6.6), with the day's snapshot
@@ -1914,8 +1931,9 @@ from its last save, at most one game day earlier than where it was.
 Beside each save the server appends a **live log**
 (`<data>/games/<game-id>.live.ndjson`): every join, leave and speed
 change (the player's, the drop to x1, a run-until bound), with its tick
-and the real time. It is not game state and not part of the save; the
-playtest launcher reads it (section 16.3).
+and the real time; the game's end is not in it (the save records the
+result). It is not game state and not part of the save; the playtest
+launcher reads it (section 16.3).
 
 ### 14.3 Alert rules
 
@@ -1972,8 +1990,10 @@ the firing tick, and a blocked `wait` returns (section 14.4). On the author path
 `run` stops on it when asked (section 14.8).
 
 **The speed stays at x1 while any alert is firing and unacknowledged.**
-Acknowledging it or deleting its rule releases the speed; it does not
-restore the previous speed, which the player sets again.
+Acknowledging it or deleting its rule releases the speed as soon as the
+alert action is accepted, before the tick it is stamped with runs, so a
+speed change right after it is not held; it does not restore the
+previous speed, which the player sets again.
 
 #### The alert actions
 
@@ -2146,6 +2166,16 @@ DELETE /v1/games/{id}
 `null` until the game ends, then the result's. Nothing else of the game
 or its scenario.
 
+**The lists** are documents like the others, never bare arrays: `{api,
+tick, <name>: [...]}`, `tick` being where the game stands when read,
+as the action listing has it (section 13.3). The journals are
+`notices`, `ledger` and `alert_log` (`since` selects the entries at or
+after a tick, so the next read's `since` is this `tick`: nothing is
+missed or read twice), each entry with its `tick` and `time`; the
+alert rules are `alerts`, one entry per rule with its alert's state.
+`history` is `{api, observable, unit, samples}`. `DELETE /v1/games/{id}`
+returns `{api, id}` (section 14.2).
+
 #### Local only, and guarded
 
 The server has no accounts in v0.1 (one local player), and every game is
@@ -2226,16 +2256,30 @@ message per line). It is rendered through a view, like everything else.
 | `speed` | live games: each change of status or speed (join, leave, the player's change, the drop to x1, a run-until bound) | status, target speed, reason |
 | `end` | once | the result |
 
-Every message has `seq` (from 1, per stream) and `tick`.
+Every message has `seq` (from 1, per stream) and `tick`. Within one
+tick, messages come in a fixed order by type: `action`, `ledger`,
+`notice`, `alert`, then the `frame` that tick closes, then `end`. The
+order groups by type, it does not retrace the tick's steps (billing's
+ledger entries run before the actions in the queue phase).
+
+- **A frame's content:** a box's observables are aggregated over the
+  minute samples in the span; the business figures are
+  their values at the span's end; the omniscient view's flow
+  quantities are aggregated over the span's ticks, with the boxes'
+  states at its end. A frame whose span ends before the game's first
+  minute has ended has every aggregate `null` and `samples` 0: there is
+  no sample yet to repeat.
 
 - **Frames carry the span's aggregates, not the last state** (min, max,
   mean, last), so a short outage between two frames is not lost at high
   speed (time-model §4.6).
 - **Cadence:** headless streams (`archgm replay --stream`) send a frame
-  every `--cadence` of game time (default 1m). A headless stream is a
+  every `--cadence` of game time (default 1m; at least 1s; `--cadence`
+  without `--stream` is a usage error). A headless stream is a
   pure function of the save, the view and the cadence (it has no `speed`
   messages), so it is golden-tested. A live stream sends a frame about
-  every 100 ms of real time while the game runs, unless its subscriber
+  every 100 ms of real time while the game runs (at the end of the
+  first batch at least 100 ms after the previous frame), unless its subscriber
   asks for a `cadence`: then its frames are cut at the same game-time
   boundaries as a headless stream's, by the same code, and the two
   streams carry the same messages apart from the live-only `speed`
@@ -2285,7 +2329,7 @@ always when the game ends:
 | a metric threshold | `app.cpu>80`, `db.mem>=90` | at each minute's end |
 | a metric gap | `app.cpu=nodata` | at each minute's end |
 | customers | `customers<9`, `customers>=20` | at each minute's end |
-| cash | `cash<100.00` | at each minute's end |
+| money: cash, MRR, unbilled hosting | `cash<100.00`, `unbilled>=500.00` | at each minute's end and after each tick with a cash batch |
 | any observable (omniscient view) | `journey.apdex<0.85` | at each minute's end |
 
 `run` judges its conditions in the view `--view` names, the player view
@@ -2310,14 +2354,17 @@ condition in the view and judges it (section 14.1), with the alert
 rules' own check and judgment, so a player observable reads alike in an
 alert rule and in a stop condition.
 
-They are judged at each minute's end, on the values then (a per-tick
-omniscient quantity as it stands at that tick). In v0.1 that is also
-every change of a customer count, which changes only at a minute's end,
-and every cash batch, which falls at 00:00 UTC on the 1st (section 9.3);
-a version that moves cash between minute ends also judges `cash` after
-each batch. A condition holds or not on the values at each point it is
+They are judged where alert rules are evaluated (section 6.3): at each
+minute's end, on the values then (a per-tick omniscient quantity as it
+stands at that tick), and, for a condition on money (`cash`, `mrr`,
+`unbilled`), also after each tick with a cash batch. A customer count
+changes only at a minute's end. A cash batch does not fall at one: in
+v0.1 billing runs in the queue phase of the tick that starts at 00:00
+UTC on the 1st (section 9.3), the first tick of a minute, and moves
+`cash` and `unbilled` there; judged at minute ends only, a run would
+stop 59 ticks after the bill. A condition holds or not on the values at each point it is
 judged, whatever it was before: one already true when `run` starts stops
-it at the first minute's end at which it still holds, without waiting
+it at the first point it is judged at which it still holds, without waiting
 for a change. A run steps at least one tick: `time=` at or before the
 game's time, and `for=` under one second, are refused
 `invalid_condition`.
@@ -2429,10 +2476,13 @@ action at its stamped tick, and stops at `tick`.
 
 The golden test replays each save on the machine running the tests and
 requires identical checkpoints, result and stream.
-`make golden` rewrites the files (`go test ./internal/save/ -run
-TestGolden -update-golden`: the flag is the golden test's own, so
-`go test ./...` with it would fail in every other package); a change to
-them in a commit is a model change and says so in the commit message.
+`make golden` rewrites the files of both sets below (`go test -tags
+wholegame ./internal/save/ -run '^(TestGolden|TestWholeGame)$'
+-update-golden`: the flag is
+the golden test's own, so `go test ./...` with it would fail in every
+other package); a change to them in a commit is a model change and says
+so in the commit message. `make whole-game` only checks them and
+re-records nothing.
 
 **Two sets**, following the test tiers of section 17.1:
 
@@ -2441,8 +2491,14 @@ them in a commit is a model change and says so in the commit message.
   into OOM, and into a bankruptcy; a resize; an alert that fires,
   resolves, is acknowledged and is deleted; a live game whose actions
   landed on arbitrary ticks;
-- **the whole-game set**, run by the whole-game checks: the simplest
-  scenario played idle and played well (its reference solution).
+- **the whole-game set**, run by the whole-game checks, in
+  `testdata/wholegame/` behind the `wholegame` build tag (so `go test
+  ./...` skips it): the simplest scenario played idle and played well
+  (its reference solution). Each case has the short set's files; the
+  idle case's directory is the scenario's id, which the loader requires
+  of a scenario's folder (`first-server/`, holding `scenario.yaml` and
+  an empty action log), and its reference solution's is that id with
+  `-solution` (`first-server-solution/`).
 
 **Reference solutions follow model changes.** A reference solution's
 actions were chosen against one engine; after a model change the same
@@ -2450,9 +2506,11 @@ actions at the same ticks may no longer win. When the model changes, the
 reference solutions are re-recorded (`archgm replay --rerecord`), and
 each must still win; one that no longer wins sends its scenario back to
 a playtest. A win ends only at the scenario's `end`, so a re-record
-whose game now ends earlier fails, and the whole-game checks report it
+whose game now ends earlier fails, and the golden harness reports it
 as a reference solution that no longer wins, with the tick and reason of
-the new end. The idle entry of the whole-game set is a scenario with an
+the new end. `archgm replay --rerecord` on its own does not know a save
+is a reference solution: it reports the early end as the session's
+error, with the new end's result. The idle entry of the whole-game set is a scenario with an
 empty action log, rebuilt from it when the golden files are rewritten,
 wherever its game now ends.
 
@@ -2760,8 +2818,9 @@ pinned toolchain and target.
 
 **The whole-game checks** (`whole-game.yml`, `make whole-game` locally)
 run by hand: every few milestones, as the owner decides; once for v0.1's
-acceptance; and after a model change, which also re-records the
-reference solutions (section 15.3).
+acceptance; and after a model change, once `make golden` has
+re-recorded the reference solutions (section 15.3): the checks verify,
+they re-record nothing.
 Nothing in CI is gated on wall-clock speed. The whole-game checks run
 on the reference machine (`make whole-game`, which needs Docker for the
 game image) or by hand in `whole-game.yml`.

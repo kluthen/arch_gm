@@ -1,6 +1,8 @@
 # Engine API, CLI, HTTP and the state stream
 
-Status: draft v8 (2026-12-08, stop conditions checked in a view by the
+Status: draft v9 (2026-12-08, money stop conditions judged after a cash
+batch too; the list documents; deleting a game; wave 6's live and
+stream calls: D137–D141); v8 (stop conditions checked in a view by the
 session, judged at each minute's end and level-triggered; the author
 commands' documents, local times, `--param`: D134–D136); v7 (the live
 stream built in `stream`, `run --view`, CLI durations, a refused
@@ -98,7 +100,8 @@ owns its session; every request on a game is serialised through it.
   default `.archgm/`, git-ignored). On start it reloads every unfinished
   save there (a verified replay, [saves-and-replay.md](saves-and-replay.md)
   §2), each `stopped` until its player joins. A server restart is
-  therefore a leave.
+  therefore a leave. A save that cannot be read or verified is reported
+  in the server's log and left as it is (D139).
 
 ### Speed and "run until"
 
@@ -112,7 +115,8 @@ owns its session; every request on a game is serialised through it.
 - **There is no speed 0** and no pause (concept notes C31): a request
   for any value off this ladder is refused (`invalid_speed`).
 - While an alert is firing and unacknowledged, any speed other than x1
-  is refused with `speed_held`, listing the alerts that hold it (§3).
+  is refused with `speed_held`, its message listing the alerts that
+  hold it (§3; D139).
 - A speed change on a game that is not running is refused
   (`not_joined`, `game_ended`).
 - **Speed is not game state.** It is not in the save or the state hash,
@@ -147,6 +151,8 @@ achieved speed (ticks per real second over the last second) shows it.
 The server writes a game's save, atomically (write then rename), to
 `<data>/games/<game-id>.save.json`:
 
+- when the game is created, so a game nobody has joined yet survives a
+  restart and its id is not given again (D139);
 - after every accepted player action, alert actions included;
 - on `leave`;
 - at every daily checkpoint ([engine.md](engine.md) §6), with the day's
@@ -162,7 +168,8 @@ from its last save, at most one game day earlier than where it was.
 Beside each save the server appends a **live log**
 (`<data>/games/<game-id>.live.ndjson`): every join, leave and speed
 change (the player's, the drop to x1, a run-until bound), with its tick
-and the real time. It is not game state and not part of the save; the
+and the real time; the game's end is not in it (the save records the
+result; D139). It is not game state and not part of the save; the
 playtest launcher reads it ([agents.md](agents.md) §3).
 
 ## 3. Alert rules — D43
@@ -221,8 +228,10 @@ the firing tick, and a blocked `wait` returns (§4). On the author path,
 `run` stops on it when asked (§8).
 
 **The speed stays at x1 while any alert is firing and unacknowledged.**
-Acknowledging it or deleting its rule releases the speed; it does not
-restore the previous speed, which the player sets again.
+Acknowledging it or deleting its rule releases the speed as soon as the
+alert action is accepted, before the tick it is stamped with runs
+(D139); it does not restore the previous speed, which the player sets
+again.
 
 ### The alert actions
 
@@ -389,6 +398,17 @@ DELETE /v1/games/{id}
 `null` until the game ends, then the result's. Nothing else of the game
 or its scenario (D112).
 
+**The lists** are documents, never bare arrays (D138): `{api, tick,
+<name>: [...]}`, `tick` being where the game stands when read; the
+journals `notices`, `ledger`, `alert_log` (the next read's `since` is
+this `tick`), each entry with its `tick` and `time`; the rules
+`alerts`. `history` is `{api, observable, unit, samples}`.
+`DELETE /v1/games/{id}` returns `{api, id}`: it removes the game in any
+status, its stream subscribers closed without `end`, its save, snapshot
+and live log removed, nothing written; a playtest server refuses it
+(`playtest_limit`); the id is not given again while the server runs
+(D140).
+
 ### Local only, and guarded — D46, D76
 
 The server has no accounts in v0.1 (one local player), and every game is
@@ -471,17 +491,25 @@ message per line). It is rendered through a view, like everything else.
 | `speed` | live games: each change of status or speed (join, leave, the player's change, the drop to x1, a run-until bound) | status, target speed, reason |
 | `end` | once | the result |
 
-Every message has `seq` (from 1, per stream) and `tick`.
+Every message has `seq` (from 1, per stream) and `tick`. Within one
+tick: `action`, `ledger`, `notice`, `alert`, the `frame` that tick
+closes, `end` (by type, not the tick's steps). A box's observables are
+aggregated over the span's minute samples, the business figures taken
+at its end, the omniscient flow quantities over its ticks; a frame
+ending before the first minute has every aggregate `null`, `samples` 0
+(D141).
 
 - **Frames carry the span's aggregates, not the last state** (min, max,
   mean, last), so a short outage between two frames is not lost at high
   speed (time-model §4.6).
 - **Cadence:** headless streams (`archgm replay --stream`) send a frame
-  every `--cadence` of game time (default 1m). A headless stream is a
+  every `--cadence` of game time (default 1m; at least 1s; without
+  `--stream` a usage error, D141). A headless stream is a
   pure function of the save, the view and the cadence (it has no `speed`
   messages), so it is golden-tested. A live stream sends a frame about
-  every 100 ms of real time while the game runs, unless its subscriber
-  asks for a `cadence` (D62): then its frames are cut at the same
+  every 100 ms of real time while the game runs (at the end of the
+  first batch at least 100 ms after the previous frame, D141), unless
+  its subscriber asks for a `cadence` (D62): then its frames are cut at the same
   game-time boundaries as a headless stream's, by the same code, and the
   two streams carry the same messages apart from the live-only `speed`
   messages and the frames' `speed` field. That is how the live stream is
@@ -532,7 +560,7 @@ always when the game ends:
 | a metric threshold | `app.cpu>80`, `db.mem>=90` | at each minute's end |
 | a metric gap | `app.cpu=nodata` | at each minute's end |
 | customers | `customers<9`, `customers>=20` | at each minute's end |
-| cash | `cash<100.00` | at each minute's end |
+| money: cash, MRR, unbilled hosting | `cash<100.00`, `unbilled>=500.00` | at each minute's end and after each tick with a cash batch (D137) |
 | any observable (omniscient view) | `journey.apdex<0.85` | at each minute's end |
 
 `run` judges its conditions in the view `--view` names, the player view
@@ -550,8 +578,10 @@ Conditions on an observable take the alert conditions' forms and limits;
 a number-unit observable (omniscient only) takes a decimal limit,
 compared exactly with the value against the nearest binary64. The
 session checks them in the view and judges them with the alert rules'
-own code (D134). They are judged at each minute's end, which in v0.1 is
-also every change of a customer count and every cash batch; they are
-level-triggered (one already true stops the run at the first minute's
-end it still holds); a run steps at least one tick, so `time=` at or
+own code (D134). They are judged where alert rules are evaluated: at
+each minute's end, and conditions on money (`cash`, `mrr`, `unbilled`)
+also after each tick with a cash batch, since billing runs in the tick
+that starts at 00:00 UTC on the 1st, the first of a minute (D137); they
+are level-triggered (one already true stops the run at the first point
+it is judged at which it still holds); a run steps at least one tick, so `time=` at or
 before the game's time and `for=` under one second are refused (D135).

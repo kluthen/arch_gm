@@ -558,10 +558,43 @@ authoritative.
   at each minute's end and is level-triggered; a run steps at least one
   tick** (§14.8's open points): in v0.1 minute ends cover every customer
   count change and cash batch. Call L87. Now in: MS §4, §14.8; lexicon;
-  plan v17, chunk 22.
+  plan v17, chunk 22. Revised by D137: a cash batch is not at a
+  minute's end; money is also judged after it.
 - **D136 (2026-12-08): the author commands' calls confirmed** (chunk 22's
   report): `--json` documents are the HTTP routes', journal entries the
   stream messages' content; text times add the segments' local time from
   a new `utc_offset` in the state document; `--param` read as JSON else
   a string; `author new` removes a stale snapshot. Call L88. Now in: MS
   §13.2, §14.5, §15.4; plan v17, chunks 22, 24, 25.
+- **D137 (2026-12-08): stop conditions on money (`cash`, `mrr`,
+  `unbilled`) are also judged after each tick with a cash batch; every
+  other one at minute ends only** (wave 6, chunk 22's deviation):
+  billing runs in the tick starting 00:00 UTC on the 1st, a minute's
+  first tick, so §14.8 was wrong; these are the alert rules' points.
+  Revises D135's reason. Call L89. Now in: MS §4, §14.8; lexicon; plan
+  v18, chunk 25.
+- **D138 (2026-12-08): the list routes' documents are `{api, tick,
+  <name>: [...]}` (`notices`, `ledger`, `alert_log`, `alerts`), never bare
+  arrays; `history` stays `{api, observable, unit, samples}`** (wave 6,
+  chunk 22): every document carries `api`; `tick` is the next `since`.
+  Call L90. Now in: MS §14.6; plan v18, chunk 24.
+- **D139 (2026-12-08): chunk 21's calls confirmed** (wave 6): a save at
+  a game's creation; an unreadable save at start logged and left; the
+  `speed_held` alerts in its message only; an accepted ack or delete
+  releases the speed at once; live frames at the first batch ≥ 100 ms
+  after the last; the live log omits the end. Call L91. Now in: MS
+  §14.2, §14.3, §14.7; plan v18, chunks 24, 26.
+- **D140 (2026-12-08): `DELETE /v1/games/{id}` removes a game in any
+  status, with its save, snapshot and live log, and returns `{api, id}`;
+  chunk 24 builds it with a `live` deletion** (wave 6: §14.6 listed the
+  route with no meaning, chunk 21 did not build it). Call L92. Now in:
+  MS §14.2, §14.6; plan v18, chunk 24.
+- **D141 (2026-12-08): chunk 20's calls confirmed** (wave 6): the
+  frame's content, the message order within a tick (by type), `null`
+  aggregates before the first minute, a cadence of at least 1 s and
+  only with `--stream`. Call L93. Now in: MS §14.7.
+- **D142 (2026-12-08): chunk 23's calls confirmed** (wave 6): `> -0.0001`
+  for a tiny negative measure; "no longer wins" from the golden harness
+  only; `make golden` re-records both sets, `make whole-game` nothing;
+  the whole-game set's layout (`<id>/`, `<id>-solution/`). Call L94. Now
+  in: MS §12.3, §15.3, §17.2; plan v18, chunk 31.

@@ -1,6 +1,13 @@
 # v0.1 — Build plan
 
-Status: v17 (2026-12-08): chunk 22 unblocked: stop conditions on an
+Status: v18 (2026-12-08): wave 6's records carried forward: the list
+routes' documents and `DELETE /v1/games/{id}` (a `live` deletion) in
+chunk 24, which builds on chunk 21's `live` API as merged, and brings
+the author commands' list `--json` to the routes' documents; money stop
+conditions judged after a cash batch too, in chunk 25; the live log's
+keys, the creation save and the end read from the save in chunk 26;
+the whole-game set's layout and `make golden` in chunk 31; writes in
+spec D137–D142. v17: chunk 22 unblocked: stop conditions on an
 observable checked and judged by `sim`'s condition code in a scope,
 through the session's `CheckCondition` and `Holds` in a new
 `session/conditions.go` (beside chunk 20's `observe.go`); judged at
@@ -2034,13 +2041,39 @@ error codes and statuses) with its guards and limits, which the client
   22 (spec D136): the routes return the documents the author commands'
   `--json` prints for the same operation (journal entries, `{api,
   tick}` for actions and alert actions, the state document with its
-  segments' `utc_offset`), and `schema api` describes them. Out: the
-  player client (chunk 25).
+  segments' `utc_offset`), and `schema api` describes them. From wave
+  6 (spec D138–D141): **on chunk 21's API as merged** —
+  `live.Open(Options{Set, Scenarios, Data, Clock, Logf})` (`Logf` the
+  server's log), `Driver.Create`/`CreateScenario`/`CreateSave`,
+  `Game(id)`, `Games()` (creation order, the listing), `Shutdown()`;
+  `Game.Join`/`Leave`/`SetSpeed`/`Act`/the `Alert*` operations/`Wait`/
+  `Read`/`Info`/`Observe`/`Unobserve`; `live.ParseSpeed` for `PUT
+  speed`; the SSE stream an `stream.NewLive(gameID, view, cadence,
+  sub)` observer through `Observe`, removed through `Unobserve` when
+  the client goes; `speed_held` keeps its alerts in its message (no
+  field). **The list routes' documents** (spec D138, MS §14.6):
+  `{api, tick, notices}`, `{api, tick, ledger}`, `{api, tick,
+  alert_log}`, `{api, tick, alerts}`, `tick` where the game stands when
+  read; `history` `{api, observable, unit, samples}` as chunk 22 prints
+  it; chunk 22's `author notices`, `author ledger` and `author alert
+  list` `--json`, today bare arrays, brought to the same documents
+  (one Go type each, used by both). **`DELETE /v1/games/{id}`** (spec
+  D140, MS §14.2): a `Driver.Delete(id)` in `live` stops the game at
+  the end of its batch, closes its observers without `end`, removes it
+  from the listing and removes its save, snapshot and live log, writing
+  nothing; the id is not given again while the server runs; `{api,
+  id}`; `playtest_limit` on a playtest server. The code and status for
+  an unknown game id are W7-a's. A stream's `cadence` under 1 s is
+  refused (spec D141). Out: the player client (chunk 25).
 - Files: `internal/httpapi/server.go`, `internal/httpapi/routes.go`,
   `internal/httpapi/guards.go`, `internal/httpapi/limits.go`,
   `internal/httpapi/sse.go`, `internal/httpapi/httpapi_test.go`,
   `internal/cli/serve.go`, `schema/api-v1.schema.json`,
-  `internal/session/session.go`, `internal/session/replay.go`.
+  `internal/session/session.go`, `internal/session/replay.go`,
+  `internal/live/driver.go`, `internal/live/store.go`,
+  `internal/live/live_test.go` (the deletion), `internal/cli/author_notices.go`,
+  `internal/cli/author_ledger.go`, `internal/cli/author_alert.go`,
+  `internal/cli/author_test.go` (the list documents).
 - Spec sections: [14.6](master-spec.md#146-http),
   [14.2](master-spec.md#142-live-games-in-the-server),
   [13.1](master-spec.md#131-views); [access model](access-model.md)
@@ -2074,6 +2107,13 @@ error codes and statuses) with its guards and limits, which the client
     `Last-Event-ID` starts at `hello`, `seq` 1;
   - an interrupt leaves every running game with its save written and
     `shutdown` in its live log;
+  - `GET notices`, `ledger`, `alert-log` and `alerts` and the author
+    commands' list `--json` give the same `{api, tick, <name>}`
+    documents, and a journal read again with `since` set to the
+    returned `tick` repeats no entry;
+  - `DELETE` of a running game closes its stream, removes its three
+    files and its listing entry, and a game created next gets a new
+    id; on a playtest server it is refused `playtest_limit`;
   - under `ARCHGM_PLAYER_ONLY=1`, `archgm serve` is refused with
     `forbidden_for_player` (chunk 22's guard, by its class).
 - Verification: chunk checks; M4b at the wave gate.
@@ -2106,10 +2146,18 @@ the client side.
   test server with an injected clock, and stepped on the author path
   with the same action log: identical saves; the live stream with a
   game-time cadence against the NDJSON stream of that save: the same
-  messages but `speed`). Out: the agents' use of it (chunk 29).
+  messages but `speed`). The journals' and alerts' documents are chunk
+  24's `{api, tick, <name>}` (spec D138); in text, `game notices` and
+  `game ledger` print that `tick` as the next `--since` to use. From
+  wave 6 (spec D137, MS §14.8): **money stop
+  conditions** — chunk 22's `author run` judges `cash` after each tick
+  with a cash batch (`judgesCash` in `internal/cli/author_run.go`);
+  that extends to every money condition (`cash`, `mrr`, `unbilled`),
+  the others staying at minute ends. Out: the agents' use of it (chunk 29).
 - Files: `internal/client/client.go`, `internal/client/client_test.go`,
   `internal/cli/game.go`, `internal/cli/game_alert.go`,
-  `internal/cli/e2e_test.go`.
+  `internal/cli/e2e_test.go`, `internal/cli/author_run.go`,
+  `internal/cli/author_test.go` (the money conditions).
 - Spec sections: [14.5](master-spec.md#145-cli) (player commands),
   [14.4](master-spec.md#144-the-blocking-wait),
   [13.1](master-spec.md#131-views); items 8, 12, 14, 16.
@@ -2121,10 +2169,13 @@ the client side.
   - the two-day end-to-end test gives identical saves and matching
     streams;
   - under `ARCHGM_PLAYER_ONLY=1` the client refuses `--server` and the
-    omniscient view.
+    omniscient view;
+  - `author run --until 'unbilled<…'` over a 1st stops right after the
+    billing tick (save tick 1 past it), as `cash` already does, and a
+    customer threshold still at the next minute's end.
 - Verification: chunk checks.
-- Split rule: 25a the client and the commands; 25b the end-to-end and
-  stream-parity tests.
+- Split rule: 25a the client and the commands, the money conditions;
+  25b the end-to-end and stream-parity tests.
 
 ### Chunk 26 — The playtest launcher
 
@@ -2152,7 +2203,14 @@ settings file. Uses W7-a's `serve --playtest` flags.
   viable, inconclusive), dodged events, the reference solution; the
   files written into `scenarios/<id>/playtest/`; the summary's tests on
   hand-written saves and live logs, with the live log's field names
-  chunk 21 fixed (`specification_server_data_directory`, spec D131);
+  chunk 21 fixed (`specification_server_data_directory`, spec D131):
+  one JSON object a line, `{"event","tick","real_time","status",
+  "target","reason"}`, `event` `join`, `leave` or `speed`, `real_time`
+  RFC 3339 UTC to the millisecond, `reason` `join`, `leave`, `shutdown`,
+  `player`, `alert` or `until_reached`; the game's end is not logged
+  and is read from the save (spec D139); every created game has a save
+  from its creation, so a game created and never joined (a tick-0 save,
+  no live log line) is counted as created and not played;
   **a smoke run of the launch path**
   with a stub in place of the Claude Code command (through the test
   seam), on a fixture scenario of a few game days and a short time
@@ -2356,13 +2414,21 @@ Architecture capture: W9 (with chunk 30).
   and is reported to the owner. The idle entry goes in the sources form
   (the scenario and an empty action log, spec D125), the reference
   solution as the recorded save, which later model changes re-record
-  through chunk 23's step. Out: the whole-game checks themselves (the
+  through chunk 23's step. **The layout** (chunk 23's
+  `testdata/wholegame/README.md`, spec D142, MS §15.3):
+  `testdata/wholegame/first-server/` holds `scenario.yaml` and
+  `actions.json` (`[]`), `testdata/wholegame/first-server-solution/`
+  the reference solution's `game.save.json`; `make golden` (which
+  passes `-tags wholegame`) writes both cases' `game.save.json`,
+  `result.json` and `stream.ndjson`, and `make whole-game` then verifies
+  them, re-recording nothing. Out: the whole-game checks themselves (the
   release gate).
 - Files: `scenarios/first-server/playtest/report.md`,
   `scenarios/first-server/playtest/summary.json`,
   `scenarios/first-server/playtest/games/`,
-  `scenarios/first-server/playtest/solution.save.json`, the whole-game
-  golden entries in chunk 23's layout.
+  `scenarios/first-server/playtest/solution.save.json`,
+  `testdata/wholegame/first-server/`,
+  `testdata/wholegame/first-server-solution/`.
 - Spec sections: [16.3](master-spec.md#163-the-playtester),
   [18.2](master-spec.md#182-what-the-result-must-show),
   [15.3](master-spec.md#153-golden-replays-and-reference-solutions);
@@ -2374,7 +2440,7 @@ Architecture capture: W9 (with chunk 30).
 - Revisions: none.
 - Done when: the summary says viable, the first game reported apart and
   dodged events flagged; the reference solution replays with
-  verification.
+  verification; `make whole-game` passes with both entries.
 - Verification: chunk checks; `archgm replay --verify` of the playtest's
   saves (its point); M5.
 
