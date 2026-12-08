@@ -1,6 +1,7 @@
 # Engine: clock, layers, determinism
 
-Status: draft v1
+Status: draft v2 (2026-12-08, live play and alerts). Feeds the master
+spec §6; the master spec is authoritative.
 
 The engine is a deterministic Go library. Given a scenario and an action
 log, it produces exactly one game, bit for bit, on amd64 and arm64. This
@@ -67,13 +68,19 @@ For tick `t` (D9):
    `t + 1` with status `ended`).
 6. If `t + 1` equals the end tick: end-of-game evaluation
    ([catalogue.md](catalogue.md) §6, objectives) and status `ended`.
-7. **Run conditions** ([api.md](api.md) §4) are evaluated; the engine
-   stops a run after this tick if one holds.
+7. **Alerts**, if the game is still running: the player's alert rules
+   are evaluated ([api.md](api.md) §3) at a tick that ends a minute, a
+   tick with a cash batch, and the tick a rule was created. A rule that
+   fires stops `step` after this tick ([api.md](api.md) §1).
 
 **Action stamping.** A player action submitted while the game is at tick
 `n` applies in the Queue phase of tick `n`: it is stamped `n`. The action
 log stores that stamp. Replaying the log at the same stamps reproduces
-the game (D9).
+the game (D9). In a live game the clock does not wait for the player:
+an action is applied between two batches of ticks, at the tick the game
+has reached when it arrives, and stamped with it ([api.md](api.md) §2).
+Alert actions (setting or deleting a rule, acknowledging an alert) are
+player actions and are stamped the same way (D41, D43).
 
 ## 4. Randomness
 
@@ -96,14 +103,21 @@ the game (D9).
 ## 5. Arithmetic rules (determinism across architectures)
 
 Go's specification lets the compiler fuse `x*y + z` into one
-fused multiply-add, which rounds once instead of twice. The Go 1.24 arm64
-backend does this automatically (`FADDD (FMULD x y)` becomes `FMADDD`);
-amd64 does not. `math.Exp` and `math.Log` also have per-architecture
-assembly on amd64 and arm64. Either would make a replay recorded on one
-machine diverge on the other (D7).
+fused multiply-add, which rounds once instead of twice. The arm64
+backend does this automatically (`FADDD (FMULD x y)` becomes `FMADDD`;
+observed with Go 1.24, to be checked again on the pinned toolchain,
+[architecture.md](architecture.md) §5); amd64 does not. `math.Exp` and
+`math.Log` also have per-architecture assembly on amd64 and arm64. And
+converting a float that is out of an integer type's range (or NaN) to
+that type gives different results on amd64 and arm64. Each would make a
+replay recorded on one machine diverge on the other (D7).
 
-The rules, for every package under `internal/` that computes game state
-(the **simulation packages**, listed in [architecture.md](architecture.md)):
+The rules apply to every package under `internal/` that computes game
+state (the **simulation packages**) and to every package that computes
+what a client is shown from it, the view, the availability listing, the
+session and the stream (the **presentation packages**): a CPU percentage
+is exactly the kind of product the arm64 compiler fuses (D51). Both sets
+are listed in [architecture.md](architecture.md) §1.
 
 1. **Every floating-point product is rounded explicitly:** written
    `float64(a * b)`, so it is never fused, even across statements. This
@@ -122,17 +136,22 @@ The rules, for every package under `internal/` that computes game state
 4. **Integers for what is counted or paid:** money (micro-units, `int64`),
    customers (`int64`), ticks, durations, usage seconds. Floats hold
    rates, latencies, backlogs, utilisation and satisfaction.
-5. **No hidden nondeterminism:** no iteration over maps in the simulation
-   packages (sorted slices instead), no goroutines inside a tick, no
-   wall-clock reads, no `math/rand`, no `unsafe`.
+5. **No hidden nondeterminism:** no iteration over maps (sorted slices
+   instead), no `math/rand`, no `unsafe`; in the simulation packages,
+   also no goroutines inside a tick and no wall-clock reads. The live
+   driver, which paces the clock, is outside both sets.
 6. **NaN and infinity are bugs.** Each layer checks its outputs; a NaN or
    an infinity aborts the run with the tick, the layer and the quantity
    (fail loud).
+7. **Floats become integers only through `detmath`:** a conversion
+   (`detmath.RoundHalfUp`, `detmath.Trunc64`) that checks the value is
+   finite and in range first, and aborts like rule 6 if it is not. A
+   plain `int64(x)` on a float is forbidden.
 
 A static analyzer, `tools/detfloat` (a `go/analysis` pass run through
-`go vet -vettool`), enforces rules 1, 2 and 5 on the simulation packages,
-and CI fails on any finding. The golden replays on amd64 and arm64
-([quality.md](quality.md)) are the end-to-end check.
+`go vet -vettool`), enforces rules 1, 2, 5 and 7 on the simulation and
+presentation packages, and CI fails on any finding. The golden replays
+on amd64 and arm64 ([quality.md](quality.md)) are the end-to-end check.
 
 Fixed-point arithmetic for all state was considered and rejected for
 v0.1: Erlang C, the Apdex exponentials and the customer model would each
@@ -143,7 +162,9 @@ guarantee at a fraction of the code (D7).
 
 - The whole simulation state has a **canonical binary encoding**: fields
   in a fixed order, integers little-endian, floats by their IEEE bits.
-  Its SHA-256 is the **state hash**.
+  Its SHA-256 is the **state hash**. The state includes the player's
+  alert rules and their alerts (D43); it does not include the speed,
+  which is not game state.
 - At every Day layer the engine records a **checkpoint**
   `(tick, state hash)`. Saves carry them; replay compares them and names
   the first diverging day ([saves-and-replay.md](saves-and-replay.md)).
@@ -153,19 +174,22 @@ guarantee at a fraction of the code (D7).
 
 ## 7. Speed and pacing
 
-- **Speed is ticks per real second and nothing else** (D35). The ladder
-  is x1, x10, x100, x1000, x10,000, and `max` (as fast as the machine
-  allows). Speed never changes the step, and the engine never reads the
-  wall clock inside a tick.
-- Pacing lives outside the engine, in the live session
-  ([api.md](api.md) §5): it runs ticks in batches and sleeps to hold the
-  target speed, and reports target and achieved speed.
-- A headless run (CLI, validator, replay) runs at `max`.
-- **A live session can be paused** (speed 0): it starts paused, and
-  pauses itself when the game ends. Whether the v0.2 UI offers pause to a
-  player is open (O3); the engine supports it either way, since a
-  headless client is paused between commands anyway.
-- **No speed drop on alerts in v0.1.** Player-defined alerts and the
-  drop to x1 come with the UI (v0.2) and monitoring (v0.6); the alert
-  lifecycle after the drop is open (O4). v0.1 provides the stop
-  conditions those rules will use ([api.md](api.md) §4).
+- **Speed is ticks per real second and nothing else** (D42). The ladder
+  is x1, x10, x100, x1000, x10,000, and **run until** (`max` with a
+  bound: as fast as the machine allows until an alert fires, a chosen
+  instant, or the end of the month). Speed never changes the step, and
+  the engine never reads the wall clock inside a tick.
+- **x1 is the minimum. There is no pause** (concept notes C31): the only
+  way to stop the clock is to leave the game, which stops it until the
+  player joins again. The engine keeps an internal stopped state for
+  that, and for headless runs between two calls; no client may set a
+  speed of 0.
+- **An alert drops the speed to x1** (concept notes C32): the batch of
+  ticks stops at the tick it fired. While any alert is firing and
+  unacknowledged, the speed stays at x1 (D43).
+- Pacing lives outside the engine, in the live driver
+  ([api.md](api.md) §2): it runs ticks in batches and sleeps to hold the
+  target speed, and reports target and achieved speed. Speed is not game
+  state: a given action log produces the same game at any speed.
+- Headless runs (the author path, the validator, replay, bench) run at
+  full speed, without pacing.

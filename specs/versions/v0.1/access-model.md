@@ -1,6 +1,8 @@
 # arch_gm v0.1 — access model
 
-Companion to the [v0.1 master spec](master-spec.md).
+Companion to the [v0.1 master spec](master-spec.md). Revised 2026-12-08
+for live play: every game runs in the local server, and the player's
+command-line client is a thin client of it.
 
 ## 1. Purpose and scope
 
@@ -9,8 +11,10 @@ headless game with no accounts. Access here is mostly a **game rule**
 (the player sees only what the game lets a player see) rather than a
 security boundary: everything runs on the owner's machine, and anyone
 with a shell there can read every file. It covers the engine's views and
-actions through the CLI and the local HTTP server, and the test agent's
-sandbox. Operating-system and repository permissions are out of scope.
+operations through the local server, the player's command-line client,
+the author's commands, and the playtester's sandbox. Operating-system and
+repository permissions are out of scope; the server's own guards against
+other web pages are in section 10.
 
 ## 2. Actors
 
@@ -19,29 +23,31 @@ used and how it was started.
 
 | Actor | Definition | How acquired | Stacks? |
 |---|---|---|---|
-| `player` | Anyone playing through the player view: a person at the CLI or (from v0.2) the UI, or any local process calling the HTTP server. Unauthenticated. | The default for every CLI `game` command and every HTTP call | No; exclusive with `author` for a given call |
-| `playtester` | The test agent: a non-human `player` confined to a sandbox | Started by the playtest launcher, with `ARCHGM_PLAYER_ONLY=1` set and a restricted Claude Code settings file | No; it can never act as `author` |
-| `author` | The owner or the game master agent: writes scenarios, validates them, inspects games in the omniscient view | A CLI call with `--view omniscient` (and without `ARCHGM_PLAYER_ONLY`), or an HTTP call to a server started with `--allow-omniscient` | Yes: an author may also play (as `player`) |
+| `player` | Anyone playing a live game through the player view: a person at the command line or (from v0.2) the UI, or any local process calling the server. Unauthenticated. | The default for every `archgm game` command and every call to the server | No; exclusive with `author` for a given call |
+| `playtester` | The playtest agent: a non-human `player` confined to a sandbox, playing on a server of its own | Started by the playtest launcher, with `ARCHGM_PLAYER_ONLY=1` set, its server address fixed by the launcher, a server in playtest mode, and a restricted Claude Code settings file | No; it can never act as `author` |
+| `author` | The owner or the game master agent: writes scenarios, validates them, steps games on save files, inspects games in the omniscient view, runs playtests | An `archgm author`, `validate`, `replay` or `catalog` command (without `ARCHGM_PLAYER_ONLY`), a `--view omniscient` request, or a call to a server started with `--author` | Yes: an author may also play (as `player`) |
 
 ## 3. Role assignment and lifecycle
 
 - Nobody grants roles: the actor follows from how the process was
   started. `ARCHGM_PLAYER_ONLY=1` removes `author` for that process and
   every process it starts; it cannot be lifted from inside.
-- A server started with `--allow-omniscient` serves both views for its
-  whole life; restarting it without the flag removes `author` for new
+- A server started with `--author` serves author operations for its
+  whole life; restarted without the flag, it refuses them to new
   requests. Open streams keep the view they were opened with until they
-  close.
+  close. A server started in playtest mode can never serve them.
+- **One player per game.** A player holds a game from `join` to `leave`;
+  while a game has a player, nobody else can join it.
 
 ## 4. Resources and operations
 
 | Resource | Operations |
 |---|---|
-| Game, player view (state, history, notices, ledger, result) | `view` |
+| Live game | `create`, `join`, `leave`, `set speed`, `wait`, `delete` |
+| Game, player view (state, history, notices, ledger, alerts, result) | `view` |
 | Game, omniscient view (hidden quantities, event schedule) | `view` |
-| Actions on a game | `list`, `act` |
-| Time on a game | `advance` (advance, run, speed) |
-| Save file | `create` (new game), `view`, `replay` |
+| Actions on a game, alert actions included | `list`, `act` |
+| Save | `download`, `create a game from`, `replay`, `step` (the author path) |
 | Stream | `subscribe` (per view) |
 | Scenario file | `create`, `edit`, `view`, `validate` |
 | GM catalogue reference | `view` |
@@ -49,15 +55,20 @@ used and how it was started.
 
 ## 5. Permission matrix
 
-**Game, player view; actions; time**
+**Live game, player view, actions**
 
 | Operation | `player` | `playtester` | `author` |
 |---|---|---|---|
+| `create` from a scenario id | allow | `playtest-budget` | allow |
+| `join` | `no-player` | `no-player` | `no-player` |
+| `leave` | `joined` | `joined` | `joined` |
+| `set speed` | `joined` and `speed-free` | `joined` and `speed-free` | `joined` and `speed-free` |
+| `wait` | allow | allow | allow |
 | `view` player view | allow | allow | allow |
 | `list` actions | allow | allow | allow |
-| `act` | `game-running` | `game-running` | `game-running` |
-| `advance` | `game-running` | `game-running` | `game-running` |
+| `act`, alert actions included | `joined` | `joined` | `joined` |
 | `subscribe` player stream | allow | allow | allow |
+| `delete` a game | allow | deny | allow |
 
 **Game, omniscient view**
 
@@ -66,14 +77,13 @@ used and how it was started.
 | `view` | deny | deny | allow |
 | `subscribe` omniscient stream | deny | deny | allow |
 
-**Save file**
+**Saves**
 
 | Operation | `player` | `playtester` | `author` |
 |---|---|---|---|
-| `create` | allow | `in-sandbox` | allow |
-| `view` (through `archgm`, player view) | allow | `in-sandbox` | allow |
-| `replay` with verification | allow | `in-sandbox` | allow |
-| `replay` to an omniscient stream | deny | deny | allow |
+| `download` a live game's save | deny | deny | allow |
+| `create a game from` a save or a scenario document | deny | deny | allow |
+| `replay` with verification, `step` on a save file | deny | deny | allow |
 
 **Scenario file**
 
@@ -91,25 +101,39 @@ used and how it was started.
 | `view` player reference | allow | allow | allow |
 
 "Not prevented" means: v0.1 has no means to stop a person at the
-machine from reading a local file, and does not try; a human player who
-reads the scenario spoils their own game.
+machine from reading a local file or running a local command, and does
+not try; a human player who reads the scenario or its saves spoils their
+own game.
 
 ## 6. Conditions
 
 | Condition | Holds when |
 |---|---|
-| `game-running` | the game's status is `running` (not `ended`) |
-| `in-sandbox` | the file lies inside the playtest sandbox directory the session was started in |
+| `joined` | the game has a player and has not ended |
+| `no-player` | the game has no player and has not ended |
+| `speed-free` | no alert of the game is firing and unacknowledged, or the speed asked is x1 |
+| `playtest-budget` | the playtest server has created fewer games than its allowed number (3 to 5) |
 
 ## 7. Denial behaviour
 
+Every denial is **visible but blocked**: the operation exists and is
+refused with an error the caller can read; nothing is hidden, except
+actions, which are absent from the listing when unavailable.
+
 | Denial | Behaviour |
 |---|---|
-| Omniscient view asked by a `player` or `playtester` | Error `view_forbidden`, naming the reason (`ARCHGM_PLAYER_ONLY` is set, or the server lacks `--allow-omniscient`); exit status 1; nothing else changes |
-| `validate` or the GM catalogue under `ARCHGM_PLAYER_ONLY` | Error `forbidden_for_player`; exit status 1 |
-| An action not in the current listing (unavailable in the scenario, in the game state, or unknown) | Error `action_unavailable`; not logged; the listing is the only place a player learns what exists (unavailable actions are hidden, with one "more options locked" flag) |
-| `act` or `advance` on an ended game | Error `game_ended`, with the result |
-| The playtester reading outside its sandbox | Refused by its Claude Code settings; the launcher's report notes any refusal seen in the session |
+| Omniscient view asked by a `player` or `playtester` | Error `view_forbidden`, naming the reason (`ARCHGM_PLAYER_ONLY` is set, or the server lacks `--author`, or it is a playtest server); exit status 1; nothing else changes |
+| An author operation (save download, a game from a save or a document) on a server without `--author` | Error `author_only`; nothing else changes |
+| `validate`, `replay`, the author commands, the GM catalogue or `--server` under `ARCHGM_PLAYER_ONLY` | Error `forbidden_for_player`; exit status 1 |
+| An action not in the current listing (unavailable in the scenario, in the game state, or unknown) | Error `action_unavailable`; not logged; unavailable actions are hidden from the listing, with one "more options locked" flag |
+| A speed other than x1 while an alert is firing and unacknowledged | Error `speed_held`, listing the alerts holding the speed; the speed stays at x1 |
+| A speed off the ladder (including 0) | Error `invalid_speed` |
+| `act`, an alert action or a speed change on a game nobody has joined | Error `not_joined`; reads are still answered |
+| `join` on a game that has a player | Error `already_joined` |
+| Anything that changes a game that has ended | Error `game_ended`, with the result |
+| A game beyond the playtest server's budget, or a game deletion on it | Error `playtest_limit` |
+| A request from a foreign web page (wrong `Host` or `Origin`) | Error `forbidden_origin`; nothing else changes |
+| The playtester reading outside its sandbox | Refused by its Claude Code settings; the launcher's summary notes any refusal seen in the session |
 
 Denials are not logged beyond the command's own output; there is no
 lockout.
@@ -119,29 +143,37 @@ lockout.
 - **Non-human actors:** the `playtester` (above) and the game master,
   which acts as `author`. The validator is a tool the author runs, not an
   actor.
-- **No elevation:** a `playtester` has no path to `author`.
-- **The honest-agent limit:** the playtester's sandbox holds a save that
-  embeds the scenario, events included. Its instructions, its settings
-  and the CLI keep it on the player view; a test agent determined to
-  decode the save could. Accepted for v0.1; sealing the save is the
-  upgrade if a playtest is ever found to have used hidden knowledge.
+- **No elevation:** a `playtester` has no path to `author`: its server
+  runs in playtest mode, its client refuses author commands and any other
+  server, and its settings deny reading outside its sandbox.
+- **The honest-agent limit:** the playtest server keeps its saves, which
+  embed the scenario and its events, in a data directory on the same
+  machine, outside the sandbox. The playtester's settings deny reading
+  it; an agent that ignored its permissions could. Accepted for v0.1.
 
 ## 9. Audited and step-up operations
 
 None. Every game action is recorded in the save's action log as part of
-the game, not as an audit trail.
+the game, not as an audit trail. The server's live log of joins, leaves
+and speed changes is a playtest record, not an audit trail.
 
 ## 10. Out of scope
 
 Accounts, login, observers attached to a live game, publishing scenarios
 to a website, an online game master: the online stage after v1.0. The
-HTTP server binds to the loopback address and is not meant to be exposed.
+server binds to the loopback address and is not meant to be exposed; it
+refuses requests whose `Host` or `Origin` is not its own, so that another
+web page in the player's browser cannot drive it or read it.
 
 ## 11. Known gaps
 
-- A person at the machine can read any scenario file and so learn its
-  events; v0.1 does not protect against a human player spoiling their own
-  game. Whether scenarios given to students as files need a separate
-  game-only distribution is undecided, at the latest for v1.0.
-- The playtester's blindness rests on instructions, settings and the CLI,
-  not on cryptography.
+- A person at the machine can read any scenario file or save and so
+  learn its events; v0.1 does not protect against a human player
+  spoiling their own game. Whether scenarios given to students as files
+  need a separate game-only distribution is undecided, at the latest for
+  v1.0.
+- The playtester's blindness rests on its server, its instructions and
+  its settings, not on cryptography.
+- With no accounts, any local process can join a game that has no player,
+  or leave one that has: "one player per game" holds between cooperating
+  clients only.

@@ -1,6 +1,7 @@
 # Scenario format and registries
 
-Status: draft v1
+Status: draft v2 (2026-12-08: `links` renamed `lines`). Feeds the master
+spec §10; the master spec is authoritative.
 
 The scenario file is the only contract between the game master and the
 engine. It is self-contained: seed, company, customers, architecture,
@@ -48,7 +49,7 @@ plus the player's action log.
 |---|---|---|
 | Identifier | `[a-z][a-z0-9-]{0,39}` | unique within its block; boxes and segments share one namespace; `customers`, `mrr`, `cash`, `unbilled`, `time` are reserved (observable names) |
 | Decimal | a YAML number or string, read from its **text** into an exact decimal, then converted once to the engine's type | `0.5`, `"0.03"`; no exponents, no `.inf`/`.nan` |
-| Money | a string, at most six decimals | `"49.00"`; converted to micro-units ([economy.md](economy.md) §1) |
+| Money | a string, at most six decimals | `"49.00"`; converted to micro-units, within the field's range ([economy.md](economy.md) §1) |
 | Integer | a YAML integer | within the parameter's range |
 | Duration | a string of integer-and-unit parts, units `ms`, `s`, `m`, `h`, `d` | `"90s"`, `"1h30m"`, `"3d"`; `ms` only where the parameter is a latency; otherwise whole seconds |
 | Instant | RFC 3339, UTC (`Z`), whole seconds | `"2027-01-20T10:30:00Z"`; must lie in `[start, end)` unless stated; `start` and `end` themselves on whole minutes |
@@ -81,7 +82,7 @@ architecture:
   boxes:
     - {id: app, kind: server,   label: "App server", size: vm-1}
     - {id: db,  kind: database, label: "Database",   size: db-1}
-  links:
+  lines:
     - {from: bakeries, to: app}
     - {from: app, to: db}
 
@@ -193,10 +194,11 @@ acquisition: new models beside v0.1's, chosen per segment.
 
 ## 6. v0.1 topology rule — D37
 
-The format describes boxes and links in general. The v0.1 engine accepts
-exactly: one segment, one `server` box, one `database` box, links
-`segment → server → database`, and a journey whose steps are the server
-then the database. Any other topology is rejected by the validator with
+The format describes boxes and lines in general (a **line** connects a
+segment to a box, or two boxes; requests flow along it). The v0.1
+engine accepts exactly: one segment, one `server` box, one `database`
+box, lines `segment → server → database`, and a journey whose steps are
+the server then the database. Any other topology is rejected by the validator with
 "topology not supported by this engine version". Later versions widen the
 rule without changing the format.
 
@@ -208,8 +210,10 @@ scenarios/<id>/
   brief.md                 the brief the GM was given, and its design notes
   validation.json          the last validator report (written by archgm validate --write)
   playtest/
-    report.md              the test agent's playtest report
-    solution.save.json     its game, replayable: the reference solution
+    report.md              the playtester's report
+    summary.json           the launcher's author-side summary of every game played
+    games/<n>.save.json    every game of the playtest, in order
+    solution.save.json     the reference solution: a copy of the chosen won game
 ```
 
 The id is the folder name. Everything here is versioned in git; there is

@@ -1,6 +1,7 @@
 # v0.1 — global review
 
-Status: for the owner and the spec-writer, 2026-12-08
+Status: for the owner and the spec-writer, 2026-12-08; applied in the
+spec revision of 2026-12-08 ([review.md](review.md) §7)
 
 An independent reviewer read the whole v0.1 spec (master spec, access
 model, first scenario, topic drafts, decisions), against the owner's
@@ -21,7 +22,7 @@ else is missing beyond the three passages already restored.
 
 ## 1. Decisions for the owner
 
-Not answered by the owner; taken as recommended ([review.md](review.md) §6).
+Both agreed by the owner ([review.md](review.md) §6).
 
 | # | Question | Recommendation |
 |---|---|---|

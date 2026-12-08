@@ -1,6 +1,7 @@
 # v0.1 — business mechanics review
 
-Status: for the owner, 2026-12-08
+Status: for the owner, 2026-12-08; applied in the spec revision of
+2026-12-08 ([review.md](review.md) §7)
 
 Five independent reviewers each took one business mechanic of the v0.1
 spec, re-ran its equations in a script (minute by minute, with the first

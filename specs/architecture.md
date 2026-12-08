@@ -1,12 +1,13 @@
 # Architecture: repository, Go module, binary
 
-Status: draft v1
+Status: draft v2 (2026-12-08, live play; Go 1.27). Feeds the master spec
+§5; the master spec is authoritative.
 
 ## 1. Repository layout — D3
 
 ```
-go.mod                       module github.com/kluthen/arch_gm (go 1.24)
-Makefile                     build, test, test-arm64, golden, generate, lint, bench
+go.mod                       module github.com/kluthen/arch_gm (go 1.27)
+Makefile                     build, test, test-arm64, golden, generate, lint, bench, whole-game
 cmd/archgm/                  the single binary: CLI and server
 internal/
   sim/                       clock, tick loop, layer order, queue, state, state hash   (simulation)
@@ -19,14 +20,16 @@ internal/
   registry/                  the registry framework: entries, parameter specs, docs
   content/                   v0.1's registry entries, one file per entry               (simulation)
   scenario/                  format types, strict YAML loader, canonical JSON, schema generation
-  validate/                  validator stages
-  view/                      visibility: views, observables, sensors
-  avail/                     availability: the three layers, the listing
-  session/                   the game session API: new, load, act, advance, run, speed, stream, save
+  validate/                  validator stages and report                               (presentation)
+  view/                      visibility: views, observables, sensors                    (presentation)
+  avail/                     availability: the three layers, the listing                (presentation)
+  session/                   the game: new, load, act, alert actions, step, journals, save   (presentation)
   save/                      save format, replay, checkpoint verification
-  stream/                    stream messages, NDJSON and SSE encoders
-  httpapi/                   the HTTP server
-  cli/                       the commands
+  stream/                    stream messages, NDJSON and SSE encoders                  (presentation)
+  live/                      the live driver: games held, join and leave, pacing, speed, the drop to x1, wait
+  httpapi/                   the HTTP server and its guards
+  client/                    the player commands' HTTP client
+  cli/                       the commands: player, author, headless
 tools/
   detfloat/                  the determinism analyzer (go/analysis)
   playtest                   the playtest launcher
@@ -40,29 +43,37 @@ testdata/
   agents/                    game-master.md, playtester.md
   skills/                    scenario-writing/, scenario-catalog/, playtest/, player-cli/
   playtester.settings.json
-.github/workflows/ci.yml
+.github/workflows/ci.yml     every push: the targeted tests
+.github/workflows/whole-game.yml   run by hand: the whole-game checks
+.archgm/                     the local server's games and saves (git-ignored)
+.playtest/                   playtest sandboxes and their servers' data (git-ignored)
 CLAUDE.md                    developer-session instructions
 docs/  specs/  ui_ux/        input record, spec tree, UI/UX tree
 ```
 
-- **Packages marked (simulation)** compute game state and are under the
-  arithmetic rules of [engine.md](engine.md) §5, checked by
-  `tools/detfloat`.
+- **Packages marked (simulation)** compute game state; **packages marked
+  (presentation)** compute what a client is shown, or the validator's
+  report, from it. Both are under the arithmetic rules of
+  [engine.md](engine.md) §5, checked by `tools/detfloat` (D51). `live`
+  reads the wall clock to pace the game and is under neither: it never
+  computes a game quantity.
 - **Everything is `internal/`** in v0.1: the binary is the only public
   surface. A package moves out of `internal/` only when an outside
   consumer needs it (for instance a Go-side tool of the online stage).
 - **Dependency direction:** `sim` knows the model packages; the model
   packages know `rng`, `detmath`, `money` and `registry` only; `view`,
-  `avail` and `session` sit above `sim`; transports (`cli`, `httpapi`,
-  `stream`) sit above `session` and never touch `sim` directly. No cycle,
+  `avail` and `session` sit above `sim`; `live` sits above `session`;
+  transports (`httpapi`, `stream`) sit above `live` and `session` and
+  never touch `sim` directly; `cli` uses `client` for the player
+  commands and `session` for the author and headless ones. No cycle,
   checked by the Go compiler and kept by review.
 
 ## 2. One binary — D4
 
 `archgm` is the CLI, the validator, the replayer, the benchmark and the
-server ([api.md](api.md) §2). One binary means one engine: the GM's
-validator, the test agent and the UI's server cannot disagree about the
-rules.
+server ([api.md](api.md) §5). One binary means one engine: the GM's
+validator, the playtester's server and the UI's server cannot disagree
+about the rules.
 
 ## 3. Dependencies — D36
 
@@ -82,11 +93,11 @@ file at the first build.
 
 One branch, `main`, in v0.1. db_audit_gm splits `dev` from a `main` game
 branch because players play from a clone and must not find the faults; in
-v0.1 the only players are the owner and the test agent, and the test
-agent's blindness is enforced by its sandbox
+v0.1 the only players are the owner and the playtester, and the
+playtester plays a game held by a server process outside its sandbox
 ([agents.md](agents.md) §3). The question comes back when scenarios are
 handed to students as files (v1.0 at the latest, or the publishing path of
-the online stage): open question O7.
+the online stage); it is an open question (O7).
 
 ## 5. Build and run
 
@@ -95,6 +106,15 @@ the online stage): open question O7.
   (gofmt, `go vet`, `tools/detfloat`); `make bench`.
 - The Go version is pinned by `go.mod`'s `go` and `toolchain` lines; CI
   uses exactly that toolchain, since a compiler change may legitimately
-  change code generation.
+  change code generation. **v0.1 pins Go 1.27** (`go 1.27`, `toolchain`
+  the latest 1.27 patch at the first build; 1.27.4 on 2026-12-08). Go
+  1.24, on which the arm64 fusion was observed, is out of support; 1.26
+  leaves support when 1.28 ships in February 2027, likely during the
+  build (D51). At the first build: check again that the arm64 backend
+  fuses a multiply and an add (the rounding rule does not depend on it,
+  but the evidence for it was gathered on 1.24), and run the dependency
+  check on the toolchain and the two modules.
+- Moving to a newer Go during v0.1 is a deliberate change: the golden
+  replays are re-verified on both architectures in the same change.
 - Builds pin `GOAMD64=v1` and `GOARM64=v8.0`, the baseline instruction
   sets, as a second line of defence beside the explicit rounding rule.

@@ -1,6 +1,7 @@
 # Validator
 
-Status: draft v1
+Status: draft v2 (2026-12-08: healthy run, money and teaching
+warnings). Feeds the master spec §12; the master spec is authoritative.
 
 `archgm validate <scenario>` is the deterministic gate every scenario
 passes before anyone plays it: the GM's, and later an online GM's. It
@@ -19,8 +20,8 @@ line.
 |---|---|---|
 | 1 | Parse | the YAML subset ([scenario-format.md](scenario-format.md) §1); `format` and `version` known |
 | 2 | Schema | every field known and typed; required fields present; values in range; every `kind` and `model` in the engine's registries |
-| 3 | References and semantics | ids unique and well-formed; every reference resolves (box sizes and their `for`, link ends, journey steps, event targets, availability entries); `start < end`, span ≤ 366 days; instants in `[start, end)` (`on` may equal `end`); `window.from ≤ window.to`; `timeout ≥ 4 × apdex_t`; `rise_time ≥ fall_time`; each box's size is in its availability list when `resize` is available; at least one objective; the v0.1 topology rule ([scenario-format.md](scenario-format.md) §6) |
-| 4 | Idle run | a full deterministic run with no player action, to the end or to a loss, without an engine error (NaN, infinity, invariant breach) |
+| 3 | References and semantics | ids unique and well-formed; every reference resolves (box sizes and their `for`, line ends, journey steps, event targets, availability entries); `start < end`, span ≤ 366 days; instants in `[start, end)` (`on` may equal `end`); `window.from ≤ window.to`; `timeout ≥ 4 × apdex_t`; `rise_time ≥ fall_time`; the currency has two decimals; each box's size is in its availability list when `resize` is available; at least one objective; the v0.1 topology rule ([scenario-format.md](scenario-format.md) §6) |
+| 4 | Idle and healthy runs | two full deterministic runs with no player action, each to the end or to a loss, without an engine error (NaN, infinity, invariant breach): the **idle run**, with every event, and the **healthy run**, with no event at all |
 | 5 | Events fire | in the idle run, every event's tick is before the game ended, and the event fired with effect (a crash found its target up) |
 | 6 | Felt or unnoticed | for each event, an ablation run: the idle run without that event; the two runs are compared (§2) against the event's `expect` |
 | 7 | Determinism | the idle run, repeated, ends on the same state hash |
@@ -48,19 +49,37 @@ The comparison is made up to the earlier of the two runs' ends.
 
 - Human-readable text by default; `--json` gives the same content as a
   JSON document (schema committed under `schema/`).
-- On success: the idle run's summary (outcome, reason, end cash,
-  customers, bad customer-minutes), each event's drawn tick (for windowed
-  events), its fired status and its felt measurement (maximum satisfaction
-  difference, customers lost to it).
-- **Warnings** do not fail validation: the idle run is already won (the
-  scenario may need no player action); an objective is already met at
-  start; the server's utilisation in the idle run never exceeds 50% while
-  `resize` is available (resize is pointless). The GM decides.
+- On success: the idle run's summary (outcome, reason, end cash, the
+  lowest balance and when it was reached, customers, bad
+  customer-minutes); the **runway at zero customers** (the starting cash
+  divided by the monthly costs at the start: hosting at the starting
+  sizes plus the recurring expenses, in months); the healthy run's
+  summary (outcome, customers at the end, the lowest minute Apdex in
+  active time, the mean response time, and the **settle level** of
+  satisfaction: its mean over the run's last seven days,
+  [customer-model.md](customer-model.md) §2); each event's drawn tick
+  (for windowed events), its fired status and its felt measurement
+  (maximum satisfaction difference, customers lost to it) (D50).
+- **Warnings** do not fail validation; the GM decides:
+  - the idle run is already won (the scenario may need no player
+    action); an objective is already met at start;
+  - the server's utilisation in the idle run never exceeds 50% while
+    `resize` is available (resize is pointless);
+  - the healthy run has an active minute whose Apdex is below
+    `adequacy`, or settles below the churn threshold: customers suffer
+    with no incident at all;
+  - the Apdex threshold `apdex_t` is less than five times the healthy
+    run's mean response time: a healthy service already loses score;
+  - the runway at zero customers is longer than the game: bankruptcy
+    cannot happen;
+  - a felt event fires after the game's last 1st: the customers it costs
+    cost no cash within the game (only MRR shows them).
 - `--write` stores the JSON report as `scenarios/<id>/validation.json`.
 - Exit status: 0 valid, 1 invalid, 2 usage or I/O error.
 
 ## 4. Cost
 
-One idle run, one repeat and one ablation run per event: for the simplest
-scenario (six weeks, two events) four runs of about 3.6 million ticks.
+One idle run, one repeat, one healthy run and one ablation run per
+event: for the simplest scenario (six weeks, two events) five runs of
+about 3.6 million ticks.
 Budget in [quality.md](quality.md) §4.

@@ -1,10 +1,13 @@
 # arch_gm v0.1 — master spec: the headless foundation
 
 Consolidated 2026-12-07 from the spec tree's drafts, under the owner's
-delegation to write and consolidate v0.1 without stopping for questions.
-Every judgment made in the owner's stead is listed for review beside this
-document; until the owner has reviewed them, they stand as written.
-Companion: the [access model](access-model.md).
+delegation; **revised 2026-12-08** to apply the owner's rulings (the game
+runs live in a server, no pause, player alert rules) and two independent
+reviews (the business mechanics and the whole spec). This document is
+the authoritative v0.1 specification; the topic drafts it was built from
+feed it and no longer override it. Companions: the
+[access model](access-model.md) and the
+[first scenario's brief](first-scenario.md).
 
 This document is self-sufficient: it carries no reference into the spec
 tree's registers. Where it cites the research notes (for example
@@ -19,20 +22,23 @@ as one server, one database and ten customers. Customers pay while the
 service serves them well and leave when it does not; the game is lost
 when the cash runs out. An LLM game master writes each scenario (the
 company, its customers, the budget, the events to come); from there a
-deterministic engine plays it out, and every game replays exactly from
-its scenario and the player's actions.
+deterministic engine plays it out, live, at the speed the player sets,
+and every game replays exactly from its scenario and the player's
+actions.
 
 **v0.1 builds the foundation, headless, before any theme:** the engine,
 its API, a hardened scenario contract, the game master and its skills, a
-test agent that plays through the API with its own skills, the simplest
-catalogue, and the simplest customer model. Its objective is to prove the
-whole chain on the simplest possible game: **a scenario written by the
-game master is validated, played by the test agent through the API, and
-replayed identically on amd64 and arm64.**
+playtester that plays through the API like a human player with its own
+skills, the simplest catalogue, and the simplest customer model. Its
+objective is to prove the whole chain on the simplest possible game:
+**a scenario written by the game master is validated, played live and
+blind by the playtester through the API, and replayed identically on
+amd64 and arm64.**
 
 What the player learns in v0.1: that a server has limits, that crashes
-happen, that only the failures customers perceive count, and that
-customers who suffer leave and take the cash with them.
+happen, that only the failures customers perceive count, that customers
+who suffer leave and take the cash with them, and that seeing a problem
+in time takes an alert.
 
 ## 2. Scope
 
@@ -41,13 +47,23 @@ customers who suffer leave and take the cash with them.
 - the Go engine: integer tick clock (1 tick = 1 game second), fixed step,
   layered cadences, seeded random streams per source, the arithmetic rules
   that make replays identical across architectures, the flow model for a
-  customer segment → server → database path, speed as ticks per real
-  second, "run until", the cost per tick measured, an action log stamped
-  by tick, golden replays on amd64 and arm64 (sections 6, 7, 15, 17);
-- the API in three forms (a Go session package, a stateless CLI, a local
-  HTTP/JSON server with a server-sent-events stream): start or load a
-  game, advance or run until, read state, act, list available actions,
-  visibility rules, a tick-stamped state stream (sections 13, 14);
+  customer segment → server → database path, the cost per tick measured,
+  an action log stamped by tick, golden replays on amd64 and arm64
+  (sections 6, 7, 15, 17);
+- **live play:** games run in a local server at a speed the player sets,
+  from x1 to x10,000 and "run until"; no pause, leaving the game is the
+  only stop; joining and leaving; the server writes the saves (sections
+  6.7, 14.2);
+- **player alert rules** on the free basic metrics and the business
+  figures: firing, resolved, acknowledged; a firing alert drops the speed
+  to x1 and holds it there until acknowledged; a blocking wait for
+  clients (sections 14.3, 14.4);
+- the API: a Go session package; a local HTTP/JSON server with a
+  server-sent-events stream, guarded against other web pages; a
+  command-line client of that server for players; author commands that
+  step a save file deterministically, for the game master and the tests;
+  read state, act, list available actions, visibility rules, a
+  tick-stamped state stream (sections 13, 14);
 - the scenario contract: a versioned format, extensible registries,
   availability declarations, a validator that runs the scenario and
   checks every event, loud rejection of anything unknown (sections 10,
@@ -55,12 +71,13 @@ customers who suffer leave and take the cash with them.
 - the simplest catalogue: one self-serve customer segment, one server,
   one database; restart and resize; a crash event, fixed or windowed;
   three objective types (section 11);
-- the simplest customer model and economy: satisfaction, churn and
-  acquisition for one segment; monthly subscription revenue, monthly
+- the simplest customer model and economy: satisfaction, churn by cause
+  and acquisition for one segment; monthly subscription revenue, monthly
   costs, a starting balance, bankruptcy; money as integers (sections 8,
   9);
-- the game master and the test agent as Claude Code agents with skills,
-  their references generated from the registries (section 16);
+- the game master and the playtester as Claude Code agents with skills,
+  their references generated from the registries; a playtest launcher
+  that gives the playtester a server of its own (section 16);
 - the simplest scenario ever, written by the game master, validated and
   playtested (section 18).
 
@@ -69,11 +86,13 @@ a live game, an online game master (after v1.0); everything beyond the
 simplest catalogue and customer model: several segments or journeys,
 contracts, signals such as tickets, opportunities, marketing pushes,
 background or conditional events (v0.3); sites and hardware (v0.4);
-backups and data (v0.5); paid monitoring and alert rules (v0.6); more
-boxes, load balancers, caches, retries (v0.7); deploys and maintenance
-(v0.8); hosting models and rate cards (v0.9); regions (v0.10);
-SLI/SLO/SLA (v0.11); third parties (v0.12); security (v0.13). Where each
-of these plugs into the v0.1 design is section 19.
+backups and data (v0.5); bought monitoring: more sensors, alert policies
+(what a firing alert does, keeping the speed for instance), timed
+silences, forecasts (v0.6); more boxes, load balancers, caches, retries
+(v0.7); deploys and maintenance (v0.8); hosting models and rate cards
+(v0.9); regions (v0.10); SLI/SLO/SLA (v0.11); third parties (v0.12);
+security (v0.13). Where each of these plugs into the v0.1 design is
+section 19.
 
 ## 3. Personas and goals served
 
@@ -96,10 +115,10 @@ students, possibly the public). Persona IDs use `U`.
 | Goal | Served | How |
 |---|---|---|
 | U2.G1 Get a scenario for a stated lesson by describing it, not by programming it | fully | the game master writes it from a brief (section 16) |
-| U2.G2 Trust a scenario before students see it: well-formed, its events land as intended, and it can be won | fully | the validator (section 12) and the test agent's playtest with a replayable reference solution (section 16) |
-| U1.G1 See why a service fails: the cause, and what customers felt | partially | the mechanics exist and are visible through the CLI only; the UI is v0.2 |
-| U1.G2 Practise trade-offs under real constraints | partially | cash, crashes and resize, through the CLI only |
-| U1.G3 Learn from a finished game | partially | exact replay; the computed debrief is v1.0 |
+| U2.G2 Trust a scenario before students see it: well-formed, its events land as intended, and it can be won | fully | the validator (section 12) and the playtester's live, blind playtest with a replayable reference solution (section 16) |
+| U1.G1 See why a service fails: the cause, and what customers felt | partially | the mechanics exist and are visible through the command line only; the UI is v0.2 |
+| U1.G2 Practise trade-offs under real constraints | partially | cash, crashes, resize, and the speed against the alerts, through the command line only |
+| U1.G3 Learn from a finished game | partially | exact replay, and a result that shows customers lost by cause and customers not won; the computed debrief is v1.0 |
 
 **Deferred knowingly:** U2.G3 (show a game to a group: the stream exists,
 the UI is v0.2) and U3.G1 (a game that explains itself: v0.2 onward).
@@ -110,37 +129,59 @@ v0.2 UI. Information is hidden from the player by default (seeing costs
 money); every hidden cause is to be explained after the game (v1.0's
 debrief), not during it.
 
-The test agent and the game master are actors, not personas (see the
+The playtester and the game master are actors, not personas (see the
 access model).
 
 ## 4. Glossary
 
+The project's lexicon is the reference for every term; this glossary
+follows it.
+
 | Term | Meaning |
 |---|---|
 | tick | one game second; the engine's only step |
-| box | a component instance on the map: in v0.1 a `server` or a `database` |
-| size | a catalogue entry giving a box its vCPUs, RAM, disk and monthly price |
-| segment | a group of customers sharing price, activity and journey |
-| journey | what a customer does: a path of steps through boxes, with CPU demand per step |
-| Apdex | the share of satisfied requests, half-counting tolerating ones: the per-tick measure of how customers are served |
-| satisfaction | a segment's stock of remembered experience, 0 to 1 |
+| box | one component on the map: in v0.1 a `server` or a `database` |
+| line | a connection a segment's requests flow along: segment to box, or box to box |
+| size | a box's hardware: vCPUs, memory, disk and its monthly price |
+| segment | a group of customers sharing a price, a usage pattern and a journey |
+| journey | what a segment's customer does: a path of steps through boxes, with CPU demand per step |
+| Apdex | a standard score of how well requests are served: satisfied requests count fully, tolerating ones half; the per-tick measure of how customers are served |
+| satisfaction | a segment's remembered experience, 0 to 1: falls fast on bad service, recovers slowly |
+| settle level | where satisfaction settles when the same pattern repeats every day |
+| base churn | customers leaving for reasons unrelated to the service's quality |
+| customers not won | sign-ups lost because customers were unhappy and did not recommend the service |
+| MRR | monthly recurring revenue: what all customers pay per month |
 | registry | a list of named, typed entries (components, actions, event kinds, …) that scenarios refer to |
 | view | a projection of the game state: `player` or `omniscient` |
-| observable | a named quantity a view can show (`app.cpu`, `cash`) |
-| sensor | what grants technical observables to the player view |
-| notice | a player-visible, tick-stamped message with a severity |
-| run condition | a stop condition for `run`: a time, a notice, or a threshold on a visible observable |
+| observable | a quantity the game can show a view (`app.cpu`, `cash`), if something grants it |
+| sensor | what gives the player a set of technical observables, e.g. basic host metrics |
+| no data | a metric that stopped arriving, e.g. because its box crashed |
+| notice | a message the game itself shows the player, tick-stamped, with a severity; not an alert |
+| alert rule | a condition the player sets on an observable, e.g. `app.cpu=nodata` |
+| alert | the state an alert rule produces: resolved, firing, or firing and acknowledged |
+| firing | an alert whose condition holds: it notifies the player and drops the speed to x1 |
+| resolved | an alert whose condition no longer holds; it can fire again |
+| acknowledge | the player's "seen it": the alert keeps firing but no longer notifies or holds the speed, and cannot fire again until it has resolved |
+| speed | game seconds per real second: x1 (the minimum), x10, x100, x1000, x10,000 |
+| run until | the fastest speed: as fast as the machine allows until an alert fires, a chosen instant or the end of the month, then x1 |
+| joining, leaving | taking a game as its one player, which starts the clock at x1; leaving is the only way to stop it |
+| stepping | moving a game on a save file by a duration or to a stop condition; for authors and tests only |
+| author | the owner or the game master: writes and checks scenarios, may use the omniscient view |
+| playtester | the LLM agent that plays a scenario as a player would, to check it can be won |
 | idle run | the scenario played with no player action |
+| healthy run | the scenario played with no player action and no event |
 | ablation run | the idle run without one given event |
+| dodged event | an event that fired without effect because the player, knowing it from an earlier game, acted just before it |
 | save | a scenario plus the accepted player actions, stamped by tick, with checkpoint hashes |
+| reference solution | the playtest's won game kept as the baseline, replayable by anyone |
 
 ## 5. Architecture: repository, Go module, binary
 
 ### 5.1 Repository layout
 
 ```
-go.mod                       module github.com/kluthen/arch_gm (go 1.24)
-Makefile                     build, test, test-arm64, golden, generate, lint, bench
+go.mod                       module github.com/kluthen/arch_gm (go 1.27)
+Makefile                     build, test, test-arm64, golden, generate, lint, bench, whole-game
 cmd/archgm/                  the single binary: CLI and server
 internal/
   sim/                       clock, tick loop, layer order, queue, state, state hash   (simulation)
@@ -153,14 +194,16 @@ internal/
   registry/                  the registry framework: entries, parameter specs, docs
   content/                   v0.1's registry entries, one file per entry               (simulation)
   scenario/                  format types, strict YAML loader, canonical JSON, schema generation
-  validate/                  validator stages
-  view/                      visibility: views, observables, sensors
-  avail/                     availability: the three layers, the listing
-  session/                   the game session API: new, load, act, advance, run, speed, stream, save
+  validate/                  validator stages and report                               (presentation)
+  view/                      visibility: views, observables, sensors                    (presentation)
+  avail/                     availability: the three layers, the listing                (presentation)
+  session/                   the game: new, load, act, alert actions, step, journals, save   (presentation)
   save/                      save format, replay, checkpoint verification
-  stream/                    stream messages, NDJSON and SSE encoders
-  httpapi/                   the HTTP server
-  cli/                       the commands
+  stream/                    stream messages, NDJSON and SSE encoders                  (presentation)
+  live/                      the live driver: games held, join and leave, pacing, speed, the drop to x1, wait
+  httpapi/                   the HTTP server and its guards
+  client/                    the player commands' HTTP client
+  cli/                       the commands: player, author, headless
 tools/
   detfloat/                  the determinism analyzer (go/analysis)
   playtest                   the playtest launcher
@@ -174,29 +217,37 @@ testdata/
   agents/                    game-master.md, playtester.md
   skills/                    scenario-writing/, scenario-catalog/, playtest/, player-cli/
   playtester.settings.json
-.github/workflows/ci.yml
+.github/workflows/ci.yml     every push: the targeted tests
+.github/workflows/whole-game.yml   run by hand: the whole-game checks
+.archgm/                     the local server's games and saves (git-ignored)
+.playtest/                   playtest sandboxes and their servers' data (git-ignored)
 CLAUDE.md                    developer-session instructions
 docs/  specs/  ui_ux/        input record, spec tree, UI/UX tree
 ```
 
-- **Packages marked (simulation)** compute game state and are under the
-  arithmetic rules of section 6.5, checked by
-  `tools/detfloat`.
+- **Packages marked (simulation)** compute game state; **packages marked
+  (presentation)** compute what a client is shown, or the validator's
+  report, from it. Both are under the arithmetic rules of
+  section 6.5, checked by `tools/detfloat`. `live`
+  reads the wall clock to pace the game and is under neither: it never
+  computes a game quantity.
 - **Everything is `internal/`** in v0.1: the binary is the only public
   surface. A package moves out of `internal/` only when an outside
   consumer needs it (for instance a Go-side tool of the online stage).
 - **Dependency direction:** `sim` knows the model packages; the model
   packages know `rng`, `detmath`, `money` and `registry` only; `view`,
-  `avail` and `session` sit above `sim`; transports (`cli`, `httpapi`,
-  `stream`) sit above `session` and never touch `sim` directly. No cycle,
+  `avail` and `session` sit above `sim`; `live` sits above `session`;
+  transports (`httpapi`, `stream`) sit above `live` and `session` and
+  never touch `sim` directly; `cli` uses `client` for the player
+  commands and `session` for the author and headless ones. No cycle,
   checked by the Go compiler and kept by review.
 
 ### 5.2 One binary
 
 `archgm` is the CLI, the validator, the replayer, the benchmark and the
-server (section 14.2). One binary means one engine: the GM's
-validator, the test agent and the UI's server cannot disagree about the
-rules.
+server (section 14.5). One binary means one engine: the GM's
+validator, the playtester's server and the UI's server cannot disagree
+about the rules.
 
 ### 5.3 Dependencies
 
@@ -216,11 +267,11 @@ file at the first build.
 
 One branch, `main`, in v0.1. db_audit_gm splits `dev` from a `main` game
 branch because players play from a clone and must not find the faults; in
-v0.1 the only players are the owner and the test agent, and the test
-agent's blindness is enforced by its sandbox
+v0.1 the only players are the owner and the playtester, and the
+playtester plays a game held by a server process outside its sandbox
 (section 16.3). The question comes back when scenarios are
 handed to students as files (v1.0 at the latest, or the publishing path of
-the online stage); it is listed in section 22.
+the online stage); it is an open question.
 
 ### 5.5 Build and run
 
@@ -229,7 +280,16 @@ the online stage); it is listed in section 22.
   (gofmt, `go vet`, `tools/detfloat`); `make bench`.
 - The Go version is pinned by `go.mod`'s `go` and `toolchain` lines; CI
   uses exactly that toolchain, since a compiler change may legitimately
-  change code generation.
+  change code generation. **v0.1 pins Go 1.27** (`go 1.27`, `toolchain`
+  the latest 1.27 patch at the first build; 1.27.4 on 2026-12-08). Go
+  1.24, on which the arm64 fusion was observed, is out of support; 1.26
+  leaves support when 1.28 ships in February 2027, likely during the
+  build. At the first build: check again that the arm64 backend
+  fuses a multiply and an add (the rounding rule does not depend on it,
+  but the evidence for it was gathered on 1.24), and run the dependency
+  check on the toolchain and the two modules.
+- Moving to a newer Go during v0.1 is a deliberate change: the golden
+  replays are re-verified on both architectures in the same change.
 - Builds pin `GOAMD64=v1` and `GOARM64=v8.0`, the baseline instruction
   sets, as a second line of defence beside the explicit rounding rule.
 
@@ -300,13 +360,19 @@ For tick `t`:
    `t + 1` with status `ended`).
 6. If `t + 1` equals the end tick: end-of-game evaluation
    (section 11.6, objectives) and status `ended`.
-7. **Run conditions** (section 14.4) are evaluated; the engine
-   stops a run after this tick if one holds.
+7. **Alerts**, if the game is still running: the player's alert rules
+   are evaluated (section 14.3) at a tick that ends a minute, a
+   tick with a cash batch, and the tick a rule was created. A rule that
+   fires stops `step` after this tick (section 14.1).
 
 **Action stamping.** A player action submitted while the game is at tick
 `n` applies in the Queue phase of tick `n`: it is stamped `n`. The action
 log stores that stamp. Replaying the log at the same stamps reproduces
-the game.
+the game. In a live game the clock does not wait for the player:
+an action is applied between two batches of ticks, at the tick the game
+has reached when it arrives, and stamped with it (section 14.2).
+Alert actions (setting or deleting a rule, acknowledging an alert) are
+player actions and are stamped the same way.
 
 ### 6.4 Randomness
 
@@ -329,14 +395,21 @@ the game.
 ### 6.5 Arithmetic rules (determinism across architectures)
 
 Go's specification lets the compiler fuse `x*y + z` into one
-fused multiply-add, which rounds once instead of twice. The Go 1.24 arm64
-backend does this automatically (`FADDD (FMULD x y)` becomes `FMADDD`);
-amd64 does not. `math.Exp` and `math.Log` also have per-architecture
-assembly on amd64 and arm64. Either would make a replay recorded on one
-machine diverge on the other (D7).
+fused multiply-add, which rounds once instead of twice. The arm64
+backend does this automatically (`FADDD (FMULD x y)` becomes `FMADDD`;
+observed with Go 1.24, to be checked again on the pinned toolchain,
+section 5.5); amd64 does not. `math.Exp` and
+`math.Log` also have per-architecture assembly on amd64 and arm64. And
+converting a float that is out of an integer type's range (or NaN) to
+that type gives different results on amd64 and arm64. Each would make a
+replay recorded on one machine diverge on the other.
 
-The rules, for every package under `internal/` that computes game state
-(the **simulation packages**, listed in section 5):
+The rules apply to every package under `internal/` that computes game
+state (the **simulation packages**) and to every package that computes
+what a client is shown from it, the view, the availability listing, the
+session and the stream (the **presentation packages**): a CPU percentage
+is exactly the kind of product the arm64 compiler fuses. Both sets
+are listed in section 5.1.
 
 1. **Every floating-point product is rounded explicitly:** written
    `float64(a * b)`, so it is never fused, even across statements. This
@@ -355,17 +428,22 @@ The rules, for every package under `internal/` that computes game state
 4. **Integers for what is counted or paid:** money (micro-units, `int64`),
    customers (`int64`), ticks, durations, usage seconds. Floats hold
    rates, latencies, backlogs, utilisation and satisfaction.
-5. **No hidden nondeterminism:** no iteration over maps in the simulation
-   packages (sorted slices instead), no goroutines inside a tick, no
-   wall-clock reads, no `math/rand`, no `unsafe`.
+5. **No hidden nondeterminism:** no iteration over maps (sorted slices
+   instead), no `math/rand`, no `unsafe`; in the simulation packages,
+   also no goroutines inside a tick and no wall-clock reads. The live
+   driver, which paces the clock, is outside both sets.
 6. **NaN and infinity are bugs.** Each layer checks its outputs; a NaN or
    an infinity aborts the run with the tick, the layer and the quantity
    (fail loud).
+7. **Floats become integers only through `detmath`:** a conversion
+   (`detmath.RoundHalfUp`, `detmath.Trunc64`) that checks the value is
+   finite and in range first, and aborts like rule 6 if it is not. A
+   plain `int64(x)` on a float is forbidden.
 
 A static analyzer, `tools/detfloat` (a `go/analysis` pass run through
-`go vet -vettool`), enforces rules 1, 2 and 5 on the simulation packages,
-and CI fails on any finding. The golden replays on amd64 and arm64
-(section 17) are the end-to-end check.
+`go vet -vettool`), enforces rules 1, 2, 5 and 7 on the simulation and
+presentation packages, and CI fails on any finding. The golden replays
+on amd64 and arm64 (section 17) are the end-to-end check.
 
 Fixed-point arithmetic for all state was considered and rejected for
 v0.1: Erlang C, the Apdex exponentials and the customer model would each
@@ -376,7 +454,9 @@ guarantee at a fraction of the code.
 
 - The whole simulation state has a **canonical binary encoding**: fields
   in a fixed order, integers little-endian, floats by their IEEE bits.
-  Its SHA-256 is the **state hash**.
+  Its SHA-256 is the **state hash**. The state includes the player's
+  alert rules and their alerts; it does not include the speed,
+  which is not game state.
 - At every Day layer the engine records a **checkpoint**
   `(tick, state hash)`. Saves carry them; replay compares them and names
   the first diverging day (section 15).
@@ -387,21 +467,24 @@ guarantee at a fraction of the code.
 ### 6.7 Speed and pacing
 
 - **Speed is ticks per real second and nothing else**. The ladder
-  is x1, x10, x100, x1000, x10,000, and `max` (as fast as the machine
-  allows). Speed never changes the step, and the engine never reads the
-  wall clock inside a tick.
-- Pacing lives outside the engine, in the live session
-  (section 14.5): it runs ticks in batches and sleeps to hold the
-  target speed, and reports target and achieved speed.
-- A headless run (CLI, validator, replay) runs at `max`.
-- **A live session can be paused** (speed 0): it starts paused, and
-  pauses itself when the game ends. Whether the v0.2 UI offers pause to a
-  player is an open question; the engine supports it either way, since a
-  headless client is paused between commands anyway.
-- **No speed drop on alerts in v0.1.** Player-defined alerts and the
-  drop to x1 come with the UI (v0.2) and monitoring (v0.6); the alert
-  lifecycle after the drop is an open question. v0.1 provides the stop
-  conditions those rules will use (section 14.4).
+  is x1, x10, x100, x1000, x10,000, and **run until** (`max` with a
+  bound: as fast as the machine allows until an alert fires, a chosen
+  instant, or the end of the month). Speed never changes the step, and
+  the engine never reads the wall clock inside a tick.
+- **x1 is the minimum. There is no pause**: the only
+  way to stop the clock is to leave the game, which stops it until the
+  player joins again. The engine keeps an internal stopped state for
+  that, and for headless runs between two calls; no client may set a
+  speed of 0.
+- **An alert drops the speed to x1**: the batch of
+  ticks stops at the tick it fired. While any alert is firing and
+  unacknowledged, the speed stays at x1.
+- Pacing lives outside the engine, in the live driver
+  (section 14.2): it runs ticks in batches and sleeps to hold the
+  target speed, and reports target and achieved speed. Speed is not game
+  state: a given action log produces the same game at any speed.
+- Headless runs (the author path, the validator, replay, bench) run at
+  full speed, without pacing.
 
 ## 7. Flow model (v0.1)
 
@@ -465,7 +548,9 @@ mem_b  = base_mem_b + L_b · mem_per_inflight_b      MB
 ```
 
 `exp` is `detmath.Exp`. When `λ_1 = 0` the tick has no exposure: `X` and
-`err` are undefined and not used.
+`err` are undefined and not used. **When no request gets through**
+(`p_admit = 0`, for instance every box on the path down, so `R_tot = 0`),
+`X = 0` and `err = 1`, and the exponentials are not evaluated.
 
 **Erlang C wait** (M/M/c, mean wait in queue), for `c` servers, offered
 load `a < c` erlangs and service time `D`, computed with the Erlang B
@@ -524,6 +609,7 @@ Per tick, for the minute integrals (section 6.2):
 |---|---|
 | `E = Σ λ_1` (offered requests) | customer model (exposure) |
 | `XE = Σ λ_1 · X` | customer model (minute Apdex `XE / E`) |
+| `ErrE = Σ λ_1 · err` | the omniscient view's minute error rate `ErrE / E`; later SLIs (v0.6, v0.11) |
 | `Asum = Σ A(t)` | customer model (active time) |
 | per box, over the ticks it was up: count, `Σ busy_b`, `Σ mem_b / RAM_b` | sensor `host_metrics_basic` |
 
@@ -537,7 +623,7 @@ and per box its state, `Q_b`, `ρ`, `busy_b`, `L_b`, `mem_b`
 |---|---|---|---|---|
 | `up` | yes | yes | start of game; end of a restart, resize or recovery | crash, OOM, restart, resize |
 | `down` | no | yes | crash event | auto-recovery → `up` (if the crash has one), restart, resize |
-| `restarting` | no | yes | restart action, OOM | `boot_time` elapsed → `up` |
+| `restarting` | no | yes | restart action, OOM | `boot_time` elapsed → `up`; a player restart or resize during an OOM restart replaces it |
 | `resizing` | no | yes, at the new size | resize action | `boot_time` elapsed → `up` with the new size |
 
 Entering any state other than `up` drops the box's backlog. Each state
@@ -564,12 +650,17 @@ subscription, all with the same price, activity pattern and journey.
 
 ### 8.1 State
 
-| Variable | Type | Meaning |
-|---|---|---|
-| `N` | integer ≥ 0 | customers |
-| `S` | float in `[0, 1]` | satisfaction stock |
-| `F_churn` | float in `[0, 1)` | churn accumulator (fraction of a customer) |
-| `F_acq` | float in `[0, 1)` | acquisition accumulator |
+| Variable | Type | Start | Meaning |
+|---|---|---|---|
+| `N` | integer ≥ 0 | `initial_customers` | customers |
+| `S` | float in `[0, 1]` | `initial` | satisfaction stock |
+| `F_base` | float in `[0, 1)` | 0.5 | base churn accumulator (fraction of a customer) |
+| `F_dis` | float in `[0, 1)` | 0.5 | dissatisfaction churn accumulator |
+| `F_acq` | float in `[0, 1)` | 0.5 | acquisition accumulator |
+| `NW` | float ≥ 0 | 0 | customers not won: expected sign-ups lost to poor satisfaction |
+
+The accumulators start at one half, so that expected losses and gains
+round to the nearest whole customer instead of always down.
 
 ### 8.2 Satisfaction (minute layer)
 
@@ -591,52 +682,116 @@ S  = S + k · (X − S)
   active costs nothing. There is no idle drift in v0.1.
 - **Active time.** `fall_time` and `rise_time` count active time:
   a minute at half activity moves the stock as much as half a minute at
-  full activity. With the defaults (1 h, 72 h), one hour of total failure
-  in business hours takes `S` from 0.95 to about 0.35, and climbing back
-  to 0.7 takes about 56 active hours of good service: six business days
-  of nine active hours. A three-minute failure moves `S` from 0.95 to
-  about 0.90 only.
+  full activity. With the defaults (1 h, 72 h) and a healthy service,
+  `S` climbs from its start of 0.95 to about 0.98 in two weeks; one hour
+  of total failure in business hours then takes it to about 0.36, and
+  climbing back to 0.7 takes about 55 active hours of good service: six
+  business days of nine active hours. A crash noticed within three
+  minutes (four minutes down, the restart included) moves `S` only to
+  about 0.92.
+- **Where satisfaction settles under a repeated pattern.** When every
+  active day brings `h_b` hours at Apdex `X_b` and `h_g` hours at `X_g`,
+  the stock settles near the level where its falls and its climbs
+  balance:
+
+  ```
+  S* ≈ (h_b · X_b / fall_time + h_g · X_g / rise_time) / (h_b / fall_time + h_g / rise_time)
+  ```
+
+  With the defaults, one slow lunchtime hour a day at Apdex 0.4 and eight
+  good hours give `S* ≈ 0.46`, below the churn threshold: a daily slow
+  hour loses customers steadily (six of ten over the first scenario's six
+  weeks), far more than its average Apdex suggests. The direction is the
+  lesson (repeated incidents and peaks matter more than averages); the
+  scale is calibration. The validator reports the settle level of
+  the healthy run, so a scenario writer sees it coming
+  (section 12.3).
 
 ### 8.3 Churn (minute layer)
 
 ```
-g        = clamp((θ − S) / θ, 0, 1)               dissatisfaction below the threshold
-h        = base_per_month / 30  +  dissatisfied_per_day · g      hazard per customer per day
-F_churn += N · h / 1440
-lost     = floor(F_churn);  F_churn −= lost;  N −= lost
+g       = clamp((θ − S) / θ, 0, 1)                         dissatisfaction below the threshold
+F_base += N · base_per_month / (30 · 1440)                 calendar time
+F_dis  += N · dissatisfied_per_active_day · g · f / 1440   active time only; f = Asum / 60
+lost_base = floor(F_base);  F_base −= lost_base
+lost_dis  = floor(F_dis);   F_dis  −= lost_dis
+N      −= lost_base + lost_dis
 ```
 
 - `θ` (`threshold`) is the satisfaction under which customers start
-  leaving. The base rate stands for churn that has nothing to do with the
-  service (budgets, closures, failed cards).
-- The accumulator makes churn deterministic: only whole customers leave,
+  leaving. **Base churn** stands for churn that has nothing to do with
+  the service (budgets, closures, failed cards); it runs on the calendar.
+- **Dissatisfaction churn builds up in active time only,** like
+  satisfaction: customers cancel while they use the service and find it
+  wanting, not at 02:00 on a Saturday, and the same outage costs the
+  same on a Friday afternoon as on a Monday morning.
+  `dissatisfied_per_active_day` is the share of customers leaving per
+  day of full activity (1,440 active minutes) at zero satisfaction.
+- **Two accumulators, one per cause,** so the game can say why customers
+  left: the `customers_lost` notice and the result give "unhappy with the
+  service" and "other reasons" (section 11.7). A
+  business owner learns cancellation reasons; the split does not reveal
+  the satisfaction stock.
+- The accumulators make churn deterministic: only whole customers leave,
   at the minute their expected losses add up to one.
 - **Form chosen for v0.1:** linear in the shortfall, capped at
-  `dissatisfied_per_day` when `S = 0`. The research's exponential form
-  (`h0 · exp(β · (θ − R))`) with its suggested β barely reacts to an outage
-  (an hour-long outage would cost about a tenth of a customer out of ten),
-  and a large β makes it hard to tune. The linear form is monotone, bounded
-  and easy for the GM to reason about. v0.3 replaces it with the full model.
-- **Orders of magnitude with the defaults,** ten customers, outage at
-  full activity: three minutes cost nothing; thirty minutes cost about
-  0.4 expected customers over the following days; one hour about two to
-  three; a server left down for the rest of a business day, most of them.
-- Churn uses the held `S` at night and at weekends: a segment that went
-  to bed unhappy keeps leaving at the higher rate until it is served well
+  `dissatisfied_per_active_day` when `S = 0`. The research's exponential
+  form (`h0 · exp(β · (θ − R))`) with its suggested β barely reacts to an
+  outage (even a service never fixed would lose only two customers of
+  ten), and a large β makes it hard to tune. The linear form is monotone,
+  bounded and easy for the GM to reason about. v0.3 replaces it with the
+  full model.
+- Churn uses the held `S` at night and at weekends, but dissatisfaction
+  churn only advances when customers come back: a segment that went to
+  bed unhappy resumes leaving the next morning, until it is served well
   again.
+
+**Orders of magnitude with the defaults.** The first scenario's values
+(section 18.3):
+ten customers at the start, four sign-ups a month, a server crash on
+Wednesday 20 January at 11:00 local time, fixed after the given outage
+(the restart included). Customers at the end of the six weeks:
+
+| Outage | Customers at the end | Lost, unhappy | Lost, other reasons | Won | Not won |
+|---|---|---|---|---|---|
+| none | 14 | 0 | 1 | 5 | 0.2 |
+| 4 minutes (noticed in 3) | 14 | 0 | 1 | 5 | 0.5 |
+| 30 minutes | 13 | 0 | 1 | 4 | 1.8 |
+| 1 hour | 11 | 2 | 0 | 3 | 2.3 |
+| 2 hours | 10 | 3 | 0 | 3 | 2.6 |
+| 4 hours | 9 | 4 | 0 | 3 | 2.7 |
+| until 09:00 the next morning | 8 | 5 | 0 | 3 | 2.8 |
+| never fixed | 1 | 11 | 0 | 2 | 3.4 |
+
+These come from the spec-writer's minute-level script of this model, not
+from the engine; they move by a customer with the crash time, so no test
+pins an exact final count without pinning the crash time. What they
+show: **a short outage costs more growth than churn** (30 minutes: no
+customer lost, but almost two not won), and customers are a lagging
+indicator (the first cancellation comes days after a one-hour outage).
 
 ### 8.4 Acquisition (minute layer)
 
 ```
 w      = clamp((S − θ_acq) / (1 − θ_acq), 0, 1)   word of mouth proxy
+v      = independent_share + (1 − independent_share) · w
 m      = 1 − N / market_size   (1 when no market_size is set; clamped at 0)
-F_acq += per_month / (30 · 1440) · w · m
+F_acq += per_month / (30 · 1440) · v · m
 won    = floor(F_acq);  F_acq −= won;  N += won
+NW    += per_month / (30 · 1440) · (1 − v) · m
 ```
 
 A steady rate, scaled down as satisfaction falls (unhappy customers do
-not recommend the service) and, optionally, as the market fills. Bass
-diffusion, marketing and reputation are v0.3.
+not recommend the service) and, optionally, as the market fills.
+**A small share of sign-ups does not depend on satisfaction**
+(`independent_share`): people who find the service on their own, so a
+service that was fixed slowly regrows. It is small on purpose: reviving
+a service is what marketing pushes are for (v0.3). Bass diffusion,
+marketing and reputation are v0.3.
+
+`NW`, the customers not won, is the shortfall against the sign-ups the
+segment would have had with full word of mouth; the result reports it
+(section 11.6).
 
 Order inside the minute: satisfaction, then churn, then acquisition. New
 customers count from the next tick; they first pay at the next billing
@@ -650,28 +805,35 @@ parameter.
 
 | Parameter | Block | Default | Range |
 |---|---|---|---|
-| `initial` (`S` at start) | `satisfaction` | 0.90 | 0–1 |
+| `initial` (`S` at start) | `satisfaction` | 0.95 | 0–1 |
 | `adequacy` (`a`, the Apdex under which a minute counts as bad, used by the validator) | `satisfaction` | 0.85 | 0–1 |
 | `fall_time` | `satisfaction` | 1h | 1m–30d |
 | `rise_time` | `satisfaction` | 72h | 1m–90d, ≥ `fall_time` |
 | `threshold` (`θ`) | `churn` | 0.70 | 0.05–0.95 |
 | `base_per_month` | `churn` | 0.03 | 0–0.5 |
-| `dissatisfied_per_day` | `churn` | 0.10 | 0–1 |
+| `dissatisfied_per_active_day` | `churn` | 0.30 | 0–1 |
 | `per_month` | `acquisition` | 0 | 0–10,000 |
 | `threshold` (`θ_acq`) | `acquisition` | 0.70 | 0–0.95 |
+| `independent_share` | `acquisition` | 0.05 | 0–1 |
 | `market_size` | `acquisition` | none | ≥ initial customers |
 
-The defaults are first guesses, to be calibrated by the first
-playtests. The base churn of 3% a month sits between the research's figures
-for low-price (6–7%) and higher-price (1–2%) self-serve SaaS.
+The defaults are first guesses, to be calibrated by the first playtests. `initial` is 0.95, close to the level a healthy service settles
+at, so the first weeks are not a warm-up the player did not cause.
+`dissatisfied_per_active_day` is 0.30 so that, now that this churn runs
+in active time only, an outage costs about what it did when it ran
+around the clock at 0.10 a calendar day. The base churn of 3% a
+month sits between the research's figures for low-price (6–7%) and
+higher-price (1–2%) self-serve SaaS.
 
 ### 8.6 What the player sees
 
-The customer count, the subscription revenue it brings, and a notice
-each minute in which customers leave or join
-(section 13).
+The customer count, the subscription revenue it brings (MRR), and a
+notice each minute in which customers leave, with the reason, or join
+(section 13). The
+customer count can be watched by an alert rule (section 14.3).
 Satisfaction itself is hidden: a business owner does not see it, and the
-signals that hint at it (tickets, social media) are v0.3.
+signals that hint at it (tickets, social media) are v0.3. The customers
+not won are told only at the end, in the result.
 
 ## 9. Economy: money, ledger, billing, bankruptcy (v0.1)
 
@@ -684,6 +846,8 @@ usage meters, rate lines, dated cash entries of registered kinds.
 
 - **A scenario declares one currency** (`currency`, an ISO 4217 code;
   default `USD`, the research's price basis). It is a label: no exchange.
+  v0.1 accepts only currencies with two decimals (ISO 4217 minor unit 2;
+  the engine embeds the list); any other code is rejected.
 - **Amounts are integers in micro-units** (one millionth of the currency
   unit) in an `int64`: about ±9.2 trillion units of range, exact per-second
   pricing later, and the same result on every architecture.
@@ -692,6 +856,11 @@ usage meters, rate lines, dated cash entries of registered kinds.
   float (section 10.3).
 - **Display** rounds half away from zero to the currency's two decimals;
   the API also returns the exact micro-unit integer.
+- **Ranges keep every product inside an `int64`**: a size's
+  `price_per_month` is at most 1,000,000.00 (its micro-units times the
+  seconds of a 31-day month must fit); a segment's `price_per_month` at
+  most 100,000.00; `starting_cash`, `overdraft`, an expense's `amount`
+  and an objective's `amount` at most 1,000,000,000.00 in absolute value.
 
 ### 9.2 Ledger
 
@@ -708,10 +877,11 @@ v0.1 has three:
 
 #### Usage meters
 
-Every tick, each box adds one second to the meter of the size it is
-billed at (its current size; during a resize, the new size). A box is
-billed in every state, crashed included: the provider still runs the
-machine.
+Every tick, in the flow phase, each box adds one second to the meter of
+the size it is billed at in that tick (its current size; during a
+resize, the new size), so a resize applied at tick `n` bills the new size
+from tick `n`. A box is billed in every state, crashed included: the
+provider still runs the machine.
 
 At billing, a box's charge for the month just ended is, per size it used:
 
@@ -725,15 +895,21 @@ whatever the month's length, and a resize is pro-rated to the second.
 
 #### Billing order on the 1st
 
-In the Queue phase of the tick starting the month (section 6.3), in
-this order: subscription revenue, hosting charges, recurring expenses.
-Then the cash checks (section 9.3) run once, on the resulting balance.
+In the Queue phase of the tick starting the month (section 6.3),
+in this order: subscription revenue, hosting charges, recurring
+expenses. Then the cash checks (section 9.3) run once, on the resulting balance.
+An entry whose amount is zero (no customers, say) is still booked: it is
+a line of the bill.
 
 #### Boundary rules
 
 - **Customers present at start** have paid for the current month before
   the game began; the starting balance already reflects it. The first
-  billing is the first 1st after `start`.
+  billing is the first 1st strictly after `start`: a game that starts at
+  00:00 on a 1st has no billing at tick 0.
+- **Hosting before `start` is outside the game:** the meters start at
+  tick 0, so the first hosting charge covers only the seconds since
+  `start`.
 - **A customer who joins mid-month pays nothing until the next 1st**:
   the partial month works as a trial. A customer who leaves mid-month is
   not refunded.
@@ -752,7 +928,9 @@ After every batch of cash entries in a tick:
   reason `bankrupt`. `overdraft` is a scenario amount, default `"0.00"`,
   so a balance of exactly zero survives.
 - **Cash objectives** (`keep_cash_above`) are checked on the same balance
-  (section 11.6).
+  (section 11.6). When several failures fall on one
+  tick, bankruptcy comes first, then the objectives in file order; all
+  are listed in the result.
 
 Cash only moves on the 1st in v0.1, so bankruptcy can only happen then.
 The player can see the cliff coming: the balance, the monthly revenue, the
@@ -818,7 +996,7 @@ plus the player's action log.
 |---|---|---|
 | Identifier | `[a-z][a-z0-9-]{0,39}` | unique within its block; boxes and segments share one namespace; `customers`, `mrr`, `cash`, `unbilled`, `time` are reserved (observable names) |
 | Decimal | a YAML number or string, read from its **text** into an exact decimal, then converted once to the engine's type | `0.5`, `"0.03"`; no exponents, no `.inf`/`.nan` |
-| Money | a string, at most six decimals | `"49.00"`; converted to micro-units (section 9.1) |
+| Money | a string, at most six decimals | `"49.00"`; converted to micro-units, within the field's range (section 9.1) |
 | Integer | a YAML integer | within the parameter's range |
 | Duration | a string of integer-and-unit parts, units `ms`, `s`, `m`, `h`, `d` | `"90s"`, `"1h30m"`, `"3d"`; `ms` only where the parameter is a latency; otherwise whole seconds |
 | Instant | RFC 3339, UTC (`Z`), whole seconds | `"2027-01-20T10:30:00Z"`; must lie in `[start, end)` unless stated; `start` and `end` themselves on whole minutes |
@@ -851,7 +1029,7 @@ architecture:
   boxes:
     - {id: app, kind: server,   label: "App server", size: vm-1}
     - {id: db,  kind: database, label: "Database",   size: db-1}
-  links:
+  lines:
     - {from: bakeries, to: app}
     - {from: app, to: db}
 
@@ -963,10 +1141,11 @@ acquisition: new models beside v0.1's, chosen per segment.
 
 ### 10.6 v0.1 topology rule
 
-The format describes boxes and links in general. The v0.1 engine accepts
-exactly: one segment, one `server` box, one `database` box, links
-`segment → server → database`, and a journey whose steps are the server
-then the database. Any other topology is rejected by the validator with
+The format describes boxes and lines in general (a **line** connects a
+segment to a box, or two boxes; requests flow along it). The v0.1
+engine accepts exactly: one segment, one `server` box, one `database`
+box, lines `segment → server → database`, and a journey whose steps are
+the server then the database. Any other topology is rejected by the validator with
 "topology not supported by this engine version". Later versions widen the
 rule without changing the format.
 
@@ -978,8 +1157,10 @@ scenarios/<id>/
   brief.md                 the brief the GM was given, and its design notes
   validation.json          the last validator report (written by archgm validate --write)
   playtest/
-    report.md              the test agent's playtest report
-    solution.save.json     its game, replayable: the reference solution
+    report.md              the playtester's report
+    summary.json           the launcher's author-side summary of every game played
+    games/<n>.save.json    every game of the playtest, in order
+    solution.save.json     the reference solution: a copy of the chosen won game
 ```
 
 The id is the folder name. Everything here is versioned in git; there is
@@ -989,10 +1170,12 @@ and `gm_notes`, and keeping it from the player is the interface's job
 
 ## 11. v0.1 catalogue: the registry entries
 
-The simplest catalogue: one client segment, one server, one database;
+The simplest catalogue: one customer segment, one server, one database;
 two actions; one event kind with two timings; three objective types; one
 sensor. Each entry below is a registry entry in the sense of
-section 10.5.
+section 10.5. The alert actions (set or
+delete a rule, acknowledge an alert) are not registry entries: they
+belong to the engine and are always available (section 14.3).
 
 ### 11.1 Components
 
@@ -1027,25 +1210,27 @@ the v0.1 models with their defaults when omitted.
 | activity | `weekly_table` | `weekdays[24]`, `weekend[24]`, each 0–1 | section 10.4 |
 | journey | `request_response` | `requests_per_customer_per_second` (0–1,000), `apdex_t` (10ms–60s), `timeout` (≥ 4 × `apdex_t`, ≤ 300s), `steps[]`: `{box, cpu_ms (0.01–60,000), calls (default 1; 0–1,000)}` | section 7 |
 | satisfaction | `asymmetric_stock` | `initial`, `adequacy`, `fall_time`, `rise_time` | sections 8.2 and 8.5 |
-| churn | `linear_hazard` | `threshold`, `base_per_month`, `dissatisfied_per_day` | section 8.3 |
-| acquisition | `steady_rate` | `per_month`, `threshold`, `market_size` | section 8.4 |
+| churn | `linear_hazard` | `threshold`, `base_per_month`, `dissatisfied_per_active_day` | section 8.3 |
+| acquisition | `steady_rate` | `per_month`, `threshold`, `independent_share`, `market_size` | section 8.4 |
 | billing | `monthly_calendar` | none | section 9.2 |
 
 ### 11.3 Actions
 
 | Action | Target | Parameters | Available when (game state) | Effect |
 |---|---|---|---|---|
-| `restart` | a box | none | the box is `up` or `down` | the box goes `restarting` for its `boot_time`, then `up` with an empty backlog |
-| `resize` | a box | `size`: a size allowed for this box by the scenario, other than its current one | the box is `up` or `down` | the box goes `resizing` for its `boot_time`, billed at the new size from now, then `up` at the new size |
+| `restart` | a box | none | no restart or resize of the player's is in progress on the box | the box goes `restarting` for its `boot_time`, then `up` with an empty backlog |
+| `resize` | a box | `size`: a size allowed for this box by the scenario, other than its current one | no restart or resize of the player's is in progress on the box | the box goes `resizing` for its `boot_time`, billed at the new size from now, then `up` at the new size |
 
 Resizing costs downtime, as a stop-and-start resize of a cloud machine
 does: resizing in business hours is felt. Neither action costs money
 directly; the new size's price does.
 
-The state condition depends only on what the player can know: `up` and
-`down` look alike to the player, so both allow both actions, and only the
+The state condition depends only on what the player can know: a
+box that is up, down or restarting after running out of memory looks the
+same to the player, so all three allow both actions, and only the
 player's own restart or resize in progress blocks a new one
 (section 13.3).
+A restart or resize issued during an out-of-memory restart replaces it.
 
 ### 11.4 Event kind `crash`
 
@@ -1085,7 +1270,8 @@ On every box in v0.1, free, not removable: the basic host metrics a
 hosting provider shows. Each minute it publishes, for the box:
 
 - `cpu`: the mean of `busy_b` over the minute's ticks the box was up, as
-  an integer percent (rounded half up);
+  an integer percent (rounded half up, through `detmath`,
+  section 6.5);
 - `mem`: the mean of `mem_b / RAM_b` over the same ticks, as an integer
   percent, capped at 100.
 
@@ -1098,21 +1284,32 @@ section 13.2.
 
 | Objective | Parameters | Met | Failed |
 |---|---|---|---|
-| `survive` | none | at the end, if the game was not lost | never by itself (bankruptcy ends the game) |
+| `survive` | none | at the end, if the game was not lost | at bankruptcy |
 | `customer_count` | `at_least` (integer), `on` (instant, default `end`; may equal `end`) | customers ≥ `at_least` at the instant `on` | customers < `at_least` at `on` |
 | `keep_cash_above` | `amount` (money) | at the end, if never failed | after any cash batch, balance < `amount` |
 
 - "At the instant `on`" means the state after the last tick before `on`.
+- **An objective's status** is `pending` during play, then `met`,
+  `failed`, or `unresolved`: the game ended before the objective could be
+  judged (a `customer_count` dated after a loss, a `keep_cash_above` in a
+  game lost to another objective).
 - **The game ends at the first failure** (lost, reason
   `objective_failed:<index>`), or at bankruptcy (lost, `bankrupt`), or at
   `end`. At `end`, every objective resolves to met or failed; the game is
-  won if all are met.
+  won if all are met. When several failures fall on one tick, bankruptcy
+  comes first, then the objectives in file order: the reason names the
+  first, and the result lists them all.
 - A scenario has at least one objective; `survive` is the usual first.
-- **The result** (end of game): outcome (`won` or `lost`), reason, end
-  instant, cash, unbilled hosting, customers, each objective's status.
-  The omniscient result adds final satisfaction and the customer-minutes
-  of bad service (minutes whose Apdex was below `adequacy`, times the
-  customers active).
+- **The result** at the end of the game: outcome (`won` or `lost`), reason
+  and every failure of the final tick, end instant, cash and the lowest
+  balance reached, unbilled hosting, each objective's status; per
+  segment, customers at the start and the end, customers won, customers
+  lost by cause (unhappy with the service, other reasons), **customers
+  not won** (rounded to one decimal, section 8.4),
+  and **MRR** at the start and the end. MRR shows what late churn costs
+  even when the game ends before the next bill. The omniscient result
+  adds final satisfaction and the customer-minutes of bad service
+  (minutes whose Apdex was below `adequacy`, times the customers active).
 
 ### 11.7 Notices
 
@@ -1122,7 +1319,7 @@ Player-visible, tick-stamped messages, each with a kind and a severity
 | Kind | Severity | When |
 |---|---|---|
 | `game_started` | info | tick 0, with the briefing |
-| `customers_lost` | warning | a minute in which customers left: "2 customers cancelled their subscription." |
+| `customers_lost` | warning | a minute in which customers left, with the reason: "2 customers cancelled their subscription: 1 unhappy with the service, 1 for other reasons." |
 | `customers_won` | info | a minute in which customers joined |
 | `billing` | info | each billing batch: revenue, charges, expenses, balance |
 | `action_started` | info | a player action applied |
@@ -1133,7 +1330,12 @@ Player-visible, tick-stamped messages, each with a kind and a severity
 
 Nothing that happens to a box unprompted (a crash, an OOM, a recovery)
 produces a notice: the player learns of it only through what they can
-see.
+see, and through the alert rules they set on it.
+
+**Notices are not alerts.** A notice is the game's own message; the
+player does not define it, and it never changes the speed. An alert
+comes from a rule the player set, can fire, resolve and be acknowledged,
+and drops the speed to x1 (section 14.3).
 
 ### 11.8 Ledger entry kinds
 
@@ -1159,8 +1361,8 @@ line.
 |---|---|---|
 | 1 | Parse | the YAML subset (section 10.1); `format` and `version` known |
 | 2 | Schema | every field known and typed; required fields present; values in range; every `kind` and `model` in the engine's registries |
-| 3 | References and semantics | ids unique and well-formed; every reference resolves (box sizes and their `for`, link ends, journey steps, event targets, availability entries); `start < end`, span ≤ 366 days; instants in `[start, end)` (`on` may equal `end`); `window.from ≤ window.to`; `timeout ≥ 4 × apdex_t`; `rise_time ≥ fall_time`; each box's size is in its availability list when `resize` is available; at least one objective; the v0.1 topology rule (section 10.6) |
-| 4 | Idle run | a full deterministic run with no player action, to the end or to a loss, without an engine error (NaN, infinity, invariant breach) |
+| 3 | References and semantics | ids unique and well-formed; every reference resolves (box sizes and their `for`, line ends, journey steps, event targets, availability entries); `start < end`, span ≤ 366 days; instants in `[start, end)` (`on` may equal `end`); `window.from ≤ window.to`; `timeout ≥ 4 × apdex_t`; `rise_time ≥ fall_time`; the currency has two decimals; each box's size is in its availability list when `resize` is available; at least one objective; the v0.1 topology rule (section 10.6) |
+| 4 | Idle and healthy runs | two full deterministic runs with no player action, each to the end or to a loss, without an engine error (NaN, infinity, invariant breach): the **idle run**, with every event, and the **healthy run**, with no event at all |
 | 5 | Events fire | in the idle run, every event's tick is before the game ended, and the event fired with effect (a crash found its target up) |
 | 6 | Felt or unnoticed | for each event, an ablation run: the idle run without that event; the two runs are compared (section 12.2) against the event's `expect` |
 | 7 | Determinism | the idle run, repeated, ends on the same state hash |
@@ -1188,21 +1390,39 @@ The comparison is made up to the earlier of the two runs' ends.
 
 - Human-readable text by default; `--json` gives the same content as a
   JSON document (schema committed under `schema/`).
-- On success: the idle run's summary (outcome, reason, end cash,
-  customers, bad customer-minutes), each event's drawn tick (for windowed
-  events), its fired status and its felt measurement (maximum satisfaction
-  difference, customers lost to it).
-- **Warnings** do not fail validation: the idle run is already won (the
-  scenario may need no player action); an objective is already met at
-  start; the server's utilisation in the idle run never exceeds 50% while
-  `resize` is available (resize is pointless). The GM decides.
+- On success: the idle run's summary (outcome, reason, end cash, the
+  lowest balance and when it was reached, customers, bad
+  customer-minutes); the **runway at zero customers** (the starting cash
+  divided by the monthly costs at the start: hosting at the starting
+  sizes plus the recurring expenses, in months); the healthy run's
+  summary (outcome, customers at the end, the lowest minute Apdex in
+  active time, the mean response time, and the **settle level** of
+  satisfaction: its mean over the run's last seven days,
+  section 8.2); each event's drawn tick
+  (for windowed events), its fired status and its felt measurement
+  (maximum satisfaction difference, customers lost to it).
+- **Warnings** do not fail validation; the GM decides:
+  - the idle run is already won (the scenario may need no player
+    action); an objective is already met at start;
+  - the server's utilisation in the idle run never exceeds 50% while
+    `resize` is available (resize is pointless);
+  - the healthy run has an active minute whose Apdex is below
+    `adequacy`, or settles below the churn threshold: customers suffer
+    with no incident at all;
+  - the Apdex threshold `apdex_t` is less than five times the healthy
+    run's mean response time: a healthy service already loses score;
+  - the runway at zero customers is longer than the game: bankruptcy
+    cannot happen;
+  - a felt event fires after the game's last 1st: the customers it costs
+    cost no cash within the game (only MRR shows them).
 - `--write` stores the JSON report as `scenarios/<id>/validation.json`.
 - Exit status: 0 valid, 1 invalid, 2 usage or I/O error.
 
 ### 12.4 Cost
 
-One idle run, one repeat and one ablation run per event: for the simplest
-scenario (six weeks, two events) four runs of about 3.6 million ticks.
+One idle run, one repeat, one healthy run and one ablation run per
+event: for the simplest scenario (six weeks, two events) five runs of
+about 3.6 million ticks.
 Budget in section 17.4.
 
 ## 13. Visibility and availability
@@ -1210,8 +1430,8 @@ Budget in section 17.4.
 Two filters stand between the engine's state and any client. **Visibility**
 decides what a client can see; **availability** decides what it can do.
 Both are applied by the engine, once, for every client (CLI, HTTP, stream,
-test agent), so what the API offers is exactly what a player has: no more,
-no less.
+playtester), so what the API offers is exactly what a player has: no
+more, no less.
 
 ### 13.1 Views
 
@@ -1219,31 +1439,36 @@ A **view** is a projection of the full state. v0.1 has two:
 
 | View | Who uses it | Sees |
 |---|---|---|
-| `player` | a human player, the test agent, (later) observers | section 13.2 |
+| `player` | a human player, the playtester, (later) observers | section 13.2 |
 | `omniscient` | the validator, the GM while tuning, tests, debugging | everything, including the event schedule and every flow and customer quantity |
 
 The player view is the default everywhere. The omniscient view must be
-asked for explicitly (`--view omniscient`), and is refused when the
-environment variable `ARCHGM_PLAYER_ONLY=1` is set (the playtest sandbox
-sets it) or, over HTTP, unless the server was started with
-`--allow-omniscient` (section 14).
+asked for explicitly (`--view omniscient`). **The server enforces it:**
+it refuses the omniscient view unless it was started with `--author`,
+and never in playtest mode (section 14.6). The CLI refuses it
+too when the environment variable `ARCHGM_PLAYER_ONLY=1` is set (the
+playtest launcher sets it).
 
 ### 13.2 The player view in v0.1
 
 **Visible:**
 
-- the calendar time and tick, the game status, the speed (live sessions);
+- the calendar time and tick, the game status, the speed (target and
+  achieved) and what holds it at x1;
 - the scenario's title, company, briefing, objectives and their status;
-- the architecture: boxes (id, kind, label, size and its specs), links,
+- the architecture: boxes (id, kind, label, size and its specs), lines,
   segments (id, label, price);
 - the catalogue entries the scenario makes available, with prices;
 - each box's metrics from its sensors: `cpu` and `mem` per minute, or
   "no data", with 14 days of history;
 - what the player started: an action's progress ("app restarting, up at
   10:42:30"), the action log;
-- customers (count), monthly recurring revenue (count × price), cash
-  balance, the ledger, the unbilled hosting of the current month;
+- customers (count, per segment and in total), monthly recurring revenue
+  (count × price), cash balance, the ledger, the unbilled hosting of the
+  current month;
 - notices (section 11.7);
+- the player's alert rules, their alerts' states and the alert log
+  (section 14.3);
 - the available actions (section 13.3); at the end, the player result.
 
 **Hidden:** whether a box is up or down unless the player's own action
@@ -1257,6 +1482,9 @@ seed.
 first full minute it is down. That is the one hint v0.1 gives of a crash,
 and it is honest: the basic metrics agent runs on the box and dies with
 it (the lesson v0.6 develops: monitoring that fails with what it watches).
+A player who sets an alert rule on "no data" is woken by it; the player
+reference teaches that, without naming any scenario
+(section 16.4).
 
 #### Observables and sensors
 
@@ -1279,8 +1507,10 @@ external probes that survive the box's death), each granting more
 observables, at a finer resolution, with its cost. The view code does not
 change; the set of granted observables grows.
 
-Run conditions (section 14.4) can only watch observables in the
-caller's view, so a stop condition never reveals hidden state.
+Alert rules (section 14.3) can only watch observables in the
+player's view, so an alert never reveals hidden state. In v0.1 they can
+watch every player observable with a value: the box metrics, the
+customer counts, MRR, cash and the unbilled hosting.
 
 ### 13.3 Availability
 
@@ -1296,8 +1526,10 @@ The actions offered are the intersection of three layers:
 
 **Rule: a precondition may only depend on what the player can see.**
 Otherwise the list of actions would leak hidden state (a "restart"
-appearing only when a box is down would announce the crash). v0.1's
-preconditions depend only on the player's own action in progress.
+appearing only when a box is down would announce the crash, and one
+disappearing while a box restarts after running out of memory would
+announce that). v0.1's preconditions depend only on the player's own
+action in progress.
 
 **Availability is game state,** initialised from the scenario. v0.1 never
 changes it during play; v0.3's events and accepted opportunities will
@@ -1327,153 +1559,378 @@ changes it during play; v0.3's events and accepted opportunities will
   shows.
 - Submitting an action not in the current listing is rejected with
   `action_unavailable` and changes nothing; it is not logged.
+- The alert actions are not in the listing: they are always available
+  and belong to the engine, not to the scenario (section 14.3).
 
 ## 14. Engine API, CLI, HTTP and the state stream
 
-One API, one set of JSON documents, three ways in:
+The game runs live in a server, at a speed the player sets, and the
+player's command-line client is a thin client of that server. One
+API, one set of JSON documents, three layers:
 
-- a Go package, `internal/session`, that every client goes through;
-- the **CLI**, `archgm`, stateless and file-backed: the test agent, the
-  GM, the validator, scripts;
-- a **local HTTP/JSON server** with a server-sent-events stream,
-  `archgm serve`: the v0.2 UI, and later observers.
+- **`internal/session`**, the deterministic game: every operation on a
+  game, and the only code that moves its clock, through `step`
+  (section 14.1);
+- **`internal/live`**, the live driver inside `archgm serve`: it paces
+  `step` against the wall clock, and handles joining and leaving, the
+  speed, alerts' drop to x1 and the blocking wait (sections 14.2 to 14.4);
+- **the author path**, `archgm author`: commands that step a save file
+  at full speed, for the game master, the validator and the tests, never
+  for a player (section 14.8).
 
-The CLI's `--json` output and the HTTP bodies are the same documents.
-Every document carries `"api": 1`; its JSON Schemas are generated from the
-Go types into `schema/` like the scenario's.
+Every client goes through the session and the view: the CLI, the HTTP
+server, the stream and the playtester. The CLI's `--json` output and the
+HTTP bodies are the same documents. Every document carries `"api": 1`;
+its JSON Schemas are generated from the Go types into `schema/` like the
+scenario's.
 
 ### 14.1 Session operations
 
 | Operation | Does | Notes |
 |---|---|---|
-| `new(scenario)` | starts a game at tick 0, paused | loads and checks the scenario (validator stages 1–3) |
+| `new(scenario)` | a game at tick 0 | loads and checks the scenario (validator stages 1–3) |
 | `load(save)` | replays a save to its tick | verifies checkpoints (section 15) |
 | `state(view)` | the current view | section 13 |
 | `history(view, observable, from, to)` | a series | player view: minute samples, 14 days |
 | `actions(view)` | the available actions | section 13.3 |
 | `act(kind, target, params)` | applies at the current tick | stamped `n`; returns the action's notice, or `action_unavailable` / `invalid_params` |
-| `advance(duration)` | runs that many ticks | stops early if the game ends |
-| `run(conditions)` | runs until a condition holds | section 14.4 |
-| `notices(since)`, `ledger(since)` | the journals | `since` is a tick |
+| `alert_set(rule, condition)`, `alert_delete(rule)`, `alert_ack(rule)` | the alert actions | section 14.3; stamped and logged like `act` |
+| `alerts(view)` | the alert rules and their alerts | section 14.3 |
+| `notices(since)`, `ledger(since)`, `alert_log(since)` | the journals | `since` is a tick |
+| `step(ticks)` | runs up to that many ticks | stops early, after the tick, when an alert fires or the game ends; returns why it stopped |
 | `result(view)` | the end-of-game result | only once ended |
 | `save()` | the save document | section 15 |
-| `stream(view, cadence)` | the message stream | section 14.6 |
-| `set_speed(s)` | live sessions only | section 14.5 |
+| `stream(view, cadence)` | the message stream | section 14.7 |
+
+`step` is the only way game time moves: the live driver calls it in
+batches paced by the wall clock, the author path calls it at full speed.
+The session itself never reads the wall clock.
 
 Errors are JSON documents with a stable `code`, a `message` for people,
 and a `path` where it applies. Nothing is coerced: a bad parameter is an
 error, not a default.
 
-### 14.2 CLI
+### 14.2 Live games in the server
+
+`archgm serve` holds games in memory, each driven by one goroutine that
+owns its session; every request on a game is serialised through it.
+
+#### Creating a game
+
+- `POST /v1/games {scenario: "<id>"}` creates a game from
+  `scenarios/<id>/scenario.yaml` under the server's scenarios root
+  (`--scenarios`, default `scenarios/`). A player names a scenario by its
+  id, never by a file path. An author may also send a scenario
+  document or a save document (section 14.6).
+- The new game gets an id `<scenario-id>-<n>` (`n` counts from 1 in the
+  server's data directory) and status `stopped`: **it waits for its
+  player to join.**
+
+#### Joining and leaving
+
+- **One player per game.** `join` starts the clock: status `running`, at
+  x1. A game always resumes at x1, whatever speed it had when it was
+  left. Joining a game that has a player is refused
+  (`already_joined`).
+- **`leave` is the only way to stop the clock**.
+  Status goes back to `stopped`, the speed is forgotten, and the server
+  writes the save. The game resumes exactly where it was left, at the
+  next `join`.
+- **A game nobody has joined takes no action.** Reads are answered (a
+  returning player sees where the game stands), but actions, alert
+  actions and speed changes are refused (`not_joined`).
+- **No inactivity timeout.** A joined game runs whether or not any
+  client is connected, polling or waiting: a player's thinking time,
+  human or agent, does not stop the clock. A client that disappears
+  without leaving leaves the game running.
+- **The server keeps its games** in its data directory (`--data`,
+  default `.archgm/`, git-ignored). On start it reloads every unfinished
+  save there (a verified replay, section 15.2), each `stopped` until its player joins. A server restart is
+  therefore a leave.
+
+#### Speed and "run until"
+
+`PUT speed` sets the speed of a running game:
+
+| Speed | Meaning |
+|---|---|
+| `1`, `10`, `100`, `1000`, `10000` | that many game seconds per real second; x1 is real time and the minimum |
+| `max` with `until` | **run until:** as fast as the machine allows until an alert fires, the `until` bound (an instant, or `month-end`, the default), or the end of the game. At the bound the speed returns to x1. |
+
+- **There is no speed 0** and no pause: a request
+  for any value off this ladder is refused (`invalid_speed`).
+- While an alert is firing and unacknowledged, any speed other than x1
+  is refused with `speed_held`, listing the alerts that hold it (section 14.3).
+- A speed change on a game that is not running is refused
+  (`not_joined`, `game_ended`).
+- **Speed is not game state.** It is not in the save or the state hash,
+  and it never changes what a given action log produces
+  (section 6.7).
+
+#### The live loop and how actions are stamped
+
+The game's goroutine runs ticks in **batches**: each batch runs the ticks
+the target speed owes since the last one (at `max`, as many as fit in
+10 ms of real time), then serves the requests that arrived meanwhile,
+then sleeps to hold the speed. It measures the achieved speed (ticks per
+real second over the last second).
+
+- **A player request is applied between two batches,** at the tick the
+  game is then at: an action, or an alert action, is stamped with that
+  tick and applies in its queue phase (section 6.3). Which
+  tick an action lands on depends on real time; the save records it, so
+  the game replays exactly.
+- **A batch stops early** after the tick at which an alert fires (the
+  speed drops to x1 before any further tick), the game ends, or a
+  run-until bound is reached.
+- Reads (state, history, journals) are served between batches too, so a
+  client always sees the state between two ticks.
+
+#### Saves written by the server
+
+The server writes a game's save, atomically (write then rename), to
+`<data>/games/<game-id>.save.json`:
+
+- after every accepted player action, alert actions included;
+- on `leave`;
+- at every daily checkpoint (section 6.6);
+- when the game ends.
+
+If the server process dies, the game resumes from its last save, at most
+one game day earlier than where it was.
+
+Beside each save the server appends a **live log**
+(`<data>/games/<game-id>.live.ndjson`): every join, leave and speed
+change (the player's, the drop to x1, a run-until bound), with its tick
+and the real time. It is not game state and not part of the save; the
+playtest launcher reads it (section 16.3).
+
+### 14.3 Alert rules
+
+The player's own alerts, on what the player can see. In v0.1 they watch the free basic host metrics and the business
+figures; bought monitoring (v0.6) widens what they can watch and adds
+alert policies and silences.
+
+#### Rules
+
+An **alert rule** has an id chosen by the player (an identifier,
+section 10.3) and a condition:
+
+| Condition | Form | Example |
+|---|---|---|
+| threshold on a metric | `<box>.cpu` or `<box>.mem`, then `<`, `<=`, `>` or `>=`, then an integer percent | `app.cpu>80`, `db.mem>=90` |
+| no data | `<box>.cpu=nodata` or `<box>.mem=nodata` | `app.cpu=nodata` |
+| customers | `customers` or `<segment>.customers`, an operator, an integer | `customers<9` |
+| money | `cash`, `mrr` or `unbilled`, an operator, an amount | `cash<100.00` |
+
+- A condition may name only an observable in the player's view
+  (section 13.2),
+  so an alert never reveals hidden state.
+- A threshold compared with "no data" is false: a box that crashed
+  resolves its `cpu>80` alert and fires its `cpu=nodata` one.
+- A game holds at most 32 rules.
+
+#### Evaluation
+
+Rules are evaluated in the last step of a tick, after the game checks,
+while the game is still running (section 6.3): at every
+tick that ends a minute (sensor samples, customer counts, unbilled
+hosting), at every tick with a cash batch, and at the tick a rule is
+created (against the current values). Evaluation reads only the player
+view's values, and its result is game state, in the state hash.
+
+#### States
+
+The rule is the trigger; the **alert** is its state:
+
+| State | Entered when | Effect |
+|---|---|---|
+| `resolved` | the rule is created; its condition is false at an evaluation | none; it can fire again |
+| `firing` | its condition becomes true at an evaluation | notify the player; drop the speed to x1 |
+| `firing`, acknowledged | the player acknowledges a firing alert | no more notifications; no longer holds the speed; it cannot fire again until it has resolved |
+
+Deleting the rule removes it and resolves its alert; setting it again is
+the player's decision. Basic alerts have no timed silence: silences are a
+feature of bought monitoring tools (v0.6).
+
+**When an alert fires** it enters the alert log (`alert_log`) and the
+stream (an `alert` message, section 14.7). In a live game the speed drops to x1 at
+the firing tick, and a blocked `wait` returns (section 14.4). On the author path,
+`run` stops on it when asked (section 14.8).
+
+**The speed stays at x1 while any alert is firing and unacknowledged.**
+Acknowledging it or deleting its rule releases the speed; it does not
+restore the previous speed, which the player sets again.
+
+#### The alert actions
+
+`alert_set {rule, condition}`, `alert_delete {rule}` and
+`alert_ack {rule}` are **player actions**: stamped with the tick they
+apply at, recorded in the save's action log, replayed exactly. They are
+**always available**: they belong to the engine, not to the action
+registry, so a scenario neither lists nor removes them, and without them
+nobody could play at speed. The actions listing
+(section 13.3)
+lists the scenario's actions on the map; the player reference documents
+the alert actions.
+
+Rejected, not logged: `invalid_condition`, `unknown_observable` (not in
+the player's view), `rule_exists` (delete it first), `too_many_rules`,
+`no_such_rule`, `not_firing` (acknowledging an alert that is not firing
+or is already acknowledged).
+
+#### Notices are not alerts
+
+A **notice** is a message the game itself sends (customers lost, a bill,
+an action finished): the player does not define notices, and a notice
+never changes the speed. An **alert** comes only from a rule the player
+set. A player who wants to be woken when customers leave sets a rule on
+`customers`.
+
+### 14.4 The blocking wait
+
+`wait(timeout)` blocks until the first of:
+
+| Reason | When |
+|---|---|
+| `alert` | an alert is firing and unacknowledged; at once if one already is |
+| `ended` | the game has ended; at once if it already has |
+| `until_reached` | a run-until bound was reached during the wait |
+| `stopped` | the game is not running (nobody joined, or the player left); at once |
+| `timeout` | the real-time timeout elapsed: default 60 s, at most 300 s |
+
+It returns the reason, the tick, the game time, the speed, the alerts
+firing and the notices emitted since the wait began. The timeout exists
+because an agent's shell gives up after a few minutes; a wait that times
+out changes nothing, and the game keeps running. **Waiting never holds
+the clock:** the game runs at its speed whether anyone waits or not.
+
+### 14.5 CLI
+
+#### Player commands: a thin client of the server
+
+```
+archgm game new      [<scenario-id>]                         create a game, print its id
+archgm game list
+archgm game join
+archgm game leave
+archgm game speed    1|10|100|1000|10000|max [--until <instant>|month-end]
+archgm game wait     [--timeout <duration>]
+archgm game state    [--json] [--view player|omniscient]
+archgm game actions  [--json]
+archgm game act      <kind> [<target>] [--param k=v]...
+archgm game alert    set <rule> <condition> | delete <rule> | ack <rule> | list
+archgm game history  <observable> [--from <instant>] [--to <instant>]
+archgm game notices  [--since <tick>]
+archgm game ledger   [--since <tick>]
+archgm game result
+```
+
+- **Each command is one HTTP request;** the CLI holds no game state and
+  writes no file.
+- `game new` without a scenario id is for a playtest server, which has
+  only one scenario.
+- **The server** is `--server <url>`, else `ARCHGM_SERVER`, else
+  `http://127.0.0.1:8765`. **The game** is `--game <id>`, else
+  `ARCHGM_GAME`, else the server's only unfinished game.
+- Under `ARCHGM_PLAYER_ONLY=1` the CLI refuses `--server` (the address
+  comes from `ARCHGM_SERVER`, set by the playtest launcher), the
+  omniscient view, and every author and headless command but `version`.
+
+#### Author commands: stepping a save file
+
+```
+archgm author new      <scenario.yaml> --save <game.json>
+archgm author state    <game.json> [--json] [--view player|omniscient]
+archgm author actions  <game.json> [--json]
+archgm author act      <game.json> <kind> [<target>] [--param k=v]...
+archgm author alert    <game.json> set <rule> <condition> | delete <rule> | ack <rule> | list
+archgm author advance  <game.json> <duration>
+archgm author run      <game.json> --until <condition> [--until ...]
+archgm author history  <game.json> <observable> [--from <instant>] [--to <instant>]
+archgm author notices  <game.json> [--since <tick>]
+archgm author ledger   <game.json> [--since <tick>]
+archgm author result   <game.json> [--view player|omniscient]
+```
+
+Each loads the save, replays it to its tick, does one thing, and writes
+the save back (write then rename). Time moves only through `advance` and
+`run`, at full speed, so an author can reproduce a game tick for tick.
+
+#### Headless tools
 
 ```
 archgm validate <scenario.yaml> [--json] [--write]
-archgm schema [scenario|save|api|stream]          print a JSON Schema
-archgm catalog [--audience gm|player] [--format md|json]
-archgm game new <scenario.yaml> --save <game.json>
-archgm game state    <game.json> [--json] [--view player|omniscient]
-archgm game actions  <game.json> [--json]
-archgm game act      <game.json> <kind> [<target>] [--param k=v]...
-archgm game advance  <game.json> <duration>
-archgm game run      <game.json> --until <condition> [--until ...]
-archgm game history  <game.json> <observable> [--from <instant>] [--to <instant>]
-archgm game notices  <game.json> [--since <tick>]
-archgm game ledger   <game.json> [--since <tick>]
-archgm game result   <game.json>
-archgm replay <game.json> [--verify] [--stream <out.ndjson>] [--cadence <duration>] [--view ...]
-archgm bench  <scenario.yaml> [--days <n>]
-archgm serve  [--addr 127.0.0.1:8765] [--allow-omniscient]
+archgm schema   [scenario|save|api|stream]          print a JSON Schema
+archgm catalog  [--audience gm|player] [--format md|json]
+archgm replay   <game.json> [--verify] [--rerecord] [--events] [--stream <out.ndjson>] [--cadence <duration>] [--view ...]
+archgm bench    <scenario.yaml> [--days <n>]
+archgm serve    [--addr 127.0.0.1:8765] [--data .archgm] [--scenarios scenarios] [--author] [--playtest <scenario-id> --max-games <n>]
 archgm version
 ```
-
-**Stateless and file-backed.** Each `game` command loads the save, replays
-it to its tick, does one thing, and writes the save back (atomically:
-write then rename). The save file *is* the game; there is no hidden server
-state, two commands never race on memory, and every command is a replay,
-so the test agent exercises determinism on every call. The cost is a
-replay per command, bounded in section 17.4; if the
-measurement says it is too slow, a state snapshot cache comes in.
-
-**One command at a time per save:** a command takes an exclusive lock
-file beside the save (`<save>.lock`) and refuses to run if another holds
-it, so two commands cannot silently overwrite each other's actions.
 
 Default output is short readable text for an agent or a person;
 `--json` gives the API documents. Times print in UTC and in the segment's
 local time. Exit status: 0 success, 1 rejected (unavailable action, bad
-parameter, game already ended), 2 usage or I/O error.
+parameter, held speed, game already ended), 2 usage, I/O or connection
+error.
 
-### 14.3 HTTP
-
-`archgm serve` holds games in memory, each driven by one goroutine that
-owns its engine; requests are serialised through it.
+### 14.6 HTTP
 
 ```
-POST   /v1/games                     {scenario: <path or document>} | {save: <document>}  → {id}
-GET    /v1/games/{id}                state       ?view=
+POST   /v1/games                          {scenario: "<id>"} → {id}   (authors also {scenario_document} or {save})
+GET    /v1/games                          the server's games, with status
+GET    /v1/games/{id}                     state       ?view=
+POST   /v1/games/{id}/join
+POST   /v1/games/{id}/leave
+PUT    /v1/games/{id}/speed               {speed: 1|10|100|1000|10000|"max", until?: <instant>|"month-end"}
+GET    /v1/games/{id}/wait                ?timeout=
 GET    /v1/games/{id}/actions
-POST   /v1/games/{id}/actions        {kind, target, params}
-POST   /v1/games/{id}/advance        {duration}
-POST   /v1/games/{id}/run            {until: [...]}
-PUT    /v1/games/{id}/speed          {speed: 0|1|10|100|1000|10000|"max", until?: [...]}
+POST   /v1/games/{id}/actions             {kind, target, params}
+GET    /v1/games/{id}/alerts              the rules and their alerts
+POST   /v1/games/{id}/alerts              {rule, condition}
+DELETE /v1/games/{id}/alerts/{rule}
+POST   /v1/games/{id}/alerts/{rule}/ack
 GET    /v1/games/{id}/history/{observable}?from=&to=
-GET    /v1/games/{id}/notices?since=   /ledger?since=   /result   /save
-GET    /v1/games/{id}/stream         text/event-stream   ?view=&cadence=
+GET    /v1/games/{id}/notices?since=   /ledger?since=   /alert-log?since=   /result
+GET    /v1/games/{id}/save                authors only
+GET    /v1/games/{id}/stream              text/event-stream   ?view=&cadence=
 DELETE /v1/games/{id}
 ```
 
-- **Local only in v0.1:** it binds to the loopback address by default and
-  has no authentication (one local player). Binding elsewhere needs an
-  explicit `--addr` and prints a warning. Accounts are the online stage's.
-- The omniscient view is refused unless the server was started with
-  `--allow-omniscient`.
-- **Server-sent events, not WebSocket,** for the stream: the stream only
-  flows from server to client, actions are ordinary POSTs, SSE needs no
-  dependency, reconnects natively (`Last-Event-ID` is the message
-  sequence number), and passes proxies. The message format is
-  transport-neutral, so a WebSocket transport can be added beside it if
-  the UI needs one.
+#### Local only, and guarded
 
-### 14.4 Run conditions
+The server has no accounts in v0.1 (one local player), and every game is
+played through it, so it guards what it can:
 
-`run` (and a live session's `speed ... until`) stops after the first tick
-at which any condition holds. It always stops when the game ends.
+- **Loopback by default.** It binds to `127.0.0.1`; another address needs
+  an explicit `--addr` and prints a warning.
+- **Host and Origin are checked** on every request: the `Host` header
+  must name the bound address or `localhost` with the bound port, and an
+  `Origin` header, when present, must be the server's own origin.
+  Anything else is refused (`forbidden_origin`). This stops another web
+  page from sending requests to the server (cross-site request forgery)
+  or reading its answers through a rebound domain name (DNS rebinding).
+  Request bodies must be `application/json`.
+- **Scenarios by id only** for players: the server never opens a file
+  path a client sends.
+- **`--author`** turns on what only an author may do: the omniscient
+  view, downloading a save (a save embeds the scenario, events included),
+  and creating a game from a scenario document or a save. Without it,
+  those are refused (`author_only`).
+- **`--playtest <scenario-id> --max-games <n>`** is the playtest
+  launcher's server (section 16.3): player access only
+  (`--author` cannot be combined with it), one scenario, at most `n`
+  games created, and no game deleted (`playtest_limit`).
 
-| Condition | CLI form | Evaluated |
-|---|---|---|
-| a game instant | `time=2027-01-20T12:00:00Z` | at that tick |
-| a duration from now | `for=6h` | |
-| end of the current day / month | `day-end`, `month-end` | at 00:00 UTC |
-| a notice of at least a severity | `notice>=warning` | as notices are emitted |
-| a metric threshold | `app.cpu>80`, `db.mem>=90` | at each minute sample |
-| a metric gap | `app.cpu=nodata` | at each minute sample |
-| customers | `customers<9`, `customers>=20` | when the count changes |
-| cash | `cash<100.00` | after each cash batch |
+**Server-sent events, not WebSocket**, for the stream: the stream
+only flows from server to client, actions are ordinary POSTs, SSE needs
+no dependency, reconnects natively (`Last-Event-ID` is the message
+sequence number), and passes proxies. The message format is
+transport-neutral, so a WebSocket transport can be added beside it if
+the UI needs one.
 
-**Conditions only read observables in the caller's view**. A
-player watching `app.cpu=nodata` is doing what a player staring at the
-gauge would do; they cannot watch latency they have not bought. This is
-what lets the test agent play a six-week scenario in a few dozen
-commands instead of polling. v0.6's alert rules are the persistent,
-live-play form of the same conditions, and buying monitoring widens what
-they can watch. Whether one-off watches on the free basic metrics stay
-free once v0.6 makes alerting something the player buys is an open
-question.
-
-`run` returns the stop reason, the tick, and the notices emitted since it
-started.
-
-### 14.5 Live sessions
-
-A live session (HTTP) runs on its own: the session loop runs ticks in
-batches and sleeps to hold the target speed, and measures the achieved
-speed (ticks per real second over the last second). It starts paused,
-pauses when the game ends or an `until` condition holds, and accepts
-actions while running (stamped at the tick in progress when they arrive,
-which is the next tick boundary). Speeds: 0 (paused), 1, 10, 100, 1000,
-10,000, `max`. No speed drop on alerts in v0.1 (section 6.7).
-
-### 14.6 The state stream
+### 14.7 The state stream
 
 The stream is a sequence of JSON messages, the same over SSE
 (`event: <type>`, `id: <seq>`, `data: <json>`) and in an NDJSON file (one
@@ -1482,10 +1939,12 @@ message per line). It is rendered through a view, like everything else.
 | Type | When | Content |
 |---|---|---|
 | `hello` | first | api version, game id, scenario id and title, start, end, view, the list of observables in the view |
-| `frame` | each cadence interval | the span (`from_tick`, `to_tick`), time, status; per box and observable `{min, max, mean, last}` over the samples in the span, or `null` for no data; business figures (customers, MRR, cash, unbilled); live sessions add `speed: {target, achieved}` |
+| `frame` | each cadence interval | the span (`from_tick`, `to_tick`), time, status; per box and observable `{min, max, mean, last}` over the samples in the span, or `null` for no data; business figures (customers, MRR, cash, unbilled); live games add `speed: {target, achieved}` |
 | `notice` | each notice | the notice |
-| `action` | each applied action | the log entry |
+| `action` | each applied action, alert actions included | the log entry |
+| `alert` | each alert change: firing, resolved, acknowledged, rule deleted | the rule, the new state, the observed value, the tick |
 | `ledger` | each cash entry | the entry |
+| `speed` | live games: each change of status or speed (join, leave, the player's change, the drop to x1, a run-until bound) | status, target speed, reason |
 | `end` | once | the result |
 
 Every message has `seq` (from 1, per stream) and `tick`.
@@ -1493,10 +1952,11 @@ Every message has `seq` (from 1, per stream) and `tick`.
 - **Frames carry the span's aggregates, not the last state** (min, max,
   mean, last), so a short outage between two frames is not lost at high
   speed (time-model §4.6).
-- **Cadence:** live sessions send a frame about every 100 ms of real
-  time; headless streams (`archgm replay --stream`) every `--cadence` of
-  game time (default 1m). A headless stream is a pure function of the
-  save, the view and the cadence, so it is golden-tested.
+- **Cadence:** live games send a frame about every 100 ms of real time
+  while running; headless streams (`archgm replay --stream`) every
+  `--cadence` of game time (default 1m). A headless stream is a pure
+  function of the save, the view and the cadence (it has no `speed`
+  messages), so it is golden-tested.
 - **The omniscient view's frames** add the flow quantities per tick
   aggregated over the span, per box state, satisfaction and accumulators.
 - **Observers (online stage)** are more subscribers to the same live
@@ -1506,10 +1966,42 @@ Every message has `seq` (from 1, per stream) and `tick`.
   a bounded buffer, and one that falls behind is dropped and must
   reconnect.
 
+### 14.8 The author path: stepping and its stop conditions
+
+Under a live clock an action lands on a tick that depends on real time,
+so neither a test nor the game master can reproduce a game by playing it
+live. The author path steps instead: `archgm author advance` runs a given
+duration, and `archgm author run` runs until a stop condition holds,
+both at full speed over a save file. Tests also replay hand-written
+action logs (saves written by hand, section 15.3). Stepping is never offered to a player: the server has no stepping
+endpoint, and the player-only CLI refuses `author` commands.
+
+`run` stops after the first tick at which any condition holds, and
+always when the game ends:
+
+| Condition | CLI form | Evaluated |
+|---|---|---|
+| a game instant | `time=2027-01-20T12:00:00Z` | at that tick |
+| a duration from now | `for=6h` | |
+| end of the current day / month | `day-end`, `month-end` | at 00:00 UTC |
+| a notice of at least a severity | `notice>=warning` | as notices are emitted |
+| an alert fires | `alert` | at alert evaluation |
+| a metric threshold | `app.cpu>80`, `db.mem>=90` | at each minute sample |
+| a metric gap | `app.cpu=nodata` | at each minute sample |
+| customers | `customers<9`, `customers>=20` | when the count changes |
+| cash | `cash<100.00` | after each cash batch |
+
+In the player view a condition reads only player observables; in the
+omniscient view it may read any numeric observable
+(`journey.apdex<0.85`, `bakeries.satisfaction<0.7`). `run` returns the
+stop reason, the tick, and the notices emitted since it started.
+
 ## 15. Saves, replay and golden replays
 
 A game is its scenario plus the player's actions. The save records both,
-and replaying it reproduces the game exactly.
+and replaying it reproduces the game exactly. A live game's actions
+land on ticks that depend on real time; the save records those ticks, so
+a game played live replays exactly like one stepped by an author.
 
 ### 15.1 The save document
 
@@ -1520,9 +2012,11 @@ and replaying it reproduces the game exactly.
   "engine": "0.1.0",
   "scenario": {"id": "first-server", "sha256": "…", "document": { … canonical scenario JSON … }},
   "tick": 1814400,
-  "status": "running",
+  "status": "in_progress",
   "actions": [
-    {"tick": 1336020, "kind": "restart", "target": "app", "params": {}}
+    {"tick": 0, "kind": "alert_set", "params": {"rule": "app-down", "condition": "app.cpu=nodata"}},
+    {"tick": 1336020, "kind": "restart", "target": "app", "params": {}},
+    {"tick": 1336025, "kind": "alert_ack", "params": {"rule": "app-down"}}
   ],
   "checkpoints": [
     {"tick": 86400, "state": "sha256:…"},
@@ -1533,16 +2027,30 @@ and replaying it reproduces the game exactly.
 
 - **Self-contained:** the scenario is embedded in its canonical form, so
   a save plays anywhere, even if the scenario file changes later; the hash
-  identifies the version played.
+  identifies the version played. Because it embeds the events, **a save
+  is an author's document**: the server hands one out only to an author
+  (section 14.6).
 - **`actions`** holds the accepted player actions only, in order, each
-  stamped with the tick it applied at. Rejected actions changed nothing
-  and are not recorded.
-- **`tick`** is how far the game has been played; `status` is `running`
-  or `ended`.
+  stamped with the tick it applied at, alert actions included. Rejected
+  actions changed nothing and are not recorded. The speed is not recorded:
+  it is not game state.
+- **`tick`** is how far the game has been played; `status` is
+  `in_progress` or `ended`.
 - **`checkpoints`**: the state hash at the end of every game day
   (section 6.6), up to `tick`.
 - JSON, pretty-printed with a stable key order, so a save diffs cleanly
   in git.
+
+#### Who writes the save, and when
+
+- **In a live game, the server** writes it, atomically, after every
+  accepted player action, on leave, at every daily checkpoint and when
+  the game ends (section 14.2). No client writes a live game's
+  save, and the CLI's player commands write no file at all.
+- **On the author path, each `archgm author` command** writes the save
+  file it was given, atomically (write then rename), after it acted.
+- Resuming a game is loading its save: the server does it at start for
+  every unfinished save in its data directory.
 
 ### 15.2 Replay
 
@@ -1552,7 +2060,14 @@ action at its stamped tick, and stops at `tick`.
 - **`--verify`** compares every checkpoint and fails at the first
   difference, naming the day: "state differs from the recording at the end
   of 2027-01-21 (tick 1555200)".
-- Loading a save (CLI `game` commands, `serve`) always verifies.
+- Loading a save (the server, the author commands) always verifies.
+- **`--events`** (authors only) lists each scenario event with its tick
+  and whether it fired with or without effect: the playtest launcher uses
+  it to flag an event a player dodged (section 16.3).
+- **`--rerecord`** (authors only) replays the actions under the current
+  engine, rewrites the checkpoints and the engine version, and prints the
+  new result. It is how a reference solution follows a model change
+  (section 15.3).
 - **Across engine versions** determinism is promised for one engine
   version on every supported architecture, not across versions: a balance
   change legitimately changes a game. A save recorded by another engine
@@ -1561,34 +2076,46 @@ action at its stamped tick, and stops at `tick`.
   regenerated deliberately when the model changes, and the diff is
   reviewed.
 
-### 15.3 Golden replays
+### 15.3 Golden replays and reference solutions
 
 `testdata/golden/<name>/` holds:
 
-- `game.save.json`: a save with its checkpoints;
+- `game.save.json`: a save with its checkpoints, or a scenario plus a
+  hand-written action log, from which the test builds the save;
 - `result.json`: the expected end-of-game result, omniscient view;
 - `stream.ndjson`: the expected headless stream at a 1-hour cadence,
   omniscient view.
 
 The golden test replays each save on the machine running the tests and
-requires identical checkpoints, result and stream. CI runs it on amd64
-and arm64 (section 17). `go test ./... -update-golden`
-rewrites the files; a change to them in a commit is a model change and
-says so in the commit message.
+requires identical checkpoints, result and stream.
+`go test ./... -update-golden` rewrites the files; a change to them in
+a commit is a model change and says so in the commit message.
 
-v0.1's golden set: the simplest scenario played idle, played well (the
-playtest's reference solution), and a resize scenario; plus synthetic
-saves that drive the flow model into saturation, into OOM, and into a
-bankruptcy.
+**Two sets**, following the test tiers of section 17.1:
 
-## 16. The game master and the test agent
+- **the short set**, run on every push on amd64 and arm64: synthetic
+  saves of a few game days that drive the flow model into saturation,
+  into OOM, and into a bankruptcy; a resize; an alert that fires,
+  resolves, is acknowledged and is deleted; a live game whose actions
+  landed on arbitrary ticks;
+- **the whole-game set**, run by the whole-game checks: the simplest
+  scenario played idle and played well (its reference solution).
+
+**Reference solutions follow model changes.** A reference solution's
+actions were chosen against one engine; after a model change the same
+actions at the same ticks may no longer win. When the model changes, the
+reference solutions are re-recorded (`archgm replay --rerecord`), and
+each must still win; one that no longer wins sends its scenario back to
+a playtest.
+
+## 16. The game master and the playtester
 
 Two Claude Code agents live in the repository, following db_audit_gm's
 pattern (an agent definition holding the stance, skills holding each
-workflow): the **game master**, who writes scenarios, and the **test
-agent** (playtester), who plays them as a player would. Neither is
-involved at play time: the GM acts only at creation, and the engine runs
-the scenario it was given and nothing else.
+workflow): the **game master**, who writes scenarios, and the
+**playtester**, who plays them as a player would. Neither is involved at
+play time: the GM acts only at creation, and the engine runs the scenario
+it was given and nothing else.
 
 ### 16.1 What differs from db_audit_gm
 
@@ -1596,8 +2123,8 @@ the scenario it was given and nothing else.
 |---|---|
 | The GM sets up a live system (Docker Swarm), stays present during play, evaluates the final answer | The GM only writes a file; the engine does everything after |
 | Faults on real nodes; a sealed answer key, never shipped to a node | Events in the scenario file; the player view hides them (section 13) |
-| `gmctl` drives the setup | `archgm` validates, plays and replays |
-| Players are people | The test agent plays every scenario before publication |
+| `gmctl` drives the setup | `archgm` validates, serves, plays and replays |
+| Players are people | The playtester plays every scenario before publication |
 | Two dialects (Claude Code and OpenCode), synced by hand | Claude Code only in v0.1 |
 | `dev` and `main` (game) branches, published by a script | one branch in v0.1 |
 
@@ -1614,66 +2141,135 @@ Skills:
 
 | Skill | Holds |
 |---|---|
-| `scenario-writing` | the procedure: read the brief; choose the lesson and the events that teach it; write `brief.md` (the brief and the design intent); write `scenario.yaml` from the template; validate; read the report; iterate until it passes and the warnings are understood; tune with omniscient replays (`archgm game ... --view omniscient`, `archgm replay --stream`); stop. Includes the template scenario and worked tuning notes (how many customers saturate a size, how long an outage costs how many customers with the defaults). |
+| `scenario-writing` | the procedure: read the brief; choose the lesson and the events that teach it; write `brief.md` (the brief and the design intent); write `scenario.yaml` from the template; validate; read the report; iterate until it passes and the warnings are understood; tune on the author path, stepping a game with `archgm author` commands in the omniscient view and reading `archgm replay --stream`; stop. Includes the template scenario and the worked tuning notes below. |
 | `scenario-catalog` | the registries for the GM: every entry with its parameters, units, ranges, defaults and GM guidance. Its reference file, `catalog.md`, is generated by `archgm catalog --audience gm --format md`; never edited by hand. |
+
+**Tuning notes** the `scenario-writing` skill carries, for any scenario:
+
+- **Capacity:** how many customers saturate a size, from the journey's
+  CPU demand and the activity table.
+- **What outages cost** with the default customer model: the table of
+  section 8.3, and where satisfaction
+  settles under a repeated pattern (section 8.2).
+- **Set the Apdex threshold at least five times the healthy response
+  time,** or a healthy service already loses score (the validator warns).
+- **Work out a reference P&L** before writing the economy: monthly
+  revenue at the starting customers, hosting and recurring expenses, and
+  the runway at zero customers (the validator reports it). A scenario
+  meant to teach cost adds a recurring expense such as a founder's
+  salary, so that losing customers can actually bankrupt the company.
+- **End a scenario on or after a 1st, or place its events early:**
+  customers pay in advance, so customers lost after the last 1st cost no
+  cash within the game (the validator warns; MRR in the result still
+  shows them).
 
 The GM may read anything and use the omniscient view: it is the author.
 It never edits engine code; a scenario that needs a mechanic the catalogue
 lacks is reported to the owner as a request, not worked around.
 
-### 16.3 The test agent
+### 16.3 The playtester
 
-`.claude/agents/playtester.md`: plays one scenario through the CLI in the
-player view, tries to win it, and writes a report. Its job is
-**viability only**: can a player resolve this scenario? Not difficulty,
-not teaching value, not the UI.
+`.claude/agents/playtester.md`: plays one scenario live, through the
+player's commands, in the player view; tries to win it; and writes a
+report. Its job is **viability only**: can a player resolve this
+scenario? Not difficulty, not teaching value, not the UI.
+
+**It plays like a human**. Nothing waits for it: the
+game runs at the speed it set while it thinks. Running fast means
+trusting the system or having alerts in place, and an event it misses is
+a player's failure, not a scenario defect.
 
 Skills:
 
 | Skill | Holds |
 |---|---|
-| `playtest` | the procedure: read the briefing; form a plan; play with `archgm game` commands, using `run --until` conditions on what it can see rather than polling; note each decision and what it saw; when the game ends, write the report; if the game is lost, say whether a better line of play was visible and try again (at most three games) |
-| `player-cli` | the player's commands, conditions and observables, and the actions a player may meet; its reference file is generated by `archgm catalog --audience player --format md` plus the CLI's player help |
+| `playtest` | the procedure below |
+| `player-cli` | the player's commands, alert rules, observables, notices and the actions a player may meet, with the player's advice (section 16.4); its reference file is generated by `archgm catalog --audience player --format md` plus the CLI's player help |
 
-**Outputs**, copied into `scenarios/<id>/playtest/`:
+#### The procedure
 
-- `report.md`: verdict (**viable** or **not viable**), the outcome, the
-  final cash and customers, each objective's status, the actions taken and
-  why, what the player could and could not see, the games tried, and
-  anything that looked broken;
-- `solution.save.json`: the save of the best game, which is the
-  reference solution: anyone can replay it, and its result is the
-  baseline later scoring bands would come from.
+1. Read `briefing.md`. Form a plan.
+2. Create a game (`archgm game new`) and join it (`archgm game join`):
+   the clock starts at x1.
+3. **Set the alert rules first,** at x1: what would wake a person
+   running this service (no data on each box's metrics, CPU or memory
+   high, customers below their count, cash low).
+4. **Then set the speed:** a ladder speed or run until, its choice.
+5. **Then wait** (`archgm game wait --timeout 240s`, under a shell
+   timeout above it), in a loop:
+   - on `alert`: look (state, history, notices), act, acknowledge the
+     alert or delete its rule, set the speed again;
+   - on `until_reached`: set the speed again;
+   - on `timeout`: wait again, or look first;
+   - on `ended`: read the result.
+6. Note each decision, what it saw, the game time and the speed.
+7. **Never leave mid-game.** If the session has to end before the game
+   does, it says so in the report; the launcher records it too.
+8. After a game, write its part of the report. If games remain and the
+   game was lost, or a better line of play is visible, start another
+   game. The server enforces the number of games.
+
+The report (`report.md`): the verdict it proposes (**viable** or **not
+viable**), the first game told separately (it was played blind), then
+each later game, the actions taken and why, what the player could and
+could not see, and anything that looked broken.
+
+#### The launcher, and what decides the verdict
+
+**`tools/playtest <scenario-id> [--games <n>]`** (3 to 5 games, default
+5):
+
+1. creates `.playtest/<id>-<k>/` (git-ignored) with a `sandbox/` holding
+   only `briefing.md`, and a `server/` data directory;
+2. starts its own server on a free loopback port, with player access
+   only (section 14.6):
+   `archgm serve --playtest <id> --max-games <n> --data .playtest/<id>-<k>/server`;
+3. starts a separate Claude Code session with the playtester definition,
+   its own settings file (`.claude/playtester.settings.json`), working in
+   `sandbox/`, with `ARCHGM_PLAYER_ONLY=1` and `ARCHGM_SERVER` set to its
+   server;
+4. when the session ends, stops the server and, as an author, reads every
+   game's save and live log, then writes into `scenarios/<id>/playtest/`:
+   `report.md`, `games/<n>.save.json`, `summary.json` and
+   `solution.save.json`.
+
+`summary.json` is computed from the saves, not taken from the agent's
+word: per game, the outcome and result, the events that fired with or
+without effect (`archgm replay --verify --events`), whether the player
+left mid-game, and the real time and speeds played. From it:
+
+- **Viable** when a game is won, in any of the allowed games: a scenario must be solvable, not solved perfectly on the
+  first try. The first game, played blind, is reported separately.
+- **A dodged event is flagged:** one that fired without effect in a game
+  after the first (the player, knowing it was coming, restarted or
+  resized the box just before it).
+- **The reference solution** is the first won game in which no event was
+  dodged; if every win dodged one, the first won game, flagged. Its save
+  is anyone's to replay, and its result is the baseline later scoring
+  bands would come from, so a dodge never sets it.
 
 #### Playing blind
 
-The test agent sees what a player sees and nothing more. The scenario
-file, which holds the events, must stay out of its reach:
+The playtester sees what a player sees and nothing more:
 
-- **`tools/playtest <scenario-id>`** starts it: creates a sandbox
-  directory outside the scenarios tree (`.playtest/<id>-<n>/`,
-  git-ignored), puts in it `briefing.md` and a new game save, then starts
-  a separate Claude Code session with the playtester definition, its own
-  settings file (`.claude/playtester.settings.json`), working in the
-  sandbox, with `ARCHGM_PLAYER_ONLY=1` in its environment. When the
-  session ends, the launcher copies the report and the save into
-  `scenarios/<id>/playtest/`.
-- The settings file denies reading `scenarios/`, `testdata/`, `specs/`
-  and `docs/`, and allows only the `archgm game` commands and file writes
-  in the sandbox.
+- **The game is held by a server process outside its sandbox.** The
+  sandbox holds no save and no scenario; the player commands write no
+  file, and the playtest server never hands out a save, the omniscient
+  view or an author operation.
+- The settings file denies reading anything outside the sandbox
+  (`scenarios/`, `testdata/`, `specs/`, `docs/`, `.archgm/`, and the
+  playtest's own `server/` directory) and allows only the `archgm game`
+  commands and file writes in the sandbox.
 - `ARCHGM_PLAYER_ONLY=1` makes `archgm` refuse the omniscient view, the
-  `replay --stream` of a save's hidden quantities, and `validate`.
-- **The limit, accepted for v0.1:** the save in the sandbox embeds the
-  scenario, events included, and a determined agent with a shell could
-  decode it. The model is an honest agent kept on the player's interface
-  by its instructions, its permissions and the CLI; the report records
-  that it played blind. Sealing the save (or serving the game from a
-  process the agent cannot read) is the upgrade if this proves
-  insufficient.
+  author and headless commands, and any server but the launcher's.
+- **The limit, accepted for v0.1:** the server's data directory is on the
+  same machine, and an agent that ignored its permissions could read the
+  saves there. The model is an honest agent kept on the player's
+  interface by its instructions, its permissions and the server; the
+  report records that it played blind.
 
 Who runs it: the owner, or the GM through `tools/playtest` after
-validation. Playtests are per scenario, at publication, never in CI (they
-cost time and money).
+validation. Playtests are per scenario, at publication, never in CI: they cost time and money.
 
 ### 16.4 Keeping the skills in step with the registries
 
@@ -1683,7 +2279,7 @@ Every registry entry carries its documentation
 | Generated file | Command | Audience |
 |---|---|---|
 | `.claude/skills/scenario-catalog/catalog.md` | `archgm catalog --audience gm --format md` | GM: every entry, parameters, GM guidance |
-| `.claude/skills/player-cli/reference.md` | `archgm catalog --audience player --format md` | test agent: actions, observables, conditions, notices; no event kinds or engine internals |
+| `.claude/skills/player-cli/reference.md` | `archgm catalog --audience player --format md` | playtester: commands, actions, observables, alert rules and their states, the wait, notices; no event kinds or engine internals |
 | `schema/*.schema.json` | `archgm schema …` | both, and editors |
 
 `make generate` rewrites them; CI regenerates and fails on any
@@ -1691,6 +2287,12 @@ difference. So a new registry entry cannot ship without its line in both
 agents' references, and a skill can never describe an entry the engine no
 longer has. The hand-written parts of the skills (procedures, stance) are
 reviewed with each version, as the roadmap's cross-cutting track asks.
+
+**The player's advice** is part of the generated player reference, from
+the sensors' and observables' documentation, and names no scenario:
+a box whose metrics show no data may be down, so set an alert rule on no
+data for every box; customers are a lagging indicator, so watch the
+leading ones (metrics) as well as the customer count.
 
 ### 16.5 Tools
 
@@ -1704,33 +2306,47 @@ reviewed with each version, as the roadmap's cross-cutting track asks.
 
 ## 17. Quality: tests, CI, performance
 
+**Tests stay to the point**: every push runs the
+tests that target what changed, on small inputs; full scenarios are not
+played at every push, nor at every milestone, but by dedicated
+whole-game checks every few milestones; the LLM playtest is never
+automated.
+
 ### 17.1 Test layers
 
-| Layer | What | Where |
-|---|---|---|
-| Unit | each package; table tests of the flow equations against the research's computed tables (M/M/1 knee: R/S = 2, 5, 10, 20, 100 at ρ = 0.5…0.99; Erlang C table for c = 1, 4, 16); `detmath.Exp` against reference values and its accuracy bound; PRNG fixed vectors (xoshiro256\*\*, SplitMix64, Lemire bounds); money parsing and pro-rating to the micro-unit; calendar billing across month lengths and leap years | `internal/...` |
-| Invariants | randomised checks over seeded inputs: backlog never negative or above `max_queue`; `p_admit`, `X`, `S` in `[0, 1]`; customers never negative; money conserved (balance = start + Σ entries); availability listing never depends on hidden state (two states differing only in hidden fields give the same listing) | `internal/...` |
-| Loader fuzzing | Go fuzzing of the YAML loader and the canonical JSON round trip (`load(canonical(s)) = s`) | `internal/scenario` |
-| Validator | a fixture per rule: `testdata/scenarios/invalid/<rule>.yaml` with its expected finding (path, line, message code); valid fixtures with their expected reports | `internal/validate` |
-| Determinism | golden replays (section 15.3) on amd64 and arm64; the same idle run twice in one process gives the same hash; `tools/detfloat` clean | `testdata/golden`, CI |
-| CLI and HTTP | end-to-end: play the simplest scenario through `archgm game` commands from a script, and through the HTTP server with `httptest`, and compare the two saves (identical) and the SSE stream with the NDJSON one (identical messages for the same cadence) | `internal/cli`, `internal/httpapi` |
-| Scenarios | `archgm validate` on every `scenarios/*/scenario.yaml`; `archgm replay --verify` on every `scenarios/*/playtest/solution.save.json` | CI |
-| Generated files | `make generate` leaves the tree unchanged | CI |
-| Agents | the LLM playtest of each scenario, at publication, by hand or by the GM; never in CI | `tools/playtest` |
+| Layer | What | Where | When |
+|---|---|---|---|
+| Unit | each package; the flow equations against **exact values** of the closed forms (M/M/1 `R = D/(1 − ρ)`, Erlang C from its definition), computed by a test helper in high precision, to a relative 1e−9; the research's rounded tables (R/S = 2, 5, 10, 20, 100 at ρ = 0.5…0.99) only as a sanity check; `detmath.Exp` against reference values and its accuracy bound; the `detmath` float-to-integer conversions at and beyond their range; PRNG fixed vectors (xoshiro256\*\*, SplitMix64, Lemire bounds); money parsing and pro-rating to the micro-unit, at the range limits; calendar billing across month lengths and leap years, a game starting on a 1st; the customer model's accumulators and causes | `internal/...` | every push |
+| Invariants | randomised checks over seeded inputs: backlog never negative or above `max_queue`; `p_admit`, `X`, `S` in `[0, 1]`; customers never negative; money conserved (balance = start + Σ entries); two states differing only in hidden fields give the same player view, the same actions listing and the same alert evaluations | `internal/...` | every push |
+| Loader fuzzing | Go fuzzing of the YAML loader and the canonical JSON round trip (`load(canonical(s)) = s`): the seed corpus on every push, fuzzing proper in the whole-game checks | `internal/scenario` | every push, whole-game |
+| Validator | a fixture per rule: `testdata/scenarios/invalid/<rule>.yaml` with its expected finding (path, line, message code); valid fixtures with their expected reports and warnings, on scenarios of a few game days | `internal/validate` | every push |
+| Determinism | the short golden set (section 15.3) on amd64 and arm64; the same run twice in one process gives the same hash; `tools/detfloat` clean | `testdata/golden`, CI | every push |
+| Alerts and live play | the alert lifecycle (fire, resolve, fire again; acknowledge, no second firing until resolved; delete resolves); the speed held at x1 and `speed_held`; the batch stopping at the firing tick; every reason `wait` returns for; join, leave and resume, a server restart included; the save written after an action, on leave, at a checkpoint and at the end; a live game whose actions landed on arbitrary ticks replays identically, and equals the same action log stepped on the author path. The live driver's clock is injected, so these tests never depend on real time. | `internal/live`, `internal/session` | every push |
+| Server guards | a foreign `Host` or `Origin` refused; a file path as scenario refused; author operations refused without `--author`; the playtest mode's limits | `internal/httpapi` | every push |
+| CLI and HTTP | end-to-end on a two-day synthetic scenario: played through the `archgm game` commands against a test server, and through the author path with the same action log, giving identical saves; the SSE stream and the NDJSON one carry the same messages for the same cadence (but the live-only `speed` messages) | `internal/cli`, `internal/httpapi` | every push |
+| Generated files | `make generate` leaves the tree unchanged | CI | every push |
+| Whole-game checks | `archgm validate` on every `scenarios/*/scenario.yaml`; `archgm replay --verify` on every reference solution and playtest game, on amd64 and arm64; the whole-game golden set; fuzzing for a fixed time; `archgm bench` | `make whole-game` | by hand (section 17.2) |
+| Agents | the LLM playtest of each scenario, at publication, by the owner or the GM; one-off acceptance runs | `tools/playtest` | never in CI |
 
 Bugs are fixed test-first: the failing test reproduces the defect before
 the fix.
 
 ### 17.2 Continuous integration
 
-GitHub Actions, on every push and pull request:
+GitHub Actions, **on every push and pull request** (`ci.yml`):
 
 1. `lint`: gofmt, `go vet`, `tools/detfloat`;
-2. `test-amd64`: all tests, race detector on the non-simulation packages;
-3. `test-arm64`: all tests including the golden replays, on an arm64
-   machine;
-4. `generated`: `make generate` then `git diff --exit-code`;
-5. `scenarios`: validate every scenario, verify every reference solution.
+2. `test-amd64`: every test marked "every push" above, race detector on
+   the packages outside the simulation set;
+3. `test-arm64`: the same tests, the short golden set included, on an
+   arm64 machine;
+4. `generated`: `make generate` then `git diff --exit-code`.
+
+**The whole-game checks** (`whole-game.yml`, `make whole-game` locally)
+run by hand: every few milestones, as the owner decides; once for v0.1's
+acceptance; and after a model change, which also re-records the
+reference solutions (section 15.3).
+Nothing in CI is gated on wall-clock speed.
 
 **How arm64 runs.** On a native arm64 runner when the repository's plan
 provides one (GitHub's hosted `ubuntu-24.04-arm`, or a self-hosted
@@ -1739,16 +2355,15 @@ machine). Otherwise, on the amd64 runner under QEMU user-mode emulation:
 this purpose because it executes the arm64 instructions the compiler
 emitted, fused multiply-adds included, with their exact arm64 results:
 an unrounded product fused on arm64 diverges under QEMU exactly as on
-hardware. Native is faster; which one is used depends on the
-repository's plan, decided at the first build.
+hardware. Native is faster; which one is used depends on the plan.
 `make test-arm64` does the same locally.
 
 ### 17.3 What "done" means for a change
 
 Tests pass on both architectures; the analyzer is clean; generated files
 are current; a model change regenerates the golden files in the same
-commit and says so; the spec tree is updated in the same change when a
-behaviour changes.
+commit, says so, and is followed by a whole-game check; the spec is
+updated in the same change when a behaviour changes.
 
 ### 17.4 Performance budget
 
@@ -1757,14 +2372,20 @@ The measurement the roadmap asks for ("cost per tick, measured") is
 tick, overall and per layer, and ticks per second. A Go benchmark runs the
 same loop.
 
+**Budgets are measured on the reference machine,** the owner's
+development machine, whose processor and Go version are recorded with
+the figures. CI runners are shared and noisy: CI may print timings, but
+never fails on them.
+
 | Budget | Target | Why |
 |---|---|---|
-| Mean tick, v0.1 topology, amd64 CI runner | ≤ 2 µs (ceiling 10 µs) | x10,000 allows 100 µs per tick; the rest is headroom for later topologies |
+| Mean tick, v0.1 topology | ≤ 2 µs (ceiling 10 µs) | x10,000 allows 100 µs per tick; the rest is headroom for later topologies |
 | Idle run of a six-week scenario (3.6 M ticks) | ≤ 10 s | the validator runs several |
 | Full validation of the simplest scenario | ≤ 60 s | the GM iterates on it |
-| One `archgm game` command at the end of a 60-day game | ≤ 5 s | the test agent issues dozens; each replays |
-| Live session at x10,000 | achieved ≥ 95% of target | the speed ladder must be honest |
-| Memory, one-year game | ≤ 200 MB | 14 days of minute history per observable is small |
+| Load and resume: a verified replay of the save of a 60-day game | ≤ 5 s | a server start, a join after a restart, each author command |
+| Live game at x10,000 | achieved ≥ 95% of target | the speed ladder must be honest |
+| A player's request in a live game, at any speed | applied or answered within 50 ms | batches last at most 10 ms of real time |
+| Memory, one-year game held by the server | ≤ 200 MB | 14 days of minute history per observable is small |
 
 **Decisions tied to the measurement:**
 
@@ -1772,7 +2393,7 @@ same loop.
   when a measured mean tick for a supported topology exceeds 10 µs, or a
   year-long validation exceeds 10 minutes.
 - **State snapshots** (decoding a saved state instead of replaying): not
-  built in v0.1 unless the per-command budget above is missed on the
+  built in v0.1 unless the load-and-resume budget above is missed on the
   simplest scenario. The canonical encoding exists anyway for the state
   hash, so adding the decoder is contained.
 
@@ -1781,9 +2402,10 @@ The measured figures are recorded in the v0.1 release notes.
 ## 18. v0.1: the simplest scenario ever
 
 The scenario that proves the foundation end to end: written by the GM
-from the brief below, validated, playtested by the test agent, replayed
-identically on both architectures. Its folder is
-`scenarios/first-server/`.
+from the brief below, validated, playtested live by the playtester,
+replayed identically on both architectures. Its folder is
+`scenarios/first-server/`. It is the most basic scenario on purpose: it
+only has to prove the whole stack as it exists (owner, 2026-12-08).
 
 ### 18.1 The brief given to the GM
 
@@ -1794,10 +2416,11 @@ identically on both architectures. Its folder is
 > margin. Over about six weeks, two crashes of the server happen: one at
 > night, which no customer notices, and one during business hours, which
 > customers notice unless the player reacts. The player can restart a box
-> and resize it. The player wins by surviving to the end with at least
-> eight customers. The lesson: crashes happen; only those customers
-> perceive count; a crash nobody fixes costs customers, and customers are
-> the cash.
+> and resize it, and set alert rules on the free basic metrics. The
+> player wins by surviving to the end with at least eight customers. The
+> lesson: crashes happen; only those customers perceive count; a crash
+> nobody fixes costs customers, and customers are the cash; an alert on
+> missing metrics is what lets you play fast and still react in time.
 
 ### 18.2 What the result must show
 
@@ -1805,7 +2428,8 @@ identically on both architectures. Its folder is
 |---|---|
 | validator passes: the night crash `expect: unnoticed`, the day crash `expect: felt` | `archgm validate` |
 | the idle run (no player action) is **lost**: the day crash, never fixed, costs enough customers to fail the customer objective | validator report |
-| a vigilant player **wins**: watching the server's metrics for a gap and restarting within minutes keeps the customer count | the playtest's reference solution |
+| **a player with an alert on no data wins:** an alert rule on the server's metrics going blank wakes the player at any speed, and a restart within minutes keeps the customer count | the playtest's reference solution |
+| the scenario is **viable**: won in one of the playtest's allowed games; the first, blind game is reported separately | the playtest summary |
 | the night crash leaves satisfaction, customers and cash bit-identical to a run without it | validator stage 6 |
 | the day crash is windowed (a seeded draw inside business hours), so the seed matters | the scenario file |
 
@@ -1829,14 +2453,37 @@ in the customer model were checked against:
   manual recovery.
 
 With these values the healthy response time is about 63 ms against an
-Apdex threshold of 500 ms; a restart within three minutes moves
-satisfaction from about 0.95 to 0.90 and costs no customer; the idle run
-loses most customers by mid-February.
+Apdex threshold of 500 ms (eight times over, so a healthy service keeps
+its score); satisfaction climbs from 0.95 to about 0.98 before the day
+crash; a restart within three minutes of it moves satisfaction to about
+0.92 and costs no customer; the idle run ends with one or two customers.
+The full table, outage by outage, is in the customer model
+(section 8.3).
+
+**What this scenario does not teach, knowingly** (owner, 2026-12-08):
+
+- **Cash cannot run out.** Costs are $80 a month (the two boxes and the
+  expenses) against $490 of revenue and $800 of cash, and one billing
+  day falls in the game: even with no customers left the balance stays
+  positive. This scenario teaches customers, not cash; scenarios meant
+  to teach cost use the GM's reference P&L and a founder's salary
+  (section 16.2).
+- **Growth never outgrows the server.** Sign-ups slow down as quality
+  drops, so the count would level off around 45 customers on the small
+  server, with mediocre service, rather than break it; in six weeks it
+  goes from 10 to about 14. The capacity lesson comes with v0.3's
+  marketing pushes.
+- **The win is wide.** "At least eight at the end" is still won by a
+  player who reacts hours late (9 to 11 customers); one who reacts only
+  the next morning sits at the edge (about 8, depending on the crash
+  time); only a crash never fixed loses. The bar stays: this scenario
+  proves the stack, and tighter objectives belong to later scenarios.
 
 The validator will warn that the server never passes 50% utilisation
-while `resize` is available; for this scenario the warning is expected
-(resize is there so the player meets the action, not because the
-scenario needs it).
+while `resize` is available, and that the runway at zero customers
+(about ten months) is longer than the game; for this scenario both
+warnings are expected (resize is there so the player meets the action,
+not because the scenario needs it).
 
 ## 19. Extension points: where each later version plugs in
 
@@ -1848,21 +2495,21 @@ breaks a row here is a scope event to raise with the owner.
 
 | Version | Theme | Plugs into (v0.1) | v0.1 must not |
 |---|---|---|---|
-| v0.2 | UI | the HTTP API and the SSE stream (sections 14.3 and 14.6), the actions listing with `more_locked` (section 13.3), live sessions with speed and pause, frames with min/max/mean; E2E parity tests compare the UI's offered actions with the listing | put any rule in a client; let a transport bypass the session or the view; emit frames that carry only the last state |
-| v0.3 | Customers in depth | new segment kinds (`contract`) and trait models (peak-end satisfaction, Bass acquisition, anniversary and invoice billing) chosen per segment (section 10.5); several journeys per segment (the journey is already a step list); signals as new notice kinds fed by delay lines in the minute layer; opportunities as an event kind plus a player decision action, unlocking entries by changing the availability state; marketing pushes as event kinds that modulate the segment's arrivals; background and conditional timings beside `at` and `window`, each on its own PRNG stream; more objectives; realistic cash timing as new ledger kinds and dated queue entries | hard-code one segment, one journey or one billing day outside the trait models; tie notices to monitoring; draw randomness from a shared stream |
+| v0.2 | UI | the HTTP API and the SSE stream (sections 14.6 and 14.7), the actions listing with `more_locked` (section 13.3), live games with join and leave, the speed ladder and run until, alert rules and the `alert` and `speed` messages, frames with min/max/mean; how the UI notifies a firing alert and whether closing it leaves the game are to be settled for v0.2; E2E parity tests compare the UI's offered actions with the listing | put any rule in a client; let a transport bypass the session or the view; emit frames that carry only the last state; give any client a way to stop the clock other than leaving |
+| v0.3 | Customers in depth | new segment kinds (`contract`) and trait models (peak-end satisfaction, Bass acquisition, anniversary and invoice billing) chosen per segment (section 10.5); several journeys per segment (the journey is already a step list), each weighted, so a chatty journey does not drown out a critical one; signals as new notice kinds fed by delay lines in the minute layer; opportunities as an event kind plus a player decision action, unlocking entries by changing the availability state; marketing pushes as event kinds that modulate the segment's arrivals, with newcomers keeping their own satisfaction for a while (a group per arrival wave) and churned customers going to a pool rather than straight back to the market; per-customer billing dates, with customers held as groups by billing day; background and conditional timings beside `at` and `window`, each on its own PRNG stream; more objectives, and a shared `during {from, to}` parameter giving every objective both judging modes (at an instant, over a period); realistic cash timing as new ledger kinds and dated queue entries; the felt/unnoticed check generalised from one satisfaction number to each segment's whole customer state | hard-code one segment, one journey or one billing day outside the trait models; assume one customer count per segment in the ledger code; tie notices to monitoring; draw randomness from a shared stream |
 | v0.4 | Sites and hardware | sites as a property of boxes (a new optional block and field: an addition, so no format version change); hardware components as registry entries with failure draws on their own streams, drawn at install, repair or environment change (a queue entry, so a tick costs one comparison); failures reuse box states (`down`) and the crash mechanics; repair actions with durations reuse the restart/resize completion mechanism; hardware paid at order as a ledger kind | assume every box is a cloud VM in the engine core (the "billed while crashed" rule belongs to the cloud rate card); make box states a closed set in the API |
 | v0.5 | Data durability | database data size as new state on the `database` component; backup policies as registry entries attached to boxes, with their resource and money costs as ordinary flow load and ledger lines; restore as an action with a duration; data loss as a customer-model shock (a satisfaction-model input) | let satisfaction depend only on Apdex (keep the minute inputs a struct that can grow) |
-| v0.6 | Observability and alerting | new sensors granting more observables at finer resolution, bought as catalogue entries with costs (section 13.2); alert rules as persistent run conditions (section 14.4) that drop live speed to x1; sensor health tied to where the sensor runs | expose any observable without a granting sensor; evaluate a run condition on hidden state |
-| v0.7 | Scaling out | more boxes and links (the topology rule widens, the format does not change); load balancer as a component routing rates over links; per-instance queues; cache hit ratio and warmth as box state; connection pools as `max_queue`-like limits; USL contention on shared components; retries and wasted work as next-tick load in the flow layer | assume a two-step path in the flow code (it is written for k steps); key state by "the server" or "the database" instead of box id |
+| v0.6 | Observability and alerting | new sensors granting more observables at finer resolution, bought as catalogue entries with costs (section 13.2), which the v0.1 alert rules (section 14.3) can then watch; alert policies (what firing does, keeping the speed for instance), timed silences and forecasts as features of the bought tools; error and latency SLIs from the minute integrals (the error-weighted sum is already there); sensor health tied to where the sensor runs; whether basic alerts stay free | expose any observable without a granting sensor; evaluate an alert rule on hidden state; hard-wire the drop to x1 outside the alert step |
+| v0.7 | Scaling out | more boxes and lines (the topology rule widens, the format does not change); load balancer as a component routing rates over lines; per-instance queues; cache hit ratio and warmth as box state; connection pools as `max_queue`-like limits; USL contention on shared components; retries and wasted work as next-tick load in the flow layer | assume a two-step path in the flow code (it is written for k steps); key state by "the server" or "the database" instead of box id |
 | v0.8 | Change management | deploys and config pushes as event kinds (fixed, windowed, background) with outcome draws on their streams; rollout policies as registry entries; maintenance windows as an action scheduling a queue entry; announced maintenance as a notice | assume actions take effect instantly and completely (actions already have durations and completions) |
 | v0.9 | Hosting models | providers as rate cards (billing shapes: per second, monthly, upfront plus depreciation), lead times as delayed completions, commitments as ledger obligations; the usage meters already record seconds per size, priced at billing | bake one price formula into the ledger (charges are computed per meter line by the rate card) |
-| v0.10 | Going global | segments with regions and UTC offsets (offset already per segment); latency per link as a new step term in `R_tot`; regions and zones as groups of boxes; partitions as link states | treat UTC offsets as global; assume links have no properties |
-| v0.11 | SLI/SLO/SLA | SLIs computed from the minute integrals (already per minute, per segment); contract windows and credits as ledger kinds; error-budget burn as run conditions; mechanics enabled per scenario (availability) | measure availability from box uptime instead of what customers got |
+| v0.10 | Going global | segments with regions and UTC offsets (offset already per segment); latency per line as a new step term in `R_tot`; regions and zones as groups of boxes; partitions as line states | treat UTC offsets as global; assume lines have no properties |
+| v0.11 | SLI/SLO/SLA | SLIs computed from the minute integrals (already per minute, per segment); contract windows and credits as ledger kinds; error-budget burn as alert rules; mechanics enabled per scenario (availability) | measure availability from box uptime instead of what customers got |
 | v0.12 | Third parties | external dependencies as boxes the player cannot resize, with their own availability events; timeouts, retries, circuit breakers as policies on steps | assume every box on a path is the player's |
 | v0.13 | Security | attacks as event kinds adding hostile arrivals to the flow; counters as components and policies with costs | — |
 | v1.0 | Campaign | a campaign file listing scenarios (a new document type, versioned like scenarios); the engine-computed debrief from the result plus the omniscient minute series; comparison with the playtest's reference save | keep the debrief's inputs anywhere but the engine |
 | v1.x | Product evolution, open-ended play | features as events that add journeys or change step demands (journeys are data); open-ended scenarios as an optional `end`, with the span limit lifted once the macro-step exists; content pools as scenario blocks drawn from their own streams | make `end` structurally required beyond the format's validation rule |
-| v1.x | Online | accounts above the HTTP API; observers as more stream subscribers in the player view; replay viewers from `replay --stream`; saves and scenarios stored as the same JSON documents in PostgreSQL; the online GM through the same validator and playtest | let the stream carry the omniscient view by default; put game logic in the HTTP layer |
+| v1.x | Online | accounts above the HTTP API, replacing the local server's loopback and origin guards; one player per game becomes a joined account; observers as more stream subscribers in the player view; replay viewers from `replay --stream`; saves and scenarios stored as the same JSON documents in PostgreSQL; the online GM through the same validator and playtest | let the stream carry the omniscient view by default; put game logic in the HTTP layer |
 
 ### Format versions
 
@@ -1873,22 +2520,47 @@ v1.0; a version 2 would signal that one of these plug points was wrong.
 
 ## 20. Architectural decisions and their reasoning
 
-The decisions above that shape everything else, with why. All were taken
-in the owner's stead and stand until the owner's review.
+The decisions above that shape everything else, with why. They were
+taken in the owner's stead on 2026-12-07 and revised on the owner's
+rulings of 2026-12-08.
 
 - **Determinism by explicit rounding, not fixed point.** Go lets the
-  compiler fuse a multiply and an add into one instruction, and the Go
-  1.24 arm64 backend does so automatically while amd64 does not; `exp`
-  and `log` in Go's `math` package also have per-architecture assembly.
-  Either would make a game recorded on one machine replay differently on
+  compiler fuse a multiply and an add into one instruction, and the
+  arm64 backend does so automatically while amd64 does not; `exp` and
+  `log` in Go's `math` package also have per-architecture assembly, and
+  converting an out-of-range float to an integer differs between the two.
+  Each would make a game recorded on one machine replay differently on
   another. Wrapping every float product in an explicit conversion
   prevents fusion by the language's own rule, using only exact `math`
-  functions and an in-repository `exp` removes the other source, and an
-  analyzer makes both rules checkable. Fixed point everywhere would give
-  the same guarantee at the cost of fixed-point queueing, Apdex and
-  customer code. Money and counts are integers regardless.
+  functions and an in-repository `exp` removes the second source, checked
+  conversions remove the third, and an analyzer makes the rules checkable
+  on every package that computes game state or what a client is shown.
+  Fixed point everywhere would give the same guarantee at the cost of
+  fixed-point queueing, Apdex and customer code. Money and counts are
+  integers regardless.
+- **The game runs live in a server; the player's command line is a thin
+  client.** The owner's ruling: the game runs at the speed the player
+  sets, and nothing waits for the player, human or agent; running fast
+  means trusting the system or having alerts to wake you, and missing an
+  event is the player's failure. Replaying the whole game on every
+  command (the first design) would have cost CPU growing with game length
+  and map size. Actions are stamped with the tick they land on, so the
+  save still replays exactly; full replays move to loading a save and to
+  the tests.
+- **No pause; x1 is the minimum; leaving the game is the only stop.** The
+  drop to x1 on an alert is pressure enough, and a pause would let a
+  player, or an agent's thinking time, step outside the game's time.
+- **Alert rules in v0.1, on what the player can see.** Without them
+  nobody could play at speed, so they arrive with live play rather than
+  with bought monitoring. A firing alert drops the speed to x1 and holds
+  it until acknowledged; alert actions are player actions in the save,
+  so they replay exactly; alert state is game state. Bought monitoring
+  widens what rules can watch and adds policies and silences later.
+- **Authors keep a deterministic path.** Under a live clock an action's
+  tick depends on real time, so the game master and the tests step games
+  on save files at full speed instead; no player interface offers it.
 - **One engine, one binary, every client through the same session and
-  view.** The game master's validator, the test agent, the server and the
+  view.** The game master's validator, the playtester's server and the
   future UI cannot disagree on the rules, and no client can see or do
   more than a player (the parity the UI's end-to-end tests will check
   against the actions listing).
@@ -1900,110 +2572,154 @@ in the owner's stead and stand until the owner's review.
   v0.3 arrives as new models chosen per segment, not as a rewrite.
 - **The flow model is written for a journey of any length,** so v0.7's
   extra boxes widen a validation rule instead of the equations.
-- **A stateless CLI over save files** for agents: no server lifecycle,
-  the save file is the game, every command is a replay. Its cost is
-  measured and bounded; a snapshot cache is the planned remedy.
 - **Server-sent events for the stream,** since it flows one way; the
   messages are transport-neutral, so a WebSocket transport can be added.
 - **Frames carry span aggregates** (minimum, maximum, mean, last), so
   nothing that happens between two frames is lost at high speed.
 - **Visibility through observables and sensors:** paid monitoring later
-  adds sensors; the view code never changes. Actions and run conditions
-  can only depend on what the caller can see, so neither leaks hidden
-  state.
+  adds sensors; the view code never changes. Actions and alert rules can
+  only depend on what the player can see, so neither leaks hidden state.
 - **Each event declares whether customers should feel it,** and the
   validator checks the declaration by comparing runs with and without it;
   exact comparison is meaningful because the engine is deterministic.
+- **A scenario must be solvable, not solved on the first try.** Learning
+  from one game to the next is part of the game, for players and for the
+  playtester: a scenario is viable when one of the playtest's allowed
+  games is won, and a game won only by dodging a known event never sets
+  the baseline.
+- **Tests stay to the point.** Every push runs targeted tests on short
+  inputs; whole games are checked by dedicated runs every few milestones,
+  and the LLM playtest is a one-off acceptance run per scenario.
 - **Measure before optimising:** no quiescent macro-step and no state
   snapshots in v0.1 unless the measured costs miss the budget.
 
 ## 21. Definition of done
 
-v0.1 is done when all of the following hold.
+v0.1 is done when all of the following hold. Items 1 to 18 are automated
+tests run at every push; items 19 and 20 are one-off acceptance runs
+with the LLM agents; item 21 is a whole-game check; items 22 and 23 are
+measured on the reference machine, never gated in CI.
 
 **Engine and model**
 
-1. A tick runs the layers in the order of section 6.3; an action
-   submitted at tick n is applied at tick n and logged with that stamp.
-2. The flow equations of section 7.2 reproduce, in unit tests, the
-   research's M/M/1 knee (R/S = 2, 5, 10, 20, 100 at utilisation 0.5,
-   0.8, 0.9, 0.95, 0.99) and the Erlang C table for c = 1, 4, 16 at 0.8
-   and 0.9, within 0.1%.
+1. A tick runs the layers in the order of section 6.3, the alert step
+   included; an action submitted at tick n is applied at tick n and
+   logged with that stamp.
+2. The flow equations of section 7.2 reproduce, in unit tests, the exact
+   closed-form values of the M/M/1 response time (utilisation 0.5, 0.8,
+   0.9, 0.95, 0.99) and of the Erlang C wait for c = 1, 4, 16 at 0.8 and
+   0.9, to a relative 1e−9; when no request gets through, the Apdex is 0
+   and the error rate 1.
 3. Saturation, rejection, OOM and every box-state transition of section
    7.5 are covered by tests, including a restart issued during an
-   auto-recovery wait.
+   auto-recovery wait and one issued during an out-of-memory restart.
 4. The customer model of section 8 and the economy of section 9 are
    covered by tests, including: no satisfaction change in a minute without
-   traffic; whole customers only; billing across 28-, 29-, 30- and 31-day
-   months to the micro-unit; bankruptcy exactly below minus the overdraft.
-5. The determinism analyzer runs in CI and reports nothing; no
-   simulation package imports `math/rand`, reads the wall clock or
-   iterates a map.
+   traffic; dissatisfaction churn advancing only in active time; whole
+   customers only, counted by cause; accumulators starting at one half;
+   billing across 28-, 29-, 30- and 31-day months to the micro-unit, and
+   no billing at tick 0 of a game starting on a 1st; bankruptcy exactly
+   below minus the overdraft; several failures on one tick reported in
+   order.
+5. The determinism analyzer runs in CI over the simulation and
+   presentation packages and reports nothing; no simulation package
+   imports `math/rand`, reads the wall clock or iterates a map; no float
+   becomes an integer but through the checked conversions.
 
 **Determinism**
 
-6. The golden replays of section 15.3 pass on amd64 and on arm64 (native
-   or under QEMU user-mode emulation), with identical daily checkpoints,
-   results and streams.
-7. The same idle run twice in one process ends on the same state hash;
-   a save replayed with verification names the first diverging day when
+6. The short golden set of section 15.3 passes on amd64 and on arm64
+   (native or under QEMU user-mode emulation) at every push, with
+   identical daily checkpoints, results and streams; the whole-game set
+   passes in the whole-game checks.
+7. The same run twice in one process ends on the same state hash; a
+   save replayed with verification names the first diverging day when
    tampered with.
+8. A live game whose actions landed on ticks set by real time replays
+   identically, and equals the save produced by stepping the same action
+   log on the author path.
 
 **Scenario contract and validator**
 
-8. The JSON Schemas under `schema/` are generated from the Go types and
+9. The JSON Schemas under `schema/` are generated from the Go types and
    CI fails when they are stale.
-9. Every validator rule has an invalid fixture with its expected finding
-   (path, line where applicable, code); an unknown kind, model, field or
-   format version is rejected with the list of what the engine knows.
-10. The validator classifies events as felt, unnoticed or ambiguous by
-    ablation, as section 12.2 states.
+10. Every validator rule has an invalid fixture with its expected finding
+    (path, line where applicable, code); an unknown kind, model, field or
+    format version is rejected with the list of what the engine knows.
+11. The validator classifies events as felt, unnoticed or ambiguous by
+    ablation, as section 12.2 states, and reports the healthy run, the
+    runway at zero customers and the warnings of section 12.3.
 
-**API**
+**API and live play**
 
-11. Every operation of section 14.1 is available through the CLI and
-    through HTTP; playing the simplest scenario by a script through the
-    CLI and through HTTP produces identical saves, and the SSE stream
-    carries the same messages as the NDJSON stream at the same cadence.
-12. The player view shows exactly the observables of section 13.2;
+12. Every operation of section 14.1 is reachable: the live operations
+    through HTTP and the player commands, the stepping operations through
+    the author commands. A two-day synthetic scenario played through the
+    player commands against a server, and stepped on the author path with
+    the same action log, produces identical saves; the SSE stream carries
+    the same messages as the NDJSON stream at the same cadence, apart from
+    the live-only speed messages.
+13. The player view shows exactly the observables of section 13.2;
     tests show that two states differing only in hidden fields give the
-    same player view, the same actions listing, and the same outcome for
-    every run condition.
-13. `ARCHGM_PLAYER_ONLY=1` makes the CLI refuse the omniscient view, the
-    validator and the game master's catalogue; the server refuses the
-    omniscient view without `--allow-omniscient`.
-14. A live session holds x1, x10, x100, x1000 and x10,000 (achieved at
-    least 95% of target at x10,000 on the reference machine), pauses,
-    and accepts actions while running.
+    same player view, the same actions listing and the same alert
+    evaluations.
+14. The server refuses the omniscient view, save downloads and games
+    from documents without `--author`, and always in playtest mode;
+    `ARCHGM_PLAYER_ONLY=1` makes the CLI refuse the omniscient view, the
+    author and headless commands and any other server; requests with a
+    foreign `Host` or `Origin`, and file paths as scenarios, are refused.
+15. **The alert lifecycle:** a rule fires when its condition becomes
+    true, resolves when it becomes false and can fire again; an
+    acknowledged alert sends no more notifications and cannot fire again
+    until it has resolved; deleting a rule resolves its alert; a firing
+    alert drops the speed to x1 at the firing tick; while an alert is
+    firing and unacknowledged, a faster speed is refused with
+    `speed_held`; acknowledging or deleting releases it.
+16. **Joining, leaving, waiting:** a new game waits for its player;
+    joining starts it at x1; no speed of 0 is accepted; leaving stops the
+    clock, and the game resumes exactly where it was left, after a leave
+    and after a server restart; the blocking wait returns for each of its
+    reasons, the real-time timeout included.
+17. **Saves written to disk:** the server writes a game's save after
+    every accepted action, on leave, at every daily checkpoint and at
+    the end, atomically.
+18. The game master's catalogue and the player reference are generated
+    from the registries, and CI fails when they are stale; every registry
+    entry has its documentation; the player reference teaches alerting
+    on no data without naming any scenario.
 
-**Agents and the first scenario**
+**Agents and the first scenario** (one-off acceptance runs)
 
-15. The game master agent, from the brief of section 18.1, writes
+19. The game master agent, from the brief of section 18.1, writes
     `scenarios/first-server/scenario.yaml` and `brief.md`; the validator
     passes, with the night crash unnoticed, the day crash felt, and the
     idle run lost.
-16. The test agent, launched by `tools/playtest first-server` in its
-    sandbox, plays blind through the CLI, wins, and leaves
-    `playtest/report.md` (verdict viable) and
-    `playtest/solution.save.json`, which replays with verification on
-    both architectures in CI.
-17. The game master's catalogue and the player reference are generated
-    from the registries, and CI fails when they are stale; every registry
-    entry has its documentation.
+20. The playtester, launched by `tools/playtest first-server`, plays
+    live and blind through the player commands and wins one of its
+    allowed games; the scenario folder holds its report, every game's
+    save, the summary (the first game reported apart, dodged events
+    flagged) and the reference solution, which replays with verification
+    on both architectures in the whole-game checks.
 
-**Performance**
+**Performance and whole-game checks**
 
-18. `archgm bench` reports the cost per tick, per layer; the measured
-    figures meet section 17.4's budget or the corresponding remedy is
+21. The whole-game checks run green once for v0.1's acceptance.
+22. `archgm bench` reports the cost per tick, per layer; on the reference
+    machine the measured figures meet section 17.4's budget (the
+    load-and-resume budget included) or the corresponding remedy is
     built; the figures are recorded in the release notes.
+23. A live game holds x1, x10, x100, x1000 and x10,000, achieving at
+    least 95% of the target at x10,000 on the reference machine, and
+    applies a player's request within 50 ms at any speed.
 
 ## 22. Deferred items and open questions
 
 **Deferred by design** (each has its version in section 19): realistic
 cash timing (signup and anniversary billing, the cloud bill a few days
 into the month, payroll at month end) to v0.3; the full customer model,
-signals and opportunities to v0.3; player alert rules and the drop to x1
-on an alert to the UI and monitoring versions; a quiescent macro-step and
+signals, opportunities and marketing pushes to v0.3; bought monitoring
+(more sensors, alert policies such as keeping the speed when an alert
+fires, timed silences, forecasts) to v0.6; a quiescent macro-step and
 state snapshots until measured necessary; an OpenCode version of the
 agents; a separate game-only distribution of scenarios.
 
@@ -2016,20 +2732,26 @@ agents; a separate game-only distribution of scenarios.
   repository's plan provides one, otherwise QEMU user-mode emulation,
   which is correct for this purpose and slower. Decided at the first
   build.
-- **Whether a player may pause** in the UI (the engine supports it).
-  Needed for v0.2.
-- **What an active alert does after the game dropped to x1** (block
-  speeding up, drop again when it re-fires, or stay quiet until cleared).
-  Needed for v0.2 and v0.6.
+- **How the UI tells the player an alert is firing.** The lifecycle is
+  settled; for the playtester, the blocking wait returns. What the v0.2
+  UI shows or plays is open. Needed for v0.2.
+- **Whether closing the UI leaves the game.** v0.1 has no inactivity
+  timeout, so a person who closes the UI without leaving leaves the game
+  running. The UI could leave when it closes, or the server could leave
+  a UI-joined game once its last viewer has gone. Needed for v0.2.
 - **Whether the customer defaults are right.** Fall time 1 hour, rise
-  time 72 hours of active use, threshold 0.7, 3% base monthly churn and
-  10% a day at zero satisfaction are first guesses, to be calibrated
-  after the first playtests.
-- **Whether one-off watches on free metrics stay free** once v0.6 makes
-  alerting something the player buys.
+  time 72 hours of active use, threshold 0.7, 3% base monthly churn, 30%
+  a day of full activity at zero satisfaction, 5% of sign-ups independent
+  of satisfaction and a starting satisfaction of 0.95 are first guesses,
+  to be calibrated after the first playtests, for single outages and for
+  repeated mild slowness.
+- **Whether basic alert rules stay free** once v0.6 sells monitoring, or
+  become limited or part of what is bought.
 - **How scenarios are kept from students who have the files**, once they
   are handed out: a game-only distribution, sealed event blocks, or the
   website only. At the latest for v1.0.
-- **Known limit accepted:** the test agent's blindness rests on its
-  sandbox, its settings and the CLI; the save in its sandbox embeds the
-  scenario, so a determined agent could read the events.
+- **Known limits accepted:** the playtester's blindness rests on its own
+  server, its settings and its instructions; the server's saves, which
+  embed the scenario, are on the same machine, outside its sandbox. With
+  no accounts, "one player per game" holds between cooperating clients
+  only.

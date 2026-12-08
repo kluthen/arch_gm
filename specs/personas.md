@@ -97,7 +97,7 @@ roadmap's teaching layer).
 
 U1 and U3 act as `player`. U2 acts as `author` (writes and validates
 scenarios, uses the omniscient view, runs playtests) and as `player` when
-trying a scenario. The test agent and the game master are not personas;
+trying a scenario. The playtester and the game master are not personas;
 they are actors ([versions/v0.1/access-model.md](versions/v0.1/access-model.md)).
 
 ## 6. Tensions

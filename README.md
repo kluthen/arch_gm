@@ -20,18 +20,17 @@ This one is simulated.
 
 ## Status
 
-**v0.1 specified, awaiting owner review** (started 2026-12-07). No code
-yet. v0.1 is the headless foundation: engine, API, scenario contract,
-game master, test agent. The judgement calls made in the owner's stead
-are listed in [specs/versions/v0.1/review.md](specs/versions/v0.1/review.md),
-with the owner's rulings so far. Each business mechanic has been reviewed
-by an independent agent ([mechanics-review.md](specs/versions/v0.1/mechanics-review.md)):
-all are sound enough to build, with six decisions (M1–M6) for the owner.
-A [global review](specs/versions/v0.1/global-review.md) found no design
-flaw, but the spec must first define what replaces the stateless CLI
-under the rulings (live play, alert rules), with two more decisions
-(G1–G2). Next: the owner's answers, then one spec revision applying
-everything, then the build plan.
+**v0.1 specified and revised, awaiting owner review** (started
+2026-12-07). No code yet. v0.1 is the headless foundation: engine, live
+API, scenario contract, game master, playtester. The
+[master spec](specs/versions/v0.1/master-spec.md) is the authoritative
+document. It applies the owner's rulings, an independent review of each
+business mechanic ([mechanics-review.md](specs/versions/v0.1/mechanics-review.md))
+and a [global review](specs/versions/v0.1/global-review.md). The
+judgement calls made in the owner's stead, the rulings and the
+revision's new calls are in
+[specs/versions/v0.1/review.md](specs/versions/v0.1/review.md). Next:
+the owner reads the revision, then the build plan.
 
 The project's words are kept in [docs/lexicon.md](docs/lexicon.md):
 industry terms wherever the trade has one.

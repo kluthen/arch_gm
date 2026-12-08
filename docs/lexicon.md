@@ -23,17 +23,23 @@ not in the game yet, named so that it is named once.
 | scenario | One game's setup, written by the game master: the company, its customers, the starting architecture, the budget, the objectives and the scheduled events. A YAML file. | level, mission |
 | game master (GM) **(game)** | The LLM agent that writes scenarios. It takes no part once the game is running. | |
 | playtester **(game)** | The LLM agent that plays a scenario as a player would, to check that it can be won. | test agent |
+| author **(game)** | Whoever writes and checks scenarios: the owner or the game master. Only an author may see the omniscient view or a save. | |
 | validator **(game)** | The deterministic program that checks a scenario is well formed, runs, and that its events have the effect they declare. | |
+| reference solution **(game)** | The playtest's won game kept as the baseline: anyone can replay it. Never one won by a dodged event. | |
+| dodged event **(game)** | An event that fired without effect because the player, knowing it was coming from an earlier game, acted just before it. Playtests flag it. | |
 | objective | A condition the scenario sets for winning, e.g. "at least 8 customers on 2027-03-01". | goal, win condition (fine in conversation) |
 | bankruptcy | The loss: cash below the allowed overdraft. | game over (fine in conversation) |
 | speed | How many game seconds pass per real second: x1, x10, x100, x1000, x10,000. x1 is the minimum. | |
-| run until | The fastest speed: as fast as the machine allows, until an alert fires, a chosen date, or the end of the month (concept notes C22; kept if the owner confirms G1 of the global review). | max speed |
+| run until | The fastest speed: as fast as the machine allows, until an alert fires, a chosen date, or the end of the month; then back to x1 (concept notes C22; kept, global review G1). | max speed |
+| joining a game | Taking a game as its one player: the clock starts, at x1. | |
 | leaving the game | The only way to stop the clock: nobody plays, nothing happens, and the game resumes where it was left. The player cannot pause. | pause |
+| stepping **(game)** | Moving a game forward by a set duration, or until a stop condition (a date, a notice, a metric), on a save file: the authors' and the tests' way to reproduce a game. Never offered to a player. | advance, run (as player commands) |
 | save | The scenario plus the player's accepted actions, each stamped with the second it applied at. Replaying it reproduces the game exactly. | |
 | replay | Re-running a save to reproduce a game. | |
 | seed | The number that fixes every random draw of a scenario, so a game is the same each time it is played the same way. | |
 | tick **(game)** | One game second: the engine's step. | |
 | idle run **(game)** | The scenario played with no player action at all. | |
+| healthy run **(game)** | The scenario played with no player action and no event: how the service does when nothing goes wrong. | |
 | event | Something the scenario makes happen at a given time or by chance: a crash, an ad campaign. | "dumb event" (a simple scheduled event) |
 | felt / unnoticed **(game)** | What an event declares about itself: whether customers should notice it. | |
 | action | Something the player does: restart a box, resize it, set an alert rule. | option (an *available action* is what the player can do now) |
@@ -44,7 +50,7 @@ not in the game yet, named so that it is named once.
 | Term | Meaning | Instead of |
 |---|---|---|
 | box **(game)** | One component on the map: a server, a database, later a load balancer, a cache… | node (fine for a server in a cluster), instance (see below) |
-| line **(game)** | A connection between two boxes on the map; requests flow along it. | link, pipe |
+| line **(game)** | A connection on the map, between a customer segment and a box or between two boxes; requests flow along it. In the scenario file, the `lines` block. | link, pipe |
 | instance | One running copy of a server. "Two instances" means two copies doing the same job. | |
 | size | A box's hardware: vCPUs, memory, disk, and its monthly price. | tier, flavour |
 | resize / scale up (vertical scaling) | Moving a box to a bigger or smaller size. The box is down while it restarts. | upgrade (for size) |
@@ -85,7 +91,7 @@ not in the game yet, named so that it is named once.
 | monitoring | Collecting metrics and raising alerts on known conditions. | |
 | observability **(later)** | Being able to understand what a system is doing from what it emits (metrics, logs, traces), including problems nobody anticipated. Wider than monitoring. | |
 | no data | A metric that stopped arriving, e.g. because its box crashed. | |
-| alert rule | A condition the player sets on a metric, e.g. "database CPU above 80%". | alarm, trigger, forewarning |
+| alert rule | A condition the player sets on a metric or a business figure, e.g. "database CPU above 80%", "no data from the app server", "fewer than 9 customers". | alarm, trigger, forewarning, watch, run condition |
 | alert | The state an alert rule produces. | alarm |
 | firing | An alert whose condition holds. Firing notifies the player and drops the speed to x1. | set, raised |
 | resolved | An alert whose condition no longer holds. It can fire again. | unset, cleared |
@@ -127,6 +133,8 @@ not in the game yet, named so that it is named once.
 | Apdex | A standard score of how well requests are served: satisfied requests count fully, tolerating ones count half. | |
 | satisfaction **(game)** | A segment's remembered experience, 0 to 1: falls fast on bad service, recovers slowly. | happiness (fine on screen) |
 | churn | Customers leaving. "Churn rate": the share leaving per period. | |
+| customers not won **(game)** | The sign-ups lost because customers were unhappy and did not recommend the service: what an outage costs in growth, often more than in churn. | |
+| settle level **(game)** | Where satisfaction settles when the same pattern (a slow hour every day, say) repeats. | |
 | base churn | Customers who leave for reasons unrelated to the service's quality (budget, moved on). In the game, a small steady rate. | |
 | acquisition | New customers arriving. Organic: by word of mouth and reputation; inorganic: bought, e.g. an ad campaign. | |
 | marketing push **(later)** | A campaign, a conference, a forum post: a temporary surge of traffic that brings some customers. | ad event |

@@ -1,12 +1,13 @@
 # Visibility and availability
 
-Status: draft v1
+Status: draft v2 (2026-12-08, live play and alerts). Feeds the master
+spec §13; the master spec is authoritative.
 
 Two filters stand between the engine's state and any client. **Visibility**
 decides what a client can see; **availability** decides what it can do.
 Both are applied by the engine, once, for every client (CLI, HTTP, stream,
-test agent), so what the API offers is exactly what a player has: no more,
-no less.
+playtester), so what the API offers is exactly what a player has: no
+more, no less.
 
 ## 1. Views — D23
 
@@ -14,31 +15,36 @@ A **view** is a projection of the full state. v0.1 has two:
 
 | View | Who uses it | Sees |
 |---|---|---|
-| `player` | a human player, the test agent, (later) observers | §2 |
+| `player` | a human player, the playtester, (later) observers | §2 |
 | `omniscient` | the validator, the GM while tuning, tests, debugging | everything, including the event schedule and every flow and customer quantity |
 
 The player view is the default everywhere. The omniscient view must be
-asked for explicitly (`--view omniscient`), and is refused when the
-environment variable `ARCHGM_PLAYER_ONLY=1` is set (the playtest sandbox
-sets it) or, over HTTP, unless the server was started with
-`--allow-omniscient` ([api.md](api.md)).
+asked for explicitly (`--view omniscient`). **The server enforces it:**
+it refuses the omniscient view unless it was started with `--author`,
+and never in playtest mode ([api.md](api.md) §6). The CLI refuses it
+too when the environment variable `ARCHGM_PLAYER_ONLY=1` is set (the
+playtest launcher sets it).
 
 ## 2. The player view in v0.1
 
 **Visible:**
 
-- the calendar time and tick, the game status, the speed (live sessions);
+- the calendar time and tick, the game status, the speed (target and
+  achieved) and what holds it at x1;
 - the scenario's title, company, briefing, objectives and their status;
-- the architecture: boxes (id, kind, label, size and its specs), links,
+- the architecture: boxes (id, kind, label, size and its specs), lines,
   segments (id, label, price);
 - the catalogue entries the scenario makes available, with prices;
 - each box's metrics from its sensors: `cpu` and `mem` per minute, or
   "no data", with 14 days of history;
 - what the player started: an action's progress ("app restarting, up at
   10:42:30"), the action log;
-- customers (count), monthly recurring revenue (count × price), cash
-  balance, the ledger, the unbilled hosting of the current month;
+- customers (count, per segment and in total), monthly recurring revenue
+  (count × price), cash balance, the ledger, the unbilled hosting of the
+  current month;
 - notices ([catalogue.md](catalogue.md) §7);
+- the player's alert rules, their alerts' states and the alert log
+  ([api.md](api.md) §3);
 - the available actions (§3); at the end, the player result.
 
 **Hidden:** whether a box is up or down unless the player's own action
@@ -52,6 +58,9 @@ seed.
 first full minute it is down. That is the one hint v0.1 gives of a crash,
 and it is honest: the basic metrics agent runs on the box and dies with
 it (the lesson v0.6 develops: monitoring that fails with what it watches).
+A player who sets an alert rule on "no data" is woken by it; the player
+reference teaches that, without naming any scenario
+([agents.md](agents.md) §4).
 
 ### Observables and sensors
 
@@ -74,8 +83,10 @@ external probes that survive the box's death), each granting more
 observables, at a finer resolution, with its cost. The view code does not
 change; the set of granted observables grows.
 
-Run conditions ([api.md](api.md) §4) can only watch observables in the
-caller's view, so a stop condition never reveals hidden state.
+Alert rules ([api.md](api.md) §3) can only watch observables in the
+player's view, so an alert never reveals hidden state. In v0.1 they can
+watch every player observable with a value: the box metrics, the
+customer counts, MRR, cash and the unbilled hosting.
 
 ## 3. Availability — D22
 
@@ -91,8 +102,10 @@ The actions offered are the intersection of three layers:
 
 **Rule: a precondition may only depend on what the player can see.**
 Otherwise the list of actions would leak hidden state (a "restart"
-appearing only when a box is down would announce the crash). v0.1's
-preconditions depend only on the player's own action in progress.
+appearing only when a box is down would announce the crash, and one
+disappearing while a box restarts after running out of memory would
+announce that). v0.1's preconditions depend only on the player's own
+action in progress (D53).
 
 **Availability is game state,** initialised from the scenario. v0.1 never
 changes it during play; v0.3's events and accepted opportunities will
@@ -122,3 +135,5 @@ changes it during play; v0.3's events and accepted opportunities will
   shows.
 - Submitting an action not in the current listing is rejected with
   `action_unavailable` and changes nothing; it is not logged.
+- The alert actions are not in the listing: they are always available
+  and belong to the engine, not to the scenario ([api.md](api.md) §3).

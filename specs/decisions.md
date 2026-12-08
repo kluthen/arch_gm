@@ -2,8 +2,12 @@
 
 Append-only. Look an entry up by its ID; never read the log whole. New
 numbers come from `doc-ids next spec D`. Every entry up to D40 was taken
-on 2026-12-07 under the owner's delegation (D2) and awaits the owner's
-review in [versions/v0.1/review.md](versions/v0.1/review.md).
+on 2026-12-07 under the owner's delegation (D2); the owner's rulings of
+2026-12-08 are in [versions/v0.1/review.md](versions/v0.1/review.md) §6,
+and D41–D54 apply them. An entry replaced or revised later says so in a
+closing note; the newer entry wins. Since D41, "Now in" points at the
+[v0.1 master spec](versions/v0.1/master-spec.md) (MS), which is
+authoritative.
 
 - **D1 (2026-12-07): the spec tree is seeded from docs/.** `docs/`
   (overview, roadmap, concept notes, research) stays the input record and
@@ -20,6 +24,7 @@ review in [versions/v0.1/review.md](versions/v0.1/review.md).
 - **D3 (2026-12-07): repository and Go module layout.** One module,
   `github.com/kluthen/arch_gm`, everything under `internal/`, simulation
   packages named and checked. Now in: [architecture.md](architecture.md) §1.
+  *Revised by D41 (`live`, `client`) and D51 (Go 1.27).*
 - **D4 (2026-12-07): one binary, `archgm`.** CLI, validator, replayer,
   benchmark and server in one, so no two tools can disagree on the rules.
   Now in: [architecture.md](architecture.md) §2, [api.md](api.md) §2.
@@ -38,13 +43,15 @@ review in [versions/v0.1/review.md](versions/v0.1/review.md).
   customer model would each need fixed-point code for the same
   guarantee). Grounded in Go 1.24: arm64 fuses `FADDD(FMULD)` into
   `FMADDD`, and `math.Exp`/`math.Log` have per-architecture assembly. Now
-  in: [engine.md](engine.md) §5.
+  in: [engine.md](engine.md) §5. *Revised by D51 (wider scope, integer
+  conversions, Go 1.27).*
 - **D8 (2026-12-07): own PRNG.** xoshiro256\*\* with SplitMix64 seeding,
   one stream per key, implemented in-repo rather than `math/rand/v2`, so
   the stream is ours to keep stable. Now in: [engine.md](engine.md) §4.
 - **D9 (2026-12-07): tick, layers, order, stamping.** 1 tick = 1 s;
   queue, flow, minute, day, month layers in a fixed order; an action
   submitted at tick n applies at tick n. Now in: [engine.md](engine.md) §1–3.
+  *Revised by D41 (live stamping) and D43 (the alert step).*
 - **D10 (2026-12-07): v0.1 flow equations.** Fluid backlog, Erlang C
   below saturation clamped at ρ = 0.99, queue limit with rejections,
   exponential response for Apdex and timeouts, Little's law for memory;
@@ -56,17 +63,19 @@ review in [versions/v0.1/review.md](versions/v0.1/review.md).
 - **D12 (2026-12-07): components, sizes and the two actions.** Server and
   database share the box model; restart and resize both cost `boot_time`
   of downtime; resize bills the new size at once. Now in:
-  [catalogue.md](catalogue.md) §1, §3.
+  [catalogue.md](catalogue.md) §1, §3. *Revised by D53.*
 - **D13 (2026-12-07): satisfaction stock.** Asymmetric smoothing of the
   minute Apdex in active time; no change without traffic; no idle drift.
-  Now in: [customer-model.md](customer-model.md) §2.
+  Now in: [customer-model.md](customer-model.md) §2. *Revised by D48.*
 - **D14 (2026-12-07): churn hazard linear in the shortfall.** Deviates
   from the research's exponential form, which with its suggested
   sensitivity barely reacts to an outage and is hard to tune at high
   sensitivity. Now in: [customer-model.md](customer-model.md) §3.
+  *Revised by D48 (active time, two causes).*
 - **D15 (2026-12-07): acquisition at a steady rate scaled by
   satisfaction and an optional market size.** Now in:
-  [customer-model.md](customer-model.md) §4.
+  [customer-model.md](customer-model.md) §4. *Revised by D48
+  (independent share).*
 - **D16 (2026-12-07): v0.1 billing on the 1st.** Subscriptions, last
   month's hosting (per-second meters, pro-rated) and recurring expenses
   all settle at 00:00 UTC on the 1st; mid-month joiners start paying at
@@ -77,7 +86,8 @@ review in [versions/v0.1/review.md](versions/v0.1/review.md).
   default zero. Now in: [economy.md](economy.md) §3.
 - **D18 (2026-12-07): three objectives.** `survive`, `customer_count`
   (at an instant) and `keep_cash_above`; the game ends at the first
-  failure. Now in: [catalogue.md](catalogue.md) §6.
+  failure. Now in: [catalogue.md](catalogue.md) §6. *Revised by D49
+  (statuses, failure order) and D50 (the result).*
 - **D19 (2026-12-07): crash event, two timings, declared `expect`.**
   Recovery `auto` after a delay or `manual`; every event declares `felt`
   or `unnoticed`, resolving the roadmap's "every event is felt" against
@@ -85,7 +95,7 @@ review in [versions/v0.1/review.md](versions/v0.1/review.md).
 - **D20 (2026-12-07): validator stages and felt-by-ablation.** Seven
   stages; felt and unnoticed decided by comparing the idle run with the
   run without the event; ambiguous events rejected. Now in:
-  [validator.md](validator.md).
+  [validator.md](validator.md). *Revised by D50 (healthy run, warnings).*
 - **D21 (2026-12-07): registries, trait models, entry documentation.**
   Ten registries; segment traits are pluggable models; entries carry docs
   checked by a test; an incompatible change is a new entry. Now in:
@@ -94,6 +104,7 @@ review in [versions/v0.1/review.md](versions/v0.1/review.md).
   precondition; preconditions depend only on visible state; unavailable
   actions absent with one `more_locked` flag; availability is game state.
   Now in: [visibility-and-availability.md](visibility-and-availability.md) §3.
+  *Revised by D53.*
 - **D23 (2026-12-07): views, observables, sensors.** Player and
   omniscient views; technical observables granted by sensors; v0.1's
   basic host metrics go blank when the box is down. Now in:
@@ -101,24 +112,30 @@ review in [versions/v0.1/review.md](versions/v0.1/review.md).
 - **D24 (2026-12-07): stateless file-backed CLI; run conditions on
   visible observables.** Each `game` command replays its save; `run
   --until` may watch any observable in the caller's view. Now in:
-  [api.md](api.md) §2, §4.
+  [api.md](api.md) §2, §4. *Superseded by D41 (live play), D43 (alert
+  rules) and D45 (the author path), on the owner's ruling of 2026-12-08.*
 - **D25 (2026-12-07): local HTTP/JSON with server-sent events.** Loopback,
   no authentication, omniscient view behind a server flag; SSE rather than
   WebSocket for a one-way stream (rejected for now: WebSocket, a
   dependency for no need yet; the messages stay transport-neutral). Now
-  in: [api.md](api.md) §3.
+  in: [api.md](api.md) §3. *Revised by D46 (guards; `--author` replaces
+  `--allow-omniscient`).*
 - **D26 (2026-12-07): stream messages.** hello, frame (span aggregates),
   notice, action, ledger, end; one format over SSE and NDJSON; headless
-  streams are golden-testable. Now in: [api.md](api.md) §6.
+  streams are golden-testable. Now in: [api.md](api.md) §6. *Revised by
+  D43 (`alert` and `speed` messages).*
 - **D27 (2026-12-07): saves embed the scenario; daily checkpoints.**
   Determinism promised per engine version, not across versions. Now in:
-  [saves-and-replay.md](saves-and-replay.md).
+  [saves-and-replay.md](saves-and-replay.md). *Revised by D41 (the
+  server writes the save) and D46 (saves are author documents).*
 - **D28 (2026-12-07): two agents and a sandboxed playtest.** GM and
   playtester as Claude Code agents with skills; the playtester runs in its
   own session in a sandbox with `ARCHGM_PLAYER_ONLY=1` and deny rules;
   honest-agent limit accepted. Now in: [agents.md](agents.md) §2–3.
+  *Revised by D47 (live playtest) and D45 (GM tuning on the author path).*
 - **D29 (2026-12-07): skill references generated from the registries,
-  checked in CI.** Now in: [agents.md](agents.md) §4.
+  checked in CI.** Now in: [agents.md](agents.md) §4. *Revised by D47
+  (the player reference teaches alerts).*
 - **D30 (2026-12-07): Claude Code only in v0.1.** No OpenCode dialect
   until there is a user for it; prose kept portable. Now in:
   [agents.md](agents.md) §5.
@@ -128,17 +145,20 @@ review in [versions/v0.1/review.md](versions/v0.1/review.md).
 - **D32 (2026-12-07): test layers and CI on two architectures.** arm64
   natively where the plan allows, otherwise QEMU user-mode, which executes
   the fused instructions faithfully. Now in: [quality.md](quality.md) §1–2.
+  *Revised by D52 (tests to the point).*
 - **D33 (2026-12-07): performance budget and measured triggers.** 2 µs a
   tick; macro-step and state snapshots only when the measurement misses
   the stated thresholds; span limit 366 days. Now in:
-  [quality.md](quality.md) §4.
+  [quality.md](quality.md) §4. *Revised by D52 (load-and-resume budget,
+  the reference machine).*
 - **D34 (2026-12-07): money in micro-units of a scenario-declared
   currency, default USD** (the research's price basis). Now in:
   [economy.md](economy.md) §1.
 - **D35 (2026-12-07): speed and pause in v0.1.** Speed is ticks per real
   second; live sessions can pause; no speed drop on alerts until the UI
   and monitoring versions. Now in: [engine.md](engine.md) §7,
-  [api.md](api.md) §5.
+  [api.md](api.md) §5. *Superseded by D42 and D43, on the owner's rulings
+  of 2026-12-08 (no pause; alerts in v0.1).*
 - **D36 (2026-12-07): dependencies.** Standard library plus a maintained
   YAML v3 parser, and `x/tools` for the analyzer only. Now in:
   [architecture.md](architecture.md) §3.
@@ -151,7 +171,89 @@ review in [versions/v0.1/review.md](versions/v0.1/review.md).
 - **D39 (2026-12-07): a v0.1 access model.** Actors `player`,
   `playtester`, `author`, decided by interface and flags, no
   authentication. Now in: [versions/v0.1/access-model.md](versions/v0.1/access-model.md).
+  *Revised 2026-12-08 for live play: joining, the save rule, the author
+  flag (D41, D46).*
 - **D40 (2026-12-07): the first scenario's brief.** Six weeks, ten
   customers, a night crash declared unnoticed and a windowed business-hours
   crash declared felt; idle loses, vigilant wins. Now in:
   [versions/v0.1/first-scenario.md](versions/v0.1/first-scenario.md).
+  *Revised 2026-12-08: a player with an alert on no data wins; what the
+  scenario knowingly does not teach is stated (D47, D50).*
+- **D41 (2026-12-08): the game runs live in `archgm serve`; the CLI is
+  its thin client.** Games are created by scenario id, joined and left
+  explicitly (no inactivity timeout: thinking time does not stop the
+  clock); live actions are stamped with the tick they land on; the server
+  writes the save after each action, on leave, daily and at the end, and
+  reloads its games at start. Replaces D24 (owner, review item 2). Now in:
+  MS §14.2, §14.5, §15.1.
+- **D42 (2026-12-08): speed ladder, run until, no pause.** x1 to
+  x10,000, and run until (`max` bounded by an instant or the month's end,
+  then back to x1) as the fastest speed (G1); no speed 0; leaving is the
+  only stop; a game always resumes at x1. Replaces D35; closes O3. Now in:
+  MS §6.7, §14.2.
+- **D43 (2026-12-08): player alert rules in v0.1.** Conditions on player
+  observables (metrics, no data, customers, money); evaluated in a last
+  tick step; firing, resolved, acknowledged; the alert actions are logged
+  player actions, always available; firing drops the speed to x1 and an
+  unacknowledged alert holds it (`speed_held`); `alert` stream message.
+  Closes O4 but for the UI's notification. Now in: MS §6.3, §14.3.
+- **D44 (2026-12-08): a blocking wait with a real-time timeout.** Returns
+  on an unacknowledged firing alert, the end, a run-until bound, a
+  stopped game, or the timeout (default 60 s, at most 300 s), because an
+  agent's shell gives up after minutes. Polling was rejected: it costs a
+  turn per look and still misses what happens between looks. Now in:
+  MS §14.4.
+- **D45 (2026-12-08): the author path keeps stepping.** `archgm author`
+  steps a save file at full speed (advance, run until stop conditions,
+  the omniscient view) for the GM, the validator and the tests, never for
+  a player; tests also replay hand-written action logs (G2). Now in:
+  MS §14.5, §14.8.
+- **D46 (2026-12-08): the local server guards itself.** Host and Origin
+  checked; scenarios by id, never a client's file path; `--author` (was
+  `--allow-omniscient`) gates the omniscient view, save download and games
+  from documents; a playtest mode with player access only and a game
+  budget. Now in: MS §14.6, access model §5–7.
+- **D47 (2026-12-08): the playtest under live play.** The launcher runs
+  its own playtest server; 3 to 5 games (default 5); viable when any game
+  is won (C35), the first, blind game reported apart; events dodged with
+  foreknowledge flagged; the reference solution is the first won game
+  without a dodge. The verdict comes from the saves, not the agent's
+  word. Revises D28, D29. Now in: MS §16.3, §16.4.
+- **D48 (2026-12-08): customer model after the mechanics review.**
+  Dissatisfaction churn in active time only (M2), its rate rescaled to
+  0.30 per day of full activity so outages cost what they did; churn
+  split by cause; accumulators start at 0.5; 5% of sign-ups independent
+  of satisfaction (M3); `initial` 0.95. Now in: MS §8.
+- **D49 (2026-12-08): undefined cases settled.** No request through:
+  Apdex 0, errors 1. Billing: none at tick 0, metered in the flow phase,
+  zero entries kept, hosting before start outside the game. Failures on
+  one tick: bankruptcy, then objectives in file order; an `unresolved`
+  status. Money ranges; two-decimal currencies only. Now in: MS §7.2,
+  §9.1–9.3, §11.6.
+- **D50 (2026-12-08): the result and the validator teach what is
+  hidden.** The result adds customers won, lost by cause, not won, MRR at
+  start and end, the lowest balance; the validator adds a healthy run,
+  the settle level, the runway at zero customers, and warnings on the
+  Apdex threshold, adequacy and late events (M1, review §4). Now in:
+  MS §11.6, §12.
+- **D51 (2026-12-08): the arithmetic rules widen; Go 1.27.** The rules
+  cover the presentation packages too, and floats become integers only
+  through checked `detmath` conversions. Go 1.24 is out of support:
+  1.27 is pinned, 1.26 leaving support in February 2027; the arm64 fusion
+  check is redone at the first build. Now in: MS §5.5, §6.5.
+- **D52 (2026-12-08): tests to the point (C34).** Every push runs
+  targeted tests on short inputs; whole-game checks (every scenario, the
+  reference solutions, long goldens, fuzzing, bench) run by hand every few
+  milestones and after a model change, which re-records the reference
+  solutions; budgets measured on a reference machine, never gated in CI;
+  load-and-resume replaces the per-command budget. Now in: MS §15.3, §17.
+- **D53 (2026-12-08): restart and resize stay offered during an
+  out-of-memory restart.** The precondition is "no restart or resize of
+  the player's in progress", so the listing no longer reveals an OOM.
+  Revises D12, D22. Now in: MS §11.3, §13.3.
+- **D54 (2026-12-08): the lexicon's words.** `links` becomes `lines`
+  before format version 1 freezes; "test agent" becomes playtester, run
+  conditions become alert rules for players and stop conditions for
+  authors; the master glossary follows the lexicon. After this revision
+  the master spec is authoritative and the topic drafts feed it. Now in:
+  MS §4, §10.4, [README.md](README.md).

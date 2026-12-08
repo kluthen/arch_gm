@@ -1,6 +1,7 @@
 # v0.1 — owner review register
 
-Status: for the owner, 2026-12-07
+Status: for the owner, 2026-12-07; rulings applied in the revision of
+2026-12-08 (§7). Items the rulings superseded are marked, not deleted.
 
 The v0.1 spec was written under your delegation ("use best judgement and
 proceed; keep track of the questions and recommendations"). This page
@@ -22,29 +23,29 @@ expensive after the first build waves.
 | # | Call | Reversal | Ref |
 |---|---|---|---|
 | 1 | Determinism by explicit float rounding plus an analyzer, not fixed point | high | D7 |
-| 2 | The CLI is stateless: every `game` command replays the save | medium | D24 |
-| 3 | `run --until` may watch visible metrics, for free | medium | D24, O6 |
+| 2 | The CLI is stateless: every `game` command replays the save. *Superseded: live play in the server (D41).* | medium | D24 |
+| 3 | `run --until` may watch visible metrics, for free. *Superseded: player alert rules (D43); authors keep stop conditions (D45).* | medium | D24, O6 |
 | 4 | Events declare `expect: felt \| unnoticed`; the validator checks it by ablation | low | D19, D20 |
-| 5 | Churn hazard linear in the satisfaction shortfall, and the customer defaults | low | D13, D14, O5 |
+| 5 | Churn hazard linear in the satisfaction shortfall, and the customer defaults. *Revised: active time, two causes, new defaults (D48).* | low | D13, D14, O5 |
 | 6 | A crash is visible only as "no data" in the box's metrics; no crash notice | medium | D23 |
 | 7 | All money settles on the 1st; mid-month joiners pay from the next 1st | low | D16 |
-| 8 | The playtester's blindness rests on a sandbox, settings and the CLI, not on sealing | low | D28 |
+| 8 | The playtester's blindness rests on a sandbox, settings and the CLI, not on sealing. *Superseded: the game is held by a playtest server outside the sandbox (D47).* | low | D28 |
 | 9 | Server-sent events instead of WebSocket for the stream | low | D25 |
 | 10 | Out-of-memory restarts a box (a mechanic the roadmap did not list) | low | D11 |
 | 11 | Resize takes the box down for its boot time, and applies to the database too | low | D12 |
 | 12 | Scenarios authored in strict YAML; schema defined in Go | medium | D5, D6 |
-| 13 | A local HTTP server ships in v0.1, before any UI | low | D25 |
-| 14 | Objectives: `customer_count` is judged at an instant; the game ends at the first failure | low | D18 |
+| 13 | A local HTTP server ships in v0.1, before any UI. *Now where every game runs (D41), with guards (D46).* | low | D25 |
+| 14 | Objectives: `customer_count` is judged at an instant; the game ends at the first failure. *Revised: an `unresolved` status, failures on one tick ordered (D49).* | low | D18 |
 | 15 | The player's basic host metrics: free, every box, one-minute resolution, 14 days | low | D23 |
 | 16 | Bankruptcy when the balance goes below minus the overdraft (zero survives) | low | D17 |
 | 17 | One branch, nothing sealed, in v0.1 | low | D31, O7 |
 | 18 | Claude Code only; no OpenCode dialect | low | D30 |
-| 19 | Performance budget, and no macro-step or snapshots until measured | low | D33 |
+| 19 | Performance budget, and no macro-step or snapshots until measured. *Revised: load-and-resume replaces the per-command budget; reference machine (D52).* | low | D33 |
 | 20 | Personas proposed: U1 Learner primary, U2 Teacher-Author, U3 Curious Player | low now, high once v0.2 is designed | D38, O1 |
 | 21 | Format version changes only on incompatible change | low | D5 |
 | 22 | v0.1 accepts one topology, though the format is general | low | D37 |
 | 23 | Own PRNG (xoshiro256\*\*), not `math/rand/v2` | low | D8 |
-| 24 | Pause exists in the engine; no speed drop on alerts in v0.1 | low | D35 |
+| 24 | Pause exists in the engine; no speed drop on alerts in v0.1. *Superseded: no pause, alerts drop to x1 (D42, D43).* | low | D35 |
 | 25 | Currency is scenario-declared, default USD | low | D34 |
 | 26 | Dependencies: standard library plus one YAML parser (and `x/tools` for the analyzer) | low | D36 |
 | 27 | Scenario span limited to 366 days in v0.1 | low | D33 |
@@ -80,6 +81,8 @@ expensive after the first build waves.
   the UI.
 - **Undo cost: medium** (adding (c) is contained because the canonical
   state encoding exists for hashing).
+- **Superseded (owner, 2026-12-08):** (a), with no agent-driven clock;
+  applied as D41, D42, D44 and D45 (§7).
 
 ### 3. Free watches on visible metrics (D24, O6)
 
@@ -95,6 +98,9 @@ expensive after the first build waves.
 - **Choice:** allow them in v0.1; decide in v0.6, when alerting becomes
   something the player buys, whether they stay (open question O6).
 - **Undo cost: medium** for the test agent's procedure; low for the engine.
+- **Superseded (owner, 2026-12-08):** watches become the player's alert
+  rules, persistent and stateful (D43); O6 now asks whether basic alerts
+  stay free in v0.6.
 
 ### 4. `expect: felt | unnoticed` (D19, D20)
 
@@ -125,6 +131,9 @@ expensive after the first build waves.
   are scenario parameters, so the GM can tune per scenario; the first
   playtests will calibrate the defaults (O5).
 - **Undo cost: low.**
+- **Revised (2026-12-08):** the magnitudes above were off (mechanics
+  review §3), and M2, M3 and the new `initial` change them; the new table
+  is in the master spec §8.3 (D48, §7 item 2).
 
 ### 6. A crash shows only as missing metrics (D23)
 
@@ -168,6 +177,8 @@ expensive after the first build waves.
   hidden knowledge, seal the save or serve the game from a process the
   agent cannot read.
 - **Undo cost: low.**
+- **Superseded (owner, 2026-12-08):** the game is now served from a
+  process the agent cannot read; the sandbox holds no save (D47).
 
 ### 9. SSE instead of WebSocket (D25)
 
@@ -284,7 +295,8 @@ expensive after the first build waves.
 - **24 (D35).** Live sessions can pause (the engine needs it for headless
   play anyway); whether the UI lets a player pause is your open question
   Q6 (O3). No drop to x1 in v0.1: there are no player alerts yet (Q7,
-  O4).
+  O4). *Superseded (owner, 2026-12-08): no pause, x1 minimum, alerts drop
+  to x1 (D42, D43).*
 - **25 (D34).** Currency declared per scenario, default USD, the
   research's price basis; EUR is one field away.
 - **26 (D36).** `go.yaml.in/yaml/v3` (the maintained continuation of
@@ -334,9 +346,10 @@ and the spec now disagree; the spec wins for v0.1 if you agree.
 | # | Question | Needed by |
 |---|---|---|
 | O1 | Personas: primary persona and its context of use | v0.2 design |
-| O3 | May the player pause? (concept notes Q6) | v0.2 |
-| O4 | Alert lifecycle after the drop to x1 (concept notes Q7, ux Q5) | v0.2 / v0.6 |
-| O6 | Do free watches survive paid alerting? | v0.6 |
+| O3 | ~~May the player pause? (concept notes Q6)~~ *Closed 2026-12-08: no pause (D42).* | — |
+| O4 | ~~Alert lifecycle after the drop to x1~~ *Settled (D43); still open: how the UI notifies the player (concept notes Q7, ux Q5)* | v0.2 |
+| O6 | ~~Do free watches survive paid alerting?~~ *Reworded: do basic alerts stay free in v0.6?* | v0.6 |
+| O8 | Does closing the UI leave the game? (new, 2026-12-08) | v0.2 |
 | O7 | How scenarios are kept from students who have the files | v1.0 at the latest |
 | O2 | arm64 CI: native or QEMU | first build |
 | O5 | Calibration of the customer defaults | after the first playtests |
@@ -357,7 +370,8 @@ and the spec now disagree; the spec wins for v0.1 if you agree.
 ## 6. Owner rulings
 
 Recorded as the owner answers; the spec-writer applies them in one
-revision once the register has been gone through.
+revision once the register has been gone through. *Applied in the
+revision of 2026-12-08; its own calls are in §7.*
 
 ### 2026-12-08
 
@@ -449,6 +463,86 @@ Business mechanics ([mechanics-review.md](mechanics-review.md) §2):
   that fired without effect), so a later score baseline is not set by
   a dodge.
 
-Global review ([global-review.md](global-review.md) §1): **G1 and G2
-not answered; taken as recommended** under this register's rule (keep
-"run until" as the fastest speed; stepping for authors only).
+Global review ([global-review.md](global-review.md) §1): **G1 and G2,
+agree** (owner, confirmed explicitly after first being taken as
+recommended): keep "run until" as the fastest speed; stepping for
+authors only.
+
+## 7. Revision of 2026-12-08: new calls
+
+The revision that applies §6 and the two reviews made these calls in
+your stead, under the standing instruction for delegated work. Ranked
+by how much they matter, then by how costly they are to undo once code
+exists. Each names its decision and the master spec section (MS) that
+states it. As before: *agree*, *change to …* or *discuss*; silence reads
+as agreement once the build plan is written.
+
+| # | Call | Reversal | Ref |
+|---|---|---|---|
+| 1 | How live play works inside the server: the game's goroutine runs ticks in batches of at most 10 ms of real time; a player's request is applied between two batches, at the tick then reached; `step` is the only code that moves the clock; the speed is not game state (not in the save or the hash) | medium | D41, MS §14.2 |
+| 2 | Dissatisfaction churn in active time only (M2) **with its rate rescaled**: `dissatisfied_per_day` 0.10 becomes `dissatisfied_per_active_day` 0.30, so an outage costs what it did before M2 | low | D48, MS §8.3 |
+| 3 | Alert rule details: conditions on box metrics, no data, customer counts, MRR, cash and unbilled hosting; a threshold against no data is false; evaluated at minute ends, cash batches and on creation; at most 32 rules; `rule_exists` instead of silent replacement; alert actions are engine actions, outside the registry and the actions listing | medium | D43, MS §14.3 |
+| 4 | The author path is a separate `archgm author` command family stepping save files; the server has no stepping endpoint at all | medium | D45, MS §14.5, §14.8 |
+| 5 | A game nobody has joined answers reads but refuses actions, alert actions and speed changes; joining always resumes at x1 | low | D41, D42, MS §14.2 |
+| 6 | Run until is `max` with a bound (an instant, default the end of the month), after which the speed returns to x1 and `wait` returns `until_reached` | low | D42, MS §14.2, §14.4 |
+| 7 | The wait: default timeout 60 s, at most 300 s; returns at once if an alert is already firing and unacknowledged | low | D44, MS §14.4 |
+| 8 | Playtest: 5 games by default (3 to 5); the playtester creates its own games within the server's budget; the verdict and the dodged events come from the saves, read by the launcher, not from the agent's report; the reference solution is the first won game without a dodge | low | D47, MS §16.3 |
+| 9 | Test tiers under C34: every push runs targeted tests on synthetic scenarios of a few days (the end-to-end test uses a two-day scenario); the whole-game checks run by hand every few milestones, once for v0.1's acceptance and after a model change; live tests use an injected clock | low | D52, MS §17 |
+| 10 | The reference machine for budgets is your development machine; CI prints timings but never fails on them | low | D52, MS §17.4 |
+| 11 | Saves written also at every daily checkpoint (beyond actions, leave and end), in `.archgm/` by default; the server reloads unfinished games at start; a live log of joins, leaves and speed changes beside each save | low | D41, MS §14.2 |
+| 12 | Server guards: `--author` replaces `--allow-omniscient` and also gates save upload and scenario documents; request bodies must be JSON; a player may delete their games (not on a playtest server) | low | D46, MS §14.6 |
+| 13 | Customers not won are told to the player too, in the end result (not only in the omniscient view): the game is over, nothing is spoiled | low | D50, MS §11.6 |
+| 14 | Validator: an extra **healthy run** (no event); the settle level is satisfaction's mean over its last seven days; new warnings: bankruptcy impossible, a felt event after the last 1st, `apdex_t` under five times the healthy response time, healthy Apdex under `adequacy` | low | D50, MS §12 |
+| 15 | Zero-amount ledger entries are kept (a line of the bill); only two-decimal currencies in v0.1; money ranges set so every product fits | low | D49, MS §9 |
+| 16 | Go 1.27 pinned rather than 1.26 (1.26 leaves support in February 2027, likely during the build) | low | D51, MS §5.5 |
+| 17 | The arithmetic rules cover `validate`, `view`, `avail`, `session` and `stream`; the wall-clock pacing lives in a new `live` package outside them; a new `client` package for the player commands | low | D51, MS §5.1, §6.5 |
+| 18 | The error-weighted sum is added to the minute integrals now, as the mechanics review advised, though nothing in v0.1 shows it to the player | low | MS §7.4 |
+| 19 | A player restart or resize during an out-of-memory restart replaces it (it is now offered then) | low | D53, MS §11.3 |
+| 20 | Save status `running` renamed `in_progress`, since a saved live game is never running on disk | low | MS §15.1 |
+
+### Notes on the calls that matter most
+
+- **1.** The alternative, one tick per request round trip, would let a
+  slow client hold the clock, which the ruling forbids. 10 ms bounds how
+  late an action lands (100 ticks at x10,000) and keeps reads consistent
+  (always between two ticks).
+- **2.** With the old rate applied only in active time, churn falls to
+  about a third: a player who fixes the crash only the next morning keeps
+  11 customers instead of 7, and even a crash never fixed leaves 6. The
+  rescaled rate gives back the reviewed magnitudes (1 h: 2 lost; never
+  fixed: all) and removes the Friday-versus-Monday difference, which was
+  M2's point. The figures come from the spec-writer's own minute-level
+  script of the model (not the reviewers', which are not kept); they
+  agree with the reviewers' figures for the old model. To calibrate with
+  O5.
+- **3.** Alerts on MRR and unbilled hosting are not in the rulings; they
+  cost nothing and a business owner would set them. Replacing a rule by
+  setting it again was rejected: it would silently reset a firing alert.
+- **8.** The owner's M6 ruling (viable in any allowed game) is applied,
+  not the global review's earlier "only a win in the first, blind game"
+  (§3 of that review), which the ruling overrides.
+- **9.** "Every few milestones" is left to you: the spec says the
+  whole-game checks run by hand, at your call, plus once for v0.1 and
+  after each model change.
+
+### What the revision changed in the first scenario
+
+With the revised defaults the first scenario still behaves as briefed
+(MS §18.3): the idle run ends with one or two customers (lost), a
+3-minute reaction keeps 14. But a player who reacts only the next
+morning ends with about 8, exactly the objective: won or lost by one
+customer depending on the drawn crash time. M4 keeps the bar; the
+scenario's notes say so.
+
+### Not applied, or applied differently
+
+- **The global review's "topic drafts marked superseded":** marked as
+  *feeding* the master spec instead, as the revision brief asked; the
+  master spec is authoritative either way.
+- **The arm64 fusion check on Go 1.27** could not be done: the machine
+  has Go 1.24.4 (out of support) and nothing was installed. It is a
+  first-build task (MS §5.5). With `GOTOOLCHAIN=auto`, the first build
+  will fetch Go 1.27 from `go.mod`'s `toolchain` line.
+- **The mechanics review's measured figures** (its §3) describe the model
+  before M2, M3 and the new starting values; the master spec carries new
+  figures instead (call 2).

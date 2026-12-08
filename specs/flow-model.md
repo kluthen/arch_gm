@@ -1,6 +1,7 @@
 # Flow model (v0.1)
 
-Status: draft v1
+Status: draft v2 (2026-12-08). Feeds the master spec §7; the master spec
+is authoritative.
 
 Requests are modelled as rates through boxes, per tick, never as
 individual requests (D10). The model is the research recommendation
@@ -62,7 +63,9 @@ mem_b  = base_mem_b + L_b · mem_per_inflight_b      MB
 ```
 
 `exp` is `detmath.Exp`. When `λ_1 = 0` the tick has no exposure: `X` and
-`err` are undefined and not used.
+`err` are undefined and not used. **When no request gets through**
+(`p_admit = 0`, for instance every box on the path down, so `R_tot = 0`),
+`X = 0` and `err = 1`, and the exponentials are not evaluated (D49).
 
 **Erlang C wait** (M/M/c, mean wait in queue), for `c` servers, offered
 load `a < c` erlangs and service time `D`, computed with the Erlang B
@@ -121,6 +124,7 @@ Per tick, for the minute integrals ([engine.md](engine.md) §2):
 |---|---|
 | `E = Σ λ_1` (offered requests) | customer model (exposure) |
 | `XE = Σ λ_1 · X` | customer model (minute Apdex `XE / E`) |
+| `ErrE = Σ λ_1 · err` | the omniscient view's minute error rate `ErrE / E`; later SLIs (v0.6, v0.11) |
 | `Asum = Σ A(t)` | customer model (active time) |
 | per box, over the ticks it was up: count, `Σ busy_b`, `Σ mem_b / RAM_b` | sensor `host_metrics_basic` |
 
@@ -134,7 +138,7 @@ and per box its state, `Q_b`, `ρ`, `busy_b`, `L_b`, `mem_b`
 |---|---|---|---|---|
 | `up` | yes | yes | start of game; end of a restart, resize or recovery | crash, OOM, restart, resize |
 | `down` | no | yes | crash event | auto-recovery → `up` (if the crash has one), restart, resize |
-| `restarting` | no | yes | restart action, OOM | `boot_time` elapsed → `up` |
+| `restarting` | no | yes | restart action, OOM | `boot_time` elapsed → `up`; a player restart or resize during an OOM restart replaces it |
 | `resizing` | no | yes, at the new size | resize action | `boot_time` elapsed → `up` with the new size |
 
 Entering any state other than `up` drops the box's backlog. Each state

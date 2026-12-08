@@ -1,11 +1,14 @@
 # v0.1 catalogue: the registry entries
 
-Status: draft v1
+Status: draft v2 (2026-12-08). Feeds the master spec §11; the master
+spec is authoritative.
 
-The simplest catalogue: one client segment, one server, one database;
+The simplest catalogue: one customer segment, one server, one database;
 two actions; one event kind with two timings; three objective types; one
 sensor. Each entry below is a registry entry in the sense of
-[scenario-format.md](scenario-format.md) §5.
+[scenario-format.md](scenario-format.md) §5. The alert actions (set or
+delete a rule, acknowledge an alert) are not registry entries: they
+belong to the engine and are always available ([api.md](api.md) §3).
 
 ## 1. Components — D12
 
@@ -40,25 +43,27 @@ the v0.1 models with their defaults when omitted.
 | activity | `weekly_table` | `weekdays[24]`, `weekend[24]`, each 0–1 | [scenario-format.md](scenario-format.md) §4 |
 | journey | `request_response` | `requests_per_customer_per_second` (0–1,000), `apdex_t` (10ms–60s), `timeout` (≥ 4 × `apdex_t`, ≤ 300s), `steps[]`: `{box, cpu_ms (0.01–60,000), calls (default 1; 0–1,000)}` | [flow-model.md](flow-model.md) |
 | satisfaction | `asymmetric_stock` | `initial`, `adequacy`, `fall_time`, `rise_time` | [customer-model.md](customer-model.md) §2, §5 |
-| churn | `linear_hazard` | `threshold`, `base_per_month`, `dissatisfied_per_day` | [customer-model.md](customer-model.md) §3 |
-| acquisition | `steady_rate` | `per_month`, `threshold`, `market_size` | [customer-model.md](customer-model.md) §4 |
+| churn | `linear_hazard` | `threshold`, `base_per_month`, `dissatisfied_per_active_day` | [customer-model.md](customer-model.md) §3 |
+| acquisition | `steady_rate` | `per_month`, `threshold`, `independent_share`, `market_size` | [customer-model.md](customer-model.md) §4 |
 | billing | `monthly_calendar` | none | [economy.md](economy.md) §2 |
 
 ## 3. Actions — D12
 
 | Action | Target | Parameters | Available when (game state) | Effect |
 |---|---|---|---|---|
-| `restart` | a box | none | the box is `up` or `down` | the box goes `restarting` for its `boot_time`, then `up` with an empty backlog |
-| `resize` | a box | `size`: a size allowed for this box by the scenario, other than its current one | the box is `up` or `down` | the box goes `resizing` for its `boot_time`, billed at the new size from now, then `up` at the new size |
+| `restart` | a box | none | no restart or resize of the player's is in progress on the box | the box goes `restarting` for its `boot_time`, then `up` with an empty backlog |
+| `resize` | a box | `size`: a size allowed for this box by the scenario, other than its current one | no restart or resize of the player's is in progress on the box | the box goes `resizing` for its `boot_time`, billed at the new size from now, then `up` at the new size |
 
 Resizing costs downtime, as a stop-and-start resize of a cloud machine
 does: resizing in business hours is felt. Neither action costs money
 directly; the new size's price does.
 
-The state condition depends only on what the player can know: `up` and
-`down` look alike to the player, so both allow both actions, and only the
+The state condition depends only on what the player can know (D53): a
+box that is up, down or restarting after running out of memory looks the
+same to the player, so all three allow both actions, and only the
 player's own restart or resize in progress blocks a new one
 ([visibility-and-availability.md](visibility-and-availability.md) §3).
+A restart or resize issued during an out-of-memory restart replaces it.
 
 ## 4. Event kind `crash` — D19
 
@@ -98,7 +103,8 @@ On every box in v0.1, free, not removable: the basic host metrics a
 hosting provider shows. Each minute it publishes, for the box:
 
 - `cpu`: the mean of `busy_b` over the minute's ticks the box was up, as
-  an integer percent (rounded half up);
+  an integer percent (rounded half up, through `detmath`,
+  [engine.md](engine.md) §5);
 - `mem`: the mean of `mem_b / RAM_b` over the same ticks, as an integer
   percent, capped at 100.
 
@@ -111,21 +117,32 @@ kept for 14 days. See
 
 | Objective | Parameters | Met | Failed |
 |---|---|---|---|
-| `survive` | none | at the end, if the game was not lost | never by itself (bankruptcy ends the game) |
+| `survive` | none | at the end, if the game was not lost | at bankruptcy |
 | `customer_count` | `at_least` (integer), `on` (instant, default `end`; may equal `end`) | customers ≥ `at_least` at the instant `on` | customers < `at_least` at `on` |
 | `keep_cash_above` | `amount` (money) | at the end, if never failed | after any cash batch, balance < `amount` |
 
 - "At the instant `on`" means the state after the last tick before `on`.
+- **An objective's status** is `pending` during play, then `met`,
+  `failed`, or `unresolved`: the game ended before the objective could be
+  judged (a `customer_count` dated after a loss, a `keep_cash_above` in a
+  game lost to another objective) (D49).
 - **The game ends at the first failure** (lost, reason
   `objective_failed:<index>`), or at bankruptcy (lost, `bankrupt`), or at
   `end`. At `end`, every objective resolves to met or failed; the game is
-  won if all are met.
+  won if all are met. When several failures fall on one tick, bankruptcy
+  comes first, then the objectives in file order: the reason names the
+  first, and the result lists them all.
 - A scenario has at least one objective; `survive` is the usual first.
-- **The result** (end of game): outcome (`won` or `lost`), reason, end
-  instant, cash, unbilled hosting, customers, each objective's status.
-  The omniscient result adds final satisfaction and the customer-minutes
-  of bad service (minutes whose Apdex was below `adequacy`, times the
-  customers active).
+- **The result** at the end of the game (D50): outcome (`won` or `lost`), reason
+  and every failure of the final tick, end instant, cash and the lowest
+  balance reached, unbilled hosting, each objective's status; per
+  segment, customers at the start and the end, customers won, customers
+  lost by cause (unhappy with the service, other reasons), **customers
+  not won** (rounded to one decimal, [customer-model.md](customer-model.md) §4),
+  and **MRR** at the start and the end. MRR shows what late churn costs
+  even when the game ends before the next bill. The omniscient result
+  adds final satisfaction and the customer-minutes of bad service
+  (minutes whose Apdex was below `adequacy`, times the customers active).
 
 ## 7. Notices
 
@@ -135,7 +152,7 @@ Player-visible, tick-stamped messages, each with a kind and a severity
 | Kind | Severity | When |
 |---|---|---|
 | `game_started` | info | tick 0, with the briefing |
-| `customers_lost` | warning | a minute in which customers left: "2 customers cancelled their subscription." |
+| `customers_lost` | warning | a minute in which customers left, with the reason: "2 customers cancelled their subscription: 1 unhappy with the service, 1 for other reasons." |
 | `customers_won` | info | a minute in which customers joined |
 | `billing` | info | each billing batch: revenue, charges, expenses, balance |
 | `action_started` | info | a player action applied |
@@ -146,7 +163,12 @@ Player-visible, tick-stamped messages, each with a kind and a severity
 
 Nothing that happens to a box unprompted (a crash, an OOM, a recovery)
 produces a notice: the player learns of it only through what they can
-see.
+see, and through the alert rules they set on it.
+
+**Notices are not alerts.** A notice is the game's own message; the
+player does not define it, and it never changes the speed. An alert
+comes from a rule the player set, can fire, resolve and be acknowledged,
+and drops the speed to x1 ([api.md](api.md) §3).
 
 ## 8. Ledger entry kinds
 
