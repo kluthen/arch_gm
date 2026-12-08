@@ -38,8 +38,9 @@ says so. Research lives in [research/](research/README.md).
 | C28 | **Time never runs slower than x1.** There is no slow motion. (Pause: see C31.) | 2026-12-07 |
 | C29 | **UI style: the owner leans towards A, Control Room,** and is waiting for opinions from the people they shared it with (ui_ux/explorations). | 2026-12-07 |
 | C30 | **Foundation first.** The first work establishes, before any theme: the engine set up correctly, the API, a hardened scenario schema (the contract), the GM and its skills, API access for a test agent with its own skills, the most basic tools for the simplest possible scenario, and a first, most basic customer behaviour model. The roadmap is to be reordered around this once the hardware research is in. **The foundation is headless:** the UI comes in a later version. | 2026-12-07 |
-| C31 | **The player cannot pause.** x1 is the minimum speed. The only pause is leaving the game: it stops while nobody plays it, and resumes where it was left. This applies to human players and the test agent alike. | 2026-12-08 |
+| C31 | **The player cannot pause.** x1 is the minimum speed. The only pause is leaving the game: it stops while nobody plays it, and resumes where it was left. This applies to human players and the test agent alike. A pause may become necessary someday, but the owner dislikes it: dropping back to x1 is pressure enough. | 2026-12-08 |
 | C32 | **An alarm, by default, notifies the player and sets the speed to x1.** How the player is notified is a separate question. Later, alarm policies may say what to do on an alarm, including keeping the speed as it is instead of dropping to x1. The test agent sets its own alarms like any player: running fast means trusting the system or having alarms in place, and missing an event is a player failure. | 2026-12-08 |
+| C33 | **An alarm has a state.** It is *set* when its trigger becomes true, and stays set as long as the trigger holds. The player can **acknowledge** it: it stays set, sends no more notifications, and cannot fire again until its trigger has gone false. The player can **discard** it: the trigger is removed or paused, and the alarm is unset. When the trigger goes false, the alarm is unset and can fire again. | 2026-12-08 |
 
 ## Consequences drawn (proposals, to confirm)
 
@@ -287,9 +288,11 @@ says so. Research lives in [research/](research/README.md).
 - Q7: After an alert drops the game to x1 and the player speeds back up,
   what does that alert do while it stays active? It could block speeding
   up until it clears, drop the speed again if it fires again, or stay
-  quiet. (ui_ux Q5.) *Partly settled in C32:* the default on firing is
-  notify and drop to x1, and alarm policies come later. Still open: how
-  the player is notified, and whether an alarm still active fires again.
+  quiet. (ui_ux Q5.) *Settled in C32 and C33:* on firing, notify and drop
+  to x1; an acknowledged alarm stays quiet until its trigger clears.
+  Still open: how the player is notified (UI, v0.2), and what an alarm
+  that is set but not yet acknowledged does when the player speeds back
+  up (see the review register's rulings).
 - ~~Q8: Should hardware be simulated for on-premises servers?~~ Settled:
   yes, together with local networking and shared premises (owner,
   2026-12-07). Research: research/on-prem-hardware.md. Roadmap v0.4.

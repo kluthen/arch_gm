@@ -386,7 +386,23 @@ revision once the register has been gone through.
 - **O4, partly settled: an alarm notifies the player and sets the speed
   to x1** (C32). Later, alarm policies (v0.6 with monitoring) choose the
   reaction, including keeping the speed. Still open: how the player is
-  notified (the agent: the blocking wait returns; the UI: v0.2), and
-  whether an alarm still active fires again. Proposal for the
-  spec-writer: an alarm fires when its condition starts to hold, not
-  while it keeps holding, so speeding back up is the player's call.
+  notified (the agent: the blocking wait returns; the UI: v0.2).
+- **O4, further: an alarm has a state** (C33). Rule vs alarm: the
+  *alarm rule* is the trigger the player defines; the *alarm* is its
+  state.
+  - **unset → set** when the trigger becomes true: notify, drop to x1;
+  - **set → unset** when the trigger goes false (it can fire again);
+  - **acknowledge:** stays set, no more notifications, cannot fire
+    again until the trigger has gone false;
+  - **discard:** the rule is deleted or paused (in monitoring tools,
+    pausing a rule for a while is a *silence*); the alarm is unset.
+  - Setting, acknowledging, discarding and pausing a rule are player
+    actions, so they go in the save's action log and replay exactly.
+  - **Pause duration (proposal):** a paused rule resumes on its own
+    after a duration the player gives, as monitoring tools do, so a
+    forgotten silence is a real risk the player can learn from.
+  - **Still to rule: an alarm that is set but not acknowledged, when
+    the player speeds back up.** Proposal: while any alarm is set and
+    unacknowledged, the speed stays at x1; acknowledging or discarding
+    releases it. Otherwise speeding up silently skips an alarm the
+    player may not have read, and acknowledging would mean nothing.
