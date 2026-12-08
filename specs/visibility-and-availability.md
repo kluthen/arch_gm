@@ -41,8 +41,13 @@ playtest launcher sets it).
 - what the player started: an action's progress ("app restarting, up at
   10:42:30"), the action log;
 - customers (count, per segment and in total), monthly recurring revenue
-  (count × price), cash balance, the ledger, the unbilled hosting of the
-  current month;
+  (count × price), cash balance and the unbilled hosting of the current
+  month, each with 14 days of history like the box metrics (D112); the
+  ledger;
+- what the scenario fixes of its economy: the recurring expense lines
+  (id, label, monthly amount) and the overdraft, in the state document's
+  `costs` object (`recurring_expenses`, then `overdraft`). They are
+  scenario constants, not observables: no alert rule watches them (D111);
 - notices ([catalogue.md](catalogue.md) §7);
 - the player's alert rules, their alerts' states and the alert log
   ([api.md](api.md) §3);

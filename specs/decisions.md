@@ -439,3 +439,21 @@ authoritative.
   stay unambiguous today, but v0.3's several journeys per segment will
   want that name space, and reserving it now breaks no scenario. Call
   L64. Now in: MS §10.3; plan v11, chunk 15.
+- **D111 (2026-12-08): the player view carries the recurring expense
+  lines and the overdraft**, in the state document's `costs` object
+  (scenario constants, not observables), built by chunk 14: §9.3 said
+  the player sees them, §13.2 did not list them (v0.2's spec O11 (b)).
+  Call L65. Now in: MS §9.3, §13.2; plan v12, chunk 14.
+- **D112 (2026-12-08): `history` serves every player observable, the
+  business figures included; the games listing gives id, scenario,
+  status, tick, time, and outcome and reason once ended** (v0.2's spec
+  O11 (c), (d)): both were unstated and cost little in chunks 17 and 24.
+  Call L66. Now in: MS §13.2, §14.1, §14.6; plan v12, chunks 17, 24.
+- **D113 (2026-12-08): a reconnected stream starts afresh at `seq` 1
+  (`Last-Event-ID` ignored); a frame whose span closes no minute repeats
+  the latest sample, with `samples` 0** (v0.2's spec O11 (a), (e) in
+  part): the server keeps no past messages, and `null` would have said
+  "no data" for a box that is up. Call L67. Now in: MS §14.6, §14.7;
+  plan v12, chunks 20, 24.
+- **D114 (2026-12-08): κ = 2 from wave 4's resume** (the owner),
+  replacing D96's 3. Now in: plan v12, workflow deltas.

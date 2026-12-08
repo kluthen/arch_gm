@@ -147,6 +147,7 @@ not in the game yet, named so that it is named once.
 | ledger | The record of every money movement. | |
 | cash | Money in the bank now. | |
 | overdraft | How far below zero cash may go before bankruptcy. | |
+| recurring expense | A fixed monthly cost that is not hosting (tools, rent, a salary), paid on the 1st for the month starting. | fixed cost (fine in conversation) |
 | cash flow | Money in minus money out over a period. The game is lost on cash flow, not on profit. | |
 | runway | How long the cash lasts at the current rate of spending, e.g. "10 months of runway at zero customers". | |
 | P&L | Profit and loss: revenue minus costs over a period, line by line. | |
