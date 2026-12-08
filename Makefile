@@ -18,7 +18,7 @@ MODULE := github.com/kluthen/arch_gm
 # internal/detmath's rules test.
 SIM_PKGS := sim detmath rng money flow customers ledger content
 
-.PHONY: check-env build test lint generate bench
+.PHONY: check-env build test lint generate bench golden
 
 check-env:
 	@tools/check-env.sh
@@ -51,6 +51,13 @@ BENCH_SCENARIO ?= testdata/scenarios/valid/first-server/scenario.yaml
 bench: build
 	bin/archgm bench $(BENCH_SCENARIO)
 	go test -run '^$$' -bench . -benchmem ./internal/sim
+
+# Rewrites the golden replays (MS §15.3): each hand-written case rebuilt
+# from its scenario.yaml and actions.json, each recorded case re-recorded.
+# The flag is the golden test's own, so it runs in that package only. A
+# change to the files is a model change, said in its commit message.
+golden: check-env
+	go test ./internal/save/ -run TestGolden -update-golden
 
 # Rewrites every generated file. The list grows with the chunks that
 # generate, and CLAUDE.md lists the same files.

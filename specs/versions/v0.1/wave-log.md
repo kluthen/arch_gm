@@ -723,3 +723,11 @@ submits each action through the session's checks. Chunk 18 started on
 history per game; a session restored from a snapshot (chunk 19) needs
 its histories and journals.
 Figures: 1 agents, 54 tool calls, 6.4M tokens in / 63k out, max context 174k, $3.30 at API prices
+
+**Chunk 18** merged dc1290c (48d2d36). Every Done-when item passed; six
+golden cases, `make golden` gives no diff, negative checks fail as they
+should; 104 tests under the race detector on session, save and cli. The
+golden set runs at every push through `make test`. Risk passed to
+chunks 23 and 31: re-recording fails, rather than rewrites, when a model
+change moves a game's end.
+Figures: 1 agents, 52 tool calls, 5.5M tokens in / 42k out, max context 141k, $2.52 at API prices
