@@ -38,6 +38,7 @@ code, expensive after the first build waves.
 | V12 | Personas settled v2: contexts of use made concrete (U1's laptop and class, U2's projector), phones and tablets a non-target | low now | spec D94, personas.md |
 | V1 | v0.2's scope: the UI for v0.1's game and only the server additions it needs | low | spec D84, MS §2 |
 | V13 | The UI's stack: Node 26 LTS, npm 12 (not pnpm), TypeScript 6 (not 7), Vue the only runtime dependency, charts in hand-written SVG (no chart library) | low now, medium once built | spec D95, MS §11.2 |
+| V15 | The fields the UI needs from the documents (frames' `samples` and `nodata_minutes`, per-segment counts, scenario text in the state, actions in progress, journals' exclusive `since`…), settled from the design's questions; a game being played stays deletable through the API | low | spec D104, MS §8 item 8 |
 | V14 | Supply-chain and page-security rules: no install scripts, a 7-day minimum release age, a lockfile check, a CSP with no `unsafe-*`, no `v-html`, no static inline styles, tests that fail on a CSP violation | low | spec D95, MS §6, §11.2, §12 |
 
 ### V2. Closing the browser leaves the game (spec D85)
@@ -95,6 +96,29 @@ code, expensive after the first build waves.
   It serves U2.G3 a little: a teacher can show a game an agent or a
   terminal is playing. No take-over: with no accounts, one client could
   silently push another out.
+
+## 1b. Design calls (ux-writer), ranked
+
+Made by ux-writer in your stead and validated by ux-critic (ALIGNED,
+third round). Each is a `ux D#` in `ui_ux/decisions.md`.
+
+| # | Call | Reversal | Ref |
+|---|---|---|---|
+| X1 | **The projection answer stays dark:** a "Projection" display mode (larger type and strokes, no tertiary grey, edges instead of near-black steps), toggled from the top bar and remembered per browser; the light "day shift" theme kept only as a fallback | medium | ux D2 |
+| X2 | **The game screen's layout:** top bar, banners, alert strip; the map over a fixed notices strip on the left; on the right a rail of fixed figures (customers, MRR, cash with its overdraft, monthly cost), the objectives, then tabs Box / Costs / Customers / Alerts; everything essential above the fold at 1280×720 | high | ux D4 |
+| X3 | Alerts and notices never look alike: a firing alert is a solid amber "▲ ALERT" row under the top bar with Acknowledge; a notice is an outlined chip in the notices strip | medium | ux D7, D25 |
+| X4 | Gauges are neutral: no threshold colour the player did not set; amber only while the player's own rule on it fires; the min–max range as a whisker | low | ux D5 |
+| X5 | Decorative dots: neutral, fixed tempo, moving only while the game runs; every line tagged "⊘ not monitored"; a "Moving dots" toggle that cannot override the system's reduced motion | low | ux D6, D41, D45 |
+| X6 | The speed control: held options focusable and explained, each holding alert with Acknowledge; achieved speed marked "behind" under 90% of the target for 2 s (a display rule); a reason line after each drop to x1, bound reached and hold ended | low | ux D8, D27, D42 |
+| X7 | Resize asks for confirmation (current and chosen size side by side, opens on Cancel); restart does not (it is the incident response) | low | ux D9 |
+| X8 | **The rail opens on the Alerts tab while the game has no alert rule,** otherwise on Customers: a nudge towards the lesson. *Discuss if you read it as hinting.* | low | ux D30 |
+| X9 | "Leave game" has no confirmation; navigating away from a game this tab plays leaves it first | low | ux D12 |
+| X10 | Starting and reopening: a refused join deletes the new game (unless another client joined it); "Return to the game" for a game this tab still holds; the result replaces the game screen in the history | low | ux D33 |
+| X11 | A box's cost share written as two server figures, "$15.00 of $80.00 a month", with a bar, no percentage | low | ux D10 |
+| X12 | Overlays (briefing, glossary) are non-modal drawers that never cover the alert strip | low | ux D11, D36, D44 |
+| X13 | Connection timings: stalled after 5 s without a message; retries at 0, 1, 2, 4, 8 s then every 10 s; leave waits 3 s at most. **A duplicated browser tab copies the lease and both tabs play:** accepted | low | ux D16, D35 |
+| X14 | The top bar folds at 1280 (the title opens the briefing; "Terms" and "Projection" in a "View" menu); "Leave game" always visible | low | ux D28 |
+| X15 | Smaller calls: no web font, no single-key shortcuts, the home page refreshing every 5 s, chart ranges 1 h / 6 h / 24 h / 14 d, no pan or zoom on the map, breakpoints, games-list order | low | ux D14–D24, D31, D32, D34, D37–D40 |
 
 ## 2. Where the spec departs from `docs/`
 

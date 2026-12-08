@@ -470,6 +470,53 @@ the rest.
    over 14 days, if v0.1 does not already serve them.
 7. **The UI's files and their headers** (section 6), and `no_such_lease`
    in the error codes.
+8. **What the documents carry, field by field.** v0.1 states some of
+   these and leaves others to its build; v0.2 needs each of them, and
+   adds whichever v0.1 did not ship (section 5):
+   - **Frames, per box observable:** `{min, max, mean, last, samples,
+     nodata_minutes}`. `samples` counts the minute samples that fell in
+     the span; when it is 0 (most live frames at low speed), the four
+     values repeat the latest sample, so `null` means only that the
+     latest sample is "no data". `nodata_minutes` counts the minutes in
+     the span that had no data, so a short gap inside an otherwise valued
+     span is not lost at high speed.
+   - **Frames, business figures:** besides v0.1's totals, the customers
+     per segment (`segments: {<id>: <count>}`) and each objective's
+     status, so the UI does not re-read the state to follow them.
+   - **The state** carries the scenario's `title`, `company`, `start`,
+     `end`, `currency`, `briefing` (plain text, paragraphs separated by
+     a blank line) and objectives (kind and parameters), so a game never
+     depends on its scenario file still being there; the run-until bound
+     in force (`until`), and what holds the speed as a list of rule ids;
+     per box, the player's action in progress as `{kind, started_tick,
+     done_tick, size}` (`size` for a resize). The `action` and `speed`
+     messages carry the same fields.
+   - **Notices** carry their `kind`, `severity` and an English `message`;
+     ledger entries their `kind`, `label` and `amount`; `speed` messages a
+     `reason` from a closed list (`join`, `leave`, `player`,
+     `alert_fired`, `until_reached`, `alert_released`, `lease_expired`,
+     `shutdown`); the result its outcome reason and every failure of the
+     final tick as codes, objectives named by their index in file order
+     from 0, MRR in total and per segment.
+   - **Alerts:** per rule `rule`, `condition`, `observable`, `op`,
+     `value`, `state`, `acknowledged`, `observed`, `since`; the listing
+     also gives the game's `limit` (32). A malformed rule id is refused
+     with `invalid_condition` and `path: "rule"`; every refusal names
+     the field it concerns in `path`.
+   - **Journals** (notices, ledger, alert log): each entry carries its
+     index in its journal (`n`, from 1), and `since` is exclusive (the
+     entries after that tick), so a re-read after a reconnection never
+     repeats or misses an entry.
+   - **Run until:** the instant is RFC 3339 in UTC, after the current
+     game time and before the game's end; any other is refused with
+     `invalid_speed` and `path: "until"`.
+   - **Games:** a game id the server does not know is refused with
+     `no_such_game`; the games listing gives each game's `created` (the
+     real time it was created), for ordering. A game being played can
+     still be deleted through the API, as in v0.1; the UI never offers
+     it. After a refused join, the UI deletes the game it has just
+     created unless the refusal is `already_joined` (another client
+     joined it first, and the game is theirs).
 
 ## 9. The map and the words
 
@@ -723,9 +770,11 @@ editing (v0.7).
   way); whether the player view already carries the recurring expense
   lines and the overdraft (v0.1 §9.3 says they are visible; §13.2's list
   does not name them); whether the history serves the business
-  observables; what the games listing gives beyond the status. v0.2 adds
-  whatever is missing (section 8); an answer only moves work between the
-  two versions.
+  observables; what the games listing gives beyond the status; and the
+  field-by-field shapes of section 8, item 8 (frames with no new sample,
+  journals' `since`, the state's scenario text, actions in progress,
+  alert and result fields, error codes). v0.2 adds whatever is missing;
+  an answer only moves work between the two versions.
 - **Known limits accepted:** with no accounts, the lease is an
   identifier, not a credential, and any local client can still leave a
   game; a tab closed at high speed lets up to 30 seconds of play pass at

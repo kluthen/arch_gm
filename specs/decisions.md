@@ -410,3 +410,12 @@ authoritative.
   Vue the only runtime dependency, charts in hand-written SVG, a CSP with
   no `unsafe-*`. TypeScript stays on 6.x (7 breaks vue-tsc and
   typescript-eslint). Calls V13, V14. Now in: MS §6, §11.2; plan G3.
+- **D104 (2026-12-08): the documents' fields the UI needs, settled from
+  ux Q8–Q17:** frames with `samples` and `nodata_minutes` (`null` only
+  for "no data"), per-segment counts and objective statuses in frames,
+  the scenario text, run-until bound and actions in progress in the
+  state, alert and result fields, journals' `n` and exclusive `since`,
+  RFC 3339 run-until instants, `no_such_game`, a `created` time. A game
+  being played stays deletable through the API (rejected: refusing it
+  server-side, a v0.1 change for a case the UI never offers). Call V15.
+  Now in: MS v0.2 §8 item 8; O11 (e).

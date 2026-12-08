@@ -61,6 +61,12 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   business observables (`customers`, `mrr`, `cash`, `unbilled`)? (d) What
   does `GET /v1/games` give per game beyond its status? v0.2 adds what
   is missing (ui.md §4); an answer only moves work between versions.
+  (e) Added 2026-12-08 from ux Q8–Q17 (D104): the field-by-field shapes
+  of MS v0.2 §8 item 8: a live frame with no new minute sample (v0.1
+  §14.7 reads as `null`, which would mean "no data"), `nodata_minutes`,
+  per-segment counts in frames, the scenario text and run-until bound
+  in the state, actions in progress, alert and result fields, journals'
+  `n` and exclusive `since`, `no_such_game`.
 - **O12 (2026-12-08) — the omniscient view in the UI, for authors.** An
   author's overlay (hidden states, rates, the event schedule) would help
   a teacher explain a game afterwards and an author tune one. Out of
