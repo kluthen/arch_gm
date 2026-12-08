@@ -798,3 +798,176 @@ D117–D127; the W5 capture calls; when `req_session_operations` and
 its MINOR bump with the owner's sign-off.
 
 Open gates: G6. Branches left: `v0.2-prep` (the owner's other session).
+
+## Wave 6 — chunks 20, 21, 22, 23
+
+Started 2026-12-08. Branch `v0.1-w6`, worktree
+`/home/bastien/work/arch_gm-wt/v0.1-w6`, cut from `main` at e1e7f3f (wave 5
+pushed; CI run 48145869462). κ = 2; chunks 21 and 23 follow chunk 20
+(in-wave chain on W6-a); chunk 22 is independent.
+
+**Preflight** (documentalist, 083c138): every chunk proceeds.
+
+| Chunk | Verdict | Captures |
+|---|---|---|
+| 20 | proceed | W6-a: `specification_state_stream` |
+| 21 | proceed (after D128) | W6-b: `module_live_driver`, `specification_server_data_directory` |
+| 22 | proceed (after D129) | W6-c: `api_author_commands`, `specification_author_stop_conditions`, `specification_command_classes` |
+| 23 | proceed | none |
+
+The preflight's corrections went to spec-writer as plan v16 (55f6952):
+- D128: MS §5.1's layering kept; `live` offers an observer, the live
+  stream is `internal/stream/live.go` (chunk 21); `live` never imports
+  `stream`.
+- D129: `archgm author run --view player|omniscient`, player by default.
+- D130: a refused stop condition steps nothing; every command-line
+  duration in §10.3's form (overriding the capture's "left to chunk
+  22"); an author command writes the last passed checkpoint's snapshot.
+- D131: chunk 21 fixes the live log's field names; chunk 24 removes the
+  dead engine choice in `session`; `registry.ParseDuration` exported by
+  whichever of chunks 20 and 22 merges first (a declared trivial overlap
+  in `internal/registry/params.go`).
+- Calls L82–L85; chunks 20–24 and 26's lines.
+
+For the sync: D128–D130 into `module_live_driver`,
+`specification_author_stop_conditions`, `api_author_commands`.
+
+Order: chunks 20 and 22 start together; 21 and 23 follow 20.
+
+**Chunk 22 stopped** (WIP 94957e4 on `v0.1-c22-author`, worktree kept):
+`run --until` on an observable (`app.cpu>80`, `=nodata`, `customers<9`,
+`cash<100.00`, and `journey.apdex<0.85` with `--view omniscient`) needs a
+condition check and judgement in a given view, which nothing reachable
+offers: `sim.Game.CheckCondition` checks player observables only, refuses
+the number unit and `Holds` compares integers; `session` exposes no
+condition or value. Building it changes `internal/sim/conditions.go` and
+the session API, outside the chunk's Files. Everything else is built and
+tested (11 commands, classes and the player-only guard, D123's `Save`,
+snapshots at midnights, `ParseDuration`). Sent to spec-writer, with
+§14.8's open points (a condition already true at the start; which ticks
+are cash batches), the local-time display and the `--json` shapes.
+
+**Chunk 20** merged 4162a48 (20a 76bcfcc, 20b 97a46ec). Every Done-when
+item passed; six golden `stream.ndjson` files (about 1 MB); 172 tests
+under the race detector. It added `internal/session/observe.go` (reads in
+a view), passed to spec-writer for chunk 22's blocker. For the sync:
+`req_state_stream` (D113), `api_replay_command` (`--stream`, `--cadence`),
+`specification_state_stream`'s imports (`money`, `registry`). Chunks 21
+and 23 may start.
+Figures: 1 agents, 81 tool calls, 12.4M tokens in / 87k out, max context 233k, $5.31 at API prices
+
+**Chunk 22 unblocked** (spec-writer, plan v17, c52425a): D134 (the
+condition check widened in `sim` with a scope flag; the session's new
+`conditions.go` with `CheckCondition(view, text)` and `Holds`), D135
+(judged at each minute's end, level-triggered, at least one tick), D136
+(`--json` = the HTTP route's document; local times from a segment
+`utc_offset`; `--param`; `author new`); calls L86–L88. Documentalist
+recorded the W6-c revision (102098b) in `rule_run_stop_conditions`,
+`specification_author_stop_conditions`, `specification_alert_conditions`,
+`api_session` (also D121, D123 and chunk 20's reads),
+`api_author_commands`, `entity_state_document`, `req_player_view`
+(business wording delegated). Chunk 21 started meanwhile (critical
+path); chunk 22 resumes in the first free slot.
+
+**Chunk 23** merged 8000769 (c6c0137). Every Done-when item passed:
+`make whole-game` on an empty `scenarios/` and on a scratch fixture (five
+steps; a corrupted save fails only its step, exit 1); the whole-game set
+behind `-tags wholegame`; D116's rounding with the JSON unchanged; D125's
+"no longer wins"; D127, `internal/validate` from 91.3 s to 6.7 s. Chunk 22
+resumed in the freed slot. For the sync: `entity_validation_report`
+(rounding), `rule_reference_solutions_follow_model_changes`,
+`specification_session_replay` (`EndedError`).
+Figures: 1 agents, 70 tool calls, 8.5M tokens in / 49k out, max context 170k, $3.40 at API prices
+
+**Chunk 21** merged 9352045 (21a 152241b, 21b 65fa7f9). Every Done-when
+item passed on an injected clock: joining, leaving and resuming exactly;
+the drop to x1 on a firing alert; the 10 ms cap with nothing caught up;
+`wait`'s reasons; saves and snapshots at each moment, a crash resuming
+from the last snapshot; a live save replaying identically; the live
+stream equal to the headless one apart from speed; `live` importing no
+`stream`. For the sync: the live log's fields into
+`specification_server_data_directory`, D128's per-batch real time into
+`module_live_driver`. Risk: with a subscriber the game steps tick by
+tick, copying the checkpoint list each step (M4a's subscriber figure).
+Figures: 1 agents, 61 tool calls, 8.6M tokens in / 99k out, max context 212k, $4.62 at API prices
+
+**Chunk 22** merged 7cec40d (22a 2b17332, 22b 3e396a9). Every Done-when
+item passed, the omniscient `journey.apdex<0.85` run checked against an
+independent oracle. For spec-writer: §14.8 says a cash batch falls at a
+minute's end, but billing runs in the tick starting at 00:00 UTC on the
+1st; the chunk judges `cash` after that tick too. The list routes' JSON
+shapes are left to chunk 24.
+Figures: 3 agents, 201 tool calls, 23.3M tokens in / 148k out, max context 182k, $9.86 at API prices
+
+**Wave gate** (2026-12-08 21:34, armenelos, AMD Ryzen 5 PRO 8640HS, 12
+threads, go1.27.4; load 2.4 to 6, the owner's v0.2 session alongside):
+`make lint test` passed (19 packages; `validate` now without the race
+detector, 7.4 s); `make generate` left no diff. No dependency changed.
+- **M4a** (`ARCHGM_M4A=1 ARCHGM_M4A_SECONDS=10 go test -count=1 -v -run
+  TestM4aAchievedSpeeds ./internal/stream/`, few-days without events, 10 s
+  per speed, real clock): x1, x10, x100, x1000 and x10,000 each at 100.0%
+  of target with no subscriber; x10,000 with one omniscient subscriber at
+  a 1-minute cadence 9,999.9 ticks/s (100.0%). Well above the 95% bar.
+- Slowest packages under the race detector: `cli` 39.7 s, `session`
+  26.7 s, `save` 20.8 s, `stream` 13.3 s.
+
+**Spec points at the wave's end** (spec-writer, plan v18, 2da9157):
+- D137 (revises D135's reason): billing runs in the first tick of the
+  1st, not at a minute's end; money conditions (`cash`, `mrr`,
+  `unbilled`) are also judged after each tick with a cash batch, where
+  alert rules are; chunk 25 extends chunk 22's `judgesCash`.
+- D138: list routes are documents, `{api, tick, notices|ledger|
+  alert_log|alerts}`, `tick` being the next `since`; chunk 24 builds them
+  and aligns chunk 22's author `--json`.
+- D139: chunk 21's calls confirmed (save at creation, unreadable saves
+  skipped, `speed_held`, ack/delete release, frames by real time).
+- D140: `DELETE /v1/games/{id}` removes a game and its files, `{api, id}`,
+  refused `playtest_limit` on a playtest server; chunk 24 with
+  `Driver.Delete`.
+- D141, D142: chunk 20's and 23's calls confirmed.
+- Calls L89–L94; carried into chunks 24, 25, 26, 31.
+
+**Sync** (documentalist, 36daaa0, 49f4c39). It applied the chunks'
+Revisions and the relayed points: `req_state_stream` (D113, and
+`Last-Event-ID` ignored), `api_replay_command`,
+`specification_state_stream`, `module_live_driver`,
+`specification_server_data_directory` (the live log's fields),
+`rule_run_stop_conditions` and `specification_author_stop_conditions`
+(cash after the billing tick; D137's `mrr`/`unbilled` wait for chunk
+25's sync), `entity_validation_report`,
+`rule_reference_solutions_follow_model_changes`,
+`specification_session_replay`, `specification_golden_layout` (aligned to
+`make golden` and the whole-game layout, D142). Moved from DRAFT to
+REVIEW: `specification_state_stream`, `module_live_driver`,
+`specification_server_data_directory`, `specification_command_classes`,
+`specification_author_stop_conditions`. `api_author_commands` stays DRAFT
+until chunk 24 builds D138. Open for spec-writer at wave 7: `live`'s
+`SetSpeed` refuses a run-until bound not after the game's time
+(`invalid_params`, path `until`), which the spec doesn't state.
+
+**Report.** Chunks 20, 21, 22 and 23 merged; none moved. Chunk 22
+stopped once on an uncaptured architecture point (judging a condition
+in a view), settled as D134–D136 and resumed by a fresh owner. A usage
+limit interrupted the sync and the spec points; both resumed.
+- Wave cost (v0.1 agents): coding-leader $20.40, documentalist $7.92,
+  spec-writer $7.87, driver $5.09, about $41.28. By chunk: 20 $5.31, 21
+  $4.62, 22 $9.86 (three owners), 23 $3.40.
+- Largest context: the driver at 294k, carrying waves 4 to 6. No agent
+  above 300k. A fresh driver session for wave 7 is advisable.
+- `doc-ids compare main v0.1-w6`: no collision. Merged into `main` and
+  pushed under the standing authority.
+
+For the owner (end review, nothing blocks): calls L82–L94 and rulings
+D128–D142; the W6 capture calls; business wording delegated in
+`rule_run_stop_conditions`, `req_player_view`, `req_state_stream`; when
+the contract surface is promoted, `req_state_stream` (Last-Event-ID
+ignored) and `rule_run_stop_conditions` (billing tick) changed meaning.
+
+**For wave 7** (chunks 24, 25, 26; 24 first, 25 and 26 follow it):
+chunk 24 builds on chunk 21's API as merged, serves D138's list
+documents and D140's deletion, and removes the dead engine choice in
+`session` (D131, 24a); chunk 25 extends the money stop conditions
+(D137); chunk 26 reads the live log's fields (D131, in
+`specification_server_data_directory`). M4b at wave 7's gate.
+
+Open gates: G6. Branches left: `v0.2-prep` (the owner's other session).

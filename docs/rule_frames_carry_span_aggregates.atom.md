@@ -5,7 +5,8 @@ type: RULE
 layer: BUSINESS
 version: 0.1
 priority: 2
-dependents: []
+dependents:
+  - [[specification_state_stream]]
 human_name: Frames carry span aggregates
 tags: [v0.1, api, stream]
 parents:

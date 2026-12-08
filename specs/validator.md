@@ -53,7 +53,8 @@ The comparison is made up to the earlier of the two runs' ends.
   form and every warning's and finding's message print a measure
   rounded half away from zero, four decimals for a fraction of one,
   three for seconds, one for months and customer-minutes; a nonzero
-  measure that rounds to zero prints as `< 0.0001` (its smallest step).
+  measure that rounds to zero prints as `< 0.0001` (its smallest step),
+  or `> -0.0001` below zero (D142).
   Warnings and verdicts compare the full values.
 - On success: the idle run's summary (outcome, reason, end cash, the
   lowest balance and when it was reached, customers, bad

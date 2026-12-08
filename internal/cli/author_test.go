@@ -1,0 +1,503 @@
+package cli
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/kluthen/arch_gm/internal/save"
+	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/session"
+	"github.com/kluthen/arch_gm/internal/version"
+	"github.com/kluthen/arch_gm/internal/view"
+)
+
+const (
+	alertLifecycle = "../../testdata/golden/alert-lifecycle/scenario.yaml" // two days from 2027-01-04; app.cpu has no data at first
+	fewDaysYAML    = "../../testdata/scenarios/valid/few-days/scenario.yaml"
+)
+
+// author runs an author command and fails the test on a status other than
+// want.
+func author(t *testing.T, want int, args ...string) string {
+	t.Helper()
+	status, stdout, stderr := run(append([]string{"author"}, args...)...)
+	if status != want {
+		t.Fatalf("archgm author %s: status %d, want %d (stdout %q, stderr %q)", strings.Join(args, " "), status, want, stdout, stderr)
+	}
+	return stdout + stderr
+}
+
+// newGame starts a game of the scenario in a temporary save file.
+func newGame(t *testing.T, scenarioPath string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "game.json")
+	author(t, 0, "new", scenarioPath, "--save", path)
+	return path
+}
+
+func readBytes(t *testing.T, path string) []byte {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func readSave(t *testing.T, path string) *save.Document {
+	t.Helper()
+	doc, err := save.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return doc
+}
+
+// play steps an action log on a new game of few-days.
+func play(t *testing.T) []byte {
+	path := newGame(t, fewDaysYAML)
+	author(t, 0, "alert", path, "set", "app-down", "app.cpu=nodata")
+	author(t, 0, "advance", path, "1h")
+	author(t, 0, "act", path, "resize", "app", "--param", "size=vm-2")
+	author(t, 0, "run", path, "--until", "day-end")
+	author(t, 0, "alert", path, "delete", "app-down")
+	author(t, 0, "run", path, "--until", "time=2027-01-05T12:00:00Z", "--until", "alert")
+	author(t, 0, "act", path, "restart", "db")
+	author(t, 0, "advance", path, "1d6h")
+	return readBytes(t, path)
+}
+
+// The same action log stepped twice gives identical saves.
+//
+// @test-link [[api_author_commands]]
+// @test-link [[req_author_path]]
+// @test-link [[rule_step_is_the_only_way_time_moves]]
+func TestAuthorStepsDeterministically(t *testing.T) {
+	first, second := play(t), play(t)
+	if !bytes.Equal(first, second) {
+		t.Fatal("the same action log stepped twice gives different saves")
+	}
+	doc, err := save.Read(bytes.NewReader(first))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if doc.Tick != 86400+12*3600+30*3600 || len(doc.Actions) != 4 || len(doc.Checkpoints) != 2 {
+		t.Fatalf("tick %d, %d actions, %d checkpoints", doc.Tick, len(doc.Actions), len(doc.Checkpoints))
+	}
+}
+
+// A save labelled with another engine, whose checkpoints match, is written
+// back with the running engine, and its snapshot is then used on the next
+// load.
+//
+// @test-link [[api_author_commands]]
+// @test-link [[api_session]]
+// @test-link [[specification_snapshot_validity]]
+func TestAuthorWritesTheRunningEngine(t *testing.T) {
+	path := newGame(t, fewDaysYAML)
+	author(t, 0, "advance", path, "1d1h")
+	doc := readSave(t, path)
+	doc.Engine = "0.0.9"
+	if err := save.WriteFile(path, doc); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(save.SnapshotPath(path)); err != nil {
+		t.Fatal(err)
+	}
+	author(t, 0, "advance", path, "1d")
+	if got := readSave(t, path).Engine; got != version.EngineVersion {
+		t.Fatalf("written back with engine %s, want %s", got, version.EngineVersion)
+	}
+	if !loadsFromSnapshot(t, path) {
+		t.Error("the next load does not use the snapshot")
+	}
+}
+
+// loadsFromSnapshot loads the save as an author command does and reports
+// whether the load used the snapshot beside it.
+func loadsFromSnapshot(t *testing.T, path string) bool {
+	t.Helper()
+	snap, err := save.ReadSnapshot(save.SnapshotPath(path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := session.Load(registries(), readSave(t, path), session.LoadOptions{Snapshot: snap})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s.FromSnapshot()
+}
+
+// An advance across two midnights writes the snapshot of the second
+// checkpoint, captured at it, and the next command loads from it.
+//
+// @test-link [[api_author_commands]]
+// @test-link [[specification_snapshot_validity]]
+func TestAuthorWritesTheLastCheckpointsSnapshot(t *testing.T) {
+	path := newGame(t, fewDaysYAML)
+	author(t, 0, "advance", path, "2d1h")
+	snap, err := save.ReadSnapshot(save.SnapshotPath(path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if snap.Tick != 2*86400 {
+		t.Fatalf("snapshot at tick %d, want the second checkpoint's, %d", snap.Tick, 2*86400)
+	}
+	if !loadsFromSnapshot(t, path) {
+		t.Fatal("the next load does not use the snapshot")
+	}
+	author(t, 0, "state", path)
+	if got := readSave(t, path).Tick; got != 2*86400+3600 {
+		t.Fatalf("the save is at tick %d after state", got)
+	}
+}
+
+// run stops after the first tick a condition holds, and on an alert only
+// with alert; advance runs past a firing alert.
+//
+// @test-link [[specification_author_stop_conditions]]
+// @test-link [[rule_run_stop_conditions]]
+// @test-link [[rule_stepping_runs_past_alerts]]
+func TestAuthorRunStopConditions(t *testing.T) {
+	path := newGame(t, alertLifecycle)
+	author(t, 0, "alert", path, "set", "app-down", "app.cpu=nodata") // fires at tick 0: no data yet
+	tick := func() int64 { return readSave(t, path).Tick }
+
+	out := author(t, 0, "run", path, "--until", "for=1h")
+	if tick() != 3600 || !strings.Contains(out, "stopped (for=1h)") {
+		t.Fatalf("for=1h past a firing alert: tick %d, %q", tick(), out)
+	}
+	out = author(t, 0, "run", path, "--until", "day-end") // past the night crash's alert
+	if tick() != 86400 || !strings.Contains(out, "stopped (day-end)") {
+		t.Fatalf("day-end: tick %d, %q", tick(), out)
+	}
+	out = author(t, 0, "run", path, "--until", "time=2027-01-05T06:30:00Z")
+	if tick() != 86400+6*3600+1800 {
+		t.Fatalf("time=: tick %d, %q", tick(), out)
+	}
+	out = author(t, 0, "run", path, "--until", "month-end")
+	if tick() != 2*86400 || !strings.Contains(out, "stopped (ended)") {
+		t.Fatalf("month-end after the game's end: tick %d, %q", tick(), out)
+	}
+
+	// alert: after the firing tick, and only with alert.
+	path = newGame(t, alertLifecycle)
+	author(t, 0, "alert", path, "set", "app-down", "app.cpu=nodata")
+	out = author(t, 0, "run", path, "--until", "alert")
+	if tick() != 1 || !strings.Contains(out, "stopped (alert)") {
+		t.Fatalf("alert: tick %d, %q", tick(), out)
+	}
+	author(t, 0, "advance", path, "1h")
+	if tick() != 3601 {
+		t.Fatalf("advance past an alert: tick %d", tick())
+	}
+
+	// notice>=: after the tick that emits one.
+	path = newGame(t, alertLifecycle)
+	out = author(t, 0, "run", path, "--until", "notice>=info", "--json")
+	if !strings.Contains(out, `"reason": "notice>=info"`) || !strings.Contains(out, `"severity": "info"`) {
+		t.Fatalf("notice>=info: %q", out)
+	}
+	notices := author(t, 0, "notices", path, "--since", "1", "--json")
+	if !strings.Contains(notices, `"tick": `) {
+		t.Fatalf("notices: %q", notices)
+	}
+}
+
+// A refused condition steps no tick and leaves the save unchanged, byte
+// for byte; so does a refused advance of a zero duration.
+//
+// @test-link [[specification_author_stop_conditions]]
+// @test-link [[api_author_commands]]
+func TestAuthorRefusalsLeaveTheSave(t *testing.T) {
+	path := newGame(t, fewDaysYAML)
+	author(t, 0, "advance", path, "90s")
+	before := readBytes(t, path)
+	for _, tc := range []struct {
+		args []string
+		code string
+	}{
+		{[]string{"run", path, "--until", "nonsense!"}, "invalid_condition"},
+		{[]string{"run", path, "--until", "for=1h", "--until", "time=2027-01-04T00:00:00Z"}, "invalid_condition"},
+		{[]string{"run", path, "--until", "notice>=loud"}, "invalid_condition"},
+		{[]string{"advance", path, "0s"}, "invalid_params"},
+		{[]string{"act", path, "restart", "nobox"}, "action_unavailable"},
+		{[]string{"alert", path, "ack", "nope"}, "no_such_rule"},
+	} {
+		out := author(t, 1, tc.args...)
+		if !strings.Contains(out, tc.code) {
+			t.Errorf("%v: %q does not say %s", tc.args, out, tc.code)
+		}
+		if !bytes.Equal(readBytes(t, path), before) {
+			t.Fatalf("%v changed the save", tc.args)
+		}
+	}
+}
+
+// A game_ended refusal shows the game's result in the player view.
+//
+// @test-link [[api_author_commands]]
+func TestAuthorGameEndedShowsTheResult(t *testing.T) {
+	path := newGame(t, alertLifecycle)
+	author(t, 0, "advance", path, "3d")
+	out := author(t, 1, "act", path, "restart", "app")
+	if !strings.Contains(out, "game_ended") || !strings.Contains(out, "result: won (end)") {
+		t.Fatalf("%q", out)
+	}
+	out = author(t, 1, "act", path, "restart", "app", "--json")
+	if !strings.Contains(out, `"code": "game_ended"`) || !strings.Contains(out, `"outcome": "won"`) || strings.Contains(out, `"omniscient"`) {
+		t.Fatalf("%q", out)
+	}
+	out = author(t, 0, "result", path, "--view", "omniscient", "--json")
+	if !strings.Contains(out, `"omniscient"`) {
+		t.Fatalf("the omniscient result: %q", out)
+	}
+}
+
+// Under ARCHGM_PLAYER_ONLY=1 every author command and every headless
+// command is refused with forbidden_for_player and status 1, read from
+// the command's class; version still runs.
+//
+// @test-link [[specification_command_classes]]
+// @test-link [[rule_player_only_mode]]
+// @test-link [[req_author_path]]
+func TestPlayerOnlyRefusesAuthorAndHeadlessCommands(t *testing.T) {
+	t.Setenv(PlayerOnlyEnv, "1")
+	seen := map[string]bool{}
+	for _, c := range commands {
+		if c.class == 0 {
+			t.Errorf("%s has no class", c.fullName())
+		}
+		if c.class != classAuthor && c.class != classHeadless {
+			continue
+		}
+		seen[c.fullName()] = true
+		status, stdout, stderr := run(strings.Fields(c.fullName())...)
+		if status != 1 || stdout != "" || !strings.Contains(stderr, "forbidden_for_player") {
+			t.Errorf("%s: status %d, stdout %q, stderr %q", c.fullName(), status, stdout, stderr)
+		}
+	}
+	for _, name := range []string{"validate", "schema", "replay", "bench", "author new", "author run", "author advance"} {
+		if !seen[name] {
+			t.Errorf("%s is not refused", name)
+		}
+	}
+	if status, stdout, _ := run("version"); status != 0 || !strings.HasPrefix(stdout, "engine ") {
+		t.Errorf("version under player-only: status %d, %q", status, stdout)
+	}
+}
+
+// scenarioWith writes a copy of the scenario at path, each pair of edits
+// replacing one text that must be there exactly once.
+func scenarioWith(t *testing.T, path string, edits ...string) string {
+	t.Helper()
+	text := string(readBytes(t, path))
+	for i := 0; i+1 < len(edits); i += 2 {
+		if n := strings.Count(text, edits[i]); n != 1 {
+			t.Fatalf("edit %q: found %d times", edits[i], n)
+		}
+		text = strings.Replace(text, edits[i], edits[i+1], 1)
+	}
+	dir := filepath.Join(t.TempDir(), filepath.Base(filepath.Dir(path))) // a scenario's folder is its id
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(dir, "scenario.yaml")
+	if err := os.WriteFile(out, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+// firstMinuteEnd steps a session of the scenario, from tick from, minute
+// by minute, and gives the first minute's end after from at which holds
+// says yes of observable name's value in view v, read as a number (false
+// for no data): the oracle the run's stop is compared with.
+func firstMinuteEnd(t *testing.T, scenarioPath string, from int64, v view.View, name string, holds func(f float64, data bool) bool) int64 {
+	t.Helper()
+	set := registries()
+	sc, err := scenario.LoadFile(set, scenarioPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := session.New(set, sc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var obs *session.Observable
+	for _, o := range s.Observables(v) {
+		if o.Name == name {
+			obs = &o
+		}
+	}
+	if obs == nil {
+		t.Fatalf("no observable %s in the %v view", name, v)
+	}
+	if from > 0 {
+		if _, err := s.Step(from, false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for !s.Ended() {
+		now := s.Tick()
+		if _, err := s.Step(60-now%60, false); err != nil {
+			t.Fatal(err)
+		}
+		if f, ok := s.Read(*obs); holds(f, ok) {
+			return s.Tick()
+		}
+	}
+	t.Fatalf("%s never holds", name)
+	return 0
+}
+
+// Conditions on an observable stop the run at the first minute's end they
+// hold, level-triggered, judged in the run's view; one outside the view is
+// refused before any tick and leaves the save unchanged, byte for byte.
+//
+// @test-link [[specification_author_stop_conditions]]
+// @test-link [[rule_run_stop_conditions]]
+// @test-link [[api_author_commands]]
+func TestAuthorRunOnObservables(t *testing.T) {
+	tick := func(path string) int64 { return readSave(t, path).Tick }
+	saturation := "../../testdata/golden/saturation/scenario.yaml"
+
+	// journey.apdex, an omniscient observable in the number unit.
+	path := newGame(t, saturation)
+	before := readBytes(t, path)
+	out := author(t, 1, "run", path, "--until", "journey.apdex<0.85")
+	if !strings.Contains(out, "unknown_observable") || !bytes.Equal(readBytes(t, path), before) {
+		t.Fatalf("journey.apdex<0.85 in the player view: %q, or the save changed", out)
+	}
+	want := firstMinuteEnd(t, saturation, 0, view.Omniscient, "journey.apdex", func(f float64, data bool) bool { return data && f < 0.85 })
+	out = author(t, 0, "run", path, "--view", "omniscient", "--until", "journey.apdex<0.85")
+	if tick(path) != want || !strings.Contains(out, "stopped (journey.apdex<0.85)") {
+		t.Fatalf("journey.apdex<0.85: tick %d, want %d: %q", tick(path), want, out)
+	}
+
+	// customers<9, already true, stops at the next minute's end.
+	fewer := scenarioWith(t, fewDaysYAML, "initial_customers: 10", "initial_customers: 5")
+	path = newGame(t, fewer)
+	author(t, 0, "advance", path, "90s")
+	out = author(t, 0, "run", path, "--until", "customers<9")
+	if tick(path) != 120 || !strings.Contains(out, "stopped (customers<9)") {
+		t.Fatalf("customers<9: tick %d: %q", tick(path), out)
+	}
+	author(t, 0, "run", path, "--until", "customers<9")
+	if tick(path) != 180 {
+		t.Fatalf("customers<9 again: tick %d, want 180", tick(path))
+	}
+
+	// cash<100.00 stops after the billing tick that takes the cash below
+	// it: the tick that starts at 00:00 UTC on the 1st, tick 86400 of
+	// bankruptcy's game, which ends no minute.
+	lean := scenarioWith(t, "../../testdata/golden/bankruptcy/scenario.yaml", `starting_cash: "10.00"`, `starting_cash: "150.00"`)
+	path = newGame(t, lean)
+	out = author(t, 0, "run", path, "--until", "cash<100.00", "--json")
+	if tick(path) != 86401 || !strings.Contains(out, `"reason": "cash<100.00"`) || !strings.Contains(out, `"kind": "billing"`) {
+		t.Fatalf("cash<100.00: tick %d: %q", tick(path), out)
+	}
+
+	// app.cpu>80 and app.cpu=nodata, at the minute's end they first hold.
+	path = newGame(t, saturation)
+	want = firstMinuteEnd(t, saturation, 0, view.Player, "app.cpu", func(f float64, data bool) bool { return data && f > 80 })
+	author(t, 0, "run", path, "--until", "app.cpu>80")
+	if tick(path) != want {
+		t.Fatalf("app.cpu>80: tick %d, want %d", tick(path), want)
+	}
+	path = newGame(t, alertLifecycle)
+	author(t, 0, "advance", path, "1h") // past the first minutes without data
+	want = firstMinuteEnd(t, alertLifecycle, 3600, view.Player, "app.cpu", func(_ float64, data bool) bool { return !data })
+	author(t, 0, "run", path, "--until", "app.cpu=nodata")
+	if tick(path) != want || want <= 3600+60 {
+		t.Fatalf("app.cpu=nodata: tick %d, want %d, past the first minute", tick(path), want)
+	}
+
+	// A run steps at least one tick.
+	path = newGame(t, fewDaysYAML)
+	before = readBytes(t, path)
+	for _, cond := range []string{"time=2027-01-04T00:00:00Z", "for=0s", "cash=nodata", "app.cpu>80.5"} {
+		if out := author(t, 1, "run", path, "--until", cond); !strings.Contains(out, "invalid_condition") {
+			t.Errorf("%s: %q", cond, out)
+		}
+	}
+	if !bytes.Equal(readBytes(t, path), before) {
+		t.Fatal("a refused condition changed the save")
+	}
+}
+
+// state prints each segment's utc_offset; a text time prints in UTC and
+// in each distinct segment offset's local time, a JSON time in UTC only.
+//
+// @test-link [[api_author_commands]]
+// @test-link [[entity_state_document]]
+func TestAuthorLocalTimes(t *testing.T) {
+	path := newGame(t, fewDaysYAML) // bakeries at +01:00, from 2027-01-04T00:00:00Z
+	out := author(t, 0, "state", path)
+	for _, want := range []string{"segment bakeries (UTC+01:00)", "2027-01-04T00:00:00Z (2027-01-04 01:00:00 +01:00)"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("state: %q lacks %q", out, want)
+		}
+	}
+	out = author(t, 0, "state", path, "--json")
+	if !strings.Contains(out, `"price_per_month": "49.00",
+      "utc_offset": "+01:00",
+      "customers": 10`) || strings.Contains(out, "01:00:00 +01:00") {
+		t.Errorf("state --json: %q", out)
+	}
+	out = author(t, 0, "advance", path, "90s")
+	if !strings.Contains(out, "advanced 90 ticks to tick 90, 2027-01-04T00:01:30Z (2027-01-04 01:01:30 +01:00)") {
+		t.Errorf("advance: %q", out)
+	}
+
+	z := zonesOf([]view.Segment{{ID: "a", UTCOffset: "+01:00"}, {ID: "b", UTCOffset: "-05:30"}, {ID: "c", UTCOffset: "+01:00"}})
+	if got, want := z.at("2027-01-04T10:00:00Z"), "2027-01-04T10:00:00Z (2027-01-04 11:00:00 +01:00, 2027-01-04 04:30:00 -05:30)"; got != want {
+		t.Errorf("at = %q, want %q", got, want)
+	}
+}
+
+// A --param value is read as JSON when it parses as JSON, else as a
+// string; nothing is coerced afterwards.
+//
+// @test-link [[api_author_commands]]
+func TestAuthorParams(t *testing.T) {
+	ps := params{}
+	for _, kv := range []string{"replicas=2", "size=large", `label="2"`, "on=true"} {
+		if err := ps.Set(kv); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for k, want := range map[string]string{"replicas": `2`, "size": `"large"`, "label": `"2"`, "on": `true`} {
+		if got := string(ps[k]); got != want {
+			t.Errorf("--param %s: %s, want %s", k, got, want)
+		}
+	}
+	if err := ps.Set("size=small"); err == nil {
+		t.Error("a parameter given twice is accepted")
+	}
+
+	path := newGame(t, fewDaysYAML)
+	if out := author(t, 1, "act", path, "resize", "app", "--param", "size=2"); !strings.Contains(out, "invalid_params") {
+		t.Errorf("a number for a size: %q", out)
+	}
+	author(t, 0, "act", path, "resize", "app", "--param", `size="vm-2"`)
+}
+
+// author new removes a snapshot left beside its save by an earlier game.
+//
+// @test-link [[api_author_commands]]
+// @test-link [[specification_snapshot_validity]]
+func TestAuthorNewRemovesTheSnapshot(t *testing.T) {
+	path := newGame(t, fewDaysYAML)
+	author(t, 0, "advance", path, "1d1h")
+	if _, err := os.Stat(save.SnapshotPath(path)); err != nil {
+		t.Fatalf("no snapshot after a checkpoint: %v", err)
+	}
+	author(t, 0, "new", fewDaysYAML, "--save", path)
+	if _, err := os.Stat(save.SnapshotPath(path)); !os.IsNotExist(err) {
+		t.Fatalf("the snapshot is left beside the new save: %v", err)
+	}
+}

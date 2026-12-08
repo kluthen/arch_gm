@@ -59,7 +59,7 @@
   "warnings": [
     {
       "code": "healthy_apdex_below_adequacy",
-      "message": "the healthy run has an active minute whose Apdex, 0.999794447306203, is below bakeries's adequacy, 0.9999: customers suffer with no incident at all"
+      "message": "the healthy run has an active minute whose Apdex, 0.9998, is below bakeries's adequacy, 0.9999: customers suffer with no incident at all"
     }
   ]
 }

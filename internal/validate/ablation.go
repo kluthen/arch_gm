@@ -7,6 +7,8 @@ package validate
 import (
 	"fmt"
 	"math"
+	"math/big"
+	"strings"
 
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -302,7 +304,7 @@ func (v *validator) ablations(idle *Run) ([]EventResult, scenario.Findings) {
 		case res.Measured == BarelyFelt:
 			fs = append(fs, finding(StageFelt, CodeBarelyFelt, path, fmt.Sprintf(
 				"the %s %s at %s is barely felt (largest satisfaction difference %s, no customer lost): move it, or declare it unnoticed and move it out of active hours",
-				e.Kind, e.ID, at, measure(res.MaxSatisfactionDifference))))
+				e.Kind, e.ID, at, measure(res.MaxSatisfactionDifference, fractionOfOne))))
 		case e.Expect == expectFelt && res.Measured == Unnoticed:
 			fs = append(fs, finding(StageFelt, CodeFeltUnnoticed, path, fmt.Sprintf(
 				"the %s %s at %s is declared felt, and no customer notices it: satisfaction, customers and cash are the same without it; move it into active hours, or declare it unnoticed",
@@ -310,7 +312,7 @@ func (v *validator) ablations(idle *Run) ([]EventResult, scenario.Findings) {
 		case e.Expect == expectUnnoticed && res.Measured == Felt:
 			fs = append(fs, finding(StageFelt, CodeUnnoticedFelt, path, fmt.Sprintf(
 				"the %s %s at %s is declared unnoticed, and customers feel it (largest satisfaction difference %s, %d customers lost): move it out of active hours, or declare it felt",
-				e.Kind, e.ID, at, measure(res.MaxSatisfactionDifference), res.CustomersLost)))
+				e.Kind, e.ID, at, measure(res.MaxSatisfactionDifference, fractionOfOne), res.CustomersLost)))
 		}
 	}
 	return out, fs
@@ -380,5 +382,59 @@ func (v *validator) ablate(idle *Run, i int) (EventResult, error) {
 	return res, nil
 }
 
-// measure writes a measure in its shortest exact form.
-func measure(x float64) string { return fmt.Sprint(x) }
+// decimals is how many decimals a measure prints with in the text report
+// and in the messages (MS §12.3); the JSON keeps full precision.
+type decimals int
+
+const (
+	// fractionOfOne: Apdex, satisfaction, the settle level, a
+	// satisfaction difference, an adequacy, a churn threshold.
+	fractionOfOne decimals = 4
+	// inSeconds: a response time.
+	inSeconds decimals = 3
+	// inMonths: the runway, the game's length.
+	inMonths decimals = 1
+	// inCustomerMinutes: bad-service customer-minutes.
+	inCustomerMinutes decimals = 1
+)
+
+// measure writes x rounded half away from zero to d decimals, from its
+// exact binary value; a nonzero x that rounds to zero is written as the
+// smallest step, after < (or after > and its minus sign when negative):
+// < 0.0001. Warnings and verdicts compare the full values, never these.
+func measure(x float64, d decimals) string {
+	if math.IsNaN(x) || math.IsInf(x, 0) {
+		return fmt.Sprint(x)
+	}
+	scale := new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(d)), nil)
+	r := new(big.Rat).SetFloat64(math.Abs(x))
+	r.Mul(r, new(big.Rat).SetInt(scale))
+	r.Add(r, big.NewRat(1, 2))
+	q := new(big.Int).Quo(r.Num(), r.Denom())
+	if q.Sign() == 0 {
+		switch {
+		case x > 0:
+			return "< " + fixed(big.NewInt(1), d)
+		case x < 0:
+			return "> -" + fixed(big.NewInt(1), d)
+		}
+	}
+	s := fixed(q, d)
+	if x < 0 && q.Sign() != 0 {
+		s = "-" + s
+	}
+	return s
+}
+
+// fixed writes q·10^−d, q not negative, with d decimals.
+func fixed(q *big.Int, d decimals) string {
+	digits := q.String()
+	if n := int(d) + 1 - len(digits); n > 0 {
+		digits = strings.Repeat("0", n) + digits
+	}
+	if d == 0 {
+		return digits
+	}
+	at := len(digits) - int(d)
+	return digits[:at] + "." + digits[at:]
+}

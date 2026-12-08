@@ -1,6 +1,8 @@
 # Saves, replay and golden replays
 
-Status: draft v6 (2026-12-08, the save's `engine`, the replay's output,
+Status: draft v8 (2026-12-08, the whole-game set's layout, `make golden`
+and `make whole-game`: D142); v7 (an author command's snapshot: D130); v6
+(the save's `engine`, the replay's output,
 a re-record that ends earlier, the snapshot's integrity: D123–D126;
 `make golden` and `--rerecord`: D119;
 the snapshot's outputs: D120; snapshots: D61; input limits: D64; one
@@ -112,11 +114,12 @@ action at its stamped tick, and stops at `tick`.
 
 The golden test replays each save on the machine running the tests and
 requires identical checkpoints, result and stream.
-`make golden` rewrites the files (`go test ./internal/save/ -run
-TestGolden -update-golden`: the flag is the golden test's own, so
-`go test ./...` with it would fail in every other package) (D119); a
-change to them in a commit is a model change and says so in the commit
-message.
+`make golden` rewrites the files of both sets (`go test -tags wholegame
+./internal/save/ -run '^(TestGolden|TestWholeGame)$' -update-golden`:
+the flag is the golden test's own, so `go test ./...` with it would
+fail in every other package) (D119, D142); a change to them in a commit
+is a model change and says so in the commit message. `make whole-game`
+only checks them (D142).
 
 **Two sets** (D52), following the test tiers of [quality.md](quality.md) §1:
 
@@ -125,8 +128,11 @@ message.
   into OOM, and into a bankruptcy; a resize; an alert that fires,
   resolves, is acknowledged and is deleted; a live game whose actions
   landed on arbitrary ticks;
-- **the whole-game set**, run by the whole-game checks: the simplest
-  scenario played idle and played well (its reference solution).
+- **the whole-game set**, run by the whole-game checks, in
+  `testdata/wholegame/` behind the `wholegame` build tag: the simplest
+  scenario played idle (`<scenario-id>/`, a scenario and an empty action
+  log) and played well (its reference solution, `<scenario-id>-solution/`),
+  each with the short set's files (D142).
 
 **Reference solutions follow model changes.** A reference solution's
 actions were chosen against one engine; after a model change the same
@@ -134,9 +140,10 @@ actions at the same ticks may no longer win. When the model changes, the
 reference solutions are re-recorded (`archgm replay --rerecord`), and
 each must still win; one that no longer wins sends its scenario back to
 a playtest. A win ends only at the scenario's `end`, so a re-record
-whose game now ends earlier fails, and the whole-game checks report it
+whose game now ends earlier fails, and the golden harness reports it
 as a reference solution that no longer wins, with the tick and reason of
-the new end. The idle entry of the whole-game set is a scenario with an
+the new end; `archgm replay --rerecord` alone reports the session's
+error with the new end's result (D142). The idle entry of the whole-game set is a scenario with an
 empty action log, rebuilt from it when the golden files are rewritten,
 wherever its game now ends (D125).
 
@@ -167,7 +174,9 @@ a save, so v0.1 keeps a **snapshot** beside each save and loads from it.
   file, git-ignored, never handed to a player, and never the authority:
   deleting it only costs time.
 - **Written** whenever its save is written at a daily checkpoint: by the
-  server ([api.md](api.md) §2), and by an author command that passed one.
+  server ([api.md](api.md) §2), and by an author command that passed one,
+  of the last checkpoint it passed, captured while the session is at
+  that checkpoint's tick (nothing steps back to it; D130).
 - **Used** only when every recorded field matches the save and the
   running engine, and the decoded simulation state hashes to the save's
   checkpoint at that tick. Then the session replays only the ticks after

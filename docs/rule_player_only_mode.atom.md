@@ -6,7 +6,8 @@ layer: BUSINESS
 version: 0.1
 parents:
   - [[req_access_model]]
-dependents: []
+dependents:
+  - [[specification_command_classes]]
 priority: 2
 human_name: Player-only mode of the command line
 tags: [v0.1, access, cli]

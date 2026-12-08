@@ -4,7 +4,9 @@ status: DRAFT
 type: RULE
 layer: BUSINESS
 tags: [v0.1, api, author]
-dependents: []
+dependents:
+  - [[api_author_commands]]
+  - [[specification_author_stop_conditions]]
 version: 0.1
 priority: 2
 human_name: Stop conditions for author run
@@ -18,10 +20,18 @@ parents:
 An author can step a game straight to the moment of interest.
 
 ## THE RULE / LOGIC
-run stops after the first tick at which any of its conditions holds, and always when the game ends. Conditions: a game instant (time=2027-01-20T12:00:00Z, at that tick); a duration from now (for=6h); the end of the current day or month (day-end, month-end, at 00:00 UTC); a notice of at least a severity (notice>=warning, as notices are emitted); an alert firing (alert, at alert evaluation); a metric threshold (app.cpu>80, at each minute sample); a metric gap (app.cpu=nodata, at each minute sample); customers (customers<9, when the count changes); cash (cash<100.00, after each cash batch). In the player view a condition reads only player observables; in the omniscient view it may read any numeric observable (journey.apdex<0.85, bakeries.satisfaction<0.7). run returns the stop reason, the tick, and the notices emitted since it started.
+run stops after the first tick at which any of its conditions holds, and always when the game ends. Conditions: a game instant (time=2027-01-20T12:00:00Z, at that tick); a duration from now (for=6h); the end of the current day or month (day-end, month-end, at 00:00 UTC); a notice of at least a severity (notice>=warning, as notices are emitted); an alert firing (alert, at alert evaluation); a condition on an observable, judged at each minute's end on the values then: a metric threshold (app.cpu>80), a metric gap (app.cpu=nodata), customers (customers<9), cash (cash<100.00), and in the omniscient view any observable (journey.apdex<0.85, bakeries.satisfaction<0.7). A condition on cash is also judged right after the tick that runs the month's billing, the tick starting at 00:00 UTC on the 1st, which falls just after a minute's end; unbilled is judged at minute ends only. In v0.1 a customer count changes only at a minute's end, so these judging points see every change of a customer count and every cash batch.
+
+A condition on an observable is level-triggered: it holds or not on the values at each point it is judged, whatever it was before, so one already true when run starts stops it at the first minute's end at which it still holds, without waiting for a change.
+
+run judges its conditions in the view --view names, the player view by default. In the player view a condition reads exactly what an alert rule may watch; in the omniscient view it may read any observable. A condition on an observable is written, checked and judged as an alert condition is, so a player observable reads alike in an alert rule and in a stop condition.
+
+A run steps at least one tick: time= at or before the game's time, and for= under one second, are refused invalid_condition. A refused condition (invalid_condition, unknown_observable) steps no tick and leaves the save unchanged.
+
+run returns the stop reason, the tick, and the notices emitted since it started.
 
 ## TECHNICAL INTERFACE
-archgm author run <game.json> --until <condition> [--until ...].
+archgm author run <game.json> --until <condition> [--until ...] [--view player|omniscient].
 
 ## EXPECTATION
-Each condition stops the run at the first tick it holds; in the player view, a condition can read only player observables.
+Each condition stops the run at the first tick it holds, a condition on an observable at the first minute's end it holds (a condition on cash also right after the billing tick), including one already true when the run starts; in the player view a condition reads only player observables; a refused condition steps no tick and leaves the save unchanged.

@@ -1,0 +1,34 @@
+# The whole-game checks (MS §17.2), by hand only: started from the Actions
+# tab, never on a push. They run through make, so make check-env holds the
+# runner to the pinned toolchain and target. A figure taken here never
+# gates (MS §17.4): the reference machine's are the figures of record.
+name: whole-game
+
+on:
+  workflow_dispatch:
+    inputs:
+      fuzz_time:
+        description: "How long each fuzz target runs (go test -fuzztime)"
+        required: false
+        default: "1m"
+
+permissions:
+  contents: read
+
+jobs:
+  whole-game:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: toolchain
+        run: echo "version=$(sed -n 's/^toolchain go//p' go.mod)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ steps.toolchain.outputs.version }}
+          cache-dependency-path: go.mod
+      - env:
+          FUZZ_TIME: ${{ inputs.fuzz_time }}
+        run: make whole-game FUZZ_TIME="$FUZZ_TIME"

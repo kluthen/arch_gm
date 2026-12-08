@@ -18,7 +18,10 @@ at wave 3's preflight, `content`'s and `registry`'s imports (section
 RAM (sections 11.1, 12.1); at wave 4's preflight, `journey` reserved
 as an identifier (section 10.3), the briefing as where the company is
 described (section 13.2) and the validation report's schema in
-`archgm schema` (section 14.5).
+`archgm schema` (section 14.5); at wave 6's preflight, the live stream
+built in `stream` (section 14.7), `author run`'s view, the command
+line's durations and a refused stop condition (sections 14.5, 14.8),
+and an author command's snapshot (section 15.4).
 This document is
 the authoritative v0.1 specification; the topic drafts it was built from
 feed it and no longer override it. Companions: the
@@ -191,6 +194,7 @@ follows it.
 | run until | the fastest speed: as fast as the machine allows until an alert fires, a chosen instant or the end of the month, then x1 |
 | joining, leaving | taking a game as its one player, which starts the clock at x1; leaving is the only way to stop it |
 | stepping | moving a game on a save file by a duration or to a stop condition; for authors and tests only |
+| stop condition | what ends an author's `run` (section 14.8); a threshold on an observable is checked where alert rules are evaluated (each minute's end, and for money each cash batch) and is level-triggered: one already true stops the run at the next check, where an alert rule fires only when its condition becomes true |
 | author | the owner or the game master: writes and checks scenarios, may use the omniscient view |
 | playtester | the LLM agent that plays a scenario as a player would, to check it can be won |
 | idle run | the scenario played with no player action |
@@ -1572,7 +1576,8 @@ The comparison is made up to the earlier of the two runs' ends.
   satisfaction difference, an adequacy or a churn threshold), three for
   seconds (a response time), one for months (the runway, the game's
   length) and for customer-minutes. A measure that is not zero but
-  rounds to zero prints as `<` and the smallest step (`< 0.0001`).
+  rounds to zero prints as `<` and the smallest step (`< 0.0001`), or,
+  below zero, as `>` and the step's negative (`> -0.0001`).
   Warnings and verdicts compare the full values, never the printed
   ones.
 - On success: the idle run's summary (outcome, reason, end cash, the
@@ -1643,7 +1648,7 @@ playtest launcher sets it).
 - the scenario's title and briefing (which describes the company), its
   objectives and their status;
 - the architecture: boxes (id, kind, label, size and its specs), lines,
-  segments (id, label, price);
+  segments (id, label, price, UTC offset);
 - the catalogue entries the scenario makes available, with prices;
 - each box's metrics from its sensors: `cpu` and `mem` per minute, or
   "no data", with 14 days of history;
@@ -1792,6 +1797,7 @@ scenario's.
 | `act(kind, target, params)` | accepts an action for the current tick | stamped `n`, applied in tick `n`'s queue phase (section 6.3); returns "accepted, stamped tick `n`", or `action_unavailable` / `invalid_params` / `already_pending` |
 | `alert_set(rule, condition)`, `alert_delete(rule)`, `alert_ack(rule)` | the alert actions | section 14.3; stamped and logged like `act` |
 | `alerts(view)` | the alert rules and their alerts | section 14.3 |
+| `check_condition(view, condition)`, `holds(condition)` | checks a condition on an observable in a view; judges a checked one on the current values | section 14.8: the author path's stop conditions; `invalid_condition` / `unknown_observable` as `alert_set` refuses; the player view accepts exactly what an alert rule may watch, the omniscient view any observable; no game time moves |
 | `notices(since)`, `ledger(since)`, `alert_log(since)` | the journals | `since` is a tick: the entries at or after it |
 | `step(ticks, stop_on_alert)` | runs up to that many ticks | `ticks` at least 1 (0 is refused, `invalid_params`); stops early, after the tick, when the game ends, or when an alert fires if `stop_on_alert` is set; returns why it stopped |
 | `result(view)` | the end-of-game result | once ended; before, there is none: a client gets `null`, not an error |
@@ -1845,7 +1851,20 @@ owns its session; every request on a game is serialised through it.
 - **The server keeps its games** in its data directory (`--data`,
   default `.archgm/`, git-ignored). On start it reloads every unfinished
   save there (a verified replay, section 15.2), each `stopped` until its player joins. A server restart is
-  therefore a leave.
+  therefore a leave. A save that cannot be read or verified is reported
+  in the server's log and left as it is; the server starts without that
+  game.
+
+#### Deleting a game
+
+`DELETE /v1/games/{id}` removes a game from the server, in any status:
+a running game stops at the end of its current batch, its stream
+subscribers are closed without an `end` message, and its save, snapshot
+and live log are removed from the data directory, nothing written
+first. A player may delete any game, an author too; a playtest server
+refuses it (`playtest_limit`). The server does not reuse a deleted
+game's id while it runs; after a restart, `n` counts again from the
+saves present.
 
 #### Speed and "run until"
 
@@ -1859,7 +1878,8 @@ owns its session; every request on a game is serialised through it.
 - **There is no speed 0** and no pause: a request
   for any value off this ladder is refused (`invalid_speed`).
 - While an alert is firing and unacknowledged, any speed other than x1
-  is refused with `speed_held`, listing the alerts that hold it (section 14.3).
+  is refused with `speed_held`, its message listing the alerts that hold
+  it (section 14.3).
 - A speed change on a game that is not running is refused
   (`not_joined`, `game_ended`).
 - **Speed is not game state.** It is not in the save or the state hash,
@@ -1894,6 +1914,8 @@ speed (ticks per real second over the last second) shows it.
 The server writes a game's save, atomically (write then rename), to
 `<data>/games/<game-id>.save.json`:
 
+- when the game is created, so a game nobody has joined yet survives a
+  restart and its id is not given again;
 - after every accepted player action, alert actions included;
 - on `leave`;
 - at every daily checkpoint (section 6.6), with the day's snapshot
@@ -1909,8 +1931,9 @@ from its last save, at most one game day earlier than where it was.
 Beside each save the server appends a **live log**
 (`<data>/games/<game-id>.live.ndjson`): every join, leave and speed
 change (the player's, the drop to x1, a run-until bound), with its tick
-and the real time. It is not game state and not part of the save; the
-playtest launcher reads it (section 16.3).
+and the real time; the game's end is not in it (the save records the
+result). It is not game state and not part of the save; the playtest
+launcher reads it (section 16.3).
 
 ### 14.3 Alert rules
 
@@ -1967,8 +1990,10 @@ the firing tick, and a blocked `wait` returns (section 14.4). On the author path
 `run` stops on it when asked (section 14.8).
 
 **The speed stays at x1 while any alert is firing and unacknowledged.**
-Acknowledging it or deleting its rule releases the speed; it does not
-restore the previous speed, which the player sets again.
+Acknowledging it or deleting its rule releases the speed as soon as the
+alert action is accepted, before the tick it is stamped with runs, so a
+speed change right after it is not held; it does not restore the
+previous speed, which the player sets again.
 
 #### The alert actions
 
@@ -2063,7 +2088,7 @@ archgm author actions  <game.json> [--json]
 archgm author act      <game.json> <kind> [<target>] [--param k=v]...
 archgm author alert    <game.json> set <rule> <condition> | delete <rule> | ack <rule> | list
 archgm author advance  <game.json> <duration>
-archgm author run      <game.json> --until <condition> [--until ...]
+archgm author run      <game.json> --until <condition> [--until ...] [--view player|omniscient]
 archgm author history  <game.json> <observable> [--from <instant>] [--to <instant>]
 archgm author notices  <game.json> [--since <tick>]
 archgm author ledger   <game.json> [--since <tick>]
@@ -2073,6 +2098,14 @@ archgm author result   <game.json> [--view player|omniscient]
 Each loads the save, replays it to its tick, does one thing, and writes
 the save back (write then rename). Time moves only through `advance` and
 `run`, at full speed, so an author can reproduce a game tick for tick.
+`author new` writes a new save and removes any snapshot left beside it
+by an earlier game (section 15.4).
+
+A `--param k=v` value (`author act`, `game act`) is read as JSON when it
+parses as JSON, else as a string: `--param size=large` is the string
+`"large"`, `--param replicas=2` the number 2; a string that looks like a
+number is quoted (`--param 'label="2"'`). Nothing is coerced afterwards:
+a value of the wrong type is refused `invalid_params`.
 
 #### Headless tools
 
@@ -2086,9 +2119,21 @@ archgm serve    [--addr 127.0.0.1:8765] [--public-addr <host:port>] [--data .arc
 archgm version
 ```
 
+A `<duration>` on the command line (`advance`, `run`'s `for=`,
+`--cadence`, `--timeout`) is written as a scenario's duration is
+(section 10.3), in whole seconds: `90s`, `1h30m`, `3d`.
+
 Default output is short readable text for an agent or a person;
-`--json` gives the API documents. Times print in UTC and in the segment's
-local time. Exit status: 0 success, 1 rejected (unavailable action, bad
+`--json` gives the API documents: the author commands print, for each
+operation, the document its HTTP route returns (section 14.6), and the
+same over both. A journal entry (a notice, a ledger entry) is the
+stream message's content (section 14.7) with its `tick` and `time`;
+`act` and the alert actions give `{api, tick}`, the stamped tick;
+`advance` and `run`, which have no route, give the step's report
+`{api, reason, ticks, tick, time, status, notices}`. In text, times
+print in UTC and in the segments' local time, once per distinct UTC
+offset among the segments (the state document's `utc_offset`); a JSON
+document's times are UTC instants only. Exit status: 0 success, 1 rejected (unavailable action, bad
 parameter, held speed, game already ended), 2 usage, I/O or connection
 error.
 
@@ -2120,6 +2165,16 @@ DELETE /v1/games/{id}
 `tick` and `time`, where the game stands; and `outcome` and `reason`,
 `null` until the game ends, then the result's. Nothing else of the game
 or its scenario.
+
+**The lists** are documents like the others, never bare arrays: `{api,
+tick, <name>: [...]}`, `tick` being where the game stands when read,
+as the action listing has it (section 13.3). The journals are
+`notices`, `ledger` and `alert_log` (`since` selects the entries at or
+after a tick, so the next read's `since` is this `tick`: nothing is
+missed or read twice), each entry with its `tick` and `time`; the
+alert rules are `alerts`, one entry per rule with its alert's state.
+`history` is `{api, observable, unit, samples}`. `DELETE /v1/games/{id}`
+returns `{api, id}` (section 14.2).
 
 #### Local only, and guarded
 
@@ -2201,16 +2256,30 @@ message per line). It is rendered through a view, like everything else.
 | `speed` | live games: each change of status or speed (join, leave, the player's change, the drop to x1, a run-until bound) | status, target speed, reason |
 | `end` | once | the result |
 
-Every message has `seq` (from 1, per stream) and `tick`.
+Every message has `seq` (from 1, per stream) and `tick`. Within one
+tick, messages come in a fixed order by type: `action`, `ledger`,
+`notice`, `alert`, then the `frame` that tick closes, then `end`. The
+order groups by type, it does not retrace the tick's steps (billing's
+ledger entries run before the actions in the queue phase).
+
+- **A frame's content:** a box's observables are aggregated over the
+  minute samples in the span; the business figures are
+  their values at the span's end; the omniscient view's flow
+  quantities are aggregated over the span's ticks, with the boxes'
+  states at its end. A frame whose span ends before the game's first
+  minute has ended has every aggregate `null` and `samples` 0: there is
+  no sample yet to repeat.
 
 - **Frames carry the span's aggregates, not the last state** (min, max,
   mean, last), so a short outage between two frames is not lost at high
   speed (time-model §4.6).
 - **Cadence:** headless streams (`archgm replay --stream`) send a frame
-  every `--cadence` of game time (default 1m). A headless stream is a
+  every `--cadence` of game time (default 1m; at least 1s; `--cadence`
+  without `--stream` is a usage error). A headless stream is a
   pure function of the save, the view and the cadence (it has no `speed`
   messages), so it is golden-tested. A live stream sends a frame about
-  every 100 ms of real time while the game runs, unless its subscriber
+  every 100 ms of real time while the game runs (at the end of the
+  first batch at least 100 ms after the previous frame), unless its subscriber
   asks for a `cadence`: then its frames are cut at the same game-time
   boundaries as a headless stream's, by the same code, and the two
   streams carry the same messages apart from the live-only `speed`
@@ -2224,6 +2293,12 @@ Every message has `seq` (from 1, per stream) and `tick`.
   and seeking. A slow subscriber never slows the game: each subscriber has
   a bounded buffer, and one that falls behind is dropped and must
   reconnect.
+- **The live stream is built in `stream`,** from what the live driver
+  offers its observers on the game's goroutine: the game after every
+  tick it runs, each change of status or speed with its reason, and the
+  real time of each batch from the driver's clock. `live` never imports
+  `stream` (section 5.1), only `live` reads the wall clock, and a game
+  with no subscriber has no observer to call.
 
 ### 14.8 The author path: stepping and its stop conditions
 
@@ -2251,15 +2326,48 @@ always when the game ends:
 | end of the current day / month | `day-end`, `month-end` | at 00:00 UTC |
 | a notice of at least a severity | `notice>=warning` | as notices are emitted |
 | an alert fires | `alert` | at alert evaluation |
-| a metric threshold | `app.cpu>80`, `db.mem>=90` | at each minute sample |
-| a metric gap | `app.cpu=nodata` | at each minute sample |
-| customers | `customers<9`, `customers>=20` | when the count changes |
-| cash | `cash<100.00` | after each cash batch |
+| a metric threshold | `app.cpu>80`, `db.mem>=90` | at each minute's end |
+| a metric gap | `app.cpu=nodata` | at each minute's end |
+| customers | `customers<9`, `customers>=20` | at each minute's end |
+| money: cash, MRR, unbilled hosting | `cash<100.00`, `unbilled>=500.00` | at each minute's end and after each tick with a cash batch |
+| any observable (omniscient view) | `journey.apdex<0.85` | at each minute's end |
 
-In the player view a condition reads only player observables; in the
-omniscient view it may read any numeric observable
+`run` judges its conditions in the view `--view` names, the player view
+by default (section 13.1). In the player view a condition reads only
+player observables; in the omniscient view it may read any numeric observable
 (`journey.apdex<0.85`, `bakeries.satisfaction<0.7`). `run` returns the
-stop reason, the tick, and the notices emitted since it started.
+stop reason, the tick, and the notices emitted since it started. A
+condition outside these forms, or naming an observable outside the view,
+is refused as an alert condition is (`invalid_condition`,
+`unknown_observable`) before any tick is stepped, and the save is left
+unchanged.
+
+**Conditions on an observable** (thresholds, gaps, customers, cash, and
+any observable of the omniscient view) are written as alert conditions
+are (section 14.3), with the same limits; an observable in the number
+unit, which only the omniscient view holds, takes a decimal limit (an
+optional minus sign, digits, optionally a point and digits, no leading
+zero: `0.85`), compared exactly with the value against the binary64
+nearest that decimal. `=nodata` applies to any observable that can lack
+data, never to the game's business figures. The session checks such a
+condition in the view and judges it (section 14.1), with the alert
+rules' own check and judgment, so a player observable reads alike in an
+alert rule and in a stop condition.
+
+They are judged where alert rules are evaluated (section 6.3): at each
+minute's end, on the values then (a per-tick omniscient quantity as it
+stands at that tick), and, for a condition on money (`cash`, `mrr`,
+`unbilled`), also after each tick with a cash batch. A customer count
+changes only at a minute's end. A cash batch does not fall at one: in
+v0.1 billing runs in the queue phase of the tick that starts at 00:00
+UTC on the 1st (section 9.3), the first tick of a minute, and moves
+`cash` and `unbilled` there; judged at minute ends only, a run would
+stop 59 ticks after the bill. A condition holds or not on the values at each point it is
+judged, whatever it was before: one already true when `run` starts stops
+it at the first point it is judged at which it still holds, without waiting
+for a change. A run steps at least one tick: `time=` at or before the
+game's time, and `for=` under one second, are refused
+`invalid_condition`.
 
 ## 15. Saves, replay and golden replays
 
@@ -2368,10 +2476,13 @@ action at its stamped tick, and stops at `tick`.
 
 The golden test replays each save on the machine running the tests and
 requires identical checkpoints, result and stream.
-`make golden` rewrites the files (`go test ./internal/save/ -run
-TestGolden -update-golden`: the flag is the golden test's own, so
-`go test ./...` with it would fail in every other package); a change to
-them in a commit is a model change and says so in the commit message.
+`make golden` rewrites the files of both sets below (`go test -tags
+wholegame ./internal/save/ -run '^(TestGolden|TestWholeGame)$'
+-update-golden`: the flag is
+the golden test's own, so `go test ./...` with it would fail in every
+other package); a change to them in a commit is a model change and says
+so in the commit message. `make whole-game` only checks them and
+re-records nothing.
 
 **Two sets**, following the test tiers of section 17.1:
 
@@ -2380,8 +2491,14 @@ them in a commit is a model change and says so in the commit message.
   into OOM, and into a bankruptcy; a resize; an alert that fires,
   resolves, is acknowledged and is deleted; a live game whose actions
   landed on arbitrary ticks;
-- **the whole-game set**, run by the whole-game checks: the simplest
-  scenario played idle and played well (its reference solution).
+- **the whole-game set**, run by the whole-game checks, in
+  `testdata/wholegame/` behind the `wholegame` build tag (so `go test
+  ./...` skips it): the simplest scenario played idle and played well
+  (its reference solution). Each case has the short set's files; the
+  idle case's directory is the scenario's id, which the loader requires
+  of a scenario's folder (`first-server/`, holding `scenario.yaml` and
+  an empty action log), and its reference solution's is that id with
+  `-solution` (`first-server-solution/`).
 
 **Reference solutions follow model changes.** A reference solution's
 actions were chosen against one engine; after a model change the same
@@ -2389,9 +2506,11 @@ actions at the same ticks may no longer win. When the model changes, the
 reference solutions are re-recorded (`archgm replay --rerecord`), and
 each must still win; one that no longer wins sends its scenario back to
 a playtest. A win ends only at the scenario's `end`, so a re-record
-whose game now ends earlier fails, and the whole-game checks report it
+whose game now ends earlier fails, and the golden harness reports it
 as a reference solution that no longer wins, with the tick and reason of
-the new end. The idle entry of the whole-game set is a scenario with an
+the new end. `archgm replay --rerecord` on its own does not know a save
+is a reference solution: it reports the early end as the session's
+error, with the new end's result. The idle entry of the whole-game set is a scenario with an
 empty action log, rebuilt from it when the golden files are rewritten,
 wherever its game now ends.
 
@@ -2421,7 +2540,10 @@ v0.1 keeps a **snapshot** beside each save and loads from it.
   file, git-ignored, never handed to a player, and never the authority:
   deleting it only costs time.
 - **Written** whenever its save is written at a daily checkpoint: by the
-  server (section 14.2), and by an author command that passed one.
+  server (section 14.2), and by an author command that passed one, of
+  the last checkpoint it passed, captured while the session is at that
+  checkpoint's tick (nothing steps back to it). `author new` removes any
+  snapshot beside the save it writes.
 - **Used** only when every recorded field matches the save and the
   running engine, and the decoded simulation state hashes to the save's
   checkpoint at that tick. Then the session replays only the ticks after
@@ -2696,8 +2818,9 @@ pinned toolchain and target.
 
 **The whole-game checks** (`whole-game.yml`, `make whole-game` locally)
 run by hand: every few milestones, as the owner decides; once for v0.1's
-acceptance; and after a model change, which also re-records the
-reference solutions (section 15.3).
+acceptance; and after a model change, once `make golden` has
+re-recorded the reference solutions (section 15.3): the checks verify,
+they re-record nothing.
 Nothing in CI is gated on wall-clock speed. The whole-game checks run
 on the reference machine (`make whole-game`, which needs Docker for the
 game image) or by hand in `whole-game.yml`.

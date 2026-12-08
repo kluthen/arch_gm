@@ -90,15 +90,15 @@ func (o *Outcome) Warnings() []Warning {
 	for k, f := range o.Facts {
 		if healthy.ActiveMinutes > 0 && healthy.LowestActiveApdex < f.Adequacy {
 			add(WarnHealthyApdex, "the healthy run has an active minute whose Apdex, %s, is below %s's adequacy, %s: customers suffer with no incident at all",
-				measure(healthy.LowestActiveApdex), f.ID, measure(f.Adequacy))
+				measure(healthy.LowestActiveApdex, fractionOfOne), f.ID, measure(f.Adequacy, fractionOfOne))
 		}
 		if settle := healthy.SettleLevel(k); settle < f.ChurnThreshold {
 			add(WarnHealthySettles, "%s's satisfaction settles at %s in the healthy run, below its churn threshold, %s: customers leave with no incident at all",
-				f.ID, measure(settle), measure(f.ChurnThreshold))
+				f.ID, measure(settle, fractionOfOne), measure(f.ChurnThreshold, fractionOfOne))
 		}
 		if healthy.Traffic && f.ApdexT.Seconds() < 5*healthy.MeanResponseTime {
 			add(WarnApdexT, "%s's apdex_t, %s, is less than five times the healthy run's mean response time, %s s: a healthy service already loses score",
-				f.ID, f.ApdexT, measure(healthy.MeanResponseTime))
+				f.ID, f.ApdexT, measure(healthy.MeanResponseTime, inSeconds))
 		}
 	}
 	game := s.End.Sub(s.Start).Hours() / 24 / daysPerMonth
@@ -106,7 +106,7 @@ func (o *Outcome) Warnings() []Warning {
 		add(WarnRunway, "nothing costs money at the start: bankruptcy cannot happen")
 	} else if runway > game {
 		add(WarnRunway, "the runway at zero customers, %s months, is longer than the game, %s months: bankruptcy cannot happen",
-			measure(runway), measure(game))
+			measure(runway, inMonths), measure(game, inMonths))
 	}
 	last := lastBilling(s.Start, s.End)
 	for i, e := range s.Events {

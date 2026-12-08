@@ -13,12 +13,13 @@ export GOAMD64 ?= v1
 
 MODULE := github.com/kluthen/arch_gm
 
-# The simulation packages (MS §5.1), tested without the race detector: they
-# start no goroutine. A chunk adding one lists it here as well as in
-# internal/detmath's rules test.
-SIM_PKGS := sim detmath rng money flow customers ledger content
+# The packages tested without the race detector (MS §17.2): the simulation
+# packages (MS §5.1) and the validator. A package joins this list only if it
+# starts no goroutine; a chunk adding a simulation package lists it here as
+# well as in internal/detmath's rules test.
+NO_RACE_PKGS := sim detmath rng money flow customers ledger content validate
 
-.PHONY: check-env build test lint generate bench golden
+.PHONY: check-env build test lint generate bench golden whole-game
 
 check-env:
 	@tools/check-env.sh
@@ -27,8 +28,8 @@ build: check-env
 	go build -o bin/archgm ./cmd/archgm
 
 test: check-env
-	go test -race $(filter-out $(addprefix $(MODULE)/internal/,$(SIM_PKGS)),$(shell go list ./...))
-	$(if $(SIM_PKGS),go test $(addprefix ./internal/,$(SIM_PKGS)))
+	go test -race $(filter-out $(addprefix $(MODULE)/internal/,$(NO_RACE_PKGS)),$(shell go list ./...))
+	$(if $(NO_RACE_PKGS),go test $(addprefix ./internal/,$(NO_RACE_PKGS)))
 
 lint: check-env
 	@unformatted=$$("$$(go env GOROOT)/bin/gofmt" -l $$(go list -f '{{.Dir}}' ./...)); \
@@ -52,12 +53,28 @@ bench: build
 	bin/archgm bench $(BENCH_SCENARIO)
 	go test -run '^$$' -bench . -benchmem ./internal/sim
 
-# Rewrites the golden replays (MS §15.3): each hand-written case rebuilt
-# from its scenario.yaml and actions.json, each recorded case re-recorded.
-# The flag is the golden test's own, so it runs in that package only. A
-# change to the files is a model change, said in its commit message.
+# Rewrites the golden replays (MS §15.3), the short set and the whole-game
+# set: each hand-written case rebuilt from its scenario.yaml and
+# actions.json, each recorded case re-recorded, and a reference solution of
+# the whole-game set that no longer wins reported, naming its new end. The
+# flag is the golden test's own, so it runs in that package only. A change
+# to the files is a model change, said in its commit message.
 golden: check-env
-	go test ./internal/save/ -run TestGolden -update-golden
+	go test -timeout 0 -tags wholegame ./internal/save/ -run '^(TestGolden|TestWholeGame)$$' -update-golden
+
+# The whole-game checks (MS §17.1, §17.2), by hand only, never in CI's
+# every-push jobs: archgm validate on every scenario, archgm replay
+# --verify on every reference solution and playtest game, the whole-game
+# golden set, every fuzz target for FUZZ_TIME, archgm bench on every
+# scenario. With no scenario yet each step says it had nothing to check.
+# The folders can point elsewhere, at a fixture:
+#   make whole-game WHOLE_GAME_SCENARIOS=<dir> WHOLE_GAME_SET=<dir>
+WHOLE_GAME_SCENARIOS ?= scenarios
+WHOLE_GAME_SET ?= testdata/wholegame
+FUZZ_TIME ?= 1m
+
+whole-game: build
+	WHOLE_GAME_SCENARIOS=$(WHOLE_GAME_SCENARIOS) WHOLE_GAME_SET=$(WHOLE_GAME_SET) FUZZ_TIME=$(FUZZ_TIME) tools/whole-game.sh
 
 # Rewrites every generated file. The list grows with the chunks that
 # generate, and CLAUDE.md lists the same files.
@@ -66,5 +83,7 @@ generate: check-env
 	mv schema/scenario-v1.schema.json.tmp schema/scenario-v1.schema.json
 	go run ./cmd/archgm schema save > schema/save-v1.schema.json.tmp
 	mv schema/save-v1.schema.json.tmp schema/save-v1.schema.json
+	go run ./cmd/archgm schema stream > schema/stream-v1.schema.json.tmp
+	mv schema/stream-v1.schema.json.tmp schema/stream-v1.schema.json
 	go run ./cmd/archgm schema validation-report > schema/validation-report-v1.schema.json.tmp
 	mv schema/validation-report-v1.schema.json.tmp schema/validation-report-v1.schema.json

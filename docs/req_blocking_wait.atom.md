@@ -1,7 +1,8 @@
 ---
 id: req_blocking_wait
 status: DRAFT
-dependents: []
+dependents:
+  - [[module_live_driver]]
 human_name: The blocking wait
 parents:
   - [[req_live_play]]

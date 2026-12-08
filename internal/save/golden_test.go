@@ -1,12 +1,13 @@
 // The golden replays (MS §15.3): an external test package, so that it may
-// replay through session (and, from the state stream on, stream) without
-// an import cycle.
+// replay through session and stream without an import cycle.
 package save_test
 
 // @test-link [[specification_golden_layout]]
 // @test-link [[rule_golden_replays]]
 // @test-link [[rule_daily_state_checkpoints]]
 // @test-link [[req_save_and_replay]]
+// @test-link [[specification_state_stream]]
+// @test-link [[rule_stream_cadence]]
 
 import (
 	"bytes"
@@ -19,6 +20,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/kluthen/arch_gm/internal/content"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -26,11 +28,12 @@ import (
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/session"
 	"github.com/kluthen/arch_gm/internal/sim"
+	"github.com/kluthen/arch_gm/internal/stream"
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
 // updateGolden rewrites the golden files: make golden.
-var updateGolden = flag.Bool("update-golden", false, "rewrite testdata/golden's game.save.json and result.json")
+var updateGolden = flag.Bool("update-golden", false, "rewrite testdata/golden's game.save.json, result.json and stream.ndjson")
 
 const goldenDir = "../../testdata/golden"
 
@@ -38,16 +41,20 @@ const goldenDir = "../../testdata/golden"
 const (
 	saveFile     = "game.save.json"
 	resultFile   = "result.json"
+	streamFile   = "stream.ndjson"
 	scenarioFile = "scenario.yaml"
 	actionsFile  = "actions.json"
 )
 
+// goldenCadence is the golden streams' cadence, in the omniscient view.
+const goldenCadence = time.Hour
+
 // TestGolden replays every case's save with verification and requires its
-// checkpoints and its result, in the omniscient view, identical to the
-// recorded ones. A case written by hand is also rebuilt from its sources,
-// and must give the same save. With -update-golden it rewrites the files
-// instead: a case with sources rebuilt from them, a recorded case
-// re-recorded.
+// checkpoints, its result in the omniscient view, and its headless stream,
+// cut by the same replay, identical to the recorded ones. A case written by
+// hand is also rebuilt from its sources, and must give the same save. With
+// -update-golden it rewrites the files instead: a case with sources rebuilt
+// from them, a recorded case re-recorded.
 func TestGolden(t *testing.T) {
 	set := registry.NewSet()
 	if err := content.Register(set); err != nil {
@@ -79,7 +86,7 @@ func TestGolden(t *testing.T) {
 	}
 }
 
-// check replays the case's save with verification.
+// check replays the case's save with verification, cutting its stream.
 func check(t *testing.T, set *registry.Set, dir string) {
 	recorded, err := os.ReadFile(filepath.Join(dir, saveFile))
 	if err != nil {
@@ -89,9 +96,13 @@ func check(t *testing.T, set *registry.Set, dir string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, err := session.Replay(set, doc, session.ReplayOptions{Verify: true})
+	s, cut := headless(t, set, doc, session.ReplayOptions{Verify: true})
+	wantStream, err := os.ReadFile(filepath.Join(dir, streamFile))
 	if err != nil {
-		t.Fatalf("the verified replay: %v", err)
+		t.Fatal(err)
+	}
+	if !bytes.Equal(cut, wantStream) {
+		t.Errorf("the headless stream differs from %s: run make golden if the model changed", streamFile)
 	}
 	if !s.Ended() {
 		t.Fatalf("the game has not ended at tick %d: a golden case is played to its end", s.Tick())
@@ -122,29 +133,59 @@ func check(t *testing.T, set *registry.Set, dir string) {
 }
 
 // rewrite rebuilds a case with sources, re-records a recorded case, and
-// writes its save and result.
+// writes its save, its result and its stream: a rebuilt case's stream from
+// a replay of the new save, a re-recorded case's from the re-recording.
 func rewrite(t *testing.T, set *registry.Set, dir string) {
 	var s *session.Session
+	var cut []byte
 	if hasSources(t, dir) {
 		s = build(t, set, dir)
+		_, cut = headless(t, set, s.Save(), session.ReplayOptions{})
 	} else {
 		doc, err := save.ReadFile(filepath.Join(dir, saveFile))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if s, err = session.Replay(set, doc, session.ReplayOptions{Rerecord: true}); err != nil {
-			t.Fatalf("re-recording: %v", err)
-		}
+		s, cut = headless(t, set, doc, session.ReplayOptions{Rerecord: true})
 	}
 	if !s.Ended() {
 		t.Fatalf("the game has not ended at tick %d", s.Tick())
 	}
+	write(t, dir, s, cut)
+}
+
+// write writes a case's save, its result and its stream.
+func write(t *testing.T, dir string, s *session.Session, cut []byte) {
+	t.Helper()
 	if err := save.WriteFile(filepath.Join(dir, saveFile), s.Save()); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, resultFile), result(t, s), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(dir, streamFile), cut, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// headless replays doc once with opt, cutting its headless stream at the
+// golden cadence in the omniscient view, as NDJSON.
+func headless(t *testing.T, set *registry.Set, doc *save.Document, opt session.ReplayOptions) (*session.Session, []byte) {
+	t.Helper()
+	s, cut, err := replayHeadless(set, doc, opt)
+	if err != nil {
+		t.Fatalf("the replay: %v", err)
+	}
+	return s, cut
+}
+
+// replayHeadless is headless returning the replay's error.
+func replayHeadless(set *registry.Set, doc *save.Document, opt session.ReplayOptions) (*session.Session, []byte, error) {
+	var b bytes.Buffer
+	s, err := stream.Headless(set, doc, opt, view.Omniscient, goldenCadence, func(m stream.Message) error {
+		return stream.WriteNDJSON(&b, m)
+	})
+	return s, b.Bytes(), err
 }
 
 func hasSources(t *testing.T, dir string) bool {

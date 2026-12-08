@@ -66,6 +66,21 @@ func (e *DivergenceError) Error() string {
 	return msg
 }
 
+// EndedError is the replayed game ending before the save's tick: under
+// another engine, or another scenario, the save's actions no longer last
+// as long. It carries the replayed game's result, so that a re-recorded
+// reference solution is reported as no longer winning, with its new end.
+type EndedError struct {
+	Tick     int64      // the tick the replayed game ended at
+	SaveTick int64      // the save's tick
+	Result   sim.Result // the replayed game's result
+}
+
+func (e *EndedError) Error() string {
+	return fmt.Sprintf("session: the game ended at tick %d (%s, %s), before the save's tick %d",
+		e.Tick, e.Result.Outcome, e.Result.Reason, e.SaveTick)
+}
+
 // Replay builds the game from the save's embedded scenario, refused when
 // it does not hash to the save's sha256, and replays the save in full.
 // Load, archgm replay, the golden tests and the headless stream all go
@@ -147,7 +162,8 @@ func (s *Session) replay(doc *save.Document, opt ReplayOptions) error {
 func (s *Session) replayTo(target int64, doc *save.Document, opt ReplayOptions) error {
 	for s.g.Tick() < target {
 		if s.g.Ended() {
-			return fmt.Errorf("session: the game ended at tick %d, before the save's tick %d", s.g.Tick(), doc.Tick)
+			r, _ := s.g.Result()
+			return &EndedError{Tick: s.g.Tick(), SaveTick: doc.Tick, Result: r}
 		}
 		n := target - s.g.Tick()
 		if opt.Observer != nil {

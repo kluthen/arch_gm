@@ -8,7 +8,8 @@ priority: 2
 human_name: A live log beside each save
 parents:
   - [[req_live_play]]
-dependents: []
+dependents:
+  - [[specification_server_data_directory]]
 tags: [v0.1, live-play, playtest]
 ---
 

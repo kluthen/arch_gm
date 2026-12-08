@@ -67,6 +67,7 @@ type Condition struct {
 	Observable int  // its index in the game's Observables, −1 until checked
 	Unit       Unit // its unit, once checked
 	limit      int64
+	limitFloat float64 // the limit of an observable in the number unit
 }
 
 func invalid(text, reason string) *ConditionError {
@@ -149,28 +150,46 @@ func allDigits(s string) bool {
 	return true
 }
 
-// CheckCondition checks a condition against the game's player observables,
-// which are the player view's, in this order: its syntax
-// (invalid_condition); its name, a player observable of this game
-// (unknown_observable); its limit, which fits the observable's unit, or
-// =nodata, on an observable a sensor grants (invalid_condition). The
-// session's check of alert_set and the alert engine both call it, so a
-// condition accepted at submission always applies.
+// CheckCondition checks a condition in the player scope,
+// CheckConditionIn(text, false). The session's check of alert_set and the
+// alert engine both call it, so a condition accepted at submission always
+// applies and an alert rule never watches an omniscient-only observable.
 func (g *Game) CheckCondition(text string) (Condition, error) {
+	return g.CheckConditionIn(text, false)
+}
+
+// CheckConditionIn checks a condition in a scope, in this order: its
+// syntax (invalid_condition); its name, an observable of the scope
+// (unknown_observable); its limit, which fits the observable's unit, or
+// =nodata, on an observable that can lack data (invalid_condition). The
+// player scope (omniscient false) holds the game's player observables,
+// the player view's; the omniscient scope holds every observable.
+func (g *Game) CheckConditionIn(text string, omniscient bool) (Condition, error) {
 	c, err := ParseCondition(text)
 	if err != nil {
 		return c, err
 	}
 	i, ok := g.obsByName[c.Name]
-	if !ok || g.observables[i].info.Grant == "" {
-		return c, &ConditionError{Code: CodeUnknownObservable, Condition: text, Reason: c.Name + " is not in the player's view"}
+	if !ok || (!omniscient && g.observables[i].info.Grant == "") {
+		scope := "the player's view"
+		if omniscient {
+			scope = "this game"
+		}
+		return c, &ConditionError{Code: CodeUnknownObservable, Condition: text, Reason: c.Name + " is not an observable of " + scope}
 	}
 	info := g.observables[i].info
-	if c.Op == OpNoData {
+	switch {
+	case c.Op == OpNoData:
 		if info.Grant == GrantGame {
-			return c, invalid(text, c.Name+" always has data: =nodata applies only to a sensor's observable")
+			return c, invalid(text, c.Name+" always has data: =nodata applies only to an observable that can lack data")
 		}
-	} else {
+	case info.Unit == UnitNumber:
+		limit, err := readNumberLimit(c.Limit)
+		if err != nil {
+			return c, invalid(text, err.Error())
+		}
+		c.limitFloat = limit
+	default:
 		limit, err := readLimit(c.Limit, info.Unit)
 		if err != nil {
 			return c, invalid(text, err.Error())
@@ -181,9 +200,25 @@ func (g *Game) CheckCondition(text string) (Condition, error) {
 	return c, nil
 }
 
-// readLimit reads a limit in a unit: for a percent, an integer from 0 to
-// 100; for a count, an integer of at least 0; for money, an optional
-// minus sign, an integer and at most two decimals, in micro-units.
+// readNumberLimit reads the limit of an observable in the number unit: a
+// decimal, an optional minus sign, digits and optionally a point and
+// digits, its integer part without leading zeros, as the binary64 nearest
+// it.
+func readNumberLimit(s string) (float64, error) {
+	whole, _, _ := strings.Cut(strings.TrimPrefix(s, "-"), ".")
+	if len(whole) > 1 && whole[0] == '0' {
+		return 0, fmt.Errorf("the limit %s has a leading zero", s)
+	}
+	v, err := strconv.ParseFloat(s, 64)
+	if err != nil || math.IsInf(v, 0) {
+		return 0, fmt.Errorf("the limit %s is out of range", s)
+	}
+	return v, nil
+}
+
+// readLimit reads a limit in an integer unit: for a percent, an integer
+// from 0 to 100; for a count, an integer of at least 0; for money, an
+// optional minus sign, an integer and at most two decimals, in micro-units.
 // Integers carry no sign of their own (money aside) and no leading zeros.
 func readLimit(s string, u Unit) (int64, error) {
 	digits, negative := strings.CutPrefix(s, "-")
@@ -219,8 +254,9 @@ func readLimit(s string, u Unit) (int64, error) {
 
 // Holds judges the checked condition on its observable's value: on a value
 // with data, the comparison of the value with the limit in the unit,
-// exactly; a threshold against no data is false; =nodata is true exactly
-// when the value is no data.
+// exactly (a number as its binary64 against the limit's); a threshold
+// against no data is false; =nodata is true exactly when the value is no
+// data.
 func (c Condition) Holds(v Value) bool {
 	if c.Observable < 0 {
 		panic(fmt.Sprintf("sim: condition %q judged unchecked", c.Text))
@@ -230,6 +266,18 @@ func (c Condition) Holds(v Value) bool {
 	}
 	if !v.Data {
 		return false
+	}
+	if c.Unit == UnitNumber {
+		switch c.Op {
+		case OpLess:
+			return v.Float < c.limitFloat
+		case OpLessEqual:
+			return v.Float <= c.limitFloat
+		case OpGreater:
+			return v.Float > c.limitFloat
+		case OpGreaterEqual:
+			return v.Float >= c.limitFloat
+		}
 	}
 	switch c.Op {
 	case OpLess:

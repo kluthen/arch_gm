@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -154,15 +155,88 @@ func TestReportText(t *testing.T) {
 		"valid: stages 1 to 7 passed",
 		"outcome          won (end) at 2027-01-07T00:00:00Z (Thu 01:00 local)",
 		"lowest balance   800.00 USD at 2027-01-04T00:00:00Z (Mon 01:00 local)",
-		"runway at zero customers: 10 months",
+		"runway at zero customers: 10.0 months",
 		"settle level",
 		"night-crash: crash on app, at tick 93600, 2027-01-05T02:00:00Z (Tue 03:00 local); fired_with_effect",
 		"day-crash: crash on app, drawn at tick",
-		"unnoticed, as declared: largest satisfaction difference 0, 0 customer(s) lost",
+		"unnoticed, as declared: largest satisfaction difference 0.0000, 0 customer(s) lost",
 		"felt_event_after_last_billing: ",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("text lacks %q:\n%s", want, text)
+		}
+	}
+}
+
+// The text rounds each measure, half away from zero, to its decimals, and
+// writes a nonzero measure that rounds to zero as < and the smallest step;
+// the JSON keeps the measures as computed.
+//
+// @test-link [[entity_validation_report]]
+// @test-link [[rule_validator_report_contents]]
+func TestReportTextRounds(t *testing.T) {
+	o, err := File(entries(t), fewDays)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const minutes, apdex, tiny = 51307.19999999855, 0.87654321, 3e-7
+	o.Idle.Result.Omniscient.Segments[0].BadServiceCustomerMinutes = minutes
+	o.Healthy.LowestActiveApdex = apdex
+	o.Events[1].MaxSatisfactionDifference = tiny
+	var b bytes.Buffer
+	if err := o.WriteText(&b); err != nil {
+		t.Fatal(err)
+	}
+	text := b.String()
+	for _, want := range []string{
+		"bad-service customer-minutes  51307.2\n",
+		"lowest active Apdex  0.8765\n",
+		"largest satisfaction difference < 0.0001, ",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("text lacks %q:\n%s", want, text)
+		}
+	}
+	r := o.Report()
+	if r.Idle.BadServiceCustomerMinutes != minutes || *r.Healthy.LowestActiveApdex != apdex || r.Events[1].MaxSatisfactionDifference != tiny {
+		t.Errorf("the report's measures moved: %+v %+v %+v", r.Idle, r.Healthy, r.Events[1])
+	}
+	data := encoded(t, r)
+	for _, want := range []string{`"bad_service_customer_minutes": 51307.19999999855`, `"lowest_active_apdex": 0.87654321`, `"max_satisfaction_difference": 3e-7`} {
+		if !strings.Contains(data, want) {
+			t.Errorf("the JSON lacks %s:\n%s", want, data)
+		}
+	}
+}
+
+// measure rounds half away from zero from the exact binary value.
+//
+// @test-link [[entity_validation_report]]
+func TestMeasure(t *testing.T) {
+	for _, c := range []struct {
+		x    float64
+		d    decimals
+		want string
+	}{
+		{0.123456, fractionOfOne, "0.1235"},
+		{0.25, inMonths, "0.3"}, // an exact tie: away from zero, not to even
+		{-0.25, inMonths, "-0.3"},
+		{0.125, inSeconds, "0.125"},
+		{1.0005, inSeconds, "1.000"}, // 1.000499999… in binary
+		{2.0005, inSeconds, "2.001"}, // 2.000500000…17 in binary
+		{10, inMonths, "10.0"},
+		{51307.19999999855, inCustomerMinutes, "51307.2"},
+		{0, fractionOfOne, "0.0000"},
+		{math.Copysign(0, -1), fractionOfOne, "0.0000"},
+		{0.00005, fractionOfOne, "0.0001"}, // 5.00000000000000024e-05
+		{0.00004999, fractionOfOne, "< 0.0001"},
+		{3e-7, fractionOfOne, "< 0.0001"},
+		{0.04, inMonths, "< 0.1"},
+		{-3e-7, fractionOfOne, "> -0.0001"},
+		{-1.04, inMonths, "-1.0"},
+	} {
+		if got := measure(c.x, c.d); got != c.want {
+			t.Errorf("measure(%v, %d) = %q, want %q", c.x, c.d, got, c.want)
 		}
 	}
 }

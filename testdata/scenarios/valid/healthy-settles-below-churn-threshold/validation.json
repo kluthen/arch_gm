@@ -59,7 +59,7 @@
   "warnings": [
     {
       "code": "healthy_settles_below_churn_threshold",
-      "message": "bakeries's satisfaction settles at 0.5050137018509794 in the healthy run, below its churn threshold, 0.7: customers leave with no incident at all"
+      "message": "bakeries's satisfaction settles at 0.5050 in the healthy run, below its churn threshold, 0.7000: customers leave with no incident at all"
     }
   ]
 }

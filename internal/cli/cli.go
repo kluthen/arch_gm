@@ -33,6 +33,13 @@ type command struct {
 	usage   string // arguments after the command's name
 	summary string
 	run     func(c command, args []string, e *env) int
+	class   class // set where the command is registered (commands.go)
+}
+
+// as is the command registered with class k.
+func (c command) as(k class) command {
+	c.class = k
+	return c
 }
 
 func (c command) fullName() string {
@@ -64,6 +71,9 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	}
 	for _, c := range commands {
 		if c.group == group && c.name == rest[0] {
+			if refusePlayerOnly(c, e) {
+				return exitRejected
+			}
 			return c.run(c, rest[1:], e)
 		}
 	}

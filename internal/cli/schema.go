@@ -5,6 +5,7 @@ package cli
 // @spec-link [[rule_scenario_schema_generated]]
 // @spec-link [[entity_save_document]]
 // @spec-link [[entity_validation_report]]
+// @spec-link [[specification_state_stream]]
 
 import (
 	"errors"
@@ -16,12 +17,13 @@ import (
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/save"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/stream"
 	"github.com/kluthen/arch_gm/internal/validate"
 )
 
 var schemaCommand = command{
 	name:    "schema",
-	usage:   "<scenario|save|validation-report>",
+	usage:   "<scenario|save|stream|validation-report>",
 	summary: "print a JSON Schema",
 	run:     runSchema,
 }
@@ -30,6 +32,7 @@ var schemaCommand = command{
 var schemas = map[string]func(*registry.Set) ([]byte, error){
 	"scenario":          scenario.Schema,
 	"save":              func(*registry.Set) ([]byte, error) { return save.Schema() },
+	"stream":            func(*registry.Set) ([]byte, error) { return stream.Schema() },
 	"validation-report": func(*registry.Set) ([]byte, error) { return validate.Schema() },
 }
 

@@ -131,7 +131,7 @@ func TestFirstScenarioPlayerDocumentAtTickZero(t *testing.T) {
 	     "size": {"id": "db-1", "vcpu": 1, "ram_mb": 2048, "disk_gb": 20, "price_per_month": "25.00"},
 	     "action": null, "metrics": {"cpu": null, "mem": null}}],
 	  "lines": [{"from": "bakeries", "to": "app"}, {"from": "app", "to": "db"}],
-	  "segments": [{"id": "bakeries", "label": "Bakeries", "price_per_month": "49.00", "customers": 10}],
+	  "segments": [{"id": "bakeries", "label": "Bakeries", "price_per_month": "49.00", "utc_offset": "+01:00", "customers": 10}],
 	  "catalogue": {"sizes": [
 	    {"id": "vm-1", "vcpu": 1, "ram_mb": 2048, "disk_gb": 40, "price_per_month": "15.00"},
 	    {"id": "vm-2", "vcpu": 2, "ram_mb": 4096, "disk_gb": 80, "price_per_month": "30.00"},

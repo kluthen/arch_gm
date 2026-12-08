@@ -527,3 +527,74 @@ authoritative.
   detector** (wave 5's gate: 103 s under it): it starts no goroutine,
   like the simulation set. Call L81. Now in: MS §17.2; plan v15,
   chunk 23.
+- **D128 (2026-12-08): the live stream is built in `stream`, on an
+  observer `live` offers; MS §5.1's layering stands** (wave 6
+  preflight): chunk 21 put live frames in `live`, which would make
+  `live` import `stream`. Call L82. Now in: MS §14.7; plan v16,
+  chunks 20, 21.
+- **D129 (2026-12-08): `archgm author run` takes `[--view
+  player|omniscient]`, the player view by default; its conditions are
+  judged in that view** (wave 6 preflight): §14.8 judged them by view,
+  §14.5 gave `run` none. Call L83. Now in: MS §14.5, §14.8; plan v16,
+  chunk 22.
+- **D130 (2026-12-08): a refused stop condition leaves the save
+  unchanged; command-line durations are MS §10.3's, whole seconds; an
+  author command passing daily checkpoints writes the last one's
+  snapshot, captured at that tick** (wave 6 preflight's inferred calls).
+  Call L84. Now in: MS §14.5, §14.8, §15.4; plan v16, chunks 20, 22.
+- **D131 (2026-12-08): plan calls of wave 6's preflight: chunk 21 fixes
+  the live log's field names, chunk 26 reads them; chunk 24 removes the
+  session's dead engine choice; `registry.ParseDuration` is shared by
+  chunks 20 and 22** (no path among 20, 22, 23). Call L85. Now in:
+  plan v16, chunks 20–24, 26.
+- **D134 (2026-12-08): a stop condition on an observable is checked and
+  judged by `sim`'s condition code, reached through two session
+  operations, `check_condition(view, condition)` and `holds`** (wave 6,
+  chunk 22 blocked): one grammar and judgment for alerts and stops; `sim`
+  takes a scope flag, never `view`; number-unit limits are decimals
+  compared as binary64. Call L86. Now in: MS §14.1, §14.8; plan v17,
+  chunk 22.
+- **D135 (2026-12-08): every stop condition on an observable is judged
+  at each minute's end and is level-triggered; a run steps at least one
+  tick** (§14.8's open points): in v0.1 minute ends cover every customer
+  count change and cash batch. Call L87. Now in: MS §4, §14.8; lexicon;
+  plan v17, chunk 22. Revised by D137: a cash batch is not at a
+  minute's end; money is also judged after it.
+- **D136 (2026-12-08): the author commands' calls confirmed** (chunk 22's
+  report): `--json` documents are the HTTP routes', journal entries the
+  stream messages' content; text times add the segments' local time from
+  a new `utc_offset` in the state document; `--param` read as JSON else
+  a string; `author new` removes a stale snapshot. Call L88. Now in: MS
+  §13.2, §14.5, §15.4; plan v17, chunks 22, 24, 25.
+- **D137 (2026-12-08): stop conditions on money (`cash`, `mrr`,
+  `unbilled`) are also judged after each tick with a cash batch; every
+  other one at minute ends only** (wave 6, chunk 22's deviation):
+  billing runs in the tick starting 00:00 UTC on the 1st, a minute's
+  first tick, so §14.8 was wrong; these are the alert rules' points.
+  Revises D135's reason. Call L89. Now in: MS §4, §14.8; lexicon; plan
+  v18, chunk 25.
+- **D138 (2026-12-08): the list routes' documents are `{api, tick,
+  <name>: [...]}` (`notices`, `ledger`, `alert_log`, `alerts`), never bare
+  arrays; `history` stays `{api, observable, unit, samples}`** (wave 6,
+  chunk 22): every document carries `api`; `tick` is the next `since`.
+  Call L90. Now in: MS §14.6; plan v18, chunk 24.
+- **D139 (2026-12-08): chunk 21's calls confirmed** (wave 6): a save at
+  a game's creation; an unreadable save at start logged and left; the
+  `speed_held` alerts in its message only; an accepted ack or delete
+  releases the speed at once; live frames at the first batch ≥ 100 ms
+  after the last; the live log omits the end. Call L91. Now in: MS
+  §14.2, §14.3, §14.7; plan v18, chunks 24, 26.
+- **D140 (2026-12-08): `DELETE /v1/games/{id}` removes a game in any
+  status, with its save, snapshot and live log, and returns `{api, id}`;
+  chunk 24 builds it with a `live` deletion** (wave 6: §14.6 listed the
+  route with no meaning, chunk 21 did not build it). Call L92. Now in:
+  MS §14.2, §14.6; plan v18, chunk 24.
+- **D141 (2026-12-08): chunk 20's calls confirmed** (wave 6): the
+  frame's content, the message order within a tick (by type), `null`
+  aggregates before the first minute, a cadence of at least 1 s and
+  only with `--stream`. Call L93. Now in: MS §14.7.
+- **D142 (2026-12-08): chunk 23's calls confirmed** (wave 6): `> -0.0001`
+  for a tiny negative measure; "no longer wins" from the golden harness
+  only; `make golden` re-records both sets, `make whole-game` nothing;
+  the whole-game set's layout (`<id>/`, `<id>-solution/`). Call L94. Now
+  in: MS §12.3, §15.3, §17.2; plan v18, chunk 31.

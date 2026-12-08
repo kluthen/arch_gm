@@ -27,7 +27,7 @@ Every client receives the same document for the same game, view and tick, so wha
   - objectives: per objective in file order, index, kind, params (its parameter block as the scenario's canonical JSON writes it, its keys in byte order) and status (pending, met, failed, unresolved).
   - boxes: per box in scenario order, id, kind, label, size (a size object), action (null, or the player's own action in progress: kind, then size for a resize, the new size as a size object, then up_at, the instant the box is due up) and metrics (an object holding each observable the box's sensors grant, by its short name such as cpu and mem: an integer percent, or null for no data).
   - lines: from, to, in scenario order.
-  - segments: per segment in scenario order, id, label, price_per_month, customers.
+  - segments: per segment in scenario order, id, label, price_per_month, utc_offset (the segment's fixed UTC offset, a string ±HH:MM as the scenario writes it, "+01:00"), customers. The offset is the player view's: a client shows times in the segments' local time from it.
   - catalogue: sizes, each a size object, in catalogue order.
   - customers, mrr, cash, unbilled.
   - costs: recurring_expenses, per recurring expense line in scenario order, id, label and amount (its monthly amount); then overdraft. These are scenario constants, not observables.
@@ -43,3 +43,4 @@ The state operation's document in the CLI's --json output and the HTTP bodies; i
 ## EXPECTATION
 - The first scenario's player document at tick 0 has every field above, its metrics null, its result null, and no omniscient key.
 - The omniscient document of the same game adds exactly the omniscient object.
+- Each segment of the player document carries its scenario's utc_offset.
