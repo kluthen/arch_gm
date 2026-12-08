@@ -47,6 +47,7 @@ says so. Research lives in [research/](research/README.md).
 | C37 | **Eras (after v1.0).** Scenarios may start in the past, with fewer tools and options and other categories of problems, such as slow or costly long-distance networks, or a network not scaled for global traffic. The earliest era is the start of the commercial web (mid-1990s). | 2026-12-08 |
 | C38 | **Post-mortem.** A finished game may end with a blameless post-mortem: what happened, when, why, what customers felt. It is generated procedurally from the replay; no LLM is part of the game engine (for now). | 2026-12-08 |
 | C39 | **Audience, in order: students, then CS teachers, then players at large.** When needs conflict, the student's win. Teachers will not grade with the game. | 2026-12-08 |
+| C40 | **ARM (arm64) tests run only with the whole-game checks**, like full scenarios (C34): not per change, not per push. The arithmetic checker guards every change; a one-off check confirms at the first build that the compiler behaves as expected on ARM. The owner installs the ARM emulator on the build machine for these runs. | 2026-12-08 |
 
 ## Consequences drawn (proposals, to confirm)
 

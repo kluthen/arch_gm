@@ -490,6 +490,15 @@ check; the spec-writer settles their findings; the build plan; a review
 of the build plan; the documentalist ingests the master spec into ATD
 atoms, the CONTRACT atom included.
 
+### 2026-12-08, ARM tests
+
+- **ARM tests run only with the whole-game checks** (concept notes C40),
+  not per chunk and not per push. This supersedes L13's per-push arm64
+  CI and L17's per-chunk arm64 runs. The owner installs
+  `qemu-user-static` (gate G7). Kept: the `detfloat` checker on every
+  change, and chunk 1's one-off check that Go 1.27.4 fuses multiply-add
+  on arm64 (the owner accepted it as a one-shot test).
+
 ## 7. Revision of 2026-12-08: new calls
 
 The revision that applies §6 and the two reviews made these calls in
