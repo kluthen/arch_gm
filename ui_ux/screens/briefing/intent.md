@@ -1,0 +1,86 @@
+# Briefing: intent
+
+Why the briefing is shaped as it is, on its page and in its in-game
+drawer. The buildable structure is in [handoff.md](handoff.md).
+
+## The Focal Point
+
+The briefing is read once, carefully, before a clock that never stops
+starts running. It serves U1, the Learner, first: U1.G2 (practise
+trade-offs under money, time and incomplete information) begins here,
+because the briefing is where the company, its customers and its money
+are introduced, and the objectives say what "doing well" means. It also
+serves U3, the Curious Player, whose goal U3.G1 is a game that explains
+itself: the briefing is the game's first explanation.
+
+So the page is text, in reading order: who the company is, the
+briefing, the objectives, and only then the start. Nothing competes
+with the text. The one primary button sits at the end, where the reader
+arrives having read; putting it at the top would invite starting before
+reading, and the first minutes at x1 are not a place to catch up.
+
+## The Start Sentence
+
+The sentence above the button, "The clock starts at x1 as soon as you
+start. There is no pause: leaving the game stops the clock, and you can
+resume it later from your games", is the game's no-pause rule said
+before it bites. A student who has played other games expects a pause
+button; here the stop is leaving, and the reassurance that a left game
+resumes is what makes "no pause" acceptable in a class with
+interruptions (the personas document's tension between fast play and
+a class's interruptions).
+
+## Start Is Create and Join
+
+Starting creates the game and joins it in one step, so a player who
+reads a briefing and goes back leaves nothing behind; the games list
+holds only games someone actually started. While the two requests run,
+Back is unavailable (proposed): leaving between them is the one way to
+strand a created, never-joined game. If the join is refused, the UI
+deletes the game it just made and says why. Only when even that cannot
+be done (the server stopped answering in between) does a game wait in
+the list, and the message says so plainly and says where to find it,
+rather than pretending nothing happened.
+
+## Objectives in Words
+
+Objectives arrive as a kind and parameters (proposed), and the UI words
+them: "At least 8 customers on Mon 2027-02-15", never `customer_count
+at_least=8`. They are numbered, because the result names a failed
+objective by its number and the student should find the same number
+here. The same words are used on every screen that names an objective,
+so a student reading "Objective 2 failed" on the result recognises the
+line they read before starting.
+
+## Plain Text, Read Safely
+
+The briefing is plain text (proposed): paragraphs separated by blank
+lines, nothing else rendered. Scenario text is written by an LLM game
+master and is untrusted, so it is shown by interpolation only; plain
+paragraphs also keep the briefing readable when projected, with no
+author-chosen emphasis fighting the console's type scale.
+
+## The In-game Drawer
+
+Mid-game, a student wants to re-read what is expected without losing
+the game. The game screen cannot pause, so the briefing opens as a
+non-modal drawer over the map column, below the top bar and the alert
+strip: the clock, the speed control and any firing alert stay visible
+and usable while the student reads. The drawer says "The game keeps
+running while you read." because the opposite expectation (an overlay
+means the game waits) is natural and costly here.
+
+It carries the same content as the page except the start, and no
+objective status, since the rail already shows each objective's status
+beside the business figures. For U2, the Teacher-Author, projecting a
+game (U2.G3), the drawer lets the teacher show the class the briefing
+without leaving the game screen.
+
+## What Was Left Out
+
+- **Rich text in the briefing.** Headings, lists and emphasis would need
+  a markup parser on untrusted text, and the briefings are short.
+- **A preview of the map.** The architecture is the game's to show once
+  it starts; describing it is the briefing's job.
+- **Difficulty or duration estimates.** The scenario gives none, and the
+  UI computes no figure of its own.

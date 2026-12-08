@@ -111,6 +111,7 @@ reduce`):
 | `--dur-slow` | 240 ms, ease-out | the modal dialog |
 | `--attention-period` × `--attention-cycles` | 1.2 s × 3 | alert attention, then steady |
 | `--tip-delay` | 300 ms | hover delay before a term tip opens (focus opens it at once) |
+| `--tip-close-delay` | 300 ms | grace before a tip closes once the pointer leaves the term and the tip |
 | `--flow-dot-speed`, `--flow-dot-gap` | 40 px/s, 28 px | decorative dots |
 | `--skeleton-label-after` | 400 ms | when a skeleton gains a "Loading…" line |
 | `--stale-after` | 2 s | when shown data is marked not current while reconnecting |

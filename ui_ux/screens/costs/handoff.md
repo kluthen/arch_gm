@@ -1,0 +1,149 @@
+# Costs: handoff
+
+The rail's "Costs" tab panel in `rail-tabs` ([screens/game](../game/handoff.md)):
+the total monthly cost, the hosting per box, the recurring expenses, the
+unbilled hosting and its history, and the ledger. Reasoning:
+[intent.md](intent.md).
+
+## Layout Tree
+
+```
+tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
+├─ costs-head                    (.panel)
+│  └─ .panel-head "Monthly cost" + .panel-figure (total monthly cost)
+├─ costs-bill                    (.panel .stack)
+│  ├─ hosting table              (table .data-table, caption "Hosting")
+│  │  ├─ thead                   Box | Size | Per month
+│  │  ├─ hosting row ×box        (tr, data-selected on the selected box's row)
+│  │  └─ tr.row-total            "Hosting total"
+│  ├─ .share-bar                 (aria-hidden)
+│  └─ expenses table             (table .data-table, caption "Recurring expenses")
+│     ├─ thead                   Expense | Per month
+│     ├─ expense row ×line       (tr)
+│     ├─ tr.row-total            "Expenses total"
+│     └─ tr.row-total            "Total monthly cost"
+├─ costs-unbilled                (.panel .stack)
+│  ├─ .panel-head "Unbilled hosting" + .panel-figure
+│  ├─ hint                       (p .field-hint)
+│  └─ history chart: unbilled    (screens/box-details, History Chart)
+└─ costs-ledger                  (.panel .stack)
+   ├─ .panel-head "Ledger"
+   └─ ledger table               (table .data-table: Time (UTC) | Kind | Label | Amount)
+```
+
+- **Order.** Fixed as above: the figure, the bill, what is accruing, what
+  has moved.
+
+## Components and Content
+
+- **Data sources.** Every amount from the state's costs block (per box
+  monthly hosting price; the recurring expense lines, label and monthly
+  amount; the hosting total, the expenses total, the total monthly cost;
+  the unbilled hosting), re-read when the state is; box labels and size
+  ids from the state's boxes; the ledger from
+  `GET /v1/games/{id}/ledger?since=` and the stream's `ledger` messages.
+  The panel adds nothing up.
+- **Monthly cost.** `.panel-head` "Monthly cost", "Monthly cost" marked
+  as a term; `.panel-figure` the total monthly cost, "$80.00".
+- **Hosting table.** `.data-table` with `caption` "Hosting" ("Hosting"
+  marked as a term) and header cells "Box", "Size", "Per month".
+  - **Hosting row.** One per box, in the map's order: the box's label
+    ("App server"), its size id in `.data` ("vm-1"), and its monthly
+    hosting price in `td.num` ("$15.00").
+  - **Selected row.** The selected box's row has `data-selected="true"`:
+    the raised background and the selection bar, the same mark as the
+    map. Its first cell holds `.visually-hidden` "Selected: " before the
+    label. No row is marked when no box is selected. Rows are not
+    interactive.
+  - **Hosting total.** `tr.row-total`: "Hosting total", the costs block's
+    hosting total ("$40.00").
+- **Share bar.** `.share-bar` under the hosting table, `aria-hidden`: one
+  `i` per box in the table's order, then one for the expenses total, each
+  sized by its own costs-block amount as a flex-grow factor; the selected
+  box's `i` has `data-selected="true"`. The same bar as the Box tab's
+  share ([screens/box-details](../box-details/handoff.md), Components and
+  Content: Share).
+- **Expenses table.** `.data-table` with `caption` "Recurring expenses"
+  ("Recurring expenses" marked as a term), header cells "Expense", "Per
+  month".
+  - **Expense row.** One per recurring expense line, in the costs block's
+    order: its label and its monthly amount in `td.num` ("Software
+    subscriptions", "$40.00").
+  - **Expenses total.** `tr.row-total`: "Expenses total", the costs
+    block's expenses total ("$40.00").
+  - **Total monthly cost.** The table's last `tr.row-total`: "Total
+    monthly cost", the costs block's total ("$80.00").
+- **Unbilled hosting.** `.panel-head` "Unbilled hosting" (marked as a
+  term), `.panel-figure` the costs block's unbilled hosting ("$12.34").
+  Under it `.field-hint` "Hosting used this month, billed on the 1st of
+  next month."
+- **Unbilled chart.** One history chart
+  ([screens/box-details](../box-details/handoff.md#history-chart),
+  History Chart): caption "Unbilled hosting", observable `unbilled`,
+  money.
+- **Ledger heading.** `.panel-head` "Ledger", marked as a term.
+- **Ledger table.** `.data-table`, header cells "Time (UTC)", "Kind",
+  "Label", "Amount"; one row per entry, newest first; every entry kept,
+  no paging in v0.2.
+  - **Time.** The entry's game time, written per
+    [screens/game](../game/handoff.md#formats) (Formats: Row time):
+    "02-01 00:00:00"; the header says UTC. The full instant (Formats:
+    Game instant) is in a `.visually-hidden` span.
+  - **Kind.** In words: `subscription_revenue` "Subscription revenue",
+    `hosting_charge` "Hosting charge", `recurring_expense` "Recurring
+    expense"; an unknown kind shows its code in `.data`.
+  - **Label.** The entry's label as sent.
+  - **Amount.** `td.num`, signed, per
+    [screens/game](../game/handoff.md#formats) (Formats: Amount) with a
+    "+" before an amount in: "+$490.00", "−$15.00". The sign, not a
+    colour, says in or out.
+  - **New entry.** A `ledger` message adds its row at the top at once,
+    without motion.
+- **Figures.** Money per [screens/game](../game/handoff.md#formats)
+  (Formats: Amount).
+
+## Focus and Keyboard
+
+- **Opening the tab.** Focus stays on the tab (the game screen's tab
+  rule); the panel's first tab stop is the first term.
+- **Tab stops.** The terms, the unbilled chart's range toolbar and plot,
+  the ledger's term; the tables and rows are not tab stops.
+- **Selection changes.** Marking a row never moves focus.
+
+## Responsive Behavior
+
+- **Compact.** `--rail-w` narrows: the hosting table's "Size" column
+  stays; a long label wraps within its cell; the ledger's "Label" column
+  wraps, the amount never does.
+- **Standard.** As designed.
+- **Wide.** `--rail-w` widens; nothing reflows.
+- **Short.** `--chart-h` shrinks.
+- **Projection mode.** Tokens only; `--color-rule` becomes the edge
+  colour, so row separators show on a projector.
+
+## States
+
+- **Empty.** No recurring expense: the expenses table's body holds one
+  row "No recurring expenses.", and its totals still show. No ledger
+  entry: `.empty-state` "No money has moved yet. Revenue, hosting and
+  expenses are entered at each billing." The unbilled chart per its
+  Empty.
+- **Loading.** The costs block comes with the state the game screen
+  already holds, so the bill shows at once; the ledger shows three
+  `.skeleton` rows until its first read, "Loading…" after
+  `--skeleton-label-after`; the chart per its Loading.
+- **Error.** A failed ledger read: "Could not load the ledger." and
+  `.btn .btn-sm` "Try again" in place of the ledger table; the bill and
+  the chart keep working. The chart per its Error.
+- **No box selected.** No row has `data-selected`; no share-bar segment
+  is in the selection colour.
+- **Watching.** Unchanged: the panel has no control that changes the
+  game.
+- **Ended.** Unchanged; the chart stops following.
+- **Game left.** Unchanged.
+- **Reconnecting.** After `--stale-after`, the monthly cost and the
+  unbilled hosting `.panel-figure`s get `data-stale="true"`
+  (`.panel-figure[data-stale="true"]`: ink-2) and their panel heads gain
+  " · last known"; the tables keep their values; the chart per its Not
+  current (`screens/box-details`, History Chart: Not current).
+- **Server unreachable.** As Reconnecting.

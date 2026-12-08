@@ -1,0 +1,210 @@
+# Control the speed: handoff
+
+Setting the speed on the ladder, running until a bound, and what the
+player sees when the speed is held, dropped to x1, or brought back by a
+bound. All of it happens on `screens/game`, in the top bar's speed
+group ([handoff](../../screens/game/handoff.md), Top Bar). Why it is
+shaped this way: [intent.md](intent.md).
+
+The API: `PUT /v1/games/{id}/speed` with `{speed: 1|10|100|1000|10000}`
+or `{speed: "max", until: "month-end" | <instant>}`; the stream's
+`speed` messages (status, target, reason) and each frame's `speed:
+{target, achieved}`; the state's speed and what holds it at x1.
+
+## Flow
+
+```mermaid
+flowchart TD
+  A[screens/game: speed control] -->|ladder option| B{held?}
+  B -->|no| C[PUT speed n] --> D{answer}
+  D -->|accepted| E[option pressed; readout target xn]
+  D -->|speed_held| H
+  D -->|other refusal| R[refusal line under the speed group]
+  B -->|yes| H[held explanation popover]
+  A -->|Run until| U{held?}
+  U -->|yes| H
+  U -->|no| P[run-until popover] -->|Run| V[PUT speed max + until] --> D
+  P -->|Cancel / Escape| A
+  H -->|Acknowledge last holding alert| Q[popover closes; options free; speed stays x1]
+  H -->|See rules| T[screens/game: Alerts tab]
+  E -->|alert fires| X[drop to x1: reason line, alert strip row]
+  E -->|bound reached| Y[back at x1: reason line]
+  X --> H2[held state] --> A
+  Y --> A
+```
+
+## Choosing a Speed
+
+- **Ladder options.** "x1", "x10", "x100", "x1000", "x10,000" are
+  `.seg-option` buttons. Activating one that is not pressed and not held
+  sends `PUT speed {speed: n}`. Activating the pressed one sends
+  nothing.
+- **While sending.** The whole `.seg-control` has `aria-busy="true"`
+  until the answer; a second activation meanwhile is ignored (no second
+  send).
+- **Accepted.** The pressed option follows the target the server
+  reports (the answer, then the `speed` message and frames); the UI
+  never presses an option the server did not confirm.
+- **Refused.** A refusal shows as a `.field-error` line in place of the
+  reason line, worded from `flows/connection` (Refusals in Words), until
+  the next speed change. `speed_held` instead opens the held explanation
+  ([Held](#held)) listing the alerts the refusal names.
+- **No pause.** There is no option below x1 and no pause button;
+  leaving is the stop (`flows/leave-and-watch`).
+
+## Run Until
+
+- **Trigger.** The sixth `.seg-option`, "Run until", with
+  `aria-haspopup="dialog"`. When not held, activating it opens the
+  run-until popover under it (`.popover`, `role="dialog"`, labelled
+  "Run until"); `aria-expanded="true"` while open. It is pressed while
+  the target is run until.
+- **Popover text.** First line: "As fast as this computer allows, until
+  an alert fires or the bound is reached. Then back to x1."
+- **Bound choice.** A `fieldset` (legend "Run until", `.visually-hidden`)
+  of two radios:
+  - **End of the month.** "The end of the month", checked by default.
+  - **Chosen instant.** "A chosen instant". Choosing it shows two
+    `.field`s side by side: "Date (UTC)" (`.input`, `type="date"`) and
+    "Time (UTC)" (`.input`, `type="time"`, to the minute), with the
+    `.field-hint` "Before the game's end, Mon 2027-02-15 · 00:00 UTC."
+    Both start on the current game date and the next whole hour.
+  - **Reopened.** Opening the popover while running until shows the
+    current bound chosen.
+- **Instant check.** (proposed) Before sending, the UI checks that the
+  chosen instant is after the current game time and before the game's
+  end; otherwise the fields get `aria-invalid="true"` and a
+  `.field-error`: "Choose an instant after the game's current time and
+  before its end, Mon 2027-02-15 · 00:00 UTC." This mirrors the bound
+  the API documents; the server still decides.
+- **Run.** `.btn .btn-primary` "Run" sends `PUT speed {speed: "max",
+  until: "month-end"}` or `{speed: "max", until:
+  "2027-01-19T09:00:00Z"}`, with `aria-busy` while sending. Accepted:
+  the popover closes and focus returns to "Run until". Refused: the
+  popover stays open with a `.field-error` above its buttons, worded
+  from `flows/connection` (Refusals in Words); `speed_held` closes it
+  and opens the held explanation.
+- **Cancel.** `.btn .btn-quiet` "Cancel", Escape, or a click outside
+  closes the popover without sending; focus returns to "Run until".
+- **While running.** The reason line reads "Running until the end of
+  the month." or "Running until Tue 2027-01-19 · 09:00:00 UTC." (the
+  bound this tab sent; a watcher, who does not know it, sees "Running
+  until its bound.").
+
+## Held
+
+While a firing, unacknowledged alert holds the speed at x1. The UI
+takes the holding alerts from the state and the `alert` messages; it
+does not decide them.
+
+- **Held options.** "x10", "x100", "x1000", "x10,000" and "Run until"
+  get `data-held="true"` and `aria-disabled="true"`, and stay
+  focusable. Their accessible description is "Held at x1 by a firing
+  alert." "x1" stays pressed and is never held.
+- **Held explanation.** Activating a held option opens a `.popover`
+  (`role="dialog"`, labelled by its heading) anchored to the control,
+  instead of sending:
+  - **Heading.** "Speed held at x1"; the word "held" is a `.term`.
+  - **Text.** "A firing alert holds the speed at x1 until you
+    acknowledge it or delete its rule. Acknowledging does not change
+    the speed: choose one afterwards."
+  - **Holding alerts.** One row per holding alert: "▲" + the rule id
+    (`.data`, bold), the condition in words (as in the alert strip),
+    "fired 14:12:00 UTC", and "Acknowledge" (`.btn .btn-alert
+    .btn-sm`), which behaves as the alert strip's Acknowledge.
+  - **See rules.** `.btn .btn-quiet .btn-sm` "See rules": closes the
+    popover and shows the Alerts tab.
+  - **Released.** When the last holding alert is acknowledged (here,
+    in the strip, or by its rule's deletion), the popover closes, the
+    options lose `data-held`, and focus returns to the option that
+    opened it. Nothing is sent: the player chooses the speed.
+- **Held reason line.** While held, when no drop line is showing (the
+  alert fired at x1, or the screen was opened on a held game): "‖ Held
+  at x1 by alert app-nodata." or "‖ Held at x1 by alerts app-nodata and
+  db-nodata." (three or more: "‖ Held at x1 by alerts app-nodata,
+  db-nodata and 1 more."). "Held" is a `.term`.
+
+## Drop to x1
+
+- **When.** An alert fires while the speed is above x1, including
+  during run until. The server drops the speed at the firing tick; the
+  `speed` message carries the reason.
+- **What shows.** At once, without motion on the control: "x1"
+  pressed, the faster options held, and the reason line "‖ Dropped to
+  x1: alert app-nodata fired." (several: "‖ Dropped to x1: alerts
+  app-nodata and db-nodata fired."). The alert strip's row enters with
+  its attention (`screens/game`, Alert Strip). The line keeps this text
+  for as long as the speed is held, so the cause stays readable for a
+  returning player; it changes to the released line when the hold ends.
+- **Already at x1.** An alert that fires at x1 changes no speed; the
+  options become held and the reason line reads as Held.
+
+## Bound Reached
+
+- **When.** Run until reaches its bound (the end of the month or the
+  chosen instant). The server returns the speed to x1 and sends a
+  `speed` message with that reason.
+- **What shows.** "x1" pressed, and the reason line "Run until reached
+  the end of the month. Back at x1." or "Run until reached Tue
+  2027-01-19 · 09:00:00 UTC. Back at x1." (a watcher: "Run until reached
+  its bound. Back at x1."). It stays until the player's next speed
+  change.
+- **The game's end.** Run until reaching the game's end ends the game:
+  `flows/game-end`, not this line.
+
+## Target and Achieved
+
+- **Readout.** "target x100 · achieved x100" from the latest frame's
+  `speed.target` and `speed.achieved` ([Formats](../../screens/game/handoff.md#formats):
+  Speed). Run until: "target run until · achieved x41,200".
+- **Behind.** A display rule, not a game rule: when the target is a
+  ladder speed and the achieved speed has stayed under 90% of it for 2
+  seconds of real time, the readout gets `data-behind="true"` and the
+  achieved part reads "achieved x612 · behind"; it clears as soon as a
+  frame's achieved speed is back at 90% or more. Run until is never
+  behind.
+- **Behind explained.** The readout's "achieved" term tip, in the
+  glossary's "speed" entry, says the machine may deliver less than the
+  target and that nothing is lost when it does.
+
+## Reason Lines
+
+The `.speed-reason` line, from the `speed` messages' reasons. (proposed:
+the reasons come from a closed list naming the player's change, an
+alert's drop with its rule ids, a run-until bound, join and leave.)
+
+| Reason | Line |
+|---|---|
+| Join | "Game resumed at x1." |
+| The player's change to a ladder speed | (the line is cleared) |
+| The player's change to run until | "Running until the end of the month." / "Running until Tue 2027-01-19 · 09:00:00 UTC." |
+| An alert's drop | "‖ Dropped to x1: alert app-nodata fired." |
+| An alert fires at x1, or the game opens held | "‖ Held at x1 by alert app-nodata." |
+| Released by acknowledgement | "Released: alert app-nodata acknowledged. Choose a speed." |
+| Released by deleting the rule | "Released: rule app-nodata deleted. Choose a speed." |
+| A run-until bound | "Run until reached the end of the month. Back at x1." |
+| Leave | (no line: the screen leaves or shows Game left) |
+
+- **Unknown reason.** A reason the UI does not know clears the line.
+- **Not announced.** The reason line is not a live region; the alert
+  strip's announcement already says the speed is held.
+
+## Routing Rules
+
+- **Ladder option, free.** Sends the speed; stays on `screens/game`.
+- **Ladder option or Run until, held.** Opens the held explanation;
+  sends nothing.
+- **Run until, free.** Opens the run-until popover.
+- **See rules.** Closes the held explanation; shows the Alerts tab of
+  `screens/game` (`screens/alert-rules`).
+- **Refusal not_joined.** The game has no player now: the screen
+  re-reads the state and shows Game left (`flows/connection`, Game
+  Left).
+- **Refusal game_ended.** `flows/game-end`: the result replaces the
+  screen.
+- **Watching, ended, waiting or game left.** The speed control is
+  absent; nothing here applies but the readout and reason line (none at
+  all when ended).
+- **Reconnecting.** Every option is `aria-disabled` with the description
+  "Reconnecting…"; activating one does nothing, and an open popover
+  closes.

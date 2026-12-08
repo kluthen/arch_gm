@@ -175,3 +175,90 @@ is listed for the owner's end review in
   month" (default) or "a chosen instant" (UTC date and time, before the
   game's end); when the bound is reached, the reason line says so. Now
   in: [flows/control-speed/handoff.md](flows/control-speed/handoff.md).
+
+- **D28 (2026-12-08): the top bar fits 1280 by folding, not shrinking
+  type.** The scenario title is the button that opens the briefing (no
+  separate "Briefing" button); the clock's main line is `--text-lg`
+  below wide; the speed readout takes two lines; at compact the product
+  mark hides and "Terms" and "Projection" fold into a "View" menu;
+  "Leave game" is always visible. Rejected: smaller type throughout,
+  which projection cannot afford. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#top-bar).
+
+- **D29 (2026-12-08): the summary figures are not buttons.** Their
+  labels are terms (a term cannot sit inside a button), and the tabs
+  just below are the way into each panel. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#rail).
+
+- **D30 (2026-12-08): the rail's first tab.** A game opens on Alerts
+  while it has no rule, otherwise on Customers; the tab shown is kept
+  for the tab's session. A nudge towards the game's lesson that reveals
+  nothing of any scenario. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#tab-switching).
+
+- **D31 (2026-12-08): a map key under the map.** One line outside the
+  SVG ("⊘ no data · ⊘ not monitored · ▲ firing · △ acknowledged")
+  carries the map's term triggers, so no box or line adds a tab stop
+  for a definition. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#map),
+  [screens/glossary/handoff.md](screens/glossary/handoff.md).
+
+- **D32 (2026-12-08): the Box tab puts actions before reading.** Order:
+  header, progress, gauges, actions, rules on this box, size and price,
+  share, history. Restart must not need scrolling at 1280×720. The
+  first listed size is preselected (the dialog is the safeguard); focus
+  goes to the progress line on acceptance, back to "Review resize…" on
+  refusal. Now in:
+  [screens/box-details/handoff.md](screens/box-details/handoff.md).
+
+- **D33 (2026-12-08): starting and reopening games.** A refused join
+  after the create deletes the new game and says why; a join that gets
+  no answer leaves it waiting in the list, said so. A running game this
+  tab still holds a lease on offers "Return to the game", not "Watch".
+  The result replaces the game screen in the browser history. An ended
+  game opened with this tab's lease shows the result, without one the
+  final screen. Now in:
+  [flows/home-to-game/handoff.md](flows/home-to-game/handoff.md),
+  [flows/game-end/handoff.md](flows/game-end/handoff.md).
+
+- **D34 (2026-12-08): the Alerts tab's details.** Rules listed by id,
+  never reordered by state; a one-line states key; a "Now: value" line
+  in the form that never says whether the rule would fire; default
+  conditions per kind of observable; the delete question worded by the
+  alert's state; a "game word" note in tips for the lexicon's (game)
+  terms. Now in:
+  [screens/alert-rules/handoff.md](screens/alert-rules/handoff.md),
+  [screens/glossary/handoff.md](screens/glossary/handoff.md).
+
+- **D35 (2026-12-08): connection timings.** The stream counts as
+  stalled after 5 s without a message while the game runs; reconnection
+  retries at 0, 1, 2, 4, 8 s, then every 10 s; leave waits at most 3 s
+  before navigating (the lease covers a lost leave); the stream is read
+  with `fetch` so a refusal's code is readable. A duplicated browser tab
+  copies the lease and both play: accepted. Now in:
+  [flows/connection/handoff.md](flows/connection/handoff.md),
+  [flows/leave-and-watch/handoff.md](flows/leave-and-watch/handoff.md).
+
+- **D36 (2026-12-08): one drawer at a time.** Opening the briefing
+  drawer closes the glossary drawer and the reverse. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#layout-tree).
+
+- **D37 (2026-12-08): one source for formats and wording.** The game
+  screen's Formats section is the only definition of how times, amounts,
+  speeds and percentages are written; the briefing's Objective Wording
+  the only wording of objectives. Every other screen cites them. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#formats),
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#objective-wording).
+
+- **D38 (2026-12-08): the games list's statuses and order.** Chips
+  "○ Waiting for its player", "● Being played", "● Ended · won",
+  "◆ Ended · lost"; being played first, then waiting, then ended, the
+  newest game id first in each. Now in:
+  [screens/home/handoff.md](screens/home/handoff.md).
+
+- **D39 (2026-12-08): the history chart's drawing rules.** Each pixel
+  column draws its minutes' min–max, and a no-data minute keeps its
+  hatch at any range; round axis steps; the text summary lists the five
+  newest no-data spells; a displayed chart re-reads new minutes at most
+  once a second. Now in:
+  [screens/box-details/handoff.md](screens/box-details/handoff.md#history-chart).

@@ -13,8 +13,10 @@ review).
 - **Tier 2 [ui_common.css](ui_common.css), [motion.md](motion.md):
   written.** Contrast verified for the default palette and Projection
   mode.
-- **Tier 3: not started.** Decisions D4 to D27 settle what each flow and
-  screen holds.
+- **Tier 3: written** (four delegated ux-writer runs from D4 to D27),
+  then consolidated across units (D28 to D39: top bar fit, summary,
+  map key, one source for formats and objective wording). Product gaps
+  logged as Q8 to Q17, all for spec-writer.
 - **Validation by ux-critic: not run.**
 
 ## Next Unit of Work
@@ -29,7 +31,7 @@ review).
 
 | Unit | State |
 |---|---|
-| screens/game, flows/control-speed, flows/leave-and-watch, flows/connection | not started |
-| screens/box-details, screens/costs, screens/customers-and-cash, flows/act-on-a-box | not started |
-| screens/alert-rules, screens/glossary, flows/alerts | not started |
-| screens/home, screens/briefing, screens/result, flows/home-to-game, flows/game-end | not started |
+| screens/game, flows/control-speed, flows/leave-and-watch, flows/connection | written, consolidating |
+| screens/box-details, screens/costs, screens/customers-and-cash, flows/act-on-a-box | written, consolidating |
+| screens/alert-rules, screens/glossary, flows/alerts | written, consolidating |
+| screens/home, screens/briefing, screens/result, flows/home-to-game, flows/game-end | written, consolidating |

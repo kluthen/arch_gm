@@ -1,0 +1,210 @@
+# Result: handoff
+
+Route `/games/{id}/result`: the end-of-game result. It replaces the game
+screen when the game ends, and opens from home's "Review". The reasoning
+is in [intent.md](intent.md); the flow is
+[flows/game-end](../../flows/game-end/handoff.md).
+
+## Layout Tree
+
+```
+main.layout-page                              (route /games/{id}/result)
+  banner slot                                 (Server unreachable only: the connection flow's banner)
+  header.stack  result-context
+    p.caps.ink-3  "Result"                    (.term: result)
+    p.ink-2  scenario title · game id · ended instant   (game id and instant in .data)
+  section.stack  outcome                      (aria-labelledby the outcome heading)
+    h1  outcome word                          (.hero-title; .text-ok or .text-crit; tabindex -1)
+    p  reason sentence                        (--text-lg)
+  section.stack  result-objectives
+    h2.caps.ink-3  "Objectives"               (.term: objective status)
+    ol.stack  objective rows
+      li.spread  objective words | status chip
+        p.ink-2  unresolved note              (unresolved only)
+  section.stack  result-customers
+    h2.caps.ink-3  "Customers"
+    table.data-table  customers-table         (one column per segment)
+  section.stack  result-money
+    h2.caps.ink-3  "Money"
+    div.cluster  money stats                  (.stat.stat-lg each)
+  (later sections of the post-mortem go here, before the actions)
+  div.cluster  result-actions
+    a.btn.btn-primary  "See the final game screen"   (href /games/{id})
+    a.btn  "Back to games"                    (href /)
+```
+
+- **Page title.** The document title is "Lost · first-server-2 ·
+  arch_gm" (the outcome word first, so a background tab says it).
+- **Sections are independent.** Each section is a `section` with its
+  own `h2`, stacked in `.layout-page`'s column with no section depending
+  on another's layout, so later versions can add sections between the
+  money and the actions without moving these.
+
+## Components and Content
+
+### Context and Outcome
+
+- **Eyebrow.** `p.caps.ink-3` "Result", marked as a `.term`.
+- **Context line.** `p.ink-2`: the scenario's title, " · ", the game id
+  in `.data`, " · ", "ended Mon 2027-02-15 00:00 UTC" with the instant in
+  `.data` (the result's end instant: weekday, date, hours and minutes,
+  UTC).
+- **Outcome.** `h1.hero-title` "Won" or "Lost" (`--text-hero`, bold):
+  "Won" with `.text-ok` preceded by "●", "Lost" with `.text-crit`
+  preceded by "◆" (glyph `aria-hidden`; the word carries it).
+- **Reason sentence.** `p` at `--text-lg`, `--color-ink-1`, worded from
+  the result's reason per [Outcome Wording](#outcome-wording), long
+  form.
+
+### Objectives
+
+- **Objectives heading.** `h2.caps.ink-3` "Objectives", marked as a
+  `.term` (objective status).
+- **Objective row.** An `li.spread`, one per objective, in the
+  scenario's order, numbered as on the briefing: the objective's words
+  (per the briefing screen's
+  [Objective Wording](../briefing/handoff.md#objective-wording)) at
+  `--text-md`, then its status chip.
+- **Status chips.** `met`: `.chip-ok` "● Met"; `failed`: `.chip-crit`
+  "◆ Failed"; `unresolved`: `.chip-neutral` "– Unresolved". (Chips
+  render in capitals.)
+- **Unresolved note.** Under an unresolved objective, `p.ink-2` at
+  `--text-sm`: "The game ended before this could be judged."
+
+### Customers
+
+- **Customers heading.** `h2.caps.ink-3` "Customers".
+- **Customers table.** A `.data-table` with a first column of row
+  labels and one column per segment, headed by the segment's name
+  ("Small businesses"); values in `td.num`. Rows, in this order:
+
+  | Row label | Value |
+  |---|---|
+  | "At the start" | customers at the start |
+  | "At the end" | customers at the end |
+  | "Won" | customers won |
+  | "Lost, unhappy with the service" | customers lost for that cause |
+  | "Lost for other reasons" | customers lost for other reasons |
+  | "Not won" | customers not won, as given (one decimal: "2.4") |
+  | "MRR at the start" | the segment's MRR at the start |
+  | "MRR at the end" | the segment's MRR at the end |
+
+  - **Terms.** "Won" is marked as a `.term` (customers won), "Not won"
+    as a `.term` (customers not won), "MRR at the start" as a `.term`
+    (MRR); each once.
+  - **No totals.** The UI adds nothing up: a total column or row appears
+    only if the result gives one. With v0.2's one segment there is one
+    value column.
+  - **MRR placement.** If the result gives MRR for the whole game rather
+    than per segment, its two rows move to the money section as two
+    stats, "MRR at the start" and "MRR at the end".
+- **Caption.** The table's `caption` is `.visually-hidden`: "Customers
+  and MRR by segment".
+
+### Money
+
+- **Money heading.** `h2.caps.ink-3` "Money".
+- **Money stats.** A `.cluster` of `.stat .stat-lg` (static, not
+  buttons), each `.stat-label` over `.stat-value`:
+  - **Cash at the end.** Label "Cash at the end" (`.term`: cash), the
+    result's cash.
+  - **Lowest cash.** Label "Lowest cash reached", the result's lowest
+    balance. A negative amount is written with a minus sign ("−$42.10"),
+    never by colour alone.
+  - **Unbilled hosting.** Label "Unbilled hosting at the end" (`.term`:
+    unbilled hosting), the result's unbilled hosting.
+- **Money format.** Amounts in the scenario's currency, formatted as
+  everywhere in the UI ("$1,234.50").
+
+### Actions
+
+- **See the final game screen.** `a.btn.btn-primary` "See the final
+  game screen" → `/games/{id}`, which opens read-only in its Ended
+  state.
+- **Back to games.** `a.btn` "Back to games" → `/`.
+
+## Outcome Wording
+
+The reason, from the result's reason code (proposed: the reason is a
+code), in a long form for this screen and a short form for home's
+status line.
+
+- **Won at the end.** Reason `end`, won. Long: "Every objective was met
+  at the end of the scenario." Short: "All objectives met."
+- **Bankrupt.** Reason `bankrupt`. Long: "Bankrupt on Wed 2027-01-27
+  14:05 UTC: cash fell below the overdraft." (the instant is the
+  result's end instant). Short: "Bankrupt: cash fell below the
+  overdraft."
+- **Objective failed.** Reason `objective_failed:<index>`. Long:
+  "Objective 2 failed on Mon 2027-02-15 00:00 UTC: At least 8 customers
+  on Mon 2027-02-15." Short: "Objective 2 failed: At least 8 customers
+  on Mon 2027-02-15." The number counts from 1 in the scenario's order
+  (proposed: the index is counted from 0 in the file; to confirm). When
+  the objective's words cannot be found, the text ends after "failed".
+- **Lost at the end.** Reason `end`, lost (should not happen: a failure
+  at the end names its objective). Long and short: "Not every objective
+  was met at the end."
+- **Other failures on the same tick.** When the result lists more than
+  the first failure, the long form adds a second sentence: "On the same
+  tick: objective 1 failed." (each further failure named as above,
+  joined by "; "). The objective chips show them all in any case.
+- **Unknown reason.** A code this version does not know: "Won." or
+  "Lost.", then the code in `.data`.
+
+## What the Result Reads
+
+- **The result.** From the stream's `end` message when the result
+  replaces a live game screen (no extra read); otherwise
+  `GET /v1/games/{id}/result`.
+- **The game's state.** `GET /v1/games/{id}` for the scenario's title,
+  the objectives' kinds and parameters, the segments' names and the
+  currency. Read first: a game whose status is not `ended` shows the
+  [Not ended](#states) state and the result is not read.
+- **No figure of its own.** Every number on the page is the result's;
+  the UI formats, never computes.
+
+## Focus and Keyboard
+
+- **On entering.** Focus goes to the outcome `h1` (`tabindex="-1"`), so
+  a screen reader announces "Won" or "Lost" first, then the reason, and
+  a sighted keyboard user starts at the top. This holds both when the
+  result replaces the game screen and when it opens from home.
+- **Tab order.** The term tips in reading order (Result, Objectives,
+  Won, Not won, MRR, Cash, Unbilled hosting), then See the final game screen,
+  then Back to games.
+- **Announcement on a live end.** When the result replaces a game
+  screen this tab was showing, the move to the outcome heading is the
+  announcement; no separate live region.
+
+## Responsive Behavior
+
+- **Compact.** The column fills the width less its padding; the money
+  stats wrap onto a second line if needed.
+- **Standard.** The column is `--page-w` wide, centred. The design size.
+- **Wide.** As standard; extra width is margin.
+- **Short.** The page scrolls as a whole. The outcome and the reason
+  are always in the first screen; the actions sit at the end.
+- **Projection mode.** Tokens only: `--text-hero` and the other sizes
+  grow, strokes thicken. The customers table keeps one column per
+  segment.
+
+## States
+
+- **Loading:** The header with a `.skeleton` context line, a
+  `.skeleton` block in the outcome's place, then skeleton rows in each
+  section; "Loading…" after `--skeleton-label-after`. When the result
+  replaces a live game screen it comes with the `end` message, so there
+  is no loading.
+- **Error:** "Could not load the result." and a `.btn` "Try again", in
+  place of the sections; Back to games stays.
+- **Not ended:** The game exists and has not ended: `.empty-state` "This
+  game has not ended yet, so it has no result." and the actions `a.btn`
+  "Open the game" → `/games/{id}` and "Back to games".
+- **Game not found:** `.empty-state` with the words for a game not found
+  from the connection flow's
+  [Refusals in Words](../../flows/connection/handoff.md#refusals-in-words),
+  and "Back to games".
+- **Server unreachable:** The connection flow's banner above the
+  column. A result already shown stays: it no longer changes. A result
+  not yet loaded shows the banner and the loading frame until the
+  server answers.

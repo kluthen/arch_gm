@@ -36,6 +36,9 @@ not in the game yet, named so that it is named once.
 | briefing | The scenario's opening text: the company, its situation and what is expected of the player. Shown before the game starts and reachable during it. | intro |
 | result | What the engine reports when a game ends: won or lost and why, the objectives' status, customers lost by cause, customers not won, MRR and cash. The raw material of the post-mortem. | score |
 | joining a game | Taking a game as its one player: the clock starts, at x1. | |
+| game status **(game)** | Where a game stands for the player: *waiting for its player* (nobody is playing it; API `stopped`), *being played* (`running`), or *ended*. | paused (a game nobody plays is not paused: its clock is stopped) |
+| game time **(game)** | The date and time inside the game, in UTC, as opposed to real time. At x100, a minute of real time is 100 minutes of game time. | |
+| review (a game) **(game)** | Opening an ended game's result and its final game screen, read-only. | replay (a replay re-runs a save) |
 | lease | A claim that lasts only while its holder keeps renewing it. The UI holds its game through a lease kept alive by its stream; once the stream has been gone for 30 seconds, the lease expires and the game is left. | heartbeat (the renewal, not the claim) |
 | watching **(game)** | Opening, read-only, a game another client is playing on the same machine. The local form of an observer. | spectating |
 | leaving the game | The only way to stop the clock: nobody plays, nothing happens, and the game resumes where it was left. The player cannot pause. | pause |
@@ -63,6 +66,7 @@ not in the game yet, named so that it is named once.
 | line **(game)** | A connection on the map, between a customer segment and a box or between two boxes; requests flow along it. In the scenario file, the `lines` block. | link, pipe |
 | instance | One running copy of a server. "Two instances" means two copies doing the same job. | |
 | size | A box's hardware: vCPUs, memory, disk, and its monthly price. | tier, flavour |
+| vCPU | A virtual CPU: one share of a physical processor that a cloud provider rents out. A size's processing power is counted in vCPUs. | core (close, not the same) |
 | resize / scale up (vertical scaling) | Moving a box to a bigger or smaller size. The box is down while it restarts. | upgrade (for size) |
 | scale out (horizontal scaling) **(later)** | Adding instances behind a load balancer instead of making one bigger. | replicate (a replica is something else, see below) |
 | load balancer **(later)** | A box that spreads requests over several instances. | proxy (a load balancer is one kind of proxy) |
@@ -107,6 +111,7 @@ not in the game yet, named so that it is named once.
 | firing | An alert whose condition holds. Firing notifies the player and drops the speed to x1. | set, raised |
 | resolved | An alert whose condition no longer holds. It can fire again. | unset, cleared |
 | acknowledge | The player's "seen it": the alert keeps firing but sends no more notifications, cannot fire again until it has resolved, and no longer holds the speed at x1. | |
+| alert log | The record of every alert change: each firing, resolution, acknowledgement and deleted rule, with its time and observed value. | alert history |
 | delete (an alert rule) | Removing the rule; its alert resolves. Setting it again is up to the player. | discard |
 | silence **(later)** | Muting a rule for a set time; a feature of bought monitoring tools. | pause a rule |
 | alert policy **(later)** | What happens when an alert fires, e.g. keep the speed instead of dropping to x1. | |
@@ -149,8 +154,10 @@ not in the game yet, named so that it is named once.
 | settle level **(game)** | Where satisfaction settles when the same pattern (a slow hour every day, say) repeats. | |
 | base churn | Customers who leave for reasons unrelated to the service's quality (budget, moved on). In the game, a small steady rate. | |
 | acquisition | New customers arriving. Organic: by word of mouth and reputation; inorganic: bought, e.g. an ad campaign. | |
+| customers won | Customers who joined during the game, by acquisition. Not the same as *customers not won*. | new customers (fine in conversation) |
 | marketing push **(later)** | A campaign, a conference, a forum post: a temporary surge of traffic that brings some customers. | ad event |
 | MRR | Monthly recurring revenue: what all customers pay per month. | |
+| monthly cost | What the service costs per month at its current setup: the hosting of every box plus the recurring expenses. | burn (burn rate is cash out per month, all costs included) |
 | ledger | The record of every money movement. | |
 | hosting | What the provider charges for the boxes: each box's size at its monthly price. | server costs |
 | unbilled hosting | Hosting used this month and not billed yet: it is billed on the 1st. | |

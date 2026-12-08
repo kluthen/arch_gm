@@ -63,8 +63,10 @@ Each persona's context of use, and what it forces on the design:
   student looks away while the game runs, then looks back. Consequence:
   the screen must answer "what happened while I wasn't looking" at a
   glance: the notices feed keeps its history newest first, a firing
-  alert stays on screen until acknowledged, and the speed control says
-  why the speed changed ("dropped to x1: alert app-nodata fired"). A
+  alert stays on screen until acknowledged or resolved, the speed
+  control says why the speed changed ("dropped to x1: alert app-nodata
+  fired") even after the alert resolved, and the alert log keeps every
+  firing. A
   returning student starts on the games list with their game's status
   and game time.
 - **Attention elsewhere at x1, on the screen at speed (U1).** Consequence:
