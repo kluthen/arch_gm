@@ -862,7 +862,9 @@ Limit reached does not apply here (`screens/alert-rules`).
 - **Game left:** the Game left banner with Join again; controls as
   Watching; dots still. Its causes: `flows/connection`, Game Left.
 - **Game not found:** the game id names no game on this server: the
-  page shows only the top bar's product mark and, in the map region,
+  top bar holds only the product mark where shown (while the bar is
+  folded it holds nothing, and the way home is in the region) and, in
+  the map region,
   "Game not found." and "There is no game first-server-1 on this
   server. It may have been deleted." with "Back to games" (`.btn
   .btn-primary`).

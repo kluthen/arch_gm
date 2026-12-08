@@ -607,3 +607,10 @@ is listed for the owner's end review in
   compact, and in Projection mode below wide). Now in:
   [screens/glossary/handoff.md](screens/glossary/handoff.md#glossary-drawer),
   [screens/game/handoff.md](screens/game/handoff.md#layout-tree).
+
+- **D77 (2026-12-08): a game not found keeps the fold rule.** ux-critic
+  round 11's one low finding: the Game not found state showed the
+  product mark unconditionally; it now shows it only where the bar is
+  not folded, as the Error state does, the way home being in the map
+  region. Fixed after the third round, not re-validated. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#states).
