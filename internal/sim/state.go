@@ -224,6 +224,14 @@ type Game struct {
 	out    flow.Output
 	minute flow.Minute
 
+	// The observables (specification_observable_names), and what the
+	// last tick and the last minute left for the omniscient ones: outputs,
+	// not state.
+	observables []observable
+	obsByName   map[string]int // lookup only, never iterated
+	flowRan     bool           // a tick has run since the game was built
+	lastMinute  lastMinute
+
 	ledger      *ledger.Ledger
 	nextBilling int64
 	expenses    []ledger.ExpenseLine
@@ -282,6 +290,7 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 	if err := g.buildEvents(opt.Without); err != nil {
 		return nil, err
 	}
+	g.buildObservables()
 	g.started()
 	return g, nil
 }
