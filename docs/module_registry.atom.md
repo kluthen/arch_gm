@@ -1,6 +1,6 @@
 ---
 id: module_registry
-status: DRAFT
+status: REVIEW
 layer: ARCHITECTURE
 version: 0.1
 priority: 2

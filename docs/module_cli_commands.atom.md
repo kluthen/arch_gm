@@ -1,6 +1,6 @@
 ---
 id: module_cli_commands
-status: DRAFT
+status: REVIEW
 human_name: The command table and exit statuses
 tags: [v0.1, architecture, cli]
 type: MODULE

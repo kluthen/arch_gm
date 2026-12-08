@@ -1,6 +1,6 @@
 ---
 id: specification_development_container
-status: DRAFT
+status: REVIEW
 human_name: The development container
 tags: [v0.1, architecture, build, toolchain]
 parents:
