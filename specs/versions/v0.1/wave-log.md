@@ -455,3 +455,93 @@ Chunk owner's calls (no deviation):
 - `felt_event_after_last_billing` also fires when there is no billing day;
 - customers lost are read at the earlier run's last minute end;
 - single figures use segment 0.
+
+**Chunk 14: paused before any code**, so there is no commit. The branch
+`v0.1-c14-views` and its worktree `/home/bastien/work/arch_gm-wt/v0.1-c14-views`
+are kept and clean, at 4338219. `doc-get pack 14` had nothing unresolved.
+`view` and `avail` are already in the rules test's presentation set, so
+neither the rules test nor the Makefile needs a change.
+
+The chunk owner's design, for a fresh owner to build:
+- `internal/view/view.go`:
+  - `View` (`Player`/`Omniscient`, `Parse`, where an empty name means
+    player);
+  - `State(g, sc, v) Document`, with structs in `entity_state_document`'s
+    order, pointers for nulls, `[]` never nil;
+  - maps for name-keyed objects (byte-order keys);
+  - money via `Display()`; instants in RFC 3339 UTC (an event's instant is
+    `sc.Start` plus its tick);
+  - box metrics via `SensorObservables`, `Lookup` and `Value`; the box
+    action from `OwnAction`;
+  - the omniscient part: seed, gm_notes, `BoxStatus` (`pending_tick` null
+    at −1), `Events()` with `expect`, the omniscient-only observables,
+    `Result().Omniscient`.
+- Objective params: a `map[string]any` built from the `Block` by each
+  `Value.Type`, mirroring `scenario/values.go`'s formats (byte-order keys
+  equal spec order for every v0.1 objective), tested against
+  `scenario.Canonical`.
+- `internal/view/observables.go`: `Observables(g, v)`, where the player
+  view keeps the entries with a Grant.
+- `internal/avail/avail.go`:
+  - types `Listing`, `ListedAction`, `ParamChoice` and a local `Size`;
+  - the function is `List(g, sc, set)`, because Go can't name a type and a
+    function `Listing` (for documentalist: `module_availability` says "the
+    Listing function");
+  - three layers: boxes in order, then kinds in `availability.actions`
+    order, then `set.Actions.Lookup` and `Available(OwnActionInProgress)`;
+  - the `size` enum is `availability.sizes` minus the current size, and an
+    empty enum means the action is not listed;
+  - the label is the capitalised kind plus the box label;
+  - `more_locked` is true when the registry has an action the scenario
+    lacks;
+  - `Listing.Find(kind, target)`.
+- Tests:
+  - the tick-0 player JSON for the first scenario;
+  - the exact list of nine player observables;
+  - `CheckCondition` accepting an observable if and only if the player
+    view has it;
+  - three hidden-only pairs: events against no events, a moved crash
+    compared at its tick + 1, and another seed and gm_notes;
+  - own restart and resize leaving the listing;
+  - the atom's first listing;
+  - restart-only giving `more_locked`;
+  - the ended-game result.
+- Open point to report, not decide: whether the listing is empty once the
+  game has ended. The spec is silent; the plan was to leave it to the
+  three layers and flag it.
+
+**v0.2 preparation: paused** (spec-writer, last commit 38be7a7 on
+`v0.2-prep`, `/home/bastien/work/arch_gm-wt/v0.2-prep`).
+- Written: the master spec, personas v2, the access model, the review
+  register, and build plan v3, approved under delegation (D106). The plan
+  has 17 chunks in 4 waves, starting after v0.1's release gate.
+- `ui_ux/`: Tiers 1 to 3 with direction A and a dark Projection mode,
+  validated ALIGNED.
+- 43 business atoms; dependency preflight CLEAR (Node 26, npm 12, Vue 3.5,
+  TypeScript 6, Vite 8, Tailwind 4).
+- A ux-writer follow-up (ux Q8–Q17 against D104) was asked to pause; its
+  report is pending.
+
+v0.2 asks v0.1 to confirm five points (spec O11, its review §5):
+1. Does a stream reconnecting with `Last-Event-ID` resume, or restart at
+   `seq` 1?
+2. Does the player view carry the recurring expense lines and the
+   overdraft (§9.3 yes, §13.2 silent)?
+3. Does `history` serve customers, mrr, cash and unbilled?
+4. What does `GET /v1/games` give per game?
+5. §14.7: a live frame with no new minute sample reads `null`.
+
+Points 2 to 4 could be folded into v0.1's waves 4 to 7. Point 2 touches
+chunk 14's state document now.
+
+**To resume wave 4:**
+1. Start chunk 14 with a fresh owner, from the design above.
+2. Resume chunk 15 (15b) from WIP `3f29b60`, with the notes above.
+3. When both have merged, run the wave gate: `make lint test`,
+   `make generate` with the diff; M2 (`make bench` on the idle reference
+   machine) and M2b (`archgm validate` on the first scenario, ≤ 60 s).
+4. Then the sync (chunk 13's `module_simulation` revision; chunk 15's
+   Revisions; the `List` naming), the report, and the merge.
+
+Before chunk 14 resumes, the driver should decide point 2 above (the
+expense lines and the overdraft in the player view) with spec-writer.
