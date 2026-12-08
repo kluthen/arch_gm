@@ -685,3 +685,32 @@ chunks 18 and 19 follow chunk 17 (in-wave chain on W5-a).
 
 G4 done: CI's first run on `main` (48136103275) passed all four jobs,
 lint, test, generated and devcontainer.
+
+**Preflight** (documentalist, 0cb3d82): every chunk proceeds.
+
+| Chunk | Verdict | Captures |
+|---|---|---|
+| 17 | proceed | W5-a: `api_session`, `specification_session_replay` |
+| 18 | proceed | W5-b: `specification_golden_layout`, `api_replay_command` |
+| 19 | proceed | W5-c: `entity_snapshot_file`, `specification_snapshot_validity` |
+
+The preflight's corrections went to spec-writer as plan v14 (affb254):
+- D117: a `game_ended` error carries `result`, in the caller's view.
+- D118: `history` keeps player observables only (others
+  `unknown_observable` in either view), `[from, to)`; journals' `since`
+  is at or after; `result` is `null` while the game runs (overruling the
+  capture's "transports pick a code").
+- D119: `make golden` rewrites the golden files; `--rerecord` with
+  `--verify` is a usage error.
+- D120: a snapshot also holds the outputs the state encoding leaves out;
+  the ledger's journal stays game state, read through
+  `Game.LedgerEntries`.
+- Calls L71–L74; chunks 17–19's Files, Atoms and Revisions lines.
+
+For the owner's end review: the W5 capture calls above, and the six W5
+atoms on the contract surface once promoted.
+
+Order: chunk 17 first; 17a (new, load, replay, step, journals,
+histories, result, save) merges early so chunks 18 (in `replay.go`) and
+19 (in `session.go`, `snapshot.go`) can start on it while 17b builds
+`act`.
