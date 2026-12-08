@@ -1,0 +1,2 @@
+# Refused: flow sequences nesting the document 33 deep; the limit is 32.
+deep: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[x]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]

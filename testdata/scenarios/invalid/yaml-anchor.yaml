@@ -1,0 +1,7 @@
+# Refused: an anchor (&name) marks a node for reuse elsewhere.
+format: archgm/scenario
+version: 1
+events:
+  - id: night-crash
+    kind: crash
+    timing: &night {at: "2027-01-12T02:00:00Z"}
