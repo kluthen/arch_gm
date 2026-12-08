@@ -24,7 +24,7 @@ The player runs the service on what its owner could really know: business figure
 Visible:
 - the calendar time and tick, the game status, the speed (target and achieved) and what holds it at x1;
 - the scenario's title and briefing (which describes the company), its objectives and their status;
-- the architecture: boxes (id, kind, label, size and its specs), lines, segments (id, label, price);
+- the architecture: boxes (id, kind, label, size and its specs), lines, segments (id, label, price, UTC offset);
 - the catalogue entries the scenario makes available, with prices;
 - each box's sensor metrics: cpu and mem per minute, or no data, with 14 days of history;
 - what the player started: an action's progress ("app restarting, up at 10:42:30") and the action log;

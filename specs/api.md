@@ -1,7 +1,10 @@
 # Engine API, CLI, HTTP and the state stream
 
-Status: draft v7 (2026-12-08, the live stream built in `stream`, `run
---view`, CLI durations, a refused condition: D128–D130); v6
+Status: draft v8 (2026-12-08, stop conditions checked in a view by the
+session, judged at each minute's end and level-triggered; the author
+commands' documents, local times, `--param`: D134–D136); v7 (the live
+stream built in `stream`, `run --view`, CLI durations, a refused
+condition: D128–D130); v6
 (`game_ended`'s result in the player
 view, history's dating, `step`'s ticks, `replay --json`: D121, D122,
 D124; the session's reads and `game_ended`'s result: D117, D118; the server inside a container: D76;
@@ -40,6 +43,7 @@ scenario's.
 | `act(kind, target, params)` | accepts an action for the current tick | stamped `n`, applied in tick `n`'s queue phase ([engine.md](engine.md) §3); returns "accepted, stamped tick `n`", or `action_unavailable` / `invalid_params` / `already_pending` (D55) |
 | `alert_set(rule, condition)`, `alert_delete(rule)`, `alert_ack(rule)` | the alert actions | §3; stamped and logged like `act` |
 | `alerts(view)` | the alert rules and their alerts | §3 |
+| `check_condition(view, condition)`, `holds(condition)` | checks a condition on an observable in a view; judges a checked one on the current values | §8's stop conditions; refused as `alert_set` refuses; no game time moves (D134) |
 | `notices(since)`, `ledger(since)`, `alert_log(since)` | the journals | `since` is a tick: the entries at or after it (D118) |
 | `step(ticks, stop_on_alert)` | runs up to that many ticks | `ticks` at least 1 (0 is refused, `invalid_params`; D122); stops early, after the tick, when the game ends, or when an alert fires if `stop_on_alert` is set; returns why it stopped |
 | `result(view)` | the end-of-game result | once ended; before, there is none: a client gets `null`, not an error (D118) |
@@ -323,6 +327,10 @@ archgm author result   <game.json> [--view player|omniscient]
 Each loads the save, replays it to its tick, does one thing, and writes
 the save back (write then rename). Time moves only through `advance` and
 `run`, at full speed, so an author can reproduce a game tick for tick.
+`author new` removes any snapshot left beside its save by an earlier
+game. A `--param k=v` value is read as JSON when it parses, else as a
+string; a value of the wrong type is then refused `invalid_params`
+(D136).
 
 ### Headless tools
 
@@ -342,8 +350,13 @@ A `<duration>` on the command line (`advance`, `run`'s `for=`,
 `1h30m`, `3d` (D130).
 
 Default output is short readable text for an agent or a person;
-`--json` gives the API documents. Times print in UTC and in the segment's
-local time. Exit status: 0 success, 1 rejected (unavailable action, bad
+`--json` gives the API documents: an author command prints the document
+its HTTP route returns, a journal entry being the stream message's
+content with `tick` and `time`, `act` and the alert actions `{api,
+tick}`, `advance` and `run` the step's report `{api, reason, ticks,
+tick, time, status, notices}` (D136). In text, times print in UTC and in
+the segments' local time, once per distinct offset (the state
+document's `utc_offset`); JSON times are UTC only. Exit status: 0 success, 1 rejected (unavailable action, bad
 parameter, held speed, game already ended), 2 usage, I/O or connection
 error.
 
@@ -516,10 +529,11 @@ always when the game ends:
 | end of the current day / month | `day-end`, `month-end` | at 00:00 UTC |
 | a notice of at least a severity | `notice>=warning` | as notices are emitted |
 | an alert fires | `alert` | at alert evaluation |
-| a metric threshold | `app.cpu>80`, `db.mem>=90` | at each minute sample |
-| a metric gap | `app.cpu=nodata` | at each minute sample |
-| customers | `customers<9`, `customers>=20` | when the count changes |
-| cash | `cash<100.00` | after each cash batch |
+| a metric threshold | `app.cpu>80`, `db.mem>=90` | at each minute's end |
+| a metric gap | `app.cpu=nodata` | at each minute's end |
+| customers | `customers<9`, `customers>=20` | at each minute's end |
+| cash | `cash<100.00` | at each minute's end |
+| any observable (omniscient view) | `journey.apdex<0.85` | at each minute's end |
 
 `run` judges its conditions in the view `--view` names, the player view
 by default ([visibility-and-availability.md](visibility-and-availability.md)
@@ -531,3 +545,13 @@ condition outside these forms, or naming an observable outside the view,
 is refused as an alert condition is (`invalid_condition`,
 `unknown_observable`) before any tick is stepped, and the save is left
 unchanged (D130).
+
+Conditions on an observable take the alert conditions' forms and limits;
+a number-unit observable (omniscient only) takes a decimal limit,
+compared exactly with the value against the nearest binary64. The
+session checks them in the view and judges them with the alert rules'
+own code (D134). They are judged at each minute's end, which in v0.1 is
+also every change of a customer count and every cash batch; they are
+level-triggered (one already true stops the run at the first minute's
+end it still holds); a run steps at least one tick, so `time=` at or
+before the game's time and `for=` under one second are refused (D135).

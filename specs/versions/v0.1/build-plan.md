@@ -1,6 +1,13 @@
 # v0.1 — Build plan
 
-Status: v16 (2026-12-08): wave 6's preflight corrections (chunks 20
+Status: v17 (2026-12-08): chunk 22 unblocked: stop conditions on an
+observable checked and judged by `sim`'s condition code in a scope,
+through the session's `CheckCondition` and `Holds` in a new
+`session/conditions.go` (beside chunk 20's `observe.go`); judged at
+each minute's end, level-triggered; the author commands' documents,
+local times from a segment `utc_offset` in the state document,
+`--param` and `author new` calls, carried into chunks 24 and 25; writes
+in spec D134–D136. v16: wave 6's preflight corrections (chunks 20
 to 23: the W6-a to W6-c atoms and files; the live stream in
 `internal/stream/live.go` on an observer `live` offers, keeping MS
 §5.1's layering; `author run --view`; the command line's durations;
@@ -1734,13 +1741,20 @@ snapshots, live logs) and the live log's lines.
 
 ### Chunk 22 — The author commands
 
-Status: blocked (on judging a stop condition on an observable in a view: no capture; WIP 94957e4)
+Status: ready (resumes from WIP 94957e4)
 Wave: 6
 Depends on: 17, 19
 Architecture capture: W6-c: the stop-condition grammar of §14.8 and
 the author commands' contract; each command's class in the command
 table (player, author, headless, `version`), from which the
-player-only guard refuses.
+player-only guard refuses. Revised by spec D134–D136 before the chunk
+resumes: a condition on an observable checked and judged by `sim`'s
+condition code in a scope (`Game.CheckConditionIn`, number-unit
+decimal limits, `Holds` on `Float`), reached through the session's
+`CheckCondition(view, text)` and `Holds(c)`; judged at each minute's
+end, level-triggered; the author commands' `--json` documents (the
+HTTP routes', journal entries as W6-a's message contents); the state
+document's segment `utc_offset`.
 
 - Goal: authors and tests step a save file deterministically, at full
   speed; no player can.
@@ -1753,9 +1767,40 @@ player-only guard refuses.
   player and omniscient forms, judged in `run`'s `--view`
   (player by default, spec D129); a refused condition
   (`invalid_condition`, `unknown_observable`) steps no tick and leaves
-  the save unchanged (spec D130); `advance`'s duration and `for=` in
+  the save unchanged (spec D130). **Conditions on an observable**
+  (spec D134, D135; MS §14.1, §14.8): in `sim`,
+  `Game.CheckConditionIn(text string, omniscient bool)`, the player
+  scope being today's `CheckCondition` (which becomes a call of it, the
+  alert path unchanged), the omniscient scope accepting any observable;
+  `readLimit` reading the number unit's decimal limit (no leading zero)
+  as the nearest `float64`; `Holds` comparing `Value.Float` for the
+  number unit; `=nodata` refused only on the game's business figures;
+  in `session`, a new `conditions.go` with
+  `Session.CheckCondition(v view.View, text string) (sim.Condition,
+  error)` (refusals as `AlertSet` gives them) and
+  `Session.Holds(c sim.Condition) bool` (the value now, between ticks).
+  Built beside chunk 20's `observe.go` (`Observables(v)`, `Read`), not
+  in it: `Holds` judges `sim.Value` through `sim.Condition.Holds`,
+  never `Session.Read`'s `float64`, so counts and money compare as
+  exact integers, as alert rules do; the scopes accept exactly
+  `Session.Observables(v)`'s names;
+  `author_run.go` strides to each minute's end while such a condition
+  is set and judges it there, level-triggered (one already true stops
+  the run at the first minute's end it still holds); `time=` at or
+  before the game's time and `for=` under 1 s refused
+  `invalid_condition`. **Output** (spec D136; MS §13.2, §14.5, §15.4):
+  `--json` prints the document the operation's HTTP route will return
+  (a notice or ledger entry is chunk 20's message content plus `tick`
+  and `time`; `act` and alert actions `{api, tick}`; `advance`/`run`
+  `{api, reason, ticks, tick, time, status, notices}`); text times in
+  UTC and in each distinct segment offset's local time, from
+  `utc_offset` added to the state document's segments (`view.Segment`,
+  player view); `--param k=v` read as JSON when it parses, else a
+  string; `author new` removes a snapshot left beside its save.
+  `advance`'s duration and `for=` in
   MS §10.3's form, whole seconds (spec D130), through
-  `registry.ParseDuration` (shared with chunk 20, spec D131);
+  `registry.ParseDuration` (chunk 20's, merged; chunk 22 keeps that
+  one at its merge, spec D131);
   text and `--json`; the player-only guard (`ARCHGM_PLAYER_ONLY=1`
   refuses every author and headless command but `version`, MS §14.5,
   spec D68), read from each command's class so that a command
@@ -1764,21 +1809,36 @@ player-only guard refuses.
   test loading a save labelled with another version whose checkpoints
   match; `advance` of a zero duration refused `invalid_params` (the
   session's `step`, spec D122); a `game_ended` refusal shows the player
-  view's result (spec D121). `Session.Save` is the only session change:
-  `start`'s now-dead `engine` parameter and `Load`'s engine choice in
-  `internal/session/replay.go` stay as they are, removed by chunk 24
-  (spec D131). Out: the player commands (chunk 25); `internal/cli/replay.go`
-  (chunk 20's) and `internal/session/replay.go` (chunk 23's), which
-  this chunk does not edit.
-- Files: `internal/cli/author.go`, `internal/cli/author_run.go`,
-  `internal/cli/playeronly.go`, `internal/cli/author_test.go`,
+  view's result (spec D121). The session changes are `Session.Save` and
+  the new `conditions.go`: `start`'s now-dead `engine` parameter and
+  `Load`'s engine choice in `internal/session/replay.go` stay as they
+  are, removed by chunk 24 (spec D131). Resumes from WIP 94957e4 on
+  `v0.1-c22-author`, where everything but the conditions on an
+  observable, the output calls above and the `view` field is built.
+  Out: the player commands (chunk 25); `internal/cli/replay.go`
+  (chunk 20's), `internal/session/replay.go` (chunk 23's) and
+  `internal/session/observe.go` (chunk 20's), which this chunk does not
+  edit.
+- Files: `internal/cli/author.go`, `internal/cli/author_*.go` (one file
+  per command), `internal/cli/playeronly.go`,
+  `internal/cli/author_test.go`,
   `internal/cli/commands.go` (each command's class in the table),
   `internal/cli/cli.go` (the entry and the dispatch),
-  `internal/registry/params.go` (`ParseDuration`),
-  `internal/session/session.go`, `internal/session/session_test.go`.
+  `internal/registry/params.go` (`ParseDuration`: chunk 20's kept at
+  the merge),
+  `internal/sim/conditions.go`, `internal/sim/conditions_test.go`
+  (new), `internal/sim/alerts_test.go` (only if a case must move),
+  `internal/session/session.go`, `internal/session/conditions.go`
+  (new), `internal/session/session_test.go`,
+  `internal/session/conditions_test.go` (new),
+  `internal/view/view.go` (`Segment.UTCOffset`),
+  `internal/view/view_test.go`.
 - Spec sections: [14.5](master-spec.md#145-cli) (author commands),
   [14.8](master-spec.md#148-the-author-path-stepping-and-its-stop-conditions),
-  [15.1](master-spec.md#151-the-save-document);
+  [14.1](master-spec.md#141-session-operations),
+  [13.2](master-spec.md#132-the-player-view-in-v01),
+  [15.1](master-spec.md#151-the-save-document),
+  [15.4](master-spec.md#154-snapshots-a-cache-for-loading);
   items 12, 14.
 - Atoms: `vision_arch_gm`, `req_author_path`,
   `rule_stepping_runs_past_alerts`, `rule_run_stop_conditions`,
@@ -1786,10 +1846,20 @@ player-only guard refuses.
   `api_author_commands`, `specification_author_stop_conditions`,
   `specification_command_classes`, `rule_player_only_mode`,
   `module_cli_commands`, `specification_snapshot_validity`,
-  `rule_step_is_the_only_way_time_moves`.
+  `rule_step_is_the_only_way_time_moves`,
+  `specification_alert_conditions`, `rule_alert_condition_forms`,
+  `entity_state_document`, `req_player_view`.
 - Revisions: `api_session` (a `game_ended` error's `result` is the
   player view's, spec D121; `Save` records the running engine, spec
-  D123), unless the sync has updated it first.
+  D123), unless the sync has updated it first. Before the chunk
+  resumes (the W6-c revision, spec D134–D136):
+  `specification_author_stop_conditions` and `rule_run_stop_conditions`
+  (judging points, level-triggered, decimal limits, at least one tick),
+  `specification_alert_conditions` (the scope, the number unit),
+  `api_session` (`CheckCondition`, `Holds`), `api_author_commands`
+  (the `--json` documents, local times, `--param`, `author new`),
+  `entity_state_document` and `req_player_view` (a segment's
+  `utc_offset`).
 - Done when:
   - the same action log stepped twice gives identical saves;
   - a save labelled with another engine version, whose checkpoints
@@ -1797,9 +1867,21 @@ player-only guard refuses.
     is then used on the next load;
   - `run` stops after the first tick a condition holds, and on an
     alert only with `alert`;
-  - `run --view omniscient --until journey.apdex<0.85` runs, and the
-    same condition without `--view` is refused `unknown_observable`
+  - `run --view omniscient --until journey.apdex<0.85` runs and stops
+    at the first minute's end whose `journey.apdex` is below 0.85, and
+    the same condition without `--view` is refused `unknown_observable`
     with the save file unchanged, byte for byte;
+  - `run --until customers<9` on a game with fewer than 9 customers
+    stops at the next minute's end; `--until cash<100.00` stops at the
+    billing tick that takes cash below it; `app.cpu>80` and
+    `app.cpu=nodata` stop at the minute's end they first hold;
+    `time=` at the game's time and `for=0s` are refused
+    `invalid_condition`;
+  - `sim`'s alert tests pass unchanged: an alert rule on an
+    omniscient-only observable is still refused `unknown_observable`;
+  - `state` prints each segment's `utc_offset`, and a text time prints
+    in UTC and the segments' local time; `--param replicas=2` sends the
+    number 2 and `--param size=large` the string;
   - an `advance` across two midnights writes the snapshot of the
     second checkpoint, and the next command loads from it;
   - under `ARCHGM_PLAYER_ONLY=1` every author command and every
@@ -1807,6 +1889,9 @@ player-only guard refuses.
     `bench`) is refused with `forbidden_for_player` and exit status 1,
     and `version` still works.
 - Verification: chunk checks.
+- Split rule: 22a the conditions on an observable (`sim`, `session`,
+  `author_run.go`); 22b the output calls (`--json` documents, local
+  times and `view`'s `utc_offset`, `--param`, `author new`).
 
 ### Chunk 23 — The whole-game checks harness
 
@@ -1912,7 +1997,11 @@ error codes and statuses) with its guards and limits, which the client
   session's now-dead engine choice removed (`start`'s `engine`
   parameter in `session.go`, `Load`'s choice of it in `replay.go`; a
   save records the running engine since spec D123), behaviour
-  unchanged and the session's tests passing as they are. Out: the
+  unchanged and the session's tests passing as they are. From chunk
+  22 (spec D136): the routes return the documents the author commands'
+  `--json` prints for the same operation (journal entries, `{api,
+  tick}` for actions and alert actions, the state document with its
+  segments' `utc_offset`), and `schema api` describes them. Out: the
   player client (chunk 25).
 - Files: `internal/httpapi/server.go`, `internal/httpapi/routes.go`,
   `internal/httpapi/guards.go`, `internal/httpapi/limits.go`,
@@ -1973,9 +2062,12 @@ the client side.
   HTTP request per command; the live path and the author path give the
   same game.
 - Scope: in: `internal/client`; `archgm game new|list|join|leave|speed|wait|state|actions|act|alert|history|notices|ledger|result`
-  with readable text and `--json`, times in UTC and the segment's local
-  time (a history sample printed at its minute's start, the value at the
-  minute's end, spec D122), the exit statuses; under `ARCHGM_PLAYER_ONLY=1`, `--server` and
+  with readable text and `--json`, times in UTC and the segments' local
+  time, once per distinct `utc_offset` of the state document (a history
+  sample printed at its minute's start, the value at the
+  minute's end, spec D122; spec D136), `--param k=v` read as JSON when
+  it parses, else a string (spec D136), the exit statuses; chunk 22's
+  text and documents reused where the commands match; under `ARCHGM_PLAYER_ONLY=1`, `--server` and
   the omniscient view refused; the end-to-end test of item 12 (a
   two-day synthetic scenario played through these commands against a
   test server with an injected clock, and stepped on the author path
