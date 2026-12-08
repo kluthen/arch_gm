@@ -407,6 +407,35 @@ func TestBilledOnTheFirst(t *testing.T) {
 	}
 }
 
+// LedgerEntries reads the journal from a tick on: the entries booked at or
+// after it, a copy.
+//
+// @test-link [[api_game_reads]]
+func TestLedgerEntriesSince(t *testing.T) {
+	s := defaults()
+	s.start, s.end = "2027-01-31T00:00:00Z", "2027-02-02T00:00:00Z"
+	g := newGame(t, s, Options{})
+	if got := g.LedgerEntries(0); len(got) != 0 {
+		t.Fatalf("entries before any booking: %+v", got)
+	}
+	step(t, g, 86401)
+	all := g.ledger.Journal().Entries(0)
+	for _, c := range []struct {
+		since int64
+		want  int
+	}{{0, len(all)}, {86400, len(all)}, {86401, 0}, {-5, len(all)}} {
+		got := g.LedgerEntries(c.since)
+		if len(got) != c.want {
+			t.Errorf("LedgerEntries(%d) gives %d entries, want %d", c.since, len(got), c.want)
+		}
+	}
+	got := g.LedgerEntries(0)
+	got[0].Amount = 1
+	if g.ledger.Journal().Entries(0)[0].Amount == 1 {
+		t.Error("LedgerEntries shares the journal's entries")
+	}
+}
+
 // @test-link [[module_simulation]]
 func TestWithoutKeepsTheOtherEventsTicks(t *testing.T) {
 	s := defaults()

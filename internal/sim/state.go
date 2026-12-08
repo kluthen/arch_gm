@@ -5,8 +5,10 @@ package sim
 // @spec-link [[api_entry_state_access]]
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/customers"
@@ -514,4 +516,16 @@ func (g *Game) Ended() bool { return g.status == ended }
 // Checkpoints lists the daily checkpoints recorded so far, in order.
 func (g *Game) Checkpoints() []Checkpoint {
 	return append([]Checkpoint(nil), g.checkpoints...)
+}
+
+// LedgerEntries is a copy of the ledger journal's entries booked at or
+// after tick since, in booking order: the session's ledger journal, which
+// is game state and so is read here rather than kept beside the game.
+//
+// @spec-link [[api_game_reads]]
+func (g *Game) LedgerEntries(since int64) []ledger.Entry {
+	entries := g.ledger.Journal().Entries(0)
+	// the first entry booked at or after since: the journal is in tick order
+	i, _ := slices.BinarySearchFunc(entries, since, func(e ledger.Entry, t int64) int { return cmp.Compare(e.Tick, t) })
+	return slices.Clip(entries[i:])
 }
