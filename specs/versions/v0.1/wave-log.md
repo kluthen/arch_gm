@@ -302,3 +302,62 @@ item passed (31 tests); it ended on the real content entries. An informal
 reading of about 0.2 µs per tick (not a measurement; M2 is chunk 16's,
 wave 4).
 Figures: 1 agents, 72 tool calls, 11.5M tokens in / 89k out, max context 233k, $5.10 at API prices
+
+**Wave gate** (2026-12-08, armenelos, go1.27.4): `make lint test` passed
+(13 packages; race detector on cli, registry, save, scenario, version);
+`make generate` left no diff. No measurement is assigned to wave 3. No
+dependency changed.
+
+**Spec points during the wave** (spec-writer, plan v10, 8fde6f0):
+- D101 ratifies chunk 10's `recover_after_with_auto_only`, which also
+  refuses `manual` with a `recover_after`; the code already did.
+- D102: `market_size_below_initial_customers` becomes a stage 3 check,
+  built by chunk 15 in wave 4.
+- D103: the required entry parameters, and `customer_count` with `on` =
+  `start` judged at tick 0.
+- Calls L60 to L62.
+
+**Sync** (documentalist, 918d65f). It applied D98 to
+`rule_tick_processing_order`, D99 and D101 to
+`rule_validator_reference_checks`, D103 to `rule_objective_customer_count`,
+and D100 to `specification_package_dependencies`. It aligned the W3
+captures with the code. Moved from DRAFT to REVIEW: `module_content`,
+`api_registry_entry_interfaces`, `api_entry_state_access`,
+`module_simulation`, `entity_notice`, `entity_save_document`,
+`module_save`. `specification_state_encoding` stays DRAFT until the decoder
+exists (chunk 19). No drift. The driver added two missing test links
+(ed28e19).
+
+**For wave 4:**
+- Chunk 13 must record the daily checkpoint after the alert step (D98).
+  Today `tick.go` records it after the game checks, because the alert step
+  doesn't exist yet.
+- Chunk 15 builds D102.
+
+**Report.** Chunks 10, 11 and 12 merged; none moved, none stopped.
+- Order: chunk 10 merged its first half early so chunk 11 could start on
+  `engine.go`; chunk 11 ended on the real entries.
+- Wave cost: 8 agents, 373 tool calls, 48.6M tokens in / 391k out, max
+  context 282k (the driver), $23.42 at API prices.
+- By role: coding-leader 51%, documentalist 29%, spec-writer 13%, driver
+  7%.
+- By chunk: 10 $4.40, 11 $5.10, 12 $2.55.
+- No agent above 300k. The driver's context is the largest; a fresh driver
+  session after this wave is advisable.
+- `doc-ids compare main v0.1-w3`: no collision. Merged into `main` under
+  the standing authority.
+
+For the owner (end review, nothing blocks):
+- calls L57 to L62 and rulings D98 to D103;
+- W3's design calls;
+- at the end of the game, an objective entry still Pending would leave
+  the objective `unresolved` and the game won, while MS §11.6 says every
+  objective resolves. No v0.1 entry can do this;
+- `complete()` names a finished player action `restart` or `resize` from
+  the box state, so a third box action would be announced wrongly;
+- `req_simplest_catalogue` doesn't mention D103's required parameters
+  (wording only, no contradiction);
+- `entity_save_document` and `module_content`'s names on the contract
+  surface once promoted.
+
+Open gates: G4, G5, G6. Branch `v0.2-prep` still open.
