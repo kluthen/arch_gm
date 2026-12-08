@@ -1,6 +1,6 @@
 ---
 id: vision_arch_gm
-status: DRAFT
+status: STABLE
 tags: [governance, vision]
 parents: []
 layer: BUSINESS

@@ -475,6 +475,9 @@ authors only.
   the game (concept notes C39).
 - The post-mortem at the end of a game is generated procedurally from
   the replay, never by an LLM (C38); eras come after v1.0 (C37).
+- **The Vision atom is approved** (`vision_arch_gm`, STABLE). The ATD
+  CONTRACT atom is bound to a version: it is created with v0.1, when the
+  documentalist ingests the approved master spec.
 
 ## 7. Revision of 2026-12-08: new calls
 
