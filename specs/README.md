@@ -66,6 +66,13 @@ ruling).
   (D88, D90).
 - Desktop browsers from 1280×720, WCAG 2.2 AA, English (D92); glossary
   from the lexicon (D93); map laid out along the journey (D91).
+- Stack: Node 26, npm 12, Vue the only runtime dependency, SVG charts,
+  CSP with no `unsafe-*` (D95). The fields the UI needs from the
+  documents (D104); golden replays keep their checkpoints, outputs gain
+  only the added fields (D105).
+- Design set: direction A, Control Room (owner), validated by ux-critic;
+  build plan v3, 17 chunks in 4 waves, approved under delegation (D106),
+  starting after v0.1's release.
 
 ## Status snapshot — what is settled
 

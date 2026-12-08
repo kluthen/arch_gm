@@ -97,7 +97,7 @@ code, expensive after the first build waves.
   terminal is playing. No take-over: with no accounts, one client could
   silently push another out.
 
-## 1c. Build plan calls
+## 1b. Build plan calls
 
 | # | Call | Reversal | Ref |
 |---|---|---|---|
@@ -108,7 +108,7 @@ code, expensive after the first build waves.
 | B6 | **v0.2's added fields and the golden replays:** checkpoints stay identical; the expected result and stream files may gain only the added fields, re-recorded with a test that they are otherwise equal; a presentation change, not a model change, so no reference solution is re-recorded | low | spec D105, MS §5 |
 | B5 | **No data preflight:** no data register exists, and v0.2 stores no user data | low | plan, Read first |
 
-## 1b. Design calls (ux-writer), ranked
+## 1c. Design calls (ux-writer), ranked
 
 Made by ux-writer in your stead and validated by ux-critic (ALIGNED,
 third round). Each is a `ux D#` in `ui_ux/decisions.md`.
@@ -173,6 +173,13 @@ moves work between the versions:
    overdraft? (v0.1 MS §9.3 says visible; §13.2 does not list them.)
 3. Does `history` serve `customers`, `mrr`, `cash`, `unbilled`?
 4. What does `GET /v1/games` give per game beyond its status?
+5. The field-by-field shapes v0.2 needs (MS §8 item 8, spec D104): does
+   a live frame whose span closes no minute repeat the latest sample, or
+   send `null` (which the UI must read as "no data")? Do frames carry
+   `samples`, `nodata_minutes`, per-segment counts and objective
+   statuses; the state the scenario text, the run-until bound, the
+   holding rule ids and actions in progress; journal entries an index
+   with an exclusive `since`; is there a `no_such_game` code?
 
 If the v0.1 wave driver prefers, (2) to (4) are cheap to settle inside
 v0.1's own chunks (the view and the server are waves 4 to 7), which
