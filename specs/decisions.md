@@ -406,3 +406,20 @@ authoritative.
   (wave 3 preflight, W3-a). §5.1 said the model packages knew
   `registry`, which would now be a cycle; none of them does. Call L57.
   Now in: MS §5.1.
+- **D101 (2026-12-08): stage 3 checks that a crash's `recover_after`
+  is given when its `recovery` is `auto`, and only then** (finding
+  `recover_after_with_auto_only`, built by chunk 10): §11.4's rule was
+  checked by nothing, and an `auto` crash without it loaded, then
+  panicked when it fired. Call L60. Now in: MS §11.4, §12.1.
+- **D102 (2026-12-08): stage 3 checks each segment's `market_size`,
+  when given, against its `initial_customers`** (finding
+  `market_size_below_initial_customers`, equal allowed, built by chunk
+  15): the model copes (no sign-ups until `N` falls under it), but a
+  market smaller than the customers already won is a GM's slip. Call
+  L61. Now in: MS §8.5, §12.1; plan v10, chunk 15.
+- **D103 (2026-12-08): `weekly_table`'s lists and every
+  `request_response` parameter but `calls` are required; a
+  `customer_count` whose `on` equals `start` is judged after tick 0**,
+  which still holds the starting customers. Chunk 10's calls; the spec
+  gave no default and no tick before `start`. Call L62. Now in: MS
+  §11.2, §11.6.

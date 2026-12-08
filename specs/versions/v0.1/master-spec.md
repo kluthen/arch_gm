@@ -968,7 +968,7 @@ parameter.
 | `per_month` | `acquisition` | 0 | 0–10,000 |
 | `threshold` (`θ_acq`) | `acquisition` | 0.70 | 0–0.95 |
 | `independent_share` | `acquisition` | 0.05 | 0–1 |
-| `market_size` | `acquisition` | none | ≥ initial customers |
+| `market_size` | `acquisition` | none | ≥ initial customers (checked at stage 3, section 12.1) |
 
 The defaults are first guesses, to be calibrated by the first playtests. `initial` is 0.95, close to the level a healthy service settles
 at, so the first weeks are not a warm-up the player did not cause.
@@ -1375,8 +1375,8 @@ the v0.1 models with their defaults when omitted.
 
 | Trait | Model | Parameters | Spec |
 |---|---|---|---|
-| activity | `weekly_table` | `weekdays[24]`, `weekend[24]`, each 0–1 | section 10.4 |
-| journey | `request_response` | `requests_per_customer_per_second` (0–1,000), `apdex_t` (10ms–60s), `timeout` (≥ 4 × `apdex_t`, ≤ 300s), `steps[]`: `{box, cpu_ms (0.01–60,000), calls (default 1; 0–1,000)}` | section 7 |
+| activity | `weekly_table` | `weekdays[24]`, `weekend[24]`, each 0–1; both required | section 10.4 |
+| journey | `request_response` | `requests_per_customer_per_second` (0–1,000), `apdex_t` (10ms–60s), `timeout` (≥ 4 × `apdex_t`, ≤ 300s), `steps[]` (at least one): `{box, cpu_ms (0.01–60,000), calls (default 1; 0–1,000)}`; every parameter required but `calls` | section 7 |
 | satisfaction | `asymmetric_stock` | `initial`, `adequacy`, `fall_time`, `rise_time` | sections 8.2 and 8.5 |
 | churn | `linear_hazard` | `threshold`, `base_per_month`, `dissatisfied_per_active_day` | section 8.3 |
 | acquisition | `steady_rate` | `per_month`, `threshold`, `independent_share`, `market_size` | section 8.4 |
@@ -1408,7 +1408,7 @@ The box stops: from the event's tick it is `down` and serves nothing.
 |---|---|---|
 | `target` (top-level field) | a box id | required |
 | `recovery` | `auto` (the provider or a watchdog brings it back) or `manual` (it stays down until the player restarts or resizes it) | required |
-| `recover_after` | duration, 1m–7d; with `auto` only | required with `auto` |
+| `recover_after` | duration, 1m–7d; with `auto` only | required with `auto`, refused with `manual` (stage 3, section 12.1) |
 
 **Fires with effect** only if the target is `up` at the event's tick; a
 crash on a box that is not up is recorded as fired without effect, and
@@ -1456,6 +1456,9 @@ section 13.2.
 | `keep_cash_above` | `amount` (money) | at the end, if never failed | after any cash batch, balance < `amount` |
 
 - "At the instant `on`" means the state after the last tick before `on`.
+  An `on` equal to `start` has no tick before it: the objective is
+  judged after tick 0, whose state still has the starting customers
+  (customers change only at a minute's end).
 - **An objective's status** is `pending` during play, then `met`,
   `failed`, or `unresolved`: the game ended before the objective could be
   judged (a `customer_count` dated after a loss, a `keep_cash_above` in a
@@ -1528,7 +1531,7 @@ line.
 |---|---|---|
 | 1 | Parse | the YAML subset (section 10.1); `format` and `version` known |
 | 2 | Schema | every field known and typed; required fields present; values in range; every `kind` and `model` in the engine's registries |
-| 3 | References and semantics | ids unique and well-formed; every reference resolves (box sizes and their `for`, line ends, journey steps, event targets, availability entries); `start < end`, span ≤ 366 days; instants in `[start, end)` (`on` may equal `end`); `window.from ≤ window.to`; `timeout ≥ 4 × apdex_t`; `rise_time ≥ fall_time`; each box's `base_mem_mb` at most the `ram_mb` of its size and of every size in its availability list; the currency has two decimals; each box's size is in its availability list when `resize` is available; at least one objective; the v0.1 topology rule (section 10.6); the `id` equals its folder's name when the file is a folder's `scenario.yaml` (section 10.7) |
+| 3 | References and semantics | ids unique and well-formed; every reference resolves (box sizes and their `for`, line ends, journey steps, event targets, availability entries); `start < end`, span ≤ 366 days; instants in `[start, end)` (`on` may equal `end`); `window.from ≤ window.to`; `timeout ≥ 4 × apdex_t`; `rise_time ≥ fall_time`; each box's `base_mem_mb` at most the `ram_mb` of its size and of every size in its availability list; a crash's `recover_after` given when its `recovery` is `auto`, and only then; each segment's `market_size`, when given, at least its `initial_customers`; the currency has two decimals; each box's size is in its availability list when `resize` is available; at least one objective; the v0.1 topology rule (section 10.6); the `id` equals its folder's name when the file is a folder's `scenario.yaml` (section 10.7) |
 | 4 | Idle and healthy runs | two full deterministic runs with no player action, each to the end or to a loss, without an engine error (NaN, infinity, invariant breach): the **idle run**, with every event, and the **healthy run**, with no event at all |
 | 5 | Events fire | in the idle run, every event's tick is before the game ended, and the event fired with effect (a crash found its target up) |
 | 6 | Felt or unnoticed | for each event, an ablation run: the idle run without that event; the two runs are compared (section 12.2) against the event's `expect` |

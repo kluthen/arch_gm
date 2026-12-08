@@ -183,7 +183,7 @@ parameter.
 | `per_month` | `acquisition` | 0 | 0–10,000 |
 | `threshold` (`θ_acq`) | `acquisition` | 0.70 | 0–0.95 |
 | `independent_share` | `acquisition` | 0.05 | 0–1 |
-| `market_size` | `acquisition` | none | ≥ initial customers |
+| `market_size` | `acquisition` | none | ≥ initial customers (stage 3, D102) |
 
 The defaults are first guesses, to be calibrated by the first playtests
 (O5). `initial` is 0.95, close to the level a healthy service settles

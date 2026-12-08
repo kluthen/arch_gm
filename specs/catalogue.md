@@ -40,8 +40,8 @@ the v0.1 models with their defaults when omitted.
 
 | Trait | Model | Parameters | Spec |
 |---|---|---|---|
-| activity | `weekly_table` | `weekdays[24]`, `weekend[24]`, each 0–1 | [scenario-format.md](scenario-format.md) §4 |
-| journey | `request_response` | `requests_per_customer_per_second` (0–1,000), `apdex_t` (10ms–60s), `timeout` (≥ 4 × `apdex_t`, ≤ 300s), `steps[]`: `{box, cpu_ms (0.01–60,000), calls (default 1; 0–1,000)}` | [flow-model.md](flow-model.md) |
+| activity | `weekly_table` | `weekdays[24]`, `weekend[24]`, each 0–1; both required (D103) | [scenario-format.md](scenario-format.md) §4 |
+| journey | `request_response` | `requests_per_customer_per_second` (0–1,000), `apdex_t` (10ms–60s), `timeout` (≥ 4 × `apdex_t`, ≤ 300s), `steps[]` (at least one): `{box, cpu_ms (0.01–60,000), calls (default 1; 0–1,000)}`; every parameter required but `calls` (D103) | [flow-model.md](flow-model.md) |
 | satisfaction | `asymmetric_stock` | `initial`, `adequacy`, `fall_time`, `rise_time` | [customer-model.md](customer-model.md) §2, §5 |
 | churn | `linear_hazard` | `threshold`, `base_per_month`, `dissatisfied_per_active_day` | [customer-model.md](customer-model.md) §3 |
 | acquisition | `steady_rate` | `per_month`, `threshold`, `independent_share`, `market_size` | [customer-model.md](customer-model.md) §4 |
@@ -73,7 +73,7 @@ The box stops: from the event's tick it is `down` and serves nothing.
 |---|---|---|
 | `target` (top-level field) | a box id | required |
 | `recovery` | `auto` (the provider or a watchdog brings it back) or `manual` (it stays down until the player restarts or resizes it) | required |
-| `recover_after` | duration, 1m–7d; with `auto` only | required with `auto` |
+| `recover_after` | duration, 1m–7d; with `auto` only | required with `auto`, refused with `manual` (stage 3, D101) |
 
 **Fires with effect** only if the target is `up` at the event's tick; a
 crash on a box that is not up is recorded as fired without effect, and
@@ -121,6 +121,9 @@ kept for 14 days. See
 | `keep_cash_above` | `amount` (money) | at the end, if never failed | after any cash batch, balance < `amount` |
 
 - "At the instant `on`" means the state after the last tick before `on`.
+  An `on` equal to `start` has no tick before it: the objective is
+  judged after tick 0, whose state still has the starting customers
+  (D103).
 - **An objective's status** is `pending` during play, then `met`,
   `failed`, or `unresolved`: the game ended before the objective could be
   judged (a `customer_count` dated after a loss, a `keep_cash_above` in a
