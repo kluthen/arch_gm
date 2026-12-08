@@ -244,3 +244,40 @@ For the owner (end review, nothing blocks):
 
 Open gates after wave 2: G4 (push), G5 (LLM runs, wave 9), G6 (end
 review). The branch `v0.2-prep` stays open (v0.2's preparation).
+
+## Wave 3 — chunks 10, 11, 12
+
+Started 2026-12-08. Branch `v0.1-w3`, worktree
+`/home/bastien/work/arch_gm-wt/v0.1-w3`, cut from `main` at f233aff. κ = 3;
+chunk 11 runs after chunk 10 (an in-wave chain on W3-a).
+
+**Preflight** (documentalist, c2015f9): every chunk proceeds. Chunk 11 has
+a business wording point, `rule_tick_processing_order`, settled by D98 and
+revised at the sync.
+
+| Chunk | Verdict | Captures |
+|---|---|---|
+| 10 | proceed | W3-a: `module_content`, `api_registry_entry_interfaces`, `api_entry_state_access` (+ `specification_package_dependencies` revised) |
+| 11 | proceed (D98 for the checkpoint) | W3-a, W3-b: `module_simulation`, `specification_state_encoding`, `entity_notice` |
+| 12 | proceed | W3-c: `entity_save_document`, `module_save` |
+
+The preflight's corrections went to spec-writer as plan v9 (4513da5):
+- D98: the daily checkpoint is taken once the tick ending at a UTC
+  midnight has run, recorded as t+1.
+- D99: stage 3 checks `base_mem_mb` against the RAM of the box's sizes,
+  built by chunk 10.
+- D100: MS §5.1's imports. The model packages know only `rng`, `detmath`
+  and `money`; `registry` imports `customers`, `money` and `rng`.
+- Calls L57 to L59; the chunks' Files, Atoms and Scope lines.
+
+For the sync: `specification_package_dependencies` still says the model
+packages know `registry`, against D100.
+
+For the owner's end review: W3-a's design calls (the interfaces in
+`registry`; `sim` and `content` never import each other; stage 3's checks
+keyed on names; marker entries; `mem` rounded half up); W3-b's (the state
+encoding's field order, the queue derived, notices not game state); W3-c's
+(raw action params, the scenario hash checked in `session`, the save schema
+`$ref`s the scenario schema); `entity_save_document` and `module_content`'s
+names on the contract surface once promoted; D98 changes
+`rule_tick_processing_order`, a BUSINESS atom (delegated sign-off).
