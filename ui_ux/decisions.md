@@ -420,3 +420,11 @@ is listed for the owner's end review in
   [flows/connection/handoff.md](flows/connection/handoff.md#connecting),
   [screens/costs/handoff.md](screens/costs/handoff.md#components-and-content),
   [screens/result/handoff.md](screens/result/handoff.md#money).
+
+- **D60 (2026-12-08): a retried read buffers like the first.** A failed
+  journal or rules read applies its messages as they come; its Try
+  again buffers that part's messages while in flight, then filters them
+  by the cut-off it sets, so an in-flight message is never wiped. `hello`
+  and `end` have no cut-off; an alert's cut-off compares ticks. A Game
+  left whose state read finds the game ended opens the result. Now in:
+  [flows/connection/handoff.md](flows/connection/handoff.md#connecting).

@@ -68,22 +68,27 @@ is missed whatever the stream itself resumes.
     after the state's tick; re-applying one at the boundary does no
     harm, since each carries whole values.
   - **`alert`, for its rule.** Applied when its tick is later than that
-    rule's `since` as the rules read gave it (a rule the read did not
-    list: always); an older one would undo a newer state.
+    rule's `since` as the rules read gave it, compared as ticks (a
+    game-time `since` converts at one tick per game second from the
+    scenario's start); a rule the read did not list: always. An older
+    one would undo a newer state.
   - **Journal messages.** A `notice`, a `ledger` entry, and an `alert`
     as an alert-log row: applied when their tick is later than the last
     tick that journal's read returned, or than `since` when it returned
     none; on the first connection, with an empty read, all are applied.
-  - **Dropped.** Any other message is dropped.
+  - **Dropped.** A message that fails its cut-off is dropped. `hello`
+    and `end` have no cut-off: they always apply.
 - **Connected.** The connection banner goes, the controls are enabled
   per the screen's mode (`screens/game`, Controls by Mode), and data is
   no longer marked not current.
 - **A read fails.** A journal or listing that fails while the stream is
   accepted shows its own Error state in its part of the screen, with
-  "Try again"; the connection counts as made. A failed journal has no
-  cut-off yet: its stream messages are added as they come, and its Try
-  again reads from the same `since` and replaces as Apply does, then
-  sets the journal's cut-off.
+  "Try again"; the connection counts as made. A failed journal or rules
+  read has no cut-off yet: its stream messages are applied as they come.
+  Its Try again runs as the first reads do: from the press, that part's
+  messages are buffered while the read is in flight; the read replaces
+  as Apply does (the journal from the same `since`), sets the part's
+  cut-off, and the buffered messages are then applied or dropped by it.
 
 ## Stream Drop
 
@@ -147,7 +152,8 @@ The game was left without this tab's player asking.
   "Join again" and "Back to games" (`screens/game`, Banners: Game left
   banner); the screen read-only as when waiting for its player; the
   dots still. The state is read once more so the screen shows where the
-  game stopped.
+  game stopped; if that read finds the game ended (it ended during the
+  outage), the result opens instead (`flows/game-end`).
 - **Join again.** `flows/leave-and-watch`, Joining With a Lease.
 - **A watching tab.** It holds no lease, so it never shows Game left: a
   stopped status turns it to Waiting for its player
