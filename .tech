@@ -3,22 +3,35 @@
 # only what they don't cover.
 #
 # arch_gm: a deterministic teaching game about service architecture and SRE.
-# Written before any code (2026-12-08, v0.1 preflight): the stack below is the
-# one specs/versions/v0.1/master-spec.md §5.3/§5.5 chooses. One Go binary
-# (archgm: engine, validator, CLI, local HTTP server bound to loopback,
-# net/http + SSE), standard library plus go.yaml.in/yaml for the scenario
-# loader; golang.org/x/tools/go/analysis only in tools/detfloat (build-time
-# static analyzer, not linked into archgm). Scenario YAML/JSON is untrusted
-# input from v0.2 on (LLM game master, later users online).
-# No Node, database or Docker in v0.1 (Vue front end and PostgreSQL later).
+# Written before any code (2026-12-08, v0.1 preflight), revised the same day
+# at gate G8 (plan v3, decisions D74-D76): the stack below is the one
+# specs/versions/v0.1/master-spec.md §5.3/§5.5-5.7 chooses. One target:
+# linux/amd64 at GOAMD64=v1, no ARM (D74). One Go binary (archgm: engine,
+# validator, CLI, HTTP server, net/http + SSE), standard library plus
+# go.yaml.in/yaml/v4 for the scenario loader; no other Go module
+# (golang.org/x/tools and tools/detfloat dropped by D74). archgm runs on the
+# host (armenelos; server bound to loopback, and the game client) and, from
+# chunk 32, in the game image (D76): built locally from the root Dockerfile,
+# never pushed, its server listening on 0.0.0.0:8765 inside the container and
+# published on the host's loopback only (-p 127.0.0.1:8765:8765), saves on a
+# named volume. Online testing will build the same image on the owner's
+# x86-64 Debian 13 VPS (not recorded here yet: add its Docker Engine,
+# containerd and runc at the dependency check that first touches it).
+# Two base images, pinned by digest (linux/amd64 manifests, read 2026-12-08):
+# golang:1.27.4-trixie for .devcontainer/ and the game image's build stage,
+# gcr.io/distroless/static-debian13:nonroot for its runtime. The build
+# stage's Debian packages never reach the game image (only the static
+# binary, scenarios and references are copied). Scenario YAML/JSON is
+# untrusted input from v0.2 on (LLM game master, later users online).
+# No Node or database in v0.1 (Vue front end and PostgreSQL later).
 # No exposure ruling: every entry is exposed (the default).
 schema = 1
 updated = 2026-12-08
 
 [stack]
 languages = ["Go 1.27"]
-runtime = ["Go 1.27 (single static binary, archgm)"]
-tooling = ["golang.org/x/tools go/analysis (tools/detfloat, build-time only)", "Python 3 stdlib script tools/gen-sources.py (docs only, not shipped)"]
+runtime = ["Go 1.27 (single static binary, archgm, linux/amd64 GOAMD64=v1)", "Distroless static Debian 13 (game image runtime)"]
+tooling = ["golang:1.27.4-trixie image (devcontainer, image build stage)", "Docker Engine 29.10 with buildx 0.39 (armenelos)", "Python 3 stdlib script tools/gen-sources.py (docs only, not shipped)"]
 # go.mod (with go.sum) does not exist yet: it is written at the first build.
 # Its toolchain line will make osv-scanner check the Go standard library too.
 lockfiles = ["go.mod"]
@@ -27,4 +40,36 @@ lockfiles = ["go.mod"]
 name = "Go"
 version = "1.27.4"
 cpe = "cpe:2.3:a:golang:go"
-source = "planned: go.mod 'go 1.27' + 'toolchain go1.27.4' (master-spec §5.5), fetched by GOTOOLCHAIN=auto from the host's Debian go 1.24.4 launcher; not yet in a go.mod on 2026-12-08, re-read at the first build"
+host = true                    # archgm runs on armenelos as well as in the game image
+source = "planned: go.mod 'go 1.27' + 'toolchain go1.27.4' (master-spec §5.5), fetched on the host by GOTOOLCHAIN=auto from Debian's go 1.24.4 launcher; the same go1.27.4 is in golang:1.27.4-trixie (GOTOOLCHAIN=local in the devcontainer, the game image's build stage), make check-env holds all three to go.mod. Its standard library is compiled into archgm, which runs on the host (server on loopback, game client) and in the game image, hence host = true. OSV Go/stdlib and Go/toolchain 1.27.4: 0, NVD 0 (2026-12-08); 1.27.4 is the newest 1.27 release (go.dev/dl). Not yet in a go.mod on 2026-12-08, re-read at the first build"
+
+[[platform]]
+name = "Debian 13 (golang:1.27.4-trixie image: devcontainer, game image build stage)"
+version = "13.8"
+source = "planned: .devcontainer/Dockerfile and Dockerfile build stage FROM golang:1.27.4-trixie@sha256:e65b9442d27a8cbb2fde9128832d75154664528d8ab6b5b6e951800d613cc12a (linux/amd64 manifest; index sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28; created 2026-11-24, buildpack-deps:trixie-scm, /etc/debian_version 13.8, 207 Debian packages). Build and development only: no package of it is copied into the game image, the container publishes no port and holds no credential. osv-scanner scan image, 2026-12-08: 328 Debian advisories on 106 packages. Pending in trixie-security on 2026-12-08 but not in this digest: openssl/libssl3t64 3.5.10-1~deb13u1 (DSA-6682-1, 13 CVEs), passwd/login.defs 1:4.17.4-2+deb13u1 (DSA-6661-1), libzstd1 1.5.7+dfsg-1+deb13u1 (DSA-6657-1), mercurial 7.0.1-2+deb13u2 (DSA-6679-1), linux-libc-dev 6.12.121-1. The rest have no trixie fix: the 14 rated critical are Debian no-dsa 'minor issue', features Debian does not build (curl wolfSSL, cyrus-sasl SRP) or not vulnerabilities (glibc CVE-2019-1010022, python CVE-2026-115557). No cpe: debian:debian_linux matches distribution-wide CVEs, not this image's packages; the Debian security tracker settles a package finding. cve-watch scans no SBOM of it: re-run osv-scanner scan image on the pinned digest at every pin move"
+
+[[platform]]
+name = "Distroless static Debian 13 (game image runtime)"
+version = "13.8"
+source = "planned: Dockerfile runtime stage FROM gcr.io/distroless/static-debian13:nonroot@sha256:89e00a7e78df216bcbf495e7f43135f03ddbd3e98024a4104731872d6c8cf3c6 (linux/amd64 manifest; index sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5; read 2026-12-08). User nonroot 65532:65532, no shell, no libc, no package manager. Its six Debian packages: base-files 13.8+deb13u8, ca-certificates 20250419+deb13u1, media-types 13.0.0, netbase 6.5, tzdata and tzdata-legacy 2026f-0+deb13u1; OSV Debian:13 on each, 2026-12-08: 0. No CPE exists for distroless; ca-certificates and tzdata are the parts that age, so move the pin when Debian updates either"
+
+[[platform]]
+name = "Docker Engine (armenelos)"
+version = "29.10.0"
+cpe = "cpe:2.3:a:docker:engine"
+host = true
+source = "host: docker version on armenelos, 2026-12-08 (docker-ce 5:29.10.0-1~debian.13~trixie, API 1.57, Go 1.27.4; docker-buildx-plugin 0.39.0, OSV Go/github.com/docker/buildx 0.39.0: 0, no CPE, upstream GHSAs to 2026-11-03 fixed in 0.38.1). Builds the devcontainer and the game image and runs the game container. NVD (cve-watch latest --version 29.10.0): 0, but upstream GHSA-vfmq-r373-x89f (CVE-2026-135124, medium, 2026-11-24, affected < 29.10.1) affects it and NVD does not carry it yet: a malicious container can keep a read-only bind mount writable during a docker cp into it. Not reachable for arch_gm: the game container has no read-only bind mount (a named volume) and runs the project's own image; nothing plans docker cp into it. Fix: docker-ce 5:29.10.1 (apt candidate on 2026-12-08), the owner's upgrade"
+
+[[platform]]
+name = "containerd (armenelos)"
+version = "2.4.2"
+cpe = "cpe:2.3:a:linuxfoundation:containerd"
+host = true
+source = "host: containerd --version on armenelos, 2026-12-08 (v2.4.2, commit b7a25261e029; containerd.io 2.4.2-4~debian.13~trixie). NVD (cve-watch latest --version 2.4.2): 0; upstream GHSAs read 2026-12-08: the newest (2026-10-13) are fixed in 2.4.2. NVD lags: check github.com/containerd/containerd/security/advisories too"
+
+[[platform]]
+name = "runc (armenelos)"
+version = "1.5.3"
+cpe = "cpe:2.3:a:linuxfoundation:runc"
+host = true
+source = "host: runc --version on armenelos, 2026-12-08 (1.5.3, commit v1.5.3-0-g46365c62; shipped in containerd.io 2.4.2-4). NVD (cve-watch latest --version 1.5.3): 0; upstream GHSAs read 2026-12-08: the newest, GHSA-g2c3-j8g3-7gpw (2026-11-12), is fixed in 1.5.3. NVD lags: check github.com/opencontainers/runc/security/advisories too"

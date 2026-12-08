@@ -53,11 +53,29 @@ master spec's [definition of done](master-spec.md#21-definition-of-done).
 | G1 | **This plan's review and approval.** An independent `reviewer` pass over the plan against the master spec; spec-writer applies what it finds; the plan is then approved under the owner's delegation (review.md §6, "2026-12-08, delegation"), recorded in `decisions.md`. | reviewer, spec-writer | wave 1 | done (2026-12-08, spec D71) |
 | G2 | **Intent ingestion.** `documentalist` ingests the master spec and its access model into ATD (skill `atd-spec-ingestion`): the v0.1 BUSINESS atoms, the **CONTRACT atom, initiated with v0.1** (the owner's wish, review.md §6, "on the vision"), the VISION atom `vision_arch_gm` checked against v0.1. Wave 1's preflight needs these atoms. | documentalist | wave 1 | done (2026-12-08: 161 BUSINESS atoms, `contract_arch_gm` 0.1.0 draft) |
 | G7 | **Host prerequisites on the reference machine** (`armenelos`), before wave 1: network access for `GOTOOLCHAIN=auto` to fetch go1.27.4 (the host's `go` is 1.24.4), or go1.27.4 installed by hand, checked by `go version` inside the module once chunk 1 has written `go.mod`; Docker with buildx for the development container (chunk 1) and the game image (chunk 32, the release gate), present (Docker 29.10, buildx 0.39, the user in the `docker` group). No QEMU (spec D74). | owner | wave 1 | done (2026-12-08: `go version` under a `go 1.27` / `toolchain go1.27.4` module gives go1.27.4 linux/amd64, fetched automatically; Docker 29.10 with buildx present; QEMU no longer needed) |
-| G8 | **Base images vetted** (skill `dependency-check`, preflight): `golang:1.27.4-trixie` (linux/amd64; the development container and the image's build stage) and `gcr.io/distroless/static-debian13:nonroot` (the image's runtime), each at its current digest, which the chunk then pins; a post-change check after chunk 1 and after chunk 32, `.tech` brought up to date. | security-advisor | wave 1 (golang), chunk 32 (distroless) | open |
+| G8 | **Base images vetted** (skill `dependency-check`, preflight): `golang:1.27.4-trixie` (linux/amd64; the development container and the image's build stage) and `gcr.io/distroless/static-debian13:nonroot` (the image's runtime), each at its current digest, which the chunk then pins; a post-change check after chunk 1 and after chunk 32, `.tech` brought up to date. | security-advisor | wave 1 (golang), chunk 32 (distroless) | done (2026-12-08, security-advisor; pins below, `.tech` updated) |
 | G3 | **Dependency post-change check** after wave 1, which creates `go.mod` and adds the one outside module (skill `dependency-check`, post-change): the resolved `go.mod`/`go.sum` against MS §5.3 and §5.5 (`toolchain go1.27.4`, `go.yaml.in/yaml/v4` v4.0.0); `.tech` brought up to date (the lockfile exists, the Go platform's source line). A module added by any later chunk gets its own preflight and post-change check (skill `dependency-gating-protocol`). | security-advisor | wave 1's merge into `main` | open |
 | G4 | **CI runs on GitHub.** The owner pushes `main` once wave 1 has merged; `ci.yml` runs green (`lint`, `test`, `generated`, `devcontainer`). Each later wave's run is noted in the wave log after the owner's push. | owner | the release gate (items 5, 6 say "in CI") | open |
 | G5 | **The LLM acceptance runs.** The game master's run (chunk 30) and the playtest (chunk 31) cost time and money (MS §16.3): they start on the owner's go-ahead, given when wave 9 starts. | owner | chunks 30, 31 | open |
 | G6 | **The owner's end review of the delegated calls** (review.md §7 and §8). A call the owner changes becomes a ruling (`decisions.md`) and a plan revision; nothing waits on it before the release gate. | owner | the release gate | open |
+
+**G8's pins** (linux/amd64 manifest digests, 2026-12-08; the tag stays
+before the `@` so `make check-env` still reads it):
+
+- `FROM --platform=linux/amd64 golang:1.27.4-trixie@sha256:e65b9442d27a8cbb2fde9128832d75154664528d8ab6b5b6e951800d613cc12a`
+  (devcontainer and the image's build stage). The devcontainer's
+  Dockerfile runs `apt-get update && apt-get upgrade -y` for the Debian
+  security updates this digest lacks (openssl, passwd, libzstd,
+  mercurial, linux-libc-dev); the build stage does not need it, since
+  nothing from it ships. Move both pins together when docker-library
+  rebuilds the image.
+- `FROM --platform=linux/amd64 gcr.io/distroless/static-debian13:nonroot@sha256:89e00a7e78df216bcbf495e7f43135f03ddbd3e98024a4104731872d6c8cf3c6`
+  (runtime, user 65532). Move the pin when Debian updates
+  ca-certificates or tzdata.
+- The golang image's Debian packages are rescanned by hand
+  (`osv-scanner scan image`) each time its pin moves.
+- No devcontainer `features` (each would be a dependency pulled from a
+  registry); CI actions pinned by commit.
 
 ## Waves
 
