@@ -1,6 +1,8 @@
 # v0.1 — Build plan
 
-Status: v3 (2026-12-08): the owner's last rulings written in: one
+Status: v4 (2026-12-08): wave 1's preflight corrections written in
+(chunks 1, 2, 4 and 5: atoms, the rules-test fixtures, the capture atom
+IDs). v3: the owner's last rulings written in: one
 platform and no ARM (chunk 3 dropped, chunk 2 reshaped), the
 development container (chunk 1), the game image (new chunk 32, wave 9),
 base images vetted (G8); writes in spec D74–D76. v2, which wrote in
@@ -199,7 +201,10 @@ set (simulation, presentation or neither) and the dependency direction
 (MS §5.1); the Makefile targets; the CLI's command table (one file per
 command under `internal/cli/`, registered in `commands.go`, exit
 statuses 0, 1, 2); the CI jobs; the development container and
-`check-env`'s pins (MS §5.5, §5.6).
+`check-env`'s pins (MS §5.5, §5.6). Captured as `module_internal_packages`,
+`specification_package_dependencies`, `specification_make_targets`,
+`specification_toolchain_pins`, `specification_development_container`,
+`specification_ci_jobs`, `module_cli_commands`.
 
 - Goal: an empty, buildable module pinned to Go 1.27 and to
   linux/amd64 at `GOAMD64=v1`, the `archgm` binary with `version`, the
@@ -225,7 +230,9 @@ statuses 0, 1, 2); the CI jobs; the development container and
   (sessions are not games, read `specs/README.md` first, build and test
   through `make` on the host, the devcontainer describing the toolchain,
   generated files never edited by hand; the list itself grows with the
-  chunks that generate). Out: `golden`, `bench`, `whole-game` targets
+  chunks that generate), added beside the existing `## Words`,
+  `## Declared intent` and `## Dependency security` sections, which it
+  leaves intact. Out: `golden`, `bench`, `whole-game` targets
   (chunks 18, 16, 23); `whole-game.yml` (chunk 23); the platform
   constraint and the lint's build at `GOAMD64=v3` (chunk 2); the game
   image (chunk 32); any game code.
@@ -244,11 +251,12 @@ statuses 0, 1, 2); the CI jobs; the development container and
   [17.3](master-spec.md#173-what-done-means-for-a-change); items 5, 6
   (their CI part), 24 (the development container).
 - Atoms: `vision_arch_gm`, `contract_arch_gm`, `req_quality`,
-  `req_development_environment`,
+  `req_development_environment`, `req_headless_tools`,
+  `req_generated_references`,
   `rule_targeted_tests_every_push`, `rule_ci_never_gated_on_wall_clock`,
   `rule_change_definition_of_done`, `rule_one_engine_one_binary`.
-- Revisions: the development environment's atom from spec D75, if the
-  ingestion (G2's follow-up) has created it by then.
+- Revisions: none (`req_development_environment`, from spec D75, already
+  exists).
 - Done when:
   - `make build` produces `bin/archgm`; `archgm version` prints the
     engine and API versions; an unknown command exits 2 with usage;
@@ -276,7 +284,8 @@ test and its two package sets, which each new simulation or
 presentation package's chunk extends); `rng`'s streams (keyed by string, `seed XOR
 FNV-1a-64(key)`, SplitMix64 seeding, Lemire's bounded draw); `money`'s
 representation (micro-units in `int64`, exact decimal parsing, display,
-the range constants).
+the range constants). Captured as `module_detmath`,
+`specification_determinism_rules_test`, `module_rng`, `module_money`.
 
 - Goal: the three leaf packages every model computes with, exact and
   deterministic on the supported platform, and the guards of MS §6.5.
@@ -311,7 +320,9 @@ the range constants).
   [17.1](master-spec.md#171-test-layers); items 4, 5.
 - Atoms: `vision_arch_gm`, `contract_arch_gm`,
   `req_deterministic_simulation`, `rule_seeded_random_streams`,
-  `rule_money_exact_micro_units`, `rule_single_currency_label`.
+  `rule_money_exact_micro_units`, `rule_single_currency_label`,
+  `rule_hosting_prorated_to_the_second`, `req_scenario_values`,
+  `rule_targeted_tests_every_push`.
 - Revisions: none.
 - Done when:
   - `Exp` is within one unit in the last place of `math.Exp` over a
@@ -320,9 +331,9 @@ the range constants).
   - a build at `GOAMD64=v3`, or for `GOARCH=arm64`, fails with the
     requirement's message, and `make lint` runs that check;
   - the rules test flags a fixture for each thing it refuses (a
-    `math/rand` import, a `math.Exp` call, a `go` statement and a
-    `time.Now` call in a simulation package) and passes the three
-    packages;
+    `math/rand`, a `math/rand/v2` and an `unsafe` import, a `math.Exp`
+    call, and, in a simulation package, a `go` statement and a
+    `time.Now` call) and passes the three packages;
   - the PRNG matches its fixed vectors; Lemire's bounds hold;
   - money parsing refuses a seventh decimal, an exponent and an
     out-of-range amount; pro-rating is exact to the micro-unit over 28-,
@@ -348,7 +359,8 @@ Architecture capture: W1-d: the registry entry contract (MS §10.5,
 items 1 to 4): a unique name, a typed parameter specification (type,
 unit, range, default, required), the implementation behind each
 registry's Go interface, the documentation fields; the "unknown …; this
-engine knows: …" error.
+engine knows: …" error. Captured as `module_registry`,
+`entity_parameter_specification`.
 
 - Goal: every type a scenario can name is a registry entry with its
   parameters and documentation, so the schema and the agents'
@@ -369,7 +381,8 @@ engine knows: …" error.
   `rule_registry_entry_contract`,
   `rule_incompatible_change_means_new_entry`,
   `rule_segment_traits_are_models`,
-  `rule_unknown_rejected_with_known_list`.
+  `rule_unknown_rejected_with_known_list`, `req_scenario_values`,
+  `rule_scenario_schema_generated`, `req_generated_references`.
 - Revisions: none.
 - Done when:
   - a parameter block is checked against its specification (each type,
@@ -386,7 +399,8 @@ Wave: 1
 Depends on: 1
 Architecture capture: W1-e: the reader's output (the YAML node tree,
 each node with its line and its path) that the scenario decoder
-consumes, and the limits it enforces before any decoding.
+consumes, and the limits it enforces before any decoding. Captured as
+`api_strict_yaml_reader`.
 
 - Goal: untrusted YAML is bounded and reduced to the safe subset before
   anything decodes it.
