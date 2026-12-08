@@ -1,0 +1,286 @@
+// Package validate is archgm validate's engine (MS §12): stages 1 to 3 as
+// the scenario loader reports them, then stages 4 to 7, which run the
+// loaded scenario through sim with no player action and judge what the
+// runs show, and the report of it all. It imports scenario, registry, sim,
+// money and version, never session or anything above it.
+package validate
+
+// @spec-link [[module_validate]]
+// @spec-link [[req_validator]]
+// @spec-link [[rule_felt_or_unnoticed_by_ablation]]
+// @spec-link [[rule_event_declares_felt_or_unnoticed]]
+
+import (
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim"
+)
+
+// The run stages (MS §12.1), after the loader's three file stages.
+const (
+	StageRuns        = 4 // the idle and healthy runs
+	StageEvents      = 5 // every event fires, with effect
+	StageFelt        = 6 // each event felt or unnoticed, as declared
+	StageDeterminism = 7 // the idle run, repeated, ends on the same state hash
+)
+
+// The finding codes of stages 4 to 7. A code, once given, is never reused
+// for another rule.
+const (
+	CodeEngineError       = "engine_error"         // a run stopped on a NaN, an infinity or a broken invariant
+	CodeEventAfterEnd     = "event_after_end"      // an event not fired when the idle run ended
+	CodeEventWithout      = "event_without_effect" // an event fired without effect in the idle run
+	CodeFeltUnnoticed     = "felt_event_unnoticed" // declared felt, measured unnoticed
+	CodeUnnoticedFelt     = "unnoticed_event_felt" // declared unnoticed, measured felt
+	CodeBarelyFelt        = "event_barely_felt"    // neither felt nor unnoticed
+	CodeNotDeterministic  = "not_deterministic"    // the idle run, repeated, ended on another state hash
+	expectFelt            = "felt"
+	expectUnnoticed       = "unnoticed"
+	feltSatisfactionDelta = 0.01 // the satisfaction difference that is felt (MS §12.2)
+)
+
+// game is what validate reads of a run: sim.Game's surface (api_game_reads).
+type game interface {
+	// step runs up to n ticks, stopping early when the game ends; no player
+	// acts and no alert rule is set, so nothing else stops it.
+	step(n int64) error
+	Tick() int64
+	EndTick() int64
+	Ended() bool
+	Events() []sim.EventStatus
+	Objectives() []sim.ObjectiveResult
+	Result() (sim.Result, bool)
+	Hash() string
+	Lookup(name string) (int, bool)
+	Value(i int) sim.Value
+}
+
+// newGame builds a run; the tests replace it.
+var newGame = func(s *scenario.Scenario, set *registry.Set, opt sim.Options) (game, error) {
+	g, err := sim.New(s, set, opt)
+	if err != nil {
+		return nil, err
+	}
+	return simGame{g}, nil
+}
+
+// simGame is a sim.Game as a run.
+type simGame struct{ *sim.Game }
+
+func (g simGame) step(n int64) error {
+	_, err := g.Step(n, false)
+	return err
+}
+
+// Outcome is what validating a scenario found: the findings of the last
+// stage run, and, once the runs have passed, what they measured.
+type Outcome struct {
+	// Scenario is the loaded scenario, nil when stages 1 to 3 refused it;
+	// Hash is its scenario hash.
+	Scenario *scenario.Scenario
+	Hash     string
+	// Stage is the last stage run: 7 when the scenario is valid.
+	Stage int
+	// Findings are the last stage's, in its order; none when valid.
+	Findings scenario.Findings
+	// Idle and Healthy are the two runs of stage 4, set once it passed.
+	Idle, Healthy *Run
+	// Events are each event's measurements, in file order, set once stage
+	// 6 has measured them all.
+	Events []EventResult
+	// Facts are the segment parameters the measures and warnings read.
+	Facts []SegmentFacts
+}
+
+// Valid reports whether every stage passed.
+func (o *Outcome) Valid() bool {
+	return o.Scenario != nil && o.Stage == StageDeterminism && len(o.Findings) == 0
+}
+
+// SegmentFacts are a segment's parameters the validator reads, from its
+// kind and trait models.
+type SegmentFacts struct {
+	ID             string
+	UTCOffset      int // minutes east of UTC
+	Adequacy       float64
+	ApdexT         time.Duration
+	ChurnThreshold float64
+}
+
+// File validates the scenario file at path: as JSON when its name ends in
+// .json, and as its folder's scenario when it is named scenario.yaml. An
+// error is an I/O error; a refused scenario is an Outcome with findings.
+func File(set *registry.Set, path string) (*Outcome, error) {
+	s, err := scenario.LoadFile(set, path)
+	var fs scenario.Findings
+	if errors.As(err, &fs) {
+		return &Outcome{Stage: fs.Stage(), Findings: fs}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return Scenario(set, s)
+}
+
+// Scenario runs stages 4 to 7 on a scenario the loader accepted against
+// set. An error is a scenario the engine cannot describe, which is a bug.
+func Scenario(set *registry.Set, s *scenario.Scenario) (*Outcome, error) {
+	hash, err := scenario.Hash(set, s)
+	if err != nil {
+		return nil, err
+	}
+	facts, err := segmentFacts(set, s)
+	if err != nil {
+		return nil, err
+	}
+	o := &Outcome{Scenario: s, Hash: hash, Facts: facts}
+	v := &validator{set: set, s: s, o: o}
+	v.stages()
+	return o, nil
+}
+
+type validator struct {
+	set *registry.Set
+	s   *scenario.Scenario
+	o   *Outcome
+}
+
+func (v *validator) stages() {
+	o := v.o
+	o.Stage = StageRuns
+	idle, f := v.record(runIdle, nil, watchIdle)
+	if f != nil {
+		o.Findings = append(o.Findings, *f)
+	}
+	all := make([]int, len(v.s.Events))
+	for i := range all {
+		all[i] = i
+	}
+	healthy, f := v.record(runHealthy, all, watchHealthy)
+	if f != nil {
+		o.Findings = append(o.Findings, *f)
+	}
+	if o.Findings != nil {
+		return
+	}
+	o.Idle, o.Healthy = idle, healthy
+
+	o.Stage = StageEvents
+	if o.Findings = v.fired(idle); o.Findings != nil {
+		return
+	}
+
+	o.Stage = StageFelt
+	o.Events, o.Findings = v.ablations(idle)
+	if o.Findings != nil {
+		o.Events = nil
+		return
+	}
+
+	o.Stage = StageDeterminism
+	if f := v.repeat(idle); f != nil {
+		o.Findings, o.Events = scenario.Findings{*f}, nil
+	}
+}
+
+// fired is stage 5: in the idle run, each event fired, and with effect.
+func (v *validator) fired(idle *Run) scenario.Findings {
+	var fs scenario.Findings
+	for i, e := range idle.Events {
+		path := fmt.Sprintf("events[%d]", i)
+		switch e.Outcome {
+		case sim.EventNotFired:
+			fs = append(fs, finding(StageEvents, CodeEventAfterEnd, path, fmt.Sprintf(
+				"the %s %s is due at %s, and the idle run ended at %s (%s) before it fired",
+				e.Kind, e.ID, v.when(e.Tick), v.when(idle.End), idle.Result.Reason)))
+		case sim.EventFiredWithoutEffect:
+			fs = append(fs, finding(StageEvents, CodeEventWithout, path, fmt.Sprintf(
+				"the %s %s fired at %s without effect: its target %s was not in a state it acts on",
+				e.Kind, e.ID, v.when(e.Tick), e.Target)))
+		}
+	}
+	return fs
+}
+
+// repeat is stage 7: the idle run, run again, ends on the same state hash.
+func (v *validator) repeat(idle *Run) *scenario.Finding {
+	g, err := newGame(v.s, v.set, sim.Options{})
+	if err != nil {
+		f := engineError(StageDeterminism, runRepeat, err)
+		return &f
+	}
+	if err := g.step(g.EndTick()); err != nil {
+		f := engineError(StageDeterminism, runRepeat, err)
+		return &f
+	}
+	if h := g.Hash(); h != idle.Hash {
+		f := finding(StageDeterminism, CodeNotDeterministic, "", fmt.Sprintf(
+			"the idle run, run again, ended at tick %d on state %s; the first ended at tick %d on state %s",
+			g.Tick(), h, idle.End, idle.Hash))
+		return &f
+	}
+	return nil
+}
+
+// segmentFacts reads each segment's parameters through its kind and trait
+// models, and the churn threshold by its parameter's name, as stage 3 does.
+func segmentFacts(set *registry.Set, s *scenario.Scenario) ([]SegmentFacts, error) {
+	var out []SegmentFacts
+	for _, sg := range s.Customers.Segments {
+		kind, err := set.SegmentKinds.Lookup(sg.Kind)
+		if err != nil {
+			return nil, fmt.Errorf("validate: segment %s: %w", sg.ID, err)
+		}
+		f := SegmentFacts{ID: sg.ID, UTCOffset: kind.Impl.Segment(sg.Params).UTCOffset}
+		for _, tr := range sg.Traits {
+			e, err := set.TraitModel(sg.Kind, tr.Trait, tr.Model)
+			if err != nil {
+				return nil, fmt.Errorf("validate: segment %s: %w", sg.ID, err)
+			}
+			switch impl := e.Impl.(type) {
+			case registry.SatisfactionModel:
+				_, f.Adequacy = impl.Satisfaction(tr.Params)
+			case registry.JourneyModel:
+				f.ApdexT = impl.Journey(tr.Params).ApdexT
+			case registry.ChurnModel:
+				f.ChurnThreshold = tr.Params[paramChurnThreshold].Decimal
+			}
+		}
+		out = append(out, f)
+	}
+	return out, nil
+}
+
+// paramChurnThreshold is the churn models' threshold parameter, θ.
+const paramChurnThreshold = "threshold"
+
+// when writes tick t as an instant in UTC and in the first segment's local
+// time.
+func (v *validator) when(t int64) string { return When(v.s, v.o.Facts, t) }
+
+// When writes tick t of scenario s as an instant in UTC and in the first
+// segment's local time: 2027-01-20T08:58:00Z (09:58 local).
+func When(s *scenario.Scenario, facts []SegmentFacts, t int64) string {
+	at := s.Start.Add(time.Duration(t) * time.Second).UTC()
+	text := at.Format(time.RFC3339)
+	if len(facts) > 0 {
+		local := at.In(time.FixedZone("", facts[0].UTCOffset*60))
+		text += fmt.Sprintf(" (%s local)", local.Format("Mon 15:04"))
+	}
+	return text
+}
+
+func finding(stage int, code, path, msg string) scenario.Finding {
+	return scenario.Finding{Stage: stage, Code: code, Path: path, Message: msg}
+}
+
+// engineError is a run that could not be built or stopped on an error, at
+// the stage that ran it: the error names the tick, the layer and the
+// quantity.
+func engineError(stage int, run string, err error) scenario.Finding {
+	return finding(stage, CodeEngineError, "", fmt.Sprintf("the %s run: %v", run, err))
+}

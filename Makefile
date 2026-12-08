@@ -59,3 +59,5 @@ generate: check-env
 	mv schema/scenario-v1.schema.json.tmp schema/scenario-v1.schema.json
 	go run ./cmd/archgm schema save > schema/save-v1.schema.json.tmp
 	mv schema/save-v1.schema.json.tmp schema/save-v1.schema.json
+	go run ./cmd/archgm schema validation-report > schema/validation-report-v1.schema.json.tmp
+	mv schema/validation-report-v1.schema.json.tmp schema/validation-report-v1.schema.json
