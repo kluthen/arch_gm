@@ -26,8 +26,10 @@ needs the player now, or something decorative that says so.
 ## Decorative Dots
 
 - **Fixed tempo.** Dots travel along a line at `--flow-dot-speed` pixels
-  per real second, spaced `--flow-dot-gap` apart, radius `--flow-dot-r`.
-  These never change with the game speed: at x10,000 the dots move as at
+  per real second, spaced `--flow-dot-gap` apart, radius `--flow-dot-r`,
+  in the map drawing's units: when the map scales down to fit, they
+  scale with it, so the dots keep their place on the drawing. These
+  never change with the game speed: at x10,000 the dots move as at
   x1. The clock and the speed control carry the speed; dots that sped up
   would claim the rate of requests rose, which nothing in v0.2 measures.
 - **Neutral colour.** `--color-flow-decor`, never a state hue: teal dots

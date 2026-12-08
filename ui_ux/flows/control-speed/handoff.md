@@ -42,8 +42,9 @@ flowchart TD
   sends `PUT speed {speed: n}`. Activating the pressed one sends
   nothing.
 - **While sending.** The whole `.seg-control` has `aria-busy="true"`
-  until the answer; a second activation meanwhile is ignored (no second
-  send).
+  until the answer, and the option sent has `data-sending="true"` (a
+  trailing "…", ui_common.css 4.2); a second activation meanwhile is
+  ignored (no second send).
 - **Accepted.** The pressed option follows the target the server
   reports (the answer, then the `speed` message and frames); the UI
   never presses an option the server did not confirm.
@@ -61,15 +62,21 @@ flowchart TD
   run-until popover under it (`.popover`, `role="dialog"`,
   `aria-labelledby` its heading); `aria-expanded="true"` while open. It
   is pressed while the target is run until.
-- **Popover heading.** `h3` "Run until", its words a `.term` (the
-  glossary's "run until"). It labels the popover and the bound choice.
-- **Popover text.** First line: "As fast as this computer allows, until
-  an alert fires or the bound is reached. Then back to x1."
-- **Bound choice.** A `fieldset` with no legend, `aria-labelledby` the
-  popover heading, of two radios:
+- **Popover layout.** The popover's content is one `.stack`: heading,
+  text, bound choice, fields, error, then a `.cluster` of Run and
+  Cancel (ui_common.css 4.15, popover parts).
+- **Popover heading.** `h3.popover-title` "Run until", its words a
+  `.term` (the glossary's "run until"). It labels the popover and the
+  bound choice.
+- **Popover text.** A `p`, first line: "As fast as this computer
+  allows, until an alert fires or the bound is reached. Then back to
+  x1."
+- **Bound choice.** A `fieldset.stack` with no legend,
+  `aria-labelledby` the popover heading, of two radios, each a
+  `label.choice` holding its native radio and its words:
   - **End of the month.** "The end of the month", checked by default.
   - **Chosen instant.** "A chosen instant". Choosing it shows two
-    `.field`s side by side: "Date (UTC)" (`.input`, `type="date"`) and
+    `.field`s side by side in a `.cluster`: "Date (UTC)" (`.input`, `type="date"`) and
     "Time (UTC)" (`.input`, `type="time"`, to the minute), with the
     `.field-hint` "Before the game's end, Mon 2027-02-15 · 00:00 UTC."
     Both start on the current game date and the next whole hour.
@@ -108,16 +115,24 @@ hold; it does not decide them.
 
 - **Held options.** "x10", "x100", "x1000", "x10,000" and "Run until"
   get `data-held="true"` and `aria-disabled="true"`, and stay
-  focusable. Their accessible description is "Held at x1 by a firing
-  alert." "x1" stays pressed and is never held.
+  focusable; they are hatched with an amber edge, and carry no glyph
+  of their own (the reason line beside them says "‖ Held" in words).
+  Their accessible description is "Held at x1 by a firing alert." "x1"
+  stays pressed and is never held.
+- **Held while reconnecting.** While reconnecting, a held option keeps
+  its held marks (the hold is still the server's last word), its
+  description becomes "Reconnecting…" as every control's, and
+  activating it does nothing: the held explanation does not open.
 - **Held explanation.** Activating a held option opens a `.popover`
   (`role="dialog"`, labelled by its heading) anchored to the control,
   instead of sending:
-  - **Heading.** "Speed held at x1"; the word "held" is a `.term`.
-  - **Text.** "A firing alert holds the speed at x1 until you
+  - **Layout.** One `.stack`: heading, text, the rows, then See rules.
+  - **Heading.** `h3.popover-title` "Speed held at x1"; the word "held"
+    is a `.term`.
+  - **Text.** A `p`: "A firing alert holds the speed at x1 until you
     acknowledge it, delete its rule, or it resolves. Acknowledging does
     not change the speed: choose one afterwards."
-  - **Holding alerts.** One row per holding alert: "▲" + the rule id
+  - **Holding alerts.** One `div.popover-row` per holding alert: "▲" + the rule id
     (`.data`, bold), the condition in words (as in the alert strip),
     "fired 14:12:00 UTC", and "Acknowledge" (`.btn .btn-alert
     .btn-sm`), which behaves as the alert strip's Acknowledge.

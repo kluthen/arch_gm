@@ -38,7 +38,9 @@
    - Hit targets (2.5.8): at least --hit-min (24 px) square; standard
      controls are --hit-std (32 px) high.
    - Glyphs: ok ●, warning ▲ (alert) / △ (notice), critical ◆, info ○,
-     no data and not monitored ⊘, locked ⋯, held ‖.
+     no data and not monitored ⊘, locked ⋯, held ‖. △ also marks an
+     acknowledged alert; a warning notice's chip always carries its word
+     ("△ WARNING"), so the two never meet without words.
    ========================================================================== */
 
 
@@ -156,10 +158,24 @@
   --prose-w: 68ch;            /* reading measure for the briefing */
 
   --map-box-w: 208px;
-  --map-col-gap: 112px;       /* between journey columns */
+  --map-col-gap: 120px;       /* between journey columns: holds a line's
+                                 "⊘ not monitored" tag with --space-2
+                                 clear on each side, in every range and
+                                 display mode */
   --map-row-gap: 32px;        /* between boxes in one column */
   --map-pad: 48px;
   --map-scale-min: 0.75;      /* the map scales down to fit, never below */
+  /* A map node's inner geometry (5.1). Units are the drawing's. */
+  --map-node-pad: var(--space-3);   /* inner padding, all sides */
+  --map-head-h: calc(var(--text-xs) * var(--leading-tight) + 2 * var(--space-2)); /* box header band */
+  --map-focus-offset: var(--space-1);      /* focus ring outside the node */
+  --map-attention-offset: 3px;             /* attention outline outside the box,
+                                              clear of its 2px alert edge */
+  --map-select-offset: var(--space-2);     /* selection brackets outside the box */
+  --map-select-arm: var(--space-4);        /* each bracket's arm length */
+  --map-tag-lift: var(--space-1);          /* line tag's bottom above its line */
+  --speed-reason-w: 28ch;     /* the top bar's reason line, then truncated */
+  --topbar-title-min: 6ch;    /* the title button never folds below this */
 
   --gauge-h: 6px;
   --whisker-h: 2px;
@@ -201,7 +217,7 @@
   --tip-delay: 300ms;         /* hover delay before a term tip opens */
   --tip-close-delay: 300ms;   /* grace after the pointer leaves term or tip */
 
-  --flow-dot-speed: 40;       /* px per real second, fixed: never follows
+  --flow-dot-speed: 40;       /* drawing px per real second, fixed: never follows
                                  game speed */
   --flow-dot-gap: 28px;       /* spacing between decorative dots */
   --flow-dot-r: 2px;
@@ -218,7 +234,6 @@
   :root {
     --rail-w: 360px;
     --map-box-w: 192px;
-    --map-col-gap: 88px;
     --drawer-w: 440px;
   }
 }
@@ -271,7 +286,7 @@
   --alert-row-h: 52px;
   --rail-w: 440px;
   --map-box-w: 248px;
-  --map-col-gap: 96px;
+  --map-col-gap: 144px;                   /* holds the larger line tag */
   --gauge-h: 10px;
   --whisker-h: 3px;
   --chart-h: 120px;
@@ -281,7 +296,6 @@
   :root[data-display="projection"] {
     --rail-w: 400px;
     --map-box-w: 224px;
-    --map-col-gap: 72px;
   }
 }
 
@@ -312,6 +326,18 @@ html, body {
 body { min-width: var(--bp-min); }   /* below bp-min the page scrolls */
 *, *::before, *::after { box-sizing: border-box; }
 
+/* The reset the screens assume. It matches Tailwind's preflight on these
+   points, so the screens look the same with or without it: no element
+   brings a browser margin or size of its own; a heading takes its size
+   from its class; a list has no marker unless it is .list-numbered.  */
+h1, h2, h3, h4, h5, h6, p, ol, ul, dl, dd, figure, blockquote, form, fieldset { margin: 0; }
+h1, h2, h3, h4, h5, h6 { font-size: inherit; font-weight: inherit; }
+ol, ul { list-style: none; padding: 0; }
+fieldset { padding: 0; border: 0; min-width: 0; }
+legend { padding: 0; }
+table { border-collapse: collapse; }
+caption { text-align: left; }
+
 /* Every number, id, condition and code-like label. */
 .data { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 .caps { text-transform: uppercase; letter-spacing: var(--tracking-caps); font-size: var(--text-xs); font-weight: var(--weight-bold); }
@@ -324,8 +350,30 @@ body { min-width: var(--bp-min); }   /* below bp-min the page scrolls */
 .text-warn { color: var(--color-warn); }
 .text-crit { color: var(--color-crit); }
 
+/* Text sizes, for an element whose handoff names a size and no
+   component (an objective's words, the map key, a status line). */
+.text-xs { font-size: var(--text-xs); }
+.text-sm { font-size: var(--text-sm); }
+.text-md { font-size: var(--text-md); }
+.text-lg { font-size: var(--text-lg); }
+.bold { font-weight: var(--weight-bold); }
+/* One line, never broken (an id, a time, a glyph and its word). */
+.nowrap { white-space: nowrap; }
+/* One line, cut with an ellipsis; the full text stays in the DOM (and
+   so in the accessible name) and, where the handoff says, in a .tip. */
+.truncate { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Plain text whose line breaks are kept (the briefing's opening). */
+.pre-line { white-space: pre-line; }
+/* A list that shows its numbers (objectives, on every screen). Its items
+   stay list items: a row layout goes inside the li, never on it. */
+.list-numbered { list-style: decimal; padding-left: var(--space-6); }
+.list-numbered > li { padding-left: var(--space-1); }
+.list-numbered > li::marker { font-family: var(--font-data); color: var(--color-ink-2); }
+
 /* Page and section titles on home, briefing and result. */
 .page-title { margin: 0; font-size: var(--text-xl); font-weight: var(--weight-bold); line-height: var(--leading-tight); color: var(--color-ink-1); }
+/* Section titles: home's scenario rows, a drawer's heading and the
+   briefing drawer's title, a segment's label in the Customers tab. */
 .section-title { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-bold); color: var(--color-ink-1); }
 
 /* Running text: the briefing. */
@@ -365,6 +413,14 @@ a, .link {
 a:hover, .link:hover { color: var(--color-ink-1); }
 /* A button drawn as a link ("Read the briefing" in a notice). */
 button.link { font: inherit; background: none; border: 0; padding: 0; }
+
+/* A part's own Loading and Error lines (a journal, a listing, a page's
+   section, a rail tab's list). .loading-line: "Loading…" in ink-2, shown
+   after --skeleton-label-after. .load-error: the words in ink-1, then its
+   "Try again" (.btn or .btn-sm) on the same line, wrapping under the
+   words when the line is short. No glyph: .field-error is for refusals. */
+.loading-line { padding: var(--space-4); color: var(--color-ink-2); font-size: var(--text-md); }
+.load-error { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-4); color: var(--color-ink-1); font-size: var(--text-md); }
 
 
 /* --------------------------------------------------------------------------
@@ -423,6 +479,8 @@ button.link { font: inherit; background: none; border: 0; padding: 0; }
 .stack { display: flex; flex-direction: column; gap: var(--space-2); }
 .stack-lg { display: flex; flex-direction: column; gap: var(--space-4); }
 .spread { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+/* The rail summary's 2x2 grid of stats. */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1) var(--space-2); }
 
 
 /* --------------------------------------------------------------------------
@@ -461,6 +519,7 @@ button.link { font: inherit; background: none; border: 0; padding: 0; }
 .btn[aria-busy="true"] { cursor: progress; }
 .btn[aria-busy="true"]::after { content: "…"; }
 .btn-sm { min-height: var(--hit-min); padding: 0 var(--space-2); font-size: var(--text-sm); }
+.btn { white-space: nowrap; }   /* a label never breaks; rows wrap around it */
 /* Pressed (a toggle button, [aria-pressed="true"]): raised background,
    ink-1 edge and text, and a "✓" before the label, so the state shows
    without colour. Unpressed toggles show an empty slot of the same
@@ -494,9 +553,14 @@ a.btn-danger:hover { color: var(--color-crit); }
 /* ---- 4.2 Segmented control (the speed ladder) --------------------------
    States: default, hover, focus-visible, active, pressed
    ([aria-pressed="true"]: inverted), held ([data-held="true"]: aria-
-   disabled, hatched amber edge and the ‖ glyph; activating it opens the
+   disabled, hatched, with an amber edge; activating it opens the
    held explanation instead of sending), disabled ([aria-disabled="true"]
-   while reconnecting).                                                 */
+   while reconnecting; a held option keeps its held marks then, and does
+   nothing), sending ([aria-busy="true"] on .seg-control: progress cursor,
+   and the option sent, [data-sending="true"], a trailing "…").
+   A held option carries no glyph of its own: the hatch and the amber
+   edge mark it, the reason line beside the control says "‖ Held" or
+   "‖ Dropped" in words, and its description says why.                */
 .seg-control {
   display: inline-flex;
   border: var(--stroke-hair) solid var(--color-edge);
@@ -521,15 +585,19 @@ a.btn-danger:hover { color: var(--color-crit); }
   box-shadow: inset 0 -2px 0 var(--color-warn);
   cursor: help;
 }
+
 .seg-option[aria-disabled="true"]:not([data-held="true"]) { color: var(--color-ink-disabled); cursor: not-allowed; }
+
+.seg-control[aria-busy="true"] .seg-option { cursor: progress; }
+.seg-option[data-sending="true"]::after { content: "…"; }
 .seg-option:focus-visible { outline-offset: calc(-1 * var(--focus-ring-w) - 1px); }
 /* View switch ("Rules | Log", chart ranges): the segmented control in the
    UI face, not the data face. Same states as .seg-option.              */
 .view-switch .seg-option { font-family: var(--font-ui); font-size: var(--text-sm); min-width: 0; }
 
 /* ---- 4.2b List row (alert rules, other stacked records) ---------------
-   States: default, hover ([data-interactive="true"] only), busy
-   ([aria-busy="true"]: its actions show their own busy state).        */
+   States: default, hover ([data-interactive="true"] only), busy (its
+   action's own [aria-busy] on the button; the row itself is not marked). */
 .list-row { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) var(--space-4); border-bottom: var(--stroke-hair) solid var(--color-rule); }
 .list-row[data-interactive="true"]:hover { background: var(--color-raised); }
 .list-row-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
@@ -562,9 +630,10 @@ a.btn-danger:hover { color: var(--color-crit); }
    States: one per variant; static, not interactive. The markup always
    puts a glyph and a word inside: "● MET", "▲ FIRING", "◆ FAILED".
    Outline chips (default) are the game's; the solid .chip-alert is the
-   player's firing alert and appears nowhere else.                      */
+   player's firing alert and appears nowhere else. A chip keeps its own
+   width in a column (.stack) as in a row.                             */
 .chip {
-  display: inline-flex; align-items: center; gap: var(--space-1);
+  display: inline-flex; align-items: center; gap: var(--space-1); width: fit-content;
   padding: 1px var(--space-2);
   font-family: var(--font-data); font-size: var(--text-xs); font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-caps); text-transform: uppercase; white-space: nowrap;
@@ -596,16 +665,13 @@ a.btn-danger:hover { color: var(--color-crit); }
 .panel-figure { font-family: var(--font-data); font-size: var(--text-lg); color: var(--color-ink-1); letter-spacing: 0; text-transform: none; font-weight: var(--weight-medium); }
 
 /* ---- 4.6 Stat (a labelled figure) --------------------------------------
-   States: default; interactive (.stat as a <button>): hover,
-   focus-visible, active; stale ([data-stale="true"]: ink-2 value and the
-   word "last known" in its label).                                     */
-.stat { display: flex; flex-direction: column; gap: 2px; text-align: left; background: transparent; border: 0; padding: var(--space-1) var(--space-2); color: inherit; font: inherit; border-radius: var(--radius-sm); }
+   States: default; stale ([data-stale="true"]: ink-2 value and the
+   word "last known" in its label). A stat is a figure, never a button:
+   its label's .term is what takes hover and focus.                    */
+.stat { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: var(--space-1) var(--space-2); }
 .stat-label { font-size: var(--text-xs); color: var(--color-ink-3); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
 .stat-value { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: var(--text-xl); line-height: var(--leading-tight); color: var(--color-ink-1); }
 .stat-sub { font-family: var(--font-data); font-size: var(--text-sm); color: var(--color-ink-2); }
-button.stat { cursor: pointer; }
-button.stat:hover { background: var(--color-raised); }
-button.stat:active { background: var(--color-track); }
 .stat[data-stale="true"] .stat-value { color: var(--color-ink-2); }
 .stat-lg .stat-value { font-size: var(--text-display); }   /* result figures */
 .panel-figure[data-stale="true"] { color: var(--color-ink-2); }
@@ -622,7 +688,9 @@ button.stat:active { background: var(--color-track); }
    with a new sample reports no-data minutes inside a valued span).
    The fill runs 0 to last; the whisker under the track runs min to max of
    the last frame with a new sample, with end ticks.                    */
-.gauge { display: grid; grid-template-columns: 3.5em minmax(0, 1fr) 5.5em; align-items: center; gap: var(--space-2); font-family: var(--font-data); font-size: var(--text-sm); }
+/* The value column grows to its text (a bold "⊘ no data" in a narrow
+   box), the track giving way down to --space-8.                       */
+.gauge { display: grid; grid-template-columns: 3.5em minmax(var(--space-8), 1fr) minmax(5.5em, max-content); align-items: center; gap: var(--space-2); font-family: var(--font-data); font-size: var(--text-sm); }
 .gauge-label { color: var(--color-ink-3); text-transform: uppercase; font-size: var(--text-xs); letter-spacing: var(--tracking-caps); }
 .gauge-track { position: relative; height: calc(var(--gauge-h) + var(--whisker-h) + 3px); }
 .gauge-track::before { content: ""; position: absolute; inset: 0 0 auto 0; height: var(--gauge-h); background: var(--color-track); }
@@ -690,6 +758,19 @@ button.stat:active { background: var(--color-track); }
 .data-table tr[aria-selected="true"] td, .data-table tr[data-selected="true"] td { background: var(--color-raised); color: var(--color-ink-1); }
 .data-table tr[aria-selected="true"] td:first-child, .data-table tr[data-selected="true"] td:first-child { box-shadow: inset var(--stroke-select) 0 0 var(--color-select); }
 .data-table tr:focus-visible { outline-offset: calc(-1 * var(--focus-ring-w)); }
+/* A row label (th scope="row", the result's customers table): a body
+   cell's case and size, in ink-1, not a column head's caps.           */
+.data-table th[scope="row"] { font-size: var(--text-sm); font-weight: var(--weight-regular); letter-spacing: 0; text-transform: none; color: var(--color-ink-1); }
+/* A visible caption ("Hosting"): left, above the table, as a small head. */
+.data-table caption { caption-side: top; padding: 0 0 var(--space-1); font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-ink-1); }
+
+/* Facts: a dl of label and value pairs in two columns (a box's specs, a
+   segment's price and local time, the overdraft). dt is the label in
+   ink-3, dd the value in ink-1; the dl carries .data when its values
+   are data.                                                           */
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-4); font-size: var(--text-sm); }
+.facts dt { color: var(--color-ink-3); font-family: var(--font-ui); }
+.facts dd { color: var(--color-ink-1); }
 
 /* The share bar under the cost rows: one segment per box, the selected
    box's segment in the select colour.                                  */
@@ -723,6 +804,13 @@ button.stat:active { background: var(--color-track); }
   border-radius: var(--radius-md); box-shadow: var(--shadow-overlay);
 }
 .tip-term { font-weight: var(--weight-bold); display: block; margin-bottom: var(--space-1); }
+.tip-note { display: block; margin-top: var(--space-1); color: var(--color-ink-2); }
+
+/* The glossary drawer's list: each term (dt, bold, ink-1) over its
+   definition (dd, ink-2), a --space-3 gap between entries.            */
+.term-list { display: flex; flex-direction: column; }
+.term-list dt { font-weight: var(--weight-bold); color: var(--color-ink-1); }
+.term-list dd { margin: 0 0 var(--space-3); color: var(--color-ink-2); }
 
 /* ---- 4.12 Banner (watching, ended, connection) -------------------------
    States: .banner-info (watching, game left), .banner-ended (ended),
@@ -749,18 +837,27 @@ button.stat:active { background: var(--color-track); }
    in over --dur-base, then the attention animation of motion.md runs
    --attention-cycles times and stops), row busy (its Acknowledge
    [aria-busy]). Reduced motion: no slide, no attention animation.      */
+/* One line per row, at every width and in both display modes: every part
+   keeps its width and the condition (.alert-row-condition: its words,
+   then its raw form) takes what is left, cut with an ellipsis. A refusal
+   (.field-error) is the row's second line. In the dialog's alert slot,
+   narrower, the parts wrap instead (4.15).                            */
 .alert-strip { background: var(--color-panel); border-bottom: var(--stroke-hair) solid var(--color-rule); }
 .alert-row {
-  display: flex; align-items: center; gap: var(--space-3);
-  min-height: var(--alert-row-h); padding: 0 var(--space-4);
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3);
+  min-height: var(--alert-row-h); padding: var(--space-1) var(--space-4);
   font-family: var(--font-data); font-size: var(--text-sm);
   background: var(--color-warn-tint);
   border-left: 6px solid var(--color-alert);
   border-bottom: var(--stroke-hair) solid var(--color-rule);
 }
+.alert-row > * { flex-shrink: 0; white-space: nowrap; }
+.alert-row > .alert-row-condition { flex: 1 1 0; min-width: 0; max-width: max-content; overflow: hidden; text-overflow: ellipsis; }
+.alert-row > .field-error { flex-basis: 100%; white-space: normal; }
 .alert-row[data-new="true"] { animation: alert-enter var(--dur-base) var(--ease-out), alert-attention var(--attention-period) var(--ease-standard) var(--dur-base) var(--attention-cycles); }
 .alert-row-meta { color: var(--color-ink-2); }
 .alert-row-actions { margin-left: auto; display: flex; gap: var(--space-2); }
+/* "+n more firing": the line (.alert-more) holds one .btn .btn-quiet .btn-sm. */
 .alert-more { padding: var(--space-1) var(--space-4); font-size: var(--text-sm); }
 @keyframes alert-enter { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes alert-attention { 0%, 100% { background-color: var(--color-warn-tint); } 50% { background-color: var(--color-warn-tint-strong); } }
@@ -772,8 +869,31 @@ button.stat:active { background: var(--color-track); }
    .chip-crit "◆ CRITICAL". Never the solid alert tag.                 */
 .notice-row { display: grid; grid-template-columns: 9.5em 7.5em minmax(0, 1fr); gap: var(--space-2); align-items: baseline; padding: 3px var(--space-4); font-size: var(--text-sm); color: var(--color-ink-2); }
 .notice-row[data-new="true"] { box-shadow: inset 2px 0 0 var(--color-select); }
-.notice-time { font-family: var(--font-data); color: var(--color-ink-3); }
+.notice-time { font-family: var(--font-data); color: var(--color-ink-3); white-space: nowrap; }
 .notice-text { color: var(--color-ink-1); }
+
+/* The notices strip around the rows. States: open, collapsed
+   (.layout-stage[data-notices="collapsed"]: the newest row only, no
+   scroll), new rows waiting above (.notices-new shown).
+   .notices          the section: head, then body
+   .notices-head     one line: the h2 (.caps), the zone words, the toggle
+   .notices-body     holds the list and the pinned button
+   .notices-list     the ol of .notice-row, scrolling
+   .notices-new      the pinned "↑ 3 new notices" .btn .btn-sm, floating
+                     over the list's top, opaque so the rows under it
+                     never show through                                */
+.notices { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; background: var(--color-panel); border-top: var(--stroke-hair) solid var(--color-rule); }
+.notices-head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-4); }
+.notices-head > :last-child { margin-left: auto; }
+.notices-body { position: relative; min-height: 0; }
+.notices-list { height: 100%; overflow-y: auto; }
+.layout-stage[data-notices="collapsed"] .notices-list { overflow: hidden; }
+.layout-stage[data-notices="collapsed"] .notices-list > :not(:first-child) { display: none; }
+.notices-new {
+  position: absolute; top: var(--space-1); left: 50%; transform: translateX(-50%); z-index: 1;
+  background: var(--color-raised); box-shadow: var(--shadow-overlay);
+}
+.notices-new:hover { background: var(--color-track); }
 
 /* ---- 4.15 Overlays -----------------------------------------------------
    .drawer (non-modal, over the map column, anchored in
@@ -804,15 +924,19 @@ button.stat:active { background: var(--color-track); }
 .dialog-body { padding: 0 var(--space-4) var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
 .dialog-foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-top: var(--stroke-hair) solid var(--color-rule); }
 .dialog-alert-slot:empty { display: none; }   /* a firing alert shows here */
-.dialog-alert-slot .alert-row { flex-wrap: wrap; padding-block: var(--space-1); }  /* narrower than the strip */
+/* Narrower than the strip: the parts wrap and the condition is whole. */
+.dialog-alert-slot .alert-row > * { white-space: normal; }
+.dialog-alert-slot .alert-row > .alert-row-condition { flex: 0 1 auto; }
 @keyframes dialog-enter { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* Menu items inside a .popover (the View menu). States: default, hover,
-   focus-visible, checked ([aria-checked="true"]: "✓" before the label). */
+   focus-visible, checked ([aria-checked="true"]: "✓" before the label).
+   Every item, checkable or not, has the same mark slot, so the labels
+   align.                                                              */
 .menu-item { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--hit-std); padding: 0 var(--space-2); font: inherit; color: var(--color-ink-1); background: transparent; border: 0; border-radius: var(--radius-sm); text-align: left; cursor: pointer; }
 .menu-item:hover { background: var(--color-track); }
+.menu-item::before { content: ""; display: inline-block; width: 1em; text-align: center; }
 .menu-item[aria-checked="true"]::before { content: "✓"; }
-.menu-item[aria-checked="false"]::before { content: ""; display: inline-block; width: 1ch; }
 
 /* The result's outcome word ("Won", "Lost"). */
 .hero-title { margin: 0; font-size: var(--text-hero); font-weight: var(--weight-bold); line-height: var(--leading-tight); }
@@ -823,6 +947,19 @@ button.stat:active { background: var(--color-track); }
   background: var(--color-raised); border-radius: var(--radius-md);
   box-shadow: var(--shadow-overlay);
 }
+/* A popover's parts (run until, held explanation). Its content is one
+   .stack: .popover-title (the h3), text in p (ink-1, --text-sm), rows,
+   fields, then a .cluster of buttons.
+   .popover-row   one holding alert: glyph, rule id, condition, fired,
+                  Acknowledge; wraps inside the popover's width
+   .choice        a radio and its label on one line, --hit-min high; a
+                  fieldset of them stacks (.stack); native radios, in
+                  the ink-1 accent                                    */
+.popover-title { font-size: var(--text-md); font-weight: var(--weight-bold); color: var(--color-ink-1); }
+.popover p { font-size: var(--text-sm); color: var(--color-ink-1); max-width: 44ch; }
+.popover-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-2) 0; font-size: var(--text-sm); border-top: var(--stroke-hair) solid var(--color-rule); }
+.choice { display: flex; align-items: center; gap: var(--space-2); min-height: var(--hit-min); font-size: var(--text-md); cursor: pointer; }
+.choice input { accent-color: var(--color-ink-1); margin: 0; width: var(--space-4); height: var(--space-4); }
 
 /* ---- 4.16 Inline confirm (delete a rule) -------------------------------
    States: default (replaces the row's actions with "Delete rule <id>?"
@@ -839,13 +976,28 @@ button.stat:active { background: var(--color-track); }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---- 4.18 Top bar ------------------------------------------------------
-   States: default. Holds the clock (.clock), the speed group, and the
-   game's buttons; all from the game screen's handoff.                  */
-.topbar { display: flex; align-items: center; gap: var(--space-6); height: var(--topbar-h); padding: 0 var(--space-4); background: var(--color-panel); border-bottom: var(--stroke-hair) solid var(--color-rule); }
+   States: default, folded (at compact, and in Projection mode below
+   wide). Holds the clock (.clock), the speed group, and the game's
+   buttons; all from the game screen's handoff. The bar never wraps: its
+   parts keep their width, the title (the h1) gives way first down to
+   --topbar-title-min, and the reason line is cut at --speed-reason-w.
+   .topbar-speed     the speed group: control, then the readout column
+   .topbar-actions   the right-hand buttons, pushed to the right edge
+   .topbar-unfolded  shown only while the bar is not folded (product
+                     mark, Terms, Projection)
+   .topbar-folded    shown only while the bar is folded (View)
+   .topbar-detail    hidden in Projection mode below wide (the game id
+                     line, the reason line)                            */
+.topbar { display: flex; align-items: center; gap: var(--space-4); height: var(--topbar-h); padding: 0 var(--space-4); background: var(--color-panel); border-bottom: var(--stroke-hair) solid var(--color-rule); }
+.topbar > * { flex-shrink: 0; white-space: nowrap; }
+.topbar > h1 { flex: 0 1 auto; min-width: var(--topbar-title-min); }
+.topbar-speed { display: flex; align-items: center; gap: var(--space-3); }
+.topbar-actions { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; }
 .brand { font-weight: var(--weight-bold); letter-spacing: var(--tracking-caps); color: var(--color-ink-1); text-decoration: none; white-space: nowrap; }
 .brand:hover { color: var(--color-select); }
-.topbar-title { display: flex; flex-direction: column; line-height: var(--leading-tight); min-width: 0; }
-.topbar-title b { font-weight: var(--weight-bold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar-title { display: flex; flex-direction: column; line-height: var(--leading-tight); min-width: 0; max-width: 100%; }
+.topbar-title > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar-title b { font-weight: var(--weight-bold); }
 .clock { display: flex; flex-direction: column; line-height: var(--leading-tight); font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 .clock-main { font-size: var(--text-lg); color: var(--color-ink-1); }
 @media (min-width: 1920px) { .clock-main { font-size: var(--text-xl); } }   /* wide */
@@ -856,7 +1008,14 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 .clock-sub { font-size: var(--text-sm); color: var(--color-ink-2); }
 .speed-readout { font-family: var(--font-data); font-size: var(--text-sm); color: var(--color-ink-2); line-height: var(--leading-tight); }
 .speed-readout[data-behind="true"] .speed-achieved { color: var(--color-warn); }
-.speed-reason { font-size: var(--text-sm); color: var(--color-ink-2); }
+.speed-reason { font-size: var(--text-sm); color: var(--color-ink-2); max-width: var(--speed-reason-w); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* The fold. Ranges as in 1.10; Projection folds up to wide. */
+@media (max-width: 1439.98px) { .topbar-unfolded { display: none; } }
+@media (min-width: 1440px) { :root:not([data-display="projection"]) .topbar-folded { display: none; } }
+@media (min-width: 1440px) and (max-width: 1919.98px) { :root[data-display="projection"] .topbar-unfolded { display: none; } }
+@media (min-width: 1920px) { :root[data-display="projection"] .topbar-folded { display: none; } }
+@media (max-width: 1919.98px) { :root[data-display="projection"] .topbar-detail { display: none; } }
 
 
 /* --------------------------------------------------------------------------
@@ -871,7 +1030,17 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
    the attention pulse of motion.md, 3 cycles then steady), alert
    acknowledged ([data-alert="acknowledged"]: amber dashed edge, "△" in
    the header, no pulse), action in progress ([data-busy="true"]: the
-   progress row shown), stale ([data-stale="true"]: gauges stale).       */
+   progress row shown), stale ([data-stale="true"]: gauges stale).
+   Geometry, in the drawing's units, from the tokens of 1.9: the header
+   band is --map-head-h high, the kind tag and the alert glyph centred
+   in it, --map-node-pad from the left and right edges; under it, after
+   --space-2, the label; after --space-1, the size line; after --space-2,
+   the foreignObject (a .stack: the gauges, then the progress row), and
+   --map-node-pad below it. A segment has no band: kind tag, label and
+   its two lines, --space-1 apart, inside --map-node-pad. The focus ring
+   is --map-focus-offset outside the node, the attention outline
+   --map-attention-offset, the selection brackets --map-select-offset
+   with arms of --map-select-arm.                                      */
 .map-canvas { background: var(--color-canvas); }
 .map-grid-dot { fill: var(--color-grid); }
 .map-box { fill: var(--color-panel); stroke: var(--color-edge); stroke-width: var(--stroke-hair); cursor: pointer; }
@@ -880,7 +1049,7 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 .map-box-hit[data-selected="true"] .map-select { stroke: var(--color-select); stroke-width: var(--stroke-select); fill: none; }
 .map-box-hit[data-alert="firing"] .map-box { stroke: var(--color-alert); stroke-width: 2px; }
 .map-box-hit[data-alert="acknowledged"] .map-box { stroke: var(--color-alert); stroke-width: 1.5px; stroke-dasharray: 5 3; }
-.map-box-hit[data-alert="firing"][data-new="true"] .map-attention { stroke: var(--color-alert); fill: none; animation: map-attention var(--attention-period) var(--ease-standard) var(--attention-cycles); }
+.map-box-hit[data-alert="firing"][data-new="true"] .map-attention { stroke: var(--color-alert); stroke-width: var(--stroke-select); fill: none; animation: map-attention var(--attention-period) var(--ease-standard) var(--attention-cycles); }
 .map-focus, .map-attention, .map-select { fill: none; stroke: none; }  /* drawn only in their states */
 .map-box-hit:focus { outline: none; }
 .map-box-hit:focus-visible .map-focus { stroke: var(--color-focus); stroke-width: var(--focus-ring-w); fill: none; }
@@ -890,6 +1059,10 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 .map-name { fill: var(--color-ink-1); font-family: var(--font-ui); font-size: var(--text-md); font-weight: var(--weight-bold); }
 .map-sub { fill: var(--color-ink-2); font-family: var(--font-data); font-size: var(--text-xs); }
 .map-glyph-alert { fill: var(--color-alert); font-family: var(--font-data); font-size: var(--text-md); }
+/* Inside a box's foreignObject: the action in progress, its word on one
+   line (cut with an ellipsis), then its .progress bar.               */
+.map-progress { display: flex; flex-direction: column; gap: var(--space-1); }
+.map-progress-label { font-family: var(--font-data); font-size: var(--text-xs); color: var(--color-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---- 5.2 Map segment (customers) ---------------------------------------
    States: default, hover (edge ink-2), focus-visible (rect.map-focus
@@ -902,9 +1075,13 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 .map-segment-hit:focus-visible .map-focus { stroke: var(--color-focus); stroke-width: var(--focus-ring-w); fill: none; }
 
 /* ---- 5.3 Map line and decorative dots ----------------------------------
-   States: default (not monitored: the ⊘ tag at its midpoint). Lines are
+   States: default (not monitored: the "⊘ not monitored" tag above the
+   line's midpoint, its background's bottom --map-tag-lift above the
+   line, so the line, its arrow and its dots are never covered; the
+   background reaches --space-1 beyond the text on each side). Lines are
    not interactive in v0.2. Dots: moving (game running, tab visible,
-   motion allowed), still (otherwise: evenly spaced, not moving).       */
+   motion allowed), still (otherwise: evenly spaced, not moving); they
+   are drawn over the line, in the drawing's units.                    */
 .map-line { fill: none; stroke: var(--color-edge); stroke-width: var(--stroke-line); }
 .map-line-arrow { fill: var(--color-edge); }
 .map-line-tag { fill: var(--color-ink-2); font-family: var(--font-data); font-size: var(--text-xs); }
@@ -919,9 +1096,14 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
    value at the hovered or keyboard-chosen minute), loading (skeleton),
    error (the panel's error state). A firing or existing rule on the
    observable draws its threshold as a dashed line labelled with the
-   rule id.
+   rule id. Inside the svg: the y labels sit in a gutter left of the
+   plot, right-aligned, --space-1 from it; the x labels under the plot,
+   the left one start-aligned, the right one end-aligned.
    -------------------------------------------------------------------------- */
 .chart { display: block; width: 100%; height: var(--chart-h); }
+/* Words in the plot's place (Empty, Error): a block of the plot's size,
+   the words centred, an Error's "Try again" under them.              */
+.chart-message { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); height: var(--chart-h); padding: 0 var(--space-4); background: var(--color-track); color: var(--color-ink-2); font-size: var(--text-sm); text-align: center; }
 .chart-plot { fill: var(--color-track); }
 .chart-gridline { stroke: var(--color-grid); stroke-width: 1; }
 .chart-axis-label { fill: var(--color-ink-3); font-family: var(--font-data); font-size: var(--text-xs); }

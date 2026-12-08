@@ -136,11 +136,11 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
   Empty.
 - **Loading.** The costs block comes with the state the game screen
   already holds, so the bill shows at once; the ledger shows three
-  `.skeleton` rows until its first read, "Loading…" after
-  `--skeleton-label-after`; the chart per its Loading.
-- **Error.** A failed ledger read: "Could not load the ledger." and
-  `.btn .btn-sm` "Try again" in place of the ledger table; the bill and
-  the chart keep working. The chart per its Error.
+  `.skeleton` rows until its first read, a `p.loading-line` "Loading…"
+  after `--skeleton-label-after`; the chart per its Loading.
+- **Error.** A failed ledger read: a `.load-error`, "Could not load the
+  ledger." with `.btn .btn-sm` "Try again", in place of the ledger
+  table; the bill and the chart keep working. The chart per its Error.
 - **No box selected.** No row has `data-selected`; no share-bar segment
   is in the selection colour.
 - **Watching.** Unchanged: the panel has no control that changes the

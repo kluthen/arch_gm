@@ -15,7 +15,7 @@ flowchart TD
   restart["POST actions: restart"]
   dialog["box-details: resize confirmation (modal)"]
   resize["POST actions: resize"]
-  progress["Action in progress<br/>(map box and box-details: 'Restarting · up at …')"]
+  progress["Action in progress<br/>(map box: 'Restarting'; box-details: 'Restarting · up at …')"]
   refused["Refused: words under the action"]
   rules["alert-rules: Alerts tab, new-rule form prefilled"]
 
@@ -88,7 +88,8 @@ flowchart TD
   new size's figures as soon as the state carries them (billed at the new
   size from now).
 - **Alert while reviewing.** An alert that fires while the dialog is open
-  appears in the dialog's alert slot with its Acknowledge; the dialog
+  appears in the dialog's alert slot with its Acknowledge (and no
+  "Rules": the slot cannot switch the tab behind the modal); the dialog
   stays open.
 
 ## Progress and Completion
@@ -102,8 +103,9 @@ flowchart TD
   the state too, so the box's price and the costs show the new size
   from the tick the resize applies, for a watcher as for the player.
 - **In progress.** "Restarting · up at 10:42:30 UTC" (or "Resizing to
-  vm-2 · up at 10:44:00 UTC") on the map box (`data-busy`) and in the Box tab, with
-  the progress bar. The listing omits the box's actions meanwhile, and
+  vm-2 · up at 10:44:00 UTC") in the Box tab, and the action's word
+  alone, "Restarting" (or "Resizing to vm-2"), on the map box
+  (`data-busy`), each with the progress bar. The listing omits the box's actions meanwhile, and
   the Box tab says "Actions return when the box is up." The gauges show
   what the frames carry, normally "no data" while the box is down.
 - **Completed.** The `action_completed` notice (`○ INFO`) arrives; the

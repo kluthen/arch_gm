@@ -16,20 +16,23 @@ Every visual value below is a token or class of
 
 ```
 alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail-scroll)
-  view-switch (.seg-control .view-switch, role=group "Alerts view")
-    view-rules (.seg-option, aria-pressed) "Rules"
-    view-log (.seg-option, aria-pressed) "Log"
+  view-bar (.panel)
+    view-switch (.seg-control .view-switch, role=group "Alerts view")
+      view-rules (.seg-option, aria-pressed) "Rules"
+      view-log (.seg-option, aria-pressed) "Log"
   rules-view (shown when "Rules" is pressed)
-    rules-head (.panel-head)
-      h3 "Alert rules" (.term on "Alert rules"; tabindex=-1)
-      rules-count (.panel-figure .data) "3 of 32"
-      new-rule (.btn .btn-sm) "New rule"
-    limit-note (.field-hint; only when the limit is reached)
-    states-key (.ink-2; one line, four .term)
+    rules-top (.panel .stack)
+      rules-head (.panel-head)
+        h3 "Alert rules" (.term on "Alert rules"; tabindex=-1)
+        rules-count (.panel-figure .data) "3 of 32"
+        new-rule (.btn .btn-sm) "New rule"
+      limit-note (.field-hint; only when the limit is reached)
+      reconnect-hint (.field-hint; only while reconnecting or unreachable) "Reconnecting…"
+      states-key (.ink-2; one line, four .term)
     rule-form (form, .panel .stack; only while open)
-      h4 "New alert rule"
+      h4.bold "New alert rule"
       field-watch (.field) .select with optgroups
-      condition-row (.cluster at standard and wide, .stack at compact)
+      condition-row (.stack)
         field-condition (.field) .select
         field-value (.field) .input-suffix > .input (absent for "has no data")
       field-rule-id (.field) .input .data
@@ -52,11 +55,15 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
         inline-confirm (.inline-confirm; replaces rule-actions while asking)
         rule-error (.field-error; only after a refusal)
     rules-empty (.empty-state; when there are no rules)
+    rules-loading (.skeleton items, then p.loading-line) / rules-error (.load-error)
   log-view (shown when "Log" is pressed)
-    log-head (.panel-head) h3 "Alert log" (.term on "Alert log")
+    log-top (.panel .stack)
+      log-head (.panel-head) h3 "Alert log" (.term on "Alert log")
+      reconnect-hint (.field-hint; only while reconnecting or unreachable) "Reconnecting…"
     log-table (.data-table) Time (UTC) | Rule | Change | Observed
     log-more (.btn .btn-sm) "Show {n} more"
     log-empty (.empty-state)
+    log-loading (.skeleton rows, then p.loading-line) / log-error (.load-error)
   status (.visually-hidden, aria-live=polite): results of this tab's own actions
 ```
 
@@ -105,6 +112,9 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   "is above", "is at or above", "is below", "is at or below", and, for
   a box metric only, "has no data". Its default when an observable is
   first chosen is given in Composing the Condition: Default condition.
+  Before an observable is chosen, its first option, "Choose…" with an
+  empty value, is selected, as Watch's is; that option goes once an
+  observable is chosen.
 - **Value field.** `.field`, label "Value", an `.input` (`inputmode`
   "decimal", `.data`) inside `.input-suffix` with the unit: "%" after
   the input for a box metric, "customers" after it for a customer count,
@@ -114,14 +124,20 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   - customers: "A whole number of customers."
   - money: "An amount, such as 100.00."
   The field is removed, not disabled, while "has no data" is chosen.
+  Before an observable is chosen it has no unit and no hint.
+- **Condition and Value.** `condition-row` is a `.stack`: Condition
+  above Value, at every rail width (side by side, the hint would not
+  leave Value room).
 - **Rule id field.** `.field`, label "Rule id", an `.input .data`,
   prefilled from the condition (Composing the Condition: Proposed rule
   id). Hint: "Lowercase letters, digits and hyphens, starting with a
   letter. Proposed from the condition; you may change it."
 - **Preview.** Under the fields, three lines:
   - the sentence, `.ink-1`: "Fires when {condition in words}." (e.g.
-    "Fires when App server CPU is above 80%."); until the condition is
-    complete: "Choose what to watch and a condition." in `.ink-2`;
+    "Fires when App server CPU is above 80%."); until both an
+    observable and a condition are chosen: "Choose what to watch and a
+    condition." in `.ink-2`; once both are, while the value is empty:
+    "Enter a value to complete the condition." in `.ink-2`;
   - the raw condition, `.data .ink-2`, prefixed "Condition: " (e.g.
     "Condition: app.cpu>80"); absent until the condition is complete;
   - the now line, `.data .ink-2`: "Now: {value}" with the observable's
@@ -197,9 +213,10 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
 - **Acknowledge button.** `.btn .btn-alert .btn-sm` "Acknowledge", only
   while the alert is firing and not acknowledged. It does not ask. It
   sends the acknowledgement and turns busy until the stream reports the
-  alert acknowledged or a refusal arrives.
+  alert acknowledged or a refusal arrives. Accessible name
+  "Acknowledge {id}".
 - **Delete button.** `.btn .btn-danger .btn-sm` "Delete", on every rule.
-  It asks first (Delete confirmation).
+  It asks first (Delete confirmation). Accessible name "Delete {id}".
 - **Delete confirmation.** `.inline-confirm` replaces the rule's
   actions, with the question, then "Delete" (`.btn .btn-danger
   .btn-sm`) and "Cancel" (`.btn .btn-quiet .btn-sm`). The question
@@ -237,13 +254,17 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   - "Rule": the rule id, `.data`, plain text (a deleted rule no longer
     exists, so ids are never links);
   - "Change": "▲ fired", "● resolved", "△ acknowledged" or "rule
-    deleted", glyph and word in `.ink-1`: the cell carries `.ink-1`,
-    overriding the table's default ink-2 for its cells; never a chip
+    deleted", glyph and word in `.ink-1`: the cell carries `.ink-1
+    .nowrap`, overriding the table's default ink-2 for its cells; never a chip
     (the solid tag belongs to a live firing alert only);
   - "Observed" (`td.num`): the observed value as on the observed line,
     "⊘ no data" for no data, and an empty cell when the entry carries
     no value.
   Entries with the same tick keep the server's order, reversed.
+- **Log cell wrapping.** The Time cell is `.nowrap`, as is Change;
+  Observed (`td.num`) is one short value. The Rule cell may wrap: an id
+  can be 40 characters, wider than the rail, so a long one breaks (at
+  its hyphens, where the browser breaks it).
 - **Log rows not interactive.** Rows have no hover, no selection and
   no focus.
 - **Log length.** The table shows the newest 200 entries; when there are
@@ -397,13 +418,11 @@ tab with one of these requests, and the tab does the rest.
 
 ## Responsive Behavior
 
-- **Compact.** Rail at its compact `--rail-w`. The Condition and Value
-  fields stack (`condition-row` is `.stack`). On a rule item, the state
+- **Compact.** Rail at its compact `--rail-w`. On a rule item, the state
   chip moves under the rule id when both do not fit on one line. In the
   log, the Observed column is dropped and its value is shown under the
   Change word in the same cell.
-- **Standard.** Condition and Value side by side (`condition-row` is
-  `.cluster`). The log has its four columns.
+- **Standard.** The log has its four columns.
 - **Wide.** As standard, in the wider rail.
 - **Short.** Nothing in the tab changes; the rail's scroll area is
   shorter, so opening the form scrolls it into view at the top of the
@@ -421,16 +440,17 @@ tab with one of these requests, and the tab does the rest.
 - **Loading.** On the first load of the game screen, before the rules
   are read (the rules endpoint, `GET /v1/games/{id}/alerts`), the rule
   list shows three `.skeleton` rule items, and after
-  `--skeleton-label-after` a "Loading…" line; the count reads "…" until
-  the rules and their `limit` are read. The log loads from the alert log
-  journal the same way, with three skeleton rows. Each rule's observed
-  value and "since" come with the rule. A refresh (after a
-  reconnection) keeps what is shown.
-- **Error.** The rules cannot be read: the list's place says "The alert
-  rules could not be loaded." with "Try again" (`.btn .btn-sm`), and
-  "New rule" is absent until they load. The log cannot be read: "The
-  alert log could not be loaded." with "Try again". The rest of the
-  game screen keeps working.
+  `--skeleton-label-after` a `p.loading-line` "Loading…"; the count
+  reads "…" and "New rule" is absent until the rules and their `limit`
+  are read. The log loads from the alert log journal the same way, with
+  three skeleton rows. Each rule's observed value and "since" come with
+  the rule. A refresh (after a reconnection) keeps what is shown.
+- **Error.** The rules cannot be read: the list's place holds a
+  `.load-error`, "The alert rules could not be loaded." with "Try
+  again" (`.btn .btn-sm`), and "New rule" is absent until they load.
+  The log cannot be read: a `.load-error`, "The alert log could not be
+  loaded." with "Try again" (`.btn .btn-sm`). The rest of the game
+  screen keeps working.
 - **Refused.** Shown in words next to what caused it, never retried:
   for the form, Refusal under its field; for a rule, Rule refusal.
   `not_joined` and `game_ended` are also handled by the game screen
@@ -459,8 +479,10 @@ tab with one of these requests, and the tab does the rest.
   the confirmation's "Delete", and the "Try again" of a failed rules or
   log read (in every mode, Watching included) stay in place as
   `aria-disabled="true"`,
-  each described by "Reconnecting…" shown as a `.field-hint` under the
-  rules heading (one line for the tab). The form's fields stay editable.
+  each described by "Reconnecting…", shown as `reconnect-hint` (a
+  `.field-hint`) under the shown view's heading: under "Alert rules" in
+  the Rules view, under "Alert log" in the Log view (one line per view).
+  The form's fields stay editable.
   After `--stale-after`, each observed line gains "last known · " at its
   start. On reconnection the rules and the log are read again, and the
   hint and the marks go.

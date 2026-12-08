@@ -31,17 +31,19 @@ tabpanel "Box"                    (rail-tabs; scrolls in .layout-rail-scroll)
    │  └─ gauge-mem                (.gauge) + range line (.stat-sub)
    ├─ box-actions                 (.panel .stack-lg; absent in Watching, Ended, Game left)
    │  ├─ .panel-head "Actions"
+   │  ├─ reconnect-hint           (.field-hint; only while reconnecting or unreachable) "Reconnecting…"
    │  ├─ action-restart           (.stack)          one per listing entry,
    │  ├─ action-resize            (.stack .field)   in the listing's order
    │  ├─ action-other             (.stack; proposed)
    │  ├─ actions-none             (.empty-state; when the listing has none for this box)
+   │  ├─ actions-loading          (.skeleton rows, then p.loading-line) / actions-error (.load-error)
    │  └─ action-locked            (p .ink-2; only when more_locked)
    ├─ box-alert-rules             (.panel .spread)
    │  ├─ rules-line               (a .link, or p when no rule)
    │  └─ new-rule                 (.btn .btn-quiet .btn-sm; absent in Watching, Ended, Game left)
    ├─ box-size                    (.panel)
    │  ├─ .panel-head "Size" + .panel-figure (monthly price)
-   │  └─ specs                    (dl .data, two columns)
+   │  └─ specs                    (dl.facts.data)
    ├─ box-share                   (.panel .stack)
    │  ├─ .panel-head "Share of monthly cost"
    │  ├─ share-text               (p .data)
@@ -162,7 +164,7 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
 - **Size and price.** `.panel-head` "Size" (marked as a term), with the
   box's monthly price from the costs block in `.panel-figure`:
   "$15.00/mo".
-- **Specs.** `dl`, `.data`, two columns: "Size" vm-1, "vCPU" 1, "Memory"
+- **Specs.** `dl.facts.data`, two columns: "Size" vm-1, "vCPU" 1, "Memory"
   2 GB, "Disk" 40 GB; the "vCPU" label is marked as a `.term` (vCPU).
   Memory is `ram_mb` written per
   [screens/game](../game/handoff.md#formats) (Formats: Memory): 2048 →
@@ -220,7 +222,10 @@ resize-confirmation  (.dialog, aria-labelledby its head)
 - **Alert slot.** `.dialog-alert-slot` holds one `.alert-row` per firing,
   unacknowledged alert, as in the alert strip
   ([screens/game](../game/handoff.md)), each with its `.btn-alert`
-  "Acknowledge"; beyond `--alert-rows-max` rows, "+n more firing". An
+  "Acknowledge" and without the strip's "Rules" (it would switch a tab
+  behind the modal); its parts wrap and its condition is shown whole
+  (ui_common.css 4.15); beyond `--alert-rows-max` rows, "+n more
+  firing", as text, not a button, for the same reason. An
   alert that fires while the dialog is open enters it with the strip's
   entering and attention motion; an acknowledged row leaves it.
 - **Game ends while open.** The dialog closes without sending; the game
@@ -244,7 +249,8 @@ history-chart          (figure .stack)
 │  └─ range            (.seg-control .view-switch, role="toolbar", aria-label "Range for CPU utilisation")
 │     └─ .seg-option ×4   "1 h" · "6 h" · "24 h" · "14 d"   (aria-pressed)
 ├─ cursor-readout      (.data .ink-2; only while a cursor is shown)
-├─ plot                (svg .chart, tabindex 0, role="slider"; data-stale while not current)
+├─ plot                (svg .chart, tabindex 0, role="slider"; data-stale while not current;
+│                       in Empty and Error, a div.chart-message in its place)
 │  ├─ .chart-plot, .chart-gridline, .chart-axis-label
 │  ├─ .chart-zero      (money that goes below zero)
 │  ├─ .chart-gap       (each no-data spell)
@@ -266,16 +272,22 @@ history-chart          (figure .stack)
   as long as the game screen is open. Choosing a range re-reads the
   series for it.
 - **Y axis.** Two labels, `.chart-axis-label`, at the top and bottom of
-  the plot, and a `.chart-gridline` at each.
+  the plot, in a gutter at its left, and a `.chart-gridline` at each
+  (placement: ui_common.css 6).
   - **Percent.** Always 0% to 100%.
-  - **Count.** From 0 to the larger of the range's highest sample and the
-    highest threshold drawn, rounded up to a whole step of 1, 2 or 5 × a
-    power of ten (presentation); never below 1.
-  - **Money.** As a count, from $0; when a sample or a threshold in the
-    range is below zero, the axis runs from that lowest value, rounded
-    down the same way, and `.chart-zero` is drawn at $0 with the label
-    "$0".
-- **X axis.** `.chart-axis-label` at the left and right ends, written
+  - **Count.** From 0 to the top: the larger of the range's highest
+    sample and the highest threshold drawn, rounded up to a multiple of
+    a step, the step being the largest of 1, 2, 5, 10, 20, 50… (1, 2 or
+    5 × a power of ten) that is at most a fifth of that value, and never
+    below 1 (presentation). 11 customers give a step of 2 and a top of
+    12; a top is never below 1.
+  - **Money.** As a count, from $0: $539.00 gives a step of $100 and a
+    top of $600.00; $1,262.87 a step of $200 and a top of $1,400.00.
+    When a sample or a threshold in the range is below zero, the axis
+    runs from that lowest value, rounded down to a multiple of the same
+    step, and `.chart-zero` is drawn at $0 with the label "$0".
+- **X axis.** `.chart-axis-label` at the left and right ends, under the
+  plot, written
   per [screens/game](../game/handoff.md#formats): for 1 h, 6 h and 24 h
   a Short time, "10:42:00 UTC" ("Mon 01-11 10:42:00 UTC" on an earlier
   game day than the clock's); for 14 d a Date, "Mon 2027-01-04". The
@@ -285,8 +297,11 @@ history-chart          (figure .stack)
 - **Lone minute.** A valued minute between two gaps is a `.chart-point`,
   so it shows although no segment joins it.
 - **Gaps.** Each spell of consecutive no-data minutes is a `.chart-gap`
-  band, the plot's full height, from the spell's first to its last
-  minute: a gap, hatched, never a line at zero.
+  band, the plot's full height, from half a minute before the spell's
+  first minute to half a minute after its last (a one-minute spell is
+  one minute wide): a gap, hatched, never a line at zero. Every chart
+  draws the `null`s its series holds, whatever its value kind; money
+  and counts normally hold none.
 - **Coarse ranges.** When a range has more minutes than the plot has
   pixel columns (6 h and up at rail width), each column draws the
   lowest and highest sample of its minutes as a vertical stroke of the
@@ -337,10 +352,11 @@ history-chart          (figure .stack)
   block the size of the plot and the range toolbar usable; after
   `--skeleton-label-after`, the summary reads "Loading…". A range change
   keeps the old series until the new one arrives.
-- **Error.** The plot area holds "Could not load the CPU utilisation
+- **Error.** A `div.chart-message` in the plot's place holds a
+  `p.ink-1` "Could not load the CPU utilisation
   history." (the caption's words, lower case but for "CPU", "MRR" and
   a box's or segment's label: "the cash history", "the customers in
-  Bakeries history") and `.btn .btn-sm` "Try again"; the
+  Bakeries history") and under it `.btn .btn-sm` "Try again"; the
   range toolbar stays usable. While Reconnecting or Server unreachable
   that "Try again" is disabled (Not current).
 - **Younger than the range.** When the game began after the range's
@@ -348,9 +364,10 @@ history-chart          (figure .stack)
   is "start"; the pressed range stays; the summary opens "Since the
   start, Mon 2027-01-04 · 00:00:00 UTC:" (Formats: Game instant). Before the game, nothing is drawn: it
   is not a gap.
-- **Empty.** Before the game's first minute has a sample: the plot area
-  holds "No history yet: the first minute is recorded at 00:01:00 UTC."
-  (the game's first minute, as a Short time).
+- **Empty.** Before the game's first minute has a sample: a
+  `div.chart-message` in the plot's place holds "No history yet: the
+  first minute is recorded at 00:01:00 UTC." (the game's first minute,
+  as a Short time).
 - **Not current.** While reconnecting, after `--stale-after` without a
   frame, the plot has `data-stale="true"` (`.chart[data-stale="true"]`:
   its line in ink-3), the summary gains "Not current: reconnecting.",
@@ -410,11 +427,11 @@ history-chart          (figure .stack)
   [History Chart](#history-chart): Empty.
 - **Loading.** The header, size, share and gauges come from data the
   game screen already holds and show at once; the actions show two
-  `.skeleton` rows until the listing arrives, with "Loading…" after
-  `--skeleton-label-after`; each chart per its Loading.
-- **Error.** A failed listing read: `box-actions` holds "Could not load
-  the actions for this box." and `.btn .btn-sm` "Try again"; the rest of
-  the panel keeps working. Charts per their Error.
+  `.skeleton` rows until the listing arrives, with a `p.loading-line`
+  "Loading…" after `--skeleton-label-after`; each chart per its Loading.
+- **Error.** A failed listing read: `box-actions` holds a `.load-error`,
+  "Could not load the actions for this box." with `.btn .btn-sm` "Try
+  again"; the rest of the panel keeps working. Charts per their Error.
 - **Refused.** The refusal's words under the action that caused it
   ([Components and Content](#components-and-content): Action refusal).
 - **No data.** Each gauge: hatched track, "⊘ no data", range line "No
@@ -435,8 +452,12 @@ history-chart          (figure .stack)
 - **Reconnecting.** Every control that changes the game (restart, the
   resize select and "Review resize…", Other action's button, "New rule on
   this box", the dialog's Resize and Acknowledge), and the "Try again"
-  of a failed actions listing, is `aria-disabled`,
-  with `.field-hint` "Reconnecting…" as its description; after
+  of a failed actions listing, is `aria-disabled`, described by
+  `reconnect-hint`, one `.field-hint` "Reconnecting…" under the
+  "Actions" head (the "New rule on this box" button, in another panel,
+  points to the same hint). A control keeps its own hint as well:
+  Restart's description is "Reconnecting…" then "The box is down while
+  it restarts."; after
   `--stale-after` the gauges and the size's monthly price go stale
   (`data-stale="true"` on each `.gauge` and on the price's
   `.panel-figure`); the charts per their Not current.

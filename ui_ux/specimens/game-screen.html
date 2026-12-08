@@ -15,34 +15,12 @@
   1280x720). Opened on its own it fills the browser window.
 -->
 <style>
-  /* ---- Specimen stand-ins: rules the screen needs that ui_common.css
-     does not have (each one is reported to the lead as a gap). ---- */
-  .topbar h1 { margin: 0; font-size: inherit; font-weight: inherit; min-width: 0; }  /* UA h1 size inside the bar */
-  .spec-push { margin-left: auto; }                        /* right-hand cluster of the top bar */
-  .topbar > .cluster { flex-wrap: nowrap; flex-shrink: 0; }   /* the bar folds by rule, never by wrapping */
-  .topbar > .clock { flex-shrink: 0; white-space: nowrap; }
-  .topbar > h1 { flex-shrink: 1; }
-  .topbar > h1 > .topbar-title { max-width: 100%; }
-  .topbar-title > .data { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }  /* game id line */
-  .spec-h { margin: 0; font-size: inherit; font-weight: var(--weight-bold); }   /* h2/h3 with no class */
-  .spec-list { margin: 0; padding: 0; list-style: none; }  /* ol of notices and objectives */
-
-  .spec-reason-cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 28ch; } /* reason line truncation */
-
-  /* ---- Specimen layout of regions the handoff names without a class ---- */
+  /* ---- Specimen layout of the map region: the app lays the map out in
+     code (screens/game, Map: Fit); these rules only stand in for it. ---- */
   .spec-map { display: flex; flex-direction: column; min-height: 0; }
   .spec-map-area { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: auto; }
   .spec-map-area > svg { display: block; width: 100%; height: 100%; }
-  .spec-map-key { margin: 0; padding: var(--space-1) var(--space-4); font-size: var(--text-sm); display: flex; align-items: center; gap: var(--space-2); flex-wrap: nowrap; white-space: nowrap; }
-  .spec-notices { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; background: var(--color-panel); border-top: var(--stroke-hair) solid var(--color-rule); }
-  .spec-notices-head { padding: var(--space-1) var(--space-4); }
-  .spec-notices-head h2 { margin: 0; }
-  .spec-notices > ol { overflow-y: auto; min-height: 0; }
-  .spec-summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1); }
-  .spec-obj { font-size: var(--text-sm); color: var(--color-ink-1); }
-  .spec-dl { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-4); margin: 0; font-size: var(--text-sm); }
-  .spec-dl dt { color: var(--color-ink-3); }
-  .spec-dl dd { margin: 0; }
+  .spec-map-key { padding: var(--space-1) var(--space-4); display: flex; align-items: center; gap: var(--space-2); }
   .spec-axis { display: flex; justify-content: space-between; font-family: var(--font-data); font-size: var(--text-xs); color: var(--color-ink-3); }
 </style>
 </head>
@@ -51,12 +29,12 @@
 
   <!-- ================= Top bar ================= -->
   <header class="layout-game-topbar topbar" data-region="topbar">
-    <a class="brand" href="index.html" data-fold="brand" aria-label="arch_gm, games list. Leaves the game.">arch_gm</a>
+    <a class="brand topbar-unfolded" href="index.html" aria-label="arch_gm, games list. Leaves the game.">arch_gm</a>
     <h1 tabindex="-1">
       <button type="button" class="topbar-title" aria-expanded="false" aria-controls="drawer-briefing"
               aria-label="Ten customers, one server, game first-server-5" aria-describedby="title-desc">
         <b>Ten customers, one server</b>
-        <span class="data ink-2" data-fold="gameid" style="font-size: var(--text-sm)">first-server-5</span>
+        <span class="data ink-2 text-sm topbar-detail">first-server-5</span>
       </button>
       <span id="title-desc" class="visually-hidden">Opens the briefing.</span>
     </h1>
@@ -66,7 +44,7 @@
       <span class="clock-sub">Mon 2027-01-04 → Mon 2027-02-15</span>
       <div class="progress progress-neutral" aria-hidden="true"><div class="progress-fill" style="width: 39.2%"></div></div>
     </div>
-    <div class="cluster" aria-describedby="speed-reason-text">
+    <div class="topbar-speed" aria-describedby="speed-reason-text">
       <div class="seg-control" role="group" aria-label="Speed">
         <button type="button" class="seg-option" aria-pressed="true" tabindex="0">x1</button>
         <button type="button" class="seg-option" aria-pressed="false" data-held="true" aria-disabled="true" aria-describedby="held-desc" tabindex="-1">x10</button>
@@ -76,18 +54,18 @@
         <button type="button" class="seg-option" aria-pressed="false" data-held="true" aria-disabled="true" aria-describedby="held-desc" aria-haspopup="dialog" aria-expanded="false" tabindex="-1">Run until</button>
       </div>
       <span id="held-desc" class="visually-hidden">Held at x1 by a firing alert.</span>
-      <div class="stack" style="gap: 0">
+      <div>
         <div class="speed-readout">
           <div>target x1</div>
           <div class="speed-achieved"><button type="button" class="term">achieved</button> x1</div>
         </div>
-        <div class="speed-reason spec-reason-cut" id="speed-reason-text" data-fold="reason">‖ Dropped to x1: alert app-nodata fired.</div>
+        <div class="speed-reason topbar-detail" id="speed-reason-text">‖ Dropped to x1: alert app-nodata fired.</div>
       </div>
     </div>
-    <div class="cluster spec-push">
-      <button type="button" class="btn btn-quiet" data-fold="std" aria-expanded="false" aria-controls="drawer-glossary">Terms</button>
-      <button type="button" class="btn btn-sm" data-fold="std" aria-pressed="false" data-spec-projection>Projection</button>
-      <button type="button" class="btn btn-sm" data-fold="compact" aria-haspopup="menu" aria-expanded="false">View</button>
+    <div class="topbar-actions">
+      <button type="button" class="btn btn-quiet topbar-unfolded" aria-expanded="false" aria-controls="drawer-glossary">Terms</button>
+      <button type="button" class="btn btn-sm topbar-unfolded" aria-pressed="false" data-spec-projection>Projection</button>
+      <button type="button" class="btn btn-sm topbar-folded" aria-haspopup="menu" aria-expanded="false">View</button>
       <button type="button" class="btn" data-fold="leave" aria-describedby="leave-desc">Leave game</button>
       <span id="leave-desc" class="visually-hidden">Stops the clock. The game resumes from the games list.</span>
     </div>
@@ -100,14 +78,14 @@
   <section class="layout-game-alerts alert-strip" data-region="alert-strip" aria-label="Firing alerts">
     <div class="alert-row" data-new="true">
       <span class="chip chip-alert">▲ ALERT</span>
-      <span class="data" style="font-weight: var(--weight-bold)">app-nodata</span>
-      <span>App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
+      <span class="data bold">app-nodata</span>
+      <span class="alert-row-condition">App server CPU has no data <span class="alert-row-meta">(app.cpu=nodata)</span></span>
       <span class="alert-row-meta">observed ⊘ no data</span>
       <span class="alert-row-meta">fired 10:39:00 UTC</span>
       <span class="alert-row-meta">‖ <button type="button" class="term">Holds</button> speed at x1</span>
       <span class="alert-row-actions">
-        <button type="button" class="btn btn-alert btn-sm">Acknowledge</button>
-        <button type="button" class="btn btn-quiet btn-sm">Rules</button>
+        <button type="button" class="btn btn-alert btn-sm" aria-label="Acknowledge app-nodata">Acknowledge</button>
+        <button type="button" class="btn btn-quiet btn-sm" aria-label="Rules for app-nodata">Rules</button>
       </span>
     </div>
     <div class="visually-hidden" aria-live="polite">Alert app-nodata firing: App server CPU has no data. The speed is held at x1.</div>
@@ -120,7 +98,7 @@
         <h2 id="map-h" class="visually-hidden">Map</h2>
         <div class="spec-map-area" id="map-area" role="group" aria-label="Map" aria-describedby="map-desc"></div>
         <p id="map-desc" class="visually-hidden">Lines, in the direction of requests: Bakeries to App server, not monitored. App server to Database, not monitored.</p>
-        <p class="spec-map-key ink-2">
+        <p class="spec-map-key text-sm ink-2 nowrap">
           <span>⊘ <button type="button" class="term">no data</button></span><span>·</span>
           <span>⊘ <button type="button" class="term">not monitored</button></span><span>·</span>
           <span>▲ <button type="button" class="term">firing</button></span><span>·</span>
@@ -130,24 +108,27 @@
         <span class="visually-hidden" id="tip-reduced">Dots stay still while your system asks for reduced motion.</span>
       </section>
 
-      <section class="spec-notices" data-region="notices-strip" aria-labelledby="notices-h">
-        <div class="spread spec-notices-head">
+      <section class="notices" data-region="notices-strip" aria-labelledby="notices-h">
+        <div class="notices-head">
           <h2 id="notices-h" class="caps"><button type="button" class="term" aria-expanded="false">Notices</button></h2>
+          <span class="text-sm ink-2">Game time, UTC</span>
           <button type="button" class="btn btn-quiet btn-sm" aria-expanded="true" aria-controls="notices-list">Collapse</button>
         </div>
-        <ol class="spec-list" id="notices-list">
+        <div class="notices-body">
+        <ol class="notices-list" id="notices-list">
           <li class="notice-row" tabindex="-1"><span class="notice-time">01-15 16:31:00<span class="visually-hidden"> Fri 2027-01-15 · 16:31:00 UTC</span></span><span><span class="chip chip-warn">△ WARNING</span></span><span class="notice-text">1 customer cancelled their subscription: 0 unhappy with the service, 1 for other reasons.</span></li>
           <li class="notice-row" tabindex="-1"><span class="notice-time">01-13 14:05:00<span class="visually-hidden"> Wed 2027-01-13 · 14:05:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
           <li class="notice-row" tabindex="-1"><span class="notice-time">01-07 10:12:00<span class="visually-hidden"> Thu 2027-01-07 · 10:12:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span class="notice-text">1 customer subscribed.</span></li>
           <li class="notice-row" tabindex="-1"><span class="notice-time">01-04 00:00:00<span class="visually-hidden"> Mon 2027-01-04 · 00:00:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span><span class="notice-text">The game has started. You run Ledgerly, invoicing for small bakeries. Ten bakeries pay you $49.00 a month each to send their invoices. They all work in one time zone, in office hours, on weekdays. Ledgerly runs on one server and one database, rented from a cloud provider. Servers crash now and then. Keep at least eight customers to the end, and do not run out of cash.</span> <button type="button" class="link">Read the briefing</button></span></li>
         </ol>
+        </div>
       </section>
     </main>
 
     <aside class="layout-rail" data-region="rail" aria-label="Business and details">
       <section class="panel" data-region="rail-summary" aria-labelledby="business-h">
         <h2 id="business-h" class="visually-hidden">Business</h2>
-        <div class="spec-summary-grid">
+        <div class="stat-grid">
           <div class="stat"><span class="stat-label"><button type="button" class="term">Customers</button></span><span class="stat-value">11</span></div>
           <div class="stat"><span class="stat-label"><button type="button" class="term">MRR</button></span><span class="stat-value">$539.00</span></div>
           <div class="stat"><span class="stat-label"><button type="button" class="term">Cash</button></span><span class="stat-value">$800.00</span><span class="stat-sub"><button type="button" class="term">overdraft</button> $0.00</span></div>
@@ -157,9 +138,9 @@
 
       <section class="panel" data-region="rail-objectives">
         <h2 class="panel-head"><button type="button" class="term">Objectives</button></h2>
-        <ol class="spec-list stack">
-          <li class="spread" aria-label="Objective 1: survive to the end without going bankrupt. Pending."><span class="spec-obj">Survive to the end without going bankrupt</span><span class="chip chip-neutral">○ PENDING</span></li>
-          <li class="spread" aria-label="Objective 2: at least 8 customers on Mon 2027-02-15. Pending."><span class="spec-obj">At least 8 customers on Mon 2027-02-15</span><span class="chip chip-neutral">○ PENDING</span></li>
+        <ol class="stack list-numbered">
+          <li aria-label="Objective 1: survive to the end without going bankrupt. Pending."><div class="spread"><span class="text-sm ink-1">Survive to the end without going bankrupt</span><span class="chip chip-neutral">○ PENDING</span></div></li>
+          <li aria-label="Objective 2: at least 8 customers on Mon 2027-02-15. Pending."><div class="spread"><span class="text-sm ink-1">At least 8 customers on Mon 2027-02-15</span><span class="chip chip-neutral">○ PENDING</span></div></li>
         </ol>
       </section>
 
@@ -175,7 +156,7 @@
           <div class="panel spread">
             <div class="cluster">
               <span class="kind-tag">server</span>
-              <h2 id="box-title" class="panel-figure spec-h">App server</h2>
+              <h2 id="box-title" class="panel-figure">App server</h2>
               <span class="data ink-2">app</span>
             </div>
             <button type="button" class="btn btn-quiet btn-sm" aria-label="Deselect App server">Deselect</button>
@@ -217,7 +198,7 @@
 
           <div class="panel">
             <h3 class="panel-head"><button type="button" class="term">Size</button><span class="panel-figure">$15.00/mo</span></h3>
-            <dl class="spec-dl data">
+            <dl class="facts data">
               <dt>Size</dt><dd>vm-1</dd>
               <dt><button type="button" class="term">vCPU</button></dt><dd>1</dd>
               <dt>Memory</dt><dd>2 GB</dd>
@@ -227,12 +208,12 @@
 
           <div class="panel stack">
             <h3 class="panel-head">Share of monthly cost</h3>
-            <p class="data" style="margin: 0">$15.00 of $80.00 a month</p>
+            <p class="data">$15.00 of $80.00 a month</p>
             <div class="share-bar" aria-hidden="true"><i data-selected="true" style="flex-grow: 15"></i><i style="flex-grow: 25"></i><i style="flex-grow: 40"></i></div>
           </div>
 
           <div class="panel stack-lg">
-            <figure class="stack" style="margin: 0" data-chart="cpu">
+            <figure class="stack" data-chart="cpu">
               <div class="chart-head">
                 <figcaption><button type="button" class="term">CPU utilisation</button></figcaption>
                 <div class="seg-control view-switch" role="toolbar" aria-label="Range for CPU utilisation">
@@ -242,7 +223,7 @@
               <div class="chart-slot"></div>
               <div class="spec-axis"><span>Tue 01-19 10:41:00 UTC</span><span>10:41:00 UTC</span></div>
             </figure>
-            <figure class="stack" style="margin: 0" data-chart="mem">
+            <figure class="stack" data-chart="mem">
               <div class="chart-head">
                 <figcaption>Memory utilisation</figcaption>
                 <div class="seg-control view-switch" role="toolbar" aria-label="Range for Memory utilisation">
@@ -268,19 +249,13 @@
   function px(name) { return parseFloat(getComputedStyle(root).getPropertyValue(name)); }
   function proj() { return root.getAttribute("data-display") === "projection"; }
 
-  /* ---- Top bar fold (screens/game, Responsive Behavior) ---- */
+  /* ---- Top bar (screens/game, Responsive Behavior). The fold itself is
+     ui_common.css's (.topbar-unfolded, .topbar-folded, .topbar-detail);
+     only Leave game's size is set here, as the app sets it. ---- */
   function fold() {
-    var w = window.innerWidth, compact = w < 1440, wide = w >= 1920, p = proj();
-    document.querySelectorAll("[data-fold]").forEach(function (el) {
-      var k = el.getAttribute("data-fold"), hide = false;
-      if (k === "brand") hide = compact;
-      if (k === "std") hide = compact;
-      if (k === "compact") hide = !compact;
-      if (k === "gameid" || k === "reason") hide = p && !wide;
-      el.hidden = hide;
-      if (k === "leave" || k === "std") {
-        if (k === "leave" || el.textContent === "Terms") el.classList.toggle("btn-sm", compact || p);
-      }
+    var compact = window.innerWidth < 1440, p = proj();
+    document.querySelectorAll("[data-fold='leave']").forEach(function (el) {
+      el.classList.toggle("btn-sm", compact || p);
     });
     var pt = document.querySelector("[data-spec-projection]");
     if (pt) pt.setAttribute("aria-pressed", p ? "true" : "false");
@@ -343,9 +318,11 @@
       lineSvg += '<path class="map-line" d="M' + l[0] + " " + cy + "H" + (l[1] - 6) + '"/>' +
         '<path class="map-line-arrow" d="M' + (l[1] - 7) + " " + (cy - 4) + "L" + l[1] + " " + cy + "L" + (l[1] - 7) + " " + (cy + 4) + 'Z"/>';
       dotSvg += '<g data-dots="' + i + '"></g>';
-      var mid = (l[0] + l[1]) / 2;
-      tagSvg += '<rect class="map-line-tag-bg" data-tag-bg="' + i + '" x="' + mid + '" y="' + (cy - xs) + '" width="0" height="' + (xs * 1.6) + '"/>' +
-        '<text class="map-line-tag" data-tag="' + i + '" x="' + mid + '" y="' + (cy + xs * 0.35) + '" text-anchor="middle">⊘ not monitored</text>';
+      /* The tag sits above the line (ui_common.css 5.3): its background's
+         bottom --map-tag-lift above it, so the dots are never covered. */
+      var mid = (l[0] + l[1]) / 2, lift = px("--map-tag-lift");
+      tagSvg += '<rect class="map-line-tag-bg" data-tag-bg="' + i + '" x="' + mid + '" y="0" width="0" height="0"/>' +
+        '<text class="map-line-tag" data-tag="' + i + '" x="' + mid + '" y="' + (cy - lift - 1 - xs * 0.3) + '" text-anchor="middle">⊘ not monitored</text>';
     });
 
     var app = box(x1, "app", "SERVER", "App server", "vm-1 · 1 vCPU · 2 GB", "▲",
@@ -365,8 +342,9 @@
       lineSvg + dotSvg + tagSvg + seg + app + db + "</svg>";
     area.querySelectorAll("[data-tag]").forEach(function (t) {
       var bb = t.getBBox(), bg = area.querySelector('[data-tag-bg="' + t.getAttribute("data-tag") + '"]');
-      bg.setAttribute("x", bb.x - 3); bg.setAttribute("width", bb.width + 6);
-      bg.setAttribute("y", bb.y - 1); bg.setAttribute("height", bb.height + 2);
+      var s1 = px("--space-1"), lift = px("--map-tag-lift");
+      bg.setAttribute("x", bb.x - s1); bg.setAttribute("width", bb.width + 2 * s1);
+      bg.setAttribute("y", bb.y - 1); bg.setAttribute("height", (cy - lift) - (bb.y - 1));
     });
     window.__cy = cy;
     drawDots(performance.now());

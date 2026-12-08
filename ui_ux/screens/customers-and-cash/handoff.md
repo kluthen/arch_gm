@@ -17,16 +17,16 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 │  ├─ .panel-head "Segments"
 │  └─ segment ×n                 (section id "segment-<id>", aria-labelledby its h3)
 │     ├─ segment-head            (.spread)
-│     │  ├─ h3                   (segment label, tabindex -1)
+│     │  ├─ h3.section-title     (segment label, tabindex -1)
 │     │  └─ .panel-figure        (the segment's customers)
-│     ├─ segment-facts           (dl .data: Price, Local time)
+│     ├─ segment-facts           (dl.facts.data: Price, Local time)
 │     └─ history chart: <segment>.customers
 ├─ cc-mrr                        (.panel .stack)
 │  ├─ .panel-head "MRR" + .panel-figure
 │  └─ history chart: mrr
 └─ cc-cash                       (.panel .stack)
    ├─ .panel-head "Cash" + .panel-figure
-   ├─ overdraft                  (dl .data: Overdraft)
+   ├─ overdraft                  (dl.facts.data: Overdraft)
    ├─ bankruptcy sentence        (p .field-hint)
    └─ history chart: cash
 ```
@@ -50,7 +50,7 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 - **Segments heading.** `.panel-head` "Segments", "Segments" marked as a
   term (segment).
 - **Segment.** One `section` per segment, `id` "segment-" + its id:
-  - **Segment head.** `h3` the segment's label ("Bakeries");
+  - **Segment head.** `h3.section-title` the segment's label ("Bakeries");
     `.panel-figure` its customers ("10"), `aria-label` "10 customers".
     The count is the latest frame's `segments` entry, as the map
     segment's is ([screens/game](../game/handoff.md#stream-to-screen),

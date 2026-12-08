@@ -21,17 +21,17 @@ scenario, "Ten customers, one server".
 ```
 div.layout-game                                  (whole viewport)
   header.layout-game-topbar.topbar               region "topbar"
-    a.brand                product mark "arch_gm" (link to /; hidden at compact)
+    a.brand.topbar-unfolded  product mark "arch_gm" (link to /; hidden while folded)
     h1                     holds the title button
-      button.topbar-title  scenario title / game id (.data); opens drawer-briefing
+      button.topbar-title  b title / span.data.ink-2.text-sm.topbar-detail game id; opens drawer-briefing
     div.clock              clock-main / clock-sub (local times) / clock-sub (dates) + .progress.progress-neutral
-    div.cluster            speed group: .seg-control (x1 … x10,000, Run until) + readout column
-      div.stack            .speed-readout (two lines: target / achieved) / .speed-reason
-    div.cluster            Terms · Projection · Leave game   (pushed right; at compact: View · Leave game)
+    div.topbar-speed       speed group: .seg-control (x1 … x10,000, Run until) + readout column
+      div                  .speed-readout (two lines: target / achieved) / .speed-reason.topbar-detail
+    div.topbar-actions     Terms, Projection (.topbar-unfolded) · View (.topbar-folded) · Leave game
   div.layout-game-banners                         region "banners" (0 to 2 .banner)
   section.layout-game-alerts.alert-strip          region "alert-strip" (absent when no row)
     div.alert-row × up to --alert-rows-max
-    div.alert-more         "+n more firing"
+    div.alert-more         holds the "+n more firing" button
     div.visually-hidden    polite live region (firing alerts)
   div.layout-game-body
     div.drawer             first child: drawer-briefing or drawer-glossary (one at a time,
@@ -39,12 +39,16 @@ div.layout-game                                  (whole viewport)
     main.layout-stage                             region "stage"
       section              region "map"
         svg.map-canvas     segments (g.map-segment-hit), lines, boxes (g.map-box-hit)
-        p map-key          one line under the SVG: the map's glyphs and their terms,
-                           then the dots toggle (.btn .btn-quiet .btn-sm, aria-pressed)
-      section              region "notices-strip": head + ol of .notice-row
+        p map-key          one line under the SVG (.text-sm .ink-2 .nowrap): the map's glyphs
+                           and their terms, then the dots toggle (.btn .btn-quiet .btn-sm, aria-pressed)
+      section.notices      region "notices-strip"
+        div.notices-head   h2.caps "Notices" · span.text-sm.ink-2 "Game time, UTC" · Collapse
+        div.notices-body
+          ol.notices-list  .notice-row, newest first
+          button.btn.btn-sm.notices-new   "↑ 3 new notices" (only while new rows wait above)
     aside.layout-rail                             region "rail"
-      section rail-summary     2×2 div.stat
-      section rail-objectives  .panel: head "Objectives" + ol of objectives
+      section rail-summary     .panel > div.stat-grid of 4 div.stat
+      section rail-objectives  .panel: head "Objectives" + ol.stack.list-numbered of objectives
       div.tabs                 rail-tabs: Box · Costs · Customers · Alerts
       div.layout-rail-scroll   the selected tab's panel (sibling screens)
     div.popover            run-until popover, held explanation (anchored to the speed group);
@@ -77,8 +81,8 @@ div.layout-game                                  (whole viewport)
 
 ### Top Bar
 
-- **Product mark.** `a.brand` linking to `/`, holding "arch_gm". Hidden
-  at compact ([Responsive Behavior](#responsive-behavior): Compact).
+- **Product mark.** `a.brand.topbar-unfolded` linking to `/`, holding
+  "arch_gm". Hidden while the bar is folded (Order and fit, below).
   While this tab plays the game,
   following it sends leave first (`flows/leave-and-watch`, Leaving), and
   its accessible name is "arch_gm, games list. Leaves the game."; in
@@ -86,9 +90,9 @@ div.layout-game                                  (whole viewport)
 - **Title button.** The scenario title is the button that opens the
   briefing: an `h1` holding `button.topbar-title`, which shows the
   scenario's title in a `b` ("Ten customers, one server") and under it the game id
-  in `.data .ink-2` at `--text-sm` ("first-server-1"). It has the hover
-  and `:focus-visible` treatment of `.btn-quiet`, with the title kept in
-  ink-1.
+  in a `span.data.ink-2.text-sm.topbar-detail` ("first-server-1"). It
+  has the hover and `:focus-visible` treatment of `.btn-quiet`, with the
+  title kept in ink-1.
   - **Opens the briefing.** Pressing it opens `drawer-briefing`, or
     closes it when open; it has `aria-expanded` and `aria-controls` the
     briefing drawer. There is no other briefing button on the top bar;
@@ -97,8 +101,9 @@ div.layout-game                                  (whole viewport)
   - **Accessible text.** Its accessible name is the title and the game
     id, "Ten customers, one server, game first-server-1", whether or not the game id
     line is shown; its accessible description is "Opens the briefing."
-  - **Truncation.** The title truncates with an ellipsis; its full text
-    stays in the accessible name.
+  - **Truncation.** The title and the game id truncate with an
+    ellipsis, never below `--topbar-title-min`; the full text stays in
+    the accessible name.
 - **Clock.** `.clock`, three lines, with no tween on any figure:
   - **Main line.** `.clock-main`: the game instant, "Tue 2027-01-12 ·
     14:20:05 UTC" ([Formats](#formats): Game instant). It is set at
@@ -131,30 +136,31 @@ div.layout-game                                  (whole viewport)
   `data-behind="true"` and the second line, in `.speed-achieved`, reads
   "achieved x612 · behind". With the game's status `stopped` it reads
   "clock stopped" on one line.
-- **Speed reason.** `.speed-reason`, the column's last line: the latest
-  reason line (`flows/control-speed`, Reason Lines), or empty. It
-  truncates with an ellipsis; its full text is the speed group's
-  accessible description (`aria-describedby`) and shows in a `.tip` on
-  hover or focus of the readout column. A refusal of a speed change
+- **Speed reason.** `.speed-reason.topbar-detail`, the column's last
+  line: the latest reason line (`flows/control-speed`, Reason Lines), or
+  empty. It is cut with an ellipsis at `--speed-reason-w`; its full text
+  is the speed group's accessible description (`aria-describedby`) and
+  shows in a `.tip` on hover or focus of the readout column. A refusal of a speed change
   replaces it with a `.field-error` line until the next speed change.
   In Projection mode below wide the reason line is not shown
   ([Responsive Behavior](#responsive-behavior): Projection mode), but a
   refusal still is: the `.field-error` line takes the reason line's
   place until the next speed change.
-- **Terms button.** `.btn .btn-quiet` "Terms", `aria-expanded` and
-  `aria-controls` the glossary drawer; toggles `drawer-glossary`.
-  Replaced by the View menu at compact.
-- **Projection toggle.** `.btn .btn-sm` "Projection", with
+- **Terms button.** `.btn .btn-quiet .topbar-unfolded` "Terms",
+  `aria-expanded` and `aria-controls` the glossary drawer; toggles
+  `drawer-glossary`. Replaced by the View menu while the bar is folded.
+- **Projection toggle.** `.btn .btn-sm .topbar-unfolded` "Projection", with
   `aria-pressed`. Pressing it sets `data-display="projection"` on
   `<html>` (unpressing removes it) and stores the choice in
   `localStorage` under `archgm.display` (`projection` or `default`). The
   app applies the stored value on every page at load, before the first
   paint; the toggle itself is only on this top bar. Replaced by the
-  View menu at compact.
-- **View menu.** At compact only, "Terms" and "Projection" fold into one
-  `.btn .btn-sm` "View", with `aria-haspopup="menu"` and
-  `aria-expanded`. It opens a `.popover` with `role="menu"`, anchored
-  under the button, holding:
+  View menu while the bar is folded.
+- **View menu.** While the bar is folded, "Terms" and "Projection" fold
+  into one `.btn .btn-sm .topbar-folded` "View", with
+  `aria-haspopup="menu"` and `aria-expanded`. It opens a `.popover` with
+  `role="menu"`, anchored under the button, holding two `.menu-item`s
+  (their labels aligned on the same mark slot):
   - **Terms item.** `role="menuitem"` "Terms": closes the menu and
     opens `drawer-glossary` (or closes it when open).
   - **Projection item.** `role="menuitemcheckbox"` "Projection display",
@@ -165,15 +171,22 @@ div.layout-game                                  (whole viewport)
   `.tip` on hover or focus. No confirmation. What it sends:
   `flows/leave-and-watch`, Leaving.
 - **Order and fit.** Left to right: product mark, title button, clock,
-  speed control, readout column, then "Terms", "Projection" and "Leave
-  game" pushed to the right edge ("View" and "Leave game" at compact).
-  The bar fits by folding, never by type smaller than this section
-  states: the title truncates first, then the speed reason; the rules
-  per range are in [Responsive Behavior](#responsive-behavior).
+  `div.topbar-speed` (speed control, readout column), then
+  `div.topbar-actions` pushed to the right edge: "Terms", "Projection"
+  and "Leave game" ("View" and "Leave game" while folded). The bar
+  never wraps and fits by folding, never by type smaller than this
+  section states: the title gives way first (down to
+  `--topbar-title-min`), and the speed reason is cut at
+  `--speed-reason-w`.
+  - **Folded.** At compact, and in Projection mode below wide: the
+    product mark is hidden and "Terms" and "Projection" become "View"
+    (`.topbar-unfolded` / `.topbar-folded`, ui_common.css 4.18). The
+    rules per range are in [Responsive Behavior](#responsive-behavior).
   - **Leave game stays.** "Leave game" is visible at every width and in
     both display modes.
-  - **Acceptance.** At `bp-min`, in the default and the Projection
-    display modes, the bar's content fits without overlap.
+  - **Acceptance.** At 1280 × 720 and 1440 × 900, in the default and
+    the Projection display modes, the bar's content fits on one line
+    without overlap, and the title shows at least `--topbar-title-min`.
 
 ### Banners
 
@@ -234,13 +247,19 @@ other: a resolved alert, or one the player acknowledged, leaves the
 strip at once.
 
 - **Alert row.** `.alert-row`, one per firing, unacknowledged alert,
-  newest firing first, up to `--alert-rows-max` rows. Its content, left
-  to right:
+  newest firing first (alerts that fired on the same tick by rule id,
+  in code-point order, as the rules list sorts them), up to
+  `--alert-rows-max` rows. One line at every width and in both display
+  modes: every part keeps its width and the condition takes what is
+  left, cut with an ellipsis (its full words stay in the DOM, and the
+  "Rules" button leads to the whole rule). Its content, left to right,
+  each part a direct child of the row:
   - **Tag.** `.chip .chip-alert` "▲ ALERT".
   - **Rule id.** The rule id in `.data` at `--weight-bold`
     ("app-nodata").
-  - **Condition.** The condition in words, then the raw condition in
-    `.alert-row-meta`: "App server CPU has no data (app.cpu=nodata)",
+  - **Condition.** A `span.alert-row-condition`: the condition in
+    words, then the raw condition in a `span.alert-row-meta`: "App
+    server CPU has no data (app.cpu=nodata)",
     "App server CPU is above 80% (app.cpu>80)", "There are fewer than
     9 customers (customers<9)", "Cash is below $100.00 (cash<100.00)".
     The wording is
@@ -256,15 +275,19 @@ strip at once.
     the others it is plain text.
   - **Actions.** In `.alert-row-actions`: "Acknowledge" (`.btn
     .btn-alert .btn-sm`) and "Rules" (`.btn .btn-quiet .btn-sm`, opens
-    the Alerts tab).
+    the Alerts tab). Their accessible names add the rule id,
+    "Acknowledge app-nodata" and "Rules for app-nodata" (`aria-label`),
+    since two rows repeat the same words.
 - **Acknowledge.** Sends `POST /v1/games/{id}/alerts/{rule}/ack`; the
-  button has `aria-busy="true"` until the answer. Accepted: the row
+  button has `aria-busy="true"` until the answer (the row itself is not
+  marked). Accepted: the row
   leaves when the alert's `acknowledged` message arrives. Refused: a
-  `.field-error` line in the row, worded from `flows/connection`
-  (Refusals in Words). No confirmation (acknowledging is safe).
-- **More firing.** `.alert-more`: "+1 more firing" or "+3 more firing",
-  a `.btn .btn-quiet .btn-sm` that opens the Alerts tab. Rows counted
-  here have no attention animation.
+  `.field-error` as the row's last child, which the row shows as its
+  second line, worded from `flows/connection` (Refusals in Words). No
+  confirmation (acknowledging is safe).
+- **More firing.** A `div.alert-more` holding one `.btn .btn-quiet
+  .btn-sm`, "+1 more firing" or "+3 more firing", that opens the Alerts
+  tab. Rows counted here have no attention animation.
 - **Row attention.** A row for an alert that fires while this screen is
   open, received as a live `alert` message, enters with
   `data-new="true"` (slide, then `--attention-cycles` attention cycles,
@@ -297,8 +320,8 @@ listing the lines.
   has `--map-pad` around it and is centred in the region. The layout
   depends only on the architecture, so a game always draws the same
   map.
-- **Map key.** `map-key`, a `p` under the SVG inside the `map` region,
-  one line in `--text-sm`, ink-2 (`.ink-2`): "⊘ no data · ⊘ not
+- **Map key.** `map-key`, a `p.text-sm.ink-2.nowrap` under the SVG
+  inside the `map` region, one line: "⊘ no data · ⊘ not
   monitored · ▲ firing · △ acknowledged". The words "no data", "not
   monitored", "firing" and "acknowledged" are each a `.term` (the
   glossary's "no data", "not monitored", "firing", "acknowledge"); the
@@ -327,7 +350,10 @@ listing the lines.
 - **Box.** A `g.map-box-hit`, `role="button"`, `aria-pressed` for
   selection, holding in order: `rect.map-attention`, `rect.map-focus`,
   `path.map-select` (corner brackets), `rect.map-box` (`--radius-sm`),
-  the header band `rect.map-box-head`, then the content:
+  the header band `rect.map-box-head`, then the content. Its geometry
+  (band height, paddings, the gaps between lines, and the offsets of
+  the focus ring, attention outline and selection brackets) is
+  ui_common.css 5.1's, from the `--map-*` tokens of 1.9.
   - **Kind tag.** `text.map-kind`: "SERVER" or "DATABASE", from the
     box's kind, upper-cased.
   - **Label.** `text.map-name`: the box's label ("App server").
@@ -339,17 +365,22 @@ listing the lines.
     vCPU · RAM, [Formats](#formats): Memory).
   - **Gauges.** One `.gauge` per metric the box's sensors grant, in the
     player view's order (in v0.2, CPU then MEM), inside a
-    `foreignObject` in the box's group. `.gauge-label` "CPU" or "MEM";
+    `foreignObject` in the box's group, in a `.stack`. A box whose
+    sensors grant no metric shows, in their place, one `text.map-sub`
+    "⊘ not monitored", and its accessible name says "Not monitored."
+    where the gauges would be. `.gauge-label` "CPU" or "MEM";
     the track with `.gauge-fill` from 0 to the last value and
     `.gauge-whisker` from the span's minimum to its maximum;
     `.gauge-value` "23%". Values and marks: [Gauge Values](#gauge-values).
   - **Progress row.** While the player's own action runs on the box
-    (`data-busy="true"`): a line in `.data .ink-2` at `--text-xs`,
-    "Restarting · up at 10:42:30 UTC" or "Resizing to vm-2 · up at
-    10:44:00 UTC" (the Box tab's words, `screens/box-details`;
-    [Formats](#formats): Short time),
-    and a `.progress` under it whose fill runs from the action's start
-    to its "up at" instant as game time moves.
+    (`data-busy="true"`): a `div.map-progress` after the gauges, in
+    the same `.stack`, holding the action's word in
+    `.map-progress-label`, "Restarting" or "Resizing to vm-2" (one line,
+    cut with an ellipsis), and a `.progress` under it whose fill runs
+    from the action's start to its "up at" instant as game time moves.
+    The "up at" time is not on the map: a box is too narrow for it at
+    compact and in Projection mode. It is in the box's accessible name
+    and in the Box tab (`screens/box-details`).
 - **Box attributes.** `data-selected="true"` when selected;
   `data-alert="firing"` or `"acknowledged"` as for the alert glyph;
   `data-new="true"` for the attention pulse, set only by a live `alert`
@@ -363,7 +394,9 @@ listing the lines.
   no data: "CPU no data". With a gap in the span: "CPU 23%, range 18 to
   31%, with minutes of no data". Alert: "Alert firing: app-nodata." or
   "Alert acknowledged: app-nodata." Action: "Restarting, up at
-  10:42:30 UTC." Not current: the gauges read "last known CPU 23%".
+  10:42:30 UTC." Not current: each gauge's sentence opens with "Last
+  known" and keeps its range: "Last known CPU 23%, range 18 to 31%.",
+  "Last known CPU no data."
 - **Segment.** A `g.map-segment-hit`, `role="button"`, no
   `aria-pressed`, holding in order: `rect.map-focus` (drawn outside the
   segment on `:focus-visible`, as on the box), `rect.map-segment`
@@ -375,15 +408,21 @@ listing the lines.
   customers, 10 customers, local time 15:20. Opens the Customers tab."
 - **Line.** `path.map-line` from the right edge's middle of the node a
   request leaves to the left edge's middle of the node it reaches,
-  ending in `path.map-line-arrow` at the receiving end. At its midpoint
-  a `rect.map-line-tag-bg` behind `text.map-line-tag` "⊘ not
-  monitored". Lines are not interactive and not focusable.
+  ending in `path.map-line-arrow` at the receiving end. Above its
+  midpoint, centred on it, a `rect.map-line-tag-bg` behind
+  `text.map-line-tag` "⊘ not monitored", the background's bottom
+  `--map-tag-lift` above the line, so the tag never covers the line,
+  its arrow or its dots; `--map-col-gap` is sized to hold the tag
+  between the columns in every range and display mode. Lines are not
+  interactive and not focusable.
 - **Line description.** The map's `.visually-hidden` description:
   "Lines, in the direction of requests: Bakeries to App server,
   not monitored. App server to Database, not monitored."
 - **Dots.** `circle.map-dot` along each line, `--flow-dot-r`, spaced
   `--flow-dot-gap`, travelling at `--flow-dot-speed` from the customers'
-  end towards the database, by one shared animation-frame loop. They
+  end towards the database, by one shared animation-frame loop. These
+  are the drawing's units: when the map scales down to fit, the dots,
+  their spacing and their speed scale with it. They
   move only while the game's status is running, this tab is visible,
   the system does not ask for reduced motion, and the map key's dots
   toggle is pressed ([Map](#map): Map key); otherwise they stand still,
@@ -398,11 +437,15 @@ listing the lines.
 
 ### Notices Strip
 
-The `notices-strip` region: a `section` at `--notices-h` under the map,
-with a head and a scrolling list. It is not a live region.
+The `notices-strip` region: a `section.notices` at `--notices-h` under
+the map, with a head (`.notices-head`) and a body (`.notices-body`)
+holding the scrolling list (`ol.notices-list`). It is not a live
+region.
 
-- **Head.** A `.spread` row: an `h2` "Notices" whose word is a `.term`
-  (the glossary's "notice"), and a `.btn .btn-quiet .btn-sm` toggle,
+- **Head.** One line: an `h2.caps` "Notices" whose word is a `.term`
+  (the glossary's "notice"); then `span.text-sm.ink-2` "Game time, UTC",
+  which gives the rows' times their zone ([Formats](#formats): Row
+  time); then, at the right, a `.btn .btn-quiet .btn-sm` toggle,
   "Collapse" when open, "Expand" when collapsed, with `aria-expanded`
   and `aria-controls` the list.
 - **Collapsed.** The stage gets `data-notices="collapsed"`: the strip
@@ -425,9 +468,10 @@ with a head and a scrolling list. It is not a live region.
     `.link` button "Read the briefing" that opens `drawer-briefing`.
 - **New notices.** A new notice is added at the top without motion.
   When the list is scrolled away from its top, new rows get
-  `data-new="true"` and a `.btn .btn-sm` "↑ 3 new notices" ("↑ 1 new
-  notice") appears pinned at the list's top; activating it scrolls to
-  the top. Rows lose `data-new` once the list is back at its top.
+  `data-new="true"` and a `.btn .btn-sm .notices-new` "↑ 3 new notices"
+  ("↑ 1 new notice") appears, floating over the list's top, centred,
+  opaque; activating it scrolls to the top. Rows lose `data-new` once
+  the list is back at its top, and the button goes.
 - **Long lists.** (proposed) The list renders the newest 200 rows; a
   `.btn .btn-quiet .btn-sm` "Show older notices" at its end renders 200
   more. The notices are kept in memory for the whole game.
@@ -443,7 +487,7 @@ fixed; the tabs and the selected tab's panel follow, and only the panel
 scrolls.
 
 - **Summary.** `rail-summary`: a `.panel` whose `h2` "Business" is
-  `.visually-hidden`, holding four `div.stat` in a 2×2 grid, each with
+  `.visually-hidden`, holding four `div.stat` in a 2×2 `.stat-grid`, each with
   `.stat-label`, `.stat-value` and, for cash, `.stat-sub`. The stats are
   figures, not buttons: the tabs just below are the way into each panel.
   Each `.stat-label` is a `.term`:
@@ -461,9 +505,10 @@ scrolls.
     ([Formats](#formats): Amount); the UI adds nothing up.
 - **Objectives.** `rail-objectives`: a `.panel` whose `.panel-head` is
   an `h2` "Objectives" (a `.term`, the glossary's "objective"), then an
-  `ol`, one item per objective in the scenario's order, each a
-  `.spread` row: the objective in words (`--text-sm`, ink-1), and its
-  status chip.
+  `ol.stack.list-numbered`, one `li` per objective in the scenario's
+  order, numbered as on the briefing; each `li` holds a `div.spread`
+  row: the objective in words (`span.text-sm.ink-1`), and its status
+  chip.
   - **Objective words.** As
     [screens/briefing/handoff.md](../briefing/handoff.md#objective-wording)
     (Objective Wording) words them; this screen has no wording of its
@@ -635,8 +680,9 @@ the same formats.
   the instant is on another game day than the clock's (an earlier one
   for a past event, a later one for an "up at" time), prefixed with
   weekday and month-day: "Mon 01-11 14:12:00 UTC".
-- **Row time.** Month-day and time, no zone: "01-12 14:20:05" (the
-  notices strip and logs, whose column header or caption says UTC).
+- **Row time.** Month-day and time, no zone: "01-12 14:20:05": the
+  notices strip, whose head says "Game time, UTC", and the alert log,
+  whose column header says "Time (UTC)".
 - **Minute instant.** Weekday, ISO date, hours and minutes, " UTC":
   "Wed 2027-01-20 14:32 UTC". For instants a player reads away from
   the clock: the games list's game time, an objective's instant when it
@@ -691,7 +737,7 @@ order: top bar, banners, alert strip, map, notices strip, rail.
   speed is what the player does next.
 - **Drawers.** The title button moves focus to the briefing drawer's
   heading; Terms moves focus to the glossary drawer's filter input (it
-  a text filter, `screens/glossary`); Escape closes either and returns focus to the control that
+  is a text filter, `screens/glossary`); Escape closes either and returns focus to the control that
   opened it: the title button, "Terms", or "View" when the drawer was
   opened from the View menu. Opening the briefing from a notice row
   returns focus to that row's link.
@@ -720,11 +766,10 @@ Ranges are those of [ui_common.css](../../ui_common.css) (1.10); the
 token overrides of 1.12 apply on their own.
 
 - **Compact.** Rail at its compact `--rail-w`; map nodes at the compact
-  `--map-box-w` and `--map-col-gap`. Top bar: the product mark is
-  hidden; "Terms" and "Projection" fold into the View menu
-  ([Top Bar](#top-bar): View menu); "Leave game" stays visible, as
-  `.btn-sm`; the clock's main line is at `--text-lg`; the title
-  truncates first, then the speed reason.
+  `--map-box-w`. Top bar folded ([Top Bar](#top-bar): Order and fit):
+  the product mark is hidden; "Terms" and "Projection" fold into the
+  View menu; "Leave game" stays visible, as `.btn-sm`; the clock's main
+  line is at `--text-lg`; the title gives way first.
 - **Standard.** As specified above: the design size. The clock's main
   line is at `--text-lg`.
 - **Wide.** Wider rail and nodes, taller notices strip (`--notices-h`),
@@ -739,17 +784,22 @@ token overrides of 1.12 apply on their own.
   region gives up the height).
 - **Projection mode.** `data-display="projection"`: the tokens of 1.13
   apply (larger type, heavier strokes, taller top bar and alert rows,
-  no tertiary ink). The range rules above apply as well, the View menu
-  at compact included; the right-hand buttons are `.btn-sm`. State
-  stays carried by glyph and word as well as hue.
-  - **Below wide.** The game id line under the title is hidden (it stays
-    in the title button's accessible name); the clock shows one
-    segment's local time, then "+n"; the speed reason line is not shown
-    and its text moves into a `.tip` on the readout column, opened on
-    hover or focus. Its text stays the speed group's accessible
-    description, so assistive technology still reads it.
-  - **At wide.** The top bar shows the game id, two segments' local
-    times and the speed reason line, as in the default display mode.
+  no tertiary ink). The range rules above apply as well; the
+  right-hand buttons are `.btn-sm`. State stays carried by glyph and
+  word as well as hue.
+  - **Below wide.** The top bar is folded at standard as well as at
+    compact (product mark hidden, the View menu). The game id line
+    under the title is hidden (`.topbar-detail`; it stays in the title
+    button's accessible name); the clock shows one segment's local
+    time, then "+n"; the speed reason line is not shown
+    (`.topbar-detail`) and its text moves into a `.tip` on the readout
+    column, opened on hover or focus. Its text stays the speed group's
+    accessible description, so assistive technology still reads it.
+  - **At wide.** The top bar is not folded and shows the game id, two
+    segments' local times and the speed reason line, as in the default
+    display mode.
+  - **Alert rows.** One line, as at every width: the condition is cut
+    first ([Alert Strip](#alert-strip): Alert row).
 
 ## States
 
@@ -761,18 +811,21 @@ Limit reached does not apply here (`screens/alert-rules`).
   control per [Controls by Mode](#controls-by-mode): Playing.
 - **Loading:** on the first load, the layout's frame with `.skeleton`
   blocks: the title, the clock's three lines, the four stats, two
-  objective rows, three notice rows; the map region shows no node. After
-  `--skeleton-label-after` without data, a "Loading the game…" line in
-  the map region. No control that changes the game is shown until the
-  state is read. A refresh of shown data marks nothing.
+  objective rows, three notice rows (each a `.notice-row` whose three
+  columns each hold a `.skeleton` line; the head and its Collapse are
+  shown); the map region shows no node. After
+  `--skeleton-label-after` without data, a `p.loading-line` "Loading
+  the game…" in the map region. No control that changes the game is
+  shown until the state is read. A refresh of shown data marks nothing.
 - **Error:** the game's state cannot be read (an error answer that is
-  not a refusal): the map region shows "Could not load the game." and a
-  "Try again" `.btn` and a "Back to games" `.btn-quiet` (the product
-  mark is hidden at compact, so the way home is in the region itself);
-  the top bar keeps the product mark where shown. A journal that
-  fails to load shows its error inside its own part: the notices strip
-  reads "Could not load the notices." with "Try again"; the rest keeps
-  working.
+  not a refusal): the map region shows a `.load-error`, "Could not load
+  the game." with a "Try again" `.btn` and a "Back to games"
+  `.btn-quiet` (the product mark is hidden while the bar is folded, so
+  the way home is in the region itself); the top bar keeps the product
+  mark where shown. A journal that fails to load shows its error inside
+  its own part: the notices strip's body holds a `.load-error`, "Could
+  not load the notices." with "Try again" (`.btn .btn-sm`); the rest
+  keeps working.
 - **Empty:** the notices strip with no notice yet: `.empty-state` "No
   notices yet. The game's messages appear here, newest first: customers
   won or lost, bills, actions finished." The alert strip with no row is

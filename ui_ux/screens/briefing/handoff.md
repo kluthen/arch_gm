@@ -9,8 +9,9 @@ non-modal drawer over the map column. The reasoning is in
 ## Layout Tree
 
 ```
+div  banner slot                              (Server unreachable only: the connection flow's banner;
+                                               full page width, before main)
 main.layout-page                              (route /scenarios/{id})
-  banner slot                                 (Server unreachable only: the connection flow's banner)
   header.stack
     p.caps.ink-3  "Scenario"                  (.term: scenario)
     h1.page-title  title                      (tabindex -1)
@@ -20,7 +21,7 @@ main.layout-page                              (route /scenarios/{id})
     div.prose  briefing-text                  (one p per paragraph)
   section.stack  objectives-section
     h2.caps.ink-3  "Objectives"               (.term: objective)
-    ol.stack  objective-list                  (numbered from 1, in the scenario's order)
+    ol.stack.list-numbered  objective-list    (numbered from 1, in the scenario's order)
   section.stack-lg  start-section
     p  start sentence
     div.cluster
@@ -31,16 +32,16 @@ main.layout-page                              (route /scenarios/{id})
 div.drawer  drawer-briefing                   (in game: inside .layout-game-body, over the map column;
                                                role=dialog, aria-modal=false, aria-labelledby its h2)
   .drawer-head
-    h2  "Briefing"                            (.term: briefing; tabindex -1)
+    h2.section-title  "Briefing"              (.term: briefing; tabindex -1)
     button.btn.btn-quiet.btn-sm  "Close"
   div.stack-lg  drawer-body                   (padding --space-4)
     p.ink-2  running note                     (only while the game's status is running)
     div.stack
-      h3  title                               (--text-lg, --weight-bold)
+      h3.section-title  title
       p.ink-2  company · dates
     div.prose  briefing-text
     h3.caps.ink-3  "Objectives"               (.term: objective)
-    ol.stack  objective-list
+    ol.stack.list-numbered  objective-list
 ```
 
 - **Page title.** The document title is "Ten customers, one server · Briefing ·
@@ -69,10 +70,11 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
   [Briefing Text](#briefing-text).
 - **Objectives heading.** `h2.caps.ink-3` "Objectives", marked as a
   `.term` (objective).
-- **Objective list.** An `ol`, one `li` per objective in the scenario's
-  order, each worded per [Objective Wording](#objective-wording), in
-  `--color-ink-1`. The numbers are the list's own and match the result
-  screen's "Objective 2".
+- **Objective list.** An `ol.stack.list-numbered`, one `li` per
+  objective in the scenario's order, each worded per [Objective
+  Wording](#objective-wording), in `--color-ink-1`. The numbers are the
+  list's own markers and match the result screen's "Objective 2" and
+  the rail's numbered objectives.
 - **Start sentence.** `p` "The clock starts at x1 as soon as you start.
   There is no pause: leaving the game stops the clock, and you can
   resume it later from your games."
@@ -94,12 +96,13 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
   `aria-labelledby` its heading, as the glossary drawer: non-modal, so
   the map, the rail, the top bar and the alert strip stay usable while
   it is open.
-- **Drawer heading.** `h2` "Briefing", marked as a `.term`.
+- **Drawer heading.** `h2.section-title` "Briefing", marked as a `.term`.
 - **Close.** `button.btn.btn-quiet.btn-sm` "Close", accessible name
   "Close the briefing".
 - **Running note.** `p.ink-2` "The game keeps running while you read.",
   shown only while the game's status is running, whether this tab plays
-  it or watches it.
+  it or watches it; not while the drawer is loading (the status is not
+  known yet).
 - **Content.** The title (`h3`), company and dates, the briefing text,
   then "Objectives" (`h3.caps.ink-3`, marked as a `.term`) and the
   objective list, exactly as on the page. No objective status: the
@@ -199,8 +202,9 @@ result screen and the home list's reasons.
 
 ## Responsive Behavior
 
-- **Compact.** Page: the column fills the width less its padding.
-  Drawer: `--drawer-w` takes its compact value from the tokens.
+- **Compact.** Page: as standard (the column keeps `--page-w`, which
+  fits at `bp-min` with its padding). Drawer: `--drawer-w` takes its
+  compact value from the tokens.
 - **Standard.** Page: the column is `--page-w` wide, centred. Drawer:
   `--drawer-w`. The design size.
 - **Wide.** Page: as standard, extra width is margin. Drawer: as
@@ -216,13 +220,13 @@ result screen and the home list's reasons.
 
 - **Loading:** Page: the header with a `.skeleton` title line, three
   `.skeleton` paragraph blocks and two `.skeleton` objective lines;
-  "Loading…" after `--skeleton-label-after`; the start section is not
+  a `p.loading-line` "Loading…" after `--skeleton-label-after`; the start section is not
   shown until the scenario is loaded. Drawer: the same skeletons in the
   drawer body until the game's state is first read. When the page is
   reached from home, the scenario already read there is shown at once
   (proposed), with no skeleton.
-- **Error:** Page only: "Could not load the briefing." and a `.btn`
-  "Try again", in place of the content. The drawer has no error of its
+- **Error:** Page only: a `.load-error`, "Could not load the briefing."
+  with a `.btn` "Try again", in place of the content. The drawer has no error of its
   own: its content is the game's state, which the game screen already
   holds.
 - **Scenario not found:** The listing loaded but has no scenario with

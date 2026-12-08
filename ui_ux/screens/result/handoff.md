@@ -8,19 +8,21 @@ is in [intent.md](intent.md); the flow is
 ## Layout Tree
 
 ```
+div  banner slot                              (Server unreachable only: the connection flow's banner;
+                                               full page width, before main)
 main.layout-page                              (route /games/{id}/result)
-  banner slot                                 (Server unreachable only: the connection flow's banner)
   header.stack  result-context
     p.caps.ink-3  "Result"                    (.term: result)
     p.ink-2  scenario title · game id · ended instant   (game id and instant in .data)
   section.stack  outcome                      (aria-labelledby the outcome heading)
     h1  outcome word                          (.hero-title; .text-ok or .text-crit; tabindex -1)
-    p  reason sentence                        (--text-lg)
+    p.text-lg  reason sentence
   section.stack  result-objectives
     h2.caps.ink-3  "Objectives"               (.term: objective)
-    ol.stack  objective rows
-      li.spread  objective words | status chip
-        p.ink-2  unresolved note              (unresolved only)
+    ol.stack.list-numbered  objective rows
+      li > div.spread
+        div.stack  objective words / p.ink-2.text-sm unresolved note (unresolved only)
+        status chip
   section.stack  result-customers
     h2.caps.ink-3  "Customers"
     table.data-table  customers-table         (one column per segment)
@@ -60,22 +62,26 @@ main.layout-page                              (route /games/{id}/result)
 
 - **Objectives heading.** `h2.caps.ink-3` "Objectives", marked as a
   `.term` (objective).
-- **Objective row.** An `li.spread`, one per objective, in the
-  scenario's order, numbered as on the briefing: the objective's words
-  (per the briefing screen's
+- **Objective row.** An `li`, one per objective, in the scenario's
+  order, numbered by the list as on the briefing (`ol.list-numbered`);
+  inside it a `div.spread`: first a `div.stack` holding the objective's
+  words (per the briefing screen's
   [Objective Wording](../briefing/handoff.md#objective-wording)) at
-  `--text-md`, then its status chip.
+  `--text-md` and, for an unresolved one, its note under them; then
+  its status chip at the right.
 - **Status chips.** `met`: `.chip-ok` "● Met"; `failed`: `.chip-crit`
   "◆ Failed"; `unresolved`: `.chip-neutral` "– Unresolved". (Chips
   render in capitals.)
-- **Unresolved note.** Under an unresolved objective, `p.ink-2` at
-  `--text-sm`: "The game ended before this could be judged."
+- **Unresolved note.** Under an unresolved objective's words, in the
+  same `div.stack`, `p.ink-2.text-sm`: "The game ended before this
+  could be judged."
 
 ### Customers
 
 - **Customers heading.** `h2.caps.ink-3` "Customers".
 - **Customers table.** A `.data-table` with a first column of row
-  labels and one column per segment, headed by the segment's name
+  labels (`th scope="row"`, drawn as body text, ui_common.css 4.10;
+  the first column's head is an empty `td`) and one column per segment, headed by the segment's name
   ("Bakeries"); values in `td.num`. Rows, in this order:
 
   | Row label | Value |
@@ -145,15 +151,18 @@ screen and a short form for home's status line (the games listing's
   on Mon 2027-02-15." The code names the objective by its index in the
   scenario's order, from 0; the number shown is the index plus 1, as
   the objectives are numbered on every screen. When the objective's
-  words cannot be found, the text ends after "failed".
+  words cannot be found, the text ends before the colon: long "Objective
+  2 failed on Mon 2027-02-15 00:00 UTC.", short "Objective 2 failed."
 - **Lost at the end.** Reason `end`, lost (should not happen: a failure
   at the end names its objective). Long and short: "Not every objective
   was met at the end."
 - **Other failures on the same tick.** The result lists every failure
   of the final tick as codes, the reason's first. When it lists more
   than one, the long form adds a second sentence: "On the same tick:
-  objective 1 failed." (each further failure named as above, joined by
-  "; "). The objective chips show them all in any case.
+  objective 1 failed." Each further failure is named by its number
+  only, without its words or instant ("objective 1 failed; objective 3
+  failed"),
+  joined by "; ": the objective chips under it show their words.
 - **Unknown reason.** A code this version does not know: "Won." or
   "Lost.", then the code in `.data`.
 
@@ -184,8 +193,9 @@ screen and a short form for home's status line (the games listing's
 
 ## Responsive Behavior
 
-- **Compact.** The column fills the width less its padding; the money
-  stats wrap onto a second line if needed.
+- **Compact.** As standard (the column keeps `--page-w`, which fits at
+  `bp-min` with its padding); the money stats wrap onto a second line
+  if needed.
 - **Standard.** The column is `--page-w` wide, centred. The design size.
 - **Wide.** As standard; extra width is margin.
 - **Short.** The page scrolls as a whole. The outcome and the reason
@@ -198,20 +208,23 @@ screen and a short form for home's status line (the games listing's
 
 - **Loading:** The header with a `.skeleton` context line, a
   `.skeleton` block in the outcome's place, then skeleton rows in each
-  section; "Loading…" after `--skeleton-label-after`. When the result
+  section; a `p.loading-line` "Loading…" after `--skeleton-label-after`. When the result
   replaces a live game screen at its `end` message, it comes with that
   message, so there is no loading. A result that replaces a game screen
   without one (found ended on reconnection or on reopening the game's
   address) is read and shows this state.
-- **Error:** "Could not load the result." and a `.btn` "Try again", in
-  place of the sections; Back to games stays.
-- **Not ended:** The game exists and has not ended: `.empty-state` "This
-  game has not ended yet, so it has no result." and the actions `a.btn`
-  "Open the game" → `/games/{id}` and "Back to games".
-- **Game not found:** `.empty-state` with the words for a game not found
-  from the connection flow's
+- **Error:** The header stays (the game's state was read first, so its
+  context is known); in place of the sections, a `.load-error`, "Could
+  not load the result." with a `.btn` "Try again"; under it the
+  actions' `.cluster` holds only "Back to games".
+- **Not ended:** No header. The game exists and has not ended:
+  `.empty-state` "This game has not ended yet, so it has no result."
+  and, in the actions' `.cluster`, `a.btn` "Open the game" →
+  `/games/{id}` and "Back to games".
+- **Game not found:** No header. `.empty-state` with the words for a
+  game not found from the connection flow's
   [Refusals in Words](../../flows/connection/handoff.md#refusals-in-words),
-  and "Back to games".
+  and "Back to games" in the actions' `.cluster`.
 - **Server unreachable:** The connection flow's banner above the
   column. A result already shown stays: it no longer changes. A result
   not yet loaded shows the banner and the loading frame until the

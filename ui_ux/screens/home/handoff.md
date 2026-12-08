@@ -9,12 +9,12 @@ when there are any, then the scenarios. The reasoning is in
 ## Layout Tree
 
 ```
+div  banner slot                              (Server unreachable only: the connection flow's banner;
+                                               full page width, before main)
 main.layout-page                              (route /)
   header.stack
     h1.page-title  "arch_gm"                  (tabindex -1)
     p.ink-2  tagline
-  banner slot                                 (Server unreachable only: the connection flow's banner,
-                                               full page width, above the column)
   section.stack-lg  games                     (absent when the server has no game)
     h2.caps.ink-3  "Games"
     p  games-message                          (role=status, polite; empty unless a message is shown)
@@ -23,9 +23,9 @@ main.layout-page                              (route /)
       tbody
         tr  game-row                          (one per game, in the games order)
           td  scenario title
-          td.data  game id
-          td  .stack: status chip, status line (.ink-2, --text-sm)
-          td.num  game time
+          td.data.nowrap  game id
+          td  .stack: status chip, status line (p.ink-2.text-sm)
+          td.num.nowrap  game time
           td  .stack: .cluster of row actions, row error (.field-error, when refused)
   section.stack-lg  scenarios
     h2.caps.ink-3  "Scenarios"                (.term: scenario)
@@ -34,7 +34,7 @@ main.layout-page                              (route /)
       li > article.panel  scenario-row        (one per scenario, in the listing's order)
         h3.section-title  title
         p.ink-2  company · dates              (dates in .data)
-        p.line-clamp-3  briefing's first lines
+        p.line-clamp-3.pre-line  briefing's first lines
         a.btn  "Read the briefing"            (href /scenarios/{id})
 dialog.dialog  delete-dialog                  (modal; one at a time)
   .dialog-head  title
@@ -72,9 +72,11 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
   `.term` (game status) and "Game time" as a `.term` (game time).
 - **Scenario cell.** The scenario's title from the games listing
   (`scenario.title`), in `--color-ink-1`.
-- **Game cell.** The game id (`first-server-2`) in `.data`.
+- **Game cell.** The game id (`first-server-2`) in `.data`, on one line
+  (`.nowrap`): it never breaks at its hyphen.
 - **Status cell.** A status chip (`.chip`), then a status line in
-  `.ink-2` at `--text-sm`. Chips, by status:
+  `.ink-2` at `--text-sm` (`p.ink-2.text-sm`). The chip keeps its own
+  width in the cell's `.stack`. Chips, by status:
   - `stopped`: `.chip-neutral` "○ Waiting for its player"
   - `running`: `.chip-info` "● Being played"
   - `ended`, outcome `won`: `.chip-ok` "● Ended · won"
@@ -93,7 +95,7 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
     [Outcome Wording](../result/handoff.md#outcome-wording), short form.
 - **Game time cell.** The game time the game has reached (`time`), as
   "Wed 2027-01-20 14:32 UTC" (game screen Formats: Minute instant): weekday, date, hours and minutes, in
-  `.data`. A game never joined shows its start ("Mon 2027-01-04 00:00
+  `.data`, on one line (`.nowrap`). A game never joined shows its start ("Mon 2027-01-04 00:00
   UTC"); an ended game, the instant it ended.
 - **Row actions.** A `.cluster` of `.btn.btn-sm` controls; at most two
   per row: the row's one main action, then Delete where it applies.
@@ -137,7 +139,7 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
     date of `start` and `end`, UTC). The arrow is `aria-hidden`, followed
     by a `.visually-hidden` " to ".
   - **Opening.** The briefing's first lines: its text as plain text in a
-    `p.line-clamp-3`, in `--color-ink-1`, which shows the first three
+    `p.line-clamp-3.pre-line`, in `--color-ink-1`, which shows the first three
     lines and cuts the rest (the briefing is plain text; see the
     briefing screen's
     [Briefing Text](../briefing/handoff.md#briefing-text)). Its line
@@ -168,6 +170,11 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
     code, worded per the connection flow's
     [Refusals in Words](../../flows/connection/handoff.md#refusals-in-words);
     the dialog stays open and the UI does not resend.
+  - **Game gone.** A refusal for a game not found is the exception:
+    there is nothing left to delete, so the dialog closes and home's
+    Refused: Game gone applies (the list is read again, the row goes,
+    the games message says so); focus goes as when a focused row
+    disappears.
 
 ## What Home Reads
 
@@ -217,9 +224,11 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
 
 ## Responsive Behavior
 
-- **Compact.** The column fills the width less its padding. The games
-  table keeps its five columns; the status line and the game time wrap
-  inside their cells. Scenario rows are unchanged.
+- **Compact.** The column keeps `--page-w`: at `bp-min` it fits with
+  its padding, so compact is laid out as standard. The games table
+  keeps its five columns; the scenario title and the status line wrap
+  inside their cells; the game id and the game time never wrap.
+  Scenario rows are unchanged.
 - **Standard.** The column is `--page-w` wide, centred. The design
   size.
 - **Wide.** As standard: the column stays `--page-w`, centred; the
@@ -227,15 +236,16 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
 - **Short.** No change: the page scrolls as a whole.
 - **Projection mode.** Set on the game screen and remembered by the
   browser, so it applies here too through the tokens alone (larger
-  type, heavier strokes, no tertiary grey). At compact width the game
-  time wraps to two lines (date, then time); nothing else changes.
+  type, heavier strokes, no tertiary grey). The game id and the game
+  time stay on one line; the scenario title and the status line take
+  the wrapping. Nothing else changes.
 
 ## States
 
 - **Loading:** On first entry, both sections show their frames: the
   "Games" heading and the table head with three `.skeleton` rows, the
   "Scenarios" heading with two `.skeleton` scenario rows. After
-  `--skeleton-label-after` without data, each frame adds a "Loading…"
+  `--skeleton-label-after` without data, each frame adds a `p.loading-line` "Loading…"
   line. If the games listing comes back empty, the games section is
   removed and the first-game sentence appears. A refresh marks nothing.
 - **Empty:** Three cases:
@@ -252,10 +262,11 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
   - **Neither.** No games section and no first-game sentence: only the
     "No scenarios found" message and its hint.
 - **Error:** Each section fails on its own:
-  - **Games not loaded.** In the games section, "Could not load the
-    games." and a `.btn` "Try again".
-  - **Scenarios not loaded.** In the scenarios section, "Could not load
-    the scenarios." and a `.btn` "Try again".
+  - **Games not loaded.** In the games section, a `.load-error`, "Could
+    not load the games." with a `.btn` "Try again".
+  - **Scenarios not loaded.** In the scenarios section, a
+    `.load-error`, "Could not load the scenarios." with a `.btn` "Try
+    again".
   - **Refresh failed.** When a 5-second refresh fails with an answer
     from the server, the list stays as it was, and the games message
     says "Could not refresh the games; the list may be out of date."

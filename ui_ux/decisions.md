@@ -500,3 +500,90 @@ is listed for the owner's end review in
   [screens/box-details/handoff.md](screens/box-details/handoff.md#history-chart),
   [screens/game/handoff.md](screens/game/handoff.md#layout-tree),
   [ui_common.css](ui_common.css).
+
+- **D68 (2026-12-08): the owner approves v0.2's design calls.** Having
+  reviewed the specimens, the owner said: "it is quite good. I saw no
+  obvious defect as is. Of course it is still raw and limited, and as
+  the game evolves the display will have to evolve as well. But for
+  v0.2 it lays the groundwork quite well", then agreed that this counts
+  as approval of the judgement calls (spec review.md X1 to X15, ux D2 to
+  D55). Recorded for the spec in specs/versions/v0.2/review.md. Not yet
+  frozen: `versions/v0.2/` waits for Q18 to close and for v0.2's build
+  to start, after v0.1 concludes (the owner's ruling). Now in:
+  [todo.md](todo.md).
+
+- **D69 (2026-12-08): the line tag sits above the line; the box shows
+  its action's word only.** The "⊘ not monitored" tag moves above the
+  line's midpoint, clear of the line, its arrow and its dots, and
+  `--map-col-gap` grows to hold it (120 default, 144 in Projection, 128
+  wide). The map box's progress row keeps the action's word ("Restarting")
+  over its bar: "up at" did not fit a compact or Projection box; it stays
+  in the accessible name and the Box tab. A gauge's value column grows to
+  its text. A box with no granted metric shows "⊘ not monitored". Dots
+  are in the drawing's units. Closes Q19. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#map),
+  [ui_common.css](ui_common.css) (1.9, 4.7, 5.1, 5.3),
+  [motion.md](motion.md#decorative-dots).
+
+- **D70 (2026-12-08): Projection folds the top bar up to wide; an alert
+  row is always one line.** In Projection mode below wide the bar folds
+  as at compact (mark hidden, View menu); the bar never wraps, the title
+  gives way first down to `--topbar-title-min`, the reason line is cut
+  at `--speed-reason-w` (28ch), and the bar's gap is `--space-4`, so the
+  title keeps room at 1440. An alert row's condition takes what is left
+  and is cut; a refusal is the row's second line. Held options lose the
+  undrawn ‖ (it cost the bar 80 px): hatch and edge mark them. Checked
+  in a headless browser at 1280 × 720 and 1440 × 900, both modes.
+  Closes Q20. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#top-bar),
+  [ui_common.css](ui_common.css) (4.2, 4.13, 4.18).
+
+- **D71 (2026-12-08): ui_common.css names what the handoffs describe.**
+  A base reset matching Tailwind's preflight (margins, heading sizes,
+  list markers); utilities (`.text-*`, `.bold`, `.nowrap`, `.truncate`,
+  `.pre-line`, `.list-numbered`); `.loading-line` and `.load-error`;
+  `.stat-grid`, `.facts`, `.term-list`, `.tip-note`, row headers and
+  captions of `.data-table`; the notices strip (`.notices*`); the top
+  bar's parts and fold; popover parts and `.choice`; the sending speed
+  control; `.chart-message`; the map node's geometry tokens; a chip
+  keeps its width; `button.stat` removed (stats are figures). Each
+  handoff names the class. Closes Q21. Now in:
+  [ui_common.css](ui_common.css), and the handoffs.
+
+- **D72 (2026-12-08): the game screen's small calls.** Same-tick alerts
+  by rule id; "+n more firing" is a button in `div.alert-more`;
+  Acknowledge, Rules and Delete names add the rule id; busy is the
+  button's only; the notices head says "Game time, UTC"; the new-notices
+  button floats opaque over the list; notice skeletons fill the row's
+  columns; a held option while reconnecting keeps its marks and does
+  nothing; sending shows "…" on the option sent; View's items share a
+  mark slot; "Last known" sentences keep their range; △ stays for both
+  warning and acknowledged, never without a word. Part of Q22. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#alert-strip),
+  [flows/control-speed/handoff.md](flows/control-speed/handoff.md#held).
+
+- **D73 (2026-12-08): the rail tabs' small calls.** Rule form:
+  Condition starts on "Choose…", Value with no unit; the preview asks
+  for a value once the rest is chosen; Condition sits above Value at
+  every width. Log: Time and Change never wrap, a long rule id may. The
+  "Reconnecting…" hint sits under each view's heading, and under
+  "Actions" in the Box tab, beside a control's own hint. The resize
+  dialog's alert slot has no "Rules" and its "+n more" is text. Chart:
+  the top is a multiple of a 1-2-5 step of at most a fifth of it;
+  gaps run half a minute either side; labels left and under. Part of
+  Q22. Now in:
+  [screens/alert-rules/handoff.md](screens/alert-rules/handoff.md#new-rule-form),
+  [screens/box-details/handoff.md](screens/box-details/handoff.md#history-chart).
+
+- **D74 (2026-12-08): the pages' small calls.** The banner slot is
+  before `main`, full width; the page column keeps `--page-w` at compact;
+  game id and game time never wrap; the opening keeps line breaks
+  (`.pre-line`); a delete refused because the game is gone closes the
+  dialog; objectives are numbered on every screen (`ol.list-numbered`,
+  the row inside the li), the unresolved note under the words; row
+  labels are `th scope="row"`; further failures by number only; with no
+  words, the long form keeps its instant; the result's header stays in
+  Error only; no running note while the drawer loads. Closes Q22. Now
+  in: [screens/home/handoff.md](screens/home/handoff.md#layout-tree),
+  [screens/result/handoff.md](screens/result/handoff.md#outcome-wording),
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#in-game-drawer).

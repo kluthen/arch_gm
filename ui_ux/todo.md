@@ -34,22 +34,31 @@ review).
   fixed in the specimens, and the design defects it surfaced in D67.
   D65 to D67 were validated by that pass (one stale state comment,
   fixed in D67), not by a separate ux-validate round.
-- **Open: Q18 to Q22**, found while drawing the specimens. Q18 goes to
-  spec-writer; Q19 to Q22 are design calls for the next session.
-- **Not yet: the owner's review.** Every call made in the owner's stead
-  is in decisions.md (D2 to D55) and goes to the owner through
-  spec-writer's review register. The design is not approved and not
-  frozen in `versions/` until the owner says so.
+- **Owner's review: approved** (D68). The owner reviewed the
+  specimens and approved the judgement calls (D2 to D55; spec review.md
+  X1 to X15): "for v0.2 it lays the groundwork quite well".
+- **Q19 to Q22: settled** (D69 to D74, archived in
+  [archive/2026-12-08-specimen-review/](archive/2026-12-08-specimen-review/README.md)):
+  the map's line tag above the line and wider column gaps, the box's
+  progress word, Projection's top bar fold and one-line alert rows
+  (checked headless at 1280 × 720 and 1440 × 900, both display modes),
+  the classes ui_common.css was missing, and the small ambiguities.
+  The specimens show the fixes.
+- **Open: Q18** (notices as the engine words them; the create-game
+  refusal codes), with spec-writer.
+- **Not yet frozen.** `versions/v0.2/` is taken when Q18 is closed and
+  v0.2's build is about to start, after v0.1 concludes (the owner's
+  ruling).
 
 ## Next Unit of Work
 
-0. Settle Q19 to Q22 (map tag and box text at 1280, the top bar and
-   alert row in Projection, what Tier 2 names, the smaller list); route
-   Q18 to spec-writer. Update the specimens' notes as each closes.
-1. The owner reviews the judgement calls, with the specimens; reversals
-   land here as new decisions, then in the specimens.
-2. On the owner's approval: freeze the set into `versions/v0.2/`.
-3. Before v0.6 / v0.7: the strategy's Growth Ahead section.
+0. Close Q18 from the spec's answer: word the notices strip and the
+   briefing's create refusal as the spec settles them; update
+   alerts-and-notices.html and drawers-and-briefing.html.
+1. At v0.2's start (after v0.1 concludes): freeze the set into
+   `versions/v0.2/` (tier documents and a README of the decisions worth
+   keeping; the specimens move there as v0.2-only review material).
+2. Before v0.6 / v0.7: the strategy's Growth Ahead section.
 
 ## Tier 3 Progress
 

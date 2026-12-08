@@ -22,11 +22,11 @@ glossary-defs (.visually-hidden; one per page, rendered once)
 tip (.tip, aria-hidden=true; rendered at the end of body, at --z-tip; one at a time)
   tip-term (.tip-term) "{term as the glossary writes it}"
   tip-text "{definition}"
-  tip-note (.ink-2; for a game term only) "This game's word, not the trade's."
+  tip-note (.tip-note; for a game term only) "This game's word, not the trade's."
 
 drawer-glossary (div.drawer; role=dialog, aria-modal=false, aria-labelledby its h2; in .layout-game-body)
   drawer-head (.drawer-head)
-    h2 "Terms"
+    h2.section-title "Terms"
     close (.btn .btn-quiet .btn-sm) "Close"
   drawer-body (.stack-lg; padding --space-4)
     lead (.ink-2) "Every game term on screen, with its meaning."
@@ -34,9 +34,9 @@ drawer-glossary (div.drawer; role=dialog, aria-modal=false, aria-labelledby its 
       label "Filter terms"
       .input (type=text, autocomplete=off)
     filter-count (.field-hint, aria-live=polite) "{n} terms" | "{m} of {n} terms"
-    term-list (dl)
-      dt "{term}", then "(this game's word)" in .ink-2 for a game term
-      dd (.ink-2) "{definition}"
+    term-list (dl.term-list)
+      dt "{term}", then span.ink-2 "(this game's word)" for a game term
+      dd "{definition}"
     filter-empty (.empty-state; when nothing matches)
 ```
 
@@ -115,11 +115,11 @@ drawer-glossary (div.drawer; role=dialog, aria-modal=false, aria-labelledby its 
   Entry shape). The definitions are not searched.
 - **Filter count.** `.field-hint`, polite live region: "{n} terms" with
   no filter; "{m} of {n} terms" while filtering.
-- **Term list.** A `dl`, every glossary entry, in alphabetical order of
+- **Term list.** A `dl.term-list`, every glossary entry, in alphabetical order of
   the term, case ignored. Each `dt` holds the term as the glossary
   writes it, with a capital first letter, in `--weight-bold`; for a
-  game term, `tip-note` follows it on the same line in `.ink-2`
-  "(this game's word)". Each `dd` holds the definition in `.ink-2`. No
+  game term, a `span.ink-2` follows it on the same line:
+  "(this game's word)". Each `dd` holds the definition in ink-2. No
   `.term` triggers inside the drawer: it is the definitions already.
 - **Filter empty text.** `.empty-state`: "No term matches
   “{filter}”."
