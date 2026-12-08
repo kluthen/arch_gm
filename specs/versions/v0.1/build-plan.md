@@ -421,7 +421,14 @@ engine knows: …" error. Captured as `module_registry`,
 
 ### Chunk 5 — The strict YAML reader
 
-Status: planned
+Status: merged (w1, 81f2165)
+Record: 3235b00, merged 81f2165. No deviation from the spec. Depth 32 is
+enforced by the reader's walk (spec D70's fallback): `loaderlimits` counts
+flow and block nesting apart, so 20 + 20 mixed levels pass
+`DepthValue(32)`; the plugin stays on as the parser's outer limit (64 in
+one style). Calls: `Read`/`ReadFrom`, nodes keep the `yaml.Node` and compute
+their path from parent pointers; refusal codes `too_large`, `too_deep`,
+`yaml_*` (chunk 6 may rename them with W2-a); at most 100 refusals.
 Wave: 1
 Depends on: 1
 Architecture capture: W1-e: the reader's output (the YAML node tree,

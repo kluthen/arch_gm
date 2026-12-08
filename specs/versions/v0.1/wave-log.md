@@ -64,3 +64,9 @@ Depends on should read "1, 2"; `self_serve`'s `utc_offset` (±HH:MM) fits
 none of the eight parameter types, so chunk 6 or 10 needs a scenario field
 type or a ninth parameter type (a capture).
 Figures: 1 agents, 33 tool calls, 3.0M tokens in / 60k out, max context 133k, $2.34 at API prices
+
+**Chunk 5** merged 81f2165 (3235b00), adding go.yaml.in/yaml/v4 v4.0.0
+(`cve-watch check .`: clean). Depth is enforced by the reader's walk;
+`api_strict_yaml_reader` is narrowed to it at the sync. Note for chunk 6:
+a plain `<<` value resolves as `!!merge`, not `!!str`.
+Figures: 1 agents, 39 tool calls, 3.9M tokens in / 57k out, max context 140k, $2.52 at API prices
