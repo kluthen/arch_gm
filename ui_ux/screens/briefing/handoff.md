@@ -10,7 +10,8 @@ non-modal drawer over the map column. The reasoning is in
 
 ```
 div  banner slot                              (Server unreachable only: the connection flow's banner;
-                                               full page width, before main)
+                                               full page width, before main; role=region,
+                                               aria-label "Connection"; present only with a banner)
 main.layout-page                              (route /scenarios/{id})
   header.stack
     p.caps.ink-3  "Scenario"                  (.term: scenario)

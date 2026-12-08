@@ -559,8 +559,9 @@ a.btn-danger:hover { color: var(--color-crit); }
    nothing), sending ([aria-busy="true"] on .seg-control: progress cursor,
    and the option sent, [data-sending="true"], a trailing "…").
    A held option carries no glyph of its own: the hatch and the amber
-   edge mark it, the reason line beside the control says "‖ Held" or
-   "‖ Dropped" in words, and its description says why.                */
+   edge mark it, the holding alert's strip row says "‖ Holds speed" in
+   words (and the reason line, where shown), and its description says
+   why.                                                                */
 .seg-control {
   display: inline-flex;
   border: var(--stroke-hair) solid var(--color-edge);
@@ -857,7 +858,8 @@ a.btn-danger:hover { color: var(--color-crit); }
 .alert-row[data-new="true"] { animation: alert-enter var(--dur-base) var(--ease-out), alert-attention var(--attention-period) var(--ease-standard) var(--dur-base) var(--attention-cycles); }
 .alert-row-meta { color: var(--color-ink-2); }
 .alert-row-actions { margin-left: auto; display: flex; gap: var(--space-2); }
-/* "+n more firing": the line (.alert-more) holds one .btn .btn-quiet .btn-sm. */
+/* "+n more firing": in the strip, the line (.alert-more) holds one .btn
+   .btn-quiet .btn-sm; in the dialog's alert slot, its plain text.     */
 .alert-more { padding: var(--space-1) var(--space-4); font-size: var(--text-sm); }
 @keyframes alert-enter { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes alert-attention { 0%, 100% { background-color: var(--color-warn-tint); } 50% { background-color: var(--color-warn-tint-strong); } }

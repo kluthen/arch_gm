@@ -587,3 +587,16 @@ is listed for the owner's end review in
   in: [screens/home/handoff.md](screens/home/handoff.md#layout-tree),
   [screens/result/handoff.md](screens/result/handoff.md#outcome-wording),
   [screens/briefing/handoff.md](screens/briefing/handoff.md#in-game-drawer).
+
+- **D75 (2026-12-08): ux-critic round 9's drift fixed.** The intents
+  and strategy say why the map box shows only its action's word and why
+  Projection folds the bar below wide; the bar's acceptance cites
+  `bp-min`, `bp-standard` and `bp-wide` (checked at 1920 in Projection
+  too); the held options' words are the strip row's "‖ Holds speed"
+  wherever the reason line is hidden; the result's Error keeps a header
+  only when the game's state was read, without the end instant; the
+  dialog's "+n more firing" is text in `div.alert-more`; the pages'
+  banner slot is a labelled region. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#top-bar),
+  [screens/result/handoff.md](screens/result/handoff.md#states),
+  [flows/control-speed/handoff.md](flows/control-speed/handoff.md#held).

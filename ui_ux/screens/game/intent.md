@@ -134,13 +134,16 @@ throughout, because Projection cannot afford smaller type:
   already looks at is where the scenario's text is;
 - the clock's main line is one type step smaller below the wide range,
   and the speed readout takes two short lines instead of one long one;
-- at the compact range the product mark goes (Leave game and the
-  browser still lead home), and "Terms" and "Projection", rarely used
-  mid-game, fold into one "View" menu;
+- at the compact range, and in Projection mode below the wide range,
+  the product mark goes (Leave game and the browser still lead home),
+  and "Terms" and "Projection", rarely used mid-game, fold into one
+  "View" menu: with Projection's larger type the unfolded bar left the
+  title no room at the standard width;
 - "Leave game" is never folded: it is the only way to stop the clock.
 
-The handoff's acceptance is that the bar fits without overlap at the
-smallest supported width, in both display modes.
+The handoff's acceptance is that the bar fits on one line without
+overlap at the smallest supported width, at the design size and at the
+wide range, in both display modes.
 
 ## Projection
 

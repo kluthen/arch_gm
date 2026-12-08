@@ -212,8 +212,8 @@ states below that it can be in, with the same names.
 - **Not monitored.** Something no sensor gives the player (every line in
   v0.2) is tagged "not monitored" with the ⊘ glyph.
 - **Action in progress.** The player's own restart or resize shows on the
-  box and in its details: what is happening and when the box is up
-  ("Restarting · up at 10:42:30").
+  box (what is happening: "Restarting", with its progress bar) and in
+  its details (also when the box is up: "Restarting · up at 10:42:30").
 - **Held.** While a firing, unacknowledged alert holds the speed at x1,
   the faster speeds and run until are shown as held, naming the alerts,
   and choosing one explains instead of sending.

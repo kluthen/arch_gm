@@ -9,7 +9,8 @@ is in [intent.md](intent.md); the flow is
 
 ```
 div  banner slot                              (Server unreachable only: the connection flow's banner;
-                                               full page width, before main)
+                                               full page width, before main; role=region,
+                                               aria-label "Connection"; present only with a banner)
 main.layout-page                              (route /games/{id}/result)
   header.stack  result-context
     p.caps.ink-3  "Result"                    (.term: result)
@@ -213,10 +214,14 @@ screen and a short form for home's status line (the games listing's
   message, so there is no loading. A result that replaces a game screen
   without one (found ended on reconnection or on reopening the game's
   address) is read and shows this state.
-- **Error:** The header stays (the game's state was read first, so its
-  context is known); in place of the sections, a `.load-error`, "Could
-  not load the result." with a `.btn` "Try again"; under it the
-  actions' `.cluster` holds only "Back to games".
+- **Error:** When the result cannot be read, the header stays, from the
+  game's state read first: the eyebrow and the context line without its
+  "ended …" part (the end instant is the result's); in place of the
+  sections, a `.load-error`, "Could not load the result." with a `.btn`
+  "Try again"; under it the actions' `.cluster` holds only "Back to
+  games". When the game's state itself cannot be read (an error that is
+  not a refusal), the same without the header; Try again reads the
+  state, then the result.
 - **Not ended:** No header. The game exists and has not ended:
   `.empty-state` "This game has not ended yet, so it has no result."
   and, in the actions' `.cluster`, `a.btn` "Open the game" →

@@ -10,7 +10,8 @@ when there are any, then the scenarios. The reasoning is in
 
 ```
 div  banner slot                              (Server unreachable only: the connection flow's banner;
-                                               full page width, before main)
+                                               full page width, before main; role=region,
+                                               aria-label "Connection"; present only with a banner)
 main.layout-page                              (route /)
   header.stack
     h1.page-title  "arch_gm"                  (tabindex -1)

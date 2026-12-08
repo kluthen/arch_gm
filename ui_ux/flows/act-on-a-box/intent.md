@@ -58,9 +58,12 @@ the fast one fast.
 
 ## The Action's Progress Is the Only Box State Shown
 
-Once the server accepts an action, the box shows "Restarting · up at
-10:42:30 UTC" on the map and in the Box tab, with a progress bar that moves
-only as game time moves. This is the one state of a box the player may
+Once the server accepts an action, the Box tab shows "Restarting · up at
+10:42:30 UTC" and the map box shows "Restarting", each with a progress
+bar that moves only as game time moves. The map keeps only the word
+because a box at compact width or in Projection mode has no room for
+the time; the time is one selection away, and in the box's accessible
+name. This is the one state of a box the player may
 see, because the player caused it. A crash is never announced; an
 action the player started is always. The game's own notices ("action
 started", "action completed") record the action in the notices feed, so

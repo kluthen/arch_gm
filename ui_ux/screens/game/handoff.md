@@ -184,9 +184,10 @@ div.layout-game                                  (whole viewport)
     rules per range are in [Responsive Behavior](#responsive-behavior).
   - **Leave game stays.** "Leave game" is visible at every width and in
     both display modes.
-  - **Acceptance.** At 1280 × 720 and 1440 × 900, in the default and
-    the Projection display modes, the bar's content fits on one line
-    without overlap, and the title shows at least `--topbar-title-min`.
+  - **Acceptance.** At `bp-min` (short), at `bp-standard` and at
+    `bp-wide`, in the default and the Projection display modes, the
+    bar's content fits on one line without overlap, and the title shows
+    at least `--topbar-title-min`.
 
 ### Banners
 
@@ -249,8 +250,9 @@ strip at once.
 - **Alert row.** `.alert-row`, one per firing, unacknowledged alert,
   newest firing first (alerts that fired on the same tick by rule id,
   in code-point order, as the rules list sorts them), up to
-  `--alert-rows-max` rows. One line at every width and in both display
-  modes: every part keeps its width and the condition takes what is
+  `--alert-rows-max` rows. Its content is one line at every width and in
+  both display modes (a refusal adds a second line, below): every part
+  keeps its width and the condition takes what is
   left, cut with an ellipsis (its full words stay in the DOM, and the
   "Rules" button leads to the whole rule). Its content, left to right,
   each part a direct child of the row:
@@ -567,7 +569,7 @@ rules.
   changes the game is absent from the DOM, not disabled. The speed
   readout and reason line stay; the alert strip shows its rows with
   "Rules" and without "Acknowledge". The title button, Terms,
-  Projection (the View menu at compact), the map key's dots toggle, the
+  Projection (the View menu while the bar is folded), the map key's dots toggle, the
   tabs, box selection and every read stay.
 - **Waiting for its player.** The game has no player (and this tab
   holds no lease): as Watching, with the Waiting banner and its Join

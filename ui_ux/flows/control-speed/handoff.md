@@ -116,7 +116,10 @@ hold; it does not decide them.
 - **Held options.** "x10", "x100", "x1000", "x10,000" and "Run until"
   get `data-held="true"` and `aria-disabled="true"`, and stay
   focusable; they are hatched with an amber edge, and carry no glyph
-  of their own (the reason line beside them says "‖ Held" in words).
+  of their own. The words are always on screen: every holding alert is
+  firing and unacknowledged, so its alert strip row reads "‖ Holds
+  speed at x1"; the reason line beside the control says "‖ Held" too
+  where it is shown (not in Projection mode below wide).
   Their accessible description is "Held at x1 by a firing alert." "x1"
   stays pressed and is never held.
 - **Held while reconnecting.** While reconnecting, a held option keeps

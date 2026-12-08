@@ -224,8 +224,9 @@ resize-confirmation  (.dialog, aria-labelledby its head)
   ([screens/game](../game/handoff.md)), each with its `.btn-alert`
   "Acknowledge" and without the strip's "Rules" (it would switch a tab
   behind the modal); its parts wrap and its condition is shown whole
-  (ui_common.css 4.15); beyond `--alert-rows-max` rows, "+n more
-  firing", as text, not a button, for the same reason. An
+  (ui_common.css 4.15); beyond `--alert-rows-max` rows, a
+  `div.alert-more` holding the plain text "+n more firing", not a
+  button, for the same reason. An
   alert that fires while the dialog is open enters it with the strip's
   entering and attention motion; an acknowledged row leaves it.
 - **Game ends while open.** The dialog closes without sending; the game
