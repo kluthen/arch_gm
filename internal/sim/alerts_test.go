@@ -310,3 +310,352 @@ func TestConditionJudgment(t *testing.T) {
 		}
 	}
 }
+
+func setRule(g *Game, rule, condition string) {
+	g.QueueAlert(AlertAction{Kind: AlertSet, Rule: rule, Condition: condition})
+}
+
+func stepAlerts(t *testing.T, g *Game, n int64, stopOnAlert bool) Stop {
+	t.Helper()
+	stop, err := g.Step(n, stopOnAlert)
+	if err != nil {
+		t.Fatalf("Step(%d, %v) at tick %d: %v", n, stopOnAlert, g.Tick(), err)
+	}
+	return stop
+}
+
+func wantAlerts(t *testing.T, g *Game, want ...AlertStatus) {
+	t.Helper()
+	if got := g.Alerts(); !slices.Equal(got, want) {
+		t.Fatalf("tick %d: Alerts = %+v, want %+v", g.Tick(), got, want)
+	}
+}
+
+// changeSummary is an alert change without its condition and unit.
+type changeSummary struct {
+	tick   int64
+	rule   string
+	change ChangeKind
+	value  Value
+}
+
+func takeChanges(g *Game) []changeSummary {
+	var out []changeSummary
+	for _, c := range g.TakeAlertChanges() {
+		out = append(out, changeSummary{c.Tick, c.Rule, c.Change, c.Value})
+	}
+	return out
+}
+
+func wantChanges(t *testing.T, g *Game, want ...changeSummary) {
+	t.Helper()
+	if got := takeChanges(g); !slices.Equal(got, want) {
+		t.Fatalf("tick %d: alert changes = %+v, want %+v", g.Tick(), got, want)
+	}
+}
+
+// setCustomers forces the segment's customers, so a test controls what a
+// customers rule reads at the next evaluation.
+func setCustomers(g *Game, n int64) { g.segments[0].Customers = n }
+
+// @test-link [[module_alert_engine]]
+// @test-link [[rule_alert_lifecycle]]
+// @test-link [[rule_alert_evaluation_points]]
+// @test-link [[entity_alert_change]]
+func TestAlertLifecycle(t *testing.T) {
+	g := newGame(t, defaults(), Options{})
+	setRule(g, "few", "customers<5")
+	stepAlerts(t, g, 1, false)
+	wantAlerts(t, g, AlertStatus{"few", "customers<5", AlertResolved})
+	wantChanges(t, g) // setting records no change
+
+	// True between two minute ends: nothing until the minute's end.
+	stepTo(t, g, 100)
+	setCustomers(g, 2)
+	stepAlerts(t, g, 1, false)
+	wantAlerts(t, g, AlertStatus{"few", "customers<5", AlertResolved})
+	stepTo(t, g, 120)
+	wantAlerts(t, g, AlertStatus{"few", "customers<5", AlertFiring})
+	wantChanges(t, g, changeSummary{119, "few", ChangeFired, Value{Data: true, Int: 2}})
+
+	// Still true: still firing, no new change.
+	stepTo(t, g, 180)
+	wantChanges(t, g)
+
+	// False: resolved; true again: fires again.
+	setCustomers(g, 20)
+	stepTo(t, g, 240)
+	wantAlerts(t, g, AlertStatus{"few", "customers<5", AlertResolved})
+	wantChanges(t, g, changeSummary{239, "few", ChangeResolved, Value{Data: true, Int: 20}})
+	setCustomers(g, 3)
+	stepTo(t, g, 300)
+	wantChanges(t, g, changeSummary{299, "few", ChangeFired, Value{Data: true, Int: 3}})
+
+	// Acknowledged: it cannot fire again until it has resolved.
+	g.QueueAlert(AlertAction{Kind: AlertAck, Rule: "few"})
+	stepAlerts(t, g, 1, false)
+	wantAlerts(t, g, AlertStatus{"few", "customers<5", AlertAcknowledged})
+	wantChanges(t, g, changeSummary{300, "few", ChangeAcknowledged, Value{Data: true, Int: 3}})
+	stepTo(t, g, 420)
+	wantAlerts(t, g, AlertStatus{"few", "customers<5", AlertAcknowledged})
+	wantChanges(t, g)
+	setCustomers(g, 20)
+	stepTo(t, g, 480)
+	wantChanges(t, g, changeSummary{479, "few", ChangeResolved, Value{Data: true, Int: 20}})
+	setCustomers(g, 4)
+	stepTo(t, g, 540)
+	wantChanges(t, g, changeSummary{539, "few", ChangeFired, Value{Data: true, Int: 4}})
+
+	// Deleting the rule removes it and resolves its alert.
+	g.QueueAlert(AlertAction{Kind: AlertDelete, Rule: "few"})
+	stepAlerts(t, g, 1, false)
+	wantAlerts(t, g)
+	wantChanges(t, g, changeSummary{540, "few", ChangeDeleted, Value{Data: true, Int: 4}})
+	stepTo(t, g, 600)
+	wantChanges(t, g)
+
+	// Set again, it joins the end, resolved, and fires on its own
+	// evaluation.
+	setRule(g, "many", "customers>100")
+	setRule(g, "few", "customers<5")
+	stepAlerts(t, g, 1, false)
+	wantAlerts(t, g, AlertStatus{"many", "customers>100", AlertResolved}, AlertStatus{"few", "customers<5", AlertFiring})
+	wantChanges(t, g, changeSummary{600, "few", ChangeFired, Value{Data: true, Int: 4}})
+}
+
+// @test-link [[module_alert_engine]]
+// @test-link [[rule_alert_evaluation_points]]
+func TestRuleFiresAtItsCreationTick(t *testing.T) {
+	g := newGame(t, defaults(), Options{})
+	stepTo(t, g, 10)
+	setRule(g, "some", "customers>5")
+	setRule(g, "rich", "cash>=800")
+	if stop := stepAlerts(t, g, 100, true); stop != (Stop{Reason: StopAlert, Ticks: 1}) {
+		t.Fatalf("Step = %+v, want alert after 1", stop)
+	}
+	wantChanges(t, g,
+		changeSummary{10, "some", ChangeFired, Value{Data: true, Int: 10}},
+		changeSummary{10, "rich", ChangeFired, Value{Data: true, Int: 800 * money.MicrosPerUnit}})
+	// Only the rules set in the tick are evaluated off a minute's end.
+	setRule(g, "none", "customers<1")
+	setCustomers(g, 0)
+	stepAlerts(t, g, 1, false)
+	wantChanges(t, g, changeSummary{11, "none", ChangeFired, Value{Data: true, Int: 0}})
+}
+
+// @test-link [[module_alert_engine]]
+// @test-link [[rule_alert_evaluation_points]]
+func TestRulesEvaluatedAtACashBatch(t *testing.T) {
+	s := defaults()
+	s.start, s.end = "2027-01-31T23:00:00Z", "2027-02-02T00:00:00Z" // the first billing at tick 3600
+	g := newGame(t, s, Options{})
+	if g.nextBilling != 3600 {
+		t.Fatalf("the first billing is at tick %d, want 3600", g.nextBilling)
+	}
+	setRule(g, "flush", "cash>1000.00")
+	stop := stepAlerts(t, g, 7200, true)
+	if stop != (Stop{Reason: StopAlert, Ticks: 3601}) {
+		t.Fatalf("Step = %+v, want alert after 3601 ticks", stop)
+	}
+	changes := g.TakeAlertChanges()
+	if len(changes) != 1 || changes[0].Tick != 3600 || changes[0].Change != ChangeFired ||
+		changes[0].Value != (Value{Data: true, Int: int64(g.Balance())}) || changes[0].Unit != UnitMoney {
+		t.Fatalf("changes = %+v, want fired at tick 3600 on the balance %v", changes, g.Balance())
+	}
+}
+
+// @test-link [[module_alert_engine]]
+// @test-link [[rule_alert_condition_forms]]
+// @test-link [[rule_absent_data_is_data]]
+func TestCrashFiresNoDataAndResolvesThreshold(t *testing.T) {
+	s := defaults()
+	s.cpuMS = "180" // the app at about 90% busy
+	s.events = crashAt("c", "app", "2027-01-04T00:10:00Z", "")
+	g := newGame(t, s, Options{})
+	setRule(g, "hot", "app.cpu>80")
+	setRule(g, "dark", "app.cpu=nodata")
+	stepTo(t, g, crashTick)
+	wantAlerts(t, g, AlertStatus{"hot", "app.cpu>80", AlertFiring}, AlertStatus{"dark", "app.cpu=nodata", AlertResolved})
+	changes := takeChanges(g)
+	// At tick 0 the sensor has no data yet: the nodata rule fires at its
+	// creation, and resolves at the first minute's end.
+	if len(changes) != 3 || changes[0] != (changeSummary{0, "dark", ChangeFired, Value{}}) ||
+		changes[1].tick != 59 || changes[1].rule != "hot" || changes[1].change != ChangeFired ||
+		changes[2].tick != 59 || changes[2].rule != "dark" || changes[2].change != ChangeResolved {
+		t.Fatalf("changes before the crash = %+v", changes)
+	}
+	stepTo(t, g, crashTick+59) // the minute of the crash, down throughout, not yet ended
+	wantChanges(t, g)
+	stepTo(t, g, crashTick+60)
+	wantAlerts(t, g, AlertStatus{"hot", "app.cpu>80", AlertResolved}, AlertStatus{"dark", "app.cpu=nodata", AlertFiring})
+	wantChanges(t, g,
+		changeSummary{crashTick + 59, "hot", ChangeResolved, Value{}},
+		changeSummary{crashTick + 59, "dark", ChangeFired, Value{}})
+}
+
+// @test-link [[module_alert_engine]]
+// @test-link [[rule_step_is_the_only_way_time_moves]]
+// @test-link [[rule_stepping_runs_past_alerts]]
+func TestStepStopsOnAlertWhenAsked(t *testing.T) {
+	run := func(stopOnAlert bool, n int64) (*Game, Stop) {
+		g := newGame(t, defaults(), Options{})
+		setRule(g, "few", "customers<5")
+		stepTo(t, g, 100)
+		setCustomers(g, 2)
+		return g, stepAlerts(t, g, n, stopOnAlert)
+	}
+	g, stop := run(true, 1000)
+	if stop != (Stop{Reason: StopAlert, Ticks: 20}) || g.Tick() != 120 {
+		t.Errorf("Step(1000, true) = %+v at tick %d, want alert after 20, at 120", stop, g.Tick())
+	}
+	g, stop = run(true, 20) // the 20th tick is the firing tick
+	if stop != (Stop{Reason: StopAlert, Ticks: 20}) {
+		t.Errorf("Step(20, true) = %+v, want alert after 20", stop)
+	}
+	g, stop = run(false, 1000)
+	if stop != (Stop{Reason: StopDone, Ticks: 1000}) || g.Tick() != 1100 {
+		t.Errorf("Step(1000, false) = %+v at tick %d, want done after 1000", stop, g.Tick())
+	}
+	if a := g.Alerts(); a[0].State != AlertFiring {
+		t.Errorf("an alert fired while running on is %v", a[0].State)
+	}
+	// Stepping on over a firing alert fires nothing new.
+	if stop := stepAlerts(t, g, 120, true); stop != (Stop{Reason: StopDone, Ticks: 120}) {
+		t.Errorf("Step over a firing alert = %+v, want done", stop)
+	}
+}
+
+// @test-link [[module_alert_engine]]
+// @test-link [[rule_tick_processing_order]]
+func TestNoAlertStepOnceTheGameEnds(t *testing.T) {
+	s := defaults()
+	s.end = "2027-01-04T00:10:00Z" // 600 ticks
+	g := newGame(t, s, Options{})
+	stepTo(t, g, 599)
+	setRule(g, "some", "customers>5")
+	if stop := stepAlerts(t, g, 10, true); stop != (Stop{Reason: StopEnded, Ticks: 1}) {
+		t.Fatalf("Step on the last tick = %+v, want ended after 1", stop)
+	}
+	wantAlerts(t, g, AlertStatus{"some", "customers>5", AlertResolved})
+	wantChanges(t, g)
+}
+
+// @test-link [[module_alert_engine]]
+// @test-link [[rule_tick_processing_order]]
+// @test-link [[rule_daily_state_checkpoints]]
+// @test-link [[specification_state_encoding]]
+func TestCheckpointAfterTheAlertStep(t *testing.T) {
+	var layers []string
+	hook := func(l Layer, begin bool) {
+		if begin {
+			layers = append(layers, l.String())
+		}
+	}
+	g := newGame(t, defaults(), Options{LayerHook: hook})
+	stepTo(t, g, 86399)
+	setRule(g, "some", "customers>5")
+	layers = nil
+	stepAlerts(t, g, 1, false)
+	if want := []string{"queue", "flow", "minute", "checks", "alerts", "day"}; !slices.Equal(layers, want) {
+		t.Errorf("tick 86399 ran %v, want %v", layers, want)
+	}
+	cps := g.Checkpoints()
+	if len(cps) != 1 || cps[0].Tick != 86400 || cps[0].Hash != g.Hash() {
+		t.Fatalf("checkpoints = %v, want one at 86400 hashing the state with the alert firing (%s)", cps, g.Hash())
+	}
+	wantAlerts(t, g, AlertStatus{"some", "customers>5", AlertFiring})
+
+	// A tick that ends a minute with no rule, or a tick off a minute's end
+	// with no rule set in it, has no alert layer.
+	layers = nil
+	stepAlerts(t, g, 1, false)
+	if want := []string{"queue", "flow", "checks"}; !slices.Equal(layers, want) {
+		t.Errorf("tick 86400 ran %v, want %v", layers, want)
+	}
+}
+
+// @test-link [[specification_state_encoding]]
+// @test-link [[rule_daily_state_checkpoints]]
+// @test-link [[req_alert_rules]]
+func TestAlertStateIsHashed(t *testing.T) {
+	build := func(rules ...[2]string) *Game {
+		g := newGame(t, defaults(), Options{})
+		for _, r := range rules {
+			setRule(g, r[0], r[1])
+		}
+		stepAlerts(t, g, 30, false)
+		return g
+	}
+	none := build()
+	one := build([2]string{"few", "customers<5"})
+	if none.Hash() == one.Hash() {
+		t.Error("a game with a rule hashes as one without")
+	}
+	if other := build([2]string{"lots", "customers<5"}); other.Hash() == one.Hash() {
+		t.Error("two rule ids hash alike")
+	}
+	if build([2]string{"poor", "cash<100"}).Hash() == build([2]string{"poor", "cash<100.00"}).Hash() {
+		t.Error("two condition texts of the same meaning hash alike")
+	}
+	if two := build([2]string{"a", "customers<5"}, [2]string{"b", "cash<0"}); two.Hash() == build([2]string{"b", "cash<0"}, [2]string{"a", "customers<5"}).Hash() {
+		t.Error("the rules' order is not hashed")
+	}
+	base := one.Hash()
+	one.rules[0].state = AlertFiring
+	firing := one.Hash()
+	one.rules[0].state = AlertAcknowledged
+	if firing == base || one.Hash() == base || one.Hash() == firing {
+		t.Error("two games differing only in their alert's state hash alike")
+	}
+	one.rules[0].state = AlertResolved
+
+	// The changes and the rules set in the tick change no hash.
+	g := newGame(t, defaults(), Options{})
+	setRule(g, "some", "customers>5")
+	stepAlerts(t, g, 1, false)
+	h := g.Hash()
+	if len(g.TakeAlertChanges()) != 1 || g.Hash() != h {
+		t.Error("taking the alert changes changed the hash")
+	}
+	g.rules[0].fresh = true
+	if g.Hash() != h {
+		t.Error("a rule's being set in the tick is hashed")
+	}
+}
+
+// @test-link [[module_alert_engine]]
+// @test-link [[rule_alert_actions_are_player_actions]]
+// @test-link [[req_deterministic_simulation]]
+func TestAlertActionsReplay(t *testing.T) {
+	play := func() (string, []Checkpoint, []AlertChange) {
+		g := crashGame(t, "25m")
+		var changes []AlertChange
+		at := func(n int64) {
+			stepTo(t, g, n)
+			changes = append(changes, g.TakeAlertChanges()...)
+		}
+		setRule(g, "dark", "app.cpu=nodata")
+		g.Queue(restart("db")) // box and alert actions share one sequence
+		setRule(g, "poor", "cash<0")
+		at(700)
+		g.QueueAlert(AlertAction{Kind: AlertAck, Rule: "dark"})
+		g.Queue(restart("app"))
+		at(5000)
+		g.QueueAlert(AlertAction{Kind: AlertDelete, Rule: "poor"})
+		at(86400 + 60)
+		return g.Hash(), g.Checkpoints(), changes
+	}
+	h1, c1, a1 := play()
+	h2, c2, a2 := play()
+	if h1 != h2 || !slices.Equal(c1, c2) || !slices.Equal(a1, a2) {
+		t.Fatalf("two plays of the same actions differ:\n%s %v %+v\n%s %v %+v", h1, c1, a1, h2, c2, a2)
+	}
+	var kinds []string
+	for _, c := range a1 {
+		kinds = append(kinds, c.Rule+":"+c.Change.String())
+	}
+	want := []string{"dark:fired", "dark:resolved", "dark:fired", "dark:acknowledged", "dark:resolved", "poor:deleted"}
+	if !slices.Equal(kinds, want) {
+		t.Errorf("changes = %v, want %v", kinds, want)
+	}
+}

@@ -133,7 +133,7 @@ func newGame(t testing.TB, s spec, opt Options) *Game {
 
 func step(t testing.TB, g *Game, n int64) Stop {
 	t.Helper()
-	stop, err := g.Step(n)
+	stop, err := g.Step(n, false)
 	if err != nil {
 		t.Fatalf("Step(%d) at tick %d: %v", n, g.Tick(), err)
 	}
@@ -354,7 +354,7 @@ func TestNonFiniteAborts(t *testing.T) {
 	g := newGame(t, defaults(), Options{})
 	step(t, g, 30)
 	g.segments[0].Satisfaction = nan()
-	_, err := g.Step(100)
+	_, err := g.Step(100, false)
 	var nf *detmath.NonFiniteError
 	if !errors.As(err, &nf) {
 		t.Fatalf("Step = %v, want a *detmath.NonFiniteError", err)
@@ -362,7 +362,7 @@ func TestNonFiniteAborts(t *testing.T) {
 	if nf.Tick != 59 || nf.Layer != "minute" {
 		t.Errorf("the error names tick %d, layer %s; want 59, minute", nf.Tick, nf.Layer)
 	}
-	if _, again := g.Step(1); again != err {
+	if _, again := g.Step(1, false); again != err {
 		t.Errorf("the unusable game's next Step = %v, want the same error", again)
 	}
 }

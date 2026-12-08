@@ -53,9 +53,10 @@ func boxStateCode(s registry.BoxState) uint8 {
 
 // Encode returns the canonical encoding of the state between two ticks
 // (specification_state_encoding): the header, the clock, the boxes, the
-// segments, the minute integrals, the ledger, the events, the objectives
-// and the final tick's failures. The speed, the notices, the queued player
-// actions and whatever the scenario alone gives are not encoded.
+// segments, the minute integrals, the ledger, the events, the objectives,
+// the final tick's failures and the alerts. The speed, the notices, the
+// alert changes, the queued player actions, which rules were set in the
+// tick being run and whatever the scenario alone gives are not encoded.
 func (g *Game) Encode() []byte {
 	g.encode()
 	return append([]byte(nil), g.enc.buf...)
@@ -164,5 +165,15 @@ func (g *Game) encode() {
 		} else {
 			e.int(int64(f.Objective))
 		}
+	}
+
+	// 10. Alerts: the rules in the order they were set, each as its id,
+	// its condition as set and its alert's state.
+	e.int(int64(len(g.rules)))
+	for i := range g.rules {
+		r := &g.rules[i]
+		e.string(r.id)
+		e.string(r.cond.Text)
+		e.byte(uint8(r.state))
 	}
 }

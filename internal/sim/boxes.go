@@ -111,9 +111,14 @@ func (g *Game) fire(i int) {
 	}
 }
 
-// apply applies queued player action i and announces it.
+// apply applies queued player action i: an alert action, or a box action
+// it announces.
 func (g *Game) apply(i int) {
 	a := &g.actions[i]
+	if a.alert {
+		g.applyAlert(a)
+		return
+	}
 	eg := &entryGame{g: g, player: true}
 	a.impl.Apply(eg, a.box, a.Params)
 	size, upAt := "", int64(-1)

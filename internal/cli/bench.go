@@ -74,7 +74,7 @@ func runBench(c command, args []string, e *env) int {
 	n := benchTicks(int64(*days), bare.EndTick())
 
 	start := time.Now()
-	stop, err := bare.Step(n)
+	stop, err := bare.Step(n, false)
 	elapsed := time.Since(start)
 	if err != nil {
 		fmt.Fprintf(e.stderr, "archgm bench: tick %d: %v\n", bare.Tick(), err)
@@ -88,7 +88,7 @@ func runBench(c command, args []string, e *env) int {
 		return exitRejected
 	}
 	start = time.Now()
-	if _, err := timed.Step(stop.Ticks); err != nil {
+	if _, err := timed.Step(stop.Ticks, false); err != nil {
 		fmt.Fprintf(e.stderr, "archgm bench: tick %d: %v\n", timed.Tick(), err)
 		return exitRejected
 	}
