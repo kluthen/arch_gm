@@ -568,3 +568,13 @@ scenario's notes say so.
 - **The mechanics review's measured figures** (its §3) describe the model
   before M2, M3 and the new starting values; the master spec carries new
   figures instead (call 2).
+
+## 8. Calls made during the delegated preparation
+
+Logged for the owner's end review (delegation of 2026-12-08, §6).
+
+| # | Call | Reversal | Why |
+|---|---|---|---|
+| L1 | **YAML parser: `go.yaml.in/yaml/v4` v4.0.0 instead of v3.** | low (no code yet) | Dependency check of 2026-12-08: both clean. v3 is now "frozen, security fixes only"; parser bug fixes (panics, hangs: the risks of untrusted scenario input) go to v4 only. v4 keeps every `Node` field the loader walks (Kind, Tag, Value, Anchor, Alias, Content, Line, Column), has `WithKnownFields`, rejects extra documents by default, and offers a nesting-depth limit (`loaderlimits` plugin). Risk: v4.0.0 is one month old; the planned loader fuzzing covers it. |
+| L2 | **Pins: Go 1.27.4 at least** (`toolchain go1.27.4`; it fixes an HTTP server crash in `http.MaxBytesReader`), **x/tools v0.53.0.** | low | Dependency check. |
+| L3 | **Server and parser hardening as spec requirements:** request bodies capped with `http.MaxBytesReader`, file size capped before parsing, a YAML depth limit, JSON decoded with unknown fields refused and trailing data rejected, HTTP timeouts and header size set (no write deadline on the stream). | low | Dependency check's design notes; they cost little and the scenario input will be untrusted once the game goes online. |

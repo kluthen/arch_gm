@@ -1,0 +1,30 @@
+# Technologies this project depends on. Kept by security-advisor (dev_team),
+# read by cve-watch. Package dependencies come from the lockfiles; list here
+# only what they don't cover.
+#
+# arch_gm: a deterministic teaching game about service architecture and SRE.
+# Written before any code (2026-12-08, v0.1 preflight): the stack below is the
+# one specs/versions/v0.1/master-spec.md §5.3/§5.5 chooses. One Go binary
+# (archgm: engine, validator, CLI, local HTTP server bound to loopback,
+# net/http + SSE), standard library plus go.yaml.in/yaml for the scenario
+# loader; golang.org/x/tools/go/analysis only in tools/detfloat (build-time
+# static analyzer, not linked into archgm). Scenario YAML/JSON is untrusted
+# input from v0.2 on (LLM game master, later users online).
+# No Node, database or Docker in v0.1 (Vue front end and PostgreSQL later).
+# No exposure ruling: every entry is exposed (the default).
+schema = 1
+updated = 2026-12-08
+
+[stack]
+languages = ["Go 1.27"]
+runtime = ["Go 1.27 (single static binary, archgm)"]
+tooling = ["golang.org/x/tools go/analysis (tools/detfloat, build-time only)", "Python 3 stdlib script tools/gen-sources.py (docs only, not shipped)"]
+# go.mod (with go.sum) does not exist yet: it is written at the first build.
+# Its toolchain line will make osv-scanner check the Go standard library too.
+lockfiles = ["go.mod"]
+
+[[platform]]
+name = "Go"
+version = "1.27.4"
+cpe = "cpe:2.3:a:golang:go"
+source = "planned: go.mod 'go 1.27' + 'toolchain go1.27.4' (master-spec §5.5), fetched by GOTOOLCHAIN=auto from the host's Debian go 1.24.4 launcher; not yet in a go.mod on 2026-12-08, re-read at the first build"
