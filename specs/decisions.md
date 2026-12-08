@@ -342,3 +342,9 @@ authoritative.
   the server binds the container's interface, published on the host's
   loopback, and checks `Host` against a public address. Calls L36–L37.
   Now in: MS §5.7, §14.6.
+- **D77 (2026-12-08): `detmath.Exp` is held to the exact value, and to
+  within two units in the last place of `math.Exp`.** On amd64
+  `math.Exp` is itself up to about 1.5 units off, so "within one of
+  `math.Exp`" cannot hold (chunk 2's sweep on go1.27.4); the code is
+  unchanged. Rule 2 now says no other `math` function's *result* depends
+  on the processor. Call L43. Now in: MS §6.5, §17.1; plan v5, chunk 2.

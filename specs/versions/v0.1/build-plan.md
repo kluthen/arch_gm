@@ -1,6 +1,9 @@
 # v0.1 — Build plan
 
-Status: v4 (2026-12-08): wave 1's preflight corrections written in
+Status: v5 (2026-12-08): `Exp`'s accuracy test held to the exact value
+and within two units of `math.Exp` (chunk 2), and wave 1's stale
+"no code yet" note fixed; writes in spec D77. v4: wave 1's preflight
+corrections written in
 (chunks 1, 2, 4 and 5: atoms, the rules-test fixtures, the capture atom
 IDs). v3: the owner's last rulings written in: one
 platform and no ARM (chunk 3 dropped, chunk 2 reshaped), the
@@ -18,11 +21,13 @@ master spec's [definition of done](master-spec.md#21-definition-of-done).
 
 ## Read first
 
-- **There is no code yet.** The repository holds the spec tree, the
-  input record (`docs/`), the UI/UX tree and `tools/gen-sources.py`.
-  Every chunk's **Files** line is the path the master spec's layout
-  (§5.1) gives it, not a claim about existing code; the chunk owner may
-  split a file further and records it.
+- **Code exists from chunk 1 on** (the module, the toolchain pins, the
+  Makefile, CI, the development container and the `archgm` command
+  skeleton in `cmd/archgm`, `internal/cli`). A chunk's **Files** line
+  is the path the master spec's layout (§5.1) gives it; for a package
+  no merged chunk has built yet it is that path, not a claim about
+  existing code. The chunk owner may split a file further and records
+  it.
 - **The master spec is authoritative**, and the topic drafts in `specs/`
   feed it. Where the plan and the spec differ, the spec wins and the
   plan is corrected (spec-writer).
@@ -298,8 +303,9 @@ the range constants). Captured as `module_detmath`,
 - Scope: in: `detmath.Exp`, a copy of the standard library's portable
   `exp` (go1.27.4's `src/math/exp.go`, with its licence notice); a
   check of go1.27.4's `src/math` that `Exp` is still the only function
-  picking its code by processor on amd64, recorded in the wave log (a
-  second one found goes to spec-writer before wave 2); the platform
+  whose result depends on the processor on amd64, recorded in the
+  wave log (a second one found goes to spec-writer before wave 2); the
+  platform
   constraint (`internal/detmath/platform*.go`: a build for another
   system, architecture or `GOAMD64` level fails with a message naming
   the requirement) and the lint's build at `GOAMD64=v3`, which must
@@ -331,9 +337,10 @@ the range constants). Captured as `module_detmath`,
   `rule_targeted_tests_every_push`.
 - Revisions: none.
 - Done when:
-  - `Exp` is within one unit in the last place of `math.Exp` over a
-    sweep of the models' range, and returns fixed expected bits on a
-    fixed sample of inputs;
+  - over a sweep of the models' range (within ±700, where `math.Exp`
+    is finite), `Exp` is within one unit in the last place of `e^x`
+    computed in high precision and within two units of `math.Exp`, and
+    it returns fixed expected bits on a fixed sample of inputs;
   - a build at `GOAMD64=v3`, or for `GOARCH=arm64`, fails with the
     requirement's message, and `make lint` runs that check;
   - the rules test flags a fixture for each thing it refuses (a

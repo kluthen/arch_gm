@@ -1,7 +1,8 @@
 # Quality: tests, CI, performance
 
-Status: draft v4 (2026-12-08: one platform, no arm64, the development
-container and the game image: D74–D76; earlier, snapshots: D61).
+Status: draft v5 (2026-12-08: `Exp`'s accuracy test: D77; one platform,
+no arm64, the development container and the game image: D74–D76;
+earlier, snapshots: D61).
 Feeds the master spec §17; the master spec is authoritative.
 
 **Tests stay to the point** (concept notes C34): every push runs the
@@ -15,7 +16,7 @@ automated. Everything runs on the one supported platform
 
 | Layer | What | Where | When |
 |---|---|---|---|
-| Unit | each package; the flow equations against **exact values** of the closed forms (M/M/1 `R = D/(1 − ρ)`, Erlang C from its definition), computed by a test helper in high precision, to a relative 1e−9; the research's rounded tables (R/S = 2, 5, 10, 20, 100 at ρ = 0.5…0.99) only as a sanity check; `detmath.Exp` against `math.Exp` to within one unit in the last place, and its exact bits on a fixed sample of inputs; PRNG fixed vectors (xoshiro256\*\*, SplitMix64, Lemire bounds); money parsing and pro-rating to the micro-unit, at the range limits; calendar billing across month lengths and leap years, a game starting on a 1st; the customer model's accumulators and causes | `internal/...` | every push |
+| Unit | each package; the flow equations against **exact values** of the closed forms (M/M/1 `R = D/(1 − ρ)`, Erlang C from its definition), computed by a test helper in high precision, to a relative 1e−9; the research's rounded tables (R/S = 2, 5, 10, 20, 100 at ρ = 0.5…0.99) only as a sanity check; `detmath.Exp` within one unit in the last place of `e^x` computed in high precision and within two of `math.Exp` (itself up to about 1.5 off on x86-64), and its exact bits on a fixed sample of inputs; PRNG fixed vectors (xoshiro256\*\*, SplitMix64, Lemire bounds); money parsing and pro-rating to the micro-unit, at the range limits; calendar billing across month lengths and leap years, a game starting on a 1st; the customer model's accumulators and causes | `internal/...` | every push |
 | Invariants | randomised checks over seeded inputs: backlog never negative or above `max_queue`; `p_admit`, `X`, `S` in `[0, 1]`; customers never negative; money conserved (balance = start + Σ entries); two states differing only in hidden fields give the same player view, the same actions listing and the same alert evaluations | `internal/...` | every push |
 | Loader fuzzing | Go fuzzing of the YAML loader and the canonical JSON round trip (`load(canonical(s)) = s`): the seed corpus on every push, fuzzing proper in the whole-game checks; the input limits (a file over its size cap, nesting past the depth limit, unknown JSON fields, data after the document) refused | `internal/scenario` | every push, whole-game |
 | Validator | a fixture per rule: `testdata/scenarios/invalid/<rule>.yaml` with its expected finding (path, line, message code); valid fixtures with their expected reports and warnings, on scenarios of a few game days | `internal/validate` | every push |

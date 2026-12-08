@@ -1,7 +1,7 @@
 # Engine: clock, layers, determinism
 
-Status: draft v4 (2026-12-08, one platform: D74; earlier, second review
-settled: D55, D61, D62). Feeds the
+Status: draft v5 (2026-12-08, `Exp`'s wording: D77; one platform: D74;
+earlier, second review settled: D55, D61, D62). Feeds the
 master spec §6; the master spec is authoritative.
 
 The engine is a deterministic Go library. Given a scenario and an action
@@ -142,13 +142,14 @@ listed in [architecture.md](architecture.md) §1.
 2. **`Exp` comes from `internal/detmath`, never `math.Exp`.** On x86-64,
    `math.Exp` picks its code when the program starts: with the AVX and
    FMA extensions it uses fused multiply-adds, without them it does not
-   (Go's source, checked on 1.24; to be checked again on the pinned
-   toolchain), so two x86-64 machines, or one machine and a virtual
-   machine that hides those extensions, can disagree on its last bit.
-   `detmath.Exp` is a copy of the standard library's portable `exp`,
-   plain Go with its licence notice, so it returns the same bits on every
-   x86-64 processor. No other `math` function picks its code by
-   processor on x86-64; the models may use them.
+   (Go's source, checked on the pinned go1.27.4), so two x86-64
+   machines, or one machine and a virtual machine that hides those
+   extensions, can disagree on its last bit. `detmath.Exp` is a copy of
+   the standard library's portable `exp`, plain Go with its licence
+   notice, so it returns the same bits on every x86-64 processor. No
+   other `math` function gives a result that depends on the processor on
+   x86-64 (a few pick their code by processor, but every path gives the
+   exact result); the models may use them.
 3. **Integers for what is counted or paid:** money (micro-units, `int64`),
    customers (`int64`), ticks, durations, usage seconds. Floats hold
    rates, latencies, backlogs, utilisation and satisfaction.
