@@ -1,6 +1,10 @@
 # v0.1 — Build plan
 
-Status: v11 (2026-12-08): wave 4's preflight corrections (chunks 13 to
+Status: v12 (2026-12-08): v0.2's questions to v0.1 (its spec O11): the
+recurring expense lines and the overdraft in chunk 14's state document;
+the business figures' history in chunk 17; a frame whose span closes no
+minute in chunk 20; the games listing and a reconnection starting afresh
+in chunk 24; κ = 2; writes in spec D111–D114. v11: wave 4's preflight corrections (chunks 13 to
 17: the W4-a to W4-c atoms; chunk 15 on 13; no `registry` method for
 the size enum; the first scenario as chunk 16's and M2b's fixture;
 `journey` reserved and the report's schema command in chunk 15);
@@ -148,8 +152,8 @@ every wave holds one link of it.
 
 ## Workflow deltas
 
-- **κ = 3** (the owner, 2026-12-08, spec D96): up to three chunks at a
-  time.
+- **κ = 2** (the owner, 2026-12-08, from wave 4's resume, spec D114;
+  it was 3, D96): up to two chunks at a time.
 - **Branches and worktrees:** waves are `v0.1-w<n>` in
   `/home/bastien/work/arch_gm-wt/v0.1-w<n>`, cut from `main`, merging
   into `main` on the owner's word; chunks are `v0.1-c<id>-<slug>` in
@@ -1154,7 +1158,10 @@ the listing (`module_availability`) and its document
 - Goal: every client sees exactly what a player may see, and is offered
   exactly what a player may do.
 - Scope: in: the player and omniscient views; observables granted by
-  the game (business) or by sensors; what is hidden (§13.2), the box
+  the game (business) or by sensors; the state document's `costs`
+  object after `unbilled` (`recurring_expenses`, each id, label and
+  amount, in scenario order, then `overdraft`; scenario constants, not
+  observables); what is hidden (§13.2), the box
   state shown only while the player's own action runs on it; the result
   in both views; availability's three layers, the listing with its
   parameter enums (resize's size enum found by the parameter's name
@@ -1167,7 +1174,8 @@ the listing (`module_availability`) and its document
   `internal/avail/avail_test.go`.
 - Spec sections: [13.1](master-spec.md#131-views),
   [13.2](master-spec.md#132-the-player-view-in-v01),
-  [13.3](master-spec.md#133-availability); item 13.
+  [13.3](master-spec.md#133-availability),
+  [9.3](master-spec.md#93-cash-checks); item 13.
 - Atoms: `vision_arch_gm`, `req_visibility_and_availability`,
   `rule_two_views`, `req_player_view`, `rule_absent_data_is_data`,
   `rule_observables_granted_by_sensors`,
@@ -1177,9 +1185,14 @@ the listing (`module_availability`) and its document
   `rule_resize_action`, `rule_alert_condition_forms`, `module_view`,
   `entity_state_document`, `module_availability`,
   `entity_actions_listing`.
-- Revisions: none.
+- Revisions: `entity_state_document` (the `costs` object after
+  `unbilled`) and `req_player_view` (the recurring expense lines and
+  the overdraft visible), spec D111, unless the sync has updated them
+  first.
 - Done when:
   - the player view shows exactly §13.2's observables;
+  - the first scenario's tick-0 player document carries `costs` with
+    its one expense line (`tools`, `"40.00"`) and `overdraft` `"0.00"`;
   - two states differing only in hidden fields give the same player
     view, the same listing and the same alert evaluations;
   - an action absent from the scenario is absent from the listing, and
@@ -1328,8 +1341,9 @@ W5-a builds on W4-a and W4-b: the alert log from
   the one-action-per-tick rule enforced at submission.
 - Scope: in: `new` (stages 1 to 3), `load` (a full verified replay
   through the session's replay, naming the first diverging day),
-  `state`, `history` (minute samples,
-  14 days, player view), `actions`, `act`, the alert actions, `alerts`,
+  `state`, `history` (every player observable, the business figures
+  included: one sample per minute, a business figure's value at the
+  minute's end; 14 days; player view), `actions`, `act`, the alert actions, `alerts`,
   the journals with `since`, `step(ticks, stop_on_alert)`, `result`,
   `save`; submission checks: the listing, parameters, at most one
   action per box and one alert action per rule per tick, the rule count
@@ -1351,8 +1365,11 @@ W5-a builds on W4-a and W4-b: the alert log from
   `rule_api_errors_have_stable_codes`,
   `rule_speed_never_changes_the_game`,
   `rule_one_action_per_box_or_rule_per_tick`.
-- Revisions: none.
+- Revisions: `req_session_operations` (history serves every player
+  observable), spec D112, unless the sync has updated it first.
 - Done when:
+  - `history` serves each of the first scenario's nine player
+    observables, `cash` and `customers` included, one sample per minute;
   - a second action on the same box, or alert action on the same rule,
     in one tick is refused with `already_pending` and not logged, and
     every accepted action applies;
@@ -1458,8 +1475,9 @@ which chunk 23's whole-game set reuses.
 - Goal: one message stream, rendered through a view, the same over SSE
   and NDJSON, golden-tested.
 - Scope: in: the message types with `seq` and `tick`; frames with span
-  aggregates (min, max, mean, last, or `null` for no data) and the
-  omniscient additions; the NDJSON and SSE encoders; frames cut by
+  aggregates (min, max, mean, last, each `null` for no data, and
+  `samples`; a span that closes no minute repeats the latest sample)
+  and the omniscient additions; the NDJSON and SSE encoders; frames cut by
   game-time cadence; subscribers with bounded buffers;
   `archgm replay --stream <out> [--cadence] [--view]`; `stream.ndjson`
   (1-hour cadence, omniscient) added to the golden set;
@@ -1475,8 +1493,12 @@ which chunk 23's whole-game set reuses.
 - Atoms: `vision_arch_gm`, `req_state_stream`,
   `rule_frames_carry_span_aggregates`, `rule_stream_cadence`,
   `rule_slow_subscriber_dropped`.
-- Revisions: none.
+- Revisions: `req_state_stream` (the frame's `samples`; a span that
+  closes no minute), spec D113, unless the sync has updated it first.
 - Done when:
+  - at `--cadence 10s`, a frame whose span closes no minute has
+    `samples` 0 and repeats the latest sample: a value for a box that
+    is up, never `null`;
   - a headless stream is a pure function of the save, the view and the
     cadence, and the golden streams match;
   - a 20-second outage between two frames shows in the frame's minimum;
@@ -1636,7 +1658,9 @@ error codes and statuses) with its guards and limits, which the client
   its limits; the limits (body caps through `http.MaxBytesReader`,
   strict JSON, timeouts and header size, `wait` extending and the
   stream clearing its write deadline through `http.ResponseController`);
-  SSE with `Last-Event-ID`; a normal shutdown on interrupt or terminate;
+  the games listing (§14.6's fields, in creation order); SSE, a
+  reconnection starting afresh at `hello`, `seq` 1 (`Last-Event-ID`
+  ignored); a normal shutdown on interrupt or terminate;
   `archgm schema api`. Out: the player client (chunk 25).
 - Files: `internal/httpapi/server.go`, `internal/httpapi/routes.go`,
   `internal/httpapi/guards.go`, `internal/httpapi/limits.go`,
@@ -1656,7 +1680,9 @@ error codes and statuses) with its guards and limits, which the client
 - Revisions: `rule_host_and_origin_checked` and
   `rule_server_loopback_by_default` (the public address, the server
   inside a container; spec D76), unless the ingestion has updated them
-  first.
+  first; `req_http_api` (the games listing's fields; spec D112) and
+  `req_state_stream` (a reconnection starts afresh; spec D113), unless
+  the sync has updated them first.
 - Done when:
   - a foreign `Host` or `Origin`, a file path as scenario, an author
     operation without `--author` and any author operation in playtest
@@ -1668,6 +1694,9 @@ error codes and statuses) with its guards and limits, which the client
     and trailing data (`invalid_request`);
   - a `wait` of 300 s and a stream of an hour outlive the write
     timeout;
+  - `GET /v1/games` gives §14.6's fields per game, `outcome` and
+    `reason` `null` until it ends; a stream reopened with
+    `Last-Event-ID` starts at `hello`, `seq` 1;
   - an interrupt leaves every running game with its save written and
     `shutdown` in its live log;
   - under `ARCHGM_PLAYER_ONLY=1`, `archgm serve` is refused with

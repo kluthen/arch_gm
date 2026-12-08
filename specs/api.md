@@ -31,7 +31,7 @@ scenario's.
 | `new(scenario)` | a game at tick 0 | loads and checks the scenario (validator stages 1–3) |
 | `load(save)` | replays a save to its tick | verifies checkpoints ([saves-and-replay.md](saves-and-replay.md)); starts from a valid snapshot when one is given ([saves-and-replay.md](saves-and-replay.md) §4) |
 | `state(view)` | the current view | [visibility-and-availability.md](visibility-and-availability.md) |
-| `history(view, observable, from, to)` | a series | player view: minute samples, 14 days |
+| `history(view, observable, from, to)` | a series | player view: every player observable, business figures included, one sample per minute (a business figure's value at the minute's end), 14 days (D112) |
 | `actions(view)` | the available actions | [visibility-and-availability.md](visibility-and-availability.md) §3 |
 | `act(kind, target, params)` | accepts an action for the current tick | stamped `n`, applied in tick `n`'s queue phase ([engine.md](engine.md) §3); returns "accepted, stamped tick `n`", or `action_unavailable` / `invalid_params` / `already_pending` (D55) |
 | `alert_set(rule, condition)`, `alert_delete(rule)`, `alert_ack(rule)` | the alert actions | §3; stamped and logged like `act` |
@@ -339,7 +339,7 @@ error.
 
 ```
 POST   /v1/games                          {scenario: "<id>"} → {id}   (authors also {scenario_document} or {save})
-GET    /v1/games                          the server's games, with status
+GET    /v1/games                          the server's games (below)
 GET    /v1/games/{id}                     state       ?view=
 POST   /v1/games/{id}/join
 POST   /v1/games/{id}/leave
@@ -357,6 +357,12 @@ GET    /v1/games/{id}/save                authors only
 GET    /v1/games/{id}/stream              text/event-stream   ?view=&cadence=
 DELETE /v1/games/{id}
 ```
+
+**The games listing** gives, per game in creation order: `id`;
+`scenario` (`{id, title}`); `status` (`stopped`, `running` or `ended`);
+`tick` and `time`, where the game stands; and `outcome` and `reason`,
+`null` until the game ends, then the result's. Nothing else of the game
+or its scenario (D112).
 
 ### Local only, and guarded — D46, D76
 
@@ -396,8 +402,10 @@ played through it, so it guards what it can:
 
 **Server-sent events, not WebSocket** (D25), for the stream: the stream
 only flows from server to client, actions are ordinary POSTs, SSE needs
-no dependency, reconnects natively (`Last-Event-ID` is the message
-sequence number), and passes proxies. The message format is
+no dependency, reconnects natively, and passes proxies. A reconnected
+stream starts afresh, at `hello` with `seq` 1: the server keeps no past
+messages to resume from, so it ignores `Last-Event-ID`, and the client
+catches up from the state and the journals (`since`) (D113). The message format is
 transport-neutral, so a WebSocket transport can be added beside it if
 the UI needs one.
 
@@ -430,7 +438,7 @@ message per line). It is rendered through a view, like everything else.
 | Type | When | Content |
 |---|---|---|
 | `hello` | first | api version, game id, scenario id and title, start, end, view, the list of observables in the view |
-| `frame` | each cadence interval | the span (`from_tick`, `to_tick`), time, status; per box and observable `{min, max, mean, last}` over the samples in the span, or `null` for no data; business figures (customers, MRR, cash, unbilled); live games add `speed: {target, achieved}` |
+| `frame` | each cadence interval | the span (`from_tick`, `to_tick`), time, status; per box and observable `{min, max, mean, last, samples}`: `samples` counts the minute samples in the span, the four values aggregate them, each `null` for no data; a span that closes no minute (`samples` 0, as most live frames at low speed) repeats the latest sample, so `null` there means that sample was "no data", never that no minute ended (D113); business figures (customers, MRR, cash, unbilled); live games add `speed: {target, achieved}` |
 | `notice` | each notice | the notice |
 | `action` | each applied action, alert actions included | the log entry |
 | `alert` | each alert change: firing, resolved, acknowledged, rule deleted | the rule, the new state, the observed value, the tick |

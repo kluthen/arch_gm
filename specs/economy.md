@@ -99,8 +99,9 @@ After every batch of cash entries in a tick:
   are listed in the result.
 
 Cash only moves on the 1st in v0.1, so bankruptcy can only happen then.
-The player can see the cliff coming: the balance, the monthly revenue, the
-recurring expenses and the unbilled hosting are all visible.
+The player can see the cliff coming: the balance, the overdraft, the
+monthly revenue, the recurring expense lines and the unbilled hosting
+are all in the player view (D111).
 
 ## 4. What v0.1 leaves out, and where it goes
 

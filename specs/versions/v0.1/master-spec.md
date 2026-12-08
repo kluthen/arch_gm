@@ -1089,8 +1089,9 @@ After every batch of cash entries in a tick:
   are listed in the result.
 
 Cash only moves on the 1st in v0.1, so bankruptcy can only happen then.
-The player can see the cliff coming: the balance, the monthly revenue, the
-recurring expenses and the unbilled hosting are all visible.
+The player can see the cliff coming: the balance, the overdraft, the
+monthly revenue, the recurring expense lines and the unbilled hosting
+are all in the player view (section 13.2).
 
 ### 9.4 What v0.1 leaves out, and where it goes
 
@@ -1638,8 +1639,12 @@ playtest launcher sets it).
 - what the player started: an action's progress ("app restarting, up at
   10:42:30"), the action log;
 - customers (count, per segment and in total), monthly recurring revenue
-  (count × price), cash balance, the ledger, the unbilled hosting of the
-  current month;
+  (count × price), cash balance and the unbilled hosting of the current
+  month, each with 14 days of history like the box metrics; the ledger;
+- what the scenario fixes of its economy: the recurring expense lines
+  (id, label, monthly amount) and the overdraft, in the state document's
+  `costs` object (`recurring_expenses`, then `overdraft`). They are
+  scenario constants, not observables: no alert rule watches them;
 - notices (section 11.7);
 - the player's alert rules, their alerts' states and the alert log
   (section 14.3);
@@ -1765,7 +1770,7 @@ scenario's.
 | `new(scenario)` | a game at tick 0 | loads and checks the scenario (validator stages 1–3) |
 | `load(save)` | replays a save to its tick | verifies checkpoints (section 15); starts from a valid snapshot when one is given (section 15.4) |
 | `state(view)` | the current view | section 13 |
-| `history(view, observable, from, to)` | a series | player view: minute samples, 14 days |
+| `history(view, observable, from, to)` | a series | player view: every player observable (section 13.2), business figures included, one sample per minute (a business figure's value at the minute's end), 14 days |
 | `actions(view)` | the available actions | section 13.3 |
 | `act(kind, target, params)` | accepts an action for the current tick | stamped `n`, applied in tick `n`'s queue phase (section 6.3); returns "accepted, stamped tick `n`", or `action_unavailable` / `invalid_params` / `already_pending` |
 | `alert_set(rule, condition)`, `alert_delete(rule)`, `alert_ack(rule)` | the alert actions | section 14.3; stamped and logged like `act` |
@@ -2071,7 +2076,7 @@ error.
 
 ```
 POST   /v1/games                          {scenario: "<id>"} → {id}   (authors also {scenario_document} or {save})
-GET    /v1/games                          the server's games, with status
+GET    /v1/games                          the server's games (below)
 GET    /v1/games/{id}                     state       ?view=
 POST   /v1/games/{id}/join
 POST   /v1/games/{id}/leave
@@ -2089,6 +2094,12 @@ GET    /v1/games/{id}/save                authors only
 GET    /v1/games/{id}/stream              text/event-stream   ?view=&cadence=
 DELETE /v1/games/{id}
 ```
+
+**The games listing** gives, per game in creation order: `id`;
+`scenario` (`{id, title}`); `status` (`stopped`, `running` or `ended`);
+`tick` and `time`, where the game stands; and `outcome` and `reason`,
+`null` until the game ends, then the result's. Nothing else of the game
+or its scenario.
 
 #### Local only, and guarded
 
@@ -2127,8 +2138,10 @@ played through it, so it guards what it can:
 
 **Server-sent events, not WebSocket**, for the stream: the stream
 only flows from server to client, actions are ordinary POSTs, SSE needs
-no dependency, reconnects natively (`Last-Event-ID` is the message
-sequence number), and passes proxies. The message format is
+no dependency, reconnects natively, and passes proxies. A reconnected
+stream starts afresh, at `hello` with `seq` 1: the server keeps no past
+messages to resume from, so it ignores `Last-Event-ID`, and the client
+catches up from the state and the journals (`since`). The message format is
 transport-neutral, so a WebSocket transport can be added beside it if
 the UI needs one.
 
@@ -2160,7 +2173,7 @@ message per line). It is rendered through a view, like everything else.
 | Type | When | Content |
 |---|---|---|
 | `hello` | first | api version, game id, scenario id and title, start, end, view, the list of observables in the view |
-| `frame` | each cadence interval | the span (`from_tick`, `to_tick`), time, status; per box and observable `{min, max, mean, last}` over the samples in the span, or `null` for no data; business figures (customers, MRR, cash, unbilled); live games add `speed: {target, achieved}` |
+| `frame` | each cadence interval | the span (`from_tick`, `to_tick`), time, status; per box and observable `{min, max, mean, last, samples}`: `samples` counts the minute samples in the span, the four values aggregate them, each `null` for no data; a span that closes no minute (`samples` 0, as most live frames at low speed) repeats the latest sample, so `null` there means that sample was "no data", never that no minute ended; business figures (customers, MRR, cash, unbilled); live games add `speed: {target, achieved}` |
 | `notice` | each notice | the notice |
 | `action` | each applied action, alert actions included | the log entry |
 | `alert` | each alert change: firing, resolved, acknowledged, rule deleted | the rule, the new state, the observed value, the tick |

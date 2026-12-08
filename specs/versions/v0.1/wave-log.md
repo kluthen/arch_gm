@@ -406,3 +406,159 @@ Done-when item passed. The daily checkpoint now comes after the alert step
 (D98). Chunk 15 told to merge the wave branch and use the real API; chunk 14
 started.
 Figures: 1 agents, 42 tool calls, 4.8M tokens in / 56k out, max context 165k, $2.83 at API prices
+
+### Paused (2026-12-08, the owner: "pause whenever possible")
+
+**Chunk 15: paused, not merged.**
+
+Branch `v0.1-c15-validate`, worktree
+`/home/bastien/work/arch_gm-wt/v0.1-c15-validate`, kept and clean. Chunk
+13 is merged into it (fast-forward).
+
+Commits:
+- 15a `58bba22`, complete: stage 3's two changes (D102 market size, D110
+  `journey` reserved), stages 4 to 7, the ablation, the
+  `engine_error`/`not_deterministic` tests. lint and
+  `go test -race ./internal/validate ./internal/scenario` pass.
+- WIP 15b `3f29b60`: only `internal/validate/warnings.go` (8 warning codes,
+  `RunwayMonths`), untested. Do not merge as is.
+
+Done-when still open:
+- each §12.3 warning has a fixture;
+- the committed report schema equals `archgm schema validation-report`.
+
+Next for a fresh owner (15b), from the chunk owner's report:
+1. `internal/validate/report.go`: report types in
+   `entity_validation_report`'s key order; a builder from `*Outcome`; the
+   JSON encoder (indent 2, no HTML escaping, final newline, money through
+   `Amount.Display()`); the text rendering; the schema generated from the Go
+   types (its own `closedObject`-style helper, since `validate` may not
+   import `save`); an atomic write of `validation.json`.
+2. `internal/cli/validate.go`: `validate <scenario> [--json] [--write]`.
+   `--write` only for a file named `scenario.yaml` (else exit 2), written
+   whether valid or not. Exit 0 valid, 1 invalid, 2 usage or I/O.
+   `parseBenchArgs` handles flags after the file.
+3. Register in `commands.go`. Add `validation-report` to `schema.go` and to
+   the expected list in `TestSchemaRefusesUnknownDocumentAndMissingArgument`.
+4. Makefile `generate`; CLAUDE.md's generated files; `make generate` then
+   `git diff --exit-code`.
+5. Warning fixtures as few-day variants of
+   `testdata/scenarios/valid/few-days/`, one folder per warning, each with a
+   golden `validation.json`, and folder ids of 40 characters or fewer.
+   Never validate `first-server` in a test (C34).
+6. One proper 15b commit (fold in the WIP), merge `--no-ff` into
+   `v0.1-w4`, remove the worktree.
+
+Chunk owner's calls (no deviation):
+- the lowest balance is also sampled at the tick a run ends;
+- runway is null when monthly costs are ≤ 0;
+- `felt_event_after_last_billing` also fires when there is no billing day;
+- customers lost are read at the earlier run's last minute end;
+- single figures use segment 0.
+
+**Chunk 14: paused before any code**, so there is no commit. The branch
+`v0.1-c14-views` and its worktree `/home/bastien/work/arch_gm-wt/v0.1-c14-views`
+are kept and clean, at 4338219. `doc-get pack 14` had nothing unresolved.
+`view` and `avail` are already in the rules test's presentation set, so
+neither the rules test nor the Makefile needs a change.
+
+The chunk owner's design, for a fresh owner to build:
+- `internal/view/view.go`:
+  - `View` (`Player`/`Omniscient`, `Parse`, where an empty name means
+    player);
+  - `State(g, sc, v) Document`, with structs in `entity_state_document`'s
+    order, pointers for nulls, `[]` never nil;
+  - maps for name-keyed objects (byte-order keys);
+  - money via `Display()`; instants in RFC 3339 UTC (an event's instant is
+    `sc.Start` plus its tick);
+  - box metrics via `SensorObservables`, `Lookup` and `Value`; the box
+    action from `OwnAction`;
+  - the omniscient part: seed, gm_notes, `BoxStatus` (`pending_tick` null
+    at −1), `Events()` with `expect`, the omniscient-only observables,
+    `Result().Omniscient`.
+- Objective params: a `map[string]any` built from the `Block` by each
+  `Value.Type`, mirroring `scenario/values.go`'s formats (byte-order keys
+  equal spec order for every v0.1 objective), tested against
+  `scenario.Canonical`.
+- `internal/view/observables.go`: `Observables(g, v)`, where the player
+  view keeps the entries with a Grant.
+- `internal/avail/avail.go`:
+  - types `Listing`, `ListedAction`, `ParamChoice` and a local `Size`;
+  - the function is `List(g, sc, set)`, because Go can't name a type and a
+    function `Listing` (for documentalist: `module_availability` says "the
+    Listing function");
+  - three layers: boxes in order, then kinds in `availability.actions`
+    order, then `set.Actions.Lookup` and `Available(OwnActionInProgress)`;
+  - the `size` enum is `availability.sizes` minus the current size, and an
+    empty enum means the action is not listed;
+  - the label is the capitalised kind plus the box label;
+  - `more_locked` is true when the registry has an action the scenario
+    lacks;
+  - `Listing.Find(kind, target)`.
+- Tests:
+  - the tick-0 player JSON for the first scenario;
+  - the exact list of nine player observables;
+  - `CheckCondition` accepting an observable if and only if the player
+    view has it;
+  - three hidden-only pairs: events against no events, a moved crash
+    compared at its tick + 1, and another seed and gm_notes;
+  - own restart and resize leaving the listing;
+  - the atom's first listing;
+  - restart-only giving `more_locked`;
+  - the ended-game result.
+- Open point to report, not decide: whether the listing is empty once the
+  game has ended. The spec is silent; the plan was to leave it to the
+  three layers and flag it.
+
+**v0.2 preparation: paused** (spec-writer, last commit 38be7a7 on
+`v0.2-prep`, `/home/bastien/work/arch_gm-wt/v0.2-prep`).
+- Written: the master spec, personas v2, the access model, the review
+  register, and build plan v3, approved under delegation (D106). The plan
+  has 17 chunks in 4 waves, starting after v0.1's release gate.
+- `ui_ux/`: Tiers 1 to 3 with direction A and a dark Projection mode,
+  validated ALIGNED.
+- 43 business atoms; dependency preflight CLEAR (Node 26, npm 12, Vue 3.5,
+  TypeScript 6, Vite 8, Tailwind 4).
+- A ux-writer follow-up (ux Q8–Q17 against D104) was asked to pause; its
+  report is pending.
+
+v0.2 asks v0.1 to confirm five points (spec O11, its review §5):
+1. Does a stream reconnecting with `Last-Event-ID` resume, or restart at
+   `seq` 1?
+2. Does the player view carry the recurring expense lines and the
+   overdraft (§9.3 yes, §13.2 silent)?
+3. Does `history` serve customers, mrr, cash and unbilled?
+4. What does `GET /v1/games` give per game?
+5. §14.7: a live frame with no new minute sample reads `null`.
+
+Points 2 to 4 could be folded into v0.1's waves 4 to 7. Point 2 touches
+chunk 14's state document now.
+
+**To resume wave 4:**
+1. Start chunk 14 with a fresh owner, from the design above.
+2. Resume chunk 15 (15b) from WIP `3f29b60`, with the notes above.
+3. When both have merged, run the wave gate: `make lint test`,
+   `make generate` with the diff; M2 (`make bench` on the idle reference
+   machine) and M2b (`archgm validate` on the first scenario, ≤ 60 s).
+4. Then the sync (chunk 13's `module_simulation` revision; chunk 15's
+   Revisions; the `List` naming), the report, and the merge.
+
+Before chunk 14 resumes, the driver should decide point 2 above (the
+expense lines and the overdraft in the player view) with spec-writer.
+
+### Resumed (2026-12-08)
+
+**κ = 2 from the resume** (the owner: "we will reduce number of parallel
+chunk to 2"). The plan's workflow delta still says κ = 3; spec-writer
+updates it at the next revision. Chunk 15b resumes from WIP `3f29b60`.
+Spec-writer gets v0.2's point 2 (the expense lines and the overdraft in
+the player view) before chunk 14 starts, as the pause asked.
+
+**v0.2's questions settled** (spec-writer, plan v12, 3cdfda7): D111 the
+player view carries the recurring expense lines and the overdraft (a
+`costs` object after `unbilled`, chunk 14); D112 `history` serves every
+player observable (chunk 17) and `GET /v1/games`'s per-game fields
+(chunk 24); D113 a reconnected stream restarts at `seq` 1 (chunk 24;
+revises `req_state_stream` at that wave's sync) and an empty-span frame
+repeats the latest sample (chunk 20); D114 κ = 2. Calls L65–L67. Chunk 14
+starts with D111 in its brief.
