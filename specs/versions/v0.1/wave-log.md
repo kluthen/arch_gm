@@ -805,3 +805,31 @@ Started 2026-12-08. Branch `v0.1-w6`, worktree
 `/home/bastien/work/arch_gm-wt/v0.1-w6`, cut from `main` at e1e7f3f (wave 5
 pushed; CI run 48145869462). κ = 2; chunks 21 and 23 follow chunk 20
 (in-wave chain on W6-a); chunk 22 is independent.
+
+**Preflight** (documentalist, 083c138): every chunk proceeds.
+
+| Chunk | Verdict | Captures |
+|---|---|---|
+| 20 | proceed | W6-a: `specification_state_stream` |
+| 21 | proceed (after D128) | W6-b: `module_live_driver`, `specification_server_data_directory` |
+| 22 | proceed (after D129) | W6-c: `api_author_commands`, `specification_author_stop_conditions`, `specification_command_classes` |
+| 23 | proceed | none |
+
+The preflight's corrections went to spec-writer as plan v16 (55f6952):
+- D128: MS §5.1's layering kept; `live` offers an observer, the live
+  stream is `internal/stream/live.go` (chunk 21); `live` never imports
+  `stream`.
+- D129: `archgm author run --view player|omniscient`, player by default.
+- D130: a refused stop condition steps nothing; every command-line
+  duration in §10.3's form (overriding the capture's "left to chunk
+  22"); an author command writes the last passed checkpoint's snapshot.
+- D131: chunk 21 fixes the live log's field names; chunk 24 removes the
+  dead engine choice in `session`; `registry.ParseDuration` exported by
+  whichever of chunks 20 and 22 merges first (a declared trivial overlap
+  in `internal/registry/params.go`).
+- Calls L82–L85; chunks 20–24 and 26's lines.
+
+For the sync: D128–D130 into `module_live_driver`,
+`specification_author_stop_conditions`, `api_author_commands`.
+
+Order: chunks 20 and 22 start together; 21 and 23 follow 20.
