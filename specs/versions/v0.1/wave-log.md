@@ -181,3 +181,6 @@ Figures: 1 agents, 33 tool calls, 2.6M tokens in / 45k out, max context 117k, $1
 SIM_PKGS conflict with chunk 7 resolved by the chunk owner as the union. For spec-writer at the wave's
 end: MS §8.3 should say N never goes below 0 (base churn first).
 Figures: 1 agents, 37 tool calls, 2.7M tokens in / 47k out, max context 127k, $2.01 at API prices
+
+**Chunk 9** merged d7f4b7c (86a2d50). Every Done-when item passed.
+Figures: 1 agents, 26 tool calls, 1.8M tokens in / 36k out, max context 110k, $1.53 at API prices

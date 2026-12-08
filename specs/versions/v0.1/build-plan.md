@@ -699,7 +699,15 @@ minutes (an `int`, as W2-a gives it), so `customers` needs no
 
 ### Chunk 9 — The ledger and the economy
 
-Status: planned
+Status: merged (w2, d7f4b7c)
+Record: 86a2d50, merged d7f4b7c. No deviation from the spec. Added file
+`ledger.go` (package doc, `Config`, `Ledger`). Calls: size prices given once
+as `Config.SizePrices` by size id, boxes by index in scenario order (the
+sync aligns `module_ledger`'s interface wording); entry descriptions ("10
+customers × 49.00", "vm-1 for N of M seconds", an expense's label); panics on
+programmer errors, as `money.Prorate` does. For chunk 11: call
+`Meters().Add` for every box every tick (at the new size during a resize,
+rule_box_billed_in_every_state) and `Bill` on every billing tick.
 Wave: 2
 Depends on: 2
 Architecture capture: W2-d: the ledger's journal entry, the usage
