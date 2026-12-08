@@ -377,3 +377,16 @@ revision once the register has been gone through.
   at most three). With the same seed, games after the first know what
   is coming, so the report separates the first, blind game from the best
   of N.
+- **O3, settled: no pause** (concept notes C31). x1 is the minimum
+  speed; the only pause is leaving the game, which stops it until the
+  player comes back. The engine keeps its internal "stopped" state for
+  that and for headless runs; no client may set speed 0. This removes
+  speed 0 from `PUT /speed` and the paused-at-start of live sessions:
+  a new game waits for its player to join, then runs at x1 at least.
+- **O4, partly settled: an alarm notifies the player and sets the speed
+  to x1** (C32). Later, alarm policies (v0.6 with monitoring) choose the
+  reaction, including keeping the speed. Still open: how the player is
+  notified (the agent: the blocking wait returns; the UI: v0.2), and
+  whether an alarm still active fires again. Proposal for the
+  spec-writer: an alarm fires when its condition starts to hold, not
+  while it keeps holding, so speeding back up is the player's call.

@@ -35,9 +35,11 @@ says so. Research lives in [research/](research/README.md).
 | C25 | **Unavailable options are invisible.** Options that are not available in a scenario are hidden. A single inert "more options locked" entry signals that more exist. | 2026-12-07 |
 | C26 | **Marketing events.** An ad campaign, a conference, a forum post: these temporarily boost usage and in the end bring a few more customers, so capacity must handle the peak. | 2026-12-07 |
 | C27 | **Without monitoring, the dots are decorative.** On an unmonitored line they move at a fixed rate and carry no information about traffic. | 2026-12-07 |
-| C28 | **Time never runs slower than x1.** There is no slow motion. (Whether pausing is allowed is open: Q6.) | 2026-12-07 |
+| C28 | **Time never runs slower than x1.** There is no slow motion. (Pause: see C31.) | 2026-12-07 |
 | C29 | **UI style: the owner leans towards A, Control Room,** and is waiting for opinions from the people they shared it with (ui_ux/explorations). | 2026-12-07 |
 | C30 | **Foundation first.** The first work establishes, before any theme: the engine set up correctly, the API, a hardened scenario schema (the contract), the GM and its skills, API access for a test agent with its own skills, the most basic tools for the simplest possible scenario, and a first, most basic customer behaviour model. The roadmap is to be reordered around this once the hardware research is in. **The foundation is headless:** the UI comes in a later version. | 2026-12-07 |
+| C31 | **The player cannot pause.** x1 is the minimum speed. The only pause is leaving the game: it stops while nobody plays it, and resumes where it was left. This applies to human players and the test agent alike. | 2026-12-08 |
+| C32 | **An alarm, by default, notifies the player and sets the speed to x1.** How the player is notified is a separate question. Later, alarm policies may say what to do on an alarm, including keeping the speed as it is instead of dropping to x1. The test agent sets its own alarms like any player: running fast means trusting the system or having alarms in place, and missing an event is a player failure. | 2026-12-08 |
 
 ## Consequences drawn (proposals, to confirm)
 
@@ -280,13 +282,14 @@ says so. Research lives in [research/](research/README.md).
   billing?~~ Settled in C22 (research/time-model.md, option A).
 - ~~Q5: Do observers watch live, replay later, or both?~~ Settled in C15:
   live watching is the main need, and replay is wanted too.
-- Q6: Does "never slower than x1" (C28) rule out **pause** too? Most
-  management games allow pausing to act during an incident, but it also
-  removes time pressure.
+- ~~Q6: Does "never slower than x1" (C28) rule out **pause** too?~~
+  Settled in C31: no pause; leaving the game is the only pause.
 - Q7: After an alert drops the game to x1 and the player speeds back up,
   what does that alert do while it stays active? It could block speeding
   up until it clears, drop the speed again if it fires again, or stay
-  quiet. (ui_ux Q5.)
+  quiet. (ui_ux Q5.) *Partly settled in C32:* the default on firing is
+  notify and drop to x1, and alarm policies come later. Still open: how
+  the player is notified, and whether an alarm still active fires again.
 - ~~Q8: Should hardware be simulated for on-premises servers?~~ Settled:
   yes, together with local networking and shared premises (owner,
   2026-12-07). Research: research/on-prem-hardware.md. Roadmap v0.4.
