@@ -636,7 +636,15 @@ signal) and the minute integrals it accumulates.
 
 ### Chunk 8 — The customer model
 
-Status: planned
+Status: merged (w2, 8ce3817)
+Record: 8a 5bd47ee, 8b 2581482, merged 8ce3817. No deviation from the
+spec. Calls: when both churn causes cross one on the last customer in the
+same minute, base churn counts first and dissatisfaction churn takes only
+what is left, so N never goes below 0 (for spec-writer: one sentence in MS
+§8.3); no market size is the sentinel `NoMarketSize = -1`, which chunk 10
+maps from an absent parameter. For chunk 10: registry values become the
+models' `*Params` structs (lists into `[24]float64`, durations, the
+sentinel).
 Wave: 2
 Depends on: 2
 Architecture capture: W2-c: a segment's trait models behind their
