@@ -913,3 +913,17 @@ Under the owner's delegation (owner away).
   16.9 MB; +355,376 B of UI in the binary). README's "Play in the
   browser"; CLAUDE.md's by-hand targets. `whole-game.yml` gains Node and
   the browsers (not run on CI: G9). Figures (upper bound): 1 agents, 76 tool calls, 8.8M tokens in / 43k out, max context 152k, $3.27 at API prices.
+
+### Wave 4 gate (2026-12-09, armenelos, AMD Ryzen 5 PRO 8640HS, 12 threads)
+
+From 2921d7a (coding-executor), after one fix: the resize dialog's lost
+Acknowledge as the strip's (`useLostAck`), 2921d7a, unit and E2E.
+- `make lint test`: pass (Go 23 packages; web 386 tests in 22 files).
+- `make generate` clean; golden replays 6/6; lockfile check pass (287).
+- `make e2e` (Chromium and Firefox, 11 spec files): 135 passed, 7 skipped
+  (browser-independent tests run on Chromium only), 0 failed, none flaky;
+  `whole-game.spec.ts` stays out of it.
+- **M1 = 108,972 B gzip** (JS 100,002, CSS 8,699, HTML 271), wave 3
+  95,950, +13,022; 10.4% of 1 MiB.
+- No dependency changed (chunk 17 pins the existing Node image in the
+  Dockerfile's new stage, G3's digest): no security-advisor check.
