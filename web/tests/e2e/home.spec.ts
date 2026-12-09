@@ -132,8 +132,18 @@ test.describe("home", () => {
       ]),
     });
 
-    // Back home, this tab's game offers Return to the game, and no Delete.
+    // Back is an in-app move away from a game this tab plays: it sends leave
+    // first (flows/leave-and-watch), so the game waits for its player again.
     await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(row(page, "ui-quiet-1")).toContainText("Waiting for its player");
+    expect(await page.evaluate(() => sessionStorage.getItem("archgm.lease.ui-quiet-1"))).toBeNull();
+
+    // Home loaded while this tab still holds the lease (nothing is sent on
+    // a page load): the game offers Return to the game, and no Delete.
+    await row(page, "ui-quiet-1").getByRole("button", { name: "Resume ui-quiet-1" }).click();
+    await expect(page).toHaveURL(/\/games\/ui-quiet-1$/);
+    await page.goto("/");
     const mine = row(page, "ui-quiet-1");
     await expect(mine.getByRole("link", { name: "Return to the game ui-quiet-1" })).toBeVisible();
     await expect(mine).toContainText("Being played from this tab.");
