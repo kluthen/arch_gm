@@ -21,7 +21,8 @@ your review. V17, V18, B7 and B8 were added at wave 1's start
 and the design calls X16 were added during wave 3, made by the wave
 driver while you were unavailable (spec D186–D189); X16 is open, unlike
 X1–X15. B14–B15 were added at wave 4's start, the same way (spec
-D190–D191).
+D190–D191), and B16 and the design call X17 during wave 4 (spec
+D192–D193).
 
 **Your ruling on Node** (spec D183, 2026-12-09): v0.2 builds on Node
 26.14.0 until the 2026-12-09 security release's 26.x patch is
@@ -154,6 +155,7 @@ code, expensive after the first build waves.
 | B13 | **The UI's game store reads the games listing on each connection** for the live status ("stopped" is in no state document) **and re-reads the state on every firing alert** (a hold at x1 sends no speed message); a server addition rejected, the API stays as v0.1 ships it | low (one extra read per connection and per alert) | spec D188, plan chunk 11, atom `entity_ui_game_store` |
 | B14 | **Wave 3's sync revisions accepted:** `ui_game_screen_regions` (GameView's full role, `GameBanners.vue`, the Customers request's activation) and `specification_ui_connection_reads` (the added re-reads) revised to match the code; the rail tabs' liveness fixed in code to read `screen.live` (the atom wins); `specification_game_screen_modes` gains the ended game's exception for charts. Changing the code to GameView's narrower role rejected | low (records follow the code) | spec D190, `docs/` atoms |
 | B15 | **Chunk 17's two STABLE atom revisions approved without your sign-off:** `rule_whole_game_checks_by_hand` gains the UI step (the first scenario to its end in the browser on the image, Chromium and Firefox); `specification_game_image` gains the pinned `node` `web` stage, the webui-tagged build, its size figure, `.dockerignore`'s web entries and `image-check` running the UI step. Holding chunk 17 for you rejected | low (both follow MS §11.4 and §12) | spec D191, plan chunk 17 |
+| B16 | **Chunk 15's two gaps against the design fixed in the wave, not recorded as design changes:** "Not sent" on a lost Acknowledge in the alert strip, the held explanation and the resize dialog; attention on "+n more firing" rows. **The whole-game UI step restarts the app server at both firings** (night-crash recovers by itself, but the player cannot see it); asserting recovery without a restart rejected | low (a test step, design followed) | spec D193, wave 4 |
 
 ## 1c. Design calls (ux-writer), ranked
 
@@ -182,6 +184,7 @@ with the game.
 | X14 | The top bar folds at 1280 (the title opens the briefing; "Terms" and "Projection" in a "View" menu); "Leave game" always visible | low | ux D28 |
 | X15 | Smaller calls: no web font, no single-key shortcuts, the home page refreshing every 5 s, chart ranges 1 h / 6 h / 24 h / 14 d, no pan or zoom on the map, breakpoints, games-list order | low | ux D14–D24, D31, D32, D34, D37–D40 |
 | X16 | **Wave 3's design calls, made under your delegation while you were unavailable** (open for review): home's games message; a taller top bar at wide; the state re-read recorded; a map node's words beside its button; a refusal whose control has left, and where focus goes; a map segment's focus (a click moves it to the heading, keys stay on the map); a chart's head is its figcaption | low | ux D92–D95, D97–D100; spec D189 |
+| X17 | **Wave 4's design call, made under your delegation while you were unavailable** (open for review): a failed part's Try again on the game screen is disabled, with a hint naming the reason, only while a connection is on its way (connecting, reconnecting, unreachable); enabled and reading once in Game left and Ended, charts included; the opening read enabled. Disabling it whenever not live rejected (it strands a failed part of an ended game under review until a reload) | low | ux D101; spec D192 |
 
 ## 2. Where the spec departs from `docs/`
 

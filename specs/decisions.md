@@ -261,3 +261,21 @@ the [v0.2 master spec](versions/v0.2/master-spec.md) "MS v0.2".
   wave driver's call under the owner's delegation of this run (owner
   unavailable). Rejected: holding chunk 17 for the owner's sign-off.
   Call B15. Now in: plan v15, chunk 17's Revisions.
+- **D192 (2026-12-09): ux D101 taken: a failed part's Try again on the
+  game screen is disabled, with a hint naming the reason, only while a
+  connection is on its way** (connecting, reconnecting, unreachable);
+  enabled, reading once, in Game left and Ended, charts included; the
+  opening read enabled. The wave driver's call under the owner's
+  delegation of this run (owner unavailable). Rejected: disabling it
+  whenever not live (strands a failed part of an ended game under
+  review until a reload). Call X17. Now in: atom
+  `specification_game_screen_modes` (b3d3128); code, the D101
+  follow-up (204da5e).
+- **D193 (2026-12-09): chunk 15's two gaps against the design fixed in
+  the wave**, not recorded as design changes: no "Not sent" on a lost
+  Acknowledge in the strip, the held explanation and the resize dialog;
+  attention on "+n more firing" rows. And the whole-game UI step
+  restarts the app server at both firings (night-crash recovers by
+  itself, but the player cannot see it). The wave driver's call under
+  the owner's delegation of this run (owner unavailable). Rejected:
+  asserting recovery without a restart. Call B16. Now in: wave 4.
