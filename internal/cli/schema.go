@@ -1,6 +1,7 @@
 package cli
 
 // @spec-link [[module_cli_commands]]
+// @spec-link [[api_http_server]]
 // @spec-link [[req_headless_tools]]
 // @spec-link [[rule_scenario_schema_generated]]
 // @spec-link [[entity_save_document]]
@@ -14,6 +15,7 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/kluthen/arch_gm/internal/httpapi"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/save"
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -23,13 +25,14 @@ import (
 
 var schemaCommand = command{
 	name:    "schema",
-	usage:   "<scenario|save|stream|validation-report>",
+	usage:   "<api|scenario|save|stream|validation-report>",
 	summary: "print a JSON Schema",
 	run:     runSchema,
 }
 
 // schemas are the documents archgm schema prints, by name.
 var schemas = map[string]func(*registry.Set) ([]byte, error){
+	"api":               func(*registry.Set) ([]byte, error) { return httpapi.Schema() },
 	"scenario":          scenario.Schema,
 	"save":              func(*registry.Set) ([]byte, error) { return save.Schema() },
 	"stream":            func(*registry.Set) ([]byte, error) { return stream.Schema() },

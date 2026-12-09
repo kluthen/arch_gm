@@ -2,6 +2,8 @@ package cli
 
 // @spec-link [[api_author_commands]]
 
+import "github.com/kluthen/arch_gm/internal/httpapi"
+
 var authorNoticesCommand = command{
 	group:   "author",
 	name:    "notices",
@@ -19,11 +21,11 @@ func runAuthorNotices(c command, args []string, e *env) int {
 		return status
 	}
 	return withSave(c, pos[0], e, func(a *authorGame) int {
-		ns := a.notices(a.s.Notices(*since))
+		d := httpapi.Notices(a.s, a.timeline(), *since)
 		if *asJSON {
-			return printJSON(c, e, ns)
+			return printJSON(c, e, d)
 		}
-		a.writeNotices(e.stdout, ns)
+		a.writeNotices(e.stdout, d.Notices)
 		return exitOK
 	})
 }

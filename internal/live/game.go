@@ -33,6 +33,7 @@ type Game struct {
 	clock Clock
 	reqs  chan func()
 	done  chan struct{} // closed once the goroutine has ended
+	gone  error         // why it ended, ErrShutdown or ErrNoGame; read once done is closed
 
 	// Owned by the goroutine.
 	s        *session.Session
@@ -65,7 +66,7 @@ func newGame(d *Driver, id string, s *session.Session) *Game {
 		panic(fmt.Sprintf("live: the state document's time %q: %v", doc.Time, err))
 	}
 	g := &Game{
-		id: id, d: d, clock: d.opt.Clock, reqs: make(chan func()), done: make(chan struct{}),
+		id: id, d: d, clock: d.opt.Clock, reqs: make(chan func()), done: make(chan struct{}), gone: ErrShutdown,
 		s: s, start: now.Add(-time.Duration(s.Tick()) * time.Second), scenario: doc.Scenario.ID, title: doc.Scenario.Title,
 		status: Stopped, untilAt: -1, released: map[string]bool{},
 	}
@@ -97,19 +98,27 @@ func (g *Game) do(f func()) error {
 	select {
 	case g.reqs <- func() { f(); close(ran) }:
 	case <-g.done:
-		return ErrShutdown
+		return g.gone
 	}
 	select {
 	case <-ran:
 		return nil
 	case <-g.done:
-		return ErrShutdown
+		return g.gone
 	}
+}
+
+// Closer is an Observer the driver closes when the game goes away without
+// an end (the server's shutdown, the game's deletion): the live stream,
+// whose subscriber is then closed.
+type Closer interface {
+	Close()
 }
 
 // loop is the game's goroutine: a batch of the ticks owed, then the
 // requests that arrived meanwhile, then a sleep to hold the speed, cut
-// short by a request.
+// short by a request. Once it quits (a shutdown, a deletion) it serves no
+// further request and closes its observers.
 func (g *Game) loop() {
 	defer close(g.done)
 	var woke func()
@@ -120,7 +129,7 @@ func (g *Game) loop() {
 			woke = nil
 		}
 	drain:
-		for {
+		for !g.quit {
 			select {
 			case f := <-g.reqs:
 				f()
@@ -129,6 +138,12 @@ func (g *Game) loop() {
 			}
 		}
 		if g.quit {
+			for _, o := range g.observers {
+				if c, ok := o.(Closer); ok {
+					c.Close()
+				}
+			}
+			g.observers = nil
 			return
 		}
 		d, timed := g.sleep()
@@ -384,6 +399,16 @@ func (g *Game) shutdown() {
 			g.leave(ReasonShutdown)
 		}
 		g.quit = true
+	})
+	<-g.done
+}
+
+// remove ends the game's goroutine for its deletion, writing nothing: a
+// running game stops at the end of its batch; any later request is
+// refused with ErrNoGame.
+func (g *Game) remove() {
+	_ = g.do(func() {
+		g.quit, g.gone = true, ErrNoGame
 	})
 	<-g.done
 }

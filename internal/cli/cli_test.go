@@ -198,11 +198,11 @@ func TestSchemaStreamIsTheCommittedFile(t *testing.T) {
 // @test-link [[module_cli_commands]]
 func TestSchemaRefusesUnknownDocumentAndMissingArgument(t *testing.T) {
 	status, _, stderr := run("schema", "savegame")
-	if status != 2 || !strings.Contains(stderr, `unknown schema "savegame"; this engine knows: save, scenario, stream, validation-report`) {
+	if status != 2 || !strings.Contains(stderr, `unknown schema "savegame"; this engine knows: api, save, scenario, stream, validation-report`) {
 		t.Fatalf("status = %d, stderr %q", status, stderr)
 	}
 	status, _, stderr = run("schema")
-	if status != 2 || !strings.Contains(stderr, "usage: archgm schema <scenario|save|stream|validation-report>") {
+	if status != 2 || !strings.Contains(stderr, "usage: archgm schema <api|scenario|save|stream|validation-report>") {
 		t.Fatalf("status = %d, stderr %q", status, stderr)
 	}
 }

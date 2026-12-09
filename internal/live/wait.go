@@ -100,7 +100,7 @@ func (g *Game) Wait(ctx context.Context, timeout time.Duration, since *int64) (W
 		case r := <-w.reply:
 			return r, nil
 		default:
-			return WaitResult{}, ErrShutdown
+			return WaitResult{}, g.gone
 		}
 	}
 }

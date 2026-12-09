@@ -105,11 +105,7 @@ func Replay(set *registry.Set, doc *save.Document, opt ReplayOptions) (*Session,
 	}
 	embed := doc.Scenario
 	embed.Document = append(json.RawMessage(nil), doc.Scenario.Document...)
-	engine := doc.Engine
-	if opt.Rerecord {
-		engine = version.EngineVersion
-	}
-	s, err := start(set, sc, embed, engine)
+	s, err := start(set, sc, embed)
 	if err != nil {
 		return nil, err
 	}

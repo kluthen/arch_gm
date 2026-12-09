@@ -16,8 +16,10 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sync"
 
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -62,6 +64,11 @@ var ErrNoScenario = errors.New("live: no such scenario")
 // ErrShutdown is the error of a request on a game, or a creation, once
 // the driver has shut down.
 var ErrShutdown = errors.New("live: the server is shutting down")
+
+// ErrNoGame is the error of a request on a game the driver does not hold:
+// Delete's for an id it does not hold, and any request on a game once it
+// is deleted.
+var ErrNoGame = errors.New("live: no such game")
 
 // scenarioID is a scenario id's syntax, an identifier (MS §10.3): never a
 // path.
@@ -155,6 +162,39 @@ func (d *Driver) Games() []*Game {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return append([]*Game(nil), d.games...)
+}
+
+// Delete removes game id from the driver, in any status: a running game
+// stops at the end of its batch, its observers are closed without an end
+// (those that are Closers), it leaves the listing, and its save, snapshot
+// and live log are removed, nothing written first. Any later request on it
+// is refused with ErrNoGame. Its id is not given again while the driver
+// runs.
+func (d *Driver) Delete(id string) error {
+	d.mu.Lock()
+	if d.closed {
+		d.mu.Unlock()
+		return ErrShutdown
+	}
+	g := d.byID[id]
+	if g == nil {
+		d.mu.Unlock()
+		return fmt.Errorf("%w: %s", ErrNoGame, id)
+	}
+	delete(d.byID, id)
+	d.games = slices.DeleteFunc(d.games, func(x *Game) bool { return x == g })
+	d.mu.Unlock()
+	g.remove()
+	if d.opt.Data == "" {
+		return nil
+	}
+	path := SavePath(d.opt.Data, id)
+	for _, p := range []string{path, save.SnapshotPath(path), LogPath(d.opt.Data, id)} {
+		if err := os.Remove(p); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			d.opt.Logf("live: game %s: removing %s: %v", id, p, err)
+		}
+	}
+	return nil
 }
 
 // Shutdown is the server's normal shutdown, on an interrupt or terminate

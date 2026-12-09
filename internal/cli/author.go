@@ -12,6 +12,7 @@ import (
 	"io"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/httpapi"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/save"
 	"github.com/kluthen/arch_gm/internal/session"
@@ -237,49 +238,30 @@ type stepReport struct {
 	API int `json:"api"`
 	// Reason is why it stopped: done (advance ran its duration), ended
 	// (the game ended), or the stop condition that held, as written.
-	Reason  string         `json:"reason"`
-	Ticks   int64          `json:"ticks"`
-	Tick    int64          `json:"tick"`
-	Time    string         `json:"time"`
-	Status  string         `json:"status"`
-	Notices []noticeReport `json:"notices"`
+	Reason  string                `json:"reason"`
+	Ticks   int64                 `json:"ticks"`
+	Tick    int64                 `json:"tick"`
+	Time    string                `json:"time"`
+	Status  string                `json:"status"`
+	Notices []httpapi.NoticeEntry `json:"notices"`
 }
 
-// noticeReport is a notice as the author commands print it.
-type noticeReport struct {
-	Tick     int64         `json:"tick"`
-	Time     string        `json:"time"`
-	Kind     string        `json:"kind"`
-	Severity string        `json:"severity"`
-	Text     string        `json:"text"`
-	Fields   []fieldReport `json:"fields"`
+// timeline is the game's ticks' instants, for the documents.
+func (a *authorGame) timeline() httpapi.Timeline { return httpapi.Timeline{Start: a.instant(0)} }
+
+// noticesSince are the notices emitted at or after tick from but the first
+// before of them: those a command emitted.
+func (a *authorGame) noticesSince(from int64, before int) []httpapi.NoticeEntry {
+	return httpapi.NoticeEntries(a.s, a.timeline(), from)[before:]
 }
 
-type fieldReport struct {
-	Name  string `json:"name"`
-	Value string `json:"value"`
-}
-
-func (a *authorGame) notices(ns []sim.Notice) []noticeReport {
-	out := []noticeReport{}
-	for _, n := range ns {
-		r := noticeReport{Tick: n.Tick, Time: a.instant(n.Tick).Format(time.RFC3339), Kind: n.Kind,
-			Severity: n.Severity.String(), Text: n.Text, Fields: []fieldReport{}}
-		for _, f := range n.Fields {
-			r.Fields = append(r.Fields, fieldReport(f))
-		}
-		out = append(out, r)
-	}
-	return out
-}
-
-func (a *authorGame) report(reason string, ticks int64, ns []sim.Notice) stepReport {
+func (a *authorGame) report(reason string, ticks int64, ns []httpapi.NoticeEntry) stepReport {
 	st := a.s.State(view.Player)
 	return stepReport{API: session.API, Reason: reason, Ticks: ticks, Tick: st.Tick, Time: st.Time,
-		Status: st.Status, Notices: a.notices(ns)}
+		Status: st.Status, Notices: ns}
 }
 
-func (a *authorGame) writeNotices(w io.Writer, ns []noticeReport) {
+func (a *authorGame) writeNotices(w io.Writer, ns []httpapi.NoticeEntry) {
 	for _, n := range ns {
 		fmt.Fprintf(w, "notice at tick %d, %s: %s %s: %s\n", n.Tick, a.times.at(n.Time), n.Severity, n.Kind, n.Text)
 	}
