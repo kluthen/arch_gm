@@ -789,7 +789,7 @@ From c9e8004 (coding-executor):
 - **Numbering:** `doc-ids compare main v0.2-w3`: 0 collisions.
 - **Cost:** 48 agents, 2,484 tool calls, 372.1M tokens in / 2.3M out, max
   context 367k, $230.70 at API prices (`agent-stats wave 3`, which counts
-  every agent tagged wave 3 since the wave began).
+  every agent tagged wave 3 since the wave began). **These figures are not this wave's alone:** `agent-stats` also counts agents of other sessions on this machine that use the same project paths and task names (it lists a "v0.3 master spec" spec-writer and a second "chunk 11" builder that this driver never started), and it has no session filter. The chunk lines above carry the same mixing (each says 2 agents where this wave ran one owner). Read them as an upper bound.
 - **Merged into `main` by the driver** (spec D186); worktrees and merged
   branches removed.
 
