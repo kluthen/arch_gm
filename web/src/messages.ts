@@ -186,6 +186,81 @@ export const messages = {
     },
   },
 
+  // The map (screens/game, Map).
+  map: {
+    label: "Map",
+    boxName: "{label}, {kind}, size {size}, {vcpu} vCPU, {ram}.",
+    sizeLine: "{size} · {vcpu} vCPU · {ram}",
+    notMonitored: "⊘ not monitored",
+    notMonitoredName: "Not monitored.",
+    noAlert: "No alert.",
+    alertFiring: "Alert firing: {rules}.",
+    alertAcknowledged: "Alert acknowledged: {rules}.",
+    restarting: "Restarting",
+    resizing: "Resizing to {size}",
+    actionName: "{action}, up at {time}.",
+    progressName: "{action} {label}",
+    upAt: "Up at {time}",
+    segmentKind: "CUSTOMERS",
+    customer: "customer",
+    customers: "customers",
+    segmentLocal: "{time} local {offset}",
+    segmentName: "{label}, customers, {customers}, local time {time}. Opens the Customers tab.",
+    linesLead: "Lines, in the direction of requests:",
+    line: "{from} to {to}, not monitored.",
+    key: {
+      noDataGlyph: "⊘",
+      noData: "no data",
+      notMonitoredGlyph: "⊘",
+      notMonitored: "not monitored",
+      firingGlyph: "▲",
+      firing: "firing",
+      acknowledgedGlyph: "△",
+      acknowledged: "acknowledged",
+      separator: " · ",
+      dots: "Moving dots",
+      dotsReduced: "Dots stay still while your system asks for reduced motion.",
+    },
+  },
+
+  // The notices strip and each notice in words (screens/game, Notices
+  // Strip; Notice Wording).
+  notices: {
+    collapse: "Collapse",
+    expand: "Expand",
+    empty:
+      "No notices yet. The game's messages appear here, newest first: customers won or lost, bills, actions finished.",
+    notLoaded: "Could not load the notices.",
+    newOne: "↑ 1 new notice",
+    newMany: "↑ {n} new notices",
+    older: "Show older notices",
+    readBriefing: "Read the briefing",
+    critical: "Critical notice: {words}",
+    severity: { info: "○ INFO", warning: "△ WARNING", critical: "◆ CRITICAL" },
+    customer: "customer",
+    customers: "customers",
+    gameStarted: "The game has started.",
+    customersLost:
+      "{customers} in {segment} cancelled their subscription: {unhappy} unhappy with the service, {other} for other reasons.",
+    customersLostUnhappy:
+      "{customers} in {segment} cancelled their subscription, unhappy with the service.",
+    customersLostOther: "{customers} in {segment} cancelled their subscription, for other reasons.",
+    customersWon: "{customers} in {segment} subscribed.",
+    billing:
+      "Billing: revenue {revenue}, hosting {charges}, expenses {expenses}; cash now {balance}.",
+    actionStarted: "{action} of {box} started.",
+    actionStartedResize: "{action} of {box} to {size} started.",
+    dueUp: " It is due up at {time}.",
+    actionCompleted: "{action} of {box} completed; it is up.",
+    actions: { restart: "Restart", resize: "Resize" },
+    objectiveMet: "Objective {n} met: {objective}.",
+    objectiveMetBare: "Objective {n} met.",
+    objectiveFailed: "Objective {n} failed: {objective}.",
+    objectiveFailedBare: "Objective {n} failed.",
+    gameEnded: "The game has ended: {outcome}. {reason}",
+    outcomes: { won: "won", lost: "lost" },
+  },
+
   // The game clock (screens/game, Top Bar: Clock).
   clock: {
     label: "Game clock",

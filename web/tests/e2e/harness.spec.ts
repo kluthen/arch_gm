@@ -86,7 +86,13 @@ test.describe("the fixtures", () => {
     const { scenarios } = (await (await request.get("/v1/scenarios")).json()) as {
       scenarios: { id: string }[];
     };
-    expect(scenarios.map((s) => s.id)).toEqual(["ui-alert", "ui-locked", "ui-quiet", "ui-short"]);
+    expect(scenarios.map((s) => s.id)).toEqual([
+      "ui-alert",
+      "ui-crash",
+      "ui-locked",
+      "ui-quiet",
+      "ui-short",
+    ]);
   });
 
   test.describe("on an empty scenarios root", () => {
