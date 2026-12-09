@@ -34,6 +34,8 @@ import (
 const (
 	briefingFile   = "briefing.md"
 	reportFile     = "report.md"
+	sandboxPath    = "sandbox.path"
+	referenceFile  = "reference.md"
 	summaryFile    = "summary.json"
 	solutionFile   = "solution.save.json"
 	playtestRoot   = ".playtest"
@@ -81,7 +83,8 @@ type launchOptions struct {
 	grace time.Duration
 }
 
-// layout is a playtest's working directory, .playtest/<id>-<k>/.
+// layout is a playtest's working directory, .playtest/<id>-<k>/, and its
+// sandbox, made outside the repository.
 type layout struct {
 	dir, sandbox, server, session string
 }
@@ -100,7 +103,7 @@ func launch(ctx context.Context, o launchOptions) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(o.Stdout, "playtest: %s, %d games, time limit %s, in %s\n", o.ID, o.Games, formatDuration(o.TimeLimit), l.dir)
+	fmt.Fprintf(o.Stdout, "playtest: %s, %d games, time limit %s, in %s, sandbox %s\n", o.ID, o.Games, formatDuration(o.TimeLimit), l.dir, l.sandbox)
 	if err := prepareSession(o, l); err != nil {
 		return err
 	}
@@ -128,8 +131,11 @@ func skillPaths() []string {
 }
 
 // makeLayout makes .playtest/<id>-<k>/, k one more than the highest k
-// already there for the id: sandbox/ holding only briefing.md, server/
-// and session/.
+// already there for the id, holding server/, session/ and sandbox.path; and
+// the sandbox, holding only briefing.md, a fresh directory under the
+// system's temporary directory, outside the repository, so that no
+// CLAUDE.md, skill, agent or project memory of the repository reaches the
+// session (spec D153). sandbox.path holds the sandbox's path.
 func makeLayout(o launchOptions) (layout, error) {
 	text, err := briefing(o.Scenarios, o.ID)
 	if err != nil {
@@ -151,14 +157,20 @@ func makeLayout(o launchOptions) (layout, error) {
 		}
 	}
 	dir := filepath.Join(root, fmt.Sprintf("%s-%d", o.ID, k))
-	l := layout{dir: dir, sandbox: filepath.Join(dir, "sandbox"), server: filepath.Join(dir, "server"), session: filepath.Join(dir, "session")}
+	l := layout{dir: dir, server: filepath.Join(dir, "server"), session: filepath.Join(dir, "session")}
 	if err := os.Mkdir(dir, 0o755); err != nil {
 		return layout{}, err
 	}
-	for _, d := range []string{l.sandbox, l.server, l.session} {
+	for _, d := range []string{l.server, l.session} {
 		if err := os.Mkdir(d, 0o755); err != nil {
 			return layout{}, err
 		}
+	}
+	if l.sandbox, err = os.MkdirTemp("", fmt.Sprintf("archgm-playtest-%s-%d-", o.ID, k)); err != nil {
+		return layout{}, err
+	}
+	if err := os.WriteFile(filepath.Join(dir, sandboxPath), []byte(l.sandbox+"\n"), 0o644); err != nil {
+		return layout{}, err
 	}
 	return l, os.WriteFile(filepath.Join(l.sandbox, briefingFile), []byte(text), 0o644)
 }
@@ -184,7 +196,10 @@ func briefing(scenarios, id string) (string, error) {
 
 // prepareSession assembles in session/ what the session is handed: the
 // playtester definition as a session agent (agents.json) and its skills as
-// a plugin (plugin/). Nothing of it goes into the sandbox.
+// a plugin (plugin/). Nothing of it goes into the sandbox. The session may
+// read no file outside the sandbox, so the player-cli copy's SKILL.md ends
+// with its reference.md appended, which reaches the session when the skill
+// loads (spec D154); the repository's files stay as they are.
 func prepareSession(o launchOptions, l layout) error {
 	def, err := os.ReadFile(filepath.Join(o.Root, agentFile))
 	if err != nil {
@@ -214,7 +229,25 @@ func prepareSession(o launchOptions, l layout) error {
 			return err
 		}
 	}
-	return nil
+	return appendReference(filepath.Join(plugin, "skills", "player-cli"))
+}
+
+// appendReference appends a skill folder's reference.md to its SKILL.md,
+// after a blank line.
+func appendReference(dir string) error {
+	ref, err := os.ReadFile(filepath.Join(dir, referenceFile))
+	if err != nil {
+		return err
+	}
+	f, err := os.OpenFile(filepath.Join(dir, "SKILL.md"), os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(append([]byte("\n"), ref...)); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
 }
 
 // sessionAgent is an agent file (front matter between --- lines, then the

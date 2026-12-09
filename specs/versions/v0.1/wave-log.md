@@ -1198,3 +1198,27 @@ command, observable, warning code and file the skills cite was checked.
 Figures: 1 agents, 45 tool calls, 4.3M tokens in / 29k out, max context 133k, $2.00 at API prices. For spec-writer at the wave's end: MS §16.2's "end on or
 after a 1st" — a game ending at 00:00 on a 1st does not bill it (§9.2),
 so "after a 1st"; "author path" has no lexicon entry.
+
+**Chunk 29's probe** (Claude Code 2.1.340; `PLAYTEST_PROBE=1 go test
+-run TestProbeSession ./tools/playtest/`, a real session started by the
+launcher's own `makeLayout`, `prepareSession`, `startServer` and
+`sessionCommand`, the probe's prompt in place of the opening prompt, a
+canary agent and skill in the repository's `.claude/` and a canary file
+in each H1 folder; stream in `session/probe.jsonl`). First run, sandbox
+under the repository: `CLAUDE.md` none, but the repository's project
+memory loaded (`memory_paths` `-home-bastien-work-arch-gm`, `MEMORY.md`
+quoted): **fail, D153 applied** (sandbox under the system's temporary
+directory, path in `sandbox.path`); `reference.md` read refused: **fail,
+D154 applied** (the plugin copy's `player-cli/SKILL.md` ends with the
+reference). Second probe, after both: settings, pass (permission mode
+and rules from `--settings` alone; the debug log shows no user hook on a
+Bash call, rules added to `flagSettings` only); `CLAUDE.md` and memory,
+pass (none in context; memory path a fresh temp-keyed one, empty);
+(a), pass (`playtester:playtest`, `playtester:player-cli`, no bare
+`playtest`/`player-cli`, no canary skill or agent); (b), pass by D154
+(the file read still refused; the skill, once loaded, quotes "The
+player's advice"); H1, pass (each of `scenarios/`, `specs/`, `docs/`,
+`testdata/`, `.archgm/` and the playtest's `server/` refused "denied by
+your permission settings"; `README.md` and `cat` refused by `dontAsk`;
+`archgm game list` and a write in the sandbox allowed). Agent load:
+`claude -p --agent playtester --max-turns 1` names both skills.
