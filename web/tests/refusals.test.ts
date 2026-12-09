@@ -1,0 +1,216 @@
+// Every refusal in words (flows/connection, Refusals in Words): each code
+// of the API's error list has its design words, or the unknown refusal's
+// where the design says so; an unknown code shows the server's message.
+// @test-link [[module_ui_words]]
+// @test-link [[rule_ui_shows_refusals_in_words]]
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { fill, messages } from "../src/messages";
+import { refusalWords, wordings, type RefusalContext } from "../src/refusals";
+
+// The API's error codes, as the server's generated schema lists them.
+const schema = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, "../../schema/api-v1.schema.json"), "utf8"),
+) as { $defs: { error: { properties: { code: { enum: string[] } } } } };
+const codes = schema.$defs.error.properties.code.enum;
+
+const words = (text: string) => ({ kind: "words", text });
+const unknown = (message: string, code?: string) =>
+  code === undefined
+    ? { kind: "words", text: `The server refused this: ${message}` }
+    : {
+        kind: "words",
+        text: `The server refused this: ${message}`,
+        codeText: `(code: ${code})`,
+      };
+
+function refuse(code: string, context: RefusalContext = {}, path?: string) {
+  return refusalWords({ code, message: "the server's message", path }, context);
+}
+
+describe("the API's error list", () => {
+  it("holds the codes of v0.1 and v0.2", () => {
+    expect(codes).toContain("action_unavailable");
+    expect(codes).toContain("no_such_lease");
+    expect(codes).toContain("shutting_down");
+    expect(codes.length).toBe(24);
+  });
+
+  it("is worded code by code, and nothing else is", () => {
+    expect(Object.keys(wordings).sort()).toEqual([...codes].sort());
+  });
+});
+
+describe("each code's words", () => {
+  const msg = "the server's message";
+
+  // The words the design gives each code, with the context it needs.
+  const cases: [string, RefusalContext, string | undefined, object][] = [
+    ["action_unavailable", {}, undefined, words("This action is not available now.")],
+    [
+      "invalid_params",
+      {},
+      "until",
+      words("The game is already past this instant. Choose a later one."),
+    ],
+    ["invalid_params", {}, "rule", words(`The server did not accept this rule id: ${msg}`)],
+    ["invalid_params", {}, "scenario", words("This scenario is no longer on the server.")],
+    [
+      "invalid_params",
+      {},
+      "params.size",
+      words(`The server did not accept these settings: ${msg}`),
+    ],
+    [
+      "already_pending",
+      { op: "box-action", box: "app server" },
+      undefined,
+      words(
+        "Another action on app server was accepted in this same game second. Wait for it to show, then try again if you still need to.",
+      ),
+    ],
+    [
+      "already_pending",
+      { op: "alert-action", rule: "cpu-high" },
+      undefined,
+      words(
+        "Another change to rule cpu-high was accepted in this same game second. Wait for it to show, then try again if you still need to.",
+      ),
+    ],
+    ["too_large", {}, undefined, words("The request was too large for the server to read.")],
+    [
+      "invalid_request",
+      {},
+      undefined,
+      words(
+        `The server could not read the request. This is a fault in the interface; please report it with this message: ${msg}`,
+      ),
+    ],
+    [
+      "speed_held",
+      {},
+      "speed",
+      { kind: "held", text: "The speed is held at x1 by a firing alert." },
+    ],
+    ["invalid_speed", {}, "speed", words(`The server did not accept this speed: ${msg}`)],
+    [
+      "not_joined",
+      {},
+      undefined,
+      words("Nobody is playing this game now, so it cannot be changed."),
+    ],
+    ["already_joined", {}, undefined, words("Someone else is already playing this game.")],
+    [
+      "already_joined",
+      { op: "join-game" },
+      undefined,
+      words("Someone else joined this game first. You are watching it."),
+    ],
+    ["game_ended", {}, undefined, words("This game has ended.")],
+    ["forbidden_origin", {}, undefined, { kind: "wrong-address" }],
+    ["no_such_lease", {}, undefined, { kind: "game-left" }],
+    [
+      "invalid_condition",
+      {},
+      "condition",
+      words(`The server could not read this condition: ${msg}`),
+    ],
+    [
+      "unknown_observable",
+      { observable: "app.queue" },
+      undefined,
+      words("This game does not show app.queue, so a rule cannot watch it."),
+    ],
+    [
+      "rule_exists",
+      { rule: "cpu-high" },
+      undefined,
+      words("A rule called cpu-high already exists. Choose another id, or delete that rule first."),
+    ],
+    [
+      "too_many_rules",
+      { limit: 32 },
+      undefined,
+      words("This game already has 32 rules, the most it can hold. Delete one to set another."),
+    ],
+    ["no_such_rule", { rule: "cpu-high" }, undefined, words("Rule cpu-high no longer exists.")],
+    [
+      "not_firing",
+      {},
+      undefined,
+      words("This alert is no longer firing, or was already acknowledged."),
+    ],
+    [
+      "no_such_game",
+      { game: "g7" },
+      undefined,
+      words("There is no game g7 on this server. It may have been deleted."),
+    ],
+    [
+      "internal_error",
+      { op: "create" },
+      undefined,
+      words(
+        "This scenario could not be loaded on the server. Its error is on the server's console.",
+      ),
+    ],
+    ["internal_error", {}, undefined, unknown(msg, "internal_error")],
+    [
+      "shutting_down",
+      {},
+      undefined,
+      words("The server is shutting down. Start it again, then reload this page."),
+    ],
+    // The codes the UI never meets show as unknown codes.
+    ["view_forbidden", {}, undefined, unknown(msg, "view_forbidden")],
+    ["author_only", {}, undefined, unknown(msg, "author_only")],
+    ["playtest_limit", {}, undefined, unknown(msg, "playtest_limit")],
+  ];
+
+  it.each(cases)("%s %o at %s", (code, context, path, expected) => {
+    expect(refuse(code, context, path)).toEqual(expected);
+  });
+
+  it("covers every code of the list", () => {
+    expect(new Set(cases.map(([code]) => code))).toEqual(new Set(codes));
+  });
+});
+
+describe("the unknown refusal", () => {
+  it("shows the server's message and the code, for a code not in the list", () => {
+    expect(refusalWords({ code: "no_such_thing", message: "nothing here" })).toEqual(
+      unknown("nothing here", "no_such_thing"),
+    );
+  });
+
+  it("shows the server's message alone for an error with no code", () => {
+    expect(refusalWords({ message: "bad gateway" })).toEqual(unknown("bad gateway"));
+  });
+
+  it("stands in for words whose value the context does not give", () => {
+    expect(refuse("no_such_game")).toEqual(unknown("the server's message", "no_such_game"));
+    expect(refuse("already_pending")).toEqual(unknown("the server's message", "already_pending"));
+    expect(refuse("already_pending", { op: "box-action" })).toEqual(
+      unknown("the server's message", "already_pending"),
+    );
+  });
+
+  it("is not fooled by a code named after an object's own properties", () => {
+    expect(refusalWords({ code: "constructor", message: "m" })).toEqual(
+      unknown("m", "constructor"),
+    );
+  });
+});
+
+describe("values in words", () => {
+  it("are filled as text, once, and never read again", () => {
+    expect(refuse("no_such_rule", { rule: "<b>{rule}</b>" })).toEqual(
+      words("Rule <b>{rule}</b> no longer exists."),
+    );
+  });
+
+  it("leave a placeholder with no value as it is", () => {
+    expect(fill(messages.refusals.noSuchRule, {})).toBe("Rule {rule} no longer exists.");
+  });
+});

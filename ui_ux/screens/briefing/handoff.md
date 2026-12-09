@@ -253,8 +253,14 @@ result screen and the home list's reasons.
 - **Server unreachable:** Page: the connection flow's banner above the
   column; the briefing stays if it was loaded; Start the game is
   `aria-disabled` and, when activated, says "The server cannot be
-  reached right now." in the start error. Drawer: the game screen's own
-  connection banner applies; the drawer's content is static and stays.
+  reached right now." in the start error. Attempts follow the connection
+  flow's schedule
+  ([Reconnecting](../../flows/connection/handoff.md#reconnecting): the
+  failed read is the first; then after 1, 2, 4 and 8 seconds, then
+  every 10 seconds), each attempt a read of the scenarios listing, and
+  "Retry now" runs one at once; when the server answers, the banner
+  goes. Drawer: the game screen's own connection banner applies; the
+  drawer's content is static and stays.
 - **Watching:** Drawer only: the same content; the running note shows
   while the game runs, since it runs for its player.
 - **Ended:** Drawer only: the running note is hidden; the content

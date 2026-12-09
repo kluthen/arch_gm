@@ -79,10 +79,23 @@ lint-go: check-env-go
 	fi; \
 	echo "lint: a build at GOAMD64=v3 fails, as required"
 
-# The browser tests (MS §12) against a freshly built archgm. The harness and
-# the specs come with v0.2's chunk 8; until then this says so and passes.
+# The browser tests (MS §12): Playwright against a freshly built archgm with
+# the UI, which each test starts on the test scenarios of
+# testdata/scenarios/ui/. E2E_SPEC picks spec files (paths under web/, or
+# Playwright's filters); E2E_BROWSERS the browsers, by default Chromium and
+# Firefox, or Chromium alone when E2E_SPEC is set (a chunk's check):
+#   make e2e E2E_SPEC=tests/e2e/harness.spec.ts
+#   make e2e E2E_BROWSERS=chromium
+# Playwright's browsers must be installed (npx --prefix web playwright
+# install chromium firefox): this checks them first.
+E2E_SPEC ?=
+E2E_BROWSERS ?= $(if $(E2E_SPEC),chromium,chromium firefox)
+
+E2E_BROWSERS_CHECK := const pw = require("@playwright/test"), fs = require("node:fs"); const missing = process.argv.slice(1).filter((b) => !fs.existsSync(pw[b].executablePath())); if (missing.length > 0) { console.error("e2e: Playwright has no " + missing.join(" or ") + " installed: run npx --prefix web playwright install " + missing.join(" ")); process.exit(1); }
+
 e2e: build
-	@echo "e2e: no browser test yet"
+	@cd web && node -e '$(E2E_BROWSERS_CHECK)' $(E2E_BROWSERS)
+	cd web && ARCHGM_BIN="$(CURDIR)/bin/archgm" npx playwright test $(addprefix --project=,$(E2E_BROWSERS)) $(E2E_SPEC)
 
 # The lockfile's supply-chain check (MS §11.2) on web/package-lock.json, then
 # the check itself on its fixtures: the refused ones it must refuse, the
@@ -149,9 +162,14 @@ IMAGE_SCENARIO ?=
 image-check: build
 	tools/image-check.sh $(if $(IMAGE_SCENARIOS),$(IMAGE_SCENARIOS) $(or $(IMAGE_SCENARIO),$(error IMAGE_SCENARIO names the scenario played from IMAGE_SCENARIOS)))
 
+# The short golden set's cases (MS §15.3), whose saves give the UI's golden
+# streams (MS §12).
+GOLDEN_CASES := $(notdir $(patsubst %/,%,$(sort $(dir $(wildcard testdata/golden/*/game.save.json)))))
+
 # Rewrites every generated file. The list grows with the chunks that
-# generate, and CLAUDE.md lists the same files.
-generate: check-env-go
+# generate, and CLAUDE.md lists the same files. It runs Node, for the UI's
+# API types, so it needs the whole check-env and the UI's dependencies.
+generate: web-deps
 	go run ./cmd/archgm schema api > schema/api-v1.schema.json.tmp
 	mv schema/api-v1.schema.json.tmp schema/api-v1.schema.json
 	go run ./cmd/archgm schema scenario > schema/scenario-v1.schema.json.tmp
@@ -167,3 +185,11 @@ generate: check-env-go
 	mv .claude/skills/scenario-catalog/catalog.md.tmp .claude/skills/scenario-catalog/catalog.md
 	go run ./cmd/archgm catalog --audience player --format md > .claude/skills/player-cli/reference.md.tmp
 	mv .claude/skills/player-cli/reference.md.tmp .claude/skills/player-cli/reference.md
+	@# The UI's API types, from the schemas just written.
+	node web/scripts/generate-types.mjs
+	@# The UI's golden streams: each short golden save replayed into its
+	@# player-view stream, a frame every game hour.
+	rm -rf web/tests/golden && mkdir -p web/tests/golden
+	for c in $(GOLDEN_CASES); do \
+		go run ./cmd/archgm replay testdata/golden/$$c/game.save.json --view player --cadence 1h --stream web/tests/golden/$$c.ndjson >/dev/null; \
+	done

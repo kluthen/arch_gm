@@ -8,7 +8,8 @@ human_name: A game is created only when the player starts it
 tags: [v0.2, ui, player]
 parents:
   - [[req_browser_ui]]
-dependents: []
+dependents:
+  - [[entity_ui_home_store]]
 version: 0.2
 ---
 

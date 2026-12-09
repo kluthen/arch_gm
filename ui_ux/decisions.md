@@ -657,3 +657,75 @@ is listed for the owner's end review in
   their notices redrawn with the Notice Wording. The root stays as v0.2
   until the next version's design starts. Now in:
   [versions/v0.2/README.md](versions/v0.2/README.md).
+
+- **D83 (2026-12-09): a journal's `since` is inclusive** (wave 2
+  preflight; spec D177, master spec §8). The server reads the entries at
+  or after `since`; the design said exclusive (D51), so Apply would have
+  held tick `since` twice. Each read now covers from tick `since` itself;
+  the cut-offs were already right for an inclusive read. A correction to
+  match v0.2, made at the root and in `versions/v0.2/`. Now in:
+  [flows/connection/handoff.md](flows/connection/handoff.md#connecting).
+
+- **D84 (2026-12-09): `shutting_down` gets words; three codes never
+  reach the UI** (wave 2 preflight). A request during the server's
+  shutdown is refused `shutting_down`: its own sentence next to the
+  control, and on a connection attempt it counts as failed, like a
+  server error; a failed state read under Game left shows Game left
+  over the last state held. `view_forbidden`, `author_only` and `playtest_limit`
+  answer requests the UI never sends or a playtest server, which does
+  not serve the UI: the unknown-code words. A correction to match v0.2,
+  root and `versions/v0.2/`. Now in:
+  [flows/connection/handoff.md](flows/connection/handoff.md#refusals-in-words).
+
+- **D85 (2026-12-09): Page not found for a path no route matches**
+  (wave 2 preflight). The server answers any non-asset path with the
+  UI's page, so `/foo` needs a state: a page built as Wrong address is,
+  with "Back to games", reading nothing. A correction to match v0.2,
+  root and `versions/v0.2/`. Now in:
+  [flows/home-to-game/handoff.md](flows/home-to-game/handoff.md#opening-the-ui).
+
+- **D86 (2026-12-09): the Still deletable check reads the games
+  listing** (wave 2, chunk 10). The game's state has status
+  `running|ended` only, so it cannot tell a waiting game from one being
+  played; the listing's entry (`stopped|running|ended`) can, and a game
+  missing from it is Game gone. The design named the state read; chunk
+  10 built the listing read, which this accepts. A correction to match
+  v0.2, root and `versions/v0.2/`. Now in:
+  [screens/home/handoff.md](screens/home/handoff.md#delete-dialog).
+
+- **D87 (2026-12-09): the last game gone keeps the games section for
+  its message** (wave 2, chunk 10). Deleting the last game, or finding
+  it gone, would remove the section and its live region with the
+  message; the section stays, heading and message only, until the
+  message clears. A correction to match v0.2, root and
+  `versions/v0.2/`. Now in:
+  [screens/home/handoff.md](screens/home/handoff.md#layout-tree).
+
+- **D88 (2026-12-09): a term's first letter is raised only when the
+  second is not a capital** (wave 2, chunk 7). The plain rule turned
+  "vCPU" into "VCPU". A correction to match v0.2, root and
+  `versions/v0.2/`. Now in:
+  [screens/glossary/handoff.md](screens/glossary/handoff.md#the-glossary-file).
+
+- **D89 (2026-12-09): Wrong address's document title is "Wrong address
+  · arch_gm"** (wave 2, chunk 7), as Page not found's. Root and
+  `versions/v0.2/`. Now in:
+  [flows/connection/handoff.md](flows/connection/handoff.md#refusals-in-words).
+
+- **D90 (2026-12-09): each chart may own its hatch pattern** (wave 2,
+  chunk 9). Several charts on a page would repeat a single `#hatch` id;
+  a chart defines its pattern under a unique id and sets its gap's fill
+  inline. `.chart-gap` keeps `url(#hatch)` as the default the specimens
+  use; its comment now says so. Root and `versions/v0.2/`. Now in:
+  [ui_common.css](ui_common.css) (6. Charts).
+
+- **D91 (2026-12-09): chunk 9's and 10's settled silences confirmed**
+  (wave 2). A chart with no valued minute summarises "min no data, max
+  no data, last no data."; a failed follow-up read keeps the series,
+  only a failed full read shows Error. Home and the briefing retry an
+  unreachable server on the connection flow's schedule, each attempt
+  the page's listing read; home's 5-second refresh pauses meanwhile.
+  Root and `versions/v0.2/`. Now in:
+  [screens/box-details/handoff.md](screens/box-details/handoff.md#history-chart),
+  [screens/home/handoff.md](screens/home/handoff.md#states),
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#states).

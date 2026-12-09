@@ -34,6 +34,8 @@ flowchart TD
   home -->|Delete, confirmed| home
   game -->|Leave game| home
   result -->|Back to games| home
+  other([Open a path that matches no route]) --> pnf[Page not found]
+  pnf -->|Back to games| home
 ```
 
 ## Opening the UI
@@ -46,6 +48,16 @@ flowchart TD
   directly (the server answers any non-asset path with the UI's page):
   `/scenarios/{id}` opens that briefing, `/games/{id}` the game screen,
   `/games/{id}/result` the result.
+- **Page not found.** Any other path (`/foo`, `/games`, `/games/{id}/x`)
+  matches no route; the server still answers it with the UI's page,
+  which shows Page not found and reads nothing from the server. The
+  page is built as Wrong address is (`flows/connection`, Refusals in
+  Words: forbidden_origin): a `.layout-page` column with no top bar, an
+  `h1` "Page not found", a `p.ink-2` "There is no page at this address
+  in arch_gm.", and `a.btn.btn-primary` "Back to games" → `/`. The
+  document title is "Page not found · arch_gm". After an in-app move
+  (the browser's Back or Forward), focus goes to the `h1`
+  (`tabindex="-1"`), as on home; on a first load, the browser's default.
 - **No server, no UI.** The UI's files come from the same server; if it
   cannot be reached at all, the browser shows its own error. Once the
   UI is loaded, a server that stops answering is the connection flow's
@@ -146,4 +158,6 @@ flowchart TD
 - **Delete, now being played.** Stay in the dialog; nothing is sent;
   the dialog says the game cannot be deleted.
 - **Leave game.** `/` after the leave (leave-and-watch flow).
-- **Back to games.** From the result or a not-found state: `/`.
+- **Any other path.** Page not found; nothing is read.
+- **Back to games.** From the result, a not-found state, or Page not
+  found: `/`.

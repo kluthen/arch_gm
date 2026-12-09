@@ -7,7 +7,9 @@ priority: 2
 human_name: The learner returns to the games list
 parents:
   - [[req_browser_ui]]
-dependents: []
+dependents:
+  - [[entity_ui_home_store]]
+  - [[ui_app_routes]]
 type: USER_STORY
 layer: BUSINESS
 ---

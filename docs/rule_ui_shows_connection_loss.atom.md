@@ -4,7 +4,8 @@ status: DRAFT
 version: 0.2
 priority: 2
 tags: [v0.2, ui, stream]
-dependents: []
+dependents:
+  - [[module_ui_stream_reader]]
 type: RULE
 layer: BUSINESS
 human_name: The UI shows a lost connection and recovers

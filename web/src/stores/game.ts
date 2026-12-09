@@ -1,0 +1,599 @@
+// The UI's model of one game: fed by the stream, and re-read on every
+// connection (flows/connection, Connecting), so that it ends as if the
+// stream had never been cut. It holds only what the server sent: it
+// computes no game figure, availability or condition.
+// @spec-link [[entity_ui_game_store]]
+// @spec-link [[specification_ui_connection_reads]]
+// @spec-link [[rule_ui_rereads_journals_on_connect]]
+// @spec-link [[rule_ui_holds_no_rule]]
+// @spec-link [[rule_ui_shows_connection_loss]]
+import { reactive } from "vue";
+import * as api from "../api/client";
+import { requestError, type ApiError, type Unreachable } from "../api/client";
+import { StreamFollower, forgetLease, readLease, type FollowOptions } from "../api/stream";
+import type {
+  Actions,
+  AlertLog,
+  AlertMessage,
+  Alerts,
+  EndMessage,
+  FrameMessage,
+  HelloMessage,
+  Ledger,
+  LedgerMessage,
+  NoticeMessage,
+  Notices,
+  SpeedMessage,
+  State,
+  StreamMessage,
+} from "../api/types.gen";
+
+/** Where the store's connection to its game stands. */
+export type ConnectionStatus =
+  | "connecting"
+  | "connected"
+  | "reconnecting"
+  | "unreachable"
+  | "left"
+  | "not_found"
+  | "ended"
+  | "wrong_address";
+
+/** The parts the store reads on every connection. */
+export type Part = "state" | "alerts" | "actions" | "notices" | "alertLog" | "ledger";
+export const PARTS: readonly Part[] = [
+  "state",
+  "alerts",
+  "actions",
+  "notices",
+  "alertLog",
+  "ledger",
+];
+
+/** A part's read: never read yet, in flight, read, or failed with its error. */
+export type PartStatus =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "loaded" }
+  | { status: "failed"; error: ApiError | Unreachable };
+
+/**
+ * A journal's row: an entry as its journal's read gave it (with its index
+ * n), or as the stream sent it (n null until a read replaces it).
+ */
+type Row<E extends { n: number; time: string }> = Omit<E, "n" | "time"> & {
+  n: number | null;
+  time: string;
+};
+export type NoticeRow = Row<api.NoticeEntry>;
+export type LedgerRow = Row<api.LedgerEntry>;
+export type AlertLogRow = Row<api.AlertLogEntry>;
+
+/** The game's status: the server's, from frames, speed messages and reads. */
+export type GameStatus = FrameMessage["status"];
+
+export interface GameModel {
+  id: string;
+  connection: ConnectionStatus;
+  /** When the next attempt runs (as Date.now()), while unreachable. */
+  nextAttemptAt: number | null;
+  /** This tab's lease for the game, if it holds one. */
+  lease: string | null;
+  hello: HelloMessage | null;
+  /** The player view as last read, updated by frames, speed and action messages since. */
+  state: State | null;
+  status: GameStatus | null;
+  frame: FrameMessage | null;
+  speed: SpeedMessage | null;
+  notices: NoticeRow[];
+  alertLog: AlertLogRow[];
+  ledger: LedgerRow[];
+  alerts: Alerts | null;
+  actions: Actions | null;
+  result: EndMessage["result"] | null;
+  parts: Record<Part, PartStatus>;
+  selectedBox: string | null;
+}
+
+/** The reads the store makes; the API client's by default. */
+export interface GameReads {
+  getGame(id: string): Promise<State>;
+  getAlerts(id: string): Promise<Alerts>;
+  getActions(id: string): Promise<Actions>;
+  getNotices(id: string, since?: number): Promise<Notices>;
+  getAlertLog(id: string, since?: number): Promise<AlertLog>;
+  getLedger(id: string, since?: number): Promise<Ledger>;
+}
+
+export interface GameStoreOptions {
+  reads?: GameReads;
+  follow?: FollowOptions;
+  lease?: (gameId: string) => string | null;
+  forget?: (gameId: string) => void;
+}
+
+type Journal = "notices" | "alertLog" | "ledger";
+
+/** A part's cut-off: which stream messages a read already holds. */
+type Cutoff =
+  | { kind: "none" } // no read holds them: every message applies
+  | { kind: "tick"; from: number } // state: messages at or after the tick apply
+  | { kind: "after"; tick: number } // journal: messages after the tick apply
+  | { kind: "rules"; since: Map<string, number> }; // alert rules: per rule
+
+interface PartRun {
+  reading: number; // the read in flight's number, 0 when none
+  buffer: StreamMessage[];
+  cutoff: Cutoff;
+}
+
+/** The parts a stream message updates. */
+function partsOf(m: StreamMessage): Part[] {
+  switch (m.type) {
+    case "frame":
+    case "speed":
+    case "action":
+      return ["state"];
+    case "notice":
+      return ["notices"];
+    case "ledger":
+      return ["ledger"];
+    case "alert":
+      return ["alerts", "alertLog"];
+    default:
+      return [];
+  }
+}
+
+/** The tick of an instant, at one tick per game second from the start. */
+function tickOf(start: string, instant: string): number {
+  return Math.round((Date.parse(instant) - Date.parse(start)) / 1000);
+}
+
+/** The instant of a tick, at one tick per game second from the start. */
+function instantOf(start: string, tick: number): string {
+  return new Date(Date.parse(start) + tick * 1000).toISOString().replace(".000Z", "Z");
+}
+
+/**
+ * GameStore follows one game: start opens its stream and keeps it open,
+ * every accepted connection re-reads the state, the alert rules, the
+ * actions listing and the journals, and stop closes it.
+ */
+export class GameStore {
+  readonly model: GameModel;
+  private readonly reads: GameReads;
+  private readonly follower: StreamFollower;
+  private readonly forget: (gameId: string) => void;
+
+  private connection = 0; // the accepted connection being read
+  private readSeq = 0;
+  private runs = {} as Record<Part, PartRun>;
+  /** The latest tick a message was received for, per connection. */
+  private latestTick = new Map<number, number>();
+  /** The connection on which each journal's read last succeeded. */
+  private readOn: Partial<Record<Journal, number>> = {};
+
+  constructor(id: string, options: GameStoreOptions = {}) {
+    this.reads = options.reads ?? api;
+    this.forget = options.forget ?? forgetLease;
+    const lease = options.lease ?? readLease;
+    this.model = reactive<GameModel>({
+      id,
+      connection: "connecting",
+      nextAttemptAt: null,
+      lease: lease(id),
+      hello: null,
+      state: null,
+      status: null,
+      frame: null,
+      speed: null,
+      notices: [],
+      alertLog: [],
+      ledger: [],
+      alerts: null,
+      actions: null,
+      result: null,
+      parts: {
+        state: { status: "idle" },
+        alerts: { status: "idle" },
+        actions: { status: "idle" },
+        notices: { status: "idle" },
+        alertLog: { status: "idle" },
+        ledger: { status: "idle" },
+      },
+      selectedBox: null,
+    }) as GameModel;
+    this.resetRuns();
+    this.follower = new StreamFollower(
+      id,
+      {
+        attempting: () => {
+          if (this.model.connection === "unreachable") this.model.nextAttemptAt = null;
+        },
+        connected: (c) => this.connected(c),
+        message: (m, c) => this.receive(m, c),
+        dropped: () => this.dropped(),
+        failed: (kind, next) => {
+          this.model.connection = kind === "unreachable" ? "unreachable" : "reconnecting";
+          this.model.nextAttemptAt = kind === "unreachable" ? next : null;
+        },
+        refused: (error) => void this.refused(error),
+        ended: () => {
+          this.model.connection = "ended";
+          this.model.lease = null;
+        },
+      },
+      { lease: () => this.model.lease, forget: this.forget, ...options.follow },
+    );
+  }
+
+  /** start opens the game's stream. */
+  start(): void {
+    this.follower.start();
+  }
+
+  /** stop closes the stream; the store keeps what it holds. */
+  stop(): void {
+    this.follower.stop();
+    this.connection = 0;
+  }
+
+  /** retryNow runs a connection attempt at once (Retry now). */
+  retryNow(): void {
+    this.follower.retryNow();
+  }
+
+  /** selectBox selects a box of the map, or none. */
+  selectBox(id: string | null): void {
+    this.model.selectedBox = id;
+  }
+
+  /**
+   * reread reads a part again on the current connection (Try again, or a
+   * re-read a message calls for): its messages wait while the read is in
+   * flight, then apply or drop by the read's cut-off.
+   */
+  reread(part: Part): void {
+    if (this.connection === 0) return;
+    void this.read(part, this.connection);
+  }
+
+  // --- Connections ----------------------------------------------------
+
+  private resetRuns(): void {
+    for (const p of PARTS) this.runs[p] = { reading: 0, buffer: [], cutoff: { kind: "none" } };
+  }
+
+  private connected(connection: number): void {
+    this.connection = connection;
+    this.latestTick.set(connection, -1);
+    this.resetRuns();
+    const reads = PARTS.map((p) => this.read(p, connection));
+    void Promise.all(reads).then(() => {
+      if (connection !== this.connection) return;
+      if (this.model.connection === "ended" || this.model.connection === "left") return;
+      if (this.model.state?.status === "ended") {
+        this.ended();
+        return;
+      }
+      this.model.connection = "connected";
+      this.model.nextAttemptAt = null;
+    });
+  }
+
+  private dropped(): void {
+    this.connection = 0;
+    this.model.connection = "reconnecting";
+  }
+
+  private ended(): void {
+    this.stop();
+    this.model.connection = "ended";
+    this.forget(this.model.id);
+    this.model.lease = null;
+  }
+
+  private async refused(error: ApiError): Promise<void> {
+    this.connection = 0;
+    switch (error.code) {
+      case "no_such_game":
+        this.model.connection = "not_found";
+        return;
+      case "forbidden_origin":
+        this.model.connection = "wrong_address";
+        return;
+      case "no_such_lease":
+        this.model.lease = null;
+        await this.left();
+        return;
+    }
+  }
+
+  /**
+   * left shows the game as left: the state is read once more first, and
+   * if it finds the game ended the game ends instead.
+   */
+  private async left(): Promise<void> {
+    try {
+      const state = await this.reads.getGame(this.model.id);
+      this.model.state = state;
+      if (state.status === "ended") {
+        this.ended();
+        return;
+      }
+    } catch {
+      // a failed read shows Game left over the last state held
+    }
+    this.model.connection = "left";
+  }
+
+  // --- Reads ------------------------------------------------------------
+
+  /** since is the tick a journal is read from, or undefined for all of it. */
+  private since(journal: Journal): number | undefined {
+    const on = this.readOn[journal];
+    if (on === undefined) return undefined;
+    const tick = (this.latestTick.get(on) ?? 0) - 1;
+    return tick > 0 ? tick : undefined;
+  }
+
+  private async read(part: Part, connection: number): Promise<void> {
+    const run = this.runs[part];
+    const seq = ++this.readSeq;
+    run.reading = seq;
+    this.model.parts[part] = { status: "loading" };
+    const id = this.model.id;
+    const current = () => connection === this.connection && run === this.runs[part];
+    try {
+      let cutoff: Cutoff;
+      switch (part) {
+        case "state": {
+          const state = await this.reads.getGame(id);
+          if (!current()) return;
+          this.model.state = state;
+          cutoff = { kind: "tick", from: state.tick };
+          break;
+        }
+        case "alerts": {
+          const alerts = await this.reads.getAlerts(id);
+          if (!current()) return;
+          this.model.alerts = alerts;
+          const start = this.startInstant();
+          const since = new Map<string, number>();
+          for (const rule of alerts.alerts) {
+            since.set(rule.rule, start === null ? -1 : tickOf(start, rule.since));
+          }
+          cutoff = { kind: "rules", since };
+          break;
+        }
+        case "actions": {
+          const actions = await this.reads.getActions(id);
+          if (!current()) return;
+          this.model.actions = actions;
+          cutoff = { kind: "none" };
+          break;
+        }
+        default: {
+          const since = this.since(part);
+          const entries = await this.journal(part, since);
+          if (!current()) return;
+          this.replaceJournal(part, since, entries);
+          this.readOn[part] = connection;
+          const last = entries.at(-1);
+          if (last !== undefined) cutoff = { kind: "after", tick: last.tick };
+          else if (since !== undefined) cutoff = { kind: "after", tick: since };
+          else cutoff = { kind: "none" };
+        }
+      }
+      if (run.reading !== seq) return;
+      run.cutoff = cutoff;
+      this.model.parts[part] = { status: "loaded" };
+    } catch (err) {
+      if (!current() || run.reading !== seq) return;
+      // A failed read has no cut-off: its part's messages apply as they come.
+      this.model.parts[part] = { status: "failed", error: requestError(err) };
+    }
+    run.reading = 0;
+    const buffered = run.buffer;
+    run.buffer = [];
+    for (const m of buffered) this.applyTo(part, m);
+  }
+
+  private async journal(journal: Journal, since: number | undefined) {
+    const id = this.model.id;
+    switch (journal) {
+      case "notices":
+        return (await this.reads.getNotices(id, since)).notices;
+      case "alertLog":
+        return (await this.reads.getAlertLog(id, since)).alert_log;
+      case "ledger":
+        return (await this.reads.getLedger(id, since)).ledger;
+    }
+  }
+
+  /** replaceJournal makes a journal's read the truth for every tick it covers. */
+  private replaceJournal(
+    journal: Journal,
+    since: number | undefined,
+    entries: (api.NoticeEntry | api.AlertLogEntry | api.LedgerEntry)[],
+  ): void {
+    const keep = <R extends { tick: number }>(rows: R[]) =>
+      since === undefined ? [] : rows.filter((r) => r.tick < since);
+    const sorted = [...entries].sort((a, b) => a.n - b.n);
+    switch (journal) {
+      case "notices":
+        this.model.notices = [...keep(this.model.notices), ...(sorted as api.NoticeEntry[])];
+        return;
+      case "alertLog":
+        this.model.alertLog = [...keep(this.model.alertLog), ...(sorted as api.AlertLogEntry[])];
+        return;
+      case "ledger":
+        this.model.ledger = [...keep(this.model.ledger), ...(sorted as api.LedgerEntry[])];
+        return;
+    }
+  }
+
+  // --- Stream messages --------------------------------------------------
+
+  private startInstant(): string | null {
+    return this.model.hello?.start ?? this.model.state?.start ?? null;
+  }
+
+  private receive(m: StreamMessage, connection: number): void {
+    if (connection !== this.connection) return;
+    const latest = this.latestTick.get(connection) ?? -1;
+    if (m.tick > latest) this.latestTick.set(connection, m.tick);
+    if (m.type === "hello") {
+      this.model.hello = m;
+      return;
+    }
+    if (m.type === "end") {
+      this.model.result = m.result;
+      this.model.status = "ended";
+      this.ended();
+      return;
+    }
+    for (const part of partsOf(m)) {
+      const run = this.runs[part];
+      if (run.reading !== 0) run.buffer.push(m);
+      else this.applyTo(part, m);
+    }
+  }
+
+  /** applyTo applies a message to one part when its cut-off lets it. */
+  private applyTo(part: Part, m: StreamMessage): void {
+    const cutoff = this.runs[part].cutoff;
+    switch (cutoff.kind) {
+      case "tick":
+        if (m.tick < cutoff.from) return;
+        break;
+      case "after":
+        if (m.tick <= cutoff.tick) return;
+        break;
+      case "rules":
+        if (m.type === "alert") {
+          const since = cutoff.since.get(m.rule);
+          if (since !== undefined && m.tick <= since) return;
+        }
+        break;
+    }
+    switch (m.type) {
+      case "frame":
+        return this.applyFrame(m);
+      case "speed":
+        return this.applySpeed(m);
+      case "action":
+        return this.applyAction(m);
+      case "notice":
+        return this.applyNotice(m);
+      case "ledger":
+        return this.applyLedger(m);
+      case "alert":
+        return part === "alerts" ? this.applyRule(m) : this.applyAlertLog(m);
+    }
+  }
+
+  private applyFrame(m: FrameMessage): void {
+    this.model.frame = m;
+    this.model.status = m.status;
+    const state = this.model.state;
+    if (state !== null) {
+      state.tick = m.tick;
+      state.time = m.time;
+      state.customers = m.customers;
+      state.mrr = m.mrr;
+      state.cash = m.cash;
+      state.unbilled = m.unbilled;
+      for (const segment of state.segments) {
+        const customers = m.segments[segment.id];
+        if (customers !== undefined) segment.customers = customers;
+      }
+      for (const objective of m.objectives) {
+        const held = state.objectives.find((o) => o.index === objective.index);
+        if (held !== undefined) held.status = objective.status;
+      }
+    }
+    this.statusChanged();
+  }
+
+  private applySpeed(m: SpeedMessage): void {
+    this.model.speed = m;
+    this.model.status = m.status;
+    if (this.model.state !== null) {
+      this.model.state.until = m.until;
+      this.model.state.held_by = [...m.held_by];
+    }
+    this.statusChanged();
+  }
+
+  /** statusChanged routes a stopped game this tab played to Game left. */
+  private statusChanged(): void {
+    if (this.model.status !== "stopped" || this.model.lease === null) return;
+    this.stop();
+    this.forget(this.model.id);
+    this.model.lease = null;
+    void this.left();
+  }
+
+  private applyAction(m: StreamMessage & { type: "action" }): void {
+    const box = this.model.state?.boxes.find((b) => b.id === m.target);
+    if (box !== undefined && m.up_at !== undefined && m.started_tick !== undefined) {
+      box.action = {
+        kind: m.kind,
+        up_at: m.up_at,
+        started_tick: m.started_tick,
+        done_tick: m.done_tick ?? m.started_tick,
+        ...(m.size !== undefined ? { size: m.size } : {}),
+      };
+    }
+    this.reread("actions");
+    if (m.kind === "resize") this.reread("state");
+  }
+
+  private time(tick: number): string {
+    const start = this.startInstant();
+    return start === null ? "" : instantOf(start, tick);
+  }
+
+  private applyNotice(m: NoticeMessage): void {
+    const { type: _type, seq: _seq, ...entry } = m;
+    void _type;
+    void _seq;
+    this.model.notices.push({ ...entry, n: null, time: this.time(m.tick) } as NoticeRow);
+    if (m.kind === "action_completed" || m.kind === "billing") this.reread("state");
+  }
+
+  private applyLedger(m: LedgerMessage): void {
+    const { type: _type, seq: _seq, ...entry } = m;
+    void _type;
+    void _seq;
+    this.model.ledger.push({ ...entry, n: null, time: this.time(m.tick) });
+  }
+
+  private applyAlertLog(m: AlertMessage): void {
+    const { type: _type, seq: _seq, ...entry } = m;
+    void _type;
+    void _seq;
+    this.model.alertLog.push({ ...entry, n: null, time: this.time(m.tick) });
+  }
+
+  private applyRule(m: AlertMessage): void {
+    const alerts = this.model.alerts;
+    if (alerts === null) return;
+    const at = alerts.alerts.findIndex((r) => r.rule === m.rule);
+    if (m.state === "deleted") {
+      if (at >= 0) alerts.alerts.splice(at, 1);
+      return;
+    }
+    const rule = alerts.alerts[at];
+    if (rule === undefined) {
+      this.reread("alerts"); // a rule set elsewhere: the read lists it
+      return;
+    }
+    rule.state = m.state;
+    rule.acknowledged = m.state === "acknowledged";
+    rule.observed = m.value;
+    rule.since = this.time(m.tick);
+  }
+}

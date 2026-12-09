@@ -329,3 +329,278 @@ No chunk was moved.
 | documentalist | v0.2 wave 1 documentalist sync | 71 | 171k | $3.34 |
 | spec-writer | v0.2 w1 plan revision after G5 | 62 | 166k | $3.27 |
 - **CI on the merge** (run 48268384830, 940fe78): devcontainer, lint, test, web and generated all succeeded. This is the first run with the UI jobs (G9's wave-1 note).
+
+## Wave 2 (started 2026-12-09)
+
+Branch `v0.2-w2`, cut from `main` at 006ce1c (wave 1 merged and pushed,
+its CI run green). Chunks 6, 7, 8, 9, 10. κ = 2.
+
+- **G13 still open:** at 09:18 UTC Docker Hub has no
+  `node:26.15.0-trixie-slim`; Node 26.14.0's accepted risk runs to
+  2026-12-16.
+- **G7 cleared (browsers), by the driver with the owner's permission:**
+  `npm ci` in the wave worktree, then `npx playwright install chromium
+  firefox` (user-local): Chromium rev 1255 (159.0.8154.6) and Firefox rev
+  1572 (159.0), both launch headless on the host. `install-deps
+  --dry-run` lists 23 "missing" packages, but they are installed
+  (`dpkg`: `libfreetype6` amd64 and i386): a false positive, so no
+  system package is needed. Playwright's install pruned the old 1234/1243
+  and 1543 revisions from the cache.
+- **Wave preflight (documentalist, 244fa17):** PROCEED for 6, 7, 8, 9,
+  10; no revisions; the only STABLE atom in reach is
+  `rule_new_game_waits_for_its_player` (chunk 10 reads it).
+  W2-a recorded as seven DRAFT ARCHITECTURE atoms:
+  `module_ui_api_client`, `module_ui_stream_reader`,
+  `entity_ui_game_store`, `specification_ui_connection_reads`,
+  `entity_ui_home_store`, `ui_app_routes`, `module_ui_words`. The E2E
+  fixture's interface was not captured (tooling stays out of ATD).
+- **Plan v10 (spec-writer, bc2e604, spec D185):** the six plan
+  corrections:
+  - the missing atoms and files on chunks 6, 7, 8 and 10;
+  - `make generate` is no longer Go-only;
+  - chunk 8's fixture interface is fixed in the plan, and the UI
+    scenarios get their own root, `testdata/scenarios/ui/`;
+  - design links cite the G6 freeze.
+
+  G7 is marked done there, and the wave is in progress. D185 is logged
+  as call B10 for G11.
+- **Design corrections (ux-writer, c9cd0ad, ux D83–D85):**
+  - `since` is now inclusive in `flows/connection`;
+  - words for `shutting_down`; `view_forbidden`, `author_only` and
+    `playtest_limit` take the unknown-code words (the UI never meets
+    them);
+  - Game Left's failed re-read;
+  - a "Page not found" state for unmatched paths (`flows/home-to-game`).
+
+  ux-critic returned DRIFT with one low finding (the Game Left clause).
+  It was fixed in the same commit, with no second round.
+- **For the owner's end review (G11):** the frozen design still marks
+  items `(proposed)`. Chunks 6–10 build these:
+  - the 5-second stall;
+  - the duplicated-tab acceptance;
+  - "Return to the game" (home's line and row);
+  - briefing's Back `aria-disabled` while the game starts;
+  - briefing with no skeleton when opened from home.
+- **Chunk 7 merged** (630f07c; 7a fcf43db, 7b 82faac1): every Done when
+  item met (glossary check on the real lexicon, 24 codes worded from
+  the design including D84, tip and drawer by pointer and keyboard); 96
+  web tests and lint pass; bundle 30.3 kB JS + 8.5 kB CSS gzip. It built
+  Page not found (D85) itself. Left for the gate: the shell's CSP and
+  axe checks (through chunk 10), real-browser keyboard checks of the tip
+  and drawer. Design gap for ux-writer: "capital first letter" makes
+  "vCPU" "VCPU"; open details the chunk settled: the drawer's "Terms
+  list" label on a `role="group"`, no document title on Wrong address.
+  Figures: 1 agent, 67 tool calls, 7.3M tokens in / 67k out, max context
+  167k, $3.57.
+- **Chunk 8 dispatched** after chunk 7.
+- **Chunk 6 merged** (79b8ad6; 6a e4a0c1c, 6b 0634139; fix baae18e
+  merged b0782fc, its money lint rule exempting chunk 7's `tokens.ts`):
+  every Done when item met (six golden streams, cut-and-re-read equal,
+  with mutation checks; generated types clean; ESLint forbids number
+  parsing outside `format.ts`). 141 web tests pass on `v0.2-w2`.
+  `make generate` now needs Node: CI's `generated` job gains setup-node
+  (not yet run on CI). For the screen chunks (10, 11): the state
+  document has no live status, so a watched stopped game's status is
+  unknown until a frame or `speed` message; leaving must forget the
+  lease before it leaves. `make golden` rewrote the whole-game set's
+  outputs (wave 1's added fields only); the chunk restored them, to be
+  re-recorded at the release gate.
+  Figures: 1 agent, 95 tool calls, 14.1M tokens in / 96k out, max
+  context 218k, $5.78.
+- **Chunk 9 dispatched** after chunk 6.
+- **Chunk 8 merged** (ca8fcf9; 56ebc41): `make e2e` green on Chromium
+  and Firefox (12 passed, 6 Firefox copies of browser-free checks
+  skipped, 20.7 s), nothing left behind; an injected inline style and an
+  unlabelled button both fail it on both browsers; the four
+  `testdata/scenarios/ui/` scenarios validate (expected warnings only).
+  Done when item 3 partly: the empty root answers `[]`, and the browser
+  check of home's "no scenarios" state moves to chunk 10's home spec.
+  New CI `e2e` job (Chromium, `--with-deps`), not yet run on CI; no
+  failed-run artifact upload (it would need a vetted action).
+  Figures: 1 agent, 44 tool calls, 4.2M tokens in / 37k out, max
+  context 130k, $2.10.
+- **Chunk 10 dispatched** after chunk 8.
+- **Chunk 9 merged** (390cf14; 9a 21a7f0a, 9b 2dc1f84): Done when 1
+  and 3 met (no data never reads as 0, every component named; ShareBar
+  `aria-hidden` per the design); item 2's gap met, a 25-minute gap kept
+  at ≥ 1 px in a 14-day chart; M3 sanity-checked only under happy-dom
+  (mount under 1 s), the real figure at the gate. It added `getHistory`
+  to the client (no chunk owned it) and `decimalPosition` and
+  `wholeNumber` to `format.ts`. Its unique hatch id per chart departs
+  from the CSS comment's single `#hatch` (not a token change). Risk:
+  the chart's geometry has not been seen in a real browser before wave
+  3. Wave 3 binds `read`, `clock`, `start`, `stale` and `reconnecting`
+  from the store.
+  Figures: $F.
+- **Chunk 10 built, not merged** (7cff850 on `v0.2-c10-home-briefing`,
+  worktree kept; `merge-tree` clean against 2216560). Its owner stopped
+  on a design deviation: screens/home's Delete Dialog "Still deletable
+  check" reads `GET /v1/games/{id}`, whose `status` (running|ended)
+  can't tell a waiting game from one being played; it built the check on
+  the games listing (`confirmDelete` in `HomeView.vue`). Every Done
+  when item passes, except that the drawers' E2E has no opener before
+  chunk 11. 168 web tests pass, and `home.spec.ts` passes 12 tests on
+  Chromium. Wrong address is reached in E2E by answering `/v1/` with
+  `forbidden_origin`.
+  Figures: 1 agents, 100 tool calls, 13.0M tokens in / 83k out, max context 226k, $5.26 at API prices.
+- **Sent:** to ux-writer, the delete-check ruling (blocking the merge),
+  plus the wave's other design points: the "Game X deleted." message
+  lost with the last game; "vCPU" capitalised; Wrong address's title;
+  chunk 9's per-chart hatch ids; and the choices chunks 9 and 10 made
+  where the design was silent. To spec-writer, the drawers' E2E check
+  moves from chunk 10 to chunk 11, and the deltas' `make golden`
+  becomes the check mode `go test ./internal/save -run '^TestGolden$'`
+  (`make golden` rewrites the whole-game set, which every chunk had to
+  revert).
+- **Plan v11** (spec-writer, 70f1ac6): the drawers' E2E check moves to
+  chunk 11, and the golden replays run in check mode in chunks and wave
+  gates (`make golden` only at the release gate).
+- **Design rulings** (ux-writer, ac05d31 and 37bbd5b, ux D86–D91; ux-critic
+  DRIFT then ALIGNED):
+  - D86: the delete check reads the games listing, as chunk 10 built it.
+  - D87: the last game's deletion message keeps the games section, with
+    no table.
+  - D88: the capital first letter is raised only when the second
+    character is not upper case ("vCPU" stays).
+  - D89: Wrong address's title is "Wrong address · arch_gm".
+  - D90: per-chart hatch ids are accepted.
+  - D91: chunks 9's and 10's silent-design choices are confirmed.
+- **Chunk 10 merged** by the driver (f843538) after D86.
+- **Follow-up** (D87 in `HomeView.vue`, D88 in chunk 7's capitalising
+  helper, D89 in the Wrong address page) dispatched to a coding-executor
+  on `v0.2-w2`, before the gate.
+- **Follow-ups merged** (0aa7090, coding-executor): D87, D88 and D89, each
+  with tests; 221 web tests pass, and `home.spec.ts` passes 13 tests on
+  Chromium. Two small points the design leaves open, for wave 3's design
+  pass:
+  - with no games and no errors, home has no action that clears a kept
+    deletion message;
+  - how a kept deletion message and Refresh failed combine.
+
+### Wave 2 gate (2026-12-09, armenelos, AMD Ryzen 5 PRO 8640HS, 12 threads)
+
+- `make lint test` passes (Go, and web with 221 tests in 14 files).
+- `make generate` leaves `git diff --exit-code` clean.
+- The golden replays pass in check mode
+  (`go test ./internal/save -run '^TestGolden$'`).
+- `make check-lockfile`: 287 packages, the fixtures refused as required.
+- `make e2e` (Chromium and Firefox): first run 35 passed, 6 skipped, 3
+  failed, all on Firefox (`home.spec.ts` :180, :192 and :283, "Page
+  crashed" in the axe scan).
+  - Cause: a Firefox 159 segfault when Playwright's utility world and
+    axe-core both read an element's `ariaLabelledByElements`; the app is
+    not at fault.
+  - Fix 27fd1d8, harness only: on Firefox, `expectAccessible` nulls the
+    element-reference getters for the scan's length. The results are
+    unchanged rule by rule.
+  - Tracked as ISS-001 (5e4475f), to remove once Firefox is fixed.
+  - Rerun: 38 passed, 6 skipped.
+- **M1 = 52,132 bytes gzip** (4.97% of 1 MiB; wave 1 32,663, +19,469),
+  the sum of `gzip -9 -c` over `internal/webui/dist`'s files, the method
+  that reproduces wave 1's figure. HistoryChart is not placed on a
+  screen yet, so it is probably not in the bundle.
+- **M3:** a 14-day history (20,161 samples) drawn by `HistoryChart.vue`,
+  median of 7 runs from mount to `d` set: Chromium 159.0.8154.6 36.0 ms,
+  Firefox 159.0 42.0 ms (to the next frame: 41.8 ms and 50.0 ms). This
+  used a temporary production-mode Vite harness, since deleted.
+- Dependencies: none changed (chunk 6 and chunk 8 changed CI jobs only,
+  with already-pinned actions), so no security-advisor post-change check.
+- The documentalist's wave sync was dispatched after the tests.
+- **Wave sync** (documentalist, ba23f81): no drift. No revisions were
+  due. W2-a atoms:
+  - to REVIEW: `module_ui_api_client`, `entity_ui_game_store`,
+    `specification_ui_connection_reads` and `module_ui_words`;
+  - still DRAFT: `entity_ui_home_store` and `module_ui_stream_reader`
+    (they rest on `(proposed)` items for G11), and `ui_app_routes` (the
+    game and result routes have no view before wave 3).
+
+  Tags were added to seven UI files, placed inside the script block (in
+  `.vue` files, `atd update` puts them above it, which breaks Prettier).
+  D85's route and D91's refresh pause went into the atoms as settled
+  design.
+- **Numbering:** `doc-ids compare main v0.2-w2`: 0 collisions.
+
+### Wave 2 report (2026-12-09)
+
+- **Merged:** chunks 6, 7, 8, 9 and 10, plus the D87–D89 follow-ups and
+  the gate fix. No chunk was moved. Chunk 10 waited about 5 minutes on
+  ux D86.
+- **Gate:** green after one fix: Firefox's crash in the axe scan, a
+  harness workaround, ISS-001. M1 = 52,132 B gzip; M3 = 36 ms (Chromium)
+  and 42 ms (Firefox).
+- **Rulings during the wave:**
+  - spec D185 (plan v10) and plan v11;
+  - ux D83–D91.
+- **For the owner, at G11:**
+  - the `(proposed)` design items this wave built;
+  - the four atoms at REVIEW, ready to go STABLE;
+  - spec D185 (review call B10).
+- **Open gates:**
+  - G9: CI's first run of the new `e2e` job and of the `generated` job
+    with Node, at this wave's push.
+  - G10, G11 (owner).
+  - G13: no `node:26.15.0` image at 09:18 UTC; the accepted risk runs to
+    2026-12-16.
+- **Branches left:** `v0.2-c6-api-client-store`, `v0.2-c7-app-shell`,
+  `v0.2-c8-e2e-harness`, `v0.2-c9-data-components` and
+  `v0.2-c10-home-briefing` (all merged), removed at the wave's merge.
+- **Next:** wave 3 (chunks 11–14) in a fresh session. Chunk 11 takes the
+  drawers' E2E check (plan v11). Wave 3's design pass takes the two open
+  D87 points (in the follow-ups entry above).
+
+#### v0.2 wave 2
+
+- Time: 2026-12-09 10:18 → 2026-12-09 11:35 (1h16)
+- Agents: 17 · tool calls: 810 · model turns: 788
+- Tokens in: 82.8M (fresh 2k, cache write 1.9M, cache read 80.9M) · out: 611k
+- Max context: 226k (coding-leader: v0.2 w2 chunk 10)
+- Cost: $38.20 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+
+#### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| coding-leader | 5 | 384 | 47.9M | 365k | $21.01 | 55% | 226k |
+| documentalist | 2 | 100 | 9.9M | 67k | $4.79 | 13% | 162k |
+| coding-executor | 2 | 128 | 8.5M | 62k | $3.80 | 10% | 118k |
+| ux-writer | 2 | 81 | 6.3M | 39k | $3.00 | 8% | 100k |
+| driver (top level) | 1 | 49 | 7.2M | 39k | $2.99 | 8% | 179k |
+| ux-critic | 3 | 37 | 1.3M | 21k | $1.31 | 3% | 57k |
+| spec-writer | 2 | 31 | 1.8M | 17k | $1.29 | 3% | 78k |
+
+#### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 6 | 1 | 95 | 14.1M | 96k | $5.78 | 15% | 218k |
+| 7 | 1 | 67 | 7.3M | 67k | $3.57 | 9% | 167k |
+| 8 | 1 | 44 | 4.2M | 37k | $2.10 | 5% | 130k |
+| 9 | 1 | 78 | 9.2M | 82k | $4.30 | 11% | 188k |
+| 10 | 1 | 100 | 13.0M | 83k | $5.26 | 14% | 226k |
+| outside chunks |  |  |  |  | $17.18 | 45% |  |
+
+#### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 15 | 2% |  | 15k |
+| doc-get | 13 | 2% |  | 33k |
+| plan | 47 | 6% | 6 | 180k |
+| spec | 17 | 2% |  | 53k |
+| design | 101 | 12% | 6 | 322k |
+| intent | 27 | 3% | 1 | 90k |
+| other docs | 72 | 9% | 8 | 282k |
+| source | 193 | 24% | 63 | 395k |
+| checks | 148 | 18% |  | 121k |
+| git | 62 | 8% |  | 139k |
+| shell other | 82 | 10% | 4 | 163k |
+| skills | 8 | 1% |  | 256 |
+| other files | 8 | 1% | 1 | 119k |
+| other tools | 17 | 2% |  | 2k |
+
+#### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| coding-leader | v0.2 w2 chunk 10 | 100 | 226k | $5.26 |
+| coding-leader | v0.2 w2 chunk 6 | 95 | 218k | $5.78 |
+| coding-leader | v0.2 w2 chunk 9 | 78 | 188k | $4.30 |
+| driver (top level) | driver session ab84ffce | 49 | 179k | $2.99 |
+| coding-leader | v0.2 w2 chunk 7 | 67 | 167k | $3.57 |

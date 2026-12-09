@@ -77,7 +77,8 @@ drawer-glossary (div.drawer; role=dialog, aria-modal=false, aria-labelledby its 
 - **Expanded state.** `aria-expanded` is "true" while the tip is shown,
   opened or pinned, and "false" otherwise.
 - **Tip content.** `.tip-term`: the term as the glossary writes it, with
-  a capital first letter ("Alert rule", "MRR"); then the definition;
+  a capital first letter ("Alert rule", "MRR"; see
+  [The Glossary File](#the-glossary-file): Capital First Letter); then the definition;
   then, for a term the lexicon marks as the game's own, `tip-note`:
   "This game's word, not the trade's."
 - **Tip placement.** Below the term, its left edge on the term's left
@@ -118,7 +119,8 @@ drawer-glossary (div.drawer; role=dialog, aria-modal=false, aria-labelledby its 
   no filter; "{m} of {n} terms" while filtering.
 - **Term list.** A `dl.term-list`, every glossary entry, in alphabetical order of
   the term, case ignored. Each `dt` holds the term as the glossary
-  writes it, with a capital first letter, in `--weight-bold`; for a
+  writes it, with a capital first letter (see [The Glossary File](#the-glossary-file): Capital First Letter), in
+  `--weight-bold`; for a
   game term, a `span.ink-2` follows it on the same line:
   "(this game's word)". Each `dd` holds the definition in ink-2. No
   `.term` triggers inside the drawer: it is the definitions already.
@@ -158,6 +160,11 @@ drawer-glossary (div.drawer; role=dialog, aria-modal=false, aria-labelledby its 
   references to concept notes, spec sections or later versions, and
   without anything the player view hides. When a lexicon meaning
   changes, its definition is rewritten in the same change.
+- **Capital First Letter.** The tip and the drawer raise a term's first
+  letter to a capital only when it is lower case and the term's second
+  character is not an upper-case letter: "alert rule" shows "Alert
+  rule", "vCPU" stays "vCPU", "MRR" stays "MRR". The rest of the term
+  is never changed.
 
 ## Glossary Entries
 

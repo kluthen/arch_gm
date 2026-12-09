@@ -337,7 +337,9 @@ history-chart          (figure .stack)
   from Mon 01-11 23:50:00 UTC to 00:10:00 UTC." Min, max and last
   are samples of the series, picked, not computed. Over five spells, the
   five newest, then "And 3 earlier no-data spells." (proposed). When the
-  last minute is no data, "last no data".
+  last minute is no data, "last no data". When no minute in the range
+  has a value, each figure is "no data": "Last 24 h to 10:42:00 UTC:
+  min no data, max no data, last no data." then the spells as usual.
 - **Value words.** Per [screens/game](../game/handoff.md#formats)
   (Formats: Percentage; Amount): percent "23%"; count "10"; money
   "−$12.00". The readout, the summary and the axis use the same words.
@@ -348,7 +350,9 @@ history-chart          (figure .stack)
   minute stays on the last minute; a cursor elsewhere stays on its
   minute, and goes to the first minute when its minute leaves the range.
   A chart that is not displayed (another tab) does not re-read until it
-  is shown.
+  is shown. A failed follow-up read keeps the series shown and changes
+  nothing on screen; the next minute reads again. Only a failed full
+  read (the first, a range change, Try again) shows Error.
 - **Loading.** The first read shows the chart frame with a `.skeleton`
   block the size of the plot and the range toolbar usable; after
   `--skeleton-label-after`, the summary reads "Loading…". A range change

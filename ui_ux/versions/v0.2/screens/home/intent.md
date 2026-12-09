@@ -21,6 +21,13 @@ saying what to do and that a game can be left and resumed. An empty
 games table with an "empty" message would put a dead block above the
 only thing they can act on.
 
+The one exception is the moment the last game goes. Deleting it, or
+finding it gone, leaves a message ("Game first-server-2 deleted.") that
+the player needs to see and a screen reader needs to announce; removing
+the section would take the message, its live region and the heading
+focus falls back to with it. So the section stays, heading and message
+only, until the player's next action clears the message.
+
 U2, the Teacher-Author, uses home for U2.G3 (show a game to a group): a
 teacher, on the laptop driving the projector, opens a game played in
 another window of that machine (by the teacher at the command line, or
@@ -74,7 +81,10 @@ first, because the commonest key press after a misclick is Enter.
 Before sending a delete, the UI checks the game is still not being
 played: the list can be up to five seconds old, and the server itself
 does not refuse to delete a game someone plays (the API keeps v0.1's
-rule; never offering it is the UI's part). A game joined in the instant
+rule; never offering it is the UI's part). The check reads the games
+listing again rather than the game's own state, because only the
+listing tells a waiting game from one being played: the state knows
+running and ended, not waiting. A game joined in the instant
 between the check and the delete is still deleted: a narrow race,
 accepted rather than changing v0.1's API for a case the UI never
 offers.

@@ -9,7 +9,9 @@ type: RULE
 layer: BUSINESS
 version: 0.2
 priority: 2
-dependents: []
+dependents:
+  - [[module_ui_api_client]]
+  - [[module_ui_words]]
 ---
 
 # The UI shows every refusal in words

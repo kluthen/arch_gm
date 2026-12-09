@@ -10,6 +10,7 @@ parents:
 priority: 2
 human_name: Closing the browser leaves the game
 dependents:
+  - [[module_ui_stream_reader]]
   - [[specification_join_lease]]
 ---
 
