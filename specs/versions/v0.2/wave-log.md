@@ -905,3 +905,11 @@ Under the owner's delegation (owner away).
   tests; six specs, 27 on Chromium. Left: the resize dialog's Acknowledge
   shows the generic unreachable words on a lost request (to the gate);
   the atom's "code lags" caveat (to the sync).
+- **Chunk 17 merged** (coding-leader, 12b7034 17a, 55ab7d6 17b, merge
+  8652581): the image builds again (a pinned `web` stage, `build-go`)
+  and serves the UI with v0.1's command; `make image-check` passed with
+  the UI step on Chromium and Firefox (5.7 min each), and again on
+  Chromium after the D101 follow-up's merge. Image 17,575,166 B (v0.1
+  16.9 MB; +355,376 B of UI in the binary). README's "Play in the
+  browser"; CLAUDE.md's by-hand targets. `whole-game.yml` gains Node and
+  the browsers (not run on CI: G9). Figures (upper bound): 1 agents, 76 tool calls, 8.8M tokens in / 43k out, max context 152k, $3.27 at API prices.

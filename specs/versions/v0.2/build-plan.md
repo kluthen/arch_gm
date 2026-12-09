@@ -1260,7 +1260,7 @@ Record: 35d3030, merge 17b5b2b. Differs: none; `web/src/outcome.ts` and `format.
 
 ### Chunk 17 — The game image, the whole-game step and the docs
 
-Status: in progress
+Status: merged (w4, 8652581)
 Wave: 4
 Depends on: 2, 15, 16
 Architecture capture: W4-a, recorded as
@@ -1363,6 +1363,8 @@ field is `entity_playtest_summary`'s revision).
 - Verification: chunk checks.
 
 Record: 1a80ee2, merge 7b86955. Differs: none from the spec or design; `web/src/components/rail/business.ts` added (history reads and rule threshold lines, no condition evaluated).
+
+Record: 12b7034 (17a), 55ab7d6 (17b), merge 8652581. Differs: none; a `build-go` Makefile target (the Go half of `build`) for the image's Go stage; the UI step restarts the app server at both firings (the player cannot see the night crash recovers by itself). Image 17.6 MB (v0.1 16.9 MB; the UI adds 355,376 B to the binary).
 
 ## Release gate
 
