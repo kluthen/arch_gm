@@ -16,7 +16,9 @@
 // - The CSP hook: every test fails on any Content-Security-Policy
 //   violation a page of its browser reports, with no call in the spec.
 // - expectAccessible(page): the axe scan of the screen shown, failing on
-//   any serious or critical finding.
+//   any serious or critical finding. On Firefox, axe reads the ARIA
+//   references from their attributes during the scan (see
+//   withoutElementReflection).
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -183,7 +185,10 @@ export const test = base.extend<Fixtures & Options>({
  * finding (rule_ui_accessibility).
  */
 export async function expectAccessible(page: Page): Promise<void> {
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  const firefox = page.context().browser()?.browserType().name() === "firefox";
+  const { violations } = firefox
+    ? await withoutElementReflection(page, () => new AxeBuilder({ page }).analyze())
+    : await new AxeBuilder({ page }).analyze();
   const serious = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(
     serious.map(
@@ -192,6 +197,60 @@ export async function expectAccessible(page: Page): Promise<void> {
     ),
     `axe found serious or critical issues on ${page.url()}`,
   ).toEqual([]);
+}
+
+/** The ARIA element-reference properties (ARIAMixin's element reflection). */
+const elementReflection = [
+  "ariaActiveDescendantElement",
+  "ariaActionsElements",
+  "ariaControlsElements",
+  "ariaDescribedByElements",
+  "ariaDetailsElements",
+  "ariaErrorMessageElements",
+  "ariaFlowToElements",
+  "ariaLabelledByElements",
+  "ariaOwnsElements",
+];
+
+/**
+ * Runs scan with the page's ARIA element-reference getters answering null,
+ * then puts them back. Firefox 159 (Playwright 1.65's build) crashes the
+ * page's content process when an element's reference property, say
+ * ariaLabelledByElements, is read both from Playwright's utility world
+ * (getByRole with a name reads it) and from the page's world (axe reads it).
+ * Answering null makes axe read the aria-labelledby, aria-describedby…
+ * attributes instead: the same references, since the UI sets only the
+ * attributes, never the properties.
+ */
+async function withoutElementReflection<T>(page: Page, scan: () => Promise<T>): Promise<T> {
+  await page.evaluate((names) => {
+    const saved: Record<string, PropertyDescriptor> = {};
+    for (const name of names) {
+      const d = Object.getOwnPropertyDescriptor(Element.prototype, name);
+      if (d === undefined) continue;
+      saved[name] = d;
+      Object.defineProperty(Element.prototype, name, { ...d, get: () => null });
+    }
+    (window as unknown as { __archgmReflection: typeof saved }).__archgmReflection = saved;
+  }, elementReflection);
+  const restore = () =>
+    page.evaluate(() => {
+      const w = window as unknown as { __archgmReflection?: Record<string, PropertyDescriptor> };
+      for (const [name, d] of Object.entries(w.__archgmReflection ?? {})) {
+        Object.defineProperty(Element.prototype, name, d);
+      }
+      delete w.__archgmReflection;
+    });
+  let result: T;
+  try {
+    result = await scan();
+  } catch (err) {
+    // The scan's failure is the one to report.
+    await restore().catch(() => {});
+    throw err;
+  }
+  await restore();
+  return result;
 }
 
 /** The environment of archgm's runs, without the variables that would
