@@ -6,6 +6,7 @@
 // @spec-link [[ui_app_routes]]
 import { readonly, shallowReactive, type Component } from "vue";
 import BriefingView from "./views/BriefingView.vue";
+import GameView from "./views/GameView.vue";
 import HomeView from "./views/HomeView.vue";
 import NotFoundView from "./views/NotFoundView.vue";
 
@@ -26,6 +27,7 @@ export type RouteName = Route["name"];
 export const views: { readonly [K in RouteName]?: () => Component } = {
   home: () => HomeView,
   briefing: () => BriefingView,
+  game: () => GameView,
   "not-found": () => NotFoundView,
 };
 

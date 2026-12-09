@@ -27,6 +27,18 @@ export function gameInstant(instant: string): string {
   return `${p.weekday} ${p.date} · ${p.second} UTC`;
 }
 
+/** Game instant to the minute: "Mon 2027-02-15 · 00:00 UTC" (the run-until hint's game end). */
+export function gameMinute(instant: string): string {
+  const p = parts(instant);
+  return `${p.weekday} ${p.date} · ${p.minute} UTC`;
+}
+
+/** An instant as a date field and a time field hold it, in UTC: "2027-01-12", "15:00". */
+export function fieldValues(instant: string): { date: string; time: string } {
+  const p = parts(instant);
+  return { date: p.date, time: p.minute };
+}
+
 /** Date: "Mon 2027-02-15". */
 export function gameDate(instant: string): string {
   const p = parts(instant);
