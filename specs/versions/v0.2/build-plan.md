@@ -1100,7 +1100,7 @@ Record: 791acc8, merge 886b731. Differs: the alert slot in the resize dialog sho
 
 ### Chunk 14 — Costs, customers and cash
 
-Status: in progress
+Status: merged (w3, 7b86955)
 Wave: 3
 Depends on: 6, 8, 9, 11
 Architecture capture: none (W3-a).
@@ -1305,6 +1305,8 @@ field is `entity_playtest_summary`'s revision).
     `--output-format json` (a test);
   - `go test ./tools/playtest/...` passes; no real session is run.
 - Verification: chunk checks.
+
+Record: 1a80ee2, merge 7b86955. Differs: none from the spec or design; `web/src/components/rail/business.ts` added (history reads and rule threshold lines, no condition evaluated).
 
 ## Release gate
 

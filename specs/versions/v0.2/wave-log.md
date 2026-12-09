@@ -701,3 +701,17 @@ and merged branches removed.
     Actions head: to ux-writer (added to the map pass).
   - Figures: 2 agents, 189 tool calls, 31.0M tokens in / 150k out, max
     context 260k, $16.19.
+- **Design corrections (ux-writer, c3d3c6c, ux D97–D98, delegated,
+  ux-critic ALIGNED round 2):** the map's node words beside the button,
+  as chunk 12 built; a refusal whose control left the listing shows under
+  the Actions head, with a focus rule (focus to the words, back to the
+  control if it returns). No ux D96 (number taken by a parallel
+  reservation). BoxTab focus fix dispatched to a coding-executor.
+- **Chunk 14 merged** (coding-leader, 1a80ee2, merge 7b86955): every Done
+  when holds (panels.spec 4/4 on Chromium, comparing every amount to the
+  server's; no "satisf" anywhere; the tabs' states in unit tests, 49/49).
+  No deviation; markup choices where the design is open (panel heads
+  `h2.panel-head`, the ledger's time as the notices strip's). Risk:
+  `business.ts` duplicates a few lines of BoxTab's history and threshold
+  code.
+  - Figures: 2 agents, 139 tool calls, 16.7M tokens in / 98k out, max context 195k, $9.65 at API prices.
