@@ -2238,7 +2238,7 @@
       "additionalProperties": false
     },
     "create_request": {
-      "description": "POST /v1/games's body: exactly one of scenario, scenario_document and save.",
+      "description": "POST /v1/games's body: exactly one of scenario, scenario_document and save, or, on a playtest server only, none: the server's own scenario.",
       "type": "object",
       "properties": {
         "scenario": {
@@ -2271,6 +2271,9 @@
           "required": [
             "save"
           ]
+        },
+        {
+          "maxProperties": 0
         }
       ]
     },

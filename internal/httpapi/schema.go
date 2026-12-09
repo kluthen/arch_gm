@@ -426,7 +426,7 @@ var responses = []document{
 
 // requests are the request bodies the routes take.
 var requests = []document{
-	{"create_request", reflect.TypeFor[createBody](), "POST /v1/games's body: exactly one of scenario, scenario_document and save.", nil},
+	{"create_request", reflect.TypeFor[createBody](), "POST /v1/games's body: exactly one of scenario, scenario_document and save, or, on a playtest server only, none: the server's own scenario.", nil},
 	{"speed_request", reflect.TypeFor[speedBody](), "PUT /v1/games/{id}/speed's body.", nil},
 	{"action_request", reflect.TypeFor[actBody](), "POST /v1/games/{id}/actions's body.", nil},
 	{"alert_request", reflect.TypeFor[alertBody](), "POST /v1/games/{id}/alerts's body.", nil},
@@ -457,6 +457,7 @@ func Schema() ([]byte, error) {
 				newObj("required", []string{"scenario"}),
 				newObj("required", []string{"scenario_document"}),
 				newObj("required", []string{"save"}),
+				newObj("maxProperties", 0),
 			})
 		}
 		defs.set(d.name, def)

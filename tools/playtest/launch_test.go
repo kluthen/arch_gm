@@ -76,7 +76,7 @@ out="$PLAYTEST_STUB_OUT"
   echo "archgm=$(command -v archgm)"
   echo "args=$*"
 } > "$out"
-game=$(archgm game new few-days --json | sed -n 's/.*"id": *"\([^"]*\)".*/\1/p')
+game=$(archgm game new --json | sed -n 's/.*"id": *"\([^"]*\)".*/\1/p')
 archgm game join --game "$game" >> "$out" 2>&1 && echo "joined=$game" >> "$out"
 exec sleep 300
 `

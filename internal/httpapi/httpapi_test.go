@@ -576,6 +576,28 @@ func TestPlaytestServerLimits(t *testing.T) {
 	both.refused(http.StatusForbidden, "author_only", "", "GET", "/v1/games/"+bid+"/save", nil)
 }
 
+// A playtest server reads a body naming no scenario as its own scenario,
+// within its game limit; any other server refuses it invalid_request, as
+// it does a body naming two sources.
+//
+// @test-link [[rule_playtest_mode_server]]
+// @test-link [[api_http_server]]
+func TestCreateNamingNoScenario(t *testing.T) {
+	h := newHarness(t, Config{Playtest: "few-days", MaxGames: 1}, nil)
+	if d := h.ok(http.StatusCreated, "POST", "/v1/games", map[string]any{}); d["id"] != "few-days-1" {
+		t.Fatalf("the game: %v", d)
+	}
+	h.refused(http.StatusForbidden, "playtest_limit", "", "POST", "/v1/games", map[string]any{})
+	h.refused(http.StatusForbidden, "playtest_limit", "", "POST", "/v1/games", map[string]any{"scenario": "few-days"})
+
+	p := newHarness(t, Config{}, nil)
+	p.refused(http.StatusBadRequest, "invalid_request", "", "POST", "/v1/games", map[string]any{})
+	p.refused(http.StatusBadRequest, "invalid_request", "", "POST", "/v1/games", map[string]any{"scenario": "few-days", "save": map[string]any{}})
+	if d := p.ok(http.StatusOK, "GET", "/v1/games", nil); len(d["games"].([]any)) != 0 {
+		t.Fatalf("a refused body created a game: %v", d)
+	}
+}
+
 // A body over its cap is refused too_large, unknown fields and trailing
 // data invalid_request, a body that is not JSON 415; an author's game
 // from a document may be larger.

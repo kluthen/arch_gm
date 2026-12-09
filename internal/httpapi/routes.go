@@ -85,7 +85,8 @@ func (s *Server) read(r *http.Request, f func(ss *session.Session)) error {
 }
 
 // createBody is POST /v1/games's body: a scenario's id or, for an author,
-// a scenario document or a save; exactly one of them.
+// a scenario document or a save; exactly one of them, or, on a playtest
+// server, none.
 type createBody struct {
 	Scenario         *string         `json:"scenario"`
 	ScenarioDocument json.RawMessage `json:"scenario_document"`
@@ -103,8 +104,12 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) error {
 			given++
 		}
 	}
+	if given == 0 && s.cfg.Playtest != "" {
+		b.Scenario = &s.cfg.Playtest
+		given = 1
+	}
 	if given != 1 {
-		return refuse(codeInvalidRequest, "", "the body gives exactly one of scenario, scenario_document and save")
+		return refuse(codeInvalidRequest, "", "the body gives exactly one of scenario, scenario_document and save; only a playtest server accepts a body naming no scenario")
 	}
 	if b.Scenario == nil {
 		if err := s.authorOnly("creating a game from a scenario document or a save"); err != nil {
