@@ -242,7 +242,7 @@ in wave 2 only chunk 10 does, and it depends on 8.
 
 ### Chunk 1 — The web toolchain and the build
 
-Status: planned
+Status: blocked (on the lockfile rule's install-script clause: `fsevents`, WIP 08aa22d)
 Wave: 1
 Depends on: G1, G2, G3, G4, G7
 Architecture capture: W1-a: the UI's place in the build: `web/`'s layout

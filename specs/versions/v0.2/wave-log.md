@@ -151,3 +151,10 @@ day; CI on the v0.1 release merge passed). Chunks 1–5.
   - Playwright's Chromium 1255 and Firefox 1572, with their system packages, at a fixed `PLAYWRIGHT_BROWSERS_PATH`;
   - Go unchanged;
   - shown on the host's Docker: the image builds, `make check-env` and `make build` pass inside it, and a headless browser launches.
+- **Chunk 1 stopped on a spec conflict.** WIP 08aa22d on `v0.2-c1-web-toolchain`; the worktree is kept.
+  - Everything else is met and evidenced.
+  - The dev container meets the owner's bar: the image builds in about 65 s and is 2.71 GB, of which 1.0 GB is browsers. Inside it, `make check-env` and `make build` pass, the content hashes are identical to the host build, and Chromium 159 and Firefox 159 launch headless.
+  - M1 = 32,663 bytes gzip (limit 1 MiB).
+  - The conflict: MS §11.2's lockfile check refuses any entry marked with install scripts, and vite 8.4.1's darwin-only optional `fsevents` 2.3.3 is one.
+  - Also found: `js-yaml` 4.3.2 under `@apidevtools/json-schema-ref-parser` 11.9.3, beside G3's 5.5.0.
+  - Both went to security-advisor for vetting, then to spec-writer for the ruling.
