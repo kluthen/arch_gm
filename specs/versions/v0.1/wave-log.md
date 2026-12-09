@@ -1084,3 +1084,56 @@ Chunk 29 gains the probe-session checks (`--setting-sources ""`, no
 `CLAUDE.md` or memory in a session under the repo) and the plugin skill
 names. M4b had no harness: a coding-executor writes one, env-gated as
 M4a's.
+
+**Wave gate** (armenelos, AMD Ryzen 5 PRO 8640HS, 12 threads, go1.27.4,
+2026-12-09): `make lint test` green, every package; `make generate`
+then `git diff --exit-code` clean. The live-driving packages (httpapi,
+cli, live, stream) also passed six parallel race runs each on two cores
+(wave 6's CI failure mode).
+- **M4b** (`ARCHGM_M4B=1 go test -count=1 -v -run TestM4b
+  ./internal/httpapi/`, 467fcf1): held. Request latency through HTTP,
+  60 requests a speed: median 0.13–0.20 ms at x1 to x10,000, 12.7 ms at
+  max (a request waits for the running batch, up to 10 ms); max 26.9 ms
+  overall (budget 50 ms). A one-year game held: HeapInuse 7.9 MB, Sys
+  47.7 MB, RSS ~29 MB (budget 200 MB). Weak spot: at x10 no action was
+  applied (the x1 actions still under way), so only "answered" was
+  exercised there.
+
+**Sync** (documentalist, 51fc4e8): 18 atoms revised through `atd update`
+(the chunks' Revisions and D143–D150); `api_http_server`,
+`api_player_client`, `entity_playtest_summary`,
+`specification_playtest_launch` DRAFT → REVIEW; no drift; tags complete.
+It also extended `rule_live_log_beside_save` (D150's end line) and
+`rule_playtest_mode_server` (D146's `{}`), the rulings speaking to them.
+The driver dropped `@test-link [[vision_arch_gm]]` from the e2e test
+(1b03609). Proposed, not applied, for the owner: `rule_player_only_mode`
+to state that without `ARCHGM_SERVER` a player command is refused, never
+sent to the default address, `forbidden_for_player` being the command
+line's own code. For spec-writer at wave 8: an oversized save in
+`POST /v1/games` is refused `too_large`, path `save` (MS §14.2 names it
+for a scenario document only); the schema's required action `target`.
+
+**Report.** Chunks 24, 25, 26 merged; none moved. The wave's fix
+(D146, D149, D150) landed on the wave branch before the gate.
+- Wave cost: 11 agents, 613 tool calls, 68.8M tokens in / 466k out,
+  $30.00 (coding-leader $14.86, documentalist $5.33, coding-executor
+  $4.10, spec-writer $3.24, driver $2.46). By chunk: 24 $8.19, 25 $4.41,
+  26 $3.79; outside chunks $13.61. Largest context 253k (chunk 24's
+  owner); none above 300k.
+- `doc-ids compare main v0.1-w7`: no collision. Merged into `main` and
+  pushed under the standing authority.
+
+For the owner (end review, nothing blocks): calls L95–L102, rulings
+D143–D150; the W7 capture calls (listed at this wave's start);
+`rule_player_only_mode`'s proposed wording; chunk 24's Origin rule
+(public address only), a note for v0.2's UI.
+
+**For wave 8** (chunks 27, 28, 29; 27 first): chunk 29 carries the probe
+session checks (`--setting-sources ""`, no `CLAUDE.md` or memory under
+the repo; a failure blocks it back to spec-writer: the sandbox would
+leave the repository) and the plugin skill names
+(`playtester:playtest`); `game new` without an id now works on a
+playtest server (D146); the launcher needs `.claude/agents/playtester.md`,
+`.claude/playtester.settings.json`, `.claude/skills/{playtest,player-cli}`.
+
+Open gates: G6. Branches left: `v0.2-prep` (the owner's other session).
