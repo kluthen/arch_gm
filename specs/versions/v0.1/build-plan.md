@@ -1,6 +1,8 @@
 # v0.1 — Build plan
 
-Status: v23 (2026-12-09): wave 9's preflight corrections (chunks 30 to
+Status: v24 (2026-12-09): wave 9's fix on the wave branch before chunk
+31 (a rule on no data waits for the first minute); chunk 31 waits on
+it; writes in spec D166. v23 (2026-12-09): wave 9's preflight corrections (chunks 30 to
 32: the W9 and W9-b atoms; the briefing in `scenario.yaml`; the image's
 references built in its build stage, `image-check`'s public address,
 its fixture scenarios by a bind mount, `view_forbidden`,
@@ -203,6 +205,37 @@ instructions or tools are in context, or none), and passes when the
 answer is none, the stream's `system` messages list no MCP server and
 its tools no `mcp__` tool; result in the wave log. Chunk 31 depends on
 it.
+
+**Wave 9's fix, on the wave branch before chunk 31** (after chunk 30
+merged; spec D166; no new chunk, a few lines on merged code): in the
+alert step (`alertStep`, `internal/sim/alerts.go`), a `=nodata`
+condition judged at tick `t` with `t + 1 < 60` (no minute has ended,
+`endsMinute`) is false, whatever the value; nothing else changes (no
+new state, no encoding change; `Condition.Holds` and the stop
+conditions, judged only at minute ends, are untouched). Tests in
+`internal/sim/alerts_test.go`: a rule `app.cpu=nodata` set at tick 0
+on an up box stays resolved through tick 59 and never fires; the same
+on a box down throughout the first minute (a crash in it) fires at
+tick 59; set after the first minute on a down box it still fires at
+its creation; `TestCrashFiresNoDataAndResolvesThreshold` loses its
+tick-0 fire and tick-59 resolve. Tests that counted on the tick-0
+fire (`internal/cli/author_test.go`'s `TestAuthorRunStopConditions`
+and any other `make test` shows) are rewritten to keep what they
+check, with a rule that does fire. The player reference's evaluation
+sentence gains "a rule on no data waits for the first minute's end"
+(`internal/cli/catalog.go`, `make generate`). `make golden`
+re-records the short set: only `alert-lifecycle`'s `stream.ndjson`
+moves (its tick-0 `firing` and tick-59 `resolved` messages gone, `seq`
+renumbered), its save's checkpoints and `result.json` unchanged; the
+diff is read before commit. The whole-game set is still empty, so
+`rule_reference_solutions_follow_model_changes` has nothing to
+re-record; chunk 31 records under the fixed engine. `first-server`'s
+`validation.json` is unchanged (the validator sets no rule):
+`archgm validate --write` re-run and confirmed byte-identical; its
+brief's "Observed on the author path" note is replaced by one line
+saying the behaviour was ruled (spec D166). The wave sync updates
+`module_alert_engine` and `specification_alert_conditions`. Chunk 31
+depends on it.
 
 ```
 w1   1 ← G7, G8
@@ -2562,7 +2595,7 @@ reads it: the id `first-server`, `scenario.yaml`'s briefing, and the
 
 Status: planned
 Wave: 9
-Depends on: 23, 26, 29, 30, G5, wave 8's fix
+Depends on: 23, 26, 29, 30, G5, wave 8's fix, wave 9's fix
 Architecture capture: W9 (with chunk 30).
 
 - Goal: the playtester plays the first scenario live and blind and
