@@ -1061,3 +1061,14 @@ chunk 24's server, which takes only `{scenario: <id>}`; the client
 sends `{}`. (2) Local times print only in `game state`, the one
 document with `utc_offset`. For the wave gate:
 `TestGameCommandsResolveTheServer` expects nothing on 127.0.0.1:8765.
+
+**Chunk 26 merged** (00b1eb6; 26a 9110f9f, 26b 72993c4). Every Done when
+item met with a named test; the smoke run (stub through the test seam,
+fixture `tools/playtest/testdata/scenarios/few-days`) passes three times
+under `-race`, ~4.4 s, skipped under `-short`. Figures: 1 agents, 68 tool calls, 8.3M tokens in / 68k out, max context 176k, $3.79 at API prices.
+Sent to spec-writer: `briefing.md` absent from §10.7 though the
+launcher requires it (needed before chunk 31); an ended game's last span
+uncounted in `real_time` and `speeds` (end not logged, D139); and, for
+chunk 29, the unverified `--setting-sources ""` and whether a session
+under the repo reads its `CLAUDE.md` (blind play). Chunk 26 confirmed
+chunk 25's gap 1 by hand against `serve --playtest`.

@@ -2223,7 +2223,12 @@ the player-only mode on the client side.
 
 ### Chunk 26 — The playtest launcher
 
-Status: in progress
+Status: merged (w7, 00b1eb6)
+Record: 26a 9110f9f, 26b 72993c4 (after merging v0.1-w7 at c0affa7 for
+chunk 25's `archgm game`), merge 00b1eb6. The smoke run's stub names the
+scenario in `game new` (the no-id form is refused, reported); the
+launcher requires `scenarios/<id>/briefing.md`, not in §10.7
+(reported); server output to `.playtest/<id>-<k>/server.log`.
 Wave: 7
 Depends on: 18, 21, 24
 Architecture capture: W7-c (`entity_playtest_summary`,
