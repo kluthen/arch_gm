@@ -2593,7 +2593,7 @@ reads it: the id `first-server`, `scenario.yaml`'s briefing, and the
 
 ### Chunk 31 — The first playtest and the whole-game set
 
-Status: planned
+Status: in progress
 Wave: 9
 Depends on: 23, 26, 29, 30, G5, wave 8's fix, wave 9's fix
 Architecture capture: W9 (with chunk 30).

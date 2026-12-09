@@ -1372,3 +1372,11 @@ Noted: in the game master's `-p` session, the user-level RTK hook
 rewrote `wc`/`cat` and broke the allow rules (it used Read instead);
 the playtester's session loads no user settings (probe), so it is not
 affected.
+
+**Wave 9's fix** (spec-writer d7de31f, plan v24: D166, call L116;
+coding-executor a147448): a `=nodata` condition is false until the
+game's first minute has ended (MS §14.3, "No data waits for the first
+minute"). Only `testdata/golden/alert-lifecycle/stream.ndjson` moved
+(the tick-0 fire and tick-59 resolve gone, `seq` renumbered);
+`first-server`'s `validation.json` byte-identical; the player reference
+says it. `make test` green. Chunk 31 dispatched on the fixed engine.
