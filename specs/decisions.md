@@ -638,3 +638,34 @@ authoritative.
   chunk 26's gap): otherwise an ended game's last span counts no real
   time. Revises D139's "the end not logged". A fix on the wave branch.
   Call L102. Now in: MS §14.2; plan v20, wave 7.
+- **D151 (2026-12-09): the player's advice and the business observables'
+  lines are fixed text of the catalogue generator; the registry
+  documentation stays the source for registry entries only** (wave 8
+  preflight, W8-a): no entry carries advice, and `customers`, `mrr`,
+  `cash`, `unbilled` are no registry entries. Call L103. Now in: MS
+  §16.4; plan v21, chunk 27.
+- **D152 (2026-12-09): W8-a's other calls confirmed: the player
+  reference leaves out components, objectives and ledger entry kinds;
+  `archgm catalog` defaults to `--audience gm --format md`** (wave 8
+  preflight): the spec's list; the state document and briefing describe
+  those. Call L104. Now in: MS §16.4; plan v21, chunk 27.
+- **D153 (2026-12-09): chunk 29's probe also checks that the session
+  loads no skill or agent from the repository's `.claude/`; a
+  repository-level leak (its `CLAUDE.md`, `.claude/`, project memory)
+  moves the sandbox out of the repository, in chunk 29** (wave 8
+  preflight): pre-ruled so the chunk need not block. Call L105. Now in:
+  plan v21, chunk 29; MS §16.3 once the probe shows it applies.
+- **D154 (2026-12-09): if the probe shows the playtester cannot read its
+  skill's `reference.md`, the launcher appends the reference to the
+  plugin copy's `player-cli/SKILL.md`; the settings stay as they are**
+  (wave 8 preflight): the reference reaches it through the skill, and
+  `rule_playtester_plays_blind` keeps its text. Call L106. Now in: plan
+  v21, chunk 29.
+- **D155 (2026-12-09): an oversized save in `POST /v1/games` is
+  `too_large`, path `save`; a body over its cap `too_large` with no
+  path, which is how a save over 16 MiB is refused in practice; no code
+  change** (wave 7's record). Call L107. Now in: MS §14.2.
+- **D156 (2026-12-09): a request field the API schema marks required is
+  not checked for presence apart: an absent one reads as empty and is
+  refused by its value's check (no `target`: `action_unavailable`); no
+  code or schema change** (wave 7's record). Call L108. Now in: MS §14.6.

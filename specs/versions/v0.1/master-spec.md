@@ -1846,7 +1846,11 @@ owns its session; every request on a game is serialised through it.
   `invalid_params`, path `scenario` (on a playtest server, any id but its
   own); an invalid scenario document or save is `invalid_params`, path
   `scenario_document` or `save`; a scenario document over 1 MiB is
-  `too_large`, path `scenario_document`. A scenario under the scenarios
+  `too_large`, path `scenario_document`, and a save over 16 MiB
+  `too_large`, path `save`. A body over its cap (section 14.6) is
+  `too_large` with no path; since a save travels inside a body capped at
+  16 MiB, that is how an oversized save is refused in practice, the
+  save's own check standing as a guard. A scenario under the scenarios
   root that fails to load is the server's own fault, not the client's:
   `internal_error`, logged.
 - The new game gets an id `<scenario-id>-<n>` (`n` counts from 1 in the
@@ -2230,6 +2234,14 @@ shutdown began; and `internal_error` (500), a failure that is no
 refusal, which the server also logs. A refused creation's codes are in
 section 14.2. `forbidden_for_player` is not among the server's codes:
 it is the command line's own (section 14.5).
+
+**A field the API schema marks required** (an action's `kind` and
+`target`, an alert rule's `rule` and `condition`, the speed's `speed`)
+is what a well-formed request carries; the server does not check its
+presence apart. An absent one reads as empty and is refused by the
+check that value fails, as an empty one would be: an action with no
+`target` is `action_unavailable`, an alert rule with no `rule`
+`invalid_params`, path `rule`. Nothing is applied either way.
 
 #### Local only, and guarded
 
@@ -2816,11 +2828,23 @@ agents' references, and a skill can never describe an entry the engine no
 longer has. The hand-written parts of the skills (procedures, stance) are
 reviewed with each version, as the roadmap's cross-cutting track asks.
 
-**The player's advice** is part of the generated player reference, from
-the sensors' and observables' documentation, and names no scenario:
-a box whose metrics show no data may be down, so set an alert rule on no
-data for every box; customers are a lagging indicator, so watch the
-leading ones (metrics) as well as the customer count.
+The player reference documents the registry entries a player acts on or
+reads (actions, sensors, notice kinds), each by the part of its
+documentation that says what a player sees; it leaves out the
+components, objectives and ledger entry kinds, which the state document
+and the briefing already describe, and every entry a player never meets
+(event kinds, timings, segment trait models). The business observables
+(`customers`, `<segment>.customers`, `mrr`, `cash`, `unbilled`) are not
+registry entries: the generator writes their lines, with their units,
+itself. Without flags, `archgm catalog` gives the game master's
+catalogue in Markdown.
+
+**The player's advice** is part of the generated player reference, as
+fixed text of the generator beside each sensor's own player-sees text
+(no registry entry carries advice), and names no scenario: a box whose
+metrics show no data may be down, so set an alert rule on no data for
+every box; customers are a lagging indicator, so watch the leading ones
+(metrics) as well as the customer count.
 
 ### 16.5 Tools
 

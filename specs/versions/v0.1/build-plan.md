@@ -1,6 +1,11 @@
 # v0.1 — Build plan
 
-Status: v20 (2026-12-09): wave 7's fix on the wave branch before its
+Status: v21 (2026-12-09): wave 8's preflight corrections (chunks 27 to
+29: atoms, the `catalog` line in the command table, the player
+reference's advice as generator text, the probe's checks on the
+repository's `.claude/` and on reading the skill's reference, each with
+its resolution decided ahead); writes in spec D151–D154. v20
+(2026-12-09): wave 7's fix on the wave branch before its
 gate (a playtest server's `{}` create body, the launcher writing
 `briefing.md` from the scenario, the live log's end line); chunk 29's
 scope gains the skills' plugin names and the blind-session checks;
@@ -2344,17 +2349,28 @@ into.
   customers as a lagging indicator), naming no scenario; `make
   generate` writing `.claude/skills/scenario-catalog/catalog.md`,
   `.claude/skills/player-cli/reference.md` and every `schema/` file;
-  `CLAUDE.md`'s list of generated files. Out: the skills' hand-written
-  parts (chunks 28, 29).
+  the two references added to `CLAUDE.md`'s list of generated files
+  (the schemas, `api-v1` included, are listed already); `catalog`'s
+  line in the command table, class headless. The sections are W8-a's;
+  the player's advice and the business observables' lines are fixed
+  text of the generator, and components, objectives and ledger entry
+  kinds stay out of the player reference (spec D151, D152). Out: the
+  skills' hand-written parts (chunks 28, 29).
 - Files: `internal/registry/catalog.go`,
   `internal/registry/catalog_test.go`, `internal/cli/catalog.go`,
-  `.claude/skills/scenario-catalog/catalog.md`,
+  `internal/cli/commands.go`, `internal/cli/cli_test.go` (if it pins
+  the usage output), `.claude/skills/scenario-catalog/catalog.md`,
   `.claude/skills/player-cli/reference.md`, `Makefile`, `CLAUDE.md`.
-- Spec sections: [16.4](master-spec.md#164-keeping-the-skills-in-step-with-the-registries);
+- Spec sections: [14.5](master-spec.md#145-cli),
+  [16.4](master-spec.md#164-keeping-the-skills-in-step-with-the-registries);
   item 18.
 - Atoms: `vision_arch_gm`, `req_generated_references`,
-  `rule_player_reference_names_no_scenario`.
-- Revisions: none.
+  `rule_player_reference_names_no_scenario`, `req_headless_tools`,
+  `specification_command_classes`, `rule_player_only_mode`,
+  `module_registry`, `specification_generated_references_layout`.
+- Revisions: `rule_player_reference_names_no_scenario` (the advice is
+  fixed text of the generator, not drawn from the registry
+  documentation; spec D151).
 - Done when:
   - both references are generated, and `make generate` leaves the tree
     unchanged;
@@ -2393,7 +2409,8 @@ Architecture capture: none.
   [16.5](master-spec.md#165-tools); item 19.
 - Atoms: `vision_arch_gm`, `req_scenario_authoring`,
   `user_story_game_master_writes_a_scenario`,
-  `rule_game_master_never_edits_engine`.
+  `rule_game_master_never_edits_engine`, `req_author_path`,
+  `req_headless_tools`.
 - Revisions: none.
 - Done when: the agent loads; the template scenario passes `archgm
   validate`; the skills cite only commands and files that exist.
@@ -2424,21 +2441,46 @@ Architecture capture: none.
   walking up from the sandbox, or the user's) nor any memory; if either
   fails, the chunk is blocked to spec-writer (the sandbox then has to
   leave the repository, a launcher change), since a repository
-  `CLAUDE.md` in its context breaks playing blind. Out: the first
-  playtest (chunk 31).
+  `CLAUDE.md` in its context breaks playing blind. Two more probe
+  checks, recorded likewise: (a) the session loads no skill or agent
+  from the repository's `.claude/` (it lists `playtester:playtest` and
+  `playtester:player-cli`, never a bare `playtest` or `player-cli`),
+  else `scenario-catalog` and `scenario-writing` would reach it; (b)
+  the playtester can read `reference.md` beside its `player-cli` skill
+  under its settings (the launcher copies the skills to
+  `session/plugin/`, outside the sandbox). Decided ahead (spec D153,
+  D154), so these do not block: a failure of (a), or of the
+  `CLAUDE.md` and memory check, from the repository moves the sandbox
+  out of the repository, as D153 says (a leak that persists outside it
+  still blocks to spec-writer); a failure of (b) has the launcher
+  append the reference to the plugin copy's `player-cli/SKILL.md`, the
+  settings unchanged; after either, the probe runs again. Whatever the
+  probe shows, `player-cli`'s `SKILL.md` cites the reference by its
+  section headings, and the `playtest` skill keeps everything in its
+  `SKILL.md`. The `playtest` skill creates a game with a bare `game new`
+  (spec D146). `playtester.md`'s front matter is what the launcher's
+  agent parser reads (`sessionAgent` in `tools/playtest/launch.go`):
+  one-line `key: value` entries, `description` required, `tools` one
+  comma-separated line. Out: the first playtest (chunk 31).
 - Files: `.claude/agents/playtester.md`,
   `.claude/skills/playtest/SKILL.md`,
   `.claude/skills/player-cli/SKILL.md`,
-  `.claude/playtester.settings.json`.
+  `.claude/playtester.settings.json`; `tools/playtest/launch.go` and
+  `tools/playtest/launch_test.go` only if D153's or D154's resolution
+  applies.
 - Spec sections: [16.3](master-spec.md#163-the-playtester),
   [16.5](master-spec.md#165-tools); [access model](access-model.md);
   item 20.
 - Atoms: `vision_arch_gm`, `user_story_playtester_plays_a_scenario`,
   `rule_playtester_plays_blind`, `req_access_model`,
-  `rule_player_only_mode`, `domain_local_trust_limits`.
-- Revisions: none.
+  `rule_player_only_mode`, `domain_local_trust_limits`, `req_playtest`,
+  `rule_playtest_mode_server`, `specification_playtest_launch`.
+- Revisions: `specification_playtest_launch` (its "not yet checked
+  against a real session" line closes with the probe's result; its
+  layout, if D153's or D154's resolution applies).
 - Done when: the agent loads; H1 passes; the skills cite only commands
-  and files that exist.
+  and files that exist; the probe's checks pass, after a resolution if
+  one applied, and the wave log records each.
 - Verification: chunk checks; H1.
 
 ### Chunk 30 — The first scenario, written by the game master
