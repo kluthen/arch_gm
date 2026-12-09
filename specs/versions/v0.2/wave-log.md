@@ -1068,3 +1068,36 @@ owner's delegation; out of scope and not done: G9, G10, G11, G13, H1, H2.
 - **Next:** the lexicon (spec-writer) and the design frozen as built
   (ux-writer), the glossary synced, the documentalist's release sync, the
   archives, the merge into `main`.
+- **Item 11 settled:** the lexicon's gaps (spec-writer, 730901d, spec
+  D198: 18 terms, Run until's instant, one recurring expense, "More
+  actions locked", "watch" as a verb, gaps); the UI's words and the
+  glossary (coding-executor, 71a7710: 396 web tests; parity and alerts
+  specs on both browsers).
+- **Design frozen as built** (ux-writer, ab013ac, ux D106–D108, ux-critic
+  ALIGNED round 3).
+- **Release sync** (documentalist, efa831c): the gate's code matches the
+  record; five delegated wording revisions (`req_browser_ui`,
+  `module_webui`, `module_live_driver` STABLE, `ui_game_screen_regions`,
+  `rule_ui_offers_exactly_the_listing`); three tags; 76 of 79 non-STABLE
+  atoms ready for STABLE at G11 (with the contract's MINOR bump to
+  0.2.0). The documentalist declined to force the one-word fix of STABLE
+  `rule_unavailable_actions_absent` ("More actions locked") on the
+  driver's word: it waits for the owner at G11.
+- **Archives:** ux-writer 34cb959 (ux D1–D82, Q18; D83–D108 live for G11);
+  spec-writer 30b960c (`specs/archive/v0.2-built/`: D168–D175, O11, O18,
+  O19; D199) and 4bbe1d5 (plan v17: chunk 11's design reference made
+  unambiguous; the READMEs' state).
+
+### Release gate report (2026-12-09)
+
+- **Automated items passed:** §14 items 1–9, 11, 12 (item 8 after the
+  critique's fixes; item 11 after D198). `make whole-game` passed, its UI
+  step included.
+- **Not done, the owner's:** G9 (CI on GitHub: nothing pushed), G10 (item
+  10, a first-time player), G11 (the owner's end review: spec D186–D199,
+  review B11–B16, V19–V22, X16–X18; ux D83–D108; the STABLE promotions
+  and the contract's MINOR bump; the `rule_unavailable_actions_absent`
+  wording), G13 (Node 26.14.0's accepted risk, D183, to 2026-12-16), H1
+  (projected), H2 (keyboard and screen reader by hand).
+- **Merged into `main` by the driver** (spec D186): v0.2 is built and
+  merged, not released until the owner's items close; no `v0.2` tag.

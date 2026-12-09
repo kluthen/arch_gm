@@ -1373,6 +1373,8 @@ Record: 12b7034 (17a), 55ab7d6 (17b), merge 8652581. Differs: none; a `build-go`
 
 ## Release gate
 
+Status: automated items passed (2026-12-09, `v0.2-rg`, merged into `main` by the driver under spec D186); G9, G10, G11, G13, H1, H2 open (owner).
+
 On `v0.2-rg`, cut from `main` once wave 4 has merged:
 
 - every item of MS §14 on the merged code: items 1 to 6 by the full
