@@ -113,6 +113,7 @@ func TestParse(t *testing.T) {
 // @test-link [[entity_state_document]]
 // @test-link [[req_player_view]]
 // @test-link [[module_view]]
+// @test-link [[rule_segment_utc_offset_visible]]
 func TestFirstScenarioPlayerDocumentAtTickZero(t *testing.T) {
 	set := registries(t)
 	sc := load(t, set)

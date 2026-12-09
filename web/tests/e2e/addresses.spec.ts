@@ -2,6 +2,8 @@
 // D194): the UI opened at http://localhost:<port>/ works throughout, and
 // opened at an address the server does not accept it loads and shows
 // Wrong address. No mock: the refusal is the server's own.
+// @test-link [[rule_host_and_origin_checked]]
+// @test-link [[req_browser_ui]]
 import { expect, test } from "./fixtures";
 
 test.describe("the UI at http://localhost:<port>/", () => {
