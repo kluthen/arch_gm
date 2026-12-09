@@ -1,6 +1,6 @@
 ---
 id: specification_state_stream
-status: REVIEW
+status: STABLE
 layer: ARCHITECTURE
 version: 0.1
 priority: 2

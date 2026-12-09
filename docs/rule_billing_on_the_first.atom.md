@@ -1,6 +1,6 @@
 ---
 id: rule_billing_on_the_first
-status: REVIEW
+status: STABLE
 type: RULE
 version: 0.1
 human_name: Billing on the 1st of the month

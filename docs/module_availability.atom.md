@@ -1,6 +1,6 @@
 ---
 id: module_availability
-status: REVIEW
+status: STABLE
 version: 0.1
 priority: 2
 human_name: avail: the actions listing

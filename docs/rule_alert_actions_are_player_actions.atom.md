@@ -1,6 +1,6 @@
 ---
 id: rule_alert_actions_are_player_actions
-status: REVIEW
+status: STABLE
 type: RULE
 layer: BUSINESS
 version: 0.1

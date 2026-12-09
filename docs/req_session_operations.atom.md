@@ -1,6 +1,6 @@
 ---
 id: req_session_operations
-status: REVIEW
+status: STABLE
 type: REQUIREMENT
 human_name: Session operations
 parents:

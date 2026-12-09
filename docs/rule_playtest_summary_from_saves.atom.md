@@ -1,6 +1,6 @@
 ---
 id: rule_playtest_summary_from_saves
-status: REVIEW
+status: STABLE
 layer: BUSINESS
 version: 0.1
 human_name: The playtest summary is computed from the saves

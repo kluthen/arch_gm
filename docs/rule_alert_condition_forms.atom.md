@@ -1,6 +1,6 @@
 ---
 id: rule_alert_condition_forms
-status: DRAFT
+status: STABLE
 human_name: Alert condition forms
 tags: [v0.1, alerting]
 parents:

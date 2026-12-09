@@ -1,6 +1,6 @@
 ---
 id: rule_player_reference_names_no_scenario
-status: REVIEW
+status: STABLE
 type: RULE
 layer: BUSINESS
 priority: 2

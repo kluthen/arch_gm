@@ -1,6 +1,6 @@
 ---
 id: specification_determinism_rules_test
-status: REVIEW
+status: STABLE
 layer: ARCHITECTURE
 priority: 2
 version: 0.1

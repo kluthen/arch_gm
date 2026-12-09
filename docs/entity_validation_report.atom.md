@@ -1,6 +1,6 @@
 ---
 id: entity_validation_report
-status: REVIEW
+status: STABLE
 human_name: The validation report document and its schema
 tags: [v0.1, architecture, validator]
 dependents: []

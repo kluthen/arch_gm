@@ -1,6 +1,6 @@
 ---
 id: rule_supported_topology
-status: REVIEW
+status: STABLE
 layer: BUSINESS
 version: 0.1
 priority: 2

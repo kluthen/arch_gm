@@ -1,6 +1,6 @@
 ---
 id: rule_run_stop_conditions
-status: REVIEW
+status: STABLE
 type: RULE
 layer: BUSINESS
 tags: [v0.1, api, author]

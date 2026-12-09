@@ -1,6 +1,6 @@
 ---
 id: rule_server_reloads_unfinished_games
-status: REVIEW
+status: STABLE
 version: 0.1
 priority: 2
 human_name: The server keeps and reloads its games

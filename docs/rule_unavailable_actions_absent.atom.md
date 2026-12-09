@@ -1,6 +1,6 @@
 ---
 id: rule_unavailable_actions_absent
-status: REVIEW
+status: STABLE
 layer: BUSINESS
 version: 0.1
 type: RULE

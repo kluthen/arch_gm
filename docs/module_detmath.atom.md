@@ -1,6 +1,6 @@
 ---
 id: module_detmath
-status: REVIEW
+status: STABLE
 version: 0.1
 tags: [v0.1, architecture, determinism]
 parents:

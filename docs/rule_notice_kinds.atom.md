@@ -1,6 +1,6 @@
 ---
 id: rule_notice_kinds
-status: REVIEW
+status: STABLE
 parents:
   - [[req_visibility_and_availability]]
 dependents:

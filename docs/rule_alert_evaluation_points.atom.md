@@ -1,6 +1,6 @@
 ---
 id: rule_alert_evaluation_points
-status: REVIEW
+status: STABLE
 human_name: When alert rules are evaluated
 parents:
   - [[req_alert_rules]]

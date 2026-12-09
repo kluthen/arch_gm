@@ -1,6 +1,6 @@
 ---
 id: rule_player_action_replaces_pending_recovery
-status: REVIEW
+status: STABLE
 tags: [v0.1, box-states]
 parents:
   - [[req_box_states]]

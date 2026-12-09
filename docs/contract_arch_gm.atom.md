@@ -1,7 +1,7 @@
 ---
 id: contract_arch_gm
-status: DRAFT
-version: 0.1.0
+status: STABLE
+version: 0.1.1
 priority: 1
 human_name: arch_gm Contract, product v0.1
 tags: [governance, contract, v0.1]
@@ -34,6 +34,7 @@ Outside the surface (internal; changing them never touches this contract):
 - The simulated world and its balance: the flow model, box states, the customer model, the economy, the rules of winning and losing beyond the objective kinds' names and parameters, and every default value. Determinism is promised within one engine version; a balance change legitimately changes a game. These are `req_run_an_online_service` and the atoms below it that the list above does not name.
 - How the project checks itself: `req_quality` and its atoms, the performance budget, the validator's warnings, the game master, the playtester, the playtest launcher and the generated agent references (`req_scenario_authoring` and the atoms below it).
 - Every DOMAIN atom.
+- The engine's internal structure, recorded as ARCHITECTURE atoms: the package layout and its dependency rules (`module_internal_packages`, `specification_package_dependencies`), the command table (`module_cli_commands`), deterministic arithmetic, randomness and money (`module_detmath`, `specification_determinism_rules_test`, `module_rng`, `module_money`), the registry and its parameter specifications (`module_registry`, `entity_parameter_specification`) and the strict YAML reader (`api_strict_yaml_reader`). What they serve that is guaranteed is guaranteed through the BUSINESS atoms listed above, never through them.
 
 ## TECHNICAL INTERFACE
 - **Governance role.** Read whenever a change would remove, alter or add an atom listed in the surface above, or change a format version or the API version. Never listed in any atom's parents or dependents; exactly one CONTRACT atom exists in the project.

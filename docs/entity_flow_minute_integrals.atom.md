@@ -1,6 +1,6 @@
 ---
 id: entity_flow_minute_integrals
-status: REVIEW
+status: STABLE
 type: ENTITY
 version: 0.1
 priority: 2

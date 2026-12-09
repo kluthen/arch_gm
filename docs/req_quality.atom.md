@@ -1,6 +1,6 @@
 ---
 id: req_quality
-status: REVIEW
+status: STABLE
 priority: 1
 tags: [v0.1, quality]
 parents: []

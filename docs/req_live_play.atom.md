@@ -1,6 +1,6 @@
 ---
 id: req_live_play
-status: REVIEW
+status: STABLE
 human_name: Live play in a local server
 tags: [v0.1, live-play]
 parents: []

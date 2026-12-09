@@ -1,6 +1,6 @@
 ---
 id: rule_bankruptcy_below_overdraft
-status: REVIEW
+status: STABLE
 human_name: Bankruptcy below the overdraft
 dependents:
   - [[module_ledger]]

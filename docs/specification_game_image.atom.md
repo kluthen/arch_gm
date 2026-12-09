@@ -1,6 +1,6 @@
 ---
 id: specification_game_image
-status: REVIEW
+status: STABLE
 tags: [v0.1, architecture, image, server]
 parents:
   - [[req_game_image]]

@@ -1,6 +1,6 @@
 ---
 id: rule_preconditions_depend_on_visible_state
-status: REVIEW
+status: STABLE
 human_name: Preconditions depend only on what the player can see
 tags: [v0.1, availability]
 dependents:

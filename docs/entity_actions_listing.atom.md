@@ -1,6 +1,6 @@
 ---
 id: entity_actions_listing
-status: REVIEW
+status: STABLE
 human_name: The actions listing document
 tags: [v0.1, architecture, availability, api]
 dependents: []

@@ -1,6 +1,6 @@
 ---
 id: entity_alert_change
-status: REVIEW
+status: STABLE
 layer: ARCHITECTURE
 version: 0.1
 priority: 2

@@ -1,6 +1,6 @@
 ---
 id: rule_new_game_waits_for_its_player
-status: REVIEW
+status: STABLE
 type: RULE
 priority: 2
 human_name: A new game waits for its player

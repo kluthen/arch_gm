@@ -1,6 +1,6 @@
 ---
 id: module_live_driver
-status: REVIEW
+status: STABLE
 layer: ARCHITECTURE
 version: 0.1
 human_name: live: the live driver

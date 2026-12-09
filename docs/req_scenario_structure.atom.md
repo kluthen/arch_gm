@@ -1,6 +1,6 @@
 ---
 id: req_scenario_structure
-status: REVIEW
+status: STABLE
 priority: 1
 human_name: Scenario structure
 parents:

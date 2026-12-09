@@ -1,6 +1,6 @@
 ---
 id: rule_felt_or_unnoticed_by_ablation
-status: REVIEW
+status: STABLE
 layer: BUSINESS
 version: 0.1
 priority: 2

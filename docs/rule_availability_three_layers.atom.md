@@ -1,6 +1,6 @@
 ---
 id: rule_availability_three_layers
-status: REVIEW
+status: STABLE
 layer: BUSINESS
 version: 0.1
 dependents:

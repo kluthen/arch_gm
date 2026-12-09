@@ -1,6 +1,6 @@
 ---
 id: rule_replay_verifies_checkpoints
-status: REVIEW
+status: STABLE
 layer: BUSINESS
 version: 0.1
 tags: [v0.1, saves, replay, determinism]

@@ -1,6 +1,6 @@
 ---
 id: req_state_stream
-status: REVIEW
+status: STABLE
 layer: BUSINESS
 version: 0.1
 priority: 1

@@ -1,6 +1,6 @@
 ---
 id: module_view
-status: REVIEW
+status: STABLE
 type: MODULE
 priority: 2
 human_name: view: the player and omniscient views

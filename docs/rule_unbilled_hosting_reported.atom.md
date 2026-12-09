@@ -1,6 +1,6 @@
 ---
 id: rule_unbilled_hosting_reported
-status: REVIEW
+status: STABLE
 layer: BUSINESS
 priority: 2
 tags: [v0.1, economy, billing]

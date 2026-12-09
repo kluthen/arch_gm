@@ -1,6 +1,6 @@
 ---
 id: req_visibility_and_availability
-status: REVIEW
+status: STABLE
 type: REQUIREMENT
 layer: BUSINESS
 version: 0.1

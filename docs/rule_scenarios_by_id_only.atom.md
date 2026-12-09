@@ -1,6 +1,6 @@
 ---
 id: rule_scenarios_by_id_only
-status: REVIEW
+status: STABLE
 priority: 2
 human_name: Players name scenarios by id, never by path
 dependents:

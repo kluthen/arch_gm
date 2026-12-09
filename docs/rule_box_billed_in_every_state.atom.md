@@ -1,6 +1,6 @@
 ---
 id: rule_box_billed_in_every_state
-status: REVIEW
+status: STABLE
 tags: [v0.1, economy, billing, box-states]
 type: RULE
 version: 0.1

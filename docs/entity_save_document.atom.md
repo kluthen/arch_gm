@@ -1,6 +1,6 @@
 ---
 id: entity_save_document
-status: REVIEW
+status: STABLE
 type: ENTITY
 layer: ARCHITECTURE
 version: 0.1

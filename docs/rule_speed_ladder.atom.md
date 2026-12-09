@@ -1,6 +1,6 @@
 ---
 id: rule_speed_ladder
-status: REVIEW
+status: STABLE
 tags: [v0.1, live-play, speed]
 parents:
   - [[req_live_play]]

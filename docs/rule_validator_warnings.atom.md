@@ -1,6 +1,6 @@
 ---
 id: rule_validator_warnings
-status: REVIEW
+status: STABLE
 type: RULE
 layer: BUSINESS
 tags: [v0.1, validator]

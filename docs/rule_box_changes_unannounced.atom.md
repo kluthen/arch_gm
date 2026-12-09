@@ -1,6 +1,6 @@
 ---
 id: rule_box_changes_unannounced
-status: REVIEW
+status: STABLE
 version: 0.1
 priority: 2
 human_name: What happens to a box unprompted is never announced

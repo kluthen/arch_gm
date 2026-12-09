@@ -1,6 +1,6 @@
 ---
 id: rule_two_views
-status: REVIEW
+status: STABLE
 parents:
   - [[req_visibility_and_availability]]
 dependents:

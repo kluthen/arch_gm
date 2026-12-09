@@ -1,6 +1,6 @@
 ---
 id: rule_scenario_format_version
-status: REVIEW
+status: STABLE
 parents:
   - [[req_scenario_contract]]
 dependents: []

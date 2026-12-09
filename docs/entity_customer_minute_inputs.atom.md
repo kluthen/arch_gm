@@ -1,6 +1,6 @@
 ---
 id: entity_customer_minute_inputs
-status: REVIEW
+status: STABLE
 priority: 2
 human_name: The customer model minute inputs
 tags: [v0.1, architecture, customer-model]

@@ -1,6 +1,6 @@
 ---
 id: module_validate
-status: REVIEW
+status: STABLE
 human_name: validate: the runs, the measurements and the verdict
 tags: [v0.1, architecture, validator]
 parents:

@@ -1,6 +1,6 @@
 ---
 id: rule_author_mode_server
-status: REVIEW
+status: STABLE
 layer: BUSINESS
 version: 0.1
 priority: 2

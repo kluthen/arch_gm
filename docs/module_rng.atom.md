@@ -1,6 +1,6 @@
 ---
 id: module_rng
-status: REVIEW
+status: STABLE
 version: 0.1
 human_name: rng: the generator and its keyed streams
 tags: [v0.1, architecture, determinism, randomness]

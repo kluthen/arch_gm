@@ -1,6 +1,6 @@
 ---
 id: specification_author_stop_conditions
-status: REVIEW
+status: STABLE
 human_name: The author run stop-condition grammar
 dependents: []
 layer: ARCHITECTURE

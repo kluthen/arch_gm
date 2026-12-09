@@ -1,6 +1,6 @@
 ---
 id: req_headless_tools
-status: REVIEW
+status: STABLE
 priority: 1
 human_name: The headless tools
 parents:

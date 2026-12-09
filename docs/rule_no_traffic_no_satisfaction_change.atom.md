@@ -1,6 +1,6 @@
 ---
 id: rule_no_traffic_no_satisfaction_change
-status: REVIEW
+status: STABLE
 parents:
   - [[req_customer_model]]
 type: RULE

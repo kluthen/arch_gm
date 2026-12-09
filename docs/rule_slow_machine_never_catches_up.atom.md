@@ -1,6 +1,6 @@
 ---
 id: rule_slow_machine_never_catches_up
-status: REVIEW
+status: STABLE
 layer: BUSINESS
 version: 0.1
 human_name: A slow machine never catches up in a burst

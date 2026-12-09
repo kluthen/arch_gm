@@ -1,6 +1,6 @@
 ---
 id: req_winning_and_losing
-status: REVIEW
+status: STABLE
 type: REQUIREMENT
 priority: 1
 human_name: Winning and losing

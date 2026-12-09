@@ -1,6 +1,6 @@
 ---
 id: specification_state_encoding
-status: REVIEW
+status: STABLE
 type: SPECIFICATION
 layer: ARCHITECTURE
 human_name: The canonical state encoding and the daily checkpoint

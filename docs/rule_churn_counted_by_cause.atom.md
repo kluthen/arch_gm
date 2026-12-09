@@ -1,6 +1,6 @@
 ---
 id: rule_churn_counted_by_cause
-status: REVIEW
+status: STABLE
 tags: [v0.1, customer-model, churn]
 parents:
   - [[req_customer_model]]

@@ -1,6 +1,6 @@
 ---
 id: module_simulation
-status: REVIEW
+status: STABLE
 parents:
   - [[req_box_states]]
   - [[req_deterministic_simulation]]

@@ -1,6 +1,6 @@
 ---
 id: rule_scenario_canonical_json
-status: REVIEW
+status: STABLE
 type: RULE
 priority: 2
 dependents:

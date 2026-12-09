@@ -1,6 +1,6 @@
 ---
 id: req_validator
-status: REVIEW
+status: STABLE
 type: REQUIREMENT
 layer: BUSINESS
 priority: 1

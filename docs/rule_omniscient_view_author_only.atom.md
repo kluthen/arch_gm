@@ -1,6 +1,6 @@
 ---
 id: rule_omniscient_view_author_only
-status: REVIEW
+status: STABLE
 type: RULE
 priority: 2
 human_name: The omniscient view is for authors only

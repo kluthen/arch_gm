@@ -1,6 +1,6 @@
 ---
 id: req_generated_references
-status: REVIEW
+status: STABLE
 dependents:
   - [[rule_player_reference_names_no_scenario]]
   - [[specification_generated_references_layout]]

@@ -1,6 +1,6 @@
 ---
 id: rule_frames_carry_span_aggregates
-status: REVIEW
+status: STABLE
 type: RULE
 layer: BUSINESS
 version: 0.1

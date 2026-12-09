@@ -1,6 +1,6 @@
 ---
 id: rule_server_writes_saves
-status: REVIEW
+status: STABLE
 tags: [v0.1, live-play, saves]
 version: 0.1
 human_name: The server writes each game's save

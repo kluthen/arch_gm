@@ -1,6 +1,6 @@
 ---
 id: rule_validator_report_contents
-status: REVIEW
+status: STABLE
 type: RULE
 version: 0.1
 tags: [v0.1, validator]

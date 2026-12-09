@@ -1,6 +1,6 @@
 ---
 id: rule_observables_granted_by_sensors
-status: REVIEW
+status: STABLE
 type: RULE
 priority: 2
 tags: [v0.1, visibility, sensors]

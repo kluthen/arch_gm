@@ -1,6 +1,6 @@
 ---
 id: rule_crash_event
-status: REVIEW
+status: STABLE
 layer: BUSINESS
 priority: 2
 dependents: []

@@ -1,6 +1,6 @@
 ---
 id: specification_alert_conditions
-status: REVIEW
+status: STABLE
 type: SPECIFICATION
 layer: ARCHITECTURE
 tags: [v0.1, architecture, alerting]

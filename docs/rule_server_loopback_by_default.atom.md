@@ -1,6 +1,6 @@
 ---
 id: rule_server_loopback_by_default
-status: REVIEW
+status: STABLE
 type: RULE
 version: 0.1
 priority: 2

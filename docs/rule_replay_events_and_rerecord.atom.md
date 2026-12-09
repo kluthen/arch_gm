@@ -1,6 +1,6 @@
 ---
 id: rule_replay_events_and_rerecord
-status: REVIEW
+status: STABLE
 human_name: Replay's author options: events and re-recording
 tags: [v0.1, saves, replay, author]
 dependents:

@@ -1,6 +1,6 @@
 ---
 id: rule_no_inactivity_timeout
-status: REVIEW
+status: STABLE
 type: RULE
 layer: BUSINESS
 version: 0.1

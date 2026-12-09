@@ -1,6 +1,6 @@
 ---
 id: module_ledger
-status: REVIEW
+status: STABLE
 version: 0.1
 tags: [v0.1, architecture, economy]
 type: MODULE

@@ -1,6 +1,6 @@
 ---
 id: entity_playtest_summary
-status: REVIEW
+status: STABLE
 layer: ARCHITECTURE
 version: 0.1
 human_name: The playtest summary document

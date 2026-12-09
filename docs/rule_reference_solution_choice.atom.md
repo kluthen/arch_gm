@@ -1,6 +1,6 @@
 ---
 id: rule_reference_solution_choice
-status: REVIEW
+status: STABLE
 layer: BUSINESS
 priority: 2
 tags: [v0.1, playtest]

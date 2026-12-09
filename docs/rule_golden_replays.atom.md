@@ -1,6 +1,6 @@
 ---
 id: rule_golden_replays
-status: REVIEW
+status: STABLE
 parents:
   - [[req_quality]]
 human_name: Golden replays

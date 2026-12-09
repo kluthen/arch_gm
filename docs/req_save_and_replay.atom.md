@@ -1,6 +1,6 @@
 ---
 id: req_save_and_replay
-status: REVIEW
+status: STABLE
 type: REQUIREMENT
 layer: BUSINESS
 version: 0.1

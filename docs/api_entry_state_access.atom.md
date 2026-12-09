@@ -1,6 +1,6 @@
 ---
 id: api_entry_state_access
-status: REVIEW
+status: STABLE
 parents:
   - [[req_box_states]]
   - [[rule_box_changes_unannounced]]

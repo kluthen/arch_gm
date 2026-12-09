@@ -1,6 +1,6 @@
 ---
 id: req_simplest_catalogue
-status: REVIEW
+status: STABLE
 dependents:
   - [[api_registry_entry_interfaces]]
   - [[module_content]]

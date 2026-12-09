@@ -1,6 +1,6 @@
 ---
 id: rule_tick_processing_order
-status: REVIEW
+status: STABLE
 type: RULE
 layer: BUSINESS
 human_name: Order of work inside a tick

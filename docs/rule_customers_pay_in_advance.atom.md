@@ -1,6 +1,6 @@
 ---
 id: rule_customers_pay_in_advance
-status: REVIEW
+status: STABLE
 parents:
   - [[req_economy]]
 type: RULE

@@ -1,6 +1,6 @@
 ---
 id: entity_scenario
-status: REVIEW
+status: STABLE
 tags: [v0.1, architecture, scenario-format, loader]
 human_name: The scenario Go value
 parents:

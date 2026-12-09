@@ -1,6 +1,6 @@
 ---
 id: rule_objective_customer_count
-status: REVIEW
+status: STABLE
 type: RULE
 layer: BUSINESS
 version: 0.1

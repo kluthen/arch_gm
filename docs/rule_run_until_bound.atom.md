@@ -1,6 +1,6 @@
 ---
 id: rule_run_until_bound
-status: REVIEW
+status: STABLE
 layer: BUSINESS
 version: 0.1
 priority: 2

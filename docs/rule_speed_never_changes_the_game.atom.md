@@ -1,6 +1,6 @@
 ---
 id: rule_speed_never_changes_the_game
-status: REVIEW
+status: STABLE
 type: RULE
 priority: 2
 layer: BUSINESS

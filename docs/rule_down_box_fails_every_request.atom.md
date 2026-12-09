@@ -1,6 +1,6 @@
 ---
 id: rule_down_box_fails_every_request
-status: REVIEW
+status: STABLE
 version: 0.1
 priority: 2
 parents:

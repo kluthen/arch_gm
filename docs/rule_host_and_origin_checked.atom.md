@@ -1,6 +1,6 @@
 ---
 id: rule_host_and_origin_checked
-status: REVIEW
+status: STABLE
 type: RULE
 version: 0.1
 human_name: Host and Origin are checked

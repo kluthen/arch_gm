@@ -1,6 +1,6 @@
 ---
 id: specification_snapshot_validity
-status: REVIEW
+status: STABLE
 type: SPECIFICATION
 priority: 2
 tags: [v0.1, architecture, session, snapshots]
