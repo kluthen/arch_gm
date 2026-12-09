@@ -9,6 +9,7 @@
 // @test-link [[rule_player_view_costs_block]]
 // @test-link [[rule_ui_holds_no_rule]]
 // @test-link [[rule_ui_reads_player_view_only]]
+// @test-link [[ui_game_screen_regions]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { computed, defineComponent, h, ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

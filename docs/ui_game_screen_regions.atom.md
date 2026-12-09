@@ -1,6 +1,6 @@
 ---
 id: ui_game_screen_regions
-status: DRAFT
+status: REVIEW
 parents:
   - [[req_ui_game_screen]]
 dependents: []
@@ -25,7 +25,7 @@ Every part of the game screen has one fixed place and one component, so each par
 - stage: map, web/src/components/map/MapView.vue, over notices-strip, web/src/components/NoticesStrip.vue.
 - rail: web/src/components/Rail.vue, holding rail-summary (the four fixed figures), rail-objectives (web/src/components/Objectives.vue) and rail-tabs, whose panels are web/src/components/rail/BoxTab.vue, CostsTab.vue, CustomersTab.vue and AlertsTab.vue, in that order.
 - The briefing and glossary drawers open over the stage, one at a time, never over the top bar or the alert strip.
-- Every component mounted in a region reads the game from the game store and the screen's mode itself; the screen passes a tab only what opened it (the selected box for Box, the segment for Customers, the rule or the new-rule request for Alerts). A component never switches the shown tab itself: it asks the screen.
+- Every component mounted in a region reads the game from the game store and the screen's mode itself; the screen passes a tab only what opened it (the selected box for Box; the segment for Customers, with whether a click or the map's keys activated it, since a click moves focus to the segment and the keys leave it on the map; the rule, the firing rules or the new-rule request for Alerts). A component never switches the shown tab itself: it asks the screen.
 - The work that builds the screen's frame creates every region's component as a stub with this interface; the work that builds a region replaces its stub in place, without changing GameView.vue's layout.
 
 ## TECHNICAL INTERFACE

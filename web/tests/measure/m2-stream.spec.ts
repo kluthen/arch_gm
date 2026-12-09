@@ -7,6 +7,7 @@
 // Chromium; the longest gap between animation frames in every browser).
 // M2_SECONDS shortens the run for a dry run. Not part of make e2e: see
 // playwright.config.ts beside it.
+// @test-link [[req_ui_performance_targets]]
 import type { Page } from "@playwright/test";
 import { expect, test } from "../e2e/fixtures";
 
