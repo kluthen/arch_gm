@@ -69,3 +69,15 @@ Branch `v0.3-w1`, cut from `main` at d8cc3b9. Chunks 1, 2, 3 (3 after
   `Output.Boxes[k]`, arrivals/admitted/response/hold are the class's,
   the rest the box's. Figures: 1 agent, 41 tool calls, 4.2M tokens in /
   53k out, max context 133k, $2.51.
+- **Chunk 3, half 3a** merged (7126224; a77b311): the daily batch per
+  W1-b, payroll on the last working day, bankruptcy between two 1sts,
+  out-of-batch entries checked at once (`bookOutside`, for chunks 8, 9,
+  12), the new ledger kinds; golden replays and first-server unchanged.
+  Choices: `due` written in the canonical JSON only when not the default
+  (hashes kept); a batch that books nothing runs no checks and no notice.
+  **Half 3b stopped** (WIP 84099d5, worktree kept): the yearly groups'
+  date-keyed array cannot place a start customer with m = 12 in the
+  next year (MS §9.2). Also raised: the billing notice's D225 parts
+  rename v0.1's `charges` to `hosting` (D226 forbids renames); the
+  chunk kept v0.1's shape without day-level cash. Both sent to
+  spec-writer.
