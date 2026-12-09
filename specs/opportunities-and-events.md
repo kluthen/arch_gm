@@ -52,7 +52,8 @@ bring its theme in ("a colocation provider offers a cage").
 ```
 
 - **On firing**, an offer opens, with id the event's id (a background
-  occurrence `n`, from 1: `<id>-<n>`). The player view lists open
+  occurrence `n`, from 1: `<id>:<n>`, a colon no identifier contains:
+  D222). The player view lists open
   offers (id, category, title, offer and requirements text, deadline,
   each effect described) and a notice `offer_received` (info) says so.
 - **Two actions**, `accept_offer` and `decline_offer`, target an open

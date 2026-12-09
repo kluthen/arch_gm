@@ -482,6 +482,9 @@ due, one slot per minute up to the delay.
   (warning) when the mentions of the last 15 minutes reach at least 3
   and at least three times the baseline's 15 minutes, at most once
   every 6 hours; each spike also damages reputation (§11).
+- *Amended (D220, D222): refunds are self-serve only; a lost renewal's
+  cause, push visitors' integrals and each account's outlook are as the
+  v0.3 master spec §6.4, §7.3, §7.5, §7.6 state.*
 - **Refunds:** of the customers lost *unhappy with the service* in a
   minute, `refund_share` ask for a refund (accumulator) after
   `refund_delay`: one month's price each, booked as a `refund` ledger

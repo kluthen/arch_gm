@@ -2,7 +2,9 @@
 
 Consolidated 2026-12-09 under the owner's delegation of v0.3's
 preparation (the owner unavailable for the whole run; the delegation
-stands in for the owner's "ready"). Companions: the standing
+stands in for the owner's "ready"); amended the same day on an
+independent review's should-fix items (sections 2, 5, 6.3, 6.4, 7.3,
+7.5, 7.6, 8.1, 8.2, 9.1–9.3, 10, 15.2). Companions: the standing
 [personas document](../../personas.md); v0.2's
 [access model](../v0.2/access-model.md), which v0.3 keeps (section 16);
 the UI/UX design set in [`ui_ux/`](../../../ui_ux/README.md), which
@@ -83,7 +85,10 @@ depth", whole):
    the game master with terms, requirements and a deadline; accepted or
    declined; accepting adds a segment or an account, attaches an
    objective, unlocks actions or sizes, books money, starts a push
-   (section 8.1). Business and tech offers.
+   (section 8.1). Business and tech offers. The roadmap's "objective or
+   constraint" is one thing here: a constraint is written as an
+   objective the offer attaches (a period of `keep_cash_above`, of
+   `customer_count`), not as a separate effect.
 6. **Marketing pushes:** a burst of prospects, converted by how the
    service held up; as an event, announced or not, or bought through an
    offer (section 8.2).
@@ -231,7 +236,14 @@ done):**
   encoding writes v0.3's state only for a scenario that has it (a
   section absent from a v0.1-shaped scenario is not encoded at all),
   and the generalised flow reduces bit for bit to v0.1's when a box
-  carries one call class (section 6.3). If a chunk finds this
+  carries one call class (section 6.3). In particular: the encoded
+  next billing keeps its meaning (the next 1st); the daily batch
+  (section 9.1) is a separate queue entry, encoded only when the
+  scenario has day-level cash (an `anniversary` or `contract_invoice`
+  segment, a `last_working_day` expense, signals with refunds); the
+  availability state is encoded only when the scenario has an unlock
+  effect; the offers, accounts, delay lines, reputation and per-journey
+  state only when the scenario has them. If a chunk finds this
   impossible, it stops and asks: regenerating the golden replays is a
   ruling for the owner's stand-in, not a chunk's choice, and then the
   end states (customers, cash, ledger, result) must still be shown
@@ -294,7 +306,7 @@ sees it: `λ_c` calls per second, `D_c` seconds of CPU each. A box is
 ```
 Λ_b = Σ_c λ_c                                calls arriving at b
 D̄_b = Σ_c λ_c · D_c / Λ_b                    mean CPU per call      (Λ_b > 0)
-D̄_b = (Σ_c D_c) / n_b                        unweighted mean        (Λ_b = 0; n_b classes)
+D̄_b = (Σ_c D_c) / n_b                        unweighted mean        (Λ_b = 0; n_b classes of active segments)
 μ   = c_b / D̄_b
 Q', rej, e_b, ρ, a, busy_b as v0.1 §7.2, with λ = Λ_b and D = D̄_b
 W_b = Q' / μ + ErlangCWait(c_b, a, D̄_b)      queueing wait, the same for every class
@@ -329,6 +341,16 @@ Asum_s = Σ_ticks A_s(t);   f_s = Asum_s / 60
 With one journey of weight 1 these are v0.1's `E`, `XE`, `X`, `Asum`,
 bit for bit. If `E_s < 1e-9`, nobody used the service: v0.1's rule (no
 effect on satisfaction) holds per segment.
+
+**A push's visitors are not customers:** their calls load the boxes
+(section 6.3) but count neither in `E_s` and `XE_s` nor in incidents,
+satisfaction, signals or renewals. They have their own minute integrals
+`E_p = Σ_ticks Σ_j w_j · λ_{p,j}` and `XE_p = Σ_ticks Σ_j w_j ·
+λ_{p,j} · X_j`, which only their conversion reads (section 8.2).
+
+A box's classes, and `n_b`, count only the classes of active segments;
+a segment declared `active: false` contributes none until activated.
+Stage 3 requires at least one segment active at `start`.
 
 ## 7. The full customer model
 
@@ -474,7 +496,10 @@ the account renews if u < p
   invoice is issued (section 9.3); notice `account_renewed`.
 - **Not renewed:** the account leaves (customers −1; its users stop
   making traffic); notice `account_lost` (critical); invoices already
-  issued are still paid.
+  issued are still paid. **Its cause** (for the result's lost-by-cause
+  figures and `customers_lost_at_most`): *unhappy with the service*
+  when `R̄` is below `threshold`, *other reasons* otherwise (a draw
+  that went against good odds: budgets, a merger).
 - **The account manager's read:** at `notice_ahead` before the renewal
   (or at `start` if that is later), notice `renewal_upcoming` with the
   account, the date and an outlook, `at_risk` when `p`, computed then,
@@ -562,9 +587,12 @@ whole tickets and mentions arrive.
   most once every 6 hours; each spike damages reputation (section 7.4).
 - **Refunds:** of the customers lost *unhappy with the service* in a
   minute, `refund_share` of them (an accumulator) ask for a refund
-  after `refund_delay`: one month's price each, booked as a `refund`
-  entry with a `refund_requested` notice (section 9.5), granted
-  automatically.
+  after `refund_delay`: one month's price each (with an annual plan,
+  `annual_price` / 12 rounded down to the micro-unit), booked as a
+  `refund` entry with a `refund_requested` notice (section 9.5),
+  granted automatically. **Self-serve only:** stage 3 refuses
+  `refund_share` above 0 on a `contract` segment (accounts leave at
+  renewal; SLA credits are v0.11).
 - **Delays are fixed parameters, not draws:** the lesson is the lag,
   and a fixed lag reads the same in every game.
 
@@ -572,7 +600,9 @@ whole tickets and mentions arrive.
 
 Per segment: kind, label, customers (accounts for `contract`), MRR,
 tickets; per account: label, users, contract value, term, renewal date,
-invoicing and payment terms; `social`; the notices above. **Hidden:**
+invoicing, payment terms and **outlook** (`on_track` or `at_risk` from
+its latest `renewal_upcoming` notice of the current term, absent before
+one; so the UI holds no rule); `social`; the notices above. **Hidden:**
 `S`, `P`, `G`, `R`, reputation, accumulators, delay lines, renewal
 probabilities (only the outlook hints at them), prospects not yet
 converted.
@@ -619,7 +649,9 @@ version reuses it to bring its theme in.
   (text), `offer` (text), `requirements` (text, optional),
   `answer_within` (1h–30d), `effects` (1 to 16).
 - **On firing,** an offer opens, its id the event's id (a background
-  occurrence `n`, counted from 1: `<id>-<n>`); notice `offer_received`
+  occurrence `n`, counted from 1: `<id>:<n>`, the colon being a
+  character no identifier contains, so it cannot collide with another
+  event's id); notice `offer_received`
   (info). **Opening an offer drops the speed to x1**, as a firing alert
   does, once: the batch of ticks stops at that tick and nothing holds
   the speed there. The `speed` message's reason is `offer`; the
@@ -665,8 +697,9 @@ version reuses it to bring its theme in.
   their versions as more effects or more unlockable entries.
 - **Availability is now game state that changes:** the scenario layer
   (v0.1 §13.3) starts from the file and is widened by unlock effects; it
-  is part of the state, its hash and the replay. `more_locked` keeps
-  its meaning against the current availability.
+  is part of the state, its hash and the replay (encoded only when the
+  scenario has an unlock effect, section 5). `more_locked` keeps its
+  meaning against the current availability.
 - The validator's references stage checks every effect's references
   (segments, boxes, sizes in the catalogue and their `for`, action
   kinds, a segment to activate declared `active: false` and activated
@@ -694,8 +727,10 @@ who try the service, and sign up by how it held up while they tried.
   on the segment's journeys at its per-customer rates. Visitors in the
   system = arrivals per minute × visit length in minutes. A large push
   is a flash crowd.
-- **Conversion, each minute, of that minute's arrivals:**
-  `q = clamp((X_s − min_apdex) / (adequacy − min_apdex), 0, 1)`;
+- **Conversion, each minute, of that minute's arrivals,** by the
+  Apdex the visitors met, `X_p = XE_p / E_p` (section 6.4; no
+  arrivals, nothing converts):
+  `q = clamp((X_p − min_apdex) / (adequacy − min_apdex), 0, 1)`;
   `arrivals · conversion · q` adds to an accumulator (starting at one
   half) and whole customers join the segment at the minute's end
   (notice `customers_won`, reason *from the marketing push*);
@@ -736,9 +771,17 @@ A scenario that uses none of this books exactly as v0.1 (v0.1 §9).
 ### 9.1 The daily batch
 
 Every day at 00:00 UTC, in the Queue phase's billing class, the engine
-books what falls due that day, in this order: v0.1's billing of the 1st
-(unchanged); subscription revenue of `anniversary` segments; invoice
-payments received; recurring expenses due that day by their schedule.
+first decides the renewals due at that instant (section 7.3) and
+issues the invoices that start then, then books what falls due that
+day, in this order: v0.1's billing of the 1st (unchanged); subscription
+revenue of `anniversary` segments; invoice payments received; recurring
+expenses due that day by their schedule.
+
+**The start instant belongs to before the game,** as in v0.1 (the first
+billing is the first 1st strictly after `start`): the first daily batch
+is the first 00:00 UTC strictly after `start`. Whatever falls due at
+`start` itself (an anniversary, an invoice payment, an expense) was
+settled before the game and is reflected in `starting_cash`.
 The cash checks (v0.1 §9.3) run once after the batch. Entries outside a
 batch (a refund, an offer's payment) are booked at their tick and
 checked at once. Bankruptcy can therefore happen on any day. A
@@ -754,7 +797,9 @@ A customer pays at sign-up, then on the same day each month (or year).
 | `annual_price` | 12 × `price_per_month` | with `year`: what a customer pays each year (an annual plan's discount is written here) |
 
 - **Customers are held in groups by billing day** (`month`: day of the
-  month 1–31; `year`: month and day), as counts. A day missing from a
+  month 1–31; `year`: month and day), as counts in a fixed array per
+  segment (31 entries for `month`; 366 for `year`, indexed by the day
+  of a leap year), iterated in index order; no map. A day missing from a
   month (the 31st, the 29th of February) bills on that month's last
   day.
 - **Sign-ups pay at the next daily batch,** the first period up front;
@@ -771,14 +816,20 @@ A customer pays at sign-up, then on the same day each month (or year).
 
 ### 9.3 Billing model `contract_invoice`
 
-Per account: an **invoice** is issued at the start of each invoicing
-period of the term (`annual`: the whole `contract_value`; `quarterly`:
-a quarter; `monthly`: a twelfth; rounded down to the micro-unit, the
-term's last invoice taking the remainder) and **paid
-`payment_terms_days` later**, at that day's batch, as an
-`invoice_payment` entry. Until paid it is a **receivable**, not cash.
-Invoices issued before `start` and paid on or after it are receivables
-at `start`. An account that does not renew still pays what it was
+Per account: the **term's total** is `contract_value · term_months / 12`,
+rounded down to the micro-unit. The term is cut into invoicing periods
+of 12, 3 or 1 months (`annual`, `quarterly`, `monthly`) from its
+start: `ceil(term_months / period)` periods, the last one shorter when
+the term is not a whole number of periods. An **invoice** is issued at
+the start of each period: a full period's invoice is `contract_value ·
+period / 12` rounded down, and the last invoice takes the remainder of
+the term's total (so a 14-month term invoiced annually has invoices of
+12 and 2 months' value). It is **paid at the first daily batch at or
+after its issue instant plus `payment_terms_days` days**, as an
+`invoice_payment` entry; since renewals and their invoices come before
+the batch (section 9.1), a net-0 invoice issued at 00:00 is paid that
+same day. Until paid it is a **receivable**, not cash. Invoices issued
+before `start` and paid strictly after it are receivables at `start`. An account that does not renew still pays what it was
 invoiced. No late payers.
 
 ### 9.4 Expense schedules: payroll
@@ -1029,7 +1080,8 @@ dependency check first.
 8 segments; 6 journeys per segment; 100 accounts per contract segment
 (including those offers add); 64 events; 1,000 background occurrences
 in all; 16 effects per offer; 32 objectives (including those offers
-add). The file's 1 MiB and depth 32 caps stay.
+add). The file's 1 MiB and depth 32 caps stay. Billing-day groups are
+fixed arrays (section 9.2), so their cost does not grow with customers.
 
 ### 15.3 Performance budget
 

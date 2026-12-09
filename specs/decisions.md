@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V21). "MS v0.3" is the
+V1–V25). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -422,3 +422,33 @@ V1–V21). "MS v0.3" is the
   `offers_open` figure (the player must think of it first); holding x1
   until answered (a hold the player did not ask for). Call V21. Now in:
   MS v0.3 §8.1; [opportunities-and-events.md](opportunities-and-events.md) §7.
+- **D220 (2026-12-09): contract invoices and refunds at the edges.** A
+  term's total is `contract_value · term_months / 12`; it is cut into
+  `ceil(term / period)` invoices, the last taking the remainder (no
+  multiple required). Refunds are self-serve only; an annual plan's
+  refund is `annual_price` / 12. Spec-writer's call under the owner's
+  delegation of this run (owner unavailable), on the master spec's
+  review. Rejected: requiring whole periods (offers would need it too).
+  Call V22. Now in: MS v0.3 §7.5, §9.3.
+- **D221 (2026-12-09): what the state encoding gains, and only when
+  present:** the next billing keeps its meaning (the next 1st); the
+  daily batch, the availability state and v0.3's other state are
+  encoded only when the scenario has them; billing-day groups are fixed
+  arrays; `n_b` counts active segments' classes. Spec-writer's call
+  under the owner's delegation of this run (owner unavailable), on the
+  review. Call V23. Now in: MS v0.3 §5, §6.3, §9.2.
+- **D222 (2026-12-09): a lost renewal's cause is *unhappy* when its
+  `R̄` is below the threshold, else *other*; each account shows its
+  latest outlook; push visitors count only in the flow and their own
+  conversion; background offer ids are `<id>:<n>`; a constraint is an
+  attached objective.** Spec-writer's call under the owner's delegation
+  of this run (owner unavailable), on the review. Rejected: always
+  *unhappy* (a draw against good odds is not the service's fault); a
+  validator rule on id collisions. Call V24. Now in: MS v0.3 §2, §6.4,
+  §7.3, §7.6, §8.1, §8.2.
+- **D223 (2026-12-09): day boundaries:** the start instant belongs to
+  before the game (the first daily batch is strictly after `start`);
+  renewals and their invoices come before the day's batch, and an
+  invoice is paid at the first batch at or after issue plus its terms.
+  Spec-writer's call under the owner's delegation of this run (owner
+  unavailable), on the review. Call V25. Now in: MS v0.3 §9.1, §9.3.

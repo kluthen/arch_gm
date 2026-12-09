@@ -165,6 +165,10 @@ year): the **billing date** is their own.
 
 ### 5.3 Billing model `contract_invoice`
 
+*Amended (D220, D223): the term's total, periods that do not divide
+the term, and the payment day are as the v0.3 master spec §9.3 states;
+it supersedes the paragraph below where they differ.*
+
 Per account ([customer-model.md](customer-model.md) §10): an **invoice**
 is issued at the start of each invoicing period of the term (`annual`:
 the whole `contract_value`; `quarterly`: a quarter; `monthly`: a

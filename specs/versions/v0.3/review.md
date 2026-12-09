@@ -44,6 +44,10 @@ the code, expensive after the first build waves.
 | V1 | **Scope:** the roadmap's whole v0.3 section; deferred: free-to-paid conversion, a sales pipeline, NPS, recovery actions, cohorts, late payers, hosting on day 3, batch journeys. **v0.3 does not wait for v0.2's open items** (G9, G10, G11, G13, H1, H2); a G11 reversal becomes a ruling then | waiting for them | low | spec D200, MS §2 |
 | V18 | **O5 closed:** v0.1's customer defaults stay; v0.3's playtests report what outages cost, checked at its release gate. The one playtest so far gave no evidence against them | recalibrating now (no evidence; breaks v0.1's golden replays) | low | spec D216, MS §18 item 9 |
 | V19 | **Personas unchanged,** one tension added (a renewal decided by a draw); **v0.2's access model stands** (no new kind of user or permission; answering an offer is a player action) | a new access model | low | spec D217, personas §6, MS §3, §16 |
+| V22 | **Contract invoices when the term is not whole periods:** the term's total is `contract_value · term_months / 12`, cut into `ceil(term / period)` invoices, the last taking the remainder. **Refunds self-serve only;** an annual plan's refund is a twelfth of its price. (On the master spec's review) | requiring terms in whole invoicing periods | low | spec D220, MS §7.5, §9.3 |
+| V23 | **State encoding:** the next billing keeps meaning the next 1st; the daily batch, availability and every v0.3 state encoded only when the scenario has them; billing-day groups as fixed arrays. (On the review) | — | low | spec D221, MS §5, §9.2 |
+| V24 | **A lost renewal counts as *unhappy* when the term went below the threshold, else *other reasons*;** each account shows its latest outlook; push visitors load the service but do not count as customers' experience; background offer ids `<id>:<n>`; the roadmap's "constraint" is an attached objective. (On the review) | always *unhappy*; a validator rule against id collisions | low | spec D222, MS §2, §6.4, §7.3, §7.6, §8.1 |
+| V25 | **Day boundaries:** what falls due at the start instant was settled before the game; renewals and their invoices come before the day's batch; an invoice is paid at the first batch at or after its terms. (On the review) | — | low | spec D223, MS §9.1, §9.3 |
 | V20 | **The UI's v0.3 additions,** designed by ux-writer before any build chunk, through the same rule-free client | — | low | spec D218, MS §14 |
 
 ## 2. Where the spec departs from `docs/`
@@ -56,6 +60,11 @@ the code, expensive after the first build waves.
   recovery actions and free-to-paid conversion are not taken (V5, V6,
   V8, V1).
 - The time model's cloud charge on day 3 is not taken (V14).
+- **A contract segment's support tickets arrive after 10 minutes by
+  default**, not the roadmap's 15–60 minutes: the research gives about
+  10 minutes for business customers, who have a support contract and a
+  named contact; self-serve keeps 30 minutes, inside the roadmap's
+  range (V9).
 - The extension points' newcomer cohorts and churned-customer pool are
   not taken (V11).
 
