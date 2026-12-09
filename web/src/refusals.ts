@@ -1,0 +1,186 @@
+// A refusal in words (module_ui_words; flows/connection, Refusals in
+// Words): the server's error, and what the refused request concerned when
+// the words depend on it, turned into the words to show. This module
+// decides words only: where they are shown, and any read that follows a
+// refusal, are the screen's; nothing here resends a request.
+// @spec-link [[module_ui_words]]
+// @spec-link [[rule_ui_shows_refusals_in_words]]
+import { fill, messages, type MessageValues } from "./messages";
+
+/**
+ * What the words are made from: the client's ApiError has this shape (its
+ * code and path are absent when the answer carried none).
+ */
+export interface RefusedRequest {
+  readonly code?: string | undefined;
+  readonly message: string;
+  readonly path?: string | undefined;
+}
+
+/**
+ * What the refused request was, where the words depend on it.
+ * - create: creating a game (the briefing's start).
+ * - join-game: the game screen's Join game, refused while watching.
+ * - box-action: a box's action (needs box, the box's label).
+ * - alert-action: an alert rule's Acknowledge or Delete (needs rule).
+ * Any other request needs no op.
+ */
+export type RefusalOp = "create" | "join-game" | "box-action" | "alert-action";
+
+export interface RefusalContext {
+  readonly op?: RefusalOp;
+  /** The game's id, for no_such_game. */
+  readonly game?: string;
+  /** The box's label, for already_pending on a box action. */
+  readonly box?: string;
+  /** The rule's id, for already_pending, rule_exists and no_such_rule. */
+  readonly rule?: string;
+  /** The observable the rule form named, for unknown_observable. */
+  readonly observable?: string;
+  /** The rules endpoint's limit, for too_many_rules. */
+  readonly limit?: number;
+}
+
+/**
+ * The refusal to show.
+ * - words: a .field-error line next to the control that caused it; for an
+ *   unknown refusal, codeText follows it in .data.
+ * - held: the held explanation opens; text is the line under the speed
+ *   group when there is no alert to list.
+ * - game-left: not worded; the game screen goes to its Game left state.
+ * - wrong-address: the whole app gives way to the Wrong address page.
+ */
+export type Refusal =
+  | { readonly kind: "words"; readonly text: string; readonly codeText?: string }
+  | { readonly kind: "held"; readonly text: string }
+  | { readonly kind: "game-left" }
+  | { readonly kind: "wrong-address" };
+
+type Wording = (refused: RefusedRequest, context: RefusalContext) => Refusal;
+
+function words(text: string): Refusal {
+  return { kind: "words", text };
+}
+
+/** The words with the context's values; the unknown refusal's without them. */
+function withValues(
+  template: string,
+  values: MessageValues | undefined,
+  refused: RefusedRequest,
+): Refusal {
+  return values === undefined ? unknownRefusal(refused) : words(fill(template, values));
+}
+
+/** The unknown refusal: the server's own message, then its code if any. */
+export function unknownRefusal(refused: RefusedRequest): Refusal {
+  const text = fill(messages.refusals.unknown, { message: refused.message });
+  if (refused.code === undefined || refused.code === "") {
+    return { kind: "words", text };
+  }
+  return {
+    kind: "words",
+    text,
+    codeText: fill(messages.refusals.unknownCode, { code: refused.code }),
+  };
+}
+
+const m = messages.refusals;
+
+/**
+ * The wording of every code of the API's error list (schema/api-v1's
+ * error code enum): its own words, or the unknown refusal's where the
+ * design says so.
+ */
+export const wordings: Readonly<Record<string, Wording>> = {
+  action_unavailable: () => words(m.actionUnavailable),
+  invalid_params: (refused) => {
+    switch (refused.path) {
+      case "until":
+        return words(m.invalidParamsUntil);
+      case "rule":
+        return words(fill(m.invalidParamsRule, { message: refused.message }));
+      case "scenario":
+        return words(m.invalidParamsScenario);
+      default:
+        return words(fill(m.invalidParamsSettings, { message: refused.message }));
+    }
+  },
+  already_pending: (refused, context) => {
+    if (context.op === "box-action") {
+      return withValues(
+        m.alreadyPendingBox,
+        context.box === undefined ? undefined : { box: context.box },
+        refused,
+      );
+    }
+    if (context.op === "alert-action") {
+      return withValues(
+        m.alreadyPendingRule,
+        context.rule === undefined ? undefined : { rule: context.rule },
+        refused,
+      );
+    }
+    return unknownRefusal(refused);
+  },
+  too_large: () => words(m.tooLarge),
+  invalid_request: (refused) => words(fill(m.invalidRequest, { message: refused.message })),
+  speed_held: () => ({ kind: "held", text: m.speedHeld }),
+  invalid_speed: (refused) => words(fill(m.invalidSpeed, { message: refused.message })),
+  not_joined: () => words(m.notJoined),
+  already_joined: (_refused, context) =>
+    words(context.op === "join-game" ? m.joinedFirst : m.alreadyJoined),
+  game_ended: () => words(m.gameEnded),
+  forbidden_origin: () => ({ kind: "wrong-address" }),
+  no_such_lease: () => ({ kind: "game-left" }),
+  invalid_condition: (refused) => words(fill(m.invalidCondition, { message: refused.message })),
+  unknown_observable: (refused, context) =>
+    withValues(
+      m.unknownObservable,
+      context.observable === undefined ? undefined : { observable: context.observable },
+      refused,
+    ),
+  rule_exists: (refused, context) =>
+    withValues(
+      m.ruleExists,
+      context.rule === undefined ? undefined : { rule: context.rule },
+      refused,
+    ),
+  too_many_rules: (refused, context) =>
+    withValues(
+      m.tooManyRules,
+      context.limit === undefined ? undefined : { limit: context.limit },
+      refused,
+    ),
+  no_such_rule: (refused, context) =>
+    withValues(
+      m.noSuchRule,
+      context.rule === undefined ? undefined : { rule: context.rule },
+      refused,
+    ),
+  not_firing: () => words(m.notFiring),
+  no_such_game: (refused, context) =>
+    withValues(
+      m.noSuchGame,
+      context.game === undefined ? undefined : { game: context.game },
+      refused,
+    ),
+  internal_error: (refused, context) =>
+    context.op === "create" ? words(m.scenarioNotLoaded) : unknownRefusal(refused),
+  shutting_down: () => words(m.shuttingDown),
+  // Codes the UI never meets: they answer requests it does not make, or a
+  // server it is not served by.
+  view_forbidden: unknownRefusal,
+  author_only: unknownRefusal,
+  playtest_limit: unknownRefusal,
+};
+
+/**
+ * The words for a refusal. An unknown code, or an error with no code, gets
+ * the unknown refusal's words; so do words that need a value the context
+ * does not give.
+ */
+export function refusalWords(refused: RefusedRequest, context: RefusalContext = {}): Refusal {
+  const code = refused.code;
+  const wording = code === undefined || !Object.hasOwn(wordings, code) ? undefined : wordings[code];
+  return wording === undefined ? unknownRefusal(refused) : wording(refused, context);
+}
