@@ -670,3 +670,19 @@ and merged branches removed.
 - **Clock fix merged (coding-executor, 8bb557d, merge 600fd6a):** "+n" on
   `clock-more`; the top bar's fit check back at 1920×1080, the clock inside
   `--topbar-h` in all six cases; `speed.spec.ts` 9/9 on Chromium.
+- **Chunk 12 merged** (coding-leader, 2558e28, merge 1c13cd9): every Done
+  when holds but M2, left for the gate (layout.test 13, notices.test 14,
+  map.spec on Chromium with axe and CSP, and on Firefox once). Deviations:
+  - a box's (and segment's) words, gauges and progress sit in an
+    `aria-hidden` sibling of the `role=button` group, to pass axe's
+    label-in-name with the design's names: to ux-writer to record;
+  - a new test scenario `testdata/scenarios/ui/ui-crash/` (ui-quiet with
+    a manual crash at 00:02) and the harness's listing at five: to
+    spec-writer to note in the plan;
+  - values filled from tokens and the specimen (arrow size, grid dots,
+    map key padding).
+  - Selection contract passed to chunk 13 (BoxTab reads
+    `model.selectedBox`).
+  - Figures: 2 agents, 287 tool calls, 51.7M tokens in / 239k out, max
+    context 348k (over 300k: two E2E browsers, five components), $23.23.
+- **Chunk 14 dispatched** (κ = 2, beside 13).

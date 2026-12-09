@@ -995,7 +995,7 @@ Record: 3d638d5 (11a), 6e38156 (11b), merge 04fbe98. Differs: the store reads th
 
 ### Chunk 12 — The map and the notices strip
 
-Status: in progress
+Status: merged (w3, 1c13cd9)
 Wave: 3
 Depends on: 6, 9, 11
 Architecture capture: none (W3-a).
@@ -1048,6 +1048,8 @@ Architecture capture: none (W3-a).
   key; 12b selection, the marks of firing rules, the notices strip and
   the E2E spec.
 
+Record: 2558e28, merge 1c13cd9. Differs: a box's and a segment's words, gauges and progress drawn in an `aria-hidden` sibling of the `role=button` group (axe's label-in-name), to ux-writer; a new test scenario `testdata/scenarios/ui/ui-crash/` and the harness's listing at five, to spec-writer (wave log).
+
 ### Chunk 13 — Box details and actions
 
 Status: in progress
@@ -1089,7 +1091,7 @@ Architecture capture: none (W3-a).
 
 ### Chunk 14 — Costs, customers and cash
 
-Status: planned
+Status: in progress
 Wave: 3
 Depends on: 6, 8, 9, 11
 Architecture capture: none (W3-a).
