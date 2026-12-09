@@ -1181,3 +1181,11 @@ oversized save `too_large` path `save`, as built), D156 (`target` stays
 required in the schema, a missing one refused as an empty one); calls
 L103–L108. Neither D153 nor D154 changes `rule_playtester_plays_blind`:
 no owner sign-off needed. Chunk 27 dispatched.
+
+**Chunk 27 merged** (e1f209d; d29f81c). Every Done when item met with a
+named test (`TestCatalogPrintsTheCommittedReferences`,
+`TestPlayerReferenceSectionsAndWhatItLeavesOut`,
+`TestPlayerOnlyRefusesCatalogAtEitherAudience`); `make generate` clean;
+CI's `generated` job covers `.claude/skills/` as it is. Figures: 1 agents, 37 tool calls, 3.7M tokens in / 37k out, max context 137k, $2.04 at API prices.
+For the sync: the seventh table column (Meaning) against W8-a's six;
+`module_registry` gains the registration order.

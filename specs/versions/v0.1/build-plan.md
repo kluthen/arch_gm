@@ -2332,7 +2332,12 @@ settings file. Uses W7-a's `serve --playtest` flags.
 
 ### Chunk 27 — The generated catalogue and references
 
-Status: in progress
+Status: merged (w8, e1f209d)
+Record: d29f81c, merge e1f209d. Beyond the Files line: a registration
+order in `internal/registry/registry.go` (`Registered()`), W8-a's
+"registration order" needing it; the catalogue's parameter table has a
+seventh column, Meaning (`Param.Doc`); the command table reaches
+`catalog` through `env.commands` (an init cycle otherwise).
 Wave: 8
 Depends on: 10, 24, 25
 Architecture capture: W8-a: the generated references' layout (the
