@@ -19,8 +19,8 @@ This one is simulated.
 
 ## Status
 
-**v0.1 is built and through its release gate** (2026-12-09); the
-owner's end review is pending. v0.1 is the headless foundation, with
+**v0.1 is released** (2026-12-09): built, through its release gate
+and the owner's end review. v0.2 is in preparation. v0.1 is the headless foundation, with
 no UI yet: the engine, the live server and its command-line client,
 the scenario format and its validator, the game master, the
 playtester, the first scenario (`scenarios/first-server/`) and the
@@ -75,7 +75,8 @@ On the host, through `make` (every target checks the toolchain first):
 - [specs/README.md](specs/README.md): the specification's index; the
   [v0.1 master spec](specs/versions/v0.1/master-spec.md) is
   authoritative, and the calls made in the owner's stead are in
-  [review.md](specs/versions/v0.1/review.md), for the end review.
+  [review.md](specs/archive/v0.1/review.md), accepted at the end
+  review.
 - [docs/lexicon.md](docs/lexicon.md): the project's words, industry
   terms wherever the trade has one.
 - [docs/roadmap.md](docs/roadmap.md): v0.1 to v1.0 and the online stage

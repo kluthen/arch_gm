@@ -1588,3 +1588,39 @@ names x1000 as the top speed: out of this gate's scope, for the release
 sync or v0.2. The documentalist's release sync comes next.
 
 Open gates: G6.
+
+## Release end (2026-12-09)
+
+**Last test gaps** (db7a806): test links for
+`rule_speed_never_changes_the_game` and `rule_tick_is_one_game_second`;
+`TestNoticeNeverChangesTheSpeed` for `rule_notices_are_not_alerts`.
+README brought up to date (9a5653c).
+
+**G6, the owner's end review** (2026-12-09): "globally agreed, i'll
+trust the playtester not to attempt escaping. v0.1 lay the groundwork,
+kinks will be worked out later, that's ok. and no agent skill script
+and docker files don't carry atd links. you may promote. upgrade go,
+merge and push." Recorded by spec-writer (243977f, plan v26): D171 (G6
+cleared, every call L1–L120 and D128–D170 accepted), D172 (the
+playtester's isolation is by construction and trust, not a security
+boundary; both proposed wordings), D173 (no ATD links in agent, skill,
+script or Dockerfile files), D174 (promotion authorised). "Upgrade go":
+go1.27.5 is the newest release (go.dev, prereleases included), already
+pinned; nothing to do.
+
+**Promotion** (documentalist, 5619f08): every atom STABLE, 160 BUSINESS
+and 57 ARCHITECTURE; the two wordings applied and checked against the
+code; `contract_arch_gm` STABLE 0.1.1 (one PATCH line: the engine's
+internal structure is not guaranteed). For v0.2: the contract does not
+classify the ARCHITECTURE atoms (API and SPECIFICATION atoms count as
+surface by default); a PATCH line saying they are internal would settle
+it, for the owner.
+
+**Archive** (spec-writer, 7bc6fbb): review registers, D1–D167 and O1–O2
+moved to `specs/archive/v0.1/` with a "where it now lives" table; D175
+records it. Carried to v0.2: D168 (the launcher records the playtest's
+cost), O4, O8, the Origin check, the release notes' known limits.
+`v0.2-prep` already settles O4, O8 and personas; at its merge, keep only
+its own entries in `decisions.md`.
+
+v0.1 merged into `main` and pushed. Branches left: `v0.2-prep`.
