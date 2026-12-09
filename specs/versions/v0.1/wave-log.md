@@ -1072,3 +1072,15 @@ uncounted in `real_time` and `speeds` (end not logged, D139); and, for
 chunk 29, the unverified `--setting-sources ""` and whether a session
 under the repo reads its `CLAUDE.md` (blind play). Chunk 26 confirmed
 chunk 25's gap 1 by hand against `serve --playtest`.
+
+**Wave 7's fix** (spec-writer 84f1d31, plan v20: D146–D150, calls
+L98–L102; coding-executor): D146 a playtest server reads `POST /v1/games
+{}` as its own scenario (d741d4a); D149 the launcher writes
+`sandbox/briefing.md` from `scenario.yaml` (09ac2d7); D150 the live log
+records the game's end, event `end` (f188686). D147 (local times in
+`game state` only) and D148 (chunk 24's codes, both deadlines lifted,
+`forbidden_for_player` the command line's own code) needed no code.
+Chunk 29 gains the probe-session checks (`--setting-sources ""`, no
+`CLAUDE.md` or memory in a session under the repo) and the plugin skill
+names. M4b had no harness: a coding-executor writes one, env-gated as
+M4a's.
