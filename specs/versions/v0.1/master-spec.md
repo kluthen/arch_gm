@@ -2865,7 +2865,9 @@ The playtester sees what a player sees and nothing more:
   same machine, and an agent that ignored its permissions could read the
   saves there. The model is an honest agent kept on the player's
   interface by its instructions, its permissions and the server; the
-  report records that it played blind.
+  report records that it played blind. This isolation holds by
+  construction and by trust, and is not a security boundary: the owner
+  trusts the playtester not to try to escape it.
 
 Who runs it: the owner, or the GM through the launcher after
 validation. Playtests are per scenario, at publication, never in CI: they cost time and money.

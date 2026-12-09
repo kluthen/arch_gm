@@ -736,3 +736,25 @@ authoritative.
   server reaches (CVE-2026-97048, CVE-2026-97050); fixing beats asking
   the owner to accept a risk. Call L120. Now in: MS §5.3, §5.5–§5.7;
   plan v25 (G8's pins, wave 9's end fix).
+- **D171 (2026-12-09): G6 cleared: the owner accepts every delegated
+  call (review.md §7, §8: L1–L120) and the rulings D128–D170 as built,**
+  D166 (a no-data rule waits for the first minute) and D168 (the
+  playtest's cost an estimate in v0.1, recorded by the launcher in v0.2)
+  included; kinks go to v0.2. The owner's end review, in their words:
+  "globally agreed … v0.1 lay the groundwork, kinks will be worked out
+  later". Now in: review.md §8; plan v26, G6.
+- **D172 (2026-12-09): the playtester's isolation is by construction and
+  trust, not a security boundary; the owner trusts the playtester not to
+  try to escape.** `rule_playtester_plays_blind` takes the proposed
+  wording (nothing reaches the session beyond what the launcher hands it)
+  and says so; `rule_player_only_mode` takes its proposed wording
+  (without `ARCHGM_SERVER` a player command is refused, never sent to
+  the default address; `forbidden_for_player` is the command line's own
+  code). G6. Now in: MS §16.3 ("Playing blind"), §14.5.
+- **D173 (2026-12-09): agent, skill, script and Dockerfile files carry no
+  ATD links;** `@spec-link` / `@test-link` go in Go code, and the
+  business intent those files serve stays in the atoms. The owner, G6.
+  A process rule with no spec section: this entry is its home.
+- **D174 (2026-12-09): the owner authorises promoting v0.1's atoms to
+  STABLE, and `contract_arch_gm` with them** (the documentalist's
+  release work). The owner, G6: "you may promote".

@@ -2,6 +2,7 @@
 
 Status: for the owner, 2026-12-07; rulings applied in the revision of
 2026-12-08 (§7). Items the rulings superseded are marked, not deleted.
+Closed 2026-12-09 by the owner's end review (G6, spec D171–D174).
 
 The v0.1 spec was written under your delegation ("use best judgement and
 proceed; keep track of the questions and recommendations"). This page
@@ -597,6 +598,8 @@ scenario's notes say so.
 ## 8. Calls made during the delegated preparation
 
 Logged for the owner's end review (delegation of 2026-12-08, §6).
+**Accepted at G6 (2026-12-09):** every call of §7 and of this table
+(L1–L120), as built (spec D171).
 
 | # | Call | Reversal | Why |
 |---|---|---|---|
