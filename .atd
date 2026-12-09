@@ -38,23 +38,9 @@
     "models": {
       "deepseek-r1:7b": {
         "tasks": [
-          "code_analysis",
-          "text_analysis",
-          "text_generation"
+          "text_analysis"
         ],
-        "priority": 40
-      },
-      "llama3.1:8b": {
-        "tasks": [
-          "*"
-        ],
-        "priority": 20
-      },
-      "llama3.2": {
-        "tasks": [
-          "*"
-        ],
-        "priority": 10
+        "priority": 60
       },
       "nomic-embed-text": {
         "tasks": [
@@ -64,12 +50,14 @@
       },
       "qwen2.5-coder:14b": {
         "tasks": [
-          "code_analysis"
+          "code_analysis",
+          "text_analysis",
+          "text_generation"
         ],
         "priority": 50
       }
     },
-    "fallback_model": "llama3.2",
+    "fallback_model": "qwen2.5-coder:14b",
     "generate_timeout_ms": 120000
   },
   "webui": {
