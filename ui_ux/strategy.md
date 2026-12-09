@@ -2,7 +2,7 @@
 
 > **Changes since v0.2**
 > - *New:* what v0.3 must make visible ([Problem Alignment](#problem-alignment): v0.3, customers and business)
-> - *New:* deadlines in game time ([Context of Use](#context-of-use): Offers at speed (U1))
+> - *New:* deadlines in game time ([Context of Use](#context-of-use): Offers at speed)
 > - *New:* offers are the game's and wait for an answer ([Mental Models](#mental-models): An offer asks)
 > - *New:* the v0.3 trade-offs ([Trade-off Analysis](#trade-off-analysis): Offers in a tab; Cash timing beside cash; Several segments fan in)
 > - *New:* the Estimate and Open offer states ([Edge-case Mapping](#edge-case-mapping): Estimate; Open offer)
@@ -118,8 +118,8 @@ Each persona's context of use, and what it forces on the design:
 - **The teacher talks over the game, sometimes away from the keyboard
   (U2).** Consequence: nothing important animates for attention beyond a
   few seconds, and the screen stays readable when nobody touches it.
-- **[v0.3 new]** **Offers at speed (U1).** An offer's deadline is game
-  time: three days pass in 26 seconds at x10,000. Consequence: the
+- **[v0.3 new]** **Offers at speed.** For U1, an offer's deadline is
+  game time: three days pass in 26 seconds at x10,000. Consequence: the
   offer's arrival drops the speed to x1 once (the server's rule) and
   the Offers tab keeps a badge while an offer is open; the deadline is
   shown as an instant and as the time left, both following the clock.

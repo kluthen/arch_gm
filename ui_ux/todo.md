@@ -18,10 +18,11 @@ Read this first. Then [open-questions.md](open-questions.md).
   changes becomes a new decision: applied at the root, and to
   `versions/v0.2/` only as a recorded correction if v0.2 itself ships
   the change.
-- **v0.3's design: not started.** v0.3 is "Customers and business, in
-  depth" ([docs/roadmap.md](../docs/roadmap.md)): segments, journeys,
-  contracts, delayed signals, opportunities, marketing pushes. It waits
-  on its spec.
+- **v0.3's design: in progress, under the owner's delegation**
+  (2026-12-09, branch `v0.3-prep`). Strategy, tokens and motion done;
+  the delegated calls are D110 to D124 (questions Q26 to Q40, closed by
+  delegation); the Tier 3 write-up and the specimens follow; then
+  ux-critic's validation.
 
 ## Complete
 
@@ -33,17 +34,15 @@ Read this first. Then [open-questions.md](open-questions.md).
 
 1. When G11 closes: apply any call the owner changes, then archive
    D83 to D108 (`archive/`, skill milestone-archive).
-2. v0.3's design work, at the root, once its spec settles behaviour and
-   personas: marked against `versions/v0.2/` (change blocks,
-   `[v0.3 new]` / `[v0.3 changed]` tags) from the first edit. A design
-   fix v0.2 itself still needs goes to the root and, as a recorded
-   correction, to `versions/v0.2/`.
+2. v0.3: finish the Tier 3 units below, the specimens, and ux-critic's
+   validation until ALIGNED; then the owner's end review of D110 to D124
+   and of the specimens. When v0.3's design is approved, freeze it in
+   `versions/v0.3/`.
 3. Before v0.6 / v0.7: the strategy's Growth Ahead section.
 
 ## Tier 3 Progress
 
-All units are v0.2's, as frozen; v0.3 adds rows as its flows and
-screens are designed.
+v0.2's units are as frozen; v0.3's rows say where each unit stands.
 
 | Unit | State |
 |---|---|
@@ -51,3 +50,8 @@ screens are designed.
 | screens/box-details, screens/costs, screens/customers-and-cash, flows/act-on-a-box | written, validated |
 | screens/alert-rules, screens/glossary, flows/alerts | written, validated |
 | screens/home, screens/briefing, screens/result, flows/home-to-game, flows/game-end | written, validated |
+| **v0.3:** flows/offers, screens/offers, flows/control-speed (offer reason) | being written |
+| **v0.3:** screens/customers-and-cash, screens/costs, screens/alert-rules | being written |
+| **v0.3:** screens/game, screens/box-details | being written |
+| **v0.3:** screens/briefing, screens/result, screens/glossary | being written |
+| **v0.3:** specimens/ | to do |
