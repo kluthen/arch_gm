@@ -297,7 +297,6 @@ export const messages = {
     ledgerEmpty:
       "No money has moved yet. Revenue, hosting and expenses are entered at each billing.",
     ledgerNotLoaded: "Could not load the ledger.",
-    reconnecting: "Reconnecting…",
   },
 
   // The Customers tab (screens/customers-and-cash).
@@ -453,6 +452,10 @@ export const messages = {
   // Skeleton frames' late line (ui_common.css 2, .loading-line).
   loading: "Loading…",
   tryAgain: "Try again",
+  // A failed part's Try again while a connection is on its way (screens/game,
+  // A Failed Part's Try Again).
+  connecting: "Connecting…",
+  reconnecting: "Reconnecting…",
 
   // The page for a path no route matches (flows/home-to-game, Opening the
   // UI: Page not found).
@@ -516,7 +519,6 @@ export const messages = {
     loading: "Loading…",
     error: "Could not load the {subject} history.",
     tryAgain: "Try again",
-    reconnecting: "Reconnecting…",
     empty: "No history yet: the first minute is recorded at {time}.",
   },
 
@@ -644,7 +646,6 @@ export const messages = {
     newRule: "New rule",
     limitNote: "{limit} of {limit} rules: delete one to set another.",
     reconnecting: "Reconnecting…",
-    connecting: "Connecting…",
     keyBefore: "An ",
     keyAlert: "alert",
     keyIs: " is ● ",

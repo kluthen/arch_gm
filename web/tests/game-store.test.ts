@@ -608,6 +608,125 @@ describe("the game store's rules", () => {
   });
 });
 
+// A failed part's Try again (screens/game, A Failed Part's Try Again): with
+// no connection to come, the store reads the part once, with no stream; an
+// answer still in flight when Join again opens a connection is ignored.
+describe("a failed part's read with no connection", () => {
+  /** A store refused its lease at opening, so the game shows as left (running) or ended. */
+  function refusedStore(status: "running" | "ended") {
+    const server = new GoldenServer(golden("resize"));
+    const calls = { getActions: 0, getLedger: 0 };
+    /** The answers the actions reads wait for, in order; none: answered at once. */
+    const held: ((a: Actions) => void)[] = [];
+    let holdActions = false;
+    const reads: GameReads = {
+      getGame: async () => ({ ...(await server.getGame()), status }),
+      getAlerts: () => server.getAlerts(),
+      getActions: async () => {
+        calls.getActions++;
+        if (!holdActions) return server.getActions();
+        return new Promise<Actions>((done) => held.push(done));
+      },
+      getNotices: (id, since) => server.getNotices(id, since),
+      getAlertLog: (id, since) => server.getAlertLog(id, since),
+      getLedger: (id, since) => (calls.getLedger++, server.getLedger(id, since)),
+    };
+    const store = new GameStore("g1", {
+      reads,
+      follow: {
+        open: async (_id, lease) =>
+          lease === "00ff"
+            ? { outcome: "refused", error: new ApiError(409, "no_such_lease", "") }
+            : server.open(),
+      },
+      lease: () => "00ff",
+      forget: () => {},
+    });
+    return { store, calls, held, hold: () => (holdActions = true) };
+  }
+
+  it("reads once in Game left", async () => {
+    const { store, calls } = refusedStore("running");
+    store.start();
+    await settle();
+    expect(store.model.connection).toBe("left");
+    store.reread("ledger");
+    await settle();
+    expect(calls.getLedger).toBe(1);
+    expect(store.model.parts.ledger.status).toBe("loaded");
+  });
+
+  it("reads once in an ended game", async () => {
+    const { store, calls } = refusedStore("ended");
+    store.start();
+    await settle();
+    expect(store.model.connection).toBe("ended");
+    store.reread("actions");
+    await settle();
+    expect(calls.getActions).toBe(1);
+    expect(store.model.parts.actions.status).toBe("loaded");
+  });
+
+  it("reads nothing while a connection is on its way", async () => {
+    const server = new GoldenServer(golden("resize"));
+    const { reads, calls } = counted(server, () => "running");
+    const store = new GameStore("g1", {
+      reads,
+      follow: { open: () => new Promise<StreamAttempt>(() => {}) },
+      lease: () => null,
+      forget: () => {},
+    });
+    store.start();
+    await settle();
+    expect(store.model.connection).toBe("connecting");
+    store.reread("actions");
+    await settle();
+    expect(calls.getActions).toBe(0);
+  });
+
+  it("ignores an answer still in flight when Join again opens a connection", async () => {
+    const { store, calls, held, hold } = refusedStore("running");
+    store.start();
+    await settle();
+    expect(store.model.connection).toBe("left");
+    hold();
+    store.reread("actions");
+    await settle();
+    expect(calls.getActions).toBe(1);
+    store.play("ab12");
+    await settle();
+    expect(calls.getActions).toBe(2);
+    const fresh: Actions = { api: 1, tick: 9, actions: [], more_locked: false };
+    held[1]!(fresh);
+    await settle();
+    expect(store.model.connection).toBe("connected");
+    expect(store.model.actions).toEqual(fresh);
+    // The Game left read answers late: ignored.
+    held[0]!({ api: 1, tick: 1, actions: [], more_locked: true });
+    await settle();
+    expect(store.model.actions).toEqual(fresh);
+    expect(store.model.parts.actions.status).toBe("loaded");
+  });
+
+  it("reads the state again after a failed opening read, whatever the connection", async () => {
+    const server = new GoldenServer(golden("resize"));
+    const { reads, calls } = counted(server, () => "running");
+    const store = new GameStore("g1", {
+      reads,
+      follow: { open: () => new Promise<StreamAttempt>(() => {}) },
+      lease: () => null,
+      forget: () => {},
+    });
+    store.start();
+    await settle();
+    expect(store.model.connection).toBe("connecting");
+    store.readOpening();
+    await settle();
+    expect(calls.getGame).toBe(1);
+    expect(store.model.state).not.toBeNull();
+  });
+});
+
 describe("money", () => {
   it("is never computed outside format.ts", async () => {
     const eslint = new ESLint({ cwd: process.cwd() });

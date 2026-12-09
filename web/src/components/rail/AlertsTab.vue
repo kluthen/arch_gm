@@ -39,7 +39,7 @@ defineOptions({ name: "AlertsTab" });
 
 const a = messages.alerts;
 const screen = useGameScreen();
-const { model, store, mode, stale } = screen;
+const { model, store, mode, wait, stale } = screen;
 const tab = alertsTabState(store);
 const draft = tab.draft;
 const id = useId();
@@ -72,20 +72,6 @@ const acknowledgedFiring = (r: Rule) => r.state === "acknowledged" || r.acknowle
 
 // --- A failed read's Try again (screens/game, A Failed Part's Try Again) ----------
 
-/** The words a failed read's Try again waits with, or null when it reads. */
-const waitWords = computed<string | null>(() => {
-  if (mode.value === "ended") return null;
-  switch (model.connection) {
-    case "connecting":
-      return a.connecting;
-    case "reconnecting":
-    case "unreachable":
-      return a.reconnecting;
-    default:
-      return null;
-  }
-});
-
 const rulesFailed = computed(() => !loaded.value && model.parts.alerts.status === "failed");
 const rulesLoading = computed(() => !loaded.value && !rulesFailed.value);
 const rulesLate = useLateLoading(() => rulesLoading.value);
@@ -101,13 +87,13 @@ const logLate = useLateLoading(() => logLoading.value);
 /** The hint under a view's heading: the game's controls wait, or a failed read's Try again does. */
 function hintFor(failed: boolean): string | null {
   if (reconnecting.value) return a.reconnecting;
-  return failed ? waitWords.value : null;
+  return failed ? wait.value : null;
 }
 const rulesHint = computed(() => hintFor(rulesFailed.value));
 const logHint = computed(() => hintFor(logFailed.value));
 
 function retry(part: "alerts" | "alertLog"): void {
-  if (waitWords.value === null) store.reread(part);
+  if (wait.value === null) store.reread(part);
 }
 
 // --- Announcements ---------------------------------------------------------------
@@ -529,8 +515,8 @@ const logMore = computed(() => Math.min(LOG_PAGE, logAll.value.length - logShown
         <button
           type="button"
           class="btn btn-sm"
-          :aria-disabled="waitWords !== null ? 'true' : undefined"
-          :aria-describedby="waitWords !== null ? ids.hint : undefined"
+          :aria-disabled="wait !== null ? 'true' : undefined"
+          :aria-describedby="wait !== null ? ids.hint : undefined"
           @click="retry('alerts')"
         >
           {{ messages.tryAgain }}
@@ -646,8 +632,8 @@ const logMore = computed(() => Math.min(LOG_PAGE, logAll.value.length - logShown
         <button
           type="button"
           class="btn btn-sm"
-          :aria-disabled="waitWords !== null ? 'true' : undefined"
-          :aria-describedby="waitWords !== null ? ids.hint : undefined"
+          :aria-disabled="wait !== null ? 'true' : undefined"
+          :aria-describedby="wait !== null ? ids.hint : undefined"
           @click="retry('alertLog')"
         >
           {{ messages.tryAgain }}

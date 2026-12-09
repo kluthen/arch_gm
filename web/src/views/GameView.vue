@@ -20,10 +20,10 @@ import GameRail from "../components/Rail.vue";
 import TopBar from "../components/TopBar.vue";
 import {
   TABS,
-  connectionLive,
   controlsPresent,
   gameMode,
   gameScreenKey,
+  tryAgainWait,
   type Drawer,
   type GameScreen,
   type Tab,
@@ -46,7 +46,7 @@ const speed = new SpeedTracker(store);
 if (takeJoined(props.game)) speed.joined();
 const model = store.model;
 const mode = computed(() => gameMode(model));
-const live = computed(() => connectionLive(model));
+const wait = computed(() => tryAgainWait(model));
 
 // --- Drawers -------------------------------------------------------------------
 
@@ -188,7 +188,7 @@ const screen: GameScreen = {
   store,
   model,
   mode,
-  live,
+  wait,
   stale,
   speed,
   drawer,
@@ -274,12 +274,7 @@ onUnmounted(() => {
           </div>
           <p v-else-if="loadFailed" class="load-error">
             {{ g.notLoaded }}
-            <button
-              type="button"
-              class="btn"
-              :aria-disabled="live ? undefined : 'true'"
-              @click="live && store.reread('state')"
-            >
+            <button type="button" class="btn" @click="store.readOpening()">
               {{ messages.tryAgain }}
             </button>
             <a class="btn btn-quiet" href="/" @click="followLink($event, '/')">{{

@@ -267,6 +267,9 @@ export class GameStore {
   play(lease: string): void {
     this.follower.stop();
     this.connection = 0;
+    // A read made with no connection and still in flight is ignored: the
+    // new connection reads its part.
+    this.resetRuns();
     this.model.lease = lease;
     this.model.connection = "connecting";
     this.follower.start();
@@ -286,11 +289,33 @@ export class GameStore {
   /**
    * reread reads a part again on the current connection (Try again, or a
    * re-read a message calls for): its messages wait while the read is in
-   * flight, then apply or drop by the read's cut-off.
+   * flight, then apply or drop by the read's cut-off. With no connection,
+   * it reads once with no stream when none comes (Game left, an ended
+   * game), and nothing while one is on its way, since that one reads the
+   * part (screens/game, A Failed Part's Try Again).
    */
   reread(part: Part): void {
-    if (this.connection === 0) return;
+    if (this.connection === 0 && !this.noConnectionComes()) return;
     void this.read(part, this.connection);
+  }
+
+  /**
+   * readOpening reads the state again after the opening read failed: no
+   * connection waits for that read, whatever the connection's status.
+   */
+  readOpening(): void {
+    void this.read("state", this.connection);
+  }
+
+  /** No connection comes: the game was left, or has ended. */
+  private noConnectionComes(): boolean {
+    const m = this.model;
+    return (
+      m.connection === "left" ||
+      m.connection === "ended" ||
+      m.status === "ended" ||
+      m.state?.status === "ended"
+    );
   }
 
   // --- Connections ----------------------------------------------------

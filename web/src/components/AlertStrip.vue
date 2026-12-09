@@ -22,6 +22,7 @@ import { ApiError, Unreachable, requestError } from "../api/client";
 import { gameNames, observedWords, ruleWords } from "../condition";
 import { shortTime } from "../format";
 import { controlsPresent, useGameScreen } from "../gameScreen";
+import { useLostAck } from "../lostAck";
 import { fill, messages } from "../messages";
 import { fieldWords, type FieldWords } from "../refusals";
 import { showWrongAddress } from "../router";
@@ -61,6 +62,20 @@ const more = computed(() => firing.value.length - shown.value.length);
 /** Rules whose row fired while the screen is open: they enter with their attention. */
 const fresh = reactive(new Set<string>());
 const announcement = ref("");
+
+// A row counted in "+n more firing" has no attention, even once it comes
+// into view (screens/game, Alert Strip: More firing).
+watch(
+  () =>
+    firing.value
+      .slice(shown.value.length)
+      .filter((r) => fresh.has(r.rule))
+      .map((r) => r.rule),
+  (counted) => {
+    for (const rule of counted) fresh.delete(rule);
+  },
+  { flush: "sync" },
+);
 
 const unlisten = store.listen({
   message: (m) => {
@@ -104,6 +119,9 @@ function setAck(rule: string, el: unknown): void {
 }
 /** The rule whose Acknowledge was pressed: when its row leaves, focus moves on. */
 let acknowledged: string | null = null;
+const lose = useLostAck(store, (rule) => {
+  ackError.value = { rule, words: { text: messages.alerts.notSent } };
+});
 
 async function acknowledge(rule: string): Promise<void> {
   if (acking.value !== null || reconnecting.value) return;
@@ -115,7 +133,10 @@ async function acknowledge(rule: string): Promise<void> {
   } catch (err) {
     acknowledged = null;
     const error = requestError(err);
-    if (error instanceof Unreachable) return;
+    if (error instanceof Unreachable) {
+      lose(rule);
+      return;
+    }
     // Already explained: the row has left, the screen says what happened.
     if (!firing.value.some((r) => r.rule === rule)) return;
     const words =

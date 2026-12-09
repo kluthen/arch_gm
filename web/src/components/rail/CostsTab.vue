@@ -11,7 +11,7 @@
 // @spec-link [[ui_game_screen_regions]]
 import { computed, useId } from "vue";
 import { amount, gameInstant, rowTime } from "../../format";
-import { chartWaits, useGameScreen, type TabRequest } from "../../gameScreen";
+import { useGameScreen, type TabRequest } from "../../gameScreen";
 import { useLateLoading } from "../../loading";
 import { fill, messages } from "../../messages";
 import DataTable, { type DataColumn, type DataRow } from "../DataTable.vue";
@@ -27,15 +27,12 @@ defineOptions({ name: "CostsTab" });
 
 const c = messages.costs;
 const screen = useGameScreen();
-const { model, store, mode, live, stale } = screen;
+const { model, store, wait, stale } = screen;
 const id = useId();
 
 const state = computed(() => model.state);
 const currency = computed(() => state.value?.scenario.currency ?? "USD");
 const money = (decimal: string) => amount(decimal, currency.value);
-/** The connection is not live: a failed ledger's Try again is disabled. */
-const down = computed(() => !live.value);
-const chartWaiting = computed(() => chartWaits(mode.value, live.value));
 
 // --- The bill ---------------------------------------------------------------------
 
@@ -188,7 +185,7 @@ const ledgerRows = computed(() => ledgerLines.value.map((l) => l.row));
 const ledgerByKey = computed(() => new Map(ledgerLines.value.map((l) => [l.row.key, l])));
 
 function retryLedger(): void {
-  if (!down.value) store.reread("ledger");
+  if (wait.value === null) store.reread("ledger");
 }
 </script>
 
@@ -249,7 +246,7 @@ function retryLedger(): void {
         :start="state.start"
         :thresholds="unbilledThresholds"
         :stale="stale"
-        :reconnecting="chartWaiting"
+        :wait="wait"
       />
     </section>
 
@@ -262,13 +259,13 @@ function retryLedger(): void {
         <button
           type="button"
           class="btn btn-sm"
-          :aria-disabled="down ? 'true' : undefined"
-          :aria-describedby="down ? `${id}-reconnecting` : undefined"
+          :aria-disabled="wait !== null ? 'true' : undefined"
+          :aria-describedby="wait !== null ? `${id}-wait` : undefined"
           @click="retryLedger"
         >
           {{ messages.tryAgain }}
         </button>
-        <span v-if="down" :id="`${id}-reconnecting`" class="field-hint">{{ c.reconnecting }}</span>
+        <span v-if="wait !== null" :id="`${id}-wait`" class="field-hint">{{ wait }}</span>
       </p>
       <div v-else-if="ledgerLoading" class="stack" aria-busy="true">
         <div class="skeleton"></div>
