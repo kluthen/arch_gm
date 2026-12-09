@@ -1,0 +1,57 @@
+# v0.3 — Wave log
+
+The wave driver's record of v0.3's build: one entry per wave (start,
+preflight verdicts, chunks and their figures, the gate, the sync, the
+merge). Plan: [build-plan.md](build-plan.md). Authoritative for what
+happened; the plan holds what is to be built.
+
+The whole run is under the owner's delegation (owner unavailable): the
+driver takes the recommended option at every decision point, records it
+as a delegated call, and merges each gated wave into `main` (spec D186,
+kept for v0.3 by the plan's Workflow deltas). Nothing is pushed.
+
+## Preparation (2026-12-09 to 2026-12-10)
+
+- **Master spec** (spec-writer, `v0.3-prep`): drafts eb9946e, personas
+  f397f5d, master spec 03e4f7a, review register 8c77973; reviewer OKAY
+  with should-fix items, settled e6d6061 (D220–D223); documentalist's
+  vague points settled f351a9c (D224); the design's gaps a66a75d,
+  101b49f (D225), b6d2e9c (D226: v0.1's result names kept).
+- **Design set** (ux-writer): a46c64d…6267ede (ux D110–D125, specimens,
+  ux-critic ALIGNED round 3); G4 follow-up 8463ebf (ux D126–D130).
+- **Intent** (documentalist): ingestion 25ad00c (72 DRAFT atoms), D224
+  029a50a, D225–D226 2da5912. 24 STABLE business atoms need revisions
+  that wait for v0.2's G11; one more proposed (`rule_customers_not_won_tracked`,
+  resolved instead by D230 keeping `not_won` end-only). Contract: PATCH
+  0.1.3 at the release gate.
+- **Build plan:** v1 d279375; reviewer REJECT (the engine version
+  stamped in saves and reports; new observables in the golden streams;
+  the first-server check; same-file chunks); v2 1cd2a2d (D228–D230);
+  reviewer OKAY; v3 9f13470 (approved, D232); v4 788fc5d (D233: lost
+  accounts kept in the state; lexicon's *acquisition* = organic).
+- **G5:** `v0.3-prep` merged into `main` by the driver, d8cc3b9.
+
+## Wave 1 (started 2026-12-10)
+
+Branch `v0.3-w1`, cut from `main` at d8cc3b9. Chunks 1, 2, 3 (3 after
+1 and 2).
+
+- **Preflight** (documentalist, b06b2fa): chunks 1, 2, 3 all
+  PROCEED-WITH-SIGNOFF-PENDING (STABLE atoms awaiting v0.2's G11; their
+  drift at the sync is expected: `specification_state_encoding`;
+  `req_flow_model`, `api_flow_step`; `req_economy`,
+  `rule_customers_pay_in_advance`, `rule_tick_processing_order`,
+  `module_ledger`, `entity_ledger_entry`). Captures (DRAFT): W1-a
+  `specification_state_optional_sections` (presence read from the
+  scenario, sections after section 10 in registration order, no marker)
+  and `specification_flow_call_single_class`; W1-b
+  `specification_daily_batch_queue_entry` (the 1st's billing booked
+  inside the day's batch when one exists). D230's and D233's atom updates
+  applied; `req_player_view` no longer puts `not_won` in play. Three
+  capture calls are documentalist's under the delegation, for G6.
+- Plan corrections (captures and expected-drift atoms named on chunks
+  1–3's lines) sent to spec-writer before the first chunk.
+- ux-writer, in parallel on the wave branch: the design follow-up to
+  D233, for wave 5: done, 86c6712 (ux D131 labels of lost accounts from
+  the state, D130 retired, Q44 closed; ux D132 lost accounts listed apart
+  under "Lost", delegated; ux-critic ALIGNED round 1).
