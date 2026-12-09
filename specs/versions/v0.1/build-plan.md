@@ -2518,7 +2518,10 @@ Architecture capture: none.
 
 ### Chunk 30 — The first scenario, written by the game master
 
-Status: in progress
+Status: merged (w9, 38890f7)
+Record: 7b71c6e, merge 38890f7. One game master round ($1.18, 2 min
+47 s); valid with exactly the two expected warnings. A `nodata` alert
+set at tick 0 fires at once: sent to spec-writer before chunk 31.
 Wave: 9
 Depends on: 28, G5
 Architecture capture: W9: the scenario folder (§10.7) as the launcher

@@ -1359,3 +1359,16 @@ write and edit only `scenarios/first-server/`; Bash `bin/archgm`):
 Night crash unnoticed (0 customers lost), day crash felt and windowed
 (11 lost), idle run lost with 2 customers; warnings `resize_pointless`
 (cpu at most 22%) and `runway_longer_than_game` (8.6 months) only.
+
+**Chunk 30 merged** (38890f7; 7b71c6e). `archgm validate` passes:
+night crash unnoticed, day crash felt (windowed 09:00–15:00 local, 11
+customers lost), idle run lost; warnings `resize_pointless` and
+`runway_longer_than_game` only. The game master's values (6 weeks from
+Mon 8 Feb 2027, EUR) differ from §18.3's indicative ones, within its
+remit. Figures (chunk owner): 1 agents, 27 tool calls, 1.6M tokens in / 11k out, max context 71k, $0.86 at API prices. Sent to spec-writer before chunk 31:
+a `nodata` alert set at tick 0 fires at once (MS §14.3 evaluates at
+creation; no minute has closed), against the player reference's advice.
+Noted: in the game master's `-p` session, the user-level RTK hook
+rewrote `wc`/`cat` and broke the allow rules (it used Read instead);
+the playtester's session loads no user settings (probe), so it is not
+affected.
