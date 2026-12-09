@@ -47,17 +47,22 @@ const (
 
 // Summary is summary.json: a playtest's outcome, computed from the games'
 // saves and live logs, the number of games allowed and whether the launcher
-// ended the session at the time limit; nothing the agent wrote.
+// ended the session at the time limit; nothing the agent wrote. Beside the
+// outcome, it records the session's cost as Claude Code reported it.
 type Summary struct {
-	API               int        `json:"api"`
-	Scenario          string     `json:"scenario"`
-	GamesAllowed      int        `json:"games_allowed"`
-	TimeLimit         string     `json:"time_limit"`
-	CutByLimit        bool       `json:"cut_by_limit"`
-	Verdict           string     `json:"verdict"`
-	FirstGame         *FirstGame `json:"first_game"`
-	ReferenceSolution *Reference `json:"reference_solution"`
-	Games             []Game     `json:"games"`
+	API          int    `json:"api"`
+	Scenario     string `json:"scenario"`
+	GamesAllowed int    `json:"games_allowed"`
+	TimeLimit    string `json:"time_limit"`
+	CutByLimit   bool   `json:"cut_by_limit"`
+	// CostUSD is the session's cost as Claude Code reported it, its
+	// closing record's total_cost_usd as written; null when none came back.
+	// It sits beside the outcome and takes no part in it (spec D179).
+	CostUSD           *json.Number `json:"cost_usd"`
+	Verdict           string       `json:"verdict"`
+	FirstGame         *FirstGame   `json:"first_game"`
+	ReferenceSolution *Reference   `json:"reference_solution"`
+	Games             []Game       `json:"games"`
 }
 
 // FirstGame is game 1's outcome, reported apart: it was played blind.
@@ -158,6 +163,8 @@ type SummaryInput struct {
 	// CutByLimit is the launcher having ended the session at the time
 	// limit.
 	CutByLimit bool
+	// CostUSD is the session's reported cost, nil when none came back.
+	CostUSD *json.Number
 	// Games are the server's games in creation order.
 	Games []GameFiles
 }
@@ -167,7 +174,7 @@ type SummaryInput struct {
 // that replay.
 func Summarize(set *registry.Set, in SummaryInput) (*Summary, error) {
 	sum := &Summary{API: SummaryAPI, Scenario: in.Scenario, GamesAllowed: in.GamesAllowed,
-		TimeLimit: formatDuration(in.TimeLimit), CutByLimit: in.CutByLimit, Games: []Game{}}
+		TimeLimit: formatDuration(in.TimeLimit), CutByLimit: in.CutByLimit, CostUSD: in.CostUSD, Games: []Game{}}
 	lost := 0
 	for i, f := range in.Games {
 		g, err := summarizeGame(set, i+1, f, in.CutByLimit)

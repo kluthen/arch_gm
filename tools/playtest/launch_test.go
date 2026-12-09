@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -195,6 +196,72 @@ func TestSmokeRun(t *testing.T) {
 	}
 	if !strings.Contains(stdout.String(), "verdict inconclusive") {
 		t.Errorf("the verdict was not printed:\n%s", stdout.String())
+	}
+	// The session cut by the limit left no closing record: no cost.
+	if sum.CostUSD != nil || !strings.Contains(stdout.String(), "playtest: the session left no closing record: cost_usd is null\n") {
+		t.Errorf("cost_usd %v, launcher output:\n%s", sum.CostUSD, stdout.String())
+	}
+}
+
+// The session's command line is v0.1's with --output-format json added.
+func TestSessionCommand(t *testing.T) {
+	o := launchOptions{Root: "/repo", Archgm: "/repo/bin/archgm"}
+	l := layout{sandbox: "/tmp/sandbox", session: "/repo/.playtest/few-days-1/session"}
+	cmd := sessionCommand(o, l, "http://127.0.0.1:1")
+	want := []string{sessionProgram, "-p", openingPrompt,
+		"--output-format", "json",
+		"--agents", l.session + "/agents.json",
+		"--agent", agentName,
+		"--plugin-dir", l.session + "/plugin",
+		"--settings", "/repo/" + settingsFile,
+		"--setting-sources", "",
+		"--strict-mcp-config"}
+	if !slices.Equal(cmd.Args, want) {
+		t.Errorf("the session's arguments are\n%q, want\n%q", cmd.Args, want)
+	}
+}
+
+// The session's cost, from a stub's closing record, reaches summary.json
+// as given; with a record without the figure, or none, cost_usd is null and
+// the launcher says so.
+func TestSessionCost(t *testing.T) {
+	noise := `echo "a line on stderr" >&2` + "\n"
+	for _, c := range []struct {
+		name, output, want, line string
+	}{
+		{"record", noise + `echo '{"type":"result","subtype":"success","is_error":false,"total_cost_usd":0.4213370000000001,"num_turns":12}'`,
+			`"cost_usd": 0.4213370000000001,`, "playtest: the session cost 0.4213370000000001 USD, as Claude Code reports it\n"},
+		{"no figure", noise + `echo '{"type":"result","subtype":"error_during_execution","is_error":true}'`,
+			`"cost_usd": null,`, "playtest: the session's closing record holds no total_cost_usd: cost_usd is null\n"},
+		{"none", noise + `echo '{"type":"other","total_cost_usd":1}'; echo 'crashed'`,
+			`"cost_usd": null,`, "playtest: the session left no closing record: cost_usd is null\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root := fixtureRoot(t)
+			writeFiles(t, root, map[string]string{"stub.sh": "#!/bin/sh\n" + c.output + "\n"})
+			var stdout bytes.Buffer
+			o := launchOptions{ID: "few-days", Games: 3, TimeLimit: time.Minute, Root: root,
+				Scenarios: filepath.Join(root, "scenarios"), Archgm: filepath.Join(root, "bin", "archgm"),
+				Stdout: &stdout, Stderr: &stdout, program: filepath.Join(root, "stub.sh")}
+			l, err := makeLayout(o)
+			if err != nil {
+				t.Fatal(err)
+			}
+			readSandboxPath(t, l.dir)
+			if cut, err := runSession(context.Background(), o, l, "http://127.0.0.1:1"); err != nil || cut {
+				t.Fatalf("runSession: cut %v, %v", cut, err)
+			}
+			if err := writePlaytest(o, l, false); err != nil {
+				t.Fatal(err)
+			}
+			data, err := os.ReadFile(filepath.Join(root, "scenarios", "few-days", "playtest", summaryFile))
+			if err != nil || !strings.Contains(string(data), c.want) {
+				t.Errorf("summary.json lacks %s (%v):\n%s", c.want, err, data)
+			}
+			if !strings.Contains(stdout.String(), c.line) {
+				t.Errorf("the launcher's output lacks %q:\n%s", c.line, stdout.String())
+			}
+		})
 	}
 }
 
