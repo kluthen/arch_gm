@@ -26,7 +26,9 @@ Read this first. Then [open-questions.md](open-questions.md).
   build plan's G4: the handoffs aligned with MS v0.3 §11.1's field
   names (D128, D129). Spec D233 keeps lost accounts in the state: Q44
   closed and D130's stopgap retired (D131); the Customers tab lists
-  lost accounts apart (D132; v0.3 wave 1, built in wave 5).
+  lost accounts apart (D132; v0.3 wave 1, built in wave 5). Spec D234:
+  the billing notice reads `charges` and an optional
+  `invoice_payments` (D133; v0.3 wave 1).
 
 ## Complete
 

@@ -449,3 +449,11 @@ refunds are self-serve only).
   [screens/customers-and-cash/intent.md](screens/customers-and-cash/intent.md#accounts-as-a-list),
   [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#components-and-content),
   [ui_common.css](ui_common.css) 4.20.
+
+- **D133 (2026-12-10): the billing notice reads spec D234's parts:**
+  `charges` (shown "hosting") replaces `hosting`, and `invoice_payments`
+  comes only in a scenario with day-level cash, an absent part reading
+  as zero; the non-zero rule and "nothing due" stay. Amends D128. The
+  yearly start spread (spec D234) changes no screen. Delegated call
+  (owner unavailable), for the owner's end review. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#notice-wording).

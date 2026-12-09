@@ -18,7 +18,7 @@
 > - *Changed:* Accept and Decline are controls that change the game ([Controls by Mode](#controls-by-mode))
 > - *Changed:* what the frames carry, the speed message's offer reason, the state re-read ([Stream to Screen](#stream-to-screen): Frame; Speed message; State re-read)
 > - *Changed:* counts of accounts, users, tickets, mentions, refunds ([Formats](#formats): Counts)
-> - *Changed:* customers won from a push, billing on any day, the names notices use, the fallback ([Notice Wording](#notice-wording): customers_won; billing; Fallback to the text)
+> - *Changed:* customers won from a push, billing on any day with invoice payments where cash moves by the day, the names notices use, the fallback ([Notice Wording](#notice-wording): customers_won; billing; Fallback to the text)
 > - *New:* focus after "Read the offer", and the objectives list's keys ([Focus and Keyboard](#focus-and-keyboard): Read the offer focus; Objectives list keys)
 > - *Changed:* the not monitored state on a fan-in ([States](#states): Not monitored)
 > - *Removed:* nothing
@@ -973,15 +973,18 @@ given for each kind.
 - **[v0.3 changed]** **customers_won.** `segment`, `count`, `source`:
   `acquisition` "{n customers} in {segment} subscribed."; `push` "12
   customers in Bakeries subscribed, from the marketing push."
-- **[v0.3 changed]** **billing.** `revenue`, `invoice_payments`,
-  `hosting`, `expenses`, `balance`, each per Formats: Amount: "Billing:
-  revenue $490.00, hosting $60.00, expenses $30.00; cash now $400.00."
-  A batch now comes on any day and books only what falls due that day;
-  every part is sent, zero when nothing of it was due. The row shows
-  the parts that are not zero, in this order: `revenue` "revenue"
-  (subscription revenue), `invoice_payments` "invoice payments",
-  `hosting` "hosting", `expenses` "expenses" (recurring expenses,
-  payroll included): "Billing: invoice payments $3,000.00; cash now
+- **[v0.3 changed]** **billing.** `revenue`, `charges`, `expenses`,
+  `balance`, and `invoice_payments` only in a scenario with day-level
+  cash, each per Formats: Amount: "Billing: revenue $490.00, hosting
+  $60.00, expenses $30.00; cash now $400.00." A batch now comes on any
+  day and books only what falls due that day; every part it carries is
+  sent, zero when nothing of it was due. `invoice_payments` is in every
+  batch of a scenario with day-level cash and absent from every batch
+  of any other; an absent part reads as zero. The row shows the parts
+  that are not zero, in this order: `revenue` "revenue" (subscription
+  revenue), `invoice_payments` "invoice payments", `charges` "hosting",
+  `expenses` "expenses" (recurring expenses, payroll included):
+  "Billing: invoice payments $3,000.00; cash now
   $3,400.00." / "Billing: expenses $4,000.00; cash now −$600.00." With
   every part zero: "Billing: nothing due; cash now $400.00."
 - **action_started.** `kind`, `target`, then `size` for a resize and
