@@ -40,6 +40,41 @@ export const messages = {
     gameWord: "(this game's word)",
   },
 
+  // The data components (ui_common.css 4.6, 4.7, 4.10): a figure the
+  // server has no data for is never written as a zero (screens/game, Gauge
+  // Values; Box accessible name; Rail: Summary; Reconnecting).
+  data: {
+    noData: "⊘ no data",
+    lastKnown: " · last known",
+    alertFiring: "▲",
+    alertAcknowledged: "△",
+    gaugeValue: "{label} {value}",
+    gaugeRange: ", range {range}",
+    gaugeGap: ", with minutes of no data",
+    gaugeNoData: "{label} no data",
+    gaugeLastKnown: "Last known {sentence}",
+  },
+
+  // The history chart (screens/box-details, History Chart).
+  chart: {
+    ranges: { "1h": "1 h", "6h": "6 h", "24h": "24 h", "14d": "14 d" },
+    rangeLabel: "Range for {caption}",
+    start: "start",
+    readout: "{time} · {value}",
+    noData: "no data",
+    summary: "Last {range} to {time}: min {min}, max {max}, last {last}.",
+    summarySince: "Since the start, {instant}: min {min}, max {max}, last {last}.",
+    spell: "No data from {from} to {to}.",
+    moreSpells: "And {n} earlier no-data spells.",
+    moreSpell: "And 1 earlier no-data spell.",
+    notCurrent: "Not current: reconnecting.",
+    loading: "Loading…",
+    error: "Could not load the {subject} history.",
+    tryAgain: "Try again",
+    reconnecting: "Reconnecting…",
+    empty: "No history yet: the first minute is recorded at {time}.",
+  },
+
   // Every refusal in words, by code (flows/connection, Refusals in Words).
   refusals: {
     actionUnavailable: "This action is not available now.",

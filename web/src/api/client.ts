@@ -11,6 +11,7 @@ import type {
   ErrorDocument,
   GameRef,
   GameStatus,
+  History,
   Ledger,
   Listing,
   Notices,
@@ -27,6 +28,8 @@ export type NoticeEntry = Notices["notices"][number];
 export type LedgerEntry = Ledger["ledger"][number];
 /** An alert-log entry as the alert log gives it, with its index n. */
 export type AlertLogEntry = AlertLog["alert_log"][number];
+/** An observable's minute sample as the history gives it. */
+export type HistorySample = History["samples"][number];
 /** A game as the games listing gives it. */
 export type GameSummary = Listing["games"][number];
 /** A scenario as the scenarios listing gives it. */
@@ -149,6 +152,13 @@ export const getNotices = (id: string, since?: number) =>
 /** GET /v1/games/{id}/alert-log: the alert log at or after since, or all. */
 export const getAlertLog = (id: string, since?: number) =>
   request<AlertLog>("GET", `${game(id)}/alert-log${sinceQuery(since)}`);
+
+/** GET /v1/games/{id}/history/{observable}: its minute samples from from to the game's time. */
+export const getHistory = (id: string, observable: string, from: string) =>
+  request<History>(
+    "GET",
+    `${game(id)}/history/${encodeURIComponent(observable)}?from=${encodeURIComponent(from)}`,
+  );
 
 /** GET /v1/games/{id}/ledger: the ledger at or after since, or all. */
 export const getLedger = (id: string, since?: number) =>

@@ -5,6 +5,7 @@ import {
   achievedSpeed,
   amount,
   count,
+  decimalPosition,
   gameDate,
   gameInstant,
   localTime,
@@ -13,6 +14,7 @@ import {
   percent,
   percentRange,
   rowTime,
+  wholeNumber,
   shortTime,
   speed,
   utcOffset,
@@ -63,5 +65,13 @@ describe("the formats", () => {
     expect(count(1, "customer", "customers")).toBe("1 customer");
     expect(count(10, "customer", "customers")).toBe("10 customers");
     expect(count(1200, "customer", "customers")).toBe("1,200 customers");
+    expect(wholeNumber(1250)).toBe("1,250");
+    expect(wholeNumber(-12)).toBe("−12");
+  });
+
+  it("place an amount on a chart's axis without writing it", () => {
+    expect(decimalPosition("1262.87")).toBe(1262.87);
+    expect(decimalPosition("-12.00")).toBe(-12);
+    expect(() => decimalPosition("4e3")).toThrow(RangeError);
   });
 });
