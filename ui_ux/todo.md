@@ -91,6 +91,17 @@ review).
   `.btn .btn-quiet .clock-more` instead of `.btn-sm` (`Clock.vue`).
   Validation by ux-critic: round 1 DRIFT ("+n" made its clock line
   24 px tall; fixed with `.clock-more`), round 2 ALIGNED.
+- **Wave 3 chunks 12 and 13's points** (D97, D98, 2026-12-09), root and
+  `versions/v0.2/`: a map node's words sit beside its button (WCAG
+  2.5.3), with the arrow, grid, map key values chunk 12 filled; a
+  refusal whose control left the listing stays under the actions' head.
+  Delegated calls, for the owner's G11 review. Build follow-up:
+  `BoxTab.vue` gives the orphaned words `tabindex="-1"` and moves focus
+  to them when the control holding focus leaves (today focus drops to
+  the page), and back to the control if it returns while they hold
+  focus. Validation by ux-critic: round 1 DRIFT (focus on the words
+  dropped when the control returned; fixed with a focus rule), round 2
+  ALIGNED.
 
 ## Next Unit of Work
 

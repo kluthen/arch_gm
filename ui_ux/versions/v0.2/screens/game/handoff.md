@@ -38,7 +38,8 @@ div.layout-game                                  (whole viewport)
                            over the stage; role=dialog, aria-modal=false, aria-labelledby its heading)
     main.layout-stage                             region "stage"
       section              region "map"
-        svg.map-canvas     segments (g.map-segment-hit), lines, boxes (g.map-box-hit)
+        svg.map-canvas     segments (g.map-segment-hit, then their words), lines,
+                           boxes (g[data-box]: g.map-box-hit, then the box's words)
         p map-key          one line under the SVG (.text-sm .ink-2 .nowrap): the map's glyphs
                            and their terms, then the dots toggle (.btn .btn-quiet .btn-sm, aria-pressed)
       section.notices      region "notices-strip"
@@ -314,7 +315,8 @@ strip at once.
 ### Map
 
 The `map` region: one `svg.map-canvas` filling the region above the map
-key, with the canvas's dot grid (`.map-grid-dot`). It is a
+key, with the canvas's dot grid (`.map-grid-dot`, a dot every
+`--space-6` across and down). It is a
 `role="group"` labelled "Map", described by a `.visually-hidden` text
 listing the lines.
 
@@ -333,8 +335,10 @@ listing the lines.
   glossary's "no data", "not monitored", "firing", "acknowledge"); the
   glyphs and separators are not. It is the map's only place for
   definitions: nothing inside the SVG is a term trigger. It shows
-  whatever the map holds, from entry on.
-  - **Dots toggle.** At the line's end, a `.btn .btn-quiet .btn-sm`
+  whatever the map holds, from entry on. The line has `--space-4` of
+  padding left and right and `--space-1` above and below.
+  - **Dots toggle.** At the line's end, `--space-2` after the last
+    word, a `.btn .btn-quiet .btn-sm`
     with a fixed label, "Moving dots", and `aria-pressed` (`"true"`
     while the player's choice is that they move, `"false"` while the
     player has stopped them); a screen reader reads "Moving dots,
@@ -353,10 +357,17 @@ listing the lines.
 - **Fit.** The drawing scales down uniformly to fit the region, never
   below `--map-scale-min`; below that the region scrolls. It never
   scales above 1. No pan, no zoom.
-- **Box.** A `g.map-box-hit`, `role="button"`, `aria-pressed` for
-  selection, holding in order: `rect.map-attention`, `rect.map-focus`,
-  `path.map-select` (corner brackets), `rect.map-box` (`--radius-sm`),
-  the header band `rect.map-box-head`, then the content. Its geometry
+- **Box.** A `g[data-box]` (the box's id) holding two groups. First the
+  button: a `g.map-box-hit`, `role="button"`, `aria-pressed` for
+  selection, holding the shapes only, in order: `rect.map-attention`,
+  `rect.map-focus`, `path.map-select` (corner brackets), `rect.map-box`
+  (`--radius-sm`), the header band `rect.map-box-head`. Then the box's
+  words: a `g` with `aria-hidden="true"` and `pointer-events="none"`
+  holding the content below, drawn over the shapes; a pointer on the
+  words reaches the button under them. The button holds no visible
+  text, so its accessible name is the only label a screen reader or
+  speech input meets (WCAG 2.5.3, Label in Name, counts text inside a
+  named button against its name). Its geometry
   (band height, paddings, the gaps between lines, and the offsets of
   the focus ring, attention outline and selection brackets) is
   ui_common.css 5.1's, from the `--map-*` tokens of 1.9.
@@ -371,7 +382,7 @@ listing the lines.
     vCPU · RAM, [Formats](#formats): Memory).
   - **Gauges.** One `.gauge` per metric the box's sensors grant, in the
     player view's order (in v0.2, CPU then MEM), inside a
-    `foreignObject` in the box's group, in a `.stack`. A box whose
+    `foreignObject` in the box's words group, in a `.stack`. A box whose
     sensors grant no metric shows, in their place, one `text.map-sub`
     "⊘ not monitored", and its accessible name says "Not monitored."
     where the gauges would be. `.gauge-label` "CPU" or "MEM";
@@ -387,7 +398,8 @@ listing the lines.
     The "up at" time is not on the map: a box is too narrow for it at
     compact and in Projection mode. It is in the box's accessible name
     and in the Box tab (`screens/box-details`).
-- **Box attributes.** `data-selected="true"` when selected;
+- **Box attributes.** On the `g.map-box-hit`, where the CSS hooks of
+  ui_common.css 5.1 read them: `data-selected="true"` when selected;
   `data-alert="firing"` or `"acknowledged"` as for the alert glyph;
   `data-new="true"` for the attention pulse, set only by a live `alert`
   message and only for `--attention-cycles` cycles, in step with the
@@ -403,10 +415,12 @@ listing the lines.
   10:42:30 UTC." Not current: each gauge's sentence opens with "Last
   known" and keeps its range: "Last known CPU 23%, range 18 to 31%.",
   "Last known CPU no data."
-- **Segment.** A `g.map-segment-hit`, `role="button"`, no
-  `aria-pressed`, holding in order: `rect.map-focus` (drawn outside the
-  segment on `:focus-visible`, as on the box), `rect.map-segment`
-  (dashed), then the content: `text.map-kind` "CUSTOMERS",
+- **Segment.** Built as the box: a `g.map-segment-hit`, `role="button"`,
+  no `aria-pressed`, holding the shapes only, in order: `rect.map-focus`
+  (drawn outside the segment on `:focus-visible`, as on the box) and
+  `rect.map-segment` (dashed); then, at the same place, a sibling `g`
+  with `aria-hidden="true"` and `pointer-events="none"` holding the
+  words: `text.map-kind` "CUSTOMERS",
   `text.map-name` "Bakeries", `text.map-sub` "10 customers",
   `text.map-sub` "15:20 local (UTC+01:00)". Activating it opens the
   Customers tab at that segment ([Tab Switching](#tab-switching)); a
@@ -414,7 +428,8 @@ listing the lines.
   customers, 10 customers, local time 15:20. Opens the Customers tab."
 - **Line.** `path.map-line` from the right edge's middle of the node a
   request leaves to the left edge's middle of the node it reaches,
-  ending in `path.map-line-arrow` at the receiving end. Above its
+  ending in `path.map-line-arrow` at the receiving end, a triangle
+  `--space-2` long and `--space-1` either side of the line. Above its
   midpoint, centred on it, a `rect.map-line-tag-bg` behind
   `text.map-line-tag` "⊘ not monitored", the background's bottom
   `--map-tag-lift` above the line, so the tag never covers the line,

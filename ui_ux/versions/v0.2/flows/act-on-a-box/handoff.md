@@ -126,7 +126,10 @@ flowchart TD
   [flows/connection](../connection/handoff.md#refusals-in-words)
   (Refusals in Words); an unknown code shows the server's message.
 - **Then.** The UI re-reads the listing, so an action the server no
-  longer offers disappears; it never resends.
+  longer offers disappears; it never resends. Its words then stay under
+  the Box tab's actions head, and focus, if it was on the control that
+  left, moves to them (`screens/box-details`, Action refusal: Control
+  gone).
 - **Codes this flow meets.** `action_unavailable`, `already_pending`,
   `invalid_params`, `not_joined`, `game_ended`.
 - **Game ended.** On `game_ended`, the game screen also switches to its
@@ -158,7 +161,9 @@ flowchart TD
   progress; focus to the progress line.
 - **Answer refused.** Show the words under the control; re-read the
   listing; close the dialog if it was open; focus to the control that
-  sent it, or to "Review resize…" for a resize.
+  sent it, or to "Review resize…" for a resize; to the words when the
+  re-read listing removes that control, and back to the control if a
+  later re-read returns it while focus is on the words.
 - **Action started or completed.** On the `action` message, show the
   progress from its fields; on it or the `action_started` notice,
   re-read the listing (and the state, for a resize); on the

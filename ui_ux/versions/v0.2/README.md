@@ -137,3 +137,11 @@ Each makes the design match what v0.2 ships, at the root and here alike.
 - **A firing alert re-reads the state** (2026-12-09): no `speed`
   message names the rules holding x1 when the speed was already x1.
   [screens/game](screens/game/handoff.md#stream-to-screen).
+- **A map node's words sit beside its button** (2026-12-09): the
+  button holds the shapes, the words are a hidden sibling, so the
+  visible text never contradicts the accessible name (WCAG 2.5.3); the
+  arrow, grid and map key take the specimen's values.
+  [screens/game](screens/game/handoff.md#map).
+- **A refusal whose control left** (2026-12-09) stays under the Box
+  tab's actions head, and takes focus if its control had it.
+  [screens/box-details](screens/box-details/handoff.md#components-and-content).

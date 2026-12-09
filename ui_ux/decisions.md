@@ -768,3 +768,25 @@ is listed for the owner's end review in
   `speed` message, so the state supplies the holding rules. Root and
   `versions/v0.2/`. Now in:
   [screens/game/handoff.md](screens/game/handoff.md#stream-to-screen).
+
+- **D97 (2026-12-09): a map node's words sit beside its button, not
+  in it** (wave 3; chunk 12 finding). Delegated call (owner
+  unavailable), for G11. Records what v0.2 ships: with the words inside
+  `g.map-box-hit`, axe failed WCAG 2.5.3 (Label in Name), the visible
+  "SERVER App server vm-1 …" not being the name. The button holds the
+  shapes; the words are an `aria-hidden`, `pointer-events="none"`
+  sibling (a box's in a `g[data-box]`). Also records the specimen's
+  values chunk 12 filled: arrow, grid dot spacing, map key padding and
+  toggle gap. Root and `versions/v0.2/`. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#map).
+
+- **D98 (2026-12-09): a refusal whose control left stays under the
+  actions' head** (wave 3; chunk 13 finding). Delegated call (owner
+  unavailable), for G11. The re-read listing can drop the refused
+  action, taking the control the words sat under. They show as a
+  `.field-error` under the head (`data-refusal`), as chunk 13 built;
+  focus, if it was on the control that left, moves to them, so it is
+  never dropped to the page. Rejected: the Actions head (says nothing).
+  Root and `versions/v0.2/`. Now in:
+  [screens/box-details/handoff.md](screens/box-details/handoff.md#components-and-content),
+  [flows/act-on-a-box/handoff.md](flows/act-on-a-box/handoff.md#refusals).
