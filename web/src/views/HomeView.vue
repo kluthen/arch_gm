@@ -55,8 +55,14 @@ const server = new ServerWatch(
       return !(requestError(err) instanceof Unreachable);
     }
   },
-  // Back: the page reads its data at once, and the cycle starts again.
-  () => store.enter(),
+  // Back: the unreachable row errors go, the page reads its data at once,
+  // and the cycle starts again.
+  () => {
+    for (const [game, error] of rowErrors) {
+      if (error === unreachableWords) rowErrors.delete(game);
+    }
+    store.enter();
+  },
 );
 const down = computed(() => server.state.down);
 
@@ -70,12 +76,15 @@ const refused = (s: ListingStatus) => s.status === "failed" && s.error instanceo
 const wrongAddress = (s: ListingStatus) =>
   s.status === "failed" && s.error instanceof ApiError && s.error.code === "forbidden_origin";
 
+// Only a read that has just failed counts: once the server is back, a
+// listing still failed from before must not take the page down again.
 watch(
-  () => [model.gamesStatus, model.scenariosStatus],
-  () => {
-    if (wrongAddress(model.gamesStatus) || wrongAddress(model.scenariosStatus)) {
+  () => [model.gamesStatus, model.scenariosStatus] as const,
+  (now, before) => {
+    const fresh = now.filter((s, i) => s !== before[i]);
+    if (fresh.some(wrongAddress)) {
       showWrongAddress();
-    } else if (unreachable(model.gamesStatus) || unreachable(model.scenariosStatus)) {
+    } else if (fresh.some(unreachable)) {
       lost();
     }
   },
@@ -101,20 +110,35 @@ const scenariosLate = useLateLoading(scenariosLoading);
 
 /** The games message: what outlives a row, then a failed refresh. */
 const message = ref("");
-/** A row error, said again through the games message's live region. */
-const announcement = ref("");
 const refreshFailed = computed(() => model.gamesRead && refused(model.gamesStatus));
-/** Last game gone: with no game left, the section stays for its message until it clears. */
-const gamesSection = computed(() => !noGames.value || message.value !== "");
+/**
+ * Last game gone: with no game left, the section stays for the games
+ * message (a kept message, or Refresh failed's sentence) until it clears.
+ */
+const gamesSection = computed(() => !noGames.value || message.value !== "" || refreshFailed.value);
 const rowErrors = reactive(new Map<string, FieldWords>());
+/** The row error activated while the server cannot be reached; it goes when the server answers. */
+const unreachableWords: FieldWords = Object.freeze({ text: h.unreachable });
+/** The row errors, said again through the games message's live region. */
+const announcement = computed(() => [...rowErrors.values()].map((error) => error.text).join(" "));
 const busy = reactive(new Set<string>());
 
-/** The player's next action on home clears the messages and row errors. */
+/** The player's next action on home clears the kept message and row errors. */
 function clearMessages(): void {
   message.value = "";
-  announcement.value = "";
   rowErrors.clear();
 }
+
+// A refresh that removes a row takes its row error with it.
+watch(
+  () => model.games,
+  (games) => {
+    const listed = new Set(games.map((g) => g.id));
+    for (const game of rowErrors.keys()) {
+      if (!listed.has(game)) rowErrors.delete(game);
+    }
+  },
+);
 
 type Status = GameSummary["status"];
 const chips: Record<Status | "won" | "lost", { cls: string; glyph: string; text: string }> = {
@@ -191,7 +215,6 @@ function words(err: ApiError, context: RefusalContext): FieldWords | null {
 
 function rowError(game: string, error: FieldWords): void {
   rowErrors.set(game, error);
-  announcement.value = error.text;
 }
 
 /** A game not found: the listing is read again, the row goes, home says so. */
@@ -207,7 +230,7 @@ async function resume(g: GameSummary): Promise<void> {
   if (busy.has(g.id)) return;
   clearMessages();
   if (down.value) {
-    rowError(g.id, { text: h.unreachable });
+    rowError(g.id, unreachableWords);
     return;
   }
   busy.add(g.id);
@@ -218,7 +241,7 @@ async function resume(g: GameSummary): Promise<void> {
     return;
   }
   if (outcome.kind === "unreachable") {
-    rowError(g.id, { text: h.unreachable });
+    rowError(g.id, unreachableWords);
     lost();
     return;
   }
@@ -247,7 +270,7 @@ const deleting = ref<Deleting | null>(null);
 function openDelete(g: GameSummary): void {
   clearMessages();
   if (down.value) {
-    rowError(g.id, { text: h.unreachable });
+    rowError(g.id, unreachableWords);
     return;
   }
   deleting.value = { game: g.id, busy: false, blocked: false, error: null };

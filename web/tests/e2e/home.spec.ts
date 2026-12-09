@@ -25,6 +25,8 @@ async function gameIds(request: APIRequestContext): Promise<string[]> {
 
 const row = (page: Page, id: string) => page.locator(`tr[data-game="${id}"]`);
 
+const refreshFailed = "Could not refresh the games; the list may be out of date.";
+
 test.describe("home", () => {
   test("opens on the scenarios when the server has no game", async ({ page }) => {
     await page.goto("/");
@@ -212,6 +214,119 @@ test.describe("home", () => {
       "The server cannot be reached right now.",
     );
     await expectAccessible(page);
+  });
+
+  // ux D93: the unreachable row error goes when the server answers again.
+  test("clears the unreachable row error when the server answers again", async ({ page, cli }) => {
+    json(await cli("new", "ui-quiet", "--json"));
+    await page.goto("/");
+    await expect(row(page, "ui-quiet-1")).toBeVisible();
+    // No answer at all: the browser's request fails, as with the server gone.
+    await page.route("**/v1/**", (route) => route.abort("connectionrefused"));
+
+    const banner = page.getByRole("region", { name: "Connection" });
+    await expect(banner).toContainText("Server unreachable.", { timeout: 10_000 });
+    await page.getByRole("button", { name: "Resume ui-quiet-1" }).click({ force: true });
+    const unreachableWords = "The server cannot be reached right now.";
+    const error = row(page, "ui-quiet-1").locator(".field-error");
+    const hidden = page.getByRole("status").locator(".visually-hidden");
+    await expect(error).toHaveText(unreachableWords);
+    await expect(hidden).toHaveText(unreachableWords);
+
+    await page.unroute("**/v1/**");
+    await banner.getByRole("button", { name: "Retry now" }).click();
+    await expect(banner).toHaveCount(0);
+    await expect(error).toHaveCount(0);
+    await expect(hidden).toHaveText("");
+    await expect(
+      row(page, "ui-quiet-1").getByRole("button", { name: "Resume ui-quiet-1" }),
+    ).not.toHaveAttribute("aria-disabled", "true");
+  });
+
+  // ux D92: with no game, a failed refresh shows the section for its sentence.
+  test("shows Games for a failed refresh when there is no game", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByText("Pick a scenario and read its briefing.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Games" })).toHaveCount(0);
+
+    await page.route("**/v1/games", (route) =>
+      route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ api: 1, code: "internal", message: "boom" }),
+      }),
+    );
+    const games = page.getByRole("region", { name: "Games" });
+    await expect(games.getByRole("status")).toHaveText(refreshFailed, { timeout: 10_000 });
+    await expect(games.getByRole("heading", { name: "Games" })).toBeVisible();
+    await expect(games.getByRole("table")).toHaveCount(0);
+    await expect(games.locator(".load-error")).toHaveCount(0);
+    await expectAccessible(page);
+
+    // The next good refresh clears the sentence, and the section goes.
+    await page.unroute("**/v1/games");
+    await expect(page.getByRole("heading", { name: "Games" })).toHaveCount(0, { timeout: 10_000 });
+  });
+
+  // ux D93: the kept message and Refresh failed share the games message's line.
+  test("says a kept message and a failed refresh on one line, each clearing on its own", async ({
+    page,
+    cli,
+  }) => {
+    json(await cli("new", "ui-quiet", "--json"));
+    json(await cli("new", "ui-quiet", "--json"));
+    await page.goto("/");
+    await page.getByRole("button", { name: "Delete ui-quiet-1" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+    const status = page.getByRole("region", { name: "Games" }).getByRole("status");
+    await expect(status).toHaveText("Game ui-quiet-1 deleted.");
+
+    await page.route("**/v1/games", (route) =>
+      route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ api: 1, code: "internal", message: "boom" }),
+      }),
+    );
+    await expect(status).toHaveText(`Game ui-quiet-1 deleted. ${refreshFailed}`, {
+      timeout: 10_000,
+    });
+
+    // The player's next action clears the kept message, not the sentence.
+    await page.getByRole("button", { name: "Delete ui-quiet-2" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+    await expect(status).toHaveText(refreshFailed);
+
+    // The next good refresh clears the sentence.
+    await page.unroute("**/v1/games");
+    await expect(status).toHaveText("", { timeout: 10_000 });
+  });
+
+  // ux D93: a row error's hidden words go with the row a refresh removes.
+  test("drops a row error's words from the games message when its row goes", async ({
+    page,
+    cli,
+    request,
+  }) => {
+    json(await cli("new", "ui-quiet", "--json"));
+    json(await cli("new", "ui-quiet", "--json"));
+    await page.route("**/v1/games/*/join", (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ api: 1, code: "shutting_down", message: "shutting down" }),
+      }),
+    );
+    await page.goto("/");
+    const words = "The server is shutting down. Start it again, then reload this page.";
+    await page.getByRole("button", { name: "Resume ui-quiet-1" }).click();
+    await expect(row(page, "ui-quiet-1").locator(".field-error")).toHaveText(words);
+    const hidden = page.getByRole("status").locator(".visually-hidden");
+    await expect(hidden).toHaveText(words);
+
+    expect((await request.delete("/v1/games/ui-quiet-1")).ok()).toBe(true);
+    await expect(row(page, "ui-quiet-1")).toHaveCount(0, { timeout: 10_000 });
+    await expect(hidden).toHaveText("");
   });
 
   test("gives way to Wrong address on a refused origin", async ({ page }) => {
