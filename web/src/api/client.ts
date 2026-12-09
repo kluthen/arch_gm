@@ -5,6 +5,7 @@
 // @spec-link [[module_ui_api_client]]
 // @spec-link [[rule_ui_reads_player_view_only]]
 import type {
+  ActionRequest,
   Actions,
   AlertLog,
   Alerts,
@@ -154,6 +155,10 @@ export const getAlerts = (id: string) => request<Alerts>("GET", `${game(id)}/ale
 
 /** GET /v1/games/{id}/actions: the actions listing. */
 export const getActions = (id: string) => request<Actions>("GET", `${game(id)}/actions`);
+
+/** POST /v1/games/{id}/actions: one of the listing's actions, on its box. */
+export const postAction = (id: string, body: ActionRequest) =>
+  request<Accepted>("POST", `${game(id)}/actions`, body);
 
 /** GET /v1/games/{id}/notices: the notices at or after since, or all. */
 export const getNotices = (id: string, since?: number) =>
