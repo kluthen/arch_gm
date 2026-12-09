@@ -19,7 +19,7 @@ MODULE := github.com/kluthen/arch_gm
 # well as in internal/detmath's rules test.
 NO_RACE_PKGS := sim detmath rng money flow customers ledger content validate
 
-.PHONY: check-env build test lint generate bench golden whole-game
+.PHONY: check-env build test lint generate bench golden whole-game image-check
 
 check-env:
 	@tools/check-env.sh
@@ -67,8 +67,9 @@ golden: check-env
 # every-push jobs: archgm validate on every scenario, archgm replay
 # --verify on every reference solution and playtest game, the whole-game
 # golden set, every fuzz target for FUZZ_TIME, archgm bench on every
-# scenario. With no scenario yet each step says it had nothing to check.
-# The folders can point elsewhere, at a fixture:
+# scenario, and the game image's check (image-check, on the image's own
+# scenarios). With no scenario yet each step but the image's says it had
+# nothing to check. The folders can point elsewhere, at a fixture:
 #   make whole-game WHOLE_GAME_SCENARIOS=<dir> WHOLE_GAME_SET=<dir>
 WHOLE_GAME_SCENARIOS ?= scenarios
 WHOLE_GAME_SET ?= testdata/wholegame
@@ -76,6 +77,18 @@ FUZZ_TIME ?= 1m
 
 whole-game: build
 	WHOLE_GAME_SCENARIOS=$(WHOLE_GAME_SCENARIOS) WHOLE_GAME_SET=$(WHOLE_GAME_SET) FUZZ_TIME=$(FUZZ_TIME) tools/whole-game.sh
+
+# The game image's check (MS §5.7), by hand and in make whole-game, never in
+# CI: builds the image, plays a game through the host's client against it,
+# restarts it on the same volume, compares its references, then removes
+# everything it made. By default it plays the image's own scenarios
+# (first-server); a scenarios folder bind-mounted over them instead:
+#   make image-check IMAGE_SCENARIOS=testdata/scenarios/valid IMAGE_SCENARIO=idle-run-won
+IMAGE_SCENARIOS ?=
+IMAGE_SCENARIO ?=
+
+image-check: build
+	tools/image-check.sh $(if $(IMAGE_SCENARIOS),$(IMAGE_SCENARIOS) $(or $(IMAGE_SCENARIO),$(error IMAGE_SCENARIO names the scenario played from IMAGE_SCENARIOS)))
 
 # Rewrites every generated file. The list grows with the chunks that
 # generate, and CLAUDE.md lists the same files.

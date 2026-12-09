@@ -119,6 +119,16 @@ else
 	step bench "$status (${#files[@]} scenario(s))"
 fi
 
+# 6. The game image (MS §5.7): built, started with one command, a game
+# played through the host's client, reloaded by a new container on the
+# same volume. It plays the image's own scenarios.
+say "the game image"
+if tools/image-check.sh; then
+	step image passed
+else
+	step image failed
+fi
+
 say "summary"
 printf '%s\n' "${summary[@]}"
 exit $failed
