@@ -56,6 +56,8 @@ type Game struct {
 	releasedAt int64
 
 	nextCheckpoint int64 // the tick of the next daily checkpoint
+
+	lease *lease // the current lease, nil for none
 }
 
 // newGame holds session s as game id, stopped.
@@ -146,6 +148,7 @@ func (g *Game) loop() {
 			g.observers = nil
 			return
 		}
+		g.expireLease()
 		d, timed := g.sleep()
 		if timed && d <= 0 {
 			continue
@@ -166,11 +169,13 @@ func (g *Game) loop() {
 	}
 }
 
-// sleep is how long the goroutine may sleep before the next batch or a
-// wait's timeout, and false to sleep until a request.
+// sleep is how long the goroutine may sleep before the next batch, a
+// wait's timeout or the lease's expiry, and false to sleep until a
+// request.
 func (g *Game) sleep() (time.Duration, bool) {
+	due, leased := g.leaseDue()
 	if g.status != Running {
-		return 0, false
+		return due, leased
 	}
 	now := g.clock.Now()
 	var d time.Duration
@@ -179,6 +184,9 @@ func (g *Game) sleep() (time.Duration, bool) {
 	}
 	for _, w := range g.waiters {
 		d = min(d, w.deadline.Sub(now))
+	}
+	if leased {
+		d = min(d, due)
 	}
 	return d, true
 }
@@ -317,6 +325,7 @@ type Info struct {
 	Time     time.Time // the tick's instant
 	Target   string
 	Achieved float64
+	Leased   bool // the game has a current lease
 }
 
 // Info is where the game stands.
@@ -324,7 +333,7 @@ func (g *Game) Info() (Info, error) {
 	var in Info
 	err := g.do(func() {
 		in = Info{ID: g.id, Scenario: g.scenario, Title: g.title, Status: g.status, Tick: g.s.Tick(),
-			Time: g.timeAt(g.s.Tick()), Target: g.target(), Achieved: g.achieved(g.clock.Now())}
+			Time: g.timeAt(g.s.Tick()), Target: g.target(), Achieved: g.achieved(g.clock.Now()), Leased: g.lease != nil}
 	})
 	return in, err
 }
@@ -338,34 +347,37 @@ func (g *Game) Read(f func(s *session.Session)) error {
 }
 
 // Join takes the game as its one player and starts its clock: running at
-// x1, whatever speed it had when it was left.
+// x1, whatever speed it had when it was left. It starts no lease.
 func (g *Game) Join() error {
 	var err error
-	if e := g.do(func() {
-		switch g.status {
-		case Ended:
-			err = g.gameEnded()
-			return
-		case Running:
-			err = &session.Error{Code: CodeAlreadyJoined, Message: "the game already has its player"}
-			return
-		}
-		now := g.clock.Now()
-		g.status = Running
-		g.pace.reset(Speed{Ladder: 1}, now)
-		g.pace.runningSince, g.pace.samples = now, nil
-		if !g.waited {
-			g.since = g.s.Tick()
-		}
-		g.changed(ReasonJoin, now)
-	}); e != nil {
+	if e := g.do(func() { err = g.join() }); e != nil {
 		return e
 	}
 	return err
 }
 
+// join is Join on the game's goroutine.
+func (g *Game) join() error {
+	switch g.status {
+	case Ended:
+		return g.gameEnded()
+	case Running:
+		return &session.Error{Code: CodeAlreadyJoined, Message: "the game already has its player"}
+	}
+	now := g.clock.Now()
+	g.status = Running
+	g.pace.reset(Speed{Ladder: 1}, now)
+	g.pace.runningSince, g.pace.samples = now, nil
+	if !g.waited {
+		g.since = g.s.Tick()
+	}
+	g.changed(ReasonJoin, now)
+	return nil
+}
+
 // Leave stops the game's clock: stopped, the speed forgotten, the save
-// written. The game resumes where it was left at the next join.
+// written, the lease ended. The game resumes where it was left at the
+// next join.
 func (g *Game) Leave() error {
 	var err error
 	if e := g.do(func() {
@@ -383,9 +395,10 @@ func (g *Game) Leave() error {
 	return err
 }
 
-// leave stops a running game for reason.
+// leave stops a running game for reason, and ends its lease.
 func (g *Game) leave(reason Reason) {
 	g.status = Stopped
+	g.lease = nil
 	g.pace.reset(Speed{Ladder: 1}, g.clock.Now())
 	g.persist(false)
 	g.changed(reason, g.clock.Now())
