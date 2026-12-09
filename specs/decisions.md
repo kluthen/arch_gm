@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V27). "MS v0.3" is the
+V1–V27, B1). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -480,3 +480,11 @@ V1–V27). "MS v0.3" is the
   Spec-writer's correction under the owner's delegation of this run
   (owner unavailable), found reading `internal/view/view.go` for the
   plan. Call V27. Now in: MS v0.3 §11.1 items 2, 8.
+- **D227 (2026-12-09): the v0.3 build plan v1 is written:** 22 chunks
+  in six waves (chunk 13 folded into 12 as its half 12b); the
+  golden-replay compatibility first (chunks 1, 2), the view and API in
+  one chunk after the mechanics, the UI in wave 5 after the design
+  follow-up (G4), the scenarios last. Its approval under the owner's
+  delegation waits for a reviewer pass (G1). Spec-writer's call under
+  the owner's delegation of this run (owner unavailable). Call B1. Now
+  in: [versions/v0.3/build-plan.md](versions/v0.3/build-plan.md).

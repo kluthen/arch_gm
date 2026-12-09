@@ -7,8 +7,8 @@ pushes, cash at realistic times, objectives over a period. Prepared
 owner unavailable for the whole run.
 
 Status: **being prepared under delegation.** The master spec is
-consolidated; next, ux-writer's design set for section 14, then the
-build plan from both.
+consolidated and amended; the design set is validated (ux-critic
+ALIGNED); the build plan v1 is written and waits for its review (G1).
 
 | Document | What |
 |---|---|

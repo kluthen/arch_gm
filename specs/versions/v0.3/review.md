@@ -52,6 +52,12 @@ the code, expensive after the first build waves.
 | V27 | **The fields the v0.3 UI reads** (from the design's questions): the scenarios listing names segments and accounts; segments carry their counters and price fields; each offer effect carries the server's sentence; receivables total and the next 30 days' rows (signed, labelled, estimates marked); objectives carry their mode explicitly; every new notice's fields; an alert outranks an offer on the same tick; the result names accounts. Lexicon: *self-serve*, *outlook*, *estimate*; *customer*, *customers won*, *customers not won*, *result* brought to v0.3. Your specimen review follows the build (ux D124) | the UI deriving any figure or wording | low | spec D225, MS §11.1, §18 item 7 |
 | V20 | **The UI's v0.3 additions,** designed by ux-writer before any build chunk, through the same rule-free client | — | low | spec D218, MS §14 |
 
+## 1b. Build plan calls
+
+| # | Call | Rejected | Reversal | Ref |
+|---|---|---|---|---|
+| B1 | **The build plan v1:** 22 chunks in six waves; the golden-replay compatibility first (the state encoded only when present, the flow's single-class reduction), each mechanic its own chunk, the view and API in one chunk after them, the UI in wave 5 after the design follow-up, the skills and the three scenarios last; κ 2; the wave driver merges each gated wave into `main`, nobody pushes; your items (end review, specimen review, CI, v0.2's items) recorded as not done in this run | the view built inside each mechanic chunk (every chunk on the same view files); the UI per mechanic (UI chunks waiting on single mechanics, thin waves) | low | spec D227, [build-plan.md](build-plan.md) |
+
 ## 2. Where the spec departs from `docs/`
 
 - The roadmap's **opportunity** is called an **offer** on screen (the
