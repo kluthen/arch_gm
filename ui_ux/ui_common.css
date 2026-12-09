@@ -41,6 +41,9 @@
      no data and not monitored ⊘, locked ⋯, held ‖. △ also marks an
      acknowledged alert; a warning notice's chip always carries its word
      ("△ WARNING"), so the two never meet without words.
+   - v0.3 new: estimate ≈, always followed by the word "estimate" (a
+     figure the server marks as estimated); an open offer ◇ on its tab
+     badge, with the count and, in the accessible name, "open".
    ========================================================================== */
 
 
@@ -174,6 +177,19 @@
   --map-select-offset: var(--space-2);     /* selection brackets outside the box */
   --map-select-arm: var(--space-4);        /* each bracket's arm length */
   --map-tag-lift: var(--space-1);          /* line tag's bottom above its line */
+  /* v0.3 new -- from here to "end v0.3 new": several segments, offers. */
+  --map-fan-x: var(--space-4);  /* several segments: each segment's line
+                                   runs this far right of the segment
+                                   column before joining the shared trunk
+                                   (5.3) */
+  --rail-objectives-max-h: 152px; /* the fixed objectives list scrolls past
+                                     this (about four rows), so offers'
+                                     objectives never push the tabs off a
+                                     1280x720 screen */
+  --account-list-initial: 5;      /* accounts shown per contract segment
+                                     before "Show all n accounts" (a count,
+                                     read by the app, not by CSS) */
+  /* end v0.3 new */
   --speed-reason-w: 28ch;     /* the top bar's reason line, then truncated */
   --topbar-title-min: 6ch;    /* the title button never folds below this */
 
@@ -642,6 +658,14 @@ a.btn-danger:hover { color: var(--color-crit); }
   border: var(--stroke-hair) solid currentColor; border-radius: var(--radius-sm);
 }
 .tab-badge-alert { background: var(--color-alert); color: var(--color-on-fill); border-color: var(--color-alert); }
+/* v0.3 new: an open offer's badge on the Offers tab, "◇ 1": outlined in
+   the info hue, never filled (a fill is the player's firing alert).    */
+.tab-badge-offer { color: var(--color-info); }
+/* v0.3 new: five tabs (Box, Costs, Customers, Offers, Alerts) with both
+   badges fit --rail-w at compact: tabs take their content's width and
+   share what is left, with a narrower inner padding.                   */
+.tabs > .tab { flex: 1 1 auto; white-space: nowrap; }
+@media (max-width: 1439.98px) { .tabs > .tab { padding-left: var(--space-1); padding-right: var(--space-1); } }
 
 /* ---- 4.4 Chip (state tags) ---------------------------------------------
    States: one per variant; static, not interactive. The markup always
@@ -986,6 +1010,10 @@ a.btn-danger:hover { color: var(--color-crit); }
    States: default (replaces the row's actions with "Delete rule <id>?"
    and Delete / Cancel).                                                */
 .inline-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); background: var(--color-crit-tint); border-left: 3px solid var(--color-crit); }
+/* v0.3 new: the neutral variant, for answering an offer (not a deletion):
+   "Accept this offer? …" / "Decline this offer? …" with the answer
+   button and "Keep deciding". States: default; its buttons' own.       */
+.inline-confirm-neutral { background: var(--color-info-tint); border-left-color: var(--color-info); }
 
 /* ---- 4.17 Empty state, skeleton, spinner -------------------------------
    .empty-state: default. .skeleton: default (static raised block, no
@@ -1047,6 +1075,64 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 @media (min-width: 1920px) { :root[data-display="projection"] .topbar-folded { display: none; } }
 @media (max-width: 1919.98px) { :root[data-display="projection"] .topbar-detail { display: none; } }
 
+/* v0.3 new -- from here to "end v0.3 new": offers, accounts, cash timing,
+   the objectives' scroll, wide tables. */
+
+/* ---- 4.19 Offer card ----------------------------------------------------
+   States: open (info-hue left edge, the countdown and the answer
+   buttons), confirming (the answer buttons replaced by
+   .inline-confirm.inline-confirm-neutral), sending ([data-busy="true"]:
+   the confirm's button shows .spinner and is aria-disabled), refused
+   (a .field-error under the buttons, from the refusal's code), answered
+   ([data-status="accepted|declined|lapsed"]: no edge, ink-2 body, its
+   status chip; static). Focus-visible is the buttons' and the details
+   toggle's own. Status chips: open .chip-info "◇ OPEN", accepted
+   .chip-ok "● ACCEPTED", declined .chip-neutral "– DECLINED", lapsed
+   .chip-warn "△ LAPSED".                                               */
+.offer-card { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); background: var(--color-panel); border: var(--stroke-hair) solid var(--color-edge); border-left: 3px solid var(--color-info); border-radius: var(--radius-sm); }
+.offer-card[data-status] { border-left-width: var(--stroke-hair); border-left-color: var(--color-rule); border-color: var(--color-rule); color: var(--color-ink-2); }
+.offer-title { font-size: var(--text-md); font-weight: var(--weight-bold); color: var(--color-ink-1); }
+.offer-text { font-size: var(--text-sm); color: var(--color-ink-1); white-space: pre-line; max-width: var(--prose-w); }
+.offer-card[data-status] .offer-text { color: var(--color-ink-2); }
+/* The effects, "If you accept": one li per effect, in the server's words,
+   each after a "→" the markup provides (aria-hidden).                  */
+.effect-list { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-sm); color: var(--color-ink-1); }
+.effect-list > li { display: grid; grid-template-columns: var(--space-4) minmax(0, 1fr); }
+/* The deadline: "Answer by Fri 2027-02-04 09:00 UTC" over the time left,
+   "2 d 23 h 14 min left", in data type; replaced each clock update, no
+   tween, never coloured by how little is left.                         */
+.countdown { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: var(--text-sm); color: var(--color-ink-1); }
+.countdown-left { font-size: var(--text-md); font-weight: var(--weight-medium); }
+
+/* ---- 4.20 Account item (a contract segment's account) -----------------
+   States: default; static. A .spread head (label, outlook chip) over a
+   .facts dl. Outlook chips: on track .chip-info "○ ON TRACK", at risk
+   .chip-warn "△ AT RISK"; no outlook yet: no chip.                     */
+.account-list { display: flex; flex-direction: column; }
+.account-item { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) 0; border-bottom: var(--stroke-hair) solid var(--color-rule); }
+.account-name { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-ink-1); }
+
+/* ---- 4.21 Estimate mark ------------------------------------------------
+   States: default; static. "≈" (aria-hidden) then the word "estimate"
+   (a .term) after a figure the server marks as estimated, in the Next
+   30 days table. Never colour alone: the glyph and the word carry it.  */
+.estimate { font-size: var(--text-xs); color: var(--color-ink-2); white-space: nowrap; }
+.estimate::before { content: "≈ "; }
+
+/* ---- 4.22 Objectives list's scroll and wide tables ---------------------
+   .rail-objectives-list: the fixed objectives list scrolls past
+   --rail-objectives-max-h (keyboard: it is focusable, tabindex 0, with
+   the focus ring, when it overflows). .table-scroll: a wrapper that
+   scrolls a table sideways when it is wider than its column (the
+   result's customers table at many segments), the row labels kept in
+   place. States: default, focus-visible (the wrapper is a tab stop only
+   while it overflows).                                                 */
+.rail-objectives-list { max-height: var(--rail-objectives-max-h); overflow-y: auto; }
+.rail-objectives-list:focus-visible, .table-scroll:focus-visible { outline: var(--focus-ring-w) solid var(--color-focus); outline-offset: var(--focus-ring-offset); }
+.table-scroll { overflow-x: auto; max-width: 100%; }
+.table-scroll th[scope="row"] { position: sticky; left: 0; background: var(--color-canvas); }
+/* end v0.3 new */
+
 
 /* --------------------------------------------------------------------------
    5. Map (SVG)
@@ -1103,6 +1189,8 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 .map-segment-hit:hover .map-segment { stroke: var(--color-ink-2); }
 .map-segment-hit:focus { outline: none; }
 .map-segment-hit:focus-visible .map-focus { stroke: var(--color-focus); stroke-width: var(--focus-ring-w); fill: none; }
+/* v0.3 changed: the segment's .map-kind reads its kind, "SELF-SERVE" or
+   "CONTRACT", in the .kind-tag colour; nothing else changes. */
 
 /* ---- 5.3 Map line and decorative dots ----------------------------------
    States: default (not monitored: the "⊘ not monitored" tag above the
@@ -1117,6 +1205,14 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 .map-line-tag { fill: var(--color-ink-2); font-family: var(--font-data); font-size: var(--text-xs); }
 .map-line-tag-bg { fill: var(--color-canvas); }
 .map-dot { fill: var(--color-flow-decor); }
+/* v0.3 new: several segments. Each segment's line leaves its right edge's
+   middle horizontally, turns at --map-fan-x into the shared vertical
+   trunk, and the trunk's last stretch runs horizontally to the server's
+   left edge's middle, ending in the one arrow. Each line is still its own
+   path (and carries its own dots); where they overlap they draw as one.
+   The "⊘ not monitored" tag is drawn once, at the last stretch's
+   midpoint. With one segment the line is v0.2's straight line. */
+.map-line[data-fan="true"] { stroke-linejoin: miter; }
 
 
 /* --------------------------------------------------------------------------
