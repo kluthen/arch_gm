@@ -1,0 +1,65 @@
+# v0.3 — owner review register
+
+Status: for the owner, opened 2026-12-09 during the delegated
+preparation of v0.3; items are added as the preparation goes on (the
+spec now; the UI/UX design set, the dependency check and the build plan
+next).
+
+You delegated v0.3's preparation and build ("Build v0.3, 'Customers and
+business, in depth' … under my delegation as for v0.2: default every
+open question, log it"), while unavailable for the whole run. This page
+lists every call made in your stead, ranked by how much it matters and
+how costly it is to undo once code exists.
+
+**How to answer.** For each item: *agree*, *change to …*, or *discuss*.
+Each item names its decision (`spec D#` in
+[../../decisions.md](../../decisions.md)) and where the
+[master spec](master-spec.md) (MS) states it.
+
+**Reversal cost** — *low*: a parameter or a paragraph; *medium*: a
+module or a screen reworked, tests regenerated; *high*: pervasive in
+the code, expensive after the first build waves.
+
+## 1. Spec calls, ranked
+
+| # | Call | Rejected | Reversal | Ref |
+|---|---|---|---|---|
+| V2 | **Everything v0.3 adds is an addition:** scenario format 1, `api` 1, saves 1; v0.1's models untouched; v0.1's and v0.2's golden replays keep their checkpoints (v0.3's state encoded only when present; the flow reduces bit for bit); engine version 0.3.0. Regenerating them is a ruling if a chunk finds it impossible | a format 2; regenerating the golden replays | high | spec D201, MS §5 |
+| V3 | **Several segments (≤ 8) and journeys (≤ 6 each) on one server and one database;** journey model `journey_mix`, each journey weighted by how much it matters | more boxes (v0.7) | high | spec D202, MS §6.1–6.2 |
+| V4 | **The traffic mix: one FIFO queue per box at its calls' mean service time;** the read/write ratio written as journeys | per-class priority queues; a `writes` share on steps | medium | spec D202, MS §6.3 |
+| V10 | **Offers** (the roadmap's opportunities): an event kind; `accept_offer` / `decline_offer` while open; lapse at the deadline; typed effects from a new registry (cash, expense, activate a segment, add an account, add an objective, unlock actions or sizes, start a push); requirements are words, checked only by attached objectives | preconditions to accept | medium | spec D208, MS §8.1 |
+| V7 | **Contract segments:** accounts (one customer, many users, a yearly value, a term) decide only at renewal: logistic probability of the term's mean and ending remembered satisfaction against one draw from the account's own stream; an outlook notice 30 days ahead | a deterministic threshold; per-account satisfaction | medium | spec D205, MS §7.3 |
+| V14 | **Cash at realistic times:** a daily batch at 00:00 UTC; anniversary billing (monthly or yearly), customers grouped by billing day; contract invoices at net N; payroll on the last working day; refunds; receivables and the next 30 days in view; **hosting stays on the 1st** | hosting on day 3 (waits for v0.9's rate cards) | medium | spec D212, MS §9 |
+| V5 | **Satisfaction `peak_end`:** v0.1's stock plus a fading worst episode and grievances past a patience, giving a remembered satisfaction. Defaults (worst weight 0.3, worst half-life 7 d, patience 2, grievance half-life 30 d, penalty 0.1) from a minute-level script: one outage costs about as in v0.1, eight 3-minute incidents on consecutive days now cost 4 customers of 10 | the research's weight 0.5 and 30-day memory (double an outage's cost) | low | spec D203, MS §7.1 |
+| V9 | **Signals without monitoring** (tickets, social mentions, refund requests) with fixed delays (30 min, 5 min, 3 days), as business observables alert rules may watch, notices coalesced (tickets hourly, spikes 6-hourly); off by default for `self_serve` so v0.1's scenarios are unchanged | random delays and noise; signals as notices only | low | spec D207, MS §7.5 |
+| V21 | **An offer opening drops the speed to x1,** once, without holding; the wait returns with reason `offer`. A 3-day deadline is 26 real seconds at x10,000 | an alertable count of open offers; holding x1 until answered | low | spec D219, MS §8.1 |
+| V11 | **Marketing pushes:** prospects arrive evenly over the push, their trial visits load the service (a flash crowd), and each minute's arrivals convert by the Apdex they meet; converts join the segment's stock | newcomer cohorts with their own satisfaction; a churned-customer pool (kept open as O21) | low | spec D209, MS §8.2 |
+| V8 | **Acquisition `bass`:** innovation and imitation, signed word of mouth (prospects lost count as customers not won), a hidden company reputation damaged by social spikes, recovering over 30 days | a sales pipeline stock (offers stand in) | low | spec D206, MS §7.4 |
+| V12 | **Timings:** `background` (a Poisson process drawn at load on its own stream) and `when` (once, on any omniscient observable's condition held for a while; a warning, not a finding, if it never fires in the idle run) | conditions on the player view only | low | spec D210, MS §8.3 |
+| V13 | **Objectives:** every kind takes `on` or `during`; new kinds `mrr_at_least`, `customers_lost_at_most`, `account_renews` | — | low | spec D211, MS §10 |
+| V15 | **Validator:** felt or unnoticed judged on each segment's whole customer state; one accept run per offer; new teaching warnings (a felt event with no signal, an account not renewing in a healthy service, a push converting nobody…); runs in parallel | — | low | spec D213, MS §12 |
+| V6 | **Churn `remembered_hazard`:** v0.1's linear form on remembered satisfaction | the research's exponential hazard | low | spec D204, MS §7.2 |
+| V16 | **Performance budget:** `first-server` keeps v0.1's; a v0.3 reference scenario ticks in ≤ 5 µs and validates in ≤ 3 minutes | — | low | spec D214, MS §15.3 |
+| V17 | **Three new scenarios** from the game master's briefs: two time zones and a renewal; launch week (push, traffic mix); the big deal (offer, cash timing) | — | low | spec D215, MS §13 |
+| V1 | **Scope:** the roadmap's whole v0.3 section; deferred: free-to-paid conversion, a sales pipeline, NPS, recovery actions, cohorts, late payers, hosting on day 3, batch journeys. **v0.3 does not wait for v0.2's open items** (G9, G10, G11, G13, H1, H2); a G11 reversal becomes a ruling then | waiting for them | low | spec D200, MS §2 |
+| V18 | **O5 closed:** v0.1's customer defaults stay; v0.3's playtests report what outages cost, checked at its release gate. The one playtest so far gave no evidence against them | recalibrating now (no evidence; breaks v0.1's golden replays) | low | spec D216, MS §18 item 9 |
+| V19 | **Personas unchanged,** one tension added (a renewal decided by a draw); **v0.2's access model stands** (no new kind of user or permission; answering an offer is a player action) | a new access model | low | spec D217, personas §6, MS §3, §16 |
+| V20 | **The UI's v0.3 additions,** designed by ux-writer before any build chunk, through the same rule-free client | — | low | spec D218, MS §14 |
+
+## 2. Where the spec departs from `docs/`
+
+- The roadmap's **opportunity** is called an **offer** on screen (the
+  sales trade's *opportunity* is a deal still being negotiated);
+  `opportunity` stays the event kind's name.
+- The research's churn sketch (an exponential hazard), its peak weight
+  (0.5) and worst-episode memory (30 days), its sales pipeline, NPS,
+  recovery actions and free-to-paid conversion are not taken (V5, V6,
+  V8, V1).
+- The time model's cloud charge on day 3 is not taken (V14).
+- The extension points' newcomer cohorts and churned-customer pool are
+  not taken (V11).
+
+## 3. Questions still open
+
+- O21: newcomer cohorts and a churned-customer pool (any later version).
+- Carried, not in v0.3: O6 (v0.6), O7 (v1.0), O12 (by v1.0), O13.
