@@ -5,7 +5,8 @@ type: RULE
 layer: BUSINESS
 priority: 2
 human_name: The UI re-reads the journals on every connection
-dependents: []
+dependents:
+  - [[specification_ui_connection_reads]]
 version: 0.2
 tags: [v0.2, ui, stream]
 parents:

@@ -10,6 +10,7 @@ version: 0.2
 parents:
   - [[req_browser_ui]]
 dependents:
+  - [[entity_ui_game_store]]
   - [[rule_dots_decorative_until_monitored]]
   - [[rule_gauge_shows_last_and_band]]
   - [[rule_held_speeds_shown_held]]

@@ -6,7 +6,9 @@ type: RULE
 version: 0.2
 parents:
   - [[req_browser_ui]]
-dependents: []
+dependents:
+  - [[entity_ui_game_store]]
+  - [[module_ui_api_client]]
 layer: BUSINESS
 priority: 2
 human_name: The UI holds no game rule

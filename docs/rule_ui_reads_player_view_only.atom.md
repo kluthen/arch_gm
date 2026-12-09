@@ -3,7 +3,9 @@ id: rule_ui_reads_player_view_only
 status: DRAFT
 type: RULE
 tags: [v0.2, ui, visibility]
-dependents: []
+dependents:
+  - [[entity_ui_game_store]]
+  - [[module_ui_api_client]]
 layer: BUSINESS
 version: 0.2
 priority: 2

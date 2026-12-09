@@ -1,0 +1,32 @@
+---
+id: specification_ui_connection_reads
+status: DRAFT
+layer: ARCHITECTURE
+priority: 2
+human_name: What the UI reads on every connection
+tags: [v0.2, architecture, ui, stream]
+version: 0.2
+parents:
+  - [[entity_ui_game_store]]
+  - [[rule_ui_rereads_journals_on_connect]]
+dependents: []
+type: SPECIFICATION
+---
+
+# What the UI reads on every connection
+
+## INTENT
+A dropped connection loses nothing and doubles nothing: whatever the stream resumes, the game store ends as if it had never been cut.
+
+## THE RULE / LOGIC
+- Every connection to a game, the first included, runs the same steps. The stream is opened first and its messages are buffered. Once it is accepted, the state, the alert rules, the actions listing and the three journals (notices, alert log, ledger) are read in parallel, and the reads replace what the store holds.
+- Each journal is read with since set to one tick before the latest tick for which the store received a message, on the last connection where that journal's read succeeded; without since on its first read, and when that tick is 0 or less. The server's since is inclusive (the entries at or after that tick), and the read is the truth for every tick it covers: the entries held for those ticks are replaced by the read's, in the order of n, so an entry already held is never held twice and a tick whose messages a drop cut in half is completed. A failed read leaves its tick where it was, so the next connection reads that journal from before the failure.
+- Each read sets a cut-off for every stream message of its connection, buffered or arriving later: frames, speed and action messages apply when their tick is at or after the state's tick; an alert message for a rule applies when its tick is later than that rule's since as the rules read gave it (a rule the read did not list: always); a journal message (a notice, a ledger entry, an alert as an alert-log row) applies when its tick is later than the last tick that journal's read returned, or than its since when it returned none, and always when the read had no since and returned nothing. A message that fails its cut-off is dropped; hello and end always apply.
+- A read that fails while the stream is accepted leaves the connection made: its part shows an error with a way to read it again; until that read succeeds, that part's stream messages apply as they come, and when it does it replaces and sets its cut-off as above.
+
+## TECHNICAL INTERFACE
+web/src/stores/game.ts with web/src/api/stream.ts and web/src/api/client.ts: on every accepted stream, GET /v1/games/{id}, /alerts, /actions, and /notices, /alert-log, /ledger with since; each journal's entries by n.
+
+## EXPECTATION
+- A stream cut and reconnected, including in the middle of one tick's messages, leaves the store holding every notice, alert-log entry and ledger entry of the game, none missing and none twice.
+- A stream message older than its read's cut-off is dropped and does not undo a newer state.

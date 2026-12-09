@@ -8,7 +8,8 @@ type: RULE
 layer: BUSINESS
 parents:
   - [[req_browser_ui]]
-dependents: []
+dependents:
+  - [[module_ui_stream_reader]]
 version: 0.2
 ---
 

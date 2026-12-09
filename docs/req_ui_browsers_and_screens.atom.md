@@ -7,7 +7,8 @@ version: 0.2
 priority: 2
 human_name: Where the UI is used: browsers and screens
 tags: [v0.2, ui, platforms]
-dependents: []
+dependents:
+  - [[module_ui_words]]
 parents:
   - [[req_browser_ui]]
 ---

@@ -7,7 +7,8 @@ human_name: Watching a game is read-only
 tags: [v0.2, ui, watching, access]
 parents:
   - [[req_browser_ui]]
-dependents: []
+dependents:
+  - [[module_ui_stream_reader]]
 type: RULE
 priority: 2
 ---
