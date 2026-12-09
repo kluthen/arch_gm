@@ -188,7 +188,7 @@ func (g *Game) Result() (r Result, ok bool) {
 	}
 	for i := range g.segments {
 		s := &g.segments[i]
-		price := s.spec.PricePerMonth
+		price := s.monthlyValue()
 		r.Segments = append(r.Segments, SegmentResult{
 			ID: s.ID, CustomersStart: s.spec.InitialCustomers, CustomersEnd: s.Customers,
 			Won: s.Won, LostUnhappy: s.LostUnhappy, LostOther: s.LostOther,

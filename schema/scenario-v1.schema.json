@@ -744,6 +744,7 @@
                         "model": {
                           "type": "string",
                           "enum": [
+                            "anniversary",
                             "monthly_calendar"
                           ]
                         }
@@ -753,6 +754,37 @@
                       ],
                       "description": "Optional: monthly_calendar with its defaults when omitted.",
                       "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "anniversary"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "period": {
+                                "description": "How often a customer pays: month, each month on its billing day; year, each year on its billing date.",
+                                "type": "string",
+                                "enum": [
+                                  "month",
+                                  "year"
+                                ],
+                                "default": "month"
+                              },
+                              "annual_price": {
+                                "description": "With period year: what a customer pays each year, where an annual plan's discount is written. 12 × price_per_month when absent; unread with period month.",
+                                "type": "string",
+                                "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                                "x-range": {
+                                  "minimum": "0",
+                                  "maximum": "1200000"
+                                }
+                              }
+                            }
+                          }
+                        },
                         {
                           "if": {
                             "properties": {

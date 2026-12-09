@@ -228,7 +228,7 @@ func (g *Game) value(i int, at int64) Value {
 		var mrr money.Amount
 		for j := range g.segments {
 			s := &g.segments[j]
-			mrr += money.Amount(s.Customers) * s.spec.PricePerMonth
+			mrr += money.Amount(s.Customers) * s.monthlyValue()
 		}
 		return moneyValue(mrr)
 	case obsCash:

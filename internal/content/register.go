@@ -19,7 +19,7 @@ func Register(s *registry.Set) error {
 		registerAll(s.SegmentKinds, selfServeEntry()),
 		registerAll(s.TraitModels,
 			weeklyTableEntry(), requestResponseEntry(), asymmetricStockEntry(),
-			linearHazardEntry(), steadyRateEntry(), monthlyCalendarEntry()),
+			linearHazardEntry(), steadyRateEntry(), monthlyCalendarEntry(), anniversaryEntry()),
 		registerAll(s.Actions, restartEntry(), resizeEntry()),
 		registerAll(s.EventKinds, crashEntry()),
 		registerAll(s.EventTimings, timingEntries()...),

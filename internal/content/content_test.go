@@ -11,6 +11,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/rng"
+	"github.com/kluthen/arch_gm/internal/scenario"
 )
 
 func set(t testing.TB) *registry.Set {
@@ -74,7 +75,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 	}{
 		{"components", s.Components.Names(), "database server"},
 		{"segment kinds", s.SegmentKinds.Names(), "self_serve"},
-		{"trait models", s.TraitModels.Names(), "asymmetric_stock linear_hazard monthly_calendar request_response steady_rate weekly_table"},
+		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock linear_hazard monthly_calendar request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
 		{"actions", s.Actions.Names(), "resize restart"},
 		{"event kinds", s.EventKinds.Names(), "crash"},
@@ -543,6 +544,35 @@ func TestObjectives(t *testing.T) {
 	} {
 		if got := c.o.Judge(c.c, c.p); got != c.want {
 			t.Errorf("%s: %v, want %v", c.what, got, c.want)
+		}
+	}
+}
+
+// The anniversary model is the one scenario.DayLevelCash names, and it
+// gives the plan MS v0.3 §9.2 sets: a month's price, or a year's,
+// annual_price defaulting to 12 × the monthly price, its MRR a twelfth
+// rounded down.
+//
+// @test-link [[rule_anniversary_billing]]
+func TestAnniversaryPlan(t *testing.T) {
+	if modelAnniversary != scenario.BillingAnniversary {
+		t.Fatalf("the model is %q, the scenario's day-level cash names %q", modelAnniversary, scenario.BillingAnniversary)
+	}
+	month := registry.Value{Type: registry.Enum, Text: periodMonth}
+	year := registry.Value{Type: registry.Enum, Text: periodYear}
+	price := money.Amount(49 * money.MicrosPerUnit)
+	for _, c := range []struct {
+		p    registry.Block
+		want registry.AnniversaryPlan
+	}{
+		{registry.Block{"period": month}, registry.AnniversaryPlan{Price: price, MonthlyValue: price}},
+		{registry.Block{"period": month, "annual_price": {Type: registry.Money, Money: 1}}, registry.AnniversaryPlan{Price: price, MonthlyValue: price}},
+		{registry.Block{"period": year}, registry.AnniversaryPlan{Yearly: true, Price: 12 * price, MonthlyValue: price}},
+		{registry.Block{"period": year, "annual_price": {Type: registry.Money, Money: 490 * money.MicrosPerUnit}},
+			registry.AnniversaryPlan{Yearly: true, Price: 490 * money.MicrosPerUnit, MonthlyValue: 40_833_333}},
+	} {
+		if got := (anniversary{}).Anniversary(c.p, price); got != c.want {
+			t.Errorf("Anniversary(%v) = %+v, want %+v", c.p, got, c.want)
 		}
 	}
 }

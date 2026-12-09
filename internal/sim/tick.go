@@ -13,6 +13,7 @@ package sim
 // @spec-link [[rule_daily_batch]]
 // @spec-link [[rule_payroll_last_working_day]]
 // @spec-link [[rule_cash_checks_on_any_day]]
+// @spec-link [[rule_anniversary_billing]]
 
 import (
 	"cmp"
@@ -214,13 +215,14 @@ func (g *Game) bill(t int64) {
 			expenses -= e.Amount
 		}
 	}
-	g.billed(revenue, charges, expenses, g.ledger.Balance())
+	g.billed(revenue, nil, charges, expenses, g.ledger.Balance())
 	g.cash.add(failures)
 }
 
 // batch books the daily batch (MS v0.3 §9.1), then runs its cash checks
 // once when it booked anything, and queues the next day's: on a 1st, the
-// month's billing first, as bill books it, then the last_working_day lines
+// month's billing first, as bill books it, then each anniversary segment's
+// customers due that day and its sign-ups, then the last_working_day lines
 // on their day. A batch that booked anything gives one billing notice.
 func (g *Game) batch(t int64) {
 	b := ledger.Batch{First: g.nextBilling == t}
@@ -228,6 +230,16 @@ func (g *Game) batch(t int64) {
 		b.Segments = g.monthlyBills()
 		b.Expenses = g.expenses
 		g.nextBilling = g.ledger.NextBilling(t)
+	}
+	at := g.clock.instant(t)
+	for i := range g.segments {
+		s := &g.segments[i]
+		if s.groups == nil {
+			continue
+		}
+		if n := s.groups.Settle(at); n > 0 {
+			b.Anniversary = append(b.Anniversary, ledger.AnniversaryBill{ID: s.ID, Customers: n, Price: s.plan.Price, Yearly: s.plan.Yearly})
+		}
 	}
 	if g.ledger.LastWorkingDay(t) {
 		b.Payroll = g.payroll
@@ -237,7 +249,7 @@ func (g *Game) batch(t int64) {
 	if len(entries) == 0 {
 		return
 	}
-	var revenue, payments, hosting, expenses money.Amount
+	var revenue, payments, charges, expenses money.Amount
 	for _, e := range entries {
 		switch e.Kind {
 		case ledger.KindSubscriptionRevenue:
@@ -245,21 +257,24 @@ func (g *Game) batch(t int64) {
 		case ledger.KindInvoicePayment:
 			payments += e.Amount
 		case ledger.KindHostingCharge:
-			hosting -= e.Amount
+			charges -= e.Amount
 		case ledger.KindRecurringExpense:
 			expenses -= e.Amount
 		}
 	}
-	g.billedParts(revenue, payments, hosting, expenses, g.ledger.Balance())
+	g.billed(revenue, &payments, charges, expenses, g.ledger.Balance())
 	g.cash.add(failures)
 }
 
-// monthlyBills is what each segment billed on the 1st pays.
+// monthlyBills is what each segment billed on the 1st pays: every segment
+// but the anniversary ones.
 func (g *Game) monthlyBills() []ledger.SegmentBill {
-	bills := make([]ledger.SegmentBill, len(g.segments))
+	bills := make([]ledger.SegmentBill, 0, len(g.segments))
 	for i := range g.segments {
 		s := &g.segments[i]
-		bills[i] = ledger.SegmentBill{ID: s.ID, Customers: s.Customers, PricePerMonth: s.spec.PricePerMonth}
+		if s.groups == nil {
+			bills = append(bills, ledger.SegmentBill{ID: s.ID, Customers: s.Customers, PricePerMonth: s.spec.PricePerMonth})
+		}
 	}
 	return bills
 }
@@ -340,6 +355,12 @@ func (g *Game) minutePhase(t int64) error {
 		if lost := res.Unhappy + res.Other; lost > 0 {
 			g.customersLost(s.ID, res.Unhappy, res.Other)
 		}
+		if s.groups != nil {
+			// The segment's customer model took the leavers, then the
+			// sign-ups: the groups follow in the same order.
+			s.groups.Leave(res.Unhappy + res.Other)
+			s.groups.Join(res.Won)
+		}
 		if res.Won > 0 {
 			g.customersWon(s.ID, res.Won)
 		}
@@ -361,6 +382,47 @@ var dailyBatchSection = &optionalSection{
 		g.nextBatch = d.int()
 		if d.err == nil && (g.nextBatch <= 0 || (g.clock.start+g.nextBatch)%secondsPerDay != 0) {
 			d.fail("daily batch: tick %d is not 00:00 UTC after the start", g.nextBatch)
+		}
+	},
+}
+
+// anniversarySection is the anniversary segments' optional state section:
+// per such segment, in scenario order, its pending sign-ups and then its
+// billing-day groups, a fixed array, present only in a scenario with an
+// anniversary segment.
+var anniversarySection = &optionalSection{
+	name:    "anniversary",
+	present: (*scenario.Scenario).Anniversary,
+	encode: func(g *Game, e *encoder) {
+		for i := range g.segments {
+			if gr := g.segments[i].groups; gr != nil {
+				e.int(gr.Pending)
+				for _, c := range gr.Days {
+					e.int(c)
+				}
+			}
+		}
+	},
+	decode: func(g *Game, d *decoder) {
+		for i := range g.segments {
+			s := &g.segments[i]
+			if s.groups == nil {
+				continue
+			}
+			s.groups.Pending = d.int()
+			for k := range s.groups.Days {
+				s.groups.Days[k] = d.int()
+			}
+			if d.err != nil {
+				return
+			}
+			negative := s.groups.Pending < 0
+			for _, c := range s.groups.Days {
+				negative = negative || c < 0
+			}
+			if negative || s.groups.Customers() != s.Customers {
+				d.fail("segment %s: billing-day groups holding %d customers, not its %d", s.ID, s.groups.Customers(), s.Customers)
+			}
 		}
 	},
 }
