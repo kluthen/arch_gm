@@ -146,6 +146,11 @@ export function decimalPosition(decimal: string): number {
   return Number.parseFloat(decimal);
 }
 
+/** A figure the server gives to one decimal, written with it: "2.4", "0.0". */
+export function oneDecimal(n: number): string {
+  return n.toFixed(1);
+}
+
 /** Memory: "2 GB" for a whole number of GB, otherwise "512 MB". */
 export function memory(megabytes: number): string {
   return megabytes % 1024 === 0 ? `${megabytes / 1024} GB` : `${megabytes} MB`;

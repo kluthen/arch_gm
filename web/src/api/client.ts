@@ -17,6 +17,7 @@ import type {
   Ledger,
   Listing,
   Notices,
+  Result,
   Scenarios,
   SpeedRequest,
   State,
@@ -37,6 +38,8 @@ export type HistorySample = History["samples"][number];
 export type GameSummary = Listing["games"][number];
 /** A scenario as the scenarios listing gives it. */
 export type ScenarioSummary = Scenarios["scenarios"][number];
+/** An ended game's result, in the player view. */
+export type GameResult = NonNullable<Result>;
 
 /**
  * A request the server answered with something other than a success: its
@@ -174,6 +177,9 @@ export const getHistory = (id: string, observable: string, from: string) =>
     "GET",
     `${game(id)}/history/${encodeURIComponent(observable)}?from=${encodeURIComponent(from)}`,
   );
+
+/** GET /v1/games/{id}/result: the end-of-game result; null while the game has not ended. */
+export const getResult = (id: string) => request<GameResult | null>("GET", `${game(id)}/result`);
 
 /** GET /v1/games/{id}/ledger: the ledger at or after since, or all. */
 export const getLedger = (id: string, since?: number) =>

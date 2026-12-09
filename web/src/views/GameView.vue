@@ -8,6 +8,7 @@
 // @spec-link [[ui_game_screen_regions]]
 // @spec-link [[specification_game_screen_modes]]
 // @spec-link [[rule_ui_reads_player_view_only]]
+// @spec-link [[rule_ui_shows_result_at_end]]
 import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from "vue";
 import AlertStrip from "../components/AlertStrip.vue";
 import BriefingDrawer from "../components/BriefingDrawer.vue";
@@ -30,6 +31,7 @@ import {
 } from "../gameScreen";
 import { useLateLoading } from "../loading";
 import { fill, messages } from "../messages";
+import { handResult } from "../outcome";
 import { leaveGame, takeJoined } from "../play";
 import { followLink, navigate, pathOf, setLeaveGuard, showWrongAddress } from "../router";
 import { SpeedTracker } from "../speed";
@@ -133,6 +135,38 @@ async function leave(): Promise<void> {
   const outcome = await leaveGame(model.id);
   navigate(outcome === "ended" ? pathOf({ name: "result", game: model.id }) : "/");
 }
+
+// --- The end -----------------------------------------------------------------------
+
+// The result replaces the screen, in the history too (flows/game-end,
+// Routing Rules): at the end message, playing or watching, with the result
+// it brought; or, read by the result, when the game is found ended by a
+// tab that held its lease or by a reconnection. A game opened ended with
+// no lease, by a link or the result's button, stays here in its Ended
+// state. The move waits for the store to end the connection (which
+// forgets the lease): a frame can say ended before the end message comes.
+let heldLease = model.lease !== null;
+let wasConnected = false;
+watch(
+  () => model.lease,
+  (lease) => {
+    if (lease !== null) heldLease = true;
+  },
+);
+watch(
+  () => model.connection,
+  (now) => {
+    if (now === "connected") wasConnected = true;
+    if (now !== "ended") return;
+    if (model.result === null && !heldLease && !wasConnected) return;
+    removeGuard?.();
+    removeGuard = null;
+    if (model.result !== null && model.state !== null) {
+      handResult(model.id, { result: model.result, state: model.state });
+    }
+    navigate(pathOf({ name: "result", game: model.id }), { replace: true });
+  },
+);
 
 // --- Not current ------------------------------------------------------------------
 

@@ -9,6 +9,7 @@ import BriefingView from "./views/BriefingView.vue";
 import GameView from "./views/GameView.vue";
 import HomeView from "./views/HomeView.vue";
 import NotFoundView from "./views/NotFoundView.vue";
+import ResultView from "./views/ResultView.vue";
 
 export type Route =
   | { readonly name: "home" }
@@ -28,6 +29,7 @@ export const views: { readonly [K in RouteName]?: () => Component } = {
   home: () => HomeView,
   briefing: () => BriefingView,
   game: () => GameView,
+  result: () => ResultView,
   "not-found": () => NotFoundView,
 };
 
