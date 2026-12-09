@@ -280,7 +280,8 @@ and how a later chunk registers its section. Atom:
 
 ### Chunk 2 — Call classes in the flow
 
-Status: planned
+Status: merged (w1, 1a1632a)
+Record: `flow.Input` is boxes (one FIFO queue each) and journeys of classes `{Box, CPU, Calls}`; `Run` returns one v0.1-shaped `Output` per journey; a single class takes its own `D_c` (bit-for-bit reduction tested, seeded); `flowPhase` builds one class per step of the single journey.
 Wave: 1
 Depends on: G1, G5
 Architecture capture: W1-a, atom `specification_flow_call_single_class`:

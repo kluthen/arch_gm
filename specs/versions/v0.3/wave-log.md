@@ -61,3 +61,11 @@ Branch `v0.3-w1`, cut from `main` at d8cc3b9. Chunks 1, 2, 3 (3 after
   section's presence condition reads the scenario only; if chunk 3 needs
   the registry, the signature widens (shared list). Figures: 1 agent, 30
   tool calls, 2.4M tokens in / 22k out, max context 105k, $1.39.
+- **Chunk 2** merged (1a1632a; chunk 1c6e24a): the call-class input per
+  MS §6.3 and W1-a; the single-class reduction bit for bit (named cases
+  and 20 seeded paths × 1000 ticks; two mutations shown to fail it);
+  the heavy class slows the cheap one; golden replays and first-server
+  unchanged; 0 allocations per tick. For W2-a (chunk 4): in a journey's
+  `Output.Boxes[k]`, arrivals/admitted/response/hold are the class's,
+  the rest the box's. Figures: 1 agent, 41 tool calls, 4.2M tokens in /
+  53k out, max context 133k, $2.51.
