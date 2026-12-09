@@ -1417,3 +1417,11 @@ warning: use `Edit(./**)`); after a game ends, `game result`/`game
 state` need `--game` (no unfinished game to resolve), as documented,
 which the playtester tripped on; removing a chunk worktree removes its
 `.playtest/` (server data, session folder).
+
+**Chunk 32 merged** (478a769; 34af4c0). Clean-clone `docker build`
+ok; `make image-check` passes on the fixture (`idle-run-won`) and on
+`first-server`; references byte-identical to `make generate`'s;
+stopping writes the save with `shutdown`; the omniscient view refused
+`view_forbidden`; the one command of MS §5.7 serves the host client.
+Image 16.9 MB. `make whole-game` gains step 6 (image). Figures: 1 agents, 39 tool calls, 3.3M tokens in / 25k out, max context 100k, $2.06 at API prices.
+shellcheck absent on the host (scripts not linted).

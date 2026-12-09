@@ -2651,7 +2651,12 @@ Architecture capture: W9 (with chunk 30).
 
 ### Chunk 32 — The game image
 
-Status: in progress
+Status: merged (w9, 478a769)
+Record: 34af4c0 (after merging v0.1-w9 for chunk 30's `scenarios/`,
+964a6cf), merge 478a769. Image 16.9 MB, linux/amd64, user 65532.
+`# check=skip=FromPlatformFlagConstDisallowed` (the pins' constant
+`--platform`); the left-out paths checked under `/game` and `/data`;
+image-check joins again after `leave` so the stop has a game to save.
 Wave: 9
 Depends on: 24, 25, 27, G8
 Architecture capture: W9-b: the image's layout (`/usr/local/bin/archgm`,
