@@ -120,8 +120,4 @@ not played on the author path.
 
 ### Observed on the author path, for the owner
 
-An alert rule `app.cpu=nodata` set at tick 0 fires at once: rules are
-evaluated when set, and no minute has ended yet, so the metric has no
-data. It resolves at the end of the first minute. A player who sets the
-rule at the start sees a firing alert before anything has happened. This
-is engine behaviour, not the scenario's; reported to the owner.
+The tick-0 fire of an `app.cpu=nodata` rule is ruled: no data waits for the first minute's end (spec D166).

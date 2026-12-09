@@ -204,7 +204,7 @@ func alertRulesText(metrics []string) []string {
 			"| money | `cash`, `mrr` or `unbilled`, an operator, an amount | `cash<100.00` |",
 		"A threshold compared with no data is false: a box that goes down resolves its `<box>.cpu>80` alert and fires " +
 			"its `<box>.cpu=nodata` one. Rules are evaluated at every tick that ends a minute, at every cash batch, and " +
-			"when a rule is set.",
+			"when a rule is set; a rule on no data waits for the first minute's end.",
 		"| State | Entered when | Effect |\n" +
 			"|---|---|---|\n" +
 			"| `" + sim.AlertResolved.String() + "` | the rule is set; its condition is false at an evaluation | none; it can fire again |\n" +

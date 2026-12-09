@@ -64,7 +64,7 @@ An alert rule has an id the player chooses (a lowercase letter, then lowercase l
 | customers | `customers` or `<segment>.customers`, an operator, an integer | `customers<9` |
 | money | `cash`, `mrr` or `unbilled`, an operator, an amount | `cash<100.00` |
 
-A threshold compared with no data is false: a box that goes down resolves its `<box>.cpu>80` alert and fires its `<box>.cpu=nodata` one. Rules are evaluated at every tick that ends a minute, at every cash batch, and when a rule is set.
+A threshold compared with no data is false: a box that goes down resolves its `<box>.cpu>80` alert and fires its `<box>.cpu=nodata` one. Rules are evaluated at every tick that ends a minute, at every cash batch, and when a rule is set; a rule on no data waits for the first minute's end.
 
 | State | Entered when | Effect |
 |---|---|---|
