@@ -24,8 +24,9 @@ Read this first. Then [open-questions.md](open-questions.md).
   ux-critic ALIGNED in round 3 save two spec-side dependencies, Q41
   and Q42, since closed against spec D225 and D226 (D126, D127). The
   build plan's G4: the handoffs aligned with MS v0.3 §11.1's field
-  names (D128, D129); one spec-side gap open as Q44 (spec-writer),
-  with D130's stopgap.
+  names (D128, D129). Spec D233 keeps lost accounts in the state: Q44
+  closed and D130's stopgap retired (D131); the Customers tab lists
+  lost accounts apart (D132; v0.3 wave 1, built in wave 5).
 
 ## Complete
 
@@ -59,3 +60,4 @@ v0.2's units are as frozen; v0.3's rows say where each unit stands.
 | **v0.3:** screens/briefing, screens/result, screens/glossary | written, validated (ALIGNED) |
 | **v0.3:** specimens/ | drawn, for the owner's review (predate a few corrections, listed in their index) |
 | **v0.3, G4:** field alignment with MS §11.1 (customers-and-cash, game, offers, result, briefing, glossary, costs, alert-rules, flows/offers, flows/control-speed) | written, validated (ALIGNED, round 3) |
+| **v0.3, wave 1:** lost accounts kept (spec D233): customers-and-cash (Lost part), briefing (Names), ui_common.css 4.20, specimen case | written, validated (ALIGNED) |

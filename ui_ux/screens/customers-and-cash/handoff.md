@@ -1,7 +1,7 @@
 # Customers and cash: handoff
 
 > **Changes since v0.2**
-> - *New:* a contract segment's accounts ([Components and Content](#components-and-content): Accounts)
+> - *New:* a contract segment's accounts, the lost ones listed apart ([Components and Content](#components-and-content): Accounts)
 > - *New:* a segment's tickets ([Components and Content](#components-and-content): Tickets)
 > - *New:* an activated segment ([Components and Content](#components-and-content): An activated segment)
 > - *New:* social mentions ([Components and Content](#components-and-content): Social mentions)
@@ -46,11 +46,16 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 │     ├─ segment-accounts        (v0.3 new; contract only; .stack)
 │     │  ├─ h4.bold "Accounts"
 │     │  ├─ hint                 (p .field-hint)
-│     │  ├─ .account-list        (ul, id "accounts-<segment id>")
+│     │  ├─ .account-list        (ul, id "accounts-<segment id>"; the active accounts)
 │     │  │  └─ .account-item ×k  (li)
 │     │  │     ├─ account-head   (.spread: .account-name, outlook .chip)
 │     │  │     └─ account-facts  (dl.facts.data: Users, Contract value, Term, Invoicing)
-│     │  └─ show-all             (.btn .btn-quiet .btn-sm; only past --account-list-initial)
+│     │  ├─ show-all             (.btn .btn-quiet .btn-sm; only past --account-list-initial)
+│     │  └─ lost-accounts        (only with a lost account; .stack)
+│     │     ├─ h5.caps.ink-3 "Lost"
+│     │     ├─ .account-list     (ul, id "lost-accounts-<segment id>")
+│     │     │  └─ .account-item .account-lost ×j  (li: .account-name, p.account-loss)
+│     │     └─ show-all-lost     (.btn .btn-quiet .btn-sm; only past --account-list-initial)
 │     ├─ segment-tickets         (v0.3 new; only when hello lists <segment>.tickets; .stack)
 │     │  ├─ .spread: "Tickets, last hour" + .panel-figure
 │     │  └─ history chart: <segment>.tickets
@@ -96,8 +101,9 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     first frame).
   - **Account fields.** A contract segment's `accounts`, each with its
     `label`, `users`, `contract_value`, `term_months`, `renewal`,
-    `invoicing`, `payment_terms_days` and `outlook`, from the state's
-    segment.
+    `invoicing`, `payment_terms_days`, `outlook` and `status` (with
+    `lost_at` and `cause` for a lost one), from the state's segment,
+    which lists every account the game has had, lost ones included.
   - **Signals.** The latest value of `<segment>.tickets` and of
     `social` from the frames, which carry them as business figures.
   - **Cash timing.** The next 30 days from the state's `upcoming`, the
@@ -164,6 +170,9 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     first. An account's outlook shows 30 days before its renewal.",
     "outlook" marked as a term (outlook) in the panel's first contract
     segment only. It also says why an account may have no chip.
+  - **Active and lost.** An account whose `status` is `lost` is listed
+    in the Lost part below; every other account (`active`, or a status
+    this version does not know) in the list under the hint.
   - **Account order.** `.account-list` (`ul`) of `.account-item`
     (`li`), soonest renewal first; accounts renewing at the same
     instant keep the player view's order.
@@ -194,9 +203,10 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     marked as terms (user, contract value, term, invoice, payment
     terms); on every other account they are plain text, so ten accounts
     do not add forty tab stops.
-  - **Show all.** When the segment has more accounts than
+  - **Show all.** When the segment has more active accounts than
     `--account-list-initial`, the list shows that many, then
-    `show-all`, `.btn .btn-quiet .btn-sm` "Show all 10 accounts", with
+    `show-all`, `.btn .btn-quiet .btn-sm` "Show all 10 accounts" (the
+    active accounts, as the segment's figure counts them), with
     `aria-expanded="false"` and `aria-controls` the list's id. Pressed,
     the list shows every account and the button reads "Show fewer",
     `aria-expanded="true"`. Its state is kept per segment while the
@@ -204,11 +214,35 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     the button is absent.
   - **No account.** A contract segment with no account shows, in place
     of the list, `p.ink-2` "No accounts. Accounts join only through
-    offers."
-  - **An account that left.** An account lost at renewal is no longer
-    in the player view: at the next read it is gone from the list,
+    offers." With lost accounts only, the line reads "No active
+    account. Accounts join only through offers.", and the Lost part
+    follows it.
+  - **Lost part.** After the active list and its button,
+    `lost-accounts`, a `.stack`, present only when the segment has a
+    lost account: `h5.caps.ink-3` "Lost", then a `ul.account-list`
+    (id "lost-accounts-" + the segment's id) of `li.account-item
+    .account-lost`, the most recent loss first (latest `lost_at`);
+    accounts lost at the same instant keep the player view's order.
+  - **Lost item.** The account's label in `.account-name` (ink-2 by
+    the class), then `p.account-loss`: "Lost", the `lost_at` date per
+    [screens/game](../game/handoff.md#formats) (Formats: Date), then
+    the cause in the result's words: "Lost Tue 2027-06-01 · unhappy
+    with the service" (`unhappy`), "Lost Tue 2027-06-01 · for other
+    reasons" (`other`); a cause this version does not know as sent, in
+    `.data`. No chip, no facts and no terms: the account has no outlook
+    or renewal any more, and the segment's figures no longer count it.
+  - **Show all lost.** Counted apart from the active list, with the
+    same rule: past `--account-list-initial` lost accounts, the Lost
+    list shows that many, then `show-all-lost`, `.btn .btn-quiet
+    .btn-sm` "Show all 7 lost accounts", `aria-expanded="false"`,
+    `aria-controls` the Lost list's id; pressed, "Show fewer",
+    `aria-expanded="true"`. Its state is kept per segment, apart from
+    the active list's.
+  - **An account that left.** An account lost at renewal moves, at the
+    next read, from the active list to the top of the Lost part,
     without motion; the `account_lost` notice says it. An account an
-    accepted offer adds takes its place in the order the same way.
+    accepted offer adds takes its place in the active list's order the
+    same way.
 - **[v0.3 new]** **Tickets.** Only when the stream's `hello` lists
   `<segment>.tickets`; after the accounts (contract) or the facts
   (self-serve):
@@ -289,10 +323,9 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     `invoices`, soonest `due` first, the same due date in the order
     sent. Rows are not interactive.
   - **Receivable account.** The label of the `account` in its
-    `segment` ("Acme & Co"): from the state's segments; for an account
-    lost since (no longer in the state, its invoices still paid), the
-    label this panel last read for it; else the account's id in
-    `.data`. When the
+    `segment` ("Acme & Co"), from that segment's `accounts` in the
+    state, which keeps a lost account (its invoices are still paid);
+    an account the state does not list shows its id in `.data`. When the
     game has more than one contract segment, followed by `.ink-2` " ·
     {segment label}".
   - **Receivable amount.** `td.num`, the invoice's `amount`, unsigned:
@@ -326,7 +359,8 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
   "Opening at a Segment" can place focus; never a tab stop.
 - **[v0.3 changed]** **Tab stops.** In document order: the terms (the
   first account's included), each contract segment's "Show all"
-  button, and each chart's range toolbar and plot (two per chart, the
+  buttons (the active list's, then the Lost part's), and each chart's
+  range toolbar and plot (two per chart, the
   tickets and social charts included). The tables, their rows and the
   account items are not tab stops.
 - **[v0.3 new]** **Show all accounts.** Enter or Space presses it;
@@ -334,7 +368,8 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
   the button is scrolled into view if the shorter list left it outside
   the scroll area. If the button disappears while focused (an account
   left and the segment is back to `--account-list-initial` accounts or
-  fewer), focus goes to the segment's `h3`.
+  fewer), focus goes to the segment's `h3`. The Lost part's button
+  behaves the same; it never disappears, since a lost account stays.
 - **[v0.3 changed]** **Updates.** A figure that changes, an account
   that appears or leaves, a row of the next 30 days or of the
   receivables never moves focus and is not announced; the game
@@ -348,15 +383,17 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
   within their `dd`. An account's outlook chip goes under its name when
   both do not fit on one line. In the next 30 days the movement wraps,
   the amount never does, and the estimate mark goes under the amount
-  in its cell. In the receivables, the Issued column is dropped and its
+  in its cell. A lost account's loss line wraps within its line. In the
+  receivables, the Issued column is dropped and its
   date shows under the Due date in the same cell, `.ink-2`, as "issued
   Fri 2027-01-01".
 - **Standard.** As designed.
 - **Wide.** `--rail-w` widens; nothing reflows.
 - **[v0.3 changed]** **Short.** `--chart-h` shrinks; with several
   segments the panel scrolls, and the total customers stays first. A
-  long account list stays at `--account-list-initial` until the player
-  asks for all; the next 30 days list every movement, and the panel
+  long account list, active or lost, stays at `--account-list-initial`
+  until the player asks for all; the next 30 days list every movement,
+  and the panel
   scrolls.
 - **Projection mode.** Tokens only.
 

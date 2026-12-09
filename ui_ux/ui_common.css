@@ -1124,12 +1124,18 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 .offer-card > .btn { align-self: flex-start; }
 
 /* ---- 4.20 Account item (a contract segment's account) -----------------
-   States: default; static. A .spread head (label, outlook chip) over a
-   .facts dl. Outlook chips: on track .chip-info "○ ON TRACK", at risk
-   .chip-warn "△ AT RISK"; no outlook yet: no chip.                     */
+   States: default; lost (.account-lost); static. A .spread head (label,
+   outlook chip) over a .facts dl. Outlook chips: on track .chip-info
+   "○ ON TRACK", at risk .chip-warn "△ AT RISK"; no outlook yet: no chip.
+   Lost: in the segment's Lost part, the label in ink-2 (8.2:1, so
+   dimmed without falling below the text floor) over .account-loss, the
+   date and cause in words; no chip, no facts. Never colour alone: the
+   "Lost" heading and the line's words say it.                          */
 .account-list { display: flex; flex-direction: column; }
 .account-item { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) 0; border-bottom: var(--stroke-hair) solid var(--color-rule); }
 .account-name { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-ink-1); }
+.account-lost .account-name { color: var(--color-ink-2); }
+.account-loss { font-size: var(--text-sm); color: var(--color-ink-2); }
 
 /* ---- 4.21 Estimate mark ------------------------------------------------
    States: default; static. "≈" (aria-hidden) then the word "estimate"

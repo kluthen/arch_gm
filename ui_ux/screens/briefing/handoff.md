@@ -267,13 +267,13 @@ result screen and the home list's reasons.
   Customers tab's account list shows it.
 - **[v0.3 new]** **Names.** A segment or an account is named by its
   `label`: on the page, from the scenarios listing's `segments` and
-  `accounts`; in game, from the game's state; on the result, from the
-  result's segment `accounts` first, then the game's state. The noun
-  "account" follows the segment's `kind` from the same source. An
-  account the source no longer holds (lost at its renewal, so gone
-  from the state) is named by the label the screen last read for it,
-  else by its id in `.data` ("Objective 4: `hartley` in Accounting
-  firms renews").
+  `accounts`; in game, from the game's state, whose segments keep
+  every account the game has had, lost ones included; on the result,
+  from the result's segment `accounts` first, then the game's state.
+  The noun "account" follows the segment's `kind` from the same
+  source. An account the source does not hold (on the page, one an
+  offer adds later) is named by its id in `.data` ("Objective 4:
+  `hartley` in Accounting firms renews").
 - **[v0.3 changed]** **Unknown kind.** A kind this version does not
   know, or a known kind whose parameters the words cannot use (an
   amount missing, a period without its end): "Objective: " followed by

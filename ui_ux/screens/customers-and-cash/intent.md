@@ -2,7 +2,7 @@
 
 > **Changes since v0.2**
 > - *New:* why a segment shows its kind and MRR ([Segments Differ by Kind](#segments-differ-by-kind))
-> - *New:* why accounts are a list ([Accounts as a List](#accounts-as-a-list))
+> - *New:* why accounts are a list, and lost ones stay apart ([Accounts as a List](#accounts-as-a-list))
 > - *New:* why the outlook is the only hint ([The Outlook Is the One Hint](#the-outlook-is-the-one-hint))
 > - *New:* why signals live here ([Signals Live Here, Not on the Map](#signals-live-here-not-on-the-map))
 > - *New:* why cash timing sits beside cash ([Cash Timing Beside Cash](#cash-timing-beside-cash))
@@ -105,9 +105,25 @@ the one the player can still do something for. Five are shown, then
 the cash out of reach; the button names the full count, so nothing is
 hidden without saying so.
 
-An account lost at renewal leaves the list, as it leaves the player
-view, without motion: the critical notice already said it, and a gap
-that animated would compete with that notice.
+An account lost at renewal stays on the tab, as it stays in the game's
+state, but apart: after the active accounts, under a "Lost" heading,
+newest loss first, each with its date and its cause in the result's
+words. The player who reads the critical notice and comes here finds
+the account, learns why it left, and links it to the drop in the MRR
+chart beside it; at the end the result's accounts read the same. The
+active list stays the one the player can act on, and its "Show all"
+counts only those, as the segment's figure does, so "3 accounts" never
+sits over "Show all 7 accounts". The Lost part has its own "Show all",
+so a long game's losses do not push the charts down either. The move
+happens without motion: the notice already said it, and a row that
+animated away would compete with that notice.
+
+Two other shapes were set aside. Lost accounts dimmed in place, in
+renewal order, would mix the accounts the player can still save with
+those already gone, in the list meant for deciding what to look after
+next. Lost accounts behind a toggle would hide what the game counts
+against the player, and a hidden loss is the kind of thing the tab is
+there to show.
 
 ## The Outlook Is the One Hint
 

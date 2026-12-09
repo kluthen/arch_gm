@@ -429,3 +429,23 @@ refunds are self-serve only).
   owner's end review. Now in:
   [screens/briefing/handoff.md](screens/briefing/handoff.md#objective-wording),
   [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#components-and-content).
+
+- **D131 (2026-12-10): a lost account's label comes from the state's
+  accounts; D130's stopgap is retired** (closes ux Q44; spec D233).
+  Lost accounts stay in the state, so receivables and objectives name
+  them from `segments[].accounts` by id; an id no source holds still
+  shows in `.data`. The result and the briefing page are otherwise
+  unchanged. Now in:
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#components-and-content),
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#objective-wording).
+
+- **D132 (2026-12-10): lost accounts are listed apart on the Customers
+  tab,** after the active ones under "Lost", newest first, with date and
+  cause; each list has its own "Show all", so the active one agrees with
+  the segment's figure. Rejected: dimmed in place (mixes what can still
+  be saved with what is gone); behind a toggle (hides a loss the game
+  counts). Delegated call (owner unavailable), for the owner's end
+  review. Now in:
+  [screens/customers-and-cash/intent.md](screens/customers-and-cash/intent.md#accounts-as-a-list),
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#components-and-content),
+  [ui_common.css](ui_common.css) 4.20.

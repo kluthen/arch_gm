@@ -10,19 +10,7 @@ Q19 to Q22 in
 [archive/2026-12-08-specimen-review/](archive/2026-12-08-specimen-review/README.md),
 Q18 in [archive/v0.2/](archive/v0.2/open-questions-Q18.md).
 
-One question is open, owned by spec-writer (cross-tree); the design
-states what it reads and waits on it.
-
-- **Q44 (open, spec-writer)** A lost account leaves the player view,
-  yet its invoices stay in `receivables` (ids only) and an
-  `account_renews` objective still names it: in play the UI has no
-  label for it, against MS v0.3 §11.1's rule that the server gives
-  every label. Needed: either lost accounts stay in the state with
-  their label, or receivables and objectives carry the account's
-  label. Meanwhile ux D130's fallback. See
-  screens/customers-and-cash/handoff.md, Components and Content:
-  Receivable account; screens/briefing/handoff.md, Objective Wording:
-  Names.
+No question is open.
 
 ## Closed Against the Spec (v0.3)
 
@@ -30,6 +18,8 @@ states what it reads and waits on it.
   Closed by ux D126 (spec D225).
 - **Q42** The lexicon lacked self-serve, outlook and estimate. Closed
   by ux D127 (spec D225).
+- **Q44** A lost account left the player view, so receivables and
+  objectives naming it had no label. Closed by ux D131 (spec D233).
 
 ## Closed by Delegation (v0.3)
 
