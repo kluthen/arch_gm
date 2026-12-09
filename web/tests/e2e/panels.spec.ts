@@ -214,7 +214,10 @@ test.describe("the Customers tab", () => {
       await expect(section.locator('[data-fact="local-time"]')).toHaveText(
         new RegExp(`^\\d\\d:\\d\\d \\(UTC\\${seg.utc_offset}\\)$`),
       );
-      await expect(section.locator("figcaption")).toHaveText(`Customers in ${seg.label}`);
+      await expect(section.locator('figcaption [data-part="caption"]')).toHaveText(
+        `Customers in ${seg.label}`,
+      );
+      await expect(section.getByRole("figure")).toHaveAccessibleName(`Customers in ${seg.label}`);
     }
     // At 00:00 UTC the segment at +01:00 reads 01:00.
     await expect(panel(page).locator('[data-fact="local-time"]').first()).toHaveText(
@@ -229,7 +232,7 @@ test.describe("the Customers tab", () => {
       "Bankruptcy if cash falls below $0.00: the game is lost.",
     );
     // Each chart: before the first minute, no history yet.
-    await expect(panel(page).locator("figcaption")).toHaveText([
+    await expect(panel(page).locator('figcaption [data-part="caption"]')).toHaveText([
       "Customers",
       ...state.segments.map((s) => `Customers in ${s.label}`),
       "MRR",
