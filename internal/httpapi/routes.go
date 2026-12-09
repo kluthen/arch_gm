@@ -7,6 +7,7 @@ package httpapi
 // @spec-link [[rule_playtest_mode_server]]
 // @spec-link [[rule_run_until_bound]]
 // @spec-link [[req_blocking_wait]]
+// @spec-link [[specification_join_lease]]
 
 import (
 	"bytes"
@@ -199,7 +200,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		e.Status = string(in.Status)
+		e.Status, e.Leased = string(in.Status), in.Leased
 		out.Games = append(out.Games, e)
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -232,26 +233,51 @@ func (s *Server) delete(w http.ResponseWriter, r *http.Request) error {
 }
 
 // status answers join, leave and a speed change: the game as it then
-// stands.
-func (s *Server) status(w http.ResponseWriter, g *live.Game) error {
+// stands, and the lease a join started.
+func (s *Server) status(w http.ResponseWriter, g *live.Game, lease string) error {
 	in, err := g.Info()
 	if err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusOK, GameStatus{API: API, ID: in.ID, Status: string(in.Status), Tick: in.Tick,
-		Time: in.Time.UTC().Format(time.RFC3339), Speed: Speed{Target: in.Target, Achieved: in.Achieved}})
+		Time: in.Time.UTC().Format(time.RFC3339), Speed: Speed{Target: in.Target, Achieved: in.Achieved}, Lease: lease})
 	return nil
 }
 
+// joinBody is POST join's body, which a join may leave out: lease true
+// starts a lease.
+type joinBody struct {
+	Lease json.RawMessage `json:"lease"`
+}
+
 func (s *Server) join(w http.ResponseWriter, r *http.Request) error {
+	leased := false
+	if r.ContentLength != 0 {
+		var b joinBody
+		if err := decodeBody(r, &b); err != nil {
+			return err
+		}
+		if b.Lease != nil {
+			if err := json.Unmarshal(b.Lease, &leased); err != nil || bytes.Equal(b.Lease, []byte("null")) {
+				return refuse(codeInvalidParams, "lease", "lease is neither true nor false")
+			}
+		}
+	}
 	g, err := s.game(r)
 	if err != nil {
 		return err
 	}
-	if err := g.Join(); err != nil {
+	if !leased {
+		if err := g.Join(); err != nil {
+			return err
+		}
+		return s.status(w, g, "")
+	}
+	lease, err := g.JoinLeased()
+	if err != nil {
 		return err
 	}
-	return s.status(w, g)
+	return s.status(w, g, lease)
 }
 
 func (s *Server) leave(w http.ResponseWriter, r *http.Request) error {
@@ -262,7 +288,7 @@ func (s *Server) leave(w http.ResponseWriter, r *http.Request) error {
 	if err := g.Leave(); err != nil {
 		return err
 	}
-	return s.status(w, g)
+	return s.status(w, g, "")
 }
 
 // speedBody is PUT speed's body: speed a number of the ladder or "max",
@@ -306,7 +332,7 @@ func (s *Server) speed(w http.ResponseWriter, r *http.Request) error {
 	if err := g.SetSpeed(sp); err != nil {
 		return err
 	}
-	return s.status(w, g)
+	return s.status(w, g, "")
 }
 
 func (s *Server) wait(w http.ResponseWriter, r *http.Request) error {

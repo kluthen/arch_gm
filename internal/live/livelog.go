@@ -37,7 +37,8 @@ type LogLine struct {
 	// Target is the target speed after it: 1, 10, 100, 1000, 10000 or
 	// max; 1 after a leave or the end.
 	Target string `json:"target"`
-	// Reason is why: join for a join; leave or shutdown for a leave; for a
+	// Reason is why: join for a join; leave, shutdown or lease_expired (no
+	// stream held the join's lease for 30 seconds) for a leave; for a
 	// speed change player (the player's change), alert (the drop to x1)
 	// or until_reached (a run-until bound, back to x1); ended for the end.
 	Reason string `json:"reason"`
@@ -54,7 +55,7 @@ func (g *Game) logChange(c Change) {
 	switch c.Reason {
 	case ReasonJoin:
 		line.Event = LogJoin
-	case ReasonLeave, ReasonShutdown:
+	case ReasonLeave, ReasonShutdown, ReasonLeaseExpired:
 		line.Event = LogLeave
 	case ReasonPlayer, ReasonAlert, ReasonUntil:
 		line.Event = LogSpeed

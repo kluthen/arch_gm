@@ -145,6 +145,10 @@
                   "string",
                   "null"
                 ]
+              },
+              "leased": {
+                "description": "Whether a lease holds the game: it was joined with a lease that has neither expired nor been ended by a leave.",
+                "type": "boolean"
               }
             },
             "required": [
@@ -154,7 +158,8 @@
               "tick",
               "time",
               "outcome",
-              "reason"
+              "reason",
+              "leased"
             ],
             "additionalProperties": false
           }
@@ -1030,6 +1035,11 @@
             "achieved"
           ],
           "additionalProperties": false
+        },
+        "lease": {
+          "description": "The lease a join with a lease started, to open the game's stream with (?lease=); absent otherwise.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
         }
       },
       "required": [
@@ -2028,7 +2038,8 @@
             "playtest_limit",
             "no_such_game",
             "shutting_down",
-            "internal_error"
+            "internal_error",
+            "no_such_lease"
           ]
         },
         "message": {
@@ -2355,6 +2366,18 @@
         "rule",
         "condition"
       ],
+      "additionalProperties": false
+    },
+    "join_request": {
+      "description": "POST /v1/games/{id}/join's body, which a join may leave out.",
+      "type": "object",
+      "properties": {
+        "lease": {
+          "description": "true to start a lease: the server leaves the game once no stream has held it for 30 seconds. A join without it, or with false, has no lease.",
+          "type": "boolean"
+        }
+      },
+      "required": [],
       "additionalProperties": false
     }
   }

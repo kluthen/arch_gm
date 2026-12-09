@@ -54,6 +54,9 @@ const (
 	ReasonAlert    Reason = "alert"         // an alert fired: the drop to x1
 	ReasonUntil    Reason = "until_reached" // a run-until bound was reached: back to x1
 	ReasonEnded    Reason = "ended"         // the game ended
+	// ReasonLeaseExpired: no stream held the join's lease for LeaseExpiry,
+	// so the server left the game.
+	ReasonLeaseExpired Reason = "lease_expired"
 )
 
 // State is where a game stands for its observers.

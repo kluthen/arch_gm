@@ -42,6 +42,7 @@ type GameEntry struct {
 	Time     string      `json:"time"`
 	Outcome  *string     `json:"outcome"`
 	Reason   *string     `json:"reason"`
+	Leased   bool        `json:"leased"`
 }
 
 // ScenarioRef is a scenario named in the listing.
@@ -58,6 +59,8 @@ type GameStatus struct {
 	Tick   int64  `json:"tick"`
 	Time   string `json:"time"`
 	Speed  Speed  `json:"speed"`
+	// Lease is the lease a join with a lease started; absent otherwise.
+	Lease string `json:"lease,omitempty"`
 }
 
 // Speed is a live game's speed.

@@ -176,7 +176,7 @@ func statusOf(code string) int {
 		return http.StatusBadRequest
 	case codeForbiddenOrig, codeAuthorOnly, codeViewForbidden, codePlaytestLimit:
 		return http.StatusForbidden
-	case codeNoSuchGame, session.CodeNoSuchRule:
+	case codeNoSuchGame, session.CodeNoSuchRule, live.CodeNoSuchLease:
 		return http.StatusNotFound
 	case codeTooLarge:
 		return http.StatusRequestEntityTooLarge
