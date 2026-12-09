@@ -715,3 +715,7 @@ and merged branches removed.
   `business.ts` duplicates a few lines of BoxTab's history and threshold
   code.
   - Figures: 2 agents, 139 tool calls, 16.7M tokens in / 98k out, max context 195k, $9.65 at API prices.
+- **BoxTab fix merged (coding-executor, b470d91, merge f7c4105):** ux D98's
+  focus rule; the live region announces the refusal once; 6 unit cases
+  and one E2E case, act.spec 7/7 on Chromium.
+- **Wave gate dispatched** (coding-executor, verification level: wave gate).
