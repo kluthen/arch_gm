@@ -8,6 +8,7 @@ import type {
   Actions,
   AlertLog,
   Alerts,
+  Accepted,
   ErrorDocument,
   GameRef,
   GameStatus,
@@ -16,6 +17,7 @@ import type {
   Listing,
   Notices,
   Scenarios,
+  SpeedRequest,
   State,
 } from "./types.gen";
 
@@ -138,6 +140,14 @@ export const joinGame = (id: string) =>
 
 /** POST /v1/games/{id}/leave. */
 export const leaveGame = (id: string) => request<GameStatus>("POST", `${game(id)}/leave`);
+
+/** PUT /v1/games/{id}/speed: a ladder speed, or max until a bound. */
+export const setSpeed = (id: string, body: SpeedRequest) =>
+  request<GameStatus>("PUT", `${game(id)}/speed`, body);
+
+/** POST /v1/games/{id}/alerts/{rule}/ack: acknowledges a firing alert. */
+export const ackAlert = (id: string, rule: string) =>
+  request<Accepted>("POST", `${game(id)}/alerts/${encodeURIComponent(rule)}/ack`);
 
 /** GET /v1/games/{id}/alerts: the alert rules. */
 export const getAlerts = (id: string) => request<Alerts>("GET", `${game(id)}/alerts`);

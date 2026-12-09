@@ -21,6 +21,7 @@ import type {
   HelloMessage,
   Ledger,
   LedgerMessage,
+  Listing,
   NoticeMessage,
   Notices,
   SpeedMessage,
@@ -103,6 +104,20 @@ export interface GameReads {
   getNotices(id: string, since?: number): Promise<Notices>;
   getAlertLog(id: string, since?: number): Promise<AlertLog>;
   getLedger(id: string, since?: number): Promise<Ledger>;
+  /**
+   * The games listing, read with the state for the game's status: the
+   * state document says only running or ended, and a stopped game's
+   * stream sends no frame to say it is stopped.
+   */
+  listGames?(): Promise<Listing>;
+}
+
+/** What a listener of the store hears: each stream message once applied, each read once done. */
+export interface StoreListener {
+  /** A message the store applied, with its game time. */
+  message?(m: StreamMessage, time: string): void;
+  /** A part's read was applied (the state, the alert rules…). */
+  read?(part: Part): void;
 }
 
 export interface GameStoreOptions {
@@ -165,6 +180,7 @@ export class GameStore {
   private readonly reads: GameReads;
   private readonly follower: StreamFollower;
   private readonly forget: (gameId: string) => void;
+  private readonly listeners = new Set<StoreListener>();
 
   private connection = 0; // the accepted connection being read
   private readSeq = 0;
@@ -244,6 +260,24 @@ export class GameStore {
     this.follower.retryNow();
   }
 
+  /**
+   * play follows the game again holding the lease a join with a lease
+   * just answered (Join game, Join again): the stream is reopened with it.
+   */
+  play(lease: string): void {
+    this.follower.stop();
+    this.connection = 0;
+    this.model.lease = lease;
+    this.model.connection = "connecting";
+    this.follower.start();
+  }
+
+  /** listen adds a listener; the function it returns removes it. */
+  listen(listener: StoreListener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
   /** selectBox selects a box of the map, or none. */
   selectBox(id: string | null): void {
     this.model.selectedBox = id;
@@ -312,20 +346,53 @@ export class GameStore {
 
   /**
    * left shows the game as left: the state is read once more first, and
-   * if it finds the game ended the game ends instead.
+   * if it finds the game ended the game ends instead; if another client
+   * now plays it, the game is watched (flows/leave-and-watch, Opening a
+   * Game: With a lease).
    */
   private async left(): Promise<void> {
     try {
-      const state = await this.reads.getGame(this.model.id);
+      const [state, status] = await Promise.all([
+        this.reads.getGame(this.model.id),
+        this.liveStatus(),
+      ]);
       this.model.state = state;
-      if (state.status === "ended") {
+      this.notify({ read: "state" });
+      if (state.status === "ended" || status === "ended") {
         this.ended();
+        return;
+      }
+      if (status !== null) this.model.status = status;
+      if (status === "running") {
+        this.model.connection = "connecting";
+        this.follower.start();
         return;
       }
     } catch {
       // a failed read shows Game left over the last state held
     }
     this.model.connection = "left";
+  }
+
+  /** The game's status in the games listing; null when it is not listed or not read. */
+  private async liveStatus(): Promise<GameStatus | null> {
+    if (this.reads.listGames === undefined) return null;
+    try {
+      const listing = await this.reads.listGames();
+      const entry = listing.games.find((g) => g.id === this.model.id);
+      const status = entry?.status;
+      return status === "stopped" || status === "running" || status === "ended" ? status : null;
+    } catch {
+      // the state's read decides; the frames and speed messages give the status
+      return null;
+    }
+  }
+
+  private notify(event: { read: Part } | { message: StreamMessage; time: string }): void {
+    for (const listener of this.listeners) {
+      if ("read" in event) listener.read?.(event.read);
+      else listener.message?.(event.message, event.time);
+    }
   }
 
   // --- Reads ------------------------------------------------------------
@@ -349,9 +416,10 @@ export class GameStore {
       let cutoff: Cutoff;
       switch (part) {
         case "state": {
-          const state = await this.reads.getGame(id);
+          const [state, status] = await Promise.all([this.reads.getGame(id), this.liveStatus()]);
           if (!current()) return;
           this.model.state = state;
+          if (status !== null && status !== "ended") this.model.status = status;
           cutoff = { kind: "tick", from: state.tick };
           break;
         }
@@ -389,6 +457,8 @@ export class GameStore {
       if (run.reading !== seq) return;
       run.cutoff = cutoff;
       this.model.parts[part] = { status: "loaded" };
+      this.notify({ read: part });
+      if (part === "state") this.statusChanged();
     } catch (err) {
       if (!current() || run.reading !== seq) return;
       // A failed read has no cut-off: its part's messages apply as they come.
@@ -490,7 +560,12 @@ export class GameStore {
       case "ledger":
         return this.applyLedger(m);
       case "alert":
-        return part === "alerts" ? this.applyRule(m) : this.applyAlertLog(m);
+        if (part === "alerts") {
+          this.applyRule(m);
+          this.notify({ message: m, time: this.time(m.tick) });
+          return;
+        }
+        return this.applyAlertLog(m);
     }
   }
 
@@ -514,6 +589,7 @@ export class GameStore {
         if (held !== undefined) held.status = objective.status;
       }
     }
+    this.notify({ message: m, time: m.time });
     this.statusChanged();
   }
 
@@ -524,6 +600,7 @@ export class GameStore {
       this.model.state.until = m.until;
       this.model.state.held_by = [...m.held_by];
     }
+    this.notify({ message: m, time: this.time(m.tick) });
     this.statusChanged();
   }
 
@@ -579,6 +656,9 @@ export class GameStore {
   }
 
   private applyRule(m: AlertMessage): void {
+    // An alert that fires at x1 changes no speed, so no speed message lists
+    // the rules now holding it: the state, which does, is read again.
+    if (m.state === "firing") this.reread("state");
     const alerts = this.model.alerts;
     if (alerts === null) return;
     const at = alerts.alerts.findIndex((r) => r.rule === m.rule);
