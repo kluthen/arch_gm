@@ -388,6 +388,12 @@ R = clamp((1 − worst_weight) · S + worst_weight · (1 − P)
   it. `exp` is `detmath.Exp`; durations in seconds.
 - For `asymmetric_stock`, `R = S`: every model that reads `R` works with
   either satisfaction model.
+- **v0.1's models keep reading the stock `S`**, whatever the
+  satisfaction model: `linear_hazard` and `steady_rate` keep their
+  meaning (a registry entry never changes meaning). `remembered_hazard`,
+  `bass`, `logistic_renewal` and the validator read `R`. A segment with
+  `peak_end` and only v0.1's churn and acquisition models gets a
+  validator warning: its memories change nothing but its signals.
 
 | Parameter | Default | Range |
 |---|---|---|
@@ -466,8 +472,9 @@ the way, each decides at its **renewal**.
   their `contract_value` / 12, rounded down to the micro-unit.
 
 **Renewal model `logistic_renewal`.** Per account, `R_term` is the mean
-of `R` over the active minutes of its current term (`R` itself if the
-term has had none). At the renewal instant (`started` plus
+of `R`, taken at each minute's end, over the minutes of its current term
+in which the segment's exposure `E_s` was at least 1e-9 (someone used
+the service; section 6.4) (`R` itself if the term has had none). At the renewal instant (`started` plus
 `term_months` calendar months; the day of the month clamped to the
 month's last), in the Queue phase before scenario events:
 
@@ -582,8 +589,11 @@ whole tickets and mentions arrive.
 - **Notices:** `support_tickets` (warning) at the first minute tickets
   arrive after an hour without any, then at most once an hour while
   they keep arriving, with the count since the last such notice;
-  `social_spike` (warning) when the mentions of the last 15 minutes are
-  at least 3 and at least three times the baseline's 15 minutes, at
+  `social_spike` (warning) when the company's mentions of the last 15
+  minutes are at least 3 and at least three times the company's
+  baseline for 15 minutes, `Σ_s n_s · baseline_mentions_per_hour / 4`
+  over every segment with `delayed_signals`, `n_s` its customers or
+  users at that minute, at
   most once every 6 hours; each spike damages reputation (section 7.4).
 - **Refunds:** of the customers lost *unhappy with the service* in a
   minute, `refund_share` of them (an accumulator) ask for a refund
@@ -686,7 +696,7 @@ version reuses it to bring its theme in.
 | `cash` | `amount` (signed money, at most 1,000,000,000.00 in absolute value) | books an `offer_payment` at once; the cash checks run |
 | `add_expense` | `expense` (a recurring expense line, `due` included) | adds the line; first paid on its next due date |
 | `activate_segment` | `segment` | a segment declared `active: false` becomes active with its `initial_customers` or accounts; notice `segment_activated` |
-| `add_account` | `segment` (a `contract` segment), `account` (without `started`) | the account joins; its term starts at the next 00:00 UTC, its first invoice issued then |
+| `add_account` | `segment` (a `contract` segment active at `start`, or activated by an earlier effect of the same offer; stage 3 refuses any other), `account` (without `started`) | the account joins; its term starts at the next 00:00 UTC, its first invoice issued then |
 | `add_objective` | `objective` | adds it after the scenario's objectives, in acceptance order; its instants may be offsets from the acceptance, written `"+30d"` |
 | `unlock_actions` | `actions` (action kinds) | adds them to the availability state |
 | `unlock_sizes` | `box`, `sizes` | adds sizes to the box's resize list (a discount or a free tier is a cheaper size made available) |
@@ -773,9 +783,12 @@ A scenario that uses none of this books exactly as v0.1 (v0.1 §9).
 Every day at 00:00 UTC, in the Queue phase's billing class, the engine
 first decides the renewals due at that instant (section 7.3) and
 issues the invoices that start then, then books what falls due that
-day, in this order: v0.1's billing of the 1st (unchanged); subscription
-revenue of `anniversary` segments; invoice payments received; recurring
-expenses due that day by their schedule.
+day, in this order: v0.1's billing of the 1st, unchanged and in v0.1's
+own order (subscription revenue of `monthly_calendar` segments, hosting
+charges, then every `first_of_month` expense line, an offer's included);
+subscription revenue of `anniversary` segments; invoice payments
+received; then the `last_working_day` expense lines due that day. A
+v0.1-shaped scenario books exactly v0.1's entries in v0.1's order.
 
 **The start instant belongs to before the game,** as in v0.1 (the first
 billing is the first 1st strictly after `start`): the first daily batch
@@ -806,9 +819,12 @@ A customer pays at sign-up, then on the same day each month (or year).
   that day becomes their billing day. One `subscription_revenue` entry
   per segment per batch counts the group due and the sign-ups.
 - **Customers present at `start`** have paid their current period;
-  customer `k` of `N` (counted from 0) bills on day `1 + floor(k · 28 / N)`
-  of each month (`month`), or on that day of the month
-  `1 + floor(k · 12 / N)` after `start`'s month (`year`).
+  customer `k` of `N` (counted from 0) has the billing day
+  `d = 1 + floor(k · 28 / N)`. With `month`, they bill on day `d` of
+  each month. With `year`, their billing date is day `d` of the month
+  `m` months after `start`'s month, `m = 1 + floor(k · 12 / N)` (1 to
+  12; 12 is `start`'s month in the next year), and the same date each
+  year after.
 - **A customer who leaves** is taken from the largest group (ties: the
   earliest billing day), without refund unless a refund request follows.
 - **MRR** stays customers × `price_per_month`; with `year`,
@@ -875,8 +891,8 @@ period ends unbroken.
 | `customer_count` | `at_least`, `segment` (optional: all) | `on: end` | as v0.1 at `on`; or the period held | below `at_least` at `on`, or at any judging point of the period |
 | `keep_cash_above` | `amount` | `during` the whole game (v0.1's meaning) | at the period's end; or at `on` | balance below `amount` at a judging point, or at `on` |
 | `mrr_at_least` | `amount`, `segment` (optional) | `on: end` | MRR ≥ `amount` at `on`, or throughout the period | otherwise, when seen |
-| `customers_lost_at_most` | `count`, `segment` (optional), `cause` (`unhappy` default, `other`, `any`) | `during` the whole game | the period ends with at most `count` lost (accounts count) | the count is exceeded |
-| `account_renews` | `segment`, `account` | the renewal | the account renews | it does not |
+| `customers_lost_at_most` | `count`, `segment` (optional), `cause` (`unhappy` default, `other`, `any`) | `during` the whole game | the period ends with at most `count` lost **inside it** (accounts count); `on: T` means the period from `start` to `T` | the count is exceeded |
+| `account_renews` | `segment`, `account`; **neither `on` nor `during`** (refused) | the renewal | the account renews | it does not |
 
 - An objective whose period had not ended when the game ended (lost) is
   `unresolved`, as v0.1; at `end` every other resolves.

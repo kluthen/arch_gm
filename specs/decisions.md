@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V25). "MS v0.3" is the
+V1–V26). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -452,3 +452,13 @@ V1–V25). "MS v0.3" is the
   invoice is paid at the first batch at or after issue plus its terms.
   Spec-writer's call under the owner's delegation of this run (owner
   unavailable), on the review. Call V25. Now in: MS v0.3 §9.1, §9.3.
+- **D224 (2026-12-09): seven points the spec ingestion found vague,
+  settled:** v0.1's churn and acquisition models keep reading `S`; the
+  yearly start-date formula; the 1st's billing keeps v0.1's order and
+  books every `first_of_month` line; the social baseline is
+  company-wide; `customers_lost_at_most` counts inside its period and
+  `account_renews` takes no period; `R_term` over minutes with
+  exposure; `add_account` only to a segment already active. Spec-writer's
+  call under the owner's delegation of this run (owner unavailable).
+  Rejected: v0.1's models reading `R` (a changed meaning). Call V26.
+  Now in: MS v0.3 §7.1, §7.3, §7.5, §8.1, §9.1, §9.2, §10.
