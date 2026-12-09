@@ -10,6 +10,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { computed, defineComponent, h, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { State } from "../src/api/types.gen";
+import Clock from "../src/components/Clock.vue";
 import SpeedControl from "../src/components/SpeedControl.vue";
 import TopBar from "../src/components/TopBar.vue";
 import {
@@ -274,5 +275,22 @@ describe("the top bar", () => {
     );
     await title.trigger("click");
     expect(toggle).toHaveBeenCalledWith("briefing", title.element);
+  });
+});
+
+describe("the clock", () => {
+  it("folds the segments past two into a +n button sized to the clock's line", () => {
+    const segments = [
+      { id: "bakeries", label: "Bakeries", utc_offset: "+01:00", customers: 10 },
+      { id: "florists", label: "Florists", utc_offset: "-05:00", customers: 4 },
+      { id: "grocers", label: "Grocers", utc_offset: "+09:00", customers: 6 },
+    ];
+    const { screen } = screenFor({ state: { ...state, segments } as State });
+    const w = mountIn(Clock, screen);
+    const more = w.find(".clock-sub button");
+    expect(more.text()).toBe("+1");
+    // ux D94: clock-more keeps the button inside the clock's line; btn-sm would not.
+    expect(more.classes()).toContain("clock-more");
+    expect(more.classes()).not.toContain("btn-sm");
   });
 });
