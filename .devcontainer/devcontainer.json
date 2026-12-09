@@ -2,7 +2,9 @@
 	"name": "arch_gm",
 	"build": {
 		"dockerfile": "Dockerfile",
+		"context": "..",
 		"options": ["--platform=linux/amd64"]
 	},
-	"runArgs": ["--platform=linux/amd64"]
+	"runArgs": ["--platform=linux/amd64"],
+	"forwardPorts": [5173]
 }
