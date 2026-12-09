@@ -832,6 +832,15 @@
                   "minimum": "-1000000000",
                   "maximum": "1000000000"
                 }
+              },
+              "due": {
+                "description": "When the expense is paid: first_of_month, on each 1st for the month starting; last_working_day, on the month's last Monday to Friday (UTC, no public holidays), for the month (payroll).",
+                "type": "string",
+                "enum": [
+                  "first_of_month",
+                  "last_working_day"
+                ],
+                "default": "first_of_month"
               }
             },
             "required": [

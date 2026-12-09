@@ -9,9 +9,15 @@ package sim
 // @spec-link [[rule_stepping_runs_past_alerts]]
 // @spec-link [[rule_daily_state_checkpoints]]
 // @spec-link [[specification_flow_call_single_class]]
+// @spec-link [[specification_daily_batch_queue_entry]]
+// @spec-link [[rule_daily_batch]]
+// @spec-link [[rule_payroll_last_working_day]]
+// @spec-link [[rule_cash_checks_on_any_day]]
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/detmath"
@@ -19,6 +25,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/scenario"
 )
 
 // StopReason is why Step stopped.
@@ -49,11 +56,38 @@ type Stop struct {
 	Ticks  int64 // the ticks run
 }
 
-// tickCash is what the queue phase's cash checks found in the tick being
-// processed.
+// tickCash is what the cash checks found in the tick being processed: after
+// its batch, and after each entry booked outside a batch.
 type tickCash struct {
-	checked  bool             // a billing batch ran, and its cash checks
+	checked  bool             // a batch booked entries, or an entry was booked outside one, and the cash checks ran
 	failures []ledger.Failure // in the ledger's order: bankruptcy, then the cash objectives in file order
+}
+
+// add takes in one run of the cash checks: a failure any run found counts,
+// once, in the ledger's order.
+func (c *tickCash) add(failures []ledger.Failure) {
+	c.checked = true
+	for _, f := range failures {
+		i, found := slices.BinarySearchFunc(c.failures, f, compareCashFailures)
+		if !found {
+			c.failures = slices.Insert(c.failures, i, f)
+		}
+	}
+}
+
+// compareCashFailures orders cash failures as the ledger lists them:
+// bankruptcy, then the objectives by index.
+func compareCashFailures(a, b ledger.Failure) int {
+	if a.Bankrupt != b.Bankrupt {
+		if a.Bankrupt {
+			return -1
+		}
+		return 1
+	}
+	if a.Bankrupt {
+		return 0
+	}
+	return cmp.Compare(a.Objective, b.Objective)
 }
 
 // Step runs up to n ticks and stops early, after the tick, when the game
@@ -90,8 +124,9 @@ func (g *Game) Step(n int64, stopOnAlert bool) (Stop, error) {
 func (g *Game) step() (fired bool, err error) {
 	t := g.tick
 
+	g.cash = tickCash{}
 	g.begin(LayerQueue)
-	cash := g.queuePhase(t)
+	g.queuePhase(t)
 	g.end(LayerQueue)
 
 	g.begin(LayerFlow)
@@ -113,11 +148,11 @@ func (g *Game) step() (fired bool, err error) {
 	dayEnd := g.clock.endsDay(t)
 
 	g.begin(LayerChecks)
-	g.checks(t, cash)
+	g.checks(t, g.cash)
 	g.end(LayerChecks)
 
 	if g.status == running {
-		fired = g.alertStep(t, cash.checked)
+		fired = g.alertStep(t, g.cash.checked)
 	}
 	g.clearFresh()
 
@@ -143,12 +178,15 @@ func (g *Game) end(l Layer) {
 }
 
 // queuePhase applies every entry due at t, in class then sequence order.
-func (g *Game) queuePhase(t int64) tickCash {
-	var cash tickCash
+func (g *Game) queuePhase(t int64) {
 	for _, e := range g.due(t) {
 		switch e.class {
 		case classBilling:
-			cash = g.bill(t)
+			if g.dayCash {
+				g.batch(t)
+			} else {
+				g.bill(t)
+			}
 		case classCompletion:
 			g.complete(int(e.seq), e.gen)
 		case classEvent:
@@ -158,18 +196,12 @@ func (g *Game) queuePhase(t int64) tickCash {
 		}
 	}
 	g.actions = g.actions[:0]
-	return cash
 }
 
 // bill books the month's batch, then runs its cash checks once, and queues
-// the next month's.
-func (g *Game) bill(t int64) tickCash {
-	bills := make([]ledger.SegmentBill, len(g.segments))
-	for i := range g.segments {
-		s := &g.segments[i]
-		bills[i] = ledger.SegmentBill{ID: s.ID, Customers: s.Customers, PricePerMonth: s.spec.PricePerMonth}
-	}
-	entries, failures := g.ledger.Bill(t, bills, g.expenses)
+// the next month's: a scenario without day-level cash.
+func (g *Game) bill(t int64) {
+	entries, failures := g.ledger.Bill(t, g.monthlyBills(), g.expenses)
 	g.nextBilling = g.ledger.NextBilling(t)
 	var revenue, charges, expenses money.Amount
 	for _, e := range entries {
@@ -183,7 +215,62 @@ func (g *Game) bill(t int64) tickCash {
 		}
 	}
 	g.billed(revenue, charges, expenses, g.ledger.Balance())
-	return tickCash{checked: true, failures: failures}
+	g.cash.add(failures)
+}
+
+// batch books the daily batch (MS v0.3 §9.1), then runs its cash checks
+// once when it booked anything, and queues the next day's: on a 1st, the
+// month's billing first, as bill books it, then the last_working_day lines
+// on their day. A batch that booked anything gives one billing notice.
+func (g *Game) batch(t int64) {
+	b := ledger.Batch{First: g.nextBilling == t}
+	if b.First {
+		b.Segments = g.monthlyBills()
+		b.Expenses = g.expenses
+		g.nextBilling = g.ledger.NextBilling(t)
+	}
+	if g.ledger.LastWorkingDay(t) {
+		b.Payroll = g.payroll
+	}
+	entries, failures := g.ledger.Batch(t, b)
+	g.nextBatch = g.ledger.NextDay(t)
+	if len(entries) == 0 {
+		return
+	}
+	var revenue, payments, hosting, expenses money.Amount
+	for _, e := range entries {
+		switch e.Kind {
+		case ledger.KindSubscriptionRevenue:
+			revenue += e.Amount
+		case ledger.KindInvoicePayment:
+			payments += e.Amount
+		case ledger.KindHostingCharge:
+			hosting -= e.Amount
+		case ledger.KindRecurringExpense:
+			expenses -= e.Amount
+		}
+	}
+	g.billedParts(revenue, payments, hosting, expenses, g.ledger.Balance())
+	g.cash.add(failures)
+}
+
+// monthlyBills is what each segment billed on the 1st pays.
+func (g *Game) monthlyBills() []ledger.SegmentBill {
+	bills := make([]ledger.SegmentBill, len(g.segments))
+	for i := range g.segments {
+		s := &g.segments[i]
+		bills[i] = ledger.SegmentBill{ID: s.ID, Customers: s.Customers, PricePerMonth: s.spec.PricePerMonth}
+	}
+	return bills
+}
+
+// bookOutside books one entry outside a batch at the tick being processed
+// (a refund, an offer's payment) and runs the cash checks at once; what
+// they find is taken to the tick's game checks.
+func (g *Game) bookOutside(kind, subject, description string, amount money.Amount) ledger.Entry {
+	e, failures := g.ledger.Book(g.tick, kind, subject, description, amount)
+	g.cash.add(failures)
+	return e
 }
 
 // flowPhase runs the flow for tick t: each box's backlog carried from the
@@ -261,4 +348,19 @@ func (g *Game) minutePhase(t int64) error {
 	g.recordMinute()
 	g.minute.Reset()
 	return nil
+}
+
+// dailyBatchSection is the daily batch's optional state section: the tick
+// of the next batch, present only in a scenario with day-level cash
+// (specification_daily_batch_queue_entry).
+var dailyBatchSection = &optionalSection{
+	name:    "daily_batch",
+	present: (*scenario.Scenario).DayLevelCash,
+	encode:  func(g *Game, e *encoder) { e.int(g.nextBatch) },
+	decode: func(g *Game, d *decoder) {
+		g.nextBatch = d.int()
+		if d.err == nil && (g.nextBatch <= 0 || (g.clock.start+g.nextBatch)%secondsPerDay != 0) {
+			d.fail("daily batch: tick %d is not 00:00 UTC after the start", g.nextBatch)
+		}
+	},
 }

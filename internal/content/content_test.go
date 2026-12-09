@@ -95,8 +95,10 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 //
 // @test-link [[module_content]]
 // @test-link [[rule_ledger_append_only]]
+// @test-link [[rule_new_ledger_entry_kinds]]
 func TestLedgerEntryKindsAreTheLedgersConstants(t *testing.T) {
-	constants := []string{ledger.KindSubscriptionRevenue, ledger.KindHostingCharge, ledger.KindRecurringExpense}
+	constants := []string{ledger.KindSubscriptionRevenue, ledger.KindHostingCharge, ledger.KindRecurringExpense,
+		ledger.KindInvoicePayment, ledger.KindRefund, ledger.KindOfferPayment}
 	slices.Sort(constants)
 	if got := set(t).LedgerEntryKinds.Names(); !slices.Equal(got, constants) {
 		t.Fatalf("ledger entry kinds %v, the ledger's constants %v", got, constants)

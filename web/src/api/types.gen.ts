@@ -2044,6 +2044,10 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
        * The monthly amount.
        */
       amount: string;
+      /**
+       * When the expense is paid: first_of_month, on each 1st for the month starting; last_working_day, on the month's last Monday to Friday (UTC, no public holidays), for the month (payroll).
+       */
+      due?: "first_of_month" | "last_working_day";
     }[];
   };
   availability: {
@@ -3179,6 +3183,10 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
        * The monthly amount.
        */
       amount: string;
+      /**
+       * When the expense is paid: first_of_month, on each 1st for the month starting; last_working_day, on the month's last Monday to Friday (UTC, no public holidays), for the month (payroll).
+       */
+      due?: "first_of_month" | "last_working_day";
     }[];
   };
   availability: {

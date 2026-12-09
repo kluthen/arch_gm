@@ -186,6 +186,12 @@ func (e *encoder) scenario(s *Scenario) {
 		x.key("id").str(ex.ID)
 		x.key("label").str(ex.Label)
 		x.key("amount").str(canonicalMoney(ex.Amount))
+		// Written only when not the default, so that a scenario written
+		// before due existed keeps its canonical form and its hash (MS v0.3
+		// §5): loading it fills the default back in.
+		if ex.Due != DueFirstOfMonth {
+			x.key("due").str(ex.Due)
+		}
 		x.close()
 	})
 	ec.close()

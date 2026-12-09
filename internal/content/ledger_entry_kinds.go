@@ -1,6 +1,7 @@
 package content
 
 // @spec-link [[rule_ledger_append_only]]
+// @spec-link [[rule_new_ledger_entry_kinds]]
 // @spec-link [[module_content]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
@@ -9,7 +10,8 @@ import "github.com/kluthen/arch_gm/internal/registry"
 // behaviour: the ledger books it, naming it by a constant equal to its name.
 type ledgerEntryKind struct{}
 
-// ledgerEntryKindEntries are v0.1's ledger entry kinds.
+// ledgerEntryKindEntries are v0.1's ledger entry kinds, then those v0.3
+// adds (MS v0.3 §9.5).
 func ledgerEntryKindEntries() []registry.Entry[registry.LedgerEntryKind] {
 	const (
 		whenToUse = "The engine books it; a scenario never names it."
@@ -31,5 +33,14 @@ func ledgerEntryKindEntries() []registry.Entry[registry.LedgerEntryKind] {
 		entry("recurring_expense", "Negative, one per scenario expense line on each billing day, for the month starting.",
 			"A business pays more than its hosting: fixed costs run whatever the service does.",
 			"A line of the ledger for each recurring expense."),
+		entry("invoice_payment", "Positive, the day an account's invoice is paid, at that day's batch.",
+			"Money invoiced is not cash until it is paid: a large unpaid invoice can leave a profitable company short.",
+			"A line of the ledger for each invoice paid, on the day it is paid."),
+		entry("refund", "Negative, when a refund request arrives: one month's price, booked at once, outside the daily batch.",
+			"Unhappy customers cost more than their lost subscription: some ask for their money back.",
+			"A line of the ledger for each refund, the moment the request arrives."),
+		entry("offer_payment", "Positive or negative, at the tick an offer is accepted: the offer's cash effect, booked at once.",
+			"Some deals move cash the moment they are signed, a payment in or a cost out.",
+			"A line of the ledger when an accepted offer pays or costs cash."),
 	}
 }

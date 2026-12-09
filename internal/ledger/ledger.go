@@ -1,13 +1,16 @@
 // Package ledger moves the game's money (MS §9): the append-only journal of
-// cash entries, the usage meters per box and size, the billing calendar and
-// the batch booked on each 1st, the unbilled hosting, and the cash checks
-// after every batch. It imports money and the standard library only: the
-// simulation gives it the scenario's figures and the state it bills, queues
-// each batch, and decides what a failed check does to the game.
+// cash entries, the usage meters per box and size, the billing calendar,
+// the batch booked on each 1st and, with day-level cash, the daily batch
+// (MS v0.3 §9.1), the unbilled hosting, and the cash checks after every
+// batch and every entry booked outside one. It imports money and the
+// standard library only: the simulation gives it the scenario's figures and
+// the state it bills, queues each batch, and decides what a failed check
+// does to the game.
 package ledger
 
 // @spec-link [[module_ledger]]
 // @spec-link [[req_economy]]
+// @spec-link [[req_cash_at_realistic_times]]
 
 import (
 	"fmt"
