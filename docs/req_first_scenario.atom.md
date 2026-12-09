@@ -8,7 +8,8 @@ human_name: The first scenario: ten customers, one server
 tags: [v0.1, first-scenario]
 parents:
   - [[req_scenario_authoring]]
-dependents: []
+dependents:
+  - [[specification_scenario_folder]]
 layer: BUSINESS
 ---
 

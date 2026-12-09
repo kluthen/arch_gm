@@ -9,7 +9,8 @@ layer: BUSINESS
 human_name: The scenario folder
 parents:
   - [[req_scenario_contract]]
-dependents: []
+dependents:
+  - [[specification_scenario_folder]]
 ---
 
 # The scenario folder
