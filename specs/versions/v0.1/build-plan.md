@@ -2388,7 +2388,11 @@ into.
 
 ### Chunk 28 — The game master agent and its skills
 
-Status: in progress
+Status: merged (w8, a88af3c)
+Record: 5bac79a, merge a88af3c. As planned. The template validates with
+the first scenario's two warnings; "end on or after a 1st" stated
+precisely in `tuning.md` (an end at 00:00 on a 1st does not bill it),
+for spec-writer at the wave's end.
 Wave: 8
 Depends on: 15, 22, 27
 Architecture capture: none.

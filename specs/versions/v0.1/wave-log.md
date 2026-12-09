@@ -1189,3 +1189,12 @@ named test (`TestCatalogPrintsTheCommittedReferences`,
 CI's `generated` job covers `.claude/skills/` as it is. Figures: 1 agents, 37 tool calls, 3.7M tokens in / 37k out, max context 137k, $2.04 at API prices.
 For the sync: the seventh table column (Meaning) against W8-a's six;
 `module_registry` gains the registration order.
+
+**Chunk 28 merged** (a88af3c; 5bac79a). The agent loads (answered as the
+game master, named both skills); the template passes `archgm validate`
+(stages 1–7; idle lost, healthy won; night crash unnoticed, day crash
+felt; warnings `resize_pointless`, `runway_longer_than_game`); every
+command, observable, warning code and file the skills cite was checked.
+Figures: 1 agents, 45 tool calls, 4.3M tokens in / 29k out, max context 133k, $2.00 at API prices. For spec-writer at the wave's end: MS §16.2's "end on or
+after a 1st" — a game ending at 00:00 on a 1st does not bill it (§9.2),
+so "after a 1st"; "author path" has no lexicon entry.
