@@ -82,7 +82,7 @@ machine `armenelos`).
 | G2 | **Intent ingestion.** `documentalist` ingested the master spec (25ad00c, 72 DRAFT atoms); a refinement over spec D224–D226 (the points it found vague, the UI's fields, the kept names) before wave 1's preflight. | documentalist | wave 1 | done (refined in 2da5912 over D224–D226; D230's two atom updates go to wave 1's preflight) |
 | G3 | **The design set validated:** ux-critic ALIGNED (round 3, 6267ede). The build cites the root documents at the commit G4 leaves; the freeze into `ui_ux/versions/v0.3/` is ux-writer's at the release gate. | ux-writer, ux-critic | wave 5 | done (2026-12-09, 6267ede) |
 | G4 | **The design follow-up to spec D225 and D226:** ux Q41 and Q42 closed against MS §11.1; the field names the handoffs assume aligned with §11.1 (the result's and segments' kept v0.1 names, `won_push`, an effect's `text`, offers' `status`, `upcoming` rows, objectives' explicit mode, the notice fields); *self-serve*, *outlook* and *estimate* marked as glossary terms now that the lexicon has them; a ux-critic check of the changed sections. A docs step on the wave branch, in no chunk. | ux-writer, ux-critic | wave 5 | done (8463ebf, ux D126–D130, ALIGNED) |
-| G5 | **`v0.3-prep` merged into `main`** (the spec, the design set, this plan), after G1; wave 1 is cut from that `main`. | wave driver | wave 1 | open |
+| G5 | **`v0.3-prep` merged into `main`** (the spec, the design set, this plan), after G1; wave 1 is cut from that `main`. | wave driver | wave 1 | done (d8cc3b9) |
 | G6 | **The owner's end review of the delegated calls:** spec V1–V27 in [review.md](review.md), ux D110–D125, this plan's calls, and the atoms' STABLE promotions. A call the owner changes becomes a ruling and a plan revision; nothing in this run waits on it. Not done in this run. | owner | the release gate (recorded as not done) | open |
 | G7 | **The owner's review of v0.3's specimens** ([`ui_ux/specimens/`](../../../ui_ux/specimens/index.html); ux D124). Follows the build; a change becomes a correction. Not done in this run. | owner | the release gate (recorded as not done) | open |
 | G8 | **v0.2's owner items** (its G9 CI on GitHub, G10 a first-time player, G11 the end review, G13 the Node patch, H1, H2). Not v0.3's to clear; listed so the release gate records their state. v0.2's G11 also holds the STABLE atoms' revisions (Workflow deltas). | owner | nothing in v0.3's waves; the release gate records them | open |
@@ -93,7 +93,7 @@ machine `armenelos`).
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3 | G1, G2, G5 | planned |
+| 1 | 1, 2, 3 | G1, G2, G5 | merged (2026-12-10) |
 | 2 | 4, 5, 6 | wave 1 | planned |
 | 3 | 7, 8, 9, 10, 11 | wave 2 | planned |
 | 4 | 12, 14, 15 | wave 3 | planned |

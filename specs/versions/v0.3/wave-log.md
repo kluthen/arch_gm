@@ -81,3 +81,54 @@ Branch `v0.3-w1`, cut from `main` at d8cc3b9. Chunks 1, 2, 3 (3 after
   rename v0.1's `charges` to `hosting` (D226 forbids renames); the
   chunk kept v0.1's shape without day-level cash. Both sent to
   spec-writer.
+- **Rulings:** spec D234 (488143b): the yearly start spread (first bill
+  at start's date plus 1 + floor(k·365/N) days); one billing notice
+  shape with v0.1's names, `invoice_payments` only with day-level cash;
+  canonical `due` only when not the default. ux D133 (496a75c) aligned
+  the billing notice's wording.
+- **Chunk 3, half 3b** merged (ad19d8d; d465f6f), resumed by a fresh
+  owner from the WIP with D234; it also brought 3a's batch notice to
+  D234's shape. Chunk 3's figures: 2 agents, 137 tool calls, 18.8M
+  tokens in / 105k out, max context 231k, $7.18.
+
+### Wave 1 gate (2026-12-10, armenelos)
+
+- `make lint test`: pass (Go: every package; web: 396 tests).
+- `make generate` then `git diff --exit-code`: clean.
+- Golden replays in check mode: 7 passed, checkpoints unchanged.
+- `doc-ids lint spec`: 0 errors; `doc-get lint plan`: 0 unresolved.
+- First-server's validation report: identical.
+- **M1** (AMD Ryzen 5 PRO 8640HS, Go 1.27.5): 240 ns per tick
+  (≤ 2 µs), the six-week run 0.871 s (≤ 10 s); BenchmarkTick 243.9
+  ns/op, 0 allocations.
+- Wave figures: `agent-stats wave 1` counts every "wave 1" agent on this
+  machine, v0.2's included (57 agents, $136.56), so it is no figure for
+  v0.3's wave 1; the chunks' own lines above sum to 4 agents, 208 tool
+  calls, $11.08, plus the preflight, the ux follow-ups and the sync.
+
+### Wave 1 sync and report
+
+- **Sync** (documentalist, 35bc70e): D234 folded into `rule_anniversary_billing`,
+  `rule_notice_kinds`, `entity_notice`, `rule_payroll_last_working_day`;
+  the plan's Revisions applied to four STABLE ARCHITECTURE atoms (guard
+  allows; kept STABLE; for G11 ratification): `specification_state_encoding`,
+  `api_flow_step`, `module_ledger`, `entity_ledger_entry`. Six DRAFT atoms
+  to REVIEW. Expected STABLE BUSINESS drift proposed for G11, not applied:
+  `req_flow_model`, `req_economy`, `rule_customers_pay_in_advance`,
+  `rule_tick_processing_order`. Unexpected drift: `module_simulation`,
+  `module_content`, `api_registry_entry_interfaces` (STABLE ARCHITECTURE/API,
+  applied by the driver's call under the delegation, for G11);
+  `rule_ledger_append_only` and `rule_scenario_canonical_json` (STABLE
+  BUSINESS, proposed for G11; the latter on the Contract's surface: `due`
+  omitted when default, meaning and hash kept — no bump, or folded into
+  PATCH 0.1.3, the owner's call).
+- **Driver's call** (delegated): a daily batch that books nothing runs no
+  cash checks (the code stands; invisible to the player); the DRAFT atoms
+  say so.
+- Follow-up (documentalist, bb7232e): `module_simulation`,
+  `module_content`, `api_registry_entry_interfaces` applied; the DRAFT
+  batch atoms say a batch that books nothing runs no checks. For G11:
+  ratify 7 STABLE revisions; decide 6 proposals.
+- No dependency changed: no security check.
+- **Merged into `main`** by the driver (spec D186, as the plan's deltas
+  keep it for v0.3).
