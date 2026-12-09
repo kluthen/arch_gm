@@ -683,3 +683,49 @@ is listed for the owner's end review in
   with "Back to games", reading nothing. A correction to match v0.2,
   root and `versions/v0.2/`. Now in:
   [flows/home-to-game/handoff.md](flows/home-to-game/handoff.md#opening-the-ui).
+
+- **D86 (2026-12-09): the Still deletable check reads the games
+  listing** (wave 2, chunk 10). The game's state has status
+  `running|ended` only, so it cannot tell a waiting game from one being
+  played; the listing's entry (`stopped|running|ended`) can, and a game
+  missing from it is Game gone. The design named the state read; chunk
+  10 built the listing read, which this accepts. A correction to match
+  v0.2, root and `versions/v0.2/`. Now in:
+  [screens/home/handoff.md](screens/home/handoff.md#delete-dialog).
+
+- **D87 (2026-12-09): the last game gone keeps the games section for
+  its message** (wave 2, chunk 10). Deleting the last game, or finding
+  it gone, would remove the section and its live region with the
+  message; the section stays, heading and message only, until the
+  message clears. A correction to match v0.2, root and
+  `versions/v0.2/`. Now in:
+  [screens/home/handoff.md](screens/home/handoff.md#layout-tree).
+
+- **D88 (2026-12-09): a term's first letter is raised only when the
+  second is not a capital** (wave 2, chunk 7). The plain rule turned
+  "vCPU" into "VCPU". A correction to match v0.2, root and
+  `versions/v0.2/`. Now in:
+  [screens/glossary/handoff.md](screens/glossary/handoff.md#the-glossary-file).
+
+- **D89 (2026-12-09): Wrong address's document title is "Wrong address
+  · arch_gm"** (wave 2, chunk 7), as Page not found's. Root and
+  `versions/v0.2/`. Now in:
+  [flows/connection/handoff.md](flows/connection/handoff.md#refusals-in-words).
+
+- **D90 (2026-12-09): each chart may own its hatch pattern** (wave 2,
+  chunk 9). Several charts on a page would repeat a single `#hatch` id;
+  a chart defines its pattern under a unique id and sets its gap's fill
+  inline. `.chart-gap` keeps `url(#hatch)` as the default the specimens
+  use; its comment now says so. Root and `versions/v0.2/`. Now in:
+  [ui_common.css](ui_common.css) (6. Charts).
+
+- **D91 (2026-12-09): chunk 9's and 10's settled silences confirmed**
+  (wave 2). A chart with no valued minute summarises "min no data, max
+  no data, last no data."; a failed follow-up read keeps the series,
+  only a failed full read shows Error. Home and the briefing retry an
+  unreachable server on the connection flow's schedule, each attempt
+  the page's listing read; home's 5-second refresh pauses meanwhile.
+  Root and `versions/v0.2/`. Now in:
+  [screens/box-details/handoff.md](screens/box-details/handoff.md#history-chart),
+  [screens/home/handoff.md](screens/home/handoff.md#states),
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#states).

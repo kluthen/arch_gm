@@ -239,7 +239,8 @@ as markup.
   the game at the address the server printed when it started." The
   whole page: every request would be refused, so the app shows this
   sentence alone, in a `.layout-page` column under an `h1` "Wrong
-  address", with no retry.
+  address", with no retry. The document title is "Wrong address ·
+  arch_gm".
 - **no_such_lease:** not shown as a refusal: it routes to
   [Game Left](#game-left) (or, on opening, per `flows/leave-and-watch`,
   Opening a Game).

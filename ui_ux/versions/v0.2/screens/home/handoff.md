@@ -16,7 +16,7 @@ main.layout-page                              (route /)
   header.stack
     h1.page-title  "arch_gm"                  (tabindex -1)
     p.ink-2  tagline
-  section.stack-lg  games                     (absent when the server has no game)
+  section.stack-lg  games                     (absent when the server has no game, unless the games message holds a message)
     h2.caps.ink-3  "Games"
     p  games-message                          (role=status, polite; empty unless a message is shown)
     table.data-table  games-table
@@ -50,6 +50,11 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
 - **No game, no section.** When the games listing is empty, the games
   section is not rendered at all (no heading, no empty table); the
   scenarios section comes first, with its first-game sentence.
+- **Last game gone.** When the listing empties while the games message
+  holds a message (the last game deleted, or found gone), the section
+  stays with its heading and message only, no table, so the message is
+  read and announced; the first-game sentence shows as with no game.
+  The section goes when the message clears.
 
 ## Components and Content
 
@@ -67,7 +72,8 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
   deletion ("Game first-server-2 deleted."), and a game that vanished
   from the list after a refusal ("Game first-server-2 is no longer on
   this server."). It clears on the next action the player takes on
-  home. Text in `--text-sm`, `--color-ink-2`.
+  home; a refresh does not clear it. Text in `--text-sm`,
+  `--color-ink-2`.
 - **Column heads.** `th` "Scenario", "Game", "Status", "Game time", and
   an "Actions" head that is `.visually-hidden`. "Status" is marked as a
   `.term` (game status) and "Game time" as a `.term` (game time).
@@ -160,12 +166,14 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
   - **Sending.** Delete takes `aria-busy="true"` while the request runs;
     Cancel stays usable but does not undo a sent request.
   - **Still deletable check.** Before sending `DELETE /v1/games/{id}`,
-    the UI reads the game (`GET /v1/games/{id}`); if it is now being
-    played, nothing is sent and the dialog says "first-server-2 is now
-    being played. A game being played cannot be deleted." in its
-    `.field-error`, with Delete `aria-disabled`. The server itself
-    deletes a game being played, so this read is what keeps the UI from
-    offering it.
+    the UI reads the games listing (`GET /v1/games`), the one read that
+    tells a waiting game from one being played (the game's state has
+    no waiting status). If the game's entry is `running`, nothing is
+    sent and the dialog says "first-server-2 is now being played. A
+    game being played cannot be deleted." in its `.field-error`, with
+    Delete `aria-disabled`. If the game is not in the listing, it is
+    Game gone (below). The server itself deletes a game being played,
+    so this read is what keeps the UI from offering it.
   - **Deleted.** On success the dialog closes, the row goes, and the
     games message says "Game first-server-2 deleted."
   - **Refused.** A refusal shows in the dialog's `.field-error`, from its
@@ -183,7 +191,8 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
 - **Games listing.** `GET /v1/games` on entering home, then every 5
   seconds while the page is visible (`document.visibilityState` is
   "visible"), and at once when it becomes visible again. No reading
-  while hidden.
+  while hidden. The delete dialog's Still deletable check reads it
+  too.
 - **Scenarios listing.** `GET /v1/scenarios` once on entering home, and
   on its section's Try again. It is not refreshed on the 5-second cycle.
 - **Objectives for ended games.** An ended game's reason names an
@@ -251,8 +260,8 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
   line. If the games listing comes back empty, the games section is
   removed and the first-game sentence appears. A refresh marks nothing.
 - **Empty:** Three cases:
-  - **No games.** The games section is absent; the scenarios section
-    opens with its first-game sentence.
+  - **No games.** The games section is absent (but for Last game gone,
+    above); the scenarios section opens with its first-game sentence.
   - **No scenarios.** The scenarios section shows `.empty-state` "No
     scenarios found. The server lists the scenarios in its scenarios
     folder that load." and under it, in `.ink-2` at `--text-sm`, the
@@ -290,5 +299,10 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
   the column, with the address, the next retry and "Retry now". The
   last games and scenarios stay on screen; Resume and Delete are
   `aria-disabled` and, when activated, say "The server cannot be reached
-  right now." in the row error. Links stay as they are. When the server
-  answers again, the banner goes and the listing is read at once.
+  right now." in the row error. Links stay as they are. The 5-second
+  refresh pauses; attempts follow the connection flow's schedule
+  ([Reconnecting](../../flows/connection/handoff.md#reconnecting): the
+  failed read is the first; then after 1, 2, 4 and 8 seconds, then
+  every 10 seconds), each attempt a read of the games listing, and
+  "Retry now" runs one at once. When the server answers again, the banner goes, the listing is
+  read at once and the refresh resumes.

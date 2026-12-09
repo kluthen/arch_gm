@@ -104,3 +104,22 @@ Each makes the design match what v0.2 ships, at the root and here alike.
   code's. [flows/connection](flows/connection/handoff.md#refusals-in-words).
 - **Page not found** (2026-12-09) for a path no route matches.
   [flows/home-to-game](flows/home-to-game/handoff.md#opening-the-ui).
+- **Still deletable check reads the games listing** (2026-12-09): only
+  the listing tells a waiting game from one being played.
+  [screens/home](screens/home/handoff.md#delete-dialog).
+- **The last game's deletion message stays** (2026-12-09): the games
+  section keeps its heading and message until the message clears.
+  [screens/home](screens/home/handoff.md#layout-tree).
+- **"vCPU" keeps its case** (2026-12-09): a term's first letter is
+  raised only when the second is not a capital.
+  [screens/glossary](screens/glossary/handoff.md#the-glossary-file).
+- **Wrong address has a document title** (2026-12-09), "Wrong address
+  · arch_gm". [flows/connection](flows/connection/handoff.md#refusals-in-words).
+- **A chart may own its hatch pattern** (2026-12-09), under a unique
+  id, set inline. [ui_common.css](ui_common.css) (6. Charts).
+- **What chunks 9 and 10 settled** (2026-12-09): a chart summary with
+  no valued minute, a failed follow-up read, and the retry schedule on
+  home and the briefing.
+  [screens/box-details](screens/box-details/handoff.md#history-chart),
+  [screens/home](screens/home/handoff.md#states),
+  [screens/briefing](screens/briefing/handoff.md#states).

@@ -1112,7 +1112,12 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 .chart-gridline { stroke: var(--color-grid); stroke-width: 1; }
 .chart-axis-label { fill: var(--color-ink-3); font-family: var(--font-data); font-size: var(--text-xs); }
 .chart-line { fill: none; stroke: var(--color-chart-line); stroke-width: var(--stroke-chart); stroke-linejoin: round; }
-.chart-gap { fill: url(#hatch); opacity: 0.9; }   /* the app defines the #hatch SVG pattern from --color-unknown */
+/* The gap's hatch is an SVG pattern drawn from --color-unknown. The
+   default fill names one page-wide pattern, #hatch. Where several
+   charts can share a page, each chart defines its own pattern with a
+   unique id (a repeated id is invalid) and sets its gap's fill to it
+   inline, which overrides the default; the pattern's look is the same. */
+.chart-gap { fill: url(#hatch); opacity: 0.9; }
 .chart-zero { stroke: var(--color-ink-3); stroke-width: 1; }
 .chart-threshold { stroke: var(--color-chart-threshold); stroke-width: 1; stroke-dasharray: 4 3; }
 .chart-threshold-label { fill: var(--color-chart-threshold); font-family: var(--font-data); font-size: var(--text-xs); }
