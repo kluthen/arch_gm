@@ -179,6 +179,8 @@ export const messages = {
   game: {
     title: "{title} — arch_gm",
     titleFiring: "({n}) ▲ {title} — arch_gm",
+    titleNotFound: "Game not found · arch_gm",
+    titleNotLoaded: "Could not load the game · arch_gm",
     brand: "arch_gm",
     brandLabel: "arch_gm, games list",
     brandLabelLeaves: "arch_gm, games list. Leaves the game.",

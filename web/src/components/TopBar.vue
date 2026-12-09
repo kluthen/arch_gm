@@ -30,8 +30,9 @@ import Clock from "./Clock.vue";
 import ControlTip from "./ControlTip.vue";
 import SpeedControl from "./SpeedControl.vue";
 
-defineProps<{
-  /** Game not found: the bar holds only the product mark. */
+const props = defineProps<{
+  /** Without a game (Game not found, the opening read's Error): the bar
+   * holds only the product mark. */
   bare?: boolean;
 }>();
 
@@ -126,6 +127,13 @@ function onOutside(event: PointerEvent): void {
   if (target === null || menu.value?.contains(target) || viewButton.value?.contains(target)) return;
   closeMenu(false);
 }
+// Without a game, the View menu closes, focus staying where the screen puts it.
+watch(
+  () => props.bare,
+  (bare) => {
+    if (bare) closeMenu(false);
+  },
+);
 watch(menuOpen, (open) => {
   if (open) document.addEventListener("pointerdown", onOutside, true);
   else document.removeEventListener("pointerdown", onOutside, true);
