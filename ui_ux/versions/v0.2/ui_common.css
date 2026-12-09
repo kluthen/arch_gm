@@ -1143,6 +1143,7 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 .chart[data-stale="true"] .chart-line { stroke: var(--color-ink-3); }
 .chart-point { fill: var(--color-chart-line); }     /* a lone valued minute between gaps */
 .chart-summary { font-family: var(--font-data); font-size: var(--text-sm); color: var(--color-ink-2); }
+/* The chart's figcaption: the caption's span and the range switch. */
 .chart-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); margin-bottom: var(--space-1); }
 .sparkline { height: var(--sparkline-h); width: 100%; }
 

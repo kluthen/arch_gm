@@ -252,9 +252,9 @@ use names its caption, observable and value kind (percent, count or
 money); everything else is here.
 
 ```
-history-chart          (figure .stack)
-├─ chart-head          (.chart-head: caption and range switch)
-│  ├─ caption          (figcaption: e.g. "CPU utilisation", term marked by the using screen)
+history-chart          (figure .stack, aria-labelledby the caption's id)
+├─ chart-head          (figcaption .chart-head: caption and range switch)
+│  ├─ caption          (span data-part="caption", with an id: e.g. "CPU utilisation", term marked by the using screen)
 │  └─ range            (.seg-control .view-switch, role="toolbar", aria-label "Range for CPU utilisation")
 │     └─ .seg-option ×4   "1 h" · "6 h" · "24 h" · "14 d"   (aria-pressed)
 ├─ cursor-readout      (.data .ink-2; only while a cursor is shown)
@@ -274,8 +274,11 @@ history-chart          (figure .stack)
   sample per game minute, a value or `null` for no data, from the start
   of the range to the game's current time. The chart draws samples as
   they are; it computes no game figure.
-- **Chart head.** `.chart-head`: the caption on the left, the range
-  switch on the right.
+- **Chart head.** `.chart-head` is the figure's `figcaption`, its first
+  child (a `figcaption` is a direct child of its `figure`): the caption
+  on the left, in a `span`, the range switch on the right. The figure
+  is labelled by the caption's `span` (`aria-labelledby`), so its
+  accessible name is the caption alone, without the range options.
 - **Range.** `.seg-control .view-switch` of four `.seg-option`: "1 h",
   "6 h", "24 h", "14 d"; "24 h" pressed by default. Each chart keeps its own range for
   as long as the game screen is open. Choosing a range re-reads the

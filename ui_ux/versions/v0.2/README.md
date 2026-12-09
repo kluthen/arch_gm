@@ -149,3 +149,7 @@ Each makes the design match what v0.2 ships, at the root and here alike.
   to the segment's heading in the Customers tab; Enter or Space on the
   map leaves focus on the map.
   [screens/customers-and-cash](screens/customers-and-cash/handoff.md#opening-at-a-segment).
+- **A chart's head is its figcaption** (2026-12-09): the caption, in a
+  `span` that names the figure, sits in it beside the range switch, so
+  the markup is valid and the chart's name is the caption alone.
+  [screens/box-details](screens/box-details/handoff.md#history-chart).

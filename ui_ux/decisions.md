@@ -802,3 +802,12 @@ is listed for the owner's end review in
   `versions/v0.2/`. Now in:
   [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#opening-at-a-segment),
   [screens/game/handoff.md](screens/game/handoff.md#focus-and-keyboard).
+
+- **D100 (2026-12-09): a chart's head is its figure's figcaption**
+  (wave 3 gate; invalid markup, commit 3ab1c58). Delegated call (owner
+  unavailable), for G11. Records what v0.2 ships: a `figcaption` inside
+  `div.chart-head` is invalid (it must be a child of its `figure`), so
+  `.chart-head` is the `figcaption`, the caption a `span` beside the
+  range switch, and the figure is labelled by that `span`, its name the
+  caption alone. Look unchanged. Root and `versions/v0.2/`. Now in:
+  [screens/box-details/handoff.md](screens/box-details/handoff.md#history-chart).

@@ -111,6 +111,12 @@ review).
   `map.spec.ts:77`). Validation by ux-critic: round 1 DRIFT ("A switch
   from the map leaves focus on the map" had no exception; a screen
   reader's activation was promised as a click), round 2 ALIGNED.
+- **Wave 3 gate: a chart's head is its figcaption** (D100, 2026-12-09),
+  root and `versions/v0.2/`: records the markup fix of commit 3ab1c58
+  (`figure > figcaption.chart-head`, the caption a `span` naming the
+  figure). Delegated call, for the owner's G11 review. No build
+  follow-up; the v0.2 specimens keep the old markup (review material).
+  Validation by ux-critic: ALIGNED.
 
 ## Next Unit of Work
 
