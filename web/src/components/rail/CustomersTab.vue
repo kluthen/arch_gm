@@ -3,8 +3,9 @@
 // per segment, MRR, cash and the overdraft, each with its history, and
 // the bankruptcy sentence. Every figure is the state's or the latest
 // frame's, written by the Formats; satisfaction is hidden and never
-// shown. Opened for a segment clicked on the map, the panel scrolls that
-// segment to the top at once and moves focus to its heading.
+// shown. Opened for a segment activated on the map, the panel scrolls
+// that segment to the top at once; a click moves focus to its heading,
+// the map's keys leave focus on the map.
 // @spec-link [[rule_ui_holds_no_rule]]
 // @spec-link [[rule_ui_reads_player_view_only]]
 // @spec-link [[rule_business_observables_history]]
@@ -95,7 +96,9 @@ async function open(): Promise<void> {
     scroller.scrollTop +=
       section.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
   }
-  section.querySelector<HTMLElement>("h3")?.focus({ preventScroll: true });
+  if (props.request.activation === "click") {
+    section.querySelector<HTMLElement>("h3")?.focus({ preventScroll: true });
+  }
 }
 
 onMounted(() => void open());

@@ -256,8 +256,8 @@ function activateBox(box: string): void {
   screen.showTab({ tab: "box", box });
 }
 
-function activateSegment(segment: string): void {
-  screen.showTab({ tab: "customers", segment });
+function activateSegment(segment: string, activation: "click" | "keys"): void {
+  screen.showTab({ tab: "customers", segment, activation });
 }
 
 const svg = useTemplateRef<SVGSVGElement>("svg");
@@ -270,7 +270,7 @@ function onKey(event: KeyboardEvent, node: string, kind: "box" | "segment"): voi
   if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
     if (kind === "box") activateBox(node);
-    else activateSegment(node);
+    else activateSegment(node, "keys");
     return;
   }
   if (event.key === "Escape") {
@@ -437,7 +437,7 @@ onBeforeUnmount(() => {
             :tabindex="tabStop === s.id ? 0 : -1"
             :aria-label="segmentWords.get(s.id)?.name"
             :transform="`translate(${placed.get(s.id)?.x ?? 0} ${placed.get(s.id)?.y ?? 0})`"
-            @click="activateSegment(s.id)"
+            @click="activateSegment(s.id, 'click')"
             @keydown="onKey($event, s.id, 'segment')"
             @focus="focusAt = s.id"
           >

@@ -2,7 +2,9 @@
 // screens/customers-and-cash, States; Opening at a Segment): no recurring
 // expense, the ledger's kinds and signs, a failed ledger while
 // reconnecting, the figures not current, the bankruptcy sentence's bound,
-// and an unknown segment opening the panel at its top. Every amount is
+// a segment opened from the map (focus on its heading after a click, left
+// on the map after its keys), and an unknown segment opening the panel at
+// its top. Every amount is
 // the server's string, written by the Formats.
 // @test-link [[rule_player_view_costs_block]]
 // @test-link [[rule_ui_holds_no_rule]]
@@ -124,6 +126,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   document.body.innerHTML = "";
 });
 
@@ -236,11 +239,46 @@ describe("the Customers tab", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("opens a known segment with focus on its heading", async () => {
+  /**
+   * Opens the tab at the segment inside a rail scroller, from a map stand-in
+   * that holds focus; the section sits 120 below the scroller's top.
+   */
+  async function openAt(activation: "click" | "keys") {
     const { screen } = screenFor({});
-    const w = mountIn(CustomersTab, { request: { tab: "customers", segment: "shops" } }, screen);
+    const mapNode = document.createElement("button");
+    document.body.append(mapNode);
+    mapNode.focus();
+    const scroller = document.createElement("div");
+    scroller.className = "layout-rail-scroll";
+    scroller.scrollTop = 40;
+    document.body.append(scroller);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return new DOMRect(0, this.id === "segment-shops" ? 120 : 0, 0, 0);
+    });
+    const Host = defineComponent({
+      render: () =>
+        h(CustomersTab, { request: { tab: "customers", segment: "shops", activation } }),
+    });
+    const w = mount(Host, {
+      global: { provide: { [gameScreenKey as symbol]: screen } },
+      attachTo: scroller,
+    });
     await flushPromises();
+    return { w, mapNode, scroller };
+  }
+
+  it("opens a segment clicked on the map at the top, focus on its heading", async () => {
+    const { w, scroller } = await openAt("click");
+    expect(scroller.scrollTop).toBe(160);
     expect(document.activeElement).toBe(w.get("#segment-shops h3").element);
+  });
+
+  it("opens a segment activated by the map's keys at the top, focus left on the map", async () => {
+    const { mapNode, scroller } = await openAt("keys");
+    expect(scroller.scrollTop).toBe(160);
+    expect(document.activeElement).toBe(mapNode);
   });
 });
 

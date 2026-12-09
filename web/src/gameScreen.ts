@@ -57,13 +57,18 @@ export type Tab = (typeof TABS)[number];
 /**
  * What opened a tab: the screen passes a tab only this.
  * - box: the selected box (none: its empty state).
- * - customers: the segment to scroll to.
+ * - customers: the segment to scroll to, and how the map activated it
+ *   (a click moves focus to its heading; the map's keys leave it on the map).
  * - alerts: the rule to show, the firing rules, or a new rule on a box.
  */
 export type TabRequest =
   | { readonly tab: "box"; readonly box?: string | null }
   | { readonly tab: "costs" }
-  | { readonly tab: "customers"; readonly segment?: string }
+  | {
+      readonly tab: "customers";
+      readonly segment?: string;
+      readonly activation?: "click" | "keys";
+    }
   | {
       readonly tab: "alerts";
       readonly rule?: string;
