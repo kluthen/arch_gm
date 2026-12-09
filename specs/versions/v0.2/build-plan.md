@@ -1,6 +1,11 @@
 # v0.2 — Build plan
 
-Status: v10 (2026-12-09): wave 2's preflight written in (244fa17): the
+Status: v11 (2026-12-09): found building chunk 10: the drawers' E2E check
+(glossary drawer, in-game briefing drawer) moves to chunk 11, whose top
+bar has their only opener, chunk 10's E2E keeping the term tip; the
+chunk checks and the wave gate run the golden replays in check mode
+(`go test ./internal/save -run '^TestGolden$'`), `make golden` kept for
+the release gate's re-record. v10 (2026-12-09): wave 2's preflight written in (244fa17): the
 W2-a capture IDs named on chunks 6, 7 and 10; the E2E fixture's
 interface and the UI test scenarios' own root fixed in chunk 8 (spec
 D185); chunks 6–8 and 10's atoms and files completed, `make generate`
@@ -216,11 +221,16 @@ in wave 2 only chunk 10 does, and it depends on 8.
     axe checks for that screen;
   - a Go type behind a schema touched: `make generate` regenerates the
     UI's API types too, then `git diff --exit-code`;
-  - every chunk: the golden replays (`make golden`) pass, checkpoints
-    identical, result and stream files unchanged outside chunks 3 and 4
-    (spec D105).
+  - every chunk: the golden replays in check mode
+    (`go test ./internal/save -run '^TestGolden$'`) pass, checkpoints
+    identical, the short set's result and stream files unchanged
+    outside chunks 3 and 4 (spec D105). Never `make golden` in a chunk
+    or a wave: it runs with `-update-golden` and rewrites the
+    whole-game set, which stays behind the code until the release
+    gate's re-record.
 - **Wave gate (the full quality command):** `make lint test`, then
-  `make generate` and `git diff --exit-code`, `make golden`, then
+  `make generate` and `git diff --exit-code`, the golden replays in
+  check mode (`go test ./internal/save -run '^TestGolden$'`), then
   `make e2e` (every E2E spec, Chromium and Firefox); the lockfile check;
   the bundle size against the previous wave (MS §10's 1 MiB); the
   measurements this plan assigns to the wave; G8 at wave 1; then the
@@ -887,9 +897,10 @@ Architecture capture: none; builds on W2-a (244fa17):
     `already_joined`;
   - "Delete" never appears on a game being played;
   - the E2E spec passes with its states (no games, no scenarios,
-    unreachable server); it also opens a term tip and the glossary
-    drawer and shows a refusal in words, so chunk 7's CSP and axe checks
-    run there;
+    unreachable server); it also opens a term tip by keyboard and
+    shows a refusal in words, so chunk 7's CSP and axe checks run
+    there (the drawers have no opener before chunk 11's top bar; their
+    E2E check is chunk 11's);
   - the games list uses the `.data-table` block of `ui_common.css`
     directly (chunk 9's `DataTable.vue`, built in the same wave, is for
     wave 3's tables).
@@ -956,7 +967,9 @@ its controls.
     from the page; reconnecting keeps them disabled with the reason;
   - the lease and watching E2E specs pass, with the server's live log
     showing `lease_expired` once;
-  - the top bar fits 1280×720 in both display modes.
+  - the top bar fits 1280×720 in both display modes;
+  - an E2E spec opens the glossary drawer from Terms and the in-game
+    briefing drawer, with chunk 7's CSP and axe checks running on both.
 - Verification: chunk checks.
 - Split rule: 11a the top bar, clock and speed control; 11b the banners,
   the rail frame, the modes, leaving and watching.
@@ -1274,7 +1287,7 @@ On `v0.2-rg`, cut from `main` once wave 4 has merged:
   item 11 by the glossary check and a read of the lexicon; item 12 by
   chunk 18's tests (the next real playtest shows its figure);
 - the whole-game golden set's result and stream files re-recorded by
-  replaying its saves, checkpoints identical, the stripped-fields test
+  replaying its saves (`make golden`), checkpoints identical, the stripped-fields test
   passing (spec D105); then `make whole-game`, with chunk 17's UI step,
   the only whole-game run of the build;
 - the hand checks H1 and H2;
