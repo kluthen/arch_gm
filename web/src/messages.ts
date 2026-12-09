@@ -223,6 +223,61 @@ export const messages = {
     },
   },
 
+  // The Costs tab (screens/costs).
+  costs: {
+    monthlyCost: "Monthly cost",
+    hosting: "Hosting",
+    box: "Box",
+    size: "Size",
+    perMonth: "Per month",
+    selected: "Selected: ",
+    hostingTotal: "Hosting total",
+    expenses: "Recurring expenses",
+    expense: "Expense",
+    noExpenses: "No recurring expenses.",
+    expensesTotal: "Expenses total",
+    totalMonthly: "Total monthly cost",
+    unbilled: "Unbilled hosting",
+    unbilledHint: "Hosting used this month, billed on the 1st of next month.",
+    unbilledSubject: "unbilled hosting",
+    ledger: "Ledger",
+    time: "Time (UTC)",
+    kind: "Kind",
+    label: "Label",
+    amount: "Amount",
+    kinds: {
+      subscription_revenue: "Subscription revenue",
+      hosting_charge: "Hosting charge",
+      recurring_expense: "Recurring expense",
+    } as Readonly<Record<string, string>>,
+    amountIn: "+{amount}",
+    ledgerEmpty:
+      "No money has moved yet. Revenue, hosting and expenses are entered at each billing.",
+    ledgerNotLoaded: "Could not load the ledger.",
+    reconnecting: "Reconnecting…",
+  },
+
+  // The Customers tab (screens/customers-and-cash).
+  customers: {
+    customers: "Customers",
+    customersSubject: "customers",
+    segments: "Segments",
+    customer: "customer",
+    customersWord: "customers",
+    price: "Price",
+    priceValue: "{amount} a month per customer",
+    localTime: "Local time",
+    localValue: "{time} {offset}",
+    segmentCaption: "Customers in {segment}",
+    segmentSubject: "customers in {segment}",
+    mrr: "MRR",
+    cash: "Cash",
+    cashSubject: "cash",
+    overdraft: "Overdraft",
+    bankruptcy: "Bankruptcy",
+    bankruptcyRest: " if cash falls below {bound}: the game is lost.",
+  },
+
   // The notices strip and each notice in words (screens/game, Notices
   // Strip; Notice Wording).
   notices: {
