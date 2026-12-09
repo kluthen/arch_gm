@@ -78,18 +78,19 @@ flowchart TD
   - **Chosen instant.** "A chosen instant". Choosing it shows two
     `.field`s side by side in a `.cluster`: "Date (UTC)" (`.input`, `type="date"`) and
     "Time (UTC)" (`.input`, `type="time"`, to the minute), with the
-    `.field-hint` "Before the game's end, Mon 2027-02-15 · 00:00 UTC."
+    `.field-hint` "The game ends Mon 2027-02-15 · 00:00 UTC; a run
+    until a later instant stops there."
     Both start on the current game date and the next whole hour.
   - **Reopened.** Opening the popover while running until shows the
     current bound chosen.
 - **Instant check.** Before sending, the UI checks that the chosen
-  instant is after the current game time and before the game's end;
-  otherwise the fields get `aria-invalid="true"` and a `.field-error`:
-  "Choose an instant after the game's current time and before its end,
-  Mon 2027-02-15 · 00:00 UTC." This mirrors the API's bound; the server
-  still decides, and its refusal (`invalid_speed`, `path` `until`, when
-  the game moved past the instant meanwhile) shows under the same
-  fields.
+  instant is after the current game time; otherwise the fields get
+  `aria-invalid="true"` and a `.field-error`: "Choose an instant after
+  the game's current time." An instant at or after the game's end is
+  accepted: the run stops at the end, and the game ends
+  ([Bound Reached](#bound-reached): The game's end). The server still
+  decides, and its refusal (`invalid_params`, `path` `until`, when the
+  game moved past the instant meanwhile) shows under the same fields.
 - **Run.** `.btn .btn-primary` "Run" sends `PUT speed {speed: "max",
   until: "month-end"}` or `{speed: "max", until:
   "2027-01-19T09:00:00Z"}`, with `aria-busy` while sending. Accepted:
@@ -221,13 +222,14 @@ x1: What shows).
 | `join` | "Game resumed at x1." |
 | `player`, to a ladder speed | (the line is cleared) |
 | `player`, to run until | "Running until the end of the month." / "Running until Tue 2027-01-19 · 09:00:00 UTC." |
-| `alert_fired`, the speed was above x1 | "‖ Dropped to x1: alert app-nodata fired." |
-| `alert_fired` at x1, or the game opens held | "‖ Held at x1 by alert app-nodata." |
+| `alert`, the speed was above x1 | "‖ Dropped to x1: alert app-nodata fired." |
+| `alert` at x1, or the game opens held | "‖ Held at x1 by alert app-nodata." |
 | `alert_released`, by acknowledgement | "Released: alert app-nodata acknowledged. Choose a speed." |
 | `alert_released`, by deleting the rule | "Released: rule app-nodata deleted. Choose a speed." |
 | `alert_released`, by the alert resolving | "x1 since alert app-nodata fired at 03:00:00 UTC. It resolved at 03:25:00 UTC." |
 | `until_reached` | "Run until reached the end of the month. Back at x1." |
 | `leave`, `lease_expired`, `shutdown` | (no line: the screen leaves, or shows Game left or Waiting for its player) |
+| `ended` | (no line: the game has ended, `flows/game-end`) |
 
 - **Unknown reason.** A reason the UI does not know clears the line.
 - **Not announced.** The reason line is not a live region; the alert

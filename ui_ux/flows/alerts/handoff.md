@@ -95,7 +95,7 @@ What the screen shows in each state of an alert:
 ## An Alert Fires
 
 The stream's `alert` message (state firing) and its `speed` message
-(reason `alert_fired`, with the rule among those holding the speed)
+(reason `alert`, with the rule among those holding the speed)
 arrive for the same tick, in either order; the UI applies both and
 depends on neither order.
 
@@ -213,6 +213,8 @@ Words: [flows/connection](../connection/handoff.md), Refusals in Words.
 Where they show: next to the control that caused them; the UI never
 retries.
 
+- **invalid_params.** Set, `path` `rule` (a malformed rule id): under
+  Rule id.
 - **invalid_condition.** Set: under the form's Value, or under
   Condition for "has no data".
 - **unknown_observable.** Set: under Watch.

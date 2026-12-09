@@ -13,8 +13,9 @@ are introduced, and the objectives say what "doing well" means. It also
 serves U3, the Curious Player, whose goal U3.G1 is a game that explains
 itself: the briefing is the game's first explanation.
 
-So the page is text, in reading order: who the company is, the
-briefing, the objectives, and only then the start. Nothing competes
+So the page is text, in reading order: the scenario's title and dates,
+the briefing (which says who the company is: a scenario carries no
+company name of its own), the objectives, and only then the start. Nothing competes
 with the text. The one primary button sits at the end, where the reader
 arrives having read; putting it at the top would invite starting before
 reading, and the first minutes at x1 are not a place to catch up.

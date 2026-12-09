@@ -15,7 +15,10 @@ flowchart TD
   open([Open the UI at /]) --> home[home]
   home -->|Read the briefing| briefing[briefing]
   briefing -->|Back| home
-  briefing -->|Start the game: create, then join with a lease| startok{join accepted?}
+  briefing -->|Start the game: create| createok{create accepted?}
+  createok -->|refused| briefing
+  createok -->|"invalid_params scenario, or internal_error: re-read the listing, gone"| notfound[briefing, Scenario not found] --> home
+  createok -->|yes: join with a lease| startok{join accepted?}
   startok -->|yes| game[game, playing at x1]
   startok -->|refused| del[delete the new game] --> briefing
   startok -->|already_joined: the game is theirs, kept| briefing
@@ -52,8 +55,8 @@ flowchart TD
 
 1. **Choose.** On home, "Read the briefing" on a scenario row opens
    `/scenarios/{id}`.
-2. **Read.** The briefing page shows the scenario's title, company,
-   dates, briefing and objectives. Back returns to home; nothing was
+2. **Read.** The briefing page shows the scenario's title, dates,
+   briefing and objectives. Back returns to home; nothing was
    created.
 3. **Start.** "Start the game" creates the game, joins it with a lease
    and keeps the lease for the tab's session, then opens `/games/{id}`,
@@ -111,6 +114,10 @@ flowchart TD
   result opens.
 - **A scenario gone.** A briefing whose scenario is no longer listed:
   the briefing's Scenario not found state, with "Back to games".
+- **A scenario gone or broken on start.** Creating the game is refused
+  with `invalid_params` (`path` `scenario`) or `internal_error`: the
+  start error says so, and the briefing re-reads the scenarios listing
+  (`screens/briefing`, Starting a Game: Create refused).
 - **Server unreachable.** On home, briefing and result: the connection
   flow's banner; what was shown stays; Resume, Delete and Start the game
   are unavailable and say why when activated. When the server answers

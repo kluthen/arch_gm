@@ -53,17 +53,22 @@ review).
   rounds and not re-validated. D78 (the specimens' update: drawer body,
   hint in a load error, the result's Loading line) came after and had
   no round either; the next ux-validate covers D77 and D78.
-- **Open: Q18** (notices as the engine words them; the create-game
-  refusal codes), with spec-writer.
+- **G12, alignment with v0.1's names (spec D177) and no company (spec
+  D178): written** (D79 to D81, 2026-12-09), Q18 closed by D81 (the UI
+  words notices; `text` the fallback). Validation by ux-critic:
+  round 1 DRIFT (two low findings: game_ended's unknown reason, the
+  home-to-game diagram's create step; fixed), round 2 ALIGNED. G12
+  clears. The specimens still show the server's notice sentences and
+  the old refusal words; they are review material, not design source.
 - **Not yet frozen.** `versions/v0.2/` is taken when Q18 is closed and
   v0.2's build is about to start, after v0.1 concludes (the owner's
   ruling).
 
 ## Next Unit of Work
 
-0. Close Q18 from the spec's answer: word the notices strip and the
-   briefing's create refusal as the spec settles them; update
-   alerts-and-notices.html and drawers-and-briefing.html.
+0. (Optional) Redraw the notices in alerts-and-notices.html and
+   drawers-and-briefing.html with the Notice Wording of
+   screens/game/handoff.md.
 1. At v0.2's start (after v0.1 concludes): freeze the set into
    `versions/v0.2/` (tier documents and a README of the decisions worth
    keeping; the specimens move there as v0.2-only review material).

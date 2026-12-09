@@ -461,12 +461,12 @@ region.
   - **Severity.** An outline chip, never `.chip-alert`: `.chip
     .chip-info` "○ INFO", `.chip .chip-warn` "△ WARNING", `.chip
     .chip-crit` "◆ CRITICAL".
-  - **Message.** `.notice-text`: the notice's own message, as the
-    server words it, by interpolation (never as markup). A
-    customers-lost notice's message carries its reasons: "2 customers
-    cancelled their subscription: 1 unhappy with the service, 1 for
-    other reasons."
-  - **Briefing link.** The game-started row adds, after its message, a
+  - **Words.** `.notice-text`: the notice worded by the UI from its
+    `kind` and `fields`, per [Notice Wording](#notice-wording), by
+    interpolation (never as markup). A customers-lost notice carries
+    its reasons: "2 customers in Architecture practices cancelled their
+    subscription: 1 unhappy with the service, 1 for other reasons."
+  - **Briefing link.** The game-started row adds, after its words, a
     `.link` button "Read the briefing" that opens `drawer-briefing`.
 - **New notices.** A new notice is added at the top without motion.
   When the list is scrolled away from its top, new rows get
@@ -479,7 +479,7 @@ region.
   more. The notices are kept in memory for the whole game.
 - **Critical notices announced.** A separate `.visually-hidden` polite
   live region reads each critical notice as it arrives: "Critical
-  notice: " then its message. Info and warning notices are not
+  notice: " then its words. Info and warning notices are not
   announced.
 
 ### Rail
@@ -701,6 +701,57 @@ the same formats.
 - **Memory.** A size's RAM in GB when it is a whole number of GB ("2
   GB"), otherwise in MB ("512 MB").
 - **Counts.** "1 customer", "10 customers".
+
+## Notice Wording
+
+The UI words each notice itself, from its `kind` and its `fields` (a
+list of name and value pairs, each value in its canonical form), in
+this screen's [Formats](#formats); the notice's `text` is the server's
+sentence for the command line and the agents. Every wording below goes
+into the message file. Boxes and segments are named by their labels
+from the game's state; objectives as the briefing words them
+([screens/briefing](../briefing/handoff.md), Objective Wording),
+numbered from 1 (the field's index plus 1).
+
+- **game_started.** "The game has started." followed by the Read the
+  briefing link. The `briefing` field is not shown in the row: the
+  drawer holds it.
+- **customers_lost.** `segment`, `unhappy`, `other`: "{n customers} in
+  {segment} cancelled their subscription: {unhappy} unhappy with the
+  service, {other} for other reasons." (n is unhappy plus other,
+  worded per Formats: Counts). When one of the two is 0, its part goes
+  and the colon with it: "1 customer in Architecture practices
+  cancelled their subscription, unhappy with the service." or "…, for
+  other reasons."
+- **customers_won.** `segment`, `count`: "{n customers} in {segment}
+  subscribed."
+- **billing.** `revenue`, `charges`, `expenses`, `balance`, each per
+  Formats: Amount: "Billing: revenue $490.00, hosting $60.00, expenses
+  $30.00; cash now $400.00."
+- **action_started.** `kind`, `target`, then `size` for a resize and
+  `up_at` when the box is due up: "Restart of App server started." or
+  "Resize of App server to vm-2 started.", followed, with `up_at`, by
+  " It is due up at 10:42:30 UTC." (Formats: Short time).
+- **action_completed.** `kind`, `target`: "Restart of App server
+  completed; it is up." / "Resize of App server completed; it is up."
+- **objective_met.** `index`, `kind`: "Objective 2 met: At least 8
+  customers on Mon 2027-02-15." Without the objective's words:
+  "Objective 2 met."
+- **objective_failed.** `index`, `kind`: "Objective 2 failed: At least
+  8 customers on Mon 2027-02-15." Without the objective's words:
+  "Objective 2 failed."
+- **game_ended.** `outcome`, `reason`: "The game has ended: won." or
+  "The game has ended: lost.", then the reason's short form from the
+  result's [Outcome Wording](../result/handoff.md#outcome-wording):
+  "The game has ended: lost. Bankrupt: cash fell below the overdraft."
+- **Action kinds.** `restart` reads "Restart", `resize` "Resize".
+- **Fallback to the text.** A kind not in this list, or a notice whose
+  fields the wording cannot use (a field it needs is missing, a field
+  it does not know is present, a box or segment id the state does not
+  have, an action kind not listed above, an outcome or end reason the
+  result's Outcome Wording does not know), shows the notice's `text` as
+  the server words it, by interpolation. Its severity chip and time
+  are shown as for any notice.
 
 ## Focus and Keyboard
 

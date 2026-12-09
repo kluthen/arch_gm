@@ -184,9 +184,22 @@ as markup.
 - **action_unavailable:** "This action is not available now." Under the
   action's button in the Box tab (`screens/box-details`); the actions
   listing is then re-read, which is a read, not a retry.
-- **invalid_params:** "The server did not accept these settings:
-  {message}" Under the action's button or in the resize dialog
-  (`screens/box-details`).
+- **invalid_params:** by the refusal's `path`:
+  - **On the run-until instant.** `path` `until` (an instant at or
+    before the game's current time, as the game moved on meanwhile):
+    "The game is already past this instant. Choose a later one." Under
+    the run-until popover's date and time fields (`flows/control-speed`,
+    Run Until).
+  - **On the rule id.** `path` `rule` (a malformed id): "The server did
+    not accept this rule id: {message}" Under the rule form's Rule id
+    (`screens/alert-rules`).
+  - **On the scenario.** `path` `scenario` (no scenario with this id
+    on the server any more): "This scenario is no longer on the
+    server." In the briefing's start error (`screens/briefing`,
+    Starting a Game: Create refused).
+  - **On an action's settings.** Any other `path`: "The server did not
+    accept these settings: {message}" Under the action's button or in
+    the resize dialog (`screens/box-details`).
 - **already_pending:** two wordings, by what was sent:
   - **On a box action.** "Another action on {box label} was accepted in
     this same game second. Wait for it to show, then try again if you
@@ -205,10 +218,10 @@ as markup.
   the alerts the refusal names (`flows/control-speed`, Held). When the
   refusal names none, under the speed group: "The speed is held at x1
   by a firing alert."
-- **invalid_speed:** "The server did not accept this speed or run-until
-  bound: {message}" Under the speed group, or inside the run-until
-  popover above its buttons (`flows/control-speed`); with `path`
-  `until`, under the popover's date and time fields.
+- **invalid_speed:** "The server did not accept this speed: {message}"
+  Under the speed group, or inside the run-until popover above its
+  buttons (`flows/control-speed`). A run-until instant the server
+  refuses is `invalid_params`, above.
 - **not_joined:** "Nobody is playing this game now, so it cannot be
   changed." Next to the control; the screen then reads the state and
   shows Game left or Waiting for its player.
@@ -228,12 +241,9 @@ as markup.
 - **no_such_lease:** not shown as a refusal: it routes to
   [Game Left](#game-left) (or, on opening, per `flows/leave-and-watch`,
   Opening a Game).
-- **invalid_condition:** two wordings, by the refusal's `path`:
-  - **On the rule id.** `path` `rule`: "The server did not accept this
-    rule id: {message}" Under the rule form's Rule id.
-  - **On the condition.** Any other `path`: "The server could not read
-    this condition: {message}" Under the rule form's condition
-    (`screens/alert-rules`).
+- **invalid_condition:** "The server could not read this condition:
+  {message}" Under the rule form's condition (`screens/alert-rules`).
+  A malformed rule id is `invalid_params`, above.
 - **unknown_observable:** "This game does not show {observable}, so a
   rule cannot watch it." Under the rule form's observable.
 - **rule_exists:** "A rule called {rule} already exists. Choose another
@@ -254,6 +264,11 @@ as markup.
   server. It may have been deleted." On the game screen as its Game not
   found state; next to the row's action on home (`screens/home`); on
   the result page (`screens/result`).
+- **internal_error:** on creating a game, the scenario exists but does
+  not load: "This scenario could not be loaded on the server. Its error
+  is on the server's console." In the briefing's start error
+  (`screens/briefing`, Starting a Game: Create refused). Elsewhere, as
+  an unknown code.
 - **Unknown code:** any other code, or an error with no code: "The
   server refused this: {message}" followed by the code in `.data`
   ("(code: {code})"), next to the control that caused it.
