@@ -2,7 +2,8 @@
 // listing's actions for the selected box, the locked entry only when the
 // listing says so, restart sent in one click, the resize confirmation
 // showing both sizes before anything is sent, a refusal shown in words and
-// never resent, the controls absent while watching; and the store's part
+// never resent (and focus following its words when the listing drops and
+// returns its control), the controls absent while watching; and the store's part
 // of an action's progress.
 // @test-link [[rule_ui_offers_exactly_the_listing]]
 // @test-link [[rule_resize_price_shown_first]]
@@ -332,6 +333,117 @@ describe("the Box tab", () => {
     expect(posts()).toHaveLength(1);
     expect(rereads).toContain("actions");
     expect(rereads).not.toContain("state");
+  });
+
+  describe("a refusal whose control leaves the listing", () => {
+    const unavailable = () =>
+      json({ api: 1, code: "action_unavailable", message: "restart is not offered on app" }, 409);
+    const liveText = (w: ReturnType<typeof mountTab>) =>
+      w.find('[data-part="actions"] [aria-live="polite"]').text();
+
+    async function refuseRestart() {
+      serve(unavailable);
+      const { screen, model } = screenFor({});
+      const w = mountTab(screen, "app");
+      await flushPromises();
+      const button = w.find('[data-kind="restart"] button');
+      (button.element as HTMLElement).focus();
+      await button.trigger("click");
+      await flushPromises();
+      expect(document.activeElement).toBe(button.element);
+      return { w, model };
+    }
+
+    it("moves focus from the control that left to its words under the actions' head", async () => {
+      const { w, model } = await refuseRestart();
+      const announced = liveText(w);
+      expect(announced).not.toBe("");
+
+      model.actions = listing([resizeApp, restartDb, resizeDb]);
+      await flushPromises();
+      expect(w.find('[data-kind="restart"]').exists()).toBe(false);
+      const words = w.find('[data-part="actions"] > .field-error[data-refusal="restart"]');
+      expect(words.exists()).toBe(true);
+      expect(words.attributes("tabindex")).toBe("-1");
+      expect(document.activeElement).toBe(words.element);
+      // The polite region keeps its words: moving them announces nothing more.
+      expect(liveText(w)).toBe(announced);
+    });
+
+    it("leaves focus where the player moved it meanwhile", async () => {
+      const { w, model } = await refuseRestart();
+      const deselect = w.find("section > .panel button").element as HTMLElement;
+      deselect.focus();
+
+      model.actions = listing([resizeApp, restartDb, resizeDb]);
+      await flushPromises();
+      expect(w.find('.field-error[data-refusal="restart"]').exists()).toBe(true);
+      expect(document.activeElement).toBe(deselect);
+    });
+
+    it("moves focus to the control a later listing returns, with the words under it", async () => {
+      const { w, model } = await refuseRestart();
+      model.actions = listing([resizeApp, restartDb, resizeDb]);
+      await flushPromises();
+      expect(document.activeElement).toBe(w.find("[data-refusal]").element);
+
+      model.actions = listing([restartApp, resizeApp, restartDb, resizeDb]);
+      await flushPromises();
+      expect(w.find("[data-refusal]").exists()).toBe(false);
+      const button = w.find('[data-kind="restart"] button');
+      const error = w.find('[data-kind="restart"] .field-error');
+      expect(error.exists()).toBe(true);
+      expect(button.attributes("aria-describedby")).toContain(error.attributes("id"));
+      expect(document.activeElement).toBe(button.element);
+    });
+
+    it("leaves focus alone when a returned control finds it off the words", async () => {
+      const { w, model } = await refuseRestart();
+      model.actions = listing([resizeApp, restartDb, resizeDb]);
+      await flushPromises();
+      const deselect = w.find("section > .panel button").element as HTMLElement;
+      deselect.focus();
+
+      model.actions = listing([restartApp, resizeApp, restartDb, resizeDb]);
+      await flushPromises();
+      expect(document.activeElement).toBe(deselect);
+    });
+
+    it("moves focus to the words after a refused resize whose control left", async () => {
+      serve(() =>
+        json({ api: 1, code: "action_unavailable", message: "resize is not offered on app" }, 409),
+      );
+      const { screen, model } = screenFor({});
+      const w = mountTab(screen, "app");
+      await flushPromises();
+      await w.find('[data-kind="resize"] button').trigger("click");
+      await flushPromises();
+      [...document.querySelectorAll<HTMLButtonElement>('[data-dialog="resize"] button')]
+        .find((x) => x.textContent?.trim() === "Resize")!
+        .click();
+      await flushPromises();
+      expect(document.activeElement).toBe(w.find('[data-kind="resize"] button').element);
+
+      model.actions = listing([restartApp, restartDb, resizeDb]);
+      await flushPromises();
+      expect(document.activeElement).toBe(w.find('.field-error[data-refusal="resize"]').element);
+    });
+
+    it("gives focus to the words when the listing removed the control before focus got back", async () => {
+      serve(unavailable);
+      const { screen, model } = screenFor({});
+      const w = mountTab(screen, "app");
+      await flushPromises();
+      const button = w.find('[data-kind="restart"] button');
+      (button.element as HTMLElement).focus();
+      // The re-read listing arrives with the answer, before the next tick.
+      screen.store.reread = (part) => {
+        if (part === "actions") model.actions = listing([resizeApp, restartDb, resizeDb]);
+      };
+      await button.trigger("click");
+      await flushPromises();
+      expect(document.activeElement).toBe(w.find('.field-error[data-refusal="restart"]').element);
+    });
   });
 
   it("opens the resize confirmation with both sizes, sends nothing on Cancel, the size on Resize", async () => {

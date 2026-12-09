@@ -2,8 +2,9 @@
 // real archgm serve: the Box tab's details, restart sent on one click with
 // its progress, the resize confirmation showing both sizes' specs and
 // prices before anything is sent (Cancel sends nothing), the resize sent
-// and completed, a refused action shown in words and never resent, a
-// firing alert carried into the confirmation, and no actions while
+// and completed, a refused action shown in words and never resent, focus
+// following a refusal's words when the listing drops and returns its
+// control, a firing alert carried into the confirmation, and no actions while
 // watching. Each screen is scanned with axe; the fixtures fail any test
 // whose page reports a Content-Security-Policy violation.
 // @test-link [[req_ui_game_screen]]
@@ -190,6 +191,65 @@ test.describe("the Box tab", () => {
     await page.waitForTimeout(1500);
     expect(sent.count()).toBe(1);
     await scan(page);
+  });
+
+  test("moves focus to a refusal's words when its control leaves, and back when it returns", async ({
+    page,
+  }) => {
+    await start(page, "ui-quiet");
+    await select(page, "App server");
+    // The server refuses the restart as no longer offered, and the re-read
+    // listing drops it, until the route leaves.
+    let refused = false;
+    let headers: Record<string, string> = {};
+    await page.route("**/v1/games/*/actions", async (route) => {
+      const request = route.request();
+      if (request.method() === "POST") {
+        headers = await request.allHeaders();
+        refused = true;
+        return route.fulfill({
+          status: 409,
+          contentType: "application/json",
+          body: JSON.stringify({
+            api: 1,
+            code: "action_unavailable",
+            message: "restart is not offered on app",
+          }),
+        });
+      }
+      const response = await route.fetch();
+      const body = (await response.json()) as { actions: { kind: string; target: string }[] };
+      if (refused) {
+        body.actions = body.actions.filter((a) => !(a.kind === "restart" && a.target === "app"));
+      }
+      return route.fulfill({ response, json: body });
+    });
+
+    const restart = tab(page).getByRole("button", { name: "Restart App server" });
+    await restart.click();
+    const words = tab(page).locator('[data-part="actions"] > .field-error[data-refusal="restart"]');
+    await expect(words).toBeVisible();
+    await expect(restart).toHaveCount(0);
+    await expect(words).toHaveAttribute("tabindex", "-1");
+    await expect(words).toBeFocused();
+    await scan(page);
+
+    // A later re-read offers it again (an action on the database changes
+    // the listing): focus follows to the returned control, the words under it.
+    await page.unroute("**/v1/games/*/actions");
+    const accepted = await page.request.post(
+      new URL("/v1/games/ui-quiet-1/actions", page.url()).href,
+      {
+        headers: Object.fromEntries(
+          Object.entries(headers).filter(([k]) => !["content-length", "host"].includes(k)),
+        ),
+        data: { kind: "restart", target: "db", params: {} },
+      },
+    );
+    expect(accepted.ok(), await accepted.text()).toBe(true);
+    await expect(restart).toBeFocused();
+    await expect(words).toHaveCount(0);
+    await expect(tab(page).locator('[data-kind="restart"] .field-error')).toBeVisible();
   });
 
   test("carries a firing alert into the resize confirmation", async ({ page, cli }) => {

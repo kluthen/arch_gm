@@ -7,7 +7,8 @@
 // and its history. Every figure is the server's; the actions are the
 // listing's, never decided here. A restart is sent in one click; a resize
 // only from its confirmation. A refusal shows its words under the control
-// that sent it and is never resent.
+// that sent it, or under the actions' head once the listing drops that
+// control, and is never resent.
 // @spec-link [[req_ui_game_screen]]
 // @spec-link [[ui_game_screen_regions]]
 // @spec-link [[rule_ui_offers_exactly_the_listing]]
@@ -254,13 +255,44 @@ function setButton(kind: string, el: unknown): void {
   if (el instanceof HTMLElement) actionButtons.set(kind, el);
   else actionButtons.delete(kind);
 }
-const focusButton = (kind: string) => () => actionButtons.get(kind)?.focus();
+const orphanWords = useTemplateRef<HTMLElement>("orphanWords");
+
+/**
+ * Focus to an action's control; to the refusal's words under the head when
+ * the listing has already taken the control away (screens/box-details,
+ * Focus Management: Refused control gone).
+ */
+const focusButton = (kind: string) => () => {
+  const button = actionButtons.get(kind);
+  if (button !== undefined) button.focus();
+  else if (orphanRefusal.value?.kind === kind) orphanWords.value?.focus();
+};
+
+// A re-read listing takes the refused control away, or brings it back:
+// focus follows the refusal from the control to its words under the head,
+// and back, but only if it is where the refusal was; if the player moved it
+// elsewhere, it stays there. Checked before the panel re-renders, while the
+// leaving element still holds focus.
+watch(
+  () => orphanRefusal.value?.kind ?? null,
+  (orphan, was) => {
+    const kind = orphan ?? was;
+    if (kind === null) return;
+    const focused = document.activeElement;
+    const held =
+      orphan !== null
+        ? focused !== null && focused === actionButtons.get(kind)
+        : focused !== null && focused === orphanWords.value && refusalShown.value?.kind === kind;
+    if (held) void nextTick(focusButton(kind));
+  },
+  { flush: "pre" },
+);
 
 /**
  * What an action's answer does (flows/act-on-a-box, Routing Rules):
  * accepted, re-read the state and the listing and move focus to the
  * progress line; refused, show the words under the control, re-read the
- * listing, and give focus back to the control.
+ * listing, and give focus back to the control (or its words, once gone).
  */
 function answered(entry: ActionEntry, sent: Sent): void {
   store.reread("actions");
@@ -478,7 +510,9 @@ const charts = computed(() => {
       <p
         v-if="orphanRefusal"
         :id="ids.refusal(orphanRefusal.kind)"
+        ref="orphanWords"
         class="field-error"
+        tabindex="-1"
         :data-refusal="orphanRefusal.kind"
       >
         {{ orphanRefusal.words.text }}
