@@ -1501,3 +1501,90 @@ carry ATD links.
 measurements, the release notes, the documentalist's release sync, G6.
 
 Open gates: G6. Branches left: `v0.2-prep` (the owner's other session).
+
+## Release gate
+
+Run 2026-12-09 (02:55–03:05 UTC) by a coding-leader in its own dispatch.
+Branch `v0.1-rg`, worktree `/home/bastien/work/arch_gm-wt/v0.1-rg`, cut
+from `main` at 39f425e (all nine waves merged). Machine: armenelos, AMD
+Ryzen 5 PRO 8640HS, 12 threads, go1.27.5. Before the run another user's
+`ollama` inference held 3 to 4 threads (load 3 to 5); it had gone idle
+before the measurements, which waited for a 1-minute load under 1.5 and
+ran at 1.35 to 1.93 (falling after the whole-game fuzzing).
+
+**The suite.** `make check-env` (go1.27.5 linux/amd64 GOAMD64=v1); `make
+lint test` green, 22 packages (the race detector outside the simulation
+set; a GOAMD64=v3 build fails, as required); `make generate` then `git
+diff --exit-code` clean. **CI (G4)** on 39f425e, run 48216756131:
+success, every job (`devcontainer`, `lint`, `test`, `generated`); the two
+previous runs green too.
+
+**Acceptance runs re-checked.** `archgm validate --write` on a copy of
+`scenarios/first-server/` rewrites `validation.json` byte for byte (valid,
+stages 1 to 7; night crash unnoticed, 0 lost; day crash felt, 11 lost;
+idle run lost with 2 customers; warnings `resize_pointless` and
+`runway_longer_than_game`). `archgm replay --verify` passes on
+`playtest/solution.save.json` and `playtest/games/1.save.json` (42
+checkpoints each, won, 10 → 13 customers, cash 969.00). `summary.json`:
+verdict `viable`, 1 game, the first won (end), the reference solution
+game 1, unflagged; `report.md` present.
+
+**`make whole-game`** on the merged code (02:56:51–02:59:34 UTC): every
+step passed. validate (1 scenario), replay (2 saves), golden (the
+whole-game set, 2 cases), fuzz (`FuzzCanonicalRoundTrip`, `FuzzRead`,
+1 min each), bench (1 scenario), **image**: `docker build` from the
+repository, linux/amd64, user 65532, 16 MB; nothing `.dockerignore`
+leaves out under `/game` or `/data`; `/game/reference/` byte-identical
+to the committed references and schemas; on `first-server`, a game
+created, joined, acted on (restart of app, stamped tick 0), waited, left
+through the host's client; the omniscient view refused `view_forbidden`;
+`docker stop` wrote the save and a leave with reason `shutdown`; a new
+container on the same volume listed the game, stopped at tick 2. The
+image was built locally and removed by the check; nothing pushed.
+
+**The measurements** (MS §17.4), 03:02–03:04 UTC:
+
+| Budget | Target | Measured | |
+|---|---|---|---|
+| Mean tick (M2, `archgm bench`, first scenario, six weeks) | ≤ 2 µs | 169.5 ns (fixture via `make bench`: 166.4 ns; `BenchmarkTick` 173.3 ns/op, 5 B/op, 0 allocs) | met |
+| Per layer (hooked run), ns/tick | — | queue 25.6, flow 170.1, minute 4.5, checks 23.9, day 0.0 | — |
+| Idle six-week run, 3,628,800 ticks (M2) | ≤ 10 s | 0.615 s | met |
+| Full validation, first scenario (M2b) | ≤ 60 s | 3.33–3.41 s, 3 runs | met |
+| Load from a snapshot (M3) | ≤ 1 s | 22.1 ms at day 60, 22.9 ms at day 366 (3.25 MB) | met |
+| Full verified replay, 60 days (M3) | ≤ 15 s | 1.03 s | met |
+| Achieved speed at x10,000 (M4a, 10 s a speed) | ≥ 95% | 100.0% (9,999.9 ticks/s); with one subscriber 100.0%; x1 to x1000 100.0% | met |
+| Request in a live game (M4b, 60 a speed) | ≤ 50 ms | median 0.11–0.21 ms x1 to x10,000, 12.29 ms at max; max 27.57 ms | met |
+| Memory, one-year game (M4b) | ≤ 200 MB | HeapInuse 8.0 MB (Sys 47.4 MB, RSS 35 MB) | met |
+
+M4b's weak spot of wave 7 again: at x10 no action was applied (the x1
+actions still under way), so only "answered" was exercised there. No
+budget near its limit; no remedy needed (no macro-step).
+
+**MS §21, item by item:**
+
+| # | Item | Result | Evidence |
+|---|---|---|---|
+| 1–18 | Engine, model, determinism, contract, API, alerts, saves, references | pass | `make lint test` green (22 packages), `make generate` no diff, CI green on 39f425e |
+| 19 | The game master's scenario validates as declared | pass | `validate --write` byte-identical `validation.json`; night unnoticed, day felt, idle run lost |
+| 20 | The playtester wins one game blind; folder complete; reference solution replays | pass | `summary.json` viable, game 1 won; report, saves, summary, solution present; both saves `replay --verify` |
+| 21 | Whole-game checks green | pass | `make whole-game` on the merged code, 6 steps passed, image included |
+| 22 | Bench and §17.4 budgets met, figures in the release notes | pass | table above; `release-notes.md` |
+| 23 | Live speeds x1 to x10,000, ≥ 95% at x10,000; requests ≤ 50 ms | pass | M4a 100.0% at every speed; M4b max 27.57 ms |
+| 24 | Dev container builds, check-env inside (CI); image built, served, played, reloaded | pass | CI `devcontainer` job success; whole-game image step |
+
+**Release notes**: `specs/versions/v0.1/release-notes.md` (what v0.1
+does, building and starting the image with the other-port recipe, the
+figures, the playtest's verdict and its cost estimated from the session
+record per D168: claude-opus-5-5, 20 calls, 42 in, 25,602 1-hour cache
+writes, 385,044 cache reads, 5,331 out, about $0.39 at list prices
+($0.31 if priced as 5-minute writes), the game master's $1.18, the
+known limits of MS §22).
+
+No failure, so no fix on this branch.
+
+For the owner: G6 (the end review) and the merge into `main`, the
+owner's. `README.md` still says "v0.1 ready to build … No code yet" and
+names x1000 as the top speed: out of this gate's scope, for the release
+sync or v0.2. The documentalist's release sync comes next.
+
+Open gates: G6.
