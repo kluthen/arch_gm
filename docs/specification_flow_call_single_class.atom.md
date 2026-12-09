@@ -1,6 +1,6 @@
 ---
 id: specification_flow_call_single_class
-status: DRAFT
+status: REVIEW
 dependents: []
 type: SPECIFICATION
 layer: ARCHITECTURE

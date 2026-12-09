@@ -1,6 +1,6 @@
 ---
 id: specification_state_optional_sections
-status: DRAFT
+status: REVIEW
 dependents: []
 version: 0.3
 priority: 2
