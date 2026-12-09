@@ -24,6 +24,9 @@ const (
 type env struct {
 	stdout io.Writer
 	stderr io.Writer
+	// commands is the command table, for a command that documents the
+	// others (catalog); through env, not the variable, which refers to it.
+	commands []command
 }
 
 // command is one entry of the command table.
@@ -49,7 +52,7 @@ func (c command) fullName() string {
 // Run runs the command named by args (the arguments after the program
 // name) and returns the process's exit status.
 func Run(args []string, stdout, stderr io.Writer) int {
-	e := &env{stdout: stdout, stderr: stderr}
+	e := &env{stdout: stdout, stderr: stderr, commands: commands}
 	if len(args) == 0 {
 		usage(e.stderr)
 		return exitUsage
