@@ -164,7 +164,7 @@ before the `@` so `make check-env` still reads it):
 | 5 | 17, 18, 19 | wave 4 | merged (2026-12-08) |
 | 6 | 20, 21, 22, 23 | wave 5 | merged (2026-12-09) |
 | 7 | 24, 25, 26 | wave 6 | merged (2026-12-09) |
-| 8 | 27, 28, 29 | wave 7 | planned |
+| 8 | 27, 28, 29 | wave 7 | merged (2026-12-09) |
 | 9 | 30, 31, 32 | wave 8, G5 (chunks 30, 31), G8 (chunk 32) | planned |
 
 In-wave edges, each a chain of two whose interface a capture fixes in
