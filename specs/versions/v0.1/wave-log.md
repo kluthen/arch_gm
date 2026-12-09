@@ -1222,3 +1222,12 @@ player's advice"); H1, pass (each of `scenarios/`, `specs/`, `docs/`,
 your permission settings"; `README.md` and `cat` refused by `dontAsk`;
 `archgm game list` and a write in the sandbox allowed). Agent load:
 `claude -p --agent playtester --max-turns 1` names both skills.
+
+**Chunk 29 merged** (056f6fb; 9dbf69a, c66a595). The agent loads (names
+`playtester:playtest`, `playtester:player-cli`); H1 passes; the skills'
+commands and headings exist. Probe results in the paragraph above.
+Figures: 1 agents, 50 tool calls, 5.1M tokens in / 40k out, max context 137k, $2.39 at API prices. Risks it reported: an account-level claude.ai MCP
+connector attached itself to the probe session, and Claude Code's
+bundled skills are listed (neither carries the scenario); each playtest
+leaves its sandbox under `/tmp` and a memory folder under
+`~/.claude/projects/-tmp-archgm-playtest-*`.

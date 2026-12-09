@@ -2427,7 +2427,12 @@ Architecture capture: none.
 
 ### Chunk 29 — The playtester agent, its skills and settings
 
-Status: in progress
+Status: merged (w8, 056f6fb)
+Record: 9dbf69a, c66a595 (D153 and D154 applied: the probe found the
+repository's project memory loaded and `reference.md` unreadable),
+merge 056f6fb. The probe is `tools/playtest/probe_test.go`
+(`PLAYTEST_PROBE=1`), beyond the Files line. MS §16.3's layout now
+differs (sandbox in the system's temp directory): to spec-writer.
 Wave: 8
 Depends on: 25, 26, 27
 Architecture capture: none.
