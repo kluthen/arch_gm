@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -33,8 +34,9 @@ func bodyCap(route string, author bool) int64 {
 }
 
 // decodeBody reads r's JSON body into v: unknown fields and anything after
-// the document are refused invalid_request; a body over its cap is the
-// reader's *http.MaxBytesError, refused too_large.
+// the document are refused invalid_request, an unknown field named in the
+// refusal's path; a body over its cap is the reader's
+// *http.MaxBytesError, refused too_large.
 func decodeBody(r *http.Request, v any) error {
 	data, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -47,12 +49,23 @@ func decodeBody(r *http.Request, v any) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
-		return refuse(codeInvalidRequest, "", "the body: %v", err)
+		return refuse(codeInvalidRequest, unknownField(err), "the body: %v", err)
 	}
 	if _, err := dec.Token(); err != io.EOF {
 		return refuse(codeInvalidRequest, "", "the body has data after its document")
 	}
 	return nil
+}
+
+// unknownField is the field a decoding error refuses as unknown, empty
+// for any other error: encoding/json names it in its message, its only
+// report of it.
+func unknownField(err error) string {
+	name, unknown := strings.CutPrefix(err.Error(), `json: unknown field "`)
+	if !unknown {
+		return ""
+	}
+	return strings.TrimSuffix(name, `"`)
 }
 
 // queryView is ?view=: player by default, or omniscient (the guards have

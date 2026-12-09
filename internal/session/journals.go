@@ -2,6 +2,7 @@ package session
 
 // @spec-link [[api_session]]
 // @spec-link [[req_session_operations]]
+// @spec-link [[rule_journals_resume_exactly]]
 
 import (
 	"cmp"
@@ -38,4 +39,28 @@ func (s *Session) Ledger(since int64) []ledger.Entry {
 func (s *Session) AlertLog(since int64) []sim.AlertChange {
 	i, _ := slices.BinarySearchFunc(s.alertLog, since, func(c sim.AlertChange, t int64) int { return cmp.Compare(c.Tick, t) })
 	return append([]sim.AlertChange{}, s.alertLog[i:]...)
+}
+
+// Each journal's entries are numbered by their index n in it, from 1, so
+// a client re-reading a journal from a tick it partly holds drops the
+// entries it has by n. The entries a read since a tick gives are the
+// journal's last ones, numbered on from the first's n.
+
+// NoticesFirst is the n of the first notice at or after tick since: one
+// past the last notice's when there is none.
+func (s *Session) NoticesFirst(since int64) int {
+	i, _ := slices.BinarySearchFunc(s.notices, since, func(n sim.Notice, t int64) int { return cmp.Compare(n.Tick, t) })
+	return i + 1
+}
+
+// LedgerFirst is the n of the first ledger entry booked at or after tick
+// since, from its place in the simulation's ledger journal.
+func (s *Session) LedgerFirst(since int64) int {
+	return len(s.g.LedgerEntries(0)) - len(s.g.LedgerEntries(since)) + 1
+}
+
+// AlertLogFirst is the n of the first alert change at or after tick since.
+func (s *Session) AlertLogFirst(since int64) int {
+	i, _ := slices.BinarySearchFunc(s.alertLog, since, func(c sim.AlertChange, t int64) int { return cmp.Compare(c.Tick, t) })
+	return i + 1
 }

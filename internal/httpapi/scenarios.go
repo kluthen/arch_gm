@@ -1,0 +1,66 @@
+package httpapi
+
+// @spec-link [[api_http_server]]
+// @spec-link [[rule_scenarios_listing]]
+// @spec-link [[rule_playtest_mode_server]]
+
+import (
+	"errors"
+	"io/fs"
+	"net/http"
+	"time"
+
+	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/view"
+)
+
+// ScenariosDocument is GET /v1/scenarios: the scenarios a player can
+// start, in id order.
+type ScenariosDocument struct {
+	API       int             `json:"api"`
+	Scenarios []ScenarioEntry `json:"scenarios"`
+}
+
+// ScenarioEntry is a scenario as a player may know it before starting it,
+// and nothing else of it: no event, no game master's notes, no seed.
+type ScenarioEntry struct {
+	ID         string               `json:"id"`
+	Title      string               `json:"title"`
+	Start      string               `json:"start"`
+	End        string               `json:"end"`
+	Currency   string               `json:"currency"`
+	Briefing   string               `json:"briefing"`
+	Objectives []view.ObjectiveSpec `json:"objectives"`
+}
+
+// ScenarioEntryOf is scenario sc as the scenarios listing gives it.
+func ScenarioEntryOf(sc *scenario.Scenario) ScenarioEntry {
+	return ScenarioEntry{ID: sc.ID, Title: sc.Title, Start: sc.Start.UTC().Format(time.RFC3339),
+		End: sc.End.UTC().Format(time.RFC3339), Currency: sc.Currency, Briefing: sc.Briefing,
+		Objectives: view.ScenarioObjectives(sc)}
+}
+
+// scenarios answers the scenarios that load under the scenarios root, a
+// playtest server's own only; each that does not load is logged with its
+// error.
+func (s *Server) scenarios(w http.ResponseWriter, r *http.Request) error {
+	var ids []string
+	if s.cfg.Playtest != "" {
+		ids = []string{s.cfg.Playtest}
+	}
+	loaded, broken, err := s.cfg.Driver.Scenarios(ids...)
+	if errors.Is(err, fs.ErrNotExist) {
+		s.cfg.Logf("httpapi: the scenarios root: %v", err)
+	} else if err != nil {
+		return err
+	}
+	for _, b := range broken {
+		s.cfg.Logf("httpapi: scenario %s does not load: %v", b.ID, b.Err)
+	}
+	d := ScenariosDocument{API: API, Scenarios: []ScenarioEntry{}}
+	for _, sc := range loaded {
+		d.Scenarios = append(d.Scenarios, ScenarioEntryOf(sc))
+	}
+	writeJSON(w, http.StatusOK, d)
+	return nil
+}

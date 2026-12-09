@@ -46,6 +46,9 @@
       "$ref": "#/$defs/save"
     },
     {
+      "$ref": "#/$defs/scenarios"
+    },
+    {
       "$ref": "#/$defs/error"
     }
   ],
@@ -149,6 +152,11 @@
               "leased": {
                 "description": "Whether a lease holds the game: it was joined with a lease that has neither expired nor been ended by a leave.",
                 "type": "boolean"
+              },
+              "created": {
+                "description": "The real time the game was created, RFC 3339 in UTC to the nanosecond, for ordering; for a game the server reloaded from its save at its start, the reload.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{9}Z$"
               }
             },
             "required": [
@@ -159,7 +167,8 @@
               "time",
               "outcome",
               "reason",
-              "leased"
+              "leased",
+              "created"
             ],
             "additionalProperties": false
           }
@@ -1161,6 +1170,11 @@
           "items": {
             "type": "object",
             "properties": {
+              "n": {
+                "description": "The change's index in the alert log, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.",
+                "type": "integer",
+                "minimum": 1
+              },
               "tick": {
                 "description": "The tick the alert changed at.",
                 "type": "integer",
@@ -1209,6 +1223,7 @@
               }
             },
             "required": [
+              "n",
               "tick",
               "time",
               "rule",
@@ -1226,6 +1241,11 @@
           "items": {
             "type": "object",
             "properties": {
+              "n": {
+                "description": "The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.",
+                "type": "integer",
+                "minimum": 1
+              },
               "tick": {
                 "description": "The tick the notice was emitted at.",
                 "type": "integer",
@@ -1277,6 +1297,7 @@
               }
             },
             "required": [
+              "n",
               "tick",
               "time",
               "kind",
@@ -1464,6 +1485,11 @@
           "items": {
             "type": "object",
             "properties": {
+              "n": {
+                "description": "The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.",
+                "type": "integer",
+                "minimum": 1
+              },
               "tick": {
                 "description": "The tick the notice was emitted at.",
                 "type": "integer",
@@ -1515,6 +1541,7 @@
               }
             },
             "required": [
+              "n",
               "tick",
               "time",
               "kind",
@@ -1553,6 +1580,11 @@
           "items": {
             "type": "object",
             "properties": {
+              "n": {
+                "description": "The entry's index in the ledger journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.",
+                "type": "integer",
+                "minimum": 1
+              },
               "tick": {
                 "description": "The tick the entry was booked at.",
                 "type": "integer",
@@ -1587,6 +1619,7 @@
               }
             },
             "required": [
+              "n",
               "tick",
               "time",
               "kind",
@@ -1626,6 +1659,11 @@
           "items": {
             "type": "object",
             "properties": {
+              "n": {
+                "description": "The change's index in the alert log, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.",
+                "type": "integer",
+                "minimum": 1
+              },
               "tick": {
                 "description": "The tick the alert changed at.",
                 "type": "integer",
@@ -1674,6 +1712,7 @@
               }
             },
             "required": [
+              "n",
               "tick",
               "time",
               "rule",
@@ -1694,7 +1733,7 @@
       "additionalProperties": false
     },
     "alerts": {
-      "description": "GET /v1/games/{id}/alerts: the alert rules, each with its alert's state.",
+      "description": "GET /v1/games/{id}/alerts: the alert rules, each with its alert's state, and the game's limit on them.",
       "type": "object",
       "properties": {
         "api": {
@@ -1729,21 +1768,72 @@
                   "firing",
                   "acknowledged"
                 ]
+              },
+              "observable": {
+                "description": "The condition's observable.",
+                "type": "string"
+              },
+              "op": {
+                "description": "The condition's comparison, or =nodata for no data.",
+                "type": "string",
+                "enum": [
+                  "<",
+                  "<=",
+                  ">",
+                  ">=",
+                  "=nodata"
+                ]
+              },
+              "value": {
+                "description": "The condition's limit as written; null for no data.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "acknowledged": {
+                "description": "Whether the alert is firing and acknowledged.",
+                "type": "boolean"
+              },
+              "observed": {
+                "description": "The observable's value now: a number in its unit, money as a decimal string, null for no data.",
+                "type": [
+                  "number",
+                  "string",
+                  "null"
+                ]
+              },
+              "since": {
+                "description": "The instant since which the alert is in its state: its rule's last change in the alert log, or its setting.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
               }
             },
             "required": [
               "rule",
               "condition",
-              "state"
+              "state",
+              "observable",
+              "op",
+              "value",
+              "acknowledged",
+              "observed",
+              "since"
             ],
             "additionalProperties": false
           }
+        },
+        "limit": {
+          "description": "The alert rules the game holds at most.",
+          "type": "integer",
+          "const": 32
         }
       },
       "required": [
         "api",
         "tick",
-        "alerts"
+        "alerts",
+        "limit"
       ],
       "additionalProperties": false
     },
@@ -2002,6 +2092,95 @@
     "save": {
       "description": "GET /v1/games/{id}/save: the save document.",
       "$ref": "save-v1.schema.json"
+    },
+    "scenarios": {
+      "description": "GET /v1/scenarios: the scenarios a player can start.",
+      "type": "object",
+      "properties": {
+        "api": {
+          "description": "The API's version.",
+          "type": "integer",
+          "const": 1
+        },
+        "scenarios": {
+          "description": "The scenarios a player can start, in id order: those that load; on a playtest server, its own.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "The scenario's id, to create a game of it with.",
+                "type": "string"
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              },
+              "start": {
+                "description": "The instant its games start at.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "end": {
+                "description": "The instant they end at.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "currency": {
+                "description": "The currency its amounts are in.",
+                "type": "string"
+              },
+              "briefing": {
+                "description": "Its briefing, which describes the company.",
+                "type": "string"
+              },
+              "objectives": {
+                "description": "Its objectives, in file order.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "index": {
+                      "description": "The objective's place in the scenario, from 0.",
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "kind": {
+                      "description": "Its kind.",
+                      "type": "string"
+                    },
+                    "params": {
+                      "description": "Its parameter block as the scenario's canonical JSON writes it, its keys in byte order.",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "index",
+                    "kind",
+                    "params"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "start",
+              "end",
+              "currency",
+              "briefing",
+              "objectives"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "api",
+        "scenarios"
+      ],
+      "additionalProperties": false
     },
     "error": {
       "description": "Any route's refusal: a stable code, a message for people, the path where it applies, and for game_ended the result.",

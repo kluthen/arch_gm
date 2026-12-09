@@ -70,6 +70,7 @@ const (
 	routeResult      = "GET /v1/games/{id}/result"
 	routeSave        = "GET /v1/games/{id}/save"
 	routeStream      = "GET /v1/games/{id}/stream"
+	routeScenarios   = "GET /v1/scenarios"
 )
 
 // withBody are the routes that take a JSON body.

@@ -31,9 +31,13 @@ type Game struct {
 	id    string
 	d     *Driver
 	clock Clock
-	reqs  chan func()
-	done  chan struct{} // closed once the goroutine has ended
-	gone  error         // why it ended, ErrShutdown or ErrNoGame; read once done is closed
+	// created is the real time the driver took the game in: its creation,
+	// or for a game reloaded from its save, which does not keep it, the
+	// reload.
+	created time.Time
+	reqs    chan func()
+	done    chan struct{} // closed once the goroutine has ended
+	gone    error         // why it ended, ErrShutdown or ErrNoGame; read once done is closed
 
 	// Owned by the goroutine.
 	s        *session.Session
@@ -68,7 +72,7 @@ func newGame(d *Driver, id string, s *session.Session) *Game {
 		panic(fmt.Sprintf("live: the state document's time %q: %v", doc.Time, err))
 	}
 	g := &Game{
-		id: id, d: d, clock: d.opt.Clock, reqs: make(chan func()), done: make(chan struct{}), gone: ErrShutdown,
+		id: id, d: d, clock: d.opt.Clock, created: d.opt.Clock.Now(), reqs: make(chan func()), done: make(chan struct{}), gone: ErrShutdown,
 		s: s, start: now.Add(-time.Duration(s.Tick()) * time.Second), scenario: doc.Scenario.ID, title: doc.Scenario.Title,
 		status: Stopped, untilAt: -1, released: map[string]bool{},
 	}
@@ -326,6 +330,9 @@ type Info struct {
 	Target   string
 	Achieved float64
 	Leased   bool // the game has a current lease
+	// Created is the real time the game was created, on the driver's
+	// clock; a game reloaded from its save was created at the reload.
+	Created time.Time
 }
 
 // Info is where the game stands.
@@ -333,7 +340,8 @@ func (g *Game) Info() (Info, error) {
 	var in Info
 	err := g.do(func() {
 		in = Info{ID: g.id, Scenario: g.scenario, Title: g.title, Status: g.status, Tick: g.s.Tick(),
-			Time: g.timeAt(g.s.Tick()), Target: g.target(), Achieved: g.achieved(g.clock.Now()), Leased: g.lease != nil}
+			Time: g.timeAt(g.s.Tick()), Target: g.target(), Achieved: g.achieved(g.clock.Now()), Leased: g.lease != nil,
+			Created: g.created}
 	})
 	return in, err
 }

@@ -53,6 +53,7 @@ func (s *Server) routes() *http.ServeMux {
 		routeResult:      s.result,
 		routeSave:        s.save,
 		routeStream:      s.stream,
+		routeScenarios:   s.scenarios,
 	} {
 		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 			if err := h(w, r); err != nil {
@@ -200,7 +201,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		e.Status, e.Leased = string(in.Status), in.Leased
+		e.Status, e.Leased, e.Created = string(in.Status), in.Leased, in.Created.UTC().Format(CreatedLayout)
 		out.Games = append(out.Games, e)
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -367,15 +368,15 @@ func (s *Server) wait(w http.ResponseWriter, r *http.Request) error {
 	d := WaitDocument{API: API, Reason: res.Reason, Since: res.Since, Tick: res.Tick, Time: tl.At(res.Tick),
 		Status: string(res.Status), Speed: Speed{Target: res.Target, Achieved: res.Achieved},
 		Alerts: res.Alerts, AlertChanges: []AlertEntry{}, Notices: []NoticeEntry{}}
-	for _, ch := range res.AlertChanges {
+	for i, ch := range res.AlertChanges {
 		unit := ch.Unit.String()
-		d.AlertChanges = append(d.AlertChanges, AlertEntry{Tick: ch.Tick, Time: tl.At(ch.Tick), Rule: ch.Rule,
+		d.AlertChanges = append(d.AlertChanges, AlertEntry{N: res.AlertChangesFirst + i, Tick: ch.Tick, Time: tl.At(ch.Tick), Rule: ch.Rule,
 			Condition: ch.Condition, State: stream.AlertState(ch.Change.String()), Unit: unit,
 			Value: stream.AlertValue(unit, ch.Value.Data, ch.Value.Int, ch.Value.Float)})
 	}
-	for _, n := range res.Notices {
-		e := NoticeEntry{Tick: n.Tick, Time: tl.At(n.Tick), Kind: n.Kind, Severity: n.Severity.String(), Text: n.Text,
-			Fields: []stream.NoticeField{}}
+	for i, n := range res.Notices {
+		e := NoticeEntry{N: res.NoticesFirst + i, Tick: n.Tick, Time: tl.At(n.Tick), Kind: n.Kind, Severity: n.Severity.String(),
+			Text: n.Text, Fields: []stream.NoticeField{}}
 		for _, f := range n.Fields {
 			e.Fields = append(e.Fields, stream.NoticeField{Name: f.Name, Value: f.Value})
 		}
