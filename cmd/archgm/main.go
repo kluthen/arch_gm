@@ -9,6 +9,9 @@ import (
 	"os"
 
 	"github.com/kluthen/arch_gm/internal/cli"
+	// The UI's built files, linked into the binary until the HTTP server
+	// serves them (v0.2 chunk 2) and imports the package itself.
+	_ "github.com/kluthen/arch_gm/internal/webui"
 )
 
 func main() {

@@ -1,0 +1,94 @@
+/* The UI's stylesheet: Tailwind's base and utilities over the design set's
+   tokens and component classes (ui_ux/ui_common.css), which this file never
+   restates. Tailwind's default theme is not imported: its theme maps only
+   the tokens' names, as references to the custom properties, so a utility
+   follows Projection mode and the breakpoint overrides at run time and no
+   value of Tailwind's own reaches a screen. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/preflight.css" layer(base);
+@import "../../ui_ux/ui_common.css" layer(components);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme inline reference {
+  --color-*: initial;
+  --color-canvas: var(--color-canvas);
+  --color-panel: var(--color-panel);
+  --color-raised: var(--color-raised);
+  --color-track: var(--color-track);
+  --color-grid: var(--color-grid);
+  --color-rule: var(--color-rule);
+  --color-edge: var(--color-edge);
+  --color-ink-1: var(--color-ink-1);
+  --color-ink-2: var(--color-ink-2);
+  --color-ink-3: var(--color-ink-3);
+  --color-ink-disabled: var(--color-ink-disabled);
+  --color-on-fill: var(--color-on-fill);
+  --color-ok: var(--color-ok);
+  --color-warn: var(--color-warn);
+  --color-warn-tint: var(--color-warn-tint);
+  --color-warn-tint-strong: var(--color-warn-tint-strong);
+  --color-crit: var(--color-crit);
+  --color-crit-tint: var(--color-crit-tint);
+  --color-info: var(--color-info);
+  --color-info-tint: var(--color-info-tint);
+  --color-unknown: var(--color-unknown);
+  --color-alert: var(--color-alert);
+  --color-select: var(--color-select);
+  --color-focus: var(--color-focus);
+  --color-backdrop: var(--color-backdrop);
+  --color-whisker: var(--color-whisker);
+  --color-chart-line: var(--color-chart-line);
+  --color-chart-threshold: var(--color-chart-threshold);
+  --color-flow-decor: var(--color-flow-decor);
+
+  --spacing-*: initial;
+  --spacing-0: 0px;
+  --spacing-1: var(--space-1);
+  --spacing-2: var(--space-2);
+  --spacing-3: var(--space-3);
+  --spacing-4: var(--space-4);
+  --spacing-5: var(--space-5);
+  --spacing-6: var(--space-6);
+  --spacing-8: var(--space-8);
+  --spacing-12: var(--space-12);
+
+  --radius-*: initial;
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+
+  --text-*: initial;
+  --text-xs: var(--text-xs);
+  --text-sm: var(--text-sm);
+  --text-md: var(--text-md);
+  --text-lg: var(--text-lg);
+  --text-xl: var(--text-xl);
+  --text-display: var(--text-display);
+  --text-hero: var(--text-hero);
+
+  --font-*: initial;
+  --font-ui: var(--font-ui);
+  --font-data: var(--font-data);
+
+  --font-weight-*: initial;
+  --font-weight-regular: var(--weight-regular);
+  --font-weight-medium: var(--weight-medium);
+  --font-weight-bold: var(--weight-bold);
+
+  --leading-*: initial;
+  --leading-tight: var(--leading-tight);
+  --leading-normal: var(--leading-normal);
+
+  --tracking-*: initial;
+  --tracking-caps: var(--tracking-caps);
+
+  --ease-*: initial;
+  --ease-in: var(--ease-in);
+  --ease-out: var(--ease-out);
+  --ease-standard: var(--ease-standard);
+
+  /* Media queries cannot read custom properties: these repeat the values
+     of ui_common.css's section 1.10, which is their source. */
+  --breakpoint-*: initial;
+  --breakpoint-standard: 1440px;
+  --breakpoint-wide: 1920px;
+}

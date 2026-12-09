@@ -33,14 +33,23 @@ and after any dependency change.
   agents (`.claude/agents/`).
 - Read [specs/README.md](specs/README.md) first: it says where the spec,
   the build plan and the decisions are.
-- Build and test through `make` on the host: `make check-env`, `build`,
-  `test`, `lint`, `generate`. Every target runs `check-env` first.
+- Build and test through `make` on the host: `make check-env`, `build`
+  (the UI, then `archgm` with it embedded), `test`, `lint`, `e2e`,
+  `check-lockfile`, `generate`; `test-go`, `lint-go`, `test-web` and
+  `lint-web` run one half. Every target runs `check-env` first (its Go
+  part alone for the Go-only targets). A plain `go build` or `go test`
+  needs no Node and serves the "UI not built" page.
 - `.devcontainer/` describes the one toolchain (Go 1.27.5, linux/amd64,
-  `GOAMD64=v1`); `make check-env` holds the host to it, where
-  `GOTOOLCHAIN=auto` fetches the toolchain named in `go.mod`. Claude Code
-  runs on the host, never inside the container. Moving the Go version
-  moves `go.mod`'s `toolchain` line and every Dockerfile's `FROM golang`
-  line in one change.
+  `GOAMD64=v1`; Node from `.node-version`, npm from `web/package.json`'s
+  `engines.npm`, Playwright's browsers); `make check-env` holds the host
+  to it, where `GOTOOLCHAIN=auto` fetches the toolchain named in `go.mod`.
+  Claude Code runs on the host, never inside the container. Moving the Go
+  version moves `go.mod`'s `toolchain` line and every Dockerfile's
+  `FROM golang` line in one change; moving Node moves `.node-version`,
+  `web/package.json`'s `engines.node` and every `FROM node` line.
+- The UI's dependencies (`web/package.json`, `web/package-lock.json`)
+  change only after a dependency check (`security-advisor`), under
+  `web/.npmrc`'s rules; install them with `npm ci`, never `npm install`.
 - Generated files are never edited by hand: change their source and run
   `make generate`. The generated files: `schema/api-v1.schema.json`,
   `schema/scenario-v1.schema.json`, `schema/save-v1.schema.json`,
