@@ -400,7 +400,8 @@ renews if u < p
   invoice is issued (economy §5). Notice `account_renewed`.
 - **Not renewed:** the account leaves (customers −1, its users' traffic
   stops); notice `account_lost` (critical); its invoices already issued
-  are still paid.
+  are still paid. The account stays listed in the state, status `lost`,
+  to the end (spec D233).
 - **The account manager's read:** at `notice_ahead` before the renewal
   (or at `start` if later), notice `renewal_upcoming` with the account,
   the date and an outlook, `at_risk` when `p`, computed then, is below

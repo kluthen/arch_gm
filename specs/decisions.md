@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V28, B1–B2; D231 unused). "MS v0.3" is the
+V1–V29, B1–B2; D231 unused). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -523,3 +523,12 @@ V1–V28, B1–B2; D231 unused). "MS v0.3" is the
   wave 1's preflight. Spec-writer's call under the owner's delegation
   of this run (owner unavailable). Call B2. Now in:
   [build plan](versions/v0.3/build-plan.md), gates G1, G2.
+- **D233 (2026-12-10): every contract account stays in the state to
+  the end,** with `status` `active` or `lost` (`lost_at`, `cause`), as
+  `offers` keeps its answered ones; so receivables and objectives
+  naming a lost account find its label (ux Q44). Rejected: copying the
+  label into receivables and objectives (the same label in three
+  places). The lexicon's *acquisition* now means organic arrival only,
+  as the API's `won_acquisition`. Spec-writer's call under the owner's
+  delegation of this run (owner unavailable). Call V29. Now in: MS v0.3
+  §7.3, §11.1 item 2; plan v4 chunks 7, 15, 19; `docs/lexicon.md`.

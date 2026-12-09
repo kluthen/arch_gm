@@ -185,7 +185,7 @@ term of the engine's code and its API, not shown to the player;
 | customers not won **(game)** | The sign-ups lost to poor service: prospects turned away because customers were unhappy and did not recommend the service, and a marketing push's prospects who tried it while it was failing. What an outage costs in growth, often more than in churn. | |
 | settle level **(game)** | Where satisfaction settles when the same pattern (a slow hour every day, say) repeats. | |
 | base churn | Customers who leave for reasons unrelated to the service's quality (budget, moved on). In the game, a small steady rate. | |
-| acquisition | New customers arriving. Organic: by word of mouth and reputation; inorganic: bought, e.g. an ad campaign. | |
+| acquisition | New customers arriving on their own: by word of mouth and the market, as the company's reputation allows (the trade's *organic* acquisition). In the game, customers brought by a marketing push or through an offer are counted apart, never as acquisition: the API's `won_acquisition` and `source: acquisition` mean this organic arrival only. | inorganic acquisition (in the game, say *from a marketing push*) |
 | customers won | Customers who joined during the game: by acquisition, from a marketing push, or through an offer. Not the same as *customers not won*. | new customers (fine in conversation) |
 | marketing push | A campaign, a conference talk, a forum post: a burst of prospects who try the service; they sign up according to how it held up while they tried it. | ad event |
 | prospect | Someone who might become a customer: reached by a push or by word of mouth, not yet signed up. | lead (a lead is a prospect a sales team tracks) |

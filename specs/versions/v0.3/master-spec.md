@@ -503,7 +503,8 @@ the account renews if u < p
   invoice is issued (section 9.3); notice `account_renewed`.
 - **Not renewed:** the account leaves (customers −1; its users stop
   making traffic); notice `account_lost` (critical); invoices already
-  issued are still paid. **Its cause** (for the result's lost-by-cause
+  issued are still paid. It stays listed, with status `lost`, for the
+  rest of the game (section 11.1 item 2). **Its cause** (for the result's lost-by-cause
   figures and `customers_lost_at_most`): *unhappy with the service*
   when `R̄` is below `threshold`, *other reasons* otherwise (a draw
   that went against good odds: budgets, a merger).
@@ -976,8 +977,13 @@ beside the decimal string); instants are RFC 3339.
    result alone reports them, item 8); contract segments: `accounts`, each with
    `id`, `label`, `users`, `contract_value`, `term_months`,
    `term_start`, `renewal`, `invoicing`, `payment_terms_days`,
-   `outlook` (`on_track`, `at_risk`, or absent). Segments not yet
-   active are absent. Per-segment MRR is also a business observable,
+   `outlook` (`on_track`, `at_risk`, or absent), and `status`:
+   `active`, or `lost` with `lost_at` (instant) and `cause` (`unhappy`,
+   `other`). Every account that has been in the game stays listed to
+   the end, as `offers` keeps its answered ones, so receivables and
+   objectives naming a lost account find its `label` there; a lost
+   account counts in neither `customers` nor `mrr` and has no `outlook`
+   or `renewal`. Segments not yet active are absent. Per-segment MRR is also a business observable,
    `<segment>.mrr`, with history, in frames like `mrr`.
 3. **Offers in the state:** `offers`, every offer that has opened, in
    opening order: `id`, `category`, `title`, `offer` (text),
