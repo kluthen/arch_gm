@@ -248,7 +248,8 @@ release gate.
 
 ### Chunk 1 — The state encoded only when present
 
-Status: planned
+Status: merged (w1, 5ca7985)
+Record: `optionalSections` in `internal/sim/encode.go` (a section: name, presence from the checked scenario, encode, decode; appended at the end); absent sections encode as before (same bytes, hash, checkpoints); snapshot round-trip tested.
 Wave: 1
 Depends on: G1, G2, G5
 Architecture capture: W1-a: how the state encoding marks an optional

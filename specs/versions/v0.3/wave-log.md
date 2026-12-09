@@ -55,3 +55,9 @@ Branch `v0.3-w1`, cut from `main` at d8cc3b9. Chunks 1, 2, 3 (3 after
   D233, for wave 5: done, 86c6712 (ux D131 labels of lost accounts from
   the state, D130 retired, Q44 closed; ux D132 lost accounts listed apart
   under "Lost", delegated; ux-critic ALIGNED round 1).
+- **Chunk 1** merged (5ca7985; chunk fb41fb6): the optional-sections
+  list per W1-a; golden replays and first-server's report unchanged;
+  encoded bytes identical to main's (SHA-256 compared). Risk noted: a
+  section's presence condition reads the scenario only; if chunk 3 needs
+  the registry, the signature widens (shared list). Figures: 1 agent, 30
+  tool calls, 2.4M tokens in / 22k out, max context 105k, $1.39.
