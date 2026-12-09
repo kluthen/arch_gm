@@ -13,6 +13,7 @@ package save_test
 import (
 	"flag"
 	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -49,11 +50,17 @@ func TestWholeGame(t *testing.T) {
 	if len(cases) == 0 {
 		t.Skipf("the whole-game set is empty: no case under %s yet", *wholeGameSet)
 	}
+	ours := sameDir(t, *wholeGameSet, "../../testdata/wholegame")
 	for _, dir := range slices.Sorted(maps.Keys(cases)) {
 		t.Run(filepath.Base(dir), func(t *testing.T) {
 			switch {
 			case !*updateGolden:
 				check(t, set, dir)
+				// The repository's set: its files gain only the added
+				// fields since v0.1 (spec D105), as the short set's do.
+				if want, ok := wholeGameBeforeAdded[filepath.Base(dir)]; ok && ours {
+					gainsOnlyTheAddedFields(t, dir, want, map[string]bool{})
+				}
 			case hasSources(t, dir):
 				rewrite(t, set, dir)
 			default:
@@ -61,6 +68,22 @@ func TestWholeGame(t *testing.T) {
 			}
 		})
 	}
+}
+
+// wholeGameBeforeAdded are the SHA-256 of the repository's whole-game
+// cases' result.json and stream.ndjson as v0.1 released them (tag v0.1),
+// as beforeAdded holds the short set's.
+var wholeGameBeforeAdded = map[string][2]string{
+	"first-server":          {"f11c4194d34b10c809d407c1683d246c011702e07a84c1a1513a9a01dc7d64e3", "9ba340e73ed9f10347a48ddf183b006796a23da6289a705184128126599ed1c5"},
+	"first-server-solution": {"829707a2be0276cb609f46cc91b6aa640790cdbe506767cfeae4192c6796a2b0", "eb0b960dd6322948d5e4c762ea51a2c2d8ac5c21227f5fe87c1ed2d5ebb90d4f"},
+}
+
+// sameDir says whether a and b name the same directory.
+func sameDir(t *testing.T, a, b string) bool {
+	t.Helper()
+	ia, errA := os.Stat(a)
+	ib, errB := os.Stat(b)
+	return errA == nil && errB == nil && os.SameFile(ia, ib)
 }
 
 // rerecordCase re-records a reference solution's case and writes its
