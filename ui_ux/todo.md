@@ -2,36 +2,78 @@
 
 Read this first. Then [open-questions.md](open-questions.md).
 
-## Status (2026-12-07)
+## Status (2026-12-08)
 
-- **Style exploration: done, awaiting the owner's choice.** Three
-  directions with mockups and notes in [explorations/](explorations/README.md),
-  all drawing [the same scene](explorations/reference-scene.md). The
-  choice is open question Q1.
-- **Tier 1 (`strategy.md`): not started.** Blocked on Q1 and, for
-  problem alignment, on a personas document (Q2).
-- **Tier 2 (`ui_common.css`, `motion.md`): not started.** Blocked on Q1.
-  The chosen direction's draft tokens (in its mockup's `:root` and notes)
-  are the starting point, not the design system.
-- **Tier 3 (flows, screens): not started.** The first flow is v0.1's
-  game screen (map, gauges, cost panel, speed control), per
-  docs/roadmap.md.
-- **No `decisions.md` yet.** Nothing is decided; create it with the
-  first ruling (Q1).
+v0.2's design, prepared under the owner's delegation (no owner dialogue;
+every call logged in [decisions.md](decisions.md) for the owner's end
+review).
+
+- **Style direction: chosen** (A, Control Room; D1).
+- **Tier 1 [strategy.md](strategy.md): written**, scoped to v0.2.
+- **Tier 2 [ui_common.css](ui_common.css), [motion.md](motion.md):
+  written.** Contrast verified for the default palette and Projection
+  mode.
+- **Tier 3: written** (four delegated ux-writer runs from D4 to D27),
+  then consolidated across units (D28 to D39: top bar fit, summary,
+  map key, one source for formats and objective wording). Product gaps
+  logged as Q8 to Q17 were answered by the spec (spec D104) and closed
+  in D46 to D55; the design now reads them as settled. Drawing the
+  specimens opened Q18 to Q22 (one for the spec, four design calls)
+  and fixed what was clearly a defect in D65 and D66.
+- **Validation by ux-critic: ALIGNED** (round 3, commit 1730e95; rounds
+  1 and 2 returned DRIFT, fixed in D40 to D45). Its residual
+  non-blocking notes were applied.
+- **Re-validation of the Q8 to Q17 closure: ALIGNED** (round 7).
+  Rounds 1 to 6 returned DRIFT, fixed in D56 to D63; round 7's
+  non-blocking notes applied in D64, which round 8 found ALIGNED.
+- **Component specimens: written** ([specimens/](specimens/index.html)),
+  for the owner's review before integration: one page per group of
+  components, every state each handoff specifies, with a review
+  checklist matching review.md's X items. Review material only.
+  Reviewed once by ux-critic against the handoffs; its findings were
+  fixed in the specimens, and the design defects it surfaced in D67.
+  D65 to D67 were validated by that pass (one stale state comment,
+  fixed in D67), not by a separate ux-validate round.
+- **Owner's review: approved** (D68). The owner reviewed the
+  specimens and approved the judgement calls (D2 to D55; spec review.md
+  X1 to X15): "for v0.2 it lays the groundwork quite well".
+- **Q19 to Q22: settled** (D69 to D74, archived in
+  [archive/2026-12-08-specimen-review/](archive/2026-12-08-specimen-review/README.md)):
+  the map's line tag above the line and wider column gaps, the box's
+  progress word, Projection's top bar fold and one-line alert rows
+  (checked headless at 1280 × 720 and 1440 × 900, both display modes),
+  the classes ui_common.css was missing, and the small ambiguities.
+  The specimens show the fixes (every page loads without errors, and
+  no top bar overflows, at 1280 and 1440 in both display modes).
+- **Validation of D67 to D77: ux-critic, three rounds.** Round 1
+  DRIFT (intents not updated, result Error header, acceptance
+  breakpoints, held words in Projection; fixed in D75), round 2 DRIFT
+  (View menu wording; fixed in D76), round 3 DRIFT with one low finding
+  (Game not found's product mark), fixed in D77 after the cap of three
+  rounds and not re-validated. D78 (the specimens' update: drawer body,
+  hint in a load error, the result's Loading line) came after and had
+  no round either; the next ux-validate covers D77 and D78.
+- **Open: Q18** (notices as the engine words them; the create-game
+  refusal codes), with spec-writer.
+- **Not yet frozen.** `versions/v0.2/` is taken when Q18 is closed and
+  v0.2's build is about to start, after v0.1 concludes (the owner's
+  ruling).
 
 ## Next Unit of Work
 
-1. The owner answers Q1 (and, if possible, which audience comes first).
-2. Write `strategy.md` and the first `ui_common.css` with the owner, in
-   direct dialogue, scoped to v0.1 to v0.2 and with v0.8's density rules
-   noted (for Service Lines: the corridor line limit and segment focus).
-3. Then the v0.1 game screen as the first flow and screen.
+0. Close Q18 from the spec's answer: word the notices strip and the
+   briefing's create refusal as the spec settles them; update
+   alerts-and-notices.html and drawers-and-briefing.html.
+1. At v0.2's start (after v0.1 concludes): freeze the set into
+   `versions/v0.2/` (tier documents and a README of the decisions worth
+   keeping; the specimens move there as v0.2-only review material).
+2. Before v0.6 / v0.7: the strategy's Growth Ahead section.
 
-## Not Yet Covered by the Explorations
+## Tier 3 Progress
 
-- Selecting a box and its actions panel (C3: actions start from a click
-  on a box or a line).
-- The scenario start and end screens, and the end-of-scenario summary
-  (v1.0).
-- Editing the architecture (adding, removing, connecting boxes).
-- Observer and replay views (after v1.0).
+| Unit | State |
+|---|---|
+| screens/game, flows/control-speed, flows/leave-and-watch, flows/connection | written, validated |
+| screens/box-details, screens/costs, screens/customers-and-cash, flows/act-on-a-box | written, validated |
+| screens/alert-rules, screens/glossary, flows/alerts | written, validated |
+| screens/home, screens/briefing, screens/result, flows/home-to-game, flows/game-end | written, validated |

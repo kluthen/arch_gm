@@ -8,6 +8,8 @@ dependents:
   - [[module_live_driver]]
   - [[req_alert_rules]]
   - [[req_blocking_wait]]
+  - [[rule_join_lease]]
+  - [[rule_lease_is_not_game_state]]
   - [[rule_leave_is_the_only_stop]]
   - [[rule_live_log_beside_save]]
   - [[rule_new_game_waits_for_its_player]]

@@ -1,0 +1,221 @@
+# v0.2 — owner review register
+
+Status: for the owner, 2026-12-08; design calls approved by the owner
+the same day (spec D132). Opened during the delegated
+preparation of v0.2; items are added as the preparation goes on (the
+spec, the UI/UX design set, the dependency check, the build plan).
+
+You delegated v0.2's preparation ("decide on best judgement, proceed,
+keep a register"), with one ruling: the style direction is **A, Control
+Room**. This page lists every call made in your stead, ranked by how
+much it matters and how costly it is to undo once code exists; then
+where the spec departs from `docs/`, recommendations, the questions
+still open, and what v0.2 asks of v0.1.
+
+**Your rulings so far** (spec D132, 2026-12-08): the design calls X1–X15
+(§1c) are **approved**, after your review of the component specimens;
+and **v0.2 starts only once v0.1 is concluded** (plan gate G4). The
+spec calls (§1, V1–V16) and the plan calls (§1b, B1–B6) remain open for
+your review.
+
+**How to answer.** For each item: *agree*, *change to …*, or *discuss*.
+Silence on an item is read as agreement once v0.2's build starts. Each
+item names its decision (`spec D#` in [../../decisions.md](../../decisions.md),
+`ux D#` in [../../../ui_ux/decisions.md](../../../ui_ux/decisions.md))
+and the document that states it.
+
+**Reversal cost** — *low*: a parameter or a paragraph; *medium*: a
+module or a screen reworked, tests regenerated; *high*: pervasive in the
+code, expensive after the first build waves.
+
+## 1. Judgment calls, ranked
+
+| # | Call | Reversal | Ref |
+|---|---|---|---|
+| V2 | Closing the browser leaves the game, through a lease held by the UI's stream; 30 s grace | medium | spec D85, MS §7.5, §8 |
+| V4 | `archgm serve` serves the UI, embedded behind a build tag; a strict CSP and a framing ban; no UI on a playtest server; development through a rewriting proxy, no allowed-origins list | medium | spec D87, MS §6 |
+| V8 | The UI holds no rule: figures come from the server (hence a `costs` block in the view), API types generated from `schema/`, journals re-read on every connection | medium | spec D90, MS §7.8, §8, §13 |
+| V5 | Server additions: a scenarios listing, a fuller games listing, a `costs` block, business-figure history; all additive, `api` stays 1 | low | spec D88, MS §8 |
+| V6 | Each segment's UTC offset joins the player view, and the clock shows the customers' local time | low | spec D88, MS §7.3, §8 |
+| V7 | A game another client plays opens read-only ("watching"); no take-over | low | spec D89, MS §7.6 |
+| V3 | A firing alert is shown everywhere on screen and counted in the tab title; no sound, no desktop notification | low | spec D86, MS §7.4 |
+| V9 | The map lays itself out along the journey; no positions in the scenario until v0.7 | low now, medium at v0.7 | spec D91, MS §9.1 |
+| V10 | Desktop browsers from 1280×720; WCAG 2.2 AA; English with one message file; projection legibility; x10,000 followed live | low | spec D92, MS §10 |
+| V11 | Every on-screen game term defined one action away, from a glossary checked against the lexicon | low | spec D93, MS §9.2 |
+| V12 | Personas settled v2: contexts of use made concrete (U1's laptop and class, U2's projector), phones and tablets a non-target | low now | spec D94, personas.md |
+| V1 | v0.2's scope: the UI for v0.1's game and only the server additions it needs | low | spec D84, MS §2 |
+| V13 | The UI's stack: Node 26 LTS, npm 12 (not pnpm), TypeScript 6 (not 7), Vue the only runtime dependency, charts in hand-written SVG (no chart library) | low now, medium once built | spec D95, MS §11.2 |
+| V15 | The fields the UI needs from the documents (frames' `samples` and `nodata_minutes`, per-segment counts, scenario text in the state, actions in progress, journals' exclusive `since`…), settled from the design's questions; a game being played stays deletable through the API | low | spec D104, MS §8 item 8 |
+| V14 | Supply-chain and page-security rules: no install scripts, a 7-day minimum release age, a lockfile check, a CSP with no `unsafe-*`, no `v-html`, no static inline styles, tests that fail on a CSP violation | low | spec D95, MS §6, §11.2, §12 |
+| V16 | **Notices worded by the UI:** each notice carries its fields (the engine already records them) beside the English sentence; the UI words it like the rest of the screen ("$490.00", the box's label, the clock's time), the sentence kept for the command line, the agents and unknown kinds. Creating a game gains two refusal codes, `no_such_scenario` and `invalid_scenario`. Both asked of v0.1's server chunks, not yet built (O11 (f)) | low | spec D133, MS §7.3, §8 item 8 |
+
+### V2. Closing the browser leaves the game (spec D85)
+
+- **Options.** (a) Nothing: the game runs until its end when the tab
+  closes (v0.1's rule, no timeout). (b) The UI sends `leave` when the
+  page closes. (c) The server leaves a game once its last stream
+  subscriber has gone. (d) A lease: the UI joins with one, its stream
+  holds it, the server leaves the game 30 s after the last holding
+  stream closed.
+- **Choice: (d).** (a) loses a student's game to a closed lid or a
+  crashed tab; (b) is lost exactly when it matters (a crash, a killed
+  tab); (c) lets a watching tab keep alive a game nobody plays. (d)
+  survives a reload, ties the game to the one tab that plays it, and
+  leaves the command line's behaviour as v0.1 settled it.
+- **Accepted cost:** a tab closed at x10,000 lets about 3.5 game days
+  pass before the game stops. Dropping to x1 when the stream closes was
+  rejected: a speed change nobody asked for.
+- **Undo cost: medium** once built (the server's live driver, the
+  stream, the UI's join).
+
+### V4. The server serves the UI (spec D87)
+
+- **Options.** (a) A separate static server, with an allowed-origins
+  list in `archgm serve`. (b) The UI embedded in `archgm`, behind a build
+  tag so the Go build never needs Node. (c) Embedded unconditionally,
+  with the built files committed.
+- **Choice: (b).** Same origin, so v0.1's guards hold unchanged; one
+  binary and one command, in the game image too. (c) commits build
+  output and makes every UI change a binary diff. A framing ban is added
+  because the `Origin` check does not stop clickjacking.
+- **Undo cost: medium.**
+
+### V8. The UI holds no rule (spec D90)
+
+- The v0.1 extension points already forbid rules in a client; the call
+  here is what that costs: a `costs` block in the view (so the UI never
+  adds prices up), generated types, and journals re-read on reconnect
+  rather than trusting the stream's resumption.
+- **Undo cost: medium** (loosening it later is easy; tightening it after
+  the UI has grown rules is not).
+
+### V16. Notices worded by the UI (spec D133)
+
+- **The problem** (ux Q18): v0.1's notices read "Billing: revenue
+  490.00 …", "Restart of app-1 …", "objective_failed:1", while every
+  other figure on screen is formatted; and nothing said how creating a
+  game is refused.
+- **Options.** (a) Show the sentence as sent. (b) The engine writes
+  display-ready text. (c) Notices carry structured fields; the UI words
+  them from its message file. (d) The UI parses the sentence.
+- **Choice: (c).** The engine already keeps each notice's fields in
+  canonical form; only the wire form is missing, and v0.1 has not built
+  it yet. (b) would put currency, labels and local time in the engine
+  and force one sentence on the terminal, the agents and the screen;
+  (d) breaks on the first rewording. The sentence stays, unchanged, for
+  the command line, the agents, and a kind the UI does not know.
+- **Undo cost: low** (a message file in the UI, a field in the schema).
+
+### V6. Customers' local time on screen (spec D88)
+
+- The customers' active hours are local, and the clock is UTC; without
+  the offset a student cannot tell whether 14:00 UTC is business hours.
+  The offset is something a business owner knows; the activity tables
+  stay hidden. It adds one field to the player view, which the
+  playtester then sees too.
+- **Discuss if** you want the player to work it out from the briefing.
+
+### V7. Watching (spec D89)
+
+- Needed anyway for a second tab, or a game joined from the command line.
+  It serves U2.G3 a little: a teacher can show a game an agent or a
+  terminal is playing. No take-over: with no accounts, one client could
+  silently push another out.
+
+## 1b. Build plan calls
+
+| # | Call | Reversal | Ref |
+|---|---|---|---|
+| B1 | **The plan's shape:** 17 chunks in 4 waves: the server additions and the toolchain first (wave 1), the data layer, shell, harness and components (wave 2), the game screen (wave 3), alerts, the end, the image and the whole-game step (wave 4); κ = 1 | low (plan) | [build-plan.md](build-plan.md) |
+| B2 | **v0.2's first wave waits for v0.1's release** (G4), and the dependency preflight is re-run then (G3), since the pins will be months old. *The wait is now your ruling (spec D132); the re-run is still the plan's call.* | low | plan G3, G4 |
+| B3 | **A first-time player's game is a release gate** (G10): someone other than its author plays v0.1's first scenario to its end in the UI and says why customers left. You arrange it. | low | MS §14 item 10, plan G10 |
+| B4 | **The whole-game checks gain a browser run of the first scenario on the game image**, at the release gate only | low | plan chunk 17 |
+| B6 | **v0.2's added fields and the golden replays:** checkpoints stay identical; the expected result and stream files may gain only the added fields, re-recorded with a test that they are otherwise equal; a presentation change, not a model change, so no reference solution is re-recorded | low | spec D105, MS §5 |
+| B5 | **No data preflight:** no data register exists, and v0.2 stores no user data | low | plan, Read first |
+
+## 1c. Design calls (ux-writer), ranked
+
+Made by ux-writer in your stead and validated by ux-critic (ALIGNED,
+third round). Each is a `ux D#` in `ui_ux/decisions.md`. **Approved by
+you on 2026-12-08** (spec D132), after your review of the component
+specimens (`ui_ux/specimens/`, b2e2ecf): "no obvious defect as is …
+for v0.2 it lays the groundwork quite well"; the display will evolve
+with the game.
+
+| # | Call | Reversal | Ref |
+|---|---|---|---|
+| X1 | **The projection answer stays dark:** a "Projection" display mode (larger type and strokes, no tertiary grey, edges instead of near-black steps), toggled from the top bar and remembered per browser; the light "day shift" theme kept only as a fallback | medium | ux D2 |
+| X2 | **The game screen's layout:** top bar, banners, alert strip; the map over a fixed notices strip on the left; on the right a rail of fixed figures (customers, MRR, cash with its overdraft, monthly cost), the objectives, then tabs Box / Costs / Customers / Alerts; everything essential above the fold at 1280×720 | high | ux D4 |
+| X3 | Alerts and notices never look alike: a firing alert is a solid amber "▲ ALERT" row under the top bar with Acknowledge; a notice is an outlined chip in the notices strip | medium | ux D7, D25 |
+| X4 | Gauges are neutral: no threshold colour the player did not set; amber only while the player's own rule on it fires; the min–max range as a whisker | low | ux D5 |
+| X5 | Decorative dots: neutral, fixed tempo, moving only while the game runs; every line tagged "⊘ not monitored"; a "Moving dots" toggle that cannot override the system's reduced motion | low | ux D6, D41, D45 |
+| X6 | The speed control: held options focusable and explained, each holding alert with Acknowledge; achieved speed marked "behind" under 90% of the target for 2 s (a display rule); a reason line after each drop to x1, bound reached and hold ended | low | ux D8, D27, D42 |
+| X7 | Resize asks for confirmation (current and chosen size side by side, opens on Cancel); restart does not (it is the incident response) | low | ux D9 |
+| X8 | **The rail opens on the Alerts tab while the game has no alert rule,** otherwise on Customers: a nudge towards the lesson. *Discuss if you read it as hinting.* | low | ux D30 |
+| X9 | "Leave game" has no confirmation; navigating away from a game this tab plays leaves it first | low | ux D12 |
+| X10 | Starting and reopening: a refused join deletes the new game (unless another client joined it); "Return to the game" for a game this tab still holds; the result replaces the game screen in the history | low | ux D33 |
+| X11 | A box's cost share written as two server figures, "$15.00 of $80.00 a month", with a bar, no percentage | low | ux D10 |
+| X12 | Overlays (briefing, glossary) are non-modal drawers that never cover the alert strip | low | ux D11, D36, D44 |
+| X13 | Connection timings: stalled after 5 s without a message; retries at 0, 1, 2, 4, 8 s then every 10 s; leave waits 3 s at most. **A duplicated browser tab copies the lease and both tabs play:** accepted | low | ux D16, D35 |
+| X14 | The top bar folds at 1280 (the title opens the briefing; "Terms" and "Projection" in a "View" menu); "Leave game" always visible | low | ux D28 |
+| X15 | Smaller calls: no web font, no single-key shortcuts, the home page refreshing every 5 s, chart ranges 1 h / 6 h / 24 h / 14 d, no pan or zoom on the map, breakpoints, games-list order | low | ux D14–D24, D31, D32, D34, D37–D40 |
+
+## 2. Where the spec departs from `docs/`
+
+| `docs/` says | The spec says | Why |
+|---|---|---|
+| Roadmap v0.2: "live stream for observers later" | Watching, local and read-only, is in v0.2 | The UI needs a read-only state anyway (a second tab, a command-line game); remote observers stay at the online stage |
+| Roadmap v0.2: "Dots follow rate and latency where monitored" | Every line's dots are decorative in v0.2 | No v0.1 sensor grants rate or latency (C27); the rule stands for v0.6 |
+| Concept notes C3: "a revenue / customer-happiness panel"; actions from a click "on a box or a line" | Customers and cash, no satisfaction; lines not selectable | Satisfaction is hidden in v0.1's player view; v0.1 has no line action |
+| ui_ux/explorations recommendation: B, Service Lines | A, Control Room | Your ruling of 2026-12-08 |
+
+## 3. Recommendations
+
+- **Watch a playtest live** (spec O13): a read-only UI on the playtest
+  server would show you how the playtester plays. Not in v0.2, because
+  nothing there may risk changing its games.
+- **An author's omniscient overlay** (spec O12) before or with v1.0's
+  post-mortem: it is the natural way for a teacher to explain a game to
+  a class afterwards.
+
+## 4. Questions still open
+
+| Question | For | Ref |
+|---|---|---|
+| The omniscient view in the UI, for authors | you, by v1.0 | spec O12 |
+| Watching a playtest live | you, any later version | spec O13 |
+| Points of v0.1 the UI relies on | the v0.1 wave driver | spec O11, §5 below |
+| **Node 26 on armenelos, host-wide.** The host runs Node 22 (NodeSource), shared with your other projects (affilio-retours, infinite-flow-*), whose engines accept 26. Switch now, or at v0.2's start (Node 22 reaches end of life on 2027-04-30 either way). Independently: update the host's Node 22 after the Node.js security release of 2026-12-09. | you, before v0.2's wave 1 (plan G7) | security-advisor preflight |
+| **The contract after v0.2** (documentalist, at ingestion): once v0.2's atoms are promoted, which join `contract_arch_gm`'s guaranteed surface (likely the API additions: scenarios listing, games listing fields, business history, costs block, UTC offsets, the join lease, "the API grows by addition"; and "no UI on a playtest server"); whether the UI's own behaviour belongs in the contract at all; and its version: the contract's rules make an additive change a patch (0.1.1) but also read the version as the product's (0.2.0). Proposed: 0.2.0, the API additions in, the UI's behaviour out. | you, when v0.2's atoms are promoted | ATD ingestion, `contract_arch_gm` |
+| **Watch the Playwright browsers in the daily sweep?** (a, recommended) record Chrome and Firefox as platforms with CPEs: more items, triaged "batch with the Playwright bump"; (b) record them without CPE, with a rule that Playwright moves at least every two months. | you, at the first post-change check (plan G8) | security-advisor preflight |
+
+## 5. What v0.2 asks of v0.1
+
+Nothing in v0.1 must change for v0.1's own sake, and v0.2 builds after
+v0.1's release, so every addition below is v0.2's work (MS §8). These
+points need confirming against v0.1's code (spec O11); an answer only
+moves work between the versions:
+
+1. Does a reconnecting stream resume from `Last-Event-ID`, or start
+   afresh at `seq` 1? (v0.1 MS §14.6 and §14.7 read both ways.)
+2. Does the player view carry the recurring expense lines and the
+   overdraft? (v0.1 MS §9.3 says visible; §13.2 does not list them.)
+3. Does `history` serve `customers`, `mrr`, `cash`, `unbilled`?
+4. What does `GET /v1/games` give per game beyond its status?
+5. The field-by-field shapes v0.2 needs (MS §8 item 8, spec D104): does
+   a live frame whose span closes no minute repeat the latest sample, or
+   send `null` (which the UI must read as "no data")? Do frames carry
+   `samples`, `nodata_minutes`, per-segment counts and objective
+   statuses; the state the scenario text, the run-until bound, the
+   holding rule ids and actions in progress; journal entries an index
+   with an exclusive `since`; is there a `no_such_game` code?
+6. Notices and creating a game (spec D133): do the stream's `notice`
+   message and the notices journal carry each notice's `fields`; and is
+   creating a game refused with `no_such_scenario` and
+   `invalid_scenario`? Both belong to v0.1 chunks not yet built (20 and
+   24) and cost nearly nothing there; the codes matter most, since v0.2
+   could not rename a code v0.1 had shipped.
+
+If the v0.1 wave driver prefers, (2) to (4) are cheap to settle inside
+v0.1's own chunks (the view and the server are waves 4 to 7), which
+would shrink v0.2's first wave.

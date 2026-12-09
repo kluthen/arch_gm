@@ -1,6 +1,6 @@
 ---
 id: req_player_view
-status: STABLE
+status: DRAFT
 type: REQUIREMENT
 version: 0.1
 priority: 1
@@ -10,6 +10,9 @@ parents:
 dependents:
   - [[entity_state_document]]
   - [[module_view]]
+  - [[rule_player_view_costs_block]]
+  - [[rule_segment_utc_offset_visible]]
+  - [[rule_state_carries_scenario_text]]
   - [[specification_observable_names]]
 layer: BUSINESS
 human_name: What the player view shows and hides
@@ -22,12 +25,12 @@ The player runs the service on what its owner could really know: business figure
 
 ## THE RULE / LOGIC
 Visible:
-- the calendar time and tick, the game status, the speed (target and achieved) and what holds it at x1;
-- the scenario's title and briefing (which describes the company), its objectives and their status;
+- the calendar time and tick, the game status, the speed (target and achieved), the run-until bound in force, and what holds the speed at x1 (the ids of the alert rules holding it);
+- the scenario's title, company, start, end, currency and briefing, its objectives (kind and parameters) and their status;
 - the architecture: boxes (id, kind, label, size and its specs), lines, segments (id, label, price, UTC offset);
 - the catalogue entries the scenario makes available, with prices;
 - each box's sensor metrics: cpu and mem per minute, or no data, with 14 days of history;
-- what the player started: an action's progress ("app restarting, up at 10:42:30") and the action log;
+- what the player started: an action in progress on a box, with its kind, the ticks it started and completes, and the new size for a resize ("app restarting, up at 10:42:30"), and the action log;
 - customers (per segment and in total), monthly recurring revenue (count × price), cash balance, the ledger, the unbilled hosting of the current month;
 - what the scenario fixes of the company's economy: the recurring expense lines (id, label, monthly amount) and the overdraft. They are scenario constants, not observables: no alert rule watches them;
 - notices; the player's alert rules, their alerts' states and the alert log;

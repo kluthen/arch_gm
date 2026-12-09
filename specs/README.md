@@ -7,8 +7,9 @@ roadmap, concept notes, research, the [lexicon](../docs/lexicon.md)) is
 [../docs/](../docs/overview.md); it is not rewritten (D1), except the
 lexicon, which every spec change keeps current.
 
-Phase: **v0.1 released 2026-12-09; v0.2 (the UI) in preparation on
-branch `v0.2-prep`.** v0.1's release gate passed, the owner's end review
+Phase: **v0.1 released 2026-12-09; v0.2 (the UI) ready to start** (its
+preparation, branch `v0.2-prep`, merged with the released v0.1 the same
+day). v0.1's release gate passed, the owner's end review
 (G6) accepted every call made in the owner's stead (D171), and every
 ATD atom is STABLE. v0.1's working record (the review register, the two
 independent reviews, decisions D1–D167, questions O1–O2) is archived in
@@ -17,7 +18,9 @@ archived decision now lives. The [release notes](versions/v0.1/release-notes.md)
 the [build plan](versions/v0.1/build-plan.md) and the
 [wave log](versions/v0.1/wave-log.md) stay in the version's folder.
 
-**The [v0.1 master spec](versions/v0.1/master-spec.md) is authoritative.**
+**The [v0.1 master spec](versions/v0.1/master-spec.md) is authoritative,**
+and the [v0.2 master spec](versions/v0.2/master-spec.md) for what v0.2
+adds to it.
 The topic drafts below feed it, section by section; where a draft and
 the master spec differ, the master spec wins, and a change is made to the
 master spec (and to its draft, while the drafts are kept).
@@ -26,8 +29,9 @@ master spec (and to its draft, while the drafts are kept).
 
 | Document | Purpose | Status |
 |---|---|---|
-| [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [release notes](versions/v0.1/release-notes.md), [build plan](versions/v0.1/build-plan.md) and [wave log](versions/v0.1/wave-log.md) | v0.1 released 2026-12-09 (gate passed, G6 cleared: D171–D174); build plan v26, closed |
-| [personas.md](personas.md) | Who arch_gm is for: U1 Learner, U2 Teacher-Author, U3 Curious Player | draft v1, proposed (O1) |
+| [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [release notes](versions/v0.1/release-notes.md), [build plan](versions/v0.1/build-plan.md) and [wave log](versions/v0.1/wave-log.md); v0.2's [master spec](versions/v0.2/master-spec.md), [access model](versions/v0.2/access-model.md), [review register](versions/v0.2/review.md) and [build plan](versions/v0.2/build-plan.md) | v0.1 released 2026-12-09 (gate passed, G6 cleared: D171–D174); build plan v26, closed. v0.2 ready to start: build plan v5 |
+| [personas.md](personas.md) | Who arch_gm is for: U1 Learner, U2 Teacher-Author, U3 Curious Player | settled v2 (O1, D94) |
+| [ui.md](ui.md) | v0.2: the browser UI's behaviour and the server additions it needs | draft v1, feeds the v0.2 master spec |
 | [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image | draft v4, feeds master §5 |
 | [engine.md](engine.md) | Clock, layers and their order, the alert step, randomness, arithmetic rules for determinism on one platform, state hash, speed | draft v5, feeds master §6 |
 | [flow-model.md](flow-model.md) | Requests as rates: the v0.1 equations, OOM, box states | draft v2, feeds master §7 |
@@ -42,11 +46,46 @@ master spec (and to its draft, while the drafts are kept).
 | [agents.md](agents.md) | The game master and the playtester, their skills, the live playtest and its launcher, generated references | draft v6, feeds master §16 |
 | [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v7, feeds master §17 |
 | [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design | draft v3, feeds master §19 |
-| [open-questions.md](open-questions.md) | Open-questions register (O4–O8 open; O1, O2 archived) | live |
-| [decisions.md](decisions.md) | Decisions log (live: D168–D175; D1–D167 archived; D84–D95, D104–D107, D132, D133 on `v0.2-prep`) | live |
+| [open-questions.md](open-questions.md) | Open-questions register (O5–O7, O11–O13 open; O4, O8 closed on `v0.2-prep`; O1, O2 archived) | live |
+| [decisions.md](decisions.md) | Decisions log (live: v0.2's D84–D95, D104–D107, D132–D133 and v0.1's last, D168–D175; D1–D167 archived) | live |
 | [archive/](archive/README.md) | Closed milestones' working records, verbatim; [v0.1](archive/v0.1/README.md) maps each archived decision to where it now lives | archived 2026-12-09 |
 
-## Status snapshot — what is settled
+## Status snapshot — v0.2 (the UI), ready to start
+
+v0.2 was prepared on branch `v0.2-prep` under the owner's delegation and
+brought up to date with the released v0.1 on 2026-12-09.
+[versions/v0.2/](versions/v0.2/README.md) holds its
+[master spec](versions/v0.2/master-spec.md), [access model](versions/v0.2/access-model.md),
+review register and [build plan](versions/v0.2/build-plan.md); the design
+set is in [../ui_ux/](../ui_ux/README.md) (direction A, Control Room,
+owner's ruling). Its gate G4 (v0.1 concluded) is cleared; the gates
+still open are in the build plan.
+
+- The UI is served by `archgm serve` from files embedded behind a build
+  tag; strict CSP, no framing; no UI on a playtest server (D87).
+- Closing the browser leaves the game: a lease held by the UI's stream,
+  30 s grace (D85). Firing alerts shown on screen, no sound (D86).
+- Watching: a game another client plays opens read-only (D89).
+- The UI holds no rule; additive server changes (scenarios listing,
+  games listing, costs block, segment UTC offsets, lease), `api` stays 1
+  (D88, D90).
+- Desktop browsers from 1280×720, WCAG 2.2 AA, English (D92); glossary
+  from the lexicon (D93); map laid out along the journey (D91).
+- Stack: Node 26, npm 12, Vue the only runtime dependency, SVG charts,
+  CSP with no `unsafe-*` (D95). The fields the UI needs from the
+  documents (D104); golden replays keep their checkpoints, outputs gain
+  only the added fields (D105).
+- Notices worded by the UI from their kind and `fields`, the English
+  sentence a fallback; creating a game refused with `no_such_scenario`
+  or `invalid_scenario` (D133; what v0.1 shipped of it is read at G5,
+  O11).
+- Design set: direction A, Control Room (owner), validated by ux-critic;
+  its design calls approved by the owner on 2026-12-08 (D132). Build
+  plan approved under delegation (D106); the launcher's cost record
+  (D168) joins it. The spec and plan calls stay open for the owner's
+  review (G11).
+
+## Status snapshot — v0.1, released
 
 - One Go module (Go 1.27), one binary `archgm` (server, player client,
   author commands, validator, replayer); everything under `internal/`;
@@ -99,8 +138,9 @@ master spec (and to its draft, while the drafts are kept).
   limits on every file and request (D64, D74); the playtest launcher in
   Go, with a time limit (D63).
 - **Carried to v0.2:** the launcher records the playtest's cost (D168);
-  how the UI notifies a firing alert (O4) and whether closing it leaves
-  the game (O8); the Origin check and a UI served from elsewhere
+  how the UI notifies a firing alert (O4, since settled: D86) and
+  whether closing it leaves the game (O8, since settled: D85); the
+  Origin check and a UI served from elsewhere
   ([extension-points.md](extension-points.md), v0.2 row); the release
   notes' known limits. Open beyond v0.2: O5 (customer defaults'
   calibration), O6 (v0.6), O7 (v1.0).

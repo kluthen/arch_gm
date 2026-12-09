@@ -28,15 +28,24 @@ not in the game yet, named so that it is named once.
 | reference solution **(game)** | The playtest's won game kept as the baseline: anyone can replay it. The first win in which no event was dodged; if every win dodged one, the first win, flagged as such. | |
 | dodged event **(game)** | An event that fired without effect because the player, knowing it was coming from an earlier game, acted just before it. Playtests flag it. | |
 | objective | A condition the scenario sets for winning, e.g. "at least 8 customers on 2027-03-01". | goal, win condition (fine in conversation) |
+| objective status | Where an objective stands: *pending* during play, then *met* or *failed*, or *unresolved* when the game ended before it could be judged. | |
 | bankruptcy | The loss: cash below the allowed overdraft. | game over (fine in conversation) |
 | speed | How many game seconds pass per real second: x1, x10, x100, x1000, x10,000. x1 is the minimum. The *target speed* is the one set; the *achieved speed* is what the machine delivered, lower when it cannot keep up. | |
+| held (speed) **(game)** | The speed kept at x1 by a firing alert nobody has acknowledged: faster speeds and run until cannot be chosen until the alert is acknowledged, its rule deleted, or it resolves. | locked, frozen |
 | run until | The fastest speed: as fast as the machine allows, until an alert fires, a chosen date, or the end of the month; then back to x1 (concept notes C22; kept, global review G1). | max speed |
+| briefing | The scenario's opening text: the company, its situation and what is expected of the player. Shown before the game starts and reachable during it. | intro |
+| result | What the engine reports when a game ends: won or lost and why, the objectives' status, customers lost by cause, customers not won, MRR and cash. The raw material of the post-mortem. | score |
 | joining a game | Taking a game as its one player: the clock starts, at x1. | |
+| game status **(game)** | Where a game stands for the player: *waiting for its player* (nobody is playing it; API `stopped`), *being played* (`running`), or *ended*. | paused (a game nobody plays is not paused: its clock is stopped) |
+| game time **(game)** | The date and time inside the game, in UTC, as opposed to real time. At x100, a minute of real time is 100 minutes of game time. | |
+| review (a game) **(game)** | Opening an ended game's result and its final game screen, read-only. | replay (a replay re-runs a save) |
+| lease | A claim that lasts only while its holder keeps renewing it. The UI holds its game through a lease kept alive by its stream; once the stream has been gone for 30 seconds, the lease expires and the game is left. | heartbeat (the renewal, not the claim) |
+| watching **(game)** | Opening, read-only, a game another client is playing on the same machine. The local form of an observer. | spectating |
 | leaving the game | The only way to stop the clock: nobody plays, nothing happens, and the game resumes where it was left. The player cannot pause. | pause |
 | stepping **(game)** | Moving a game forward by a set duration, or until a stop condition (a date, a notice, a metric), on a save file: the authors' and the tests' way to reproduce a game. Never offered to a player. | advance, run (as player commands) |
 | author path **(game)** | The `archgm author` commands, which step a save file at full speed, with no server and no wall clock, for the game master, the validator and the tests; the other way a game moves is live play in the server. Never offered to a player. | offline mode, simulation mode |
 | stop condition **(game)** | What ends an author's `run`: a date, a duration, the end of a day or month, a notice, an alert, or a threshold on an observable. A threshold is checked where alert rules are evaluated (at each minute's end, and for money also after each cash batch), and is *level-triggered*: one that already holds stops the run at the next check, without waiting for the value to cross it. An alert rule is the other kind, *edge-triggered*: it fires when its condition becomes true. | until, break condition |
-| observer **(later)** | Someone who watches a game, live or as a replay, without playing it. In the code, an observer is also the hook a replay or the live driver calls after every tick (the observer pattern), on which the state stream is built; a person watching is one of the stream's subscribers. | spectator |
+| observer **(later)** | Someone who watches a game, live or as a replay, without playing it, over the network (the online stage). Watching (above) is its local form, from v0.2. In the code, an observer is also the hook a replay or the live driver calls after every tick (the observer pattern), on which the state stream is built; a person watching is one of the stream's subscribers. | spectator |
 | subscriber **(engine)** | One reader of a game's state stream (a client's live stream, later an observer's), with a bounded buffer: one that falls behind is dropped and must reconnect, and the game never waits for it. | listener, consumer (fine in conversation) |
 | save | The scenario plus the player's accepted actions, each stamped with the second it applied at. Replaying it reproduces the game exactly. | |
 | replay | Re-running a save to reproduce a game. | |
@@ -60,6 +69,7 @@ not in the game yet, named so that it is named once.
 | line **(game)** | A connection on the map, between a customer segment and a box or between two boxes; requests flow along it. In the scenario file, the `lines` block. | link, pipe |
 | instance | One running copy of a server. "Two instances" means two copies doing the same job. | |
 | size | A box's hardware: vCPUs, memory, disk, and its monthly price. | tier, flavour |
+| vCPU | A virtual CPU: one share of a physical processor that a cloud provider rents out. A size's processing power is counted in vCPUs. | core (close, not the same) |
 | resize / scale up (vertical scaling) | Moving a box to a bigger or smaller size. The box is down while it restarts. | upgrade (for size) |
 | scale out (horizontal scaling) **(later)** | Adding instances behind a load balancer instead of making one bigger. | replicate (a replica is something else, see below) |
 | load balancer **(later)** | A box that spreads requests over several instances. | proxy (a load balancer is one kind of proxy) |
@@ -99,15 +109,18 @@ not in the game yet, named so that it is named once.
 | monitoring | Collecting metrics and raising alerts on known conditions. | |
 | observability **(later)** | Being able to understand what a system is doing from what it emits (metrics, logs, traces), including problems nobody anticipated. Wider than monitoring. | |
 | no data | A metric that stopped arriving, e.g. because its box crashed. | |
+| not monitored **(game)** | Something no sensor lets the player see: shown as such, never as zero. In v0.2 every line is not monitored, so the dots moving along it are decoration. | unknown, N/M |
 | alert rule | A condition the player sets on a metric or a business figure, e.g. "database CPU above 80%", "no data from the app server", "fewer than 9 customers". | alarm, trigger, forewarning, watch, run condition |
 | alert | The state an alert rule produces. | alarm |
 | firing | An alert whose condition holds. Firing notifies the player and drops the speed to x1. | set, raised |
 | resolved | An alert whose condition no longer holds. It can fire again. | unset, cleared |
 | acknowledge | The player's "seen it": the alert keeps firing but sends no more notifications, cannot fire again until it has resolved, and no longer holds the speed at x1. | |
+| alert log | The record of every alert change: each firing, resolution, acknowledgement and deleted rule, with its time and observed value. | alert history |
 | delete (an alert rule) | Removing the rule; its alert resolves. Setting it again is up to the player. | discard |
 | silence **(later)** | Muting a rule for a set time; a feature of bought monitoring tools. | pause a rule |
 | alert policy **(later)** | What happens when an alert fires, e.g. keep the speed instead of dropping to x1. | |
 | notice **(game)** | A message the game itself shows the player, with a severity: customers lost or won, a bill, an action finished. Not an alert: the player does not define notices, and nothing that happens to a box unprompted (a crash) produces one. | |
+| severity | How serious a notice is: *info*, *warning* or *critical*. | level, priority |
 | lagging indicator | A signal that shows a problem only after the harm is done, e.g. customers cancelling days after an outage. Its opposite, a *leading indicator*, warns before (CPU climbing, metrics going blank). | |
 | forecast **(later)** | An estimate of where a metric is heading ("database CPU hits 80% in 12 days"); a feature of bought monitoring tools. | |
 
@@ -145,9 +158,14 @@ not in the game yet, named so that it is named once.
 | settle level **(game)** | Where satisfaction settles when the same pattern (a slow hour every day, say) repeats. | |
 | base churn | Customers who leave for reasons unrelated to the service's quality (budget, moved on). In the game, a small steady rate. | |
 | acquisition | New customers arriving. Organic: by word of mouth and reputation; inorganic: bought, e.g. an ad campaign. | |
+| customers won | Customers who joined during the game, by acquisition. Not the same as *customers not won*. | new customers (fine in conversation) |
 | marketing push **(later)** | A campaign, a conference, a forum post: a temporary surge of traffic that brings some customers. | ad event |
 | MRR | Monthly recurring revenue: what all customers pay per month. | |
+| monthly cost | What the service costs per month at its current setup: the hosting of every box plus the recurring expenses. | burn (burn rate is cash out per month, all costs included) |
 | ledger | The record of every money movement. | |
+| hosting | What the provider charges for the boxes: each box's size at its monthly price. | server costs |
+| unbilled hosting | Hosting used this month and not billed yet: it is billed on the 1st. | |
+| recurring expense | A fixed monthly cost other than hosting, e.g. a software subscription. | fixed cost (fine in conversation) |
 | cash | Money in the bank now. | |
 | overdraft | How far below zero cash may go before bankruptcy. | |
 | recurring expense | A fixed monthly cost that is not hosting (tools, rent, a salary), paid on the 1st for the month starting. | fixed cost (fine in conversation) |

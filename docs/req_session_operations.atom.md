@@ -11,6 +11,7 @@ priority: 1
 tags: [v0.1, api, session]
 dependents:
   - [[api_session]]
+  - [[rule_journals_resume_exactly]]
 ---
 
 # Session operations

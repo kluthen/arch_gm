@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: v0.2 components for review</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+</head>
+<body class="spec-body">
+<header class="spec-header">
+  <h1>arch_gm v0.2: component specimens</h1>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+
+<section class="spec-component" id="about">
+  <h2>What this is</h2>
+  <p class="spec-lead">A sample of each key component of the v0.2 interface, drawn with the
+  real design tokens and component classes (<code>ui_ux/ui_common.css</code>), in every
+  state its handoff specifies, side by side, with the content of v0.1's first scenario
+  ("Ten customers, one server": Ledgerly, ten bakeries, one App server, one Database,
+  the day crash of Wednesday 20 January). It was drawn for your review before the screens
+  are built; you have reviewed it and approved its design calls (<code>ux D68</code>), and
+  the small calls it raised are settled (<code>ux D69</code> to <code>D74</code>). It now
+  stays as the reference picture of v0.2's interface.</p>
+  <p class="spec-note"><b>Review material, not the design.</b> The handoffs
+  (<code>ui_ux/screens/*/handoff.md</code>, <code>ui_ux/flows/*/handoff.md</code>) and
+  <code>ui_ux/ui_common.css</code> are authoritative. If a specimen and a handoff
+  disagree, the handoff is right and the specimen is a bug. Each state is labelled with
+  the handoff section it comes from and the design decisions (<code>ux D…</code> in
+  <code>ui_ux/decisions.md</code>) it implements. A reversal you ask for lands in the
+  handoffs as a new decision, then here.</p>
+  <p class="spec-lead">Every page opens from disk with no network. The toolbar at the top
+  of each page switches <b>Projection mode</b> (the classroom projector display: larger
+  type, heavier strokes, no tertiary grey) and <b>Reduced motion</b> (as the system
+  setting would; the real setting is honoured too), and <b>Replay animations</b> re-runs
+  the alert's entrance and attention pulse. Your choice follows you from page to page.
+  The pages are drawn for a 1440 px wide window; the 1280 × 720 constraint is shown on
+  the game chrome page, where the whole game screen is framed at 1280 × 720 and
+  1440 × 900 with the real breakpoints.</p>
+  <p class="spec-lead">What a static page cannot show: timing (the 5 s stall before
+  "Reconnecting", the 2 s "behind" rule), keyboard order across the screen, screen-reader
+  announcements, and live data. Those are written in the captions; they are checked on
+  the built game.</p>
+</section>
+
+<section class="spec-component" id="pages">
+  <h2>The pages</h2>
+  <ul class="spec-index-list">
+    <li><a href="game-chrome.html" data-spec-carry><b>Game chrome</b></a>: the top bar
+      (standard, folded at 1280, the View menu), the speed control in every state
+      (target and achieved, behind, held by an alert, run until, the reason line), the
+      banners (watching, waiting, ended, reconnecting, unreachable, game left), and the
+      whole game screen at 1280 × 720 and 1440 × 900.</li>
+    <li><a href="alerts-and-notices.html" data-spec-carry><b>Alerts and notices</b></a>:
+      the alert strip (one firing, several, acknowledged, read-only, reconnecting) and the
+      notices strip with its severity chips, empty, loading and error states.</li>
+    <li><a href="map.html" data-spec-carry><b>Map</b></a>: the map key, boxes in every
+      state (healthy, after a crash, restarting, selected, alert firing and acknowledged,
+      not current), the customer segment, lines with "⊘ not monitored" and decorative
+      dots, gauges with the min–max whisker, no data, and amber only under your own
+      rule.</li>
+    <li><a href="rail-and-box.html" data-spec-carry><b>Rail and Box tab</b></a>: the fixed
+      figures (customers, MRR, cash with its overdraft, monthly cost), the objectives, the
+      tab bar and the tab a game opens on, the Box tab with its actions and its share of
+      the cost ("$15.00 of $80.00 a month" with its bar), the resize confirmation, and the
+      history chart in all its states.</li>
+    <li><a href="costs-and-customers.html" data-spec-carry><b>Costs and Customers
+      tabs</b></a>: the bill with each box's row and the share bar, the ledger; the
+      customers, MRR and cash charts with their ranges and no-data treatment.</li>
+    <li><a href="alert-rules.html" data-spec-carry><b>Alerts tab</b></a>: the rule list,
+      the new-rule form with its preview and refusals, the inline delete confirmation,
+      the alert log, and every state.</li>
+    <li><a href="drawers-and-briefing.html" data-spec-carry><b>Drawers and briefing</b></a>:
+      game terms and their tips, the glossary drawer, the in-game briefing drawer, and the
+      briefing page before a game.</li>
+    <li><a href="home-and-result.html" data-spec-carry><b>Home and result</b></a>: the
+      games list and scenario list with the delete dialog, and the result screen with each
+      outcome's wording.</li>
+  </ul>
+</section>
+
+<section class="spec-component" id="checklist">
+  <h2>Review checklist</h2>
+  <p class="spec-lead">One line per component: what to look at, and which item of the
+  design calls in <code>specs/versions/v0.2/review.md</code> (section 1c, X1 to X15) it
+  lets you judge. You approved them all (<code>ux D68</code>, recorded in
+  <code>review.md</code>); the Answer column records it. Lines with no X item are
+  smaller calls (X15) or follow from the spec.</p>
+  <p class="spec-note">Still open: the notices as the engine words them, and the
+  create-game request's refusal codes, with spec-writer. The pages that show a notice or
+  the briefing's "create refused" say so where they draw it.</p>
+  <table class="data-table spec-check">
+    <thead><tr><th>Component</th><th>Look at</th><th>Review item</th><th>Decisions</th><th>Answer</th></tr></thead>
+    <tbody>
+      <tr><td><a href="game-chrome.html" data-spec-carry>Whole screen at 1280 × 720</a></td><td>Is everything essential visible without scrolling: speed, alert, map, figures, objectives? Does the map stay readable at its smallest scale?</td><td>X2</td><td class="num">D4, D21, D24</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="game-chrome.html" data-spec-carry>Top bar, folded</a></td><td>At 1280 the title opens the briefing, Terms and Projection move into a View menu, Leave game stays. Is anything you need missing at a glance?</td><td>X14</td><td class="num">D23, D28</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="game-chrome.html" data-spec-carry>Projection mode</a></td><td>Toggle it on every page. Readable from the back of a lit room? Anything that only colour tells apart?</td><td>X1</td><td class="num">D2</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="game-chrome.html" data-spec-carry>Speed control</a></td><td>Target versus achieved, "behind", the held options with their explanation and Acknowledge, run until, the reason line after a drop to x1. Clear why the speed is what it is?</td><td>X6</td><td class="num">D8, D27, D42, D54</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="game-chrome.html" data-spec-carry>Leave game</a></td><td>No confirmation; its description says it stops the clock and that the game resumes from the games list.</td><td>X9</td><td class="num">D12</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="game-chrome.html" data-spec-carry>Banners</a></td><td>Watching, waiting, ended, reconnecting (and its "what you see is from…"), server unreachable with its countdown, game left. Each says what happened and offers one way on.</td><td>X13</td><td class="num">D16, D26, D35</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="alerts-and-notices.html" data-spec-carry>Alert strip versus notices</a></td><td>A firing alert (your rule: solid amber row, Acknowledge) never looks like a notice (the game's: outlined chip in the strip under the map). Is the alert loud enough, the notice quiet enough?</td><td>X3</td><td class="num">D7, D25</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="map.html" data-spec-carry>Map boxes</a></td><td>A crashed box shows no "down" badge: its gauges go blank ("⊘ no data") and only your own rule turns it amber. Does that teach "seeing costs effort", or just confuse?</td><td>X4</td><td class="num">D5, D21, D46, D47</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="map.html" data-spec-carry>Gauges</a></td><td>Neutral fill, the min–max whisker, "⊘ no data" never read as 0 %, amber only under your rule.</td><td>X4</td><td class="num">D5, D46, D47</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="map.html" data-spec-carry>Lines and dots</a></td><td>Every line tagged "⊘ not monitored"; dots neutral, at a fixed tempo whatever the speed, still when the game is not running; the "Moving dots" toggle.</td><td>X5</td><td class="num">D6, D41, D45</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="rail-and-box.html" data-spec-carry>Rail figures and objectives</a></td><td>Customers, MRR, cash with its overdraft, monthly cost, always visible; the objectives with their status chips.</td><td>X2</td><td class="num">D4, D29</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="rail-and-box.html" data-spec-carry>Tab bar and first tab</a></td><td>The rail opens on Alerts while the game has no alert rule, otherwise on Customers. A nudge, or a hint too many?</td><td>X8</td><td class="num">D30</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="rail-and-box.html" data-spec-carry>Box tab and resize</a></td><td>Actions before reading; resize asks for confirmation with both sizes side by side (focus on Cancel); restart does not.</td><td>X7, X15</td><td class="num">D9, D20, D32, D49</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="rail-and-box.html" data-spec-carry>History chart</a></td><td>Ranges 1 h / 6 h / 24 h / 14 d, the crash drawn as a hatched gap, a rule's threshold dashed, the text summary.</td><td>X15</td><td class="num">D19, D39</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="rail-and-box.html" data-spec-carry>Box's share of the cost</a></td><td>On the Box tab, a box's share as "$15.00 of $80.00 a month" with a bar, no percentage.</td><td>X11</td><td class="num">D10</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="costs-and-customers.html" data-spec-carry>Costs tab</a></td><td>The monthly bill, the selected box's row and share-bar segment, unbilled hosting, the ledger.</td><td>—</td><td class="num">D10, D57</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="costs-and-customers.html" data-spec-carry>Customers and cash tab</a></td><td>The Bakeries segment, its local time, the customers, MRR and cash charts, and how a chart with no data yet reads.</td><td>X15</td><td class="num">D18, D19, D51</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="alert-rules.html" data-spec-carry>Alerts tab</a></td><td>The form composes a rule in words ("App server CPU has no data"), proposes an id, refuses in words under the field; the list shows each rule's state.</td><td>X15</td><td class="num">D22, D34, D50</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="drawers-and-briefing.html" data-spec-carry>Drawers</a></td><td>Briefing and glossary open as drawers over the map that never cover the alert strip; one at a time.</td><td>X12</td><td class="num">D11, D36, D44, D53</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="drawers-and-briefing.html" data-spec-carry>Game terms</a></td><td>Each game term marked once per panel, its definition one hover, focus or tap away.</td><td>—</td><td class="num">D13, D43</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="drawers-and-briefing.html" data-spec-carry>Briefing page</a></td><td>The scenario's briefing and objectives, and Start in one step.</td><td>X10</td><td class="num">D33, D37, D52</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="home-and-result.html" data-spec-carry>Home</a></td><td>Your games first (status, game time, Resume / Review / Delete), then the scenarios; "Return to the game" for a game this tab still holds.</td><td>X10, X15</td><td class="num">D17, D33, D38, D52, D58</td><td class="spec-answer">agreed (ux D68)</td></tr>
+      <tr><td><a href="home-and-result.html" data-spec-carry>Result</a></td><td>Won or Lost and why, objectives, customers and money; it replaces the game screen.</td><td>X10</td><td class="num">D26, D55</td><td class="spec-answer">agreed (ux D68)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+</main>
+</body>
+</html>

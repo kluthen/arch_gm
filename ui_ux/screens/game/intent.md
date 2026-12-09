@@ -1,0 +1,157 @@
+# Game screen: intent
+
+The screen a game is played on, and the one a teacher projects. The
+buildable structure is in [handoff.md](handoff.md); the policy it
+applies is in [strategy.md](../../strategy.md).
+
+## Whom It Serves
+
+It serves U1, the Learner, first: U1.G1 (see why a service fails: the
+cause, and what customers felt) and U1.G2 (practise trade-offs under
+money, time and incomplete information). Everything the lesson needs is
+on this one screen at 1280×720, with nothing essential below the fold:
+the architecture on the map, the money and the customers in the rail,
+the clock and the speed in the top bar, the player's alerts across the
+top, and the game's notices under the map.
+
+U2, the Teacher-Author, is served for U2.G3 (show a game to a group):
+the Projection toggle on the top bar, the watching mode for a game
+played elsewhere, and a screen that stays readable when nobody touches
+it. U3, the Curious Player, is served for U3.G1 (a game that explains
+itself) by the term tips on the panels' headings, the Terms drawer, and
+notices that say why customers left.
+
+## The Focal Point
+
+The map is the focal point: it takes the screen's largest area, on the
+left where reading starts, because the architecture is what the player
+acts on. Its boxes are neutral by default (dark panels, grey gauges);
+nothing on the map is coloured unless the player made it so with an
+alert rule or selected it. That restraint is what lets the one loud
+thing work.
+
+The one loud thing is a firing alert. It takes a solid amber row
+across the full width under the top bar, pulses three times with its
+box, and holds the speed at x1. It is the moment the game claims a
+student's attention after they looked away (U1's class interruptions),
+and it is designed to be the only such moment: a notice never claims
+attention, the speed control shows the drop by its state and words
+rather than by moving, and the tab title shows a count rather than
+blinking.
+
+## Hierarchy
+
+Top to bottom, the screen answers "when am I, how fast, and is anything
+wrong" before "what does it look like":
+
+- **The top bar** carries time and speed, because both change the
+  meaning of everything under them. The clock's main line is the UTC
+  game instant with its weekday (customers' business hours are a
+  weekday matter); the segments' local times sit under it because a
+  crash at 03:00 local is a different lesson from one at 10:00. The
+  start and end dates, with a thin progress line, answer "how long is
+  left" without a countdown figure the UI would have to compute.
+- **The speed control** shows what the player asked for and what the
+  machine delivered, side by side, with the reason for the last forced
+  change under them. A student who comes back to find the game at x1
+  reads why in one line.
+- **The banners** say what kind of session this is (watching, ended,
+  connection trouble) before the player reads any figure, because each
+  of them changes whether the figures are live or the controls work.
+- **The alert strip** comes next, above the map, never covered by a
+  drawer: an alert the player set is always one action from
+  Acknowledge.
+- **The rail's summary and objectives** are fixed at the top of the
+  rail. Only what customers feel counts, so customers, MRR and cash are
+  always visible, never behind a tab. The monthly cost sits beside them
+  so the two sides of the business read together.
+
+## What Was Demoted
+
+- **The notices** sit in a fixed strip under the map, quiet: outlined
+  chips, no motion, no live region. They are the game's lagging
+  indicator (customers left an hour after the crash), and they must be
+  there when the student looks, not interrupt them. Only critical
+  notices are read out to a screen reader, because at x10,000 the
+  others would be a flood.
+- **The dots** on the lines are decoration, and say so: a neutral
+  colour, a fixed tempo, a "not monitored" tag on every line. A student
+  must not read health into them.
+- **The detail panels** (box, costs, customers, alerts) share one
+  tabbed area. A box selected on the map opens its details; the tabs
+  just under the summary are the way into each panel, so the summary's
+  figures stay plain figures.
+- **The game id** is small under the title: a teacher needs it to talk
+  about a game, a student rarely.
+
+## Progressive Disclosure
+
+The definitions are one action away, never on screen by default: a
+term tip on each panel's heading, and the Terms drawer for all of
+them. The summary's figures are not buttons, because their labels are
+terms and a tip trigger cannot sit inside a button; the tabs just below
+already lead to each panel, so a second way in would only cost the
+labels their definitions.
+
+The map carries no term trigger inside its drawing: a trigger on each
+box and line would add tab stops between the player and the boxes. Its
+words are defined in one key line under it, which is also where a
+student who wonders what "⊘" means looks first.
+
+The first tab shown on entering a game is the Alerts tab while the game
+has no rule. A new student's first useful act is setting a rule on
+"no data", which is the lesson v0.1 is built around; opening there
+makes the empty state ("No alert rules yet. Set one…") the first thing
+the rail asks. Once a rule exists, the Customers tab is the default,
+since customers are what the rules protect. The nudge names no
+scenario's answer: it only opens a tab.
+
+## Modes and Honesty
+
+The screen has one layout and several modes, and every mode is
+truthful about what the player can do. Watching removes the controls
+that change the game instead of greying them: a watcher who sees a
+disabled Acknowledge wonders why; one who sees none understands that
+they are watching. Reconnecting does the opposite: the controls stay in
+place, marked unavailable with the reason, because they will be back in
+seconds and the player's hand is already on them.
+
+The screen never shows a state the player cannot see. A box that
+crashed is not marked "down"; its gauges show "no data" and nothing
+else, as v0.1 teaches. A box's own state appears only while the
+player's own restart or resize is running on it.
+
+## The Top Bar's Width
+
+The top bar holds a product mark, the title, a clock whose main line
+is about thirty monospaced characters, a six-option speed control, the
+readout column and the buttons, and at the smallest supported width it
+has no room to spare. It fits by folding, not by shrinking type
+throughout, because Projection cannot afford smaller type:
+
+- the scenario title is itself the button that opens the briefing, so
+  the briefing costs no button of its own, and the title a student
+  already looks at is where the scenario's text is;
+- the clock's main line is one type step smaller below the wide range,
+  and the speed readout takes two short lines instead of one long one;
+- at the compact range, and in Projection mode below the wide range,
+  the product mark goes (Leave game and the browser still lead home),
+  and "Terms" and "Projection", rarely used mid-game, fold into one
+  "View" menu: with Projection's larger type the unfolded bar left the
+  title no room at the standard width;
+- "Leave game" is never folded: it is the only way to stop the clock.
+
+The handoff's acceptance is that the bar fits on one line without
+overlap at the smallest supported width, at the design size and at the
+wide range, in both display modes.
+
+## Projection
+
+Projection mode keeps the layout and scales type and strokes up, so a
+teacher who switches it on mid-lesson loses no place. Below the wide
+range the top bar drops what the back row cannot read anyway (the game
+id, the second segment's local time) and moves the speed reason line
+into a tip on the readout, where a screen reader still reads it; it
+keeps time, speed and the buttons. The toggle is remembered per
+browser, because a classroom laptop is a classroom laptop for every
+game.

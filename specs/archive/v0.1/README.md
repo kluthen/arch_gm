@@ -40,7 +40,7 @@ plan.
 
 | ID | Ruling | Now lives in | |
 |---|---|---|---|
-| O1 | personas: who comes first, and in what context | [personas.md](../../personas.md) §1 (the order, no grading) | closed; U1's context of use is still marked proposed on this branch, settled on `v0.2-prep` |
+| O1 | personas: who comes first, and in what context | [personas.md](../../personas.md) §1 (the order, no grading) | closed; the personas' contexts of use settled since (personas.md v2, D94, from `v0.2-prep`) |
 | O2 | arm64 in CI: native runner or QEMU | — | history: moot since D74 (no arm64) |
 | D1 | the spec tree is seeded from docs/ | [README.md](../../README.md), [personas.md](../../personas.md) | fact |
 | D2 | the owner delegated v0.1's spec | [review.md](review.md) | history: the delegation, its calls reviewed in [review.md](review.md) |

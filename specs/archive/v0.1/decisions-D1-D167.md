@@ -2,7 +2,7 @@
 
 > **Archived 2026-12-09.** v0.1 is released (release gate passed, G6 cleared: D171); these entries are settled and built. Where each now lives: [README.md](README.md). Relative links were written from `specs/`, except the links to `review.md`, repaired to its archived copy beside this file.
 
-IDs missing from this range are not v0.1's: D84–D95, D104–D107 and D132–D133 are held on branch `v0.2-prep`; D56–D60, D72–D73 and D161–D162 were never issued.
+IDs missing from this range are not v0.1's: D84–D95, D104–D107 and D132–D133 are v0.2's, in the live [decisions.md](../../decisions.md) since `v0.2-prep` merged with the released v0.1; D56–D60, D72–D73 and D161–D162 were never issued.
 
 The live log's header as it stood, kept verbatim but for the link path:
 

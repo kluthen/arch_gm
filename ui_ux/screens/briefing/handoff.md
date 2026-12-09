@@ -1,0 +1,253 @@
+# Briefing: handoff
+
+Route `/scenarios/{id}`: a scenario's briefing and objectives, and the
+start of a game. The same content opens in game as `drawer-briefing`, a
+non-modal drawer over the map column. The reasoning is in
+[intent.md](intent.md); the flow is
+[flows/home-to-game](../../flows/home-to-game/handoff.md).
+
+## Layout Tree
+
+```
+div  banner slot                              (Server unreachable only: the connection flow's banner;
+                                               full page width, before main; role=region,
+                                               aria-label "Connection"; present only with a banner)
+main.layout-page                              (route /scenarios/{id})
+  header.stack
+    p.caps.ink-3  "Scenario"                  (.term: scenario)
+    h1.page-title  title                      (tabindex -1)
+    p.ink-2  company · dates                  (dates in .data)
+  section.stack  briefing-section
+    h2.caps.ink-3  "Briefing"                 (.term: briefing)
+    div.prose  briefing-text                  (one p per paragraph)
+  section.stack  objectives-section
+    h2.caps.ink-3  "Objectives"               (.term: objective)
+    ol.stack.list-numbered  objective-list    (numbered from 1, in the scenario's order)
+  section.stack-lg  start-section
+    p  start sentence
+    div.cluster
+      button.btn.btn-primary  "Start the game"
+      a.btn  "Back"                           (href /)
+    p.field-error  start error                (role=alert; only when the start failed)
+
+div.drawer  drawer-briefing                   (in game: inside .layout-game-body, over the map column;
+                                               role=dialog, aria-modal=false, aria-labelledby its h2)
+  .drawer-head
+    h2.section-title  "Briefing"              (.term: briefing; tabindex -1)
+    button.btn.btn-quiet.btn-sm  "Close"
+  div.stack-lg.drawer-body  drawer-body
+    p.ink-2  running note                     (only while the game's status is running)
+    div.stack
+      h3.section-title  title
+      p.ink-2  company · dates
+    div.prose  briefing-text
+    h3.caps.ink-3  "Objectives"               (.term: objective)
+    ol.stack.list-numbered  objective-list
+```
+
+- **Page title.** The document title is "Ten customers, one server · Briefing ·
+  arch_gm" (the scenario's title first).
+- **No start in game.** The drawer has no start section: the game has
+  started. Everything else is the page's content, in the page's order.
+- **Drawer place.** `drawer-briefing` is a `.drawer`, anchored in
+  `.layout-game-body` at `--z-drawer`: it covers the left part of the
+  map column and never the top bar, the banners or the alert strip,
+  which stay above it and usable. It is `--drawer-w` wide and scrolls
+  on its own; its head stays at the top (`.drawer-head` is sticky).
+
+## Components and Content
+
+### Page
+
+- **Eyebrow.** `p.caps.ink-3` "Scenario", marked as a `.term`
+  (scenario).
+- **Title.** `h1.page-title`, the scenario's `title` ("Ten customers, one server").
+- **Company and dates.** `p.ink-2`: the `company`, " · ", then "Mon
+  2027-01-04 → Mon 2027-02-15" in `.data` (weekday and date of `start`
+  and `end`, UTC; the arrow `aria-hidden`, followed by a
+  `.visually-hidden` " to ").
+- **Briefing heading.** `h2.caps.ink-3` "Briefing", marked as a `.term`.
+- **Briefing body.** The scenario's `briefing`, per
+  [Briefing Text](#briefing-text).
+- **Objectives heading.** `h2.caps.ink-3` "Objectives", marked as a
+  `.term` (objective).
+- **Objective list.** An `ol.stack.list-numbered`, one `li` per
+  objective in the scenario's order, each worded per [Objective
+  Wording](#objective-wording), in `--color-ink-1`. The numbers are the
+  list's own markers and match the result screen's "Objective 2" and
+  the rail's numbered objectives.
+- **Start sentence.** `p` "The clock starts at x1 as soon as you start.
+  There is no pause: leaving the game stops the clock, and you can
+  resume it later from your games."
+- **Start button.** `button.btn.btn-primary` "Start the game", the
+  page's one primary button. See [Starting a Game](#starting-a-game).
+- **Back.** `a.btn` "Back" → `/`. While a start is in progress it is
+  `aria-disabled` (proposed), so the player cannot leave between the
+  create and the join.
+
+### In-game Drawer
+
+- **Opener.** Two openers, both on the game screen (its handoff places
+  them): the top bar's title button (the scenario title, `screens/game`,
+  Top Bar: Title button), which toggles the drawer and carries
+  `aria-expanded` and `aria-controls="drawer-briefing"`; and the "Read
+  the briefing" link of the `game_started` notice. There is no separate
+  "Briefing" button.
+- **Drawer role.** `role="dialog"` with `aria-modal="false"` and
+  `aria-labelledby` its heading, as the glossary drawer: non-modal, so
+  the map, the rail, the top bar and the alert strip stay usable while
+  it is open.
+- **Drawer heading.** `h2.section-title` "Briefing", marked as a `.term`.
+- **Close.** `button.btn.btn-quiet.btn-sm` "Close", accessible name
+  "Close the briefing".
+- **Running note.** `p.ink-2` "The game keeps running while you read.",
+  shown only while the game's status is running, whether this tab plays
+  it or watches it; not while the drawer is loading (the status is not
+  known yet).
+- **Content.** The title (`h3`), company and dates, the briefing text,
+  then "Objectives" (`h3.caps.ink-3`, marked as a `.term`) and the
+  objective list, exactly as on the page. No objective status: the
+  rail's objectives show it.
+- **Source.** The briefing of the game's own scenario, from the player
+  view's state, which carries the scenario's text (see
+  [Briefing Text](#briefing-text)).
+- **One drawer at a time.** Opening the glossary drawer closes this one,
+  and the reverse; the opener of the one that closed gets no focus.
+
+## Briefing Text
+
+- **Plain text.** The `briefing` is plain text and is shown by
+  interpolation only, never parsed as markup (scenario text is
+  untrusted, so no `v-html`). Characters such as `*` or `#` show as
+  written.
+- **Paragraphs.** One or more blank lines separate paragraphs; each
+  paragraph is a `p`. A single line break inside a paragraph is kept as
+  a line break.
+- **Prose.** The text is a `.prose` block, on the page and in the
+  drawer: its paragraph spacing, type, leading and ink are `.prose`'s.
+- **Line length.** The text runs at most `--prose-w` wide (`.prose`'s
+  measure); in the drawer the narrower drawer bounds it.
+- **Source in game.** The game's state: its `title`, `company`,
+  `start`, `end`, `briefing` and objectives, so a game never depends on
+  its scenario file still being there or still loading. The scenarios
+  listing is read on the page only.
+
+## Objective Wording
+
+The UI words each objective from its kind and parameters, as the
+scenarios listing and the game's state give it. The same words are
+used wherever an objective is named: this screen, the drawer, the
+result screen and the home list's reasons.
+
+- **Survive.** `survive`: "Survive to the end without going bankrupt"
+- **Customer count.** `customer_count`, `at_least` n, `on` an instant:
+  "At least 8 customers on Mon 2027-02-15".
+  - **Singular.** n = 1: "At least 1 customer on Mon 2027-02-15".
+  - **On the end.** `on` absent or equal to the end: the end's date.
+  - **Time of day.** An `on` that is not midnight UTC adds the time:
+    "At least 8 customers on Wed 2027-01-20 12:00 UTC" (game screen
+    Formats: Minute instant).
+- **Keep cash above.** `keep_cash_above`, `amount`: "Keep cash above
+  $100.00", the amount in the scenario's currency, formatted as money is
+  everywhere in the UI.
+- **Unknown kind.** A kind this version does not know: "Objective:
+  " followed by the kind in `.data` ("Objective: `uptime_above`").
+
+## Starting a Game
+
+- **One step.** "Start the game" sends `POST /v1/games {scenario: id}`,
+  then `POST /v1/games/{new id}/join {lease: true}`, keeps the lease for
+  the tab's session (where: the leave-and-watch flow), and opens
+  `/games/{new id}`. The game screen opens at x1.
+- **Busy.** From the press until the game screen opens, the button has
+  `aria-busy="true"` (its label gains "…") and sends nothing more; Back
+  is `aria-disabled`.
+- **Create refused.** The refusal's words show in the start error, from
+  its code, per the connection flow's
+  [Refusals in Words](../../flows/connection/handoff.md#refusals-in-words);
+  nothing was created, the button returns to its default.
+- **Join refused.** The UI deletes the game it has just created
+  (`DELETE /v1/games/{new id}`), then shows the join's refusal in the
+  start error. No game is left behind.
+  - **Joined first by another.** A refusal `already_joined` is the one
+    exception: another client joined the new game first, and the game is
+    theirs, so nothing is deleted. The start error says: "Someone else
+    joined the game first-server-3 before you could, so it is theirs.
+    You can watch it from your games." The button returns to its
+    default.
+- **Left behind.** If the join fails without an answer (the server
+  could not be reached), or the delete after a refused join fails, the
+  start error says: "The game first-server-3 was created but could not
+  be started. It waits in your games list, where you can resume or
+  delete it." followed by the reason's words when there is one.
+
+## Focus and Keyboard
+
+- **On entering.** After an in-app move, focus goes to the `h1`.
+- **Tab order.** The briefing's term tips (each `.term` is a tab stop),
+  then Start the game, then Back.
+- **Start failed.** Focus stays on Start the game; the start error has
+  `role="alert"` and is announced.
+- **Drawer opens.** Focus moves to the drawer's heading
+  (`tabindex="-1"`), so a screen reader starts reading the briefing.
+- **Drawer is not a trap.** Tab moves through the drawer's term tips
+  and Close, then on into the rest of the game screen, in document
+  order.
+- **Drawer closes.** Escape (while focus is in the drawer), Close, or
+  the opener pressed again: the drawer closes and focus returns to the
+  control that opened it (the top bar's title button or the notice's
+  link). If that control is gone (the notice scrolled out of the
+  strip), focus goes to the top bar's title button.
+- **Escape order.** Escape first closes an open term tip inside the
+  drawer; the next Escape closes the drawer.
+
+## Responsive Behavior
+
+- **Compact.** Page: as standard (the column keeps `--page-w`, which
+  fits at `bp-min` with its padding). Drawer: `--drawer-w` takes its
+  compact value from the tokens.
+- **Standard.** Page: the column is `--page-w` wide, centred. Drawer:
+  `--drawer-w`. The design size.
+- **Wide.** Page: as standard, extra width is margin. Drawer: as
+  standard; it covers less of the map.
+- **Short.** Page: scrolls as a whole; the start section may sit below
+  the fold, after the objectives, by design. Drawer: unchanged; it
+  scrolls under its sticky head.
+- **Projection mode.** Tokens only: larger type and heavier strokes on
+  the page and in the drawer; the drawer keeps its width, so its text
+  wraps more.
+
+## States
+
+- **Loading:** Page: the header with a `.skeleton` title line, three
+  `.skeleton` paragraph blocks and two `.skeleton` objective lines;
+  a `p.loading-line` "Loading…" after `--skeleton-label-after`; the start section is not
+  shown until the scenario is loaded. Drawer: the same skeletons in the
+  drawer body until the game's state is first read. When the page is
+  reached from home, the scenario already read there is shown at once
+  (proposed), with no skeleton.
+- **Error:** Page only: a `.load-error`, "Could not load the briefing."
+  with a `.btn` "Try again", in place of the content. The drawer has no error of its
+  own: its content is the game's state, which the game screen already
+  holds.
+- **Scenario not found:** The listing loaded but has no scenario with
+  this id: `.empty-state` "No scenario first-server here. It may have
+  been removed, or it no longer loads." and an `a.btn` "Back to games"
+  → `/`.
+- **Refused:** A start refused shows its words in the start error, per
+  [Starting a Game](#starting-a-game).
+- **Starting:** Start the game busy, Back `aria-disabled`, per
+  [Starting a Game](#starting-a-game).
+- **Server unreachable:** Page: the connection flow's banner above the
+  column; the briefing stays if it was loaded; Start the game is
+  `aria-disabled` and, when activated, says "The server cannot be
+  reached right now." in the start error. Drawer: the game screen's own
+  connection banner applies; the drawer's content is static and stays.
+- **Watching:** Drawer only: the same content; the running note shows
+  while the game runs, since it runs for its player.
+- **Ended:** Drawer only: the running note is hidden; the content
+  stays.
+- **Reconnecting:** Drawer only: the content stays as it is; the
+  running note follows the last known status.
+- **Game left:** Drawer only: the running note is hidden (nobody plays,
+  the clock is stopped).

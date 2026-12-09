@@ -11,9 +11,111 @@ The entries below are v0.1's last rulings (D168 still to apply in
 v0.2). "MS" is the
 [v0.1 master spec](versions/v0.1/master-spec.md), which is
 authoritative; "plan" is the [v0.1 build plan](versions/v0.1/build-plan.md).
-Entries from branch `v0.2-prep` (D84–D95, D104–D107, D132–D133) join
-this live log when it merges; its copies of D1–D83 are the archived ones.
+D84–D95, D104–D107 and D132–D133 are v0.2's rulings, taken on branch
+`v0.2-prep` before v0.1 closed and merged here on 2026-12-09; they name
+the [v0.2 master spec](versions/v0.2/master-spec.md) "MS v0.2".
 
+- **D84 (2026-12-08): v0.2's scope: a browser UI for v0.1's game, and
+  only the server additions it needs.** No new mechanic, action or
+  component; no architecture editing, omniscient view, post-mortem,
+  sound, mobile layout or second language. Under the owner's delegation
+  of v0.2's preparation. Call V1. Now in: [ui.md](ui.md) §1.
+- **D85 (2026-12-08): closing the UI leaves the game, through a lease.**
+  The UI joins with a lease held by its stream; 30 s after the last such
+  stream closed, the server leaves the game. Rejected: a `leave` sent on
+  page close (lost on a crash or a killed tab) and leaving on any
+  subscriber's absence (a watching tab would keep the game). Closes O8.
+  Call V2. Now in: [ui.md](ui.md) §3.5, §4.
+- **D86 (2026-12-08): a firing alert reaches the UI player on screen,
+  everywhere, without colour alone,** with one action to acknowledge, a
+  map mark on its box and a count in the tab's title; no sound or desktop
+  notification in v0.2. Closes O4. Call V3. Now in: [ui.md](ui.md) §3.4.
+- **D87 (2026-12-08): `archgm serve` serves the UI, embedded behind a
+  build tag,** with a strict CSP and `frame-ancestors 'none'`; not in
+  playtest mode; development through a proxy that rewrites `Host` and
+  `Origin`. Rejected: an allowed-origins list in the server. Call V4.
+  Now in: [ui.md](ui.md) §2.
+- **D88 (2026-12-08): v0.2's server additions:** a scenarios listing, a
+  fuller games listing, a `costs` block and each segment's UTC offset in
+  the player view, the join lease, business-figure history if missing;
+  all additive, `api` stays 1. Calls V5, V6. Now in: [ui.md](ui.md) §4.
+- **D89 (2026-12-08): a game another client is playing opens
+  read-only in the UI (watching),** with no control that changes it; the
+  tab holding the lease plays. No take-over. Call V7. Now in:
+  [ui.md](ui.md) §3.6.
+- **D90 (2026-12-08): the UI holds no game rule:** it formats what the
+  server sends, its API types are generated from `schema/`, and it
+  re-reads the journals on every (re)connection. Call V8. Now in:
+  [ui.md](ui.md) §3.8, §4.
+- **D91 (2026-12-08): the map lays itself out along the journey;** no
+  positions in the scenario format until v0.7 decides; dots decorative
+  in v0.2 (C27). Call V9. Now in: [ui.md](ui.md) §3.3, §5.
+- **D92 (2026-12-08): desktop browsers from 1280×720, WCAG 2.2 AA,
+  English with one message file, projection legibility,** and a live
+  stream followed at x10,000. Call V10. Now in: [ui.md](ui.md) §7.
+- **D93 (2026-12-08): on-screen definitions of the game's terms,** from
+  a glossary file checked against the lexicon. Call V11. Now in:
+  [ui.md](ui.md) §6.
+- **D94 (2026-12-08): personas settled v2 for v0.2:** contexts of use
+  made concrete (U1's laptop and class, U2's projector), a current
+  alternative per persona, phones and tablets a non-target, and the
+  projector against the owner's dark direction a tension the design
+  resolves inside that direction. Call V12. Now in:
+  [personas.md](personas.md).
+- **D95 (2026-12-08): the UI's stack and supply-chain rules,** from the
+  dependency preflight: Node 26 LTS, npm 12 (not pnpm: npm 12 blocks
+  install scripts and has a minimum release age, without another tool),
+  Vue the only runtime dependency, charts in hand-written SVG, a CSP with
+  no `unsafe-*`. TypeScript stays on 6.x (7 breaks vue-tsc and
+  typescript-eslint). Calls V13, V14. Now in: MS §6, §11.2; plan G3.
+- **D104 (2026-12-08): the documents' fields the UI needs, settled from
+  ux Q8–Q17:** frames with `samples` and `nodata_minutes` (`null` only
+  for "no data"), per-segment counts and objective statuses in frames,
+  the scenario text, run-until bound and actions in progress in the
+  state, alert and result fields, journals' `n` and exclusive `since`,
+  RFC 3339 run-until instants, `no_such_game`, a `created` time. A game
+  being played stays deletable through the API (rejected: refusing it
+  server-side, a v0.1 change for a case the UI never offers). Call V15.
+  Now in: MS v0.2 §8 item 8; O11 (e).
+- **D105 (2026-12-08): v0.2's added fields and the golden replays.**
+  Checkpoints (state hashes) stay identical; the expected `result.json`
+  and `stream.ndjson` may gain only MS v0.2 §8's fields, re-recorded in
+  the chunk that adds them, with a test that they equal the old files
+  once those fields are removed. A presentation change, not a model
+  change (v0.1 MS §15.3): no reference solution re-recorded. Found by
+  the plan's review. Call B6. Now in: MS v0.2 §5, §12, §14 item 3; plan
+  chunk 3.
+- **D106 (2026-12-08): the v0.2 build plan is approved** (v3), under
+  the owner's delegation of v0.2's preparation, after a reviewer's
+  REJECT (fixed: D105, wave 2's edges) and OKAY, its should-fix items
+  applied. The owner's end review (plan G11) may still change any call;
+  wave 1 waits for v0.1's release (G4). Call B1. Now in:
+  [versions/v0.2/build-plan.md](versions/v0.2/build-plan.md).
+- **D107 (2026-12-08): three wording points from the ingestion's
+  refinement.** The UI re-reads the journals from the tick before the
+  last it holds and drops repeats by `n` (a drop may cut a tick's
+  messages); ledger entries keep v0.1's `description`, not a new
+  `label`; every refusal of a request with body fields names the field
+  in `path`, not only the alerts'. Now in: MS v0.2 §7.8, §8 item 8;
+  plan G2.
+- **D132 (2026-12-08): the owner approves v0.2's design calls and
+  rules that v0.2 starts only once v0.1 is concluded.** Reviewing the
+  component specimens (ui_ux b2e2ecf), the owner found no obvious
+  defect ("for v0.2 it lays the groundwork quite well") and agreed to
+  approve the design calls X1–X15; the spec calls V1–V15 (V16 came
+  after) and plan calls B1–B6 stay open for the end review, silence
+  rule unchanged. Plan gate
+  G4 is now the owner's ruling, not only the plan's. Now in:
+  [versions/v0.2/review.md](versions/v0.2/review.md) §1c; plan v4, G4.
+- **D133 (2026-12-08): the UI words notices from their kind and
+  fields; creating a game has named refusal codes** (ux Q18). Notices
+  carry `fields` (the engine's own, canonical values) beside `message`;
+  the UI formats them as the rest of the screen, `message` the fallback
+  for an unknown kind. Rejected: the engine writing display text (one
+  sentence cannot serve terminal, agents and screen; presentation in
+  the engine), and the UI parsing `message`. Create adds
+  `no_such_scenario`, `invalid_scenario`. A v0.1 point, not a v0.1
+  change: O11 (f). Call V16. Now in: MS v0.2 §7.3, §7.9, §8 item 8.
 - **D168 (2026-12-09): the launcher records the session's cost in
   v0.2, not v0.1; M5's cost stands as the estimate from Claude Code's
   session record, so stated in the release notes** (wave 9, M5): no
