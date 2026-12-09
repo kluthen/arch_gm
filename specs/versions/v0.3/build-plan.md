@@ -1,8 +1,9 @@
 # v0.3 — Build plan
 
-Status: v4 (2026-12-10): approved under the owner's delegation after
+Status: v5 (2026-12-10): approved under the owner's delegation after
 the reviewer's OKAY at G1 (spec D232); G2 and G4 done; lost accounts
-kept in the state (spec D233, chunks 7, 15, 19). Wave 1 waits for G5.
+kept in the state (spec D233, chunks 7, 15, 19); wave 1's preflight
+corrections (captures and revisions of chunks 1, 2, 3) applied.
 
 Written from: [master-spec.md](master-spec.md) as consolidated and
 amended 2026-12-09 (spec D200–D226), v0.2's
@@ -253,7 +254,8 @@ Depends on: G1, G2, G5
 Architecture capture: W1-a: how the state encoding marks an optional
 section present (a section written only for a scenario that has it,
 nothing written otherwise, so a v0.1-shaped state hashes as before),
-and how a later chunk registers its section.
+and how a later chunk registers its section. Atom:
+`specification_state_optional_sections`.
 
 - Goal: the encoding mechanism every v0.3 chunk uses to add state
   without moving v0.1's and v0.2's checkpoints.
@@ -268,7 +270,8 @@ and how a later chunk registers its section.
   items 2, 3.
 - Atoms: `rule_state_encoded_only_when_present`, `rule_golden_replays`,
   `req_deterministic_simulation`, `rule_old_scenarios_play_unchanged`.
-- Revisions: none.
+- Revisions: `specification_state_encoding` (STABLE) gains the optional
+  sections once v0.2's G11 allows (expected drift until then).
 - Done when: the golden replays pass in check mode; a state with every
   section absent encodes to the same bytes as on `main`; a snapshot
   with an optional section round-trips.
@@ -279,8 +282,9 @@ and how a later chunk registers its section.
 Status: planned
 Wave: 1
 Depends on: G1, G5
-Architecture capture: none (the flow's interface is chunk 4's
-capture, W2-a; this chunk keeps `flow`'s callers on one class).
+Architecture capture: W1-a, atom `specification_flow_call_single_class`:
+`flowPhase`'s call through the call-class input, with its one class
+(the flow's multi-segment interface stays chunk 4's capture, W2-a).
 
 - Goal: each box serves several call classes as one FIFO queue at
   their mean service time, reducing bit for bit to v0.1's arithmetic
@@ -298,7 +302,9 @@ capture, W2-a; this chunk keeps `flow`'s callers on one class).
   items 3, 4.
 - Atoms: `rule_one_queue_per_box`, `rule_flow_reduces_to_single_class`,
   `req_flow_model`.
-- Revisions: none.
+- Revisions: `req_flow_model` and `api_flow_step` (STABLE) gain
+  several call classes once v0.2's G11 allows (expected drift until
+  then).
 - Done when: a test drives one class through the new path and through
   v0.1's expressions and compares every output bit for bit, at
   saturation, with a box down and with no arrivals; a two-class test
@@ -316,7 +322,8 @@ Architecture capture: W1-b: the daily batch as a queue entry of the
 billing class, encoded only when the scenario has day-level cash, its
 order (renewals and invoices first, then v0.1's 1st, anniversaries,
 invoice payments, last-working-day expenses), and cash checks after
-every batch and every out-of-batch entry.
+every batch and every out-of-batch entry. Atom:
+`specification_daily_batch_queue_entry`.
 
 - Goal: cash moves on any day: anniversary billing (monthly and yearly,
   groups by billing day), payroll on the last working day, the new
@@ -348,7 +355,10 @@ every batch and every out-of-batch entry.
   `rule_payroll_last_working_day`, `rule_new_ledger_entry_kinds`,
   `rule_cash_checks_on_any_day`, `req_cash_at_realistic_times`,
   `req_economy`.
-- Revisions: none known; the wave preflight names any.
+- Revisions: `req_economy`, `rule_customers_pay_in_advance`,
+  `rule_tick_processing_order`, `module_ledger` and `entity_ledger_entry`
+  (STABLE) gain day-level cash once v0.2's G11 allows (expected drift
+  until then).
 - Done when: a v0.1-shaped scenario books the same entries at the same
   ticks (golden replays); tests cover a sign-up paying at the next
   batch, the 31st in a 30-day month, a yearly plan's renewal and its
