@@ -129,3 +129,11 @@ Each makes the design match what v0.2 ships, at the root and here alike.
   Refresh failed share one line, each clearing by its own rule; with no
   game, a failed refresh shows the games section.
   [screens/home](screens/home/handoff.md#games).
+- **The top bar is taller at wide** (2026-12-09): `--topbar-h` is 60 px
+  at wide (72 px in Projection mode), so the clock, larger there, stays
+  inside the bar; the clock's "+n" keeps its line's height
+  (`.clock-more`). [ui_common.css](ui_common.css) (1.12, 1.13, 4.18),
+  [screens/game](screens/game/handoff.md#responsive-behavior).
+- **A firing alert re-reads the state** (2026-12-09): no `speed`
+  message names the rules holding x1 when the speed was already x1.
+  [screens/game](screens/game/handoff.md#stream-to-screen).

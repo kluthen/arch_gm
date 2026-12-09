@@ -82,6 +82,15 @@ review).
   row; an unreachable row error clears when the server answers again.
   Validation by ux-critic: rounds 1 to 3 DRIFT (low findings, fixed),
   round 4 ALIGNED.
+- **Wave 3 chunk 11's points** (D94, D95, 2026-12-09), root and
+  `versions/v0.2/`: the top bar grows at wide (60 px, 72 px in
+  Projection) to hold the clock; a firing alert re-reads the state.
+  Delegated calls, for the owner's G11 review. Build follow-up: apply
+  the `--topbar-h` change (the app imports ui_common.css, so no code
+  change for the token), and the clock's "+n" button takes
+  `.btn .btn-quiet .clock-more` instead of `.btn-sm` (`Clock.vue`).
+  Validation by ux-critic: round 1 DRIFT ("+n" made its clock line
+  24 px tall; fixed with `.clock-more`), round 2 ALIGNED.
 
 ## Next Unit of Work
 

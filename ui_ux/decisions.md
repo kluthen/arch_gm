@@ -750,3 +750,21 @@ is listed for the owner's end review in
   accepted. Root and `versions/v0.2/`. Now in:
   [screens/home/handoff.md](screens/home/handoff.md#games),
   [screens/home/handoff.md](screens/home/handoff.md#layout-tree).
+
+- **D94 (2026-12-09): the top bar grows at wide to hold the clock**
+  (wave 3 design pass; chunk 11 finding). Delegated call (owner
+  unavailable), for G11. The clock overflowed at wide: `--topbar-h` is
+  60 px there (72 px in Projection). The "+n" becomes `.clock-more`,
+  text-high with a `--hit-min` hit area, so its line stays text-high.
+  Rejected: main line at `--text-lg` at wide (undoes D28's larger
+  clock); tighter leading (still over in Projection). Root and
+  `versions/v0.2/`. Now in: [ui_common.css](ui_common.css) (1.12, 1.13, 4.18),
+  [screens/game/handoff.md](screens/game/handoff.md#top-bar),
+  [screens/game/handoff.md](screens/game/handoff.md#responsive-behavior).
+
+- **D95 (2026-12-09): a firing alert re-reads the state** (wave 3
+  design pass; chunk 11 finding). Delegated call (owner unavailable),
+  for G11. Records what v0.2 ships: an alert firing at x1 sends no
+  `speed` message, so the state supplies the holding rules. Root and
+  `versions/v0.2/`. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#stream-to-screen).

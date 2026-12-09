@@ -107,12 +107,15 @@ div.layout-game                                  (whole viewport)
 - **Clock.** `.clock`, three lines, with no tween on any figure:
   - **Main line.** `.clock-main`: the game instant, "Tue 2027-01-12 ·
     14:20:05 UTC" ([Formats](#formats): Game instant). It is set at
-    `--text-lg` below `bp-wide` and at `--text-xl` at wide.
+    `--text-lg` below `bp-wide` and at `--text-xl` at wide, where the
+    bar is taller to hold it (`--topbar-h` at wide).
   - **Local times.** `.clock-sub`: each segment's local time from its
     UTC offset, "Bakeries 15:20 (UTC+01:00)", two segments at
     most, separated by " · ", then "+n" (`.data`) for the others, in the
     segments' order in the player view. The "+n" is a button
-    (`.btn-quiet .btn-sm`) whose accessible name lists every hidden
+    (`.btn .btn-quiet .clock-more`, set in the line's own type so the
+    line keeps its height; its hit area is still `--hit-min` square)
+    whose accessible name lists every hidden
     segment's local time, and whose tip (`.tip`, opened like a term tip)
     shows them one per line.
   - **Dates.** `.clock-sub`: "Mon 2027-01-04 → Mon 2027-02-15", the
@@ -186,8 +189,9 @@ div.layout-game                                  (whole viewport)
     both display modes.
   - **Acceptance.** At `bp-min` (short), at `bp-standard` and at
     `bp-wide`, in the default and the Projection display modes, the
-    bar's content fits on one line without overlap, and the title shows
-    at least `--topbar-title-min`.
+    bar's content fits on one line without overlap, the title shows
+    at least `--topbar-title-min`, and the clock's three lines and its
+    progress line stay inside the bar's height (`--topbar-h`).
 
 ### Banners
 
@@ -639,7 +643,8 @@ are applied (`flows/connection`, Connecting).
 - **Notice message.** A new row at the top of the notices strip; a
   critical one is announced.
 - **Alert message.** Firing: a strip row with attention, the box mark,
-  the tab badge, the announcement, the tab title. Acknowledged,
+  the tab badge, the announcement, the tab title, and a re-read of the
+  state (State re-read, below). Acknowledged,
   resolved or rule deleted: the row leaves, the marks update, and, when
   that alert was holding the speed, it stops holding at once, whether
   this message or the `speed` message of the same tick comes first:
@@ -666,6 +671,12 @@ are applied (`flows/connection`, Connecting).
 - **State re-read.** The state is re-read when an action completed
   (`action_completed`) or a billing batch notice arrives: the costs
   block, the boxes' sizes and the actions in progress come from it.
+  It is re-read too on every alert message that reports a firing
+  alert, whatever the speed: an alert firing while the speed is
+  already x1 changes no speed, so no `speed` message lists the rules
+  now holding it, and the state, which lists them, gives the held
+  options and the held explanation their alerts (`flows/control-speed`,
+  Held).
   Segment customers and objective statuses need no re-read: the frames
   carry them. The unbilled hosting follows the frames too
   (`screens/costs`).
@@ -826,7 +837,8 @@ token overrides of 1.12 apply on their own.
 - **Standard.** As specified above: the design size. The clock's main
   line is at `--text-lg`.
 - **Wide.** Wider rail and nodes, taller notices strip (`--notices-h`),
-  from the tokens. The clock's main line is at `--text-xl`; the clock
+  taller top bar (`--topbar-h`), from the tokens. The clock's main line
+  is at `--text-xl`, and the taller bar holds it; the clock
   shows two segments' local times, as at standard. The map's scale
   stays at most 1, so extra width is margin.
 - **Short.** Notices strip at the short `--notices-h`; one alert row
