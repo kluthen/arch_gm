@@ -37,6 +37,9 @@ Answer each point, numbered, briefly and exactly:
 // left in the playtest's session/probe.jsonl for reading. It fails when the
 // session holds an MCP server (spec D158): its answer to point 7 not NONE,
 // a system message listing an MCP server, or an mcp__ tool.
+//
+// @test-link [[specification_playtest_launch]]
+// @test-link [[rule_playtester_plays_blind]]
 func TestProbeSession(t *testing.T) {
 	if os.Getenv("PLAYTEST_PROBE") != "1" {
 		t.Skip("the probe starts a real Claude Code session: set PLAYTEST_PROBE=1 to run it")
