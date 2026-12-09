@@ -227,6 +227,7 @@ type Game struct {
 	stepOf   []int // per box, its step on the path, −1 when none
 
 	in     flow.Input
+	outs   []flow.Output // one per journey of in; the single journey's is out
 	out    flow.Output
 	minute flow.Minute
 
@@ -420,10 +421,14 @@ func (g *Game) buildPath() error {
 	if len(g.path) == 0 {
 		return errors.New("sim: the journey has no step")
 	}
-	g.in.ApdexT = j.ApdexT.Seconds()
-	g.in.Timeout = j.Timeout.Seconds()
-	g.in.Path = make([]flow.Step, len(g.path))
+	g.in.Boxes = make([]flow.Box, len(g.path))
+	g.in.Journeys = []flow.Journey{{
+		ApdexT:  j.ApdexT.Seconds(),
+		Timeout: j.Timeout.Seconds(),
+		Path:    make([]flow.Class, len(g.path)),
+	}}
 	g.out.Boxes = make([]flow.BoxOutput, len(g.path))
+	g.outs = []flow.Output{{Boxes: g.out.Boxes}}
 	g.minute.Boxes = make([]flow.BoxMinute, len(g.path))
 	return nil
 }

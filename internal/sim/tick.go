@@ -8,6 +8,7 @@ package sim
 // @spec-link [[rule_step_is_the_only_way_time_moves]]
 // @spec-link [[rule_stepping_runs_past_alerts]]
 // @spec-link [[rule_daily_state_checkpoints]]
+// @spec-link [[specification_flow_call_single_class]]
 
 import (
 	"fmt"
@@ -194,27 +195,27 @@ func (g *Game) flowPhase(t int64) error {
 	activity := seg.ActivityAt(g.clock.instant(t))
 	g.in.Tick = t
 	g.in.Activity = activity
-	g.in.Arrivals = float64(seg.Customers) * seg.journey.RequestsPerCustomerPerSecond * activity
+	jn := &g.in.Journeys[0]
+	jn.Arrivals = float64(seg.Customers) * seg.journey.RequestsPerCustomerPerSecond * activity
 	for i, st := range g.path {
 		b := &g.boxes[st.box]
 		z := g.sizeOf(b.size)
-		g.in.Path[i] = flow.Step{
-			CPU:   st.cpu,
-			Calls: st.calls,
-			Box: flow.Box{
-				Serves:         b.state == registry.BoxUp,
-				VCPUs:          int(z.VCPU),
-				RAM:            float64(z.RAMMB),
-				BaseMem:        float64(b.spec.BaseMemMB),
-				MemPerInFlight: float64(b.spec.MemPerInflightMB),
-				MaxQueue:       float64(b.spec.MaxQueue),
-				Backlog:        b.backlog,
-			},
+		// One call class per step, its box at the step's index.
+		jn.Path[i] = flow.Class{Box: i, CPU: st.cpu, Calls: st.calls}
+		g.in.Boxes[i] = flow.Box{
+			Serves:         b.state == registry.BoxUp,
+			VCPUs:          int(z.VCPU),
+			RAM:            float64(z.RAMMB),
+			BaseMem:        float64(b.spec.BaseMemMB),
+			MemPerInFlight: float64(b.spec.MemPerInflightMB),
+			MaxQueue:       float64(b.spec.MaxQueue),
+			Backlog:        b.backlog,
 		}
 	}
-	if err := flow.Run(&g.in, &g.out); err != nil {
+	if err := flow.Run(&g.in, g.outs); err != nil {
 		return err
 	}
+	g.out = g.outs[0]
 	for i, st := range g.path {
 		g.boxes[st.box].backlog = g.out.Boxes[i].Backlog
 		if g.out.Boxes[i].OOM {
