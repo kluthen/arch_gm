@@ -23,9 +23,14 @@ these items stay open on `main`. What was
 already closed is archived in [archive/v0.2-built/](archive/v0.2-built/README.md)
 (v0.1's last rulings D168–D175 and questions O11, O18, O19; D199); v0.2's
 review register, its rulings and its documents stay live for G11.
-**Next: v0.3, "Customers and business, in depth"** (segments, journeys,
-contracts, delayed signals, opportunities, marketing pushes;
-[roadmap](../docs/roadmap.md)), not specified yet.
+**v0.3, "Customers and business, in depth", is being prepared under
+delegation** (the owner unavailable for the whole run), on branch
+`v0.3-prep`: its [master spec](versions/v0.3/master-spec.md) is
+consolidated and amended on its review (2026-12-09); ux-writer's
+design set comes next, then the build plan. Every call made in the
+owner's stead (spec D200–D223) is in its
+[review register](versions/v0.3/review.md). v0.3 does not wait for
+v0.2's open owner items (D200).
 
 v0.1 was released 2026-12-09 (release gate passed, G6 cleared: D171;
 every v0.1 atom STABLE). Its working record (the review register, the
@@ -66,7 +71,7 @@ master spec (and to its draft, while the drafts are kept).
 | [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v7, feeds master §17 |
 | [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design | draft v3, feeds master §19 |
 | [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21 open; O5 closed by delegation on `v0.3-prep`; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
-| [decisions.md](decisions.md) | Decisions log (live: v0.3's preparation D200–D219, for the owner's end review; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
+| [decisions.md](decisions.md) | Decisions log (live: v0.3's preparation D200–D223, for the owner's end review; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
 | [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md), a partial pass | v0.1 and v0.2-built archived 2026-12-09 |
 
 ## Status snapshot — v0.3 (customers and business), being prepared
