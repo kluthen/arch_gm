@@ -135,3 +135,4 @@ day; CI on the v0.1 release merge passed). Chunks 1–5.
   - Figures: 1 agents, 24 tool calls, 1.7M tokens in / 14k out, max context 90k, $0.97 at API prices.
 - **Wave gate note:** `make golden` runs `-update-golden` with `-tags wholegame`, so it re-records the whole-game set, which the plan keeps for the release gate. At this gate the golden check runs in check mode (`go test ./internal/save -run '^TestGolden$'`) and the whole-game files are left alone. Plan delta to correct at the next revision.
 - **Wave 1 state:** chunks 3, 4, 5 and 18 are merged. Chunks 1 and 2 are blocked on G7/G3: the Node 26 security release was still unpublished at 07:06 UTC.
+- **Interim Go check on the merged wave branch** (after 88d31d0, armenelos): `make lint test` passes, and `TestGolden` in check mode passes.
