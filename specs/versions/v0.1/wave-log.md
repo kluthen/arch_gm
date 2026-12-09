@@ -1170,3 +1170,14 @@ Sent to spec-writer before any chunk: the preflight's Atoms, Files and
 Scope corrections for 27, 28, 29; §16.4's advice source; both probe
 checks and a fallback for (b); wave 7's two leftovers (an oversized save
 `too_large` path `save`; the schema's required action `target`).
+
+Plan v21 (spec-writer, 017b823): D151 (advice and business observables'
+lines fixed generator text; §16.4), D152 (W8-a's player-reference list
+and defaults confirmed), D153 (probe (a) or the `CLAUDE.md`/memory check
+failing from the repository: the sandbox moves to a temp directory,
+path in `sandbox.path`), D154 (probe (b) failing: the launcher appends
+`reference.md` to the plugin copy's `player-cli/SKILL.md`), D155 (an
+oversized save `too_large` path `save`, as built), D156 (`target` stays
+required in the schema, a missing one refused as an empty one); calls
+L103–L108. Neither D153 nor D154 changes `rule_playtester_plays_blind`:
+no owner sign-off needed. Chunk 27 dispatched.

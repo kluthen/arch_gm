@@ -2332,7 +2332,7 @@ settings file. Uses W7-a's `serve --playtest` flags.
 
 ### Chunk 27 — The generated catalogue and references
 
-Status: planned
+Status: in progress
 Wave: 8
 Depends on: 10, 24, 25
 Architecture capture: W8-a: the generated references' layout (the
