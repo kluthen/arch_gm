@@ -49,6 +49,27 @@
     "game": false
   },
   {
+    "key": "behind",
+    "term": "behind",
+    "forms": [],
+    "definition": "Shown beside the achieved speed once it has stayed under 90% of the target speed for 2 seconds: this computer cannot keep up.",
+    "game": true
+  },
+  {
+    "key": "billing",
+    "term": "billing",
+    "forms": [],
+    "definition": "The monthly settlement, on the 1st at 00:00 UTC: your customers' subscriptions are paid, the previous month's hosting is charged, and the recurring expenses for the month starting are paid. A notice sums them.",
+    "game": false
+  },
+  {
+    "key": "bound",
+    "term": "bound",
+    "forms": [],
+    "definition": "Where run until stops if no alert fires first: the end of the month, or an instant you choose. Never past the game's end.",
+    "game": true
+  },
+  {
     "key": "box",
     "term": "box",
     "forms": ["boxes"],
@@ -77,6 +98,13 @@
     "game": false
   },
   {
+    "key": "CPU",
+    "term": "CPU",
+    "forms": [],
+    "definition": "A box's processor, counted in vCPUs. On a gauge or in an alert rule, CPU is its utilisation: the share of its vCPUs in use.",
+    "game": false
+  },
+  {
     "key": "customer",
     "term": "customer",
     "forms": ["customers"],
@@ -98,10 +126,24 @@
     "game": false
   },
   {
+    "key": "database",
+    "term": "database",
+    "forms": ["databases"],
+    "definition": "A box that stores the service's data and answers the server's queries. A slow or stopped database makes the whole service slow or stopped.",
+    "game": false
+  },
+  {
     "key": "delete",
     "term": "delete",
     "forms": [],
     "definition": "Removing an alert rule. Its alert resolves; setting the rule again is up to you.",
+    "game": false
+  },
+  {
+    "key": "disk",
+    "term": "disk",
+    "forms": [],
+    "definition": "A box's storage, part of its size. This version shows its capacity, not its use.",
     "game": false
   },
   {
@@ -126,6 +168,20 @@
     "game": true
   },
   {
+    "key": "gap",
+    "term": "gap",
+    "forms": ["gaps"],
+    "definition": "A period with no data from a metric: drawn as a break in its chart, never as zero.",
+    "game": false
+  },
+  {
+    "key": "gauge",
+    "term": "gauge",
+    "forms": ["gauges"],
+    "definition": "A box's readout of one metric on the map: its last value, and a whisker over the range since the previous update.",
+    "game": false
+  },
+  {
     "key": "held",
     "term": "held",
     "forms": ["holds", "holding"],
@@ -137,6 +193,27 @@
     "term": "hosting",
     "forms": [],
     "definition": "What the provider charges for the boxes: each box's size at its monthly price.",
+    "game": false
+  },
+  {
+    "key": "hosting charge",
+    "term": "hosting charge",
+    "forms": [],
+    "definition": "The ledger entry for one box's hosting, billed on the 1st for the month before.",
+    "game": false
+  },
+  {
+    "key": "instant",
+    "term": "instant",
+    "forms": [],
+    "definition": "One point in time: a date and a time of day, to the second, in UTC unless said otherwise.",
+    "game": false
+  },
+  {
+    "key": "last known",
+    "term": "last known",
+    "forms": [],
+    "definition": "A figure kept from the last update received while the connection to the server is down. The game may have moved on since.",
     "game": false
   },
   {
@@ -161,11 +238,25 @@
     "game": false
   },
   {
+    "key": "local time",
+    "term": "local time",
+    "forms": [],
+    "definition": "The time of day where a segment's customers are, from its UTC offset: what sets their busy hours. Game time stays in UTC.",
+    "game": false
+  },
+  {
     "key": "locked action",
     "term": "locked action",
     "forms": [],
     "definition": "An action that exists in the game but is not available in this scenario, or not yet.",
     "game": true
+  },
+  {
+    "key": "memory",
+    "term": "memory",
+    "forms": ["MEM", "RAM"],
+    "definition": "A box's working memory, which holds the requests in flight; part of its size. A box that runs out restarts by itself.",
+    "game": false
   },
   {
     "key": "metric",
@@ -234,8 +325,15 @@
     "key": "recurring expense",
     "term": "recurring expense",
     "forms": ["recurring expenses"],
-    "definition": "A fixed monthly cost other than hosting, such as a software subscription.",
+    "definition": "A fixed monthly cost other than hosting, such as tools, rent or a salary, paid on the 1st for the month starting.",
     "game": false
+  },
+  {
+    "key": "released",
+    "term": "released",
+    "forms": [],
+    "definition": "The end of a hold on the speed: the alert acknowledged, its rule deleted, or the alert resolved. The speed stays at x1 until you choose another.",
+    "game": true
   },
   {
     "key": "resize",
@@ -249,6 +347,13 @@
     "term": "resolved",
     "forms": ["resolves"],
     "definition": "An alert whose condition no longer holds. It can fire again.",
+    "game": false
+  },
+  {
+    "key": "restart",
+    "term": "restart",
+    "forms": ["restarts", "restarting"],
+    "definition": "Turning a box off and on again. It serves nothing while it boots and loses the requests in flight; it clears a crashed or stuck box, not the cause.",
     "game": false
   },
   {
@@ -269,7 +374,7 @@
     "key": "run until",
     "term": "run until",
     "forms": [],
-    "definition": "The fastest speed: as fast as the machine allows, until an alert fires, a chosen date, or the end of the month; then back to x1.",
+    "definition": "The fastest speed: as fast as the machine allows, until an alert fires or its bound is reached (the end of the month, or an instant you choose); then back to x1.",
     "game": false
   },
   {
@@ -284,6 +389,13 @@
     "term": "segment",
     "forms": ["segments"],
     "definition": "A group of customers sharing a price, a usage pattern and expectations.",
+    "game": false
+  },
+  {
+    "key": "server",
+    "term": "server",
+    "forms": ["servers", "app server"],
+    "definition": "A box that runs the service's code and answers the customers' requests.",
     "game": false
   },
   {
@@ -305,6 +417,20 @@
     "term": "speed",
     "forms": [],
     "definition": "How many game seconds pass per real second, from x1 to x10,000. The target speed is the one you set; the achieved speed is what the machine delivered.",
+    "game": false
+  },
+  {
+    "key": "subscription",
+    "term": "subscription",
+    "forms": ["subscriptions"],
+    "definition": "A customer's monthly paid plan. Cancelling it is churn.",
+    "game": false
+  },
+  {
+    "key": "subscription revenue",
+    "term": "subscription revenue",
+    "forms": [],
+    "definition": "The ledger entry for what a segment's customers pay at a billing: the customers present on the 1st times the monthly price.",
     "game": false
   },
   {

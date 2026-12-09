@@ -1,7 +1,7 @@
 // Parity (v0.2 MS §12; definition of done, item 5), against a real archgm
 // serve: for each box, the actions the Box tab offers are exactly the
 // actions listing's entries for it (kind, label, and a resize's sizes, in
-// the listing's order), and "more options locked" shows when and only when
+// the listing's order), and "more actions locked" shows when and only when
 // the listing's more_locked is true; in the starting state and with an
 // action of the player's in progress, on a scenario that locks an action
 // and on one that locks none. The fixtures fail any test whose page
@@ -129,7 +129,7 @@ test.describe("parity with the actions listing", () => {
     await expectParity(page, game);
     const l = await listing(page, game);
     expect(l.more_locked).toBe(true);
-    await expect(page.locator('[data-part="locked"]')).toHaveText("⋯ More options locked");
+    await expect(page.locator('[data-part="locked"]')).toHaveText("⋯ More actions locked");
     await expectAccessible(page);
   });
 
