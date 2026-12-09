@@ -292,6 +292,9 @@ test.describe("the notices strip", () => {
     await expect(page.locator("[data-region=stage]")).toHaveAttribute("data-notices", "collapsed");
     await page.reload();
     await expect(page.locator("[data-region=stage]")).toHaveAttribute("data-notices", "collapsed");
+    // Scanned once the game is back: its speed's pressed state arrives with
+    // the connection, and its colour change must not be caught mid-way.
+    await expect(option(page, "x1")).toHaveAttribute("aria-pressed", "true");
     await scan(page);
   });
 });
