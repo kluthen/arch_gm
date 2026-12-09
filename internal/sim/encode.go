@@ -2,6 +2,8 @@ package sim
 
 // @spec-link [[specification_state_encoding]]
 // @spec-link [[rule_daily_state_checkpoints]]
+// @spec-link [[specification_state_optional_sections]]
+// @spec-link [[rule_state_encoded_only_when_present]]
 
 import (
 	"crypto/sha256"
@@ -10,6 +12,7 @@ import (
 	"math"
 
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/scenario"
 )
 
 // encodingVersion is the state encoding's version.
@@ -45,6 +48,38 @@ func (e *encoder) string(s string) {
 	e.buf = append(e.buf, s...)
 }
 
+// optionalSection is a part of the state only some scenarios have
+// (specification_state_optional_sections). Whether a game has it is read
+// from its checked scenario alone, once, when the game is built; nothing in
+// the encoding says so. A present section is written after section 10, an
+// absent one writes nothing, so a game without it encodes as before.
+type optionalSection struct {
+	name string
+	// present reports whether a scenario's games have the section.
+	present func(s *scenario.Scenario) bool
+	// encode writes the section with the encoder's primitives.
+	encode func(g *Game, e *encoder)
+	// decode reads what encode writes, failing through d on a value out of
+	// its range.
+	decode func(g *Game, d *decoder)
+}
+
+// optionalSections are the encoding's optional sections, in their one
+// fixed registration order. A change that adds state registers its section
+// at the end of the list, never elsewhere, so the sections already there
+// keep their place.
+var optionalSections = []*optionalSection{}
+
+// buildOptional fixes the optional sections the game has, in registration
+// order, from its scenario.
+func (g *Game) buildOptional() {
+	for _, sec := range optionalSections {
+		if sec.present(g.sc) {
+			g.optional = append(g.optional, sec)
+		}
+	}
+}
+
 // boxStateCode numbers a box state from 0 in its declared order: up, down,
 // restarting, resizing.
 func boxStateCode(s registry.BoxState) uint8 {
@@ -54,7 +89,8 @@ func boxStateCode(s registry.BoxState) uint8 {
 // Encode returns the canonical encoding of the state between two ticks
 // (specification_state_encoding): the header, the clock, the boxes, the
 // segments, the minute integrals, the ledger, the events, the objectives,
-// the final tick's failures and the alerts. The speed, the notices, the
+// the final tick's failures and the alerts, then the optional sections the
+// game has, in registration order. The speed, the notices, the
 // alert changes, the queued player actions, which rules were set in the
 // tick being run and whatever the scenario alone gives are not encoded.
 func (g *Game) Encode() []byte {
@@ -175,5 +211,10 @@ func (g *Game) encode() {
 		e.string(r.id)
 		e.string(r.cond.Text)
 		e.byte(uint8(r.state))
+	}
+
+	// Then the optional sections the game has; an absent one writes nothing.
+	for _, sec := range g.optional {
+		sec.encode(g, e)
 	}
 }
