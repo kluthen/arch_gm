@@ -311,3 +311,13 @@ the [v0.2 master spec](versions/v0.2/master-spec.md) "MS v0.2".
   the owner's delegation of this run (owner unavailable). Rejected: a
   MINOR bump to 0.2.0 (for a breaking change, which this is not). Call
   V21. Now in: atom `contract_arch_gm`.
+- **D198 (2026-12-09): the lexicon's v0.2 gaps settled** (MS v0.2 §14
+  item 11): eighteen terms the UI shows added; *run until* says "a chosen
+  instant" (the UI and v0.1 §4 were right); *recurring expense* defined
+  once; the UI's "More options locked" becomes "More actions locked" and
+  "this action's options" its "parameters"; "no-data spell" becomes
+  *gap*; *watch* as a verb kept (only naming the rule "a watch" is
+  avoided); the **(engine)** mark in the legend. The wave driver's call
+  under the owner's delegation of this run (owner unavailable). Rejected:
+  "Metric" for the rule form's Watch field (customers and cash are
+  business figures). Call V22. Now in: `docs/lexicon.md`.

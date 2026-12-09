@@ -164,6 +164,10 @@ not in the Marks legend. In the UI's copy (the design's, not changed
 here): the empty alert-rules message says the speed drops to x1 "until
 you acknowledge it", short of *held*'s three releases.
 
+**Settled** (spec D198): the lexicon now holds these terms and defines
+*recurring expense* once; the UI and glossary changes that follow from
+it are listed in D198's call (review V22).
+
 ## Not done
 
 These items wait on the owner; none was done in this run.
@@ -238,6 +242,7 @@ its rejected alternatives, and all are open for the owner's end review
 - **D196:** the achieved speed's x1-reads-x2 artefact fixed in the
   server, the API unchanged; the lingering readout accepted as a limit.
 - **D197:** `contract_arch_gm` 0.1.1 → 0.1.2 (PATCH) with D194.
+- **D198:** the lexicon's gaps settled; four UI strings follow it.
 
 [review.md](review.md) ranks these with the earlier calls of v0.2's
 preparation and build (the design calls among them) for that review.

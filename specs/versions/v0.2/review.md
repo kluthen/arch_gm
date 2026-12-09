@@ -23,7 +23,7 @@ driver while you were unavailable (spec D186–D189); X16 is open, unlike
 X1–X15. B14–B15 were added at wave 4's start, the same way (spec
 D190–D191), and B16 and the design call X17 during wave 4 (spec
 D192–D193). V19–V21 and the design call X18 were added at the release
-gate, the same way (spec D194–D197).
+gate, the same way (spec D194–D197), and V22 (spec D198).
 
 **Your ruling on Node** (spec D183, 2026-12-09): v0.2 builds on Node
 26.14.0 until the 2026-12-09 security release's 26.x patch is
@@ -66,6 +66,7 @@ code, expensive after the first build waves.
 | V19 | **Release gate, made under your delegation while you were unavailable** (open for review): the server accepts the `localhost` origin beside the public address's, as it already accepted `localhost` as a Host, and serves the UI's files (`GET`/`HEAD` outside `/v1/`, not on a playtest server) at any address. So the UI opened at `http://localhost:<port>/` works (it was a blank page: its scripts were refused), and opened at any other address it shows its Wrong address page (it was the server's raw JSON refusal). Every API request keeps v0.1's checks; the files are public and read-only. Exempting the files from the Origin check only, a server-written Wrong address page, and a redirect to the public address rejected | low | spec D194, MS §6, §12 |
 | V20 | **The achieved speed, made under your delegation while you were unavailable** (open for review): x1 read x2 (a measuring artefact); fixed in the server, the API unchanged. Achieved may linger up to about a second after a speed change (frames carry it at the frame interval): accepted as a known limit of v0.2. Adding achieved to the speed-change message (an API change) and a UI rule hiding it until the first frame at the new target (a rule in the UI) rejected | low | spec D196, `internal/live/pacing.go` |
 | V21 | **The contract's version, made under your delegation while you were unavailable** (open for review): `contract_arch_gm` 0.1.1 → 0.1.2 (PATCH) with V19's guard revision, which only widens (v0.1 already refused a multi-valued Origin). A MINOR bump to 0.2.0 rejected (nothing breaks). §4's question on the contract after v0.2 stays open | low | spec D197, atom `contract_arch_gm` |
+| V22 | **The lexicon's gaps, made under your delegation while you were unavailable** (open for review): the words the UI shows with no entry added (subscription, subscription revenue, billing, hosting charge, released, bound, instant, behind, gap, gauge, last known, a segment's local time, restart, CPU, memory, disk, server, database); *run until* stops at "a chosen instant", as the UI offers; *recurring expense* defined once. Four UI strings follow the lexicon: "More actions locked" (was "More options locked": *option* is a word the lexicon avoids), "this action's parameters" (was "options"), "earlier gaps" (was "earlier no-data spells": *gap* is the trade's word), and the empty alert-rules text names all three ways a hold ends. *Watch* as the rule form's verb kept; "Metric" in its place rejected (customers and cash are business figures, not metrics) | low | spec D198, `docs/lexicon.md` |
 
 ### V19. The guards and the UI's files (spec D194)
 
