@@ -1,0 +1,11 @@
+# The game image's build context (MS §5.7): the sources, the scenarios and
+# the schemas; none of these.
+.git
+bin/
+.archgm/
+.playtest/
+.claude/
+.agent/
+docs/
+specs/
+ui_ux/
