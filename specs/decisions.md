@@ -192,3 +192,11 @@ the [v0.2 master spec](versions/v0.2/master-spec.md) "MS v0.2".
   security-advisor's advice; none is a security fix): `vue` 3.5.46,
   `vite` 8.4.1, `vue-tsc` 3.3.14, `typescript-eslint` 8.74.0,
   `prettier` 3.10.1. Call B8. Now in: plan v6, G3's pins.
+- **D183 (2026-12-09): the owner's ruling: v0.2 builds on Node 26.14.0
+  until the 2026-12-09 security release's 26.x patch is published**
+  ("i allow you to work on the currently installed version of node…
+  it's only a security patch"; "if need be install node 26"). The owner
+  accepts the risk (26.14.0 treated as affected, HIGH, no CVE IDs yet);
+  the patch then lands in one small change, before the release gate.
+  Now in: plan v8, G3's pins, G3, G7, G8, G13;
+  [versions/v0.2/review.md](versions/v0.2/review.md) §4.

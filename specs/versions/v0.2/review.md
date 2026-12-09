@@ -19,6 +19,12 @@ spec calls (§1, V1–V18) and the plan calls (§1b, B1–B8) remain open for
 your review. V17, V18, B7 and B8 were added at wave 1's start
 (2026-12-09), once v0.1's shipped code had been read (plan G5).
 
+**Your ruling on Node** (spec D183, 2026-12-09): v0.2 builds on Node
+26.14.0 until the 2026-12-09 security release's 26.x patch is
+published, the risk accepted; then it moves to the patch in one small
+change before the release gate (plan G13). Node 26.14.0 and npm 12.2.3
+are installed user-local on `armenelos` (`~/.local/opt`), not host-wide.
+
 **How to answer.** For each item: *agree*, *change to …*, or *discuss*.
 Silence on an item is read as agreement once v0.2's build starts. Each
 item names its decision (`spec D#` in [../../decisions.md](../../decisions.md),
@@ -191,7 +197,7 @@ with the game.
 | The omniscient view in the UI, for authors | you, by v1.0 | spec O12 |
 | Watching a playtest live | you, any later version | spec O13 |
 | ~~Points of v0.1 the UI relies on~~ *Answered from v0.1's code at G5 (spec D180, §5 below)* | — | spec O11 (closed) |
-| **Node 26 on armenelos, host-wide.** The host runs Node 22 (NodeSource), shared with your other projects (affilio-retours, infinite-flow-*), whose engines accept 26. Switch now, or at v0.2's start (Node 22 reaches end of life on 2027-04-30 either way). Independently: update the host's Node 22 after the Node.js security release of 2026-12-09. | you, before v0.2's wave 1 (plan G7) | security-advisor preflight |
+| ~~Node 26 on armenelos, host-wide~~ *Answered (spec D183): Node 26.14.0 user-local under `~/.local/opt`, first on `PATH`, the host's Node 22 untouched; the move to the security patch is plan G13.* Still yours, outside v0.2: update the host's Node 22 (NodeSource, used by your other projects) after the Node.js security release of 2026-12-09. | you | spec D183, plan G7, G13 |
 | **The contract after v0.2** (documentalist, at ingestion): once v0.2's atoms are promoted, which join `contract_arch_gm`'s guaranteed surface (likely the API additions: scenarios listing, games listing fields, business history, costs block, UTC offsets, the join lease, "the API grows by addition"; and "no UI on a playtest server"); whether the UI's own behaviour belongs in the contract at all; and its version: the contract's rules make an additive change a patch (0.1.1) but also read the version as the product's (0.2.0). Proposed: 0.2.0, the API additions in, the UI's behaviour out. | you, when v0.2's atoms are promoted | ATD ingestion, `contract_arch_gm` |
 | **Watch the Playwright browsers in the daily sweep?** (a, recommended) record Chrome and Firefox as platforms with CPEs: more items, triaged "batch with the Playwright bump"; (b) record them without CPE, with a rule that Playwright moves at least every two months. | you, at the first post-change check (plan G8) | security-advisor preflight |
 

@@ -1,6 +1,9 @@
 # v0.2 — Build plan
 
-Status: v7 (2026-12-09): the documentalist's chunk 18 captures (98e20d6):
+Status: v8 (2026-12-09): the owner's ruling on Node (spec D183): G3
+pins Node 26.14.0 and its `node` image digest for now, G3 done and G7's
+Node part done; the move to the security release's 26.x patch is the
+new gate G13, before the release gate; G8 records the accepted risk. v7 (2026-12-09): the documentalist's chunk 18 captures (98e20d6):
 `specification_playtest_launch` and `rule_playtest_records_its_cost`
 in its atoms and revisions, and `rule_playtest_summary_from_saves`'s
 rewording pending the owner's sign-off (review §4); MS §8's run-until
@@ -84,24 +87,25 @@ machine).
 |---|---|---|---|---|
 | G1 | **This plan's review and approval.** An independent `reviewer` pass over the plan against the master spec and the design set; spec-writer applies what it finds; the plan is then approved under the owner's delegation of v0.2's preparation, recorded in `decisions.md`. | reviewer, spec-writer | wave 1 | done (2026-12-08, spec D106) |
 | G2 | **Intent ingestion.** `documentalist` ingested the v0.2 master spec and access model (a7d8f43, 43 atoms) and refined it over D104 and D105 (a7c75d1); spec D107's three wording points applied at wave 1's preflight (92e17ea). | documentalist | wave 1 | done (2026-12-09, 92e17ea) |
-| G3 | **Dependency preflight** of the UI stack (skill `dependency-check`). Done on 2026-12-08; re-run at wave 1's start (2026-12-09): no advisory on any vetted version, five pins stepped back past the 7-day release age (spec D181; the table below). **Open only for Node:** the 2026-12-09 security release is not published, 26.14.0 is treated as affected and no patched `node:26` image exists yet; the patch and its image digest are vetted before chunk 1 writes the Node pin. | security-advisor | chunk 1 (the Node pin and image) | re-check done 2026-12-09 but for the Node patch |
+| G3 | **Dependency preflight** of the UI stack (skill `dependency-check`). Done on 2026-12-08; re-run at wave 1's start (2026-12-09): no advisory on any vetted version, five pins stepped back past the 7-day release age (spec D181; the table below). Node: the 2026-12-09 security release's 26.x patch is not published; under the owner's ruling (spec D183) chunk 1 pins 26.14.0 and the image digest security-advisor read, and the move to the patch is G13. | security-advisor | chunk 1 (the Node pin and image) | done (2026-12-09; Node 26.14.0 under spec D183, the patch is G13) |
 | G4 | **v0.1's release gate passed and merged into `main`.** v0.2's first wave branch is cut from that `main`. The owner's ruling (2026-12-08, spec D132): "when v0.1 is concluded, only then will v0.2 start". | the v0.1 wave driver, owner | wave 1 | done (2026-12-09: v0.1's release merged into `main` at 2e881f8, tag `v0.1`; `v0.2-prep` merged with it the same day, and merges into `main` before wave 1 is cut) |
 | G5 | **v0.1's shipped code read against MS §5 and §8** by `codebase-explorer` at wave 1's preflight; chunks 3 and 4 trimmed to what is missing and every **Files** line corrected (spec D180, which closes O11; spec D177 settles O19). | wave driver, spec-writer | chunks 3 and 4, every chunk's **Files** | done (2026-12-09, plan v6) |
 | G6 | **The design set validated** by ux-critic (ALIGNED) and frozen for v0.2 (`ui_ux/versions/v0.2/` once the owner approves it, or the root tier documents at the validated commit, which this plan's header then names), after G12. The owner approved the design calls on 2026-12-08 (spec D132), after reviewing the specimens; the freeze is ux-writer's. | ux-writer, ux-critic | waves 2–4 | done (2026-12-09, a623cd2: frozen in `ui_ux/versions/v0.2/`, ux D82; the build imports the root `ui_common.css`, identical at the freeze) |
-| G7 | **Host prerequisites on the reference machine** (`armenelos`): Node 26 (the pinned patch) and npm 12.2.3 on the host (the owner's host-wide change, review.md §4), Playwright's Chromium and Firefox at the pinned version (`npx playwright install chromium firefox`, no root), and the system libraries `npx playwright install-deps --dry-run chromium firefox` lists, installed by the owner if any are missing. | owner | chunk 1 (Node), chunk 8 (browsers) | open |
-| G8 | **Dependency post-change check** after wave 1, which creates `web/package-lock.json` and the Node pins (skill `dependency-check`, post-change): the resolved tree against G3's pins, the lockfile diff listed, the built bundle shipping only Vue, `.tech` brought up to date (the lockfile, Node as a platform, the node image, `actions/setup-node`), and the owner's answer on watching the Playwright browsers recorded. Any later dependency change gets its own preflight and post-change check. | security-advisor | wave 1's merge into `main` | open |
+| G7 | **Host prerequisites on the reference machine** (`armenelos`): Node 26 at G3's pin and npm 12.2.3 on the host, Playwright's Chromium and Firefox at the pinned version (`npx playwright install chromium firefox`, no root), and the system libraries `npx playwright install-deps --dry-run chromium firefox` lists, installed by the owner if any are missing. | owner | chunk 1 (Node), chunk 8 (browsers) | Node done (2026-12-09, spec D183: Node 26.14.0 user-local under `~/.local/opt`, checksum-verified, first on `PATH`; npm 12.2.3 global); browsers open (chunk 8) |
+| G8 | **Dependency post-change check** after wave 1, which creates `web/package-lock.json` and the Node pins (skill `dependency-check`, post-change): the resolved tree against G3's pins, the lockfile diff listed, the built bundle shipping only Vue, `.tech` brought up to date (the lockfile, Node as a platform, the node image, `actions/setup-node`), and the owner's answer on watching the Playwright browsers recorded, and the owner's accepted risk of building on Node 26.14.0 until G13 (spec D183). Any later dependency change gets its own preflight and post-change check. | security-advisor | wave 1's merge into `main` | open |
 | G9 | **CI runs on GitHub** with the UI jobs, after the owner pushes `main` once wave 1 has merged; each later wave's run is noted in the wave log. | owner | the release gate (items 6, 9) | open |
 | G10 | **A first-time player plays v0.1's first scenario to its end in the UI** (MS §14 item 10): someone other than its author, without help, then says why customers left. The owner arranges it once wave 4 has merged; the wave log records who, how long, and what they said. | owner | the release gate | open |
 | G11 | **The owner's end review of the delegated calls** ([review.md](review.md)). A call the owner changes becomes a ruling and a plan revision; nothing waits on it before the release gate. | owner | the release gate | open |
 | G12 | **The design set aligned with v0.1's names** (spec D177) **and without `company`** (spec D178), before G6's freeze: refusal words for `invalid_params` with `path` `until`, `rule` or `scenario` and for `internal_error` on creating a game, in place of `invalid_speed` (run until), `invalid_condition` (a malformed rule id), `no_such_scenario` and `invalid_scenario` (`flows/connection`, `flows/control-speed`, `flows/alerts`, `screens/alert-rules`, `flows/home-to-game`); the speed reason `alert` for `alert_fired` (`flows/control-speed`, `flows/alerts`); a notice's `text` for `message`; the run-until instant check no longer "mirroring the API's bound" at the end (an instant at or after the end is accepted, MS §8); home's and the briefing's "company · dates" line. | ux-writer | wave 2 (chunks 7, 10), and chunks 11, 12, 15 | done (2026-12-09, ffc45ab, ux-critic ALIGNED; ux D79–D81) |
+| G13 | **The move to the Node 26 security patch** (spec D183): once the 2026-12-09 security release's 26.x patch is published, one small change of its own, in no chunk, on the wave branch in progress when it lands (or `main` between waves): the Node pin file, `tools/check-env.sh`, the `node` image digest (the development container, and the root Dockerfile's `web` stage once chunk 17 has written it), `.tech` (the accepted risk closed) and the host's user-local install. A dependency check before and after it (skill `dependency-gating-protocol`). | a coding-leader at the wave driver's request, security-advisor | the release gate | open |
 
-**G3's pins** (2026-12-08; re-checked 2026-12-09 but for Node, then written into
+**G3's pins** (2026-12-08; re-checked 2026-12-09, Node under spec D183, then written into
 `web/package.json`, `web/.npmrc`, the Node pin file and `.tech` by
 chunk 1):
 
 | What | Pin |
 |---|---|
-| Node.js | 26.x LTS, the patch of the 2026-12-09 security release or later (not 26.14.0, treated as affected); `node:26.x.y-trixie-slim` by digest for the development container's copy and the image's `web` stage. **Not yet published** at G3's re-run: vetted before chunk 1 writes the pin |
+| Node.js | 26.14.0 for now (spec D183: treated as affected by the 2026-12-09 security release, the owner accepts the risk); `node:26.14.0-trixie-slim` at `sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389` (the linux/amd64 digest of `26-trixie-slim`, read 2026-12-09) for the development container's copy and the image's `web` stage. Moves to the release's 26.x patch and its digest at G13 |
 | npm | 12.2.3 (`npm install -g npm@12.2.3` over Node 26's bundled 11) |
 | Runtime dependency | `vue` 3.5.46 (3.5.x unless 3.6 is released and needed) |
 | Build | `vite` 8.4.1, `@vitejs/plugin-vue` 6.1.1, `tailwindcss` and `@tailwindcss/vite` 4.3.5 |
@@ -114,7 +118,7 @@ chunk 1):
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3, 4, 5, 18 | G1, G2, G3 (the Node patch, chunk 1), G4, G5 (chunks 3, 4), G7 (Node) | planned |
+| 1 | 1, 2, 3, 4, 5, 18 | G1, G2, G3, G4, G5 (chunks 3, 4), G7 (Node) | planned |
 | 2 | 6, 7, 8, 9, 10 | wave 1, G6, G7 (browsers, chunk 8), G8, G12 | planned |
 | 3 | 11, 12, 13, 14 | wave 2 | planned |
 | 4 | 15, 16, 17 | wave 3 | planned |
@@ -140,7 +144,7 @@ w3   11 game screen frame, speed, modes ← 6,7,8,9,10  →  12 map ← 6,9,11
                                                       →  14 costs, customers and cash ← 6,8,9,11
 w4   15 alert rules and firing alerts ← 11,12,13  →  17 image, whole-game, docs ← 2,15,16
      16 result and game end ← 10,11               →  17
-release gate ← every wave, G9, G10, G11
+release gate ← every wave, G9, G10, G11, G13
 ```
 
 Every chunk from wave 3 on runs its own E2E spec on chunk 8's harness;
@@ -1195,5 +1199,6 @@ On `v0.2-rg`, cut from `main` once wave 4 has merged:
 - the release notes, `specs/versions/v0.2/release-notes.md`: how to play
   in the browser, the figures with machine, browser and versions, G10's
   account, the known limits of MS §15;
-- G11 cleared; the documentalist's sync over the whole release;
+- G11 and G13 cleared (Node on the security patch); the documentalist's
+  sync over the whole release;
 - the design set frozen in `ui_ux/versions/v0.2/` (ux-writer), as built.
