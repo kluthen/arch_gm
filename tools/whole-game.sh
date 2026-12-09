@@ -138,7 +138,7 @@ else
 fi
 for browser in chromium firefox; do
 	outcome=$(sed -n "s/^$browser //p" "$ui_report")
-	step "ui-$browser" "${outcome:-failed (not run: the image's check stopped before it)}"
+	step "ui-$browser" "${outcome:-failed (not run: the image check stopped before it)}"
 done
 
 say "summary"
