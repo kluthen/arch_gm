@@ -15,9 +15,12 @@ still open, and what v0.2 asks of v0.1.
 **Your rulings so far** (spec D132, 2026-12-08): the design calls X1–X15
 (§1c) are **approved**, after your review of the component specimens;
 and **v0.2 starts only once v0.1 is concluded** (plan gate G4). The
-spec calls (§1, V1–V18) and the plan calls (§1b, B1–B9) remain open for
+spec calls (§1, V1–V18) and the plan calls (§1b, B1–B13) remain open for
 your review. V17, V18, B7 and B8 were added at wave 1's start
-(2026-12-09), once v0.1's shipped code had been read (plan G5).
+(2026-12-09), once v0.1's shipped code had been read (plan G5). B11–B13
+and the design calls X16 were added during wave 3, made by the wave
+driver while you were unavailable (spec D186–D189); X16 is open, unlike
+X1–X15.
 
 **Your ruling on Node** (spec D183, 2026-12-09): v0.2 builds on Node
 26.14.0 until the 2026-12-09 security release's 26.x patch is
@@ -145,6 +148,9 @@ code, expensive after the first build waves.
 | B8 | **Five UI pins stepped back** to versions past the 7-day release age at G3's re-run (vue 3.5.46, vite 8.4.1, vue-tsc 3.3.14, typescript-eslint 8.74.0, prettier 3.10.1); none was a security fix. The wave driver's call on security-advisor's advice | low | spec D181, plan G3 |
 | B9 | **The lockfile check's install-script exemption list, and scoped overrides** (chunk 1): `fsevents` 2.3.3, `vite`'s optional macOS dependency, exempted by exact name, version and `sha512` integrity, the check failing if it stops being `optional` or its `os` stops excluding linux; a platform-wide exemption and an `overrides` stub rejected. Two scoped overrides (`glob` 14.0.7 under `js-beautify`, `minimatch` 11.0.10 under `editorconfig`) clear four medium, dev-only findings; overrides are allowed when a dependency check names them. The wave driver's call on security-advisor's vetting | low (a list entry, two lines of `package.json`) | spec D184, MS §11.2, plan G3 |
 | B10 | **The E2E fixture's interface is written in the plan, not the intent record** (test tooling stays out of ATD by your rule), and the UI test scenarios live under their own root `testdata/scenarios/ui/` (four of them; `ui-quiet` has `more_locked` false, `ui-locked` true), so a server pointed at `testdata/scenarios` never lists the validator's test folders | low (test layout) | spec D185, plan chunk 8 |
+| B11 | **The wave driver merges each wave into `main` once its gate passes** and removes the merged worktrees and branches (your standing instruction for this run; until wave 2 you merged and removed). You still push `main` | low (process) | spec D186, plan Workflow deltas |
+| B12 | **The game screen keeps four modes** (playing, watching, ended, reconnecting): the design's other cases (waiting, game left, unreachable, loading) fold into watching or reconnecting; more mode values rejected | low | spec D187, plan chunk 11 (W3-a) |
+| B13 | **The UI's game store reads the games listing on each connection** for the live status ("stopped" is in no state document) **and re-reads the state on every firing alert** (a hold at x1 sends no speed message); a server addition rejected, the API stays as v0.1 ships it | low (one extra read per connection and per alert) | spec D188, plan chunk 11, atom `entity_ui_game_store` |
 
 ## 1c. Design calls (ux-writer), ranked
 
@@ -172,6 +178,7 @@ with the game.
 | X13 | Connection timings: stalled after 5 s without a message; retries at 0, 1, 2, 4, 8 s then every 10 s; leave waits 3 s at most. **A duplicated browser tab copies the lease and both tabs play:** accepted | low | ux D16, D35 |
 | X14 | The top bar folds at 1280 (the title opens the briefing; "Terms" and "Projection" in a "View" menu); "Leave game" always visible | low | ux D28 |
 | X15 | Smaller calls: no web font, no single-key shortcuts, the home page refreshing every 5 s, chart ranges 1 h / 6 h / 24 h / 14 d, no pan or zoom on the map, breakpoints, games-list order | low | ux D14–D24, D31, D32, D34, D37–D40 |
+| X16 | **Wave 3's design calls, made under your delegation while you were unavailable** (open for review): home's games message; a taller top bar at wide; the state re-read recorded; a map node's words beside its button; a refusal whose control has left, and where focus goes; a map segment's focus (a click moves it to the heading, keys stay on the map); a chart's head is its figcaption | low | ux D92–D95, D97–D100; spec D189 |
 
 ## 2. Where the spec departs from `docs/`
 

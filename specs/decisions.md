@@ -216,3 +216,33 @@ the [v0.2 master spec](versions/v0.2/master-spec.md) "MS v0.2".
   the interface chunk 10 builds on; four scenarios, `ui-quiet` with
   `more_locked` false. Rejected: `ui-*` beside `valid/` and `invalid/`
   (listed as broken folders). Call B10. Now in: plan v10, chunk 8.
+- **D186 (2026-12-09): the wave driver merges each v0.2 wave into
+  `main` once its gate passes, and removes the merged worktrees and
+  branches.** The wave driver's call under the owner's delegation of
+  this run (owner unavailable), on the owner's standing instruction for
+  it. Rejected: waiting for the owner to merge and remove, as until
+  wave 2. The owner still pushes `main` (G9). Call B11. Now in: plan
+  v14, Workflow deltas.
+- **D187 (2026-12-09): the game screen has four modes only** (playing,
+  watching, ended, reconnecting); the design's other cases (waiting,
+  game left, unreachable, loading) fold into watching or reconnecting.
+  The wave driver's call under the owner's delegation of this run
+  (owner unavailable), on wave 3's preflight (W3-a). Rejected: more
+  mode values. Call B12. Now in: plan v12, chunk 11.
+- **D188 (2026-12-09): chunk 11's game store reads the games listing
+  on each connection for the live status, and re-reads the state on
+  every firing alert.** "Stopped" is in no state document, and a hold
+  at x1 sends no speed message. The wave driver's call under the
+  owner's delegation of this run (owner unavailable); the atom
+  `entity_ui_game_store` revised at the wave sync. Rejected: a server
+  addition (the API stays as v0.1 ships it). Call B13. Now in: chunk 11;
+  `docs/` atom `entity_ui_game_store`.
+- **D189 (2026-12-09): wave 3's design calls under delegation**, each
+  the wave driver's call under the owner's delegation of this run
+  (owner unavailable), recorded in full in `ui_ux/decisions.md`: ux
+  D92–D93 (home's games message), D94 (taller top bar at wide), D95
+  (the state re-read recorded), D97 (map node words beside the button),
+  D98 (a refusal whose control left; the focus rule), D99 (segment
+  focus: a click moves it to the heading, keys stay on the map), D100
+  (a chart's head is its figcaption). Call X16. Now in:
+  [versions/v0.2/review.md](versions/v0.2/review.md) §1c.

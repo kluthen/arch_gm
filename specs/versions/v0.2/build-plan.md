@@ -1,6 +1,8 @@
 # v0.2 — Build plan
 
-Status: v13 (2026-12-09): found building chunk 12: a fifth UI test
+Status: v14 (2026-12-09): the wave driver merges each wave into `main`
+once its gate passes and removes the merged worktrees and branches
+(spec D186), in Workflow deltas. v13 (2026-12-09): found building chunk 12: a fifth UI test
 scenario, `ui-crash` (the app server crashing at 00:02 with manual
 recovery), written into chunk 12's Files and chunk 8's test scenarios;
 the harness lists five. v12 (2026-12-09): wave 3's preflight written in (c2e6d09): W3-a
@@ -184,8 +186,10 @@ in wave 2 only chunk 10 does, and it depends on 8.
   `/home/bastien/work/arch_gm-wt/v0.2-w<n>`, cut from `main` (wave 1
   once `v0.2-prep` has merged into it; G4 has cleared); chunks are `v0.2-c<id>-<slug>` in
   `/home/bastien/work/arch_gm-wt/v0.2-c<id>-<slug>`; the release gate is
-  `v0.2-rg`. Never the main checkout. The owner commits and pushes
-  `main` (G9).
+  `v0.2-rg`. Never the main checkout. The wave driver merges each wave
+  into `main` once its gate passes, then removes the merged worktrees
+  and branches (spec D186, the owner's instruction for the delegated
+  run); the owner pushes `main` (G9).
 - **Shared lists**, under the model's in-wave rule: `Makefile`'s
   targets; `.github/workflows/ci.yml`'s jobs; `.gitignore`;
   `web/package.json` and `web/package-lock.json` (only chunk 1 adds
