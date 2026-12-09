@@ -1,6 +1,7 @@
 # The game master and the playtester
 
-Status: draft v6 (2026-12-09, the sandbox outside the repository, the
+Status: draft v7 (2026-12-09, the settings' one `Edit(./**)` write
+rule: D167; `--game` after a game's end: D169); v6 (2026-12-09, the sandbox outside the repository, the
 reference in the plugin's skill, no MCP server, ending after a 1st:
 D157–D159); v5 (2026-12-09, `briefing.md` written by the launcher
 from the scenario: D149); v4 (2026-12-09, a session ended early is
@@ -103,7 +104,9 @@ Skills:
      alert or delete its rule, set the speed again;
    - on `until_reached`: set the speed again;
    - on `timeout`: wait again, or look first;
-   - on `ended`: read the result.
+   - on `ended`: read the result, naming the game (`--game <id>`): an
+     ended game is no longer the unfinished one a command finds by
+     itself (D143, D169).
 6. Note each decision, what it saw, the game time and the speed.
 7. **Never leave mid-game.** If the session has to end before the game
    does, it says so in the report; the launcher records it too.
@@ -202,7 +205,9 @@ The playtester sees what a player sees and nothing more:
   (`scenarios/`, `testdata/`, `specs/`, `docs/`, `.archgm/`, and the
   playtest's own `server/` directory by name; anything else outside by
   allowing nothing there, under `dontAsk`) and allows only the `archgm
-  game` commands and file writes in the sandbox.
+  game` commands and file writes in the sandbox (`Edit(./**)`: Claude
+  Code matches every file-writing tool against `Edit` rules, none
+  against `Write`, D167).
 - **Nothing of the repository or the account reaches the session**
   beyond what step 3 hands it: its working directory is outside the
   repository, and it loads no other setting source and no MCP server

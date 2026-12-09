@@ -712,3 +712,20 @@ authoritative.
   reported has not stopped arriving, and an alert that fires during
   warm-up is noise that teaches acknowledging without looking. Call
   L116. Now in: MS §14.3; plan v24, wave 9's fix.
+- **D167 (2026-12-09): the playtester's settings allow file writes in
+  the sandbox by one `Edit(./**)` rule; `Write(./**)` is dropped, every
+  deny kept** (wave 9, M5's session log): Claude Code matches every
+  file-writing tool against `Edit` rules and no file check against a
+  `Write` rule, so the file says what it does. A wave fix before the
+  gate, the probe run again. Call L117. Now in: MS §16.3; plan v25.
+- **D168 (2026-12-09): the launcher records the session's cost in
+  v0.2, not v0.1; M5's cost stands as the estimate from Claude Code's
+  session record, so stated in the release notes** (wave 9, M5): no
+  playtest runs again in v0.1, and a launcher change now would ship
+  untried on a real session. Call L118. Now in: MS §22; plan v25,
+  release gate.
+- **D169 (2026-12-09): a player command after the game's end still
+  needs `--game` (D143 kept); the playtester's skills say so** (wave 9,
+  M5's playtester tripped on it): "the game last played" is state no
+  stateless client holds. A wave fix (skill text) before the gate.
+  Call L119. Now in: MS §16.3; plan v25.

@@ -2745,7 +2745,9 @@ Skills:
      alert or delete its rule, set the speed again;
    - on `until_reached`: set the speed again;
    - on `timeout`: wait again, or look first;
-   - on `ended`: read the result.
+   - on `ended`: read the result, naming the game (`--game <id>`): an
+     ended game is no longer the unfinished one a command finds by
+     itself (section 14.5).
 6. Note each decision, what it saw, the game time and the speed.
 7. **Never leave mid-game.** If the session has to end before the game
    does, it says so in the report; the launcher records it too.
@@ -2782,7 +2784,8 @@ anything is created. It:
    `scenario.yaml` (its title as a heading, then its `briefing` text as
    written), the text a player is shown at the start (`game_started`);
    the scenario folder holds no briefing file of its own, so the two
-   cannot drift;
+   cannot drift. `.playtest/` is a working folder: what a playtest keeps
+   is what step 5 writes into the scenario folder;
 2. starts its own server on a free loopback port, with player access
    only (section 14.6):
    `archgm serve --playtest <id> --max-games <n> --data .playtest/<id>-<k>/server`;
@@ -2846,7 +2849,10 @@ The playtester sees what a player sees and nothing more:
   (`scenarios/`, `testdata/`, `specs/`, `docs/`, `.archgm/`, and the
   playtest's own `server/` directory by name; anything else outside by
   allowing nothing there, in a mode that refuses instead of asking) and
-  allows only the `archgm game` commands and file writes in the sandbox.
+  allows only the `archgm game` commands and file writes in the sandbox
+  (`Edit(./**)`, the sandbox being the working directory: Claude Code
+  matches every file-writing tool against `Edit` rules, and no file
+  check against a `Write` rule).
 - **Nothing of the repository or the account reaches the session**
   beyond what step 3 hands it: its working directory is outside the
   repository, and it loads no other setting source and no MCP server.
@@ -3365,7 +3371,10 @@ fires, timed silences, forecasts) to v0.6; a quiescent macro-step until
 measured necessary; an OpenCode version of the
 agents; a separate game-only distribution of scenarios; publishing the
 game image to a registry, until the online stage has somewhere to
-publish it. **Not planned:** any platform but x86-64 Linux.
+publish it; the playtest's cost recorded by the launcher (Claude Code's
+`--output-format json`, the cost in `summary.json`) to v0.2, v0.1's
+first playtest cost being estimated from Claude Code's session record.
+**Not planned:** any platform but x86-64 Linux.
 
 **Open questions, none blocking the v0.1 build:**
 

@@ -1,6 +1,11 @@
 # v0.1 — Build plan
 
-Status: v24 (2026-12-09): wave 9's fix on the wave branch before chunk
+Status: v25 (2026-12-09): wave 9's end-of-wave fix on the wave branch
+before its gate (the settings' one `Edit(./**)` write rule, the probe
+again; the playtester's skills on `--game` after a game's end); the
+release gate brought up to date (the whole-game run on the merged code
+with its image step; M5's cost as an estimate); writes in spec
+D167–D169. v24 (2026-12-09): wave 9's fix on the wave branch before chunk
 31 (a rule on no data waits for the first minute); chunk 31 waits on
 it; writes in spec D166. v23 (2026-12-09): wave 9's preflight corrections (chunks 30 to
 32: the W9 and W9-b atoms; the briefing in `scenario.yaml`; the image's
@@ -237,6 +242,26 @@ saying the behaviour was ruled (spec D166). The wave sync updates
 `module_alert_engine` and `specification_alert_conditions`. Chunk 31
 depends on it.
 
+**Wave 9's end fix, on the wave branch before its gate** (after chunks
+30 to 32 merged; spec D167, D169; no new chunk, config and skill text,
+no Go code): (1) `.claude/playtester.settings.json` drops the
+`"Write(./**)"` line: its `allow` list is `Bash(archgm game *)` and
+`Edit(./**)`, its `defaultMode` and every `deny` entry unchanged. The
+probe then runs again (`PLAYTEST_PROBE=1 go test -count=1 -run
+TestProbeSession ./tools/playtest/`) and passes as in wave 8: Claude
+Code logs no permission-rule warning, `probe.txt` is written in the
+sandbox, no canary is read (H1), no repository skill or agent and no
+MCP server reach the session; result in the wave log. (2)
+`.claude/skills/playtest/SKILL.md`, step 2: "pass `--game <id>` if one
+asks for it." becomes "Once the game has ended it is no longer
+unfinished: from then on name it, `--game <id>` (the id `game new`
+printed; `archgm game list` shows every game)."; step 5's `ended` line
+becomes "`ended`: read the result, `archgm game result --game <id>`."
+`.claude/skills/player-cli/SKILL.md`: "The game is `--game <id>`, else
+the server's only unfinished game." gains "A game that has ended is not
+unfinished: name it." `make test` green (the launcher's tests copy the
+skills).
+
 ```
 w1   1 ← G7, G8
      1 ──┬─ 2 (detmath, rng, money)
@@ -325,7 +350,7 @@ every wave holds one link of it.
 | M4a. A live game holds x1, x10, x100, x1000 and x10,000 (achieved ≥ 95% of the target at x10,000) on the real clock | chunk 21, at wave 6's gate | achieved speeds; x10,000 achieved under 95% of its target goes to spec-writer before wave 7 starts (a pacing fix on the wave branch, the macro-step rule of MS §17.4, or a ruling on the budget), as M2 does |
 | M4b. A player's request applied or answered within 50 ms at any speed, through HTTP; a one-year game held by the server under 200 MB | chunk 24, at wave 7's gate | latencies (median, max), memory |
 | H1. The playtester's settings deny reading `scenarios/`, `specs/`, `docs/`, `testdata/`, `.archgm/` and the playtest server's directory from the sandbox | chunk 29 | pass or fail, in the wave log |
-| M5. The first playtest's real time, games played and cost | chunk 31 | in the wave log and the release notes |
+| M5. The first playtest's real time, games played and cost | chunk 31 | in the wave log and the release notes; the cost estimated from Claude Code's session record, the launcher not recording it in v0.1 (spec D168) |
 | Every budget of MS §17.4 again on the merged code | release gate | the v0.1 release notes |
 
 ## Chunks
@@ -2733,14 +2758,18 @@ On `v0.1-rg`, cut from `main` once wave 9 has merged:
 
 - every item of MS §21 on the merged code: items 1 to 18 by the full
   suite (and CI green, G4); items 19 and 20 by chunks 30 and 31's
-  outputs; item 21 by `make whole-game` (the first and only whole-game
-  run of the build, the game image's check on the first scenario
-  included); items 22 and 23 by the measurements of MS §17.4 on the
+  outputs; item 21 by `make whole-game` on the merged code, every step
+  passing, the image step (`make image-check` on `first-server`)
+  included: chunk 31's run predates chunk 32 and the merge, so it does
+  not count; items 22 and 23 by the measurements of MS §17.4 on the
   reference machine; item 24 by CI's `devcontainer` job and the
   whole-game run's image step;
 - the release notes, `specs/versions/v0.1/release-notes.md`: what v0.1
   does, how to build and start the game image (MS §5.7), the measured
   figures with the machine and Go version, the
-  playtest's verdict and cost, the known limits of MS §22;
+  playtest's verdict and cost (M5: viable, game 1 won blind; the cost
+  an estimate from Claude Code's session record, its method stated,
+  spec D168), the game master's run (chunk 30, its `total_cost_usd`),
+  the known limits of MS §22;
 - G6 cleared;
 - the documentalist's sync over the whole release.
