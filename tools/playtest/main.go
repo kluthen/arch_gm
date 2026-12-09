@@ -72,8 +72,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "playtest: %v\n", err)
 		return exitFailure
 	}
-	if !scenarioFolder(o.Scenarios, o.ID) {
-		fmt.Fprintf(stderr, "playtest: %q names no scenario: scenarios/%s/ needs scenario.yaml and %s\n", o.ID, o.ID, briefingFile)
+	if _, err := briefing(o.Scenarios, o.ID); err != nil {
+		fmt.Fprintf(stderr, "playtest: %q names no scenario: %v\n", o.ID, err)
 		return exitUsage
 	}
 	o.Stdout, o.Stderr = stdout, stderr
@@ -126,15 +126,4 @@ func parseArgs(args []string, stderr io.Writer) (launchOptions, bool) {
 		return usageError("--time-limit: %v", err)
 	}
 	return launchOptions{ID: pos[0], Games: *games, TimeLimit: d}, true
-}
-
-// scenarioFolder reports whether scenarios/<id>/ holds scenario.yaml and
-// briefing.md.
-func scenarioFolder(scenarios, id string) bool {
-	for _, name := range []string{"scenario.yaml", briefingFile} {
-		if fi, err := os.Stat(filepath.Join(scenarios, id, name)); err != nil || !fi.Mode().IsRegular() {
-			return false
-		}
-	}
-	return true
 }

@@ -27,6 +27,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/content"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/scenario"
 )
 
 // The files and folders the launch reads and writes.
@@ -130,6 +131,10 @@ func skillPaths() []string {
 // already there for the id: sandbox/ holding only briefing.md, server/
 // and session/.
 func makeLayout(o launchOptions) (layout, error) {
+	text, err := briefing(o.Scenarios, o.ID)
+	if err != nil {
+		return layout{}, err
+	}
 	root := filepath.Join(o.Root, playtestRoot)
 	if err := os.MkdirAll(root, 0o755); err != nil {
 		return layout{}, err
@@ -155,7 +160,26 @@ func makeLayout(o launchOptions) (layout, error) {
 			return layout{}, err
 		}
 	}
-	return l, copyFile(filepath.Join(o.Scenarios, o.ID, briefingFile), filepath.Join(l.sandbox, briefingFile))
+	return l, os.WriteFile(filepath.Join(l.sandbox, briefingFile), []byte(text), 0o644)
+}
+
+// briefing is sandbox/briefing.md's text, from scenarios/<id>/scenario.yaml:
+// its title as a heading, then its briefing.
+func briefing(scenarios, id string) (string, error) {
+	set := registry.NewSet()
+	if err := content.Register(set); err != nil {
+		return "", err
+	}
+	path := filepath.Join(scenarios, id, "scenario.yaml")
+	sc, err := scenario.LoadFile(set, path)
+	var pathErr *fs.PathError
+	if err != nil && !errors.As(err, &pathErr) {
+		err = fmt.Errorf("%s: %w", path, err)
+	}
+	if err != nil {
+		return "", err
+	}
+	return "# " + sc.Title + "\n\n" + sc.Briefing, nil
 }
 
 // prepareSession assembles in session/ what the session is handed: the

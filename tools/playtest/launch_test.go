@@ -43,7 +43,7 @@ func writeFiles(t *testing.T, root string, files map[string]string) {
 
 // fixtureRoot is a repository root for a launch: the playtester's
 // definition, skills and settings, stand-ins, and a scenarios folder
-// holding the fixture with its briefing.
+// holding the fixture.
 func fixtureRoot(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
@@ -58,7 +58,6 @@ func fixtureRoot(t *testing.T) string {
 		".claude/skills/player-cli/SKILL.md":     "---\nname: player-cli\ndescription: the commands\n---\n",
 		".claude/skills/player-cli/reference.md": "the reference\n",
 		"scenarios/few-days/scenario.yaml":       string(scenario),
-		"scenarios/few-days/" + briefingFile:     "You run Ledgerly.\n",
 	})
 	return root
 }
@@ -120,6 +119,10 @@ func TestSmokeRun(t *testing.T) {
 	}
 	if seen["files"] != briefingFile+" " {
 		t.Errorf("the sandbox held %q at the start, want only %s", seen["files"], briefingFile)
+	}
+	const wantBriefing = "# Ten customers, one server, three days\n\nYou run Ledgerly, invoicing for small bakeries...\n"
+	if text, err := os.ReadFile(filepath.Join(dir, "sandbox", briefingFile)); err != nil || string(text) != wantBriefing {
+		t.Errorf("the sandbox's %s is %q (%v), want %q", briefingFile, text, err, wantBriefing)
 	}
 	if seen["player_only"] != "1" {
 		t.Errorf("ARCHGM_PLAYER_ONLY=%q, want 1", seen["player_only"])
@@ -266,20 +269,21 @@ func TestPrepareSession(t *testing.T) {
 }
 
 // Usage errors exit 2 before anything is created: the games outside 3 to
-// 5, a time limit that is no duration, a scenario with no folder or no
-// briefing.
+// 5, a time limit that is no duration, a scenario with no folder, no
+// scenario.yaml or one that does not load.
 //
 // @test-link [[specification_playtest_launch]]
 func TestUsageErrors(t *testing.T) {
 	root := fixtureRoot(t)
-	if err := os.Remove(filepath.Join(root, "scenarios", "few-days", briefingFile)); err != nil {
-		t.Fatal(err)
-	}
+	writeFiles(t, root, map[string]string{
+		"scenarios/broken/scenario.yaml": "format: archgm/scenario\nversion: 1\nid: broken\n",
+		"scenarios/empty/notes.md":       "no scenario here\n",
+	})
 	t.Chdir(root)
 	for _, args := range [][]string{
 		{}, {"few-days", "extra"}, {"few-days", "--games", "2"}, {"few-days", "--games", "6"},
 		{"few-days", "--time-limit", "3 hours"}, {"few-days", "--time-limit", "0s"}, {"Few_Days"},
-		{"none"}, {"few-days"}, {"--bogus", "few-days"},
+		{"none"}, {"empty"}, {"broken"}, {"--bogus", "few-days"},
 	} {
 		var stderr bytes.Buffer
 		if status := run(context.Background(), args, &stderr, &stderr); status != exitUsage {
