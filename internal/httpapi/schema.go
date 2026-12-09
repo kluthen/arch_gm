@@ -22,6 +22,7 @@ const (
 	moneySyntax     = `^-?[0-9]+\.[0-9]{2}$`
 	instantSyntax   = `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$`
 	utcOffsetSyntax = `^[+-][0-9]{2}:[0-9]{2}$`
+	leaseSyntax     = `^[0-9a-f]{32}$`
 )
 
 // The enums the schema states.
@@ -35,7 +36,7 @@ var (
 		"invalid_speed", "speed_held", "game_ended", "invalid_condition", "unknown_observable",
 		"rule_exists", "too_many_rules", "no_such_rule", "not_firing", "view_forbidden",
 		"author_only", "forbidden_origin", "too_large", "invalid_request", "playtest_limit",
-		"no_such_game", "shutting_down", "internal_error",
+		"no_such_game", "shutting_down", "internal_error", "no_such_lease",
 	}
 )
 
@@ -66,6 +67,7 @@ var docs = map[string]string{
 	"httpapi.GameEntry.time":             "The tick's instant.",
 	"httpapi.GameEntry.outcome":          "won or lost; null until the game ends.",
 	"httpapi.GameEntry.reason":           "Why the game ended; null until it ends.",
+	"httpapi.GameEntry.leased":           "Whether a lease holds the game: it was joined with a lease that has neither expired nor been ended by a leave.",
 	"httpapi.ScenarioRef.id":             "The scenario's id.",
 	"httpapi.ScenarioRef.title":          "The scenario's title.",
 	"httpapi.GameStatus.api":             "The API's version.",
@@ -74,6 +76,7 @@ var docs = map[string]string{
 	"httpapi.GameStatus.tick":            "The tick the game is at.",
 	"httpapi.GameStatus.time":            "The tick's instant.",
 	"httpapi.GameStatus.speed":           "The game's speed.",
+	"httpapi.GameStatus.lease":           "The lease a join with a lease started, to open the game's stream with (?lease=); absent otherwise.",
 	"httpapi.Speed.target":               "The speed asked: 1, 10, 100, 1000, 10000 or max.",
 	"httpapi.Speed.achieved":             "The speed achieved, in game seconds per real second.",
 	"httpapi.WaitDocument.api":           "The API's version.",
@@ -270,6 +273,7 @@ var docs = map[string]string{
 	"httpapi.actBody.params":               "Its parameters by name; none when left out.",
 	"httpapi.alertBody.rule":               "The new rule's id.",
 	"httpapi.alertBody.condition":          "Its condition.",
+	"httpapi.joinBody.lease":               "true to start a lease: the server leaves the game once no stream has held it for 30 seconds. A join without it, or with false, has no lease.",
 }
 
 func apiConst() []any { return []any{"type", "integer", "const", API} }
@@ -296,6 +300,7 @@ var overrides = map[string][]any{
 	"httpapi.GameStatus.status":         oneOfStrings(statuses),
 	"httpapi.GameStatus.tick":           tick(),
 	"httpapi.GameStatus.time":           instant(),
+	"httpapi.GameStatus.lease":          {"type", "string", "pattern", leaseSyntax},
 	"httpapi.Speed.target":              oneOfStrings(speedTargets),
 	"httpapi.WaitDocument.api":          apiConst(),
 	"httpapi.WaitDocument.reason":       oneOfStrings([]string{"alert", "ended", "until_reached", "stopped", "timeout"}),
@@ -384,6 +389,7 @@ var overrides = map[string][]any{
 	"httpapi.createBody.save":              {"$ref", "save-v1.schema.json"},
 	"httpapi.speedBody.speed":              {"type", []string{"integer", "string"}, "enum", []any{1, 10, 100, 1000, 10000, "max"}},
 	"httpapi.speedBody.until":              {"type", "string", "anyOf", []any{newObj("format", "date-time"), newObj("const", "month-end")}},
+	"httpapi.joinBody.lease":               {"type", "boolean"},
 }
 
 // optional are the request bodies' fields a client may leave out, whose
@@ -394,6 +400,7 @@ var optional = map[string]bool{
 	"httpapi.createBody.save":              true,
 	"httpapi.speedBody.until":              true,
 	"httpapi.actBody.params":               true,
+	"httpapi.joinBody.lease":               true,
 }
 
 // document is a def of the schema: a response document or a request body.
@@ -430,6 +437,7 @@ var requests = []document{
 	{"speed_request", reflect.TypeFor[speedBody](), "PUT /v1/games/{id}/speed's body.", nil},
 	{"action_request", reflect.TypeFor[actBody](), "POST /v1/games/{id}/actions's body.", nil},
 	{"alert_request", reflect.TypeFor[alertBody](), "POST /v1/games/{id}/alerts's body.", nil},
+	{"join_request", reflect.TypeFor[joinBody](), "POST /v1/games/{id}/join's body, which a join may leave out.", nil},
 }
 
 // Schema is the HTTP API's JSON Schema (draft 2020-12), generated from the

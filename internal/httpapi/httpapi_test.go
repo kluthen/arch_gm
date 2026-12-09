@@ -283,7 +283,7 @@ func TestRoutesAnswerTheirDocuments(t *testing.T) {
 	games := list["games"].([]any)
 	g := games[0].(map[string]any)
 	if list["api"] != float64(1) || len(games) != 1 || g["id"] != id || g["status"] != "stopped" || g["tick"] != float64(0) ||
-		g["time"] != "2027-01-04T00:00:00Z" || g["outcome"] != nil || g["reason"] != nil || len(g) != 7 {
+		g["time"] != "2027-01-04T00:00:00Z" || g["outcome"] != nil || g["reason"] != nil || g["leased"] != false || len(g) != 8 {
 		t.Fatalf("the listing: %v", list)
 	}
 	if sc := g["scenario"].(map[string]any); sc["id"] != "few-days" || sc["title"] != "Ten customers, one server, three days" {
