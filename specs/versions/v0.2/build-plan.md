@@ -1059,7 +1059,7 @@ Record: 2558e28, merge 1c13cd9. Differs: a box's and a segment's words, gauges a
 
 ### Chunk 13 — Box details and actions
 
-Status: in progress
+Status: merged (w3, 886b731)
 Wave: 3
 Depends on: 6, 9, 11
 Architecture capture: none (W3-a).
@@ -1095,6 +1095,8 @@ Architecture capture: none (W3-a).
     prices; restart sends on one click;
   - a refused action shows its words and is not resent.
 - Verification: chunk checks; the parity spec on Firefox too.
+
+Record: 791acc8, merge 886b731. Differs: the alert slot in the resize dialog shows the raw condition, its words left to chunk 15's `condition.ts`; a refusal whose control the re-read listing removed shows under the Actions head, to ux-writer; `postAction` in the client, the listing re-read on action notices in the game store, and `dialog:modal { margin: auto }` in `styles.css` (also fixing home's Delete dialog), outside the Files line (wave log).
 
 ### Chunk 14 — Costs, customers and cash
 

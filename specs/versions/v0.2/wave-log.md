@@ -686,3 +686,18 @@ and merged branches removed.
   - Figures: 2 agents, 287 tool calls, 51.7M tokens in / 239k out, max
     context 348k (over 300k: two E2E browsers, five components), $23.23.
 - **Chunk 14 dispatched** (κ = 2, beside 13).
+- **Plan v13 (spec-writer, f3582b1):** `ui-crash` written into chunks 8
+  and 12.
+- **Chunk 13 merged** (coding-leader, 791acc8 rebased on chunk 12, merge
+  886b731): every Done when holds (parity.spec and act.spec, 20 passed on
+  Chromium and Firefox; 289 web tests); the selection contract applied.
+  Outside its Files line: `postAction`, the listing re-read on action
+  notices, `dialog:modal { margin: auto }` (also fixes home's Delete
+  dialog). Deviations:
+  - the resize dialog's alert slot shows the raw condition: its words are
+    chunk 15's `condition.ts` (carried into chunk 15's brief, with chunk
+    11's held explanation);
+  - a refusal whose control the re-read listing removed shows under the
+    Actions head: to ux-writer (added to the map pass).
+  - Figures: 2 agents, 189 tool calls, 31.0M tokens in / 150k out, max
+    context 260k, $16.19.
