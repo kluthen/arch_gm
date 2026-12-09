@@ -7,7 +7,8 @@ priority: 2
 human_name: The player's advice names no scenario
 parents:
   - [[req_generated_references]]
-dependents: []
+dependents:
+  - [[specification_generated_references_layout]]
 version: 0.1
 tags: [v0.1, authoring, references, playtest]
 ---
