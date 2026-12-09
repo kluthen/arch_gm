@@ -915,7 +915,7 @@ Architecture capture: none; builds on W2-a (244fa17):
 
 ### Chunk 11 — The game screen's frame, the speed and the modes
 
-Status: in progress
+Status: merged (w3, 04fbe98)
 Wave: 3
 Depends on: 6, 7, 8, 9, 10
 Architecture capture: W3-a: the game screen's regions and the
@@ -991,9 +991,11 @@ sets them.
 - Split rule: 11a the top bar, clock and speed control; 11b the banners,
   the rail frame, the modes, leaving and watching.
 
+Record: 3d638d5 (11a), 6e38156 (11b), merge 04fbe98. Differs: the store reads the games listing for the live status ("stopped" is in no state document), against `entity_ui_game_store`'s "frames and speed messages only", for the wave sync; the store re-reads the state on each firing alert (no speed message for a hold at x1), and the clock overflows `--topbar-h` at 1920 px in the default display, both to ux-writer (wave log).
+
 ### Chunk 12 — The map and the notices strip
 
-Status: planned
+Status: in progress
 Wave: 3
 Depends on: 6, 9, 11
 Architecture capture: none (W3-a).
@@ -1048,7 +1050,7 @@ Architecture capture: none (W3-a).
 
 ### Chunk 13 — Box details and actions
 
-Status: planned
+Status: in progress
 Wave: 3
 Depends on: 6, 9, 11
 Architecture capture: none (W3-a).

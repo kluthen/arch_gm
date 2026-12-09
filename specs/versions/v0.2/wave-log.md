@@ -645,3 +645,21 @@ and merged branches removed.
   reconnection the listings' status watch re-took the page down on the
   games listing's stale failure (now reacts only to a fresh failure).
   Lint clean; 8/8 unit; `home.spec.ts` 17/17 on Chromium.
+- **Chunk 11 merged** (coding-leader, 3d638d5 11a, 6e38156 11b, merge
+  04fbe98): every Done when holds (speed.spec, lease-watch.spec with one
+  `lease_expired` line, connection.spec, the top bar's fit at 1280×720
+  both modes, the drawers with axe and CSP); 248 web tests. Deviations:
+  - the store reads the games listing for the live status ("stopped" is
+    in no state document): against `entity_ui_game_store`, accepted by
+    the driver (delegated), for the wave sync to revise the atom;
+  - the store re-reads the state on each firing alert (no speed message
+    for a hold at x1), not in the design's Stream to Screen: to ux-writer;
+  - the clock is 54.6 px against `--topbar-h` 52 px at 1920 px and over
+    in the default display: to ux-writer (the fit test keeps 1280×720);
+  - `no_such_lease` while another client plays falls back to watching;
+    the held explanation shows the raw condition (its words are chunk
+    15's); the move to the result at a live end is chunk 16's.
+  - Figures: 2 agents, 282 tool calls, 57.5M tokens in / 300k out, max
+    context 365k (over 300k: the two-half chunk ran in one owner with
+    three E2E specs and a proxy harness), $27.20.
+- **Chunks 12 and 13 dispatched** (κ = 2); 14 follows the first to merge.
