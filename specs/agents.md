@@ -1,6 +1,7 @@
 # The game master and the playtester
 
-Status: draft v3 (2026-12-08, launcher in Go with a time limit: D63).
+Status: draft v4 (2026-12-09, a session ended early is inconclusive:
+D145); v3 (2026-12-08, launcher in Go with a time limit: D63).
 Feeds the master spec §16;
 the master spec is authoritative.
 
@@ -146,9 +147,12 @@ the saves and live logs ([quality.md](quality.md) §1). From it:
   notes C35): a scenario must be solvable, not solved perfectly on the
   first try. The first game, played blind, is reported separately.
   **Not viable** when every allowed game was played to its end and
-  lost. **Inconclusive** when no game was won and the time limit cut the
-  playtest before the games ran out: a game cut short is neither won nor
-  lost, and the playtest is run again with more time.
+  lost. **Inconclusive** otherwise: no game was won and the games did
+  not run out, because the time limit cut the playtest or the session
+  ended before they did (D145). A game cut short is neither won nor
+  lost. The summary says which: a playtest cut by the limit is run again
+  with more time; one whose session ended early is read in its report
+  first.
 - **A dodged event is flagged:** one that fired without effect in a game
   after the first (the player, knowing it was coming, restarted or
   resized the box just before it).

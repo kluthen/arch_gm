@@ -598,3 +598,17 @@ authoritative.
   only; `make golden` re-records both sets, `make whole-game` nothing;
   the whole-game set's layout (`<id>/`, `<id>-solution/`). Call L94. Now
   in: MS §12.3, §15.3, §17.2; plan v18, chunk 31.
+- **D143 (2026-12-09): wave 7's captures confirmed on two spec points:**
+  a player command with no `--game` and no `ARCHGM_GAME` finds the game
+  by a prior `GET /v1/games` (W7-b); the server's own codes are
+  `no_such_game` 404, `shutting_down` 503, `internal_error` 500 (W7-a).
+  Call L95. Now in: MS §14.5, §14.6; plan v19, chunks 24, 25.
+- **D144 (2026-12-09): `PUT speed` `max` with `until` at or before the
+  game's time is refused `invalid_params`, path `until` (as built);
+  `author run`'s `time=` keeps `invalid_condition`; no code change**:
+  each follows its own family (a parameter, a stop condition). Call L96.
+  Now in: MS §14.2, §14.5; plan v19, chunk 24.
+- **D145 (2026-12-09): no win, nothing cut by the limit, the session
+  ended before the games ran out: the verdict is `inconclusive`** (W7-c's
+  call): an unfinished game is neither won nor lost; the summary tells
+  the two cases apart. Call L97. Now in: MS §16.3; plan v19, chunk 26.

@@ -21,7 +21,11 @@ described (section 13.2) and the validation report's schema in
 `archgm schema` (section 14.5); at wave 6's preflight, the live stream
 built in `stream` (section 14.7), `author run`'s view, the command
 line's durations and a refused stop condition (sections 14.5, 14.8),
-and an author command's snapshot (section 15.4).
+and an author command's snapshot (section 15.4); at wave 7's
+preflight, the server's own error codes (section 14.6), a player
+command's game found by a prior listing and an `until` bound at or
+before the game's time (sections 14.2, 14.5), and a playtest whose
+session ended early (section 16.3).
 This document is
 the authoritative v0.1 specification; the topic drafts it was built from
 feed it and no longer override it. Companions: the
@@ -1882,6 +1886,9 @@ saves present.
   it (section 14.3).
 - A speed change on a game that is not running is refused
   (`not_joined`, `game_ended`).
+- `max` with an `until` instant at or before the game's time is
+  refused (`invalid_params`, path `until`): a run until always runs at
+  least one tick. `month-end` is always after it.
 - **Speed is not game state.** It is not in the save or the state hash,
   and it never changes what a given action log produces
   (section 6.7).
@@ -2068,16 +2075,26 @@ archgm game ledger   [--since <tick>]
 archgm game result
 ```
 
-- **Each command is one HTTP request;** the CLI holds no game state and
-  writes no file.
+- **Each command is one HTTP request,** preceded by one `GET /v1/games`
+  when the CLI has to find the game itself (below); the CLI holds no
+  game state and writes no file.
 - `game new` without a scenario id is for a playtest server, which has
   only one scenario.
 - **The server** is `--server <url>`, else `ARCHGM_SERVER`, else
   `http://127.0.0.1:8765`. **The game** is `--game <id>`, else
-  `ARCHGM_GAME`, else the server's only unfinished game.
+  `ARCHGM_GAME`, else the server's only unfinished game (`stopped` or
+  `running`), read from the games listing; with none, or more than one,
+  the command is a usage error (exit status 2) naming the unfinished
+  games, and sends nothing else.
+- `game speed max --until` an instant at or before the game's time is
+  refused `invalid_params`, path `until`, as `PUT speed` refuses it
+  (section 14.2); `author run`'s `time=` refuses the same instant
+  `invalid_condition`, as it refuses any stop condition (section 14.8).
 - Under `ARCHGM_PLAYER_ONLY=1` the CLI refuses `--server` (the address
-  comes from `ARCHGM_SERVER`, set by the playtest launcher), the
-  omniscient view, and every author and headless command but `version`.
+  comes from `ARCHGM_SERVER`, set by the playtest launcher, and without
+  it the command is refused rather than sent to the default address),
+  the omniscient view, and every author and headless command but
+  `version`; these refusals are `forbidden_for_player`.
 
 #### Author commands: stepping a save file
 
@@ -2175,6 +2192,13 @@ missed or read twice), each entry with its `tick` and `time`; the
 alert rules are `alerts`, one entry per rule with its alert's state.
 `history` is `{api, observable, unit, samples}`. `DELETE /v1/games/{id}`
 returns `{api, id}` (section 14.2).
+
+**Refusals** are the session's error documents (section 14.1), with an
+HTTP status set by their code. The server adds three codes of its own:
+`no_such_game` (404), a game id it does not hold, or a deleted one;
+`shutting_down` (503), a request reaching a game after the server's
+shutdown began; and `internal_error` (500), a failure that is no
+refusal, which the server also logs.
 
 #### Local only, and guarded
 
@@ -2699,9 +2723,11 @@ the saves and live logs (section 17.1). From it:
 - **Viable** when a game is won, in any of the allowed games: a scenario must be solvable, not solved perfectly on the
   first try. The first game, played blind, is reported separately.
   **Not viable** when every allowed game was played to its end and
-  lost. **Inconclusive** when no game was won and the time limit cut the
-  playtest before the games ran out: a game cut short is neither won nor
-  lost, and the playtest is run again with more time.
+  lost. **Inconclusive** otherwise: no game was won and the games did
+  not run out, because the time limit cut the playtest or the session
+  ended before they did. A game cut short is neither won nor lost. The
+  summary says which: a playtest cut by the limit is run again with more
+  time; one whose session ended early is read in its report first.
 - **A dodged event is flagged:** one that fired without effect in a game
   after the first (the player, knowing it was coming, restarted or
   resized the box just before it).

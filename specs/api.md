@@ -1,6 +1,8 @@
 # Engine API, CLI, HTTP and the state stream
 
-Status: draft v9 (2026-12-08, money stop conditions judged after a cash
+Status: draft v10 (2026-12-09, a player command's game found by a prior
+listing; the server's own error codes; `until` at or before the game's
+time refused: D143, D144); v9 (2026-12-08, money stop conditions judged after a cash
 batch too; the list documents; deleting a game; wave 6's live and
 stream calls: D137–D141); v8 (stop conditions checked in a view by the
 session, judged at each minute's end and level-triggered; the author
@@ -119,6 +121,9 @@ owns its session; every request on a game is serialised through it.
   hold it (§3; D139).
 - A speed change on a game that is not running is refused
   (`not_joined`, `game_ended`).
+- `max` with an `until` instant at or before the game's time is
+  refused (`invalid_params`, path `until`): a run until always runs at
+  least one tick. `month-end` is always after it (D144).
 - **Speed is not game state.** It is not in the save or the state hash,
   and it never changes what a given action log produces
   ([engine.md](engine.md) §7).
@@ -306,16 +311,26 @@ archgm game ledger   [--since <tick>]
 archgm game result
 ```
 
-- **Each command is one HTTP request;** the CLI holds no game state and
-  writes no file.
+- **Each command is one HTTP request,** preceded by one `GET /v1/games`
+  when the CLI has to find the game itself (below; D143); the CLI holds
+  no game state and writes no file.
 - `game new` without a scenario id is for a playtest server, which has
   only one scenario.
 - **The server** is `--server <url>`, else `ARCHGM_SERVER`, else
   `http://127.0.0.1:8765`. **The game** is `--game <id>`, else
-  `ARCHGM_GAME`, else the server's only unfinished game.
+  `ARCHGM_GAME`, else the server's only unfinished game (`stopped` or
+  `running`), read from the games listing; with none, or more than one,
+  the command is a usage error (exit status 2) naming the unfinished
+  games, and sends nothing else.
+- `game speed max --until` an instant at or before the game's time is
+  refused `invalid_params`, path `until`, as `PUT speed` refuses it;
+  `author run`'s `time=` refuses the same instant `invalid_condition`,
+  as it refuses any stop condition (D144).
 - Under `ARCHGM_PLAYER_ONLY=1` the CLI refuses `--server` (the address
-  comes from `ARCHGM_SERVER`, set by the playtest launcher), the
-  omniscient view, and every author and headless command but `version`.
+  comes from `ARCHGM_SERVER`, set by the playtest launcher, and without
+  it the command is refused rather than sent to the default address),
+  the omniscient view, and every author and headless command but
+  `version`; these refusals are `forbidden_for_player`.
 
 ### Author commands: stepping a save file — D45
 
@@ -408,6 +423,13 @@ status, its stream subscribers closed without `end`, its save, snapshot
 and live log removed, nothing written; a playtest server refuses it
 (`playtest_limit`); the id is not given again while the server runs
 (D140).
+
+**Refusals** are the session's error documents, with an HTTP status set
+by their code. The server adds three codes of its own (D143):
+`no_such_game` (404), a game id it does not hold, or a deleted one;
+`shutting_down` (503), a request reaching a game after the server's
+shutdown began; and `internal_error` (500), a failure that is no
+refusal, which the server also logs.
 
 ### Local only, and guarded — D46, D76
 

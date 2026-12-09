@@ -1,6 +1,10 @@
 # v0.1 — Build plan
 
-Status: v18 (2026-12-08): wave 6's records carried forward: the list
+Status: v19 (2026-12-09): wave 7's preflight corrections (chunks 24
+to 26: the W7-a to W7-c atoms and revisions; the D76 revisions dropped
+as applied; the server's own codes; a player command's prior listing;
+the `until` bound at or before the game's time; a session ended early
+is inconclusive); writes in spec D143–D145. v18 (2026-12-08): wave 6's records carried forward: the list
 routes' documents and `DELETE /v1/games/{id}` (a `live` deletion) in
 chunk 24, which builds on chunk 21's `live` API as merged, and brings
 the author commands' list `--json` to the routes' documents; money stop
@@ -2015,9 +2019,9 @@ Architecture capture: none.
 Status: planned
 Wave: 7
 Depends on: 20, 21
-Architecture capture: W7-a: the HTTP API (§14.6's routes, bodies,
-error codes and statuses) with its guards and limits, which the client
-(chunk 25) and v0.2's UI build on.
+Architecture capture: W7-a (`api_http_server`): the HTTP API (§14.6's
+routes, bodies, error codes and statuses) with its guards and limits,
+which the client (chunk 25) and v0.2's UI build on.
 
 - Goal: `archgm serve` holds the live games behind a guarded local
   HTTP API with a server-sent-events stream.
@@ -2062,9 +2066,14 @@ error codes and statuses) with its guards and limits, which the client
   the end of its batch, closes its observers without `end`, removes it
   from the listing and removes its save, snapshot and live log, writing
   nothing; the id is not given again while the server runs; `{api,
-  id}`; `playtest_limit` on a playtest server. The code and status for
-  an unknown game id are W7-a's. A stream's `cadence` under 1 s is
-  refused (spec D141). Out: the player client (chunk 25).
+  id}`; `playtest_limit` on a playtest server. A stream's `cadence`
+  under 1 s is refused (spec D141). From wave 7's preflight (spec D143,
+  D144): the error statuses by code as W7-a gives them, with the
+  server's own `no_such_game` (404), `shutting_down` (503) and
+  `internal_error` (500, logged); `PUT speed` passes `live`'s refusal
+  of `max` with an `until` at or before the game's time
+  (`invalid_params`, path `until`, `internal/live/game.go`) through
+  unchanged. Out: the player client (chunk 25).
 - Files: `internal/httpapi/server.go`, `internal/httpapi/routes.go`,
   `internal/httpapi/guards.go`, `internal/httpapi/limits.go`,
   `internal/httpapi/sse.go`, `internal/httpapi/httpapi_test.go`,
@@ -2084,13 +2093,21 @@ error codes and statuses) with its guards and limits, which the client
   `req_access_model`, `rule_actor_follows_from_how_started`,
   `rule_omniscient_view_author_only`, `rule_saves_author_only`,
   `rule_author_mode_server`, `rule_playtest_mode_server`,
-  `rule_denials_visible_but_blocked`, `api_session`.
-- Revisions: `rule_host_and_origin_checked` and
-  `rule_server_loopback_by_default` (the public address, the server
-  inside a container; spec D76), unless the ingestion has updated them
-  first; `req_http_api` (the games listing's fields; spec D112) and
-  `req_state_stream` (a reconnection starts afresh; spec D113), unless
-  the sync has updated them first.
+  `rule_denials_visible_but_blocked`, `api_session`, `api_http_server`,
+  `module_live_driver`, `specification_server_data_directory`,
+  `api_author_commands`, `req_state_stream`, `rule_stream_cadence`,
+  `rule_api_errors_have_stable_codes`, `rule_run_until_bound`.
+- Revisions: `req_http_api` (the games listing's fields, spec D112;
+  the list documents and `{api, id}` on delete, spec D138);
+  `req_state_stream` (a reconnection starts afresh; spec D113);
+  `module_live_driver` and `specification_server_data_directory`
+  (`Driver.Delete` removes the game and its three files; spec D140);
+  `rule_stream_cadence` (a cadence under 1 s refused; spec D141);
+  `api_author_commands` (the list commands' `--json` documents; spec
+  D138); `rule_api_errors_have_stable_codes` (`no_such_game`,
+  `shutting_down`, `internal_error`; spec D143); `rule_run_until_bound`
+  (an `until` at or before the game's time refused `invalid_params`;
+  spec D144); each unless the sync has updated it first.
 - Done when:
   - a foreign `Host` or `Origin`, a file path as scenario, an author
     operation without `--author` and any author operation in playtest
@@ -2113,7 +2130,10 @@ error codes and statuses) with its guards and limits, which the client
     returned `tick` repeats no entry;
   - `DELETE` of a running game closes its stream, removes its three
     files and its listing entry, and a game created next gets a new
-    id; on a playtest server it is refused `playtest_limit`;
+    id; on a playtest server it is refused `playtest_limit`; any
+    route on the deleted id is then refused `no_such_game` (404);
+  - `PUT speed` `{speed: "max", until}` with `until` at the game's
+    time is refused `invalid_params`, path `until`;
   - under `ARCHGM_PLAYER_ONLY=1`, `archgm serve` is refused with
     `forbidden_for_player` (chunk 22's guard, by its class).
 - Verification: chunk checks; M4b at the wave gate.
@@ -2126,13 +2146,14 @@ error codes and statuses) with its guards and limits, which the client
 Status: planned
 Wave: 7
 Depends on: 22, 24
-Architecture capture: W7-b: the client's resolution of the server
-(`--server`, `ARCHGM_SERVER`, the default) and of the game (`--game`,
-`ARCHGM_GAME`, the only unfinished game), and the player-only mode on
-the client side.
+Architecture capture: W7-b (`api_player_client`): the client's
+resolution of the server (`--server`, `ARCHGM_SERVER`, the default) and
+of the game (`--game`, `ARCHGM_GAME`, the only unfinished game), and
+the player-only mode on the client side.
 
 - Goal: a player, human or agent, plays live through `archgm game`, one
-  HTTP request per command; the live path and the author path give the
+  HTTP request per command (and one `GET /v1/games` first when it must
+  find the game, spec D143); the live path and the author path give the
   same game.
 - Scope: in: `internal/client`; `archgm game new|list|join|leave|speed|wait|state|actions|act|alert|history|notices|ledger|result`
   with readable text and `--json`, times in UTC and the segments' local
@@ -2162,10 +2183,19 @@ the client side.
   [14.4](master-spec.md#144-the-blocking-wait),
   [13.1](master-spec.md#131-views); items 8, 12, 14, 16.
 - Atoms: `vision_arch_gm`, `req_player_cli`, `rule_player_only_mode`,
-  `req_engine_api`, `rule_denials_visible_but_blocked`.
-- Revisions: none.
+  `req_engine_api`, `rule_denials_visible_but_blocked`,
+  `api_player_client`, `rule_run_stop_conditions`,
+  `specification_author_stop_conditions`, `req_blocking_wait`.
+- Revisions: `rule_run_stop_conditions` and
+  `specification_author_stop_conditions` (money conditions also judged
+  after each tick with a cash batch; spec D137), unless the sync has
+  updated them first; `req_player_cli` (one `GET /v1/games` before the
+  command's request when the game is not named; spec D143).
 - Done when:
   - every player command works against a server and writes no file;
+    with no `--game` and no `ARCHGM_GAME`, one unfinished game is
+    found by one listing, and none or two exit 2 naming them with no
+    other request sent;
   - the two-day end-to-end test gives identical saves and matching
     streams;
   - under `ARCHGM_PLAYER_ONLY=1` the client refuses `--server` and the
@@ -2182,7 +2212,8 @@ the client side.
 Status: planned
 Wave: 7
 Depends on: 18, 21, 24
-Architecture capture: W7-c: `summary.json`'s document and the
+Architecture capture: W7-c (`entity_playtest_summary`,
+`specification_playtest_launch`): `summary.json`'s document and the
 launcher's layout (`.playtest/<id>-<k>/sandbox`, `server/`), and the
 Claude Code invocation it uses: how the session, working in
 `sandbox/`, gets the playtester definition, its skills and its
@@ -2230,12 +2261,18 @@ settings file. Uses W7-a's `serve --playtest` flags.
 - Atoms: `vision_arch_gm`, `req_playtest`, `req_playtest_launcher`,
   `rule_playtest_summary_from_saves`, `rule_playtest_verdict`,
   `rule_dodged_event_flagged`, `rule_reference_solution_choice`,
-  `rule_live_log_beside_save`.
-- Revisions: none.
+  `rule_live_log_beside_save`, `entity_playtest_summary`,
+  `specification_playtest_launch`, `specification_server_data_directory`,
+  `rule_playtester_plays_blind`, `rule_playtest_mode_server`.
+- Revisions: `rule_playtest_verdict` (inconclusive also when the
+  session ended before the games ran out; spec D145), unless the sync
+  has updated it first.
 - Done when, on hand-written saves and live logs:
   - a win in any game gives viable, the first game reported apart;
   - every game played out and lost gives not viable; no win with a game
-    cut by the limit gives inconclusive;
+    cut by the limit gives inconclusive; no win, the session ended
+    before the time limit with games left unplayed or unfinished, gives
+    inconclusive too, with `cut_by_limit` false (spec D145);
   - an event that fired without effect after the first game is flagged
     as dodged, and the reference solution is the first win without a
     dodge, else the first win, flagged;
