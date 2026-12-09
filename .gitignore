@@ -13,3 +13,6 @@ docs/.atd_audit.db
 # the UI's dependencies and its build output, embedded under the webui tag
 web/node_modules/
 internal/webui/dist/
+# the browser tests' results and report
+web/test-results/
+web/playwright-report/

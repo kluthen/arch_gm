@@ -2,7 +2,8 @@
 # make check-env holds it to the pinned toolchain and target. No job is
 # gated on wall-clock speed. Actions are pinned by commit. The Go jobs run
 # the Go half of make lint and make test; the web job runs the UI's half,
-# on the pushes that touch it (v0.2 MS §12).
+# and the e2e job the browser tests on Chromium, on the pushes that touch
+# the UI (v0.2 MS §12).
 name: ci
 
 on:
@@ -143,3 +144,56 @@ jobs:
         run: make lint-web
       - if: steps.inputs.outputs.changed == 'true'
         run: make test-web
+
+  # The browser tests (v0.2 MS §12) on Chromium, against archgm built with
+  # the UI; Firefox is added by hand, at the wave gate and in the
+  # whole-game checks.
+  e2e:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Runs on the same pushes as the web job, and on those touching the
+      # test scenarios. A new branch, or a base CI cannot find, counts as
+      # changed.
+      - id: inputs
+        env:
+          EVENT: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then base=$PR_BASE; else base=$PUSH_BEFORE; fi
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            changed=true
+          elif git diff --quiet "$base" HEAD -- web schema internal/httpapi internal/live internal/view internal/stream internal/session internal/webui ui_ux/ui_common.css testdata/scenarios/ui .node-version Makefile tools/check-env.sh; then
+            changed=false
+          else
+            changed=true
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+      - if: steps.inputs.outputs.changed == 'true'
+        id: toolchain
+        run: echo "version=$(sed -n 's/^toolchain go//p' go.mod)" >> "$GITHUB_OUTPUT"
+      - if: steps.inputs.outputs.changed == 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ steps.toolchain.outputs.version }}
+          cache-dependency-path: go.mod
+      - if: steps.inputs.outputs.changed == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - if: steps.inputs.outputs.changed == 'true'
+        run: npm install --global --ignore-scripts --no-audit --no-fund "npm@$(node -p 'require("./web/package.json").engines.npm')"
+      - if: steps.inputs.outputs.changed == 'true'
+        run: make web-deps
+      # Playwright's Chromium at the version web/package.json pins, with
+      # the system libraries it needs.
+      - if: steps.inputs.outputs.changed == 'true'
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+      - if: steps.inputs.outputs.changed == 'true'
+        run: make e2e E2E_BROWSERS=chromium
