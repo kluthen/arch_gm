@@ -1,0 +1,297 @@
+// The map and the notices strip (screens/game, Map; Notices Strip;
+// flows/act-on-a-box, Selecting a Box; Deselecting; motion.md, Decorative
+// Dots; Reduced Motion), against a real archgm serve: the architecture
+// drawn along the journey, selection by pointer and keyboard, a crashed
+// box showing "no data" and no down state, the player's restart in
+// progress, the dots at a fixed tempo whatever the game's speed and still
+// under reduced motion, and the notices worded by the UI. Each screen is
+// scanned with axe; the fixtures fail any test whose page reports a
+// Content-Security-Policy violation.
+// @test-link [[rule_map_laid_out_from_architecture]]
+// @test-link [[rule_dots_decorative_until_monitored]]
+// @test-link [[rule_no_data_never_looks_like_zero]]
+// @test-link [[rule_absent_data_is_data]]
+// @test-link [[rule_ui_reads_player_view_only]]
+// @test-link [[rule_alerts_and_notices_never_look_alike]]
+// @test-link [[ui_game_screen_regions]]
+import type { Locator, Page } from "@playwright/test";
+import { expect, expectAccessible, test } from "./fixtures";
+
+test.use({ viewport: { width: 1440, height: 900 } });
+
+/** Starts a game of the scenario from its briefing: created and joined with a lease. */
+async function start(page: Page, scenario: string): Promise<void> {
+  await page.goto(`/scenarios/${scenario}`);
+  await page.getByRole("button", { name: "Start the game" }).click();
+  await expect(page).toHaveURL(new RegExp(`/games/${scenario}-1$`));
+  await expect(page.getByRole("button", { name: "Leave game" })).toBeVisible();
+}
+
+const map = (page: Page) => page.getByRole("group", { name: "Map" });
+const box = (page: Page, label: string) =>
+  map(page).locator(`.map-box-hit[aria-label^="${label},"]`);
+/** A box's drawing: its button, and over it its words, gauges and progress. */
+const drawn = (page: Page, id: string) => map(page).locator(`g[data-box="${id}"]`);
+const segment = (page: Page) => map(page).locator(".map-segment-hit");
+const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true });
+const option = (page: Page, name: string) =>
+  page.getByRole("group", { name: "Speed" }).getByRole("button", { name, exact: true });
+
+async function scan(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
+  await expectAccessible(page);
+}
+
+async function left(l: Locator): Promise<number> {
+  const b = await l.boundingBox();
+  if (b === null) throw new Error("not drawn");
+  return b.x;
+}
+
+/** The first dot's distance along its line, in the drawing's units, modulo the dots' spacing. */
+async function dotPhase(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const line = document.querySelector<SVGPathElement>(".map-line");
+    const dot = document.querySelector<SVGCircleElement>(".map-dot");
+    if (line === null || dot === null) throw new Error("no line or dot");
+    const start = /^M(\S+) (\S+)/.exec(line.getAttribute("d") ?? "");
+    const x0 = Number(start?.[1]);
+    const gap = Number.parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue("--flow-dot-gap"),
+    );
+    return (Number(dot.getAttribute("cx")) - x0) % gap;
+  });
+}
+
+/** How far the dots travel in a real interval, in the drawing's units. */
+async function travel(page: Page, ms: number): Promise<number> {
+  const a = await dotPhase(page);
+  await page.waitForTimeout(ms);
+  const b = await dotPhase(page);
+  return (b - a + 28) % 28;
+}
+
+test.describe("the map", () => {
+  test("draws the architecture along the journey, and selects a box by pointer and keyboard", async ({
+    page,
+  }) => {
+    await start(page, "ui-quiet");
+    const app = box(page, "App server");
+    const db = box(page, "Database");
+    // No data until the first minute is sampled.
+    await expect(drawn(page, "app").locator(".gauge").first()).toHaveAttribute(
+      "data-state",
+      "nodata",
+    );
+    await option(page, "x100").click();
+    await expect(drawn(page, "app").locator(".gauge").first()).not.toHaveAttribute(
+      "data-state",
+      "nodata",
+    );
+    await option(page, "x1").click();
+    await expect(segment(page)).toHaveAttribute(
+      "aria-label",
+      /^Bakeries, customers, 10 customers, local time \d\d:\d\d\. Opens the Customers tab\.$/,
+    );
+    await expect(app).toHaveAttribute(
+      "aria-label",
+      /^App server, server, size vm-1, 1 vCPU, 2 GB\. CPU \d+%, range \d+ to \d+%\. MEM \d+%, range \d+ to \d+%\. No alert\.$/,
+    );
+    await expect(db).toHaveAttribute(
+      "aria-label",
+      /^Database, database, size db-1, 1 vCPU, 2 GB\./,
+    );
+    // Left to right along the journey: the segment, then the boxes in the order requests reach them.
+    expect(await left(segment(page))).toBeLessThan(await left(app));
+    expect(await left(app)).toBeLessThan(await left(db));
+    await expect(drawn(page, "app").locator(".gauge")).toHaveCount(2);
+    await expect(drawn(page, "app").locator(".gauge-label")).toHaveText(["CPU", "MEM"]);
+    // Every line is marked not monitored, and the map's description reads them.
+    await expect(map(page).locator(".map-line-tag")).toHaveText([
+      "⊘ not monitored",
+      "⊘ not monitored",
+    ]);
+    await expect(page.locator("[data-region=map] p.visually-hidden")).toHaveText(
+      "Lines, in the direction of requests: Bakeries to App server, not monitored. App server to Database, not monitored.",
+    );
+    await expect(page.locator(".map-key")).toContainText(
+      "⊘ no data · ⊘ not monitored · ▲ firing · △ acknowledged",
+    );
+    await scan(page);
+
+    // Pointer: a click selects and shows the Box tab; a click on the selected box deselects it.
+    await app.click();
+    await expect(app).toHaveAttribute("aria-pressed", "true");
+    await expect(app).toHaveAttribute("data-selected", "true");
+    await expect(tab(page, "Box")).toHaveAttribute("aria-selected", "true");
+    await db.click();
+    await expect(db).toHaveAttribute("aria-pressed", "true");
+    await expect(app).toHaveAttribute("aria-pressed", "false");
+    await db.click();
+    await expect(db).toHaveAttribute("aria-pressed", "false");
+    await expect(map(page).locator("[data-selected=true]")).toHaveCount(0);
+    await expect(tab(page, "Box")).toHaveAttribute("aria-selected", "true");
+
+    // Keyboard: one Tab stop; arrows move, Enter or Space toggles, Escape deselects.
+    await tab(page, "Costs").click();
+    await segment(page).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(app).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(app).toHaveAttribute("aria-pressed", "true");
+    await expect(tab(page, "Box")).toHaveAttribute("aria-selected", "true");
+    await expect(app).toBeFocused();
+    await expect(map(page).locator("[tabindex='0']")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(app).toHaveAttribute("aria-pressed", "false");
+    await page.keyboard.press("End");
+    await expect(db).toBeFocused();
+    await page.keyboard.press(" ");
+    await expect(db).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Home");
+    await expect(segment(page)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(tab(page, "Customers")).toHaveAttribute("aria-selected", "true");
+    await expect(segment(page)).toBeFocused();
+    // Not kept across a reload.
+    await page.reload();
+    await expect(box(page, "Database")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("shows a crashed box as no data, never as zero or down, and the player's restart in progress", async ({
+    page,
+  }) => {
+    await start(page, "ui-crash");
+    const app = box(page, "App server");
+    const cpu = drawn(page, "app").locator(".gauge").first();
+    // The first minute's sample, before the crash at 00:02.
+    await option(page, "x10").click();
+    await expect(cpu).not.toHaveAttribute("data-state", "nodata", { timeout: 20_000 });
+    await expect(cpu.locator(".gauge-value")).toHaveText(/^\d+%$/);
+    await option(page, "x100").click();
+    // No data from the crash's first full minute down.
+    await expect(cpu).toHaveAttribute("data-state", "nodata", { timeout: 20_000 });
+    await option(page, "x1").click();
+    await expect(cpu.locator(".gauge-value")).toHaveText("⊘ no data");
+    await expect(cpu.locator(".gauge-fill")).toHaveCount(0);
+    await expect(app).toHaveAttribute("aria-label", /CPU no data\. MEM no data\. No alert\.$/);
+    // No down state: the box looks as any box, its data blank.
+    await expect(app).not.toHaveAttribute("data-busy", /.*/);
+    await expect(drawn(page, "app")).not.toContainText(/down|crash/i);
+    await expect(app).not.toHaveAttribute("aria-label", /down|crash/i);
+    await expect(drawn(page, "db").locator(".gauge").first()).not.toHaveAttribute(
+      "data-state",
+      "nodata",
+    );
+    await scan(page);
+
+    // The player's own restart shows its progress on the box.
+    const status = await page.evaluate(async () => {
+      const r = await fetch("/v1/games/ui-crash-1/actions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ kind: "restart", target: "app", params: {} }),
+      });
+      return r.status;
+    });
+    expect(status).toBe(200);
+    await expect(app).toHaveAttribute("data-busy", "true");
+    await expect(drawn(page, "app").locator(".map-progress-label")).toHaveText("Restarting");
+
+    await expect(
+      drawn(page, "app").getByRole("progressbar", { includeHidden: true }),
+    ).toHaveAttribute("aria-valuetext", /^Up at \d\d:\d\d:\d\d UTC$/);
+    await expect(app).toHaveAttribute("aria-label", /Restarting, up at \d\d:\d\d:\d\d UTC\.$/);
+    // The notice, worded by the UI from its fields.
+    await expect(page.locator(".notice-row").first()).toContainText(
+      /Restart of App server started\. It is due up at \d\d:\d\d:\d\d UTC\./,
+    );
+  });
+});
+
+test.describe("the dots", () => {
+  test("move at one tempo whatever the game's speed, and the player can stop them", async ({
+    page,
+  }) => {
+    await start(page, "ui-quiet");
+    const svg = map(page);
+    await expect(svg).toHaveAttribute("data-dots", "moving");
+    const atX1 = await travel(page, 400);
+    await option(page, "x1000").click();
+    await expect(option(page, "x1000")).toHaveAttribute("aria-pressed", "true");
+    const atX1000 = await travel(page, 400);
+    // 40 units a second: about 16 in 400 ms, at either speed.
+    expect(atX1).toBeGreaterThan(8);
+    expect(atX1).toBeLessThan(24);
+    expect(Math.abs(atX1000 - atX1)).toBeLessThan(8);
+
+    const toggle = page.getByRole("button", { name: "Moving dots" });
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(svg).toHaveAttribute("data-dots", "still");
+    expect(await travel(page, 300)).toBe(0);
+    expect(await page.evaluate(() => localStorage.getItem("archgm.dots"))).toBe("stopped");
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Moving dots" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
+
+  test("stand still under reduced motion, the toggle unavailable", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await start(page, "ui-quiet");
+    await option(page, "x100").click();
+    await expect(map(page)).toHaveAttribute("data-dots", "still");
+    expect(await travel(page, 400)).toBe(0);
+    const toggle = page.getByRole("button", { name: "Moving dots" });
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(toggle).toHaveAttribute("aria-disabled", "true");
+    await expect(toggle).toHaveAccessibleDescription(
+      "Dots stay still while your system asks for reduced motion.",
+    );
+    await toggle.click({ force: true });
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(map(page)).toHaveAttribute("data-dots", "still");
+    // The stored choice applies again once the system stops asking.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(map(page)).toHaveAttribute("data-dots", "moving");
+    await scan(page);
+  });
+});
+
+test.describe("the notices strip", () => {
+  test("words each notice, newest first, with its time and severity, and collapses", async ({
+    page,
+  }) => {
+    await start(page, "ui-quiet");
+    const strip = page.locator("[data-region=notices-strip]");
+    const first = strip.locator(".notice-row").first();
+    await expect(first.locator(".notice-text")).toHaveText(
+      "The game has started. Read the briefing",
+    );
+    await expect(first.locator(".chip")).toHaveText("○ INFO");
+    await expect(first.locator(".chip")).not.toHaveClass(/chip-alert/);
+    await expect(first.locator(".notice-time")).toContainText("01-04 00:00:00");
+    await first.getByRole("button", { name: "Read the briefing" }).click();
+    await expect(page.getByRole("dialog", { name: "Briefing" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(first.getByRole("button", { name: "Read the briefing" })).toBeFocused();
+
+    const toggle = strip.getByRole("button", { name: "Collapse" });
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await toggle.click();
+    await expect(strip.getByRole("button", { name: "Expand" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await expect(page.locator("[data-region=stage]")).toHaveAttribute("data-notices", "collapsed");
+    await page.reload();
+    await expect(page.locator("[data-region=stage]")).toHaveAttribute("data-notices", "collapsed");
+    await scan(page);
+  });
+});

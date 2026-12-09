@@ -178,3 +178,11 @@ export function failedObjective(reason: string): { index: number; number: string
   const index = Number(m[1]);
   return { index, number: String(index + 1) };
 }
+
+/**
+ * A notice field's whole number, as its canonical form writes it ("3"): a
+ * count of customers or an objective's index; null when it is not one.
+ */
+export function wholeField(value: string): number | null {
+  return /^\d+$/.test(value) ? Number(value) : null;
+}
