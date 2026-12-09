@@ -64,8 +64,8 @@ and `briefing`, the text the player sees when the game starts.
      their times, or what the player should do.
    - `gm_notes`: the lesson and each event's purpose; never shown to the
      player.
-   - `start` and `end`: whole minutes, UTC; mind "Ending on or after a
-     1st" in `tuning.md`.
+   - `start` and `end`: whole minutes, UTC; mind "Ending after a 1st"
+     in `tuning.md`.
    - the sizes, the boxes and their lines: v0.1 accepts one segment,
      one server, one database, segment to server to database.
    - the segment: its customers, price and time zone, its activity

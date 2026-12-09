@@ -179,7 +179,7 @@ billing day into a loss. Check the load such a segment puts on the
 server (section "Capacity" above) and use `keep_cash_above` when the
 lesson is keeping a cushion rather than surviving.
 
-## Ending on or after a 1st
+## Ending after a 1st
 
 Customers pay in advance, on the 1st: a customer lost after the game's
 last billing day costs no cash within the game, only MRR (which the

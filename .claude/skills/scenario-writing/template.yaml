@@ -16,7 +16,7 @@ id: example-scenario             # the folder's name: scenarios/<id>/scenario.ya
 title: "A first outage"          # shown to the player first, then the briefing
 seed: 1234                       # fixes every random draw (a window's tick)
 start: "2027-03-01T00:00:00Z"    # UTC, on a whole minute
-end:   "2027-04-12T00:00:00Z"    # at most 366 days after start; tuning.md "Ending on or after a 1st"
+end:   "2027-04-12T00:00:00Z"    # at most 366 days after start; tuning.md "Ending after a 1st"
 currency: USD
 
 # Shown to the player when the game starts, after the title: the business

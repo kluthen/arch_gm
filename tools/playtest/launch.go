@@ -396,10 +396,12 @@ func stopServer(p *process) error {
 
 // sessionCommand is the session's command: its program (claude, or the
 // tests' stub), its arguments, its environment (the launcher's, with
-// ARCHGM_PLAYER_ONLY=1, ARCHGM_SERVER and archgm's folder first on PATH)
-// and its working directory, the sandbox. The playtester definition, its
-// skills and its settings reach it through its command line and session/
-// only; no other setting source is loaded.
+// ARCHGM_PLAYER_ONLY=1, ARCHGM_SERVER, ENABLE_CLAUDEAI_MCP_SERVERS=false
+// and archgm's folder first on PATH) and its working directory, the
+// sandbox. The playtester definition, its skills and its settings reach it
+// through its command line and session/ only; no other setting source is
+// loaded, and no MCP server: --strict-mcp-config with no --mcp-config, and
+// no claude.ai connector (spec D158).
 func sessionCommand(o launchOptions, l layout, server string) *exec.Cmd {
 	program := sessionProgram
 	if o.program != "" {
@@ -410,16 +412,18 @@ func sessionCommand(o launchOptions, l layout, server string) *exec.Cmd {
 		"--agent", agentName,
 		"--plugin-dir", filepath.Join(l.session, "plugin"),
 		"--settings", filepath.Join(o.Root, settingsFile),
-		"--setting-sources", "")
+		"--setting-sources", "",
+		"--strict-mcp-config")
 	cmd.Dir = l.sandbox
 	env := []string{}
 	for _, kv := range os.Environ() {
-		name, _, _ := strings.Cut(kv, "=")
-		if name != "ARCHGM_PLAYER_ONLY" && name != "ARCHGM_SERVER" && name != "PATH" {
+		switch name, _, _ := strings.Cut(kv, "="); name {
+		case "ARCHGM_PLAYER_ONLY", "ARCHGM_SERVER", "ENABLE_CLAUDEAI_MCP_SERVERS", "PATH":
+		default:
 			env = append(env, kv)
 		}
 	}
-	cmd.Env = append(env, "ARCHGM_PLAYER_ONLY=1", "ARCHGM_SERVER="+server,
+	cmd.Env = append(env, "ARCHGM_PLAYER_ONLY=1", "ARCHGM_SERVER="+server, "ENABLE_CLAUDEAI_MCP_SERVERS=false",
 		"PATH="+filepath.Dir(o.Archgm)+string(os.PathListSeparator)+os.Getenv("PATH"))
 	return cmd
 }

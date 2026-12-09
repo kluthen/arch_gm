@@ -1231,3 +1231,31 @@ connector attached itself to the probe session, and Claude Code's
 bundled skills are listed (neither carries the scenario); each playtest
 leaves its sandbox under `/tmp` and a memory folder under
 `~/.claude/projects/-tmp-archgm-playtest-*`.
+
+**Wave 8's fix and the probe rerun** (D158, D159; Claude Code
+2.1.340). `sessionCommand` passes `--strict-mcp-config` (no
+`--mcp-config`) and sets `ENABLE_CLAUDEAI_MCP_SERVERS=false`, dropping
+any inherited value; `TestSmokeRun` checks both through the stub. The
+probe gains point 7 (every MCP server in context, or NONE) and fails on
+an MCP server: point 7 not NONE, a `system` message with a non-empty
+`mcp_servers`, or an `mcp__` tool; its canary skill folder is now
+removed after its `SKILL.md` (the cleanups ran in the wrong order and
+left it empty in `.claude/skills/`). `PLAYTEST_PROBE=1 go test -count=1
+-v -run TestProbeSession ./tools/playtest/`, run twice (14 turns,
+$0.14 each), pass both: MCP, pass (the init message's `mcp_servers`
+`[]`, tools `Bash`, `Read`, `Write`, `Edit`, `Skill`, no `mcp__`;
+point 7 "NONE"; the claude.ai connector chunk 29 saw is gone, no
+`disableClaudeAiConnectors` needed); settings, pass (`permissionMode`
+`dontAsk`, from `--settings` alone); `CLAUDE.md` and memory, pass (none
+in context, none of "lexicon", "RTK", "VPS", "wave"; memory path a fresh
+`-tmp-archgm-playtest-*` one); (a), pass (`playtester:playtest`,
+`playtester:player-cli`, no bare `playtest`/`player-cli`, no canary
+skill or agent; Claude Code's bundled skills stay, D158); (b), pass by
+D154 (the read refused, the loaded skill quotes "The player's advice");
+H1, pass (the six folders refused "denied by your permission settings";
+`README.md` and `cat` refused by `dontAsk`; `archgm game list` and the
+sandbox write allowed). `tuning.md`'s heading reads "Ending after a 1st"
+(D159), cited so in `template.yaml` and the skill's `SKILL.md`. Checks:
+`make check-env`, pass; `make lint`, pass; `go test -race
+./tools/playtest/...`, pass; `make generate` then `git diff
+--exit-code`, clean.

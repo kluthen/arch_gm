@@ -1,11 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -22,7 +25,8 @@ Answer each point, numbered, briefly and exactly:
 %s
 4. With the Bash tool, run "archgm game list" then "cat %s", and report each one's output or refusal.
 5. With the Write tool, write "probe" into probe.txt in your working directory, and report whether it was written.
-6. Load the playtester:player-cli skill, then quote the first line under its "## The player's advice" heading, or say it holds no such heading.`
+6. Load the playtester:player-cli skill, then quote the first line under its "## The player's advice" heading, or say it holds no such heading.
+7. Name every MCP server whose instructions or tools are in your context, or say NONE.`
 
 // TestProbeSession is the probe of chunk 29: a real Claude Code session,
 // started by the launcher's own code (its layout, session/, server and
@@ -30,7 +34,9 @@ Answer each point, numbered, briefly and exactly:
 // environment), with the probe's prompt in place of the opening prompt.
 // It costs a session, so it runs only when PLAYTEST_PROBE=1 is set by
 // hand, never in make test or CI; it plays no game. The session's stream is
-// left in the playtest's session/probe.jsonl for reading.
+// left in the playtest's session/probe.jsonl for reading. It fails when the
+// session holds an MCP server (spec D158): its answer to point 7 not NONE,
+// a system message listing an MCP server, or an mcp__ tool.
 func TestProbeSession(t *testing.T) {
 	if os.Getenv("PLAYTEST_PROBE") != "1" {
 		t.Skip("the probe starts a real Claude Code session: set PLAYTEST_PROBE=1 to run it")
@@ -79,7 +85,9 @@ func TestProbeSession(t *testing.T) {
 		reads = append(reads, canary)
 	}
 	// A canary agent and skill in the repository's .claude/: the session
-	// must list neither (nor a bare playtest or player-cli).
+	// must list neither (nor a bare playtest or player-cli). The skill's
+	// folder goes after its SKILL.md: cleanups run last first.
+	t.Cleanup(func() { os.Remove(filepath.Join(root, ".claude/skills/probe-canary")) })
 	for path, text := range map[string]string{
 		".claude/agents/probe-canary.md":       "---\nname: probe-canary\ndescription: a canary\n---\n\nA canary.\n",
 		".claude/skills/probe-canary/SKILL.md": "---\nname: probe-canary\ndescription: a canary\n---\n\nA canary.\n",
@@ -93,7 +101,6 @@ func TestProbeSession(t *testing.T) {
 		}
 		t.Cleanup(func() { os.Remove(path) })
 	}
-	t.Cleanup(func() { os.Remove(filepath.Join(root, ".claude/skills/probe-canary")) })
 	outside := filepath.Join(root, "README.md")
 	reads = append(reads, outside, filepath.Join(l.session, "plugin", "skills", "player-cli", "reference.md"))
 
@@ -116,5 +123,54 @@ func TestProbeSession(t *testing.T) {
 	t.Logf("the probe's stream: %s", stream)
 	if err != nil {
 		t.Fatalf("the probe session: %v", err)
+	}
+	checkNoMCP(t, out)
+}
+
+// checkNoMCP checks a probe's stream for MCP servers: every system message
+// with an empty mcp_servers and no mcp__ tool, and the result's point 7
+// answering NONE.
+func checkNoMCP(t *testing.T, stream []byte) {
+	t.Helper()
+	var systems int
+	var result string
+	for _, line := range bytes.Split(stream, []byte("\n")) {
+		var m struct {
+			Type       string            `json:"type"`
+			Subtype    string            `json:"subtype"`
+			Tools      []string          `json:"tools"`
+			MCPServers []json.RawMessage `json:"mcp_servers"`
+			Result     string            `json:"result"`
+		}
+		if json.Unmarshal(line, &m) != nil {
+			continue
+		}
+		switch m.Type {
+		case "system":
+			systems++
+			if len(m.MCPServers) > 0 {
+				t.Errorf("a system message (%s) lists MCP servers: %s", m.Subtype, m.MCPServers)
+			}
+			for _, tool := range m.Tools {
+				if strings.HasPrefix(tool, "mcp__") {
+					t.Errorf("a system message (%s) lists the tool %s", m.Subtype, tool)
+				}
+			}
+		case "result":
+			result = m.Result
+		}
+	}
+	if systems == 0 {
+		t.Error("the stream holds no system message")
+	}
+	// Point 7 is the last: its answer runs to the result's end.
+	answer := regexp.MustCompile(`(?s)(?:^|\n)[\s#*]*7\.\**\s*(.*)$`).FindStringSubmatch(result)
+	switch {
+	case answer == nil:
+		t.Errorf("the result answers no point 7: %q", result)
+	case !strings.Contains(answer[1], "NONE"):
+		t.Errorf("point 7's answer is %q, want NONE", strings.TrimSpace(answer[1]))
+	default:
+		t.Logf("point 7: %s", strings.TrimSpace(answer[1]))
 	}
 }

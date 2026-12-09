@@ -71,6 +71,7 @@ out="$PLAYTEST_STUB_OUT"
   echo "dir=$(pwd)"
   echo "files=$(ls -A | tr '\n' ' ')"
   echo "player_only=$ARCHGM_PLAYER_ONLY"
+  echo "claudeai_mcp=$ENABLE_CLAUDEAI_MCP_SERVERS"
   echo "server=$ARCHGM_SERVER"
   echo "archgm=$(command -v archgm)"
   echo "args=$*"
@@ -134,6 +135,9 @@ func TestSmokeRun(t *testing.T) {
 	if seen["player_only"] != "1" {
 		t.Errorf("ARCHGM_PLAYER_ONLY=%q, want 1", seen["player_only"])
 	}
+	if seen["claudeai_mcp"] != "false" {
+		t.Errorf("ENABLE_CLAUDEAI_MCP_SERVERS=%q, want false", seen["claudeai_mcp"])
+	}
 	if !regexp.MustCompile(`^http://127\.0\.0\.1:[1-9][0-9]*$`).MatchString(seen["server"]) {
 		t.Errorf("ARCHGM_SERVER=%q, want a loopback port", seen["server"])
 	}
@@ -142,10 +146,14 @@ func TestSmokeRun(t *testing.T) {
 	}
 	session := filepath.Join(dir, "session")
 	for _, want := range []string{"-p ", "--agents " + filepath.Join(session, "agents.json"), "--agent playtester",
-		"--plugin-dir " + filepath.Join(session, "plugin"), "--settings " + filepath.Join(root, settingsFile), "--setting-sources"} {
+		"--plugin-dir " + filepath.Join(session, "plugin"), "--settings " + filepath.Join(root, settingsFile), "--setting-sources",
+		"--strict-mcp-config"} {
 		if !strings.Contains(seen["args"], want) {
 			t.Errorf("the stub's arguments %q lack %q", seen["args"], want)
 		}
+	}
+	if strings.Contains(seen["args"], "--mcp-config") {
+		t.Errorf("the stub's arguments %q name an --mcp-config", seen["args"])
 	}
 	if seen["joined"] != "few-days-1" {
 		t.Fatalf("the stub did not create and join a game: %q", seen)
