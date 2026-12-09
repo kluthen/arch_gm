@@ -112,6 +112,19 @@ describe("home's games", () => {
     wrapper.unmount();
   });
 
+  it("sets Game time's head as a number column, over its figures (ux D105)", async () => {
+    const wrapper = await home([game("first-server-1", { status: "stopped" })]);
+    const heads = wrapper.findAll("thead th");
+    expect(heads.map((th) => th.classes().includes("num"))).toEqual([
+      false,
+      false,
+      false,
+      true,
+      false,
+    ]);
+    wrapper.unmount();
+  });
+
   it("words each status, the lease and the outcome", async () => {
     keepLease("first-server-4", "00ff");
     const wrapper = await home([

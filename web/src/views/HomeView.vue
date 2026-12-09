@@ -440,7 +440,7 @@ const briefingPath = (id: string) => pathOf({ name: "briefing", scenario: id });
             <th scope="col">
               <TermTip term="game status">{{ h.columnStatus }}</TermTip>
             </th>
-            <th scope="col">
+            <th scope="col" class="num">
               <TermTip term="game time">{{ h.columnTime }}</TermTip>
             </th>
             <th scope="col">
