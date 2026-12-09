@@ -15,15 +15,15 @@ still open, and what v0.2 asks of v0.1.
 **Your rulings so far** (spec D132, 2026-12-08): the design calls X1–X15
 (§1c) are **approved**, after your review of the component specimens;
 and **v0.2 starts only once v0.1 is concluded** (plan gate G4). The
-spec calls (§1, V1–V19) and the plan calls (§1b, B1–B15) remain open for
+spec calls (§1, V1–V21) and the plan calls (§1b, B1–B16) remain open for
 your review. V17, V18, B7 and B8 were added at wave 1's start
 (2026-12-09), once v0.1's shipped code had been read (plan G5). B11–B13
 and the design calls X16 were added during wave 3, made by the wave
 driver while you were unavailable (spec D186–D189); X16 is open, unlike
 X1–X15. B14–B15 were added at wave 4's start, the same way (spec
 D190–D191), and B16 and the design call X17 during wave 4 (spec
-D192–D193). V19 was added at the release gate, the same way (spec
-D194).
+D192–D193). V19–V21 and the design call X18 were added at the release
+gate, the same way (spec D194–D197).
 
 **Your ruling on Node** (spec D183, 2026-12-09): v0.2 builds on Node
 26.14.0 until the 2026-12-09 security release's 26.x patch is
@@ -64,6 +64,8 @@ code, expensive after the first build waves.
 | V17 | **v0.2 renames nothing v0.1 ships** (read against its code at G5): a notice keeps `text` and its `fields` list, the speed reason stays `alert`, journals' `since` stays inclusive (entries gain `n`), and v0.1's refusal codes stay (`invalid_params` for a bad run-until instant, a malformed rule id and an unknown scenario; `internal_error` for a scenario that does not load); an `until` past the end is accepted. So `api` stays 1 and `contract_arch_gm` only grows. Takes back V16's two create codes. *If you prefer the new names, the contract goes to 0.2.0 and the command line, agents and skills change with it.* | medium | spec D177, MS §8, plan G12 |
 | V18 | **No `company` in v0.2:** the scenario format has no such field; the briefing names the company; home and the briefing show title and dates | low | spec D178, MS §8, plan G12 |
 | V19 | **Release gate, made under your delegation while you were unavailable** (open for review): the server accepts the `localhost` origin beside the public address's, as it already accepted `localhost` as a Host, and serves the UI's files (`GET`/`HEAD` outside `/v1/`, not on a playtest server) at any address. So the UI opened at `http://localhost:<port>/` works (it was a blank page: its scripts were refused), and opened at any other address it shows its Wrong address page (it was the server's raw JSON refusal). Every API request keeps v0.1's checks; the files are public and read-only. Exempting the files from the Origin check only, a server-written Wrong address page, and a redirect to the public address rejected | low | spec D194, MS §6, §12 |
+| V20 | **The achieved speed, made under your delegation while you were unavailable** (open for review): x1 read x2 (a measuring artefact); fixed in the server, the API unchanged. Achieved may linger up to about a second after a speed change (frames carry it at the frame interval): accepted as a known limit of v0.2. Adding achieved to the speed-change message (an API change) and a UI rule hiding it until the first frame at the new target (a rule in the UI) rejected | low | spec D196, `internal/live/pacing.go` |
+| V21 | **The contract's version, made under your delegation while you were unavailable** (open for review): `contract_arch_gm` 0.1.1 → 0.1.2 (PATCH) with V19's guard revision, which only widens (v0.1 already refused a multi-valued Origin). A MINOR bump to 0.2.0 rejected (nothing breaks). §4's question on the contract after v0.2 stays open | low | spec D197, atom `contract_arch_gm` |
 
 ### V19. The guards and the UI's files (spec D194)
 
@@ -207,6 +209,7 @@ with the game.
 | X15 | Smaller calls: no web font, no single-key shortcuts, the home page refreshing every 5 s, chart ranges 1 h / 6 h / 24 h / 14 d, no pan or zoom on the map, breakpoints, games-list order | low | ux D14–D24, D31, D32, D34, D37–D40 |
 | X16 | **Wave 3's design calls, made under your delegation while you were unavailable** (open for review): home's games message; a taller top bar at wide; the state re-read recorded; a map node's words beside its button; a refusal whose control has left, and where focus goes; a map segment's focus (a click moves it to the heading, keys stay on the map); a chart's head is its figcaption | low | ux D92–D95, D97–D100; spec D189 |
 | X17 | **Wave 4's design call, made under your delegation while you were unavailable** (open for review): a failed part's Try again on the game screen is disabled, with a hint naming the reason, only while a connection is on its way (connecting, reconnecting, unreachable); enabled and reading once in Game left and Ended, charts included; the opening read enabled. Disabling it whenever not live rejected (it strands a failed part of an ended game under review until a reload) | low | ux D101; spec D192 |
+| X18 | **The release gate's design calls, made under your delegation while you were unavailable** (open for review): no rail, strip or banners without a game (D102); a briefing's single line break is a soft wrap (D103); " · last known" kept on each stat (D104); a number column's head right-aligned, the stage one shrinkable column (D105) | low | ux D102–D105; spec D195 |
 
 ## 2. Where the spec departs from `docs/`
 

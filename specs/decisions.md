@@ -289,3 +289,25 @@ the [v0.2 master spec](versions/v0.2/master-spec.md) "MS v0.2".
   server-written Wrong address page (a second copy of the design); a
   redirect to the public address (may be unreachable). Call V19. Now
   in: MS v0.2 §6, §12; api.md §6.
+- **D195 (2026-12-09): the release gate's design calls ux D102–D105**:
+  no rail, strip or banners without a game (D102); a briefing's single
+  line break is a soft wrap (D103); " · last known" kept on each stat
+  (D104); `th.num` right-aligned and the stage's one shrinkable column
+  (D105). The wave driver's call under the owner's delegation of this
+  run (owner unavailable); rejected alternatives in each ux entry.
+  Call X18. Now in: `ui_ux/decisions.md` D102–D105.
+- **D196 (2026-12-09): the achieved speed's x1-reads-x2 artefact fixed
+  in the server, the API unchanged**; achieved lingering up to about a
+  second after a speed change (frames carry it at the frame interval)
+  accepted as a known limit of v0.2. The wave driver's call under the
+  owner's delegation of this run (owner unavailable). Rejected: achieved
+  in the speed-change message (an API change); a UI rule hiding it until
+  the first frame at the new target (a rule in the UI). Call V20. Now
+  in: `internal/live/pacing.go` (13c4cba); v0.2 release notes.
+- **D197 (2026-12-09): `contract_arch_gm` 0.1.1 → 0.1.2 (PATCH) with
+  D194's guard revision**: the `localhost` origin and the UI's files at
+  any address only widen the guarantee, and v0.1 already refused a
+  multi-valued Origin, so nothing breaks. The wave driver's call under
+  the owner's delegation of this run (owner unavailable). Rejected: a
+  MINOR bump to 0.2.0 (for a breaking change, which this is not). Call
+  V21. Now in: atom `contract_arch_gm`.
