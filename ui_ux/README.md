@@ -8,7 +8,7 @@ that decide the game. The behaviour it serves is the v0.2 master spec
 ([specs/versions/v0.2/master-spec.md](../specs/versions/v0.2/master-spec.md));
 the words are the [lexicon](../docs/lexicon.md)'s.
 
-v0.2, the UI's first version, is approved and frozen in
+v0.2, the UI's first version, is frozen as built in
 [versions/v0.2/](versions/v0.2/README.md), with the specimens the owner
 reviewed. The root is the work in progress towards the next version;
 that work has not started, so the root still reads as v0.2 and nothing

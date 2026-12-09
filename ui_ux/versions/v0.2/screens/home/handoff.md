@@ -132,8 +132,8 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
   - being played, `leased: true`, and this tab does not hold the lease:
     "Being played in a browser. A closed tab frees it within 30
     seconds."
-  - being played, `leased: true`, and this tab holds the lease
-    (proposed): "Being played from this tab. Unless you return, it is
+  - being played, `leased: true`, and this tab holds the lease:
+    "Being played from this tab. Unless you return, it is
     left within 30 seconds."
   - being played, `leased: false`: "Being played from the command line
     or by an agent."
@@ -149,7 +149,7 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
   | Game | Main action | Delete |
   |---|---|---|
   | waiting | `button` "Resume" | yes |
-  | being played, this tab holds its lease (proposed) | `a` "Return to the game" → `/games/{id}` | no |
+  | being played, this tab holds its lease | `a` "Return to the game" → `/games/{id}` | no |
   | being played, otherwise | `a` "Watch" → `/games/{id}` | no |
   | ended | `a` "Review" → `/games/{id}/result` | yes |
 

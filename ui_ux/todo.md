@@ -143,15 +143,30 @@ review).
   `grid-cols-[minmax(0,1fr)]` in `GameView.vue`; home's Game time head
   takes `th.num` (`HomeView.vue`). Validation by ux-critic: round 1
   DRIFT (other number heads unnamed; fixed).
+- **Frozen as built: v0.2** (D106 to D108, 2026-12-09, release gate):
+  `versions/v0.2/` describes v0.2 as it ships. Every correction since
+  the G6 freeze (D83 to D108) is applied there and listed in its
+  README's Corrections Since the Freeze; the `(proposed)` marks the
+  build settled are dropped (D106); the glossary's *firing* and the
+  alert rules' empty text name the held speed's three releases (D107);
+  the UI takes the lexicon's gaps (spec D198): "More actions locked",
+  "parameters", *gap* (D108).
+  The specimens are left as reviewed; the frozen README says they
+  predate the corrections. Root and frozen copy identical (only
+  relative link depths differ). Delegated calls, for G11. Build
+  follow-up (a coding-executor applies it at the release gate):
+  `web/src/messages.ts` takes D108's strings. **The root is ready for the next version's design
+  work**: clear nothing (there are no change marks), and mark the next
+  version's changes from its first edit.
 
 ## Next Unit of Work
 
-1. While v0.2 is built: a design fix a chunk needs is made at the root
-   and, as a recorded correction to match what v0.2 ships, in
-   `versions/v0.2/`. No next-version design work at the root before
-   v0.2 is released.
-2. When v0.2 is released: archive its working record
+1. When v0.2 is released: archive its working record
    (`archive/v0.2/`, skill milestone-archive).
+2. The next version's design work, at the root, marked against
+   `versions/v0.2/` (change blocks, `[v0.3 new]`-style tags). A design
+   fix v0.2 itself still needs goes to the root and, as a recorded
+   correction, to `versions/v0.2/`.
 3. Before v0.6 / v0.7: the strategy's Growth Ahead section.
 
 ## Tier 3 Progress

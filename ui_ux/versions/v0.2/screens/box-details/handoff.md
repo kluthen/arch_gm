@@ -35,7 +35,7 @@ tabpanel "Box"                    (rail-tabs; scrolls in .layout-rail-scroll)
    │  ├─ refusal-orphan           (.field-error, tabindex -1; only when a refused action left the listing)
    │  ├─ action-restart           (.stack)          one per listing entry,
    │  ├─ action-resize            (.stack .field)   in the listing's order
-   │  ├─ action-other             (.stack; proposed)
+   │  ├─ action-other             (.stack)
    │  ├─ actions-none             (.empty-state; when the listing has none for this box)
    │  ├─ actions-loading          (.skeleton rows, then p.loading-line) / actions-error (.load-error)
    │  └─ action-locked            (p .ink-2; only when more_locked)
@@ -129,19 +129,18 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   Then `.btn` "Review resize…", which opens the
   [Resize Confirmation](#resize-confirmation) for the chosen size. When
   the enum is empty: `.field-hint` "No other size is available for this
-  box." and no button (proposed).
+  box." and no button.
 - **Other action.** A listing entry of a kind this version does not know
   (none in v0.2): with empty `params`, a `.btn` with its `label` that
   sends it like restart; with parameters, its `label` as text and
-  `.field-hint` "This interface cannot set this action's options yet."
-  (proposed).
+  `.field-hint` "This interface cannot set this action's parameters yet."
 - **No actions.** `actions-none`, `.empty-state`, when the listing has no
   entry for this box: "Actions return when the box is up." while the
   player's action is in progress on it; otherwise "No actions are
   available on this box."
 - **Locked entry.** When the listing's `more_locked` is true, last in
-  `box-actions`: `p .ink-2` "⋯ More options locked", the words "More
-  options locked" a `.term` for "locked action". Inert: no button, no
+  `box-actions`: `p .ink-2` "⋯ More actions locked", the words "More
+  actions locked" a `.term` for "locked action". Inert: no button, no
   link; the term is its only focusable part.
 - **Action refusal.** A refused action shows its words in `.field-error`
   under that action's control (its `aria-describedby`), worded from the
@@ -262,7 +261,7 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
 │                       in Empty and Error, a div.chart-message in its place)
 │  ├─ .chart-plot, .chart-gridline, .chart-axis-label
 │  ├─ .chart-zero      (money that goes below zero)
-│  ├─ .chart-gap       (each no-data spell)
+│  ├─ .chart-gap       (each gap)
 │  ├─ .chart-line      (the series)
 │  ├─ .chart-point     (a lone valued minute between two gaps)
 │  ├─ .chart-threshold + .chart-threshold-label  (each player rule)
@@ -308,9 +307,9 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
   breaks the line.
 - **Lone minute.** A valued minute between two gaps is a `.chart-point`,
   so it shows although no segment joins it.
-- **Gaps.** Each spell of consecutive no-data minutes is a `.chart-gap`
-  band, the plot's full height, from half a minute before the spell's
-  first minute to half a minute after its last (a one-minute spell is
+- **Gaps.** Each gap, a run of consecutive no-data minutes, is a
+  `.chart-gap` band, the plot's full height, from half a minute before
+  the gap's first minute to half a minute after its last (a one-minute gap is
   one minute wide): a gap, hatched, never a line at zero. Every chart
   draws the `null`s its series holds, whatever its value kind; money
   and counts normally hold none.
@@ -341,16 +340,16 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
   chooses.
 - **Summary.** `summary`, `.chart-summary`, visible under the plot and
   the plot's `aria-describedby`: "Last 24 h to 10:42:00 UTC: min 12%,
-  max 88%, last 23%." then each no-data spell, newest first: "No data
+  max 88%, last 23%." then each gap, newest first: "No data
   from 03:00:00 UTC to 03:25:00 UTC." Every time in it is a Short time
   ([screens/game](../game/handoff.md#formats)), so one on an earlier
   game day than the clock's gains its weekday and month-day: "No data
   from Mon 01-11 23:50:00 UTC to 00:10:00 UTC." Min, max and last
-  are samples of the series, picked, not computed. Over five spells, the
-  five newest, then "And 3 earlier no-data spells." (proposed). When the
+  are samples of the series, picked, not computed. Over five gaps, the
+  five newest, then "And 3 earlier gaps." ("And 1 earlier gap.") When the
   last minute is no data, "last no data". When no minute in the range
   has a value, each figure is "no data": "Last 24 h to 10:42:00 UTC:
-  min no data, max no data, last no data." then the spells as usual.
+  min no data, max no data, last no data." then the gaps as usual.
 - **Value words.** Per [screens/game](../game/handoff.md#formats)
   (Formats: Percentage; Amount): percent "23%"; count "10"; money
   "−$12.00". The readout, the summary and the axis use the same words.

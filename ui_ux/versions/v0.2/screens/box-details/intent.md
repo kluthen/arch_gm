@@ -71,7 +71,7 @@ its labels, in its order. The UI never decides an action is available:
 if the listing omits restart while the player's own resize runs, the
 restart is absent, and the tab says that actions come back when the box
 is up rather than showing a disabled button whose condition the UI would
-have to know. The single inert "More options locked" entry tells U1 and
+have to know. The single inert "More actions locked" entry tells U1 and
 U3 that the game has more than this scenario lets them do, and its term
 tip says what a locked action is, without listing what they are.
 

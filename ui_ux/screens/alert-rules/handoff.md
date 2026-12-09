@@ -242,7 +242,8 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   control announce it (screens/game), and saying it twice would bury it.
 - **Rules empty text.** `.empty-state`: "No alert rules yet. Set one to
   be woken when something changes: when its alert fires, the speed
-  drops to x1 until you acknowledge it."
+  drops to x1 and is held there until you acknowledge the alert,
+  delete its rule, or it resolves."
 
 ### Log
 

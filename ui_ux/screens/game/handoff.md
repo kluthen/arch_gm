@@ -472,7 +472,7 @@ region.
 - **Collapsed.** The stage gets `data-notices="collapsed"`: the strip
   shrinks to its head and the newest notice's row; the list does not
   scroll. The choice lasts for the tab's session, in `sessionStorage`
-  under `archgm.notices` (`collapsed` or `open`). (proposed)
+  under `archgm.notices` (`collapsed` or `open`).
 - **Notice row.** An `ol` of `.notice-row`, newest first, each:
   - **Time.** `.notice-time`: the notice's game time, "01-12 14:20:05"
     ([Formats](#formats): Row time), with the full instant in a
@@ -493,7 +493,7 @@ region.
   ("↑ 1 new notice") appears, floating over the list's top, centred,
   opaque; activating it scrolls to the top. Rows lose `data-new` once
   the list is back at its top, and the button goes.
-- **Long lists.** (proposed) The list renders the newest 200 rows; a
+- **Long lists.** The list renders the newest 200 rows; a
   `.btn .btn-quiet .btn-sm` "Show older notices" at its end renders 200
   more. The notices are kept in memory for the whole game.
 - **Critical notices announced.** A separate `.visually-hidden` polite

@@ -2,10 +2,13 @@
 
 v0.2 is the UI's first version: the browser UI the game gains beside the
 command line. This folder is its design as approved by the owner on
-2026-12-08, after the review of the component specimens, and aligned on
-2026-12-09 with v0.1's names. It is frozen: nothing here is edited,
-except a correction that makes it match what v0.2 actually shipped. The
-work in progress for the next version is at the `ui_ux/` root.
+2026-12-08, after the review of the component specimens, aligned on
+2026-12-09 with v0.1's names, and corrected while it was built to
+describe v0.2 as it shipped (see
+[Corrections Since the Freeze](#corrections-since-the-freeze)). It is
+frozen: nothing here is edited, except a correction that makes it match
+what v0.2 actually shipped. The work in progress for the next version is
+at the `ui_ux/` root.
 
 The behaviour it serves is the
 [v0.2 master spec](../../../specs/versions/v0.2/master-spec.md), for the
@@ -21,7 +24,7 @@ The behaviour it serves is the
 | [motion.md](motion.md) | Tier 2: what moves and what must not |
 | `flows/<name>/` | Tier 3: each flow's `intent.md` and `handoff.md` |
 | `screens/<name>/` | Tier 3: each screen's `intent.md` and `handoff.md` |
-| [specimens/](specimens/index.html) | Review material, not design source: the static pages the owner reviewed, drawing each key component in every state with this folder's `ui_common.css`. The handoffs and `ui_common.css` are authoritative where the two differ |
+| [specimens/](specimens/index.html) | Review material, not design source: the static pages the owner reviewed, drawing each key component in every state with this folder's `ui_common.css`. They predate the corrections listed under [Corrections Since the Freeze](#corrections-since-the-freeze) and are not redrawn for them; the handoffs and `ui_common.css` are authoritative where the two differ |
 
 **The token source.** The build imports the live `ui_ux/ui_common.css`
 at the root (Tailwind reads it). The copy here is its state at the
@@ -177,3 +180,26 @@ Each makes the design match what v0.2 ships, at the root and here alike.
   4.10), [screens/result](screens/result/handoff.md#customers),
   [screens/costs](screens/costs/handoff.md), [screens/alert-rules](screens/alert-rules/handoff.md),
   [screens/home](screens/home/handoff.md#layout-tree).
+- **The tentative calls are settled** (2026-12-09): every behaviour
+  once marked proposed was built as written, and reads as settled: the
+  result replacing the game screen in the history, "Return to the game"
+  for a game this tab still holds, the notices strip's kept choice and
+  its 200-row pages, the 3 s leave wait, the 5 s stalled stream, the
+  briefing's Back during a start, among others.
+  [flows/game-end](flows/game-end/handoff.md#routing-rules),
+  [flows/leave-and-watch](flows/leave-and-watch/handoff.md#leaving),
+  [screens/game](screens/game/handoff.md#notices-strip).
+- **A held speed's three releases** (2026-12-09): the glossary's
+  *firing* and the alert rules' empty text say the speed stays at x1
+  until the player acknowledges the alert, deletes its rule, or it
+  resolves, as the lexicon's *held* does; the empty text says the speed
+  "is held there". The empty text's string (`web/src/messages.ts`)
+  takes this wording at the release gate, before the tag.
+  [screens/glossary](screens/glossary/handoff.md#glossary-entries),
+  [screens/alert-rules](screens/alert-rules/handoff.md#rule-list).
+- **The lexicon's words** (2026-12-09): "More actions locked" (not
+  "More options locked"), "this action's parameters" (not "options"),
+  and a chart's *gap* (not "no-data spell": "And 3 earlier gaps.").
+  Their strings take this wording at the release gate, before the tag.
+  [screens/box-details](screens/box-details/handoff.md#history-chart),
+  [screens/glossary](screens/glossary/handoff.md#where-terms-are-marked).

@@ -865,3 +865,38 @@ is listed for the owner's end review in
   stage, which sets rows only. Root and `versions/v0.2/`. Now in:
   [ui_common.css](ui_common.css) (3. Layout, 4.10), the result, costs,
   alert-rules and home handoffs.
+
+- **D106 (2026-12-09): the `(proposed)` marks the build settled are
+  dropped** (release gate). Delegated call (owner unavailable), for G11.
+  Every one was built as written (checked in `web/src`): the result
+  replacing the history entry and opening for an ended game this tab
+  held; "Return to the game"; the notices strip's stored choice and
+  200-row pages; the duplicated tab accepted; the 3 s leave wait; the
+  5 s stalled stream; the resize and other-action hints; the spells
+  overflow line; the briefing's Back and its preloaded scenario. Root
+  and `versions/v0.2/`. Now in: the game-end, home-to-game,
+  leave-and-watch and connection handoffs; the game, home, briefing,
+  box-details and glossary screens (the glossary's marking test).
+
+- **D107 (2026-12-09): a firing alert's held speed names its three
+  releases** (release gate; the glossary file was fixed in 1553797).
+  Delegated call (owner unavailable), for G11. Acknowledge, delete its
+  rule, or it resolves, as the lexicon's *held* says; "until you
+  acknowledge it" alone taught a wrong rule. The glossary's *firing* and
+  the alert rules' empty text. Root and `versions/v0.2/`. Now in:
+  [screens/glossary/handoff.md](screens/glossary/handoff.md#glossary-entries),
+  [screens/alert-rules/handoff.md](screens/alert-rules/handoff.md#rule-list).
+
+- **D108 (2026-12-09): the UI follows the lexicon's gaps** (spec D198,
+  release gate). "More options locked" becomes "More actions locked";
+  "this action's options" becomes "this action's parameters"; a
+  "no-data spell" is a *gap* ("And 3 earlier gaps.", "And 1 earlier
+  gap."). The alert rules' empty text takes the wave driver's wording,
+  superseding D107's for that string: "…the speed drops to x1 and is
+  held there until you acknowledge the alert, delete its rule, or it
+  resolves." Adopted: it names *held* and says which "it" is
+  acknowledged. Root and `versions/v0.2/`. Now in:
+  [screens/box-details/handoff.md](screens/box-details/handoff.md#history-chart),
+  [screens/box-details/intent.md](screens/box-details/intent.md),
+  [screens/glossary/handoff.md](screens/glossary/handoff.md#where-terms-are-marked),
+  [screens/alert-rules/handoff.md](screens/alert-rules/handoff.md#rule-list).
