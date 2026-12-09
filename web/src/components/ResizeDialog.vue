@@ -13,6 +13,7 @@ import * as api from "../api/client";
 import { ApiError, requestError } from "../api/client";
 import type { Size } from "../actions";
 import { amount, memory, percent, shortTime, wholeNumber } from "../format";
+import { gameNames, ruleWords } from "../condition";
 import { useGameScreen } from "../gameScreen";
 import { fill, messages } from "../messages";
 import { fieldWords, type FieldWords } from "../refusals";
@@ -76,6 +77,8 @@ const rows = computed(() => [
 // --- The alert slot ---------------------------------------------------------
 
 type Rule = NonNullable<typeof model.alerts>["alerts"][number];
+
+const names = computed(() => gameNames(model.state));
 
 /** Firing, unacknowledged alerts, newest firing first, then by rule id. */
 const firing = computed<Rule[]>(() =>
@@ -199,7 +202,12 @@ function confirm(): void {
         <span class="chip chip-alert">{{ r.alertTag }}</span>
         <span class="data bold">{{ alert.rule }}</span>
         <span class="alert-row-condition"
-          ><span class="alert-row-meta">{{ alert.condition }}</span></span
+          ><template v-if="ruleWords(alert, names)">{{ ruleWords(alert, names) }}</template
+          ><span class="alert-row-meta">{{
+            ruleWords(alert, names)
+              ? fill(messages.strip.raw, { condition: alert.condition })
+              : alert.condition
+          }}</span></span
         >
         <span class="alert-row-meta">{{ fill(r.observed, { value: observedWords(alert) }) }}</span>
         <span v-if="firedWords(alert)" class="alert-row-meta">{{

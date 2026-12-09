@@ -624,6 +624,9 @@ export class GameStore {
         ...(m.size !== undefined ? { size: m.size } : {}),
       };
     }
+    // A rule set is applied without an alert message unless it fires at
+    // once: the rules are read again to list it (flows/alerts, Applied).
+    if (m.kind === "alert_set") this.reread("alerts");
     this.reread("actions");
     if (m.kind === "resize") this.reread("state");
   }
