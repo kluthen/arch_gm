@@ -5,6 +5,8 @@
 // in the address bar is always the one to show.
 // @spec-link [[ui_app_routes]]
 import { readonly, shallowReactive, type Component } from "vue";
+import BriefingView from "./views/BriefingView.vue";
+import HomeView from "./views/HomeView.vue";
 import NotFoundView from "./views/NotFoundView.vue";
 
 export type Route =
@@ -22,6 +24,8 @@ export type RouteName = Route["name"];
  * empty page. Each entry is a function so the table is read at render time.
  */
 export const views: { readonly [K in RouteName]?: () => Component } = {
+  home: () => HomeView,
+  briefing: () => BriefingView,
   "not-found": () => NotFoundView,
 };
 

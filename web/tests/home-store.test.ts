@@ -92,7 +92,24 @@ describe("the home store", () => {
     listGames.mockRejectedValueOnce(new Error("down"));
     await vi.advanceTimersByTimeAsync(5_000);
     expect(store.model.gamesStatus.status).toBe("failed");
+    expect(store.model.gamesRead).toBe(true);
     expect(store.model.games.map((g) => g.id)).toEqual(["b", "a"]);
+    store.leave();
+  });
+
+  it("pauses its cycle while the page's attempts run, until entered again", async () => {
+    const { store, listGames } = home([]);
+    expect(store.model.gamesRead).toBe(false);
+    store.enter();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store.model.gamesRead).toBe(true);
+    expect(store.model.scenariosRead).toBe(true);
+    store.pause();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(listGames).toHaveBeenCalledTimes(1);
+    store.enter();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(listGames).toHaveBeenCalledTimes(3);
     store.leave();
   });
 
