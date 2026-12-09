@@ -2518,7 +2518,7 @@ Architecture capture: none.
 
 ### Chunk 30 — The first scenario, written by the game master
 
-Status: planned
+Status: in progress
 Wave: 9
 Depends on: 28, G5
 Architecture capture: W9: the scenario folder (§10.7) as the launcher
@@ -2609,7 +2609,7 @@ Architecture capture: W9 (with chunk 30).
 
 ### Chunk 32 — The game image
 
-Status: planned
+Status: in progress
 Wave: 9
 Depends on: 24, 25, 27, G8
 Architecture capture: W9-b: the image's layout (`/usr/local/bin/archgm`,

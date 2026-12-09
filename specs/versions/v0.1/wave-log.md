@@ -1342,3 +1342,10 @@ port refused by the Host check unless `ARCHGM_PUBLIC_ADDR` follows it;
 how a fixture reaches the image; `view_forbidden` not `author_only`;
 check-env already reads the Dockerfile; `tools/whole-game.sh` in Files);
 Atoms lines.
+
+Plan v23 (spec-writer, fccc43a): D163 (the image's references generated
+in the build stage; `.claude/` and `.agent/` out of the context), D164
+(`image-check` on a free port with `ARCHGM_PUBLIC_ADDR` following it;
+the same recipe in MS §5.7), D165 (fixture scenarios by a read-only bind
+mount); calls L113–L115. Chunks 30 and 32 dispatched side by side;
+chunk 32 merges after chunk 30 (`COPY scenarios/`).
