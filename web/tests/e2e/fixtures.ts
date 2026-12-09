@@ -10,7 +10,9 @@
 // - The variants, by option: test.use({ scenarios: "empty" }) starts the
 //   server on an empty scenarios root (home's "no scenarios" state);
 //   test.use({ playtest: "<scenario-id>" }) starts it in playtest mode,
-//   on that scenario of the UI's root, with --max-games 1.
+//   on that scenario of the UI's root, with --max-games 1;
+//   test.use({ publicAddr: "<host:port>" }) starts it with --public-addr
+//   naming that address (the base URL stays the bound address).
 // - cli: runs archgm game <args> --server <the server's URL>, beside the
 //   browser (for watching a game and for races).
 // - The CSP hook: every test fails on any Content-Security-Policy
@@ -70,6 +72,8 @@ interface Options {
   scenarios: "ui" | "empty";
   /** A scenario id to start the server in playtest mode on, or none. */
   playtest: string | undefined;
+  /** The --public-addr to start the server with, or none (the bound address). */
+  publicAddr: string | undefined;
 }
 
 interface Fixtures {
@@ -91,8 +95,9 @@ interface Violation {
 export const test = base.extend<Fixtures & Options>({
   scenarios: ["ui", { option: true }],
   playtest: [undefined, { option: true }],
+  publicAddr: [undefined, { option: true }],
 
-  server: async ({ scenarios, playtest }, use) => {
+  server: async ({ scenarios, playtest, publicAddr }, use) => {
     const temp = await mkdtemp(join(tmpdir(), "archgm-e2e-"));
     try {
       const dataDir = join(temp, "data");
@@ -104,6 +109,9 @@ export const test = base.extend<Fixtures & Options>({
       const args = ["serve", "--addr", "127.0.0.1:0", "--data", dataDir, "--scenarios", root];
       if (playtest !== undefined) {
         args.push("--playtest", playtest, "--max-games", "1");
+      }
+      if (publicAddr !== undefined) {
+        args.push("--public-addr", publicAddr);
       }
       const child = spawn(archgm, args, { stdio: ["ignore", "pipe", "pipe"], env: cleanEnv() });
       const stop = stopper(child);

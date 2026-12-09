@@ -63,8 +63,9 @@ func (s *Server) servesUI(r *http.Request) bool {
 	return s.cfg.Playtest == "" && !apiPath(r.URL.Path)
 }
 
-// serveUI answers a request for the UI, its Host and Origin already
-// checked: GET (and its HEAD) only, refused 405 invalid_request otherwise;
+// serveUI answers a request for the UI, at any address for a GET or HEAD,
+// its Host and Origin checked for any other method: GET (and its HEAD)
+// only, refused 405 invalid_request otherwise;
 // a path naming one of the UI's files gets that file, any other path the
 // page, so the UI's own routes survive a reload. Every response carries
 // the UI's headers; the page and any unhashed file are revalidated, a

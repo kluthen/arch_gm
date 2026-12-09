@@ -155,26 +155,41 @@ func TestUINotBuiltPage(t *testing.T) {
 	}
 }
 
-// A foreign Host or Origin on the UI is refused forbidden_origin, as on
-// the API; the public address, localhost with its port and the public
-// address's origin are served.
+// The UI's files are served at any address (MS §6): a GET and a HEAD for
+// the page, an asset or a UI path, with a foreign Host and Origin, are
+// answered 200 with the UI's headers. Another method outside /v1/ is
+// checked first: refused forbidden_origin at a foreign address, 405 at an
+// accepted one.
 //
 // @test-link [[rule_host_and_origin_checked]]
 // @test-link [[req_browser_ui]]
-func TestUIForeignHostOrOriginRefused(t *testing.T) {
+// @test-link [[api_http_server]]
+func TestUIFilesServedAtAnyAddress(t *testing.T) {
 	h := newHarness(t, Config{}, withFakeUI)
 	_, port, _ := net.SplitHostPort(h.public)
-	for _, p := range []string{"/", "/assets/index-AbC12_-9.js", "/games/few-days-1"} {
-		h.refused(http.StatusForbidden, "forbidden_origin", "", "GET", p, nil, "Host", "attacker.example:"+port)
-		h.refused(http.StatusForbidden, "forbidden_origin", "", "GET", p, nil, "Host", "localhost:1")
-		h.refused(http.StatusForbidden, "forbidden_origin", "", "GET", p, nil, "Origin", "http://attacker.example")
-		h.refused(http.StatusForbidden, "forbidden_origin", "", "GET", p, nil, "Origin", "null")
+	for _, c := range []struct{ path, cache string }{
+		{"/", "no-cache"}, {"/assets/index-AbC12_-9.js", "max-age=31536000, immutable"}, {"/games/few-days-1", "no-cache"},
+	} {
+		for _, m := range []string{"GET", "HEAD"} {
+			for _, hdr := range [][]string{
+				{"Host", "attacker.example:" + port, "Origin", "http://attacker.example:" + port},
+				{"Host", "localhost:1"},
+				{"Origin", "null"},
+				{"Origin", "http://localhost:1"},
+			} {
+				resp, _ := h.fetch(m, c.path, hdr...)
+				if resp.StatusCode != http.StatusOK {
+					t.Errorf("%s %s %v: %d, want 200", m, c.path, hdr, resp.StatusCode)
+					continue
+				}
+				checkUIHeaders(t, m+" "+c.path, resp, c.cache)
+			}
+		}
 	}
-	if resp, _ := h.fetch("GET", "/", "Host", "localhost:"+port); resp.StatusCode != http.StatusOK {
-		t.Fatalf("GET / with Host localhost:%s: %d", port, resp.StatusCode)
-	}
-	if resp, _ := h.fetch("GET", "/", "Origin", "http://"+h.public); resp.StatusCode != http.StatusOK {
-		t.Fatalf("GET / with the server's Origin: %d", resp.StatusCode)
+	for _, p := range []string{"/", "/games/few-days-1"} {
+		h.refused(http.StatusForbidden, "forbidden_origin", "", "POST", p, map[string]any{}, "Host", "attacker.example:"+port)
+		h.refused(http.StatusForbidden, "forbidden_origin", "", "PUT", p, map[string]any{}, "Origin", "http://attacker.example")
+		h.refused(http.StatusMethodNotAllowed, "invalid_request", "", "POST", p, map[string]any{}, "Host", "localhost:"+port)
 	}
 }
 
@@ -220,9 +235,15 @@ func TestAPIPathsAreNotTheUIs(t *testing.T) {
 // @test-link [[rule_playtest_mode_server]]
 func TestNoUIOnPlaytestServer(t *testing.T) {
 	h := newHarness(t, Config{Playtest: "few-days", MaxGames: 1}, withFakeUI)
+	_, port, _ := net.SplitHostPort(h.public)
 	for _, p := range []string{"/", "/assets/index-AbC12_-9.js", "/favicon.ico", "/games/few-days-1", "/index.html"} {
 		h.refused(http.StatusNotFound, "invalid_request", "", "GET", p, nil)
 		h.refused(http.StatusNotFound, "invalid_request", "", "POST", p, map[string]any{})
+		h.refused(http.StatusForbidden, "forbidden_origin", "", "GET", p, nil, "Host", "attacker.example:"+port)
+		if resp, _ := h.fetch("HEAD", p, "Host", "attacker.example:"+port); resp.StatusCode != http.StatusForbidden {
+			t.Errorf("HEAD %s with a foreign Host on a playtest server: %d, want 403", p, resp.StatusCode)
+		}
+		h.refused(http.StatusForbidden, "forbidden_origin", "", "GET", p, nil, "Origin", "http://attacker.example")
 		resp, _ := h.fetch("GET", p)
 		if csp := resp.Header.Get("Content-Security-Policy"); csp != "" {
 			t.Errorf("GET %s on a playtest server carries the UI's headers", p)
