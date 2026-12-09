@@ -745,3 +745,110 @@ From c9e8004 (coding-executor):
   frame backlog); one stream opened, none ended, no reconnecting banner;
   no long task ≥ 50 ms (Chromium); longest gap between frames 16.8 ms
   and 17.5 ms.
+- **Gate fixes after the first run:** ux D99 (segment focus) and its code,
+  3a042c6; the chart's `figcaption` as the figure's child, 3ab1c58, and
+  ux D100 (748050c). Full `make e2e` re-run: 116 passed, 6 skipped
+  (Chromium-only), 0 failed.
+- **Wave sync (documentalist, 901a51e, then 0b4145a):** under the
+  delegation, `entity_ui_game_store` revised (status from the games
+  listing beside each state read, re-read on a firing alert);
+  `ui_game_screen_regions` revised (the Customers request's activation,
+  GameView's full role, `GameBanners.vue`) and DRAFT → REVIEW;
+  `specification_ui_connection_reads` revised (the added re-reads);
+  `specification_game_screen_modes` stays DRAFT until chunk 15. Tags on
+  the M2 spec and `panels.test.ts`. Drift 1 (rail tabs deriving liveness
+  themselves) fixed in code, b9bb86e (`screen.live`, `chartWaits`), and
+  the store's rules unit-tested, 47bb0f3 (316 web tests; panels, act and
+  connection specs on Chromium).
+- **Delegated calls logged** (spec-writer, 024b3ec): spec D186 (the
+  driver merges each wave), D187 (four modes), D188 (the store's reads),
+  D189 (wave 3's design calls ux D92–D100); review register B11–B13 and
+  X16; plan v14 aligns the deltas with D186. The sync's revisions are
+  spec D190, written with wave 4's calls.
+- **No dependency changed:** no security-advisor check.
+
+### Wave 3 report (2026-12-09)
+
+- **Merged:** chunks 11, 12, 13 and 14, with follow-ups (home ux D92–D93,
+  the clock ux D94, BoxTab's refusal focus ux D98, the gate's fixes, the
+  sync's liveness fix). No chunk moved.
+- **Gate:** green after test-only fixes and the D99 conflict; M1 = 95,950
+  B gzip (+43,818); M2 holds at x10,000 on both browsers.
+- **Carried to wave 4** (its design pass and preflight):
+  - the ledger's "Reconnecting…" hint now shows whenever the connection
+    is not live (connecting, game left, ended), where the word is wrong:
+    ux-writer;
+  - an ended game's charts keep Try again enabled (they still read),
+    which `specification_game_screen_modes`' "in every mode" does not
+    say: documentalist;
+  - chunk 15 fills the condition's words in chunk 11's held explanation
+    and chunk 13's resize dialog alert slot (both show the raw condition).
+- **For the owner, at G11:** D186–D190, X16 (ux D92–D100), the atoms at
+  REVIEW.
+- **Open gates:** G9, G10, G11, G13 (owner; out of this run's scope).
+- **Numbering:** `doc-ids compare main v0.2-w3`: 0 collisions.
+- **Cost:** 48 agents, 2,484 tool calls, 372.1M tokens in / 2.3M out, max
+  context 367k, $230.70 at API prices (`agent-stats wave 3`, which counts
+  every agent tagged wave 3 since the wave began).
+- **Merged into `main` by the driver** (spec D186); worktrees and merged
+  branches removed.
+
+### v0.2 wave 3
+
+- Time: 2026-12-09 12:37 → 2026-12-09 20:10 (7h32)
+- Agents: 48 · tool calls: 2,484 · model turns: 2,317
+- Tokens in: 372.1M (fresh 5k, cache write 8.6M, cache read 363.5M) · out: 2.3M
+- Max context: 367k (driver (top level): driver session 5e544e01)
+- Cost: $230.70 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Counted, but their brief names no wave: general-purpose: Build v0.3 UI; ux-critic: v0.2 built screens critique; ux-writer: v0.3 design set; documentalist: v0.3 spec ingestion; spec-writer: v0.3 master spec and plan
+- Not counted: other top-level sessions active in the window, with no agent of this wave: f0d87e27
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| driver (top level) | 3 | 649 | 130.7M | 671k | $85.61 | 37% | 367k |
+| general-purpose | 5 | 489 | 81.7M | 470k | $53.34 | 23% | 363k |
+| coding-leader | 4 | 501 | 94.5M | 407k | $33.60 | 15% | 365k |
+| ux-writer | 6 | 184 | 21.3M | 197k | $15.58 | 7% | 308k |
+| ux-critic | 15 | 215 | 8.7M | 127k | $12.55 | 5% | 140k |
+| spec-writer | 4 | 81 | 11.6M | 149k | $12.34 | 5% | 366k |
+| documentalist | 5 | 130 | 9.4M | 127k | $10.30 | 4% | 208k |
+| coding-executor | 6 | 235 | 14.2M | 117k | $7.38 | 3% | 105k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 11 | 2 | 282 | 57.5M | 300k | $27.20 | 12% | 365k |
+| 12 | 2 | 287 | 51.7M | 239k | $23.23 | 10% | 348k |
+| 13 | 2 | 189 | 31.0M | 150k | $16.19 | 7% | 260k |
+| 14 | 2 | 139 | 16.7M | 98k | $9.65 | 4% | 195k |
+| outside chunks |  |  |  |  | $154.43 | 67% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 55 | 2% |  | 51k |
+| doc-get | 33 | 1% |  | 95k |
+| plan | 93 | 4% | 20 | 447k |
+| spec | 86 | 3% | 6 | 655k |
+| design | 292 | 12% | 25 | 1.4M |
+| intent | 54 | 2% | 6 | 179k |
+| other docs | 137 | 6% | 22 | 548k |
+| source | 800 | 32% | 223 | 2.2M |
+| checks | 252 | 10% |  | 365k |
+| git | 158 | 6% |  | 395k |
+| shell other | 366 | 15% | 44 | 1.1M |
+| skills | 27 | 1% |  | 846 |
+| other files | 81 | 3% | 6 | 1.5M |
+| other tools | 50 | 2% |  | 3k |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| ! driver (top level) | driver session 5e544e01 | 335 | 367k | $41.46 |
+| ! driver (top level) | driver session 715740b2 | 254 | 367k | $40.27 |
+| ! spec-writer | v0.3 master spec and plan | 53 | 366k | $11.11 |
+| ! coding-leader | v0.2 w3 chunk 11 | 175 | 365k | $12.57 |
+| ! general-purpose | Build v0.2 chunk 11 | 107 | 363k | $14.63 |
+(! = over 300k tokens of context)
