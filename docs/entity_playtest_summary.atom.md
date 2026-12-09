@@ -1,6 +1,6 @@
 ---
 id: entity_playtest_summary
-status: DRAFT
+status: REVIEW
 layer: ARCHITECTURE
 version: 0.1
 human_name: The playtest summary document
@@ -25,7 +25,7 @@ A playtest's outcome is one document computed from the games' saves and live log
 - The document: {api: 1, scenario, games_allowed, time_limit (a duration as a scenario writes one), cut_by_limit, verdict, first_game, reference_solution, games}.
 - games: one entry per game the server created, in creation order, numbered n from 1 (the n of games/<n>.save.json): {n, id, outcome, reason, result, played, left_mid_game, cut_by_limit, events, real_time, speeds}. outcome is won or lost for an ended game (its result's), null otherwise, with reason likewise; result is the end-of-game result in the player view, null for a game not ended. played is false for a game created and never joined (a save at tick 0 and no live log line): it counts as created, not as played. An unfinished game was cut by the limit when the launcher ended the session at the time limit, and was left mid-game otherwise (the session ended, or the player left and never came back, before the game did).
 - events: every scenario event that fired, from the save through the session's one replay (Events(), as archgm replay --verify --events gives them; never a second replay): {kind, id, tick, time, effect (true or false), dodged}. dodged is true for an event that fired without effect in a game after the first, false otherwise.
-- real_time is the real seconds the game was running, summed over its live log's spans from a join to the next leave; speeds gives, per target speed (1, 10, 100, 1000, 10000, max), the real seconds spent at it, from the live log's speed changes.
+- real_time is the real seconds the game was running, summed over its live log's running spans: a span runs from a line that leaves the game running (a join, a speed change) to the next line (a leave, a speed change, or the game's end, event end); a span still open at the last line, the server gone without its leave, counts nothing. speeds gives, per target speed (1, 10, 100, 1000, 10000, max), the real seconds of the spans at it.
 - verdict: viable when a game was won; not_viable when the games allowed were all played to their end and lost; inconclusive otherwise (no win, and the limit cut the playtest, or the session ended before the games ran out). first_game is game 1's {outcome, reason}, reported apart as the blind game.
 - reference_solution: {n, flagged}: the first won game with no dodged event, flagged false; else the first won game, flagged true; null with no win. Its save is copied to solution.save.json.
 
@@ -33,4 +33,4 @@ A playtest's outcome is one document computed from the games' saves and live log
 scenarios/<id>/playtest/summary.json; tools/playtest/summary.go (Summarize, from the saves, the live logs as live.LogLine, the games allowed and the cut), tools/playtest/summary_test.go on hand-written saves and live logs in tools/playtest/testdata/.
 
 ## EXPECTATION
-On hand-written saves and live logs: a win in any game gives viable, with game 1 reported apart; every allowed game played out and lost gives not_viable; no win with a game cut by the limit gives inconclusive; an event without effect in game 2 or later is dodged and the same in game 1 is not; with a dodging win in game 2 and a clean win in game 4 the reference solution is game 4, unflagged; a game left mid-game and a game created and never joined are recorded as such.
+On hand-written saves and live logs: a win in any game gives viable, with game 1 reported apart; every allowed game played out and lost gives not_viable; no win with a game cut by the limit gives inconclusive, cut_by_limit true; no win with the session ended before the limit and games left gives inconclusive, cut_by_limit false; an ended game's last span counts up to its end line; an event without effect in game 2 or later is dodged and the same in game 1 is not; with a dodging win in game 2 and a clean win in game 4 the reference solution is game 4, unflagged; a game left mid-game and a game created and never joined are recorded as such.
