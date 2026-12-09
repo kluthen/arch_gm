@@ -9,6 +9,9 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
+
+	"github.com/kluthen/arch_gm/internal/live"
+	"github.com/kluthen/arch_gm/internal/view"
 )
 
 // The value syntaxes the schema states.
@@ -25,35 +28,40 @@ var docs = map[string]string{
 	"stream.Header.seq":  "The message's number in its stream, from 1; a reconnected stream starts afresh at 1.",
 	"stream.Header.tick": "The tick the message is about: an entry's own tick, a frame's to_tick, the tick the stream opened or ended at.",
 
-	"stream.Hello.api":            "The engine API's version.",
-	"stream.Hello.game":           "The game's id in the server; null for a headless stream.",
-	"stream.Hello.scenario":       "The scenario played.",
-	"stream.Hello.start":          "The scenario's start, tick 0's instant.",
-	"stream.Hello.end":            "The scenario's end.",
-	"stream.Hello.view":           "The view the stream is rendered through.",
-	"stream.Hello.observables":    "The observables of the view, in the game's order.",
-	"stream.HelloScenario.id":     "The scenario's id.",
-	"stream.HelloScenario.title":  "The scenario's title.",
-	"stream.ObservableEntry.name": "The observable's stable name.",
-	"stream.ObservableEntry.unit": "Its unit.",
-	"stream.Frame.from_tick":      "The span's first tick.",
-	"stream.Frame.to_tick":        "The tick the span ends at: the ticks from_tick to to_tick - 1 ran in it.",
-	"stream.Frame.time":           "to_tick's instant.",
-	"stream.Frame.status":         "The game's status at the span's end.",
-	"stream.Frame.observables":    "Each box's sampled reading (box.observable), aggregated over the minute samples taken in the span.",
-	"stream.Frame.customers":      "The customers at the span's end.",
-	"stream.Frame.mrr":            "The monthly recurring revenue at the span's end.",
-	"stream.Frame.cash":           "The cash at the span's end.",
-	"stream.Frame.unbilled":       "The usage not yet billed at the span's end.",
-	"stream.Frame.speed":          "A live game's speed; left out of a headless stream.",
-	"stream.Frame.omniscient":     "What the omniscient view adds; left out of the player view.",
-	"stream.Aggregate.min":        "The least sample with data in the span; null for no data.",
-	"stream.Aggregate.max":        "The greatest sample with data in the span; null for no data.",
-	"stream.Aggregate.mean":       "The mean of the samples with data in the span; null for no data.",
-	"stream.Aggregate.last":       "The span's last sample; null for no data.",
-	"stream.Aggregate.samples":    "The samples taken in the span. With 0, the four values repeat the latest sample, null when that sample was no data.",
-	"stream.FrameSpeed.target":    "The speed asked: 1, 10, 100, 1000, 10000 or max.",
-	"stream.FrameSpeed.achieved":  "The speed achieved, in game seconds per real second.",
+	"stream.Hello.api":              "The engine API's version.",
+	"stream.Hello.game":             "The game's id in the server; null for a headless stream.",
+	"stream.Hello.scenario":         "The scenario played.",
+	"stream.Hello.start":            "The scenario's start, tick 0's instant.",
+	"stream.Hello.end":              "The scenario's end.",
+	"stream.Hello.view":             "The view the stream is rendered through.",
+	"stream.Hello.observables":      "The observables of the view, in the game's order.",
+	"stream.HelloScenario.id":       "The scenario's id.",
+	"stream.HelloScenario.title":    "The scenario's title.",
+	"stream.ObservableEntry.name":   "The observable's stable name.",
+	"stream.ObservableEntry.unit":   "Its unit.",
+	"stream.Frame.from_tick":        "The span's first tick.",
+	"stream.Frame.to_tick":          "The tick the span ends at: the ticks from_tick to to_tick - 1 ran in it.",
+	"stream.Frame.time":             "to_tick's instant.",
+	"stream.Frame.status":           "The game's status at the span's end.",
+	"stream.Frame.observables":      "Each box's sampled reading (box.observable), aggregated over the minute samples taken in the span.",
+	"stream.Frame.customers":        "The customers at the span's end.",
+	"stream.Frame.mrr":              "The monthly recurring revenue at the span's end.",
+	"stream.Frame.cash":             "The cash at the span's end.",
+	"stream.Frame.unbilled":         "The usage not yet billed at the span's end.",
+	"stream.Frame.segments":         "The customers per segment at the span's end, by the segment's id.",
+	"stream.Frame.objectives":       "Each objective's status at the span's end, in file order.",
+	"stream.ObjectiveStatus.index":  "The objective's place in the scenario, from 0.",
+	"stream.ObjectiveStatus.status": "Its status.",
+	"stream.Reading.nodata_minutes": "The minutes of the span whose sample was no data; 0 when the span took no sample.",
+	"stream.Frame.speed":            "A live game's speed; left out of a headless stream.",
+	"stream.Frame.omniscient":       "What the omniscient view adds; left out of the player view.",
+	"stream.Aggregate.min":          "The least sample with data in the span; null for no data.",
+	"stream.Aggregate.max":          "The greatest sample with data in the span; null for no data.",
+	"stream.Aggregate.mean":         "The mean of the samples with data in the span; null for no data.",
+	"stream.Aggregate.last":         "The span's last sample; null for no data.",
+	"stream.Aggregate.samples":      "The samples taken in the span. With 0, the four values repeat the latest sample, null when that sample was no data.",
+	"stream.FrameSpeed.target":      "The speed asked: 1, 10, 100, 1000, 10000 or max.",
+	"stream.FrameSpeed.achieved":    "The speed achieved, in game seconds per real second.",
 	"stream.FrameOmniscient.observables": "Every omniscient-only observable (flow quantities, satisfaction, accumulators) " +
 		"aggregated per tick over the span, samples counting the ticks.",
 	"stream.FrameOmniscient.boxes": "Each box's whole state at the span's end.",
@@ -73,6 +81,15 @@ var docs = map[string]string{
 	"stream.Action.kind":          "The action: restart, resize, alert_set, alert_delete or alert_ack.",
 	"stream.Action.target":        "The box acted on; left out for the alert actions.",
 	"stream.Action.params":        "The action's parameters; {} when there is none.",
+	"stream.Action.size":          "For a resize that started an action in progress, the new size; left out otherwise.",
+	"stream.Action.up_at":         "For a box action that started an action in progress, the instant the box is due up; left out otherwise.",
+	"stream.Action.started_tick":  "For a box action that started an action in progress, the tick it started at; left out otherwise.",
+	"stream.Action.done_tick":     "For a box action that started an action in progress, the tick it completes at; left out otherwise.",
+	"view.Size.id":                "The size's id.",
+	"view.Size.vcpu":              "Its virtual CPUs.",
+	"view.Size.ram_mb":            "Its memory, in MB.",
+	"view.Size.disk_gb":           "Its disk, in GB.",
+	"view.Size.price_per_month":   "Its monthly price.",
 	"stream.Alert.rule":           "The rule's id.",
 	"stream.Alert.condition":      "The rule's condition, as set.",
 	"stream.Alert.state":          "The alert's new state; deleted when its rule was deleted.",
@@ -85,7 +102,9 @@ var docs = map[string]string{
 	"stream.Ledger.balance_after": "The cash once it is booked.",
 	"stream.Speed.status":         "The game's status.",
 	"stream.Speed.target":         "The target speed: 1, 10, 100, 1000, 10000 or max.",
-	"stream.Speed.reason":         "Why it changed.",
+	"stream.Speed.until":          "The run-until bound in force; null when none.",
+	"stream.Speed.held_by":        "The ids of the alert rules holding the speed at x1, in the order they were set; [] when none.",
+	"stream.Speed.reason":         "Why it changed: alert is an alert that fired, alert_released the last alert holding the speed released.",
 	"stream.End.result":           "The end-of-game result in the stream's view.",
 
 	"session.Result.omniscient":                           "What the omniscient view adds; left out of the player view.",
@@ -98,6 +117,7 @@ var docs = map[string]string{
 	"view.Result.unbilled":                                "The usage not yet billed at the end.",
 	"view.Result.objectives":                              "Each objective's status at the end.",
 	"view.Result.segments":                                "Each segment's figures.",
+	"view.Result.mrr":                                     "The monthly recurring revenue at the end, in total.",
 	"view.ObjectiveResult.index":                          "The objective's place in the scenario, from 0.",
 	"view.ObjectiveResult.kind":                           "Its kind.",
 	"view.ObjectiveResult.status":                         "Its status at the end.",
@@ -132,6 +152,17 @@ var overrides = map[string][]any{
 	"stream.Frame.cash":                  {"type", "string", "pattern", moneySyntax},
 	"stream.Frame.unbilled":              {"type", "string", "pattern", moneySyntax},
 	"stream.Aggregate.samples":           {"type", "integer", "minimum", 0},
+	"stream.Reading.nodata_minutes":      {"type", "integer", "minimum", 0},
+	"stream.Frame.segments":              {"type", "object", "additionalProperties", newObj("type", "integer", "minimum", 0)},
+	"stream.ObjectiveStatus.index":       {"type", "integer", "minimum", 0},
+	"stream.ObjectiveStatus.status":      {"type", "string", "enum", []string{"pending", "met", "failed", "unresolved"}},
+	"stream.Notice.kind":                 {"type", "string", "enum", noticeKindNames()},
+	"stream.Action.up_at":                {"type", "string", "pattern", instantSyntax},
+	"stream.Action.started_tick":         {"type", "integer", "minimum", 0},
+	"stream.Action.done_tick":            {"type", "integer", "minimum", 0},
+	"view.Size.price_per_month":          {"type", "string", "pattern", moneySyntax},
+	"stream.Speed.until":                 {"type", []string{"string", "null"}, "pattern", instantSyntax},
+	"stream.Speed.reason":                {"type", "string", "enum", speedReasons()},
 	"view.BoxStatus.state":               {"type", "string", "enum", []string{"up", "down", "restarting", "resizing"}},
 	"stream.Notice.severity":             {"type", "string", "enum", []string{"info", "warning", "critical"}},
 	"stream.Alert.state":                 {"type", "string", "enum", []string{"firing", "resolved", "acknowledged", "deleted"}},
@@ -145,6 +176,7 @@ var overrides = map[string][]any{
 	"view.Result.cash":                   {"type", "string", "pattern", moneySyntax},
 	"view.Result.lowest_balance":         {"type", "string", "pattern", moneySyntax},
 	"view.Result.unbilled":               {"type", "string", "pattern", moneySyntax},
+	"view.Result.mrr":                    {"type", "string", "pattern", moneySyntax},
 	"view.SegmentResult.mrr_start":       {"type", "string", "pattern", moneySyntax},
 	"view.SegmentResult.mrr_end":         {"type", "string", "pattern", moneySyntax},
 	"view.ObjectiveResult.index":         {"type", "integer", "minimum", 0},
@@ -187,6 +219,9 @@ func Schema() ([]byte, error) {
 		for _, k := range o.keys {
 			def.set(k, o.vals[k])
 		}
+		if m.name == TypeNotice {
+			def.set("oneOf", noticeKinds())
+		}
 		defs.set(m.name, def)
 		oneOf = append(oneOf, newObj("$ref", "#/$defs/"+m.name))
 	}
@@ -213,6 +248,46 @@ func Schema() ([]byte, error) {
 		return nil, err
 	}
 	return b.Bytes(), nil
+}
+
+// noticeKindNames are the notice kinds, the closed list of view.NoticeKinds.
+func noticeKindNames() []string {
+	out := make([]string, 0, len(view.NoticeKinds))
+	for _, k := range view.NoticeKinds {
+		out = append(out, k.Kind)
+	}
+	return out
+}
+
+// noticeKinds are a notice's alternatives, one per kind of
+// view.NoticeKinds: its fields' names, in their order.
+func noticeKinds() []any {
+	out := make([]any, 0, len(view.NoticeKinds))
+	for _, k := range view.NoticeKinds {
+		prefix := make([]any, 0, len(k.Fields))
+		for _, f := range k.Fields {
+			prefix = append(prefix, newObj("properties", newObj("name", newObj("const", f))))
+		}
+		fields := newObj("prefixItems", prefix)
+		if len(k.Optional) > 0 {
+			fields.set("items", newObj("properties", newObj("name", newObj("enum", k.Optional))))
+		} else {
+			fields.set("items", false)
+		}
+		fields.set("minItems", len(k.Fields)).set("maxItems", len(k.Fields)+len(k.Optional))
+		out = append(out, newObj("description", k.Kind+": its fields, in order.",
+			"properties", newObj("kind", newObj("const", k.Kind), "fields", fields)))
+	}
+	return out
+}
+
+// speedReasons are the speed reasons, the closed list of live.Reasons.
+func speedReasons() []string {
+	out := make([]string, 0, len(live.Reasons))
+	for _, r := range live.Reasons {
+		out = append(out, string(r))
+	}
+	return out
 }
 
 // overridden is the overrides' keys.

@@ -167,8 +167,15 @@ func (c *Cutter) frame(s *session.Session) {
 	d := s.State(c.v)
 	f := &Frame{
 		Header: Header{Tick: s.Tick()}, FromTick: c.from, ToTick: s.Tick(), Time: d.Time, Status: d.Status,
-		Observables: closeAll(c.sensors),
+		Observables: closeReadings(c.sensors),
 		Customers:   d.Customers, MRR: d.MRR, Cash: d.Cash, Unbilled: d.Unbilled,
+		Segments: make(map[string]int64, len(d.Segments)), Objectives: make([]ObjectiveStatus, 0, len(d.Objectives)),
+	}
+	for _, sg := range d.Segments {
+		f.Segments[sg.ID] = sg.Customers
+	}
+	for _, o := range d.Objectives {
+		f.Objectives = append(f.Objectives, ObjectiveStatus{Index: o.Index, Status: o.Status})
 	}
 	if d.Omniscient != nil {
 		f.Omniscient = &FrameOmniscient{Observables: closeAll(c.flows), Boxes: d.Omniscient.Boxes}
@@ -185,6 +192,17 @@ func closeAll(ss []series) map[string]Aggregate {
 	return out
 }
 
+// closeReadings closes the boxes' readings, each with its samples without
+// data: its minutes without data.
+func closeReadings(ss []series) map[string]Reading {
+	out := make(map[string]Reading, len(ss))
+	for i := range ss {
+		nodata := ss[i].agg.n - ss[i].agg.data
+		out[ss[i].obs.Name] = Reading{Aggregate: ss[i].agg.close(), NodataMinutes: nodata}
+	}
+	return out
+}
+
 // journal sends what the session journaled since the tick last read, up
 // to the tick it is at, in this order: the actions applied, the cash
 // entries, the notices, the alert changes, each in journal order. An
@@ -192,10 +210,20 @@ func closeAll(ss []series) map[string]Aggregate {
 // goes with the next tick.
 func (c *Cutter) journal(s *session.Session) {
 	now := s.Tick()
+	var d *view.Document // read once, for the first box action
 	for _, a := range s.ActionLog(c.at) {
-		if a.Tick < now {
-			c.Send(&Action{Header: Header{Tick: a.Tick}, Kind: a.Kind, Target: a.Target, Params: a.Params})
+		if a.Tick >= now {
+			continue
 		}
+		m := &Action{Header: Header{Tick: a.Tick}, Kind: a.Kind, Target: a.Target, Params: a.Params}
+		if a.Target != "" {
+			if d == nil {
+				st := s.State(c.v)
+				d = &st
+			}
+			inProgress(m, d)
+		}
+		c.Send(m)
 	}
 	for _, m := range LedgerMessages(s, c.at) {
 		c.Send(m)
@@ -205,6 +233,20 @@ func (c *Cutter) journal(s *session.Session) {
 	}
 	for _, m := range AlertMessages(s, c.at) {
 		c.Send(m)
+	}
+}
+
+// inProgress adds to box action message m the action in progress it
+// started, as state document d has it: the one on its box of its kind
+// that started at its tick.
+func inProgress(m *Action, d *view.Document) {
+	for _, b := range d.Boxes {
+		if b.ID != m.Target || b.Action == nil || b.Action.Kind != m.Kind || b.Action.StartedTick != m.Tick {
+			continue
+		}
+		started, done := b.Action.StartedTick, b.Action.DoneTick
+		m.Size, m.UpAt, m.StartedTick, m.DoneTick = b.Action.Size, b.Action.UpAt, &started, &done
+		return
 	}
 }
 

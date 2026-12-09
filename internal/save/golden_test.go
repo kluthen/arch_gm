@@ -11,6 +11,8 @@ package save_test
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -19,6 +21,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -282,6 +285,201 @@ func submit(s *session.Session, a save.Action) error {
 	}
 	_, err := s.Act(a.Kind, a.Target, a.Params)
 	return err
+}
+
+// addedFields are the fields added to what clients are shown since the
+// golden files were last recorded by a model change (spec D105,
+// rule_golden_replays): for result.json, paths from its root; for
+// stream.ndjson, by message type, paths from the message's root. A path
+// step "*" is any key of an object; an array's elements take the path
+// of the array.
+var addedFields = struct {
+	result []string
+	stream map[string][]string
+}{
+	result: []string{"mrr"},
+	stream: map[string][]string{
+		"frame":  {"observables.*.nodata_minutes", "segments", "objectives"},
+		"action": {"size", "up_at", "started_tick", "done_tick"},
+		"end":    {"result.mrr"},
+	},
+}
+
+// beforeAdded are the SHA-256 of each short case's result.json and
+// stream.ndjson as v0.1 released them (tag v0.1), the files that the
+// re-recorded ones equal once addedFields are removed.
+var beforeAdded = map[string][2]string{
+	"alert-lifecycle": {"bc577219b6157b77b09e2fab093a0e1927b7d33b1b553914ac38fd2c15bf1fb1", "7e7f27be175fae7009e4dfc1ea744f32d2d7bf66a7a9c7c92cc06613da8dc30a"},
+	"arbitrary-ticks": {"4ae9c80d30eda50d369f0154a4e0ba99901c3a844743d600b97d8d353227fdb8", "0c9c989d2ee982cfee06544e764e4e504672fe9e86b87ae99db71e9aba9a20c4"},
+	"bankruptcy":      {"acb353bfcf143b04c53c547661029ef97e411e4b0ea65aed094618cb17b7226e", "30c4227ea4fa6259dcd6757e8def573f443c669041416eb9445404e7fe172b6e"},
+	"out-of-memory":   {"e3ba9443a87a48833aa3abbbc632e4d370dcec631b8215047290c9d42b0ccf58", "f9505dc04206cb590b7d2d5636ab704d1a50d584ce477e3e29beb758cfac83f5"},
+	"resize":          {"500db650b9efde58dc498914b212983cbd6dbe042f31e9d0fde7dc6561e1d38b", "01ee2dd692242a5085f390c869e402533a9a314a09df43e8fb309595fdd28d0a"},
+	"saturation":      {"d620aa031318ea922a27f0ef2969ef2e6189e1aa7cc989538ea46f3b6a4676c2", "555f6af91fae7f2776863f08684559238d961c1f1f451e52fb38ecc6f3965659"},
+}
+
+// TestGoldenFilesGainOnlyTheAddedFields: every short case's result.json
+// and stream.ndjson, with the added fields removed, are byte for byte the
+// files v0.1 released; and each added field is in some case's files.
+//
+// @test-link [[rule_golden_replays]]
+// @test-link [[rule_api_grows_by_addition]]
+func TestGoldenFilesGainOnlyTheAddedFields(t *testing.T) {
+	seen := map[string]bool{}
+	for name, want := range beforeAdded {
+		dir := filepath.Join(goldenDir, name)
+		res, err := os.ReadFile(filepath.Join(dir, resultFile))
+		if err != nil {
+			t.Fatal(err)
+		}
+		stripped, err := stripFields(res, split(addedFields.result), seen, "result")
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		var indented bytes.Buffer
+		if err := json.Indent(&indented, stripped, "", "  "); err != nil {
+			t.Fatal(err)
+		}
+		indented.WriteByte('\n')
+		if got := sha256Hex(indented.Bytes()); got != want[0] {
+			t.Errorf("%s: %s without the added fields differs from v0.1's:\n%s", name, resultFile, indented.Bytes())
+		}
+		data, err := os.ReadFile(filepath.Join(dir, streamFile))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		for line := range strings.Lines(string(data)) {
+			var head struct{ Type string }
+			if err := json.Unmarshal([]byte(line), &head); err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+			stripped, err := stripFields([]byte(line), split(addedFields.stream[head.Type]), seen, head.Type)
+			if err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+			out.Write(stripped)
+			out.WriteByte('\n')
+		}
+		if got := sha256Hex(out.Bytes()); got != want[1] {
+			t.Errorf("%s: %s without the added fields differs from v0.1's", name, streamFile)
+		}
+	}
+	for _, p := range addedFields.result {
+		if !seen["result:"+p] {
+			t.Errorf("no case's %s has %s", resultFile, p)
+		}
+	}
+	for typ, paths := range addedFields.stream {
+		for _, p := range paths {
+			if !seen[typ+":"+p] {
+				t.Errorf("no case's %s has %s in a %s message", streamFile, p, typ)
+			}
+		}
+	}
+}
+
+func split(paths []string) [][]string {
+	out := make([][]string, 0, len(paths))
+	for _, p := range paths {
+		out = append(out, strings.Split(p, "."))
+	}
+	return out
+}
+
+func sha256Hex(b []byte) string {
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
+}
+
+// stripFields is JSON value data, compacted, without the members at
+// paths, its other members in their order and its scalars as written. A
+// member removed is recorded in seen as what:path.
+func stripFields(data []byte, paths [][]string, seen map[string]bool, what string) ([]byte, error) {
+	var b bytes.Buffer
+	if err := strip(&b, bytes.TrimSpace(data), paths, nil, seen, what); err != nil {
+		return nil, err
+	}
+	var c bytes.Buffer
+	if err := json.Compact(&c, b.Bytes()); err != nil {
+		return nil, err
+	}
+	return c.Bytes(), nil
+}
+
+func strip(b *bytes.Buffer, data []byte, paths [][]string, at []string, seen map[string]bool, what string) error {
+	if len(paths) == 0 || (data[0] != '{' && data[0] != '[') {
+		b.Write(data)
+		return nil
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
+	open, err := dec.Token()
+	if err != nil {
+		return err
+	}
+	if open == json.Delim('[') {
+		b.WriteByte('[')
+		for i := 0; dec.More(); i++ {
+			var v json.RawMessage
+			if err := dec.Decode(&v); err != nil {
+				return err
+			}
+			if i > 0 {
+				b.WriteByte(',')
+			}
+			if err := strip(b, v, paths, at, seen, what); err != nil {
+				return err
+			}
+		}
+		b.WriteByte(']')
+		return nil
+	}
+	b.WriteByte('{')
+	first := true
+	for dec.More() {
+		k, err := dec.Token()
+		if err != nil {
+			return err
+		}
+		key := k.(string)
+		var v json.RawMessage
+		if err := dec.Decode(&v); err != nil {
+			return err
+		}
+		var sub [][]string
+		drop, step := false, key
+		for _, p := range paths {
+			if p[0] != "*" && p[0] != key {
+				continue
+			}
+			if len(p) == 1 {
+				drop = true
+				seen[what+":"+strings.Join(append(at, p[0]), ".")] = true
+				continue
+			}
+			sub = append(sub, p[1:])
+			if p[0] == "*" {
+				step = "*"
+			}
+		}
+		if drop {
+			continue
+		}
+		if !first {
+			b.WriteByte(',')
+		}
+		first = false
+		kb, err := json.Marshal(key)
+		if err != nil {
+			return err
+		}
+		b.Write(kb)
+		b.WriteByte(':')
+		if err := strip(b, v, sub, append(at, step), seen, what); err != nil {
+			return err
+		}
+	}
+	b.WriteByte('}')
+	return nil
 }
 
 // result is the game's result in the omniscient view, as archgm replay

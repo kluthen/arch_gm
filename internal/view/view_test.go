@@ -12,6 +12,8 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/avail"
 	"github.com/kluthen/arch_gm/internal/content"
+	"github.com/kluthen/arch_gm/internal/ledger"
+	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim"
@@ -117,7 +119,8 @@ func TestFirstScenarioPlayerDocumentAtTickZero(t *testing.T) {
 	g := newGame(t, sc, set, sim.Options{})
 	want := `{
 	  "api": 1, "view": "player", "tick": 0,
-	  "time": "2027-01-04T00:00:00Z", "end": "2027-02-15T00:00:00Z", "status": "running",
+	  "time": "2027-01-04T00:00:00Z", "start": "2027-01-04T00:00:00Z", "end": "2027-02-15T00:00:00Z", "status": "running",
+	  "until": null, "held_by": [],
 	  "scenario": {"id": "first-server", "title": "Ten customers, one server",
 	    "briefing": "You run Ledgerly, invoicing for small bakeries...\n", "currency": "USD"},
 	  "objectives": [
@@ -138,7 +141,9 @@ func TestFirstScenarioPlayerDocumentAtTickZero(t *testing.T) {
 	    {"id": "db-1", "vcpu": 1, "ram_mb": 2048, "disk_gb": 20, "price_per_month": "25.00"}]},
 	  "customers": 10, "mrr": "490.00", "cash": "800.00", "unbilled": "0.00",
 	  "costs": {"recurring_expenses": [{"id": "tools", "label": "Domain, e-mail, accounting", "amount": "40.00"}],
-	    "overdraft": "0.00"},
+	    "overdraft": "0.00",
+	    "boxes": [{"id": "app", "price_per_month": "15.00"}, {"id": "db", "price_per_month": "25.00"}],
+	    "hosting_per_month": "40.00", "expenses_per_month": "40.00", "total_per_month": "80.00", "unbilled": "0.00"},
 	  "alerts": [],
 	  "result": null
 	}`
@@ -450,5 +455,91 @@ func TestResultOnceEnded(t *testing.T) {
 	}
 	if !bytes.Contains(b, []byte(`"failures":[]`)) || bytes.Contains(b, []byte("satisfaction")) {
 		t.Errorf("player document %s", b)
+	}
+}
+
+// The costs block: each box's monthly price at its size, the new one from
+// a resize's start, the totals the sums of their lines, the unbilled
+// hosting the state's; and at the next billing, the ledger charges the
+// unbilled hosting and the expenses total the block gave just before it.
+// A game a day before the month's end, its app server resized to vm-2 at
+// noon.
+//
+// @test-link [[rule_player_view_costs_block]]
+// @test-link [[entity_state_document]]
+func TestCostsBlockMatchesTheLedger(t *testing.T) {
+	set := registries(t)
+	sc := load(t, set, `start: "2027-01-04T00:00:00Z"`, `start: "2027-01-31T00:00:00Z"`, noEvents)
+	g := newGame(t, sc, set, sim.Options{})
+	resizeAt := int64(12 * 3600)
+	billing := int64(24 * 3600) // 2027-02-01T00:00:00Z
+	for _, tc := range []struct {
+		name           string
+		to             int64 // the tick the game is stepped to
+		app            string
+		hosting, total string
+	}{
+		{"before the resize", resizeAt, "15.00", "40.00", "80.00"},
+		{"resizing", resizeAt + 1, "30.00", "55.00", "95.00"},
+		{"resized", resizeAt + 3600, "30.00", "55.00", "95.00"},
+		{"just before the billing", billing, "30.00", "55.00", "95.00"},
+	} {
+		if tc.to == resizeAt+1 {
+			g.Queue(sim.Action{Kind: "resize", Target: "app", Params: registry.Block{"size": {Type: registry.Identifier, Text: "vm-2"}}})
+		}
+		step(t, g, tc.to-g.Tick())
+		c := State(g, sc, Player).Costs
+		if len(c.Boxes) != 2 || c.Boxes[0] != (BoxCost{"app", tc.app}) || c.Boxes[1] != (BoxCost{"db", "25.00"}) {
+			t.Errorf("%s: boxes %+v", tc.name, c.Boxes)
+		}
+		if c.HostingPerMonth != tc.hosting || c.ExpensesPerMonth != "40.00" || c.TotalPerMonth != tc.total {
+			t.Errorf("%s: hosting %s, expenses %s, total %s", tc.name, c.HostingPerMonth, c.ExpensesPerMonth, c.TotalPerMonth)
+		}
+		if c.Unbilled != State(g, sc, Player).Unbilled {
+			t.Errorf("%s: unbilled %s, the state's %s", tc.name, c.Unbilled, State(g, sc, Player).Unbilled)
+		}
+	}
+	before := State(g, sc, Player).Costs
+	step(t, g, 1)
+	var hosting, expenses money.Amount
+	for _, e := range g.LedgerEntries(billing) {
+		switch e.Kind {
+		case ledger.KindHostingCharge:
+			hosting -= e.Amount
+		case ledger.KindRecurringExpense:
+			expenses -= e.Amount
+		}
+	}
+	if hosting.Display() != before.Unbilled || expenses.Display() != before.ExpensesPerMonth {
+		t.Errorf("billed hosting %s and expenses %s; the block before: unbilled %s, expenses %s",
+			hosting.Display(), expenses.Display(), before.Unbilled, before.ExpensesPerMonth)
+	}
+	if hosting == 0 {
+		t.Error("no hosting billed")
+	}
+}
+
+// The result gives the MRR in total, the sum of the segments' MRR at the
+// end.
+//
+// @test-link [[rule_end_of_game_result]]
+func TestResultTotalMRR(t *testing.T) {
+	r := playerResult(sim.Result{Segments: []sim.SegmentResult{{ID: "a", MRREnd: 49_000_000}, {ID: "b", MRREnd: 12_500_000}}})
+	if r.MRR != "61.50" {
+		t.Errorf("mrr %s", r.MRR)
+	}
+}
+
+// The closed list of notice kinds is the engine's, in its order.
+//
+// @test-link [[entity_notice]]
+// @test-link [[rule_notice_kinds]]
+func TestNoticeKindsAreTheEngines(t *testing.T) {
+	var kinds []string
+	for _, k := range NoticeKinds {
+		kinds = append(kinds, k.Kind)
+	}
+	if !slices.Equal(kinds, sim.NoticeKinds) {
+		t.Errorf("notice kinds %v, the engine's %v", kinds, sim.NoticeKinds)
 	}
 }

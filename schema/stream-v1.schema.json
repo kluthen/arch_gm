@@ -218,6 +218,11 @@
                 "description": "The samples taken in the span. With 0, the four values repeat the latest sample, null when that sample was no data.",
                 "type": "integer",
                 "minimum": 0
+              },
+              "nodata_minutes": {
+                "description": "The minutes of the span whose sample was no data; 0 when the span took no sample.",
+                "type": "integer",
+                "minimum": 0
               }
             },
             "required": [
@@ -225,7 +230,8 @@
               "max",
               "mean",
               "last",
-              "samples"
+              "samples",
+              "nodata_minutes"
             ],
             "additionalProperties": false
           }
@@ -248,6 +254,43 @@
           "description": "The usage not yet billed at the span's end.",
           "type": "string",
           "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+        },
+        "segments": {
+          "description": "The customers per segment at the span's end, by the segment's id.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "objectives": {
+          "description": "Each objective's status at the span's end, in file order.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "index": {
+                "description": "The objective's place in the scenario, from 0.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "status": {
+                "description": "Its status.",
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "met",
+                  "failed",
+                  "unresolved"
+                ]
+              }
+            },
+            "required": [
+              "index",
+              "status"
+            ],
+            "additionalProperties": false
+          }
         },
         "speed": {
           "description": "A live game's speed; left out of a headless stream.",
@@ -393,7 +436,9 @@
         "customers",
         "mrr",
         "cash",
-        "unbilled"
+        "unbilled",
+        "segments",
+        "objectives"
       ],
       "additionalProperties": false
     },
@@ -417,7 +462,18 @@
         },
         "kind": {
           "description": "The notice's kind.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "game_started",
+            "customers_lost",
+            "customers_won",
+            "billing",
+            "action_started",
+            "action_completed",
+            "objective_met",
+            "objective_failed",
+            "game_ended"
+          ]
         },
         "severity": {
           "description": "Its severity.",
@@ -464,7 +520,293 @@
         "text",
         "fields"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "description": "game_started: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "game_started"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "briefing"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 1,
+              "maxItems": 1
+            }
+          }
+        },
+        {
+          "description": "customers_lost: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "customers_lost"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "segment"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "unhappy"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "other"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
+            }
+          }
+        },
+        {
+          "description": "customers_won: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "customers_won"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "segment"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "count"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        },
+        {
+          "description": "billing: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "billing"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "revenue"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "charges"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "expenses"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "balance"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 4,
+              "maxItems": 4
+            }
+          }
+        },
+        {
+          "description": "action_started: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "action_started"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "kind"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "target"
+                    }
+                  }
+                }
+              ],
+              "items": {
+                "properties": {
+                  "name": {
+                    "enum": [
+                      "size",
+                      "up_at"
+                    ]
+                  }
+                }
+              },
+              "minItems": 2,
+              "maxItems": 4
+            }
+          }
+        },
+        {
+          "description": "action_completed: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "action_completed"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "kind"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "target"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        },
+        {
+          "description": "objective_met: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "objective_met"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "index"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "kind"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        },
+        {
+          "description": "objective_failed: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "objective_failed"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "index"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "kind"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        },
+        {
+          "description": "game_ended: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "game_ended"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "outcome"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "reason"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        }
+      ]
     },
     "action": {
       "description": "Each applied action, alert actions included.",
@@ -496,6 +838,56 @@
           "description": "The action's parameters; {} when there is none.",
           "type": "object",
           "additionalProperties": {}
+        },
+        "size": {
+          "description": "For a resize that started an action in progress, the new size; left out otherwise.",
+          "type": "object",
+          "properties": {
+            "id": {
+              "description": "The size's id.",
+              "type": "string"
+            },
+            "vcpu": {
+              "description": "Its virtual CPUs.",
+              "type": "integer"
+            },
+            "ram_mb": {
+              "description": "Its memory, in MB.",
+              "type": "integer"
+            },
+            "disk_gb": {
+              "description": "Its disk, in GB.",
+              "type": "integer"
+            },
+            "price_per_month": {
+              "description": "Its monthly price.",
+              "type": "string",
+              "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+            }
+          },
+          "required": [
+            "id",
+            "vcpu",
+            "ram_mb",
+            "disk_gb",
+            "price_per_month"
+          ],
+          "additionalProperties": false
+        },
+        "up_at": {
+          "description": "For a box action that started an action in progress, the instant the box is due up; left out otherwise.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "started_tick": {
+          "description": "For a box action that started an action in progress, the tick it started at; left out otherwise.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "done_tick": {
+          "description": "For a box action that started an action in progress, the tick it completes at; left out otherwise.",
+          "type": "integer",
+          "minimum": 0
         }
       },
       "required": [
@@ -658,9 +1050,35 @@
           "description": "The target speed: 1, 10, 100, 1000, 10000 or max.",
           "type": "string"
         },
+        "until": {
+          "description": "The run-until bound in force; null when none.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "held_by": {
+          "description": "The ids of the alert rules holding the speed at x1, in the order they were set; [] when none.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "reason": {
-          "description": "Why it changed.",
-          "type": "string"
+          "description": "Why it changed: alert is an alert that fired, alert_released the last alert holding the speed released.",
+          "type": "string",
+          "enum": [
+            "join",
+            "leave",
+            "player",
+            "alert",
+            "until_reached",
+            "ended",
+            "shutdown",
+            "alert_released",
+            "lease_expired"
+          ]
         }
       },
       "required": [
@@ -669,6 +1087,8 @@
         "tick",
         "status",
         "target",
+        "until",
+        "held_by",
         "reason"
       ],
       "additionalProperties": false
@@ -823,6 +1243,11 @@
                 "additionalProperties": false
               }
             },
+            "mrr": {
+              "description": "The monthly recurring revenue at the end, in total.",
+              "type": "string",
+              "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+            },
             "omniscient": {
               "description": "What the omniscient view adds; left out of the player view.",
               "type": "object",
@@ -870,7 +1295,8 @@
             "lowest_balance",
             "unbilled",
             "objectives",
-            "segments"
+            "segments",
+            "mrr"
           ],
           "additionalProperties": false
         }
