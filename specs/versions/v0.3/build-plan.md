@@ -317,7 +317,8 @@ Architecture capture: W1-a, atom `specification_flow_call_single_class`:
 
 ### Chunk 3 — The daily batch, anniversary billing, payroll and the ledger's kinds
 
-Status: planned
+Status: merged (w1, 7126224 3a; ad19d8d 3b)
+Record: the daily batch per W1-b (only with day-level cash; the 1st's billing inside it; `bookOutside` checked at once, for chunks 8, 9, 12); payroll on the last working day; ledger kinds `invoice_payment`, `refund`, `offer_payment`; anniversary groups in `internal/ledger/groups.go` (31 and 366 entries; yearly start spread per spec D234); one billing notice shape (v0.1's names, `invoice_payments` only with day-level cash).
 Wave: 1
 Depends on: G1, G5, chunks 1 and 2 (in-wave, W1-a)
 Architecture capture: W1-b: the daily batch as a queue entry of the
