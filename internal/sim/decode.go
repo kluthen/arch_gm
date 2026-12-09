@@ -3,6 +3,7 @@ package sim
 // @spec-link [[specification_state_encoding]]
 // @spec-link [[specification_snapshot_validity]]
 // @spec-link [[module_simulation]]
+// @spec-link [[specification_state_optional_sections]]
 
 import (
 	"bytes"
@@ -165,8 +166,9 @@ func (g *Game) EncodeOutputs() []byte {
 // left out, then sets its state from state, a Game.Encode encoding, and
 // its outputs from outputs, a Game.EncodeOutputs encoding: each header and
 // version checked, every section read with the counts the scenario fixes,
-// every value in its range, nothing left over, and the state re-encoding
-// to the same bytes. Its notices outbox is empty, and its Checkpoints()
+// the optional sections read where the scenario has them, every value in
+// its range, nothing left over, and the state re-encoding to the same
+// bytes. Its notices outbox is empty, and its Checkpoints()
 // lists only those recorded after it. Whether the state is the one a
 // checkpoint names is its caller's check, on the hash.
 func Restore(s *scenario.Scenario, set *registry.Set, state, outputs []byte) (*Game, error) {
@@ -324,6 +326,15 @@ func (g *Game) decodeState(state []byte) error {
 			break
 		}
 		g.rules = append(g.rules, alertRule{id: id, cond: cond, state: st})
+	}
+
+	// The optional sections the game has, fixed by its scenario when it was
+	// built, in the order encode writes them.
+	for _, sec := range g.optional {
+		if d.err != nil {
+			break
+		}
+		sec.decode(g, d)
 	}
 	return d.done()
 }

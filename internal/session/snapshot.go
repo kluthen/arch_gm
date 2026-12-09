@@ -3,6 +3,7 @@ package session
 // @spec-link [[specification_snapshot_validity]]
 // @spec-link [[rule_snapshot_is_a_load_cache]]
 // @spec-link [[req_save_and_replay]]
+// @spec-link [[specification_state_optional_sections]]
 
 import (
 	"encoding/binary"
@@ -27,8 +28,8 @@ const sessionVersion = 1
 // Snapshot captures the session at its last checkpoint, which must be the
 // tick the game is at: the running engine's version, the save's scenario
 // hash, that tick, the number and ActionsHash of the actions stamped
-// before it, and the payload: the simulation state (sim.Game.Encode),
-// whose hash is the checkpoint, the outputs the encoding leaves out
+// before it, and the payload: the simulation state (sim.Game.Encode, its
+// optional sections included), whose hash is the checkpoint, the outputs the encoding leaves out
 // (sim.Game.EncodeOutputs) and the session's own part (the notices
 // journal, the alert log and the minute histories), each an int64 byte
 // length then its bytes. Writing it beside the save is the caller's.
@@ -98,6 +99,8 @@ func fromSnapshot(set *registry.Set, doc *save.Document, snap *save.Snapshot) *S
 	if hash, err := scenario.Hash(set, sc); err != nil || hash != doc.Scenario.SHA256 {
 		return nil
 	}
+	// The same decoder as any restore: the optional sections read are those
+	// the save's scenario has.
 	g, err := sim.Restore(sc, set, sections[0], sections[1])
 	if err != nil || g.Tick() != snap.Tick || g.Hash() != doc.Checkpoints[upTo].State {
 		return nil

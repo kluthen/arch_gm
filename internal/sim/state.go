@@ -254,6 +254,9 @@ type Game struct {
 	rules       []alertRule // in the order they were set
 	alertOutbox []AlertChange
 	enc         encoder
+	// optional are the optional sections of the state encoding the game
+	// has, in registration order, fixed by its scenario at New.
+	optional []*optionalSection
 
 	err error // the error that made the game unusable
 }
@@ -305,6 +308,7 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 		return nil, err
 	}
 	g.buildObservables()
+	g.buildOptional()
 	g.started()
 	return g, nil
 }
