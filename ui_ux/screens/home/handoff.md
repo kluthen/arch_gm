@@ -72,8 +72,8 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
   deletion ("Game first-server-2 deleted."), and a game that vanished
   from the list after a refusal ("Game first-server-2 is no longer on
   this server."). It clears on the next action the player takes on
-  home; a refresh does not clear it. Text in `--text-sm`,
-  `--color-ink-2`.
+  home; a refresh does not clear these two (Refresh failed, under
+  States, has its own clearing). Text in `--text-sm`, `--color-ink-2`.
 - **Column heads.** `th` "Scenario", "Game", "Status", "Game time", and
   an "Actions" head that is `.visually-hidden`. "Status" is marked as a
   `.term` (game status) and "Game time" as a `.term` (game time).
@@ -180,7 +180,8 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
     code, worded per the connection flow's
     [Refusals in Words](../../flows/connection/handoff.md#refusals-in-words);
     the dialog stays open and the UI does not resend.
-  - **Game gone.** A refusal for a game not found is the exception:
+  - **Game gone.** A game missing from the check's listing, or a
+    refusal for a game not found, is the exception:
     there is nothing left to delete, so the dialog closes and home's
     Refused: Game gone applies (the list is read again, the row goes,
     the games message says so); focus goes as when a focused row
