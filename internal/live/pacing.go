@@ -155,13 +155,16 @@ type pacer struct {
 	perTick time.Duration // the real time a tick took, as last measured
 
 	runningSince time.Time
-	samples      []sample // the batches of the last achievedWindow
+	ran          int64    // the ticks run, for the achieved speed
+	samples      []sample // the batches that ran ticks in the last achievedWindow, and one before
 }
 
-// sample is a batch, for the achieved speed.
+// sample is the game time delivered by at, for the achieved speed: the
+// ticks run, and the fraction of a tick owed and not yet due. A batch's
+// at is its start, when the driver counted what it owed.
 type sample struct {
-	end   time.Time
-	ticks int64
+	at   time.Time
+	done float64 // in ticks
 }
 
 // reset starts pacing at speed sp now: nothing owed.
@@ -189,30 +192,51 @@ func (p *pacer) untilNextTick() time.Duration {
 // drop forgets what is owed and not run: a slow machine never catches up.
 func (p *pacer) drop() { p.carry = 0 }
 
-// record adds a batch to the achieved speed's window.
-func (p *pacer) record(end time.Time, ticks int64) {
-	p.samples = append(p.samples, sample{end, ticks})
+// record adds a batch that started at start and ran ticks to the achieved
+// speed's window. A batch that ran no tick had nothing owed yet: it
+// changes nothing.
+func (p *pacer) record(start time.Time, ticks int64) {
+	if ticks <= 0 {
+		return
+	}
+	if len(p.samples) == 0 {
+		// The game's start running: nothing owed.
+		p.samples = append(p.samples, sample{at: p.runningSince, done: float64(p.ran)})
+	}
+	p.ran += ticks
+	done := float64(p.ran) + float64(p.carry)/float64(time.Second)
+	p.samples = append(p.samples, sample{at: start, done: done})
 	cut := 0
-	for cut < len(p.samples) && end.Sub(p.samples[cut].end) >= achievedWindow {
+	for cut+1 < len(p.samples)-1 && start.Sub(p.samples[cut+1].at) >= achievedWindow {
 		cut++
 	}
 	p.samples = p.samples[cut:]
 }
 
-// achieved is the ticks run per real second over the last second, or
-// since the game started running when that is shorter.
-func (p *pacer) achieved(now time.Time) float64 {
-	window := min(now.Sub(p.runningSince), achievedWindow)
-	if window <= 0 {
+// achieved is the game seconds delivered per real second over the last
+// second up to the start of the last batch that ran ticks, or since the
+// game started running when that is shorter; 0 before any tick ran. The
+// second runs from a batch's start, never through one, and counts the
+// fraction of a tick owed and not yet due as delivered: a machine that
+// keeps up reads its target, never one tick or one batch more or less.
+func (p *pacer) achieved() float64 {
+	n := len(p.samples)
+	if n < 2 {
 		return 0
 	}
-	var ticks int64
-	for _, s := range p.samples {
-		if now.Sub(s.end) < achievedWindow {
-			ticks += s.ticks
+	last := p.samples[n-1]
+	from := p.samples[0]
+	for _, s := range p.samples[1 : n-1] {
+		if last.at.Sub(s.at) < achievedWindow {
+			break
 		}
+		from = s
 	}
-	return float64(ticks) / window.Seconds()
+	span := last.at.Sub(from.at)
+	if span <= 0 {
+		return 0
+	}
+	return (last.done - from.done) / span.Seconds()
 }
 
 // chunk is the ticks to run next in a batch that has run ran ticks in

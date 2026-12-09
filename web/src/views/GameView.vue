@@ -259,7 +259,9 @@ onUnmounted(() => {
         @close="closeDrawer"
       />
       <GlossaryDrawer v-else-if="drawer === 'glossary'" @close="closeDrawer" />
-      <main class="layout-stage" data-region="stage">
+      <!-- One column no wider than the stage, as the body's: the drawing's
+           width never widens it, so the map scales, then scrolls. -->
+      <main class="layout-stage grid-cols-[minmax(0,1fr)]" data-region="stage">
         <MapView v-if="model.state" />
         <section v-else data-region="map" aria-labelledby="map-heading">
           <h2 id="map-heading" class="visually-hidden">{{ g.mapHeading }}</h2>

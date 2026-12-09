@@ -264,9 +264,8 @@ onUnmounted(() => server.stop());
 
     <div v-else class="stack">
       <p class="empty-state">
-        <template v-if="goneOnStart">{{ goneOnStart }} </template>{{
-          fill(b.notFound, { scenario })
-        }}
+        <template v-if="goneOnStart">{{ goneOnStart }}{{ " " }}</template
+        >{{ fill(b.notFound, { scenario }) }}
       </p>
       <p>
         <a ref="backToGames" class="btn" href="/" @click="followLink($event, '/')">{{

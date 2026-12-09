@@ -295,3 +295,101 @@ test.describe("the notices strip", () => {
     await scan(page);
   });
 });
+
+// The stage holds the map and the notices strip below the wide range in
+// both display modes (screens/game, Layout Tree: Scrolling; Responsive
+// Behavior: Projection mode keeps the layout): the map scales down to
+// --map-scale-min, then its region scrolls; nothing runs under the rail.
+// ui-quiet's drawing (three journey columns) is wider than the stage in
+// Projection mode at 1280 and 1366, so it needs scaling there.
+test.describe("the stage", () => {
+  for (const size of [
+    { width: 1280, height: 720 },
+    { width: 1366, height: 768 },
+    { width: 1440, height: 900 },
+  ]) {
+    for (const mode of ["default", "projection"] as const) {
+      test(`holds the map and the notices strip at ${size.width}×${size.height} in ${mode} mode`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(size);
+        if (mode === "projection") {
+          await page.addInitScript(() => localStorage.setItem("archgm.display", "projection"));
+        }
+        await start(page, "ui-quiet");
+        if (mode === "projection") {
+          await expect(page.locator("html")).toHaveAttribute("data-display", "projection");
+        }
+        await expect(box(page, "Database")).toBeVisible();
+        await expectContained(page);
+      });
+    }
+  }
+});
+
+/**
+ * The map region and the notices strip inside the stage, the stage left of
+ * the rail, the drawing fitted to its region (scaled no lower than
+ * --map-scale-min, the region scrolling beyond), and the rightmost box and
+ * the strip's Collapse button reached by a pointer, not covered by the rail.
+ */
+async function expectContained(page: Page): Promise<void> {
+  // The fit follows the region's size a frame after the layout settles.
+  await page.waitForFunction(() => {
+    const region = document.querySelector<HTMLElement>("[data-region=map] > div");
+    const svg = region?.querySelector("svg");
+    if (!region || !svg) return false;
+    const w = Number(svg.getAttribute("width"));
+    const full = Number(svg.getAttribute("viewBox")?.split(" ")[2]);
+    const min = Number.parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue("--map-scale-min"),
+    );
+    return w <= region.clientWidth + 0.5 || Math.abs(w - full * min) < 0.5;
+  });
+  const fit = await page.evaluate(() => {
+    const rect = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+    const stage = rect("[data-region=stage]");
+    const rail = rect("[data-region=rail]");
+    const mapRegion = rect("[data-region=map]");
+    const strip = rect("[data-region=notices-strip]");
+    const scroller = document.querySelector<HTMLElement>("[data-region=map] > div")!;
+    const view = scroller.getBoundingClientRect();
+    const svg = scroller.querySelector("svg")!;
+    const full = Number(svg.getAttribute("viewBox")?.split(" ")[2]);
+    const inside = (r: DOMRect) => r.left >= stage.left - 0.5 && r.right <= stage.right + 0.5;
+    const hit = (x: number, y: number, el: Element) => {
+      const top = document.elementFromPoint(x, y);
+      return top !== null && el.contains(top);
+    };
+    const boxes = [...document.querySelectorAll<SVGGElement>("g[data-box]")];
+    const shape = (g: Element) => g.querySelector("rect.map-box")!.getBoundingClientRect();
+    const rightmost = boxes.reduce((a, b) => (shape(b).right > shape(a).right ? b : a));
+    const r = shape(rightmost);
+    const top = Math.max(r.top, view.top);
+    const bottom = Math.min(r.bottom, view.bottom);
+    const collapse = [...document.querySelectorAll("[data-region=notices-strip] button")].find(
+      (b) => b.textContent?.trim() === "Collapse" || b.getAttribute("aria-label") === "Collapse",
+    )!;
+    const c = collapse.getBoundingClientRect();
+    return {
+      checks: {
+        stageLeftOfRail: stage.right <= rail.left + 0.5,
+        mapInStage: inside(mapRegion),
+        stripInStage: inside(strip),
+        drawingFits: svg.getBoundingClientRect().width <= view.width + 0.5,
+        rightmostBoxReached: bottom > top && hit(r.right - 2, (top + bottom) / 2, rightmost),
+        collapseReached: hit(c.right - 2, c.top + c.height / 2, collapse),
+      },
+      measured: `stage ${stage.left}..${stage.right}, rail from ${rail.left}, map ${mapRegion.width}, strip ${strip.width}, drawing ${full} at ${svg.getAttribute("width")}`,
+    };
+  });
+  test.info().annotations.push({ type: "stage", description: fit.measured });
+  expect(fit.checks, fit.measured).toEqual({
+    stageLeftOfRail: true,
+    mapInStage: true,
+    stripInStage: true,
+    drawingFits: true,
+    rightmostBoxReached: true,
+    collapseReached: true,
+  });
+}

@@ -2,11 +2,12 @@
 // pages' Server unreachable schedule (flows/connection, Server Unreachable).
 // @test-link [[rule_ui_reads_player_view_only]]
 // @test-link [[rule_ui_shows_connection_loss]]
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { State } from "../src/api/types.gen";
 import BriefingDrawer from "../src/components/BriefingDrawer.vue";
 import { ServerWatch } from "../src/unreachable";
+import BriefingView from "../src/views/BriefingView.vue";
 
 const state = {
   api: 1,
@@ -103,5 +104,52 @@ describe("the pages' Server unreachable", () => {
     expect(back).toHaveBeenCalledOnce();
     await vi.advanceTimersByTimeAsync(30_000);
     expect(attempt).toHaveBeenCalledTimes(4);
+  });
+});
+
+// A start refused because the scenario has gone: the page turns to Scenario
+// not found, the start error's words opening it, apart from what follows
+// (screens/briefing, States: Create refused, Scenario gone or broken).
+describe("the briefing page's start, the scenario gone", () => {
+  const scenario = {
+    id: "first-server",
+    title: "Ten customers, one server",
+    start: "2027-01-04T00:00:00Z",
+    end: "2027-02-15T00:00:00Z",
+    currency: "USD",
+    briefing: "First paragraph.",
+    objectives: [],
+  };
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("opens Scenario not found with the start error's words, a space before the rest", async () => {
+    let listed = [scenario];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string, init?: RequestInit) => {
+        if (path === "/v1/scenarios") return json({ api: 1, scenarios: listed });
+        if (path === "/v1/games" && init?.method === "POST") {
+          listed = [];
+          return json(
+            { api: 1, code: "invalid_params", path: "scenario", message: "no such scenario" },
+            400,
+          );
+        }
+        return json({ api: 1, games: [] });
+      }),
+    );
+    const w = mount(BriefingView, { props: { scenario: "first-server" }, attachTo: document.body });
+    await flushPromises();
+    await w.get("button.btn-primary").trigger("click");
+    await flushPromises();
+    expect(w.get(".empty-state").element.textContent).toBe(
+      "This scenario is no longer on the server. No scenario first-server here. It may have been removed, or it no longer loads.",
+    );
   });
 });
