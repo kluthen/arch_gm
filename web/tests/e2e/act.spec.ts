@@ -4,7 +4,8 @@
 // prices before anything is sent (Cancel sends nothing), the resize sent
 // and completed, a refused action shown in words and never resent, focus
 // following a refusal's words when the listing drops and returns its
-// control, a firing alert carried into the confirmation, and no actions while
+// control, a firing alert carried into the confirmation (an Acknowledge
+// there that gets no answer saying it was not sent), and no actions while
 // watching. Each screen is scanned with axe; the fixtures fail any test
 // whose page reports a Content-Security-Policy violation.
 // @test-link [[req_ui_game_screen]]
@@ -266,8 +267,23 @@ test.describe("the Box tab", () => {
     await expect(row).toContainText(/observed \$[\d,]+\.\d\d/);
     await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
     await scan(page);
-    await dialog.getByRole("button", { name: "Acknowledge low" }).click();
-    await expect(row).toHaveCount(0);
+
+    // An Acknowledge that gets no answer: once the rules are read again
+    // (a rule set elsewhere), the alert still firing says it was not sent.
+    const ackRoute = "**/v1/games/*/alerts/*/ack";
+    await page.route(ackRoute, (route) => route.abort("internetdisconnected"));
+    const ack = dialog.getByRole("button", { name: "Acknowledge low" });
+    await ack.click();
+    await expect(ack).not.toHaveAttribute("aria-busy", "true");
+    await expect(row.locator(".field-error")).toHaveCount(0);
+    json(await cli("alert", "set", "cpu-high", "app.cpu>99", "--game", "ui-alert-1", "--json"));
+    await expect(dialog.locator('[data-rule="low"] .field-error')).toHaveText(
+      "Not sent: the connection dropped. Try again.",
+    );
+    await page.unroute(ackRoute);
+
+    await ack.click();
+    await expect(dialog.locator('[data-rule="low"]')).toHaveCount(0);
     await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
     await expect(dialog).toBeVisible();
   });

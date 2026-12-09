@@ -530,6 +530,67 @@ describe("the Box tab", () => {
     );
   });
 
+  describe("an Acknowledge in the resize confirmation that gets no answer", () => {
+    const notify = (store: GameStore, event: object) =>
+      (store as unknown as { notify(e: object): void }).notify(event);
+
+    async function openLost() {
+      const fetch = vi.fn(async (path: string) => {
+        if (path.endsWith("/ack")) throw new TypeError("Failed to fetch");
+        if (path.includes("/history/")) return json({ api: 1, observable: "x", samples: [] });
+        return json({});
+      });
+      vi.stubGlobal("fetch", fetch);
+      const { screen, model } = screenFor({});
+      model.alerts = {
+        api: 1,
+        tick: 60,
+        limit: 32,
+        alerts: ["low", "other"].map((rule) => ({
+          rule,
+          condition: "app.cpu>80",
+          state: "firing" as const,
+          observable: "app.cpu",
+          op: ">" as const,
+          value: "80",
+          acknowledged: false,
+          observed: 92,
+          since: "2027-01-04T00:00:30Z",
+        })),
+      };
+      const w = mountTab(screen, "app");
+      await flushPromises();
+      await w.find('[data-kind="resize"] button').trigger("click");
+      await flushPromises();
+      const dialog = () => document.querySelector<HTMLDialogElement>('[data-dialog="resize"]')!;
+      dialog().querySelector<HTMLButtonElement>('[aria-label="Acknowledge low"]')!.click();
+      await flushPromises();
+      return { screen, model, dialog };
+    }
+
+    it("shows nothing at once, and says it was not sent once the rules are read again", async () => {
+      const { screen, dialog } = await openLost();
+      const ack = dialog().querySelector('[aria-label="Acknowledge low"]')!;
+      expect(ack.getAttribute("aria-busy")).toBeNull();
+      expect(dialog().querySelector(".field-error")).toBeNull();
+      // The reconnection reads the rules: still firing, unacknowledged.
+      notify(screen.store, { read: "alerts" });
+      await flushPromises();
+      expect(dialog().querySelector('[data-rule="low"] .field-error')?.textContent?.trim()).toBe(
+        "Not sent: the connection dropped. Try again.",
+      );
+    });
+
+    it("says nothing when the read finds it happened", async () => {
+      const { screen, model, dialog } = await openLost();
+      model.alerts!.alerts[0]!.acknowledged = true;
+      model.alerts!.alerts[0]!.state = "acknowledged";
+      notify(screen.store, { read: "alerts" });
+      await flushPromises();
+      expect(dialog().querySelector(".field-error")).toBeNull();
+    });
+  });
+
   it("disables the controls while reconnecting, with the hint", async () => {
     serve();
     const { screen, model } = screenFor({});
