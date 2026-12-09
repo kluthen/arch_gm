@@ -1,0 +1,118 @@
+# first-server: the first arch_gm scenario. Design notes in brief.md.
+format: archgm/scenario
+version: 1
+id: first-server
+title: "First server"
+seed: 20270208
+start: "2027-02-08T00:00:00Z"    # Mon 08 Feb, 01:00 local
+end:   "2027-03-22T00:00:00Z"    # Mon 22 Mar: six weeks; 1 March, the last billing day, falls after the day crash
+currency: EUR
+
+briefing: |
+  You run Atelier Planning, a scheduling and invoicing service for small
+  architecture practices around Lyon. Ten practices pay EUR 39 a month
+  each. They work in office hours, Monday to Friday, on Lyon time
+  (UTC+01:00), and they expect the service to be there when they open
+  it. A practice that is unhappy with the service cancels its
+  subscription; a happy one tells its peers.
+
+  The service runs at a cloud provider on one application server in
+  front of one managed database. The provider's basic host metrics, cpu
+  and mem of each box every minute, are free. You may restart a box,
+  resize it, and set alert rules.
+
+  You start with EUR 600 in the bank. Customers pay on the 1st of the
+  month, and hosting and your other expenses are paid then too.
+
+  Objectives: stay in business until 22 March 2027, and have at least
+  eight customers then.
+
+gm_notes: |
+  Lesson: crashes happen; only those customers perceive count; a crash
+  nobody fixes costs customers, and customers are the cash; an alert rule
+  on missing metrics (no data from the app server) is what lets the
+  player play fast and still react in time.
+
+  night-crash: the app server crashes at 02:30 local on Thursday 11
+  February and the provider brings it back 40 minutes later. Nobody is
+  active: unnoticed. The player who looks sees a gap in cpu and mem and
+  nothing else; no customer leaves.
+
+  day-crash: the app server crashes on Wednesday 24 February between
+  09:00 and 15:00 local and stays down until the player restarts (or
+  resizes) it. Felt by every active customer. A player with an alert rule
+  on app cpu no data hears of it within minutes, restarts, and loses no
+  customer to it. A player who plays fast without one learns of it from
+  customers_lost notices, hours or days later, and loses.
+
+  Resize is available so that the player meets the action; the load never
+  needs it (resize_pointless is expected). Resizing in place of a restart
+  also brings the box back, at a higher monthly price.
+
+  The runway at zero customers (about 8.6 months) is longer than the game
+  (runway_longer_than_game is expected): the lesson is customers, and the
+  cash shows it as the revenue missing on 1 March.
+
+catalogue:
+  sizes:
+    - {id: vm-1, for: server,   vcpu: 1, ram_mb: 2048, disk_gb: 40, price_per_month: "15.00"}
+    - {id: vm-2, for: server,   vcpu: 2, ram_mb: 4096, disk_gb: 80, price_per_month: "30.00"}
+    - {id: db-1, for: database, vcpu: 1, ram_mb: 2048, disk_gb: 20, price_per_month: "25.00"}
+    - {id: db-2, for: database, vcpu: 2, ram_mb: 4096, disk_gb: 40, price_per_month: "50.00"}
+
+architecture:
+  boxes:
+    - {id: app, kind: server,   label: "App server", size: vm-1}
+    - {id: db,  kind: database, label: "Database",   size: db-1}
+  lines:
+    - {from: practices, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: practices
+      kind: self_serve
+      label: "Architecture practices"
+      initial_customers: 10
+      price_per_month: "39.00"
+      utc_offset: "+01:00"       # Lyon in winter; the game ends before the change to summer time (28 March)
+      # Office hours: 0.3 at 08:00, full 09:00-12:00 and 13:00-17:00, 0.6 over lunch, 0.3 at 17:00.
+      activity:      {model: weekly_table,
+                      weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.6,1,1,1,1,0.3,0,0,0,0,0,0],
+                      weekend:  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      # 10 customers at 0.5 req/s and 40 ms: about 20% of vm-1 at the peak.
+      journey:       {model: request_response, requests_per_customer_per_second: 0.5,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}]}
+      satisfaction:  {model: asymmetric_stock}
+      churn:         {model: linear_hazard}
+      # A little word of mouth: two sign-ups a month while customers are happy.
+      acquisition:   {model: steady_rate, per_month: 2}
+
+economy:
+  starting_cash: "600.00"
+  overdraft: "0.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "30.00"}
+
+availability:
+  actions: [restart, resize]
+  sizes: {app: [vm-1, vm-2], db: [db-1, db-2]}
+
+objectives:
+  - {kind: survive}
+  - {kind: customer_count, params: {at_least: 8}}
+
+events:
+  - id: night-crash
+    kind: crash
+    target: app
+    timing: {at: "2027-02-11T01:30:00Z"}            # Thu 02:30 local, nobody active
+    params: {recovery: auto, recover_after: "40m"}
+    expect: unnoticed
+  - id: day-crash
+    kind: crash
+    target: app
+    timing: {window: {from: "2027-02-24T08:00:00Z", to: "2027-02-24T14:00:00Z"}}   # Wed 09:00 to 15:00 local
+    params: {recovery: manual}
+    expect: felt
