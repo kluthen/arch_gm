@@ -852,3 +852,26 @@ From c9e8004 (coding-executor):
 | ! coding-leader | v0.2 w3 chunk 11 | 175 | 365k | $12.57 |
 | ! general-purpose | Build v0.2 chunk 11 | 107 | 363k | $14.63 |
 (! = over 300k tokens of context)
+
+## Wave 4 (started 2026-12-09)
+
+Branch `v0.2-w4`, cut from `main` at d642130 (wave 3 merged by the
+driver, spec D186). Chunks 15, 16, 17; 15 → 17 and 16 → 17 (W4-a). κ = 2.
+Under the owner's delegation (owner away).
+
+- **Wave preflight (documentalist, 7bd5e14):** PROCEED for 15 and 16;
+  PROCEED-WITH-SIGNOFF-PENDING for 17 (two STABLE atoms change:
+  `rule_whole_game_checks_by_hand` gains v0.2's UI step,
+  `specification_game_image` the web stage); approved under the
+  delegation as chunk 17's Revisions (spec D191). W4-a recorded as
+  `specification_whole_game_ui_step` (DRAFT), with the hooks chunks 15
+  and 16 keep stable. `specification_game_screen_modes` revised: an ended
+  game's charts keep reading (spec D190). Findings: the image build is
+  very likely broken at HEAD (the golang stage runs `make build`, which
+  now needs Node), chunk 17 fixes it; first-server crashes twice.
+- **Plan v15 and spec D190–D191 (spec-writer, c057536):** the
+  preflight's Atoms and Files corrections on 15, 16, 17; chunk 15 also
+  fills the condition's words in the held explanation and the resize
+  dialog; review register B14–B15.
+- **Design pass (ux-writer):** the ledger's hint outside reconnecting.
+- **Chunks 15 and 16 dispatched** (κ = 2).
