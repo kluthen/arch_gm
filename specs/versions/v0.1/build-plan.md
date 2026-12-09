@@ -2,10 +2,11 @@
 
 Status: v25 (2026-12-09): wave 9's end-of-wave fix on the wave branch
 before its gate (the settings' one `Edit(./**)` write rule, the probe
-again; the playtester's skills on `--game` after a game's end); the
+again; the playtester's skills on `--game` after a game's end; Go
+1.27.5, G8's golang pin moved); the
 release gate brought up to date (the whole-game run on the merged code
 with its image step; M5's cost as an estimate); writes in spec
-D167–D169. v24 (2026-12-09): wave 9's fix on the wave branch before chunk
+D167–D170. v24 (2026-12-09): wave 9's fix on the wave branch before chunk
 31 (a rule on no data waits for the first minute); chunk 31 waits on
 it; writes in spec D166. v23 (2026-12-09): wave 9's preflight corrections (chunks 30 to
 32: the W9 and W9-b atoms; the briefing in `scenario.yaml`; the image's
@@ -146,11 +147,13 @@ master spec's [definition of done](master-spec.md#21-definition-of-done).
 | G5 | **The LLM acceptance runs.** The game master's run (chunk 30) and the playtest (chunk 31) cost time and money (MS §16.3): they start on the owner's go-ahead, given when wave 9 starts. | owner | chunks 30, 31 | done (2026-12-08, the owner: go-ahead, run with the local Claude) |
 | G6 | **The owner's end review of the delegated calls** (review.md §7 and §8). A call the owner changes becomes a ruling (`decisions.md`) and a plan revision; nothing waits on it before the release gate. | owner | the release gate | open |
 
-**G8's pins** (linux/amd64 manifest digests, 2026-12-08; the tag stays
-before the `@` so `make check-env` still reads it):
+**G8's pins** (linux/amd64 manifest digests, 2026-12-08; golang moved
+2026-12-09 to 1.27.5, spec D170; the tag stays before the `@` so
+`make check-env` still reads it):
 
-- `FROM --platform=linux/amd64 golang:1.27.4-trixie@sha256:e65b9442d27a8cbb2fde9128832d75154664528d8ab6b5b6e951800d613cc12a`
-  (devcontainer and the image's build stage). The devcontainer's
+- `FROM --platform=linux/amd64 golang:1.27.5-trixie@sha256:6fe2543c0b54c17b8b2f76b53fa15c6b4136bcf5bbb2f3f142546d688ca39ae8`
+  (devcontainer and the image's build stage), with `go.mod`'s
+  `toolchain go1.27.5`. The devcontainer's
   Dockerfile runs `apt-get update && apt-get upgrade -y` for the Debian
   security updates this digest lacks (openssl, passwd, libzstd,
   mercurial, linux-libc-dev); the build stage does not need it, since
@@ -260,7 +263,24 @@ becomes "`ended`: read the result, `archgm game result --game <id>`."
 `.claude/skills/player-cli/SKILL.md`: "The game is `--game <id>`, else
 the server's only unfinished game." gains "A game that has ended is not
 unfinished: name it." `make test` green (the launcher's tests copy the
-skills).
+skills). (3) **Go 1.27.5** (spec D170), one change: `go.mod`'s
+`toolchain go1.27.4` becomes `toolchain go1.27.5` (the `go 1.27` line
+unchanged); both `FROM` lines (`.devcontainer/Dockerfile` and the
+build stage of `Dockerfile`) become `FROM --platform=linux/amd64
+golang:1.27.5-trixie@sha256:6fe2543c0b54c17b8b2f76b53fa15c6b4136bcf5bbb2f3f142546d688ca39ae8`
+(the build stage keeping its `AS build`); `CLAUDE.md`'s
+developer-sessions line names Go 1.27.5. First, go1.27.5's
+`src/math/exp.go` is compared with go1.27.4's: identical, the comments
+naming the copy's source (`internal/detmath/exp.go`) and the fixed
+bits (`TestExpFixedBits`) name go1.27.5; if it differs, stop and
+report to spec-writer (a model change). Then `make check-env`, `make
+lint`, `make test` (`TestExpFixedBits` unchanged) and `make golden`
+with no file moved (`git status` clean under `testdata/`): a moved
+golden is a model change and goes to spec-writer (MS §5.5). The release
+gate's `make whole-game` and CI's `devcontainer` job then run on the
+new pins. security-advisor's post-change check follows, `.tech`
+updated. The atom `specification_game_image` names the build stage's
+tag: the wave sync moves it.
 
 ```
 w1   1 ← G7, G8
@@ -2766,7 +2786,7 @@ On `v0.1-rg`, cut from `main` once wave 9 has merged:
   whole-game run's image step;
 - the release notes, `specs/versions/v0.1/release-notes.md`: what v0.1
   does, how to build and start the game image (MS §5.7), the measured
-  figures with the machine and Go version, the
+  figures with the machine and Go version (go1.27.5), the
   playtest's verdict and cost (M5: viable, game 1 won blind; the cost
   an estimate from Claude Code's session record, its method stated,
   spec D168), the game master's run (chunk 30, its `total_cost_usd`),

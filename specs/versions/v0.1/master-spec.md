@@ -324,7 +324,7 @@ dependency check of 2026-12-08 at this version, and the project's
 exists, on the version it resolved.
 
 **Base images are dependencies too**, pinned by digest and checked like
-a module before first use: `golang:1.27.4-trixie` (the official Go
+a module before first use: `golang:1.27.5-trixie` (the official Go
 image on Debian 13, linux/amd64) for the development container and the
 game image's build stage, and `gcr.io/distroless/static-debian13:nonroot`
 for the game image's runtime (sections 5.6, 5.7). A newer Go patch
@@ -349,8 +349,11 @@ the online stage); it is an open question.
 - The Go version is pinned by `go.mod`'s `go` and `toolchain` lines; CI
   uses exactly that toolchain, since a compiler change may legitimately
   change code generation. **v0.1 pins Go 1.27** (`go 1.27`, and
-  `toolchain go1.27.4` at least: 1.27.4 fixes a crash of the HTTP server
-  in `http.MaxBytesReader`, which the server relies on, section 14.6).
+  `toolchain go1.27.5` at least: 1.27.4 fixes a crash of the HTTP server
+  in `http.MaxBytesReader`, which the server relies on, section 14.6;
+  1.27.5 fixes two denial-of-service flaws the server reaches,
+  CVE-2026-97048 in `mime.ParseMediaType`, which its guards call, and
+  CVE-2026-97050 in `encoding/json`, which decodes request bodies).
   Go 1.24 is out of support; 1.26 leaves support when 1.28 ships in
   February 2027, likely during the build. At the first build: run the
   dependency check on the toolchain and the module as resolved in
@@ -372,13 +375,13 @@ the online stage); it is an open question.
 
 `.devcontainer/` (`devcontainer.json` and a `Dockerfile`) describes the
 one development environment, linux/amd64: the official Go image at the
-pinned toolchain (`golang:1.27.4-trixie`, which already carries make,
+pinned toolchain (`golang:1.27.5-trixie`, which already carries make,
 git and the C compiler the race detector needs), with
 `GOTOOLCHAIN=local`, so nothing is downloaded, and `GOAMD64=v1`.
 
 - **It is the single description of the toolchain;** `make check-env`
   holds every other place to its pins: the host (`armenelos`), where
-  `GOTOOLCHAIN=auto` fetches go1.27.4 from `go.mod`'s `toolchain` line;
+  `GOTOOLCHAIN=auto` fetches go1.27.5 from `go.mod`'s `toolchain` line;
   CI, which installs Go from `go.mod`; and the game image's build stage,
   which starts from the same base image. The `make` targets therefore
   work identically inside the container and on the host.
@@ -400,7 +403,7 @@ Dockerfile, not an image:** anyone builds it locally
 (`docker build -t arch_gm .`); v0.1 publishes no image and pushes
 nothing to any registry.
 
-- **Build stage:** `golang:1.27.4-trixie`, the development container's
+- **Build stage:** `golang:1.27.5-trixie`, the development container's
   base; `archgm` built through the Makefile (so `make check-env`
   applies), static (`CGO_ENABLED=0`), linux/amd64, `GOAMD64=v1`.
 - **Runtime stage:** `gcr.io/distroless/static-debian13:nonroot`: no
@@ -587,7 +590,7 @@ listed in section 5.1.
 2. **`Exp` comes from `internal/detmath`, never `math.Exp`.** On x86-64,
    `math.Exp` picks its code when the program starts: with the AVX and
    FMA extensions it uses fused multiply-adds, without them it does not
-   (Go's source, checked on the pinned go1.27.4), so two x86-64
+   (Go's source, checked on go1.27.4 and the pinned go1.27.5), so two x86-64
    machines, or one machine and a virtual machine that hides those
    extensions, can disagree on its last bit. `detmath.Exp` is a copy of
    the standard library's portable `exp`, plain Go with its licence

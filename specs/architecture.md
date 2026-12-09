@@ -1,6 +1,6 @@
 # Architecture: repository, Go module, binary
 
-Status: draft v4 (2026-12-08, one platform, the development container
+Status: draft v5 (2026-12-09, Go 1.27.5: D170); v4 (2026-12-08, one platform, the development container
 and the game image: D74–D76; earlier, YAML v4 and pins: D64). Feeds the
 master spec §5; the master spec is authoritative.
 
@@ -98,7 +98,7 @@ dependency check of 2026-12-08 at this version, and the project's
 exists, on the version it resolved.
 
 **Base images are dependencies too** (D75, D76), pinned by digest and
-checked before first use: `golang:1.27.4-trixie` for the development
+checked before first use: `golang:1.27.5-trixie` for the development
 container and the game image's build stage,
 `gcr.io/distroless/static-debian13:nonroot` for the game image's
 runtime. A newer Go patch release moves `go.mod`'s `toolchain` line and
@@ -122,9 +122,11 @@ the online stage); it is an open question (O7).
 - The Go version is pinned by `go.mod`'s `go` and `toolchain` lines; CI
   uses exactly that toolchain, since a compiler change may legitimately
   change code generation. **v0.1 pins Go 1.27** (`go 1.27`, and
-  `toolchain go1.27.4` at least: 1.27.4 fixes a crash of the HTTP server
+  `toolchain go1.27.5` at least: 1.27.4 fixes a crash of the HTTP server
   in `http.MaxBytesReader`, which the server relies on, [api.md](api.md)
-  §6; D64). Go 1.24 is out of support; 1.26 leaves support when 1.28
+  §6; D64; 1.27.5 fixes two denial-of-service flaws the server reaches,
+  CVE-2026-97048 in `mime.ParseMediaType` and CVE-2026-97050 in
+  `encoding/json`; D170). Go 1.24 is out of support; 1.26 leaves support when 1.28
   ships in February 2027, likely during the build (D51). At the first
   build: run the dependency check on the toolchain and the module as
   resolved in `go.mod`.
@@ -143,11 +145,11 @@ the online stage); it is an open question (O7).
 ## 6. Development environment — D75
 
 `.devcontainer/` (`devcontainer.json` and a `Dockerfile`) is the one
-development environment, linux/amd64: `golang:1.27.4-trixie` (make,
+development environment, linux/amd64: `golang:1.27.5-trixie` (make,
 git and the race detector's C compiler included), `GOTOOLCHAIN=local`,
 `GOAMD64=v1`. It is the single description of the toolchain;
 `make check-env` holds the host (where `GOTOOLCHAIN=auto` fetches
-go1.27.4), CI and the game image's build stage to its pins, so `make`
+go1.27.5), CI and the game image's build stage to its pins, so `make`
 works identically inside and on the host. Builds and tests run wherever
 `make` is called; Claude Code (developer sessions, the game master, the
 playtester) runs on the host, never in the container. CI builds the
@@ -158,7 +160,7 @@ runs `make check-env` in it. Detail: master spec §5.6.
 
 `Dockerfile` at the root builds the whole game into an image; the
 release delivers the Dockerfile, built locally and never pushed. Build
-stage `golang:1.27.4-trixie` (static `archgm`, `CGO_ENABLED=0`,
+stage `golang:1.27.5-trixie` (static `archgm`, `CGO_ENABLED=0`,
 `GOAMD64=v1`, through the Makefile); runtime
 `gcr.io/distroless/static-debian13:nonroot` with `archgm`, the
 scenarios (`/game/scenarios`), the generated references and schemas

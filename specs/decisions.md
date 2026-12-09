@@ -729,3 +729,10 @@ authoritative.
   M5's playtester tripped on it): "the game last played" is state no
   stateless client holds. A wave fix (skill text) before the gate.
   Call L119. Now in: MS §16.3; plan v25.
+- **D170 (2026-12-09): v0.1 moves to Go 1.27.5 before the release gate:
+  `toolchain go1.27.5` and both `FROM` lines on the vetted 1.27.5 digest,
+  in one change; the golden replays must not move** (wave 9, G8's
+  post-change check): 1.27.5 fixes two denial-of-service flaws the
+  server reaches (CVE-2026-97048, CVE-2026-97050); fixing beats asking
+  the owner to accept a risk. Call L120. Now in: MS §5.3, §5.5–§5.7;
+  plan v25 (G8's pins, wave 9's end fix).
