@@ -2,7 +2,8 @@
 // routes of API version 1 over the games a live.Driver holds, their
 // documents and refusals, the guards every request passes (Host and
 // Origin, the body's media type, the server's mode) and the limits on
-// every input, and the state stream as server-sent events. It sits above
+// every input, the state stream as server-sent events, and the browser
+// UI's files beside /v1/ with their headers (MS §6). It sits above
 // live, session and stream, below cli, never imports sim, and computes no
 // game quantity.
 package httpapi
@@ -64,6 +65,7 @@ type Server struct {
 	cfg  Config
 	mux  *http.ServeMux
 	host hostCheck
+	ui   uiFiles
 
 	// The server's read and write timeouts, which wait extends by its own
 	// timeout and the stream lifts (a test shortens them).
@@ -80,7 +82,7 @@ func New(cfg Config) *Server {
 	if cfg.Logf == nil {
 		cfg.Logf = func(string, ...any) {}
 	}
-	s := &Server{cfg: cfg, host: newHostCheck(cfg.PublicAddr), readTimeout: ReadTimeout, writeTimeout: WriteTimeout}
+	s := &Server{cfg: cfg, host: newHostCheck(cfg.PublicAddr), ui: builtUI(), readTimeout: ReadTimeout, writeTimeout: WriteTimeout}
 	s.mux = s.routes()
 	return s
 }
@@ -113,12 +115,17 @@ func (s *Server) Shutdown(ctx context.Context, hs *http.Server) error {
 	return <-done
 }
 
-// ServeHTTP runs the guards, then the route's handler; a path no route
-// matches is refused 404, a method the route does not take 405, both
+// ServeHTTP runs the guards, then the route's handler; a path outside
+// /v1/ is the UI's, except on a playtest server; a path no route matches
+// is refused 404, a method the route does not take 405, both
 // invalid_request.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if err := s.host.check(r); err != nil {
 		writeError(w, s.cfg.Logf, err)
+		return
+	}
+	if s.servesUI(r) {
+		s.serveUI(w, r)
 		return
 	}
 	h, pattern := s.mux.Handler(r)

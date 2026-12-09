@@ -6,6 +6,8 @@ package cli
 // @spec-link [[rule_playtest_mode_server]]
 // @spec-link [[rule_actor_follows_from_how_started]]
 // @spec-link [[specification_server_data_directory]]
+// @spec-link [[req_browser_ui]]
+// @spec-link [[rule_no_ui_on_playtest_server]]
 
 import (
 	"context"
@@ -23,13 +25,14 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/httpapi"
 	"github.com/kluthen/arch_gm/internal/live"
+	"github.com/kluthen/arch_gm/internal/webui"
 )
 
 var serveCommand = command{
 	name: "serve",
 	usage: "[--addr <host:port>] [--public-addr <host:port>] [--data <dir>] [--scenarios <dir>] " +
 		"[--author] [--playtest <scenario-id> --max-games <n>]",
-	summary: "serve the live games over the local HTTP API",
+	summary: "serve the live games over the local HTTP API, and the browser UI",
 	run:     runServe,
 }
 
@@ -132,6 +135,9 @@ func serve(ctx context.Context, o serveOptions, e *env, ready func(addr string))
 	hs.ErrorLog = logger
 	served := make(chan error, 1)
 	go func() { served <- hs.Serve(ln) }()
+	if o.playtest == "" {
+		fmt.Fprintln(e.stdout, uiLine(public))
+	}
 	fmt.Fprintf(e.stdout, "archgm serve: serving http://%s/v1 (listening on %s)\n", public, bound)
 	if ready != nil {
 		ready(bound)
@@ -153,6 +159,17 @@ func serve(ctx context.Context, o serveOptions, e *env, ready func(addr string))
 	}
 	fmt.Fprintln(e.stdout, "archgm serve: stopped")
 	return exitOK
+}
+
+// uiLine is the line naming the address to open the UI at, public being
+// the server's public address; a playtest server serves no UI and prints
+// none.
+func uiLine(public string) string {
+	line := "archgm serve: open http://" + public + "/ in a browser to play"
+	if !webui.Built {
+		line += " (the UI is not built: run make build)"
+	}
+	return line
 }
 
 // loopback reports whether address addr is a loopback one.

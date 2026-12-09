@@ -175,3 +175,45 @@ func TestServeFlags(t *testing.T) {
 		t.Fatalf("the options: %+v %s", o, stderr.String())
 	}
 }
+
+// archgm serve prints the address to open the UI at, its public address,
+// before the API's line; a playtest server serves no UI and prints none.
+//
+// @test-link [[req_browser_ui]]
+// @test-link [[rule_no_ui_on_playtest_server]]
+func TestServePrintsTheUIAddress(t *testing.T) {
+	for _, playtest := range []string{"", "few-days"} {
+		port := freePort(t)
+		public := "127.0.0.1:" + port
+		o := serveOptions{addr: public, public: public, data: t.TempDir(), scenarios: scenariosRoot(t), playtest: playtest, maxGames: 1}
+		var stdout, stderr syncBuffer
+		ctx, interrupt := context.WithCancel(context.Background())
+		ready := make(chan string, 1)
+		exited := make(chan int, 1)
+		go func() { exited <- serve(ctx, o, &env{stdout: &stdout, stderr: &stderr}, func(a string) { ready <- a }) }()
+		select {
+		case <-ready:
+		case status := <-exited:
+			interrupt()
+			t.Fatalf("serve exited %d: %s", status, stderr.String())
+		}
+		interrupt()
+		if status := <-exited; status != exitOK {
+			t.Fatalf("serve exited %d: %s", status, stderr.String())
+		}
+		lines := strings.Split(stdout.String(), "\n")
+		api := "archgm serve: serving http://" + public + "/v1 (listening on " + public + ")"
+		if playtest != "" {
+			if lines[0] != api || strings.Contains(stdout.String(), "open http://") {
+				t.Errorf("a playtest server printed %q", stdout.String())
+			}
+			continue
+		}
+		if len(lines) < 2 || lines[0] != uiLine(public) || lines[1] != api {
+			t.Errorf("serve printed %q", stdout.String())
+		}
+		if !strings.HasPrefix(uiLine(public), "archgm serve: open http://"+public+"/ in a browser to play") {
+			t.Errorf("the UI's line is %q", uiLine(public))
+		}
+	}
+}
