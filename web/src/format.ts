@@ -143,3 +143,26 @@ export function memory(megabytes: number): string {
 export function count(n: number, singular: string, plural: string): string {
   return `${grouped(String(n))} ${n === 1 ? singular : plural}`;
 }
+
+/**
+ * An objective's instant (screens/briefing, Objective Wording): its date,
+ * "Mon 2027-02-15", or the minute instant when it is not midnight UTC.
+ * Absent, it is the scenario's end.
+ */
+export function objectiveInstant(on: string | undefined, end: string): string {
+  const at = on ?? end;
+  const p = parts(at);
+  return p.second === "00:00:00" ? gameDate(at) : minuteInstant(at);
+}
+
+/**
+ * The objective an outcome's reason names ("objective_failed:1"): its
+ * index in the scenario, from 0, and its number as every screen shows it,
+ * from 1; null for any other reason.
+ */
+export function failedObjective(reason: string): { index: number; number: string } | null {
+  const m = /^objective_failed:(\d+)$/.exec(reason);
+  if (m === null) return null;
+  const index = Number(m[1]);
+  return { index, number: String(index + 1) };
+}

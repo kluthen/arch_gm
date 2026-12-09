@@ -10,6 +10,133 @@ export const messages = {
     name: "arch_gm",
   },
 
+  // Home (screens/home): the games and the scenarios.
+  home: {
+    title: "arch_gm",
+    tagline:
+      "A teaching game about service architecture and SRE: run a service, keep its customers, watch the money.",
+    gamesHeading: "Games",
+    columnScenario: "Scenario",
+    columnGame: "Game",
+    columnStatus: "Status",
+    columnTime: "Game time",
+    columnActions: "Actions",
+    chipWaiting: "Waiting for its player",
+    chipPlayed: "Being played",
+    chipWon: "Ended · won",
+    chipLost: "Ended · lost",
+    lineWaiting: "The clock is stopped. It resumes at x1.",
+    lineBrowser: "Being played in a browser. A closed tab frees it within 30 seconds.",
+    lineThisTab: "Being played from this tab. Unless you return, it is left within 30 seconds.",
+    lineElsewhere: "Being played from the command line or by an agent.",
+    resume: "Resume",
+    returnToGame: "Return to the game",
+    watch: "Watch",
+    review: "Review",
+    delete: "Delete",
+    resumeLabel: "Resume {game}",
+    returnLabel: "Return to the game {game}",
+    watchLabel: "Watch {game}",
+    reviewLabel: "Review {game}",
+    deleteLabel: "Delete {game}",
+    deleted: "Game {game} deleted.",
+    gone: "Game {game} is no longer on this server.",
+    refreshFailed: "Could not refresh the games; the list may be out of date.",
+    gamesNotLoaded: "Could not load the games.",
+    scenariosHeading: "Scenarios",
+    firstGame:
+      "Pick a scenario and read its briefing. Your game starts when you start it, and you can leave and resume it later.",
+    readBriefing: "Read the briefing",
+    readBriefingLabel: "Read the briefing: {title}",
+    scenariosNotLoaded: "Could not load the scenarios.",
+    noScenarios:
+      "No scenarios found. The server lists the scenarios in its scenarios folder that load.",
+    noScenariosHintBefore: "Authors: put a scenario in the server's scenarios folder (",
+    noScenariosFolder: "scenarios/",
+    noScenariosHintMiddle: " unless the server was started with ",
+    noScenariosFlag: "--scenarios",
+    noScenariosHintAfter: ") and check it with ",
+    noScenariosCommand: "archgm validate",
+    noScenariosHintEnd: ". A scenario that does not load is reported on the server's console.",
+    unreachable: "The server cannot be reached right now.",
+  },
+
+  // The delete dialog (screens/home, Delete Dialog).
+  deleteDialog: {
+    title: "Delete game {game}?",
+    body: "Its save is deleted. This cannot be undone.",
+    cancel: "Cancel",
+    delete: "Delete",
+    nowPlayed: "{game} is now being played. A game being played cannot be deleted.",
+  },
+
+  // The briefing page and its in-game drawer (screens/briefing).
+  briefing: {
+    title: "{title} · Briefing · arch_gm",
+    eyebrow: "Scenario",
+    briefingHeading: "Briefing",
+    objectivesHeading: "Objectives",
+    start:
+      "The clock starts at x1 as soon as you start. There is no pause: leaving the game stops the clock, and you can resume it later from your games.",
+    startButton: "Start the game",
+    back: "Back",
+    notLoaded: "Could not load the briefing.",
+    notFound: "No scenario {scenario} here. It may have been removed, or it no longer loads.",
+    backToGames: "Back to games",
+    joinedFirst:
+      "Someone else joined the game {game} before you could, so it is theirs. You can watch it from your games.",
+    leftBehind:
+      "The game {game} was created but could not be started. It waits in your games list, where you can resume or delete it.",
+    unreachable: "The server cannot be reached right now.",
+    close: "Close",
+    closeLabel: "Close the briefing",
+    running: "The game keeps running while you read.",
+  },
+
+  // The dates of a scenario (screens/home, Scenarios: Dates; screens/briefing,
+  // Page: Dates): the arrow is hidden, the words " to " are read.
+  dates: {
+    arrow: "→",
+    to: " to ",
+  },
+
+  // Objectives in words (screens/briefing, Objective Wording).
+  objectives: {
+    survive: "Survive to the end without going bankrupt",
+    customerCount: "At least {customers} on {on}",
+    customer: "customer",
+    customers: "customers",
+    keepCashAbove: "Keep cash above {amount}",
+    unknown: "Objective: ",
+  },
+
+  // A game's outcome in words, short form for home's status line
+  // (screens/result, Outcome Wording).
+  outcomes: {
+    wonAtEnd: "All objectives met.",
+    bankrupt: "Bankrupt: cash fell below the overdraft.",
+    objectiveFailed: "Objective {n} failed: {objective}.",
+    objectiveFailedBare: "Objective {n} failed.",
+    lostAtEnd: "Not every objective was met at the end.",
+    won: "Won.",
+    lost: "Lost.",
+  },
+
+  // The connection flow's Server unreachable banner on the pages outside
+  // the game (flows/connection, Server Unreachable; screens/game, Banners).
+  unreachable: {
+    region: "Connection",
+    lead: "Server unreachable.",
+    text: "Cannot reach the server at {address}. Is the game server still running?",
+    next: "Next try in {seconds} s.",
+    trying: "Trying again…",
+    retry: "Retry now",
+  },
+
+  // Skeleton frames' late line (ui_common.css 2, .loading-line).
+  loading: "Loading…",
+  tryAgain: "Try again",
+
   // The page for a path no route matches (flows/home-to-game, Opening the
   // UI: Page not found).
   notFound: {

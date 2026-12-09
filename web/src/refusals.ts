@@ -184,3 +184,25 @@ export function refusalWords(refused: RefusedRequest, context: RefusalContext = 
   const wording = code === undefined || !Object.hasOwn(wordings, code) ? undefined : wordings[code];
   return wording === undefined ? unknownRefusal(refused) : wording(refused, context);
 }
+
+/** A refusal's words as a .field-error shows them. */
+export interface FieldWords {
+  readonly text: string;
+  readonly codeText?: string;
+}
+
+/**
+ * The words a .field-error shows for a refusal, or "wrong-address" when
+ * the whole app gives way. A refusal a field never meets (held, game left)
+ * gets the unknown refusal's words.
+ */
+export function fieldWords(
+  refused: RefusedRequest,
+  context: RefusalContext = {},
+): FieldWords | "wrong-address" {
+  const refusal = refusalWords(refused, context);
+  if (refusal.kind === "wrong-address") return "wrong-address";
+  if (refusal.kind === "words") return refusal;
+  const unknown = unknownRefusal(refused);
+  return unknown.kind === "words" ? unknown : { text: refused.message };
+}

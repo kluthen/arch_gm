@@ -25,8 +25,12 @@ export interface HomeModel {
   /** The games, being played first, then waiting for their player, then ended. */
   games: GameSummary[];
   gamesStatus: ListingStatus;
+  /** Whether the games listing was read once: its list is the last one read. */
+  gamesRead: boolean;
   scenarios: ScenarioSummary[];
   scenariosStatus: ListingStatus;
+  /** Whether the scenarios listing was read once. */
+  scenariosRead: boolean;
 }
 
 /** The reads the store makes; the API client's by default. */
@@ -78,8 +82,10 @@ export class HomeStore {
     this.model = reactive<HomeModel>({
       games: [],
       gamesStatus: { status: "loading" },
+      gamesRead: false,
       scenarios: [],
       scenariosStatus: { status: "loading" },
+      scenariosRead: false,
     }) as HomeModel;
   }
 
@@ -119,6 +125,7 @@ export class HomeStore {
         })
         .sort(byHomeOrder);
       this.model.gamesStatus = { status: "loaded" };
+      this.model.gamesRead = true;
     } catch (err) {
       if (seq !== this.gamesSeq) return;
       this.model.gamesStatus = { status: "failed", error: requestError(err) };
@@ -134,10 +141,17 @@ export class HomeStore {
       if (seq !== this.scenariosSeq) return;
       this.model.scenarios = listing.scenarios;
       this.model.scenariosStatus = { status: "loaded" };
+      this.model.scenariosRead = true;
     } catch (err) {
       if (seq !== this.scenariosSeq) return;
       this.model.scenariosStatus = { status: "failed", error: requestError(err) };
     }
+  }
+
+  /** Stops the 5-second cycle while the page's attempts run, server unreachable. */
+  pause(): void {
+    this.document.removeEventListener("visibilitychange", this.onVisibility);
+    this.stopTimer();
   }
 
   private visible(): boolean {
@@ -162,4 +176,15 @@ export class HomeStore {
     if (this.timer !== null) clearInterval(this.timer);
     this.timer = null;
   }
+}
+
+let shared: HomeStore | undefined;
+
+/**
+ * The page's home store, one for the page's life: the briefing shows at
+ * once a scenario home has already read.
+ */
+export function homeStore(): HomeStore {
+  shared ??= new HomeStore();
+  return shared;
 }

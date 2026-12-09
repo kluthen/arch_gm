@@ -4,7 +4,7 @@
 // @test-link [[ui_app_routes]]
 // @test-link [[rule_ui_legible_when_projected]]
 import { flushPromises, mount } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App.vue";
 import Banner from "../src/components/Banner.vue";
 import { applyDisplay, display, displayKey, setDisplay, storedDisplay } from "../src/display";
@@ -38,6 +38,16 @@ describe("matchPath", () => {
 describe("the app", () => {
   beforeEach(() => {
     window.history.replaceState(null, "", "/");
+    // Home, at /, reads the server's listings.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string) =>
+        Response.json(path === "/v1/scenarios" ? { api: 1, scenarios: [] } : { api: 1, games: [] }),
+      ),
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it("shows Page not found on a path no route matches, with its title", async () => {
