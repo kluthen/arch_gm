@@ -1,6 +1,10 @@
 # v0.1 — Build plan
 
-Status: v19 (2026-12-09): wave 7's preflight corrections (chunks 24
+Status: v20 (2026-12-09): wave 7's fix on the wave branch before its
+gate (a playtest server's `{}` create body, the launcher writing
+`briefing.md` from the scenario, the live log's end line); chunk 29's
+scope gains the skills' plugin names and the blind-session checks;
+writes in spec D146–D150. v19 (2026-12-09): wave 7's preflight corrections (chunks 24
 to 26: the W7-a to W7-c atoms and revisions; the D76 revisions dropped
 as applied; the server's own codes; a player command's prior listing;
 the `until` bound at or before the game's time; a session ended early
@@ -162,6 +166,19 @@ during the build (chunk 4 waited for chunk 2's merge); wave 3, 10 → 11
 (W3-a); wave 4, 13 → 14, 15 (W4-a); wave 5, 17 → 18, 19 (W5-a); wave 6,
 20 → 21, 23 (W6-a); wave 7, 24 → 25, 26 (W7-a); wave 8, 27 → 28, 29
 (W8-a); wave 9, 30 → 31 (W9).
+
+**Wave 7's fix, on the wave branch before its gate** (after chunks 24
+to 26 merged; spec D146, D149, D150; no new chunk, each part being a
+few lines on merged code): (1) `POST /v1/games {}` on a playtest server
+creates a game of its scenario, elsewhere `invalid_request`, and
+`create_request`'s schema admits `{}` (`internal/httpapi`, `make
+generate`); (2) `bin/playtest` writes `sandbox/briefing.md` from
+`scenario.yaml`'s title and `briefing`, and no longer needs a
+`briefing.md` in the scenario folder (`tools/playtest`); (3) the live
+log appends an `end` line when the game ends (`internal/live`), and
+the summary's last running span closes on it (`tools/playtest`). The
+smoke run's stub then creates its game with a bare `game new`. Chunk
+29 depends on (1); chunk 31 on (2) and (3).
 
 ```
 w1   1 ← G7, G8
@@ -2397,7 +2414,18 @@ Architecture capture: none.
   shape); the `player-cli` skill's `SKILL.md` around the generated
   reference; `.claude/playtester.settings.json` (reads denied outside
   the sandbox, only `archgm game` commands and writes in the sandbox
-  allowed); H1. Out: the first playtest (chunk 31).
+  allowed); H1. The skills reach the session as the plugin the launcher
+  assembles, named `playtester`, so their names may read
+  `playtester:playtest` and `playtester:player-cli`: the agent file and
+  the skills name them as the session sees them. Two checks, by a probe
+  session started as the launcher starts it, recorded in the wave log:
+  that `--setting-sources ""` loads no settings file but the given one,
+  and that the session loads no `CLAUDE.md` (the repository's, found by
+  walking up from the sandbox, or the user's) nor any memory; if either
+  fails, the chunk is blocked to spec-writer (the sandbox then has to
+  leave the repository, a launcher change), since a repository
+  `CLAUDE.md` in its context breaks playing blind. Out: the first
+  playtest (chunk 31).
 - Files: `.claude/agents/playtester.md`,
   `.claude/skills/playtest/SKILL.md`,
   `.claude/skills/player-cli/SKILL.md`,

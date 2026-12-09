@@ -1,7 +1,8 @@
 # The game master and the playtester
 
-Status: draft v4 (2026-12-09, a session ended early is inconclusive:
-D145); v3 (2026-12-08, launcher in Go with a time limit: D63).
+Status: draft v5 (2026-12-09, `briefing.md` written by the launcher
+from the scenario: D149); v4 (2026-12-09, a session ended early is
+inconclusive: D145); v3 (2026-12-08, launcher in Go with a time limit: D63).
 Feeds the master spec §16;
 the master spec is authoritative.
 
@@ -117,10 +118,16 @@ could not see, and anything that looked broken.
 (3 to 5 games, default 5; a time limit of 3 hours of real time by
 default; D63). The launcher is a Go command in `tools/playtest/`, built
 by `make build` beside `archgm` and not linked into it; it is the only
-Claude-Code-specific piece. It:
+Claude-Code-specific piece. A scenario id whose `scenario.yaml` is
+missing or does not load is a usage error (exit status 2), before
+anything is created. It:
 
 1. creates `.playtest/<id>-<k>/` (git-ignored) with a `sandbox/` holding
-   only `briefing.md`, and a `server/` data directory;
+   only `briefing.md`, and a `server/` data directory. The launcher
+   writes `briefing.md` from `scenario.yaml` (its title as a heading,
+   then its `briefing` text as written), the text a player is shown at
+   the start (`game_started`); the scenario folder holds no briefing
+   file, so the two cannot drift (D149);
 2. starts its own server on a free loopback port, with player access
    only ([api.md](api.md) §6):
    `archgm serve --playtest <id> --max-games <n> --data .playtest/<id>-<k>/server`;

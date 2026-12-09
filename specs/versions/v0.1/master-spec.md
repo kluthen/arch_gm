@@ -30,7 +30,8 @@ game created from a body naming no source, the codes of a refused
 creation and of a stream's cadence, the deadlines `wait` and the stream
 lift, the command line's own `forbidden_for_player`, and local times
 printed by `game state` alone among the player commands (sections 14.2,
-14.5, 14.6, 14.7).
+14.5, 14.6, 14.7), the game's end in the live log (section 14.2) and
+the playtest's `briefing.md` written from the scenario (section 16.3).
 This document is
 the authoritative v0.1 specification; the topic drafts it was built from
 feed it and no longer override it. Companions: the
@@ -1954,9 +1955,11 @@ from its last save, at most one game day earlier than where it was.
 
 Beside each save the server appends a **live log**
 (`<data>/games/<game-id>.live.ndjson`): every join, leave and speed
-change (the player's, the drop to x1, a run-until bound), with its tick
-and the real time; the game's end is not in it (the save records the
-result). It is not game state and not part of the save; the playtest
+change (the player's, the drop to x1, a run-until bound), and the
+game's end, each with its tick and the real time. The end line (event
+`end`, status `ended`, reason `ended`) carries no result, which the save
+records: it closes the last running span, so the real time played
+counts up to the end. It is not game state and not part of the save; the playtest
 launcher reads it (section 16.3).
 
 ### 14.3 Alert rules
@@ -2725,10 +2728,16 @@ could not see, and anything that looked broken.
 (3 to 5 games, default 5; a time limit of 3 hours of real time by
 default). The launcher is a Go command in `tools/playtest/`, built by
 `make build` beside `archgm` and not linked into it; it is the only
-Claude-Code-specific piece. It:
+Claude-Code-specific piece. A scenario id whose `scenario.yaml` is
+missing or does not load is a usage error (exit status 2), before
+anything is created. It:
 
 1. creates `.playtest/<id>-<k>/` (git-ignored) with a `sandbox/` holding
-   only `briefing.md`, and a `server/` data directory;
+   only `briefing.md`, and a `server/` data directory. The launcher
+   writes `briefing.md` from the scenario's `scenario.yaml` (its title as
+   a heading, then its `briefing` text as written), the text a player
+   is shown at the start (`game_started`); the scenario folder holds no
+   briefing file of its own, so the two cannot drift;
 2. starts its own server on a free loopback port, with player access
    only (section 14.6):
    `archgm serve --playtest <id> --max-games <n> --data .playtest/<id>-<k>/server`;
