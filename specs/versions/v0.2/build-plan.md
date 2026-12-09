@@ -1214,7 +1214,7 @@ Architecture capture: none.
 
 ### Chunk 16 — The result and the end of a game
 
-Status: in progress
+Status: merged (w4, 17b5b2b)
 Wave: 4
 Depends on: 10, 11
 Architecture capture: none.
@@ -1253,6 +1253,8 @@ Architecture capture: none.
   - the final screen is read-only; reviewing from the list shows the
     same result.
 - Verification: chunk checks.
+
+Record: 35d3030, merge 17b5b2b. Differs: none; `web/src/outcome.ts` and `format.ts`'s `oneDecimal` added; the game screen moves to the result on the store's end, not on the mode turning ended (a frame can say ended before the end message).
 
 ### Chunk 17 — The game image, the whole-game step and the docs
 

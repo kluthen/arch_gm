@@ -875,3 +875,11 @@ Under the owner's delegation (owner away).
   dialog; review register B14–B15.
 - **Design pass (ux-writer):** the ledger's hint outside reconnecting.
 - **Chunks 15 and 16 dispatched** (κ = 2).
+- **Atom per ux D101 (documentalist, b3d3128):** `specification_game_screen_modes`
+  states D101's rule; it leads the code until the D101 follow-up (spec D192).
+- **Chunk 16 merged** (coding-leader, 35d3030, merge 17b5b2b): both Done
+  when hold (end.spec on Chromium: the live end gives way to the result,
+  the table matches `archgm game result --json`, the final screen
+  read-only, review from the list identical; 104 unit tests; lease-watch,
+  connection and home 23 passed). No deviation; W4-a's hooks kept.
+  Figures (upper bound, see wave 3's note): 2 agents, 153 tool calls, 17.2M tokens in / 95k out, max context 191k, $8.86 at API prices.
