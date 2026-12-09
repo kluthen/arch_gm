@@ -328,3 +328,4 @@ No chunk was moved.
 | coding-leader | v0.2 w1 chunk 4 listings journals codes | 72 | 208k | $3.75 |
 | documentalist | v0.2 wave 1 documentalist sync | 71 | 171k | $3.34 |
 | spec-writer | v0.2 w1 plan revision after G5 | 62 | 166k | $3.27 |
+- **CI on the merge** (run 48268384830, 940fe78): devcontainer, lint, test, web and generated all succeeded. This is the first run with the UI jobs (G9's wave-1 note).
