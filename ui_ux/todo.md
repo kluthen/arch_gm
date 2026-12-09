@@ -73,6 +73,15 @@ review).
   game's deletion message keeps the games section, "vCPU" keeps its
   case, Wrong address's title, a chart's own hatch pattern, and chunks
   9 and 10's settled silences confirmed.
+- **Wave 3 design pass** (D92, D93, 2026-12-09), root and
+  `versions/v0.2/`: home's games message when no action can clear it,
+  and with Refresh failed. Delegated calls, for the owner's G11 review.
+  Build follow-up for wave 3: with no game, a failed refresh must show
+  the games section (`HomeView.vue` hides it today), and the games
+  message's hidden row-error words clear when a refresh removes their
+  row; an unreachable row error clears when the server answers again.
+  Validation by ux-critic: rounds 1 to 3 DRIFT (low findings, fixed),
+  round 4 ALIGNED.
 
 ## Next Unit of Work
 

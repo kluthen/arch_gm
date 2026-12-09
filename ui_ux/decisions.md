@@ -729,3 +729,24 @@ is listed for the owner's end review in
   [screens/box-details/handoff.md](screens/box-details/handoff.md#history-chart),
   [screens/home/handoff.md](screens/home/handoff.md#states),
   [screens/briefing/handoff.md](screens/briefing/handoff.md#states).
+
+- **D92 (2026-12-09): a kept games message stays while nothing clears
+  it** (wave 3 design pass; wave 2 follow-up). Delegated call (owner
+  unavailable), for the owner's end review (G11). With no game, nothing
+  may clear a deletion or game-gone message (Retry now does not count),
+  so it stays until home is left. Rejected: a dismiss control (the section's
+  only control, for a true line) and a time-out (a slow reader loses
+  it). Root and `versions/v0.2/`. Now in:
+  [screens/home/handoff.md](screens/home/handoff.md#games) (Nothing
+  left to act on).
+
+- **D93 (2026-12-09): a kept message and Refresh failed share one
+  line** (wave 3 design pass; wave 2 follow-up). Delegated call (owner
+  unavailable), for G11. Kept message first, then Refresh failed's
+  sentence; each clears by its own rule. With no game, a failed refresh
+  shows the section, heading and sentence only; a row error's hidden
+  words clear with their row; an unreachable row error goes on
+  reconnection (follow-up fixes to chunk 10). Atomic re-reading
+  accepted. Root and `versions/v0.2/`. Now in:
+  [screens/home/handoff.md](screens/home/handoff.md#games),
+  [screens/home/handoff.md](screens/home/handoff.md#layout-tree).

@@ -123,3 +123,9 @@ Each makes the design match what v0.2 ships, at the root and here alike.
   [screens/box-details](screens/box-details/handoff.md#history-chart),
   [screens/home](screens/home/handoff.md#states),
   [screens/briefing](screens/briefing/handoff.md#states).
+- **The games message when nothing clears it** (2026-12-09): with no
+  game, nothing on home may clear a kept message; it stays until home
+  is left; it and
+  Refresh failed share one line, each clearing by its own rule; with no
+  game, a failed refresh shows the games section.
+  [screens/home](screens/home/handoff.md#games).

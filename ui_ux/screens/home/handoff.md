@@ -18,7 +18,9 @@ main.layout-page                              (route /)
     p.ink-2  tagline
   section.stack-lg  games                     (absent when the server has no game, unless the games message holds a message)
     h2.caps.ink-3  "Games"
-    p  games-message                          (role=status, polite; empty unless a message is shown)
+    p  games-message                          (role=status, polite; one line: the kept message, then Refresh failed's
+                                               sentence, then a .visually-hidden span with a row error's words;
+                                               empty unless a message is shown)
     table.data-table  games-table
       thead  Scenario | Game | Status | Game time | Actions (visually hidden)   (.term: game status, game time)
       tbody
@@ -27,7 +29,7 @@ main.layout-page                              (route /)
           td.data.nowrap  game id
           td  .stack: status chip, status line (p.ink-2.text-sm)
           td.num.nowrap  game time
-          td  .stack: .cluster of row actions, row error (.field-error, when refused)
+          td  .stack: .cluster of row actions, row error (.field-error, when refused or unreachable)
   section.stack-lg  scenarios
     h2.caps.ink-3  "Scenarios"                (.term: scenario)
     p.ink-2  first-game sentence              (only when the server has no game)
@@ -54,7 +56,9 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
   holds a message (the last game deleted, or found gone), the section
   stays with its heading and message only, no table, so the message is
   read and announced; the first-game sentence shows as with no game.
-  The section goes when the message clears.
+  With no game, a failed refresh shows the section the same way,
+  heading and Refresh failed's sentence only. The section goes when
+  the games message is empty.
 
 ## Components and Content
 
@@ -72,8 +76,42 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
   deletion ("Game first-server-2 deleted."), and a game that vanished
   from the list after a refusal ("Game first-server-2 is no longer on
   this server."). It clears on the next action the player takes on
-  home; a refresh does not clear these two (Refresh failed, under
-  States, has its own clearing). Text in `--text-sm`, `--color-ink-2`.
+  home (Resume, Delete, either section's Try again; the banner's Retry
+  now is the connection's and does not count); a refresh does not
+  clear these two (Refresh failed, under
+  States, has its own clearing). Leaving home clears it: home always
+  opens with the games message empty. Text in `--text-sm`,
+  `--color-ink-2`.
+- **Nothing left to act on.** With no game left, home may have none of
+  the actions that clear a kept message (no row, and no Try again
+  unless a listing failed to load), so the message stays until home
+  is left: it is still true, and it is one line under the heading. No
+  dismiss control and no time-out: a dismiss button would be the
+  section's only control, there for a line that harms nothing, and a
+  time-out takes the message from a slow reader.
+- **Kept message and Refresh failed.** Both can show at once, on the
+  games message's one line: the kept message first, then Refresh
+  failed's sentence, a space between ("Game first-server-2 deleted.
+  Could not refresh the games; the list may be out of date."). Each
+  part clears by its own rule: the player's next action on home clears
+  the kept message and leaves Refresh failed's sentence; the next good
+  refresh clears Refresh failed's sentence and leaves the kept message.
+  A new kept message replaces the one shown.
+- **Row error in the region.** Every row error's words (a refusal, or
+  "The server cannot be reached right now." under Server unreachable)
+  go in a `.visually-hidden` span at the end of the games message,
+  after the visible parts, so a screen reader hears what the row
+  shows. The span clears with the row error it repeats: on the
+  player's next action on home, when a refresh removes its row, or,
+  for the unreachable words, when the server answers again.
+- **What is announced.** A `role="status"` region is atomic: each
+  change to any part reads the whole line again, what remains of it.
+  So a failed refresh re-reads the kept message (and a row error)
+  with its sentence, and the next good refresh re-reads them alone; a
+  refresh that keeps failing and recovering re-reads them at each
+  change. Accepted: the line is short, a failing refresh is rare, and
+  splitting the region would let the two parts be announced out of
+  order.
 - **Column heads.** `th` "Scenario", "Game", "Status", "Game time", and
   an "Actions" head that is `.visually-hidden`. "Status" is marked as a
   `.term` (game status) and "Game time" as a `.term` (game time).
@@ -123,10 +161,13 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
     visible words repeat on every row.
   - **Delete.** `.btn.btn-sm.btn-danger` "Delete". Never rendered on a
     game being played, whoever plays it.
-- **Row error.** When an action on a row is refused, a `.field-error`
-  under the row's actions, in the same cell, with the refusal's words
-  (see [Refused](#states)). It stays until the player's next action on
-  home or until a refresh removes the row.
+- **Row error.** When an action on a row is refused, or activated while
+  the server cannot be reached, a `.field-error` under the row's
+  actions, in the same cell, with the refusal's words (see
+  [Refused](#states)) or "The server cannot be reached right now."
+  (Server unreachable, under States). It stays until the player's next
+  action on home or until a refresh removes the row; the unreachable
+  one also goes when the server answers again.
 - **Games order.** Being played first, then waiting, then ended; within
   each group, the newest game first, by the listing's `created` (the
   real time the game was created), latest first, then by game id.
@@ -281,8 +322,11 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
     again".
   - **Refresh failed.** When a 5-second refresh fails with an answer
     from the server, the list stays as it was, and the games message
-    says "Could not refresh the games; the list may be out of date."
-    The cycle carries on; the message clears on the next good refresh.
+    says "Could not refresh the games; the list may be out of date.",
+    after any kept message ([Games](#games): Kept message and Refresh
+    failed). With no game, the section shows for it ([Layout
+    Tree](#layout-tree): Last game gone). The cycle carries on; the
+    sentence clears on the next good refresh.
 - **Refused:** A refused Resume or Delete shows its words next to the
   control, from the code, per the connection flow's
   [Refusals in Words](../../flows/connection/handoff.md#refusals-in-words)
