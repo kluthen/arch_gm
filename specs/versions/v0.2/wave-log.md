@@ -81,3 +81,32 @@ day; CI on the v0.1 release merge passed). Chunks 1–5.
   - G2 and G5 are done.
   - New G12: ux-writer aligns the design set with D177 and D178 before G6 (it blocks wave 2).
   - Wave 1 is now chunks 1–5 and 18; κ = 2.
+- **Captures W1-b and W1-c and the D177/D178 realignment (documentalist, 98e20d6).**
+  - Chunks 3 and 4: PROCEED.
+  - Chunk 18: PROCEED, sign-off pending. A new DRAFT atom, `rule_playtest_records_its_cost`, records the cost. One owner question: STABLE `rule_playtest_summary_from_saves` needs a reworded clause to allow `cost_usd`.
+  - Plan fixes sent to spec-writer: `specification_playtest_launch` added to chunk 18, and MS §8's "UTC" changed to match v0.1's "any offset".
+  - Business atoms that describe v0.1 again (`rule_run_until_bound`, `rule_api_errors_have_stable_codes`, `req_alert_rules`) stay DRAFT. Re-promoting them is the owner's call after chunk 4's sync.
+- **Chunks dispatched (κ = 2):**
+  - chunk 5, the join lease;
+  - chunk 3, the view and stream fields.
+- **G12 dispatched to ux-writer** (the design set aligned with D177/D178).
+- **Plan v7 (spec-writer, cae9233):** chunk 18's Atoms and Revisions completed, the owner question in review §4; MS §8's run-until instant takes any UTC offset (D177, no new ruling).
+- **G12 cleared (ux-writer, ffc45ab).** ux-critic returned ALIGNED on round 2; round 1's two low findings were fixed.
+  - Refusals are worded by `path`.
+  - `alert` and `ended` are added to the reason table.
+  - The run-until hint now names the end.
+  - A Notice Wording section covers v0.1's nine kinds, falling back to `text`.
+  - The company line is gone.
+  - Recorded as ux D79–D81; ux Q18 is closed and the ux open questions are empty.
+- **Dispatched next:**
+  - spec-writer, to fix MS §7.3's leftover "before the game's end";
+  - ux-writer, for G6, the freeze into `ui_ux/versions/v0.2/`.
+- **Chunk 5 merged** (493b8a2; 5a e5be1c0, 5b 8e1a1dd). All of its Done when items are evidenced by live tests on a fake clock and the HTTP lease test. `make golden` and `make generate` are clean.
+  - Calls made within the chunk:
+    - `no_such_lease` answers 404;
+    - the join's body is optional, so v0.1's CLI join without a body still works;
+    - the game's end does not end the lease.
+  - Left for the sync: the `module_live_driver` and `api_http_server` revisions.
+  - Merges still to come: chunk 4 conflicts on the listing's field count (`httpapi_test.go`), `GameEntry` and `Info`. Chunk 3 adds `alert_released` beside `lease_expired`.
+  - Figures: 1 agent, 53 tool calls, 5.5M tokens in / 37k out, max context 148k, $2.52.
+- **Spec fix (spec-writer, 131c55a):** MS §7.3 run-until matches §8 and D177. The rest of the spec and the access model were swept clean. The agent's report gave the wrong hash.

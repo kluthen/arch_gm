@@ -511,7 +511,10 @@ refused body field; v0.1's create and run-until codes kept.
 
 ### Chunk 5 — The join lease
 
-Status: planned
+Status: merged (w1, 493b8a2)
+Record: 5a e5be1c0, 5b 8e1a1dd; `no_such_lease` answers 404; the join's
+body is optional (`withOptionalBody`); the game's end does not end the
+lease.
 Wave: 1
 Depends on: G4
 Architecture capture: W1-d, recorded as `specification_join_lease`
