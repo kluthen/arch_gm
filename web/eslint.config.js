@@ -30,8 +30,10 @@ export default defineConfigWithVueTs(
   {
     // The UI holds no rule (MS §13): an amount stays the server's decimal
     // string, written by src/format.ts alone, never turned into a number.
+    // src/tokens.ts reads the design tokens' CSS lengths and durations,
+    // never a server value.
     files: ["src/**/*.ts", "src/**/*.vue"],
-    ignores: ["src/format.ts"],
+    ignores: ["src/format.ts", "src/tokens.ts"],
     rules: {
       "no-restricted-syntax": [
         "error",
