@@ -667,7 +667,11 @@ W2-a's other part; chunk 10 builds on both, and on chunk 8's fixture.
 
 ### Chunk 7 — The app shell, the glossary and refusals in words
 
-Status: planned
+Status: merged (w2, 630f07c)
+Record: fcf43db (7a), 82faac1 (7b); also built the Page not found
+(ux D85) and Wrong address views, `display.ts`, `glossary.ts`,
+`tokens.ts` and `GlossaryDefinitions.vue` beyond the Files line; the
+design's capital first letter turns "vCPU" into "VCPU" (to ux-writer).
 Wave: 2
 Depends on: 1, G6
 Architecture capture: W2-a (244fa17), this chunk's part: `ui_app_routes`

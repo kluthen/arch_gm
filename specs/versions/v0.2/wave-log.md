@@ -381,3 +381,15 @@ its CI run green). Chunks 6, 7, 8, 9, 10. κ = 2.
   - "Return to the game" (home's line and row);
   - briefing's Back `aria-disabled` while the game starts;
   - briefing with no skeleton when opened from home.
+- **Chunk 7 merged** (630f07c; 7a fcf43db, 7b 82faac1): every Done when
+  item met (glossary check on the real lexicon, 24 codes worded from
+  the design including D84, tip and drawer by pointer and keyboard); 96
+  web tests and lint pass; bundle 30.3 kB JS + 8.5 kB CSS gzip. It built
+  Page not found (D85) itself. Left for the gate: the shell's CSP and
+  axe checks (through chunk 10), real-browser keyboard checks of the tip
+  and drawer. Design gap for ux-writer: "capital first letter" makes
+  "vCPU" "VCPU"; open details the chunk settled: the drawer's "Terms
+  list" label on a `role="group"`, no document title on Wrong address.
+  Figures: 1 agent, 67 tool calls, 7.3M tokens in / 67k out, max context
+  167k, $3.57.
+- **Chunk 8 dispatched** after chunk 7.
