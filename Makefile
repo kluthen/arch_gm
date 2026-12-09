@@ -79,10 +79,23 @@ lint-go: check-env-go
 	fi; \
 	echo "lint: a build at GOAMD64=v3 fails, as required"
 
-# The browser tests (MS §12) against a freshly built archgm. The harness and
-# the specs come with v0.2's chunk 8; until then this says so and passes.
+# The browser tests (MS §12): Playwright against a freshly built archgm with
+# the UI, which each test starts on the test scenarios of
+# testdata/scenarios/ui/. E2E_SPEC picks spec files (paths under web/, or
+# Playwright's filters); E2E_BROWSERS the browsers, by default Chromium and
+# Firefox, or Chromium alone when E2E_SPEC is set (a chunk's check):
+#   make e2e E2E_SPEC=tests/e2e/harness.spec.ts
+#   make e2e E2E_BROWSERS=chromium
+# Playwright's browsers must be installed (npx --prefix web playwright
+# install chromium firefox): this checks them first.
+E2E_SPEC ?=
+E2E_BROWSERS ?= $(if $(E2E_SPEC),chromium,chromium firefox)
+
+E2E_BROWSERS_CHECK := const pw = require("@playwright/test"), fs = require("node:fs"); const missing = process.argv.slice(1).filter((b) => !fs.existsSync(pw[b].executablePath())); if (missing.length > 0) { console.error("e2e: Playwright has no " + missing.join(" or ") + " installed: run npx --prefix web playwright install " + missing.join(" ")); process.exit(1); }
+
 e2e: build
-	@echo "e2e: no browser test yet"
+	@cd web && node -e '$(E2E_BROWSERS_CHECK)' $(E2E_BROWSERS)
+	cd web && ARCHGM_BIN="$(CURDIR)/bin/archgm" npx playwright test $(addprefix --project=,$(E2E_BROWSERS)) $(E2E_SPEC)
 
 # The lockfile's supply-chain check (MS §11.2) on web/package-lock.json, then
 # the check itself on its fixtures: the refused ones it must refuse, the

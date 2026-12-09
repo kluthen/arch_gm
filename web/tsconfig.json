@@ -22,6 +22,7 @@
     "src/**/*.vue",
     "tests/**/*.ts",
     "vite.config.ts",
+    "playwright.config.ts",
     "eslint.config.js"
   ]
 }
