@@ -1048,3 +1048,16 @@ Chunks 25 and 26 dispatched side by side (κ = 2). Chunk 26's smoke run
 drives a game through `archgm game` (chunk 25), so its owner builds 26a
 first and merges `v0.1-w7` once chunk 25 has merged before the smoke
 run; if chunk 25 is still out, it stops at a WIP commit.
+
+**Chunk 25 merged** (d23cc62; 25a 0290f66, 25b abd31c1). Every Done
+when item met with a named test; the end-to-end test (alert-lifecycle,
+live and author paths: identical save bytes; live SSE against
+`replay --stream` at 1 h: 63 messages matching) passed 100 runs under
+`-race -cpu=1,2`; `unbilled<0.01` stops at the billing tick + 1, a
+customer threshold at the minute's end. Figures: 1 agents, 78 tool calls, 10.6M tokens in / 71k out, max context 202k, $4.41 at API prices.
+Spec gaps sent to spec-writer: (1) `game new` with no id (MS §14.5,
+§16.3 step 2, the playtester's way in) is refused `invalid_request` by
+chunk 24's server, which takes only `{scenario: <id>}`; the client
+sends `{}`. (2) Local times print only in `game state`, the one
+document with `utc_offset`. For the wave gate:
+`TestGameCommandsResolveTheServer` expects nothing on 127.0.0.1:8765.

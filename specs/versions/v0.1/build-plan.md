@@ -2152,7 +2152,12 @@ which the client (chunk 25) and v0.2's UI build on.
 
 ### Chunk 25 — The player client and commands
 
-Status: in progress
+Status: merged (w7, d23cc62)
+Record: 25a 0290f66, 25b abd31c1, merge d23cc62. Beyond the Files
+line: `internal/cli/game_test.go`; chunk 22's text writers made shared
+functions; `judgesCash` became `judgesMoney`. Two spec gaps reported to
+spec-writer (wave log): `game new` with no id on a playtest server, and
+local times outside `game state`.
 Wave: 7
 Depends on: 22, 24
 Architecture capture: W7-b (`api_player_client`): the client's
