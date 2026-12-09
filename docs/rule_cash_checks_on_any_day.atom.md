@@ -6,7 +6,8 @@ human_name: Cash checked on any day
 parents:
   - [[req_cash_at_realistic_times]]
   - [[rule_bankruptcy_below_overdraft]]
-dependents: []
+dependents:
+  - [[specification_daily_batch_queue_entry]]
 type: RULE
 version: 0.3
 priority: 2

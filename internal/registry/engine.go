@@ -138,7 +138,23 @@ type (
 		TraitModel
 		Billing()
 	}
+	// AnniversaryModel is a billing model whose customers pay on their own
+	// billing day, each month or each year (MS v0.3 §9.2): the ledger books
+	// it, from the plan it gives for a segment's monthly price.
+	AnniversaryModel interface {
+		BillingModel
+		Anniversary(p Block, pricePerMonth money.Amount) AnniversaryPlan
+	}
 )
+
+// AnniversaryPlan is what an anniversary segment's customers pay.
+type AnniversaryPlan struct {
+	Yearly bool         // the period is a year, else a month
+	Price  money.Amount // what a customer pays each period
+	// MonthlyValue is what a customer counts in the MRR: the monthly price,
+	// or with a year the period's price / 12, rounded down.
+	MonthlyValue money.Amount
+}
 
 // implementsTrait reports whether a trait model implements its trait's
 // interface. An unknown trait implements none.

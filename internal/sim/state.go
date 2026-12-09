@@ -102,6 +102,19 @@ type segment struct {
 	// badMinutes is the customer-minutes of bad service: per minute whose
 	// Apdex was below adequacy, the customers active in it.
 	badMinutes float64
+	// groups hold an anniversary segment's customers by billing day, paying
+	// per plan; nil for a segment billed on the 1st.
+	groups *ledger.Groups
+	plan   registry.AnniversaryPlan
+}
+
+// monthlyValue is what one of the segment's customers counts in the MRR:
+// its monthly price, or an annual plan's price / 12, rounded down.
+func (s *segment) monthlyValue() money.Amount {
+	if s.groups != nil {
+		return s.plan.MonthlyValue
+	}
+	return s.spec.PricePerMonth
 }
 
 // EventOutcome is an event's outcome so far.
@@ -227,6 +240,7 @@ type Game struct {
 	stepOf   []int // per box, its step on the path, −1 when none
 
 	in     flow.Input
+	outs   []flow.Output // one per journey of in; the single journey's is out
 	out    flow.Output
 	minute flow.Minute
 
@@ -240,7 +254,14 @@ type Game struct {
 
 	ledger      *ledger.Ledger
 	nextBilling int64
-	expenses    []ledger.ExpenseLine
+	expenses    []ledger.ExpenseLine // the first_of_month lines, in file order
+	payroll     []ledger.ExpenseLine // the last_working_day lines, in file order
+	// dayCash says the scenario has day-level cash, so the game has a daily
+	// batch, due at nextBatch (specification_daily_batch_queue_entry).
+	dayCash   bool
+	nextBatch int64
+	// cash is what the cash checks found in the tick being processed.
+	cash tickCash
 
 	events     []event
 	objectives []objective
@@ -254,6 +275,9 @@ type Game struct {
 	rules       []alertRule // in the order they were set
 	alertOutbox []AlertChange
 	enc         encoder
+	// optional are the optional sections of the state encoding the game
+	// has, in registration order, fixed by its scenario at New.
+	optional []*optionalSection
 
 	err error // the error that made the game unusable
 }
@@ -305,6 +329,7 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 		return nil, err
 	}
 	g.buildObservables()
+	g.buildOptional()
 	g.started()
 	return g, nil
 }
@@ -357,7 +382,7 @@ func (g *Game) buildSegments() error {
 		}
 		seg := segment{spec: kind.Impl.Segment(sg.Params)}
 		var m customers.Models
-		var haveJourney bool
+		var haveJourney, anniversary bool
 		for _, tr := range sg.Traits {
 			e, err := g.set.TraitModel(sg.Kind, tr.Trait, tr.Model)
 			if err != nil {
@@ -374,6 +399,8 @@ func (g *Game) buildSegments() error {
 				m.Churn = impl.Churn(tr.Params)
 			case registry.AcquisitionModel:
 				m.Acquisition = impl.Acquisition(tr.Params)
+			case registry.AnniversaryModel:
+				seg.plan, anniversary = impl.Anniversary(tr.Params, seg.spec.PricePerMonth), true
 			case registry.BillingModel:
 				// the monthly calendar is the ledger's
 			default:
@@ -384,6 +411,9 @@ func (g *Game) buildSegments() error {
 			return fmt.Errorf("sim: segment %s: a trait without a model", sg.ID)
 		}
 		seg.Segment = customers.New(sg.ID, seg.spec.InitialCustomers, seg.spec.UTCOffset, m)
+		if anniversary {
+			seg.groups = ledger.NewGroups(seg.plan.Yearly, g.sc.Start, seg.spec.InitialCustomers)
+		}
 		g.segments = append(g.segments, seg)
 	}
 	return nil
@@ -416,10 +446,14 @@ func (g *Game) buildPath() error {
 	if len(g.path) == 0 {
 		return errors.New("sim: the journey has no step")
 	}
-	g.in.ApdexT = j.ApdexT.Seconds()
-	g.in.Timeout = j.Timeout.Seconds()
-	g.in.Path = make([]flow.Step, len(g.path))
+	g.in.Boxes = make([]flow.Box, len(g.path))
+	g.in.Journeys = []flow.Journey{{
+		ApdexT:  j.ApdexT.Seconds(),
+		Timeout: j.Timeout.Seconds(),
+		Path:    make([]flow.Class, len(g.path)),
+	}}
 	g.out.Boxes = make([]flow.BoxOutput, len(g.path))
+	g.outs = []flow.Output{{Boxes: g.out.Boxes}}
 	g.minute.Boxes = make([]flow.BoxMinute, len(g.path))
 	return nil
 }
@@ -457,7 +491,17 @@ func (g *Game) buildLedger() {
 	})
 	g.nextBilling = g.ledger.NextBilling(0)
 	for _, e := range g.sc.Economy.RecurringExpenses {
-		g.expenses = append(g.expenses, ledger.ExpenseLine{ID: e.ID, Label: e.Label, Amount: e.Amount})
+		line := ledger.ExpenseLine{ID: e.ID, Label: e.Label, Amount: e.Amount}
+		if e.Due == scenario.DueLastWorkingDay {
+			g.payroll = append(g.payroll, line)
+		} else {
+			g.expenses = append(g.expenses, line)
+		}
+	}
+	g.dayCash = g.sc.DayLevelCash()
+	g.nextBatch = -1
+	if g.dayCash {
+		g.nextBatch = g.ledger.NextDay(0)
 	}
 }
 

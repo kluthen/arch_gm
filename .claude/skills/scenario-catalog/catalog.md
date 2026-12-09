@@ -146,6 +146,20 @@ Every customer is billed the monthly price on the 1st of each month, in UTC.
 
 Takes no parameter.
 
+### anniversary
+
+Each customer pays at sign-up, then on the same day each month (or each year): customers are held in groups by billing day, a day missing from a month billing on its last day.
+
+- **Teaches:** Subscription revenue arrives through the month, on each customer's own date, while payroll and hosting fall due on fixed days: cash runs out between paydays even when the year is profitable.
+- **When to use:** A self-serve segment whose customers subscribed on their own dates, so revenue comes in every day; year for an annual plan, which brings a year's cash up front.
+- **Typical values:** period month; or period year with annual_price "490.00" for a "49.00" monthly price (two months free).
+- **A player sees:** Revenue in the billing notice of each day's batch, the ledger's lines per segment, and the MRR, a yearly plan's counted at a twelfth of its price.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `period` | enum |  | one of: month, year | month | no | How often a customer pays: month, each month on its billing day; year, each year on its billing date. |
+| `annual_price` | money |  | 0 to 1200000 |  | no | With period year: what a customer pays each year, where an annual plan's discount is written. 12 × price_per_month when absent; unread with period month. |
+
 ## Actions
 
 ### restart
@@ -398,5 +412,38 @@ Negative, one per scenario expense line on each billing day, for the month start
 - **When to use:** The engine books it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
 - **A player sees:** A line of the ledger for each recurring expense.
+
+Takes no parameter.
+
+### invoice_payment
+
+Positive, the day an account's invoice is paid, at that day's batch.
+
+- **Teaches:** Money invoiced is not cash until it is paid: a large unpaid invoice can leave a profitable company short.
+- **When to use:** The engine books it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** A line of the ledger for each invoice paid, on the day it is paid.
+
+Takes no parameter.
+
+### refund
+
+Negative, when a refund request arrives: one month's price, booked at once, outside the daily batch.
+
+- **Teaches:** Unhappy customers cost more than their lost subscription: some ask for their money back.
+- **When to use:** The engine books it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** A line of the ledger for each refund, the moment the request arrives.
+
+Takes no parameter.
+
+### offer_payment
+
+Positive or negative, at the tick an offer is accepted: the offer's cash effect, booked at once.
+
+- **Teaches:** Some deals move cash the moment they are signed, a payment in or a cost out.
+- **When to use:** The engine books it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** A line of the ledger when an accepted offer pays or costs cash.
 
 Takes no parameter.

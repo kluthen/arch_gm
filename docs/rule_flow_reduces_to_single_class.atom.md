@@ -1,10 +1,11 @@
 ---
 id: rule_flow_reduces_to_single_class
-status: DRAFT
+status: REVIEW
 priority: 2
 human_name: The flow reduces bit for bit to one class
 tags: [v0.3, flow, determinism, compatibility]
-dependents: []
+dependents:
+  - [[specification_flow_call_single_class]]
 type: RULE
 layer: BUSINESS
 version: 0.3

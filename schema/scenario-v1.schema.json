@@ -744,6 +744,7 @@
                         "model": {
                           "type": "string",
                           "enum": [
+                            "anniversary",
                             "monthly_calendar"
                           ]
                         }
@@ -753,6 +754,37 @@
                       ],
                       "description": "Optional: monthly_calendar with its defaults when omitted.",
                       "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "anniversary"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "period": {
+                                "description": "How often a customer pays: month, each month on its billing day; year, each year on its billing date.",
+                                "type": "string",
+                                "enum": [
+                                  "month",
+                                  "year"
+                                ],
+                                "default": "month"
+                              },
+                              "annual_price": {
+                                "description": "With period year: what a customer pays each year, where an annual plan's discount is written. 12 × price_per_month when absent; unread with period month.",
+                                "type": "string",
+                                "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                                "x-range": {
+                                  "minimum": "0",
+                                  "maximum": "1200000"
+                                }
+                              }
+                            }
+                          }
+                        },
                         {
                           "if": {
                             "properties": {
@@ -832,6 +864,15 @@
                   "minimum": "-1000000000",
                   "maximum": "1000000000"
                 }
+              },
+              "due": {
+                "description": "When the expense is paid: first_of_month, on each 1st for the month starting; last_working_day, on the month's last Monday to Friday (UTC, no public holidays), for the month (payroll).",
+                "type": "string",
+                "enum": [
+                  "first_of_month",
+                  "last_working_day"
+                ],
+                "default": "first_of_month"
               }
             },
             "required": [

@@ -1,8 +1,9 @@
 # v0.3 — Build plan
 
-Status: v4 (2026-12-10): approved under the owner's delegation after
+Status: v5 (2026-12-10): approved under the owner's delegation after
 the reviewer's OKAY at G1 (spec D232); G2 and G4 done; lost accounts
-kept in the state (spec D233, chunks 7, 15, 19). Wave 1 waits for G5.
+kept in the state (spec D233, chunks 7, 15, 19); wave 1's preflight
+corrections (captures and revisions of chunks 1, 2, 3) applied.
 
 Written from: [master-spec.md](master-spec.md) as consolidated and
 amended 2026-12-09 (spec D200–D226), v0.2's
@@ -81,7 +82,7 @@ machine `armenelos`).
 | G2 | **Intent ingestion.** `documentalist` ingested the master spec (25ad00c, 72 DRAFT atoms); a refinement over spec D224–D226 (the points it found vague, the UI's fields, the kept names) before wave 1's preflight. | documentalist | wave 1 | done (refined in 2da5912 over D224–D226; D230's two atom updates go to wave 1's preflight) |
 | G3 | **The design set validated:** ux-critic ALIGNED (round 3, 6267ede). The build cites the root documents at the commit G4 leaves; the freeze into `ui_ux/versions/v0.3/` is ux-writer's at the release gate. | ux-writer, ux-critic | wave 5 | done (2026-12-09, 6267ede) |
 | G4 | **The design follow-up to spec D225 and D226:** ux Q41 and Q42 closed against MS §11.1; the field names the handoffs assume aligned with §11.1 (the result's and segments' kept v0.1 names, `won_push`, an effect's `text`, offers' `status`, `upcoming` rows, objectives' explicit mode, the notice fields); *self-serve*, *outlook* and *estimate* marked as glossary terms now that the lexicon has them; a ux-critic check of the changed sections. A docs step on the wave branch, in no chunk. | ux-writer, ux-critic | wave 5 | done (8463ebf, ux D126–D130, ALIGNED) |
-| G5 | **`v0.3-prep` merged into `main`** (the spec, the design set, this plan), after G1; wave 1 is cut from that `main`. | wave driver | wave 1 | open |
+| G5 | **`v0.3-prep` merged into `main`** (the spec, the design set, this plan), after G1; wave 1 is cut from that `main`. | wave driver | wave 1 | done (d8cc3b9) |
 | G6 | **The owner's end review of the delegated calls:** spec V1–V27 in [review.md](review.md), ux D110–D125, this plan's calls, and the atoms' STABLE promotions. A call the owner changes becomes a ruling and a plan revision; nothing in this run waits on it. Not done in this run. | owner | the release gate (recorded as not done) | open |
 | G7 | **The owner's review of v0.3's specimens** ([`ui_ux/specimens/`](../../../ui_ux/specimens/index.html); ux D124). Follows the build; a change becomes a correction. Not done in this run. | owner | the release gate (recorded as not done) | open |
 | G8 | **v0.2's owner items** (its G9 CI on GitHub, G10 a first-time player, G11 the end review, G13 the Node patch, H1, H2). Not v0.3's to clear; listed so the release gate records their state. v0.2's G11 also holds the STABLE atoms' revisions (Workflow deltas). | owner | nothing in v0.3's waves; the release gate records them | open |
@@ -92,7 +93,7 @@ machine `armenelos`).
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3 | G1, G2, G5 | planned |
+| 1 | 1, 2, 3 | G1, G2, G5 | merged (2026-12-10) |
 | 2 | 4, 5, 6 | wave 1 | planned |
 | 3 | 7, 8, 9, 10, 11 | wave 2 | planned |
 | 4 | 12, 14, 15 | wave 3 | planned |
@@ -247,13 +248,15 @@ release gate.
 
 ### Chunk 1 — The state encoded only when present
 
-Status: planned
+Status: merged (w1, 5ca7985)
+Record: `optionalSections` in `internal/sim/encode.go` (a section: name, presence from the checked scenario, encode, decode; appended at the end); absent sections encode as before (same bytes, hash, checkpoints); snapshot round-trip tested.
 Wave: 1
 Depends on: G1, G2, G5
 Architecture capture: W1-a: how the state encoding marks an optional
 section present (a section written only for a scenario that has it,
 nothing written otherwise, so a v0.1-shaped state hashes as before),
-and how a later chunk registers its section.
+and how a later chunk registers its section. Atom:
+`specification_state_optional_sections`.
 
 - Goal: the encoding mechanism every v0.3 chunk uses to add state
   without moving v0.1's and v0.2's checkpoints.
@@ -268,7 +271,8 @@ and how a later chunk registers its section.
   items 2, 3.
 - Atoms: `rule_state_encoded_only_when_present`, `rule_golden_replays`,
   `req_deterministic_simulation`, `rule_old_scenarios_play_unchanged`.
-- Revisions: none.
+- Revisions: `specification_state_encoding` (STABLE) gains the optional
+  sections once v0.2's G11 allows (expected drift until then).
 - Done when: the golden replays pass in check mode; a state with every
   section absent encodes to the same bytes as on `main`; a snapshot
   with an optional section round-trips.
@@ -276,11 +280,13 @@ and how a later chunk registers its section.
 
 ### Chunk 2 — Call classes in the flow
 
-Status: planned
+Status: merged (w1, 1a1632a)
+Record: `flow.Input` is boxes (one FIFO queue each) and journeys of classes `{Box, CPU, Calls}`; `Run` returns one v0.1-shaped `Output` per journey; a single class takes its own `D_c` (bit-for-bit reduction tested, seeded); `flowPhase` builds one class per step of the single journey.
 Wave: 1
 Depends on: G1, G5
-Architecture capture: none (the flow's interface is chunk 4's
-capture, W2-a; this chunk keeps `flow`'s callers on one class).
+Architecture capture: W1-a, atom `specification_flow_call_single_class`:
+`flowPhase`'s call through the call-class input, with its one class
+(the flow's multi-segment interface stays chunk 4's capture, W2-a).
 
 - Goal: each box serves several call classes as one FIFO queue at
   their mean service time, reducing bit for bit to v0.1's arithmetic
@@ -298,7 +304,9 @@ capture, W2-a; this chunk keeps `flow`'s callers on one class).
   items 3, 4.
 - Atoms: `rule_one_queue_per_box`, `rule_flow_reduces_to_single_class`,
   `req_flow_model`.
-- Revisions: none.
+- Revisions: `req_flow_model` and `api_flow_step` (STABLE) gain
+  several call classes once v0.2's G11 allows (expected drift until
+  then).
 - Done when: a test drives one class through the new path and through
   v0.1's expressions and compares every output bit for bit, at
   saturation, with a box down and with no arrivals; a two-class test
@@ -309,14 +317,16 @@ capture, W2-a; this chunk keeps `flow`'s callers on one class).
 
 ### Chunk 3 — The daily batch, anniversary billing, payroll and the ledger's kinds
 
-Status: planned
+Status: merged (w1, 7126224 3a; ad19d8d 3b)
+Record: the daily batch per W1-b (only with day-level cash; the 1st's billing inside it; `bookOutside` checked at once, for chunks 8, 9, 12); payroll on the last working day; ledger kinds `invoice_payment`, `refund`, `offer_payment`; anniversary groups in `internal/ledger/groups.go` (31 and 366 entries; yearly start spread per spec D234); one billing notice shape (v0.1's names, `invoice_payments` only with day-level cash).
 Wave: 1
 Depends on: G1, G5, chunks 1 and 2 (in-wave, W1-a)
 Architecture capture: W1-b: the daily batch as a queue entry of the
 billing class, encoded only when the scenario has day-level cash, its
 order (renewals and invoices first, then v0.1's 1st, anniversaries,
 invoice payments, last-working-day expenses), and cash checks after
-every batch and every out-of-batch entry.
+every batch and every out-of-batch entry. Atom:
+`specification_daily_batch_queue_entry`.
 
 - Goal: cash moves on any day: anniversary billing (monthly and yearly,
   groups by billing day), payroll on the last working day, the new
@@ -348,7 +358,10 @@ every batch and every out-of-batch entry.
   `rule_payroll_last_working_day`, `rule_new_ledger_entry_kinds`,
   `rule_cash_checks_on_any_day`, `req_cash_at_realistic_times`,
   `req_economy`.
-- Revisions: none known; the wave preflight names any.
+- Revisions: `req_economy`, `rule_customers_pay_in_advance`,
+  `rule_tick_processing_order`, `module_ledger` and `entity_ledger_entry`
+  (STABLE) gain day-level cash once v0.2's G11 allows (expected drift
+  until then).
 - Done when: a v0.1-shaped scenario books the same entries at the same
   ticks (golden replays); tests cover a sign-up paying at the next
   batch, the 31st in a 30-day month, a yearly plan's renewal and its

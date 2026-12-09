@@ -1,0 +1,134 @@
+# v0.3 — Wave log
+
+The wave driver's record of v0.3's build: one entry per wave (start,
+preflight verdicts, chunks and their figures, the gate, the sync, the
+merge). Plan: [build-plan.md](build-plan.md). Authoritative for what
+happened; the plan holds what is to be built.
+
+The whole run is under the owner's delegation (owner unavailable): the
+driver takes the recommended option at every decision point, records it
+as a delegated call, and merges each gated wave into `main` (spec D186,
+kept for v0.3 by the plan's Workflow deltas). Nothing is pushed.
+
+## Preparation (2026-12-09 to 2026-12-10)
+
+- **Master spec** (spec-writer, `v0.3-prep`): drafts eb9946e, personas
+  f397f5d, master spec 03e4f7a, review register 8c77973; reviewer OKAY
+  with should-fix items, settled e6d6061 (D220–D223); documentalist's
+  vague points settled f351a9c (D224); the design's gaps a66a75d,
+  101b49f (D225), b6d2e9c (D226: v0.1's result names kept).
+- **Design set** (ux-writer): a46c64d…6267ede (ux D110–D125, specimens,
+  ux-critic ALIGNED round 3); G4 follow-up 8463ebf (ux D126–D130).
+- **Intent** (documentalist): ingestion 25ad00c (72 DRAFT atoms), D224
+  029a50a, D225–D226 2da5912. 24 STABLE business atoms need revisions
+  that wait for v0.2's G11; one more proposed (`rule_customers_not_won_tracked`,
+  resolved instead by D230 keeping `not_won` end-only). Contract: PATCH
+  0.1.3 at the release gate.
+- **Build plan:** v1 d279375; reviewer REJECT (the engine version
+  stamped in saves and reports; new observables in the golden streams;
+  the first-server check; same-file chunks); v2 1cd2a2d (D228–D230);
+  reviewer OKAY; v3 9f13470 (approved, D232); v4 788fc5d (D233: lost
+  accounts kept in the state; lexicon's *acquisition* = organic).
+- **G5:** `v0.3-prep` merged into `main` by the driver, d8cc3b9.
+
+## Wave 1 (started 2026-12-10)
+
+Branch `v0.3-w1`, cut from `main` at d8cc3b9. Chunks 1, 2, 3 (3 after
+1 and 2).
+
+- **Preflight** (documentalist, b06b2fa): chunks 1, 2, 3 all
+  PROCEED-WITH-SIGNOFF-PENDING (STABLE atoms awaiting v0.2's G11; their
+  drift at the sync is expected: `specification_state_encoding`;
+  `req_flow_model`, `api_flow_step`; `req_economy`,
+  `rule_customers_pay_in_advance`, `rule_tick_processing_order`,
+  `module_ledger`, `entity_ledger_entry`). Captures (DRAFT): W1-a
+  `specification_state_optional_sections` (presence read from the
+  scenario, sections after section 10 in registration order, no marker)
+  and `specification_flow_call_single_class`; W1-b
+  `specification_daily_batch_queue_entry` (the 1st's billing booked
+  inside the day's batch when one exists). D230's and D233's atom updates
+  applied; `req_player_view` no longer puts `not_won` in play. Three
+  capture calls are documentalist's under the delegation, for G6.
+- Plan corrections (captures and expected-drift atoms named on chunks
+  1–3's lines) sent to spec-writer before the first chunk.
+- ux-writer, in parallel on the wave branch: the design follow-up to
+  D233, for wave 5: done, 86c6712 (ux D131 labels of lost accounts from
+  the state, D130 retired, Q44 closed; ux D132 lost accounts listed apart
+  under "Lost", delegated; ux-critic ALIGNED round 1).
+- **Chunk 1** merged (5ca7985; chunk fb41fb6): the optional-sections
+  list per W1-a; golden replays and first-server's report unchanged;
+  encoded bytes identical to main's (SHA-256 compared). Risk noted: a
+  section's presence condition reads the scenario only; if chunk 3 needs
+  the registry, the signature widens (shared list). Figures: 1 agent, 30
+  tool calls, 2.4M tokens in / 22k out, max context 105k, $1.39.
+- **Chunk 2** merged (1a1632a; chunk 1c6e24a): the call-class input per
+  MS §6.3 and W1-a; the single-class reduction bit for bit (named cases
+  and 20 seeded paths × 1000 ticks; two mutations shown to fail it);
+  the heavy class slows the cheap one; golden replays and first-server
+  unchanged; 0 allocations per tick. For W2-a (chunk 4): in a journey's
+  `Output.Boxes[k]`, arrivals/admitted/response/hold are the class's,
+  the rest the box's. Figures: 1 agent, 41 tool calls, 4.2M tokens in /
+  53k out, max context 133k, $2.51.
+- **Chunk 3, half 3a** merged (7126224; a77b311): the daily batch per
+  W1-b, payroll on the last working day, bankruptcy between two 1sts,
+  out-of-batch entries checked at once (`bookOutside`, for chunks 8, 9,
+  12), the new ledger kinds; golden replays and first-server unchanged.
+  Choices: `due` written in the canonical JSON only when not the default
+  (hashes kept); a batch that books nothing runs no checks and no notice.
+  **Half 3b stopped** (WIP 84099d5, worktree kept): the yearly groups'
+  date-keyed array cannot place a start customer with m = 12 in the
+  next year (MS §9.2). Also raised: the billing notice's D225 parts
+  rename v0.1's `charges` to `hosting` (D226 forbids renames); the
+  chunk kept v0.1's shape without day-level cash. Both sent to
+  spec-writer.
+- **Rulings:** spec D234 (488143b): the yearly start spread (first bill
+  at start's date plus 1 + floor(k·365/N) days); one billing notice
+  shape with v0.1's names, `invoice_payments` only with day-level cash;
+  canonical `due` only when not the default. ux D133 (496a75c) aligned
+  the billing notice's wording.
+- **Chunk 3, half 3b** merged (ad19d8d; d465f6f), resumed by a fresh
+  owner from the WIP with D234; it also brought 3a's batch notice to
+  D234's shape. Chunk 3's figures: 2 agents, 137 tool calls, 18.8M
+  tokens in / 105k out, max context 231k, $7.18.
+
+### Wave 1 gate (2026-12-10, armenelos)
+
+- `make lint test`: pass (Go: every package; web: 396 tests).
+- `make generate` then `git diff --exit-code`: clean.
+- Golden replays in check mode: 7 passed, checkpoints unchanged.
+- `doc-ids lint spec`: 0 errors; `doc-get lint plan`: 0 unresolved.
+- First-server's validation report: identical.
+- **M1** (AMD Ryzen 5 PRO 8640HS, Go 1.27.5): 240 ns per tick
+  (≤ 2 µs), the six-week run 0.871 s (≤ 10 s); BenchmarkTick 243.9
+  ns/op, 0 allocations.
+- Wave figures: `agent-stats wave 1` counts every "wave 1" agent on this
+  machine, v0.2's included (57 agents, $136.56), so it is no figure for
+  v0.3's wave 1; the chunks' own lines above sum to 4 agents, 208 tool
+  calls, $11.08, plus the preflight, the ux follow-ups and the sync.
+
+### Wave 1 sync and report
+
+- **Sync** (documentalist, 35bc70e): D234 folded into `rule_anniversary_billing`,
+  `rule_notice_kinds`, `entity_notice`, `rule_payroll_last_working_day`;
+  the plan's Revisions applied to four STABLE ARCHITECTURE atoms (guard
+  allows; kept STABLE; for G11 ratification): `specification_state_encoding`,
+  `api_flow_step`, `module_ledger`, `entity_ledger_entry`. Six DRAFT atoms
+  to REVIEW. Expected STABLE BUSINESS drift proposed for G11, not applied:
+  `req_flow_model`, `req_economy`, `rule_customers_pay_in_advance`,
+  `rule_tick_processing_order`. Unexpected drift: `module_simulation`,
+  `module_content`, `api_registry_entry_interfaces` (STABLE ARCHITECTURE/API,
+  applied by the driver's call under the delegation, for G11);
+  `rule_ledger_append_only` and `rule_scenario_canonical_json` (STABLE
+  BUSINESS, proposed for G11; the latter on the Contract's surface: `due`
+  omitted when default, meaning and hash kept — no bump, or folded into
+  PATCH 0.1.3, the owner's call).
+- **Driver's call** (delegated): a daily batch that books nothing runs no
+  cash checks (the code stands; invisible to the player); the DRAFT atoms
+  say so.
+- Follow-up (documentalist, bb7232e): `module_simulation`,
+  `module_content`, `api_registry_entry_interfaces` applied; the DRAFT
+  batch atoms say a batch that books nothing runs no checks. For G11:
+  ratify 7 STABLE revisions; decide 6 proposals.
+- No dependency changed: no security check.
+- **Merged into `main`** by the driver (spec D186, as the plan's deltas
+  keep it for v0.3).

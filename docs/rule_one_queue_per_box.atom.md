@@ -1,6 +1,6 @@
 ---
 id: rule_one_queue_per_box
-status: DRAFT
+status: REVIEW
 human_name: One queue per box, shared by its call classes
 layer: BUSINESS
 version: 0.3
@@ -10,6 +10,7 @@ parents:
   - [[req_segments_and_journeys]]
 dependents:
   - [[rule_flow_reduces_to_single_class]]
+  - [[specification_flow_call_single_class]]
 type: RULE
 priority: 2
 ---

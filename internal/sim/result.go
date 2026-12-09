@@ -7,6 +7,7 @@ package sim
 // @spec-link [[rule_bankruptcy_below_overdraft]]
 // @spec-link [[rule_unbilled_hosting_reported]]
 // @spec-link [[rule_customers_not_won_tracked]]
+// @spec-link [[rule_cash_checks_on_any_day]]
 
 import (
 	"math"
@@ -25,7 +26,8 @@ const (
 
 // checks runs the game checks of tick t (MS §6.3, steps 5 and 6). An
 // objective is judged on a tick where its judgment can change: a tick whose
-// cash checks ran, its dated tick, and the last tick, where the end-of-game
+// cash checks ran (after its batch, a 1st's or any day's, or after an entry
+// booked outside a batch), its dated tick, and the last tick, where the end-of-game
 // evaluation judges every objective still pending. The tick's failures are
 // bankruptcy, from the cash check result, then the failed objectives in
 // file order, the cash objectives' failures taken from that same result,
@@ -186,7 +188,7 @@ func (g *Game) Result() (r Result, ok bool) {
 	}
 	for i := range g.segments {
 		s := &g.segments[i]
-		price := s.spec.PricePerMonth
+		price := s.monthlyValue()
 		r.Segments = append(r.Segments, SegmentResult{
 			ID: s.ID, CustomersStart: s.spec.InitialCustomers, CustomersEnd: s.Customers,
 			Won: s.Won, LostUnhappy: s.LostUnhappy, LostOther: s.LostOther,

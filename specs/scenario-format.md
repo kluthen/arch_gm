@@ -30,7 +30,9 @@ plus the player's action log.
   Go value. Its canonical JSON encoding (keys in schema order, defaults
   filled in, numbers as decimal strings) is what saves embed and what the
   scenario hash (SHA-256) is taken over. A scenario can also be given as
-  that JSON.
+  that JSON. One exception (spec D234): a recurring expense's `due` is
+  written only when it is `last_working_day`, so v0.1 scenarios keep
+  their hash; loading fills the default back.
 - **The schema is defined in Go** (types plus each registry entry's
   parameter specification) and is the authority. `archgm schema` emits a
   JSON Schema (draft 2020-12) from it, committed at

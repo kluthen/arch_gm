@@ -3,6 +3,9 @@ package scenario
 // @spec-link [[entity_scenario]]
 // @spec-link [[req_scenario_structure]]
 // @spec-link [[req_scenario_contract]]
+// @spec-link [[specification_daily_batch_queue_entry]]
+// @spec-link [[rule_payroll_last_working_day]]
+// @spec-link [[rule_anniversary_billing]]
 
 import (
 	"time"
@@ -111,6 +114,43 @@ type Expense struct {
 	ID     string
 	Label  string
 	Amount money.Amount
+	Due    string // DueFirstOfMonth (the default) or DueLastWorkingDay
+}
+
+// When a recurring expense is paid (MS v0.3 §9.4).
+const (
+	DueFirstOfMonth   = "first_of_month"   // on each 1st, for the month starting
+	DueLastWorkingDay = "last_working_day" // on the month's last Monday to Friday, for the month
+)
+
+// BillingAnniversary is the billing model whose customers pay on their own
+// date (MS v0.3 §9.2): a segment with it gives its scenario day-level cash.
+const BillingAnniversary = "anniversary"
+
+// DayLevelCash reports whether cash moves on days other than the 1st in the
+// scenario's games (MS v0.3 §9.1): it has an anniversary segment or a
+// last_working_day expense line. Only such a scenario's games have a daily
+// batch.
+func (s *Scenario) DayLevelCash() bool {
+	for _, e := range s.Economy.RecurringExpenses {
+		if e.Due == DueLastWorkingDay {
+			return true
+		}
+	}
+	return s.Anniversary()
+}
+
+// Anniversary reports whether the scenario has a segment billed by the
+// anniversary model.
+func (s *Scenario) Anniversary() bool {
+	for _, g := range s.Customers.Segments {
+		for _, t := range g.Traits {
+			if t.Trait == registry.TraitBilling && t.Model == BillingAnniversary {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // Availability is what the player may do: the actions on the map, and the

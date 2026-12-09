@@ -8,7 +8,9 @@ priority: 2
 parents:
   - [[req_deterministic_simulation]]
   - [[rule_golden_replays]]
-dependents: []
+dependents:
+  - [[specification_daily_batch_queue_entry]]
+  - [[specification_state_optional_sections]]
 layer: BUSINESS
 human_name: New state encoded only when present
 ---

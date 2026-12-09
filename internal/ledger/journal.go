@@ -3,6 +3,7 @@ package ledger
 // @spec-link [[entity_ledger_entry]]
 // @spec-link [[rule_ledger_append_only]]
 // @spec-link [[rule_money_exact_micro_units]]
+// @spec-link [[rule_new_ledger_entry_kinds]]
 
 import (
 	"fmt"
@@ -11,12 +12,16 @@ import (
 	"github.com/kluthen/arch_gm/internal/money"
 )
 
-// The ledger entry kinds of v0.1 (MS §11.8), named as the registry names
-// them. The ledger imports no registry entry.
+// The ledger entry kinds of v0.1 (MS §11.8) and those v0.3 adds (MS v0.3
+// §9.5), named as the registry names them. The ledger imports no registry
+// entry.
 const (
 	KindSubscriptionRevenue = "subscription_revenue"
 	KindHostingCharge       = "hosting_charge"
 	KindRecurringExpense    = "recurring_expense"
+	KindInvoicePayment      = "invoice_payment" // +, the day an account's invoice is paid
+	KindRefund              = "refund"          // −, when a refund request arrives
+	KindOfferPayment        = "offer_payment"   // ±, at the tick an offer is accepted
 )
 
 // Entry is one cash entry of the journal (MS §9.2).
