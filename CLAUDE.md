@@ -35,7 +35,7 @@ and after any dependency change.
   the build plan and the decisions are.
 - Build and test through `make` on the host: `make check-env`, `build`,
   `test`, `lint`, `generate`. Every target runs `check-env` first.
-- `.devcontainer/` describes the one toolchain (Go 1.27.4, linux/amd64,
+- `.devcontainer/` describes the one toolchain (Go 1.27.5, linux/amd64,
   `GOAMD64=v1`); `make check-env` holds the host to it, where
   `GOTOOLCHAIN=auto` fetches the toolchain named in `go.mod`. Claude Code
   runs on the host, never inside the container. Moving the Go version

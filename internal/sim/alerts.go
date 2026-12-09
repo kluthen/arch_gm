@@ -180,8 +180,9 @@ func (g *Game) alertChanged(r *alertRule, c ChangeKind, v Value) {
 // every rule, on any other only the rules set in this tick, in rule order,
 // each on its observable's value once tick t has run. Resolved and true
 // fires; firing or acknowledged and false resolves; anything else is
-// unchanged. It reports whether an alert fired. The layer hook sees
-// LayerAlerts only when a rule is evaluated.
+// unchanged. A =nodata condition is false until the game's first minute
+// has ended (MS §14.3). It reports whether an alert fired. The layer hook
+// sees LayerAlerts only when a rule is evaluated.
 func (g *Game) alertStep(t int64, cash bool) (fired bool) {
 	all := endsMinute(t) || cash
 	evaluates := all && len(g.rules) > 0
@@ -198,7 +199,7 @@ func (g *Game) alertStep(t int64, cash bool) (fired bool) {
 			continue
 		}
 		v := g.value(r.cond.Observable, t+1)
-		holds := r.cond.Holds(v)
+		holds := r.cond.Holds(v) && (r.cond.Op != OpNoData || t+1 >= secondsPerMinute)
 		switch {
 		case holds && r.state == AlertResolved:
 			r.state = AlertFiring

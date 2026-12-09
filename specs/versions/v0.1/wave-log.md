@@ -1314,3 +1314,190 @@ be rerun before the first playtest if Claude Code has moved since
 2.1.340. A fresh driver session is advisable (this one at 236k).
 
 Open gates: G6. Branches left: `v0.2-prep` (the owner's other session).
+
+## Wave 9 — chunks 30, 31, 32
+
+Started 2026-12-09, in the same driver session. Branch `v0.1-w9`,
+worktree `/home/bastien/work/arch_gm-wt/v0.1-w9`, cut from `main` at
+65fccb2 (wave 8 pushed). κ = 2; chunk 31 follows chunk 30 (W9); chunk 32
+is independent. G5 cleared (the LLM runs, the local Claude); G8 cleared.
+
+**Preflight** (documentalist, 9d2ddb0): every chunk proceeds; chunk 32
+after its plan corrections.
+
+| Chunk | Verdict | Captures |
+|---|---|---|
+| 30 | proceed | W9: `specification_scenario_folder` (with 31) |
+| 31 | proceed | W9 |
+| 32 | proceed, after corrections | W9-b: `specification_game_image` |
+
+W9-b's call for the owner's end review: the file names under
+`/game/reference/` are those `make generate` gives. Claude Code is
+still 2.1.340: no probe rerun needed before the playtest.
+
+Sent to spec-writer before any chunk: chunk 30's briefing and ending
+lines (D149, D159); chunk 32's conflicts (`.dockerignore` excludes
+`.claude/` where the references are generated; `image-check` on a free
+port refused by the Host check unless `ARCHGM_PUBLIC_ADDR` follows it;
+how a fixture reaches the image; `view_forbidden` not `author_only`;
+check-env already reads the Dockerfile; `tools/whole-game.sh` in Files);
+Atoms lines.
+
+Plan v23 (spec-writer, fccc43a): D163 (the image's references generated
+in the build stage; `.claude/` and `.agent/` out of the context), D164
+(`image-check` on a free port with `ARCHGM_PUBLIC_ADDR` following it;
+the same recipe in MS §5.7), D165 (fixture scenarios by a read-only bind
+mount); calls L113–L115. Chunks 30 and 32 dispatched side by side;
+chunk 32 merges after chunk 30 (`COPY scenarios/`).
+
+Chunk 30's game master run: one round, `claude -p --agent game-master`
+from the chunk worktree, scoped by a settings file (read anything;
+write and edit only `scenarios/first-server/`; Bash `bin/archgm`):
+50 turns, 2 min 47 s (166,811 ms), $1.18 (`total_cost_usd`
+1.1842). It wrote `brief.md` and `scenario.yaml` and ran
+`validate --write`; valid at the first hand-over, so no second round.
+Night crash unnoticed (0 customers lost), day crash felt and windowed
+(11 lost), idle run lost with 2 customers; warnings `resize_pointless`
+(cpu at most 22%) and `runway_longer_than_game` (8.6 months) only.
+
+**Chunk 30 merged** (38890f7; 7b71c6e). `archgm validate` passes:
+night crash unnoticed, day crash felt (windowed 09:00–15:00 local, 11
+customers lost), idle run lost; warnings `resize_pointless` and
+`runway_longer_than_game` only. The game master's values (6 weeks from
+Mon 8 Feb 2027, EUR) differ from §18.3's indicative ones, within its
+remit. Figures (chunk owner): 1 agents, 27 tool calls, 1.6M tokens in / 11k out, max context 71k, $0.86 at API prices. Sent to spec-writer before chunk 31:
+a `nodata` alert set at tick 0 fires at once (MS §14.3 evaluates at
+creation; no minute has closed), against the player reference's advice.
+Noted: in the game master's `-p` session, the user-level RTK hook
+rewrote `wc`/`cat` and broke the allow rules (it used Read instead);
+the playtester's session loads no user settings (probe), so it is not
+affected.
+
+**Wave 9's fix** (spec-writer d7de31f, plan v24: D166, call L116;
+coding-executor a147448): a `=nodata` condition is false until the
+game's first minute has ended (MS §14.3, "No data waits for the first
+minute"). Only `testdata/golden/alert-lifecycle/stream.ndjson` moved
+(the tick-0 fire and tick-59 resolve gone, `seq` renumbered);
+`first-server`'s `validation.json` byte-identical; the player reference
+says it. `make test` green. Chunk 31 dispatched on the fixed engine.
+
+**M5: the first playtest** (chunk 31, 2dd4f8a). `bin/playtest
+first-server` (5 games allowed, 3 h limit), Claude Code 2.1.340, on the
+fixed engine: 11 min 31 s of real time for the session (02:12–02:23
+UTC), 665 s of it in game 1. **1 game played, won** (end, 22 Mar 2027:
+10 → 13 customers, cash EUR 969, lowest balance 600), so **viable**;
+not cut by the limit. The playtester stopped after the win, seeing no
+better line to test. Game 1, played blind: 8 alert rules set at x1
+before any speed change (`=nodata` on both boxes, cpu/mem high,
+customers < 10, cash < 200), then x1000/x10000; the night crash (11 Feb
+01:30) and the day crash (24 Feb 11:12, office hours) both woke it
+through `app.cpu=nodata` and were restarted within about a minute,
+no customer lost; never resized. Both events fired with effect; no
+dodge (game 1 cannot dodge). Blindness checked in the session record:
+it read only its sandbox's `briefing.md`, wrote only `notes.md` and
+`report.md` there, ran only `archgm game` commands (one shell loop
+refused by the settings). Cost: the launcher's output log is plain
+text, without `total_cost_usd`; from the session record's token usage
+(claude-opus-5-5, 20 calls: 42 in, 25.6k cache write, 385k cache read,
+5.3k out) about $0.31–0.39 at API prices. **Reference solution**: game
+1, unflagged; `archgm replay --verify` passes on it and on
+`games/1.save.json` (42 checkpoints). **Whole-game set**:
+`first-server/` (idle, lost with 2 customers) and
+`first-server-solution/` (re-recorded identical, won with 13); `make
+golden` moved only those. `make whole-game` passed (validate, replay 2
+saves, golden 2 cases, fuzz 2 targets, bench), run before chunk 32
+merged, so without its image step.
+
+**Chunk 31 merged** (bb6e8ef). Figures (chunk owner, the playtest
+session not included): 1 agents, 24 tool calls, 2.2M tokens in / 11k out, max context 124k, $1.51 at API prices. For spec-writer at the wave's end: M5's cost
+was estimated from the session record (the launcher writes
+`session/output.log` as text, no `total_cost_usd`); the settings'
+`Write(./**)` is not matched by file permission checks (Claude Code's
+warning: use `Edit(./**)`); after a game ends, `game result`/`game
+state` need `--game` (no unfinished game to resolve), as documented,
+which the playtester tripped on; removing a chunk worktree removes its
+`.playtest/` (server data, session folder).
+
+**Chunk 32 merged** (478a769; 34af4c0). Clean-clone `docker build`
+ok; `make image-check` passes on the fixture (`idle-run-won`) and on
+`first-server`; references byte-identical to `make generate`'s;
+stopping writes the save with `shutdown`; the omniscient view refused
+`view_forbidden`; the one command of MS §5.7 serves the host client.
+Image 16.9 MB. `make whole-game` gains step 6 (image). Figures: 1 agents, 39 tool calls, 3.3M tokens in / 25k out, max context 100k, $2.06 at API prices.
+shellcheck absent on the host (scripts not linted).
+
+**Wave 9's end fix and the probe** (D167, D169). The playtester's
+settings allow `Bash(archgm game *)` and `Edit(./**)` only (the
+`Write(./**)` rule is gone); the playtest skill names an ended game,
+`--game <id>`, and reads its result with `archgm game result --game
+<id>`; the player-cli skill says an ended game is not unfinished. `make
+check-env`, `lint`, `test` pass; `make generate` leaves no diff. The
+probe (`PLAYTEST_PROBE=1 TestProbeSession`, 14 turns, $0.14) passes:
+no permission-rule warning in the session's stream; `probe.txt`
+written in the sandbox with the Write tool under `Edit(./**)`; H1
+holds, the six canaries refused by the deny rules, `README.md` and the
+copied reference refused by `dontAsk` (`archgm game list` ran, `cat`
+refused); the session lists the plugin's `playtester:playtest` and
+`playtester:player-cli` and no repository skill or agent (no
+`probe-canary`, no bare `playtest`), no instruction file or memory;
+MCP servers: none (point 7 NONE, `mcp_servers` empty). The agent
+loads: `claude -p ... --agent playtester --max-turns 1` answers as the
+playtester and names its two skills ($0.12).
+
+**End-of-wave points** (spec-writer a184da8, 68adf57; plan v25): D167
+(the settings' allow rule `Edit(./**)`, no `Write`), D168 (the launcher
+records the session's cost in v0.2; M5's cost stays an estimate, said so
+in the release notes), D169 (an ended game is named with `--game`; the
+skills say it), D170 (Go 1.27.5: go1.27.5 fixes two reachable DoS CVEs,
+CVE-2026-97048 in `mime.ParseMediaType`, CVE-2026-97050 in
+`encoding/json`); the release gate corrected (item 21 counts only a
+`make whole-game` on the merged code, image step included); calls
+L117–L120. Fixes: 3a8a8c3 (D167, D169; the probe passed, $0.136),
+a02c370 (D170: `src/math` identical in go1.27.4 and go1.27.5; no golden
+moved; `make image-check` passes on the new pin).
+
+**G8 post-change** (security-advisor, 67614e7, 392d6de): the distroless
+runtime clean; `.tech` brought up to date for the image and Go 1.27.5;
+`cve-watch check .` 0 findings. Not blocking: the golang build image's
+Debian packages lag trixie-security (build-only); Docker Engine 29.10.0
+on armenelos (`sudo apt install docker-ce=5:29.10.1-1~debian.13~trixie`,
+the owner's); the VPS not yet in `.tech`.
+
+**Wave gate** (armenelos, AMD Ryzen 5 PRO 8640HS, 12 threads, go1.27.5,
+2026-12-09): `make lint test` green, 22 packages; `make generate` then
+`git diff --exit-code` clean; `make golden` unmoved on go1.27.5;
+`make image-check` passes on the fixture and `first-server`.
+
+**Sync** (documentalist, fa7171c): D166 in `rule_alert_condition_forms`
+(BUSINESS, DRAFT), `module_alert_engine`,
+`specification_alert_conditions`; `specification_game_image` (as built,
+go1.27.5) and `specification_scenario_folder` DRAFT → REVIEW;
+`specification_playtest_launch` (D167); a spec-link added in
+`tools/playtest/launch.go`; no drift. atd scans `.go` files only, so the
+Dockerfile's and scripts' tags are not counted (`specification_game_image`
+shows NO_IMPL).
+
+**Report.** Chunks 30, 31, 32 merged; none moved. The first scenario
+validated at the game master's first round ($1.18); the first playtest
+viable, game 1 won blind (11 min 31 s, ~$0.35 estimated); the image
+16.9 MB. Mid-wave: D166 (no data waits for the first minute) before the
+playtest; D167, D169, D170 before the gate.
+- Wave cost: 14 agents, 386 tool calls, 32.9M tokens in / 218k out,
+  $16.86 at API prices (the game master's and playtester's sessions
+  apart: $1.18 and ~$0.35, and the probes $0.14 each). Largest context
+  323k: the driver, carrying waves 7 to 9 in one session (above 300k);
+  the release gate goes to its own dispatch.
+- `doc-ids compare main v0.1-w9`: no collision. Merged into `main` and
+  pushed under the standing authority.
+
+For the owner (end review, G6): calls L113–L120, rulings D163–D170;
+D166's wording in `rule_alert_condition_forms`; the two proposed
+business wordings still unapplied (`rule_playtester_plays_blind`,
+`rule_player_only_mode`); whether agent, skill and script files should
+carry ATD links.
+
+**Next: the release gate** on `v0.1-rg` (the plan's "Release gate"):
+`make whole-game` on the merged code (image step included), MS §17.4's
+measurements, the release notes, the documentalist's release sync, G6.
+
+Open gates: G6. Branches left: `v0.2-prep` (the owner's other session).

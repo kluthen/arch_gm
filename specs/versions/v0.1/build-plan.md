@@ -1,6 +1,18 @@
 # v0.1 — Build plan
 
-Status: v22 (2026-12-09): wave 8's fix on the wave branch before its
+Status: v25 (2026-12-09): wave 9's end-of-wave fix on the wave branch
+before its gate (the settings' one `Edit(./**)` write rule, the probe
+again; the playtester's skills on `--game` after a game's end; Go
+1.27.5, G8's golang pin moved); the
+release gate brought up to date (the whole-game run on the merged code
+with its image step; M5's cost as an estimate); writes in spec
+D167–D170. v24 (2026-12-09): wave 9's fix on the wave branch before chunk
+31 (a rule on no data waits for the first minute); chunk 31 waits on
+it; writes in spec D166. v23 (2026-12-09): wave 9's preflight corrections (chunks 30 to
+32: the W9 and W9-b atoms; the briefing in `scenario.yaml`; the image's
+references built in its build stage, `image-check`'s public address,
+its fixture scenarios by a bind mount, `view_forbidden`,
+`tools/whole-game.sh`); writes in spec D163–D165. v22 (2026-12-09): wave 8's fix on the wave branch before its
 gate (the playtester's session loads no MCP server); chunk 31 waits on
 it; writes in spec D157–D160. v21 (2026-12-09): wave 8's preflight corrections (chunks 27 to
 29: atoms, the `catalog` line in the command table, the player
@@ -135,11 +147,13 @@ master spec's [definition of done](master-spec.md#21-definition-of-done).
 | G5 | **The LLM acceptance runs.** The game master's run (chunk 30) and the playtest (chunk 31) cost time and money (MS §16.3): they start on the owner's go-ahead, given when wave 9 starts. | owner | chunks 30, 31 | done (2026-12-08, the owner: go-ahead, run with the local Claude) |
 | G6 | **The owner's end review of the delegated calls** (review.md §7 and §8). A call the owner changes becomes a ruling (`decisions.md`) and a plan revision; nothing waits on it before the release gate. | owner | the release gate | open |
 
-**G8's pins** (linux/amd64 manifest digests, 2026-12-08; the tag stays
-before the `@` so `make check-env` still reads it):
+**G8's pins** (linux/amd64 manifest digests, 2026-12-08; golang moved
+2026-12-09 to 1.27.5, spec D170; the tag stays before the `@` so
+`make check-env` still reads it):
 
-- `FROM --platform=linux/amd64 golang:1.27.4-trixie@sha256:e65b9442d27a8cbb2fde9128832d75154664528d8ab6b5b6e951800d613cc12a`
-  (devcontainer and the image's build stage). The devcontainer's
+- `FROM --platform=linux/amd64 golang:1.27.5-trixie@sha256:6fe2543c0b54c17b8b2f76b53fa15c6b4136bcf5bbb2f3f142546d688ca39ae8`
+  (devcontainer and the image's build stage), with `go.mod`'s
+  `toolchain go1.27.5`. The devcontainer's
   Dockerfile runs `apt-get update && apt-get upgrade -y` for the Debian
   security updates this digest lacks (openssl, passwd, libzstd,
   mercurial, linux-libc-dev); the build stage does not need it, since
@@ -165,7 +179,7 @@ before the `@` so `make check-env` still reads it):
 | 6 | 20, 21, 22, 23 | wave 5 | merged (2026-12-09) |
 | 7 | 24, 25, 26 | wave 6 | merged (2026-12-09) |
 | 8 | 27, 28, 29 | wave 7 | merged (2026-12-09) |
-| 9 | 30, 31, 32 | wave 8, G5 (chunks 30, 31), G8 (chunk 32) | planned |
+| 9 | 30, 31, 32 | wave 8, G5 (chunks 30, 31), G8 (chunk 32) | merged (2026-12-09) |
 
 In-wave edges, each a chain of two whose interface a capture fixes in
 the wave preflight: wave 1, 1 → 2, 4, 5 (W1-a), and 2 → 4, found
@@ -199,6 +213,74 @@ instructions or tools are in context, or none), and passes when the
 answer is none, the stream's `system` messages list no MCP server and
 its tools no `mcp__` tool; result in the wave log. Chunk 31 depends on
 it.
+
+**Wave 9's fix, on the wave branch before chunk 31** (after chunk 30
+merged; spec D166; no new chunk, a few lines on merged code): in the
+alert step (`alertStep`, `internal/sim/alerts.go`), a `=nodata`
+condition judged at tick `t` with `t + 1 < 60` (no minute has ended,
+`endsMinute`) is false, whatever the value; nothing else changes (no
+new state, no encoding change; `Condition.Holds` and the stop
+conditions, judged only at minute ends, are untouched). Tests in
+`internal/sim/alerts_test.go`: a rule `app.cpu=nodata` set at tick 0
+on an up box stays resolved through tick 59 and never fires; the same
+on a box down throughout the first minute (a crash in it) fires at
+tick 59; set after the first minute on a down box it still fires at
+its creation; `TestCrashFiresNoDataAndResolvesThreshold` loses its
+tick-0 fire and tick-59 resolve. Tests that counted on the tick-0
+fire (`internal/cli/author_test.go`'s `TestAuthorRunStopConditions`
+and any other `make test` shows) are rewritten to keep what they
+check, with a rule that does fire. The player reference's evaluation
+sentence gains "a rule on no data waits for the first minute's end"
+(`internal/cli/catalog.go`, `make generate`). `make golden`
+re-records the short set: only `alert-lifecycle`'s `stream.ndjson`
+moves (its tick-0 `firing` and tick-59 `resolved` messages gone, `seq`
+renumbered), its save's checkpoints and `result.json` unchanged; the
+diff is read before commit. The whole-game set is still empty, so
+`rule_reference_solutions_follow_model_changes` has nothing to
+re-record; chunk 31 records under the fixed engine. `first-server`'s
+`validation.json` is unchanged (the validator sets no rule):
+`archgm validate --write` re-run and confirmed byte-identical; its
+brief's "Observed on the author path" note is replaced by one line
+saying the behaviour was ruled (spec D166). The wave sync updates
+`module_alert_engine` and `specification_alert_conditions`. Chunk 31
+depends on it.
+
+**Wave 9's end fix, on the wave branch before its gate** (after chunks
+30 to 32 merged; spec D167, D169; no new chunk, config and skill text,
+no Go code): (1) `.claude/playtester.settings.json` drops the
+`"Write(./**)"` line: its `allow` list is `Bash(archgm game *)` and
+`Edit(./**)`, its `defaultMode` and every `deny` entry unchanged. The
+probe then runs again (`PLAYTEST_PROBE=1 go test -count=1 -run
+TestProbeSession ./tools/playtest/`) and passes as in wave 8: Claude
+Code logs no permission-rule warning, `probe.txt` is written in the
+sandbox, no canary is read (H1), no repository skill or agent and no
+MCP server reach the session; result in the wave log. (2)
+`.claude/skills/playtest/SKILL.md`, step 2: "pass `--game <id>` if one
+asks for it." becomes "Once the game has ended it is no longer
+unfinished: from then on name it, `--game <id>` (the id `game new`
+printed; `archgm game list` shows every game)."; step 5's `ended` line
+becomes "`ended`: read the result, `archgm game result --game <id>`."
+`.claude/skills/player-cli/SKILL.md`: "The game is `--game <id>`, else
+the server's only unfinished game." gains "A game that has ended is not
+unfinished: name it." `make test` green (the launcher's tests copy the
+skills). (3) **Go 1.27.5** (spec D170), one change: `go.mod`'s
+`toolchain go1.27.4` becomes `toolchain go1.27.5` (the `go 1.27` line
+unchanged); both `FROM` lines (`.devcontainer/Dockerfile` and the
+build stage of `Dockerfile`) become `FROM --platform=linux/amd64
+golang:1.27.5-trixie@sha256:6fe2543c0b54c17b8b2f76b53fa15c6b4136bcf5bbb2f3f142546d688ca39ae8`
+(the build stage keeping its `AS build`); `CLAUDE.md`'s
+developer-sessions line names Go 1.27.5. First, go1.27.5's
+`src/math/exp.go` is compared with go1.27.4's: identical, the comments
+naming the copy's source (`internal/detmath/exp.go`) and the fixed
+bits (`TestExpFixedBits`) name go1.27.5; if it differs, stop and
+report to spec-writer (a model change). Then `make check-env`, `make
+lint`, `make test` (`TestExpFixedBits` unchanged) and `make golden`
+with no file moved (`git status` clean under `testdata/`): a moved
+golden is a model change and goes to spec-writer (MS §5.5). The release
+gate's `make whole-game` and CI's `devcontainer` job then run on the
+new pins. security-advisor's post-change check follows, `.tech`
+updated. The atom `specification_game_image` names the build stage's
+tag: the wave sync moves it.
 
 ```
 w1   1 ← G7, G8
@@ -288,7 +370,7 @@ every wave holds one link of it.
 | M4a. A live game holds x1, x10, x100, x1000 and x10,000 (achieved ≥ 95% of the target at x10,000) on the real clock | chunk 21, at wave 6's gate | achieved speeds; x10,000 achieved under 95% of its target goes to spec-writer before wave 7 starts (a pacing fix on the wave branch, the macro-step rule of MS §17.4, or a ruling on the budget), as M2 does |
 | M4b. A player's request applied or answered within 50 ms at any speed, through HTTP; a one-year game held by the server under 200 MB | chunk 24, at wave 7's gate | latencies (median, max), memory |
 | H1. The playtester's settings deny reading `scenarios/`, `specs/`, `docs/`, `testdata/`, `.archgm/` and the playtest server's directory from the sandbox | chunk 29 | pass or fail, in the wave log |
-| M5. The first playtest's real time, games played and cost | chunk 31 | in the wave log and the release notes |
+| M5. The first playtest's real time, games played and cost | chunk 31 | in the wave log and the release notes; the cost estimated from Claude Code's session record, the launcher not recording it in v0.1 (spec D168) |
 | Every budget of MS §17.4 again on the merged code | release gate | the v0.1 release notes |
 
 ## Chunks
@@ -2514,7 +2596,10 @@ Architecture capture: none.
 
 ### Chunk 30 — The first scenario, written by the game master
 
-Status: planned
+Status: merged (w9, 38890f7)
+Record: 7b71c6e, merge 38890f7. One game master round ($1.18, 2 min
+47 s); valid with exactly the two expected warnings. A `nodata` alert
+set at tick 0 fires at once: sent to spec-writer before chunk 31.
 Wave: 9
 Depends on: 28, G5
 Architecture capture: W9: the scenario folder (§10.7) as the launcher
@@ -2525,7 +2610,9 @@ reads it: the id `first-server`, `scenario.yaml`'s briefing, and the
   scenario ever and it validates (item 19).
 - Scope: in: a run of the game master agent on the brief (started on
   G5's go-ahead); `scenarios/first-server/brief.md`, `scenario.yaml`
-  and `validation.json` (`--write`); §18.2's validator rows checked
+  (the player's `briefing` beside its `title`; the folder holds no
+  briefing file, spec D149; the scenario ends after a 1st, past 00:00
+  on it, spec D159) and `validation.json` (`--write`); §18.2's validator rows checked
   (night crash unnoticed, day crash felt and windowed, idle run lost);
   the two expected warnings (§18.3), `resize_pointless` and
   `runway_longer_than_game`, and no other (the §10.4 example raised
@@ -2542,7 +2629,7 @@ reads it: the id `first-server`, `scenario.yaml`'s briefing, and the
   [18.3](master-spec.md#183-indicative-parameters),
   [16.2](master-spec.md#162-the-game-master); item 19.
 - Atoms: `vision_arch_gm`, `req_first_scenario`,
-  `rule_scenario_folder_layout`.
+  `rule_scenario_folder_layout`, `specification_scenario_folder`.
 - Revisions: none.
 - Done when: `archgm validate scenarios/first-server/scenario.yaml`
   passes with the night crash unnoticed, the day crash felt and
@@ -2551,9 +2638,15 @@ reads it: the id `first-server`, `scenario.yaml`'s briefing, and the
 
 ### Chunk 31 — The first playtest and the whole-game set
 
-Status: planned
+Status: merged (w9, bb6e8ef)
+Record: 2dd4f8a, merge bb6e8ef, M5 in the wave log (d965f06). Viable:
+game 1 won blind, one game played. M5's cost is an estimate (the
+launcher's output log is text, no `total_cost_usd`); the settings'
+`Write(./**)` allow rule is not matched by file checks (Claude Code
+wants `Edit(./**)`): both to spec-writer at the wave's end.
+`make whole-game` ran without the image step (chunk 32 not yet merged).
 Wave: 9
-Depends on: 23, 26, 29, 30, G5, wave 8's fix
+Depends on: 23, 26, 29, 30, G5, wave 8's fix, wave 9's fix
 Architecture capture: W9 (with chunk 30).
 
 - Goal: the playtester plays the first scenario live and blind and
@@ -2591,7 +2684,9 @@ Architecture capture: W9 (with chunk 30).
 - Atoms: `vision_arch_gm`, `req_first_scenario`, `req_playtest`,
   `rule_playtest_never_in_ci`,
   `rule_reference_solutions_follow_model_changes`,
-  `rule_golden_replays`.
+  `rule_golden_replays`, `rule_playtest_verdict`,
+  `rule_dodged_event_flagged`, `rule_reference_solution_choice`,
+  `rule_whole_game_checks_by_hand`, `specification_scenario_folder`.
 - Revisions: none.
 - Done when: the summary says viable, the first game reported apart and
   dodged events flagged; the reference solution replays with
@@ -2601,7 +2696,12 @@ Architecture capture: W9 (with chunk 30).
 
 ### Chunk 32 — The game image
 
-Status: planned
+Status: merged (w9, 478a769)
+Record: 34af4c0 (after merging v0.1-w9 for chunk 30's `scenarios/`,
+964a6cf), merge 478a769. Image 16.9 MB, linux/amd64, user 65532.
+`# check=skip=FromPlatformFlagConstDisallowed` (the pins' constant
+`--platform`); the left-out paths checked under `/game` and `/data`;
+image-check joins again after `leave` so the stop has a game to save.
 Wave: 9
 Depends on: 24, 25, 27, G8
 Architecture capture: W9-b: the image's layout (`/usr/local/bin/archgm`,
@@ -2615,20 +2715,39 @@ that starts it (MS §5.7).
 - Scope: in: `Dockerfile` (build stage `golang:1.27.4-trixie`, runtime
   `gcr.io/distroless/static-debian13:nonroot`, both by the digests G8
   approved; `archgm` built through the Makefile, static,
-  `CGO_ENABLED=0`; the scenarios, the generated references and
-  `schema/` copied in; `/data` a volume writable by the image's user;
-  the default command and environment of MS §5.7) and `.dockerignore`
-  (the build context without `.git`, `bin/`, `.archgm/`, `.playtest/`,
-  `.claude/`, `docs/`, `specs/`, `ui_ux/`); `make check-env` now reading
-  this Dockerfile's `FROM` line too; `make image-check`: builds the
-  image, starts it on a free loopback port with a fresh volume, plays
-  through the host's client (`game new`, `join`, one `act`, `wait`,
-  `leave`), stops the container, starts a new one on the same volume
-  and finds the game there, then removes the container, the volume and
-  the image; `make whole-game` runs it. Out: publishing or tagging a
-  release image (none in v0.1); the first scenario itself (chunk 30).
+  `CGO_ENABLED=0`; `scenarios/` and `schema/` copied in; **the
+  references generated in the build stage** by the stage's `archgm
+  catalog` with `make generate`'s arguments (`--audience gm --format
+  md` to `catalog.md`, `--audience player --format md` to
+  `reference.md`), copied to `/game/reference/`, so nothing under
+  `.claude/` enters the build context (spec D163); `/data` a volume
+  writable by the image's user; the default command and environment
+  of MS §5.7) and `.dockerignore` (the build context without `.git`,
+  `bin/`, `.archgm/`, `.playtest/`, `.claude/`, `.agent/`, `docs/`,
+  `specs/`, `ui_ux/`); `make image-check` (`tools/image-check.sh`):
+  builds the image, starts it on a free loopback port `<port>` with
+  `-p 127.0.0.1:<port>:8765 -e ARCHGM_PUBLIC_ADDR=127.0.0.1:<port>`
+  and a fresh volume (spec D164), plays through the host's client
+  (`ARCHGM_SERVER=http://127.0.0.1:<port>`; `game new`, `join`, one
+  `act`, `wait`, `leave`), stops the container, starts a new one on
+  the same volume and finds the game there, copies the image's
+  `/game/reference/` out (`docker create`, `docker cp`) and compares
+  it byte for byte with the committed references, then removes the
+  containers, the volume and the image. **Its scenarios** (spec D165):
+  given a scenarios folder and an id, it bind-mounts the folder
+  read-only over `/game/scenarios` (`-v <dir>:/game/scenarios:ro`);
+  the chunk's fixture is `testdata/scenarios/valid/`, id
+  `idle-run-won`; with no folder it plays the image's own
+  `scenarios/` (`first-server`), which is how `tools/whole-game.sh`
+  runs it. `make whole-game` runs it through `tools/whole-game.sh`.
+  `COPY scenarios/` needs the folder, which chunk 30 creates: chunk 32
+  merges into the wave branch after chunk 30, and its owner merges
+  chunk 30's commit into its branch before the clean-clone build; no
+  placeholder goes into `scenarios/`.
+  Out: publishing or tagging a release image (none in v0.1); the first
+  scenario itself (chunk 30).
 - Files: `Dockerfile`, `.dockerignore`, `Makefile`,
-  `tools/image-check.sh`.
+  `tools/image-check.sh`, `tools/whole-game.sh`.
 - Spec sections: [5.7](master-spec.md#57-the-game-image),
   [14.6](master-spec.md#146-http),
   [14.2](master-spec.md#142-live-games-in-the-server),
@@ -2636,16 +2755,20 @@ that starts it (MS §5.7).
 - Atoms: `vision_arch_gm`, `req_game_image`,
   `rule_server_loopback_by_default`, `rule_host_and_origin_checked`,
   `rule_server_writes_saves`, `rule_server_reloads_unfinished_games`,
-  `rule_scenarios_by_id_only`.
+  `rule_scenarios_by_id_only`, `rule_author_mode_server`,
+  `rule_omniscient_view_author_only`, `rule_whole_game_checks_by_hand`,
+  `specification_game_image`.
+- Revisions: none.
 - Done when:
   - `docker build` succeeds from a clean clone, and the image is
     linux/amd64 and runs as a non-root user;
-  - `make image-check` passes on a fixture scenario folder (the release
-    gate runs it on the first scenario);
+  - `make image-check` passes on the fixture scenario folder (the
+    release gate runs it on the first scenario), the image's references
+    byte-identical to `make generate`'s;
   - stopping the container writes every game's save, with `shutdown` in
     its live log;
   - started with its default command, the server refuses the omniscient
-    view (`author_only`); the image holds none of the paths
+    view (`view_forbidden`); the image holds none of the paths
     `.dockerignore` leaves out.
 - Verification: chunk checks; `make image-check` (its point).
 
@@ -2655,14 +2778,18 @@ On `v0.1-rg`, cut from `main` once wave 9 has merged:
 
 - every item of MS §21 on the merged code: items 1 to 18 by the full
   suite (and CI green, G4); items 19 and 20 by chunks 30 and 31's
-  outputs; item 21 by `make whole-game` (the first and only whole-game
-  run of the build, the game image's check on the first scenario
-  included); items 22 and 23 by the measurements of MS §17.4 on the
+  outputs; item 21 by `make whole-game` on the merged code, every step
+  passing, the image step (`make image-check` on `first-server`)
+  included: chunk 31's run predates chunk 32 and the merge, so it does
+  not count; items 22 and 23 by the measurements of MS §17.4 on the
   reference machine; item 24 by CI's `devcontainer` job and the
   whole-game run's image step;
 - the release notes, `specs/versions/v0.1/release-notes.md`: what v0.1
   does, how to build and start the game image (MS §5.7), the measured
-  figures with the machine and Go version, the
-  playtest's verdict and cost, the known limits of MS §22;
+  figures with the machine and Go version (go1.27.5), the
+  playtest's verdict and cost (M5: viable, game 1 won blind; the cost
+  an estimate from Claude Code's session record, its method stated,
+  spec D168), the game master's run (chunk 30, its `total_cost_usd`),
+  the known limits of MS §22;
 - G6 cleared;
 - the documentalist's sync over the whole release.

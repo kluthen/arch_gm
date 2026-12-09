@@ -1,5 +1,5 @@
 // This file is a copy of the portable exp in Go's src/math/exp.go, from the
-// pinned toolchain, go1.27.4, kept identical apart from the names (Exp is
+// pinned toolchain, go1.27.5, kept identical apart from the names (Exp is
 // the portable exp itself, with no dispatch to assembly). Go's licence:
 //
 // Copyright 2009 The Go Authors.

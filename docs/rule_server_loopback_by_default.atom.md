@@ -11,6 +11,7 @@ parents:
 layer: BUSINESS
 dependents:
   - [[api_http_server]]
+  - [[specification_game_image]]
 ---
 
 # The server binds to loopback by default

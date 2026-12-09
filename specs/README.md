@@ -28,7 +28,7 @@ master spec (and to its draft, while the drafts are kept).
 
 | Document | Purpose | Status |
 |---|---|---|
-| [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [review register](versions/v0.1/review.md) and [build plan](versions/v0.1/build-plan.md) | v0.1 settled 2026-12-08; build plan approved 2026-12-08 (D71), now v22 (D157–D160: wave 8's fix, no MCP server in the playtester's session; §16.3 restated to the sandbox outside the repository and the reference in the plugin's skill; ending after a 1st; the catalogue's Meaning column) |
+| [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [review register](versions/v0.1/review.md) and [build plan](versions/v0.1/build-plan.md) | v0.1 settled 2026-12-08; build plan approved 2026-12-08 (D71), now v25 (D170: Go 1.27.5, two reachable stdlib CVEs fixed, every pin moved in wave 9's end fix; D167, D169: wave 9's end fix, the settings' one `Edit(./**)` write rule and `--game` after a game's end in the playtester's skills; D168: the playtest's cost recorded by the launcher in v0.2, M5's an estimate; the release gate's whole-game run on the merged code with its image step), v24 (D166: wave 9's fix, a rule on no data waits for the first minute, §14.3; D163–D165: wave 9's preflight, the image's references built in its build stage, `image-check` on a free port with `ARCHGM_PUBLIC_ADDR` set to it and its fixture scenarios bind-mounted, §5.7 on publishing another port) |
 | [personas.md](personas.md) | Who arch_gm is for: U1 Learner, U2 Teacher-Author, U3 Curious Player | draft v1, proposed (O1) |
 | [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image | draft v4, feeds master §5 |
 | [engine.md](engine.md) | Clock, layers and their order, the alert step, randomness, arithmetic rules for determinism on one platform, state hash, speed | draft v5, feeds master §6 |
@@ -45,7 +45,7 @@ master spec (and to its draft, while the drafts are kept).
 | [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget | draft v6, feeds master §17 |
 | [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design | draft v3, feeds master §19 |
 | [open-questions.md](open-questions.md) | Open-questions register (O4–O8 open; O1, O2 settled) | live |
-| [decisions.md](decisions.md) | Decisions log (up to D160; D104–D107, D132, D133 on `v0.2-prep`) | live |
+| [decisions.md](decisions.md) | Decisions log (up to D170, D161–D162 reserved; D104–D107, D132, D133 on `v0.2-prep`) | live |
 
 ## Status snapshot — what is settled
 
@@ -96,7 +96,7 @@ master spec (and to its draft, while the drafts are kept).
   rule, per tick (D55). Saves load from a snapshot at their last daily
   checkpoint (D61). `wait` reports since the previous wait; a live
   stream may take a game-time cadence; batches stop at 10 ms (D62).
-- YAML v4, the one outside module; `toolchain go1.27.4` at least, input
+- YAML v4, the one outside module; `toolchain go1.27.5` at least (D170), input
   limits on every file and request (D64, D74); the playtest launcher in
   Go, with a time limit (D63).
 

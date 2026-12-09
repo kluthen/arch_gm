@@ -1,6 +1,6 @@
 # Engine: clock, layers, determinism
 
-Status: draft v5 (2026-12-08, `Exp`'s wording: D77; one platform: D74;
+Status: draft v6 (2026-12-09, `Exp` checked on go1.27.5: D170); v5 (2026-12-08, `Exp`'s wording: D77; one platform: D74;
 earlier, second review settled: D55, D61, D62). Feeds the
 master spec §6; the master spec is authoritative.
 
@@ -144,7 +144,7 @@ listed in [architecture.md](architecture.md) §1.
 2. **`Exp` comes from `internal/detmath`, never `math.Exp`.** On x86-64,
    `math.Exp` picks its code when the program starts: with the AVX and
    FMA extensions it uses fused multiply-adds, without them it does not
-   (Go's source, checked on the pinned go1.27.4), so two x86-64
+   (Go's source, checked on go1.27.4 and the pinned go1.27.5, D170), so two x86-64
    machines, or one machine and a virtual machine that hides those
    extensions, can disagree on its last bit. `detmath.Exp` is a copy of
    the standard library's portable `exp`, plain Go with its licence

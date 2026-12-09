@@ -19,10 +19,10 @@ priority: 2
 A player can express what would wake a person running the service, and nothing that would reveal hidden state.
 
 ## THE RULE / LOGIC
-A condition takes one of four forms: a threshold on a metric (<box>.cpu or <box>.mem, then <, <=, > or >=, then an integer percent: app.cpu>80, db.mem>=90); no data (<box>.cpu=nodata or <box>.mem=nodata); customers (customers or <segment>.customers, an operator, an integer: customers<9); money (cash, mrr or unbilled, an operator, an amount: cash<100.00). A condition may name only an observable in the player's view. A threshold compared with no data is false: a box that crashed resolves its cpu>80 alert and fires its cpu=nodata one.
+A condition takes one of four forms: a threshold on a metric (<box>.cpu or <box>.mem, then <, <=, > or >=, then an integer percent: app.cpu>80, db.mem>=90); no data (<box>.cpu=nodata or <box>.mem=nodata); customers (customers or <segment>.customers, an operator, an integer: customers<9); money (cash, mrr or unbilled, an operator, an amount: cash<100.00). A condition may name only an observable in the player's view. A threshold compared with no data is false: a box that crashed resolves its cpu>80 alert and fires its cpu=nodata one. A no-data condition is false until the game's first minute has ended: a sensor first reports at that minute's end, so a rule on no data set at the start is first judged on that first sample and fires then only if the box was down throughout that minute; the view still shows those metrics as no data meanwhile.
 
 ## TECHNICAL INTERFACE
 Errors invalid_condition and unknown_observable (not in the player's view).
 
 ## EXPECTATION
-A condition on a hidden observable is refused with unknown_observable; when a box crashes, its threshold alerts resolve and its nodata alerts fire.
+A condition on a hidden observable is refused with unknown_observable; when a box crashes, its threshold alerts resolve and its nodata alerts fire; a nodata rule set at the start stays resolved through the first minute, and fires at its end only for a box down throughout it.

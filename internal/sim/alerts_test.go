@@ -477,11 +477,9 @@ func TestCrashFiresNoDataAndResolvesThreshold(t *testing.T) {
 	stepTo(t, g, crashTick)
 	wantAlerts(t, g, AlertStatus{"hot", "app.cpu>80", AlertFiring}, AlertStatus{"dark", "app.cpu=nodata", AlertResolved})
 	changes := takeChanges(g)
-	// At tick 0 the sensor has no data yet: the nodata rule fires at its
-	// creation, and resolves at the first minute's end.
-	if len(changes) != 3 || changes[0] != (changeSummary{0, "dark", ChangeFired, Value{}}) ||
-		changes[1].tick != 59 || changes[1].rule != "hot" || changes[1].change != ChangeFired ||
-		changes[2].tick != 59 || changes[2].rule != "dark" || changes[2].change != ChangeResolved {
+	// At tick 0 the sensor has no data yet, but no data waits for the
+	// first minute: the nodata rule stays resolved throughout.
+	if len(changes) != 1 || changes[0].tick != 59 || changes[0].rule != "hot" || changes[0].change != ChangeFired {
 		t.Fatalf("changes before the crash = %+v", changes)
 	}
 	stepTo(t, g, crashTick+59) // the minute of the crash, down throughout, not yet ended
@@ -491,6 +489,49 @@ func TestCrashFiresNoDataAndResolvesThreshold(t *testing.T) {
 	wantChanges(t, g,
 		changeSummary{crashTick + 59, "hot", ChangeResolved, Value{}},
 		changeSummary{crashTick + 59, "dark", ChangeFired, Value{}})
+}
+
+// @test-link [[module_alert_engine]]
+// @test-link [[rule_alert_condition_forms]]
+// @test-link [[rule_alert_evaluation_points]]
+// @test-link [[rule_absent_data_is_data]]
+func TestNoDataWaitsForTheFirstMinute(t *testing.T) {
+	// On an up box, set at tick 0: no data until the first sample, yet
+	// the rule stays resolved and never fires.
+	g := newGame(t, defaults(), Options{})
+	setRule(g, "dark", "app.cpu=nodata")
+	for g.Tick() < 59 {
+		stepAlerts(t, g, 1, false)
+		wantAlerts(t, g, AlertStatus{"dark", "app.cpu=nodata", AlertResolved})
+	}
+	if v := valueOf(t, g, "app.cpu"); v.Data {
+		t.Fatalf("app.cpu at tick 59 = %+v, want no data yet", v)
+	}
+	if stop := stepAlerts(t, g, 600, true); stop != (Stop{Reason: StopDone, Ticks: 600}) {
+		t.Fatalf("Step = %+v, want done after 600", stop)
+	}
+	wantAlerts(t, g, AlertStatus{"dark", "app.cpu=nodata", AlertResolved})
+	wantChanges(t, g)
+
+	// On a box down throughout the first minute: it fires on the first
+	// sample, at the first minute's end.
+	s := defaults()
+	s.events = crashAt("c", "app", "2027-01-04T00:00:00Z", "")
+	g = newGame(t, s, Options{})
+	setRule(g, "dark", "app.cpu=nodata")
+	if stop := stepAlerts(t, g, 600, true); stop != (Stop{Reason: StopAlert, Ticks: 60}) {
+		t.Fatalf("Step = %+v, want alert after 60", stop)
+	}
+	wantChanges(t, g, changeSummary{59, "dark", ChangeFired, Value{}})
+
+	// Set after the first minute on a down box: it fires at its creation.
+	g = crashGame(t, "")
+	stepTo(t, g, crashTick+90)
+	setRule(g, "dark", "app.cpu=nodata")
+	if stop := stepAlerts(t, g, 100, true); stop != (Stop{Reason: StopAlert, Ticks: 1}) {
+		t.Fatalf("Step = %+v, want alert after 1", stop)
+	}
+	wantChanges(t, g, changeSummary{crashTick + 90, "dark", ChangeFired, Value{}})
 }
 
 // @test-link [[module_alert_engine]]
@@ -654,7 +695,7 @@ func TestAlertActionsReplay(t *testing.T) {
 	for _, c := range a1 {
 		kinds = append(kinds, c.Rule+":"+c.Change.String())
 	}
-	want := []string{"dark:fired", "dark:resolved", "dark:fired", "dark:acknowledged", "dark:resolved", "poor:deleted"}
+	want := []string{"dark:fired", "dark:acknowledged", "dark:resolved", "poor:deleted"}
 	if !slices.Equal(kinds, want) {
 		t.Errorf("changes = %v, want %v", kinds, want)
 	}

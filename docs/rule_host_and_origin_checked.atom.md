@@ -11,6 +11,7 @@ parents:
   - [[req_http_api]]
 dependents:
   - [[api_http_server]]
+  - [[specification_game_image]]
 ---
 
 # Host and Origin are checked

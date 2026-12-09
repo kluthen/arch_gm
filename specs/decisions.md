@@ -689,3 +689,50 @@ authoritative.
   carry a seventh column, Meaning (the parameter's own documentation),
   after W8-a's six** (wave 8, chunk 27): a GM choosing a value needs what
   it does. Call L112. Now in: the W8-a atom at the sync.
+- **D163 (2026-12-09): the game image's references are generated in its
+  build stage by `archgm catalog` with `make generate`'s arguments;
+  `.dockerignore` keeps `.claude/` (and `.agent/`) out whole** (wave 9
+  preflight, W9-b): deterministic output, nothing of the agents' tree
+  in the context; `image-check` compares them with the committed files.
+  Call L113. Now in: MS §5.7; plan v23, chunk 32.
+- **D164 (2026-12-09): `image-check` publishes on a free loopback port
+  with `ARCHGM_PUBLIC_ADDR` set to it; a user publishing on another
+  port does the same, and points the client there with
+  `ARCHGM_SERVER`** (wave 9 preflight): the Host check accepts only the
+  public address. Call L114. Now in: MS §5.7; plan v23, chunk 32.
+- **D165 (2026-12-09): `image-check`'s fixture scenarios reach the image
+  by a read-only bind mount over `/game/scenarios`
+  (`testdata/scenarios/valid/`, `idle-run-won`); without a folder it
+  plays the image's own `first-server`** (wave 9 preflight): no second
+  build context, and the release gate checks the image as shipped.
+  Call L115. Now in: plan v23, chunk 32.
+- **D166 (2026-12-09): a `=nodata` condition is false until the game's
+  first minute has ended; a rule on no data set at the start waits for
+  the first sample** (wave 9, chunk 30's finding): a metric not yet
+  reported has not stopped arriving, and an alert that fires during
+  warm-up is noise that teaches acknowledging without looking. Call
+  L116. Now in: MS §14.3; plan v24, wave 9's fix.
+- **D167 (2026-12-09): the playtester's settings allow file writes in
+  the sandbox by one `Edit(./**)` rule; `Write(./**)` is dropped, every
+  deny kept** (wave 9, M5's session log): Claude Code matches every
+  file-writing tool against `Edit` rules and no file check against a
+  `Write` rule, so the file says what it does. A wave fix before the
+  gate, the probe run again. Call L117. Now in: MS §16.3; plan v25.
+- **D168 (2026-12-09): the launcher records the session's cost in
+  v0.2, not v0.1; M5's cost stands as the estimate from Claude Code's
+  session record, so stated in the release notes** (wave 9, M5): no
+  playtest runs again in v0.1, and a launcher change now would ship
+  untried on a real session. Call L118. Now in: MS §22; plan v25,
+  release gate.
+- **D169 (2026-12-09): a player command after the game's end still
+  needs `--game` (D143 kept); the playtester's skills say so** (wave 9,
+  M5's playtester tripped on it): "the game last played" is state no
+  stateless client holds. A wave fix (skill text) before the gate.
+  Call L119. Now in: MS §16.3; plan v25.
+- **D170 (2026-12-09): v0.1 moves to Go 1.27.5 before the release gate:
+  `toolchain go1.27.5` and both `FROM` lines on the vetted 1.27.5 digest,
+  in one change; the golden replays must not move** (wave 9, G8's
+  post-change check): 1.27.5 fixes two denial-of-service flaws the
+  server reaches (CVE-2026-97048, CVE-2026-97050); fixing beats asking
+  the owner to accept a risk. Call L120. Now in: MS §5.3, §5.5–§5.7;
+  plan v25 (G8's pins, wave 9's end fix).
