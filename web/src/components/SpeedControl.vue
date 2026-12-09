@@ -546,11 +546,9 @@ function describedBy(option: Option): string | undefined {
             <span aria-hidden="true">▲</span>
             <span class="data bold">{{ row.rule }}</span>
             <span
-              ><template v-if="row.words">{{ row.words }} </template
+              ><template v-if="row.words">{{ row.words }}</template
               ><span class="data">{{
-                row.words
-                  ? fill(messages.strip.raw, { condition: row.condition }).trim()
-                  : row.condition
+                row.words ? fill(messages.strip.raw, { condition: row.condition }) : row.condition
               }}</span></span
             >
             <span v-if="row.fired">{{ fill(s.fired, { time: row.fired }) }}</span>
