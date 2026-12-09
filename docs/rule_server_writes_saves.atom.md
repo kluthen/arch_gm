@@ -1,12 +1,14 @@
 ---
 id: rule_server_writes_saves
-status: DRAFT
+status: STABLE
 tags: [v0.1, live-play, saves]
 version: 0.1
 human_name: The server writes each game's save
 parents:
   - [[req_live_play]]
-dependents: []
+dependents:
+  - [[module_live_driver]]
+  - [[specification_server_data_directory]]
 type: RULE
 layer: BUSINESS
 priority: 2

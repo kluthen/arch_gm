@@ -1,10 +1,11 @@
 ---
 id: rule_new_game_waits_for_its_player
-status: DRAFT
+status: STABLE
 type: RULE
 priority: 2
 human_name: A new game waits for its player
-dependents: []
+dependents:
+  - [[specification_server_data_directory]]
 layer: BUSINESS
 version: 0.1
 tags: [v0.1, live-play]

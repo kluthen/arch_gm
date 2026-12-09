@@ -1,0 +1,365 @@
+package stream
+
+// @spec-link [[specification_state_stream]]
+// @spec-link [[req_state_stream]]
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"reflect"
+	"strings"
+)
+
+// The value syntaxes the schema states.
+const (
+	moneySyntax   = `^-?[0-9]+\.[0-9]{2}$`
+	instantSyntax = `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$`
+)
+
+// docs describes every field of every type a message holds, by the Go
+// type's name and the field's JSON name. A field without a description is
+// an error, so the schema follows the types.
+var docs = map[string]string{
+	"stream.Header.type": "The message's type, also its server-sent event's name.",
+	"stream.Header.seq":  "The message's number in its stream, from 1; a reconnected stream starts afresh at 1.",
+	"stream.Header.tick": "The tick the message is about: an entry's own tick, a frame's to_tick, the tick the stream opened or ended at.",
+
+	"stream.Hello.api":            "The engine API's version.",
+	"stream.Hello.game":           "The game's id in the server; null for a headless stream.",
+	"stream.Hello.scenario":       "The scenario played.",
+	"stream.Hello.start":          "The scenario's start, tick 0's instant.",
+	"stream.Hello.end":            "The scenario's end.",
+	"stream.Hello.view":           "The view the stream is rendered through.",
+	"stream.Hello.observables":    "The observables of the view, in the game's order.",
+	"stream.HelloScenario.id":     "The scenario's id.",
+	"stream.HelloScenario.title":  "The scenario's title.",
+	"stream.ObservableEntry.name": "The observable's stable name.",
+	"stream.ObservableEntry.unit": "Its unit.",
+	"stream.Frame.from_tick":      "The span's first tick.",
+	"stream.Frame.to_tick":        "The tick the span ends at: the ticks from_tick to to_tick - 1 ran in it.",
+	"stream.Frame.time":           "to_tick's instant.",
+	"stream.Frame.status":         "The game's status at the span's end.",
+	"stream.Frame.observables":    "Each box's sampled reading (box.observable), aggregated over the minute samples taken in the span.",
+	"stream.Frame.customers":      "The customers at the span's end.",
+	"stream.Frame.mrr":            "The monthly recurring revenue at the span's end.",
+	"stream.Frame.cash":           "The cash at the span's end.",
+	"stream.Frame.unbilled":       "The usage not yet billed at the span's end.",
+	"stream.Frame.speed":          "A live game's speed; left out of a headless stream.",
+	"stream.Frame.omniscient":     "What the omniscient view adds; left out of the player view.",
+	"stream.Aggregate.min":        "The least sample with data in the span; null for no data.",
+	"stream.Aggregate.max":        "The greatest sample with data in the span; null for no data.",
+	"stream.Aggregate.mean":       "The mean of the samples with data in the span; null for no data.",
+	"stream.Aggregate.last":       "The span's last sample; null for no data.",
+	"stream.Aggregate.samples":    "The samples taken in the span. With 0, the four values repeat the latest sample, null when that sample was no data.",
+	"stream.FrameSpeed.target":    "The speed asked: 1, 10, 100, 1000, 10000 or max.",
+	"stream.FrameSpeed.achieved":  "The speed achieved, in game seconds per real second.",
+	"stream.FrameOmniscient.observables": "Every omniscient-only observable (flow quantities, satisfaction, accumulators) " +
+		"aggregated per tick over the span, samples counting the ticks.",
+	"stream.FrameOmniscient.boxes": "Each box's whole state at the span's end.",
+	"view.BoxStatus.id":            "The box's id.",
+	"view.BoxStatus.state":         "Its state.",
+	"view.BoxStatus.size":          "The size it runs at.",
+	"view.BoxStatus.billed_size":   "The size it is billed at: the new one from a resize's start.",
+	"view.BoxStatus.own_action":    "The player's own restart or resize is in progress.",
+	"view.BoxStatus.pending_tick":  "The tick of its pending completion; null when none.",
+
+	"stream.Notice.kind":          "The notice's kind.",
+	"stream.Notice.severity":      "Its severity.",
+	"stream.Notice.text":          "The sentence the player reads.",
+	"stream.Notice.fields":        "Its fields, in order.",
+	"stream.NoticeField.name":     "The field's name.",
+	"stream.NoticeField.value":    "Its value as text, in its canonical form.",
+	"stream.Action.kind":          "The action: restart, resize, alert_set, alert_delete or alert_ack.",
+	"stream.Action.target":        "The box acted on; left out for the alert actions.",
+	"stream.Action.params":        "The action's parameters; {} when there is none.",
+	"stream.Alert.rule":           "The rule's id.",
+	"stream.Alert.condition":      "The rule's condition, as set.",
+	"stream.Alert.state":          "The alert's new state; deleted when its rule was deleted.",
+	"stream.Alert.unit":           "The unit of the condition's observable.",
+	"stream.Alert.value":          "The condition's observable's value then: a number in its unit, money as a decimal string, null for no data.",
+	"stream.Ledger.kind":          "The entry's kind.",
+	"stream.Ledger.subject":       "The id of the segment, box or expense line it is for.",
+	"stream.Ledger.description":   "The entry, for people.",
+	"stream.Ledger.amount":        "Its signed amount.",
+	"stream.Ledger.balance_after": "The cash once it is booked.",
+	"stream.Speed.status":         "The game's status.",
+	"stream.Speed.target":         "The target speed: 1, 10, 100, 1000, 10000 or max.",
+	"stream.Speed.reason":         "Why it changed.",
+	"stream.End.result":           "The end-of-game result in the stream's view.",
+
+	"session.Result.omniscient":                           "What the omniscient view adds; left out of the player view.",
+	"view.Result.outcome":                                 "won or lost.",
+	"view.Result.reason":                                  "Why the game ended.",
+	"view.Result.failures":                                "The failures that lost it.",
+	"view.Result.end":                                     "The instant the game ended.",
+	"view.Result.cash":                                    "The cash at the end.",
+	"view.Result.lowest_balance":                          "The lowest balance over the game.",
+	"view.Result.unbilled":                                "The usage not yet billed at the end.",
+	"view.Result.objectives":                              "Each objective's status at the end.",
+	"view.Result.segments":                                "Each segment's figures.",
+	"view.ObjectiveResult.index":                          "The objective's place in the scenario, from 0.",
+	"view.ObjectiveResult.kind":                           "Its kind.",
+	"view.ObjectiveResult.status":                         "Its status at the end.",
+	"view.SegmentResult.id":                               "The segment's id.",
+	"view.SegmentResult.customers_start":                  "Its customers at the start.",
+	"view.SegmentResult.customers_end":                    "Its customers at the end.",
+	"view.SegmentResult.won":                              "The customers won.",
+	"view.SegmentResult.lost_unhappy":                     "The customers lost unhappy with the service.",
+	"view.SegmentResult.lost_other":                       "The customers lost otherwise.",
+	"view.SegmentResult.not_won":                          "The customers not won because of the service.",
+	"view.SegmentResult.mrr_start":                        "Its monthly recurring revenue at the start.",
+	"view.SegmentResult.mrr_end":                          "Its monthly recurring revenue at the end.",
+	"view.OmniscientResult.segments":                      "Each segment's hidden figures.",
+	"view.OmniscientSegment.id":                           "The segment's id.",
+	"view.OmniscientSegment.satisfaction":                 "Its satisfaction at the end.",
+	"view.OmniscientSegment.bad_service_customer_minutes": "Its customer-minutes of bad service over the game.",
+}
+
+// overrides are the fields whose schema says more than their Go type.
+var overrides = map[string][]any{
+	"stream.Header.seq":                  {"type", "integer", "minimum", 1},
+	"stream.Header.tick":                 {"type", "integer", "minimum", 0},
+	"stream.Hello.start":                 {"type", "string", "pattern", instantSyntax},
+	"stream.Hello.end":                   {"type", "string", "pattern", instantSyntax},
+	"stream.Hello.view":                  {"type", "string", "enum", []string{"player", "omniscient"}},
+	"stream.ObservableEntry.unit":        {"type", "string", "enum", []string{"percent", "count", "money", "number"}},
+	"stream.Frame.from_tick":             {"type", "integer", "minimum", 0},
+	"stream.Frame.to_tick":               {"type", "integer", "minimum", 0},
+	"stream.Frame.time":                  {"type", "string", "pattern", instantSyntax},
+	"stream.Frame.status":                {"type", "string", "enum", []string{"stopped", "running", "ended"}},
+	"stream.Frame.mrr":                   {"type", "string", "pattern", moneySyntax},
+	"stream.Frame.cash":                  {"type", "string", "pattern", moneySyntax},
+	"stream.Frame.unbilled":              {"type", "string", "pattern", moneySyntax},
+	"stream.Aggregate.samples":           {"type", "integer", "minimum", 0},
+	"view.BoxStatus.state":               {"type", "string", "enum", []string{"up", "down", "restarting", "resizing"}},
+	"stream.Notice.severity":             {"type", "string", "enum", []string{"info", "warning", "critical"}},
+	"stream.Alert.state":                 {"type", "string", "enum", []string{"firing", "resolved", "acknowledged", "deleted"}},
+	"stream.Alert.unit":                  {"type", "string", "enum", []string{"percent", "count", "money", "number"}},
+	"stream.Alert.value":                 {"type", []string{"number", "string", "null"}},
+	"stream.Ledger.amount":               {"type", "string", "pattern", moneySyntax},
+	"stream.Ledger.balance_after":        {"type", "string", "pattern", moneySyntax},
+	"stream.Speed.status":                {"type", "string", "enum", []string{"stopped", "running", "ended"}},
+	"view.Result.outcome":                {"type", "string", "enum", []string{"won", "lost"}},
+	"view.Result.end":                    {"type", "string", "pattern", instantSyntax},
+	"view.Result.cash":                   {"type", "string", "pattern", moneySyntax},
+	"view.Result.lowest_balance":         {"type", "string", "pattern", moneySyntax},
+	"view.Result.unbilled":               {"type", "string", "pattern", moneySyntax},
+	"view.SegmentResult.mrr_start":       {"type", "string", "pattern", moneySyntax},
+	"view.SegmentResult.mrr_end":         {"type", "string", "pattern", moneySyntax},
+	"view.ObjectiveResult.index":         {"type", "integer", "minimum", 0},
+	"view.SegmentResult.customers_start": {"type", "integer", "minimum", 0},
+	"view.SegmentResult.customers_end":   {"type", "integer", "minimum", 0},
+}
+
+// messageTypes are the message types, in the order of the schema's oneOf.
+var messageTypes = []struct {
+	name string
+	typ  reflect.Type
+	doc  string
+}{
+	{TypeHello, reflect.TypeFor[Hello](), "First: what the stream shows."},
+	{TypeFrame, reflect.TypeFor[Frame](), "Each cadence interval: the span's aggregates and the business figures at its end."},
+	{TypeNotice, reflect.TypeFor[Notice](), "Each notice."},
+	{TypeAction, reflect.TypeFor[Action](), "Each applied action, alert actions included."},
+	{TypeAlert, reflect.TypeFor[Alert](), "Each alert change: fired, resolved, acknowledged, rule deleted."},
+	{TypeLedger, reflect.TypeFor[Ledger](), "Each cash entry."},
+	{TypeSpeed, reflect.TypeFor[Speed](), "Live games only: each change of status or speed."},
+	{TypeEnd, reflect.TypeFor[End](), "Once, when the game has ended: the result."},
+}
+
+// Schema is the stream's JSON Schema (draft 2020-12), generated from the
+// message types: one message, any of them, as an NDJSON line or a
+// server-sent event's data. It is what archgm schema stream prints and
+// schema/stream-v1.schema.json holds.
+func Schema() ([]byte, error) {
+	defs := newObj()
+	var oneOf []any
+	used := map[string]bool{}
+	for _, m := range messageTypes {
+		o, err := schemaOf(m.typ, false, used)
+		if err != nil {
+			return nil, err
+		}
+		props := o.vals["properties"].(*obj)
+		props.set("type", describe(docs["stream.Header.type"], "const", m.name))
+		def := newObj("description", m.doc)
+		for _, k := range o.keys {
+			def.set(k, o.vals[k])
+		}
+		defs.set(m.name, def)
+		oneOf = append(oneOf, newObj("$ref", "#/$defs/"+m.name))
+	}
+	for _, m := range []map[string]string{docs, overridden()} {
+		for k := range m { // checking each: the order is irrelevant
+			if !used[k] {
+				return nil, fmt.Errorf("stream: schema: %s describes no field", k)
+			}
+		}
+	}
+	o := newObj(
+		"$schema", "https://json-schema.org/draft/2020-12/schema",
+		"title", fmt.Sprintf("arch_gm state stream message (version %d)", API),
+		"description", "Generated by archgm schema stream from the engine's types; do not edit. "+
+			"One message: an NDJSON line, or a server-sent event's data.",
+		"oneOf", oneOf,
+		"$defs", defs,
+	)
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(o); err != nil {
+		return nil, err
+	}
+	return b.Bytes(), nil
+}
+
+// overridden is the overrides' keys.
+func overridden() map[string]string {
+	out := make(map[string]string, len(overrides))
+	for k := range overrides { // building a set: the order is irrelevant
+		out[k] = ""
+	}
+	return out
+}
+
+var rawMessage = reflect.TypeFor[json.RawMessage]()
+
+// schemaOf is Go type t's schema; a pointer admits null unless omitted
+// when empty. used collects the descriptions and overrides read.
+func schemaOf(t reflect.Type, omitEmpty bool, used map[string]bool) (*obj, error) {
+	switch {
+	case t == rawMessage:
+		return newObj(), nil
+	case t.Kind() == reflect.Pointer:
+		o, err := schemaOf(t.Elem(), false, used)
+		if err != nil || omitEmpty {
+			return o, err
+		}
+		return o.set("type", []string{o.vals["type"].(string), "null"}), nil
+	case t.Kind() == reflect.Struct:
+		return closedObject(t, used)
+	case t.Kind() == reflect.Slice:
+		items, err := schemaOf(t.Elem(), false, used)
+		if err != nil {
+			return nil, err
+		}
+		return newObj("type", "array", "items", items), nil
+	case t.Kind() == reflect.Map && t.Key().Kind() == reflect.String:
+		values, err := schemaOf(t.Elem(), false, used)
+		if err != nil {
+			return nil, err
+		}
+		return newObj("type", "object", "additionalProperties", values), nil
+	case t.Kind() == reflect.String:
+		return newObj("type", "string"), nil
+	case t.Kind() == reflect.Int || t.Kind() == reflect.Int64:
+		return newObj("type", "integer"), nil
+	case t.Kind() == reflect.Float64:
+		return newObj("type", "number"), nil
+	case t.Kind() == reflect.Bool:
+		return newObj("type", "boolean"), nil
+	}
+	return nil, fmt.Errorf("stream: schema: no schema for type %v", t)
+}
+
+// closedObject is struct type t's schema: its JSON fields, embedded
+// structs' included, in order, each described; every field required
+// unless omitted when empty; no other property.
+func closedObject(t reflect.Type, used map[string]bool) (*obj, error) {
+	properties := newObj()
+	var required []string
+	if err := addFields(t, properties, &required, used); err != nil {
+		return nil, err
+	}
+	return newObj("type", "object", "properties", properties, "required", required, "additionalProperties", false), nil
+}
+
+func addFields(t reflect.Type, properties *obj, required *[]string, used map[string]bool) error {
+	for i := range t.NumField() {
+		f := t.Field(i)
+		name, opts, _ := strings.Cut(f.Tag.Get("json"), ",")
+		if f.Anonymous && name == "" {
+			if err := addFields(f.Type, properties, required, used); err != nil {
+				return err
+			}
+			continue
+		}
+		key := t.String() + "." + name
+		used[key] = true
+		doc, ok := docs[key]
+		if !ok {
+			return fmt.Errorf("stream: schema: %s has no description", key)
+		}
+		omitEmpty := opts == "omitempty"
+		p := describe(doc)
+		if kv, ok := overrides[key]; ok {
+			for j := 0; j+1 < len(kv); j += 2 {
+				p.set(kv[j].(string), kv[j+1])
+			}
+		} else {
+			s, err := schemaOf(f.Type, omitEmpty, used)
+			if err != nil {
+				return fmt.Errorf("%s: %w", key, err)
+			}
+			for _, k := range s.keys {
+				p.set(k, s.vals[k])
+			}
+		}
+		properties.set(name, p)
+		if !omitEmpty {
+			*required = append(*required, name)
+		}
+	}
+	return nil
+}
+
+// obj is a JSON object that keeps its keys in the order they were set.
+type obj struct {
+	keys []string
+	vals map[string]any
+}
+
+func newObj(kv ...any) *obj {
+	o := &obj{vals: map[string]any{}}
+	for i := 0; i+1 < len(kv); i += 2 {
+		o.set(kv[i].(string), kv[i+1])
+	}
+	return o
+}
+
+func (o *obj) set(k string, v any) *obj {
+	if _, ok := o.vals[k]; !ok {
+		o.keys = append(o.keys, k)
+	}
+	o.vals[k] = v
+	return o
+}
+
+func (o *obj) MarshalJSON() ([]byte, error) {
+	var b bytes.Buffer
+	b.WriteByte('{')
+	for i, k := range o.keys {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		kb, err := json.Marshal(k)
+		if err != nil {
+			return nil, err
+		}
+		b.Write(kb)
+		b.WriteByte(':')
+		var vb bytes.Buffer
+		enc := json.NewEncoder(&vb)
+		enc.SetEscapeHTML(false)
+		if err := enc.Encode(o.vals[k]); err != nil {
+			return nil, err
+		}
+		b.Write(bytes.TrimSuffix(vb.Bytes(), []byte("\n")))
+	}
+	b.WriteByte('}')
+	return b.Bytes(), nil
+}
+
+func describe(doc string, kv ...any) *obj { return newObj(append([]any{"description", doc}, kv...)...) }

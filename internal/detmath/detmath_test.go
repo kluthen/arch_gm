@@ -104,7 +104,7 @@ func TestExpNearMathExp(t *testing.T) {
 
 // @test-link [[module_detmath]]
 func TestExpFixedBits(t *testing.T) {
-	// The bits of the portable exp on go1.27.4. They are the same on every
+	// The bits of the portable exp on go1.27.5. They are the same on every
 	// x86-64 processor; a change here is a change of every model's results.
 	cases := []struct {
 		x    float64

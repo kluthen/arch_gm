@@ -20,7 +20,7 @@ line.
 |---|---|---|
 | 1 | Parse | the YAML subset ([scenario-format.md](scenario-format.md) §1); `format` and `version` known |
 | 2 | Schema | every field known and typed; required fields present; values in range; every `kind` and `model` in the engine's registries |
-| 3 | References and semantics | ids unique and well-formed; every reference resolves (box sizes and their `for`, line ends, journey steps, event targets, availability entries); `start < end`, span ≤ 366 days; instants in `[start, end)` (`on` may equal `end`); `window.from ≤ window.to`; `timeout ≥ 4 × apdex_t`; `rise_time ≥ fall_time`; the currency has two decimals; each box's size is in its availability list when `resize` is available; at least one objective; the v0.1 topology rule ([scenario-format.md](scenario-format.md) §6) |
+| 3 | References and semantics | ids unique and well-formed; every reference resolves (box sizes and their `for`, line ends, journey steps, event targets, availability entries); `start < end`, span ≤ 366 days; instants in `[start, end)` (`on` may equal `end`); `window.from ≤ window.to`; `timeout ≥ 4 × apdex_t`; `rise_time ≥ fall_time`; each box's `base_mem_mb` at most the `ram_mb` of its size and of every size in its availability list (D99); a crash's `recover_after` given when its `recovery` is `auto`, and only then (D101); each segment's `market_size`, when given, at least its `initial_customers` (D102); the currency has two decimals; each box's size is in its availability list when `resize` is available; at least one objective; the v0.1 topology rule ([scenario-format.md](scenario-format.md) §6) |
 | 4 | Idle and healthy runs | two full deterministic runs with no player action, each to the end or to a loss, without an engine error (NaN, infinity, invariant breach): the **idle run**, with every event, and the **healthy run**, with no event at all |
 | 5 | Events fire | in the idle run, every event's tick is before the game ended, and the event fired with effect (a crash found its target up) |
 | 6 | Felt or unnoticed | for each event, an ablation run: the idle run without that event; the two runs are compared (§2) against the event's `expect` |
@@ -49,6 +49,13 @@ The comparison is made up to the earlier of the two runs' ends.
 
 - Human-readable text by default; `--json` gives the same content as a
   JSON document (schema committed under `schema/`).
+- **The JSON keeps full precision; the text rounds** (D116): the text
+  form and every warning's and finding's message print a measure
+  rounded half away from zero, four decimals for a fraction of one,
+  three for seconds, one for months and customer-minutes; a nonzero
+  measure that rounds to zero prints as `< 0.0001` (its smallest step),
+  or `> -0.0001` below zero (D142).
+  Warnings and verdicts compare the full values.
 - On success: the idle run's summary (outcome, reason, end cash, the
   lowest balance and when it was reached, customers, bad
   customer-minutes); the **runway at zero customers** (the starting cash

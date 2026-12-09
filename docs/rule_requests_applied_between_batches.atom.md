@@ -1,12 +1,13 @@
 ---
 id: rule_requests_applied_between_batches
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 version: 0.1
 priority: 2
 human_name: Requests are applied between batches
-dependents: []
+dependents:
+  - [[module_live_driver]]
 tags: [v0.1, live-play, actions]
 parents:
   - [[req_live_play]]

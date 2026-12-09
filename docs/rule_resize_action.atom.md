@@ -1,12 +1,13 @@
 ---
 id: rule_resize_action
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 human_name: Action: resize a box
 parents:
   - [[req_simplest_catalogue]]
-dependents: []
+dependents:
+  - [[module_availability]]
 version: 0.1
 priority: 2
 tags: [v0.1, catalogue, actions]

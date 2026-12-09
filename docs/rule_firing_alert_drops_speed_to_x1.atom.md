@@ -1,6 +1,6 @@
 ---
 id: rule_firing_alert_drops_speed_to_x1
-status: DRAFT
+status: STABLE
 priority: 2
 human_name: A firing alert drops the speed to x1
 tags: [v0.1, alerting, speed]
@@ -8,7 +8,8 @@ parents:
   - [[req_alert_rules]]
 type: RULE
 version: 0.1
-dependents: []
+dependents:
+  - [[module_live_driver]]
 layer: BUSINESS
 ---
 

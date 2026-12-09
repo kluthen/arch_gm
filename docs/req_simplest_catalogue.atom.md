@@ -1,7 +1,9 @@
 ---
 id: req_simplest_catalogue
-status: DRAFT
+status: STABLE
 dependents:
+  - [[api_registry_entry_interfaces]]
+  - [[module_content]]
   - [[rule_crash_event]]
   - [[rule_event_declares_felt_or_unnoticed]]
   - [[rule_event_timing_fixed_or_windowed]]

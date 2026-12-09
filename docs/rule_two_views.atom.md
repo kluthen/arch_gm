@@ -1,9 +1,12 @@
 ---
 id: rule_two_views
-status: DRAFT
+status: STABLE
 parents:
   - [[req_visibility_and_availability]]
-dependents: []
+dependents:
+  - [[entity_state_document]]
+  - [[module_view]]
+  - [[specification_observable_names]]
 layer: BUSINESS
 priority: 2
 type: RULE

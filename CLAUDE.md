@@ -35,11 +35,16 @@ and after any dependency change.
   the build plan and the decisions are.
 - Build and test through `make` on the host: `make check-env`, `build`,
   `test`, `lint`, `generate`. Every target runs `check-env` first.
-- `.devcontainer/` describes the one toolchain (Go 1.27.4, linux/amd64,
+- `.devcontainer/` describes the one toolchain (Go 1.27.5, linux/amd64,
   `GOAMD64=v1`); `make check-env` holds the host to it, where
   `GOTOOLCHAIN=auto` fetches the toolchain named in `go.mod`. Claude Code
   runs on the host, never inside the container. Moving the Go version
   moves `go.mod`'s `toolchain` line and every Dockerfile's `FROM golang`
   line in one change.
 - Generated files are never edited by hand: change their source and run
-  `make generate`. The generated files: none yet.
+  `make generate`. The generated files: `schema/api-v1.schema.json`,
+  `schema/scenario-v1.schema.json`, `schema/save-v1.schema.json`,
+  `schema/stream-v1.schema.json`, `schema/validation-report-v1.schema.json`,
+  `.claude/skills/scenario-catalog/catalog.md` (the game master's
+  catalogue), `.claude/skills/player-cli/reference.md` (the player
+  reference).

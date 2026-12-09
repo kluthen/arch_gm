@@ -1,13 +1,15 @@
 ---
 id: rule_segment_traits_are_models
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.1
 human_name: A segment is a kind plus one model per trait
 tags: [v0.1, scenario-format, registries, customer-model]
 parents:
   - [[req_scenario_contract]]
-dependents: []
+dependents:
+  - [[api_registry_entry_interfaces]]
+  - [[module_customer_segment]]
 type: RULE
 priority: 2
 ---

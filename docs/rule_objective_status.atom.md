@@ -1,6 +1,6 @@
 ---
 id: rule_objective_status
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.1
 human_name: Objective status

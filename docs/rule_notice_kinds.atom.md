@@ -3,7 +3,8 @@ id: rule_notice_kinds
 status: DRAFT
 parents:
   - [[req_visibility_and_availability]]
-dependents: []
+dependents:
+  - [[entity_notice]]
 type: RULE
 version: 0.1
 layer: BUSINESS

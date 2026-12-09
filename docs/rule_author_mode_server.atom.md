@@ -1,13 +1,14 @@
 ---
 id: rule_author_mode_server
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.1
 priority: 2
 tags: [v0.1, access, http]
 parents:
   - [[req_access_model]]
-dependents: []
+dependents:
+  - [[api_http_server]]
 type: RULE
 human_name: Author mode of the server
 ---

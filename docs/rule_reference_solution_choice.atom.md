@@ -1,6 +1,6 @@
 ---
 id: rule_reference_solution_choice
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 priority: 2
 tags: [v0.1, playtest]
@@ -9,7 +9,8 @@ version: 0.1
 human_name: How the reference solution is chosen
 parents:
   - [[req_playtest]]
-dependents: []
+dependents:
+  - [[entity_playtest_summary]]
 ---
 
 # How the reference solution is chosen

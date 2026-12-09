@@ -1,6 +1,6 @@
 ---
 id: rule_scenario_schema_generated
-status: DRAFT
+status: STABLE
 dependents: []
 type: RULE
 layer: BUSINESS

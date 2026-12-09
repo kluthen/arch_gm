@@ -1,13 +1,14 @@
 ---
 id: rule_slow_machine_never_catches_up
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.1
 human_name: A slow machine never catches up in a burst
 tags: [v0.1, live-play, speed]
 parents:
   - [[req_live_play]]
-dependents: []
+dependents:
+  - [[module_live_driver]]
 type: RULE
 priority: 2
 ---

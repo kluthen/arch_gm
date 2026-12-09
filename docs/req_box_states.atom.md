@@ -1,6 +1,6 @@
 ---
 id: req_box_states
-status: DRAFT
+status: STABLE
 version: 0.1
 human_name: Box states
 parents:
@@ -9,6 +9,8 @@ type: REQUIREMENT
 priority: 1
 tags: [v0.1, box-states]
 dependents:
+  - [[api_entry_state_access]]
+  - [[module_simulation]]
   - [[rule_player_action_replaces_pending_recovery]]
 layer: BUSINESS
 ---

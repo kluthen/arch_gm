@@ -1,7 +1,8 @@
 ---
 id: rule_event_declares_felt_or_unnoticed
-status: DRAFT
-dependents: []
+status: STABLE
+dependents:
+  - [[module_validate]]
 type: RULE
 version: 0.1
 tags: [v0.1, catalogue, events, validator]

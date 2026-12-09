@@ -1,28 +1,13 @@
 # Open questions
 
 Only questions still open. New numbers come from `doc-ids next spec O`.
-A resolved question moves to [decisions.md](decisions.md). Concept-note
+A resolved question moves to [decisions.md](decisions.md). Archived, with
+their IDs kept: O1 and O2 (closed in v0.1) in
+[archive/v0.1/open-questions-O1-O2.md](archive/v0.1/open-questions-O1-O2.md). Closed on
+branch `v0.2-prep` before the merge: O4 (by D86) and O8 (by D85). Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
 
-- ~~**O1 (2026-12-07) — personas: who comes first, and in what context.**~~
-  **Settled 2026-12-08:** students first, CS teachers second, players
-  at large third; no grading (personas.md §1).
-  Proposed: U1 the Learner primary, U2 the Teacher-Author and U3 the
-  Curious Player secondary; U1 on a laptop, alone or in a class, 30–90
-  minutes. Needed settled before v0.2's UI design (ux Q2). For the owner.
-- ~~**O2 (2026-12-07) — arm64 in CI: native runner or QEMU.**~~
-  **Settled 2026-12-08 (D65):** QEMU on the amd64 runner by default, a
-  native runner when the repository variable `ARM64_RUNNER` names one.
-  Moot since D74: arm64 is not a supported platform, and nothing runs on
-  it.
-- ~~**O4 (2026-12-07, reworded 2026-12-08) — how the UI tells the player an
-  alert is firing.**~~ **Settled 2026-12-08 (D86):** on screen
-  everywhere, without colour alone, one action to acknowledge; no sound. (concept notes Q7, ux Q5.) The lifecycle is settled
-  (D43): firing drops the speed to x1, an unacknowledged alert holds it,
-  an acknowledged one stays quiet until it resolves. For the playtester
-  the blocking wait returns. What the v0.2 UI shows or plays is open.
-  Needed for v0.2.
 - **O5 (2026-12-07, updated 2026-12-08) — calibration of the v0.1
   customer defaults.** The defaults (fall 1 h, rise 72 h, threshold 0.7,
   3% base monthly churn, 30% per active day at zero satisfaction, 5% of
@@ -41,18 +26,10 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   handed to students as files, do they need a game-only distribution (as
   db_audit_gm's `main`), a sealed event block, or only the website? At
   the latest for v1.0.
-- ~~**O8 (2026-12-08) — does closing the UI leave the game?**~~
-  **Settled 2026-12-08 (D85):** through a lease; the server leaves a
-  UI-joined game 30 s after its last lease-holding stream closed. v0.1 has no
-  inactivity timeout: a joined game runs until its player leaves
-  explicitly (D41), so an agent's thinking time never stops the clock. A
-  person who closes the browser tab without leaving would leave the game
-  running to its end. Options: the UI sends `leave` when it closes (best
-  effort), the server leaves a game whose last stream subscriber has gone
-  for a while (for UI-joined games only), or nothing. Needed for v0.2.
-
-- **O11 (2026-12-08) — v0.1 points the v0.2 UI relies on.** For the v0.1
-  wave driver; none blocks v0.1. (a) Does a reconnecting stream resume
+- **O11 (2026-12-08, updated 2026-12-09) — v0.1 points the v0.2 UI
+  relies on.** v0.1 shipped (2026-12-09) without this being answered
+  point by point; the answers are read from its code at v0.2's gate G5
+  (wave 1's preflight), which closes this question. (a) Does a reconnecting stream resume
   from `Last-Event-ID`, or start afresh at `seq` 1 (MS §14.6 says the
   first, §14.7 "seq from 1, per stream" suggests the second)? The UI
   re-syncs from the journals either way (ui.md §3.8). (b) Does the player
@@ -83,3 +60,29 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   serves no UI in v0.2 (D87). A read-only UI there would let the owner
   watch the playtester play; it must then offer nothing that changes a
   game. Owner, any later version.
+- **O18 (2026-12-09) — the playtest launcher's cost record has no home
+  in v0.2.** D168 (accepted at v0.1's G6, D171) moved "the launcher
+  records the session's cost" to v0.2, and v0.1's release notes list it
+  as a v0.2 item, but the v0.2 master spec, written before D168, scopes
+  v0.2 to the UI (D84) and no build-plan chunk delivers it. Proposed:
+  a small chunk of its own in v0.2's wave 1 (the launcher and its
+  summary, nothing in the UI), stated first in the v0.2 master spec;
+  the alternative is to move it to a later version and say so in the
+  release notes. Owner (or spec-writer under the delegation), before
+  wave 1's dispatch.
+- **O19 (2026-12-09) — v0.2's "all additive" against what v0.1
+  shipped.** MS v0.2 §8 opens "All additive: no existing field or
+  endpoint changes meaning", but read against the released v0.1 (the
+  documentalist's merge report, 2026-12-09) four of its item-8 shapes
+  change a v0.1 behaviour: journal `since` becomes exclusive (v0.1:
+  at or after); a bad run-until instant is refused `invalid_speed`
+  (v0.1: `invalid_params`, path `until`); the speed reason `alert`
+  becomes `alert_fired`; a notice's sentence `text` becomes `message`
+  and its `fields` an object (v0.1: an array of `{name, value}`). Each
+  either becomes additive (keep v0.1's name or meaning, add the new
+  one beside it) or is accepted as a change, which bumps
+  `contract_arch_gm` to 0.2.0 with the owner's confirmation. Proposed:
+  additive throughout (keep `text`, `alert`, `invalid_params`; add `n`
+  and leave `since` inclusive, the UI dropping repeats by `n`; give
+  `fields` as v0.1 does), so `api` stays 1 and the contract only grows.
+  Spec-writer, with G5, before chunks 3 and 4.

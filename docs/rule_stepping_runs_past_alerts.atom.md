@@ -1,12 +1,14 @@
 ---
 id: rule_stepping_runs_past_alerts
-status: DRAFT
+status: STABLE
 human_name: Stepping runs past a firing alert
 tags: [v0.1, api, author, alerting]
 parents:
   - [[req_author_path]]
 version: 0.1
-dependents: []
+dependents:
+  - [[api_author_commands]]
+  - [[specification_author_stop_conditions]]
 type: RULE
 layer: BUSINESS
 priority: 2

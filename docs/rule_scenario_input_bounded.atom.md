@@ -1,6 +1,6 @@
 ---
 id: rule_scenario_input_bounded
-status: DRAFT
+status: STABLE
 priority: 2
 tags: [v0.1, scenario-format, loader, guards]
 parents:

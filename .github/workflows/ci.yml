@@ -1,7 +1,6 @@
 # Every push and pull request (MS §17.2). Every job runs through make, so
 # make check-env holds it to the pinned toolchain and target. No job is
 # gated on wall-clock speed. Actions are pinned by commit.
-# @spec-link [[specification_ci_jobs]]
 name: ci
 
 on:

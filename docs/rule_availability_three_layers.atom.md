@@ -1,9 +1,11 @@
 ---
 id: rule_availability_three_layers
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.1
-dependents: []
+dependents:
+  - [[entity_actions_listing]]
+  - [[module_availability]]
 type: RULE
 priority: 2
 human_name: Available actions: engine, scenario, game state

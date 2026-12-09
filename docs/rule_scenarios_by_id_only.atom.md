@@ -1,9 +1,10 @@
 ---
 id: rule_scenarios_by_id_only
-status: DRAFT
+status: STABLE
 priority: 2
 human_name: Players name scenarios by id, never by path
-dependents: []
+dependents:
+  - [[api_http_server]]
 layer: BUSINESS
 version: 0.1
 tags: [v0.1, api, http, guards]

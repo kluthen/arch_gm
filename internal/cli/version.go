@@ -6,12 +6,8 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-)
 
-// The versions archgm version prints.
-const (
-	EngineVersion = "0.1.0"
-	APIVersion    = "1"
+	"github.com/kluthen/arch_gm/internal/version"
 )
 
 var versionCommand = command{
@@ -32,6 +28,6 @@ func runVersion(c command, args []string, e *env) int {
 		fs.Usage()
 		return exitUsage
 	}
-	fmt.Fprintf(e.stdout, "engine %s\napi %s\n", EngineVersion, APIVersion)
+	fmt.Fprintf(e.stdout, "engine %s\napi %s\n", version.EngineVersion, version.APIVersion)
 	return exitOK
 }

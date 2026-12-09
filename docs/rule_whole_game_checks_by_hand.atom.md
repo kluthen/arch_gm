@@ -1,6 +1,6 @@
 ---
 id: rule_whole_game_checks_by_hand
-status: DRAFT
+status: STABLE
 priority: 2
 human_name: Whole-game checks run by hand
 tags: [v0.1, quality]
@@ -21,7 +21,7 @@ Whole games are checked thoroughly but deliberately, not on every push.
 The whole-game checks run: archgm validate on every scenario; archgm replay --verify on every reference solution and playtest game; the whole-game golden set; loader fuzzing for a fixed time; archgm bench; the game image builds from the Dockerfile, starts with one command, and serves a game joined, played and left through the client against it, its save then on the volume and reloaded by a new container. They run by hand: every few milestones as the owner decides, once for each version's acceptance, and after a model change (which also re-records the reference solutions).
 
 ## TECHNICAL INTERFACE
-make whole-game; .github/workflows/whole-game.yml (manual).
+archgm validate; archgm replay --verify; archgm bench; the whole-game golden set; the game image.
 
 ## EXPECTATION
-make whole-game runs every step and reports each one's outcome.
+A whole-game check run covers every step above and reports each one's outcome.

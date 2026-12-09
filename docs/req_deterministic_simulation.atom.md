@@ -1,6 +1,6 @@
 ---
 id: req_deterministic_simulation
-status: DRAFT
+status: STABLE
 type: REQUIREMENT
 priority: 1
 human_name: Deterministic, replayable games
@@ -8,6 +8,7 @@ tags: [v0.1, determinism]
 parents: []
 dependents:
   - [[module_detmath]]
+  - [[module_simulation]]
   - [[req_save_and_replay]]
   - [[rule_action_stamped_with_current_tick]]
   - [[rule_daily_state_checkpoints]]
@@ -19,7 +20,7 @@ dependents:
   - [[rule_tick_is_one_game_second]]
   - [[rule_tick_processing_order]]
   - [[specification_determinism_rules_test]]
-  - [[specification_toolchain_pins]]
+  - [[specification_state_encoding]]
 layer: BUSINESS
 version: 0.1
 ---
@@ -39,7 +40,7 @@ A game is fair and can be understood afterwards: given a scenario and the player
 - The same rules cover what a client is shown (views, the actions listing, the stream), so a player view comes out the same on every run.
 
 ## TECHNICAL INTERFACE
-make check-env and a build constraint refuse any other toolchain, target or level; a source test refuses math/rand, unsafe and math.Exp in the packages that compute game state or what a client is shown, and goroutines and wall-clock reads in the simulation packages; golden replays and replay with checkpoint verification check the result end to end.
+A build constraint refuses any other target or level; a source test refuses math/rand, unsafe and math.Exp in the packages that compute game state or what a client is shown, and goroutines and wall-clock reads in the simulation packages; golden replays and replay with checkpoint verification check the result end to end.
 
 ## EXPECTATION
 - The same run twice in one process ends on the same state hash.

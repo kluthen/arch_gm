@@ -1,10 +1,12 @@
 ---
 id: rule_step_is_the_only_way_time_moves
-status: DRAFT
+status: STABLE
 version: 0.1
 human_name: Stepping is the only way game time moves
 tags: [v0.1, api, session, determinism]
-dependents: []
+dependents:
+  - [[api_session]]
+  - [[module_alert_engine]]
 type: RULE
 layer: BUSINESS
 priority: 2

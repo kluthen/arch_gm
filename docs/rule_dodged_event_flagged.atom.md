@@ -1,13 +1,14 @@
 ---
 id: rule_dodged_event_flagged
-status: DRAFT
+status: STABLE
 human_name: A dodged event is flagged
 tags: [v0.1, playtest]
 layer: BUSINESS
 priority: 2
 parents:
   - [[req_playtest]]
-dependents: []
+dependents:
+  - [[entity_playtest_summary]]
 type: RULE
 version: 0.1
 ---

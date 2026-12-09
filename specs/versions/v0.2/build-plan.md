@@ -1,6 +1,12 @@
 # v0.2 — Build plan
 
-Status: v4 (2026-12-08): the owner's ruling that v0.2 starts only once
+Status: v5 (2026-12-09): G4 cleared, v0.1 released and merged into
+`main` (2e881f8, tag `v0.1`); `v0.2-prep` brought up to date with that
+`main`; G5 and O11 reworded for a released v0.1; the launcher's cost
+record (spec D168) found with no chunk, open as spec O18; four MS §8
+item-8 shapes found to change a v0.1 behaviour, open as spec O19
+(G5). v4
+(2026-12-08): the owner's ruling that v0.2 starts only once
 v0.1 is concluded, in G4, and the design calls approved, in G6 (spec
 D132); notices worded by the UI from their fields and the create-game
 codes, in G5 and chunks 3, 4 and 12 (spec D133). v3: the second
@@ -23,10 +29,11 @@ machine).
 ## Read first
 
 - **v0.2 starts only once v0.1 is concluded** (G4, the owner's ruling
-  of 2026-12-08, spec D132): its first wave is cut from `main` once
-  v0.1's release gate has passed and its release branch has merged.
-  Nothing here may start earlier, and no chunk edits
-  `specs/versions/v0.1/`.
+  of 2026-12-08, spec D132), which it was on 2026-12-09: v0.1 released,
+  its release branch merged into `main` (2e881f8, tag `v0.1`). Its first
+  wave is cut from `main` once `v0.2-prep` (this plan, the v0.2 spec and
+  the design set, brought up to date with that `main`) has merged into
+  it. No chunk edits `specs/versions/v0.1/` or `specs/archive/`.
 - **The v0.1 master spec stays authoritative** for the engine, the
   models, the API, the saves and the agents; v0.2 changes none of their
   rules. v0.2's server additions are all additive (MS §8): the API stays
@@ -67,8 +74,8 @@ machine).
 | G1 | **This plan's review and approval.** An independent `reviewer` pass over the plan against the master spec and the design set; spec-writer applies what it finds; the plan is then approved under the owner's delegation of v0.2's preparation, recorded in `decisions.md`. | reviewer, spec-writer | wave 1 | done (2026-12-08, spec D106) |
 | G2 | **Intent ingestion.** `documentalist` ingested the v0.2 master spec and access model (a7d8f43, 43 atoms) and refined it over D104 and D105 (a7c75d1). **Open:** three wording points of spec D107 (the journals' re-read from the tick before, ledger `description`, `path` on every body refusal) for `rule_journals_resume_exactly`, `rule_ui_rereads_journals_on_connect` and `rule_api_errors_have_stable_codes`, at wave 1's preflight at the latest. | documentalist | wave 1 | done (2026-12-08, a7d8f43, a7c75d1) but for D107's wording |
 | G3 | **Dependency preflight** of the UI stack (skill `dependency-check`). Done on 2026-12-08 (versions below); **re-run when wave 1 starts**, since the build is months away: every pin below, the Node 26 patch and the node image digest first. | security-advisor | chunk 1 | preflight done (2026-12-08, spec D95); re-check open |
-| G4 | **v0.1's release gate passed and merged into `main`.** v0.2's first wave branch is cut from that `main`. The owner's ruling (2026-12-08, spec D132): "when v0.1 is concluded, only then will v0.2 start". | the v0.1 wave driver, owner | wave 1 | open |
-| G5 | **v0.1's shipped code read against MS §5 and §8**: does the stream resume from `Last-Event-ID`; does the player view carry the recurring expense lines and the overdraft; does `history` serve the business observables; what does the games listing give; do notices reach the stream and the journal with their `fields`, and which codes does creating a game answer (MS §8 item 8). Done by `codebase-explorer` at wave 1's preflight; spec-writer then trims chunks 3 and 4 to what is missing and fixes every **Files** line that names a v0.1 path the code does not have. | wave driver, spec-writer | chunks 3 and 4, every chunk's **Files** | open |
+| G4 | **v0.1's release gate passed and merged into `main`.** v0.2's first wave branch is cut from that `main`. The owner's ruling (2026-12-08, spec D132): "when v0.1 is concluded, only then will v0.2 start". | the v0.1 wave driver, owner | wave 1 | done (2026-12-09: v0.1's release merged into `main` at 2e881f8, tag `v0.1`; `v0.2-prep` merged with it the same day, and merges into `main` before wave 1 is cut) |
+| G5 | **v0.1's shipped code read against MS §5 and §8** (closes spec O11, and settles spec O19 before chunks 3 and 4; the documentalist's merge report of 2026-12-09 already lists what v0.1 ships of item 8 and what is missing): does the stream resume from `Last-Event-ID`; does the player view carry the recurring expense lines and the overdraft; does `history` serve the business observables; what does the games listing give; do notices reach the stream and the journal with their `fields`, and which codes does creating a game answer (MS §8 item 8). Done by `codebase-explorer` at wave 1's preflight; spec-writer then trims chunks 3 and 4 to what is missing and fixes every **Files** line that names a v0.1 path the code does not have. | wave driver, spec-writer | chunks 3 and 4, every chunk's **Files** | open |
 | G6 | **The design set validated** by ux-critic (ALIGNED) and frozen for v0.2 (`ui_ux/versions/v0.2/` once the owner approves it, or the root tier documents at the validated commit, which this plan's header then names). The owner approved the design calls on 2026-12-08 (spec D132), after reviewing the specimens; the freeze is ux-writer's. | ux-writer, ux-critic | waves 2–4 | open |
 | G7 | **Host prerequisites on the reference machine** (`armenelos`): Node 26 (the pinned patch) and npm 12.2.3 on the host (the owner's host-wide change, review.md §4), Playwright's Chromium and Firefox at the pinned version (`npx playwright install chromium firefox`, no root), and the system libraries `npx playwright install-deps --dry-run chromium firefox` lists, installed by the owner if any are missing. | owner | chunk 1 (Node), chunk 8 (browsers) | open |
 | G8 | **Dependency post-change check** after wave 1, which creates `web/package-lock.json` and the Node pins (skill `dependency-check`, post-change): the resolved tree against G3's pins, the lockfile diff listed, the built bundle shipping only Vue, `.tech` brought up to date (the lockfile, Node as a platform, the node image, `actions/setup-node`), and the owner's answer on watching the Playwright browsers recorded. Any later dependency change gets its own preflight and post-change check. | security-advisor | wave 1's merge into `main` | open |
@@ -134,7 +141,7 @@ in wave 2 only chunk 10 does, and it depends on 8.
 - **κ = 1** (the model's default; the owner has not set one).
 - **Branches and worktrees:** waves are `v0.2-w<n>` in
   `/home/bastien/work/arch_gm-wt/v0.2-w<n>`, cut from `main` (wave 1
-  only once G4 has cleared); chunks are `v0.2-c<id>-<slug>` in
+  once `v0.2-prep` has merged into it; G4 has cleared); chunks are `v0.2-c<id>-<slug>` in
   `/home/bastien/work/arch_gm-wt/v0.2-c<id>-<slug>`; the release gate is
   `v0.2-rg`. Never the main checkout. The owner commits and pushes
   `main` (G9).

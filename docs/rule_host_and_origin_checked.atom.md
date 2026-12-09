@@ -1,6 +1,6 @@
 ---
 id: rule_host_and_origin_checked
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.1
 human_name: Host and Origin are checked
@@ -9,7 +9,9 @@ layer: BUSINESS
 priority: 2
 parents:
   - [[req_http_api]]
-dependents: []
+dependents:
+  - [[api_http_server]]
+  - [[specification_game_image]]
 ---
 
 # Host and Origin are checked

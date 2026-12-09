@@ -1,6 +1,6 @@
 ---
 id: rule_server_loopback_by_default
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.1
 priority: 2
@@ -9,7 +9,9 @@ tags: [v0.1, api, http, guards]
 parents:
   - [[req_http_api]]
 layer: BUSINESS
-dependents: []
+dependents:
+  - [[api_http_server]]
+  - [[specification_game_image]]
 ---
 
 # The server binds to loopback by default

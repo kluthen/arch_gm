@@ -1,0 +1,43 @@
+{
+  "outcome": "won",
+  "reason": "end",
+  "failures": [],
+  "end": "2027-03-22T00:00:00Z",
+  "cash": "969.00",
+  "lowest_balance": "600.00",
+  "unbilled": "27.10",
+  "objectives": [
+    {
+      "index": 0,
+      "kind": "survive",
+      "status": "met"
+    },
+    {
+      "index": 1,
+      "kind": "customer_count",
+      "status": "met"
+    }
+  ],
+  "segments": [
+    {
+      "id": "practices",
+      "customers_start": 10,
+      "customers_end": 13,
+      "won": 3,
+      "lost_unhappy": 0,
+      "lost_other": 0,
+      "not_won": 0.2,
+      "mrr_start": "390.00",
+      "mrr_end": "507.00"
+    }
+  ],
+  "omniscient": {
+    "segments": [
+      {
+        "id": "practices",
+        "satisfaction": 0.994299036797296,
+        "bad_service_customer_minutes": 19.800000000000026
+      }
+    ]
+  }
+}

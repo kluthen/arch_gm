@@ -9,7 +9,8 @@ layer: BUSINESS
 human_name: The end-of-game result
 parents:
   - [[req_winning_and_losing]]
-dependents: []
+dependents:
+  - [[entity_state_document]]
 ---
 
 # The end-of-game result

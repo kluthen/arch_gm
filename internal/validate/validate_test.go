@@ -1,0 +1,366 @@
+package validate
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"math"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/kluthen/arch_gm/internal/content"
+	"github.com/kluthen/arch_gm/internal/money"
+	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim"
+)
+
+const (
+	validDir   = "../../testdata/scenarios/valid"
+	invalidDir = "../../testdata/scenarios/invalid"
+	// fewDays is the first scenario cut to three days: a night crash
+	// declared unnoticed, a day crash, manual, declared felt.
+	fewDays = validDir + "/few-days/scenario.yaml"
+)
+
+func entries(t testing.TB) *registry.Set {
+	t.Helper()
+	reg := registry.NewSet()
+	if err := content.Register(reg); err != nil {
+		t.Fatal(err)
+	}
+	return reg
+}
+
+func readFile(t testing.TB, path string) []byte {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+// edited validates the few-days fixture with each old text replaced by its
+// new one, each found exactly once.
+func edited(t testing.TB, pairs ...string) *Outcome {
+	t.Helper()
+	data := readFile(t, fewDays)
+	for i := 0; i < len(pairs); i += 2 {
+		if bytes.Count(data, []byte(pairs[i])) != 1 {
+			t.Fatalf("%q is not in the fixture exactly once", pairs[i])
+		}
+		data = bytes.Replace(data, []byte(pairs[i]), []byte(pairs[i+1]), 1)
+	}
+	reg := entries(t)
+	s, err := scenario.Load(reg, data, scenario.Input{})
+	if err != nil {
+		t.Fatalf("the edited fixture does not load: %v", err)
+	}
+	o, err := Scenario(reg, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return o
+}
+
+// refused checks that o was refused at stage with exactly one finding, of
+// code at path, and returns it.
+func refused(t testing.TB, o *Outcome, stage int, code, path string) scenario.Finding {
+	t.Helper()
+	if o.Valid() || o.Stage != stage || len(o.Findings) != 1 || o.Findings[0].Code != code || o.Findings[0].Path != path {
+		t.Fatalf("stage %d, findings %v; want one at stage %d: %s at %q", o.Stage, o.Findings, stage, code, path)
+	}
+	f := o.Findings[0]
+	if f.Stage != stage || f.Line != 0 || f.Column != 0 || f.Message == "" {
+		t.Errorf("finding %+v: want stage %d, no line or column, a message", f, stage)
+	}
+	if o.Events != nil {
+		t.Errorf("a refused scenario has event measurements: %+v", o.Events)
+	}
+	return f
+}
+
+// The few-days fixture passes every stage: its night crash, declared
+// unnoticed, leaves satisfaction bit for bit, customers and cash as they
+// are; its day crash, declared felt, costs customers or 0.01 of
+// satisfaction. Each event fired with effect in the idle run, and none in
+// the healthy run.
+//
+// @test-link [[req_validator]]
+// @test-link [[rule_felt_or_unnoticed_by_ablation]]
+// @test-link [[rule_event_declares_felt_or_unnoticed]]
+// @test-link [[module_validate]]
+func TestFewDaysIsValid(t *testing.T) {
+	o, err := File(entries(t), fewDays)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !o.Valid() || o.Stage != StageDeterminism || o.Findings != nil {
+		t.Fatalf("stage %d, findings %v; want valid", o.Stage, o.Findings)
+	}
+	if len(o.Hash) != 64 {
+		t.Errorf("scenario hash %q", o.Hash)
+	}
+	night, day := o.Events[0], o.Events[1]
+	if night.Measured != Unnoticed || night.MaxSatisfactionDifference != 0 || night.CustomersLost != 0 {
+		t.Errorf("night crash: %+v; want unnoticed, nothing lost", night)
+	}
+	if day.Measured != Felt || (day.MaxSatisfactionDifference < 0.01 && day.CustomersLost == 0) {
+		t.Errorf("day crash: %+v; want felt", day)
+	}
+	for i, e := range o.Idle.Events {
+		if e.Outcome != sim.EventFiredWithEffect {
+			t.Errorf("idle run, event %d: %s", i, e.Outcome)
+		}
+	}
+	for i, e := range o.Healthy.Events {
+		if e.Outcome != sim.EventLeftOut {
+			t.Errorf("healthy run, event %d: %s", i, e.Outcome)
+		}
+	}
+	if o.Idle.End != 3*86400 || o.Healthy.End != 3*86400 {
+		t.Errorf("ends %d and %d; want both at the scenario's end", o.Idle.End, o.Healthy.End)
+	}
+}
+
+// An event whose measured effect contradicts its declaration is refused,
+// either way; a barely-felt one is refused as ambiguous, its message naming
+// its instant (MS §12.2: "the crash at 08:58 is barely felt").
+//
+// @test-link [[rule_felt_or_unnoticed_by_ablation]]
+// @test-link [[rule_event_declares_felt_or_unnoticed]]
+// @test-link [[module_validate]]
+func TestFeltOrUnnoticed(t *testing.T) {
+	t.Run("night crash declared felt", func(t *testing.T) {
+		o := edited(t, "recover_after: \"25m\"}\n    expect: unnoticed", "recover_after: \"25m\"}\n    expect: felt")
+		refused(t, o, StageFelt, CodeFeltUnnoticed, "events[0]")
+	})
+	t.Run("day crash declared unnoticed", func(t *testing.T) {
+		o := edited(t, "{recovery: manual}\n    expect: felt", "{recovery: manual}\n    expect: unnoticed")
+		refused(t, o, StageFelt, CodeUnnoticedFelt, "events[1]")
+	})
+	t.Run("barely felt", func(t *testing.T) {
+		// A one-minute crash at 08:58 local, when a third of the
+		// customers are active: satisfaction dips by less than 0.01, and
+		// no customer count moves. The day crash moves a day later, so
+		// that the dip shifts none of its losses.
+		o := edited(t, `2027-01-05T02:00:00Z`, `2027-01-05T07:58:00Z`, `recover_after: "25m"`, `recover_after: "1m"`,
+			`from: "2027-01-05T09:00:00Z", to: "2027-01-05T14:00:00Z"`, `from: "2027-01-06T09:00:00Z", to: "2027-01-06T14:00:00Z"`)
+		f := refused(t, o, StageFelt, CodeBarelyFelt, "events[0]")
+		for _, want := range []string{"2027-01-05T07:58:00Z", "08:58 local", "move it, or declare it unnoticed and move it out of active hours"} {
+			if !strings.Contains(f.Message, want) {
+				t.Errorf("message %q lacks %q", f.Message, want)
+			}
+		}
+	})
+}
+
+// The comparison itself: unnoticed only when satisfaction is bit for bit
+// the same and customers and cash equal at every minute; felt at a
+// satisfaction difference of 0.01 or a customer count apart; anything
+// between is barely felt.
+//
+// @test-link [[rule_felt_or_unnoticed_by_ablation]]
+func TestAblationThresholds(t *testing.T) {
+	const ticks = 3 * ticksPerMinute
+	idle := fakeRun(ticks, func(m int) (float64, int64, int64) { return 0.9, 10, 100 })
+	cases := []struct {
+		name string
+		sat  func(m int) float64
+		cust func(m int) int64
+		cash func(m int) int64
+		want Measured
+	}{
+		{"identical", nil, nil, nil, Unnoticed},
+		{"satisfaction one ulp apart", func(m int) float64 { return math.Nextafter(0.9, 1) }, nil, nil, BarelyFelt},
+		{"satisfaction just under 0.01 apart", func(m int) float64 { return 0.9 - 0.0099 }, nil, nil, BarelyFelt},
+		{"satisfaction 0.01 apart", func(m int) float64 {
+			if m == 2 {
+				return 0.9 + 0.01
+			}
+			return 0.9
+		}, nil, nil, Felt},
+		{"a customer apart at one minute", nil, func(m int) int64 {
+			if m == 1 {
+				return 9
+			}
+			return 10
+		}, nil, Felt},
+		{"cash apart only", nil, nil, func(m int) int64 { return 101 }, BarelyFelt},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			restore := newGame
+			t.Cleanup(func() { newGame = restore })
+			newGame = func(*scenario.Scenario, *registry.Set, sim.Options) (game, error) {
+				return &fakeGame{end: ticks, value: func(m int, what string) sim.Value {
+					s, n, cash := 0.9, int64(10), int64(100)
+					switch {
+					case what == "sat" && c.sat != nil:
+						s = c.sat(m)
+					case what == "cust" && c.cust != nil:
+						n = c.cust(m)
+					case what == "cash" && c.cash != nil:
+						cash = c.cash(m)
+					}
+					return sim.Value{Data: true, Float: s, Int: map[string]int64{"cust": n, "cash": cash}[what]}
+				}}, nil
+			}
+			v := &validator{s: fakeScenario(), o: &Outcome{}}
+			res, err := v.ablate(idle, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if res.Measured != c.want {
+				t.Errorf("measured %s (%+v), want %s", res.Measured, res, c.want)
+			}
+		})
+	}
+}
+
+// An error from Step is the finding engine_error, naming the run and the
+// error's tick, layer and quantity; an idle run that ends on another state
+// hash when repeated is not_deterministic.
+//
+// @test-link [[req_validator]]
+// @test-link [[module_validate]]
+func TestRunFailures(t *testing.T) {
+	reg := entries(t)
+	s, err := scenario.LoadFile(reg, fewDays)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Run("engine error", func(t *testing.T) {
+		restore := newGame
+		t.Cleanup(func() { newGame = restore })
+		newGame = func(s *scenario.Scenario, set *registry.Set, opt sim.Options) (game, error) {
+			g, err := restore(s, set, opt)
+			if err != nil || opt.Without == nil {
+				return g, err
+			}
+			return failing{g}, nil // the healthy run
+		}
+		o, err := Scenario(reg, s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f := refused(t, o, StageRuns, CodeEngineError, "")
+		if !strings.Contains(f.Message, "healthy run") || !strings.Contains(f.Message, "tick 7: layer flow, quantity") {
+			t.Errorf("message %q", f.Message)
+		}
+		if o.Idle != nil || o.Healthy != nil {
+			t.Errorf("a refused stage 4 kept its runs")
+		}
+	})
+	t.Run("not deterministic", func(t *testing.T) {
+		restore := newGame
+		t.Cleanup(func() { newGame = restore })
+		built := 0
+		newGame = func(s *scenario.Scenario, set *registry.Set, opt sim.Options) (game, error) {
+			g, err := restore(s, set, opt)
+			if err != nil || opt.Without != nil {
+				return g, err
+			}
+			if built++; built == 2 {
+				return otherHash{g}, nil // the repeat
+			}
+			return g, nil
+		}
+		o, err := Scenario(reg, s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		refused(t, o, StageDeterminism, CodeNotDeterministic, "")
+	})
+}
+
+// An event that fires without effect in the idle run is refused: a crash
+// on a box a manual crash has already taken down. One the idle run ends
+// before is refused too.
+//
+// @test-link [[req_validator]]
+// @test-link [[module_validate]]
+func TestEventsFire(t *testing.T) {
+	t.Run("without effect", func(t *testing.T) {
+		o := edited(t, "    expect: felt\n", "    expect: felt\n"+
+			"  - {id: late-crash, kind: crash, target: app, timing: {at: \"2027-01-05T17:00:00Z\"}, params: {recovery: manual}, expect: felt}\n")
+		f := refused(t, o, StageEvents, CodeEventWithout, "events[2]")
+		if !strings.Contains(f.Message, "late-crash") {
+			t.Errorf("message %q", f.Message)
+		}
+	})
+	t.Run("after the end", func(t *testing.T) {
+		// Lost at midnight on the first night: neither crash fires.
+		o := edited(t, "params: {at_least: 8}}", `params: {at_least: 11, on: "2027-01-05T00:00:00Z"}}`)
+		if o.Valid() || o.Stage != StageEvents || len(o.Findings) != 2 {
+			t.Fatalf("stage %d, findings %v; want two at stage 5", o.Stage, o.Findings)
+		}
+		for i, f := range o.Findings {
+			if f.Code != CodeEventAfterEnd || f.Path != fmt.Sprintf("events[%d]", i) || !strings.Contains(f.Message, "objective_failed:1") {
+				t.Errorf("finding %d: %+v", i, f)
+			}
+		}
+	})
+}
+
+// fakeRun is an idle run of ticks, sampled at every minute's end by f.
+func fakeRun(ticks int64, f func(m int) (float64, int64, int64)) *Run {
+	r := &Run{End: ticks, segments: 1}
+	for m := 0; int64(m)*ticksPerMinute <= ticks; m++ {
+		s, n, cash := f(m)
+		r.satisfaction = append(r.satisfaction, s)
+		r.customers = append(r.customers, n)
+		r.cash = append(r.cash, money.Amount(cash))
+	}
+	return r
+}
+
+// fakeScenario has one segment and one event, enough for an ablation.
+func fakeScenario() *scenario.Scenario {
+	return &scenario.Scenario{
+		Customers: scenario.Customers{Segments: []scenario.Segment{{ID: "seg"}}},
+		Events:    []scenario.Event{{ID: "e", Expect: expectFelt}},
+	}
+}
+
+// fakeGame is a run with no simulation behind it: each observable reads
+// value(minute, what) of the minute it is in.
+type fakeGame struct {
+	tick, end int64
+	value     func(m int, what string) sim.Value
+}
+
+var fakeNames = map[string]int{"cash": 0, "seg.satisfaction": 1, "seg.customers": 2, "journey.apdex": 3, "journey.arrivals": 4, "journey.response_time": 5}
+
+func (g *fakeGame) step(n int64) error                { g.tick = min(g.tick+n, g.end); return nil }
+func (g *fakeGame) Tick() int64                       { return g.tick }
+func (g *fakeGame) EndTick() int64                    { return g.end }
+func (g *fakeGame) Ended() bool                       { return g.tick >= g.end }
+func (g *fakeGame) Events() []sim.EventStatus         { return nil }
+func (g *fakeGame) Objectives() []sim.ObjectiveResult { return nil }
+func (g *fakeGame) Result() (sim.Result, bool)        { return sim.Result{}, g.Ended() }
+func (g *fakeGame) Hash() string                      { return "" }
+func (g *fakeGame) Lookup(name string) (int, bool) {
+	i, ok := fakeNames[name]
+	return i, ok
+}
+func (g *fakeGame) Value(i int) sim.Value {
+	return g.value(int(g.tick/ticksPerMinute), []string{"cash", "sat", "cust", "apdex", "arrivals", "response"}[i])
+}
+
+// failing is a run whose Step fails at tick 7, as on a NaN.
+type failing struct{ game }
+
+func (g failing) step(n int64) error {
+	if g.Tick()+n >= 7 {
+		return errors.New("non-finite value at tick 7: layer flow, quantity journey response time is NaN")
+	}
+	return g.game.step(n)
+}
+
+// otherHash is a run that ends on another state hash.
+type otherHash struct{ game }
+
+func (g otherHash) Hash() string { return "sha256:" + strings.Repeat("0", 64) }

@@ -1,6 +1,6 @@
 ---
 id: rule_seeded_random_streams
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.1
 tags: [v0.1, determinism, randomness]

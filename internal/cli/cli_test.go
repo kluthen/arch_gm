@@ -2,6 +2,8 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 )
@@ -18,7 +20,9 @@ func TestVersionPrintsEngineAndAPIVersions(t *testing.T) {
 	if status != 0 {
 		t.Fatalf("status = %d, want 0 (stderr %q)", status, stderr)
 	}
-	want := "engine " + EngineVersion + "\napi " + APIVersion + "\n"
+	// What archgm version printed before its constants moved to
+	// internal/version (spec D80).
+	want := "engine 0.1.0\napi 1\n"
 	if stdout != want {
 		t.Fatalf("stdout = %q, want %q", stdout, want)
 	}
@@ -64,13 +68,13 @@ func TestNoCommandPrintsUsageAndExits2(t *testing.T) {
 func TestUnknownCommandInGroupExits2(t *testing.T) {
 	saved := commands
 	t.Cleanup(func() { commands = saved })
-	commands = append(commands[:len(commands):len(commands)], command{group: "game", name: "list", summary: "test", run: func(command, []string, *env) int { return 0 }})
+	commands = append(commands[:len(commands):len(commands)], command{group: "game", name: "stub", summary: "test", run: func(command, []string, *env) int { return 0 }})
 
 	if status, _, stderr := run("game", "nope"); status != 2 || !strings.Contains(stderr, `unknown command "game nope"`) {
 		t.Fatalf("status = %d, stderr %q; want 2 naming the command", status, stderr)
 	}
-	if status, _, _ := run("game", "list"); status != 0 {
-		t.Fatalf("game list: status = %d, want 0", status)
+	if status, _, _ := run("game", "stub"); status != 0 {
+		t.Fatalf("game stub: status = %d, want 0", status)
 	}
 }
 
@@ -95,6 +99,219 @@ func TestCommandTableHasNoDuplicates(t *testing.T) {
 		seen[key] = true
 		if c.name == "" || c.summary == "" || c.run == nil {
 			t.Fatalf("command %q is incomplete", strings.TrimSpace(key))
+		}
+	}
+}
+
+// archgm schema scenario prints the committed schema: generated from the
+// binary's registries, v0.1's entries, so crash is the one event kind
+// admitted.
+//
+// @test-link [[rule_scenario_schema_generated]]
+// @test-link [[req_headless_tools]]
+func TestSchemaScenarioIsTheCommittedFile(t *testing.T) {
+	status, stdout, stderr := run("schema", "scenario")
+	if status != 0 {
+		t.Fatalf("status = %d, want 0 (stderr %q)", status, stderr)
+	}
+	committed, err := os.ReadFile("../../schema/scenario-v1.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stdout != string(committed) {
+		t.Fatalf("schema/scenario-v1.schema.json differs from archgm schema scenario: run make generate")
+	}
+	var sch struct {
+		Properties struct {
+			Events struct {
+				Items struct {
+					Properties struct {
+						Kind struct {
+							Enum []string `json:"enum"`
+						} `json:"kind"`
+					} `json:"properties"`
+				} `json:"items"`
+			} `json:"events"`
+		} `json:"properties"`
+	}
+	if err := json.Unmarshal(committed, &sch); err != nil {
+		t.Fatal(err)
+	}
+	if kinds := sch.Properties.Events.Items.Properties.Kind.Enum; len(kinds) != 1 || kinds[0] != "crash" {
+		t.Fatalf("event kinds admitted: %v, want [crash]", kinds)
+	}
+}
+
+// archgm schema save prints the committed save schema.
+//
+// @test-link [[entity_save_document]]
+func TestSchemaSaveIsTheCommittedFile(t *testing.T) {
+	status, stdout, stderr := run("schema", "save")
+	if status != 0 {
+		t.Fatalf("status = %d, want 0 (stderr %q)", status, stderr)
+	}
+	committed, err := os.ReadFile("../../schema/save-v1.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stdout != string(committed) {
+		t.Fatalf("schema/save-v1.schema.json differs from archgm schema save: run make generate")
+	}
+}
+
+// archgm schema validation-report prints the committed report schema.
+//
+// @test-link [[entity_validation_report]]
+// @test-link [[req_headless_tools]]
+func TestSchemaValidationReportIsTheCommittedFile(t *testing.T) {
+	status, stdout, stderr := run("schema", "validation-report")
+	if status != 0 {
+		t.Fatalf("status = %d, want 0 (stderr %q)", status, stderr)
+	}
+	committed, err := os.ReadFile("../../schema/validation-report-v1.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stdout != string(committed) {
+		t.Fatalf("schema/validation-report-v1.schema.json differs from archgm schema validation-report: run make generate")
+	}
+}
+
+// archgm schema stream prints the committed stream schema.
+//
+// @test-link [[specification_state_stream]]
+// @test-link [[req_state_stream]]
+func TestSchemaStreamIsTheCommittedFile(t *testing.T) {
+	status, stdout, stderr := run("schema", "stream")
+	if status != 0 {
+		t.Fatalf("status = %d, want 0 (stderr %q)", status, stderr)
+	}
+	committed, err := os.ReadFile("../../schema/stream-v1.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stdout != string(committed) {
+		t.Fatalf("schema/stream-v1.schema.json differs from archgm schema stream: run make generate")
+	}
+}
+
+// @test-link [[module_cli_commands]]
+func TestSchemaRefusesUnknownDocumentAndMissingArgument(t *testing.T) {
+	status, _, stderr := run("schema", "savegame")
+	if status != 2 || !strings.Contains(stderr, `unknown schema "savegame"; this engine knows: api, save, scenario, stream, validation-report`) {
+		t.Fatalf("status = %d, stderr %q", status, stderr)
+	}
+	status, _, stderr = run("schema")
+	if status != 2 || !strings.Contains(stderr, "usage: archgm schema <api|scenario|save|stream|validation-report>") {
+		t.Fatalf("status = %d, stderr %q", status, stderr)
+	}
+}
+
+// archgm catalog prints the committed game master's catalogue by default,
+// and the committed player reference for --audience player.
+//
+// @test-link [[req_generated_references]]
+// @test-link [[specification_generated_references_layout]]
+func TestCatalogPrintsTheCommittedReferences(t *testing.T) {
+	for _, tc := range []struct {
+		args []string
+		path string
+	}{
+		{nil, "../../.claude/skills/scenario-catalog/catalog.md"},
+		{[]string{"--audience", "player", "--format", "md"}, "../../.claude/skills/player-cli/reference.md"},
+	} {
+		status, stdout, stderr := run(append([]string{"catalog"}, tc.args...)...)
+		if status != 0 {
+			t.Fatalf("catalog %v: status = %d (stderr %q)", tc.args, status, stderr)
+		}
+		committed, err := os.ReadFile(tc.path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if stdout != string(committed) {
+			t.Errorf("%s differs from archgm catalog %v: run make generate", tc.path, tc.args)
+		}
+	}
+	if status, _, _ := run("catalog", "--audience", "author"); status != 2 {
+		t.Errorf("an unknown audience: status = %d, want 2", status)
+	}
+}
+
+// The player reference has its sections in order, the same in Markdown and
+// JSON, teaches the alert on no data, and names no event kind, trait model,
+// author or headless command, or scenario.
+//
+// @test-link [[rule_player_reference_names_no_scenario]]
+// @test-link [[specification_generated_references_layout]]
+func TestPlayerReferenceSectionsAndWhatItLeavesOut(t *testing.T) {
+	_, md, _ := run("catalog", "--audience", "player")
+	_, js, _ := run("catalog", "--audience", "player", "--format", "json")
+	var doc struct {
+		Sections []struct{ Title string } `json:"sections"`
+	}
+	if err := json.Unmarshal([]byte(js), &doc); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"Commands", "Actions", "Observables", "Alert rules", "The wait", "Notices", "The player's advice"}
+	var mdTitles, jsTitles []string
+	for _, line := range strings.Split(md, "\n") {
+		if t, ok := strings.CutPrefix(line, "## "); ok {
+			mdTitles = append(mdTitles, t)
+		}
+	}
+	for _, s := range doc.Sections {
+		jsTitles = append(jsTitles, s.Title)
+	}
+	if strings.Join(mdTitles, "|") != strings.Join(want, "|") || strings.Join(jsTitles, "|") != strings.Join(want, "|") {
+		t.Fatalf("sections: md %q, json %q, want %q", mdTitles, jsTitles, want)
+	}
+	_, advice, _ := strings.Cut(md, "## The player's advice")
+	if !strings.Contains(advice, "no data for every box") || !strings.Contains(advice, "=nodata") || !strings.Contains(advice, "lagging indicator") {
+		t.Errorf("the advice does not teach the alert on no data and the lagging indicator:\n%s", advice)
+	}
+
+	words := map[string]bool{}
+	for _, w := range strings.FieldsFunc(strings.ToLower(md), func(r rune) bool {
+		return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '_' || r == '-')
+	}) {
+		words[w] = true
+	}
+	s := registries()
+	var banned []string
+	banned = append(banned, s.EventKinds.Names()...)
+	banned = append(banned, s.TraitModels.Names()...)
+	for _, dir := range []string{"../../scenarios", "../../testdata/scenarios/valid"} {
+		entries, _ := os.ReadDir(dir)
+		for _, e := range entries {
+			if e.IsDir() {
+				banned = append(banned, e.Name())
+			}
+		}
+	}
+	for _, name := range banned {
+		if words[name] {
+			t.Errorf("the player reference names %q", name)
+		}
+	}
+	_, body, _ := strings.Cut(md, "## Commands") // past the generated line, which names catalog
+	for _, c := range commands {
+		if c.class != classPlayer && strings.Contains(body, "archgm "+c.fullName()) {
+			t.Errorf("the player reference names archgm %s", c.fullName())
+		}
+	}
+}
+
+// Under ARCHGM_PLAYER_ONLY=1 catalog is refused at either audience: the
+// playtester reads the generated reference through its skill.
+//
+// @test-link [[rule_player_only_mode]]
+// @test-link [[specification_command_classes]]
+func TestPlayerOnlyRefusesCatalogAtEitherAudience(t *testing.T) {
+	t.Setenv(PlayerOnlyEnv, "1")
+	for _, audience := range []string{"gm", "player"} {
+		status, stdout, stderr := run("catalog", "--audience", audience)
+		if status != 1 || stdout != "" || !strings.Contains(stderr, "forbidden_for_player") {
+			t.Errorf("catalog --audience %s: status %d, stdout %q, stderr %q", audience, status, stdout, stderr)
 		}
 	}
 }

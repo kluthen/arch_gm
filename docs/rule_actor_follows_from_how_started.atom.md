@@ -1,6 +1,6 @@
 ---
 id: rule_actor_follows_from_how_started
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 priority: 2
 human_name: The actor follows from how the process was started

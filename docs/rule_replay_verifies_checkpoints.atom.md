@@ -1,12 +1,14 @@
 ---
 id: rule_replay_verifies_checkpoints
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.1
 tags: [v0.1, saves, replay, determinism]
 parents:
   - [[req_save_and_replay]]
-dependents: []
+dependents:
+  - [[api_replay_command]]
+  - [[specification_session_replay]]
 type: RULE
 priority: 2
 human_name: Replay verifies checkpoints and names the first diverging day

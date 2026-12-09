@@ -1,6 +1,6 @@
 ---
 id: rule_alert_actions_are_player_actions
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 version: 0.1
@@ -9,7 +9,10 @@ human_name: Alert actions are player actions, always available
 parents:
   - [[req_alert_rules]]
 tags: [v0.1, alerting, actions]
-dependents: []
+dependents:
+  - [[api_session]]
+  - [[module_alert_engine]]
+  - [[specification_alert_conditions]]
 ---
 
 # Alert actions are player actions, always available

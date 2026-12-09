@@ -1,6 +1,11 @@
 # The game master and the playtester
 
-Status: draft v3 (2026-12-08, launcher in Go with a time limit: D63).
+Status: draft v7 (2026-12-09, the settings' one `Edit(./**)` write
+rule: D167; `--game` after a game's end: D169); v6 (2026-12-09, the sandbox outside the repository, the
+reference in the plugin's skill, no MCP server, ending after a 1st:
+D157–D159); v5 (2026-12-09, `briefing.md` written by the launcher
+from the scenario: D149); v4 (2026-12-09, a session ended early is
+inconclusive: D145); v3 (2026-12-08, launcher in Go with a time limit: D63).
 Feeds the master spec §16;
 the master spec is authoritative.
 
@@ -52,10 +57,12 @@ Skills:
   the runway at zero customers (the validator reports it). A scenario
   meant to teach cost adds a recurring expense such as a founder's
   salary, so that losing customers can actually bankrupt the company.
-- **End a scenario on or after a 1st, or place its events early:**
-  customers pay in advance, so customers lost after the last 1st cost no
-  cash within the game (the validator warns; MRR in the result still
-  shows them).
+- **End a scenario after a 1st (past 00:00 on it), or place its events
+  early:** customers pay in advance, so customers lost after the last
+  billing day cost no cash within the game (the validator warns; MRR in
+  the result still shows them). A game ending at 00:00 on a 1st does
+  not bill that 1st: its `end` is exclusive and billing runs in the tick
+  starting 00:00 (D159).
 
 The GM may read anything and use the omniscient view: it is the author.
 It never edits engine code; a scenario that needs a mechanic the catalogue
@@ -97,7 +104,9 @@ Skills:
      alert or delete its rule, set the speed again;
    - on `until_reached`: set the speed again;
    - on `timeout`: wait again, or look first;
-   - on `ended`: read the result.
+   - on `ended`: read the result, naming the game (`--game <id>`): an
+     ended game is no longer the unfinished one a command finds by
+     itself (D143, D169).
 6. Note each decision, what it saw, the game time and the speed.
 7. **Never leave mid-game.** If the session has to end before the game
    does, it says so in the report; the launcher records it too.
@@ -116,24 +125,48 @@ could not see, and anything that looked broken.
 (3 to 5 games, default 5; a time limit of 3 hours of real time by
 default; D63). The launcher is a Go command in `tools/playtest/`, built
 by `make build` beside `archgm` and not linked into it; it is the only
-Claude-Code-specific piece. It:
+Claude-Code-specific piece. A scenario id whose `scenario.yaml` is
+missing or does not load is a usage error (exit status 2), before
+anything is created. It:
 
-1. creates `.playtest/<id>-<k>/` (git-ignored) with a `sandbox/` holding
-   only `briefing.md`, and a `server/` data directory;
+1. creates `.playtest/<id>-<k>/` in the repository (git-ignored),
+   holding a `server/` data directory, a `session/` folder (what the
+   session is handed, step 3, and its output log) and `sandbox.path`;
+   and the **sandbox**, a fresh directory made under the system's
+   temporary directory (`archgm-playtest-<id>-<k>-…`), outside the
+   repository, holding only `briefing.md`; its path is printed at the
+   start and written to `sandbox.path`. Outside the repository, no
+   `CLAUDE.md`, `.claude/` skill or agent, or project memory of the
+   repository reaches the session, Claude Code finding all three from
+   its working directory (D153, D157). The launcher writes
+   `briefing.md` from `scenario.yaml` (its title as a heading, then its
+   `briefing` text as written), the text a player is shown at the start
+   (`game_started`); the scenario folder holds no briefing file, so the
+   two cannot drift (D149);
 2. starts its own server on a free loopback port, with player access
    only ([api.md](api.md) §6):
    `archgm serve --playtest <id> --max-games <n> --data .playtest/<id>-<k>/server`;
-3. starts a separate Claude Code session with the playtester definition,
-   its own settings file (`.claude/playtester.settings.json`), working in
-   `sandbox/`, with `ARCHGM_PLAYER_ONLY=1` and `ARCHGM_SERVER` set to its
-   server;
+3. starts a separate Claude Code session working in the sandbox, with
+   `ARCHGM_PLAYER_ONLY=1` and `ARCHGM_SERVER` set to its server, handed
+   everything through its command line and `session/`: the playtester
+   definition as a session agent (`session/agents.json`); its two skills
+   as a plugin (`session/plugin/`), a copy whose `player-cli/SKILL.md`
+   ends with that skill's generated reference, the session reading no
+   file outside the sandbox (D154, D157); and its own settings file
+   (`.claude/playtester.settings.json`). It loads no other setting
+   source and no MCP server, the account's claude.ai connectors
+   included (`--strict-mcp-config`, `ENABLE_CLAUDEAI_MCP_SERVERS=false`;
+   D158). Claude Code's bundled skills stay listed: nothing of the
+   scenario, no permission;
 4. ends the session if it is still running when the time limit is
    reached;
 5. when the session ends, stops the server (a normal shutdown, which
-   leaves any running game and writes its save, [api.md](api.md) §2)
-   and, as an author, reads every game's save and live log, then writes
-   into `scenarios/<id>/playtest/`: `report.md`, `games/<n>.save.json`,
-   `summary.json` and `solution.save.json`.
+   leaves any running game and writes its save, [api.md](api.md) §2),
+   takes `report.md` from the sandbox and, as an author, reads every
+   game's save and live log, then writes into
+   `scenarios/<id>/playtest/`: `report.md`, `games/<n>.save.json`,
+   `summary.json` and `solution.save.json`. The sandbox, and Claude
+   Code's own record of the session, are left in place (D157).
 
 `summary.json` is computed from the saves, not taken from the agent's
 word: per game, the outcome and result, the events that fired with or
@@ -146,9 +179,12 @@ the saves and live logs ([quality.md](quality.md) §1). From it:
   notes C35): a scenario must be solvable, not solved perfectly on the
   first try. The first game, played blind, is reported separately.
   **Not viable** when every allowed game was played to its end and
-  lost. **Inconclusive** when no game was won and the time limit cut the
-  playtest before the games ran out: a game cut short is neither won nor
-  lost, and the playtest is run again with more time.
+  lost. **Inconclusive** otherwise: no game was won and the games did
+  not run out, because the time limit cut the playtest or the session
+  ended before they did (D145). A game cut short is neither won nor
+  lost. The summary says which: a playtest cut by the limit is run again
+  with more time; one whose session ended early is read in its report
+  first.
 - **A dodged event is flagged:** one that fired without effect in a game
   after the first (the player, knowing it was coming, restarted or
   resized the box just before it).
@@ -167,8 +203,15 @@ The playtester sees what a player sees and nothing more:
   view or an author operation.
 - The settings file denies reading anything outside the sandbox
   (`scenarios/`, `testdata/`, `specs/`, `docs/`, `.archgm/`, and the
-  playtest's own `server/` directory) and allows only the `archgm game`
-  commands and file writes in the sandbox.
+  playtest's own `server/` directory by name; anything else outside by
+  allowing nothing there, under `dontAsk`) and allows only the `archgm
+  game` commands and file writes in the sandbox (`Edit(./**)`: Claude
+  Code matches every file-writing tool against `Edit` rules, none
+  against `Write`, D167).
+- **Nothing of the repository or the account reaches the session**
+  beyond what step 3 hands it: its working directory is outside the
+  repository, and it loads no other setting source and no MCP server
+  (D153, D158). Chunk 29's probe checks it (`PLAYTEST_PROBE=1`).
 - `ARCHGM_PLAYER_ONLY=1` makes `archgm` refuse the omniscient view, the
   author and headless commands, and any server but the launcher's.
 - **The limit, accepted for v0.1:** the server's data directory is on the

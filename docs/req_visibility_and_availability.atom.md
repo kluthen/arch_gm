@@ -1,6 +1,6 @@
 ---
 id: req_visibility_and_availability
-status: DRAFT
+status: STABLE
 type: REQUIREMENT
 layer: BUSINESS
 version: 0.1
@@ -10,6 +10,9 @@ tags: [v0.1, visibility, availability]
 parents:
   - [[req_run_an_online_service]]
 dependents:
+  - [[api_game_reads]]
+  - [[module_availability]]
+  - [[module_view]]
   - [[req_player_view]]
   - [[rule_absent_data_is_data]]
   - [[rule_availability_three_layers]]

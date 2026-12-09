@@ -10,6 +10,8 @@ parents:
 version: 0.1
 human_name: Player alert rules
 dependents:
+  - [[entity_alert_change]]
+  - [[module_alert_engine]]
   - [[rule_alert_actions_are_player_actions]]
   - [[rule_alert_condition_forms]]
   - [[rule_alert_evaluation_points]]

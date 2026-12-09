@@ -1,10 +1,13 @@
 ---
 id: rule_observables_granted_by_sensors
-status: DRAFT
+status: STABLE
 type: RULE
 priority: 2
 tags: [v0.1, visibility, sensors]
-dependents: []
+dependents:
+  - [[api_game_reads]]
+  - [[module_view]]
+  - [[specification_observable_names]]
 layer: BUSINESS
 version: 0.1
 human_name: Observables are granted, by the game or by sensors

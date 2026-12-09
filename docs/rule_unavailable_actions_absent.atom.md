@@ -1,6 +1,6 @@
 ---
 id: rule_unavailable_actions_absent
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.1
 type: RULE
@@ -9,7 +9,10 @@ human_name: Unavailable actions are absent
 tags: [v0.1, availability]
 parents:
   - [[req_visibility_and_availability]]
-dependents: []
+dependents:
+  - [[api_session]]
+  - [[entity_actions_listing]]
+  - [[module_availability]]
 ---
 
 # Unavailable actions are absent
@@ -18,10 +21,11 @@ dependents: []
 The player is offered only what they can do, and knows more exists.
 
 ## THE RULE / LOGIC
-Unavailable actions are absent from the listing, whatever the layer that removed them. The listing's more_locked flag is true when the engine knows action kinds the scenario does not enable (shown as a single inert "more options locked" entry). Submitting an action not in the current listing is rejected with action_unavailable, changes nothing and is not logged. The alert actions are not in the listing: they are always available.
+Unavailable actions are absent from the listing, whatever the layer that removed them. The listing's more_locked flag is true when the engine knows action kinds the scenario does not enable (shown as a single inert "more options locked" entry). Submitting an action not in the current listing is rejected with action_unavailable, changes nothing and is not logged. The alert actions are not in the listing: they are always available while the game runs. Once the game has ended, the listing is empty (no actions, more_locked false), and every action or alert action is refused with game_ended before the listing is checked.
 
 ## TECHNICAL INTERFACE
-Listing document: {tick, actions: [{kind, target, label, params}], more_locked}; error action_unavailable.
+Listing document: {tick, actions: [{kind, target, label, params}], more_locked}; errors action_unavailable and game_ended.
 
 ## EXPECTATION
-An action absent from the listing is refused with action_unavailable and leaves no trace in the save.
+- An action absent from the listing is refused with action_unavailable and leaves no trace in the save.
+- On an ended game the listing is empty with more_locked false, and an action or alert action is refused with game_ended.

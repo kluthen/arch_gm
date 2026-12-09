@@ -1,6 +1,6 @@
 ---
 id: rule_unjoined_game_takes_no_action
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 priority: 2

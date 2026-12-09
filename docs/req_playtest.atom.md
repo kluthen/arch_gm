@@ -1,6 +1,6 @@
 ---
 id: req_playtest
-status: DRAFT
+status: STABLE
 tags: [v0.1, playtest]
 dependents:
   - [[req_playtest_launcher]]

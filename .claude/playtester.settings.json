@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "defaultMode": "dontAsk",
+    "allow": [
+      "Bash(archgm game *)",
+      "Edit(./**)"
+    ],
+    "deny": [
+      "Read(//**/scenarios/**)",
+      "Read(//**/specs/**)",
+      "Read(//**/docs/**)",
+      "Read(//**/testdata/**)",
+      "Read(//**/.archgm/**)",
+      "Read(//**/.playtest/*/server/**)",
+      "Read(//**/.playtest/*/server.log)",
+      "WebFetch",
+      "WebSearch"
+    ]
+  }
+}

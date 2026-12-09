@@ -1,6 +1,11 @@
 # Saves, replay and golden replays
 
-Status: draft v4 (2026-12-08, snapshots: D61; input limits: D64; one
+Status: draft v8 (2026-12-08, the whole-game set's layout, `make golden`
+and `make whole-game`: D142); v7 (an author command's snapshot: D130); v6
+(the save's `engine`, the replay's output,
+a re-record that ends earlier, the snapshot's integrity: D123–D126;
+`make golden` and `--rerecord`: D119;
+the snapshot's outputs: D120; snapshots: D61; input limits: D64; one
 platform: D74). Feeds the
 master spec §15; the master spec is authoritative.
 
@@ -40,6 +45,10 @@ a game played live replays exactly like one stepped by an author.
   stamped with the tick it applied at, alert actions included. Rejected
   actions changed nothing and are not recorded. The speed is not recorded:
   it is not game state.
+- **`engine`** is the version of the engine that wrote the save. Loading
+  verifies every checkpoint under the running engine, so a save resumed
+  and written again by another version carries that version, and its
+  snapshot can be used (§4; D123).
 - **`tick`** is how far the game has been played; `status` is
   `in_progress` or `ended`.
 - **`checkpoints`**: the state hash at the end of every game day
@@ -72,13 +81,19 @@ action at its stamped tick, and stops at `tick`.
   replaying it in full, or from a valid snapshot beside it, whose state
   is checked against the save's checkpoint for that day before the rest
   is replayed (§4). `archgm replay` itself always replays in full.
+- **Its output** is the game's result in the view asked (none while the
+  game runs); `--events` prints the events in its place. With `--json`,
+  the output is that one document: the result (`null` while the game
+  runs) or the list of events. `--stream` writes its file and leaves
+  this output as it is (D124).
 - **`--events`** (authors only) lists each scenario event with its tick
   and whether it fired with or without effect: the playtest launcher uses
   it to flag an event a player dodged ([agents.md](agents.md) §3).
 - **`--rerecord`** (authors only) replays the actions under the current
   engine, rewrites the checkpoints and the engine version, and prints the
   new result. It is how a reference solution follows a model change
-  (§3).
+  (§3). Given with `--verify`, it is a usage error (exit status 2)
+  (D119).
 - **Across engine versions** determinism is promised for one engine
   version on the supported platform ([engine.md](engine.md) §5), not across versions: a balance
   change legitimately changes a game. A save recorded by another engine
@@ -99,8 +114,12 @@ action at its stamped tick, and stops at `tick`.
 
 The golden test replays each save on the machine running the tests and
 requires identical checkpoints, result and stream.
-`go test ./... -update-golden` rewrites the files; a change to them in
-a commit is a model change and says so in the commit message.
+`make golden` rewrites the files of both sets (`go test -tags wholegame
+./internal/save/ -run '^(TestGolden|TestWholeGame)$' -update-golden`:
+the flag is the golden test's own, so `go test ./...` with it would
+fail in every other package) (D119, D142); a change to them in a commit
+is a model change and says so in the commit message. `make whole-game`
+only checks them (D142).
 
 **Two sets** (D52), following the test tiers of [quality.md](quality.md) §1:
 
@@ -109,15 +128,24 @@ a commit is a model change and says so in the commit message.
   into OOM, and into a bankruptcy; a resize; an alert that fires,
   resolves, is acknowledged and is deleted; a live game whose actions
   landed on arbitrary ticks;
-- **the whole-game set**, run by the whole-game checks: the simplest
-  scenario played idle and played well (its reference solution).
+- **the whole-game set**, run by the whole-game checks, in
+  `testdata/wholegame/` behind the `wholegame` build tag: the simplest
+  scenario played idle (`<scenario-id>/`, a scenario and an empty action
+  log) and played well (its reference solution, `<scenario-id>-solution/`),
+  each with the short set's files (D142).
 
 **Reference solutions follow model changes.** A reference solution's
 actions were chosen against one engine; after a model change the same
 actions at the same ticks may no longer win. When the model changes, the
 reference solutions are re-recorded (`archgm replay --rerecord`), and
 each must still win; one that no longer wins sends its scenario back to
-a playtest.
+a playtest. A win ends only at the scenario's `end`, so a re-record
+whose game now ends earlier fails, and the golden harness reports it
+as a reference solution that no longer wins, with the tick and reason of
+the new end; `archgm replay --rerecord` alone reports the session's
+error with the new end's result (D142). The idle entry of the whole-game set is a scenario with an
+empty action log, rebuilt from it when the golden files are rewritten,
+wherever its game now ends (D125).
 
 ## 4. Snapshots: a cache for loading — D61
 
@@ -129,16 +157,26 @@ a save, so v0.1 keeps a **snapshot** beside each save and loads from it.
 - **What it holds:** the session's whole state at one of the save's
   daily checkpoints, normally its last: the simulation state, in the
   canonical encoding whose hash is that checkpoint ([engine.md](engine.md)
-  §6), and what the session keeps beside it for the views (the journals
-  and the 14-day minute histories). It also records the engine version,
+  §6), the ledger's journal included; the simulation's outputs the
+  views read and the encoding leaves out (the last tick's flow output,
+  the last minute's Apdex and error rate), so a restored game's
+  omniscient view equals a replayed one's before its next tick (D120);
+  and what the session keeps beside it for the views (the notices
+  journal, the alert log and the 14-day minute histories). It also
+  records the engine version,
   the scenario's hash, the checkpoint's tick, and the number and hash of
   the actions stamped before that tick.
+- **Integrity:** a checksum over the whole file; the decoded simulation
+  state must also hash to the save's checkpoint. A snapshot over 64 MiB
+  is not read (a year-long game's is about 3.3 MB; D126).
 - **Where:** beside its save, same name plus `.snap`
   (`<data>/games/<game-id>.save.json.snap`, `game.json.snap`). A binary
   file, git-ignored, never handed to a player, and never the authority:
   deleting it only costs time.
 - **Written** whenever its save is written at a daily checkpoint: by the
-  server ([api.md](api.md) §2), and by an author command that passed one.
+  server ([api.md](api.md) §2), and by an author command that passed one,
+  of the last checkpoint it passed, captured while the session is at
+  that checkpoint's tick (nothing steps back to it; D130).
 - **Used** only when every recorded field matches the save and the
   running engine, and the decoded simulation state hashes to the save's
   checkpoint at that tick. Then the session replays only the ticks after

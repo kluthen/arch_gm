@@ -1,6 +1,6 @@
 ---
 id: req_save_and_replay
-status: DRAFT
+status: STABLE
 type: REQUIREMENT
 layer: BUSINESS
 version: 0.1
@@ -10,11 +10,15 @@ tags: [v0.1, saves, replay]
 parents:
   - [[req_deterministic_simulation]]
 dependents:
+  - [[entity_save_document]]
+  - [[module_save]]
   - [[rule_replay_events_and_rerecord]]
   - [[rule_replay_verifies_checkpoints]]
   - [[rule_save_document_contents]]
   - [[rule_save_input_bounded]]
   - [[rule_snapshot_is_a_load_cache]]
+  - [[specification_session_replay]]
+  - [[specification_snapshot_validity]]
 ---
 
 # Saves and replay

@@ -1,6 +1,6 @@
 ---
 id: rule_saves_author_only
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.1
 priority: 2

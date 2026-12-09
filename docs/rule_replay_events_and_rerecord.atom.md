@@ -1,9 +1,11 @@
 ---
 id: rule_replay_events_and_rerecord
-status: DRAFT
+status: STABLE
 human_name: Replay's author options: events and re-recording
 tags: [v0.1, saves, replay, author]
-dependents: []
+dependents:
+  - [[api_replay_command]]
+  - [[specification_session_replay]]
 type: RULE
 version: 0.1
 parents:

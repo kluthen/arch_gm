@@ -1,6 +1,6 @@
 ---
 id: rule_save_input_bounded
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 version: 0.1
@@ -9,7 +9,8 @@ priority: 2
 tags: [v0.1, saves, guards]
 parents:
   - [[req_save_and_replay]]
-dependents: []
+dependents:
+  - [[module_save]]
 ---
 
 # A save is read as bounded, strict JSON

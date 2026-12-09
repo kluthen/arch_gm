@@ -1,13 +1,14 @@
 ---
 id: rule_one_action_per_box_or_rule_per_tick
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.1
 priority: 2
 human_name: One action per box or rule per tick
 parents:
   - [[req_deterministic_simulation]]
-dependents: []
+dependents:
+  - [[api_session]]
 layer: BUSINESS
 tags: [v0.1, determinism, actions]
 ---

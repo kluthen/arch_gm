@@ -1,6 +1,6 @@
 ---
 id: req_customer_model
-status: DRAFT
+status: STABLE
 type: REQUIREMENT
 layer: BUSINESS
 version: 0.1
@@ -10,6 +10,8 @@ parents:
   - [[req_run_an_online_service]]
 tags: [v0.1, customer-model]
 dependents:
+  - [[entity_customer_minute_inputs]]
+  - [[module_customer_segment]]
   - [[rule_acquisition_scaled_by_satisfaction]]
   - [[rule_base_churn_on_calendar_time]]
   - [[rule_churn_counted_by_cause]]

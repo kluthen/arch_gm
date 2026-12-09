@@ -1,0 +1,546 @@
+package content
+
+import (
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/kluthen/arch_gm/internal/customers"
+	"github.com/kluthen/arch_gm/internal/ledger"
+	"github.com/kluthen/arch_gm/internal/money"
+	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/rng"
+)
+
+func set(t testing.TB) *registry.Set {
+	t.Helper()
+	s := registry.NewSet()
+	if err := Register(s); err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+// block is a raw parameter block of scalars written as a scenario writes
+// them: numbers unquoted, the rest as strings.
+func block(fields map[string]registry.Raw) registry.Raw {
+	if fields == nil {
+		fields = map[string]registry.Raw{}
+	}
+	return registry.Raw{Kind: registry.RawBlock, Fields: fields}
+}
+
+func num(text string) registry.Raw { return registry.Raw{Kind: registry.RawNumber, Text: text} }
+func str(text string) registry.Raw { return registry.Raw{Kind: registry.RawString, Text: text} }
+
+// check checks a raw block against an entry's parameters, failing on any
+// error.
+func check(t testing.TB, spec registry.Spec, raw registry.Raw) registry.Block {
+	t.Helper()
+	b, errs := spec.Check(raw)
+	if errs != nil {
+		t.Fatalf("checking %v: %v", raw, errs)
+	}
+	return b
+}
+
+func traitModel(t testing.TB, s *registry.Set, name string) registry.Entry[registry.TraitModel] {
+	t.Helper()
+	e, err := s.TraitModels.Lookup(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return e
+}
+
+// Every entry of v0.1's catalogue is registered, and the set passes the
+// completeness check: parameters, implementation and documentation, each
+// trait model implementing its trait's interface.
+//
+// @test-link [[module_content]]
+// @test-link [[req_simplest_catalogue]]
+// @test-link [[rule_registry_entry_contract]]
+// @test-link [[api_registry_entry_interfaces]]
+func TestRegisterCompleteCatalogue(t *testing.T) {
+	s := set(t)
+	if err := s.CheckComplete(); err != nil {
+		t.Fatalf("the catalogue is incomplete: %v", err)
+	}
+	for _, c := range []struct {
+		what  string
+		names []string
+		want  string
+	}{
+		{"components", s.Components.Names(), "database server"},
+		{"segment kinds", s.SegmentKinds.Names(), "self_serve"},
+		{"trait models", s.TraitModels.Names(), "asymmetric_stock linear_hazard monthly_calendar request_response steady_rate weekly_table"},
+		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
+		{"actions", s.Actions.Names(), "resize restart"},
+		{"event kinds", s.EventKinds.Names(), "crash"},
+		{"event timings", s.EventTimings.Names(), "at window"},
+		{"objectives", s.Objectives.Names(), "customer_count keep_cash_above survive"},
+	} {
+		if got := strings.Join(c.names, " "); got != c.want {
+			t.Errorf("%s: %s, want %s", c.what, got, c.want)
+		}
+	}
+	if err := Register(s); err == nil {
+		t.Error("registering into a set that holds the entries: no error")
+	}
+}
+
+// The ledger names its entry kinds by constants equal to their registry
+// names: every constant has an entry, and every entry is named by one.
+//
+// @test-link [[module_content]]
+// @test-link [[rule_ledger_append_only]]
+func TestLedgerEntryKindsAreTheLedgersConstants(t *testing.T) {
+	constants := []string{ledger.KindSubscriptionRevenue, ledger.KindHostingCharge, ledger.KindRecurringExpense}
+	slices.Sort(constants)
+	if got := set(t).LedgerEntryKinds.Names(); !slices.Equal(got, constants) {
+		t.Fatalf("ledger entry kinds %v, the ledger's constants %v", got, constants)
+	}
+}
+
+// v0.1's notice kinds are those of MS §11.7.
+//
+// @test-link [[module_content]]
+// @test-link [[rule_notice_kinds]]
+func TestNoticeKinds(t *testing.T) {
+	want := []string{"action_completed", "action_started", "billing", "customers_lost", "customers_won",
+		"game_ended", "game_started", "objective_failed", "objective_met"}
+	if got := set(t).NoticeKinds.Names(); !slices.Equal(got, want) {
+		t.Fatalf("notice kinds %v, want %v", got, want)
+	}
+}
+
+// Each component's defaults are MS §11.1's, read into its box spec.
+//
+// @test-link [[req_simplest_catalogue]]
+// @test-link [[api_registry_entry_interfaces]]
+func TestComponentDefaults(t *testing.T) {
+	s := set(t)
+	for name, want := range map[string]registry.BoxSpec{
+		"server":   {BootTime: 60 * time.Second, BaseMemMB: 512, MemPerInflightMB: 2, MaxQueue: 500},
+		"database": {BootTime: 120 * time.Second, BaseMemMB: 512, MemPerInflightMB: 8, MaxQueue: 100},
+	} {
+		e, err := s.Components.Lookup(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := e.Impl.Box(check(t, e.Params, block(nil))); got != want {
+			t.Errorf("%s: %+v, want %+v", name, got, want)
+		}
+	}
+	e, _ := s.Components.Lookup("server")
+	got := e.Impl.Box(check(t, e.Params, block(map[string]registry.Raw{
+		"boot_time": str("90s"), "base_mem_mb": num("1024"), "mem_per_inflight_mb": num("4"), "max_queue": num("50"),
+	})))
+	if want := (registry.BoxSpec{BootTime: 90 * time.Second, BaseMemMB: 1024, MemPerInflightMB: 4, MaxQueue: 50}); got != want {
+		t.Errorf("server with every parameter set: %+v, want %+v", got, want)
+	}
+}
+
+// The segment kind reads its own parameters.
+//
+// @test-link [[api_registry_entry_interfaces]]
+func TestSelfServeSegment(t *testing.T) {
+	k, err := set(t).SegmentKinds.Lookup("self_serve")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := k.Impl.Segment(check(t, k.Params, block(map[string]registry.Raw{
+		"initial_customers": num("10"), "price_per_month": str("49.00"), "utc_offset": str("-05:30"),
+	})))
+	if want := (registry.SegmentSpec{InitialCustomers: 10, PricePerMonth: 49 * money.MicrosPerUnit, UTCOffset: -330}); got != want {
+		t.Fatalf("%+v, want %+v", got, want)
+	}
+}
+
+// Each trait model entry builds the model's parameter struct from its
+// registry values, its defaults equal to customers' own; a segment without
+// market_size gets NoMarketSize.
+//
+// @test-link [[module_content]]
+// @test-link [[rule_segment_traits_are_models]]
+// @test-link [[module_customer_segment]]
+func TestTraitModelDefaultsAreTheModels(t *testing.T) {
+	s := set(t)
+	defaults := func(name string) registry.Block {
+		e := traitModel(t, s, name)
+		return check(t, e.Params, block(nil))
+	}
+	if got, want := asymmetricStockParams(defaults("asymmetric_stock")), customers.DefaultAsymmetricStockParams(); got != want {
+		t.Errorf("asymmetric_stock: %+v, want %+v", got, want)
+	}
+	if got, want := linearHazardParams(defaults("linear_hazard")), customers.DefaultLinearHazardParams(); got != want {
+		t.Errorf("linear_hazard: %+v, want %+v", got, want)
+	}
+	got, want := steadyRateParams(defaults("steady_rate")), customers.DefaultSteadyRateParams()
+	if got != want || got.MarketSize != customers.NoMarketSize {
+		t.Errorf("steady_rate: %+v, want %+v with no market size", got, want)
+	}
+
+	e := traitModel(t, s, "steady_rate")
+	set := steadyRateParams(check(t, e.Params, block(map[string]registry.Raw{
+		"per_month": num("4"), "threshold": num("0.6"), "independent_share": num("0.1"), "market_size": num("200"),
+	})))
+	if want := (customers.SteadyRateParams{PerMonth: 4, Threshold: 0.6, IndependentShare: 0.1, MarketSize: 200}); set != want {
+		t.Errorf("steady_rate with every parameter set: %+v, want %+v", set, want)
+	}
+	e = traitModel(t, s, "asymmetric_stock")
+	sat, adequacy := e.Impl.(registry.SatisfactionModel).Satisfaction(check(t, e.Params, block(map[string]registry.Raw{
+		"initial": num("0.5"), "adequacy": str("0.9"), "fall_time": str("30m"), "rise_time": str("2d"),
+	})))
+	if sat.Initial() != 0.5 || adequacy != 0.9 {
+		t.Errorf("asymmetric_stock: initial %v, adequacy %v; want 0.5, 0.9", sat.Initial(), adequacy)
+	}
+	if p := asymmetricStockParams(check(t, e.Params, block(map[string]registry.Raw{"fall_time": str("30m"), "rise_time": str("2d")}))); p.FallTime != 30*time.Minute || p.RiseTime != 48*time.Hour {
+		t.Errorf("asymmetric_stock durations: %+v", p)
+	}
+
+	// Every model with behaviour builds from its defaults.
+	if m := traitModel(t, s, "linear_hazard").Impl.(registry.ChurnModel).Churn(defaults("linear_hazard")); m == nil {
+		t.Error("linear_hazard built no model")
+	}
+	if m := traitModel(t, s, "steady_rate").Impl.(registry.AcquisitionModel).Acquisition(defaults("steady_rate")); m == nil {
+		t.Error("steady_rate built no model")
+	}
+}
+
+func hourList(values ...string) registry.Raw {
+	r := registry.Raw{Kind: registry.RawList}
+	for _, v := range values {
+		r.Items = append(r.Items, num(v))
+	}
+	return r
+}
+
+// weekly_table reads its two 24-value lists into the model, the weekdays
+// Monday to Friday and the weekend on Saturday and Sunday.
+//
+// @test-link [[rule_segment_traits_are_models]]
+// @test-link [[api_registry_entry_interfaces]]
+func TestWeeklyTableBuildsTheModel(t *testing.T) {
+	e := traitModel(t, set(t), "weekly_table")
+	weekdays, weekend := make([]string, 24), make([]string, 24)
+	for h := range 24 {
+		weekdays[h], weekend[h] = "0", "0"
+	}
+	weekdays[10], weekend[10] = "1", "0.25"
+	a := e.Impl.(registry.ActivityModel).Activity(check(t, e.Params, block(map[string]registry.Raw{
+		"weekdays": hourList(weekdays...), "weekend": hourList(weekend...),
+	})))
+	monday := time.Date(2027, 1, 4, 10, 30, 0, 0, time.UTC)
+	if got := a.Level(monday); got != 1 {
+		t.Errorf("Monday 10:30: %v, want 1", got)
+	}
+	if got := a.Level(monday.AddDate(0, 0, 5)); got != 0.25 {
+		t.Errorf("Saturday 10:30: %v, want 0.25", got)
+	}
+	if got := a.Level(monday.Add(time.Hour)); got != 0 {
+		t.Errorf("Monday 11:30: %v, want 0", got)
+	}
+	if _, errs := e.Params.Check(block(nil)); len(errs) != 2 {
+		t.Errorf("no tables: %v, want both required", errs)
+	}
+}
+
+// request_response reads the journey, a step's calls defaulting to 1.
+//
+// @test-link [[api_registry_entry_interfaces]]
+func TestRequestResponseJourney(t *testing.T) {
+	e := traitModel(t, set(t), "request_response")
+	step := func(box, cpu string, calls ...string) registry.Raw {
+		f := map[string]registry.Raw{"box": str(box), "cpu_ms": num(cpu)}
+		if calls != nil {
+			f["calls"] = num(calls[0])
+		}
+		return block(f)
+	}
+	got := e.Impl.(registry.JourneyModel).Journey(check(t, e.Params, block(map[string]registry.Raw{
+		"requests_per_customer_per_second": num("0.5"), "apdex_t": str("500ms"), "timeout": str("30s"),
+		"steps": {Kind: registry.RawList, Items: []registry.Raw{step("app", "40"), step("db", "4", "3")}},
+	})))
+	want := registry.Journey{
+		RequestsPerCustomerPerSecond: 0.5, ApdexT: 500 * time.Millisecond, Timeout: 30 * time.Second,
+		Steps: []registry.JourneyStep{{Box: "app", CPUms: 40, Calls: 1}, {Box: "db", CPUms: 4, Calls: 3}},
+	}
+	if got.RequestsPerCustomerPerSecond != want.RequestsPerCustomerPerSecond || got.ApdexT != want.ApdexT ||
+		got.Timeout != want.Timeout || !slices.Equal(got.Steps, want.Steps) {
+		t.Fatalf("%+v, want %+v", got, want)
+	}
+}
+
+// host_metrics_basic gives cpu and mem as integer percents rounded half up
+// over the minute's ticks the box was up, mem capped at 100, and no data
+// for both when the box was never up in the minute.
+//
+// @test-link [[rule_host_metrics_basic_sensor]]
+// @test-link [[rule_absent_data_is_data]]
+// @test-link [[api_registry_entry_interfaces]]
+func TestHostMetricsBasic(t *testing.T) {
+	e, err := set(t).Sensors.Lookup("host_metrics_basic")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(e.Impl.Observables(), " "); got != "cpu mem" {
+		t.Fatalf("observables %q, want cpu mem", got)
+	}
+	r := func(v int64) registry.Reading { return registry.Reading{Value: v, Data: true} }
+	for _, c := range []struct {
+		what string
+		m    registry.BoxMinute
+		want []registry.Reading
+	}{
+		{"down the whole minute", registry.BoxMinute{Up: 0, BusySum: 0, MemShareSum: 0}, []registry.Reading{{}, {}}},
+		{"up the whole minute", registry.BoxMinute{Up: 60, BusySum: 30, MemShareSum: 15}, []registry.Reading{r(50), r(25)}},
+		{"half up rounds up", registry.BoxMinute{Up: 8, BusySum: 1, MemShareSum: 0.04}, []registry.Reading{r(13), r(1)}},
+		{"below half rounds down", registry.BoxMinute{Up: 1, BusySum: 0.124, MemShareSum: 0.004}, []registry.Reading{r(12), r(0)}},
+		{"up part of the minute: the mean over its up ticks", registry.BoxMinute{Up: 20, BusySum: 20, MemShareSum: 10}, []registry.Reading{r(100), r(50)}},
+		{"mem capped at 100", registry.BoxMinute{Up: 2, BusySum: 2, MemShareSum: 2.5}, []registry.Reading{r(100), r(100)}},
+	} {
+		if got := e.Impl.Sample(c.m); !slices.Equal(got, c.want) {
+			t.Errorf("%s: %+v, want %+v", c.what, got, c.want)
+		}
+	}
+}
+
+// A model's default duration is written as a scenario writes it, and reads
+// back as the same duration.
+func TestDurationText(t *testing.T) {
+	for d, want := range map[time.Duration]string{
+		time.Hour: "1h", 72 * time.Hour: "3d", 90 * time.Minute: "1h30m", 25*time.Hour + time.Second: "1d1h1s",
+	} {
+		if got := durationText(d); got != want {
+			t.Errorf("durationText(%s) = %q, want %q", d, got, want)
+		}
+	}
+}
+
+// fakeGame is a game of boxes in given states, recording the changes made.
+type fakeGame struct {
+	states  []registry.BoxState
+	changes []registry.BoxChange
+}
+
+func (g *fakeGame) Tick() int64                          { return 100 }
+func (g *fakeGame) BoxState(box int) registry.BoxState   { return g.states[box] }
+func (g *fakeGame) BoxSize(int) string                   { return "vm-1" }
+func (g *fakeGame) BootTime(int) time.Duration           { return 90 * time.Second }
+func (g *fakeGame) Change(box int, c registry.BoxChange) { g.changes = append(g.changes, c) }
+
+var allStates = []registry.BoxState{registry.BoxUp, registry.BoxDown, registry.BoxRestarting, registry.BoxResizing}
+
+// Each action's precondition depends only on the player's own action in
+// progress: by its signature it reads nothing else, so a box up, down or
+// restarting after running out of memory gets the same answer. Its effect
+// changes the box for its boot time, a resize to the new size.
+//
+// @test-link [[rule_restart_action]]
+// @test-link [[rule_resize_action]]
+// @test-link [[api_registry_entry_interfaces]]
+// @test-link [[api_entry_state_access]]
+func TestActions(t *testing.T) {
+	s := set(t)
+	if got := strings.Join(s.Actions.Names(), " "); got != "resize restart" {
+		t.Fatalf("actions %q", got)
+	}
+	for _, name := range s.Actions.Names() {
+		a, _ := s.Actions.Lookup(name)
+		if !a.Impl.Available(false) || a.Impl.Available(true) {
+			t.Errorf("%s: available %v without and %v with the player's own action in progress; want true, false",
+				name, a.Impl.Available(false), a.Impl.Available(true))
+		}
+	}
+	for _, st := range allStates {
+		r, _ := s.Actions.Lookup("restart")
+		g := &fakeGame{states: []registry.BoxState{st}}
+		r.Impl.Apply(g, 0, check(t, r.Params, block(nil)))
+		if want := []registry.BoxChange{{To: registry.BoxRestarting, For: 90 * time.Second}}; !slices.Equal(g.changes, want) {
+			t.Errorf("restart on a box %v: %+v, want %+v", st, g.changes, want)
+		}
+		z, _ := s.Actions.Lookup("resize")
+		g = &fakeGame{states: []registry.BoxState{st}}
+		z.Impl.Apply(g, 0, check(t, z.Params, block(map[string]registry.Raw{"size": str("vm-2")})))
+		if want := []registry.BoxChange{{To: registry.BoxResizing, For: 90 * time.Second, Size: "vm-2"}}; !slices.Equal(g.changes, want) {
+			t.Errorf("resize on a box %v: %+v, want %+v", st, g.changes, want)
+		}
+	}
+	z, _ := s.Actions.Lookup("resize")
+	if _, errs := z.Params.Check(block(nil)); len(errs) != 1 {
+		t.Errorf("resize without a size: %v, want it required", errs)
+	}
+}
+
+// A crash on an up box puts it down, back up recover_after later with auto
+// recovery and with no return with manual; on a box that is not up it
+// changes nothing and fires without effect.
+//
+// @test-link [[rule_crash_event]]
+// @test-link [[api_registry_entry_interfaces]]
+func TestCrash(t *testing.T) {
+	e, err := set(t).EventKinds.Lookup("crash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	auto := check(t, e.Params, block(map[string]registry.Raw{"recovery": str("auto"), "recover_after": str("25m")}))
+	manual := check(t, e.Params, block(map[string]registry.Raw{"recovery": str("manual")}))
+	for _, c := range []struct {
+		what string
+		p    registry.Block
+		want registry.BoxChange
+	}{
+		{"auto", auto, registry.BoxChange{To: registry.BoxDown, For: 25 * time.Minute}},
+		{"manual", manual, registry.BoxChange{To: registry.BoxDown}},
+	} {
+		g := &fakeGame{states: []registry.BoxState{registry.BoxDown, registry.BoxUp}}
+		if !e.Impl.Fire(g, 1, c.p) || !slices.Equal(g.changes, []registry.BoxChange{c.want}) {
+			t.Errorf("%s crash on an up box: changes %+v, want %+v with effect", c.what, g.changes, c.want)
+		}
+	}
+	for _, st := range allStates[1:] {
+		g := &fakeGame{states: []registry.BoxState{st}}
+		if e.Impl.Fire(g, 0, auto) || g.changes != nil {
+			t.Errorf("crash on a box %v: effect, or changes %+v", st, g.changes)
+		}
+	}
+}
+
+// at gives the instant's tick; window draws the same tick for the same seed
+// and event, anywhere in its window, both ends included.
+//
+// @test-link [[rule_event_timing_fixed_or_windowed]]
+// @test-link [[rule_seeded_random_streams]]
+// @test-link [[api_registry_entry_interfaces]]
+func TestTimings(t *testing.T) {
+	s := set(t)
+	at, _ := s.EventTimings.Lookup("at")
+	window, _ := s.EventTimings.Lookup("window")
+	start := time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC)
+	instant := time.Date(2027, 1, 12, 2, 0, 0, 0, time.UTC)
+	if got := at.Impl.Tick(start, instant, time.Time{}, time.Time{}, nil); got != 8*86400+2*3600 {
+		t.Errorf("at: tick %d", got)
+	}
+
+	from, to := time.Date(2027, 1, 20, 9, 0, 0, 0, time.UTC), time.Date(2027, 1, 20, 14, 0, 0, 0, time.UTC)
+	lo, hi := int64(16*86400+9*3600), int64(16*86400+14*3600)
+	draw := func(seed uint64, id string, from, to time.Time) int64 {
+		return window.Impl.Tick(start, time.Time{}, from, to, rng.New(seed, "event:"+id))
+	}
+	first := draw(4242, "day-crash", from, to)
+	if first < lo || first > hi {
+		t.Fatalf("window: tick %d outside [%d, %d]", first, lo, hi)
+	}
+	for range 3 {
+		if got := draw(4242, "day-crash", from, to); got != first {
+			t.Fatalf("window: tick %d, then %d for the same seed", first, got)
+		}
+	}
+	if draw(4242, "other", from, to) == first && draw(4243, "day-crash", from, to) == first {
+		t.Error("window: another seed and another event both draw the same tick")
+	}
+	// A window of two seconds: over seeds, both ends are drawn and nothing else.
+	two := from.Add(time.Second)
+	seen := map[int64]bool{}
+	for seed := range uint64(64) {
+		tick := draw(seed, "day-crash", from, two)
+		if tick != lo && tick != lo+1 {
+			t.Fatalf("seed %d: tick %d outside the two-second window", seed, tick)
+		}
+		seen[tick] = true
+	}
+	if !seen[lo] || !seen[lo+1] {
+		t.Errorf("over 64 seeds, the ticks drawn were %v; want both ends", seen)
+	}
+	if got := draw(1, "day-crash", from, from); got != lo {
+		t.Errorf("a window of one instant: tick %d, want %d", got, lo)
+	}
+}
+
+// The objectives' dates, cash floors and judgments (MS §11.6).
+//
+// @test-link [[rule_objective_survive]]
+// @test-link [[rule_objective_customer_count]]
+// @test-link [[rule_objective_keep_cash_above]]
+// @test-link [[api_registry_entry_interfaces]]
+func TestObjectives(t *testing.T) {
+	s := set(t)
+	lookup := func(name string, raw map[string]registry.Raw) (registry.Objective, registry.Block) {
+		e, err := s.Objectives.Lookup(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return e.Impl, check(t, e.Params, block(raw))
+	}
+	start, end := time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC), time.Date(2027, 2, 15, 0, 0, 0, 0, time.UTC)
+	last := int64(end.Sub(start)/time.Second) - 1
+
+	survive, sp := lookup("survive", nil)
+	count, cp := lookup("customer_count", map[string]registry.Raw{"at_least": num("8")})
+	dated, dp := lookup("customer_count", map[string]registry.Raw{"at_least": num("8"), "on": str("2027-01-05T00:00:00Z")})
+	cash, kp := lookup("keep_cash_above", map[string]registry.Raw{"amount": str("100.00")})
+
+	for _, c := range []struct {
+		what  string
+		o     registry.Objective
+		p     registry.Block
+		tick  int64
+		dated bool
+	}{
+		{"survive", survive, sp, 0, false},
+		{"customer_count at the end", count, cp, last, true},
+		{"customer_count on a date", dated, dp, 86400 - 1, true},
+		{"keep_cash_above", cash, kp, 0, false},
+	} {
+		if tick, d := c.o.Due(start, end, c.p); tick != c.tick || d != c.dated {
+			t.Errorf("%s: due %d, %v; want %d, %v", c.what, tick, d, c.tick, c.dated)
+		}
+	}
+	atStart, ap := lookup("customer_count", map[string]registry.Raw{"at_least": num("8"), "on": str("2027-01-04T00:00:00Z")})
+	if tick, _ := atStart.Due(start, end, ap); tick != 0 {
+		t.Errorf("customer_count on the start: due %d, want 0", tick)
+	}
+
+	for _, c := range []struct {
+		what  string
+		o     registry.Objective
+		p     registry.Block
+		floor money.Amount
+		ok    bool
+	}{
+		{"survive", survive, sp, 0, false},
+		{"customer_count", count, cp, 0, false},
+		{"keep_cash_above", cash, kp, 100 * money.MicrosPerUnit, true},
+	} {
+		if floor, ok := c.o.CashFloor(c.p); floor != c.floor || ok != c.ok {
+			t.Errorf("%s: cash floor %v, %v; want %v, %v", c.what, floor, ok, c.floor, c.ok)
+		}
+	}
+
+	type check = registry.ObjectiveCheck
+	for _, c := range []struct {
+		what string
+		o    registry.Objective
+		p    registry.Block
+		c    check
+		want registry.Judgment
+	}{
+		{"survive, a tick", survive, sp, check{Tick: 5}, registry.Pending},
+		{"survive, bankrupt", survive, sp, check{Bankrupt: true}, registry.Failed},
+		{"survive, bankrupt on the end tick", survive, sp, check{Bankrupt: true, End: true}, registry.Failed},
+		{"survive, the end", survive, sp, check{End: true}, registry.Met},
+		{"customer_count, not due", count, cp, check{Customers: 0}, registry.Pending},
+		{"customer_count, the end before its date", dated, dp, check{End: true, Customers: 10}, registry.Pending},
+		{"customer_count, due with at_least", count, cp, check{Due: true, Customers: 8}, registry.Met},
+		{"customer_count, due with one fewer", count, cp, check{Due: true, Customers: 7}, registry.Failed},
+		{"keep_cash_above, a tick", cash, kp, check{Bankrupt: true}, registry.Pending},
+		{"keep_cash_above, listed by the cash check", cash, kp, check{CashFailed: true}, registry.Failed},
+		{"keep_cash_above, the end", cash, kp, check{End: true}, registry.Met},
+	} {
+		if got := c.o.Judge(c.c, c.p); got != c.want {
+			t.Errorf("%s: %v, want %v", c.what, got, c.want)
+		}
+	}
+}

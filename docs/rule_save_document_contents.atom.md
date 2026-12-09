@@ -1,6 +1,6 @@
 ---
 id: rule_save_document_contents
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.1
 priority: 2
@@ -8,7 +8,8 @@ human_name: What a save contains
 tags: [v0.1, saves]
 parents:
   - [[req_save_and_replay]]
-dependents: []
+dependents:
+  - [[entity_save_document]]
 layer: BUSINESS
 ---
 

@@ -1,10 +1,11 @@
 ---
 id: req_live_play
-status: DRAFT
+status: STABLE
 human_name: Live play in a local server
 tags: [v0.1, live-play]
 parents: []
 dependents:
+  - [[module_live_driver]]
   - [[req_alert_rules]]
   - [[req_blocking_wait]]
   - [[rule_join_lease]]

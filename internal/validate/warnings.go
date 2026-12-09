@@ -1,0 +1,139 @@
+package validate
+
+// @spec-link [[rule_validator_warnings]]
+// @spec-link [[module_validate]]
+
+import (
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/kluthen/arch_gm/internal/money"
+	"github.com/kluthen/arch_gm/internal/sim"
+)
+
+// The warning codes (MS §12.3). Warnings do not fail validation: the game
+// master decides.
+const (
+	WarnIdleRunWon          = "idle_run_won"
+	WarnObjectiveMetAtStart = "objective_met_at_start"
+	WarnResizePointless     = "resize_pointless"
+	WarnHealthyApdex        = "healthy_apdex_below_adequacy"
+	WarnHealthySettles      = "healthy_settles_below_churn_threshold"
+	WarnApdexT              = "apdex_t_below_five_response_times"
+	WarnRunway              = "runway_longer_than_game"
+	WarnFeltAfterBilling    = "felt_event_after_last_billing"
+)
+
+const (
+	// daysPerMonth is the mean Gregorian month, the runway's month.
+	daysPerMonth = 30.436875
+	// resizeCPU is the server cpu, in percent, a resize is worth above.
+	resizeCPU    = 50
+	actionResize = "resize"
+)
+
+// Warning is something a valid scenario does that is probably a mistake.
+type Warning struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+// RunwayMonths is the runway at zero customers: the starting cash divided
+// by the monthly costs at the start (each box's monthly price at its
+// starting size, plus the recurring expenses), in months; false when those
+// costs are not above zero.
+func (o *Outcome) RunwayMonths() (float64, bool) {
+	s := o.Scenario
+	var costs money.Amount
+	for _, b := range s.Architecture.Boxes {
+		for _, z := range s.Catalogue.Sizes {
+			if z.ID == b.Size {
+				costs += z.PricePerMonth
+				break
+			}
+		}
+	}
+	for _, e := range s.Economy.RecurringExpenses {
+		costs += e.Amount
+	}
+	if costs <= 0 {
+		return 0, false
+	}
+	return float64(s.Economy.StartingCash) / float64(costs), true
+}
+
+// Warnings are a valid outcome's warnings, in the order of MS §12.3; none
+// for an invalid one.
+func (o *Outcome) Warnings() []Warning {
+	ws := []Warning{}
+	if !o.Valid() {
+		return ws
+	}
+	s, idle, healthy := o.Scenario, o.Idle, o.Healthy
+	add := func(code, format string, args ...any) {
+		ws = append(ws, Warning{Code: code, Message: fmt.Sprintf(format, args...)})
+	}
+	if idle.Result.Outcome == sim.OutcomeWon {
+		add(WarnIdleRunWon, "the idle run is won: the scenario may need no player action")
+	}
+	if idle.ObjectiveMetAtStart {
+		add(WarnObjectiveMetAtStart, "an objective is met at the first tick of the idle run: it asks nothing of the player")
+	}
+	if slices.Contains(s.Availability.Actions, actionResize) && idle.ServerCPUMax <= resizeCPU {
+		if idle.ServerCPUMax < 0 {
+			add(WarnResizePointless, "resize is available, and the server's cpu reads no data in the idle run")
+		} else {
+			add(WarnResizePointless, "resize is available, and the server's cpu never goes above %d%% in the idle run (at most %d%%): resize is pointless", resizeCPU, idle.ServerCPUMax)
+		}
+	}
+	for k, f := range o.Facts {
+		if healthy.ActiveMinutes > 0 && healthy.LowestActiveApdex < f.Adequacy {
+			add(WarnHealthyApdex, "the healthy run has an active minute whose Apdex, %s, is below %s's adequacy, %s: customers suffer with no incident at all",
+				measure(healthy.LowestActiveApdex, fractionOfOne), f.ID, measure(f.Adequacy, fractionOfOne))
+		}
+		if settle := healthy.SettleLevel(k); settle < f.ChurnThreshold {
+			add(WarnHealthySettles, "%s's satisfaction settles at %s in the healthy run, below its churn threshold, %s: customers leave with no incident at all",
+				f.ID, measure(settle, fractionOfOne), measure(f.ChurnThreshold, fractionOfOne))
+		}
+		if healthy.Traffic && f.ApdexT.Seconds() < 5*healthy.MeanResponseTime {
+			add(WarnApdexT, "%s's apdex_t, %s, is less than five times the healthy run's mean response time, %s s: a healthy service already loses score",
+				f.ID, f.ApdexT, measure(healthy.MeanResponseTime, inSeconds))
+		}
+	}
+	game := s.End.Sub(s.Start).Hours() / 24 / daysPerMonth
+	if runway, ok := o.RunwayMonths(); !ok {
+		add(WarnRunway, "nothing costs money at the start: bankruptcy cannot happen")
+	} else if runway > game {
+		add(WarnRunway, "the runway at zero customers, %s months, is longer than the game, %s months: bankruptcy cannot happen",
+			measure(runway, inMonths), measure(game, inMonths))
+	}
+	last := lastBilling(s.Start, s.End)
+	for i, e := range s.Events {
+		r := o.Events[i]
+		tick := idle.Events[i].Tick
+		if r.Measured != Felt || (last > 0 && tick < last) {
+			continue
+		}
+		if last > 0 {
+			add(WarnFeltAfterBilling, "the felt %s %s fires at %s, after the game's last billing day, %s: the customers it costs cost no cash within the game",
+				e.Kind, e.ID, When(s, o.Facts, tick), When(s, o.Facts, last))
+		} else {
+			add(WarnFeltAfterBilling, "the felt %s %s fires at %s, and the game has no billing day: the customers it costs cost no cash within the game",
+				e.Kind, e.ID, When(s, o.Facts, tick))
+		}
+	}
+	return ws
+}
+
+// lastBilling is the tick of the game's last billing, on the last 1st of a
+// month, 00:00 UTC, after the start and before the end; 0 when there is
+// none (a game starting on a 1st is not billed at its first tick).
+func lastBilling(start, end time.Time) int64 {
+	y, m, _ := end.Add(-time.Second).Date()
+	first := time.Date(y, m, 1, 0, 0, 0, 0, time.UTC)
+	if !first.After(start) {
+		return 0
+	}
+	return int64(first.Sub(start) / time.Second)
+}

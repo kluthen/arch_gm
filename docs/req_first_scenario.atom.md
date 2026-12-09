@@ -1,6 +1,6 @@
 ---
 id: req_first_scenario
-status: DRAFT
+status: STABLE
 type: REQUIREMENT
 version: 0.1
 priority: 1
@@ -8,7 +8,8 @@ human_name: The first scenario: ten customers, one server
 tags: [v0.1, first-scenario]
 parents:
   - [[req_scenario_authoring]]
-dependents: []
+dependents:
+  - [[specification_scenario_folder]]
 layer: BUSINESS
 ---
 

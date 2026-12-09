@@ -1,6 +1,6 @@
 ---
 id: module_registry
-status: REVIEW
+status: STABLE
 layer: ARCHITECTURE
 version: 0.1
 priority: 2
@@ -20,16 +20,18 @@ dependents: []
 Every type a scenario can name lives in one place, with its parameters and documentation, so the schema and the agents' references are generated from it and an unknown name is refused helpfully.
 
 ## THE RULE / LOGIC
-- Ten registries, each a typed list of entries: components, segment kinds, segment trait models, actions, event kinds, event timings, objectives, sensors, notice kinds, ledger entry kinds. Each registry has a Go interface that its entries' implementations satisfy.
+- Ten registries, each a typed list of entries: components, segment kinds, segment trait models, actions, event kinds, event timings, objectives, sensors, notice kinds, ledger entry kinds. Each registry has a Go interface that its entries' implementations satisfy (api_registry_entry_interfaces).
 - An entry carries: a name, unique in its registry; a parameter specification (entity_parameter_specification); its implementation, behind the registry's interface; and its documentation fields: a one-line summary, what it teaches, the game master's guidance (when to use it, typical values), and what a player sees of it.
-- A completeness check, which any test can run over every registered entry, fails on an entry missing its name, its parameter specification, its implementation or any documentation field.
+- A registry keeps its entries' registration order and lists them in it; that is the order the game master's catalogue gives them in.
+- A completeness check, which any test can run over every registered entry, fails on an entry missing its name, its parameter specification, its implementation or any documentation field, and on a trait model that does not implement its trait's interface.
 - A lookup by name returns the entry, or an error naming the registry and the unknown name and listing every name the registry knows, in the form: unknown <what> "<name>"; this engine knows: <names>.
 - A name is never reused with another meaning: an incompatible change is a new entry with a new name beside the old one.
 - The registries are the one source from which the scenario schema, the game master's catalogue and the player reference are generated. The framework holds no entries itself; the entries live in the content package.
 
 ## TECHNICAL INTERFACE
-internal/registry: the registry and entry types, the parameter specification, the documentation fields, the completeness check, lookup by name.
+internal/registry: the registry and entry types, the parameter specification, the documentation fields, the completeness check, lookup by name, the listing in registration order (Registered) (registry.go, params.go, docs.go); the registries' interfaces, the value types they exchange and the game surface entries reach (engine.go); the catalogue's registry sections and their Markdown (catalog.go).
 
 ## EXPECTATION
 - An unknown name is refused with the list of known ones.
 - An entry missing any documentation field fails the completeness check.
+- A trait model registered for a trait without that trait's interface fails the completeness check.

@@ -1,6 +1,6 @@
 ---
 id: rule_slow_layers_read_minute_integrals
-status: DRAFT
+status: STABLE
 version: 0.1
 tags: [v0.1, determinism, clock]
 parents:
@@ -9,7 +9,9 @@ type: RULE
 layer: BUSINESS
 priority: 2
 human_name: Slow layers read minute integrals
-dependents: []
+dependents:
+  - [[entity_customer_minute_inputs]]
+  - [[entity_flow_minute_integrals]]
 ---
 
 # Slow layers read minute integrals

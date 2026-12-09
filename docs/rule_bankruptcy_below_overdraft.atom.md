@@ -1,8 +1,9 @@
 ---
 id: rule_bankruptcy_below_overdraft
-status: DRAFT
+status: STABLE
 human_name: Bankruptcy below the overdraft
-dependents: []
+dependents:
+  - [[module_ledger]]
 layer: BUSINESS
 version: 0.1
 priority: 2

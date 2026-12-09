@@ -1,0 +1,77 @@
+{
+  "format": "archgm/validation-report",
+  "version": 1,
+  "engine": "0.1.0",
+  "scenario": {
+    "id": "few-days",
+    "sha256": "6149e80482d70a41c58d308ce526aeca2a6f841ed07231f0412bea0416500197"
+  },
+  "valid": true,
+  "stage": 7,
+  "findings": [],
+  "idle": {
+    "outcome": "won",
+    "reason": "end",
+    "end": "2027-01-07T00:00:00Z",
+    "cash": "800.00",
+    "lowest_balance": "800.00",
+    "lowest_balance_at": "2027-01-04T00:00:00Z",
+    "customers": 8,
+    "bad_service_customer_minutes": 8528.999999999945
+  },
+  "runway_months": 10,
+  "healthy": {
+    "outcome": "won",
+    "reason": "end",
+    "customers": 10,
+    "lowest_active_apdex": 0.9998264854109609,
+    "mean_response_time": 0.0620394491210784,
+    "settle_level": 0.9584517258994936
+  },
+  "events": [
+    {
+      "id": "night-crash",
+      "kind": "crash",
+      "target": "app",
+      "expect": "unnoticed",
+      "windowed": false,
+      "tick": 93600,
+      "time": "2027-01-05T02:00:00Z",
+      "outcome": "fired_with_effect",
+      "measured": "unnoticed",
+      "max_satisfaction_difference": 0,
+      "customers_lost": 0
+    },
+    {
+      "id": "day-crash",
+      "kind": "crash",
+      "target": "app",
+      "expect": "felt",
+      "windowed": true,
+      "tick": 126827,
+      "time": "2027-01-05T11:13:47Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.9661509026208658,
+      "customers_lost": 2
+    }
+  ],
+  "warnings": [
+    {
+      "code": "idle_run_won",
+      "message": "the idle run is won: the scenario may need no player action"
+    },
+    {
+      "code": "resize_pointless",
+      "message": "resize is available, and the server's cpu never goes above 50% in the idle run (at most 20%): resize is pointless"
+    },
+    {
+      "code": "runway_longer_than_game",
+      "message": "the runway at zero customers, 10.0 months, is longer than the game, 0.1 months: bankruptcy cannot happen"
+    },
+    {
+      "code": "felt_event_after_last_billing",
+      "message": "the felt crash day-crash fires at 2027-01-05T11:13:47Z (Tue 12:13 local), and the game has no billing day: the customers it costs cost no cash within the game"
+    }
+  ]
+}

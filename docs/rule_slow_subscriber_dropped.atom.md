@@ -1,13 +1,14 @@
 ---
 id: rule_slow_subscriber_dropped
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 priority: 2
 human_name: A slow subscriber never slows the game
 tags: [v0.1, api, stream]
 parents:
   - [[req_state_stream]]
-dependents: []
+dependents:
+  - [[specification_state_stream]]
 type: RULE
 version: 0.1
 ---

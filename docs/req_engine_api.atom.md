@@ -1,11 +1,13 @@
 ---
 id: req_engine_api
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 priority: 1
 human_name: One engine API for every client
 tags: [v0.1, api]
 dependents:
+  - [[entity_actions_listing]]
+  - [[entity_state_document]]
   - [[module_internal_packages]]
   - [[req_author_path]]
   - [[req_browser_ui]]

@@ -1,6 +1,6 @@
 ---
 id: rule_billing_on_the_first
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.1
 human_name: Billing on the 1st of the month
@@ -9,7 +9,8 @@ parents:
 layer: BUSINESS
 priority: 2
 tags: [v0.1, economy, billing]
-dependents: []
+dependents:
+  - [[module_ledger]]
 ---
 
 # Billing on the 1st of the month

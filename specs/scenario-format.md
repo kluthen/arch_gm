@@ -56,7 +56,7 @@ plus the player's action log.
 
 | Value | Syntax | Notes |
 |---|---|---|
-| Identifier | `[a-z][a-z0-9-]{0,39}` | unique within its block; boxes and segments share one namespace; `customers`, `mrr`, `cash`, `unbilled`, `time` are reserved (observable names) |
+| Identifier | `[a-z][a-z0-9-]{0,39}` | unique within its block; boxes and segments share one namespace; `customers`, `mrr`, `cash`, `unbilled`, `time`, `journey` are reserved (observable names) |
 | Decimal | a YAML number or string, read from its **text** into an exact decimal, then converted once to the engine's type | `0.5`, `"0.03"`; no exponents, no `.inf`/`.nan` |
 | Money | a string, at most six decimals | `"49.00"`; converted to micro-units, within the field's range ([economy.md](economy.md) §1) |
 | Integer | a YAML integer | within the parameter's range |
@@ -149,9 +149,11 @@ defaults ([catalogue.md](catalogue.md) §1).
 
 Everything that varies by type has the same shape: an `id` where it can be
 referenced, a `kind` (or, for a segment trait, a `model`) naming a
-registry entry, and that entry's parameters, either inline (sizes, boxes,
-segment traits) or under `params:` (events, objectives). The schema of the
-parameters is the registry entry's.
+registry entry, and that entry's parameters, either inline (a segment's
+kind parameters, segment traits) or under `params:` (boxes, events,
+objectives). A `params:` block may be left out: an absent block is an
+empty one, so every parameter takes its default and a required one is
+reported missing. The schema of the parameters is the registry entry's.
 
 ### Activity tables
 

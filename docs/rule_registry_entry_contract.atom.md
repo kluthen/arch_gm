@@ -1,6 +1,6 @@
 ---
 id: rule_registry_entry_contract
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 priority: 2
 human_name: What every registry entry carries
@@ -10,7 +10,9 @@ parents:
 type: RULE
 version: 0.1
 dependents:
+  - [[api_registry_entry_interfaces]]
   - [[entity_parameter_specification]]
+  - [[module_content]]
   - [[module_registry]]
 ---
 

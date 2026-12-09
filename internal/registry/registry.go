@@ -37,6 +37,7 @@ type Entry[T any] struct {
 type Registry[T any] struct {
 	what    string // what an entry is, in an error: "event kind"
 	entries map[string]Entry[T]
+	order   []string // the names in registration order
 }
 
 // New makes an empty registry whose entries are called what ("event kind").
@@ -59,6 +60,7 @@ func (r *Registry[T]) Register(e Entry[T]) error {
 		return fmt.Errorf("%s %q: already registered", r.what, e.Name)
 	}
 	r.entries[e.Name] = e
+	r.order = append(r.order, e.Name)
 	return nil
 }
 
@@ -86,6 +88,16 @@ func (r *Registry[T]) Entries() []Entry[T] {
 	return out
 }
 
+// Registered lists the entries in registration order, the order the
+// catalogue gives them in.
+func (r *Registry[T]) Registered() []Entry[T] {
+	out := make([]Entry[T], 0, len(r.order))
+	for _, name := range r.order {
+		out = append(out, r.entries[name])
+	}
+	return out
+}
+
 // UnknownError is a name this engine does not know, with every name it does.
 type UnknownError struct {
 	What  string   // what was looked up: "event kind", "churn model", "parameter"
@@ -100,38 +112,6 @@ func (e *UnknownError) Error() string {
 	}
 	return fmt.Sprintf("unknown %s %q; this engine knows: %s", e.What, e.Name, known)
 }
-
-// The Go interfaces each registry's implementations satisfy. The methods
-// through which the simulation calls the entries are settled with the
-// entries themselves (W3-a); until then only the segment kinds and the trait
-// models, which the framework checks, carry methods.
-type (
-	// Component is a box kind (`server`, `database`).
-	Component interface{}
-	// SegmentKind is a kind of customer segment (`self_serve`). It lists the
-	// traits a segment of its kind has and the models it accepts for each.
-	SegmentKind interface {
-		Traits() []TraitRule
-	}
-	// TraitModel is a model of one segment trait (`churn: linear_hazard`).
-	TraitModel interface {
-		Trait() string
-	}
-	// Action is a player action on a box (`restart`, `resize`).
-	Action interface{}
-	// EventKind is a scripted event's kind (`crash`).
-	EventKind interface{}
-	// EventTiming is how an event's tick is set (`at`, `window`).
-	EventTiming interface{}
-	// Objective is a scenario objective (`survive`).
-	Objective interface{}
-	// Sensor is a source of observables on a box (`host_metrics_basic`).
-	Sensor interface{}
-	// NoticeKind is a kind of notice the engine emits.
-	NoticeKind interface{}
-	// LedgerEntryKind is a kind of ledger entry the engine writes.
-	LedgerEntryKind interface{}
-)
 
 // The segment traits (MS §10.5, "Segment traits are models").
 const (
@@ -212,7 +192,8 @@ func (s *Set) TraitModel(kind, trait, model string) (Entry[TraitModel], error) {
 // CheckComplete checks every registered entry of the ten registries: its
 // parameter specification declared and valid, its implementation present,
 // every documentation field written; and each segment kind's trait rules
-// against the trait models. Any test can run it; it returns every problem.
+// against the trait models, each of which implements its trait's interface.
+// Any test can run it; it returns every problem.
 func (s *Set) CheckComplete() error {
 	var errs []error
 	errs = append(errs, checkEntries(s.Components)...)
@@ -252,8 +233,13 @@ func checkEntries[T any](r *Registry[T]) []error {
 func (s *Set) checkTraits() []error {
 	var errs []error
 	for _, m := range s.TraitModels.Entries() {
-		if m.Impl != nil && !slices.Contains(Traits, m.Impl.Trait()) {
+		switch {
+		case m.Impl == nil:
+			// reported by checkEntries
+		case !slices.Contains(Traits, m.Impl.Trait()):
 			errs = append(errs, fmt.Errorf("trait model %q: unknown trait %q", m.Name, m.Impl.Trait()))
+		case !implementsTrait(m.Impl):
+			errs = append(errs, fmt.Errorf("trait model %q: a %s model without the %s interface", m.Name, m.Impl.Trait(), traitInterface[m.Impl.Trait()]))
 		}
 	}
 	for _, k := range s.SegmentKinds.Entries() {

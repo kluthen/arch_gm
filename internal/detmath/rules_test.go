@@ -15,7 +15,7 @@ import (
 
 // The two package sets of MS §5.1, by directory under internal/. A chunk
 // that adds a simulation or presentation package lists it here in the same
-// change (and a simulation package in the Makefile's SIM_PKGS too).
+// change (and a simulation package in the Makefile's NO_RACE_PKGS too).
 var (
 	// Compute game state.
 	simulationPackages = []string{"sim", "detmath", "rng", "money", "flow", "customers", "ledger", "content"}

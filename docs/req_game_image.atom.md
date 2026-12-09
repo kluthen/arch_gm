@@ -5,7 +5,8 @@ type: REQUIREMENT
 version: 0.1
 priority: 2
 human_name: The game image
-dependents: []
+dependents:
+  - [[specification_game_image]]
 layer: BUSINESS
 tags: [v0.1, release, container]
 parents:

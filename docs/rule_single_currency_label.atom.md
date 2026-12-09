@@ -1,6 +1,6 @@
 ---
 id: rule_single_currency_label
-status: DRAFT
+status: STABLE
 tags: [v0.1, economy, money]
 parents:
   - [[req_economy]]

@@ -1,10 +1,12 @@
 ---
 id: rule_alert_evaluation_points
-status: DRAFT
+status: STABLE
 human_name: When alert rules are evaluated
 parents:
   - [[req_alert_rules]]
-dependents: []
+dependents:
+  - [[module_alert_engine]]
+  - [[specification_state_encoding]]
 layer: BUSINESS
 version: 0.1
 priority: 2

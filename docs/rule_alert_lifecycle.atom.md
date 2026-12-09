@@ -1,11 +1,13 @@
 ---
 id: rule_alert_lifecycle
-status: DRAFT
+status: STABLE
 parents:
   - [[req_alert_rules]]
 version: 0.1
 priority: 2
-dependents: []
+dependents:
+  - [[entity_alert_change]]
+  - [[module_alert_engine]]
 type: RULE
 layer: BUSINESS
 human_name: Alert lifecycle: resolved, firing, acknowledged

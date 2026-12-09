@@ -1,0 +1,235 @@
+package sim
+
+// @spec-link [[api_entry_state_access]]
+// @spec-link [[req_box_states]]
+// @spec-link [[rule_player_action_replaces_pending_recovery]]
+// @spec-link [[rule_out_of_memory_kill]]
+// @spec-link [[rule_box_changes_unannounced]]
+// @spec-link [[rule_action_stamped_with_current_tick]]
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/kluthen/arch_gm/internal/registry"
+)
+
+// The action kinds whose completion the simulation announces, by the state
+// the player's own change put the box in: equal to their registry names.
+const (
+	actionRestart = "restart"
+	actionResize  = "resize"
+)
+
+// entryGame is the registry.Game an entry is handed: the simulation's box
+// state machine, and who is making the change. A change made through the
+// player's is the player's own; one made through an event's is no one's.
+type entryGame struct {
+	g      *Game
+	player bool
+	// last is the last change made through it, for action_started.
+	last    registry.BoxChange
+	changed bool
+}
+
+var _ registry.Game = (*entryGame)(nil)
+
+func (e *entryGame) Tick() int64                        { return e.g.tick }
+func (e *entryGame) BoxState(box int) registry.BoxState { return e.g.boxes[box].state }
+func (e *entryGame) BoxSize(box int) string             { return e.g.boxes[box].size }
+func (e *entryGame) BootTime(box int) time.Duration     { return e.g.boxes[box].spec.BootTime }
+func (e *entryGame) Change(box int, c registry.BoxChange) {
+	e.g.change(box, c, e.g.tick, e.player)
+	e.last, e.changed = c, true
+}
+
+// change puts box in c.To from tick from: its backlog dropped, its
+// generation bumped so that every completion scheduled before is ignored,
+// a completion queued c.For later when c.For is above 0, and for a resize,
+// billed at c.Size from now and brought up at it.
+func (g *Game) change(i int, c registry.BoxChange, from int64, player bool) {
+	b := &g.boxes[i]
+	switch c.To {
+	case registry.BoxDown, registry.BoxRestarting:
+	case registry.BoxResizing:
+		if c.Size == "" {
+			panic(fmt.Sprintf("sim: box %s: a resize without a size", b.id))
+		}
+		g.sizeOf(c.Size)
+		b.billed = c.Size
+	default:
+		panic(fmt.Sprintf("sim: box %s: a change to %v", b.id, c.To))
+	}
+	b.state = c.To
+	b.backlog = 0
+	b.gen++
+	b.own = player
+	b.pending = -1
+	if c.For > 0 {
+		b.pending = from + seconds(c.For)
+	}
+}
+
+// complete applies box i's completion: the box up, at the size it is billed
+// at, and the player's own restart or resize announced. A completion whose
+// generation is no longer the box's is dropped unapplied.
+func (g *Game) complete(i int, gen int64) {
+	b := &g.boxes[i]
+	if gen != b.gen || b.pending != g.tick {
+		return
+	}
+	was, own := b.state, b.own
+	b.state = registry.BoxUp
+	b.size = b.billed
+	b.gen++
+	b.own = false
+	b.pending = -1
+	if own {
+		kind := actionRestart
+		if was == registry.BoxResizing {
+			kind = actionResize
+		}
+		g.actionCompleted(kind, b.id)
+	}
+}
+
+// oom is the out-of-memory killer: the box is restarting from the next tick
+// for its boot time, its backlog dropped; no one's change, so nothing
+// announces it.
+func (g *Game) oom(i int, t int64) {
+	g.change(i, registry.BoxChange{To: registry.BoxRestarting, For: g.boxes[i].spec.BootTime}, t+1, false)
+}
+
+// fire fires event i on its target and records whether it had an effect.
+func (g *Game) fire(i int) {
+	ev := &g.events[i]
+	eg := &entryGame{g: g}
+	if ev.impl.Fire(eg, ev.target, ev.params) {
+		ev.outcome = EventFiredWithEffect
+	} else {
+		ev.outcome = EventFiredWithoutEffect
+	}
+}
+
+// apply applies queued player action i: an alert action, or a box action
+// it announces.
+func (g *Game) apply(i int) {
+	a := &g.actions[i]
+	if a.alert {
+		g.applyAlert(a)
+		return
+	}
+	eg := &entryGame{g: g, player: true}
+	a.impl.Apply(eg, a.box, a.Params)
+	size, upAt := "", int64(-1)
+	if eg.changed {
+		if eg.last.To == registry.BoxResizing {
+			size = eg.last.Size
+		}
+		upAt = g.boxes[a.box].pending
+	}
+	g.actionStarted(a.Kind, a.Target, size, upAt)
+}
+
+// Queue queues a player action, already checked by its caller, for the
+// tick the game is at: it is applied in that tick's queue phase, after the
+// actions queued before it. An action of an unknown kind or on an unknown
+// box was not checked, a bug that panics.
+func (g *Game) Queue(a Action) {
+	e, err := g.set.Actions.Lookup(a.Kind)
+	if err != nil {
+		panic(fmt.Sprintf("sim: Queue: %v", err))
+	}
+	i, ok := g.boxByID[a.Target]
+	if !ok {
+		panic(fmt.Sprintf("sim: Queue: unknown box %q", a.Target))
+	}
+	g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, box: i})
+}
+
+// Boxes lists the box ids, in scenario order: a box's index is its place
+// here.
+func (g *Game) Boxes() []string {
+	ids := make([]string, len(g.boxes))
+	for i := range g.boxes {
+		ids[i] = g.boxes[i].id
+	}
+	return ids
+}
+
+// BoxState is box i's state.
+func (g *Game) BoxState(i int) registry.BoxState { return g.boxes[i].state }
+
+// BoxSize is box i's current size id.
+func (g *Game) BoxSize(i int) string { return g.boxes[i].size }
+
+// OwnActionInProgress reports whether the player's own restart or resize is
+// in progress on box i: what an action's precondition reads.
+func (g *Game) OwnActionInProgress(i int) bool { return g.boxes[i].own }
+
+// Readings are box i's latest sensor readings, sensors in registry order
+// and readings in their observables' order; no data before the first
+// minute.
+func (g *Game) Readings(i int) []registry.Reading {
+	return append([]registry.Reading(nil), g.boxes[i].readings...)
+}
+
+// SensorObservables lists, per sensor on every box in registry order, its
+// name and its observables: the order of a box's readings.
+func (g *Game) SensorObservables() []SensorObservables {
+	out := make([]SensorObservables, len(g.sensors))
+	for i, s := range g.sensors {
+		out[i] = SensorObservables{Sensor: s.name, Observables: s.impl.Observables()}
+	}
+	return out
+}
+
+// SensorObservables is one sensor's observables.
+type SensorObservables struct {
+	Sensor      string
+	Observables []string
+}
+
+// sample publishes every box's sensor readings for the minute that ended:
+// from the box's sums over the ticks it was up, no data when it was up for
+// none of them.
+func (g *Game) sample() {
+	for i := range g.boxes {
+		b := &g.boxes[i]
+		var m registry.BoxMinute
+		if s := g.stepOf[i]; s >= 0 {
+			bm := g.minute.Boxes[s]
+			m = registry.BoxMinute{Up: bm.Up, BusySum: bm.BusySum, MemShareSum: bm.MemShareSum}
+		}
+		at := 0
+		for _, s := range g.sensors {
+			r := s.impl.Sample(m)
+			if len(r) != s.n {
+				panic(fmt.Sprintf("sim: sensor %s gave %d readings for %d observables", s.name, len(r), s.n))
+			}
+			copy(b.readings[at:], r)
+			at += s.n
+		}
+	}
+}
+
+// EventStatus is one scenario event's drawn tick and outcome.
+type EventStatus struct {
+	ID      string
+	Kind    string
+	Target  string
+	Tick    int64 // drawn once, at New
+	Outcome EventOutcome
+}
+
+// Events lists each scenario event, in file order, with its drawn tick and
+// whether it has fired, with or without effect, or not yet, or was left
+// out.
+func (g *Game) Events() []EventStatus {
+	out := make([]EventStatus, len(g.events))
+	for i := range g.events {
+		e := &g.events[i]
+		out[i] = EventStatus{ID: e.id, Kind: e.kind, Target: g.boxes[e.target].id, Tick: e.tick, Outcome: e.outcome}
+	}
+	return out
+}

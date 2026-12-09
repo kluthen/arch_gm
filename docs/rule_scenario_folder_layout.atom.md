@@ -1,6 +1,6 @@
 ---
 id: rule_scenario_folder_layout
-status: DRAFT
+status: STABLE
 version: 0.1
 priority: 2
 tags: [v0.1, scenario-format, authoring]
@@ -9,7 +9,8 @@ layer: BUSINESS
 human_name: The scenario folder
 parents:
   - [[req_scenario_contract]]
-dependents: []
+dependents:
+  - [[specification_scenario_folder]]
 ---
 
 # The scenario folder
@@ -18,7 +19,7 @@ dependents: []
 Everything about a scenario lives together, versioned, under one name.
 
 ## THE RULE / LOGIC
-A scenario lives in scenarios/<id>/, and its id is the folder name. The folder holds: scenario.yaml (the scenario, authoritative); brief.md (the brief the game master was given, and its design notes); validation.json (the last validator report, written by validate --write); and a playtest/ subfolder with report.md (the playtester's report), summary.json (the launcher's summary of every game played), games/<n>.save.json (every game of the playtest, in order) and solution.save.json (the reference solution). Everything there is versioned in git; there is no sealed part: keeping the events from the player is the interface's job.
+A scenario lives in scenarios/<id>/, and its id is the folder name: whenever the file is read as a folder's scenario.yaml, the validator rejects an id that is not the folder's name, at its references and semantics stage. The folder holds: scenario.yaml (the scenario, authoritative); brief.md (the brief the game master was given, and its design notes); validation.json (the last validator report, written by validate --write); and a playtest/ subfolder with report.md (the playtester's report), summary.json (the launcher's summary of every game played), games/<n>.save.json (every game of the playtest, in order) and solution.save.json (the reference solution). Everything there is versioned in git; there is no sealed part: keeping the events from the player is the interface's job.
 
 ## TECHNICAL INTERFACE
 The scenarios/ directory; the server's --scenarios root.

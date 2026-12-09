@@ -9,7 +9,8 @@ layer: BUSINESS
 priority: 2
 human_name: Denials are visible but blocked
 tags: [v0.1, access]
-dependents: []
+dependents:
+  - [[api_session]]
 ---
 
 # Denials are visible but blocked

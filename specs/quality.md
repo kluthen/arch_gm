@@ -1,6 +1,8 @@
 # Quality: tests, CI, performance
 
-Status: draft v5 (2026-12-08: `Exp`'s accuracy test: D77; one platform,
+Status: draft v7 (2026-12-09: §5, what the declared intent covers:
+D83, D173). v6 (2026-12-08: the validator tested without the race
+detector: D127; `Exp`'s accuracy test: D77; one platform,
 no arm64, the development container and the game image: D74–D76;
 earlier, snapshots: D61).
 Feeds the master spec §17; the master spec is authoritative.
@@ -39,7 +41,8 @@ GitHub Actions, **on every push and pull request** (`ci.yml`):
 1. `lint`: gofmt, `go vet`, and a build at `GOAMD64=v3` that must fail
    (the platform constraint, [architecture.md](architecture.md) §5);
 2. `test`: every test marked "every push" above, race detector on
-   the packages outside the simulation set, with Go installed from
+   the packages outside the simulation set and the validator (neither
+   starts a goroutine), with Go installed from
    `go.mod`'s toolchain line;
 3. `generated`: `make generate` then `git diff --exit-code`;
 4. `devcontainer`, when `.devcontainer/`, `go.mod` or the `Makefile`
@@ -103,3 +106,13 @@ never fails on them.
   contained.
 
 The measured figures are recorded in the v0.1 release notes.
+
+## 5. What the declared intent covers — D83, D173
+
+The ATD atoms (`docs/*.atom.md`) and their link tags record business
+intent only. Tooling is outside them unless it serves a stated business
+requirement: no atom names a Makefile target, a CI job, `check-env`, the
+development container, a toolchain pin or harness plumbing.
+`@spec-link` and `@test-link` go in Go code; agent, skill, script and
+Dockerfile files carry none, and the business intent they serve stays in
+the atoms.

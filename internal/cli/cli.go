@@ -24,6 +24,9 @@ const (
 type env struct {
 	stdout io.Writer
 	stderr io.Writer
+	// commands is the command table, for a command that documents the
+	// others (catalog); through env, not the variable, which refers to it.
+	commands []command
 }
 
 // command is one entry of the command table.
@@ -33,6 +36,13 @@ type command struct {
 	usage   string // arguments after the command's name
 	summary string
 	run     func(c command, args []string, e *env) int
+	class   class // set where the command is registered (commands.go)
+}
+
+// as is the command registered with class k.
+func (c command) as(k class) command {
+	c.class = k
+	return c
 }
 
 func (c command) fullName() string {
@@ -42,7 +52,7 @@ func (c command) fullName() string {
 // Run runs the command named by args (the arguments after the program
 // name) and returns the process's exit status.
 func Run(args []string, stdout, stderr io.Writer) int {
-	e := &env{stdout: stdout, stderr: stderr}
+	e := &env{stdout: stdout, stderr: stderr, commands: commands}
 	if len(args) == 0 {
 		usage(e.stderr)
 		return exitUsage
@@ -64,6 +74,9 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	}
 	for _, c := range commands {
 		if c.group == group && c.name == rest[0] {
+			if refusePlayerOnly(c, e) {
+				return exitRejected
+			}
 			return c.run(c, rest[1:], e)
 		}
 	}

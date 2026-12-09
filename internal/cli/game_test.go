@@ -1,0 +1,305 @@
+package cli
+
+import (
+	"context"
+	"encoding/json"
+	"net"
+	"net/http"
+	"os"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/kluthen/arch_gm/internal/httpapi"
+	"github.com/kluthen/arch_gm/internal/live"
+)
+
+// testServer is an API server on loopback over a driver whose scenarios
+// root is root, counting the requests it is sent.
+type testServer struct {
+	base     string
+	d        *live.Driver
+	requests atomic.Int64
+}
+
+// newTestServer starts a server on clk (nil for the real clock), in
+// author mode when author is set.
+func newTestServer(t *testing.T, root string, author bool, clk live.Clock) *testServer {
+	t.Helper()
+	d, err := live.Open(live.Options{Set: registries(), Scenarios: root, Clock: clk,
+		Logf: func(f string, a ...any) { t.Errorf(f, a...) }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := &testServer{base: "http://" + ln.Addr().String(), d: d}
+	s := httpapi.New(httpapi.Config{Driver: d, Set: registries(), PublicAddr: ln.Addr().String(), Author: author})
+	hs := s.HTTPServer(ln.Addr().String())
+	inner := hs.Handler
+	hs.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ts.requests.Add(1)
+		inner.ServeHTTP(w, r)
+	})
+	go func() { _ = hs.Serve(ln) }()
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = s.Shutdown(ctx, hs)
+	})
+	return ts
+}
+
+// game runs a player command and fails the test on a status other than
+// want; it returns stdout and stderr.
+func game(t *testing.T, want int, args ...string) (stdout, stderr string) {
+	t.Helper()
+	status, stdout, stderr := run(append([]string{"game"}, args...)...)
+	if status != want {
+		t.Fatalf("archgm game %s: status %d, want %d (stdout %q, stderr %q)", strings.Join(args, " "), status, want, stdout, stderr)
+	}
+	return stdout, stderr
+}
+
+// eventually polls cond for up to 10 s of real time: a live game applies
+// a submission when the tick it is stamped with runs.
+func eventually(t *testing.T, what string, cond func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for !cond() {
+		if time.Now().After(deadline) {
+			t.Fatalf("never: %s", what)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// The server is --server, else ARCHGM_SERVER, else the default address;
+// a URL that is not a server's base is a usage error.
+//
+// @test-link [[api_player_client]]
+func TestGameCommandsResolveTheServer(t *testing.T) {
+	ts := newTestServer(t, scenariosRoot(t), false, nil)
+	t.Setenv(ServerEnv, "")
+	t.Setenv(GameEnv, "")
+	// No server named: the default address, which a transport failure
+	// names (status 2).
+	_, stderr := game(t, 2, "list")
+	if !strings.Contains(stderr, "127.0.0.1:8765") {
+		t.Fatalf("the default server: %q", stderr)
+	}
+	t.Setenv(ServerEnv, ts.base)
+	if out, _ := game(t, 0, "list", "--json"); !strings.Contains(out, `"games": []`) {
+		t.Fatalf("ARCHGM_SERVER: %q", out)
+	}
+	t.Setenv(ServerEnv, "http://"+freePort(t))
+	if out, _ := game(t, 0, "list", "--server", ts.base, "--json"); !strings.Contains(out, `"games": []`) {
+		t.Fatalf("--server over ARCHGM_SERVER: %q", out)
+	}
+	for _, bad := range []string{"https://127.0.0.1:1", "127.0.0.1:8765", "http://127.0.0.1", "http://127.0.0.1:1/v1"} {
+		before := ts.requests.Load()
+		game(t, 2, "list", "--server", bad)
+		if ts.requests.Load() != before {
+			t.Fatalf("--server %s sent a request", bad)
+		}
+	}
+}
+
+// The game is --game, else ARCHGM_GAME, else the only unfinished game,
+// found by one listing; none or several is a usage error naming them,
+// with no other request sent.
+//
+// @test-link [[api_player_client]]
+// @test-link [[req_player_cli]]
+func TestGameCommandsResolveTheGame(t *testing.T) {
+	ts := newTestServer(t, scenariosRoot(t), false, nil)
+	t.Setenv(ServerEnv, ts.base)
+	t.Setenv(GameEnv, "")
+
+	ts.requests.Store(0)
+	_, stderr := game(t, 2, "state")
+	if ts.requests.Load() != 1 || !strings.Contains(stderr, "no unfinished game") || !strings.Contains(stderr, "--game") {
+		t.Fatalf("no game: %d requests, %q", ts.requests.Load(), stderr)
+	}
+
+	first, _ := game(t, 0, "new", "few-days")
+	first = strings.TrimSpace(first)
+	ts.requests.Store(0)
+	out, _ := game(t, 0, "state", "--json")
+	if ts.requests.Load() != 2 || !strings.Contains(out, `"tick": 0`) {
+		t.Fatalf("one game: %d requests, %q", ts.requests.Load(), out)
+	}
+
+	second, _ := game(t, 0, "new", "few-days")
+	second = strings.TrimSpace(second)
+	ts.requests.Store(0)
+	_, stderr = game(t, 2, "join")
+	if ts.requests.Load() != 1 || !strings.Contains(stderr, first) || !strings.Contains(stderr, second) || !strings.Contains(stderr, "--game") {
+		t.Fatalf("two games: %d requests, %q", ts.requests.Load(), stderr)
+	}
+
+	// Named, no listing: by ARCHGM_GAME, and by --game over it.
+	t.Setenv(GameEnv, first)
+	ts.requests.Store(0)
+	if out, _ := game(t, 0, "join", "--json"); ts.requests.Load() != 1 || !strings.Contains(out, `"id": "`+first+`"`) {
+		t.Fatalf("ARCHGM_GAME: %d requests, %q", ts.requests.Load(), out)
+	}
+	ts.requests.Store(0)
+	if out, _ := game(t, 0, "join", "--game", second, "--json"); ts.requests.Load() != 1 || !strings.Contains(out, `"id": "`+second+`"`) {
+		t.Fatalf("--game: %d requests, %q", ts.requests.Load(), out)
+	}
+
+	// With the second deleted, the first is the only unfinished game.
+	if err := ts.d.Delete(second); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(GameEnv, "")
+	ts.requests.Store(0)
+	if out, _ := game(t, 0, "leave", "--json"); ts.requests.Load() != 2 || !strings.Contains(out, `"id": "`+first+`"`) {
+		t.Fatalf("one game left: %d requests, %q", ts.requests.Load(), out)
+	}
+}
+
+// Under ARCHGM_PLAYER_ONLY=1, --server, --view omniscient and a missing
+// ARCHGM_SERVER are refused forbidden_for_player, status 1, before any
+// request; the player commands otherwise work.
+//
+// @test-link [[api_player_client]]
+// @test-link [[rule_player_only_mode]]
+func TestGameCommandsUnderPlayerOnly(t *testing.T) {
+	ts := newTestServer(t, scenariosRoot(t), true, nil)
+	t.Setenv(PlayerOnlyEnv, "1")
+	t.Setenv(ServerEnv, ts.base)
+	t.Setenv(GameEnv, "")
+	id, _ := game(t, 0, "new", "few-days")
+	id = strings.TrimSpace(id)
+
+	ts.requests.Store(0)
+	for _, args := range [][]string{
+		{"list", "--server", ts.base},
+		{"state", "--server=" + ts.base},
+		{"state", "--view", "omniscient"},
+		{"state", "-view=omniscient", "--game", id},
+		{"result", "--json", "--server", ts.base},
+	} {
+		stdout, stderr := game(t, 1, args...)
+		if !strings.Contains(stderr, "forbidden_for_player") {
+			t.Errorf("%v: stderr %q", args, stderr)
+		}
+		if (args[1] == "--json") != strings.Contains(stdout, `"code": "forbidden_for_player"`) {
+			t.Errorf("%v: stdout %q", args, stdout)
+		}
+	}
+	t.Setenv(ServerEnv, "")
+	if _, stderr := game(t, 1, "list"); !strings.Contains(stderr, "forbidden_for_player") || !strings.Contains(stderr, ServerEnv) {
+		t.Errorf("no ARCHGM_SERVER: %q", stderr)
+	}
+	if n := ts.requests.Load(); n != 0 {
+		t.Fatalf("the refusals sent %d requests", n)
+	}
+
+	t.Setenv(ServerEnv, ts.base)
+	if out, _ := game(t, 0, "state", "--view", "player", "--json"); !strings.Contains(out, `"id": "`+id+`"`) && !strings.Contains(out, `"tick": 0`) {
+		t.Fatalf("the player view under player-only: %q", out)
+	}
+}
+
+// Every player command works against a server, in text and with --json;
+// a refusal is status 1 with its code (its document with --json), a
+// transport failure status 2; no command writes a file.
+//
+// @test-link [[req_player_cli]]
+// @test-link [[api_player_client]]
+// @test-link [[rule_denials_visible_but_blocked]]
+func TestGameCommandsPlayAGame(t *testing.T) {
+	ts := newTestServer(t, scenariosRoot(t), false, nil)
+	t.Setenv(ServerEnv, ts.base)
+	t.Setenv(GameEnv, "")
+	t.Chdir(t.TempDir())
+
+	id, _ := game(t, 0, "new", "few-days")
+	id = strings.TrimSpace(id)
+	if out, _ := game(t, 0, "list"); !strings.Contains(out, id+": few-days") || !strings.Contains(out, "stopped") {
+		t.Fatalf("list: %q", out)
+	}
+	if out, _ := game(t, 0, "wait"); !strings.HasPrefix(out, "stopped at tick 0") {
+		t.Fatalf("wait on a game nobody joined: %q", out)
+	}
+	if out, _ := game(t, 0, "join"); !strings.Contains(out, "game "+id+": running at x1") {
+		t.Fatalf("join: %q", out)
+	}
+	out, _ := game(t, 0, "state")
+	if !strings.Contains(out, "customers ") || !strings.Contains(out, "box app") {
+		t.Fatalf("state: %q", out)
+	}
+	// The segments' local times follow the UTC instant.
+	if !strings.Contains(out, "Z (20") {
+		t.Fatalf("state's local times: %q", out)
+	}
+	if out, _ := game(t, 0, "actions"); !strings.Contains(out, "actions at tick") || !strings.Contains(out, "resize app") {
+		t.Fatalf("actions: %q", out)
+	}
+	if out, _ := game(t, 0, "alert", "set", "app-cpu", "app.cpu>90"); !strings.HasPrefix(out, "accepted, stamped tick") {
+		t.Fatalf("alert set: %q", out)
+	}
+	// The rule is set when the tick it is stamped with runs.
+	eventually(t, "alert list shows the rule", func() bool {
+		out, _ := game(t, 0, "alert", "list")
+		return strings.Contains(out, "alert app-cpu: app.cpu>90")
+	})
+	if out, _ := game(t, 0, "act", "resize", "app", "--param", "size=vm-2", "--json"); !strings.Contains(out, `"tick":`) {
+		t.Fatalf("act: %q", out)
+	}
+	// One action per box per tick, or a later tick: either way a refusal
+	// of a second, unknown action is status 1 with its code.
+	stdout, stderr := game(t, 1, "act", "no-such-action", "app", "--json")
+	var refusal map[string]any
+	if err := json.Unmarshal([]byte(stdout), &refusal); err != nil || refusal["code"] == nil || !strings.Contains(stderr, refusal["code"].(string)) {
+		t.Fatalf("a refused action: stdout %q, stderr %q", stdout, stderr)
+	}
+	if _, stderr := game(t, 1, "speed", "7"); !strings.Contains(stderr, "invalid_speed") {
+		t.Fatalf("speed 7: %q", stderr)
+	}
+	if out, _ := game(t, 0, "speed", "10"); !strings.Contains(out, "at x10") {
+		t.Fatalf("speed 10: %q", out)
+	}
+	if out, _ := game(t, 0, "alert", "delete", "app-cpu", "--json"); !strings.Contains(out, `"tick":`) {
+		t.Fatalf("alert delete: %q", out)
+	}
+	if _, stderr := game(t, 1, "alert", "ack", "never-set"); !strings.Contains(stderr, "no_such_rule") {
+		t.Fatalf("alert ack of a rule never set: %q", stderr)
+	}
+	if out, _ := game(t, 0, "wait", "--timeout", "1s", "--json"); !strings.Contains(out, `"reason": "timeout"`) {
+		t.Fatalf("wait --timeout 1s: %q", out)
+	}
+	if out, _ := game(t, 0, "history", "customers", "--json"); !strings.Contains(out, `"observable": "customers"`) {
+		t.Fatalf("history: %q", out)
+	}
+	if out, _ := game(t, 0, "notices"); !strings.Contains(out, "next --since ") {
+		t.Fatalf("notices: %q", out)
+	}
+	if out, _ := game(t, 0, "ledger", "--since", "0"); !strings.Contains(out, "next --since ") {
+		t.Fatalf("ledger: %q", out)
+	}
+	if out, _ := game(t, 0, "result"); !strings.Contains(out, "no result") {
+		t.Fatalf("result: %q", out)
+	}
+	if out, _ := game(t, 0, "result", "--json"); strings.TrimSpace(out) != "null" {
+		t.Fatalf("result --json: %q", out)
+	}
+	if out, _ := game(t, 0, "leave"); !strings.Contains(out, "stopped") {
+		t.Fatalf("leave: %q", out)
+	}
+	game(t, 2, "state", "--game", id, "--server", "http://"+freePort(t)) // nothing listens there
+	game(t, 2, "act")                                                    // no kind
+	game(t, 2, "alert", "set", "only-a-rule")
+	game(t, 2, "wait", "--timeout", "soon")
+
+	entries, err := os.ReadDir(".")
+	if err != nil || len(entries) != 0 {
+		t.Fatalf("the commands wrote %v (%v)", entries, err)
+	}
+}

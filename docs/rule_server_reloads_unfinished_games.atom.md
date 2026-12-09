@@ -1,13 +1,14 @@
 ---
 id: rule_server_reloads_unfinished_games
-status: DRAFT
+status: STABLE
 version: 0.1
 priority: 2
 human_name: The server keeps and reloads its games
 tags: [v0.1, live-play, saves]
 parents:
   - [[req_live_play]]
-dependents: []
+dependents:
+  - [[specification_server_data_directory]]
 type: RULE
 layer: BUSINESS
 ---
