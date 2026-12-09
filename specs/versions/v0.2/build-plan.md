@@ -336,7 +336,10 @@ wave log's record.
 
 ### Chunk 2 — Serving the UI
 
-Status: planned
+Status: merged (w1, c410c15)
+Record: a8fbef9; the UI is dispatched in `ServeHTTP` before the mux
+(`internal/httpapi/ui.go`), GET and HEAD, a missing asset gets the page;
+a playtest server keeps v0.1's 404 for every path outside `/v1/`.
 Wave: 1
 Depends on: 1
 Architecture capture: none (W1-a fixes `internal/webui`'s interface).

@@ -173,3 +173,12 @@ day; CI on the v0.1 release merge passed). Chunks 1–5.
   - On the wave branch, `make build` and `make test` pass.
   - M1 is 32,663 bytes gzip.
   - Figures (both owners): 3 agents, 104 tool calls, 8.1M tokens in / 82k out, max context 139k, $4.44 at API prices.
+- **Chunk 2 merged** (c410c15; a8fbef9). Every Done when item is evidenced by tests and by curl against the built binary: the headers, a foreign Host or Origin refused, the playtest 404, non-GET refused, the address printed.
+  - Choices where the spec is silent:
+    - HEAD is served alongside GET;
+    - `/v1` stays the API's;
+    - a missing hashed asset gets the page;
+    - the wording of the printed line.
+  - First server-side timing (curl, not M4): the page in 0.4–0.65 ms.
+  - Figures: 1 agents, 38 tool calls, 3.2M tokens in / 29k out, max context 111k, $1.67 at API prices.
+- **Every wave-1 chunk is merged** (1, 2, 3, 4, 5, 18). The wave gate starts.
