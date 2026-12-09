@@ -110,3 +110,4 @@ day; CI on the v0.1 release merge passed). Chunks 1–5.
   - Merges still to come: chunk 4 conflicts on the listing's field count (`httpapi_test.go`), `GameEntry` and `Info`. Chunk 3 adds `alert_released` beside `lease_expired`.
   - Figures: 1 agent, 53 tool calls, 5.5M tokens in / 37k out, max context 148k, $2.52.
 - **Spec fix (spec-writer, 131c55a):** MS §7.3 run-until matches §8 and D177. The rest of the spec and the access model were swept clean. The agent's report gave the wrong hash.
+- **G6 cleared (ux-writer, a623cd2):** the design is frozen in `ui_ux/versions/v0.2/` (ux D82), the specimens moved there, and their notices redrawn to the Notice Wording. Chunks cite `versions/v0.2/` and keep importing the root `ui_common.css`. A design fix during the build goes to both, with a decision entry. G6 and G12 are set to done in the plan.
