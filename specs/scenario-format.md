@@ -248,7 +248,8 @@ All additions: `format: archgm/scenario`, `version: 1` stays.
 - **Events:** `target` required or refused by kind; kinds
   `opportunity`, `marketing_push`; timings `background`, `when`;
   `expect: offered` ([opportunities-and-events.md](opportunities-and-events.md)).
-- **Objectives:** `on` and `during` on every kind; kinds
+- **Objectives:** `on` and `during` on every kind but `survive` and
+  `account_renews`, which refuse both; kinds
   `mrr_at_least`, `customers_lost_at_most`, `account_renews`.
 - **A new registry, offer effects**; the registry table grows to
   eleven.

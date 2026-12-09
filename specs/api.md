@@ -652,8 +652,8 @@ before the game's time and `for=` under one second are refused (D135).
 All additive: **`api` stays 1**. The state document gains v0.3's player
 view (visibility-and-availability §4); the listing gains `target_kind`
 and the offer actions; the notices gain their kinds with fields; frames
-carry the new observables; alert rules may watch `<segment>.tickets`
-and `social`. The player's CLI acts on an offer as on a box
+carry the new observables; alert rules may watch `<segment>.tickets`,
+`social` and `<segment>.mrr`. The player's CLI acts on an offer as on a box
 (`archgm game act accept_offer big-deal`). Refusal codes unchanged: an
 answer to a closed offer is `action_unavailable`.
 

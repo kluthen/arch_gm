@@ -158,7 +158,8 @@ changes it during play; v0.3's events and accepted opportunities will
   invoicing, payment terms. A segment declared `active: false` is
   absent until activated.
 - **Signals** (business observables, granted by the game): `<segment>.tickets`
-  and `social`, with history; alert rules may watch them.
+  and `social`, with history; alert rules may watch them, and each
+  segment's MRR `<segment>.mrr` likewise.
 - **Offers:** the open offers, their text, effects and deadline; the
   answered ones in the log.
 - **Cash timing:** receivables and the upcoming 30 days

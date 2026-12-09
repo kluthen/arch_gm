@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V27, B1). "MS v0.3" is the
+V1–V28, B1–B2). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -488,3 +488,31 @@ V1–V27, B1). "MS v0.3" is the
   delegation waits for a reviewer pass (G1). Spec-writer's call under
   the owner's delegation of this run (owner unavailable). Call B1. Now
   in: [versions/v0.3/build-plan.md](versions/v0.3/build-plan.md).
+- **D228 (2026-12-09): the engine reports 0.3.0 only from the release
+  gate.** Saves and validation reports carry the engine's version and
+  are compared byte for byte, so a bump mid-build would rewrite every
+  golden save and fixture report; kept at 0.1.0, any byte change
+  during the waves is a real defect. The release gate rewrites only
+  the `engine` field, with a diff showing nothing else moved.
+  Spec-writer's call under the owner's delegation of this run (owner
+  unavailable), on the plan review at G1. Call B2. Now in:
+  [build plan](versions/v0.3/build-plan.md), Read first and the release
+  gate's step 1.
+- **D229 (2026-12-09): new observables enter the stream only in chunk
+  15.** Chunks 4, 6, 9 add them to the simulation marked not yet
+  streamed; chunk 15 streams them, extends the added-fields golden
+  test to observables and re-records the streams once. Rejected:
+  re-recording `stream.ndjson` in chunks 4, 6, 9 (three re-records, a
+  test unable to express them until extended). Spec-writer's call under
+  the owner's delegation of this run (owner unavailable). Call B2. Now
+  in: [build plan](versions/v0.3/build-plan.md), Read first, chunks 4,
+  6, 9, 15.
+- **D230 (2026-12-09): three points the ingestion refinement found:**
+  customers not won stay out of the in-play state, as v0.1's STABLE
+  intent has it (the result alone reports them; showing them in play is
+  an option for v0.2's G11 review); `survive` refuses `on` and `during`,
+  as `account_renews`; alert rules and `run` conditions may watch
+  `<segment>.mrr`, a business figure with history like `mrr`.
+  Spec-writer's call under the owner's delegation of this run (owner
+  unavailable). Call V28. Now in: MS v0.3 §10, §11, §11.1 items 2, 8,
+  §14; api §9; visibility-and-availability; scenario-format.

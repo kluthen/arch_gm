@@ -1,7 +1,10 @@
 # v0.3 — Build plan
 
-Status: v1 (2026-12-09): written from the master spec and the design
-set (spec D227); approval waits for G1.
+Status: v2 (2026-12-09): the reviewer's REJECT at G1 applied: the
+engine's 0.3.0 at the release gate (spec D228), new observables
+streamed only from chunk 15 (spec D229), a runnable first-server check,
+in-wave file overlaps resolved, split rules and new files named.
+Approval waits for G1's re-check.
 
 Written from: [master-spec.md](master-spec.md) as consolidated and
 amended 2026-12-09 (spec D200–D226), v0.2's
@@ -34,7 +37,20 @@ machine `armenelos`).
   keep them stops and asks spec-writer: regenerating them is a ruling,
   not a chunk's choice. The short set's `result.json` and
   `stream.ndjson` change only in chunk 15, by the added fields, with a
-  test that they are otherwise equal (as v0.2's spec D105).
+  test that they are otherwise equal (as v0.2's spec D105): 15a the
+  `result.json` files, 15b the `stream.ndjson` files.
+- **The engine says 0.1.0 until the release gate** (spec D228): saves
+  and validation reports carry the engine's version and the golden and
+  fixture tests compare them byte for byte, so no chunk bumps it. The
+  release gate sets 0.3.0 and rewrites only the `engine` field in the
+  committed saves and reports, with a diff showing nothing else moved.
+- **New observables enter the stream only in chunk 15** (spec D229):
+  chunks 4, 6 and 9 add them to the simulation's observables table
+  marked not yet streamed: the stream's `hello` list and frames
+  (`internal/stream/frames.go`, chunk 4 adds the skip) leave them out;
+  alert conditions, the observables listing and the omniscient tests
+  read the whole table. Chunk 15 removes the mark and the skip, extends the added-fields golden
+  test to added observables, and re-records the streams once.
 - **v0.3 renames nothing v0.1 or v0.2 ships** (spec D226): a chunk that
   finds itself renaming a field, a reason or a code stops and asks.
 - **A scenario that names only v0.1's models plays exactly as before,**
@@ -92,7 +108,9 @@ In-wave edges, each a chain of two whose interface a capture fixes in
 the wave preflight:
 
 - wave 1: 1 → 3 (W1-a: how a section is marked present in the state
-  encoding);
+  encoding) and 2 → 3 (an ordering edge: both change
+  `internal/sim/tick.go`, chunk 2 `flowPhase`'s call, chunk 3 `bill`
+  and `tickCash`; W1-a also fixes `flowPhase`'s call);
 - wave 2: 4 → 5 and 4 → 6 (W2-a: the per-segment minute pipeline and
   its hook table, the call-class input, the observables' names);
 - wave 3: 7 → 8 and 7 → 11 (W3-a: the contract account's state and
@@ -105,8 +123,8 @@ the wave preflight:
   read; no capture: tooling stays out of the intent record, spec D83).
 
 ```
-w1   1 state encoded when present ──────────→ 3 daily batch, anniversary, payroll, ledger kinds ← 1
-     2 call classes in the flow
+w1   1 state encoded when present ──────────→ 3 daily batch, anniversary, payroll, ledger kinds ← 1,2
+     2 call classes in the flow ────────────→ 3
 w2   4 several segments and journeys ← 1,2 ──→ 5 event targets, background, conditional ← 4
                                            └─→ 6 peak_end, remembered_hazard, bass, reputation ← 4
 w3   7 contract segments, renewal ← 4,6 ──→ 8 invoices, receivables, upcoming ← 3,7
@@ -123,7 +141,7 @@ w6   21 golden cases, reference scenario, budget ← 14,15
 release gate ← every wave, G6–G10 (G6–G9 recorded as not done in this run)
 ```
 
-**Critical path:** G1 → 1 → 3 → 4 → 6 → 7 → 11 → 12 → 15 → 16 → 19 →
+**Critical path:** G1 → 1 → 4 → 6 → 7 → 11 → 12 → 15 → 16 → 19 →
 release gate.
 
 ## Workflow deltas
@@ -149,7 +167,11 @@ release gate.
   their own); the queue classes in `internal/sim/queue.go`; the
   presence flags of the state encoding in `internal/sim/encode.go` and
   `decode.go` (chunk 1's mechanism; each chunk registers its section);
-  the observables table in `internal/sim/observables.go`; the invalid
+  the observables table in `internal/sim/observables.go`; the warning
+  codes and their checks in `internal/validate/warnings.go` (chunks 5,
+  6 and 14 each add their own); `internal/sim/notices.go`'s kinds (a
+  chunk's notices are emitted from its own file through the existing
+  `notify`; chunks 7, 9, 10 add nothing else there); the invalid
   fixtures under `testdata/scenarios/invalid/` (one per new stage-3
   rule, each chunk its own); the generated `schema/*.schema.json`,
   `.claude/skills/scenario-catalog/catalog.md`,
@@ -173,14 +195,17 @@ release gate.
     except where this plan rules a chunk adds golden cases: chunk 21
     records its new cases only, and the existing files must come out
     byte-identical (`git diff --exit-code testdata/golden/<existing>`).
-  - **every Go chunk:** `go test ./internal/validate/` on the
-    `first-server` fixture: its validation report is unchanged
-    (item 3).
+  - **every Go chunk:** `first-server`'s validation report unchanged
+    (item 3): `make build`, copy `scenarios/first-server/` to a
+    scratch folder, run `bin/archgm validate --write` on the copy, and
+    `diff` its `validation.json` with the committed one; no difference.
+    (`go test ./internal/validate/` skips first-server by design.)
   - a new registry entry: the registry's documentation test passes
     (the four parts).
 - **Wave gate (the full quality command):** `make lint test`, then
   `make generate` and `git diff --exit-code`, the golden replays in
-  check mode, `doc-ids lint spec`; from wave 5, `make e2e` (every spec,
+  check mode, `doc-ids lint spec`, the first-server validation diff
+  above; from wave 5, `make e2e` (every spec,
   Chromium and Firefox), the lockfile check and the bundle size
   against the previous wave; M1 at every wave; the measurements this
   plan assigns to the wave; then the documentalist sync, after the
@@ -232,16 +257,14 @@ nothing written otherwise, so a v0.1-shaped state hashes as before),
 and how a later chunk registers its section.
 
 - Goal: the encoding mechanism every v0.3 chunk uses to add state
-  without moving v0.1's and v0.2's checkpoints; the engine reports
-  0.3.0.
+  without moving v0.1's and v0.2's checkpoints.
 - Scope: in: the presence mechanism in the encoder, the decoder and
   snapshots; one test section proving that a state with no v0.3
-  section encodes byte for byte as before; `EngineVersion` 0.3.0 and
-  wherever saves and reports print it (a save's `engine` field is
-  data, not a format change). Out: any v0.3 state itself.
+  section encodes byte for byte as before. Out: any v0.3 state itself;
+  the engine's version (0.3.0 at the release gate, spec D228).
 - Files: `internal/sim/encode.go`, `internal/sim/decode.go`,
-  `internal/sim/state.go`, `internal/session/snapshot.go`,
-  `internal/version/version.go`; tests beside them.
+  `internal/sim/state.go`, `internal/session/snapshot.go`; tests beside
+  them.
 - Spec sections: [5](master-spec.md#5-what-v03-builds-on-and-what-stays-identical);
   items 2, 3.
 - Atoms: `rule_state_encoded_only_when_present`, `rule_golden_replays`,
@@ -249,7 +272,7 @@ and how a later chunk registers its section.
 - Revisions: none.
 - Done when: the golden replays pass in check mode; a state with every
   section absent encodes to the same bytes as on `main`; a snapshot
-  with an optional section round-trips; `archgm version` says 0.3.0.
+  with an optional section round-trips.
 - Verification: chunk checks.
 
 ### Chunk 2 — Call classes in the flow
@@ -289,7 +312,7 @@ capture, W2-a; this chunk keeps `flow`'s callers on one class).
 
 Status: planned
 Wave: 1
-Depends on: G1, G5, chunk 1 (in-wave, W1-a)
+Depends on: G1, G5, chunks 1 and 2 (in-wave, W1-a)
 Architecture capture: W1-b: the daily batch as a queue entry of the
 billing class, encoded only when the scenario has day-level cash, its
 order (renewals and invoices first, then v0.1's 1st, anniversaries,
@@ -357,13 +380,15 @@ per segment (and per push), the omniscient observables' names, the
   view); per-segment `E_s`, `XE_s`, `Asum_s`; the pipeline's hook
   table with stubs; per-journey omniscient observables, `journey.*`
   kept for one segment with one journey; `<segment>.mrr` as a business
-  observable with history; the new traits `renewal` and `signals` on
+  observable with history, in the simulation only (the stream gains it
+  in chunk 15, spec D229); the new traits `renewal` and `signals` on
   the kinds, `signals: none` the `self_serve` default; the validator's
   times printed in each segment's local time. Out: the models that
   fill the hooks (chunks 6, 7, 9, 10).
 - Files: `internal/sim/state.go` (`buildSegments`, `buildPath`),
   `internal/sim/tick.go` (`flowPhase`, `minutePhase`),
-  `internal/sim/segments.go` (new), `internal/sim/observables.go`,
+  `internal/sim/segments.go` (new), `internal/sim/observables.go` (the
+  not-yet-streamed mark), `internal/stream/frames.go` (its skip),
   `internal/customers/segment.go`, `internal/registry/engine.go`,
   `internal/registry/registry.go`, `internal/content/journey_mix.go`
   (new), `internal/content/request_response.go`,
@@ -384,8 +409,9 @@ per segment (and per push), the omniscient observables' names, the
   (expected drift until v0.2's G11, Workflow deltas).
 - Done when: a two-segment, three-journey fixture validates and runs;
   segments in different UTC offsets feel a crash at different local
-  hours; the golden replays pass in check mode; every new stage-3 rule
-  has its invalid fixture.
+  hours; the golden replays pass in check mode and their streams are
+  unchanged (no observable added to `hello` or frames before chunk
+  15); every new stage-3 rule has its invalid fixture.
 - Verification: chunk checks.
 - Split rule: 4a the format, `journey_mix`, the topology rule and the
   limits; 4b the sim's segments, pipeline, integrals and observables.
@@ -427,6 +453,8 @@ end on omniscient observables and its queue entry.
   `bakeries.customers` fires once at the expected minute plus its delay;
   crash scenarios validate as before.
 - Verification: chunk checks.
+- Split rule: 5a event targets, `expect` by kind and `background`;
+  5b `when` and its stage-5 warning.
 
 ### Chunk 6 — Remembered satisfaction, its churn, Bass acquisition and reputation
 
@@ -444,12 +472,14 @@ Architecture capture: none beyond W2-a (the hooks it fills).
   with them; `bass` with lost prospects as customers not won;
   reputation's stock, its recovery and its damage hook (chunk 9 calls
   it); `customers.reputation`; the omniscient observables
-  `<segment>.remembered`, `.worst`, `.grievances`, `reputation`. Out:
+  `<segment>.remembered`, `.worst`, `.grievances`, `reputation`, in the
+  simulation only (the stream gains them in chunk 15, spec D229). Out:
   signals (chunk 9), renewal (chunk 7).
 - Files: `internal/customers/satisfaction.go`,
   `internal/customers/churn.go`, `internal/customers/acquisition.go`,
   `internal/customers/reputation.go` (new),
-  `internal/content/peak_end.go`, `internal/content/remembered_hazard.go`,
+  `internal/content/peak_end.go` (new),
+  `internal/content/remembered_hazard.go` (new),
   `internal/content/bass.go` (new), `internal/content/register.go`,
   `internal/sim/segments.go` (its hooks), `internal/sim/observables.go`,
   `internal/scenario/types.go`, `internal/validate/warnings.go`; tests.
@@ -463,8 +493,11 @@ Architecture capture: none beyond W2-a (the hooks it fills).
 - Revisions: none known.
 - Done when: a test reproduces MS §7.1's calibration table's v0.3
   column on its scenario shape (within one customer); `asymmetric_stock`
-  scenarios are unchanged; Bass's fixed vectors pass.
+  scenarios are unchanged; Bass's fixed vectors pass; the golden
+  streams are unchanged.
 - Verification: chunk checks.
+- Split rule: 6a `peak_end` and `remembered_hazard` with their
+  warning; 6b `bass` and reputation.
 
 ### Chunk 7 — Contract segments and renewals
 
@@ -503,6 +536,8 @@ account.
   renews and one served badly does not, on fixed seeds; the outlook
   notice comes `notice_ahead` before; a renewal at `end` is pending.
 - Verification: chunk checks.
+- Split rule: 7a the kind, accounts, users as traffic and `R_term`;
+  7b the renewal's draw, its outcome, notices and outlook.
 
 ### Chunk 8 — Contract invoices, receivables and the next 30 days
 
@@ -547,8 +582,11 @@ and `social` as business observables with history.
   observables and their history; notices `support_tickets`,
   `social_spike` (the company-wide baseline), `refund_requested` with
   their fields; reputation's damage; refunds booked out of batch
-  (self-serve only; a yearly plan's twelfth); alert rules accepting the
-  new observables. Out: the UI (chunk 19).
+  (self-serve only; a yearly plan's twelfth); alert rules and `run`
+  conditions accepting `<segment>.tickets`, `social` and chunk 4's
+  `<segment>.mrr` (spec D230); the observables in the simulation only
+  (the stream gains them in chunk 15, spec D229). Out: the UI
+  (chunk 19).
 - Files: `internal/customers/signals.go` (new),
   `internal/content/delayed_signals.go` (new),
   `internal/content/no_signals.go` (new), `internal/content/register.go`,
@@ -565,8 +603,12 @@ and `social` as business observables with history.
 - Revisions: none known.
 - Done when: a crash at 11:00 with `ticket_delay` 30m gives the first
   tickets at 11:30 (fixture); an alert rule on `<segment>.tickets > 0`
-  fires; a spike costs reputation; a v0.1-shaped scenario emits none.
+  fires, and one on `<segment>.mrr` below an amount; a spike costs
+  reputation; a v0.1-shaped scenario emits none; the golden streams are
+  unchanged.
 - Verification: chunk checks.
+- Split rule: 9a delay lines, tickets, social and spikes with
+  reputation's damage; 9b refunds and the alert conditions.
 
 ### Chunk 10 — Marketing pushes
 
@@ -635,8 +677,12 @@ minute's end and every cash batch in the period).
   until then).
 - Done when: v0.1's three objectives judge as before (golden replays);
   a `during` customer count fails at the first minute below; a
-  `customers_lost_at_most` with `on` counts from `start`.
+  `customers_lost_at_most` with `on` counts from `start`; `survive`
+  and `account_renews` with `on` or `during` are refused (invalid
+  fixtures, spec D230).
 - Verification: chunk checks.
+- Split rule: 11a `on`, `during` and the judging cadence on v0.1's
+  three kinds; 11b the three new kinds.
 
 ### Chunk 12 — Offers
 
@@ -664,8 +710,8 @@ run's entry point for chunk 14.
   Out: the view's JSON of offers (chunk 15), the validator's accept run
   (chunk 14), the UI (chunk 17).
 - Files: 12a: `internal/content/opportunity.go` (new),
-  `internal/content/accept_offer.go`, `internal/content/decline_offer.go`
-  (new), `internal/sim/offers.go` (new), `internal/avail/avail.go`,
+  `internal/content/accept_offer.go` (new),
+  `internal/content/decline_offer.go` (new), `internal/sim/offers.go` (new), `internal/avail/avail.go`,
   `internal/session/act.go`, `internal/sim/alerts.go`,
   `internal/live/wait.go`, `internal/live/observer.go`,
   `internal/live/livelog.go`, `internal/sim/encode.go`; 12b:
@@ -727,6 +773,10 @@ Architecture capture: none beyond W4-a (the accept run's entry point).
   the determinism stage passes with the runs in parallel, under the
   race detector off (v0.1's rule for the validator).
 - Verification: chunk checks.
+- Split rule: 14a stage 3's remaining cross-rules and felt or
+  unnoticed on the whole customer state (the per-segment report with
+  it); 14b accept runs and `expect: offered`, the new warnings,
+  parallel runs and the report's schema.
 
 ### Chunk 15 — The view, the API and the CLI for v0.3
 
@@ -741,19 +791,27 @@ stays 1).
   journals, the result and the CLI with the names MS §11.1 fixes.
 - Scope: in: MS §11.1 items 1–8 (the scenarios listing's segments and
   accounts; segments with their counters and price fields and the kept
-  v0.1 names; offers with status and each effect's `text`; receivables
+  v0.1 names, customers not won left out of the state (result only,
+  spec D230); offers with status and each effect's `text`; receivables
   and upcoming; objectives' explicit mode; notice fields; the result);
-  the hidden list kept hidden; the omniscient additions; frames with
-  `<segment>.tickets`, `social`, `<segment>.mrr`; the CLI acting on an
+  the hidden list kept hidden; the omniscient additions; every
+  observable added since chunk 4 entering the stream (`hello`'s list
+  and frames: `<segment>.tickets`, `social`, `<segment>.mrr`, the
+  omniscient ones), spec D229; the CLI acting on an
   offer and printing offers, receivables and upcoming; the schemas and
   the UI's types regenerated; the short golden set's `result.json` and
   `stream.ndjson` re-recorded by replaying their saves, with a test
-  that they differ only by the added fields. Out: the UI (wave 5).
+  that they differ only by the added fields; that test
+  (`TestGoldenFilesGainOnlyTheAddedFields`) extended to added
+  observables (new names in `hello.observables`, new dotted keys in
+  frames). Out: the UI (wave 5).
 - Files: `internal/view/view.go`, `internal/view/scenario.go`,
   `internal/view/notices.go`, `internal/view/observables.go`,
   `internal/httpapi/scenarios.go`, `internal/httpapi/documents.go`,
   `internal/httpapi/schema.go`, `internal/stream/messages.go`,
-  `internal/stream/schema.go`, `internal/cli/game.go`,
+  `internal/stream/schema.go`, `internal/stream/frames.go`,
+  `internal/sim/observables.go` (the not-yet-streamed mark removed),
+  `internal/cli/game.go`,
   `internal/cli/author_state.go`, `internal/cli/author_result.go`,
   `internal/save/golden_test.go` (the added-fields comparison),
   `testdata/golden/*/result.json`, `testdata/golden/*/stream.ndjson`;
@@ -775,8 +833,9 @@ stays 1).
   the golden replays' checkpoints are unchanged.
 - Verification: chunk checks.
 - Split rule: 15a the state, listing and result documents and their
-  schemas; 15b notices' fields, frames, the CLI and the golden
-  re-record.
+  schemas, and the `result.json` re-record; 15b notices' fields, the
+  observables in `hello` and frames, the added-fields test extended to
+  observables, the CLI and the `stream.ndjson` re-record.
 
 ### Chunk 16 — The UI's data layer, notices and glossary for v0.3
 
@@ -830,7 +889,9 @@ Architecture capture: none beyond W5-a.
 - Files: `web/src/components/rail/OffersTab.vue` (new),
   `web/src/offers.ts` (new), `web/src/components/Rail.vue`,
   `web/src/actions.ts`; `web/tests/offers.test.ts` (new),
-  `web/tests/e2e/offers.spec.ts` (new).
+  `web/tests/e2e/offers.spec.ts` (new), the UI test scenario
+  `testdata/scenarios/ui/ui-offers/scenario.yaml` (new: two
+  `opportunity` events, one to accept and one left to lapse).
 - Spec sections: [8.1](master-spec.md#81-offers-event-kind-opportunity),
   [14](master-spec.md#14-the-ui-what-v03-adds-for-ux-writer); item 7.
   Design docs: [offers flow](../../../ui_ux/flows/offers/handoff.md)
@@ -841,8 +902,8 @@ Architecture capture: none beyond W5-a.
 - Atoms: `rule_offer_answer_actions`, `rule_offer_accept_decline_lapse`,
   `rule_offer_drops_speed_to_x1`.
 - Revisions: none known.
-- Done when: the E2E spec accepts one offer and lets one lapse on a UI
-  test scenario; parity holds in each state; axe and CSP checks pass.
+- Done when: the E2E spec accepts one offer and lets one lapse on
+  `ui-offers`; parity holds in each state; axe and CSP checks pass.
 - Verification: chunk checks.
 
 ### Chunk 18 — Several segments on the map, unlocked actions and sizes
@@ -862,7 +923,10 @@ Architecture capture: none beyond W5-a.
   `web/src/components/map/layout.ts`, `web/src/components/map/Box.vue`,
   `web/src/components/map/MapKey.vue`,
   `web/src/components/rail/BoxTab.vue`; `web/tests/layout.test.ts`,
-  `web/tests/box-tab.test.ts`, `web/tests/e2e/map.spec.ts`.
+  `web/tests/box-tab.test.ts`, `web/tests/e2e/map.spec.ts`, the UI test
+  scenario `testdata/scenarios/ui/ui-segments/scenario.yaml` (new: three
+  segments, one `active: false` activated by an offer accepted at a
+  fixed instant, unlocking a size).
 - Spec sections: [6.1](master-spec.md#61-the-topology-rule-v03),
   [14](master-spec.md#14-the-ui-what-v03-adds-for-ux-writer); item 7.
   Design docs: [game handoff](../../../ui_ux/screens/game/handoff.md)
@@ -897,7 +961,11 @@ Architecture capture: none beyond W5-a.
   `web/src/components/rail/business.ts`,
   `web/src/components/rail/CostsTab.vue`,
   `web/src/components/HistoryChart.vue`; `web/tests/panels.test.ts`,
-  `web/tests/e2e/customers.spec.ts`.
+  `web/tests/e2e/customers.spec.ts` (new), the UI test scenario
+  `testdata/scenarios/ui/ui-accounts/scenario.yaml` (new: a
+  `self_serve` segment with anniversary billing and a `contract`
+  segment whose account turns at risk, payroll on the last working
+  day).
 - Spec sections: [7.6](master-spec.md#76-what-the-player-sees-of-customers),
   [9.6](master-spec.md#96-cash-timing-in-the-player-view),
   [14](master-spec.md#14-the-ui-what-v03-adds-for-ux-writer); item 7.
@@ -909,8 +977,8 @@ Architecture capture: none beyond W5-a.
   `rule_signals_are_business_observables`.
 - Revisions: none known.
 - Done when: the E2E spec shows a contract segment's accounts with an
-  at-risk outlook and the next 30 days on a UI test scenario; M4's
-  figures recorded.
+  at-risk outlook and the next 30 days on `ui-accounts`; M4's figures
+  recorded.
 - Verification: chunk checks; M4 at wave 5's gate.
 - Split rule: 19a segments, accounts and signals; 19b receivables, the
   next 30 days and the costs tab.
@@ -935,7 +1003,12 @@ Architecture capture: none beyond W5-a.
   `web/src/outcome.ts`, `web/src/components/RuleForm.vue`,
   `web/src/condition.ts`; `web/tests/briefing.test.ts`,
   `web/tests/objectives.test.ts`, `web/tests/result.test.ts`,
-  `web/tests/condition.test.ts`, their E2E specs.
+  `web/tests/condition.test.ts`; E2E in `web/tests/e2e/home.spec.ts`
+  (briefing), `web/tests/e2e/end.spec.ts` (result) and
+  `web/tests/e2e/alerts.spec.ts` (rule form), on the UI test scenario
+  `testdata/scenarios/ui/ui-renewal/scenario.yaml` (new: two segments,
+  a `during` customer count, an account lost at renewal before `end`,
+  tickets).
 - Spec sections: [10](master-spec.md#10-objectives),
   [11.1](master-spec.md#111-field-level-additions-the-ui-reads-never-derives),
   [14](master-spec.md#14-the-ui-what-v03-adds-for-ux-writer); item 7.
@@ -948,9 +1021,9 @@ Architecture capture: none beyond W5-a.
 - Atoms: `rule_objective_on_or_during`, `rule_end_of_game_result`,
   `rule_alert_conditions_on_signals`.
 - Revisions: none known.
-- Done when: the E2E specs read a two-segment briefing, a `during`
-  objective's progress, a result with a lost account, and set a rule on
-  tickets.
+- Done when: the E2E specs read `ui-renewal`'s two-segment briefing, its
+  `during` objective's progress, its result with a lost account, and
+  set a rule on tickets.
 - Verification: chunk checks.
 - Split rule: 20a briefing and objectives; 20b result and the rule form.
 
@@ -980,9 +1053,14 @@ Architecture capture: none.
 - Atoms: `rule_golden_replays`, `req_performance_budget_customers_in_depth`,
   `req_performance_budget`.
 - Revisions: none known.
+- Recording: the new cases only, never `make golden`:
+  `go test ./internal/save -run '^TestGolden$/^(<new cases>)$' -update-golden`
+  (the new cases' names joined by `|`), then
+  `git diff --exit-code testdata/golden/` on the existing cases'
+  folders and `testdata/wholegame/`.
 - Done when: the new cases replay in check mode; the existing cases'
-  files are byte-identical; M2 within budget, or the figures and the
-  hot spot reported to spec-writer.
+  files are byte-identical (the `git diff` above is empty); M2 within
+  budget, or the figures and the hot spot reported to spec-writer.
 - Verification: chunk checks; M2 is this chunk's point.
 
 ### Chunk 22 — The skills and the generated references
@@ -1047,16 +1125,25 @@ Architecture capture: none.
 
 On branch `v0.3-rg`, cut from `main` after wave 6's merge:
 
-1. Every item of the [definition of done](master-spec.md#18-definition-of-done)
+1. The engine's version (spec D228): `internal/version/version.go`'s
+   `EngineVersion` set to 0.3.0; the `engine` field rewritten to
+   `"0.3.0"` in the six short golden saves, both whole-game saves, the
+   ten `testdata/scenarios/valid/*/validation.json` and
+   `scenarios/first-server/validation.json`, and nothing else; `git
+   diff --word-diff` shows only that field moving, `archgm version`
+   says 0.3.0, and the golden check mode, `go test ./...` and the
+   first-server validation diff pass. The new golden cases (chunk 21)
+   and the new scenarios (chunk 23) are rewritten the same way.
+2. Every item of the [definition of done](master-spec.md#18-definition-of-done)
    checked on the merged code; item 7's specimen review (G7) and the
    owner's items (G6, G8, G9, H2) recorded as **not done in this run**.
-2. `make whole-game` (the sweep, with `make golden`'s re-record of the
+3. `make whole-game` (the sweep, with `make golden`'s re-record of the
    whole-game set: first-server's unchanged, the new scenarios' added)
    and the image check.
-3. M1 and M2 again; H1.
-4. G10's calibration record written into the release notes.
-5. ux-writer freezes the design set into `ui_ux/versions/v0.3/`;
+4. M1 and M2 again; H1.
+5. G10's calibration record written into the release notes.
+6. ux-writer freezes the design set into `ui_ux/versions/v0.3/`;
    spec-writer archives what is closed (skill `milestone-archive`),
    keeping v0.3's review register live for G6.
-6. The release notes (`release-notes.md`): what v0.3 does, its figures,
+7. The release notes (`release-notes.md`): what v0.3 does, its figures,
    what is not done yet.

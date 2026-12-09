@@ -8,7 +8,7 @@ owner unavailable for the whole run.
 
 Status: **being prepared under delegation.** The master spec is
 consolidated and amended; the design set is validated (ux-critic
-ALIGNED); the build plan v1 is written and waits for its review (G1).
+ALIGNED); the build plan v2 (the review's REJECT applied) waits for its re-check (G1).
 
 | Document | What |
 |---|---|

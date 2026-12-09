@@ -887,7 +887,7 @@ period ends unbroken.
 
 | Objective | Parameters | Default | Met | Failed |
 |---|---|---|---|---|
-| `survive` | none | the whole game | as v0.1 | as v0.1 |
+| `survive` | none; **neither `on` nor `during`** (refused) | the whole game | as v0.1 | as v0.1 |
 | `customer_count` | `at_least`, `segment` (optional: all) | `on: end` | as v0.1 at `on`; or the period held | below `at_least` at `on`, or at any judging point of the period |
 | `keep_cash_above` | `amount` | `during` the whole game (v0.1's meaning) | at the period's end; or at `on` | balance below `amount` at a judging point, or at `on` |
 | `mrr_at_least` | `amount`, `segment` (optional) | `on: end` | MRR ≥ `amount` at `on`, or throughout the period | otherwise, when seen |
@@ -907,7 +907,8 @@ period ends unbroken.
 
 **Added to the player view** (v0.1 §13.2): each segment's kind; per
 contract segment its accounts (section 7.6); the signals
-`<segment>.tickets` and `social` as business observables with history;
+`<segment>.tickets` and `social`, and each segment's MRR
+`<segment>.mrr`, as business observables with history;
 the open offers (id, category, title, offer and requirements text,
 deadline, each effect described in words) and the answered ones in the
 log; receivables and the upcoming 30 days (section 9.6); each
@@ -931,7 +932,8 @@ holds: a precondition depends only on what the player sees.
 above; the listing gains `target_kind` and the offer actions; notices
 gain their kinds, each with its fields beside the English sentence (the
 UI words them, as v0.2); frames carry the new observables; alert rules
-may watch `<segment>.tickets` and `social`; the `speed` message and the
+may watch `<segment>.tickets`, `social` and `<segment>.mrr` (a business
+figure with history, as `mrr` and `cash`); the `speed` message and the
 wait gain the reason `offer`. The player's CLI acts on an offer as on a
 box (`archgm game act accept_offer big-deal`). Refusal codes unchanged.
 
@@ -946,7 +948,8 @@ marketing push*. As before, nothing that happens to a box unprompted is
 a notice.
 
 **The result** adds, per segment: customers won from pushes and through
-offers, customers not won (with Bass's lost prospects); per contract
+offers, customers not won (with Bass's lost prospects; as in v0.1,
+customers not won are never shown during play, only in the result); per contract
 segment: accounts renewed, lost and pending. The omniscient result adds
 each segment's final remembered satisfaction and reputation.
 
@@ -968,8 +971,9 @@ beside the decimal string); instants are RFC 3339.
    (`month`, `year`, or absent for `monthly_calendar` and `contract`),
    `annual_price` (with `year` only); since `start`: `won` (the total,
    every customer who joined) with `won_acquisition`, `won_push`,
-   `won_offer`, then `lost_unhappy`, `lost_other`, `not_won` (one
-   decimal), the result's v0.1 names; contract segments: `accounts`, each with
+   `won_offer`, then `lost_unhappy`, `lost_other`, the result's v0.1
+   names (customers not won are not in the state: as in v0.1, the
+   result alone reports them, item 8); contract segments: `accounts`, each with
    `id`, `label`, `users`, `contract_value`, `term_months`,
    `term_start`, `renewal`, `invoicing`, `payment_terms_days`,
    `outlook` (`on_track`, `at_risk`, or absent). Segments not yet
@@ -1130,8 +1134,8 @@ Control Room), with component specimens for the owner's review:
    term, renewal date, invoicing and the latest outlook; a segment that
    appears when an offer activates it.
 3. **Signals.** Tickets per segment and social mentions as figures with
-   history charts; their notices; the alert rule form offering them as
-   watchable business figures.
+   history charts; their notices; the alert rule form offering them,
+   and each segment's MRR, as watchable business figures.
 4. **Cash timing.** Receivables; the upcoming 30 days (dated, labelled,
    estimates marked); the ledger's new kinds; a billing notice on any
    day; bankruptcy possible on any day.
