@@ -25,7 +25,7 @@ Cash moves on any day through one queue entry whose order and cash checks are fi
 - A scenario without day-level cash has no daily batch: the 1st's billing stays its own queue entry, and the encoded next billing tick keeps its meaning, the next 1st.
 - With a daily batch, the 1st's billing is booked inside that day's batch rather than as a separate entry; the next billing tick still names the next 1st and still tells the batch when the month's billing is due.
 - Inside a batch, in this order: the renewals due at that instant are decided and the invoices starting then are issued; then the billing of the 1st, on a 1st only, in its own order (monthly_calendar subscription revenue, hosting charges, first_of_month expense lines); then the anniversary segments' subscription revenue; then the invoice payments received; then the last_working_day expense lines due that day.
-- The cash checks run once after every batch, the 1st's billing alone included, and at once after every entry booked outside a batch (a refund, an offer's payment), at that entry's tick. A failure they find (bankruptcy, a cash objective) is taken to the tick's game checks and ends the game there, as on a 1st.
+- The cash checks run once after every batch that booked anything (a batch that books nothing leaves the balance as the last checks saw it), the 1st's billing alone included, and at once after every entry booked outside a batch (a refund, an offer's payment), at that entry's tick. A failure they find (bankruptcy, a cash objective) is taken to the tick's game checks and ends the game there, as on a 1st.
 - A billing notice sums each batch that booked anything.
 
 ## TECHNICAL INTERFACE
