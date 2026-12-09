@@ -1,5 +1,7 @@
 # v0.1 — owner review register
 
+> **Archived 2026-12-09.** v0.1 is released: its release gate passed and the owner's end review (G6) cleared every call (spec D171). Live summary: [the v0.1 master spec](../../versions/v0.1/master-spec.md). Relative links were written from `specs/versions/v0.1/`.
+
 Status: for the owner, 2026-12-07; rulings applied in the revision of
 2026-12-08 (§7). Items the rulings superseded are marked, not deleted.
 Closed 2026-12-09 by the owner's end review (G6, spec D171–D174).

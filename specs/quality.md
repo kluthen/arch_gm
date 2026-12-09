@@ -1,6 +1,7 @@
 # Quality: tests, CI, performance
 
-Status: draft v6 (2026-12-08: the validator tested without the race
+Status: draft v7 (2026-12-09: §5, what the declared intent covers:
+D83, D173). v6 (2026-12-08: the validator tested without the race
 detector: D127; `Exp`'s accuracy test: D77; one platform,
 no arm64, the development container and the game image: D74–D76;
 earlier, snapshots: D61).
@@ -105,3 +106,13 @@ never fails on them.
   contained.
 
 The measured figures are recorded in the v0.1 release notes.
+
+## 5. What the declared intent covers — D83, D173
+
+The ATD atoms (`docs/*.atom.md`) and their link tags record business
+intent only. Tooling is outside them unless it serves a stated business
+requirement: no atom names a Makefile target, a CI job, `check-env`, the
+development container, a toolchain pin or harness plumbing.
+`@spec-link` and `@test-link` go in Go code; agent, skill, script and
+Dockerfile files carry none, and the business intent they serve stays in
+the atoms.

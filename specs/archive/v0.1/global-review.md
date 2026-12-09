@@ -1,5 +1,7 @@
 # v0.1 — global review
 
+> **Archived 2026-12-09.** v0.1 is released: its release gate passed and the owner's end review (G6) cleared every call (spec D171). Live summary: [the v0.1 master spec](../../versions/v0.1/master-spec.md). Relative links were written from `specs/versions/v0.1/`.
+
 Status: for the owner and the spec-writer, 2026-12-08; applied in the
 spec revision of 2026-12-08 ([review.md](review.md) §7); the second
 pass (§8) applied the same day ([review.md](review.md) §8, L4–L13)

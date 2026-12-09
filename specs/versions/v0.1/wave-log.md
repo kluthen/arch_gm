@@ -9,7 +9,7 @@ work through v0.1 "without interruption". The driver reads it as the
 owner's word for each gated wave's local merge into `main` as well (build
 plan, workflow deltas), so waves follow one another without stopping.
 Pushing `main` (G4) and the paid LLM runs (G5) stay the owner's.
-Judgement calls go to [review.md](review.md) §8 for the end review.
+Judgement calls go to [review.md](../../archive/v0.1/review.md) §8 for the end review.
 
 ## Wave 1 — chunks 1, 2, 4, 5
 
