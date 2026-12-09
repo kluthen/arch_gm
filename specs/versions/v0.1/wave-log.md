@@ -1380,3 +1380,30 @@ minute"). Only `testdata/golden/alert-lifecycle/stream.ndjson` moved
 (the tick-0 fire and tick-59 resolve gone, `seq` renumbered);
 `first-server`'s `validation.json` byte-identical; the player reference
 says it. `make test` green. Chunk 31 dispatched on the fixed engine.
+
+**M5: the first playtest** (chunk 31, 2dd4f8a). `bin/playtest
+first-server` (5 games allowed, 3 h limit), Claude Code 2.1.340, on the
+fixed engine: 11 min 31 s of real time for the session (02:12–02:23
+UTC), 665 s of it in game 1. **1 game played, won** (end, 22 Mar 2027:
+10 → 13 customers, cash EUR 969, lowest balance 600), so **viable**;
+not cut by the limit. The playtester stopped after the win, seeing no
+better line to test. Game 1, played blind: 8 alert rules set at x1
+before any speed change (`=nodata` on both boxes, cpu/mem high,
+customers < 10, cash < 200), then x1000/x10000; the night crash (11 Feb
+01:30) and the day crash (24 Feb 11:12, office hours) both woke it
+through `app.cpu=nodata` and were restarted within about a minute,
+no customer lost; never resized. Both events fired with effect; no
+dodge (game 1 cannot dodge). Blindness checked in the session record:
+it read only its sandbox's `briefing.md`, wrote only `notes.md` and
+`report.md` there, ran only `archgm game` commands (one shell loop
+refused by the settings). Cost: the launcher's output log is plain
+text, without `total_cost_usd`; from the session record's token usage
+(claude-opus-5-5, 20 calls: 42 in, 25.6k cache write, 385k cache read,
+5.3k out) about $0.31–0.39 at API prices. **Reference solution**: game
+1, unflagged; `archgm replay --verify` passes on it and on
+`games/1.save.json` (42 checkpoints). **Whole-game set**:
+`first-server/` (idle, lost with 2 customers) and
+`first-server-solution/` (re-recorded identical, won with 13); `make
+golden` moved only those. `make whole-game` passed (validate, replay 2
+saves, golden 2 cases, fuzz 2 targets, bench), run before chunk 32
+merged, so without its image step.
