@@ -22,7 +22,7 @@ MODULE := github.com/kluthen/arch_gm
 # well as in internal/detmath's rules test.
 NO_RACE_PKGS := sim detmath rng money flow customers ledger content validate
 
-.PHONY: check-env check-env-go web web-deps build test test-go test-web lint lint-go lint-web e2e check-lockfile generate bench golden whole-game image-check
+.PHONY: check-env check-env-go web web-deps build build-go test test-go test-web lint lint-go lint-web e2e check-lockfile generate bench golden whole-game image-check
 
 check-env:
 	@tools/check-env.sh
@@ -46,9 +46,18 @@ web: web-deps
 	npm --prefix web run build
 
 # archgm with the UI built in; a plain go build gives the "UI not built" page.
+define GO_BUILD
+go build -tags webui -o bin/archgm ./cmd/archgm
+go build -o bin/playtest ./tools/playtest
+endef
+
 build: web
-	go build -tags webui -o bin/archgm ./cmd/archgm
-	go build -o bin/playtest ./tools/playtest
+	$(GO_BUILD)
+
+# build's Go half, on a UI already built into internal/webui/dist: the game
+# image's build stage, whose UI comes from its web stage (MS §11.4).
+build-go: check-env-go
+	$(GO_BUILD)
 
 # The Go tests run without the webui tag (MS §11.3).
 test: test-go test-web

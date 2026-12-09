@@ -8,8 +8,27 @@
 #   docker run --rm -p 127.0.0.1:8765:8765 -v archgm-data:/data arch_gm
 #
 # Each FROM is pinned by its linux/amd64 digest, the tag kept before the @
-# so that make check-env reads the golang version. The image is
+# so that make check-env reads the golang and node versions. The image is
 # linux/amd64 only, hence the constant --platform (the check skipped above).
+#
+# Three stages (v0.2 MS §11.4): web builds the UI, build builds archgm with
+# it inside, and the runtime holds archgm alone: no Node reaches the image.
+
+# The UI's build, on the pinned Node with npm at web/package.json's version
+# installed over it, as in the development container; its dependencies
+# installed with npm ci from the committed lockfile, under web/.npmrc's
+# rules. It writes internal/webui/dist, beside web/.
+FROM --platform=linux/amd64 node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS web
+
+RUN npm install --global --ignore-scripts --no-audit --no-fund npm@12.2.3
+
+WORKDIR /src/web
+COPY web/package.json web/package-lock.json web/.npmrc ./
+RUN npm ci --no-audit --no-fund
+COPY web/ ./
+# The design tokens, which the UI's styles import from beside web/.
+COPY ui_ux/ui_common.css /src/ui_ux/
+RUN npm run build
 
 FROM --platform=linux/amd64 golang:1.27.5-trixie@sha256:6fe2543c0b54c17b8b2f76b53fa15c6b4136bcf5bbb2f3f142546d688ca39ae8 AS build
 
@@ -25,7 +44,10 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN make build
+# The UI from the web stage, embedded under the webui tag by build's Go half
+# (so make check-env's Go part applies).
+COPY --from=web /src/internal/webui/dist internal/webui/dist
+RUN make build-go
 
 # The references, generated here by this stage's archgm with make
 # generate's arguments: byte for byte the committed ones, and nothing of
