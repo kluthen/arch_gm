@@ -5,7 +5,8 @@ priority: 2
 tags: [v0.2, live-play, lease, determinism]
 parents:
   - [[req_live_play]]
-dependents: []
+dependents:
+  - [[specification_join_lease]]
 type: RULE
 layer: BUSINESS
 version: 0.2
