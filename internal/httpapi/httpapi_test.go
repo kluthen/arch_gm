@@ -485,3 +485,152 @@ func TestShutdownLeavesEveryRunningGame(t *testing.T) {
 		t.Fatalf("a request after the shutdown: %d %s", rec.Code, rec.Body)
 	}
 }
+
+// A foreign Host or Origin is refused forbidden_origin and changes
+// nothing; the public address, localhost with its port, and the public
+// address's origin are served.
+//
+// @test-link [[rule_host_and_origin_checked]]
+// @test-link [[api_http_server]]
+func TestForeignHostOrOriginRefused(t *testing.T) {
+	h := newHarness(t, Config{}, nil)
+	_, port, _ := net.SplitHostPort(h.public)
+	create := map[string]any{"scenario": "few-days"}
+	h.refused(http.StatusForbidden, "forbidden_origin", "", "POST", "/v1/games", create, "Host", "attacker.example:"+port)
+	h.refused(http.StatusForbidden, "forbidden_origin", "", "POST", "/v1/games", create, "Host", "localhost:1")
+	h.refused(http.StatusForbidden, "forbidden_origin", "", "POST", "/v1/games", create, "Origin", "http://attacker.example")
+	h.refused(http.StatusForbidden, "forbidden_origin", "", "POST", "/v1/games", create, "Origin", "null")
+	if d := h.ok(http.StatusOK, "GET", "/v1/games", nil); len(d["games"].([]any)) != 0 {
+		t.Fatalf("a refused request created a game: %v", d)
+	}
+	h.ok(http.StatusOK, "GET", "/v1/games", nil, "Host", "localhost:"+port)
+	h.ok(http.StatusCreated, "POST", "/v1/games", create, "Origin", "http://"+h.public)
+}
+
+// A scenario is named by its id only: a file path, or an id the scenarios
+// root does not hold, is refused invalid_params, path scenario.
+//
+// @test-link [[rule_scenarios_by_id_only]]
+// @test-link [[api_http_server]]
+func TestScenarioByIDOnly(t *testing.T) {
+	h := newHarness(t, Config{}, nil)
+	for _, sc := range []string{"../few-days", "few-days/scenario.yaml", "/etc/passwd", h.root + "/few-days/scenario.yaml", "nothing", ""} {
+		h.refused(http.StatusBadRequest, "invalid_params", "scenario", "POST", "/v1/games", map[string]any{"scenario": sc})
+	}
+}
+
+// Without --author, the omniscient view (state, result, stream) is refused
+// view_forbidden, a save download and a game from a scenario document or a
+// save author_only; with it, each is served.
+//
+// @test-link [[rule_author_mode_server]]
+// @test-link [[rule_omniscient_view_author_only]]
+// @test-link [[rule_saves_author_only]]
+// @test-link [[req_access_model]]
+func TestAuthorOperationsNeedAuthor(t *testing.T) {
+	a := newHarness(t, Config{Author: true}, nil)
+	id := a.create()
+	a.ok(http.StatusOK, "GET", "/v1/games/"+id+"?view=omniscient", nil)
+	saved := a.ok(http.StatusOK, "GET", "/v1/games/"+id+"/save", nil)
+	scenarioDoc := saved["scenario"].(map[string]any)["document"]
+	a.ok(http.StatusCreated, "POST", "/v1/games", map[string]any{"save": saved})
+	a.ok(http.StatusCreated, "POST", "/v1/games", map[string]any{"scenario_document": scenarioDoc})
+	a.refused(http.StatusBadRequest, "invalid_params", "scenario_document", "POST", "/v1/games",
+		map[string]any{"scenario_document": map[string]any{"format": "archgm/scenario"}})
+	a.refused(http.StatusBadRequest, "invalid_request", "", "POST", "/v1/games",
+		map[string]any{"scenario": "few-days", "save": saved})
+
+	p := newHarness(t, Config{}, nil)
+	pid := p.create()
+	for _, path := range []string{"/v1/games/" + pid + "?view=omniscient", "/v1/games/" + pid + "/result?view=omniscient", "/v1/games/" + pid + "/stream?view=omniscient"} {
+		p.refused(http.StatusForbidden, "view_forbidden", "view", "GET", path, nil)
+	}
+	p.refused(http.StatusForbidden, "author_only", "", "GET", "/v1/games/"+pid+"/save", nil)
+	p.refused(http.StatusForbidden, "author_only", "", "POST", "/v1/games", map[string]any{"save": saved})
+	p.refused(http.StatusForbidden, "author_only", "", "POST", "/v1/games", map[string]any{"scenario_document": scenarioDoc})
+	p.refused(http.StatusBadRequest, "invalid_params", "view", "GET", "/v1/games/"+pid+"?view=everything", nil)
+}
+
+// A playtest server serves its scenario to a player: every author
+// operation is refused, a game beyond --max-games and any deletion are
+// refused playtest_limit, another scenario invalid_params.
+//
+// @test-link [[rule_playtest_mode_server]]
+// @test-link [[rule_actor_follows_from_how_started]]
+func TestPlaytestServerLimits(t *testing.T) {
+	h := newHarness(t, Config{Playtest: "few-days", MaxGames: 1}, nil)
+	id := h.create()
+	h.refused(http.StatusForbidden, "playtest_limit", "", "POST", "/v1/games", map[string]any{"scenario": "few-days"})
+	h.refused(http.StatusBadRequest, "invalid_params", "scenario", "POST", "/v1/games", map[string]any{"scenario": "another"})
+	h.refused(http.StatusForbidden, "playtest_limit", "", "DELETE", "/v1/games/"+id, nil)
+	h.refused(http.StatusForbidden, "view_forbidden", "view", "GET", "/v1/games/"+id+"?view=omniscient", nil)
+	h.refused(http.StatusForbidden, "author_only", "", "GET", "/v1/games/"+id+"/save", nil)
+	h.refused(http.StatusForbidden, "author_only", "", "POST", "/v1/games", map[string]any{"scenario_document": map[string]any{}})
+	if d := h.ok(http.StatusOK, "GET", "/v1/games", nil); len(d["games"].([]any)) != 1 {
+		t.Fatalf("the listing: %v", d)
+	}
+	// Even a server asked for --author never serves author operations in
+	// playtest mode.
+	both := newHarness(t, Config{Playtest: "few-days", MaxGames: 1, Author: true}, nil)
+	bid := both.create()
+	both.refused(http.StatusForbidden, "author_only", "", "GET", "/v1/games/"+bid+"/save", nil)
+}
+
+// A body over its cap is refused too_large, unknown fields and trailing
+// data invalid_request, a body that is not JSON 415; an author's game
+// from a document may be larger.
+//
+// @test-link [[rule_request_inputs_bounded]]
+// @test-link [[api_http_server]]
+func TestBodiesBounded(t *testing.T) {
+	h := newHarness(t, Config{}, nil)
+	padded := `{"scenario": "few-days"` + strings.Repeat(" ", BodyCap) + `}`
+	h.refused(http.StatusRequestEntityTooLarge, "too_large", "", "POST", "/v1/games", padded)
+	h.refused(http.StatusBadRequest, "invalid_request", "", "POST", "/v1/games", `{"scenario": "few-days", "path": "/etc"}`)
+	h.refused(http.StatusBadRequest, "invalid_request", "", "POST", "/v1/games", `{"scenario": "few-days"} {}`)
+	h.refused(http.StatusBadRequest, "invalid_request", "", "POST", "/v1/games", `{"scenario": "few-days"`)
+	h.refused(http.StatusUnsupportedMediaType, "invalid_request", "", "POST", "/v1/games", `{"scenario": "few-days"}`, "Content-Type", "text/plain")
+	id := h.create()
+	h.refused(http.StatusBadRequest, "invalid_request", "", "PUT", "/v1/games/"+id+"/speed", `{"speed": 10, "pause": true}`)
+	if d := h.ok(http.StatusOK, "GET", "/v1/games", nil); len(d["games"].([]any)) != 1 {
+		t.Fatalf("a refused body created a game: %v", d)
+	}
+
+	a := newHarness(t, Config{Author: true}, nil)
+	a.ok(http.StatusCreated, "POST", "/v1/games", padded)
+	a.refused(http.StatusRequestEntityTooLarge, "too_large", "", "POST", "/v1/games",
+		`{"scenario": "few-days"`+strings.Repeat(" ", AuthorBodyCap)+`}`)
+
+	hs := h.s.HTTPServer("x")
+	if hs.ReadHeaderTimeout != 5*time.Second || hs.ReadTimeout != 30*time.Second || hs.WriteTimeout != 30*time.Second ||
+		hs.IdleTimeout != 120*time.Second || hs.MaxHeaderBytes != 64<<10 {
+		t.Fatalf("the timeouts: %+v", hs)
+	}
+}
+
+// A wait and a stream outlive the server's write and read timeouts: the
+// wait by its own timeout, the stream for as long as its subscriber reads.
+// The timeouts are cut to 200 ms here, the wait to 1 s and the stream to
+// 1.5 s, the 30 s, 300 s and an hour of the real server, scaled.
+//
+// @test-link [[rule_request_inputs_bounded]]
+// @test-link [[api_http_server]]
+func TestLongResponsesOutliveTheTimeouts(t *testing.T) {
+	h := newHarness(t, Config{}, func(s *Server) { s.readTimeout, s.writeTimeout = 200*time.Millisecond, 200*time.Millisecond })
+	id := h.create()
+	h.ok(http.StatusOK, "POST", "/v1/games/"+id+"/join", nil)
+	start := time.Now()
+	d := h.ok(http.StatusOK, "GET", "/v1/games/"+id+"/wait?timeout=1s", nil)
+	if d["reason"] != "timeout" || time.Since(start) < time.Second {
+		t.Fatalf("the wait: %v after %v", d, time.Since(start))
+	}
+	h.refused(http.StatusBadRequest, "invalid_params", "timeout", "GET", "/v1/games/"+id+"/wait?timeout=301s", nil)
+
+	s := h.openStream("/v1/games/" + id + "/stream")
+	start = time.Now()
+	for time.Since(start) < 1500*time.Millisecond {
+		if _, err := s.next(); err != nil {
+			t.Fatalf("the stream after %v: %v", time.Since(start), err)
+		}
+	}
+}
