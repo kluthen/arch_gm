@@ -1,6 +1,9 @@
 # v0.2 — Build plan
 
-Status: v12 (2026-12-09): wave 3's preflight written in (c2e6d09): W3-a
+Status: v13 (2026-12-09): found building chunk 12: a fifth UI test
+scenario, `ui-crash` (the app server crashing at 00:02 with manual
+recovery), written into chunk 12's Files and chunk 8's test scenarios;
+the harness lists five. v12 (2026-12-09): wave 3's preflight written in (c2e6d09): W3-a
 recorded as `ui_game_screen_regions` and
 `specification_game_screen_modes`; chunks 11–14's atoms completed;
 chunk 11 names its rail-tab stubs and folds the design's other cases
@@ -786,7 +789,10 @@ record; the fixture's interface below is fixed by this plan, spec D185).
   (an alert firing at x1 within seconds), `ui-short` (ending within a
   minute at x10,000), `ui-locked` (`more_locked` true); a first spec:
   the UI loads, its headers, no UI in playtest mode. Out: the screens'
-  specs.
+  specs. A fifth scenario, added by chunk 12: `ui-crash` (`ui-quiet`'s
+  shape, the app server crashing at 00:02 with manual recovery,
+  `expect: felt`), for "no data" after a crash; the harness spec's
+  listing counts five.
 - Files: `web/playwright.config.ts`, `web/tests/e2e/fixtures.ts`,
   `web/tests/e2e/harness.spec.ts`, `testdata/scenarios/ui/ui-quiet/`,
   `testdata/scenarios/ui/ui-alert/`, `testdata/scenarios/ui/ui-short/`,
@@ -1015,7 +1021,8 @@ Architecture capture: none (W3-a).
   `web/src/components/map/Line.vue`, `web/src/components/map/MapKey.vue`,
   `web/src/components/NoticesStrip.vue`, `web/src/notices.ts`,
   `web/tests/notices.test.ts`, `web/tests/layout.test.ts`,
-  `web/tests/e2e/map.spec.ts`.
+  `web/tests/e2e/map.spec.ts`, `testdata/scenarios/ui/ui-crash/`,
+  `web/tests/e2e/harness.spec.ts` (its listing at five).
 - Spec sections: [7.3](master-spec.md#73-the-game-screen),
   [9.1](master-spec.md#91-layout); items 4, 7. Design docs:
   [`screens/game/handoff.md`](../../../ui_ux/versions/v0.2/screens/game/handoff.md)
