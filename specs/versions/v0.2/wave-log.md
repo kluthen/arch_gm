@@ -158,3 +158,11 @@ day; CI on the v0.1 release merge passed). Chunks 1–5.
   - The conflict: MS §11.2's lockfile check refuses any entry marked with install scripts, and vite 8.4.1's darwin-only optional `fsevents` 2.3.3 is one.
   - Also found: `js-yaml` 4.3.2 under `@apidevtools/json-schema-ref-parser` 11.9.3, beside G3's 5.5.0.
   - Both went to security-advisor for vetting, then to spec-writer for the ruling.
+- **Vetting by security-advisor** (read-only, on chunk 1's lockfile):
+  - `fsevents` 2.3.3 is clear and should be admitted by name, version and `sha512`.
+  - `js-yaml` 4.3.2 is clear; it is the 4.x line's fix.
+  - `cve-watch check` found 4 medium findings the chunk brought in: glob 13.0.7 and minimatch 10.2.6, via `@vue/test-utils` → `js-beautify`, reached only from js-beautify's command line and dev-only. They are fixed by two scoped overrides (glob 14.0.7, minimatch 11.0.10).
+- **Driver's ruling under the delegation, logged for G11:** an install-script exemption list (exact name, version and integrity, still optional and not on linux), the two overrides, and the js-yaml note reworded.
+  - spec-writer is amending MS §11.2 and G3.
+  - A fresh coding-leader is resuming chunk 1 from 08aa22d with this settlement and will merge it.
+- **Spec D184 and plan v9 (spec-writer, 19ec185):** MS §11.2 gains the install-script exemption list (`fsevents` 2.3.3) and the rule on scoped overrides. G3's pins are updated. Logged as B9 for G11.
