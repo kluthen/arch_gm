@@ -44,7 +44,7 @@ func runAuthorResult(c command, args []string, e *env) int {
 			fmt.Fprintf(e.stdout, "no result: the game runs, at tick %d\n", a.s.Tick())
 			return exitOK
 		}
-		a.writeResult(e.stdout, r)
+		writeResultIn(e.stdout, a.times, r)
 		return exitOK
 	})
 }

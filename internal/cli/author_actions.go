@@ -4,7 +4,10 @@ package cli
 
 import (
 	"fmt"
+	"io"
 	"strings"
+
+	"github.com/kluthen/arch_gm/internal/avail"
 
 	"github.com/kluthen/arch_gm/internal/view"
 )
@@ -29,26 +32,31 @@ func runAuthorActions(c command, args []string, e *env) int {
 		if *asJSON {
 			return printJSON(c, e, l)
 		}
-		fmt.Fprintf(e.stdout, "actions at tick %d:\n", l.Tick)
-		for _, act := range l.Actions {
-			fmt.Fprintf(e.stdout, "%s %s: %s", act.Kind, act.Target, act.Label)
-			for _, name := range sortedKeys(act.Params) {
-				p := act.Params[name]
-				ids := []string{}
-				for _, z := range p.Values {
-					ids = append(ids, z.ID)
-				}
-				if len(ids) > 0 {
-					fmt.Fprintf(e.stdout, "; %s: %s", name, strings.Join(ids, ", "))
-				} else {
-					fmt.Fprintf(e.stdout, "; %s: %s", name, p.Type)
-				}
-			}
-			fmt.Fprintln(e.stdout)
-		}
-		if l.MoreLocked {
-			fmt.Fprintln(e.stdout, "more actions are locked")
-		}
+		writeActions(e.stdout, l)
 		return exitOK
 	})
+}
+
+// writeActions prints the action listing in short text.
+func writeActions(w io.Writer, l avail.Listing) {
+	fmt.Fprintf(w, "actions at tick %d:\n", l.Tick)
+	for _, act := range l.Actions {
+		fmt.Fprintf(w, "%s %s: %s", act.Kind, act.Target, act.Label)
+		for _, name := range sortedKeys(act.Params) {
+			p := act.Params[name]
+			ids := []string{}
+			for _, z := range p.Values {
+				ids = append(ids, z.ID)
+			}
+			if len(ids) > 0 {
+				fmt.Fprintf(w, "; %s: %s", name, strings.Join(ids, ", "))
+			} else {
+				fmt.Fprintf(w, "; %s: %s", name, p.Type)
+			}
+		}
+		fmt.Fprintln(w)
+	}
+	if l.MoreLocked {
+		fmt.Fprintln(w, "more actions are locked")
+	}
 }
