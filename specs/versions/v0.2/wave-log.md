@@ -166,3 +166,10 @@ day; CI on the v0.1 release merge passed). Chunks 1–5.
   - spec-writer is amending MS §11.2 and G3.
   - A fresh coding-leader is resuming chunk 1 from 08aa22d with this settlement and will merge it.
 - **Spec D184 and plan v9 (spec-writer, 19ec185):** MS §11.2 gains the install-script exemption list (`fsevents` 2.3.3) and the rule on scoped overrides. G3's pins are updated. Logged as B9 for G11.
+- **Chunk 1 merged** (26c232c; bb73b41), resumed from the WIP with D184.
+  - `check-lockfile`: 287 packages pass. Fixtures: the exempted one passes; the other version, the other integrity, not-optional and on-linux all fail.
+  - The overrides apply: glob 14.0.7, minimatch 11.0.10 throughout, path-scurry 3.0.3 new. `cve-watch check` reports 0.
+  - The dev container was rebuilt with them and `make build` passes inside it.
+  - On the wave branch, `make build` and `make test` pass.
+  - M1 is 32,663 bytes gzip.
+  - Figures (both owners): 3 agents, 104 tool calls, 8.1M tokens in / 82k out, max context 139k, $4.44 at API prices.

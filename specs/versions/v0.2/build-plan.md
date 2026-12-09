@@ -249,7 +249,13 @@ in wave 2 only chunk 10 does, and it depends on 8.
 
 ### Chunk 1 — The web toolchain and the build
 
-Status: blocked (on the lockfile rule's install-script clause: `fsevents`, WIP 08aa22d)
+Status: merged (w1, 26c232c)
+Record: bb73b41; M1 = 32,663 bytes gzip; the install-script exemption
+list and scoped overrides per spec D184; a blank import of
+`internal/webui` in `cmd/archgm/main.go` until chunk 2; `web/go.mod`
+keeps Go's `./...` out of `node_modules`; Make targets split into
+`-go`/`-web` parts, CI's lint and test jobs Go-only, a path-gated `web`
+job.
 Wave: 1
 Depends on: G1, G2, G3, G4, G7
 Architecture capture: W1-a: the UI's place in the build: `web/`'s layout
