@@ -11,6 +11,7 @@ package cli
 var commands = []command{
 	versionCommand.as(classVersion),
 	schemaCommand.as(classHeadless),
+	catalogCommand.as(classHeadless),
 	benchCommand.as(classHeadless),
 	validateCommand.as(classHeadless),
 	replayCommand.as(classHeadless),

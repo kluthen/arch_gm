@@ -1,0 +1,129 @@
+---
+name: scenario-writing
+description: Use whenever an arch_gm scenario is written from a brief, changed, or tuned — writing scenarios/<id>/scenario.yaml and brief.md, choosing the lesson and its events, setting the customers, capacity, Apdex threshold and economy, running archgm validate until it passes and its warnings are understood, and checking a player's line of play on the author path. Holds the procedure, the template scenario (template.yaml) and the tuning notes (tuning.md).
+---
+
+# Scenario writing
+
+The procedure for writing a scenario from a brief, and for handing it
+over only once the validator passes. The kinds, models and their
+parameters are in the `scenario-catalog` skill's `catalog.md`; the
+format is master spec section 10; the numbers are set with this skill's
+`tuning.md`.
+
+`archgm` below is the engine's command line, `bin/archgm` from the
+repository root, built by `make build`. Every command named here is
+listed by `archgm help`, and `archgm <command> --help` gives its flags.
+
+## What a scenario folder holds
+
+```
+scenarios/<id>/
+  scenario.yaml      the scenario: the only file the engine reads
+  brief.md           the brief as given, and the design notes
+  validation.json    the last validation report (archgm validate --write)
+```
+
+The id is the folder's name, lowercase letters, digits and dashes,
+starting with a letter, at most 40 characters. The playtest adds a
+`playtest/` folder later; the game master never writes in it. There is
+no briefing file: the player's briefing is `scenario.yaml`'s `title`
+and `briefing`, the text the player sees when the game starts.
+
+## The procedure
+
+1. **Read the brief.** Note what it fixes (the business, the customers,
+   the architecture, the length, the objectives, the events) and what it
+   leaves to you. If it needs something the catalogue lacks (a kind of
+   box, event, action or objective, a parameter), stop: report it to the
+   owner as a request, naming what is missing and what the scenario
+   would use it for. Never work around a missing mechanic, and never
+   change engine code.
+
+2. **Choose the lesson and the events that teach it.** One lesson, said
+   in a sentence the player could repeat afterwards. For each event:
+   what it teaches, when it fires (an `at` instant, or a `window` the
+   seed draws from), whether customers should feel it (`expect: felt`)
+   or not (`expect: unnoticed`), and what a good player does about it.
+   Look each kind up in `catalog.md` (its "When to use" and "Typical
+   values").
+
+3. **Write `brief.md`:** the brief, quoted as given; then the design
+   notes: the lesson, each event and its purpose, the line of play
+   expected to win and the one expected to lose, the reference P&L
+   (`tuning.md`), and anything the warnings will say and why it is
+   accepted. Keep adding to the notes as you tune: they are your working
+   notes, kept beside the scenario.
+
+4. **Write `scenario.yaml` from the template.** Copy
+   `template.yaml` to `scenarios/<id>/scenario.yaml`, set `id` to the
+   folder's name, and change every value to fit the brief, block by
+   block, with `tuning.md`:
+   - `title` and `briefing`: the business the player runs, its
+     customers and what they expect, the objectives. Never the events,
+     their times, or what the player should do.
+   - `gm_notes`: the lesson and each event's purpose; never shown to the
+     player.
+   - `start` and `end`: whole minutes, UTC; mind "Ending after a 1st"
+     in `tuning.md`.
+   - the sizes, the boxes and their lines: v0.1 accepts one segment,
+     one server, one database, segment to server to database.
+   - the segment: its customers, price and time zone, its activity
+     table, its journey ("Capacity", "The Apdex threshold"), its
+     satisfaction, churn and acquisition models ("What outages cost").
+   - `economy` ("The reference P&L"), `availability`, `objectives`,
+     `events`.
+   Leave a parameter out to take its default; set it only when the
+   lesson needs another value, and say why in `gm_notes`.
+
+5. **Validate, read the report, iterate.**
+
+   ```
+   archgm validate scenarios/<id>/scenario.yaml
+   ```
+
+   Exit 0 is valid, 1 invalid, 2 a usage or I/O error. An invalid
+   scenario's findings each give a code, the path in the file and, for
+   the file stages, the line: fix them all, then run it again. A valid
+   one's report gives the idle run (every event, no player action), the
+   runway at zero customers, the healthy run (no event, no action),
+   each event's tick and how strongly it was felt, and the warnings.
+   Iterate until it passes and every warning is either fixed or
+   understood and explained in `brief.md`. Check in particular:
+   - the idle run is lost when the lesson needs the player to act;
+   - the healthy run is won, its settle level is above the churn
+     threshold, and its lowest active Apdex is above `adequacy`;
+   - each event fired with effect and is felt or unnoticed as declared,
+     clearly (an event barely felt is rejected: move it).
+
+6. **Tune on the author path.** Step a game with the `archgm author`
+   commands, in the omniscient view, playing the line you expect to win
+   and the line you expect to lose; read `archgm replay --stream` to see
+   when satisfaction fell and customers left. Change the scenario and
+   validate again until each line ends as the design notes say.
+   `tuning.md`, "Tuning on the author path", has the commands.
+
+7. **Stop.** Write the final report into the folder and hand it over:
+
+   ```
+   archgm validate scenarios/<id>/scenario.yaml --write
+   ```
+
+   It writes `scenarios/<id>/validation.json`. Hand over only a scenario
+   whose last validation passed. Tell the owner the lesson, the events,
+   the warnings left and why, and what the author path showed. The
+   playtest comes next, and it is not yours: the owner starts it, and the
+   playtester plays the scenario blind to check that it can be won.
+
+## Rules
+
+- Write only in `scenarios/<id>/`. Read anything else (the spec, the
+  catalogue, the engine's code, other scenarios), change nothing else.
+- A scenario is untrusted input to the engine: at most 1 MiB, no YAML
+  anchors, aliases, merge keys, tags or duplicate keys.
+- Comments in `scenario.yaml` are welcome; they change nothing in the
+  scenario hash.
+- Use the terms of `docs/lexicon.md` in the briefing, the notes and
+  `brief.md`: the player should leave knowing the words of the trade.
+- Every value comes from the brief or from a reason written in
+  `brief.md`; none is copied from the template because it was there.

@@ -1137,3 +1137,180 @@ playtest server (D146); the launcher needs `.claude/agents/playtester.md`,
 `.claude/playtester.settings.json`, `.claude/skills/{playtest,player-cli}`.
 
 Open gates: G6. Branches left: `v0.2-prep` (the owner's other session).
+
+## Wave 8 — chunks 27, 28, 29
+
+Started 2026-12-09, continuing in the same driver session (its context
+still light). Branch `v0.1-w8`, worktree
+`/home/bastien/work/arch_gm-wt/v0.1-w8`, cut from `main` at 9abc642
+(wave 7 pushed). κ = 2; chunks 28 and 29 follow chunk 27 (in-wave chain
+on W8-a).
+
+**Preflight** (documentalist, eab4bd9): every chunk proceeds; chunk 29
+with a sign-off possibly pending (below).
+
+| Chunk | Verdict | Captures |
+|---|---|---|
+| 27 | proceed | W8-a: `specification_generated_references_layout` |
+| 28 | proceed | none |
+| 29 | proceed, sign-off pending | none |
+
+W8-a's calls for the owner's end review: the player reference leaves out
+components, objectives and ledger entry kinds (the spec's list); the
+player's advice is fixed generator text (MS §16.4 says it is drawn from
+the documentation, which has no advice field); default `--audience gm`.
+
+Chunk 29 gains two probe checks: (a) no repository skills or agents leak
+into the session (only the plugin); (b) the playtester can read its
+skill's `reference.md`, which the launcher copies outside the sandbox
+while the settings deny reads outside it. If (b) fails and the fix
+changes `rule_playtester_plays_blind`'s meaning, the owner signs off.
+
+Sent to spec-writer before any chunk: the preflight's Atoms, Files and
+Scope corrections for 27, 28, 29; §16.4's advice source; both probe
+checks and a fallback for (b); wave 7's two leftovers (an oversized save
+`too_large` path `save`; the schema's required action `target`).
+
+Plan v21 (spec-writer, 017b823): D151 (advice and business observables'
+lines fixed generator text; §16.4), D152 (W8-a's player-reference list
+and defaults confirmed), D153 (probe (a) or the `CLAUDE.md`/memory check
+failing from the repository: the sandbox moves to a temp directory,
+path in `sandbox.path`), D154 (probe (b) failing: the launcher appends
+`reference.md` to the plugin copy's `player-cli/SKILL.md`), D155 (an
+oversized save `too_large` path `save`, as built), D156 (`target` stays
+required in the schema, a missing one refused as an empty one); calls
+L103–L108. Neither D153 nor D154 changes `rule_playtester_plays_blind`:
+no owner sign-off needed. Chunk 27 dispatched.
+
+**Chunk 27 merged** (e1f209d; d29f81c). Every Done when item met with a
+named test (`TestCatalogPrintsTheCommittedReferences`,
+`TestPlayerReferenceSectionsAndWhatItLeavesOut`,
+`TestPlayerOnlyRefusesCatalogAtEitherAudience`); `make generate` clean;
+CI's `generated` job covers `.claude/skills/` as it is. Figures: 1 agents, 37 tool calls, 3.7M tokens in / 37k out, max context 137k, $2.04 at API prices.
+For the sync: the seventh table column (Meaning) against W8-a's six;
+`module_registry` gains the registration order.
+
+**Chunk 28 merged** (a88af3c; 5bac79a). The agent loads (answered as the
+game master, named both skills); the template passes `archgm validate`
+(stages 1–7; idle lost, healthy won; night crash unnoticed, day crash
+felt; warnings `resize_pointless`, `runway_longer_than_game`); every
+command, observable, warning code and file the skills cite was checked.
+Figures: 1 agents, 45 tool calls, 4.3M tokens in / 29k out, max context 133k, $2.00 at API prices. For spec-writer at the wave's end: MS §16.2's "end on or
+after a 1st" — a game ending at 00:00 on a 1st does not bill it (§9.2),
+so "after a 1st"; "author path" has no lexicon entry.
+
+**Chunk 29's probe** (Claude Code 2.1.340; `PLAYTEST_PROBE=1 go test
+-run TestProbeSession ./tools/playtest/`, a real session started by the
+launcher's own `makeLayout`, `prepareSession`, `startServer` and
+`sessionCommand`, the probe's prompt in place of the opening prompt, a
+canary agent and skill in the repository's `.claude/` and a canary file
+in each H1 folder; stream in `session/probe.jsonl`). First run, sandbox
+under the repository: `CLAUDE.md` none, but the repository's project
+memory loaded (`memory_paths` `-home-bastien-work-arch-gm`, `MEMORY.md`
+quoted): **fail, D153 applied** (sandbox under the system's temporary
+directory, path in `sandbox.path`); `reference.md` read refused: **fail,
+D154 applied** (the plugin copy's `player-cli/SKILL.md` ends with the
+reference). Second probe, after both: settings, pass (permission mode
+and rules from `--settings` alone; the debug log shows no user hook on a
+Bash call, rules added to `flagSettings` only); `CLAUDE.md` and memory,
+pass (none in context; memory path a fresh temp-keyed one, empty);
+(a), pass (`playtester:playtest`, `playtester:player-cli`, no bare
+`playtest`/`player-cli`, no canary skill or agent); (b), pass by D154
+(the file read still refused; the skill, once loaded, quotes "The
+player's advice"); H1, pass (each of `scenarios/`, `specs/`, `docs/`,
+`testdata/`, `.archgm/` and the playtest's `server/` refused "denied by
+your permission settings"; `README.md` and `cat` refused by `dontAsk`;
+`archgm game list` and a write in the sandbox allowed). Agent load:
+`claude -p --agent playtester --max-turns 1` names both skills.
+
+**Chunk 29 merged** (056f6fb; 9dbf69a, c66a595). The agent loads (names
+`playtester:playtest`, `playtester:player-cli`); H1 passes; the skills'
+commands and headings exist. Probe results in the paragraph above.
+Figures: 1 agents, 50 tool calls, 5.1M tokens in / 40k out, max context 137k, $2.39 at API prices. Risks it reported: an account-level claude.ai MCP
+connector attached itself to the probe session, and Claude Code's
+bundled skills are listed (neither carries the scenario); each playtest
+leaves its sandbox under `/tmp` and a memory folder under
+`~/.claude/projects/-tmp-archgm-playtest-*`.
+
+**Wave 8's fix and the probe rerun** (D158, D159; Claude Code
+2.1.340). `sessionCommand` passes `--strict-mcp-config` (no
+`--mcp-config`) and sets `ENABLE_CLAUDEAI_MCP_SERVERS=false`, dropping
+any inherited value; `TestSmokeRun` checks both through the stub. The
+probe gains point 7 (every MCP server in context, or NONE) and fails on
+an MCP server: point 7 not NONE, a `system` message with a non-empty
+`mcp_servers`, or an `mcp__` tool; its canary skill folder is now
+removed after its `SKILL.md` (the cleanups ran in the wrong order and
+left it empty in `.claude/skills/`). `PLAYTEST_PROBE=1 go test -count=1
+-v -run TestProbeSession ./tools/playtest/`, run twice (14 turns,
+$0.14 each), pass both: MCP, pass (the init message's `mcp_servers`
+`[]`, tools `Bash`, `Read`, `Write`, `Edit`, `Skill`, no `mcp__`;
+point 7 "NONE"; the claude.ai connector chunk 29 saw is gone, no
+`disableClaudeAiConnectors` needed); settings, pass (`permissionMode`
+`dontAsk`, from `--settings` alone); `CLAUDE.md` and memory, pass (none
+in context, none of "lexicon", "RTK", "VPS", "wave"; memory path a fresh
+`-tmp-archgm-playtest-*` one); (a), pass (`playtester:playtest`,
+`playtester:player-cli`, no bare `playtest`/`player-cli`, no canary
+skill or agent; Claude Code's bundled skills stay, D158); (b), pass by
+D154 (the read refused, the loaded skill quotes "The player's advice");
+H1, pass (the six folders refused "denied by your permission settings";
+`README.md` and `cat` refused by `dontAsk`; `archgm game list` and the
+sandbox write allowed). `tuning.md`'s heading reads "Ending after a 1st"
+(D159), cited so in `template.yaml` and the skill's `SKILL.md`. Checks:
+`make check-env`, pass; `make lint`, pass; `go test -race
+./tools/playtest/...`, pass; `make generate` then `git diff
+--exit-code`, clean.
+
+**End-of-wave spec points** (spec-writer, c6156a6, plan v22): D157
+(MS §16.3 restated to the build; the sandbox and Claude Code's session
+record left in place; a "Playing blind" bullet), D158 (no MCP server in
+the playtester's session: a wave fix before chunk 31), D159 ("after a
+1st"), D160 (the catalogue's seventh column confirmed); "author path"
+added to the lexicon; calls L109–L112. D161, D162 reserved, unused.
+
+**Wave gate** (armenelos, 2026-12-09): `make lint test` green, 22
+packages; `make generate` then `git diff --exit-code` clean. The probe
+(`PLAYTEST_PROBE=1`, a real local session, $0.14 a run) passed after the
+fix, MCP included (see the paragraph above). No measurement assigned to
+this wave beyond H1 (passed).
+
+**Sync** (documentalist, 3fac8dc): `rule_player_reference_names_no_scenario`
+(D151), `specification_generated_references_layout` (D152, D160; DRAFT →
+REVIEW), `module_registry` (registration order),
+`user_story_game_master_writes_a_scenario` (D159),
+`specification_playtest_launch` (D153, D154, D157, D158); test links
+added to `TestProbeSession`; no drift. `user_story_game_master_writes_a_scenario`
+shows NO_IMPL: agent and skill files carry no ATD links, by design.
+`atd audit` cannot embed atoms over about 8 KB (`api_session` already).
+
+**Report.** Chunks 27, 28, 29 merged; none moved. The probe's first run
+failed on project memory reaching the session and an unreadable
+reference; D153 and D154, decided ahead, fixed both; a claude.ai
+connector seen in the session led to D158, fixed and verified before the
+gate.
+- Wave cost: 9 agents, 340 tool calls, 31.9M tokens in / 238k out,
+  $15.43 (coding-leader $6.42, spec-writer $4.05, documentalist $2.49,
+  driver $1.84, coding-executor $0.63). By chunk: 27 $2.04, 28 $2.00,
+  29 $2.39; outside chunks $9.01. Largest context 236k (the driver,
+  carrying waves 7 and 8); none above 300k.
+- `doc-ids compare main v0.1-w8`: no collision. Merged into `main` and
+  pushed under the standing authority.
+
+For the owner (end review, nothing blocks): calls L103–L112, rulings
+D151–D160; W8-a's calls; two proposed business wordings not applied:
+`rule_playtester_plays_blind` gaining "nothing of the repository or the
+account reaches the session beyond what the launcher hands it: its
+working directory is outside the repository, and it loads no other
+setting source and no MCP server", and wave 7's `rule_player_only_mode`;
+whether agent and skill files should carry ATD links; each playtest
+leaves `/tmp/archgm-playtest-*` and `~/.claude/projects/-tmp-archgm-playtest-*`
+(`claude purge` clears the latter).
+
+**For wave 9** (chunks 30, 31, 32; 30 then 31, 32 independent): G5 is
+cleared (the LLM runs, with the local Claude). Chunk 31 depends on
+wave 8's fix (merged). The game master writes the briefing into
+`scenario.yaml` (D149); a scenario ends after a 1st (D159). The probe
+(`PLAYTEST_PROBE=1 go test -run TestProbeSession ./tools/playtest/`) can
+be rerun before the first playtest if Claude Code has moved since
+2.1.340. A fresh driver session is advisable (this one at 236k).
+
+Open gates: G6. Branches left: `v0.2-prep` (the owner's other session).

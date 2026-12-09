@@ -44,4 +44,7 @@ and after any dependency change.
 - Generated files are never edited by hand: change their source and run
   `make generate`. The generated files: `schema/api-v1.schema.json`,
   `schema/scenario-v1.schema.json`, `schema/save-v1.schema.json`,
-  `schema/stream-v1.schema.json`, `schema/validation-report-v1.schema.json`.
+  `schema/stream-v1.schema.json`, `schema/validation-report-v1.schema.json`,
+  `.claude/skills/scenario-catalog/catalog.md` (the game master's
+  catalogue), `.claude/skills/player-cli/reference.md` (the player
+  reference).

@@ -206,3 +206,112 @@ func TestSchemaRefusesUnknownDocumentAndMissingArgument(t *testing.T) {
 		t.Fatalf("status = %d, stderr %q", status, stderr)
 	}
 }
+
+// archgm catalog prints the committed game master's catalogue by default,
+// and the committed player reference for --audience player.
+//
+// @test-link [[req_generated_references]]
+// @test-link [[specification_generated_references_layout]]
+func TestCatalogPrintsTheCommittedReferences(t *testing.T) {
+	for _, tc := range []struct {
+		args []string
+		path string
+	}{
+		{nil, "../../.claude/skills/scenario-catalog/catalog.md"},
+		{[]string{"--audience", "player", "--format", "md"}, "../../.claude/skills/player-cli/reference.md"},
+	} {
+		status, stdout, stderr := run(append([]string{"catalog"}, tc.args...)...)
+		if status != 0 {
+			t.Fatalf("catalog %v: status = %d (stderr %q)", tc.args, status, stderr)
+		}
+		committed, err := os.ReadFile(tc.path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if stdout != string(committed) {
+			t.Errorf("%s differs from archgm catalog %v: run make generate", tc.path, tc.args)
+		}
+	}
+	if status, _, _ := run("catalog", "--audience", "author"); status != 2 {
+		t.Errorf("an unknown audience: status = %d, want 2", status)
+	}
+}
+
+// The player reference has its sections in order, the same in Markdown and
+// JSON, teaches the alert on no data, and names no event kind, trait model,
+// author or headless command, or scenario.
+//
+// @test-link [[rule_player_reference_names_no_scenario]]
+// @test-link [[specification_generated_references_layout]]
+func TestPlayerReferenceSectionsAndWhatItLeavesOut(t *testing.T) {
+	_, md, _ := run("catalog", "--audience", "player")
+	_, js, _ := run("catalog", "--audience", "player", "--format", "json")
+	var doc struct {
+		Sections []struct{ Title string } `json:"sections"`
+	}
+	if err := json.Unmarshal([]byte(js), &doc); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"Commands", "Actions", "Observables", "Alert rules", "The wait", "Notices", "The player's advice"}
+	var mdTitles, jsTitles []string
+	for _, line := range strings.Split(md, "\n") {
+		if t, ok := strings.CutPrefix(line, "## "); ok {
+			mdTitles = append(mdTitles, t)
+		}
+	}
+	for _, s := range doc.Sections {
+		jsTitles = append(jsTitles, s.Title)
+	}
+	if strings.Join(mdTitles, "|") != strings.Join(want, "|") || strings.Join(jsTitles, "|") != strings.Join(want, "|") {
+		t.Fatalf("sections: md %q, json %q, want %q", mdTitles, jsTitles, want)
+	}
+	_, advice, _ := strings.Cut(md, "## The player's advice")
+	if !strings.Contains(advice, "no data for every box") || !strings.Contains(advice, "=nodata") || !strings.Contains(advice, "lagging indicator") {
+		t.Errorf("the advice does not teach the alert on no data and the lagging indicator:\n%s", advice)
+	}
+
+	words := map[string]bool{}
+	for _, w := range strings.FieldsFunc(strings.ToLower(md), func(r rune) bool {
+		return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '_' || r == '-')
+	}) {
+		words[w] = true
+	}
+	s := registries()
+	var banned []string
+	banned = append(banned, s.EventKinds.Names()...)
+	banned = append(banned, s.TraitModels.Names()...)
+	for _, dir := range []string{"../../scenarios", "../../testdata/scenarios/valid"} {
+		entries, _ := os.ReadDir(dir)
+		for _, e := range entries {
+			if e.IsDir() {
+				banned = append(banned, e.Name())
+			}
+		}
+	}
+	for _, name := range banned {
+		if words[name] {
+			t.Errorf("the player reference names %q", name)
+		}
+	}
+	_, body, _ := strings.Cut(md, "## Commands") // past the generated line, which names catalog
+	for _, c := range commands {
+		if c.class != classPlayer && strings.Contains(body, "archgm "+c.fullName()) {
+			t.Errorf("the player reference names archgm %s", c.fullName())
+		}
+	}
+}
+
+// Under ARCHGM_PLAYER_ONLY=1 catalog is refused at either audience: the
+// playtester reads the generated reference through its skill.
+//
+// @test-link [[rule_player_only_mode]]
+// @test-link [[specification_command_classes]]
+func TestPlayerOnlyRefusesCatalogAtEitherAudience(t *testing.T) {
+	t.Setenv(PlayerOnlyEnv, "1")
+	for _, audience := range []string{"gm", "player"} {
+		status, stdout, stderr := run("catalog", "--audience", audience)
+		if status != 1 || stdout != "" || !strings.Contains(stderr, "forbidden_for_player") {
+			t.Errorf("catalog --audience %s: status %d, stdout %q, stderr %q", audience, status, stdout, stderr)
+		}
+	}
+}

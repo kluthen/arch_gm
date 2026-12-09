@@ -71,6 +71,7 @@ out="$PLAYTEST_STUB_OUT"
   echo "dir=$(pwd)"
   echo "files=$(ls -A | tr '\n' ' ')"
   echo "player_only=$ARCHGM_PLAYER_ONLY"
+  echo "claudeai_mcp=$ENABLE_CLAUDEAI_MCP_SERVERS"
   echo "server=$ARCHGM_SERVER"
   echo "archgm=$(command -v archgm)"
   echo "args=$*"
@@ -113,19 +114,29 @@ func TestSmokeRun(t *testing.T) {
 	t.Logf("launcher output:\n%s", stdout.String())
 
 	dir := filepath.Join(root, playtestRoot, "few-days-1")
+	sandbox := readSandboxPath(t, dir)
 	seen := readStubOut(t, stubOut)
-	if want := filepath.Join(dir, "sandbox"); seen["dir"] != want {
-		t.Errorf("the stub started in %q, want the sandbox %q", seen["dir"], want)
+	if seen["dir"] != sandbox {
+		t.Errorf("the stub started in %q, want the sandbox %q", seen["dir"], sandbox)
+	}
+	if strings.HasPrefix(sandbox, root+string(filepath.Separator)) {
+		t.Errorf("the sandbox %s is inside the repository %s", sandbox, root)
+	}
+	if !strings.Contains(stdout.String(), "sandbox "+sandbox) {
+		t.Errorf("the sandbox's path was not printed:\n%s", stdout.String())
 	}
 	if seen["files"] != briefingFile+" " {
 		t.Errorf("the sandbox held %q at the start, want only %s", seen["files"], briefingFile)
 	}
 	const wantBriefing = "# Ten customers, one server, three days\n\nYou run Ledgerly, invoicing for small bakeries...\n"
-	if text, err := os.ReadFile(filepath.Join(dir, "sandbox", briefingFile)); err != nil || string(text) != wantBriefing {
+	if text, err := os.ReadFile(filepath.Join(sandbox, briefingFile)); err != nil || string(text) != wantBriefing {
 		t.Errorf("the sandbox's %s is %q (%v), want %q", briefingFile, text, err, wantBriefing)
 	}
 	if seen["player_only"] != "1" {
 		t.Errorf("ARCHGM_PLAYER_ONLY=%q, want 1", seen["player_only"])
+	}
+	if seen["claudeai_mcp"] != "false" {
+		t.Errorf("ENABLE_CLAUDEAI_MCP_SERVERS=%q, want false", seen["claudeai_mcp"])
 	}
 	if !regexp.MustCompile(`^http://127\.0\.0\.1:[1-9][0-9]*$`).MatchString(seen["server"]) {
 		t.Errorf("ARCHGM_SERVER=%q, want a loopback port", seen["server"])
@@ -135,10 +146,14 @@ func TestSmokeRun(t *testing.T) {
 	}
 	session := filepath.Join(dir, "session")
 	for _, want := range []string{"-p ", "--agents " + filepath.Join(session, "agents.json"), "--agent playtester",
-		"--plugin-dir " + filepath.Join(session, "plugin"), "--settings " + filepath.Join(root, settingsFile), "--setting-sources"} {
+		"--plugin-dir " + filepath.Join(session, "plugin"), "--settings " + filepath.Join(root, settingsFile), "--setting-sources",
+		"--strict-mcp-config"} {
 		if !strings.Contains(seen["args"], want) {
 			t.Errorf("the stub's arguments %q lack %q", seen["args"], want)
 		}
+	}
+	if strings.Contains(seen["args"], "--mcp-config") {
+		t.Errorf("the stub's arguments %q name an --mcp-config", seen["args"])
 	}
 	if seen["joined"] != "few-days-1" {
 		t.Fatalf("the stub did not create and join a game: %q", seen)
@@ -183,6 +198,22 @@ func TestSmokeRun(t *testing.T) {
 	}
 }
 
+// readSandboxPath reads the sandbox's path from a playtest's sandbox.path,
+// and removes the sandbox when the test ends.
+func readSandboxPath(t *testing.T, dir string) string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(dir, sandboxPath))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sandbox := strings.TrimSuffix(string(data), "\n")
+	if sandbox == "" || !filepath.IsAbs(sandbox) {
+		t.Fatalf("%s holds %q, want an absolute path", sandboxPath, data)
+	}
+	t.Cleanup(func() { os.RemoveAll(sandbox) })
+	return sandbox
+}
+
 // readStubOut reads the stub's key=value lines.
 func readStubOut(t *testing.T, path string) map[string]string {
 	t.Helper()
@@ -215,6 +246,12 @@ func TestLayoutNextK(t *testing.T) {
 	if want := filepath.Join(root, playtestRoot, "few-days-8"); l.dir != want {
 		t.Errorf("the layout is %s, want %s", l.dir, want)
 	}
+	if got := readSandboxPath(t, l.dir); got != l.sandbox {
+		t.Errorf("%s holds %s, want the sandbox %s", sandboxPath, got, l.sandbox)
+	}
+	if strings.HasPrefix(l.sandbox, root+string(filepath.Separator)) {
+		t.Errorf("the sandbox %s is inside the repository %s", l.sandbox, root)
+	}
 	entries, err := os.ReadDir(l.sandbox)
 	if err != nil || len(entries) != 1 || entries[0].Name() != briefingFile {
 		t.Errorf("the sandbox holds %v (%v), want only %s", entries, err, briefingFile)
@@ -238,6 +275,7 @@ func TestPrepareSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	readSandboxPath(t, l.dir)
 	if err := prepareSession(o, l); err != nil {
 		t.Fatal(err)
 	}
@@ -259,6 +297,15 @@ func TestPrepareSession(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(l.session, f)); err != nil {
 			t.Errorf("session/%s: %v", f, err)
 		}
+	}
+	// The plugin copy's player-cli/SKILL.md ends with its reference; the
+	// repository's stays as written.
+	skill, err := os.ReadFile(filepath.Join(l.session, "plugin/skills/player-cli/SKILL.md"))
+	if want := "---\nname: player-cli\ndescription: the commands\n---\n\nthe reference\n"; err != nil || string(skill) != want {
+		t.Errorf("the plugin's player-cli/SKILL.md is %q (%v), want %q", skill, err, want)
+	}
+	if orig, _ := os.ReadFile(filepath.Join(root, ".claude/skills/player-cli/SKILL.md")); strings.Contains(string(orig), "the reference") {
+		t.Errorf("the repository's player-cli/SKILL.md was changed: %q", orig)
 	}
 	if entries, _ := os.ReadDir(l.sandbox); len(entries) != 1 {
 		t.Errorf("the sandbox holds %v, want only %s", entries, briefingFile)

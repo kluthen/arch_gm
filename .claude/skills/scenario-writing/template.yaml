@@ -1,0 +1,109 @@
+# The template scenario. Copy it to scenarios/<id>/scenario.yaml, then
+# change every value to fit the brief: the comments say what each block
+# is for and where its tuning note is (tuning.md). It validates as it
+# stands (archgm validate .claude/skills/scenario-writing/template.yaml);
+# a scenario copied from it must validate again once its values change.
+#
+# The format: master spec section 10; every kind and model, with its
+# parameters, units, ranges and defaults: the scenario-catalog skill's
+# catalog.md; the machine-readable form: schema/scenario-v1.schema.json.
+# Comments are allowed anywhere; anchors, aliases, merge keys, tags and
+# duplicate keys are not.
+
+format: archgm/scenario
+version: 1
+id: example-scenario             # the folder's name: scenarios/<id>/scenario.yaml
+title: "A first outage"          # shown to the player first, then the briefing
+seed: 1234                       # fixes every random draw (a window's tick)
+start: "2027-03-01T00:00:00Z"    # UTC, on a whole minute
+end:   "2027-04-12T00:00:00Z"    # at most 366 days after start; tuning.md "Ending after a 1st"
+currency: USD
+
+# Shown to the player when the game starts, after the title: the business
+# they run, its customers and what those expect, the objectives. Never the
+# events. The scenario folder holds no other briefing file.
+briefing: |
+  You run Shopnote, a stock-keeping service for small florists. Ten
+  shops pay $49 a month and use it on weekdays, in office hours. The
+  service runs on one cloud server in front of one managed database.
+  Keep the business going until 12 April with at least eight customers.
+
+# Never shown to the player: the lesson, each event and why it is there,
+# what a good player does. The validator and the post-mortem read it.
+gm_notes: |
+  Lesson: only failures customers perceive count. The night crash fixes
+  itself before anyone works; the day crash stays down until the player
+  restarts the server, and an alert rule on the server's metrics going
+  blank is how the player hears of it in time.
+
+catalogue:                       # the sizes that exist, with their prices
+  sizes:
+    - {id: vm-1, for: server,   vcpu: 1, ram_mb: 2048, disk_gb: 40, price_per_month: "15.00"}
+    - {id: vm-2, for: server,   vcpu: 2, ram_mb: 4096, disk_gb: 80, price_per_month: "30.00"}
+    - {id: db-1, for: database, vcpu: 1, ram_mb: 2048, disk_gb: 20, price_per_month: "25.00"}
+
+# v0.1 accepts exactly one segment, one server, one database, and the
+# lines segment -> server -> database.
+architecture:
+  boxes:
+    - {id: app, kind: server,   label: "App server", size: vm-1}   # params: {boot_time, base_mem_mb, mem_per_inflight_mb, max_queue}
+    - {id: db,  kind: database, label: "Database",   size: db-1}
+  lines:
+    - {from: florists, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: florists
+      kind: self_serve
+      label: "Florists"
+      initial_customers: 10
+      price_per_month: "49.00"
+      utc_offset: "+01:00"       # the activity table is read at this local time
+      # Share of customers active in each local hour, 00 to 23. tuning.md "Capacity".
+      activity:      {model: weekly_table,
+                      weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend:  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      # The request's path and its CPU per call. tuning.md "Capacity" and
+      # "The Apdex threshold".
+      journey:       {model: request_response, requests_per_customer_per_second: 0.5,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}]}
+      # The customer model, every parameter at its default. tuning.md
+      # "What outages cost".
+      satisfaction:  {model: asymmetric_stock}
+      churn:         {model: linear_hazard}
+      acquisition:   {model: steady_rate, per_month: 4}
+
+# tuning.md "The reference P&L".
+economy:
+  starting_cash: "800.00"
+  overdraft: "0.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "40.00"}
+
+# What the player may do. A box's current size must be in its list when
+# resize is available.
+availability:
+  actions: [restart, resize]
+  sizes: {app: [vm-1, vm-2], db: [db-1]}
+
+objectives:
+  - {kind: survive}
+  - {kind: customer_count, params: {at_least: 8}}
+
+# Each event declares whether customers should notice it; the validator
+# checks the declaration against an ablation run.
+events:
+  - id: night-crash
+    kind: crash
+    target: app
+    timing: {at: "2027-03-09T02:00:00Z"}            # 03:00 local, nobody active
+    params: {recovery: auto, recover_after: "25m"}
+    expect: unnoticed
+  - id: day-crash
+    kind: crash
+    target: app
+    timing: {window: {from: "2027-03-17T09:00:00Z", to: "2027-03-17T14:00:00Z"}}   # 10:00 to 15:00 local, a Wednesday
+    params: {recovery: manual}
+    expect: felt
