@@ -129,3 +129,9 @@ day; CI on the v0.1 release merge passed). Chunks 1–5.
   - It did not run `make golden`: that target also re-records the whole-game set, which is planned for the release gate. `TestWholeGame` (`-tags wholegame`) is expected to fail on the added fields until then.
   - Risk: during a resize cut short by a crash, the cost price shows the old size until the box recovers.
   - Figures: 1 agents, 97 tool calls, 18.1M tokens in / 72k out, max context 258k, $6.21 at API prices.
+- **Chunk 18 merged** (88d31d0; 603e894). Every Done when item is evidenced with stub sessions: a record, a record without the figure, no record, and a cut by the time limit. The command line differs from v0.1's only by `--output-format json`.
+  - One edit outside the Files line: `probe_test.go`, to avoid a second format flag.
+  - The new DRAFT `rule_playtest_records_its_cost` has no code link. Tooling carries no new tags, but `tools/playtest` already has v0.1 tags. The sync decides.
+  - Figures: 1 agents, 24 tool calls, 1.7M tokens in / 14k out, max context 90k, $0.97 at API prices.
+- **Wave gate note:** `make golden` runs `-update-golden` with `-tags wholegame`, so it re-records the whole-game set, which the plan keeps for the release gate. At this gate the golden check runs in check mode (`go test ./internal/save -run '^TestGolden$'`) and the whole-game files are left alone. Plan delta to correct at the next revision.
+- **Wave 1 state:** chunks 3, 4, 5 and 18 are merged. Chunks 1 and 2 are blocked on G7/G3: the Node 26 security release was still unpublished at 07:06 UTC.

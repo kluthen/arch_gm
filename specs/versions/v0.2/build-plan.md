@@ -1129,7 +1129,10 @@ stable.
 
 ### Chunk 18 — The playtest's cost
 
-Status: planned
+Status: merged (w1, 88d31d0)
+Record: 603e894; `cost_usd` read as a `json.Number` from the last
+`"type":"result"` line of `session/output.log`; `probe_test.go` now
+replaces the format flag's value (outside the Files line).
 Wave: 1
 Depends on: G1
 Architecture capture: none (the launcher is tooling; its summary's
