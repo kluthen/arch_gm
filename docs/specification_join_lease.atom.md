@@ -5,7 +5,7 @@ type: SPECIFICATION
 layer: ARCHITECTURE
 priority: 2
 version: 0.2
-tags: [v0.2
+tags: [v0.2, architecture, live, http]
 human_name: The join lease in the live driver and the HTTP server
 parents:
   - [[rule_closing_the_browser_leaves_the_game]]

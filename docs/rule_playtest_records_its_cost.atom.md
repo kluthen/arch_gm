@@ -6,10 +6,11 @@ layer: BUSINESS
 priority: 2
 parents:
   - [[req_playtest_launcher]]
-dependents: []
+dependents:
+  - [[entity_playtest_summary]]
 version: 0.2
 human_name: A playtest records what its session cost
-tags: [v0.2
+tags: [v0.2, playtest]
 ---
 
 # A playtest records what its session cost

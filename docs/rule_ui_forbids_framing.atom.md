@@ -9,7 +9,8 @@ parents:
   - [[req_browser_ui]]
 human_name: The UI cannot be framed by another page
 tags: [v0.2, ui, guards, security]
-dependents: []
+dependents:
+  - [[api_http_server]]
 ---
 
 # The UI cannot be framed by another page

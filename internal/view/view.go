@@ -11,6 +11,7 @@ package view
 // @spec-link [[req_player_view]]
 // @spec-link [[req_visibility_and_availability]]
 // @spec-link [[rule_end_of_game_result]]
+// @spec-link [[rule_state_carries_scenario_text]]
 
 import (
 	"fmt"

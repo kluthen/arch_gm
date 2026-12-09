@@ -7,7 +7,7 @@ layer: ARCHITECTURE
 priority: 2
 version: 0.2
 human_name: webui: the browser UI's files
-tags: [v0.2
+tags: [v0.2, architecture, ui, build]
 parents:
   - [[req_browser_ui]]
   - [[rule_one_engine_one_binary]]
@@ -25,7 +25,7 @@ The browser UI ships inside the archgm program, so the game stays one program st
 - Everything else of serving the UI is the HTTP server's, never this package's: the route beside /v1/, GET only, the Host and Origin checks, the security and caching headers, the fallback of a non-asset path to the page, and answering not found on a playtest server.
 
 ## TECHNICAL INTERFACE
-internal/webui: embed.go (//go:build webui, the files of internal/webui/dist/ embedded), notbuilt.go (//go:build !webui, the "UI not built" page); Built; Handler() http.Handler; the path lookup. make build (-tags webui).
+internal/webui: embed.go (//go:build webui, the files of internal/webui/dist/ embedded), notbuilt.go (//go:build !webui, the "UI not built" page); Built; Handler() http.Handler; Has(path), the path lookup; webui.go (the handler and the lookup). make build (-tags webui).
 
 ## EXPECTATION
 - A binary built with -tags webui serves the UI's page at / and each built asset at its path, with its content type.

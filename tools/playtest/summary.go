@@ -1,6 +1,7 @@
 package main
 
 // @spec-link [[entity_playtest_summary]]
+// @spec-link [[rule_playtest_records_its_cost]]
 // @spec-link [[rule_playtest_summary_from_saves]]
 // @spec-link [[rule_playtest_verdict]]
 // @spec-link [[rule_dodged_event_flagged]]

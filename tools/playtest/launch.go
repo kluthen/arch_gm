@@ -2,6 +2,7 @@
 package main
 
 // @spec-link [[specification_playtest_launch]]
+// @spec-link [[rule_playtest_records_its_cost]]
 // @spec-link [[req_playtest_launcher]]
 // @spec-link [[rule_playtester_plays_blind]]
 // @spec-link [[rule_playtest_mode_server]]

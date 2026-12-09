@@ -204,6 +204,9 @@ func TestSmokeRun(t *testing.T) {
 }
 
 // The session's command line is v0.1's with --output-format json added.
+//
+// @test-link [[specification_playtest_launch]]
+// @test-link [[rule_playtest_records_its_cost]]
 func TestSessionCommand(t *testing.T) {
 	o := launchOptions{Root: "/repo", Archgm: "/repo/bin/archgm"}
 	l := layout{sandbox: "/tmp/sandbox", session: "/repo/.playtest/few-days-1/session"}
@@ -224,6 +227,9 @@ func TestSessionCommand(t *testing.T) {
 // The session's cost, from a stub's closing record, reaches summary.json
 // as given; with a record without the figure, or none, cost_usd is null and
 // the launcher says so.
+//
+// @test-link [[rule_playtest_records_its_cost]]
+// @test-link [[entity_playtest_summary]]
 func TestSessionCost(t *testing.T) {
 	noise := `echo "a line on stderr" >&2` + "\n"
 	for _, c := range []struct {
