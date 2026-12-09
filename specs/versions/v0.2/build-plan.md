@@ -434,7 +434,11 @@ reasons; the result's total MRR.
 
 ### Chunk 4 — Listings, journals and codes
 
-Status: planned
+Status: merged (w1, 99c5c45)
+Record: 4539ca4 (one commit); `created` is RFC 3339 UTC to the
+nanosecond, and for a game reloaded at server start it is the reload's
+time; the alerts listing's `since` is the later of the rule's last log
+change and its last `alert_set`, `observed` the value now.
 Wave: 1
 Depends on: G5
 Architecture capture: W1-c, additive revisions of `api_http_server`,

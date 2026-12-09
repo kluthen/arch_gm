@@ -111,3 +111,16 @@ day; CI on the v0.1 release merge passed). Chunks 1–5.
   - Figures: 1 agent, 53 tool calls, 5.5M tokens in / 37k out, max context 148k, $2.52.
 - **Spec fix (spec-writer, 131c55a):** MS §7.3 run-until matches §8 and D177. The rest of the spec and the access model were swept clean. The agent's report gave the wrong hash.
 - **G6 cleared (ux-writer, a623cd2):** the design is frozen in `ui_ux/versions/v0.2/` (ux D82), the specimens moved there, and their notices redrawn to the Notice Wording. Chunks cite `versions/v0.2/` and keep importing the root `ui_common.css`. A design fix during the build goes to both, with a decision entry. G6 and G12 are set to done in the plan.
+- **Chunk 4 merged** (99c5c45; 4539ca4). Every Done when item is evidenced:
+  - the scenarios listing leaks nothing omniscient;
+  - the journals' `n` is exact across a lost connection (a deliberately broken offset made the test fail);
+  - `created` and the alerts listing's 9 fields;
+  - an unknown body field is named in `path`;
+  - the pinning tests for v0.1's history, run until and create codes;
+  - golden files unchanged.
+
+  Readings it made where the spec is silent, for spec-writer at the gate:
+  - `created` for a game reloaded at server start is the reload's time, because the save doesn't keep it;
+  - the alerts listing's `since` and `observed`.
+
+  Figures: 1 agents, 72 tool calls, 9.2M tokens in / 50k out, max context 208k, $3.75 at API prices.
