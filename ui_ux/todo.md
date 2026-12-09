@@ -2,7 +2,7 @@
 
 Read this first. Then [open-questions.md](open-questions.md).
 
-## Status (2026-12-08)
+## Status (2026-12-09)
 
 v0.2's design, prepared under the owner's delegation (no owner dialogue;
 every call logged in [decisions.md](decisions.md) for the owner's end
@@ -26,7 +26,8 @@ review).
 - **Re-validation of the Q8 to Q17 closure: ALIGNED** (round 7).
   Rounds 1 to 6 returned DRIFT, fixed in D56 to D63; round 7's
   non-blocking notes applied in D64, which round 8 found ALIGNED.
-- **Component specimens: written** ([specimens/](specimens/index.html)),
+- **Component specimens: written**
+  ([versions/v0.2/specimens/](versions/v0.2/specimens/index.html)),
   for the owner's review before integration: one page per group of
   components, every state each handoff specifies, with a review
   checklist matching review.md's X items. Review material only.
@@ -58,21 +59,22 @@ review).
   words notices; `text` the fallback). Validation by ux-critic:
   round 1 DRIFT (two low findings: game_ended's unknown reason, the
   home-to-game diagram's create step; fixed), round 2 ALIGNED. G12
-  clears. The specimens still show the server's notice sentences and
-  the old refusal words; they are review material, not design source.
-- **Not yet frozen.** `versions/v0.2/` is taken when Q18 is closed and
-  v0.2's build is about to start, after v0.1 concludes (the owner's
-  ruling).
+  clears.
+- **Frozen: v0.2** (D82, gate G6, 2026-12-09) in
+  [versions/v0.2/](versions/v0.2/README.md): the tier documents, a
+  README of the decisions worth keeping, and the specimens, their
+  notices redrawn with the Notice Wording. The root is identical to the
+  frozen copy and stays so while v0.2 is built.
 
 ## Next Unit of Work
 
-0. (Optional) Redraw the notices in alerts-and-notices.html and
-   drawers-and-briefing.html with the Notice Wording of
-   screens/game/handoff.md.
-1. At v0.2's start (after v0.1 concludes): freeze the set into
-   `versions/v0.2/` (tier documents and a README of the decisions worth
-   keeping; the specimens move there as v0.2-only review material).
-2. Before v0.6 / v0.7: the strategy's Growth Ahead section.
+1. While v0.2 is built: a design fix a chunk needs is made at the root
+   and, as a recorded correction to match what v0.2 ships, in
+   `versions/v0.2/`. No next-version design work at the root before
+   v0.2 is released.
+2. When v0.2 is released: archive its working record
+   (`archive/v0.2/`, skill milestone-archive).
+3. Before v0.6 / v0.7: the strategy's Growth Ahead section.
 
 ## Tier 3 Progress
 

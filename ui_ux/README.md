@@ -8,9 +8,15 @@ that decide the game. The behaviour it serves is the v0.2 master spec
 ([specs/versions/v0.2/master-spec.md](../specs/versions/v0.2/master-spec.md));
 the words are the [lexicon](../docs/lexicon.md)'s.
 
-The root describes v0.2, the UI's first version. No version has been
-approved and frozen yet, so there is no `versions/` folder and nothing
+v0.2, the UI's first version, is approved and frozen in
+[versions/v0.2/](versions/v0.2/README.md), with the specimens the owner
+reviewed. The root is the work in progress towards the next version;
+that work has not started, so the root still reads as v0.2 and nothing
 is marked as changed.
+
+| Frozen version | What |
+|---|---|
+| [v0.2](versions/v0.2/README.md) | The first browser UI: game screen, home, briefing, result, alert rules, glossary |
 
 ## How to Read It
 
@@ -29,7 +35,7 @@ then the flow or screen you need.
 | [todo.md](todo.md) | Where the work stands and what comes next. Read first when resuming |
 | [open-questions.md](open-questions.md) | Questions still open, with stable IDs |
 | [decisions.md](decisions.md) | Append-only log of design decisions |
-| [specimens/](specimens/index.html) | Review material, not design source: static pages drawing each key component in every state with the real tokens and classes, for the owner's review. The handoffs and `ui_common.css` stay authoritative |
+| [versions/](versions/v0.2/README.md) | Approved versions' designs, frozen, each with a README of its decisions worth keeping; v0.2's holds the specimens the owner reviewed |
 | [explorations/](explorations/README.md) | The three style directions mocked up before the choice; A is the one taken |
 | [archive/](archive/README.md) | Closed working records |
 
