@@ -1,0 +1,256 @@
+// The Costs and Customers tabs' states (screens/costs, States;
+// screens/customers-and-cash, States; Opening at a Segment): no recurring
+// expense, the ledger's kinds and signs, a failed ledger while
+// reconnecting, the figures not current, the bankruptcy sentence's bound,
+// and an unknown segment opening the panel at its top. Every amount is
+// the server's string, written by the Formats.
+// @test-link [[rule_player_view_costs_block]]
+// @test-link [[rule_ui_holds_no_rule]]
+// @test-link [[rule_ui_reads_player_view_only]]
+import { flushPromises, mount } from "@vue/test-utils";
+import { computed, defineComponent, h, ref } from "vue";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "../src/api/client";
+import type { State } from "../src/api/types.gen";
+import CostsTab from "../src/components/rail/CostsTab.vue";
+import CustomersTab from "../src/components/rail/CustomersTab.vue";
+import { connectionLive, gameMode, gameScreenKey, type GameScreen } from "../src/gameScreen";
+import { SpeedTracker } from "../src/speed";
+import { GameStore, type GameModel, type LedgerRow } from "../src/stores/game";
+
+const state = {
+  api: 1,
+  view: "player",
+  tick: 60,
+  time: "2027-01-04T09:30:00Z",
+  start: "2027-01-04T00:00:00Z",
+  end: "2027-02-15T00:00:00Z",
+  status: "running",
+  until: null,
+  held_by: [],
+  scenario: { id: "s", title: "S", briefing: "", currency: "USD" },
+  objectives: [],
+  boxes: [
+    { id: "app", kind: "server", label: "App server", size: { id: "vm-1" }, action: null },
+    { id: "db", kind: "database", label: "Database", size: { id: "db-1" }, action: null },
+  ],
+  lines: [
+    { from: "shops", to: "app" },
+    { from: "app", to: "db" },
+  ],
+  segments: [
+    {
+      id: "shops",
+      label: "Shops",
+      price_per_month: "1250.00",
+      utc_offset: "-05:00",
+      customers: 0,
+    },
+  ],
+  customers: 0,
+  mrr: "0.00",
+  cash: "-120.00",
+  unbilled: "12.34",
+  costs: {
+    recurring_expenses: [],
+    overdraft: "500.00",
+    boxes: [
+      { id: "app", price_per_month: "15.00" },
+      { id: "db", price_per_month: "25.00" },
+    ],
+    hosting_per_month: "40.00",
+    expenses_per_month: "0.00",
+    total_per_month: "40.00",
+    unbilled: "12.34",
+  },
+  alerts: [],
+} as unknown as State;
+
+function screenFor(over: Partial<GameModel>) {
+  const store = new GameStore("s-1", { lease: () => null });
+  Object.assign(
+    store.model,
+    { state: structuredClone(state), status: "running", connection: "connected" },
+    over,
+  );
+  const model = store.model;
+  const speed = new SpeedTracker({ model, listen: () => () => {} });
+  const stale = ref(false);
+  const screen: GameScreen = {
+    store,
+    model,
+    mode: computed(() => gameMode(model)),
+    live: computed(() => connectionLive(model)),
+    stale,
+    speed,
+    drawer: ref(null),
+    showTab: () => {},
+    toggleDrawer: () => {},
+    leave: async () => {},
+  };
+  return { screen, store, model, stale };
+}
+
+function mountIn(component: object, props: object, screen: GameScreen) {
+  const Host = defineComponent({ render: () => h(component, props) });
+  return mount(Host, {
+    global: { provide: { [gameScreenKey as symbol]: screen } },
+    attachTo: document.body,
+  });
+}
+
+const entry = (n: number, kind: string, description: string, amount: string): LedgerRow => ({
+  n,
+  tick: n * 60,
+  time: `2027-02-01T00:00:0${n}Z`,
+  kind,
+  subject: "x",
+  description,
+  amount,
+  balance_after: "0.00",
+});
+
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      async () =>
+        new Response(JSON.stringify({ api: 1, samples: [] }), {
+          headers: { "Content-Type": "application/json" },
+        }),
+    ),
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  document.body.innerHTML = "";
+});
+
+describe("the Costs tab", () => {
+  it("shows no recurring expense as a row, its totals still shown", async () => {
+    const { screen } = screenFor({ parts: loaded() });
+    const w = mountIn(CostsTab, { request: { tab: "costs" } }, screen);
+    await flushPromises();
+    const rows = w.findAll('table[data-table="expenses"] tbody tr');
+    expect(rows.map((r) => r.findAll("td").map((td) => td.text()))).toEqual([
+      ["No recurring expenses.", ""],
+      ["Expenses total", "$0.00"],
+      ["Total monthly cost", "$40.00"],
+    ]);
+    expect(w.find('[data-figure="unbilled"]').text()).toBe("$12.34");
+    expect(w.find(".empty-state").text()).toBe(
+      "No money has moved yet. Revenue, hosting and expenses are entered at each billing.",
+    );
+  });
+
+  it("lists the ledger newest first, signed, an unknown kind as its code", async () => {
+    const ledger = [
+      entry(1, "subscription_revenue", "Shops", "490.00"),
+      entry(2, "hosting_charge", "App server", "-15.00"),
+      entry(3, "refund", "Something new", "-1.50"),
+    ];
+    const { screen } = screenFor({ ledger, parts: loaded() });
+    const w = mountIn(CostsTab, { request: { tab: "costs" } }, screen);
+    await flushPromises();
+    const rows = w.findAll('table[data-table="ledger"] tbody tr');
+    const time = rows[0]?.findAll("td")[0];
+    expect(time?.get("span[aria-hidden=true]").text()).toBe("02-01 00:00:03");
+    expect(time?.get("span.visually-hidden").text()).toBe("Mon 2027-02-01 · 00:00:03 UTC");
+    expect(rows.map((r) => r.findAll("td").map((td) => td.text()))).toEqual([
+      ["02-01 00:00:03Mon 2027-02-01 · 00:00:03 UTC", "refund", "Something new", "−$1.50"],
+      ["02-01 00:00:02Mon 2027-02-01 · 00:00:02 UTC", "Hosting charge", "App server", "−$15.00"],
+      ["02-01 00:00:01Mon 2027-02-01 · 00:00:01 UTC", "Subscription revenue", "Shops", "+$490.00"],
+    ]);
+    expect(rows[0]?.findAll("td")[1]?.find("span.data").exists()).toBe(true);
+    expect(rows[1]?.findAll("td")[1]?.find("span.data").exists()).toBe(false);
+  });
+
+  it("shows a failed ledger with Try again, disabled while reconnecting", async () => {
+    const parts = loaded();
+    parts.ledger = { status: "failed", error: new ApiError(500, "internal_error", "boom") };
+    const { screen, store, model } = screenFor({ parts, connection: "reconnecting" });
+    const reread = vi.spyOn(store, "reread");
+    const w = mountIn(CostsTab, { request: { tab: "costs" } }, screen);
+    await flushPromises();
+    const error = w.find(".load-error");
+    expect(error.text()).toContain("Could not load the ledger.");
+    const button = error.get("button");
+    expect(button.attributes("aria-disabled")).toBe("true");
+    expect(error.find(".field-hint").text()).toBe("Reconnecting…");
+    await button.trigger("click");
+    expect(reread).not.toHaveBeenCalled();
+    model.connection = "connected";
+    await flushPromises();
+    await w.get(".load-error button").trigger("click");
+    expect(reread).toHaveBeenCalledWith("ledger");
+  });
+
+  it("marks the figures not current, the tables keeping their values", async () => {
+    const { screen, stale } = screenFor({ parts: loaded() });
+    stale.value = true;
+    const w = mountIn(CostsTab, { request: { tab: "costs" } }, screen);
+    await flushPromises();
+    for (const name of ["monthly", "unbilled"]) {
+      const fig = w.get(`[data-figure="${name}"]`);
+      expect(fig.attributes("data-stale")).toBe("true");
+      expect(fig.element.parentElement?.textContent).toContain(" · last known");
+    }
+    expect(w.find('table[data-table="hosting"] tbody tr td:last-child').text()).toBe("$15.00");
+  });
+});
+
+describe("the Customers tab", () => {
+  it("shows zero as a value, a negative cash, and the overdraft as the bankruptcy bound", async () => {
+    const { screen } = screenFor({});
+    const w = mountIn(CustomersTab, { request: { tab: "customers" } }, screen);
+    await flushPromises();
+    expect(w.get('[data-figure="customers"]').text()).toBe("0");
+    expect(w.get('[data-figure="segment-shops"]').text()).toBe("0");
+    expect(w.get('[data-figure="segment-shops"]').attributes("aria-label")).toBe("0 customers");
+    expect(w.get('[data-fact="price"]').text()).toBe("$1,250.00 a month per customer");
+    expect(w.get('[data-fact="local-time"]').text()).toBe("04:30 (UTC-05:00)");
+    expect(w.get('[data-figure="cash"]').text()).toBe("−$120.00");
+    expect(w.get('[data-fact="overdraft"]').text()).toBe("$500.00");
+    expect(w.get('[data-part="bankruptcy"]').text()).toBe(
+      "Bankruptcy if cash falls below −$500.00: the game is lost.",
+    );
+    expect(document.body.textContent).not.toMatch(/satisf/i);
+  });
+
+  it("opens an unknown segment at the top, focus left where it was", async () => {
+    const { screen } = screenFor({});
+    const scroller = document.createElement("div");
+    scroller.className = "layout-rail-scroll";
+    scroller.scrollTop = 40;
+    document.body.append(scroller);
+    const Host = defineComponent({
+      render: () => h(CustomersTab, { request: { tab: "customers", segment: "nowhere" } }),
+    });
+    mount(Host, {
+      global: { provide: { [gameScreenKey as symbol]: screen } },
+      attachTo: scroller,
+    });
+    await flushPromises();
+    expect(scroller.scrollTop).toBe(0);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("opens a known segment with focus on its heading", async () => {
+    const { screen } = screenFor({});
+    const w = mountIn(CustomersTab, { request: { tab: "customers", segment: "shops" } }, screen);
+    await flushPromises();
+    expect(document.activeElement).toBe(w.get("#segment-shops h3").element);
+  });
+});
+
+function loaded(): GameModel["parts"] {
+  return {
+    state: { status: "loaded" },
+    alerts: { status: "loaded" },
+    actions: { status: "loaded" },
+    notices: { status: "loaded" },
+    alertLog: { status: "loaded" },
+    ledger: { status: "loaded" },
+  };
+}
