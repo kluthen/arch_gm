@@ -1,7 +1,7 @@
 ---
 id: contract_arch_gm
 status: STABLE
-version: 0.1.1
+version: 0.1.2
 priority: 1
 human_name: arch_gm Contract, product v0.1
 tags: [governance, contract, v0.1]
