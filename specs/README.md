@@ -7,9 +7,9 @@ roadmap, concept notes, research, the [lexicon](../docs/lexicon.md)) is
 [../docs/](../docs/overview.md); it is not rewritten (D1), except the
 lexicon, which every spec change keeps current.
 
-Phase: **v0.2 (the UI) built, its release gate's automated items
-passed; the owner's items pending; not released.** All four waves are
-merged and the release gate ran on branch `v0.2-rg` on 2026-12-09 under
+Phase: **v0.2 (the UI) built and merged; not released until the
+owner's items close.** All four waves are merged and the release gate's
+automated items passed on branch `v0.2-rg` on 2026-12-09 under
 the owner's delegation ([release notes](versions/v0.2/release-notes.md),
 the [wave log](versions/v0.2/wave-log.md)'s "Release gate"). Still open,
 all the owner's: G9 (CI on GitHub), G10 (a first-time player), G11 (the
@@ -17,7 +17,8 @@ owner's end review of every delegated call in the
 [review register](versions/v0.2/review.md), D186–D198 among them, and
 the atoms' STABLE promotions), G13 (the move to the Node security
 patch), H1 (the projected check) and H2 (the keyboard and screen-reader
-pass); the merge of `v0.2-rg` into `main` waits for the owner. What was
+pass). Under D186 the wave driver merges `v0.2-rg` into `main` itself;
+these items stay open on `main`. What was
 already closed is archived in [archive/v0.2-built/](archive/v0.2-built/README.md)
 (v0.1's last rulings D168–D175 and questions O11, O18, O19; D199); v0.2's
 review register, its rulings and its documents stay live for G11.
@@ -45,7 +46,7 @@ master spec (and to its draft, while the drafts are kept).
 
 | Document | Purpose | Status |
 |---|---|---|
-| [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [release notes](versions/v0.1/release-notes.md), [build plan](versions/v0.1/build-plan.md) and [wave log](versions/v0.1/wave-log.md); v0.2's [master spec](versions/v0.2/master-spec.md), [access model](versions/v0.2/access-model.md), [review register](versions/v0.2/review.md), [build plan](versions/v0.2/build-plan.md), [wave log](versions/v0.2/wave-log.md) and [release notes](versions/v0.2/release-notes.md) | v0.1 released 2026-12-09 (gate passed, G6 cleared: D171–D174); build plan v26, closed. v0.2 built, release gate's automated items passed; build plan v16; owner items G9, G10, G11, G13, H1, H2 open |
+| [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [release notes](versions/v0.1/release-notes.md), [build plan](versions/v0.1/build-plan.md) and [wave log](versions/v0.1/wave-log.md); v0.2's [master spec](versions/v0.2/master-spec.md), [access model](versions/v0.2/access-model.md), [review register](versions/v0.2/review.md), [build plan](versions/v0.2/build-plan.md), [wave log](versions/v0.2/wave-log.md) and [release notes](versions/v0.2/release-notes.md) | v0.1 released 2026-12-09 (gate passed, G6 cleared: D171–D174); build plan v26, closed. v0.2 built and merged, release gate's automated items passed; not released: owner items G9, G10, G11, G13, H1, H2 open; build plan v17 |
 | [personas.md](personas.md) | Who arch_gm is for: U1 Learner, U2 Teacher-Author, U3 Curious Player | settled v2 (O1, D94) |
 | [ui.md](ui.md) | v0.2: the browser UI's behaviour and the server additions it needs | draft v1, feeds the v0.2 master spec |
 | [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image | draft v4, feeds master §5 |
@@ -66,11 +67,13 @@ master spec (and to its draft, while the drafts are kept).
 | [decisions.md](decisions.md) | Decisions log (live: v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
 | [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md), a partial pass | v0.1 and v0.2-built archived 2026-12-09 |
 
-## Status snapshot — v0.2 (the UI), built; owner items pending
+## Status snapshot — v0.2 (the UI), built and merged; not released
 
 v0.2 was prepared on branch `v0.2-prep` under the owner's delegation,
 brought up to date with the released v0.1 and built in four waves on
-2026-12-09; its release gate's automated items passed on `v0.2-rg`.
+2026-12-09; its release gate's automated items passed on `v0.2-rg`,
+which the wave driver merges into `main` (D186). It is not released
+until the owner's items close.
 [versions/v0.2/](versions/v0.2/README.md) holds its
 [master spec](versions/v0.2/master-spec.md), [access model](versions/v0.2/access-model.md),
 review register, [build plan](versions/v0.2/build-plan.md), wave log and
@@ -174,6 +177,7 @@ was reordered to put a headless foundation first (C30). Revised on
 2026-12-08 on the owner's rulings and two independent reviews. v0.1
 built in 9 waves and released 2026-12-09; its working record archived
 the same day ([archive/v0.1/](archive/v0.1/README.md)). v0.2 built in 4
-waves the same day, its release gate's automated items passed; what
+waves the same day, its release gate's automated items passed and
+merged into `main`, not released until the owner's items close; what
 was already closed archived ([archive/v0.2-built/](archive/v0.2-built/README.md)),
 the rest kept live for the owner's items.

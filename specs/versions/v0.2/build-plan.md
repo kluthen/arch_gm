@@ -1,6 +1,9 @@
 # v0.2 — Build plan
 
-Status: v16 (2026-12-09): the release gate's guards fix (spec D194)
+Status: v17 (2026-12-09): chunk 11's design reference to the game
+screen's top bar names its section, since the design frozen as built
+gained a second "Top bar" item (ux D106–D108). v16 (2026-12-09): the
+release gate's guards fix (spec D194)
 written into the Release gate. v15 (2026-12-09): wave 4's preflight written in (7bd5e14): W4-a
 recorded as `specification_whole_game_ui_step`; chunks 15–17's atoms
 and files completed; chunk 15 fills the condition's words in chunks 11
@@ -972,8 +975,9 @@ sets them.
   [7.8](master-spec.md#78-connection-loss-and-server-restarts); item 4.
   Design docs:
   [`screens/game/handoff.md`](../../../ui_ux/versions/v0.2/screens/game/handoff.md)
-  (Layout Tree; Top Bar; Banners; Rail; Tab Switching; Controls by
-  Mode; Focus and Keyboard; Responsive Behavior; States),
+  (Layout Tree; Components and Content: Top Bar; Banners; Rail; Tab
+  Switching; Controls by Mode; Focus and Keyboard; Responsive Behavior;
+  States),
   [`flows/control-speed/handoff.md`](../../../ui_ux/versions/v0.2/flows/control-speed/handoff.md)
   (Choosing a Speed; Run Until; Held; Drop to x1; Bound Reached; Target
   and Achieved; Reason Lines),

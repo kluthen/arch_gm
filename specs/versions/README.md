@@ -6,5 +6,5 @@ every version's theme, is [../../docs/roadmap.md](../../docs/roadmap.md).
 | Version | Theme | Status | Folder |
 |---|---|---|---|
 | v0.1 | Foundation (headless): engine, live play in a local server, API, scenario contract, GM, playtester, simplest catalogue and customer model | released 2026-12-09 (release gate passed, G6 cleared); working record archived in [../archive/v0.1/](../archive/v0.1/README.md) | [v0.1/](v0.1/README.md) |
-| v0.2 | UI: the browser client, served by the local server | built 2026-12-09 (four waves merged); release gate's automated items passed on `v0.2-rg`; not released: the owner's items G9, G10, G11, G13, H1, H2 are open. Closed records archived in [../archive/v0.2-built/](../archive/v0.2-built/README.md) | [v0.2/](v0.2/README.md) |
+| v0.2 | UI: the browser client, served by the local server | built and merged 2026-12-09 (four waves; the release gate's automated items passed on `v0.2-rg`, merged into `main` by the wave driver, D186); not released until the owner's items G9, G10, G11, G13, H1, H2 close. Closed records archived in [../archive/v0.2-built/](../archive/v0.2-built/README.md) | [v0.2/](v0.2/README.md) |
 | v0.3 | Customers and business, in depth | next; not specified yet ([roadmap](../../docs/roadmap.md)) | — |
