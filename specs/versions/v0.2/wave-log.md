@@ -633,3 +633,15 @@ and merged branches removed.
 - **Design pass (ux-writer):** wave 2's two open home points (a kept
   deletion message with no games; with "Refresh failed") sent to
   ux-writer on `v0.2-w3`.
+- **Design pass done (ux-writer, 8d41e73, ux D92–D93, delegated calls for
+  G11; ux-critic ALIGNED at round 4):** with no game, a kept games message
+  stays until home is left (no dismiss, no time-out); the kept message and
+  Refresh failed share the games message's one line, each clearing by its
+  own rule; a failed refresh with no game shows the section; hidden
+  row-error words clear with their row; the unreachable row error clears
+  when the server answers again.
+- **Home follow-up merged (coding-executor, 10791a5, merge 595b6a2):** the
+  four D92–D93 points in `HomeView.vue`, tests first; plus a found bug: on
+  reconnection the listings' status watch re-took the page down on the
+  games listing's stale failure (now reacts only to a fresh failure).
+  Lint clean; 8/8 unit; `home.spec.ts` 17/17 on Chromium.
