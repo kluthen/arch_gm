@@ -329,3 +329,55 @@ No chunk was moved.
 | documentalist | v0.2 wave 1 documentalist sync | 71 | 171k | $3.34 |
 | spec-writer | v0.2 w1 plan revision after G5 | 62 | 166k | $3.27 |
 - **CI on the merge** (run 48268384830, 940fe78): devcontainer, lint, test, web and generated all succeeded. This is the first run with the UI jobs (G9's wave-1 note).
+
+## Wave 2 (started 2026-12-09)
+
+Branch `v0.2-w2`, cut from `main` at 006ce1c (wave 1 merged and pushed,
+its CI run green). Chunks 6, 7, 8, 9, 10. κ = 2.
+
+- **G13 still open:** at 09:18 UTC Docker Hub has no
+  `node:26.15.0-trixie-slim`; Node 26.14.0's accepted risk runs to
+  2026-12-16.
+- **G7 cleared (browsers), by the driver with the owner's permission:**
+  `npm ci` in the wave worktree, then `npx playwright install chromium
+  firefox` (user-local): Chromium rev 1255 (159.0.8154.6) and Firefox rev
+  1572 (159.0), both launch headless on the host. `install-deps
+  --dry-run` lists 23 "missing" packages, but they are installed
+  (`dpkg`: `libfreetype6` amd64 and i386): a false positive, so no
+  system package is needed. Playwright's install pruned the old 1234/1243
+  and 1543 revisions from the cache.
+- **Wave preflight (documentalist, 244fa17):** PROCEED for 6, 7, 8, 9,
+  10; no revisions; the only STABLE atom in reach is
+  `rule_new_game_waits_for_its_player` (chunk 10 reads it).
+  W2-a recorded as seven DRAFT ARCHITECTURE atoms:
+  `module_ui_api_client`, `module_ui_stream_reader`,
+  `entity_ui_game_store`, `specification_ui_connection_reads`,
+  `entity_ui_home_store`, `ui_app_routes`, `module_ui_words`. The E2E
+  fixture's interface was not captured (tooling stays out of ATD).
+- **Plan v10 (spec-writer, bc2e604, spec D185):** the six plan
+  corrections:
+  - the missing atoms and files on chunks 6, 7, 8 and 10;
+  - `make generate` is no longer Go-only;
+  - chunk 8's fixture interface is fixed in the plan, and the UI
+    scenarios get their own root, `testdata/scenarios/ui/`;
+  - design links cite the G6 freeze.
+
+  G7 is marked done there, and the wave is in progress. D185 is logged
+  as call B10 for G11.
+- **Design corrections (ux-writer, c9cd0ad, ux D83–D85):**
+  - `since` is now inclusive in `flows/connection`;
+  - words for `shutting_down`; `view_forbidden`, `author_only` and
+    `playtest_limit` take the unknown-code words (the UI never meets
+    them);
+  - Game Left's failed re-read;
+  - a "Page not found" state for unmatched paths (`flows/home-to-game`).
+
+  ux-critic returned DRIFT with one low finding (the Game Left clause).
+  It was fixed in the same commit, with no second round.
+- **For the owner's end review (G11):** the frozen design still marks
+  items `(proposed)`. Chunks 6–10 build these:
+  - the 5-second stall;
+  - the duplicated-tab acceptance;
+  - "Return to the game" (home's line and row);
+  - briefing's Back `aria-disabled` while the game starts;
+  - briefing with no skeleton when opened from home.
