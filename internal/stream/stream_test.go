@@ -43,6 +43,12 @@ func registries(t testing.TB) *registry.Set {
 // and given as its save.
 func restartGame(t *testing.T, set *registry.Set) *save.Document {
 	t.Helper()
+	return restartGameBooting(t, set, "20s")
+}
+
+// restartGameBooting is restartGame with the app server booting in boot.
+func restartGameBooting(t *testing.T, set *registry.Set, boot string) *save.Document {
+	t.Helper()
 	data, err := os.ReadFile(fewDays)
 	if err != nil {
 		t.Fatal(err)
@@ -51,7 +57,7 @@ func restartGame(t *testing.T, set *registry.Set) *save.Document {
 	text = text[:strings.Index(text, "\nevents:\n")] + "\nevents: []\n"
 	for _, e := range [][2]string{
 		{`end:   "2027-01-07T00:00:00Z"`, `end:   "2027-01-04T12:00:00Z"`},
-		{`size: vm-1}`, `size: vm-1, params: {boot_time: "20s"}}`},
+		{`size: vm-1}`, `size: vm-1, params: {boot_time: "` + boot + `"}}`},
 	} {
 		if strings.Count(text, e[0]) != 1 {
 			t.Fatalf("edit %q", e[0])
@@ -189,6 +195,73 @@ func TestShortOutageShowsInTheMinimum(t *testing.T) {
 	for _, b := range fs[9].Omniscient.Boxes {
 		if b.State != "up" {
 			t.Errorf("box %s is %s at the frame's end", b.ID, b.State)
+		}
+	}
+}
+
+// An outage of 3 whole minutes inside a 1-hour frame (a restart at
+// 09:30:15 booting in 3m45s: the box down through the minutes 09:31 to
+// 09:34, which have no data) shows in that frame's nodata_minutes, its
+// samples and last sample as they were; every other frame has none. At a
+// 10-second cadence a frame that takes no sample has 0.
+//
+// @test-link [[rule_frames_carry_span_aggregates]]
+// @test-link [[specification_state_stream]]
+// @test-link [[req_state_stream]]
+func TestOutageCountsItsMinutesWithoutData(t *testing.T) {
+	set := registries(t)
+	doc := restartGameBooting(t, set, "3m45s")
+	msgs, _, _ := cut(t, set, doc, view.Player, time.Hour)
+	for _, f := range frames(msgs) {
+		for _, name := range []string{"app.cpu", "app.mem"} {
+			r := f.Observables[name]
+			want := int64(0)
+			if f.FromTick <= restartTick && restartTick < f.ToTick {
+				want = 3
+			}
+			if r.NodataMinutes != want {
+				t.Errorf("frame %d to %d: %s nodata_minutes %d, want %d", f.FromTick, f.ToTick, name, r.NodataMinutes, want)
+			}
+			if want > 0 && (r.Samples != 60 || r.Last == nil) {
+				t.Errorf("frame %d to %d: %s %+v, want 60 samples and the last with data", f.FromTick, f.ToTick, name, r.Aggregate)
+			}
+		}
+	}
+	msgs, _, _ = cut(t, set, doc, view.Player, 10*time.Second)
+	for _, f := range frames(msgs) {
+		if r := f.Observables["app.cpu"]; r.Samples == 0 && r.NodataMinutes != 0 {
+			t.Fatalf("frame %d to %d took no sample: nodata_minutes %d", f.FromTick, f.ToTick, r.NodataMinutes)
+		}
+	}
+}
+
+// A frame gives the customers per segment and each objective's status at
+// its end, as the state does then.
+//
+// @test-link [[specification_state_stream]]
+// @test-link [[req_state_stream]]
+func TestFrameCarriesSegmentsAndObjectives(t *testing.T) {
+	set := registries(t)
+	msgs, _, s := cut(t, set, restartGame(t, set), view.Player, time.Hour)
+	fs := frames(msgs)
+	last := fs[len(fs)-1]
+	d := s.State(view.Player)
+	if len(last.Segments) != len(d.Segments) || len(last.Objectives) != len(d.Objectives) || len(d.Objectives) == 0 {
+		t.Fatalf("the last frame's segments %v and objectives %v", last.Segments, last.Objectives)
+	}
+	var sum int64
+	for _, sg := range d.Segments {
+		if last.Segments[sg.ID] != sg.Customers {
+			t.Errorf("segment %s: %d in the frame, %d in the state", sg.ID, last.Segments[sg.ID], sg.Customers)
+		}
+		sum += sg.Customers
+	}
+	if sum != last.Customers {
+		t.Errorf("the segments' customers %d, the frame's %d", sum, last.Customers)
+	}
+	for i, o := range d.Objectives {
+		if last.Objectives[i] != (ObjectiveStatus{Index: o.Index, Status: o.Status}) {
+			t.Errorf("objective %d: %+v in the frame, %s in the state", i, last.Objectives[i], o.Status)
 		}
 	}
 }
@@ -431,7 +504,11 @@ func TestMessagesValidateAgainstTheSchema(t *testing.T) {
 	game := "few-days-1"
 	h := *msgs[0].(*Hello)
 	h.Game = &game
-	msgs = append(msgs, &f, &h, &Speed{Header: Header{Type: TypeSpeed, Seq: 9, Tick: 4}, Status: "running", Target: "1", Reason: "join"})
+	until := "2027-01-04T09:00:00Z"
+	msgs = append(msgs, &f, &h,
+		&Speed{Header: Header{Type: TypeSpeed, Seq: 9, Tick: 4}, Status: "running", Target: "1", HeldBy: []string{}, Reason: "join"},
+		&Speed{Header: Header{Type: TypeSpeed, Seq: 10, Tick: 5}, Status: "running", Target: "max", Until: &until, HeldBy: []string{}, Reason: "player"},
+		&Speed{Header: Header{Type: TypeSpeed, Seq: 11, Tick: 6}, Status: "running", Target: "1", HeldBy: []string{"hot"}, Reason: "alert"})
 	for _, m := range msgs {
 		data, err := Marshal(m)
 		if err != nil {
@@ -457,6 +534,12 @@ func TestMessagesValidateAgainstTheSchema(t *testing.T) {
 		`{"type":"notice","seq":0,"tick":1,"kind":"k","severity":"info","text":"t","fields":[]}`,
 		`{"type":"notice","seq":1,"tick":1,"kind":"k","severity":"loud","text":"t","fields":[]}`,
 		`{"type":"notice","seq":1,"tick":1,"kind":"k","severity":"info","text":"t"}`,
+		`{"type":"notice","seq":1,"tick":1,"kind":"chat","severity":"info","text":"t","fields":[]}`,
+		`{"type":"notice","seq":1,"tick":1,"kind":"customers_won","severity":"info","text":"t","fields":[{"name":"count","value":"1"},{"name":"segment","value":"s"}]}`,
+		`{"type":"notice","seq":1,"tick":1,"kind":"customers_won","severity":"info","text":"t","fields":[{"name":"segment","value":"s"}]}`,
+		`{"type":"notice","seq":1,"tick":1,"kind":"action_completed","severity":"info","text":"t","fields":[{"name":"kind","value":"restart"},{"name":"target","value":"app"},{"name":"up_at","value":"2027-01-04T00:00:00Z"}]}`,
+		`{"type":"speed","seq":1,"tick":1,"status":"running","target":"1","until":null,"held_by":[],"reason":"bored"}`,
+		`{"type":"speed","seq":1,"tick":1,"status":"running","target":"1","until":null,"reason":"join"}`,
 		`{"type":"ledger","seq":1,"tick":1,"kind":"k","subject":"s","description":"d","amount":"1.5","balance_after":"1.50"}`,
 		`{"type":"frame","seq":1,"tick":1,"from_tick":0,"to_tick":1,"time":"2027-01-04T00:00:01Z","status":"running",` +
 			`"observables":{"app.cpu":{"min":null,"max":null,"mean":null,"last":null}},"customers":1,"mrr":"1.00","cash":"1.00","unbilled":"0.00"}`,
@@ -480,8 +563,10 @@ func decode(t *testing.T, s string) any {
 }
 
 // check checks v against schema s, the keywords the stream schema uses:
-// $ref into root's $defs, oneOf, type (a name or a list), const, enum,
-// pattern, minimum, items, properties, required, additionalProperties.
+// $ref into root's $defs, oneOf (beside the other keywords), type (a name
+// or a list), const, enum, pattern, minimum, prefixItems, items (after the
+// prefix; false for none), minItems, maxItems, properties, required,
+// additionalProperties.
 func check(root, s map[string]any, v any, path string) (errs []string) {
 	fail := func(format string, args ...any) { errs = append(errs, path+": "+fmt.Sprintf(format, args...)) }
 	if ref, ok := s["$ref"].(string); ok {
@@ -497,8 +582,8 @@ func check(root, s map[string]any, v any, path string) (errs []string) {
 		}
 		if n != 1 {
 			fail("matches %d of oneOf", n)
+			return errs
 		}
-		return errs
 	}
 	if typ, ok := s["type"]; ok {
 		names := []any{typ}
@@ -529,10 +614,22 @@ func check(root, s map[string]any, v any, path string) (errs []string) {
 		}
 	}
 	if list, ok := v.([]any); ok {
-		if items, ok := s["items"].(map[string]any); ok {
-			for i, x := range list {
-				errs = append(errs, check(root, items, x, fmt.Sprintf("%s[%d]", path, i))...)
+		prefix, _ := s["prefixItems"].([]any)
+		for i, x := range list {
+			at := fmt.Sprintf("%s[%d]", path, i)
+			if i < len(prefix) {
+				errs = append(errs, check(root, prefix[i].(map[string]any), x, at)...)
+			} else if items, ok := s["items"].(map[string]any); ok {
+				errs = append(errs, check(root, items, x, at)...)
+			} else if items, ok := s["items"].(bool); ok && !items {
+				errs = append(errs, at+": not allowed")
 			}
+		}
+		if lo, ok := s["minItems"].(float64); ok && float64(len(list)) < lo {
+			fail("%d items, fewer than %v", len(list), lo)
+		}
+		if hi, ok := s["maxItems"].(float64); ok && float64(len(list)) > hi {
+			fail("%d items, more than %v", len(list), hi)
 		}
 	}
 	if m, ok := v.(map[string]any); ok {

@@ -281,9 +281,10 @@ func (g *Game) target() string {
 }
 
 // changed tells the observers, the live log and the waiters that the
-// status or the speed changed, for reason.
+// status or the speed changed, or the speed's hold was released, for
+// reason.
 func (g *Game) changed(reason Reason, now time.Time) {
-	c := Change{Status: g.status, Target: g.target(), Reason: reason, Real: now}
+	c := Change{Status: g.status, Target: g.target(), Until: g.until(), HeldBy: g.heldBy(), Reason: reason, Real: now}
 	g.logChange(c)
 	if len(g.observers) > 0 {
 		g.notify(func(o Observer) { o.Change(g.s, c) })
@@ -302,6 +303,35 @@ func (g *Game) notify(f func(Observer)) {
 	}
 	clear(g.observers[len(kept):])
 	g.observers = kept
+}
+
+// until is the run-until bound in force, in RFC 3339 UTC: nil but while
+// the game runs at max.
+func (g *Game) until() *string {
+	if g.status != Running || !g.pace.speed.Max {
+		return nil
+	}
+	s := g.timeAt(g.pace.until).UTC().Format(time.RFC3339)
+	return &s
+}
+
+// heldBy is holding's list, [] when no alert holds the speed.
+func (g *Game) heldBy() []string {
+	if held := g.holding(); held != nil {
+		return held
+	}
+	return []string{}
+}
+
+// State is the state document in view v, with what the driver holds:
+// the run-until bound in force and the rules holding the speed.
+func (g *Game) State(v view.View) (view.Document, error) {
+	var d view.Document
+	err := g.do(func() {
+		d = g.s.State(v)
+		d.Until, d.HeldBy = g.until(), g.heldBy()
+	})
+	return d, err
 }
 
 // gameEnded is the game_ended error, with the result in the player view.
@@ -533,11 +563,7 @@ func (g *Game) AlertSet(rule, condition string) (int64, error) {
 // holds the speed.
 func (g *Game) AlertDelete(rule string) (int64, error) {
 	return g.submit("alert_delete", func() (int64, error) {
-		t, err := g.s.AlertDelete(rule)
-		if err == nil {
-			g.release(rule)
-		}
-		return t, err
+		return g.releasing(rule, func() (int64, error) { return g.s.AlertDelete(rule) })
 	})
 }
 
@@ -545,12 +571,24 @@ func (g *Game) AlertDelete(rule string) (int64, error) {
 // the speed.
 func (g *Game) AlertAck(rule string) (int64, error) {
 	return g.submit("alert_ack", func() (int64, error) {
-		t, err := g.s.AlertAck(rule)
-		if err == nil {
-			g.release(rule)
-		}
-		return t, err
+		return g.releasing(rule, func() (int64, error) { return g.s.AlertAck(rule) })
 	})
+}
+
+// releasing runs submission f, which releases rule's alert once accepted:
+// when that alert was the last one holding the speed, the change
+// alert_released follows.
+func (g *Game) releasing(rule string, f func() (int64, error)) (int64, error) {
+	held := len(g.holding()) > 0
+	t, err := f()
+	if err != nil {
+		return t, err
+	}
+	g.release(rule)
+	if held && len(g.holding()) == 0 {
+		g.changed(ReasonAlertReleased, g.clock.Now())
+	}
+	return t, err
 }
 
 // Observe adds an observer to the game: attached now, then called on the

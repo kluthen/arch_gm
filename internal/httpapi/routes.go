@@ -212,8 +212,12 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	var d view.Document
-	if err := s.read(r, func(ss *session.Session) { d = ss.State(v) }); err != nil {
+	g, err := s.game(r)
+	if err != nil {
+		return err
+	}
+	d, err := g.State(v)
+	if err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusOK, d)

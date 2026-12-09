@@ -427,6 +427,12 @@ func TestActionStampedWithTheCurrentTick(t *testing.T) {
 	if !started || s.g.BoxState(0) != registry.BoxRestarting {
 		t.Errorf("the restart did not apply at tick 100: %+v", s.Notices(100))
 	}
+	// The state's action in progress started at its stamp and completes at
+	// up_at's tick.
+	a := s.State(view.Player).Boxes[0].Action
+	if o := s.State(view.Omniscient).Omniscient.Boxes[0]; a == nil || a.StartedTick != 100 || o.PendingTick == nil || a.DoneTick != *o.PendingTick {
+		t.Errorf("the action in progress %+v, the box %+v", a, o)
+	}
 	// The listing no longer offers the box's actions, and Act refuses them.
 	if _, ok := s.Actions(view.Player).Find("resize", "app"); ok {
 		t.Fatal("resize listed during the restart")

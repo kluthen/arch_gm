@@ -22,7 +22,8 @@ type Observer interface {
 	Attach(s *session.Session, st State)
 	// Tick is called after every tick the game runs.
 	Tick(s *session.Session)
-	// Change is called at every change of status or speed, after it.
+	// Change is called at every change of status or speed, after it, and
+	// when the last alert holding the speed is released.
 	Change(s *session.Session, c Change)
 	// Batch is called after every batch of ticks, with the real time it
 	// started and ended at on the driver's clock.
@@ -42,7 +43,7 @@ const (
 	Ended   Status = "ended"
 )
 
-// Reason is why a game's status or speed changed.
+// Reason is why a game's status or speed changed, or what holds it.
 type Reason string
 
 // The reasons, as the live log and the stream's speed messages give them.
@@ -57,7 +58,17 @@ const (
 	// ReasonLeaseExpired: no stream held the join's lease for LeaseExpiry,
 	// so the server left the game.
 	ReasonLeaseExpired Reason = "lease_expired"
+	// ReasonAlertReleased: the player acknowledged the last alert holding
+	// the speed at x1, or deleted its rule; nothing holds it any more.
+	ReasonAlertReleased Reason = "alert_released"
 )
+
+// Reasons are the reasons, the closed list the stream schema states: it
+// grows only by addition.
+var Reasons = []Reason{
+	ReasonJoin, ReasonLeave, ReasonPlayer, ReasonAlert, ReasonUntil, ReasonEnded, ReasonShutdown,
+	ReasonAlertReleased, ReasonLeaseExpired,
+}
 
 // State is where a game stands for its observers.
 type State struct {
@@ -71,11 +82,18 @@ type State struct {
 	Real time.Time
 }
 
-// Change is a change of status or speed: the new status and target speed,
-// and why.
+// Change is a change of status or speed, or the release of the speed's
+// hold: the new status and target speed, the run-until bound in force,
+// the rules holding the speed, and why.
 type Change struct {
 	Status Status
 	Target string
+	// Until is the run-until bound in force, in RFC 3339 UTC; nil when
+	// none.
+	Until *string
+	// HeldBy are the ids of the alert rules holding the speed at x1, in
+	// the order they were set; empty when none.
+	HeldBy []string
 	Reason Reason
 	Real   time.Time // the driver's clock when it happened
 }
