@@ -2016,7 +2016,16 @@ Architecture capture: none.
 
 ### Chunk 24 — The HTTP server
 
-Status: in progress
+Status: merged (w7, 0c57fa4)
+Record: 24a ede7bb8, 24b 9ce8171, merge 0c57fa4. Differs from the
+plan: the guard and limit code sits in 24a (the routes need it), 24b
+holds their tests; files beyond the Files line (`httpapi/documents.go`,
+`schema.go`, `stream/journal.go`, `session/snapshot.go`,
+`cli/serve_test.go`, the author commands on the shared types); `live`
+gains `ErrNoGame` and closes observers implementing `live.Closer` on
+quit; `wait` and the stream also lift the read deadline. Codes chosen
+where the spec is silent, and these points, are in the wave log for the
+sync and spec-writer.
 Wave: 7
 Depends on: 20, 21
 Architecture capture: W7-a (`api_http_server`): the HTTP API (§14.6's

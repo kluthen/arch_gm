@@ -1021,3 +1021,25 @@ three codes, W7-b's prior listing; §14.5, §14.6), D144 (no code change:
 `PUT speed`'s until refusal stays `invalid_params`, `author run` keeps
 `invalid_condition`), D145 (`inconclusive` confirmed, `cut_by_limit`
 tells a limit cut apart); calls L95–L97.
+
+**Chunk 24 merged** (0c57fa4; 24a ede7bb8, 24b 9ce8171). Every Done
+when item met with a named test (`internal/httpapi/httpapi_test.go`,
+`internal/cli/serve_test.go`); chunk checks pass (`make lint`, race
+tests on httpapi, cli, live, stream, session, detmath; `make generate`
+clean with the new `schema/api-v1.schema.json`). Figures: 2 agents,
+137 tool calls, 19.6M tokens in / 132k out, max context 253k, $8.19.
+For the sync: `module_live_driver` gains `ErrNoGame` and the `Closer`
+on quit (how shutdown and deletion end a stream); `wait` and the stream
+lift the read deadline as well as the write deadline (else the 30 s read
+timeout cancels the request). For spec-writer at the wave's end, codes
+chosen where the spec is silent: an invalid `scenario_document` or `save`
+body `invalid_params` with that path; an embedded scenario over 1 MiB
+`too_large`; a create body naming none or several sources
+`invalid_request`; a cadence over a day `invalid_params`; a scenario under
+`--scenarios` that fails to load `internal_error`. Also: the schema marks
+an action's `target` required while the server reads a missing one as ""
+(the session refuses it); `rule_api_errors_have_stable_codes` lists
+`forbidden_for_player`, which no server document carries; Origin accepts
+the public address only, a note for v0.2's UI. The executor's edit to
+`internal/cli/cli_test.go`'s expected output (the new `api` schema) was
+refused by the auto-mode classifier; the chunk owner made it.
