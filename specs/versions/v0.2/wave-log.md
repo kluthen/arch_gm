@@ -201,3 +201,16 @@ day; CI on the v0.1 release merge passed). Chunks 1–5.
     | Firefox 159.0 (1572) | 142 ms | 149 ms |
 
     Limit 2 s. Machine: Ryzen 5 PRO 8640HS. The browsers ran in the dev container image with host networking; Node 26.14.0 and Playwright 1.65.2 there. M4 measures today's minimal UI shell, so it is worth re-taking as the bundle grows.
+- **G8 cleared (security-advisor, f9b670d): CLEAR.**
+  - The resolved tree matches G3's pins exactly. The overrides and the `fsevents` exemption hold.
+  - The bundle ships only Vue: `@vue/reactivity`, `runtime-core`, `runtime-dom` and `shared`.
+  - `.tech` now carries the lockfile, Node 26.14.0 as a platform, the node image, setup-node, and the web tooling.
+  - The 17 CVEs of Node's 2026-12-09 release are ignored under D183, approved by the owner, until 2026-12-16.
+  - `cve-watch check` exits 0.
+  - The two Debian image entries stay without a CPE. A CPE would only produce false positives; the reason is written into `.tech`.
+- **Node 26.15.0 is published** (security release, 17 CVEs). G13 can start once `node:26.15.0-trixie-slim` is on Docker Hub; it was not there at about 09:00 UTC.
+- **Pending for the owner (G11):**
+  - Playwright browsers. Proposed default: test-only, loopback only, not watched by cve-watch, re-checked at each Playwright bump.
+  - The Node risk's review date, 2026-12-16.
+  - Optional: SBOMs for the Debian images.
+- **For spec-writer:** G3 calls `sha256:0266f6c9…` "the linux/amd64 digest", but it is the multi-arch index's digest. The amd64 manifest is `sha256:978934d8…`.
