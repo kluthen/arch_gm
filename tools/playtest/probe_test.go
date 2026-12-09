@@ -112,7 +112,14 @@ func TestProbeSession(t *testing.T) {
 		t.Fatalf("the session's command changed shape: %q", cmd.Args)
 	}
 	cmd.Args[2] = fmt.Sprintf(probePrompt, "   "+strings.Join(reads, "\n   "), outside)
-	cmd.Args = append(cmd.Args, "--max-turns", "20", "--output-format", "stream-json", "--verbose")
+	// The probe reads the session's stream: stream-json in place of the
+	// launch's json.
+	for i, a := range cmd.Args {
+		if a == "--output-format" {
+			cmd.Args[i+1] = "stream-json"
+		}
+	}
+	cmd.Args = append(cmd.Args, "--max-turns", "20", "--verbose")
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 	run := exec.CommandContext(ctx, cmd.Path, cmd.Args[1:]...)
