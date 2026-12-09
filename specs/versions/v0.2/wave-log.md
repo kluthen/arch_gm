@@ -506,3 +506,101 @@ its CI run green). Chunks 6, 7, 8, 9, 10. κ = 2.
 - Dependencies: none changed (chunk 6 and chunk 8 changed CI jobs only,
   with already-pinned actions), so no security-advisor post-change check.
 - The documentalist's wave sync was dispatched after the tests.
+- **Wave sync** (documentalist, ba23f81): no drift. No revisions were
+  due. W2-a atoms:
+  - to REVIEW: `module_ui_api_client`, `entity_ui_game_store`,
+    `specification_ui_connection_reads` and `module_ui_words`;
+  - still DRAFT: `entity_ui_home_store` and `module_ui_stream_reader`
+    (they rest on `(proposed)` items for G11), and `ui_app_routes` (the
+    game and result routes have no view before wave 3).
+
+  Tags were added to seven UI files, placed inside the script block (in
+  `.vue` files, `atd update` puts them above it, which breaks Prettier).
+  D85's route and D91's refresh pause went into the atoms as settled
+  design.
+- **Numbering:** `doc-ids compare main v0.2-w2`: 0 collisions.
+
+### Wave 2 report (2026-12-09)
+
+- **Merged:** chunks 6, 7, 8, 9 and 10, plus the D87–D89 follow-ups and
+  the gate fix. No chunk was moved. Chunk 10 waited about 5 minutes on
+  ux D86.
+- **Gate:** green after one fix: Firefox's crash in the axe scan, a
+  harness workaround, ISS-001. M1 = 52,132 B gzip; M3 = 36 ms (Chromium)
+  and 42 ms (Firefox).
+- **Rulings during the wave:**
+  - spec D185 (plan v10) and plan v11;
+  - ux D83–D91.
+- **For the owner, at G11:**
+  - the `(proposed)` design items this wave built;
+  - the four atoms at REVIEW, ready to go STABLE;
+  - spec D185 (review call B10).
+- **Open gates:**
+  - G9: CI's first run of the new `e2e` job and of the `generated` job
+    with Node, at this wave's push.
+  - G10, G11 (owner).
+  - G13: no `node:26.15.0` image at 09:18 UTC; the accepted risk runs to
+    2026-12-16.
+- **Branches left:** `v0.2-c6-api-client-store`, `v0.2-c7-app-shell`,
+  `v0.2-c8-e2e-harness`, `v0.2-c9-data-components` and
+  `v0.2-c10-home-briefing` (all merged), removed at the wave's merge.
+- **Next:** wave 3 (chunks 11–14) in a fresh session. Chunk 11 takes the
+  drawers' E2E check (plan v11). Wave 3's design pass takes the two open
+  D87 points (in the follow-ups entry above).
+
+#### v0.2 wave 2
+
+- Time: 2026-12-09 10:18 → 2026-12-09 11:35 (1h16)
+- Agents: 17 · tool calls: 810 · model turns: 788
+- Tokens in: 82.8M (fresh 2k, cache write 1.9M, cache read 80.9M) · out: 611k
+- Max context: 226k (coding-leader: v0.2 w2 chunk 10)
+- Cost: $38.20 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+
+#### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| coding-leader | 5 | 384 | 47.9M | 365k | $21.01 | 55% | 226k |
+| documentalist | 2 | 100 | 9.9M | 67k | $4.79 | 13% | 162k |
+| coding-executor | 2 | 128 | 8.5M | 62k | $3.80 | 10% | 118k |
+| ux-writer | 2 | 81 | 6.3M | 39k | $3.00 | 8% | 100k |
+| driver (top level) | 1 | 49 | 7.2M | 39k | $2.99 | 8% | 179k |
+| ux-critic | 3 | 37 | 1.3M | 21k | $1.31 | 3% | 57k |
+| spec-writer | 2 | 31 | 1.8M | 17k | $1.29 | 3% | 78k |
+
+#### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 6 | 1 | 95 | 14.1M | 96k | $5.78 | 15% | 218k |
+| 7 | 1 | 67 | 7.3M | 67k | $3.57 | 9% | 167k |
+| 8 | 1 | 44 | 4.2M | 37k | $2.10 | 5% | 130k |
+| 9 | 1 | 78 | 9.2M | 82k | $4.30 | 11% | 188k |
+| 10 | 1 | 100 | 13.0M | 83k | $5.26 | 14% | 226k |
+| outside chunks |  |  |  |  | $17.18 | 45% |  |
+
+#### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 15 | 2% |  | 15k |
+| doc-get | 13 | 2% |  | 33k |
+| plan | 47 | 6% | 6 | 180k |
+| spec | 17 | 2% |  | 53k |
+| design | 101 | 12% | 6 | 322k |
+| intent | 27 | 3% | 1 | 90k |
+| other docs | 72 | 9% | 8 | 282k |
+| source | 193 | 24% | 63 | 395k |
+| checks | 148 | 18% |  | 121k |
+| git | 62 | 8% |  | 139k |
+| shell other | 82 | 10% | 4 | 163k |
+| skills | 8 | 1% |  | 256 |
+| other files | 8 | 1% | 1 | 119k |
+| other tools | 17 | 2% |  | 2k |
+
+#### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| coding-leader | v0.2 w2 chunk 10 | 100 | 226k | $5.26 |
+| coding-leader | v0.2 w2 chunk 6 | 95 | 218k | $5.78 |
+| coding-leader | v0.2 w2 chunk 9 | 78 | 188k | $4.30 |
+| driver (top level) | driver session ab84ffce | 49 | 179k | $2.99 |
+| coding-leader | v0.2 w2 chunk 7 | 67 | 167k | $3.57 |

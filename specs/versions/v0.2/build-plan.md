@@ -136,7 +136,7 @@ chunk 1):
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
 | 1 | 1, 2, 3, 4, 5, 18 | G1, G2, G3, G4, G5 (chunks 3, 4), G7 (Node) | merged (2026-12-09) |
-| 2 | 6, 7, 8, 9, 10 | wave 1, G6, G7 (browsers, chunk 8), G8, G12 | in progress |
+| 2 | 6, 7, 8, 9, 10 | wave 1, G6, G7 (browsers, chunk 8), G8, G12 | gated (2026-12-09) |
 | 3 | 11, 12, 13, 14 | wave 2 | planned |
 | 4 | 15, 16, 17 | wave 3 | planned |
 
