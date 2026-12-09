@@ -4,6 +4,7 @@ status: STABLE
 dependents:
   - [[module_validate]]
   - [[rule_event_target_and_expect_by_kind]]
+  - [[specification_event_target_kind]]
 type: RULE
 version: 0.1
 tags: [v0.1, catalogue, events, validator]

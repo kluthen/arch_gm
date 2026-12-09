@@ -6,6 +6,7 @@ version: 0.2
 tags: [v0.2, api, http, history]
 dependents:
   - [[api_session]]
+  - [[specification_added_observable_names]]
 layer: BUSINESS
 priority: 2
 human_name: The business figures have a history

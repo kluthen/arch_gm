@@ -5,6 +5,7 @@ priority: 2
 human_name: The flow reduces bit for bit to one class
 tags: [v0.3, flow, determinism, compatibility]
 dependents:
+  - [[specification_flow_call_classes_from_journeys]]
   - [[specification_flow_call_single_class]]
 type: RULE
 layer: BUSINESS

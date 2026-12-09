@@ -7,7 +7,8 @@ version: 0.3
 priority: 2
 human_name: Omniscient observables of customers in depth
 tags: [v0.3, visibility, observables]
-dependents: []
+dependents:
+  - [[specification_added_observable_names]]
 parents:
   - [[req_full_customer_model]]
   - [[rule_two_views]]

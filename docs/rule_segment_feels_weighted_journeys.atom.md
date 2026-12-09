@@ -9,7 +9,9 @@ human_name: A segment feels its journeys by weight
 tags: [v0.3, customer-model, flow]
 parents:
   - [[req_segments_and_journeys]]
-dependents: []
+dependents:
+  - [[specification_segment_minute_integrals]]
+  - [[specification_segment_minute_pipeline]]
 ---
 
 # A segment feels its journeys by weight

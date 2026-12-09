@@ -1,7 +1,8 @@
 ---
 id: rule_push_visitors_are_not_customers
 status: DRAFT
-dependents: []
+dependents:
+  - [[specification_segment_minute_integrals]]
 layer: BUSINESS
 version: 0.3
 type: RULE

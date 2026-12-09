@@ -3,7 +3,8 @@ id: rule_journey_mix_model
 status: DRAFT
 parents:
   - [[req_segments_and_journeys]]
-dependents: []
+dependents:
+  - [[specification_flow_call_classes_from_journeys]]
 layer: BUSINESS
 priority: 2
 human_name: Journey model journey_mix

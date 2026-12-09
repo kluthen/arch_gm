@@ -4,7 +4,10 @@ status: DRAFT
 version: 0.3
 parents:
   - [[req_segments_and_journeys]]
-dependents: []
+dependents:
+  - [[specification_added_observable_names]]
+  - [[specification_flow_call_classes_from_journeys]]
+  - [[specification_segment_minute_pipeline]]
 type: RULE
 priority: 2
 human_name: An inactive segment waits for an offer
