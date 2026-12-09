@@ -261,7 +261,10 @@ done):**
 v0.1's rule is widened, the format unchanged: **1 to 8 segments,
 exactly one `server` box and one `database` box, a line from every
 segment to the server and one from the server to the database; every
-journey's steps are the server, then optionally the database.**
+journey's steps are the server, then optionally the database.** When
+no active journey reaches the database, it is still metered: its
+sensors give idle readings (cpu 0, memory at its base), as v0.1's box
+with no arrivals.
 Anything else is refused with `topology_not_supported`, as before. A
 segment may be declared `active: false`: it exists in the file but
 generates nothing, pays nothing and is absent from the player view
@@ -359,7 +362,12 @@ segment; v0.1's `asymmetric_stock`, `linear_hazard`, `steady_rate` and
 `monthly_calendar` are unchanged. The trait list grows by two:
 **`renewal`** and **`signals`**. Order inside a segment's minute:
 satisfaction, then signals, then churn (or nothing for `contract`),
-then acquisition, then a push's conversion.
+then acquisition, then a push's conversion. A `contract` segment
+accumulates each account's `R_term` at the satisfaction stage, where
+`R` is computed. **The minute runs segment by segment,** in the file's
+order, each segment through every stage before the next: what one
+segment does to a company-wide figure (a social spike damaging
+reputation) reaches the segments after it in the same minute.
 
 ### 7.1 Satisfaction model `peak_end`
 
@@ -925,7 +933,10 @@ not yet converted, the background schedule and conditional triggers.
 
 **Omniscient observables added:** `<segment>.remembered`,
 `<segment>.worst`, `<segment>.grievances`, `reputation`, and per
-journey `<segment>.<journey>.apdex`, `.rate`, `.error_rate`. The names
+journey `<segment>.<journey>.apdex`, `.rate`, `.error_rate`, with
+v0.1's `journey.*` semantics: `.apdex` and `.error_rate` the last
+minute's (no data when it had no traffic), `.rate` the last tick's
+arrival rate, as `journey.arrivals`. The names
 `journey.*` stay, defined for a scenario of one segment with one
 journey. `social` joins the reserved identifiers.
 

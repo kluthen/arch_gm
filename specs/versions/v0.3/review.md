@@ -55,6 +55,7 @@ the code, expensive after the first build waves.
 | V28 | **Three points from the ingestion refinement:** customers not won shown only in the result, as v0.1 (showing them during play is an option for v0.2's G11 review of STABLE intent); `survive` refuses `on` and `during`; alert rules may watch each segment's MRR | not won in the in-play state (reverses a STABLE owner intent) | low | spec D230, MS §10, §11.1 |
 | V29 | **Lost contract accounts stay listed in the state to the end** (status `lost`, instant, cause), so every label the UI shows comes from the server; *acquisition* in the lexicon means organic arrival only | the account's label copied into receivables and objectives | low | spec D233, MS §11.1 item 2 |
 | V30 | **A yearly plan's customers present at `start` bill first within the year after it** (spread by days, none billed at once); **the billing notice keeps v0.1's names** (`charges` for hosting) and adds `invoice_payments` only with day-level cash | billing the last twelfth at once (a bug of the month spread); renaming `charges` to `hosting` | low | spec D234, MS §9.2, §11.1 item 6 |
+| V31 | **The customer minute runs segment by segment** (a spike in one segment reaches the next one's acquisition the same minute); an unreached database reads idle; per-journey observables mean what v0.1's `journey.*` mean | reputation read once at the minute's start | low | spec D235, MS §6.1, §7, §11 |
 
 ## 1b. Build plan calls
 

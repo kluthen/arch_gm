@@ -132,3 +132,31 @@ Branch `v0.3-w1`, cut from `main` at d8cc3b9. Chunks 1, 2, 3 (3 after
 - No dependency changed: no security check.
 - **Merged into `main`** by the driver (spec D186, as the plan's deltas
   keep it for v0.3).
+
+## Wave 2 (started 2026-12-10)
+
+Branch `v0.3-w2`, cut from `main` at 21e6046. Chunks 4, 5, 6 (5 and 6
+after 4).
+
+- **Preflight** (documentalist, 5c32f6f): chunks 4, 5, 6 all
+  PROCEED-WITH-SIGNOFF-PENDING. Captures (DRAFT): W2-a
+  `specification_segment_minute_pipeline` (segment by segment, each its
+  whole minute; the hook table in `internal/sim/segments.go`:
+  satisfaction, signals, churn, acquisition, conversion),
+  `specification_flow_call_classes_from_journeys` (one input per tick,
+  every active segment's journeys then pushes'; boxes some journey
+  reaches), `specification_segment_minute_integrals` (per segment
+  weighted E/XE, per journey unweighted, per push apart, per box),
+  `specification_added_observable_names` (`<segment>.mrr` business;
+  omniscient per-journey and remembered-state names; after existing
+  names; not yet streamed); W2-b `specification_event_target_kind`.
+  Three capture calls by documentalist under the delegation, for G6.
+  Expected STABLE drift (G11): chunk 4 — five business, four
+  architecture atoms; chunk 5 — five business, `api_registry_entry_interfaces`;
+  chunk 6 — `req_customer_model`, `rule_validator_warnings`,
+  `module_customer_segment`.
+- Sent: plan corrections and three spec gaps (the pipeline's order and
+  company-wide reputation; an unreached database's sensors; the
+  per-journey rate's meaning) to spec-writer; the rest of W2-b
+  (background occurrences, the conditional's evaluation and state) to
+  documentalist, before chunk 5.
