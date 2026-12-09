@@ -1099,20 +1099,7 @@ func TestLiveLog(t *testing.T) {
 	st.clk.Advance(1500 * time.Millisecond)
 	st.d.Shutdown()
 
-	data, err := os.ReadFile(LogPath(st.data, g.ID()))
-	ok(t, err)
-	var got []string
-	for _, l := range strings.Split(strings.TrimSuffix(string(data), "\n"), "\n") {
-		var line LogLine
-		dec := json.NewDecoder(strings.NewReader(l))
-		dec.DisallowUnknownFields()
-		ok(t, dec.Decode(&line))
-		if again := string(mustJSON(t, line)); again != l {
-			t.Fatalf("a line not in LogLine's form:\n%s\n%s", l, again)
-		}
-		got = append(got, strings.Join([]string{line.Event, strconv.FormatInt(line.Tick, 10), line.RealTime,
-			line.Status, line.Target, line.Reason}, " "))
-	}
+	got := logLines(t, st, g.ID())
 	want := []string{
 		"join 0 2026-12-08T12:00:00.000Z running 1 join",
 		"speed 0 2026-12-08T12:00:00.000Z running 1000 player",
@@ -1126,6 +1113,52 @@ func TestLiveLog(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Fatalf("the live log:\n%s", strings.Join(got, "\n"))
 	}
+}
+
+// A game played to its end has its end line last: event end, status and
+// reason ended, with its tick and the real time; a shutdown after it
+// appends nothing.
+//
+// @test-link [[rule_live_log_beside_save]]
+// @test-link [[specification_server_data_directory]]
+func TestLiveLogEnd(t *testing.T) {
+	st := newSetup(t, t.TempDir(), noEvents)
+	g := st.create(t)
+	ok(t, g.Join())
+	ok(t, g.SetSpeed(speed(t, Max)))
+	end := settled(t, g, over)
+	st.d.Shutdown()
+
+	got := logLines(t, st, g.ID())
+	want := []string{
+		"join 0 2026-12-08T12:00:00.000Z running 1 join",
+		"speed 0 2026-12-08T12:00:00.000Z running max player",
+		"end " + strconv.FormatInt(end.Tick, 10) + " 2026-12-08T12:00:00.000Z ended 1 ended",
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("the live log:\n%s", strings.Join(got, "\n"))
+	}
+}
+
+// logLines reads the game's live log, each line checked to be in
+// LogLine's form, as "event tick real_time status target reason".
+func logLines(t *testing.T, st *setup, id string) []string {
+	t.Helper()
+	data, err := os.ReadFile(LogPath(st.data, id))
+	ok(t, err)
+	var got []string
+	for _, l := range strings.Split(strings.TrimSuffix(string(data), "\n"), "\n") {
+		var line LogLine
+		dec := json.NewDecoder(strings.NewReader(l))
+		dec.DisallowUnknownFields()
+		ok(t, dec.Decode(&line))
+		if again := string(mustJSON(t, line)); again != l {
+			t.Fatalf("a line not in LogLine's form:\n%s\n%s", l, again)
+		}
+		got = append(got, strings.Join([]string{line.Event, strconv.FormatInt(line.Tick, 10), line.RealTime,
+			line.Status, line.Target, line.Reason}, " "))
+	}
+	return got
 }
 
 // closingRecorder is a recorder the driver closes.

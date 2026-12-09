@@ -258,8 +258,9 @@ func summarizeGame(set *registry.Set, n int, f GameFiles, cutByLimit bool) (Game
 
 // realTime sums the live log's running spans into g's real time and
 // speeds: a span runs from a line leaving the game running to the next
-// line. The game's end is not logged, so the span open at the last line
-// counts nothing.
+// line, a leave, a speed change or the game's end (event end, status
+// ended). A span still open at the last line, the server gone without its
+// leave, counts nothing.
 func realTime(g *Game, log []live.LogLine) error {
 	var since time.Time
 	target := ""

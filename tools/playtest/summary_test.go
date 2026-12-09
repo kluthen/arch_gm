@@ -104,8 +104,8 @@ func logLine(event string, tick int64, seconds float64, status, target, reason s
 		Status: status, Target: target, Reason: reason}
 }
 
-// playedLog is a live log of a game joined and played to its end at x1:
-// the end is not logged.
+// playedLog is a live log of a game joined at x1, its later lines left
+// out.
 func playedLog() []live.LogLine {
 	return []live.LogLine{logLine(live.LogJoin, 0, 0, "running", "1", "join")}
 }
@@ -288,8 +288,8 @@ func TestReferenceSolution(t *testing.T) {
 }
 
 // The real time sums the live log's spans from a join to the next leave,
-// and the speeds the time at each target speed; the span open at the last
-// line, the game's end not being logged, counts nothing.
+// and the speeds the time at each target speed; a span still open at the
+// last line counts nothing.
 //
 // @test-link [[entity_playtest_summary]]
 // @test-link [[rule_live_log_beside_save]]
@@ -315,6 +315,27 @@ func TestRealTimeAndSpeeds(t *testing.T) {
 	if g, _ := Summarize(registries(t), SummaryInput{Games: []GameFiles{game(1, midGame(t), []live.LogLine{
 		logLine(live.LogJoin, 0, 0, "running", "x2", "join"), logLine(live.LogLeave, 1, 1, "stopped", "1", "leave")})}}); g != nil {
 		t.Errorf("a live log naming no speed was read: %+v", g)
+	}
+}
+
+// A game played to its end: the end line closes the last running span,
+// which counts in the real time and the speeds.
+//
+// @test-link [[entity_playtest_summary]]
+// @test-link [[rule_live_log_beside_save]]
+func TestEndLineClosesTheLastSpan(t *testing.T) {
+	log := []live.LogLine{
+		logLine(live.LogJoin, 0, 0, "running", "1", "join"),
+		logLine(live.LogSpeed, 5, 5, "running", "1000", "player"),
+		logLine(live.LogEnd, 259200, 65.5, "ended", "1", "ended"),
+	}
+	sum := summarize(t, SummaryInput{GamesAllowed: 3, Games: []GameFiles{game(1, ended(t, lostGame(t)), log)}})
+	g := sum.Games[0]
+	if g.RealTime != 65.5 {
+		t.Errorf("real time %v, want 65.5", g.RealTime)
+	}
+	if want := (Speeds{X1: 5, X1000: 60.5}); g.Speeds != want {
+		t.Errorf("speeds %+v, want %+v", g.Speeds, want)
 	}
 }
 
