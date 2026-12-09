@@ -1,0 +1,444 @@
+{
+  "format": "archgm/save",
+  "version": 1,
+  "engine": "0.1.0",
+  "scenario": {
+    "id": "first-server",
+    "sha256": "515e8d35cb6e5afec552165ad4bb26369e096650a65bbfc79dabb9503a3d8ff2",
+    "document": {
+      "format": "archgm/scenario",
+      "version": 1,
+      "id": "first-server",
+      "title": "First server",
+      "seed": 20270208,
+      "start": "2027-02-08T00:00:00Z",
+      "end": "2027-03-22T00:00:00Z",
+      "currency": "EUR",
+      "briefing": "You run Atelier Planning, a scheduling and invoicing service for small\narchitecture practices around Lyon. Ten practices pay EUR 39 a month\neach. They work in office hours, Monday to Friday, on Lyon time\n(UTC+01:00), and they expect the service to be there when they open\nit. A practice that is unhappy with the service cancels its\nsubscription; a happy one tells its peers.\n\nThe service runs at a cloud provider on one application server in\nfront of one managed database. The provider's basic host metrics, cpu\nand mem of each box every minute, are free. You may restart a box,\nresize it, and set alert rules.\n\nYou start with EUR 600 in the bank. Customers pay on the 1st of the\nmonth, and hosting and your other expenses are paid then too.\n\nObjectives: stay in business until 22 March 2027, and have at least\neight customers then.\n",
+      "gm_notes": "Lesson: crashes happen; only those customers perceive count; a crash\nnobody fixes costs customers, and customers are the cash; an alert rule\non missing metrics (no data from the app server) is what lets the\nplayer play fast and still react in time.\n\nnight-crash: the app server crashes at 02:30 local on Thursday 11\nFebruary and the provider brings it back 40 minutes later. Nobody is\nactive: unnoticed. The player who looks sees a gap in cpu and mem and\nnothing else; no customer leaves.\n\nday-crash: the app server crashes on Wednesday 24 February between\n09:00 and 15:00 local and stays down until the player restarts (or\nresizes) it. Felt by every active customer. A player with an alert rule\non app cpu no data hears of it within minutes, restarts, and loses no\ncustomer to it. A player who plays fast without one learns of it from\ncustomers_lost notices, hours or days later, and loses.\n\nResize is available so that the player meets the action; the load never\nneeds it (resize_pointless is expected). Resizing in place of a restart\nalso brings the box back, at a higher monthly price.\n\nThe runway at zero customers (about 8.6 months) is longer than the game\n(runway_longer_than_game is expected): the lesson is customers, and the\ncash shows it as the revenue missing on 1 March.\n",
+      "catalogue": {
+        "sizes": [
+          {
+            "id": "vm-1",
+            "for": "server",
+            "vcpu": 1,
+            "ram_mb": 2048,
+            "disk_gb": 40,
+            "price_per_month": "15.00"
+          },
+          {
+            "id": "vm-2",
+            "for": "server",
+            "vcpu": 2,
+            "ram_mb": 4096,
+            "disk_gb": 80,
+            "price_per_month": "30.00"
+          },
+          {
+            "id": "db-1",
+            "for": "database",
+            "vcpu": 1,
+            "ram_mb": 2048,
+            "disk_gb": 20,
+            "price_per_month": "25.00"
+          },
+          {
+            "id": "db-2",
+            "for": "database",
+            "vcpu": 2,
+            "ram_mb": 4096,
+            "disk_gb": 40,
+            "price_per_month": "50.00"
+          }
+        ]
+      },
+      "architecture": {
+        "boxes": [
+          {
+            "id": "app",
+            "kind": "server",
+            "label": "App server",
+            "size": "vm-1",
+            "params": {
+              "boot_time": "1m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 2,
+              "max_queue": 500
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "size": "db-1",
+            "params": {
+              "boot_time": "2m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 8,
+              "max_queue": 100
+            }
+          }
+        ],
+        "lines": [
+          {
+            "from": "practices",
+            "to": "app"
+          },
+          {
+            "from": "app",
+            "to": "db"
+          }
+        ]
+      },
+      "customers": {
+        "segments": [
+          {
+            "id": "practices",
+            "kind": "self_serve",
+            "label": "Architecture practices",
+            "initial_customers": 10,
+            "price_per_month": "39.00",
+            "utc_offset": "+01:00",
+            "activity": {
+              "model": "weekly_table",
+              "weekdays": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.3",
+                "1",
+                "1",
+                "1",
+                "0.6",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.3",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ],
+              "weekend": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ]
+            },
+            "journey": {
+              "model": "request_response",
+              "requests_per_customer_per_second": "0.5",
+              "apdex_t": "500ms",
+              "timeout": "30s",
+              "steps": [
+                {
+                  "box": "app",
+                  "cpu_ms": "40",
+                  "calls": 1
+                },
+                {
+                  "box": "db",
+                  "cpu_ms": "4",
+                  "calls": 3
+                }
+              ]
+            },
+            "satisfaction": {
+              "model": "asymmetric_stock",
+              "initial": "0.95",
+              "adequacy": "0.85",
+              "fall_time": "1h",
+              "rise_time": "3d"
+            },
+            "churn": {
+              "model": "linear_hazard",
+              "threshold": "0.7",
+              "base_per_month": "0.03",
+              "dissatisfied_per_active_day": "0.3"
+            },
+            "acquisition": {
+              "model": "steady_rate",
+              "per_month": "2",
+              "threshold": "0.7",
+              "independent_share": "0.05"
+            },
+            "billing": {
+              "model": "monthly_calendar"
+            }
+          }
+        ]
+      },
+      "economy": {
+        "starting_cash": "600.00",
+        "overdraft": "0.00",
+        "recurring_expenses": [
+          {
+            "id": "tools",
+            "label": "Domain, e-mail, accounting",
+            "amount": "30.00"
+          }
+        ]
+      },
+      "availability": {
+        "actions": [
+          "restart",
+          "resize"
+        ],
+        "sizes": {
+          "app": [
+            "vm-1",
+            "vm-2"
+          ],
+          "db": [
+            "db-1",
+            "db-2"
+          ]
+        }
+      },
+      "objectives": [
+        {
+          "kind": "survive",
+          "params": {}
+        },
+        {
+          "kind": "customer_count",
+          "params": {
+            "at_least": 8
+          }
+        }
+      ],
+      "events": [
+        {
+          "id": "night-crash",
+          "kind": "crash",
+          "target": "app",
+          "timing": {
+            "at": "2027-02-11T01:30:00Z"
+          },
+          "params": {
+            "recovery": "auto",
+            "recover_after": "40m"
+          },
+          "expect": "unnoticed"
+        },
+        {
+          "id": "day-crash",
+          "kind": "crash",
+          "target": "app",
+          "timing": {
+            "window": {
+              "from": "2027-02-24T08:00:00Z",
+              "to": "2027-02-24T14:00:00Z"
+            }
+          },
+          "params": {
+            "recovery": "manual"
+          },
+          "expect": "felt"
+        }
+      ]
+    }
+  },
+  "tick": 3628800,
+  "status": "ended",
+  "actions": [],
+  "checkpoints": [
+    {
+      "tick": 86400,
+      "state": "sha256:c065c6e6d2ffe73bbc925f69ca5936d95b8f98c3afef5bc0f8a9b34b6f1f01b5"
+    },
+    {
+      "tick": 172800,
+      "state": "sha256:0923851ead7837fe75f01edc95cac8203e85a32901307675dc7a3a5d705be9f3"
+    },
+    {
+      "tick": 259200,
+      "state": "sha256:c8c9d24924d3e428b3f80b2ca7533cc53c0de30ceace76e50313023977e01254"
+    },
+    {
+      "tick": 345600,
+      "state": "sha256:ca1d8b0355bb82edb72bd35b16de405a90d1e689909addc6637bcf8bb714da0d"
+    },
+    {
+      "tick": 432000,
+      "state": "sha256:b35d51089e78f2ba91829a0f760792dd440b673e262180fc2151fefa12d5f7a6"
+    },
+    {
+      "tick": 518400,
+      "state": "sha256:3ed6c19368621677db499dcd9ab47eb4ee40e27aff1105094e6ad60d58fab8eb"
+    },
+    {
+      "tick": 604800,
+      "state": "sha256:6fde6d37e51d129c4d81734ea82b882edeee227465b760ae0a767195bdfce39b"
+    },
+    {
+      "tick": 691200,
+      "state": "sha256:601097fdee4192137f5a583a85b960d544c20fa18ff5243c4efe7dac582ff186"
+    },
+    {
+      "tick": 777600,
+      "state": "sha256:639cad73ade4b70d0567afc06da599624322f8811b1b1381b179b4d807ba6fa9"
+    },
+    {
+      "tick": 864000,
+      "state": "sha256:c3b4a6ab24a7eecdff7a74f5818d66c914491a60fb871812fd5414dc17561392"
+    },
+    {
+      "tick": 950400,
+      "state": "sha256:5484b735457106ba482f3bfe2b1c05e32ecadcc242bd0963636b40c7ba616287"
+    },
+    {
+      "tick": 1036800,
+      "state": "sha256:86708dd3f467ce0e3120e900ec57c245a5cd603bc1f508bd4b6b650b206294e0"
+    },
+    {
+      "tick": 1123200,
+      "state": "sha256:9c6461f968fb48ec5ba1cc91d420ccecda327b42acf59f8fa21a5c6e9d3eb0e0"
+    },
+    {
+      "tick": 1209600,
+      "state": "sha256:656fd6c2fdc4dbfcb0b33fe8e2d88b5cb54a59297fd53c3a823364d59a11b88c"
+    },
+    {
+      "tick": 1296000,
+      "state": "sha256:01128db6cb6e55c5c1bc88c23aa81737b61c47009b7def0e299128c3f6fea569"
+    },
+    {
+      "tick": 1382400,
+      "state": "sha256:7df7b6e04e8cb800080973000056e132a54470a5b1dae86c4897fc7cea6bdacb"
+    },
+    {
+      "tick": 1468800,
+      "state": "sha256:fa59e53d9f0d3ee3420c88472e273467790e622204d681de6b23602cf18f8986"
+    },
+    {
+      "tick": 1555200,
+      "state": "sha256:5573d7492aec987b4c9069a4c34fbeaccc2108c89ef6ff57a7781c01449b6925"
+    },
+    {
+      "tick": 1641600,
+      "state": "sha256:ee835869d0222795a0b35ef37ba77f86650752b611f5fdd80699f3ed0c7c08ff"
+    },
+    {
+      "tick": 1728000,
+      "state": "sha256:fa0fe3c867b7c924583b2ddf76125088cf09fe410319010381e47a4071f97e21"
+    },
+    {
+      "tick": 1814400,
+      "state": "sha256:9e8c7fbfe076b46bbf404219514c2148ede35fc0f24f29d3ecc9ef371ca19282"
+    },
+    {
+      "tick": 1900800,
+      "state": "sha256:9edf75921ea08b47805b3a137c598de00df131f193b5864c7a520d6147dd8d66"
+    },
+    {
+      "tick": 1987200,
+      "state": "sha256:df9a0aecae9caee0e3be3a89f3edbd6dfbdbc43649d7f604ca138a5b4e20299e"
+    },
+    {
+      "tick": 2073600,
+      "state": "sha256:de6d76f25008ce7d83bc072d9c62591da892f8a17f8550ee58008249e6d8e6ea"
+    },
+    {
+      "tick": 2160000,
+      "state": "sha256:00ea64d29df0761124d7368dde9403cb1db5014c2e7cc4e7d5ee174d1d915c55"
+    },
+    {
+      "tick": 2246400,
+      "state": "sha256:3bb21870c9737ff146a1fa00fef31d767d36ec400799e40898751c9eb2b3c840"
+    },
+    {
+      "tick": 2332800,
+      "state": "sha256:1e9a9fb3567064a422ff575447b91197b181937eb17ad68b6bf991dc15e52fde"
+    },
+    {
+      "tick": 2419200,
+      "state": "sha256:366c8e57d3bb13b8cb2bd9b4ac0e9fe72a85e29cb693694559e8e81f2a67da26"
+    },
+    {
+      "tick": 2505600,
+      "state": "sha256:34a5aa84cc9a88d192b749cbbe2ac72f9c838b80b21d33186b750d6ad7504df1"
+    },
+    {
+      "tick": 2592000,
+      "state": "sha256:0669cd4528dbaced80d58afeb37bb907f7189b6bd7eb7e6f152609e480009a53"
+    },
+    {
+      "tick": 2678400,
+      "state": "sha256:a8157feda39b5c844b3203594e77f6599ef6b741d30c20f2f7b5af3f2c3b1833"
+    },
+    {
+      "tick": 2764800,
+      "state": "sha256:ee2b370cc2a8210d022ea7669693ad34af35f96521c5ca3790f1e8759c6d2173"
+    },
+    {
+      "tick": 2851200,
+      "state": "sha256:8edf54ec8beaddc5c934a1e786e9b842e582ad5bfde0dc4024ed478a589ad84f"
+    },
+    {
+      "tick": 2937600,
+      "state": "sha256:00b8223fc62fb32da881909b5d80399e02fd353bf439923888e68779b090fb81"
+    },
+    {
+      "tick": 3024000,
+      "state": "sha256:e4c42db430c01bc6055c2ba1ea4e55f1e3cbc3d4b8978c35bd306730f4c1e0c1"
+    },
+    {
+      "tick": 3110400,
+      "state": "sha256:49727043f8aa5077bf819ad78b200ddfc510f7917485eec998a1c31cdaa97f2e"
+    },
+    {
+      "tick": 3196800,
+      "state": "sha256:66816892e619ec451fd37d7c961d21d4c15f201ade6650f2daac145bd6c93fc0"
+    },
+    {
+      "tick": 3283200,
+      "state": "sha256:cfe489cf3d2a46940d6dde76238e4f5da04ca25b002cabc287f3f20eb9cfa809"
+    },
+    {
+      "tick": 3369600,
+      "state": "sha256:0b79140b7932b026953de224cefef391d2bff67481150b90af9bb305efa344a8"
+    },
+    {
+      "tick": 3456000,
+      "state": "sha256:3f459b015e571e2bcede307b67b6134f7a08f3ae5809c289455f15cccf599bc7"
+    },
+    {
+      "tick": 3542400,
+      "state": "sha256:d8157cf2dff987f4d9fe149704c7c29260651b05d25e528d6e779b88d20eeb21"
+    },
+    {
+      "tick": 3628800,
+      "state": "sha256:6ca8bf9f20d339f03acb1672cf0cb1b88b7fecfaed22cdd8da7d919b409e20d4"
+    }
+  ]
+}
