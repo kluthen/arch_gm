@@ -1,7 +1,7 @@
 // The game screen's one answer to whether this tab plays the game
 // (specification_game_screen_modes), and what the screen gives every
-// component it mounts (ui_game_screen_regions): the store, the mode, the
-// connection's liveness, the speed, and the requests a component makes of
+// component it mounts (ui_game_screen_regions): the store, the mode, what
+// a failed part's Try again waits with, the speed, and the requests a component makes of
 // the screen (show a tab, open a drawer). The mode is derived here and
 // nowhere else; a component reads it, never the store's statuses, to show
 // or remove its controls.
@@ -10,6 +10,7 @@
 // @spec-link [[rule_watching_is_read_only]]
 // @spec-link [[rule_tab_holds_its_game_by_lease]]
 import { inject, type ComputedRef, type InjectionKey, type Ref } from "vue";
+import { messages } from "./messages";
 import type { SpeedTracker } from "./speed";
 import type { GameModel, GameStore } from "./stores/game";
 
@@ -40,18 +41,26 @@ export function gameMode(m: ModeInputs): Mode {
   return "watching";
 }
 
-/** Whether the connection is live: while it is not, a failed part's Try again is disabled. */
-export function connectionLive(m: Pick<GameModel, "connection">): boolean {
-  return m.connection === "connected";
-}
-
 /**
- * Whether a history chart waits for the connection (no reads, Try again
- * disabled): while it is not live, except in an ended game, whose history
- * stays readable with no connection to come.
+ * What a failed part's Try again waits with (screens/game, A Failed Part's
+ * Try Again), the same for every part, history charts included: the hint's
+ * words while a connection is on its way, since that connection reads the
+ * part ("Connecting…" until every read of the connection has answered,
+ * "Reconnecting…" while reconnecting or the server is unreachable); null
+ * when it reads: connected, in Game left, and in an ended game whatever
+ * the connection's status.
  */
-export function chartWaits(mode: Mode, live: boolean): boolean {
-  return !live && mode !== "ended";
+export function tryAgainWait(m: ModeInputs): string | null {
+  if (gameMode(m) === "ended") return null;
+  switch (m.connection) {
+    case "connecting":
+      return messages.connecting;
+    case "reconnecting":
+    case "unreachable":
+      return messages.reconnecting;
+    default:
+      return null;
+  }
 }
 
 /** Whether the controls that change the game are in the DOM (enabled or not). */
@@ -91,7 +100,8 @@ export interface GameScreen {
   readonly store: GameStore;
   readonly model: GameModel;
   readonly mode: ComputedRef<Mode>;
-  readonly live: ComputedRef<boolean>;
+  /** A failed part's Try again waits with these words; null: it reads (tryAgainWait). */
+  readonly wait: ComputedRef<string | null>;
   /** Shown data is marked not current: --stale-after without a frame since the connection dropped. */
   readonly stale: Readonly<Ref<boolean>>;
   readonly speed: SpeedTracker;

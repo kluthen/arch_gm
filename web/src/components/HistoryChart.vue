@@ -80,12 +80,15 @@ const props = withDefaults(
     thresholds?: readonly ChartThreshold[];
     /** The screen marks data as not current. */
     stale?: boolean;
-    /** Reconnecting or Server unreachable: no reads, "Try again" disabled. */
-    reconnecting?: boolean;
+    /**
+     * A connection is on its way (screens/game, A Failed Part's Try
+     * Again): the words its "Try again" waits with; no reads meanwhile.
+     */
+    wait?: string | null;
     /** The chart is on screen; a hidden one does not re-read. */
     active?: boolean;
   }>(),
-  { currency: "USD", thresholds: () => [], stale: false, reconnecting: false, active: true },
+  { currency: "USD", thresholds: () => [], stale: false, wait: null, active: true },
 );
 
 /** The range shown; each chart keeps its own while the game screen is open. */
@@ -105,6 +108,8 @@ interface Point {
 
 const series = ref<readonly Point[] | null>(null);
 const status = ref<"loading" | "ready" | "error">("loading");
+/** A connection is on its way: it reads the chart (no reads meanwhile). */
+const waiting = computed(() => props.wait !== null);
 const showLoadingWords = ref(false);
 
 let generation = 0;
@@ -192,19 +197,19 @@ async function follow(): Promise<void> {
 
 /** Follows the game at most once per real second, while shown and connected. */
 function scheduleFollow(): void {
-  if (!props.active || props.reconnecting || followTimer !== undefined) return;
+  if (!props.active || waiting.value || followTimer !== undefined) return;
   if (status.value !== "ready" || minuteOf(props.clock) <= readMinute) return;
   const wait = Math.max(0, lastFollowAt + 1000 - Date.now());
   followTimer = setTimeout(() => {
     followTimer = undefined;
-    if (props.active && !props.reconnecting) void follow();
+    if (props.active && !waiting.value) void follow();
   }, wait);
 }
 
 watch(() => props.clock, scheduleFollow);
 watch(range, () => void readAll());
 watch(
-  () => props.reconnecting,
+  () => waiting.value,
   (now, before) => {
     // The chart is read again once the state has been.
     if (before && !now && props.active) void readAll();
@@ -218,7 +223,7 @@ watch(
 );
 
 onMounted(() => {
-  if (props.active && !props.reconnecting) void readAll();
+  if (props.active && !waiting.value) void readAll();
   observeSize();
 });
 onActivated(() => {
@@ -236,7 +241,7 @@ onBeforeUnmount(() => {
 });
 
 function retry(): void {
-  if (!props.reconnecting) void readAll();
+  if (!waiting.value) void readAll();
 }
 
 // ---- The domain: the minutes drawn ------------------------------------------
@@ -553,7 +558,7 @@ function onToolbarKey(event: KeyboardEvent): void {
   toolbar.value?.querySelector<HTMLButtonElement>(`[data-range="${next}"]`)?.focus();
 }
 
-const ids = { caption: useId(), summary: useId(), reconnecting: useId() };
+const ids = { caption: useId(), summary: useId(), wait: useId() };
 const plotState = computed(() => {
   if (status.value === "error") return "error";
   if (series.value === null) return "loading";
@@ -599,15 +604,13 @@ const plotState = computed(() => {
       <button
         type="button"
         class="btn btn-sm"
-        :aria-disabled="reconnecting ? 'true' : undefined"
-        :aria-describedby="reconnecting ? ids.reconnecting : undefined"
+        :aria-disabled="waiting ? 'true' : undefined"
+        :aria-describedby="waiting ? ids.wait : undefined"
         @click="retry"
       >
         {{ messages.chart.tryAgain }}
       </button>
-      <span v-if="reconnecting" :id="ids.reconnecting" class="visually-hidden">{{
-        messages.chart.reconnecting
-      }}</span>
+      <p v-if="waiting" :id="ids.wait" class="field-hint">{{ wait }}</p>
     </div>
     <div v-else-if="plotState === 'empty'" class="chart-message">
       <p>{{ emptyWords }}</p>

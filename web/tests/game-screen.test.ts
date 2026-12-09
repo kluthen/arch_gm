@@ -13,11 +13,14 @@ import type { State } from "../src/api/types.gen";
 import Clock from "../src/components/Clock.vue";
 import SpeedControl from "../src/components/SpeedControl.vue";
 import TopBar from "../src/components/TopBar.vue";
+import { alertsTabState } from "../src/alertsTab";
+import { ApiError } from "../src/api/client";
+import NoticesStrip from "../src/components/NoticesStrip.vue";
+import AlertsTab from "../src/components/rail/AlertsTab.vue";
 import {
-  chartWaits,
-  connectionLive,
   gameMode,
   gameScreenKey,
+  tryAgainWait,
   type GameScreen,
   type ModeInputs,
 } from "../src/gameScreen";
@@ -81,18 +84,22 @@ describe("the mode", () => {
       "watching",
     );
   });
+});
 
-  it("says the connection is live only while connected", () => {
-    expect(connectionLive({ connection: "connected" })).toBe(true);
-    expect(connectionLive({ connection: "reconnecting" })).toBe(false);
-    expect(connectionLive({ connection: "unreachable" })).toBe(false);
+describe("a failed part's Try again", () => {
+  it("waits only while a connection is on its way, saying which", () => {
+    expect(tryAgainWait(inputs({ connection: "connecting" }))).toBe("Connecting…");
+    expect(tryAgainWait(inputs({ connection: "reconnecting" }))).toBe("Reconnecting…");
+    expect(tryAgainWait(inputs({ connection: "unreachable" }))).toBe("Reconnecting…");
+    expect(tryAgainWait(inputs({ lease: "L", connection: "unreachable" }))).toBe("Reconnecting…");
   });
 
-  it("has a chart wait while the connection is not live, unless the game has ended", () => {
-    expect(chartWaits("watching", true)).toBe(false);
-    expect(chartWaits("watching", false)).toBe(true);
-    expect(chartWaits("reconnecting", false)).toBe(true);
-    expect(chartWaits("ended", false)).toBe(false);
+  it("reads when connected, in Game left, and in an ended game whatever the connection", () => {
+    expect(tryAgainWait(inputs({ connection: "connected" }))).toBeNull();
+    expect(tryAgainWait(inputs({ connection: "left" }))).toBeNull();
+    expect(tryAgainWait(inputs({ connection: "ended" }))).toBeNull();
+    expect(tryAgainWait(inputs({ status: "ended", connection: "reconnecting" }))).toBeNull();
+    expect(tryAgainWait(inputs({ status: "ended", connection: "connecting" }))).toBeNull();
   });
 });
 
@@ -119,7 +126,7 @@ function screenFor(over: Partial<GameModel>) {
     store,
     model,
     mode: computed(() => gameMode(model)),
-    live: computed(() => connectionLive(model)),
+    wait: computed(() => tryAgainWait(model)),
     stale: ref(false),
     speed,
     drawer: ref(null),
@@ -300,5 +307,126 @@ describe("the clock", () => {
     // ux D94: clock-more keeps the button inside the clock's line; btn-sm would not.
     expect(more.classes()).toContain("clock-more");
     expect(more.classes()).not.toContain("btn-sm");
+  });
+});
+
+// A failed part's Try again by status (screens/game, A Failed Part's Try
+// Again): disabled with its hint while a connection is on its way, enabled
+// with none, reading the part, when connected, in Game left and once ended.
+describe("a failed part's Try again in the notices strip and the Alerts tab", () => {
+  const failed = () => ({
+    status: "failed" as const,
+    error: new ApiError(500, "internal_error", "boom"),
+  });
+  const AlertsHost = defineComponent({
+    render: () => h(AlertsTab, { request: { tab: "alerts" } }),
+  });
+
+  /** The failed part's Try again, its hint as described, and whether a press reads. */
+  async function tryAgain(
+    w: ReturnType<typeof mountIn>,
+    store: GameStore,
+    part: Part,
+    where: string,
+  ) {
+    const reread = vi.spyOn(store, "reread").mockImplementation(() => {});
+    const button = w.get(`${where} .load-error button`);
+    const describedBy = button.attributes("aria-describedby");
+    const hint = describedBy === undefined ? null : document.getElementById(describedBy);
+    await button.trigger("click");
+    return {
+      disabled: button.attributes("aria-disabled") === "true",
+      hint:
+        hint === null
+          ? null
+          : { text: hint.textContent, fieldHint: hint.classList.contains("field-hint") },
+      hints: w.findAll(`${where} .field-hint`).length,
+      read: reread.mock.calls.some(([p]) => p === part),
+    };
+  }
+
+  const waiting = [
+    ["connecting", "Connecting…"],
+    ["reconnecting", "Reconnecting…"],
+    ["unreachable", "Reconnecting…"],
+  ] as const;
+  const reading = [
+    [{ connection: "connected" }],
+    [{ connection: "left" }],
+    [{ connection: "ended", status: "ended" }],
+    [{ connection: "reconnecting", status: "ended" }],
+  ] as const;
+
+  it.each(waiting)("the notices strip waits while %s, saying %s", async (connection, words) => {
+    const { screen, model } = screenFor({ connection });
+    model.parts.notices = failed();
+    const w = mountIn(NoticesStrip, screen);
+    await flushPromises();
+    const got = await tryAgain(w, screen.store, "notices", "");
+    expect(got).toEqual({
+      disabled: true,
+      hint: { text: words, fieldHint: true },
+      hints: 1,
+      read: false,
+    });
+    // The hint is the last of the part's .load-error.
+    expect(w.get(".load-error").element.lastElementChild?.textContent).toBe(words);
+  });
+
+  it.each(reading)("the notices strip reads with no hint: %o", async (over) => {
+    const { screen, model } = screenFor(over);
+    model.parts.notices = failed();
+    const w = mountIn(NoticesStrip, screen);
+    await flushPromises();
+    const got = await tryAgain(w, screen.store, "notices", "");
+    expect(got).toEqual({ disabled: false, hint: null, hints: 0, read: true });
+  });
+
+  it.each(waiting)(
+    "the rules wait while %s, saying %s under the heading",
+    async (connection, words) => {
+      const { screen, model } = screenFor({ connection });
+      model.parts.alerts = failed();
+      const w = mountIn(AlertsHost, screen);
+      await flushPromises();
+      const got = await tryAgain(w, screen.store, "alerts", '[data-view="rules"]');
+      expect(got).toEqual({
+        disabled: true,
+        hint: { text: words, fieldHint: true },
+        hints: 1,
+        read: false,
+      });
+    },
+  );
+
+  it.each(reading)("the rules and the log read with no hint: %o", async (over) => {
+    for (const view of ["rules", "log"] as const) {
+      const { screen, model } = screenFor(over);
+      model.parts.alerts = view === "rules" ? failed() : { status: "loaded" };
+      if (view === "log") model.alerts = { api: 1, tick: 60, limit: 32, alerts: [] };
+      model.parts.alertLog = failed();
+      alertsTabState(screen.store).view = view;
+      const w = mountIn(AlertsHost, screen);
+      await flushPromises();
+      const part = view === "rules" ? "alerts" : "alertLog";
+      const got = await tryAgain(w, screen.store, part, `[data-view="${view}"]`);
+      expect(got, view).toEqual({ disabled: false, hint: null, hints: 0, read: true });
+      w.unmount();
+    }
+  });
+
+  it.each(waiting)("the log waits while %s, saying %s", async (connection, words) => {
+    const { screen, model } = screenFor({ connection });
+    model.parts.alertLog = failed();
+    alertsTabState(screen.store).view = "log";
+    const w = mountIn(AlertsHost, screen);
+    await flushPromises();
+    const got = await tryAgain(w, screen.store, "alertLog", '[data-view="log"]');
+    expect(got).toEqual({
+      disabled: true,
+      hint: { text: words, fieldHint: true },
+      hints: 1,
+      read: false,
+    });
   });
 });

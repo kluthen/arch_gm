@@ -14,10 +14,11 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { computed, defineComponent, h, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { actionsFor, controlOf, progressWords, sizeWords, type ActionEntry } from "../src/actions";
+import { ApiError } from "../src/api/client";
 import type { Actions, State } from "../src/api/types.gen";
 import BoxTab from "../src/components/rail/BoxTab.vue";
 import {
-  connectionLive,
+  tryAgainWait,
   gameMode,
   gameScreenKey,
   type GameScreen,
@@ -156,7 +157,7 @@ function screenFor(over: Partial<GameModel>) {
     store,
     model,
     mode: computed(() => gameMode(model)),
-    live: computed(() => connectionLive(model)),
+    wait: computed(() => tryAgainWait(model)),
     stale: ref(false),
     speed,
     drawer: ref(null),
@@ -541,9 +542,46 @@ describe("the Box tab", () => {
     expect(w.find('[data-part="actions"] .field-hint').text()).toBe("Reconnecting…");
   });
 
-  it.each(["connecting", "left"] as const)(
-    "disables a failed chart's Try again while %s",
-    async (connection) => {
+  it.each([
+    ["connected", { connection: "connected" }, null],
+    ["reconnecting", { connection: "reconnecting" }, "Reconnecting…"],
+    ["unreachable", { connection: "unreachable" }, "Reconnecting…"],
+  ] as const)(
+    "words a failed actions listing's Try again by status: %s",
+    async (_, over, words) => {
+      serve();
+      const { screen, model, rereads } = screenFor({});
+      model.parts.actions = {
+        status: "failed",
+        error: new ApiError(500, "internal_error", "boom"),
+      };
+      Object.assign(model, over);
+      const w = mountTab(screen, "app");
+      await flushPromises();
+      const retry = w.get('[data-part="actions"] .load-error button');
+      const hints = w.findAll('[data-part="actions"] > .field-hint');
+      if (words === null) {
+        expect(retry.attributes("aria-disabled")).toBeUndefined();
+        expect(retry.attributes("aria-describedby")).toBeUndefined();
+        expect(hints.length).toBe(0);
+      } else {
+        expect(retry.attributes("aria-disabled")).toBe("true");
+        // The shared reconnect hint under the Actions head describes it.
+        expect(hints.map((h) => h.text())).toEqual([words]);
+        expect(retry.attributes("aria-describedby")).toBe(hints[0]!.attributes("id"));
+      }
+      await retry.trigger("click");
+      expect(rereads.includes("actions")).toBe(words === null);
+    },
+  );
+
+  it.each([
+    ["connecting", "Connecting…"],
+    ["reconnecting", "Reconnecting…"],
+    ["unreachable", "Reconnecting…"],
+  ] as const)(
+    "disables a failed chart's Try again while %s, saying %s",
+    async (connection, words) => {
       const fetch = vi.fn(async () =>
         json({ api: 1, error: { code: "internal_error", message: "boom" } }, 500),
       );
@@ -557,12 +595,33 @@ describe("the Box tab", () => {
       model.connection = connection;
       await flushPromises();
       for (const b of retries()) expect(b.attributes("aria-disabled")).toBe("true");
+      expect(
+        w.findAll('[data-part="history"] .chart-message .field-hint').map((h) => h.text()),
+      ).toEqual([words, words]);
       const reads = fetch.mock.calls.length;
       await retries()[0]!.trigger("click");
       await flushPromises();
       expect(fetch.mock.calls.length).toBe(reads);
     },
   );
+
+  it("reads a failed chart again in Game left, with no hint", async () => {
+    const fetch = vi.fn(async () =>
+      json({ api: 1, error: { code: "internal_error", message: "boom" } }, 500),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const { screen } = screenFor({ connection: "left", lease: null });
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    const retries = () => w.findAll('[data-part="history"] .chart-message button');
+    expect(retries().length).toBe(2);
+    for (const b of retries()) expect(b.attributes("aria-disabled")).toBeUndefined();
+    expect(w.find('[data-part="history"] .field-hint').exists()).toBe(false);
+    const reads = fetch.mock.calls.length;
+    await retries()[0]!.trigger("click");
+    await flushPromises();
+    expect(fetch.mock.calls.length).toBe(reads + 1);
+  });
 });
 
 describe("the store's progress", () => {

@@ -464,10 +464,20 @@ describe("HistoryChart", () => {
     const retry = failing.find(".chart-message button");
     expect(retry.text()).toBe("Try again");
     expect(retry.attributes("aria-disabled")).toBeUndefined();
-    await failing.setProps({ reconnecting: true });
-    expect(retry.attributes("aria-disabled")).toBe("true");
-    const described = failing.find(`[id="${retry.attributes("aria-describedby")}"]`);
-    expect(described.text()).toBe("Reconnecting…");
+    expect(failing.find(".chart-message .field-hint").exists()).toBe(false);
+    for (const words of ["Connecting…", "Reconnecting…"]) {
+      await failing.setProps({ wait: words });
+      expect(retry.attributes("aria-disabled")).toBe("true");
+      // A visible hint under the Try again, describing it.
+      const described = failing.find(`[id="${retry.attributes("aria-describedby")}"]`);
+      expect(described.text()).toBe(words);
+      expect(described.classes()).toEqual(["field-hint"]);
+    }
+    // The connection made, the chart is read again (failing again here).
+    await failing.setProps({ wait: null });
+    await flushPromises();
+    expect(failing.get(".chart-message button").attributes("aria-disabled")).toBeUndefined();
+    expect(failing.find(".chart-message .field-hint").exists()).toBe(false);
   });
 
   it("marks data not current and follows the game minute by minute", async () => {

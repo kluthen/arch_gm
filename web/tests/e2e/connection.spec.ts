@@ -3,8 +3,9 @@
 // reached through a proxy the test can cut: the loss shown at once, the
 // controls kept in place but disabled, the server shown unreachable with
 // its countdown and Retry now, then the connection back, the game still
-// played by this tab. The fixtures fail any test whose page reports a
-// Content-Security-Policy violation.
+// played by this tab; and a failed part's Try again, waiting only while a
+// connection is on its way (screens/game, A Failed Part's Try Again). The
+// fixtures fail any test whose page reports a Content-Security-Policy violation.
 // @test-link [[rule_ui_shows_connection_loss]]
 // @test-link [[specification_game_screen_modes]]
 // @test-link [[rule_tab_holds_its_game_by_lease]]
@@ -150,5 +151,84 @@ test.describe("the connection", () => {
     } finally {
       await proxy.close();
     }
+  });
+
+  test("lets a failed part's Try again wait only for a connection on its way", async ({
+    page,
+    server,
+    cli,
+  }) => {
+    const proxy = new Proxy(new URL(server.baseURL));
+    const base = await proxy.listen();
+    let failLedger = true;
+    await page.route("**/v1/games/*/ledger*", (route) =>
+      failLedger
+        ? route.fulfill({
+            status: 500,
+            json: { api: 1, error: { code: "internal_error", message: "boom" } },
+          })
+        : route.continue(),
+    );
+    try {
+      await page.goto(`${base}/scenarios/ui-quiet`);
+      await page.getByRole("button", { name: "Start the game" }).click();
+      await expect(leaveGame(page)).toBeEnabled();
+      await page.getByRole("tab", { name: "Costs" }).click();
+      const error = page.locator(".load-error", { hasText: "Could not load the ledger." });
+      const retry = error.getByRole("button", { name: "Try again" });
+      // Connected: enabled, with no hint.
+      await expect(retry).not.toHaveAttribute("aria-disabled", "true");
+      await expect(retry).toHaveAccessibleDescription("");
+      await expect(error.locator(".field-hint")).toHaveCount(0);
+
+      // Reconnecting: disabled, described by its hint.
+      proxy.mode = "error";
+      proxy.cut();
+      await expect(retry).toHaveAttribute("aria-disabled", "true");
+      await expect(retry).toHaveAccessibleDescription("Reconnecting…");
+      await expect(error.locator(".field-hint")).toHaveText("Reconnecting…");
+      await expectAccessible(page);
+
+      // Back: the connection read the ledger again (failing still); enabled.
+      proxy.mode = "pass";
+      await expect(page.locator(".banner")).toHaveCount(0, { timeout: 20_000 });
+      await expect(retry).not.toHaveAttribute("aria-disabled", "true");
+      await expect(retry).toHaveAccessibleDescription("");
+
+      // Game left: another client leaves it; no connection comes, so it reads.
+      json(await cli("leave", "--game", "ui-quiet-1", "--json"));
+      await expect(page.locator(".banner")).toContainText("Game left.");
+      await expect(retry).not.toHaveAttribute("aria-disabled", "true");
+      await expect(retry).toHaveAccessibleDescription("");
+      failLedger = false;
+      await retry.click();
+      await expect(page.getByText("No money has moved yet.", { exact: false })).toBeVisible();
+      await expectAccessible(page);
+    } finally {
+      await proxy.close();
+    }
+  });
+
+  test("reads the state again from a failed opening read's Try again", async ({ page }) => {
+    let failState = true;
+    await page.route(/\/v1\/games\/ui-quiet-1$/, (route) =>
+      failState && route.request().method() === "GET"
+        ? route.fulfill({
+            status: 500,
+            json: { api: 1, error: { code: "internal_error", message: "boom" } },
+          })
+        : route.continue(),
+    );
+    await page.goto("/scenarios/ui-quiet");
+    await page.getByRole("button", { name: "Start the game" }).click();
+    const error = page.locator("[data-region=map] .load-error");
+    await expect(error).toContainText("Could not load the game.");
+    const retry = error.getByRole("button", { name: "Try again" });
+    await expect(retry).not.toHaveAttribute("aria-disabled", "true");
+    await expect(retry).toHaveAccessibleDescription("");
+    failState = false;
+    await retry.click();
+    await expect(page.locator("[data-region=map] .load-error")).toHaveCount(0);
+    await expect(leaveGame(page)).toBeEnabled();
   });
 });
