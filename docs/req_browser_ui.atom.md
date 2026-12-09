@@ -46,7 +46,7 @@ priority: 1
 The same game is playable in a browser, by a student who has never used a terminal: the browser UI is one more client of the local server, served by it and offering exactly what its API offers.
 
 ## THE RULE / LOGIC
-- archgm serve serves the UI at / and its files under it, GET only, beside the API under /v1/, from the server's own origin: no separate web server and no list of allowed origins, so the server's Host and Origin checks apply to the UI's requests exactly as to the API's. Any path that is neither one of the UI's files nor under /v1/ returns the UI's page, so the UI's own screens survive a reload.
+- archgm serve serves the UI at / and its files under it, answering GET and HEAD only, beside the API under /v1/, from the server's own origin: no separate web server and no list of allowed origins, so the server's Host and Origin checks guard every API request the UI sends exactly as the command line's. The UI's files themselves, the same public, read-only bytes for every visitor, are served at any address, so a page opened at an address the server does not accept still loads and explains the wrong address in words. Any path that is neither one of the UI's files nor under /v1/ returns the UI's page, so the UI's own screens survive a reload.
 - The UI's files are built into the archgm program itself: the game stays one program, started with one command, and the game image runs no second process.
 - On start, the server prints the address to open in the browser.
 - The UI is a client like the command line: it holds no game rule, reads only the player view, and offers exactly the actions, speeds and alert operations the API offers.
@@ -54,7 +54,7 @@ The same game is playable in a browser, by a student who has never used a termin
 - The UI offers no new mechanic, action, event, component or sensor (each comes to the API first, then to the UI); no editing of the architecture; no omniscient view; no post-mortem; no replay viewer and no observer over a network; no phone, tablet or touch-first layout; no language but English; no sound and no desktop notification; no accounts.
 
 ## TECHNICAL INTERFACE
-archgm serve (prints the address to open); GET / and the UI's files under it, beside /v1/.
+archgm serve (prints the address to open); GET and HEAD of / and the UI's files under it, beside /v1/.
 
 ## EXPECTATION
 - archgm serve prints its address and serves the UI there; a reload on any of the UI's screens shows the same screen.

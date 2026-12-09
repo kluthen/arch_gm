@@ -472,7 +472,7 @@ region.
 - **Collapsed.** The stage gets `data-notices="collapsed"`: the strip
   shrinks to its head and the newest notice's row; the list does not
   scroll. The choice lasts for the tab's session, in `sessionStorage`
-  under `archgm.notices` (`collapsed` or `open`). (proposed)
+  under `archgm.notices` (`collapsed` or `open`).
 - **Notice row.** An `ol` of `.notice-row`, newest first, each:
   - **Time.** `.notice-time`: the notice's game time, "01-12 14:20:05"
     ([Formats](#formats): Row time), with the full instant in a
@@ -493,7 +493,7 @@ region.
   ("↑ 1 new notice") appears, floating over the list's top, centred,
   opaque; activating it scrolls to the top. Rows lose `data-new` once
   the list is back at its top, and the button goes.
-- **Long lists.** (proposed) The list renders the newest 200 rows; a
+- **Long lists.** The list renders the newest 200 rows; a
   `.btn .btn-quiet .btn-sm` "Show older notices" at its end renders 200
   more. The notices are kept in memory for the whole game.
 - **Critical notices announced.** A separate `.visually-hidden` polite
@@ -822,6 +822,42 @@ numbered from 1 (the field's index plus 1).
   the server words it, by interpolation. Its severity chip and time
   are shown as for any notice.
 
+## Without a Game
+
+What the screen shows when it has no game to show: Game not found, and
+the opening read's Error ([States](#states)). Nothing on it may look
+like a game: "⊘ no data" says a live game has no reading, a skeleton
+says a read is on its way, and neither is true here.
+
+- **Body.** `.layout-game-body` gets `data-frame="bare"`: one column,
+  the stage alone. The `rail` region (`aside.layout-rail`: summary,
+  objectives, tab bar, panel) is not rendered, nor is the
+  `notices-strip`; the stage is the `map` region alone, holding only its
+  message. No skeleton, no "no data", no stat, objective, tab or notice.
+- **Top bar.** The product mark only, where shown (while the bar is
+  folded it holds nothing; the way home is in the region). No title,
+  clock, speed group or actions.
+- **Banners and alert strip.** None.
+- **Heading.** The message's first line is the page's only `h1`
+  (`tabindex="-1"`; headings inherit their type, so it looks as the line
+  around it): "Game not found." in Game not found; inside the
+  `.load-error`, "Could not load the game." in Error. The map's
+  `.visually-hidden` `h2` "Map" is not rendered.
+- **Document title.** "Game not found · arch_gm"; "Could not load the
+  game · arch_gm". No alert count.
+- **Open things close.** Reached while the game was shown (Game not
+  found on a later read), every drawer, popover, the View menu and any
+  term tip close with it, without returning focus to their opener.
+- **Focus.** When this state follows the Loading of a full page load
+  (the address typed, a reload), the browser's default; nothing is
+  focused. In every other case focus moves to the `h1`, so the message
+  is read out: after a page change inside the app, after Error's "Try
+  again" (its Loading removed the button), and when the state replaces
+  a game that was shown.
+- **Leaving it.** Error's "Try again" takes the screen back to Loading,
+  which draws the whole frame with its skeletons; a read that succeeds
+  then fills it. Game not found has no way back but "Back to games".
+
 ## Focus and Keyboard
 
 No single-key shortcuts. Every control is reachable by Tab in reading
@@ -829,7 +865,9 @@ order: top bar, banners, alert strip, map, notices strip, rail.
 
 - **On entry.** Focus starts at the top of the page, as for any page
   load; nothing is focused programmatically. After a page change inside
-  the app, focus moves to the `h1` (the scenario title, `tabindex="-1"`).
+  the app, focus moves to the `h1` (the scenario title, `tabindex="-1"`;
+  with no game, the message's, per [Without a Game](#without-a-game):
+  Focus).
 - **Speed control keys.** The control is one Tab stop (roving
   tabindex, on the pressed option); Left and Right move between
   options, Home and End to the first and last; Enter or Space activates.
@@ -947,12 +985,13 @@ Limit reached does not apply here (`screens/alert-rules`).
   `--skeleton-label-after` without data, a `p.loading-line` "Loading
   the game…" in the map region. No control that changes the game is
   shown until the state is read. A refresh of shown data marks nothing.
-- **Error:** the game's state cannot be read (an error answer that is
-  not a refusal): the map region shows a `.load-error`, "Could not load
-  the game." with a "Try again" `.btn` and a "Back to games"
-  `.btn-quiet` (the product mark is hidden while the bar is folded, so
-  the way home is in the region itself); the top bar keeps the product
-  mark where shown. A journal that fails to load shows its error inside
+- **Error:** the game's state cannot be read on the opening read (an
+  error answer that is not a refusal): the map region shows a
+  `.load-error`, "Could not load the game." with a "Try again" `.btn`
+  and a "Back to games" `.btn-quiet` (the product mark is hidden while
+  the bar is folded, so the way home is in the region itself); the
+  rest of the screen is [Without a Game](#without-a-game). "Try again"
+  goes back to Loading, its skeletons included. A journal that fails to load shows its error inside
   its own part: the notices strip's body holds a `.load-error`, "Could
   not load the notices." with "Try again" (`.btn .btn-sm`); the rest
   keeps working. Each "Try again" follows [A Failed Part's Try
@@ -989,7 +1028,10 @@ Limit reached does not apply here (`screens/alert-rules`).
   Failed Part's Try Again](#a-failed-parts-try-again): Reconnecting;
   dots still. After `--stale-after` without a frame,
   shown data is marked not current: `data-stale="true"` on the stats
-  (" · last known" follows the label's term: "Cash · last known"), the gauges and the
+  (" · last known" follows the label's term: "Cash · last known";
+  wherever it wraps, the compact `--rail-w` included, the label takes
+  two lines and only that stat's value and sub-line move down, so the
+  grid's rows go uneven), the gauges and the
   boxes, and the banner gains its "What you see is from…" sentence.
 - **Server unreachable:** the Unreachable banner in place of
   Reconnecting, with its countdown and Retry now; controls and a failed
@@ -999,13 +1041,12 @@ Limit reached does not apply here (`screens/alert-rules`).
   Watching; a failed part's "Try again" enabled ([A Failed Part's Try
   Again](#a-failed-parts-try-again): Game left); dots still. Its
   causes: `flows/connection`, Game Left.
-- **Game not found:** the game id names no game on this server: the
-  top bar holds only the product mark where shown (while the bar is
-  folded it holds nothing, and the way home is in the region) and, in
-  the map region,
-  "Game not found." and "There is no game first-server-1 on this
-  server. It may have been deleted." with "Back to games" (`.btn
-  .btn-primary`).
+- **Game not found:** the game id names no game on this server, on the
+  opening read or on a later one (the game deleted while shown): in the
+  map region, "Game not found." and "There is no game first-server-1
+  on this server. It may have been deleted." with "Back to games"
+  (`.btn .btn-primary`); the rest of the screen is [Without a
+  Game](#without-a-game), whatever was shown before.
 - **Background tab:** while the page is hidden, the tab title counts
   firing, unacknowledged alerts ([Alert Strip](#alert-strip): Tab
   title); the dots stop.

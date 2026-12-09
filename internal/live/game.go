@@ -244,7 +244,7 @@ func (g *Game) batch() {
 	if cut {
 		g.pace.drop()
 	}
-	g.pace.record(end, ran)
+	g.pace.record(start, ran)
 	switch {
 	case g.s.Ended():
 		g.status = Ended
@@ -262,18 +262,18 @@ func (g *Game) batch() {
 		g.changed(ReasonUntil, end)
 	}
 	if len(g.observers) > 0 {
-		b := Batch{Start: start, End: end, Ticks: ran, Target: g.target(), Achieved: g.achieved(end)}
+		b := Batch{Start: start, End: end, Ticks: ran, Target: g.target(), Achieved: g.achieved()}
 		g.notify(func(o Observer) { o.Batch(g.s, b) })
 	}
 	g.answerWaiters(end)
 }
 
-// achieved is the achieved speed at now: 0 while the game is not running.
-func (g *Game) achieved(now time.Time) float64 {
+// achieved is the achieved speed: 0 while the game is not running.
+func (g *Game) achieved() float64 {
 	if g.status != Running {
 		return 0
 	}
-	return g.pace.achieved(now)
+	return g.pace.achieved()
 }
 
 // target is the target speed's name: 1 while the game is not running.
@@ -370,7 +370,7 @@ func (g *Game) Info() (Info, error) {
 	var in Info
 	err := g.do(func() {
 		in = Info{ID: g.id, Scenario: g.scenario, Title: g.title, Status: g.status, Tick: g.s.Tick(),
-			Time: g.timeAt(g.s.Tick()), Target: g.target(), Achieved: g.achieved(g.clock.Now()), Leased: g.lease != nil,
+			Time: g.timeAt(g.s.Tick()), Target: g.target(), Achieved: g.achieved(), Leased: g.lease != nil,
 			Created: g.created}
 	})
 	return in, err
@@ -604,7 +604,7 @@ func (g *Game) releasing(rule string, f func() (int64, error)) (int64, error) {
 func (g *Game) Observe(o Observer) error {
 	return g.do(func() {
 		now := g.clock.Now()
-		o.Attach(g.s, State{Status: g.status, Target: g.target(), Achieved: g.achieved(now), Real: now})
+		o.Attach(g.s, State{Status: g.status, Target: g.target(), Achieved: g.achieved(), Real: now})
 		if !o.Done() {
 			g.observers = append(g.observers, o)
 		}

@@ -165,7 +165,7 @@ func (g *Game) answer(w *waiter, reason string) {
 	tick := g.s.Tick()
 	r := WaitResult{
 		Reason: reason, Tick: tick, Time: g.timeAt(tick), Status: g.status,
-		Target: g.target(), Achieved: g.achieved(g.clock.Now()), Alerts: []view.Alert{},
+		Target: g.target(), Achieved: g.achieved(), Alerts: []view.Alert{},
 		AlertChanges: g.s.AlertLog(w.since), Notices: g.s.Notices(w.since), Since: w.since,
 		AlertChangesFirst: g.s.AlertLogFirst(w.since), NoticesFirst: g.s.NoticesFirst(w.since),
 	}

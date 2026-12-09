@@ -326,43 +326,7 @@ var beforeAdded = map[string][2]string{
 func TestGoldenFilesGainOnlyTheAddedFields(t *testing.T) {
 	seen := map[string]bool{}
 	for name, want := range beforeAdded {
-		dir := filepath.Join(goldenDir, name)
-		res, err := os.ReadFile(filepath.Join(dir, resultFile))
-		if err != nil {
-			t.Fatal(err)
-		}
-		stripped, err := stripFields(res, split(addedFields.result), seen, "result")
-		if err != nil {
-			t.Fatalf("%s: %v", name, err)
-		}
-		var indented bytes.Buffer
-		if err := json.Indent(&indented, stripped, "", "  "); err != nil {
-			t.Fatal(err)
-		}
-		indented.WriteByte('\n')
-		if got := sha256Hex(indented.Bytes()); got != want[0] {
-			t.Errorf("%s: %s without the added fields differs from v0.1's:\n%s", name, resultFile, indented.Bytes())
-		}
-		data, err := os.ReadFile(filepath.Join(dir, streamFile))
-		if err != nil {
-			t.Fatal(err)
-		}
-		var out bytes.Buffer
-		for line := range strings.Lines(string(data)) {
-			var head struct{ Type string }
-			if err := json.Unmarshal([]byte(line), &head); err != nil {
-				t.Fatalf("%s: %v", name, err)
-			}
-			stripped, err := stripFields([]byte(line), split(addedFields.stream[head.Type]), seen, head.Type)
-			if err != nil {
-				t.Fatalf("%s: %v", name, err)
-			}
-			out.Write(stripped)
-			out.WriteByte('\n')
-		}
-		if got := sha256Hex(out.Bytes()); got != want[1] {
-			t.Errorf("%s: %s without the added fields differs from v0.1's", name, streamFile)
-		}
+		gainsOnlyTheAddedFields(t, filepath.Join(goldenDir, name), want, seen)
 	}
 	for _, p := range addedFields.result {
 		if !seen["result:"+p] {
@@ -375,6 +339,50 @@ func TestGoldenFilesGainOnlyTheAddedFields(t *testing.T) {
 				t.Errorf("no case's %s has %s in a %s message", streamFile, p, typ)
 			}
 		}
+	}
+}
+
+// gainsOnlyTheAddedFields checks one case's result.json and stream.ndjson,
+// with addedFields removed, against want, the SHA-256 of the files v0.1
+// released; each member removed is recorded in seen.
+func gainsOnlyTheAddedFields(t *testing.T, dir string, want [2]string, seen map[string]bool) {
+	t.Helper()
+	name := filepath.Base(dir)
+	res, err := os.ReadFile(filepath.Join(dir, resultFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	stripped, err := stripFields(res, split(addedFields.result), seen, "result")
+	if err != nil {
+		t.Fatalf("%s: %v", name, err)
+	}
+	var indented bytes.Buffer
+	if err := json.Indent(&indented, stripped, "", "  "); err != nil {
+		t.Fatal(err)
+	}
+	indented.WriteByte('\n')
+	if got := sha256Hex(indented.Bytes()); got != want[0] {
+		t.Errorf("%s: %s without the added fields differs from v0.1's:\n%s", name, resultFile, indented.Bytes())
+	}
+	data, err := os.ReadFile(filepath.Join(dir, streamFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	for line := range strings.Lines(string(data)) {
+		var head struct{ Type string }
+		if err := json.Unmarshal([]byte(line), &head); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		stripped, err := stripFields([]byte(line), split(addedFields.stream[head.Type]), seen, head.Type)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		out.Write(stripped)
+		out.WriteByte('\n')
+	}
+	if got := sha256Hex(out.Bytes()); got != want[1] {
+		t.Errorf("%s: %s without the added fields differs from v0.1's", name, streamFile)
 	}
 }
 

@@ -468,6 +468,7 @@ button.link { font: inherit; background: none; border: 0; padding: 0; }
 /* Left column: the map above, the notices strip below. */
 .layout-stage {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);   /* the map's drawing never widens the stage */
   grid-template-rows: minmax(0, 1fr) var(--notices-h);
   min-height: 0;
   border-right: var(--stroke-hair) solid var(--color-rule);
@@ -483,6 +484,12 @@ button.link { font: inherit; background: none; border: 0; padding: 0; }
   z-index: var(--z-rail);
 }
 .layout-rail-scroll { overflow-y: auto; min-height: 0; }
+
+/* The game screen without a game (Game not found; the opening read's
+   Error): no rail and no notices strip are rendered; the stage spans the
+   body and holds only the map region's message. */
+.layout-game-body[data-frame="bare"] { grid-template-columns: minmax(0, 1fr); }
+.layout-game-body[data-frame="bare"] > .layout-stage { grid-template-rows: minmax(0, 1fr); border-right: 0; }
 
 .cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .stack { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -762,6 +769,8 @@ a.btn-danger:hover { color: var(--color-crit); }
 .data-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
 .data-table th { text-align: left; font-weight: var(--weight-bold); font-size: var(--text-xs); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-ink-3); padding: var(--space-1) var(--space-2); border-bottom: var(--stroke-hair) solid var(--color-rule); }
 .data-table td { padding: var(--space-1) var(--space-2); color: var(--color-ink-2); border-bottom: var(--stroke-hair) solid var(--color-rule); vertical-align: baseline; }
+/* A number column's head (th.num) sits right, over its figures. */
+.data-table th.num { text-align: right; }
 .data-table td.num { text-align: right; font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 .data-table tr.row-total td { color: var(--color-ink-1); border-top: var(--stroke-hair) solid var(--color-edge); }
 .data-table tr[data-interactive="true"]:hover td { background: var(--color-raised); }

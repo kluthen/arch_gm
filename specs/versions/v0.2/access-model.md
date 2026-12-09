@@ -161,6 +161,7 @@ nothing on the playtester's server is meant for anyone else.
 | Anything that changes a game that has ended | Error `game_ended`, with the result |
 | A game beyond the playtest server's budget, or a game deletion on it | Error `playtest_limit` |
 | A request from a foreign web page (wrong `Host` or `Origin`) | Error `forbidden_origin`; nothing else changes |
+| The UI opened at an address the server does not accept | Its page and files load (public, read-only); every API request is refused `forbidden_origin`, so the UI shows its Wrong address page and can do nothing |
 | Another web page framing the UI | The browser refuses to show it (`frame-ancestors 'none'`, `X-Frame-Options: DENY`) |
 | A stream opened with a lease id that is not the game's current lease | Error `no_such_lease`; no stream; the game is unchanged |
 | The UI on a playtest server | Not found (404): the UI is hidden there, not refused |
@@ -209,9 +210,11 @@ publishing scenarios to a website, an online game master: the online
 stage after v1.0. The omniscient view is not offered in the UI, even to
 an author: an author reads it through the command line, as in v0.1. The
 server binds to the loopback address and is not meant to be exposed; it
-refuses requests whose `Host` or `Origin` is not its own public address,
-so that another web page in the player's browser cannot drive it or
-read it, and its UI pages forbid being framed by another page. Run from
+refuses API requests whose `Host` or `Origin` is not its own public
+address (or `localhost` with its port), so that another web page in the
+player's browser cannot drive it or read it, and its UI pages forbid
+being framed by another page. Only the UI's own files, public and
+read-only, are served at any address. Run from
 the game image, it binds the container's interface
 and is published on the host's loopback only, with the same checks;
 the image starts without `--author`, so the actors and their rights are

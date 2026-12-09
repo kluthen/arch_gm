@@ -153,8 +153,8 @@ drawer-glossary (div.drawer; role=dialog, aria-modal=false, aria-labelledby its 
   up (vertical scaling)", "delete" matches "delete (an alert rule)". A
   term marked **(later)** in the lexicon is never a key.
 - **Marking test.** A test fails when a `data-term` in the UI's source
-  names no glossary `key` (proposed: it is what keeps a marked term from
-  opening an empty tip).
+  names no glossary `key`: it is what keeps a marked term from opening
+  an empty tip.
 - **Definitions from the lexicon.** Each definition is the lexicon's
   meaning made plain for a player: addressed to "you", without
   references to concept notes, spec sections or later versions, and
@@ -190,7 +190,7 @@ The definitions, verbatim:
 | customers not won | Sign-ups lost because customers were unhappy and did not recommend the service: what an outage costs in growth, often more than in customers who leave. | yes |
 | customers won | Customers who joined during the game. Not the same as customers not won. | |
 | delete | Removing an alert rule. Its alert resolves; setting the rule again is up to you. | |
-| firing | An alert whose condition holds. Firing drops the speed to x1 and holds it there until you acknowledge it. | |
+| firing | An alert whose condition holds. Firing drops the speed to x1 and holds it there until you acknowledge it, delete its rule, or it resolves. | |
 | game status | Where a game stands: waiting for its player (nobody is playing it, so its clock is stopped), being played, or ended. | yes |
 | game time | The date and time inside the game, in UTC, as opposed to real time. At x100, a minute of real time is 100 minutes of game time. | yes |
 | held | The speed kept at x1 by a firing alert nobody has acknowledged. Faster speeds and run until come back once it is acknowledged, its rule deleted, or it resolves. | yes |
@@ -287,7 +287,7 @@ The definitions, verbatim:
   - **Box tab.** "box" on "box" in the empty text "No box selected.";
     "utilisation" on the gauges' heading "Utilisation"; "action" on the
     actions heading "Actions"; "locked action" on the inert "More
-    options locked" entry (it is not a control); "alert rule" on "alert
+    actions locked" entry (it is not a control); "alert rule" on "alert
     rules" in the no-rule line "No alert rules on this box." (with
     rules, that line is a link and carries none); "size" on the "Size"
     heading; "vCPU" on the specs' "vCPU" label. The history charts'

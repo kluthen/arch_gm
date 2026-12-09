@@ -89,7 +89,7 @@ flowchart TD
   on success the tab keeps the lease and opens `/games/{id}`, playing,
   at x1.
 - **Return to the game.** A game being played whose lease this tab
-  still holds (proposed): opens `/games/{id}`, whose stream reopens with
+  still holds: opens `/games/{id}`, whose stream reopens with
   the lease; no join is sent.
 - **Watch.** A game being played by another client: opens `/games/{id}`
   without a lease; the game screen shows it read-only, in its Watching
@@ -151,7 +151,7 @@ flowchart TD
 - **Resume or Delete, game not found.** Stay on `/`; list read again;
   the games message names the game.
 - **Return to the game.** `/games/{id}` as the player, with the tab's
-  lease (proposed).
+  lease.
 - **Watch.** `/games/{id}` read-only.
 - **Review.** `/games/{id}/result`.
 - **Delete confirmed.** Stay on `/`; the row is removed.

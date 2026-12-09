@@ -62,7 +62,7 @@ this flow's Join game and Join again.
   listing's `leased` flag is not used to decide.
 - **Forgotten.** The key is removed when the tab leaves the game, when
   the server refuses it (`no_such_lease`), and when the game ends.
-- **Duplicated tab.** (proposed) A browser's "duplicate tab" copies the
+- **Duplicated tab.** A browser's "duplicate tab" copies the
   session's storage, so both tabs hold the lease and both play; nothing
   prevents it. Accepted for v0.2.
 
@@ -88,7 +88,7 @@ this flow's Join game and Join again.
   the answer (accepted, a refusal, or no answer), the lease key is
   removed and the app goes to `/` (`screens/home`); a refusal of
   `game_ended` goes to the result instead (`flows/game-end`).
-- **No answer.** (proposed) When the server does not answer within 3
+- **No answer.** When the server does not answer within 3
   seconds, the app goes to `/` anyway: the lease expires 30 seconds
   after this tab's stream closes, which leaves the game all the same.
 - **In-app navigation.** Any move inside the app away from a game this

@@ -4,8 +4,10 @@
 // controls kept in place but disabled, the server shown unreachable with
 // its countdown and Retry now, then the connection back, the game still
 // played by this tab; and a failed part's Try again, waiting only while a
-// connection is on its way (screens/game, A Failed Part's Try Again). The
-// fixtures fail any test whose page reports a Content-Security-Policy violation.
+// connection is on its way (screens/game, A Failed Part's Try Again); the
+// screen without a game, Game not found and the opening read's Error
+// (screens/game, Without a Game). The fixtures fail any test whose page
+// reports a Content-Security-Policy violation.
 // @test-link [[rule_ui_shows_connection_loss]]
 // @test-link [[specification_game_screen_modes]]
 // @test-link [[rule_tab_holds_its_game_by_lease]]
@@ -223,6 +225,10 @@ test.describe("the connection", () => {
     await page.getByRole("button", { name: "Start the game" }).click();
     const error = page.locator("[data-region=map] .load-error");
     await expect(error).toContainText("Could not load the game.");
+    // Without a game (ux D102): the bare frame, the message's h1, its title.
+    await expectWithoutGame(page, "Could not load the game.");
+    await expect(page).toHaveTitle("Could not load the game · arch_gm");
+    await expectAccessible(page);
     const retry = error.getByRole("button", { name: "Try again" });
     await expect(retry).not.toHaveAttribute("aria-disabled", "true");
     await expect(retry).toHaveAccessibleDescription("");
@@ -230,5 +236,50 @@ test.describe("the connection", () => {
     await retry.click();
     await expect(page.locator("[data-region=map] .load-error")).toHaveCount(0);
     await expect(leaveGame(page)).toBeEnabled();
+  });
+});
+
+/** The game screen without a game (screens/game, Without a Game; ux D102). */
+async function expectWithoutGame(page: Page, heading: string): Promise<void> {
+  await expect(page.locator(".layout-game-body")).toHaveAttribute("data-frame", "bare");
+  for (const region of ["rail", "notices-strip", "banners", "alert-strip"]) {
+    await expect(page.locator(`[data-region="${region}"]`)).toHaveCount(0);
+  }
+  await expect(page.locator(".skeleton")).toHaveCount(0);
+  await expect(page.locator("h1")).toHaveText([heading]);
+  await expect(page.locator("[data-region=map] h1")).toHaveAttribute("tabindex", "-1");
+  await expect(page.locator("h2")).toHaveCount(0);
+  await expect(page.locator("[data-region=topbar]").locator("a, button")).toHaveCount(1);
+}
+
+test.describe("without a game", () => {
+  test("shows Game not found bare at an address naming no game", async ({ page }) => {
+    await page.goto("/games/ui-quiet-9");
+    await expectWithoutGame(page, "Game not found.");
+    await expect(page.getByText("There is no game ui-quiet-9 on this server.")).toBeVisible();
+    await expect(page).toHaveTitle("Game not found · arch_gm");
+    // After a full page load nothing is focused.
+    await expect(page.locator("h1")).not.toBeFocused();
+    await expectAccessible(page);
+    await page.getByRole("link", { name: "Back to games" }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("gives way to Game not found when the game shown is deleted, closing its drawer", async ({
+    page,
+    cli,
+    request,
+  }) => {
+    json(await cli("new", "ui-quiet", "--json"));
+    await page.goto("/games/ui-quiet-1");
+    await expect(page.locator("[data-region=rail]")).toBeVisible();
+    await page.getByRole("button", { name: "Terms" }).click();
+    await expect(page.locator("#drawer-glossary")).toBeVisible();
+    expect((await request.delete("/v1/games/ui-quiet-1")).ok()).toBe(true);
+    await expectWithoutGame(page, "Game not found.");
+    await expect(page.locator("#drawer-glossary")).toHaveCount(0);
+    await expect(page).toHaveTitle("Game not found · arch_gm");
+    await expect(page.locator("h1")).toBeFocused();
+    await expectAccessible(page);
   });
 });

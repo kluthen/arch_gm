@@ -36,8 +36,8 @@ it ended is part of the story: the server with no data, the alert the
 student never set, the notices of customers leaving. It opens from the
 result's primary button, and its Ended banner links back to the
 result, so the two are one step apart in both directions. History
-replaces rather than stacks the live game screen with the result
-(proposed), so the browser's Back does not return to a game screen that
+replaces rather than stacks the live game screen with the result,
+so the browser's Back does not return to a game screen that
 has just been superseded.
 
 ## Ended While Away
@@ -48,7 +48,7 @@ student who comes back should land on the result, not on an error or a
 frozen map. So every way back leads there: home's row says the game
 ended and offers Review; resuming a stale row opens the result instead
 of reporting a refusal; and reopening the game's address from the tab
-that played it opens the result as a live end would have (proposed).
+that played it opens the result as a live end would have.
 Opening an ended game's address without being its player (a teacher's
 link, a watcher's reload) shows the final screen with its banner,
 because that is what such a link is usually for.

@@ -36,7 +36,7 @@ a class's interruptions).
 Starting creates the game and joins it in one step, so a player who
 reads a briefing and goes back leaves nothing behind; the games list
 holds only games someone actually started. While the two requests run,
-Back is unavailable (proposed): leaving between them is the one way to
+Back is unavailable: leaving between them is the one way to
 strand a created, never-joined game. If the join is refused, the UI
 deletes the game it just made and says why, unless another client
 joined it first: then the game is theirs, and the message says where to

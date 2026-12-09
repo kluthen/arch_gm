@@ -3,7 +3,8 @@
 Consolidated 2026-12-08 under the owner's delegation of v0.2's
 preparation; revised 2026-12-09 at the build's start, against v0.1's
 shipped code (sections 2, 5, 7.1, 8, 11.5, 14), and in wave 1 (section
-11.2: the install-script exemption list and scoped overrides). Companions: the [access model](access-model.md), the
+11.2: the install-script exemption list and scoped overrides), and at the
+release gate (sections 5, 6, 12, 13: the guards and the UI's files). Companions: the [access model](access-model.md), the
 standing [personas document](../../personas.md), and the UI/UX design
 set in [`ui_ux/`](../../../ui_ux/README.md), which says how everything
 below looks and moves. Every call made in the owner's stead is listed in
@@ -184,9 +185,12 @@ packages, the scenario format, the save format or the agents.
 **At risk, and guarded:**
 
 - **The guards against other web pages** (v0.1 §14.6). The UI is served
-  from the server's own origin, so the `Host` and `Origin` checks stay
-  as they are; the UI's pages add a framing ban the checks do not
-  provide (section 6).
+  from the server's own origin, so the `Host` and `Origin` checks still
+  guard every API request; v0.2 changes them in two ways that weaken
+  neither (section 6, "The guards and the UI's files"): the
+  `localhost` origin is accepted beside the public address's, and the
+  UI's static files are served at any address. The UI's pages add a
+  framing ban the checks do not provide (section 6).
 - **Determinism.** Nothing v0.2 adds is game state: the lease and its
   expiry are an ordinary leave (not in the save or the state hash), the
   new view fields are read from state that exists. The golden replays'
@@ -208,8 +212,38 @@ packages, the scenario format, the save format or the agents.
 - **`archgm serve` serves the UI** at `/` and its assets under it, `GET`
   only, beside `/v1/`. Any path that is not an asset and not under
   `/v1/` returns the UI's page, so the UI's own routes survive a reload.
-  The `Host` and `Origin` checks apply to these requests as to the API's.
   On start, the server prints the address to open.
+- **The guards and the UI's files.** v0.1's `Host` and `Origin` checks
+  (v0.1 §14.6) stay on every API request, with two changes:
+  - **The accepted origins follow the accepted hosts.** An `Origin`
+    header, when present, must be exactly one value, equal (ignoring
+    case) to `http://` followed by the public address, or, when the
+    public address has a port, to `http://localhost:<that port>`. The
+    `Host` rule is v0.1's: the public address, or `localhost` with its
+    port. Anything else is refused `forbidden_origin`, as before.
+  - **The UI's files are served at any address.** On a server that
+    serves the UI (not a playtest server), a `GET` or `HEAD` request for
+    a path outside `/v1/` (the page, an asset, or the "UI not built"
+    notice) is answered without the `Host` and `Origin` checks, with the
+    UI's headers below. Every other request is checked first, as in
+    v0.1: every request under `/v1/`; a request outside `/v1/` with
+    another method (refused `forbidden_origin` at an address the server
+    does not accept, 405 at one it does); and, on a playtest server,
+    every path (`forbidden_origin` at a foreign address, else 404).
+
+  So the UI opened at `http://localhost:<port>/` works throughout, and
+  opened at any other address it loads, its first API request is refused
+  `forbidden_origin` by the `Host` check, and it shows its Wrong address
+  page (the design's `flows/connection`). Why neither change weakens the
+  guards: they protect the API, that is the games' state and the
+  requests that change it. The UI's files are the same public bytes for
+  every visitor (in the binary and the repository), change nothing and
+  carry no game state; a page that reads them through a rebound name
+  learns nothing it could not download, and running them from another
+  origin still gets every API request refused. An `http://localhost`
+  origin comes only from a page served on the machine's own loopback at
+  the server's port, and anything on the machine can already call the
+  API without a browser (the command line sends no `Origin`).
 - **Embedded in the binary,** from a new package `internal/webui`,
   behind a build tag `webui`. `make build`, CI's release build and the
   game image build the UI, then build `archgm` with the tag. Without the
@@ -758,7 +792,22 @@ playtester never sees.
     critical finding;
   - every test fails on any Content-Security-Policy violation the
     browser reports, on both browsers, so the policy of section 6 is
-    proven against the real build.
+    proven against the real build;
+  - **the addresses:** the UI opened at `http://localhost:<port>/`
+    creates and starts a game; the UI opened at an address the server
+    does not accept (the server started with `--public-addr` naming
+    another host, the page opened at `http://127.0.0.1:<port>/`) shows
+    Wrong address with its document title. No mock: the refusal is the
+    server's own.
+- **The guards' Go tests** (`internal/httpapi`): a `GET` and a `HEAD`
+  for the page and for an asset with a foreign `Host` and `Origin` are
+  answered 200 with the UI's headers; a `POST` outside `/v1/` with a
+  foreign `Host` is refused `forbidden_origin`; a request under `/v1/`
+  with a foreign `Host`, or with an `Origin` other than the two
+  accepted, is refused `forbidden_origin` and changes nothing; a write
+  with `Host` and `Origin` both naming `localhost` and the port is
+  accepted; on a playtest server a foreign `Host` outside `/v1/` is
+  refused `forbidden_origin`.
 - **CI:** every push that touches `web/`, `schema/`, `internal/httpapi`,
   `internal/live`, `internal/view`, `internal/stream`,
   `internal/session` or `internal/webui` runs the UI's lint,
@@ -773,7 +822,9 @@ playtester never sees.
 
 - **The server serves the UI from its own origin,** rather than a
   separate web server or a list of allowed origins. v0.1's guards
-  against other pages then hold as they are, the game stays one binary
+  against other pages then hold for every API request (the UI's static
+  files, public and read-only, are served at any address so that a
+  wrong one shows the UI's own explanation; section 6), the game stays one binary
   and one command, and the game image needs no second process. The cost
   is a Node build step before the release build, kept out of the plain
   Go build by a build tag so that the engine's tests never wait on Node.

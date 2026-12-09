@@ -82,7 +82,7 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
 - **Start button.** `button.btn.btn-primary` "Start the game", the
   page's one primary button. See [Starting a Game](#starting-a-game).
 - **Back.** `a.btn` "Back" → `/`. While a start is in progress it is
-  `aria-disabled` (proposed), so the player cannot leave between the
+  `aria-disabled`, so the player cannot leave between the
   create and the join.
 
 ### In-game Drawer
@@ -121,8 +121,9 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
   untrusted, so no `v-html`). Characters such as `*` or `#` show as
   written.
 - **Paragraphs.** One or more blank lines separate paragraphs; each
-  paragraph is a `p`. A single line break inside a paragraph is kept as
-  a line break.
+  paragraph is a `p`. A single line break inside a paragraph is a soft
+  wrap from the author's editor: it and the spaces around it become one
+  space, so the text wraps to its column, the drawer's included.
 - **Prose.** The text is a `.prose` block, on the page and in the
   drawer: its paragraph spacing, type, leading and ink are `.prose`'s.
 - **Line length.** The text runs at most `--prose-w` wide (`.prose`'s
@@ -234,8 +235,8 @@ result screen and the home list's reasons.
   a `p.loading-line` "Loading…" after `--skeleton-label-after`; the start section is not
   shown until the scenario is loaded. Drawer: the same skeletons in the
   drawer body until the game's state is first read. When the page is
-  reached from home, the scenario already read there is shown at once
-  (proposed), with no skeleton.
+  reached from home, the scenario already read there is shown at once,
+  with no skeleton.
 - **Error:** Page only: a `.load-error`, "Could not load the briefing."
   with a `.btn` "Try again", in place of the content. The drawer has no error of its
   own: its content is the game's state, which the game screen already

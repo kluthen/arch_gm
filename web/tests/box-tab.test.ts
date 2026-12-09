@@ -281,7 +281,7 @@ describe("the Box tab", () => {
     expect(offered(w)).toEqual([]);
     expect(w.find('[data-part="actions-none"]').text()).toBe("Actions return when the box is up.");
     expect(w.find('[data-part="progress"] p').text()).toBe("Restarting · up at 00:01:30 UTC");
-    expect(w.find('[data-part="locked"]').text()).toBe("⋯ More options locked");
+    expect(w.find('[data-part="locked"]').text()).toBe("⋯ More actions locked");
   });
 
   it("shows no actions panel while watching, and the progress still", async () => {

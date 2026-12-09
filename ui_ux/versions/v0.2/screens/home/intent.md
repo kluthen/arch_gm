@@ -70,7 +70,7 @@ wait into something they can see end.
 
 A game whose lease this very tab still holds (it navigated home without
 the leave going through) offers "Return to the game" rather than
-"Watch" (proposed): watching your own game, unable to act on it while
+"Watch": watching your own game, unable to act on it while
 its clock runs, would be a trap.
 
 ## Actions Per Row

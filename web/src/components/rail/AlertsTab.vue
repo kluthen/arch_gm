@@ -548,10 +548,10 @@ const logMore = computed(() => Math.min(LOG_PAGE, logAll.value.length - logShown
             <span class="chip" :class="item.chip.cls">{{ item.chip.text }}</span>
           </div>
           <p data-part="condition">
-            <span v-if="item.words !== null" class="ink-1">{{ item.words }} </span><span
-              class="data ink-2"
-              >{{ item.rule.condition }}</span
-            >
+            <template v-if="item.words !== null"
+              ><span class="ink-1">{{ item.words }}</span
+              >{{ " " }}</template
+            ><span class="data ink-2">{{ item.rule.condition }}</span>
           </p>
           <p class="data ink-2" data-part="observed">{{ item.observed }}</p>
           <p v-if="item.holds" class="ink-2" data-part="hold">

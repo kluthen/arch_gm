@@ -10,3 +10,4 @@ milestone's "where it now lives" table.
 | Milestone | Archived | What | Links written from |
 |---|---|---|---|
 | [v0.1/](v0.1/README.md) | 2026-12-09 | v0.1's review register and its two independent reviews; decisions D1–D167; questions O1–O2 | `specs/versions/v0.1/` for the reviews, `specs/` for the register slices |
+| [v0.2-built/](v0.2-built/README.md) | 2026-12-09 | v0.2 built, owner items pending (a partial pass): v0.1's last rulings D168–D175; questions O11, O18, O19, closed at v0.2's wave 1. v0.2's own record waits for its end review (G11) | `specs/` |

@@ -22,7 +22,8 @@ main.layout-page                              (route /)
                                                sentence, then a .visually-hidden span with a row error's words;
                                                empty unless a message is shown)
     table.data-table  games-table
-      thead  Scenario | Game | Status | Game time | Actions (visually hidden)   (.term: game status, game time)
+      thead  Scenario | Game | Status | Game time | Actions (visually hidden)   (.term: game status, game time;
+                                               Game time in th.num, over its figures)
       tbody
         tr  game-row                          (one per game, in the games order)
           td  scenario title
@@ -131,8 +132,8 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
   - being played, `leased: true`, and this tab does not hold the lease:
     "Being played in a browser. A closed tab frees it within 30
     seconds."
-  - being played, `leased: true`, and this tab holds the lease
-    (proposed): "Being played from this tab. Unless you return, it is
+  - being played, `leased: true`, and this tab holds the lease:
+    "Being played from this tab. Unless you return, it is
     left within 30 seconds."
   - being played, `leased: false`: "Being played from the command line
     or by an agent."
@@ -148,7 +149,7 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
   | Game | Main action | Delete |
   |---|---|---|
   | waiting | `button` "Resume" | yes |
-  | being played, this tab holds its lease (proposed) | `a` "Return to the game" → `/games/{id}` | no |
+  | being played, this tab holds its lease | `a` "Return to the game" → `/games/{id}` | no |
   | being played, otherwise | `a` "Watch" → `/games/{id}` | no |
   | ended | `a` "Review" → `/games/{id}/result` | yes |
 
@@ -191,9 +192,11 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
     `p.line-clamp-3.pre-line`, in `--color-ink-1`, which shows the first three
     lines and cuts the rest (the briefing is plain text; see the
     briefing screen's
-    [Briefing Text](../briefing/handoff.md#briefing-text)). Its line
-    breaks are kept, so a short first paragraph is followed by the start
-    of the next. The whole text is one action away, on the briefing page.
+    [Briefing Text](../briefing/handoff.md#briefing-text)). Its
+    paragraphs are read as there (Paragraphs); each paragraph break
+    becomes one line break, so a short first paragraph is followed by
+    the start of the next on a line of its own. The whole text is one
+    action away, on the briefing page.
   - **Read the briefing.** `a.btn` "Read the briefing" → `/scenarios/{id}`,
     accessible name "Read the briefing: Ten customers, one server".
 

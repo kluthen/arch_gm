@@ -1,6 +1,10 @@
 # v0.2 — Build plan
 
-Status: v15 (2026-12-09): wave 4's preflight written in (7bd5e14): W4-a
+Status: v17 (2026-12-09): chunk 11's design reference to the game
+screen's top bar names its section, since the design frozen as built
+gained a second "Top bar" item (ux D106–D108). v16 (2026-12-09): the
+release gate's guards fix (spec D194)
+written into the Release gate. v15 (2026-12-09): wave 4's preflight written in (7bd5e14): W4-a
 recorded as `specification_whole_game_ui_step`; chunks 15–17's atoms
 and files completed; chunk 15 fills the condition's words in chunks 11
 and 13; chunk 17's two STABLE atom revisions approved (spec D191);
@@ -971,8 +975,9 @@ sets them.
   [7.8](master-spec.md#78-connection-loss-and-server-restarts); item 4.
   Design docs:
   [`screens/game/handoff.md`](../../../ui_ux/versions/v0.2/screens/game/handoff.md)
-  (Layout Tree; Top Bar; Banners; Rail; Tab Switching; Controls by
-  Mode; Focus and Keyboard; Responsive Behavior; States),
+  (Layout Tree; Components and Content: Top Bar; Banners; Rail; Tab
+  Switching; Controls by Mode; Focus and Keyboard; Responsive Behavior;
+  States),
   [`flows/control-speed/handoff.md`](../../../ui_ux/versions/v0.2/flows/control-speed/handoff.md)
   (Choosing a Speed; Run Until; Held; Drop to x1; Bound Reached; Target
   and Achieved; Reason Lines),
@@ -1368,6 +1373,8 @@ Record: 12b7034 (17a), 55ab7d6 (17b), merge 8652581. Differs: none; a `build-go`
 
 ## Release gate
 
+Status: automated items passed (2026-12-09, `v0.2-rg`, merged into `main` by the driver under spec D186); G9, G10, G11, G13, H1, H2 open (owner).
+
 On `v0.2-rg`, cut from `main` once wave 4 has merged:
 
 - every item of MS §14 on the merged code: items 1 to 6 by the full
@@ -1379,6 +1386,14 @@ On `v0.2-rg`, cut from `main` once wave 4 has merged:
   container, CI, `make check-env` and chunk 17's image; item 10 by G10;
   item 11 by the glossary check and a read of the lexicon; item 12 by
   chunk 18's tests (the next real playtest shows its figure);
+- the guards fix item 8 found (spec D194, MS §6 "The guards and the
+  UI's files"): in `internal/httpapi`, the `localhost` origin accepted
+  beside the public address's, and a `GET` or `HEAD` outside `/v1/` on
+  a server that serves the UI answered before the `Host` and `Origin`
+  checks; the Go tests and the two address E2E tests of MS §12; the
+  STABLE atom `rule_host_and_origin_checked` revised by the
+  documentalist to match (its rule and expectation name both changes),
+  approved by the wave driver;
 - the whole-game golden set's result and stream files re-recorded by
   replaying its saves (`make golden`), checkpoints identical, the stripped-fields test
   passing (spec D105); then `make whole-game`, with chunk 17's UI step,

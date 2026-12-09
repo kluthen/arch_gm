@@ -2,7 +2,7 @@
 // The Box tab's panel (screens/box-details; flows/act-on-a-box): the
 // selected box's kind, label and id, the player's action in progress on
 // it, its gauges, exactly the listing's actions for it (and the inert
-// "more options locked" entry when the listing says more exist), the
+// "more actions locked" entry when the listing says more exist), the
 // alert rules on it, its size and price, its share of the monthly cost,
 // and its history. Every figure is the server's; the actions are the
 // listing's, never decided here. A restart is sent in one click; a resize

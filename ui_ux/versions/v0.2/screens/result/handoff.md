@@ -83,7 +83,8 @@ main.layout-page                              (route /games/{id}/result)
 - **Customers table.** A `.data-table` with a first column of row
   labels (`th scope="row"`, drawn as body text, ui_common.css 4.10;
   the first column's head is an empty `td`) and one column per segment, headed by the segment's name
-  ("Bakeries"); values in `td.num`. Rows, in this order:
+  in `th.num` ("Bakeries"), right over its figures; values in `td.num`.
+  Rows, in this order:
 
   | Row label | Value |
   |---|---|

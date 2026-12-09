@@ -33,7 +33,7 @@ export interface Reduced {
   readonly columns: readonly (ColumnValues | null)[];
   /** The gap bands, in columns: each run of columns holding a no-data minute. */
   readonly gaps: readonly Span[];
-  /** The no-data spells, in minutes: each run of consecutive null minutes. */
+  /** The gaps, in minutes: each run of consecutive null minutes. */
   readonly spells: readonly Span[];
   /** The columns drawn as a lone point: a valued run of one column and one value. */
   readonly lone: readonly number[];

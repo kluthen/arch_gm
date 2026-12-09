@@ -432,6 +432,42 @@ describe("a failed part's Try again in the notices strip and the Alerts tab", ()
   });
 });
 
+// A rule's condition in words, then its raw condition, apart
+// (screens/alert-rules, Rule List: Condition line; screens/game, Alert
+// Strip: Condition).
+describe("a rule's condition", () => {
+  const rule = {
+    rule: "low",
+    condition: "cash<100.00",
+    state: "firing" as const,
+    observable: "cash",
+    op: "<" as const,
+    value: "100.00",
+    acknowledged: false,
+    observed: "80.00",
+    since: "2027-01-04T00:00:30Z",
+  };
+
+  it("reads its words and its raw form apart, in the rules list and the strip", async () => {
+    const { screen, model } = screenFor({});
+    model.alerts = { api: 1, tick: 60, limit: 32, alerts: [rule] };
+    model.parts.alerts = { status: "loaded" };
+    const tab = mountIn(
+      defineComponent({ render: () => h(AlertsTab, { request: { tab: "alerts" } }) }),
+      screen,
+    );
+    await flushPromises();
+    expect(tab.get('[data-part="condition"]').element.textContent).toBe(
+      "Cash is below $100.00 cash<100.00",
+    );
+    tab.unmount();
+    const strip = mountIn(AlertStrip, screen);
+    expect(strip.get(".alert-row-condition").element.textContent).toBe(
+      "Cash is below $100.00 (cash<100.00)",
+    );
+  });
+});
+
 // The alert strip and the held explanation (screens/game, Alert Strip;
 // screens/alert-rules, States: Lost request).
 describe("an Acknowledge that gets no answer, in the strip and the held explanation", () => {

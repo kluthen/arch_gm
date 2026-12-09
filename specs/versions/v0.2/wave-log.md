@@ -1018,3 +1018,86 @@ Acknowledge as the strip's (`useLostAck`), 2921d7a, unit and E2E.
 | coding-leader | v0.2 w4 chunk 15 | 124 | 298k | $8.41 |
 | driver (top level) | driver session eec4e9f0 | 86 | 247k | $6.14 |
 (! = over 300k tokens of context)
+
+## Release gate (started 2026-12-09)
+
+Branch `v0.2-rg`, cut from `main` at dac4d2d (wave 4 merged). Under the
+owner's delegation; out of scope and not done: G9, G10, G11, G13, H1, H2.
+
+- **Item 8, the UI critique (ux-critic):** one critical (Projection mode
+  below wide: the map and notices strip ran under the rail), one serious
+  (Wrong address unreachable in a real browser), two moderate (Game not
+  found drew a fake game; achieved x1/x2 flicker), four minor.
+- **Fixes, round 1 (coding-leader, merge 22f185b):** the stage's column
+  (eb6d678), the achieved-speed measurement in `internal/live/pacing.go`
+  (13c4cba), the condition line's spacing and the briefing's refused-start
+  line (11d2f06), the result table's heads (0105464).
+- **Spec D194 (spec-writer, ecddf15):** the accepted origins follow the
+  accepted hosts (`http://localhost:<port>` too); the UI's files served at
+  any address on GET/HEAD outside `/v1/`. Reviewer OKAY. Atoms revised by
+  documentalist (32590ab: STABLE `rule_host_and_origin_checked`,
+  `api_http_server`, `req_browser_ui`), `contract_arch_gm` 0.1.1 → 0.1.2
+  (a98ca02, PATCH: v0.1 already refused a multi-valued Origin).
+- **Design (ux-writer):** ux D102 bare frame without a game, D103 soft
+  wraps in briefings, D104 "last known" kept (9de9089); D105 `th.num` and
+  the stage's column in `ui_common.css` (e6b7578).
+- **Fixes, round 2 (coding-leader, merge 6c707ed):** D194 (a19e20f, Go
+  tests and `addresses.spec.ts` against a real server), D102 (c239eaf),
+  D103 (b84f96e).
+- **Delegated calls logged (spec-writer, 60863d5):** spec D195 (ux
+  D102–D105), D196 (achieved's artefact fixed; its lag of up to a second
+  after a change a known limit), D197 (the contract's PATCH bump).
+- **The automated release gate (coding-leader):** D105's code (ac84c81);
+  the glossary's *firing* lists the three releases (1553797); a flaky axe
+  scan in `map.spec` fixed (17bd12f); the whole-game golden set
+  re-recorded, result and stream files only, no checkpoint changed, the
+  stripped-fields check now also on that set (e1cd710); M3 and M4
+  harnesses opt-in (1f9919d); release notes (e123037).
+  - `make lint test` pass (Go 23 packages, web 396 tests); generate clean;
+    golden short 6/6; lockfile pass; `make e2e` 155 passed, 7 skipped, 0
+    failed on Chromium and Firefox; items 1, 2, 9 (dev container builds,
+    check-env inside it), 12 pass; item 11 partly met (lexicon gaps, sent
+    to spec-writer).
+  - `make whole-game`: every step passed, the UI step to "Won" on
+    Chromium (5.7 min) and Firefox (5.8 min); bench 177.8 ns/tick; image
+    17 MB.
+  - Figures (armenelos, Ryzen 5 PRO 8640HS; Chromium 159.0.8154.6, Firefox
+    159.0; 2026-12-09 21:18–21:29 UTC): M1 109,267 B gzip (10.4% of 1 MiB);
+    M2 no backlog, no drop, longest frame gap 16.8/17.5 ms; M3 median 34.6
+    ms (Chromium), 50 ms (Firefox); M4 median 47.3 ms, 63 ms.
+- **Next:** the lexicon (spec-writer) and the design frozen as built
+  (ux-writer), the glossary synced, the documentalist's release sync, the
+  archives, the merge into `main`.
+- **Item 11 settled:** the lexicon's gaps (spec-writer, 730901d, spec
+  D198: 18 terms, Run until's instant, one recurring expense, "More
+  actions locked", "watch" as a verb, gaps); the UI's words and the
+  glossary (coding-executor, 71a7710: 396 web tests; parity and alerts
+  specs on both browsers).
+- **Design frozen as built** (ux-writer, ab013ac, ux D106–D108, ux-critic
+  ALIGNED round 3).
+- **Release sync** (documentalist, efa831c): the gate's code matches the
+  record; five delegated wording revisions (`req_browser_ui`,
+  `module_webui`, `module_live_driver` STABLE, `ui_game_screen_regions`,
+  `rule_ui_offers_exactly_the_listing`); three tags; 76 of 79 non-STABLE
+  atoms ready for STABLE at G11 (with the contract's MINOR bump to
+  0.2.0). The documentalist declined to force the one-word fix of STABLE
+  `rule_unavailable_actions_absent` ("More actions locked") on the
+  driver's word: it waits for the owner at G11.
+- **Archives:** ux-writer 34cb959 (ux D1–D82, Q18; D83–D108 live for G11);
+  spec-writer 30b960c (`specs/archive/v0.2-built/`: D168–D175, O11, O18,
+  O19; D199) and 4bbe1d5 (plan v17: chunk 11's design reference made
+  unambiguous; the READMEs' state).
+
+### Release gate report (2026-12-09)
+
+- **Automated items passed:** §14 items 1–9, 11, 12 (item 8 after the
+  critique's fixes; item 11 after D198). `make whole-game` passed, its UI
+  step included.
+- **Not done, the owner's:** G9 (CI on GitHub: nothing pushed), G10 (item
+  10, a first-time player), G11 (the owner's end review: spec D186–D199,
+  review B11–B16, V19–V22, X16–X18; ux D83–D108; the STABLE promotions
+  and the contract's MINOR bump; the `rule_unavailable_actions_absent`
+  wording), G13 (Node 26.14.0's accepted risk, D183, to 2026-12-16), H1
+  (projected), H2 (keyboard and screen reader by hand).
+- **Merged into `main` by the driver** (spec D186): v0.2 is built and
+  merged, not released until the owner's items close; no `v0.2` tag.

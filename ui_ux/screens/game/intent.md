@@ -121,6 +121,20 @@ crashed is not marked "down"; its gauges show "no data" and nothing
 else, as v0.1 teaches. A box's own state appears only while the
 player's own restart or resize is running on it.
 
+With no game to show (the game is not found, or its state could not
+be read at all) the screen drops the rail and the notices strip and
+keeps only the message and the way out. Their usual stand-ins would
+lie: "no data" means a live game without a reading, a skeleton means a
+read on its way. An empty rail frame was rejected too: it still draws
+the shape of a game, and its landmark would be announced with nothing
+in it.
+
+A stat shown while the connection is down says "last known" on its
+own label rather than once for the whole summary, so each figure,
+read alone, says it may be old. In the narrow rail that label wraps to
+two lines; the state lasts only until the connection returns, so the
+uneven rows are accepted.
+
 ## The Top Bar's Width
 
 The top bar holds a product mark, the title, a clock whose main line

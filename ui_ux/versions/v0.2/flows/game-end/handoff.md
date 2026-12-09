@@ -29,8 +29,8 @@ flowchart TD
   `objective_failed` and `game_ended` notices among them) are applied
   as usual first.
 - **Replace.** The UI replaces `/games/{id}` with `/games/{id}/result`
-  in the history (proposed: replace, not push, so Back does not return
-  to a screen that has just been superseded) and shows the result from
+  in the history (replace, not push, so Back does not return to a
+  screen that has just been superseded) and shows the result from
   the `end` message, with no loading.
 - **For a watcher too.** A tab watching the game does the same: the
   result replaces the watched screen.
@@ -79,7 +79,7 @@ flowchart TD
     not an error.
   - **Reopening the game's address.** `/games/{id}` reloaded or reopened
     while the tab still holds the game's lease, and the game found
-    ended: the result opens in its place (proposed), as at a live end,
+    ended: the result opens in its place, as at a live end,
     except that it is read, with its Loading state (`screens/result`,
     States: Loading).
 
@@ -94,7 +94,7 @@ flowchart TD
 - **Review.** From home's ended row: `/games/{id}/result`.
 - **Resume, game ended.** From home: `/games/{id}/result`.
 - **Ended game, tab holds its lease.** `/games/{id}` opened and the game
-  found ended: `/games/{id}/result` (proposed); the lease is forgotten.
+  found ended: `/games/{id}/result`; the lease is forgotten.
 - **Ended while reconnecting.** The game screen's reconnection finds the
   game ended (`flows/connection`, Routing Rules): `/games/{id}/result`,
   replacing the history entry; the lease is forgotten.

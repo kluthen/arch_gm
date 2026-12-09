@@ -5,8 +5,9 @@ A resolved question moves to [decisions.md](decisions.md). Archived, with
 their IDs kept: O1 and O2 (closed in v0.1) in
 [archive/v0.1/open-questions-O1-O2.md](archive/v0.1/open-questions-O1-O2.md). Closed on
 branch `v0.2-prep` before the merge: O4 (by D86) and O8 (by D85). Closed
-at v0.2's wave 1, listed at the end until v0.2 is archived: O11, O18,
-O19. Concept-note
+at v0.2's wave 1 and archived once v0.2 was built: O11 (by D180), O18
+(by D179) and O19 (by D177), one file each in
+[archive/v0.2-built/](archive/v0.2-built/README.md). Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
 
@@ -37,13 +38,3 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   watch the playtester play; it must then offer nothing that changes a
   game. Owner, any later version.
 
-## Closed at v0.2's wave 1
-
-Kept here, one line each, until v0.2's milestone archive.
-
-- **O11 (2026-12-08) — v0.1 points the v0.2 UI relies on.** Closed by
-  D180 (G5's read of v0.1's code).
-- **O18 (2026-12-09) — the launcher's cost record has no home in
-  v0.2.** Closed by D179 (chunk 18).
-- **O19 (2026-12-09) — v0.2's "all additive" against what v0.1
-  shipped.** Closed by D177 (additive throughout).

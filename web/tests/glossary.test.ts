@@ -430,10 +430,10 @@ describe("the glossary drawer", () => {
     await input().setValue("vcpus");
     expect(wrapper.findAll("dt").map((dt) => dt.text())).toEqual(["vCPU"]);
 
-    // "subscription" is only in a definition.
-    await input().setValue("subscription");
+    // "whisker" is only in a definition.
+    await input().setValue("whisker");
     expect(wrapper.find("dl").exists()).toBe(false);
-    expect(wrapper.find(".empty-state").text()).toBe("No term matches “subscription”.");
+    expect(wrapper.find(".empty-state").text()).toBe("No term matches “whisker”.");
     expect(wrapper.find(".field-hint").text()).toBe(`0 of ${glossary.length} terms`);
   });
 

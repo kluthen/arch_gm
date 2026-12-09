@@ -13,8 +13,9 @@ page; where the two differ, this page wins and the spec is corrected.
 The "Instead of" column lists words that have come up and should be
 replaced, with no blame implied: they are the natural first guesses.
 
-Marks: **(game)** a term of this game, not of the trade; **(later)**
-not in the game yet, named so that it is named once.
+Marks: **(game)** a term of this game, not of the trade; **(engine)** a
+term of the engine's code and its API, not shown to the player;
+**(later)** not in the game yet, named so that it is named once.
 
 ## Playing the game
 
@@ -32,7 +33,11 @@ not in the game yet, named so that it is named once.
 | bankruptcy | The loss: cash below the allowed overdraft. | game over (fine in conversation) |
 | speed | How many game seconds pass per real second: x1, x10, x100, x1000, x10,000. x1 is the minimum. The *target speed* is the one set; the *achieved speed* is what the machine delivered, lower when it cannot keep up. | |
 | held (speed) **(game)** | The speed kept at x1 by a firing alert nobody has acknowledged: faster speeds and run until cannot be chosen until the alert is acknowledged, its rule deleted, or it resolves. | locked, frozen |
-| run until | The fastest speed: as fast as the machine allows, until an alert fires, a chosen date, or the end of the month; then back to x1 (concept notes C22; kept, global review G1). | max speed |
+| behind (speed) **(game)** | Shown beside the achieved speed once it has stayed under 90% of the target speed for 2 seconds: the machine cannot keep up. | lagging (a lagging indicator is something else) |
+| released (speed) **(game)** | The end of a hold: the alert acknowledged, its rule deleted, or the alert resolved. The speed stays at x1 until the player chooses another. | unlocked, unfrozen |
+| run until | The fastest speed: as fast as the machine allows, until an alert fires or its bound is reached (the end of the month, or a chosen instant); then back to x1 (concept notes C22; kept, global review G1). | max speed |
+| bound (run until) **(game)** | Where run until stops if no alert fires first: the end of the month, or a chosen instant. Never past the game's end. | limit, deadline |
+| instant | One point in time: a date and a time of day, to the second, in UTC unless said otherwise. A date alone names a whole day. | moment; date (for a point in time) |
 | briefing | The scenario's opening text: the company, its situation and what is expected of the player. Shown before the game starts and reachable during it. | intro |
 | result | What the engine reports when a game ends: won or lost and why, the objectives' status, customers lost by cause, customers not won, MRR and cash. The raw material of the post-mortem. | score |
 | joining a game | Taking a game as its one player: the clock starts, at x1. | |
@@ -58,14 +63,20 @@ not in the game yet, named so that it is named once.
 | post-mortem | The write-up after an incident, or here after a game: what happened, when, why, what customers felt, what could have been done. *Blameless*: it looks at causes, not at whom to blame. | debrief (fine in conversation) |
 | event | Something the scenario makes happen at a given time or by chance: a crash, an ad campaign. | "dumb event" (a simple scheduled event) |
 | felt / unnoticed **(game)** | What an event declares about itself: whether customers should notice it. | |
-| action | Something the player does: restart a box, resize it, set an alert rule. | option (an *available action* is what the player can do now) |
-| locked action **(game)** | An action that exists in the game but is not available in this scenario or not yet; shown only as "more options locked". | |
+| action | Something the player does: restart a box, resize it, set an alert rule. An action's settings (resize's new size) are its *parameters*. | option (an *available action* is what the player can do now) |
+| locked action **(game)** | An action that exists in the game but is not available in this scenario or not yet; shown only as "More actions locked". | more options |
 
 ## The map
 
 | Term | Meaning | Instead of |
 |---|---|---|
 | box **(game)** | One component on the map: a server, a database, later a load balancer, a cache… | node (fine for a server in a cluster), instance (see below) |
+| server | A box that runs the service's code and answers the customers' requests: an application server (*app server*). | backend (fine in conversation) |
+| database | A box that stores the service's data and answers the server's queries. A slow or stopped database makes the whole service slow or stopped. | DB (fine in conversation) |
+| CPU | A box's processor, counted in vCPUs. "CPU" on a gauge or in an alert rule is its CPU utilisation: the share of its vCPUs in use. | processor (fine in conversation) |
+| memory / RAM | A box's working memory, which holds the requests in flight; part of its size. Its utilisation shows as MEM on the map; a box that runs out restarts by itself (OOM). | |
+| disk | A box's storage, part of its size. v0.2 shows its capacity, not its use. | |
+| restart | The action that turns a box off and on again: it serves nothing while it boots, the requests in flight are lost, and it comes back with an empty backlog. It clears a crashed or stuck box, not the cause. | reboot (fine in conversation) |
 | line **(game)** | A connection on the map, between a customer segment and a box or between two boxes; requests flow along it. In the scenario file, the `lines` block. | link, pipe |
 | instance | One running copy of a server. "Two instances" means two copies doing the same job. | |
 | size | A box's hardware: vCPUs, memory, disk, and its monthly price. | tier, flavour |
@@ -109,8 +120,11 @@ not in the game yet, named so that it is named once.
 | monitoring | Collecting metrics and raising alerts on known conditions. | |
 | observability **(later)** | Being able to understand what a system is doing from what it emits (metrics, logs, traces), including problems nobody anticipated. Wider than monitoring. | |
 | no data | A metric that stopped arriving, e.g. because its box crashed. | |
+| gap (in a metric) | A period with no data from a metric: drawn as a break in its chart, never as zero. | no-data spell, hole |
+| gauge | A readout of one metric's current value. On the map, each box has one per metric its sensors grant: its last value, and a whisker over the range since the previous frame. (A metrics system also calls a value that can go up and down a gauge, unlike a counter, which only goes up.) | meter, dial (one kind of gauge) |
+| last known | A figure kept from the last update received while the connection to the server is down: shown marked as such, because the game may have moved on. | stale (fine in conversation) |
 | not monitored **(game)** | Something no sensor lets the player see: shown as such, never as zero. In v0.2 every line is not monitored, so the dots moving along it are decoration. | unknown, N/M |
-| alert rule | A condition the player sets on a metric or a business figure, e.g. "database CPU above 80%", "no data from the app server", "fewer than 9 customers". | alarm, trigger, forewarning, watch, run condition |
+| alert rule | A condition the player sets on a metric or a business figure, e.g. "database CPU above 80%", "no data from the app server", "fewer than 9 customers". | alarm, trigger, forewarning, watch (as the rule's name; what a rule *watches* is fine), run condition |
 | alert | The state an alert rule produces. | alarm |
 | firing | An alert whose condition holds. Firing notifies the player and drops the speed to x1. | set, raised |
 | resolved | An alert whose condition no longer holds. It can fire again. | unset, cleared |
@@ -150,6 +164,8 @@ not in the game yet, named so that it is named once.
 |---|---|---|
 | customer | A paying account of the service. | client (in this project "client" means software calling the engine: the UI, the CLI) |
 | segment | A group of customers sharing a price, a usage pattern and expectations. | customer kind, profile |
+| local time (a segment's) | The time of day where a segment's customers are, from its UTC offset: what sets their busy hours. Game time stays in UTC. | |
+| subscription | A customer's monthly paid plan. Cancelling it is churn. | |
 | journey | What a segment's customer does: a path of steps through boxes. | |
 | Apdex | A standard score of how well requests are served: satisfied requests count fully, tolerating ones count half. | |
 | satisfaction **(game)** | A segment's remembered experience, 0 to 1: falls fast on bad service, recovers slowly. | happiness (fine on screen) |
@@ -161,14 +177,16 @@ not in the game yet, named so that it is named once.
 | customers won | Customers who joined during the game, by acquisition. Not the same as *customers not won*. | new customers (fine in conversation) |
 | marketing push **(later)** | A campaign, a conference, a forum post: a temporary surge of traffic that brings some customers. | ad event |
 | MRR | Monthly recurring revenue: what all customers pay per month. | |
+| subscription revenue | The ledger entry for what a segment's customers pay at a billing: the customers present on the 1st times the monthly price. | |
+| billing | The monthly settlement, on the 1st at 00:00 UTC: the customers' subscriptions are paid, the previous month's hosting is charged, the recurring expenses for the month starting are paid. Each is a ledger entry; a notice sums them. | |
 | monthly cost | What the service costs per month at its current setup: the hosting of every box plus the recurring expenses. | burn (burn rate is cash out per month, all costs included) |
 | ledger | The record of every money movement. | |
 | hosting | What the provider charges for the boxes: each box's size at its monthly price. | server costs |
+| hosting charge | The ledger entry for one box's hosting, billed on the 1st for the month before. | server bill |
 | unbilled hosting | Hosting used this month and not billed yet: it is billed on the 1st. | |
-| recurring expense | A fixed monthly cost other than hosting, e.g. a software subscription. | fixed cost (fine in conversation) |
+| recurring expense | A fixed monthly cost other than hosting (tools, rent, a salary), paid on the 1st for the month starting. | fixed cost (fine in conversation) |
 | cash | Money in the bank now. | |
 | overdraft | How far below zero cash may go before bankruptcy. | |
-| recurring expense | A fixed monthly cost that is not hosting (tools, rent, a salary), paid on the 1st for the month starting. | fixed cost (fine in conversation) |
 | cash flow | Money in minus money out over a period. The game is lost on cash flow, not on profit. | |
 | runway | How long the cash lasts at the current rate of spending, e.g. "10 months of runway at zero customers". | |
 | P&L | Profit and loss: revenue minus costs over a period, line by line. | |

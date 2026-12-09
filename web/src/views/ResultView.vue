@@ -283,7 +283,10 @@ const gamePath = computed(() => pathOf({ name: "game", game: props.game }));
           <thead>
             <tr>
               <td></td>
-              <th v-for="s in segments" :key="s.id" scope="col" class="num">{{ s.name }}</th>
+              <!-- Right-aligned over its figures: ui_common.css aligns td.num only. -->
+              <th v-for="s in segments" :key="s.id" scope="col" class="num">
+                {{ s.name }}
+              </th>
             </tr>
           </thead>
           <tbody>

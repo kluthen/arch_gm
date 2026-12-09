@@ -110,7 +110,7 @@ is missed whatever the stream itself resumes.
 ## Stream Drop
 
 - **Detected.** The stream is dropped when its response ends, when it
-  errors, or (proposed) when no message has arrived for 5 seconds of
+  errors, or when no message has arrived for 5 seconds of
   real time while the game's status is running (frames come about every
   100 ms then). A stream the server cut because this tab fell behind
   ends like any other.
