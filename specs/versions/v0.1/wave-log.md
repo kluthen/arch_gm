@@ -1137,3 +1137,36 @@ playtest server (D146); the launcher needs `.claude/agents/playtester.md`,
 `.claude/playtester.settings.json`, `.claude/skills/{playtest,player-cli}`.
 
 Open gates: G6. Branches left: `v0.2-prep` (the owner's other session).
+
+## Wave 8 — chunks 27, 28, 29
+
+Started 2026-12-09, continuing in the same driver session (its context
+still light). Branch `v0.1-w8`, worktree
+`/home/bastien/work/arch_gm-wt/v0.1-w8`, cut from `main` at 9abc642
+(wave 7 pushed). κ = 2; chunks 28 and 29 follow chunk 27 (in-wave chain
+on W8-a).
+
+**Preflight** (documentalist, eab4bd9): every chunk proceeds; chunk 29
+with a sign-off possibly pending (below).
+
+| Chunk | Verdict | Captures |
+|---|---|---|
+| 27 | proceed | W8-a: `specification_generated_references_layout` |
+| 28 | proceed | none |
+| 29 | proceed, sign-off pending | none |
+
+W8-a's calls for the owner's end review: the player reference leaves out
+components, objectives and ledger entry kinds (the spec's list); the
+player's advice is fixed generator text (MS §16.4 says it is drawn from
+the documentation, which has no advice field); default `--audience gm`.
+
+Chunk 29 gains two probe checks: (a) no repository skills or agents leak
+into the session (only the plugin); (b) the playtester can read its
+skill's `reference.md`, which the launcher copies outside the sandbox
+while the settings deny reads outside it. If (b) fails and the fix
+changes `rule_playtester_plays_blind`'s meaning, the owner signs off.
+
+Sent to spec-writer before any chunk: the preflight's Atoms, Files and
+Scope corrections for 27, 28, 29; §16.4's advice source; both probe
+checks and a fallback for (b); wave 7's two leftovers (an oversized save
+`too_large` path `save`; the schema's required action `target`).
