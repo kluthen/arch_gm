@@ -214,3 +214,117 @@ day; CI on the v0.1 release merge passed). Chunks 1–5.
   - The Node risk's review date, 2026-12-16.
   - Optional: SBOMs for the Debian images.
 - **For spec-writer:** G3 calls `sha256:0266f6c9…` "the linux/amd64 digest", but it is the multi-arch index's digest. The amd64 manifest is `sha256:978934d8…`.
+- **Wave sync (documentalist, 1515735 and bddb084).** Every chunk Revision is applied, with statuses unchanged.
+  - Tags were placed for `rule_playtest_records_its_cost` (in `tools/playtest`) and `rule_state_carries_scenario_text`. The latter has no test yet.
+  - Broken `tags:` lines in three wave-1 captures are repaired.
+  - Two additive architecture revisions are applied under the plan's approval, the driver's call, logged for G11:
+    - `specification_server_data_directory` gains the live-log reasons `lease_expired` and `alert_released`;
+    - `specification_package_dependencies` places `webui`.
+  - `atd lint` is clean, and `atd check --full` shows 266 atoms. The UI rules are still NO_IMPL.
+  - Open for the owner at G11:
+    - the wording of `rule_playtest_summary_from_saves` (`cost_usd` comes from the session's closing record);
+    - optionally, "billed size during a resize" in `rule_player_view_costs_block`;
+    - the DRAFT atoms to re-promote once v0.2 ships, among them the contract's `req_http_api`, `req_state_stream`, `req_player_view`, `req_alert_rules`, `rule_api_errors_have_stable_codes` and `rule_run_until_bound`.
+- **After the sync:** `make lint test` and `TestGolden` (`-count=1`) pass. `doc-ids compare main v0.2-w1` shows 0 collisions.
+
+### Wave 1 report (2026-12-09)
+
+**Chunks merged:**
+
+| Chunk | What it built | Merge |
+|---|---|---|
+| 1 | the web toolchain, build and dev container | 26c232c |
+| 2 | serving the UI | c410c15 |
+| 3 | the view and stream fields | fdda405 |
+| 4 | listings, journals and codes | 99c5c45 |
+| 5 | the join lease | 493b8a2 |
+| 18 | the playtest's cost | 88d31d0 |
+
+No chunk was moved.
+
+**Gates cleared:** G2, G3 (under D183/D184), G5, G6, G7's Node part, G8 and G12.
+
+**Gates still open:**
+
+| Gate | What remains | Who holds it |
+|---|---|---|
+| G7 | the Playwright browsers on the host, before chunk 8 | owner |
+| G9 | CI with the UI jobs, which runs on this push | owner/CI |
+| G10 | | owner |
+| G11 | the end review | owner |
+| G13 | Node 26.15.0, waiting for its Docker image | wave driver, with security-advisor |
+
+**Rulings of the wave:** spec D177–D181, D183 and D184; ux D79–D82.
+
+**Owner questions for G11:**
+- the wording of `rule_playtest_summary_from_saves`;
+- the Playwright browsers' watching default;
+- the Node risk's review date, 2026-12-16;
+- the wording of the costs block during a resize;
+- which atoms to re-promote at release.
+
+**Figures:**
+- M1: 32,663 bytes gzip.
+- M4: Chromium 27.9 ms and Firefox 142 ms (medians, armenelos).
+- Cost: 25 agents, about 990 tool calls, 102M tokens in and 658k out, max context 258k (chunk 3's owner, under the 300k mark), $47.65 at API prices, 2h33.
+- 59% of the cost fell outside chunks: preflight, captures, three plan revisions, the G12 and G6 design work, G3, G8 and the sync. A first wave carries those.
+
+#### v0.2 wave 1
+
+- Time: 2026-12-09 07:37 → 2026-12-09 10:10 (2h33)
+- Agents: 25 · tool calls: 988 · model turns: 957
+- Tokens in: 102.7M (fresh 2k, cache write 2.7M, cache read 99.9M) · out: 659k
+- Max context: 258k (coding-leader: v0.2 w1 chunk 3 view and stream fields)
+- Cost: $47.76 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+
+#### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| coding-leader | 7 | 369 | 45.1M | 270k | $18.83 | 39% | 258k |
+| documentalist | 3 | 157 | 15.9M | 103k | $7.24 | 15% | 171k |
+| driver (top level) | 1 | 77 | 15.2M | 68k | $6.99 | 15% | 248k |
+| spec-writer | 5 | 118 | 10.0M | 83k | $5.43 | 11% | 166k |
+| ux-writer | 2 | 85 | 7.3M | 46k | $3.37 | 7% | 131k |
+| security-advisor | 3 | 85 | 4.3M | 50k | $2.84 | 6% | 86k |
+| codebase-explorer | 1 | 49 | 3.0M | 18k | $1.51 | 3% | 115k |
+| ux-critic | 2 | 31 | 1.3M | 15k | $1.09 | 2% | 78k |
+| coding-executor | 1 | 17 | 581k | 7k | $0.45 | 1% | 41k |
+
+#### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 3 | 104 | 8.1M | 82k | $4.44 | 9% | 139k |
+| 2 | 1 | 38 | 3.2M | 29k | $1.67 | 3% | 111k |
+| 3 | 1 | 97 | 18.1M | 72k | $6.21 | 13% | 258k |
+| 4 | 1 | 72 | 9.2M | 50k | $3.75 | 8% | 208k |
+| 5 | 1 | 53 | 5.5M | 37k | $2.52 | 5% | 148k |
+| 18 | 1 | 24 | 1.7M | 14k | $0.97 | 2% | 90k |
+| outside chunks |  |  |  |  | $28.19 | 59% |  |
+
+#### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 25 | 3% |  | 23k |
+| doc-get | 24 | 2% |  | 75k |
+| plan | 79 | 8% | 24 | 239k |
+| spec | 65 | 7% | 2 | 215k |
+| design | 18 | 2% | 2 | 83k |
+| intent | 70 | 7% | 10 | 289k |
+| other docs | 106 | 11% | 8 | 356k |
+| source | 49 | 5% | 10 | 56k |
+| checks | 41 | 4% |  | 37k |
+| git | 90 | 9% |  | 327k |
+| shell other | 334 | 34% | 27 | 856k |
+| skills | 12 | 1% |  | 402 |
+| other files | 42 | 4% | 9 | 270k |
+| other tools | 33 | 3% |  | 11k |
+
+#### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| coding-leader | v0.2 w1 chunk 3 view and stream fields | 97 | 258k | $6.21 |
+| driver (top level) | driver session 467038b8 | 77 | 248k | $6.99 |
+| coding-leader | v0.2 w1 chunk 4 listings journals codes | 72 | 208k | $3.75 |
+| documentalist | v0.2 wave 1 documentalist sync | 71 | 171k | $3.34 |
+| spec-writer | v0.2 w1 plan revision after G5 | 62 | 166k | $3.27 |
