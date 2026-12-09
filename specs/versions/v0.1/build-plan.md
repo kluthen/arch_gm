@@ -179,7 +179,7 @@ master spec's [definition of done](master-spec.md#21-definition-of-done).
 | 6 | 20, 21, 22, 23 | wave 5 | merged (2026-12-09) |
 | 7 | 24, 25, 26 | wave 6 | merged (2026-12-09) |
 | 8 | 27, 28, 29 | wave 7 | merged (2026-12-09) |
-| 9 | 30, 31, 32 | wave 8, G5 (chunks 30, 31), G8 (chunk 32) | planned |
+| 9 | 30, 31, 32 | wave 8, G5 (chunks 30, 31), G8 (chunk 32) | merged (2026-12-09) |
 
 In-wave edges, each a chain of two whose interface a capture fixes in
 the wave preflight: wave 1, 1 → 2, 4, 5 (W1-a), and 2 → 4, found

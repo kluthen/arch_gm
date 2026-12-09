@@ -1443,3 +1443,61 @@ refused); the session lists the plugin's `playtester:playtest` and
 MCP servers: none (point 7 NONE, `mcp_servers` empty). The agent
 loads: `claude -p ... --agent playtester --max-turns 1` answers as the
 playtester and names its two skills ($0.12).
+
+**End-of-wave points** (spec-writer a184da8, 68adf57; plan v25): D167
+(the settings' allow rule `Edit(./**)`, no `Write`), D168 (the launcher
+records the session's cost in v0.2; M5's cost stays an estimate, said so
+in the release notes), D169 (an ended game is named with `--game`; the
+skills say it), D170 (Go 1.27.5: go1.27.5 fixes two reachable DoS CVEs,
+CVE-2026-97048 in `mime.ParseMediaType`, CVE-2026-97050 in
+`encoding/json`); the release gate corrected (item 21 counts only a
+`make whole-game` on the merged code, image step included); calls
+L117–L120. Fixes: 3a8a8c3 (D167, D169; the probe passed, $0.136),
+a02c370 (D170: `src/math` identical in go1.27.4 and go1.27.5; no golden
+moved; `make image-check` passes on the new pin).
+
+**G8 post-change** (security-advisor, 67614e7, 392d6de): the distroless
+runtime clean; `.tech` brought up to date for the image and Go 1.27.5;
+`cve-watch check .` 0 findings. Not blocking: the golang build image's
+Debian packages lag trixie-security (build-only); Docker Engine 29.10.0
+on armenelos (`sudo apt install docker-ce=5:29.10.1-1~debian.13~trixie`,
+the owner's); the VPS not yet in `.tech`.
+
+**Wave gate** (armenelos, AMD Ryzen 5 PRO 8640HS, 12 threads, go1.27.5,
+2026-12-09): `make lint test` green, 22 packages; `make generate` then
+`git diff --exit-code` clean; `make golden` unmoved on go1.27.5;
+`make image-check` passes on the fixture and `first-server`.
+
+**Sync** (documentalist, fa7171c): D166 in `rule_alert_condition_forms`
+(BUSINESS, DRAFT), `module_alert_engine`,
+`specification_alert_conditions`; `specification_game_image` (as built,
+go1.27.5) and `specification_scenario_folder` DRAFT → REVIEW;
+`specification_playtest_launch` (D167); a spec-link added in
+`tools/playtest/launch.go`; no drift. atd scans `.go` files only, so the
+Dockerfile's and scripts' tags are not counted (`specification_game_image`
+shows NO_IMPL).
+
+**Report.** Chunks 30, 31, 32 merged; none moved. The first scenario
+validated at the game master's first round ($1.18); the first playtest
+viable, game 1 won blind (11 min 31 s, ~$0.35 estimated); the image
+16.9 MB. Mid-wave: D166 (no data waits for the first minute) before the
+playtest; D167, D169, D170 before the gate.
+- Wave cost: 14 agents, 386 tool calls, 32.9M tokens in / 218k out,
+  $16.86 at API prices (the game master's and playtester's sessions
+  apart: $1.18 and ~$0.35, and the probes $0.14 each). Largest context
+  323k: the driver, carrying waves 7 to 9 in one session (above 300k);
+  the release gate goes to its own dispatch.
+- `doc-ids compare main v0.1-w9`: no collision. Merged into `main` and
+  pushed under the standing authority.
+
+For the owner (end review, G6): calls L113–L120, rulings D163–D170;
+D166's wording in `rule_alert_condition_forms`; the two proposed
+business wordings still unapplied (`rule_playtester_plays_blind`,
+`rule_player_only_mode`); whether agent, skill and script files should
+carry ATD links.
+
+**Next: the release gate** on `v0.1-rg` (the plan's "Release gate"):
+`make whole-game` on the merged code (image step included), MS §17.4's
+measurements, the release notes, the documentalist's release sync, G6.
+
+Open gates: G6. Branches left: `v0.2-prep` (the owner's other session).
