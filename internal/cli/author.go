@@ -208,14 +208,15 @@ func (a *authorGame) refusal(c command, e *env, asJSON bool, err error) int {
 			return status
 		}
 	} else if se.Result != nil {
-		a.writeResult(e.stdout, *se.Result)
+		writeResultIn(e.stdout, a.times, *se.Result)
 	}
 	return exitRejected
 }
 
-// writeResult prints a result in short text, its end in local times too.
-func (a *authorGame) writeResult(w io.Writer, r session.Result) {
-	r.End = a.times.at(r.End)
+// writeResultIn prints a result in short text, its end in local times
+// too.
+func writeResultIn(w io.Writer, z localTimes, r session.Result) {
+	r.End = z.at(r.End)
 	writeResult(w, r)
 }
 
@@ -261,9 +262,10 @@ func (a *authorGame) report(reason string, ticks int64, ns []httpapi.NoticeEntry
 		Status: st.Status, Notices: ns}
 }
 
-func (a *authorGame) writeNotices(w io.Writer, ns []httpapi.NoticeEntry) {
+// writeNotices prints notices in short text.
+func writeNotices(w io.Writer, z localTimes, ns []httpapi.NoticeEntry) {
 	for _, n := range ns {
-		fmt.Fprintf(w, "notice at tick %d, %s: %s %s: %s\n", n.Tick, a.times.at(n.Time), n.Severity, n.Kind, n.Text)
+		fmt.Fprintf(w, "notice at tick %d, %s: %s %s: %s\n", n.Tick, z.at(n.Time), n.Severity, n.Kind, n.Text)
 	}
 }
 
@@ -275,5 +277,5 @@ func (a *authorGame) writeReport(w io.Writer, r stepReport) {
 	} else {
 		fmt.Fprintf(w, "stopped (%s) after %d ticks at tick %d, %s: %s\n", r.Reason, r.Ticks, r.Tick, a.times.at(r.Time), r.Status)
 	}
-	a.writeNotices(w, r.Notices)
+	writeNotices(w, a.times, r.Notices)
 }

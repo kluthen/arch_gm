@@ -1043,3 +1043,8 @@ an action's `target` required while the server reads a missing one as ""
 the public address only, a note for v0.2's UI. The executor's edit to
 `internal/cli/cli_test.go`'s expected output (the new `api` schema) was
 refused by the auto-mode classifier; the chunk owner made it.
+
+Chunks 25 and 26 dispatched side by side (κ = 2). Chunk 26's smoke run
+drives a game through `archgm game` (chunk 25), so its owner builds 26a
+first and merges `v0.1-w7` once chunk 25 has merged before the smoke
+run; if chunk 25 is still out, it stops at a WIP commit.

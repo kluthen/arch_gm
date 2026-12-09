@@ -403,6 +403,24 @@ func TestAuthorRunOnObservables(t *testing.T) {
 		t.Fatalf("cash<100.00: tick %d: %q", tick(path), out)
 	}
 
+	// Every money condition is judged after the billing tick too (spec
+	// D137): unbilled, which the billing empties, stops right after it; a
+	// customer threshold, already true, still waits for the minute's end.
+	path = newGame(t, lean)
+	author(t, 0, "advance", path, "1d") // to tick 86400, the billing tick's start, hosting unbilled
+	atBilling := readBytes(t, path)
+	out = author(t, 0, "run", path, "--until", "unbilled<0.01", "--json")
+	if tick(path) != 86401 || !strings.Contains(out, `"reason": "unbilled<0.01"`) {
+		t.Fatalf("unbilled<0.01: tick %d: %q", tick(path), out)
+	}
+	if err := os.WriteFile(path, atBilling, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	author(t, 0, "run", path, "--until", "customers<100000")
+	if tick(path) != 86460 {
+		t.Fatalf("customers<100000 over the billing tick: tick %d, want 86460", tick(path))
+	}
+
 	// app.cpu>80 and app.cpu=nodata, at the minute's end they first hold.
 	path = newGame(t, saturation)
 	want = firstMinuteEnd(t, saturation, 0, view.Player, "app.cpu", func(f float64, data bool) bool { return data && f > 80 })

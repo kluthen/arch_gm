@@ -4,6 +4,7 @@ package cli
 
 import (
 	"fmt"
+	"io"
 
 	"github.com/kluthen/arch_gm/internal/httpapi"
 )
@@ -29,10 +30,15 @@ func runAuthorLedger(c command, args []string, e *env) int {
 		if *asJSON {
 			return printJSON(c, e, d)
 		}
-		for _, en := range d.Ledger {
-			fmt.Fprintf(e.stdout, "tick %d, %s: %s %s: %s, balance %s (%s)\n",
-				en.Tick, a.times.at(en.Time), en.Kind, en.Subject, en.Amount, en.BalanceAfter, en.Description)
-		}
+		writeLedger(e.stdout, a.times, d.Ledger)
 		return exitOK
 	})
+}
+
+// writeLedger prints cash entries in short text.
+func writeLedger(w io.Writer, z localTimes, entries []httpapi.LedgerEntry) {
+	for _, en := range entries {
+		fmt.Fprintf(w, "tick %d, %s: %s %s: %s, balance %s (%s)\n",
+			en.Tick, z.at(en.Time), en.Kind, en.Subject, en.Amount, en.BalanceAfter, en.Description)
+	}
 }

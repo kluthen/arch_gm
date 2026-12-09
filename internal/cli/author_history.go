@@ -4,6 +4,7 @@ package cli
 
 import (
 	"fmt"
+	"io"
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/httpapi"
@@ -57,13 +58,19 @@ func runAuthorHistory(c command, args []string, e *env) int {
 		if *asJSON {
 			return printJSON(c, e, r)
 		}
-		for _, s := range r.Samples {
-			if s.Value == nil {
-				fmt.Fprintf(e.stdout, "%s nodata\n", a.times.at(s.Time))
-			} else {
-				fmt.Fprintf(e.stdout, "%s %v\n", a.times.at(s.Time), s.Value)
-			}
-		}
+		writeHistory(e.stdout, a.times, r)
 		return exitOK
 	})
+}
+
+// writeHistory prints an observable's minute samples, one a line: the
+// minute's start, then the value at the minute's end (MS §14.5).
+func writeHistory(w io.Writer, z localTimes, h httpapi.History) {
+	for _, s := range h.Samples {
+		if s.Value == nil {
+			fmt.Fprintf(w, "%s nodata\n", z.at(s.Time))
+		} else {
+			fmt.Fprintf(w, "%s %v\n", z.at(s.Time), s.Value)
+		}
+	}
 }

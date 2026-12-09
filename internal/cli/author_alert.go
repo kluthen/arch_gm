@@ -3,8 +3,6 @@ package cli
 // @spec-link [[api_author_commands]]
 
 import (
-	"fmt"
-
 	"github.com/kluthen/arch_gm/internal/httpapi"
 	"github.com/kluthen/arch_gm/internal/view"
 )
@@ -38,9 +36,7 @@ func runAuthorAlert(c command, args []string, e *env) int {
 			if *asJSON {
 				return printJSON(c, e, d)
 			}
-			for _, r := range d.Alerts {
-				fmt.Fprintf(e.stdout, "alert %s: %s, %s\n", r.Rule, r.Condition, r.State)
-			}
+			writeAlerts(e.stdout, d.Alerts)
 			return exitOK
 		case "set":
 			n, err = a.s.AlertSet(pos[2], pos[3])
