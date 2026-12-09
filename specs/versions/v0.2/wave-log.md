@@ -895,3 +895,13 @@ Under the owner's delegation (owner away).
 - **Chunk 17 dispatched**, and beside it the **D101 follow-up**
   (coding-executor: the shared Try-again rule in `gameScreen.ts`, the
   store's `reread` with no connection, the hints, and chunk 15's two gaps).
+- **D101 follow-up merged** (coding-leader, 26fe2e2, 96a8932, 580dee5,
+  merge 204da5e): `tryAgainWait` in `gameScreen.ts` is the one rule
+  (Connecting… / Reconnecting…, else enabled); the store's `reread` reads
+  with no connection in Game left and Ended; every part's hint is a
+  visible `.field-hint`; "Not sent: the connection dropped. Try again." on
+  a lost Acknowledge in the strip and the held explanation (`lostAck.ts`);
+  no attention for "+n more firing" rows; `.vitest/` ignored. 384 web
+  tests; six specs, 27 on Chromium. Left: the resize dialog's Acknowledge
+  shows the generic unreachable words on a lost request (to the gate);
+  the atom's "code lags" caveat (to the sync).
