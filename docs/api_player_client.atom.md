@@ -1,6 +1,6 @@
 ---
 id: api_player_client
-status: REVIEW
+status: STABLE
 parents:
   - [[req_player_cli]]
   - [[rule_player_only_mode]]

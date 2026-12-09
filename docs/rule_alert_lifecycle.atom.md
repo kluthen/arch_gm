@@ -1,6 +1,6 @@
 ---
 id: rule_alert_lifecycle
-status: DRAFT
+status: STABLE
 parents:
   - [[req_alert_rules]]
 version: 0.1

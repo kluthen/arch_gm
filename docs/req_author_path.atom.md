@@ -1,6 +1,6 @@
 ---
 id: req_author_path
-status: DRAFT
+status: STABLE
 priority: 1
 human_name: The author path: stepping a save file
 parents:

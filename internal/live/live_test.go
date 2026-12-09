@@ -489,6 +489,41 @@ func TestFiringAlertDropsTheSpeed(t *testing.T) {
 	}
 }
 
+// A customers_lost notice, the game's own message, never changes the speed:
+// with no alert rule the game runs on at x10,000 through the minutes
+// customers leave in.
+//
+// @test-link [[rule_notices_are_not_alerts]]
+// @test-link [[module_live_driver]]
+func TestNoticeNeverChangesTheSpeed(t *testing.T) {
+	st := newSetup(t, "", "initial_customers: 10", "initial_customers: 10000",
+		"churn:         {model: linear_hazard}", "churn:         {model: linear_hazard, base_per_month: 0.5}", noEvents)
+	g := st.create(t)
+	rec := &recorder{clk: st.clk}
+	ok(t, g.Observe(rec))
+	ok(t, g.Join())
+	ok(t, g.SetSpeed(speed(t, "10000")))
+	st.clk.Advance(time.Second)
+	st.clk.Advance(time.Second)
+	var lost int
+	ok(t, g.Read(func(s *session.Session) {
+		for _, n := range s.Notices(0) {
+			if n.Kind == sim.NoticeCustomersLost {
+				lost++
+			}
+		}
+	}))
+	if lost == 0 {
+		t.Fatal("no customers_lost notice raised")
+	}
+	if in := info(t, g); in.Target != "10000" || in.Tick != 20000 {
+		t.Fatalf("after %d customers_lost notices: %+v", lost, in)
+	}
+	if got := rec.reasons(); !slices.Equal(got, []Reason{ReasonJoin, ReasonPlayer}) {
+		t.Fatalf("the changes: %v", got)
+	}
+}
+
 // A batch never passes 10 ms of real time: on a machine too slow for its
 // speed the game runs slower, its achieved speed shows it, and the ticks
 // it could not run are dropped, never caught up.
@@ -718,6 +753,7 @@ func TestWaitReasons(t *testing.T) {
 // @test-link [[rule_requests_applied_between_batches]]
 // @test-link [[module_live_driver]]
 // @test-link [[req_live_play]]
+// @test-link [[rule_speed_never_changes_the_game]]
 func TestLiveSaveReplaysIdentically(t *testing.T) {
 	st := newSetup(t, "", `end:   "2027-01-07T00:00:00Z"`, `end:   "2027-01-05T00:00:00Z"`, noEvents)
 	g := st.create(t)

@@ -1,6 +1,6 @@
 ---
 id: rule_playtest_never_in_ci
-status: DRAFT
+status: STABLE
 human_name: Playtests never run in CI
 tags: [v0.1, playtest, quality]
 parents:

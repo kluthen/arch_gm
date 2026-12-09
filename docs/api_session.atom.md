@@ -1,6 +1,6 @@
 ---
 id: api_session
-status: REVIEW
+status: STABLE
 layer: ARCHITECTURE
 human_name: session: the game's operations and submission checks
 parents:

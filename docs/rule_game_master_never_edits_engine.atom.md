@@ -1,6 +1,6 @@
 ---
 id: rule_game_master_never_edits_engine
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.1
 human_name: The game master never edits engine code

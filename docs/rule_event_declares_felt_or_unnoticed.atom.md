@@ -1,6 +1,6 @@
 ---
 id: rule_event_declares_felt_or_unnoticed
-status: DRAFT
+status: STABLE
 dependents:
   - [[module_validate]]
 type: RULE

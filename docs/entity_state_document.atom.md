@@ -1,6 +1,6 @@
 ---
 id: entity_state_document
-status: REVIEW
+status: STABLE
 type: ENTITY
 layer: ARCHITECTURE
 human_name: The state document of a view

@@ -1,6 +1,6 @@
 ---
 id: user_story_game_master_writes_a_scenario
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.1
 priority: 1

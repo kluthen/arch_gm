@@ -1,6 +1,6 @@
 ---
 id: api_replay_command
-status: REVIEW
+status: STABLE
 tags: [v0.1, architecture, cli, replay]
 type: API
 layer: ARCHITECTURE

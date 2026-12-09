@@ -1,6 +1,6 @@
 ---
 id: rule_stepping_runs_past_alerts
-status: DRAFT
+status: STABLE
 human_name: Stepping runs past a firing alert
 tags: [v0.1, api, author, alerting]
 parents:

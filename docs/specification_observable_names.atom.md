@@ -1,6 +1,6 @@
 ---
 id: specification_observable_names
-status: REVIEW
+status: STABLE
 human_name: Observable names, units and grants
 tags: [v0.1, architecture, visibility, alerting]
 dependents: []

@@ -1,6 +1,6 @@
 ---
 id: req_flow_model
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.1
 priority: 1

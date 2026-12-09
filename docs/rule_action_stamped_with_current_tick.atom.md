@@ -1,6 +1,6 @@
 ---
 id: rule_action_stamped_with_current_tick
-status: DRAFT
+status: STABLE
 version: 0.1
 human_name: An action is stamped with the tick it applies at
 parents:

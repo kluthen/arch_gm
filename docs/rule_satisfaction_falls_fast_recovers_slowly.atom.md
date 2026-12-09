@@ -1,6 +1,6 @@
 ---
 id: rule_satisfaction_falls_fast_recovers_slowly
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.1
 human_name: Satisfaction falls fast and recovers slowly

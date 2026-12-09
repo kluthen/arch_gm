@@ -1,6 +1,6 @@
 ---
 id: rule_scenario_yaml_strict_subset
-status: DRAFT
+status: STABLE
 type: RULE
 priority: 2
 tags: [v0.1, scenario-format, loader]

@@ -1,6 +1,6 @@
 ---
 id: rule_daily_state_checkpoints
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 priority: 2
 human_name: Daily state checkpoints

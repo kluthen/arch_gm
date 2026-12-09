@@ -1,6 +1,6 @@
 ---
 id: req_engine_api
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 priority: 1
 human_name: One engine API for every client

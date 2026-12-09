@@ -1,6 +1,6 @@
 ---
 id: specification_package_dependencies
-status: DRAFT
+status: STABLE
 version: 0.1
 priority: 2
 human_name: The packages' dependency direction

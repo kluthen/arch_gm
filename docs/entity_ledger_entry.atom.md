@@ -1,6 +1,6 @@
 ---
 id: entity_ledger_entry
-status: REVIEW
+status: STABLE
 dependents: []
 type: ENTITY
 layer: ARCHITECTURE

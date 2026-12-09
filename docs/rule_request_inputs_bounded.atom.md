@@ -1,6 +1,6 @@
 ---
 id: rule_request_inputs_bounded
-status: DRAFT
+status: STABLE
 priority: 2
 human_name: Every input is bounded before it is read
 type: RULE

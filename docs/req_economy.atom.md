@@ -1,6 +1,6 @@
 ---
 id: req_economy
-status: DRAFT
+status: STABLE
 tags: [v0.1, economy]
 dependents:
   - [[module_ledger]]

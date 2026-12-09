@@ -1,6 +1,6 @@
 ---
 id: api_strict_yaml_reader
-status: REVIEW
+status: STABLE
 layer: ARCHITECTURE
 version: 0.1
 priority: 2

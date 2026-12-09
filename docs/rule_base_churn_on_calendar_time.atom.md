@@ -1,6 +1,6 @@
 ---
 id: rule_base_churn_on_calendar_time
-status: DRAFT
+status: STABLE
 parents:
   - [[req_customer_model]]
 dependents: []

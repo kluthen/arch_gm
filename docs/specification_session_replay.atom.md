@@ -1,6 +1,6 @@
 ---
 id: specification_session_replay
-status: REVIEW
+status: STABLE
 type: SPECIFICATION
 layer: ARCHITECTURE
 version: 0.1

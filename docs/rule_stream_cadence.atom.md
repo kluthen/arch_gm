@@ -1,6 +1,6 @@
 ---
 id: rule_stream_cadence
-status: DRAFT
+status: STABLE
 tags: [v0.1, api, stream, determinism]
 parents:
   - [[req_state_stream]]

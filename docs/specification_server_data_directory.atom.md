@@ -1,6 +1,6 @@
 ---
 id: specification_server_data_directory
-status: REVIEW
+status: STABLE
 priority: 2
 tags: [v0.1, architecture, live, save]
 type: SPECIFICATION

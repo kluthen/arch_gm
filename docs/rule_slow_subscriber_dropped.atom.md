@@ -1,6 +1,6 @@
 ---
 id: rule_slow_subscriber_dropped
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 priority: 2
 human_name: A slow subscriber never slows the game

@@ -1,6 +1,7 @@
 # v0.1 — Build plan
 
-Status: v25 (2026-12-09): wave 9's end-of-wave fix on the wave branch
+Status: v26 (2026-12-09): G6 cleared, the owner's end review (spec
+D171–D174). v25 (2026-12-09): wave 9's end-of-wave fix on the wave branch
 before its gate (the settings' one `Edit(./**)` write rule, the probe
 again; the playtester's skills on `--game` after a game's end; Go
 1.27.5, G8's golang pin moved); the
@@ -145,7 +146,7 @@ master spec's [definition of done](master-spec.md#21-definition-of-done).
 | G3 | **Dependency post-change check** after wave 1, which creates `go.mod` and adds the one outside module (skill `dependency-check`, post-change): the resolved `go.mod`/`go.sum` against MS §5.3 and §5.5 (`toolchain go1.27.4`, `go.yaml.in/yaml/v4` v4.0.0); `.tech` brought up to date (the lockfile exists, the Go platform's source line). A module added by any later chunk gets its own preflight and post-change check (skill `dependency-gating-protocol`). | security-advisor | wave 1's merge into `main` | done (2026-12-08, 1439ae4: go.mod/go.sum match MS §5.3, §5.5 and sum.golang.org; no advisory on yaml/v4 v4.0.0, go1.27.4 or the two CI actions; `.tech` updated) |
 | G4 | **CI runs on GitHub.** The owner pushes `main` once wave 1 has merged; `ci.yml` runs green (`lint`, `test`, `generated`, `devcontainer`). Each later wave's run is noted in the wave log after the owner's push. | owner | the release gate (items 5, 6 say "in CI") | done (2026-12-08: main pushed at 1559072, CI run 48136103275 green: lint, test, generated, devcontainer; each later wave is pushed after its merge) |
 | G5 | **The LLM acceptance runs.** The game master's run (chunk 30) and the playtest (chunk 31) cost time and money (MS §16.3): they start on the owner's go-ahead, given when wave 9 starts. | owner | chunks 30, 31 | done (2026-12-08, the owner: go-ahead, run with the local Claude) |
-| G6 | **The owner's end review of the delegated calls** (review.md §7 and §8). A call the owner changes becomes a ruling (`decisions.md`) and a plan revision; nothing waits on it before the release gate. | owner | the release gate | open |
+| G6 | **The owner's end review of the delegated calls** (review.md §7 and §8). A call the owner changes becomes a ruling (`decisions.md`) and a plan revision; nothing waits on it before the release gate. | owner | the release gate | done (2026-12-09, the owner: every call and ruling accepted as built, spec D171; D172–D174) |
 
 **G8's pins** (linux/amd64 manifest digests, 2026-12-08; golang moved
 2026-12-09 to 1.27.5, spec D170; the tag stays before the `@` so
@@ -2791,5 +2792,5 @@ On `v0.1-rg`, cut from `main` once wave 9 has merged:
   an estimate from Claude Code's session record, its method stated,
   spec D168), the game master's run (chunk 30, its `total_cost_usd`),
   the known limits of MS §22;
-- G6 cleared;
+- G6 cleared: done (2026-12-09, spec D171);
 - the documentalist's sync over the whole release.

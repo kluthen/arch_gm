@@ -1,6 +1,6 @@
 ---
 id: req_blocking_wait
-status: DRAFT
+status: STABLE
 dependents:
   - [[module_live_driver]]
 human_name: The blocking wait

@@ -1,6 +1,6 @@
 ---
 id: rule_whole_customers_through_accumulators
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 priority: 2
 human_name: Whole customers through accumulators

@@ -1,6 +1,6 @@
 ---
 id: req_box_states
-status: DRAFT
+status: STABLE
 version: 0.1
 human_name: Box states
 parents:

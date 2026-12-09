@@ -1,6 +1,6 @@
 ---
 id: specification_golden_layout
-status: REVIEW
+status: STABLE
 type: SPECIFICATION
 layer: ARCHITECTURE
 priority: 2

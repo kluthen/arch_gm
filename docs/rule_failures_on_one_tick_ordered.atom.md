@@ -1,6 +1,6 @@
 ---
 id: rule_failures_on_one_tick_ordered
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.1
 priority: 2

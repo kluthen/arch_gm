@@ -1,6 +1,6 @@
 ---
 id: module_internal_packages
-status: DRAFT
+status: STABLE
 version: 0.1
 human_name: The Go module and its internal packages
 parents:

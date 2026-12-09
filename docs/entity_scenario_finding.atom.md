@@ -1,6 +1,6 @@
 ---
 id: entity_scenario_finding
-status: REVIEW
+status: STABLE
 type: ENTITY
 tags: [v0.1, architecture, scenario-format, validator]
 parents:

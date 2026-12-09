@@ -1,6 +1,6 @@
 ---
 id: api_author_commands
-status: DRAFT
+status: STABLE
 version: 0.1
 priority: 2
 human_name: The author commands

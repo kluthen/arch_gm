@@ -1,6 +1,6 @@
 ---
 id: req_customer_model
-status: DRAFT
+status: STABLE
 type: REQUIREMENT
 layer: BUSINESS
 version: 0.1

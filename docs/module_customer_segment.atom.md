@@ -1,6 +1,6 @@
 ---
 id: module_customer_segment
-status: REVIEW
+status: STABLE
 type: MODULE
 version: 0.1
 priority: 2

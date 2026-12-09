@@ -1,6 +1,6 @@
 ---
 id: rule_segment_traits_are_models
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.1
 human_name: A segment is a kind plus one model per trait

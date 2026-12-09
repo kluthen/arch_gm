@@ -1,6 +1,6 @@
 ---
 id: api_flow_step
-status: REVIEW
+status: STABLE
 type: API
 layer: ARCHITECTURE
 human_name: The flow step

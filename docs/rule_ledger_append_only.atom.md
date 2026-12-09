@@ -1,6 +1,6 @@
 ---
 id: rule_ledger_append_only
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 human_name: The ledger is an append-only journal
 tags: [v0.1, economy, ledger]

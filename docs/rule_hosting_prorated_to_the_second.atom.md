@@ -1,6 +1,6 @@
 ---
 id: rule_hosting_prorated_to_the_second
-status: DRAFT
+status: STABLE
 type: RULE
 priority: 2
 parents:

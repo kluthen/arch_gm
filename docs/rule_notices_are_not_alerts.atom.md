@@ -1,6 +1,6 @@
 ---
 id: rule_notices_are_not_alerts
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 human_name: Notices are not alerts

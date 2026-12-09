@@ -1,6 +1,6 @@
 ---
 id: req_player_cli
-status: DRAFT
+status: STABLE
 type: REQUIREMENT
 priority: 1
 human_name: The player commands

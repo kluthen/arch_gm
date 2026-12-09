@@ -1,6 +1,6 @@
 ---
 id: specification_generated_references_layout
-status: REVIEW
+status: STABLE
 human_name: The generated references: layout
 tags: [v0.1, architecture, authoring, references]
 parents:

@@ -1,6 +1,6 @@
 ---
 id: specification_playtest_launch
-status: REVIEW
+status: STABLE
 human_name: The playtest launch: layout
 parents:
   - [[req_playtest_launcher]]

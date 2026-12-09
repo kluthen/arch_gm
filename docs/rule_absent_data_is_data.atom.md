@@ -1,6 +1,6 @@
 ---
 id: rule_absent_data_is_data
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.1
 priority: 2

@@ -1,6 +1,6 @@
 ---
 id: rule_real_utc_calendar
-status: DRAFT
+status: STABLE
 version: 0.1
 human_name: Real UTC calendar, bounded span
 dependents:
