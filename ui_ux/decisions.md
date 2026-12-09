@@ -729,3 +729,85 @@ is listed for the owner's end review in
   [screens/box-details/handoff.md](screens/box-details/handoff.md#history-chart),
   [screens/home/handoff.md](screens/home/handoff.md#states),
   [screens/briefing/handoff.md](screens/briefing/handoff.md#states).
+
+- **D92 (2026-12-09): a kept games message stays while nothing clears
+  it** (wave 3 design pass; wave 2 follow-up). Delegated call (owner
+  unavailable), for the owner's end review (G11). With no game, nothing
+  may clear a deletion or game-gone message (Retry now does not count),
+  so it stays until home is left. Rejected: a dismiss control (the section's
+  only control, for a true line) and a time-out (a slow reader loses
+  it). Root and `versions/v0.2/`. Now in:
+  [screens/home/handoff.md](screens/home/handoff.md#games) (Nothing
+  left to act on).
+
+- **D93 (2026-12-09): a kept message and Refresh failed share one
+  line** (wave 3 design pass; wave 2 follow-up). Delegated call (owner
+  unavailable), for G11. Kept message first, then Refresh failed's
+  sentence; each clears by its own rule. With no game, a failed refresh
+  shows the section, heading and sentence only; a row error's hidden
+  words clear with their row; an unreachable row error goes on
+  reconnection (follow-up fixes to chunk 10). Atomic re-reading
+  accepted. Root and `versions/v0.2/`. Now in:
+  [screens/home/handoff.md](screens/home/handoff.md#games),
+  [screens/home/handoff.md](screens/home/handoff.md#layout-tree).
+
+- **D94 (2026-12-09): the top bar grows at wide to hold the clock**
+  (wave 3 design pass; chunk 11 finding). Delegated call (owner
+  unavailable), for G11. The clock overflowed at wide: `--topbar-h` is
+  60 px there (72 px in Projection). The "+n" becomes `.clock-more`,
+  text-high with a `--hit-min` hit area, so its line stays text-high.
+  Rejected: main line at `--text-lg` at wide (undoes D28's larger
+  clock); tighter leading (still over in Projection). Root and
+  `versions/v0.2/`. Now in: [ui_common.css](ui_common.css) (1.12, 1.13, 4.18),
+  [screens/game/handoff.md](screens/game/handoff.md#top-bar),
+  [screens/game/handoff.md](screens/game/handoff.md#responsive-behavior).
+
+- **D95 (2026-12-09): a firing alert re-reads the state** (wave 3
+  design pass; chunk 11 finding). Delegated call (owner unavailable),
+  for G11. Records what v0.2 ships: an alert firing at x1 sends no
+  `speed` message, so the state supplies the holding rules. Root and
+  `versions/v0.2/`. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#stream-to-screen).
+
+- **D97 (2026-12-09): a map node's words sit beside its button, not
+  in it** (wave 3; chunk 12 finding). Delegated call (owner
+  unavailable), for G11. Records what v0.2 ships: with the words inside
+  `g.map-box-hit`, axe failed WCAG 2.5.3 (Label in Name), the visible
+  "SERVER App server vm-1 …" not being the name. The button holds the
+  shapes; the words are an `aria-hidden`, `pointer-events="none"`
+  sibling (a box's in a `g[data-box]`). Also records the specimen's
+  values chunk 12 filled: arrow, grid dot spacing, map key padding and
+  toggle gap. Root and `versions/v0.2/`. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#map).
+
+- **D98 (2026-12-09): a refusal whose control left stays under the
+  actions' head** (wave 3; chunk 13 finding). Delegated call (owner
+  unavailable), for G11. The re-read listing can drop the refused
+  action, taking the control the words sat under. They show as a
+  `.field-error` under the head (`data-refusal`), as chunk 13 built;
+  focus, if it was on the control that left, moves to them, so it is
+  never dropped to the page. Rejected: the Actions head (says nothing).
+  Root and `versions/v0.2/`. Now in:
+  [screens/box-details/handoff.md](screens/box-details/handoff.md#components-and-content),
+  [flows/act-on-a-box/handoff.md](flows/act-on-a-box/handoff.md#refusals).
+
+- **D99 (2026-12-09): a segment opened from the map takes focus on a
+  click, not on the map's keys** (wave 3 gate; chunks 12 and 14
+  disagreed). Delegated call (owner unavailable), for G11. A `click`
+  event moves focus to the segment's `h3`; Enter or Space through the
+  map's keys leaves it on the map, so a keyboard player keeps moving
+  across the map. Rejected: the `h3` in every case (pulls the keyboard
+  player off the map). Cost, for G11: tabbing into the panel after
+  Enter starts at its top, not at the segment. Root and
+  `versions/v0.2/`. Now in:
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#opening-at-a-segment),
+  [screens/game/handoff.md](screens/game/handoff.md#focus-and-keyboard).
+
+- **D100 (2026-12-09): a chart's head is its figure's figcaption**
+  (wave 3 gate; invalid markup, commit 3ab1c58). Delegated call (owner
+  unavailable), for G11. Records what v0.2 ships: a `figcaption` inside
+  `div.chart-head` is invalid (it must be a child of its `figure`), so
+  `.chart-head` is the `figcaption`, the caption a `span` beside the
+  range switch, and the figure is labelled by that `span`, its name the
+  caption alone. Look unchanged. Root and `versions/v0.2/`. Now in:
+  [screens/box-details/handoff.md](screens/box-details/handoff.md#history-chart).

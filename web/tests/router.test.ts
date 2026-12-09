@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App.vue";
 import Banner from "../src/components/Banner.vue";
 import { applyDisplay, display, displayKey, setDisplay, storedDisplay } from "../src/display";
-import { matchPath, navigate, pathOf, shell, showWrongAddress } from "../src/router";
+import { matchPath, navigate, pathOf, setLeaveGuard, shell, showWrongAddress } from "../src/router";
 
 describe("matchPath", () => {
   it.each([
@@ -108,6 +108,33 @@ describe("the app", () => {
     );
     expect(wrapper.find("a").exists()).toBe(false);
     wrapper.unmount();
+  });
+});
+
+describe("the leave guard", () => {
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("runs once before a move, which waits for it", async () => {
+    window.history.replaceState(null, "", "/games/g1");
+    let done: () => void = () => {};
+    const guard = vi.fn(() => new Promise<void>((r) => (done = r)));
+    setLeaveGuard(guard);
+    navigate("/");
+    expect(guard).toHaveBeenCalledTimes(1);
+    expect(window.location.pathname).toBe("/games/g1");
+    done();
+    await flushPromises();
+    expect(window.location.pathname).toBe("/");
+    navigate("/scenarios/s");
+    expect(guard).toHaveBeenCalledTimes(1);
+    expect(window.location.pathname).toBe("/scenarios/s");
+  });
+
+  it("does not run once removed", () => {
+    const guard = vi.fn(async () => {});
+    setLeaveGuard(guard)();
+    navigate("/");
+    expect(guard).not.toHaveBeenCalled();
   });
 });
 

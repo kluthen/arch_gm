@@ -562,11 +562,11 @@ const plotState = computed(() => {
 </script>
 
 <template>
-  <figure class="stack">
-    <div class="chart-head">
-      <figcaption :id="ids.caption">
+  <figure class="stack" :aria-labelledby="ids.caption">
+    <figcaption class="chart-head">
+      <span :id="ids.caption" data-part="caption">
         <slot name="caption">{{ caption }}</slot>
-      </figcaption>
+      </span>
       <div
         ref="toolbar"
         class="seg-control view-switch"
@@ -589,7 +589,7 @@ const plotState = computed(() => {
           {{ messages.chart.ranges[r] }}
         </button>
       </div>
-    </div>
+    </figcaption>
 
     <p v-if="readout !== ''" class="data ink-2" data-part="readout">{{ readout }}</p>
 

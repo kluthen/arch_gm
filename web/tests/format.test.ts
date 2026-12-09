@@ -6,7 +6,9 @@ import {
   amount,
   count,
   decimalPosition,
+  fieldValues,
   gameDate,
+  gameMinute,
   gameInstant,
   localTime,
   memory,
@@ -33,6 +35,8 @@ describe("the formats", () => {
     expect(localTime("2027-01-12T14:20:05Z", "+01:00")).toBe("15:20");
     expect(localTime("2027-01-12T01:20:05Z", "-05:30")).toBe("19:50");
     expect(utcOffset("+01:00")).toBe("(UTC+01:00)");
+    expect(gameMinute("2027-02-15T00:00:00Z")).toBe("Mon 2027-02-15 · 00:00 UTC");
+    expect(fieldValues("2027-01-12T15:00:00Z")).toEqual({ date: "2027-01-12", time: "15:00" });
   });
 
   it("write speeds", () => {

@@ -21,3 +21,26 @@ export function tokenPx(name: string): number {
   const amount = Number.parseFloat(token(name));
   return Number.isNaN(amount) ? 0 : amount;
 }
+
+/** A unitless token ("1.15", "40"); 0 when unset. */
+export function tokenNumber(name: string): number {
+  const amount = Number.parseFloat(token(name));
+  return Number.isNaN(amount) ? 0 : amount;
+}
+
+/**
+ * A length token in pixels, resolved by the browser: one written as a
+ * calc() of other tokens (--map-head-h) included. Falls back to its
+ * plain value where nothing is laid out.
+ */
+export function tokenLength(name: string): number {
+  const probe = document.createElement("div");
+  probe.style.position = "absolute";
+  probe.style.visibility = "hidden";
+  probe.style.width = "0";
+  probe.style.height = `var(${name})`;
+  document.body.appendChild(probe);
+  const h = probe.getBoundingClientRect().height;
+  probe.remove();
+  return h > 0 ? h : tokenPx(name);
+}

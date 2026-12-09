@@ -1,6 +1,15 @@
 # v0.2 — Build plan
 
-Status: v11 (2026-12-09): found building chunk 10: the drawers' E2E check
+Status: v14 (2026-12-09): the wave driver merges each wave into `main`
+once its gate passes and removes the merged worktrees and branches
+(spec D186), in Workflow deltas. v13 (2026-12-09): found building chunk 12: a fifth UI test
+scenario, `ui-crash` (the app server crashing at 00:02 with manual
+recovery), written into chunk 12's Files and chunk 8's test scenarios;
+the harness lists five. v12 (2026-12-09): wave 3's preflight written in (c2e6d09): W3-a
+recorded as `ui_game_screen_regions` and
+`specification_game_screen_modes`; chunks 11–14's atoms completed;
+chunk 11 names its rail-tab stubs and folds the design's other cases
+into the four modes. v11 (2026-12-09): found building chunk 10: the drawers' E2E check
 (glossary drawer, in-game briefing drawer) moves to chunk 11, whose top
 bar has their only opener, chunk 10's E2E keeping the term tip; the
 chunk checks and the wave gate run the golden replays in check mode
@@ -39,8 +48,7 @@ v0.1 is concluded, in G4, and the design calls approved, in G6 (spec
 D132); notices worded by the UI from their fields and the create-game
 codes, in G5 and chunks 3, 4 and 12 (spec D133). v3: the second
 review's should-fix items written in; **approved** under the owner's
-delegation (spec D106) after the reviewer's OKAY. v2 wrote in the first
-review's findings (spec D105).
+delegation (spec D106) after the reviewer's OKAY.
 Written from: [master-spec.md](master-spec.md) as consolidated
 2026-12-08, with its [access model](access-model.md), the standing
 [personas](../../personas.md), and the UI/UX design set in
@@ -137,7 +145,7 @@ chunk 1):
 |---|---|---|---|
 | 1 | 1, 2, 3, 4, 5, 18 | G1, G2, G3, G4, G5 (chunks 3, 4), G7 (Node) | merged (2026-12-09) |
 | 2 | 6, 7, 8, 9, 10 | wave 1, G6, G7 (browsers, chunk 8), G8, G12 | gated (2026-12-09) |
-| 3 | 11, 12, 13, 14 | wave 2 | planned |
+| 3 | 11, 12, 13, 14 | wave 2 | merged (2026-12-09) |
 | 4 | 15, 16, 17 | wave 3 | planned |
 
 In-wave edges, each a chain of two whose interface a capture fixes in
@@ -178,8 +186,10 @@ in wave 2 only chunk 10 does, and it depends on 8.
   `/home/bastien/work/arch_gm-wt/v0.2-w<n>`, cut from `main` (wave 1
   once `v0.2-prep` has merged into it; G4 has cleared); chunks are `v0.2-c<id>-<slug>` in
   `/home/bastien/work/arch_gm-wt/v0.2-c<id>-<slug>`; the release gate is
-  `v0.2-rg`. Never the main checkout. The owner commits and pushes
-  `main` (G9).
+  `v0.2-rg`. Never the main checkout. The wave driver merges each wave
+  into `main` once its gate passes, then removes the merged worktrees
+  and branches (spec D186, the owner's instruction for the delegated
+  run); the owner pushes `main` (G9).
 - **Shared lists**, under the model's in-wave rule: `Makefile`'s
   targets; `.github/workflows/ci.yml`'s jobs; `.gitignore`;
   `web/package.json` and `web/package-lock.json` (only chunk 1 adds
@@ -783,7 +793,10 @@ record; the fixture's interface below is fixed by this plan, spec D185).
   (an alert firing at x1 within seconds), `ui-short` (ending within a
   minute at x10,000), `ui-locked` (`more_locked` true); a first spec:
   the UI loads, its headers, no UI in playtest mode. Out: the screens'
-  specs.
+  specs. A fifth scenario, added by chunk 12: `ui-crash` (`ui-quiet`'s
+  shape, the app server crashing at 00:02 with manual recovery,
+  `expect: felt`), for "no data" after a crash; the harness spec's
+  listing counts five.
 - Files: `web/playwright.config.ts`, `web/tests/e2e/fixtures.ts`,
   `web/tests/e2e/harness.spec.ts`, `testdata/scenarios/ui/ui-quiet/`,
   `testdata/scenarios/ui/ui-alert/`, `testdata/scenarios/ui/ui-short/`,
@@ -912,14 +925,19 @@ Architecture capture: none; builds on W2-a (244fa17):
 
 ### Chunk 11 — The game screen's frame, the speed and the modes
 
-Status: planned
+Status: merged (w3, 04fbe98)
 Wave: 3
 Depends on: 6, 7, 8, 9, 10
 Architecture capture: W3-a: the game screen's regions and the
 component each later chunk mounts there (map, notices strip, rail tabs,
 alert strip), created by this chunk as stubs, and the mode (playing,
 watching, ended, reconnecting) every component reads to show or remove
-its controls.
+its controls; recorded as `ui_game_screen_regions` and
+`specification_game_screen_modes`. The rail tabs' stubs are `BoxTab`,
+`CostsTab`, `CustomersTab` and `AlertsTab` (`AlertsTab` is chunk 15's,
+wave 4). The design's other cases (waiting, game left, unreachable,
+loading) fold into the four modes as the game screen's Controls by Mode
+sets them.
 
 - Goal: the game screen with its top bar, clock, speed control, banners,
   rail frame and objectives, in each mode, with leaving, the lease's
@@ -962,7 +980,12 @@ its controls.
 - Atoms: `req_ui_game_screen`, `rule_held_speeds_shown_held`,
   `rule_watching_is_read_only`, `rule_closing_the_browser_leaves_the_game`,
   `rule_ui_shows_connection_loss`, `rule_speed_ladder`,
-  `rule_leave_is_the_only_stop`, `user_story_teacher_projects_a_game`.
+  `rule_leave_is_the_only_stop`, `user_story_teacher_projects_a_game`,
+  `ui_game_screen_regions`, `specification_game_screen_modes`,
+  `rule_tab_holds_its_game_by_lease`, `rule_ui_shows_refusals_in_words`,
+  `rule_ui_legible_when_projected`,
+  `rule_on_screen_definitions_from_lexicon`,
+  `rule_ui_shows_result_at_end`.
 - Revisions: none.
 - Done when:
   - held speeds cannot be chosen and name their alerts; a refused speed
@@ -978,9 +1001,11 @@ its controls.
 - Split rule: 11a the top bar, clock and speed control; 11b the banners,
   the rail frame, the modes, leaving and watching.
 
+Record: 3d638d5 (11a), 6e38156 (11b), merge 04fbe98. Differs: the store reads the games listing for the live status ("stopped" is in no state document), against `entity_ui_game_store`'s "frames and speed messages only", for the wave sync; the store re-reads the state on each firing alert (no speed message for a hold at x1), and the clock overflows `--topbar-h` at 1920 px in the default display, both to ux-writer (wave log).
+
 ### Chunk 12 — The map and the notices strip
 
-Status: planned
+Status: merged (w3, 1c13cd9)
 Wave: 3
 Depends on: 6, 9, 11
 Architecture capture: none (W3-a).
@@ -1000,7 +1025,8 @@ Architecture capture: none (W3-a).
   `web/src/components/map/Line.vue`, `web/src/components/map/MapKey.vue`,
   `web/src/components/NoticesStrip.vue`, `web/src/notices.ts`,
   `web/tests/notices.test.ts`, `web/tests/layout.test.ts`,
-  `web/tests/e2e/map.spec.ts`.
+  `web/tests/e2e/map.spec.ts`, `testdata/scenarios/ui/ui-crash/`,
+  `web/tests/e2e/harness.spec.ts` (its listing at five).
 - Spec sections: [7.3](master-spec.md#73-the-game-screen),
   [9.1](master-spec.md#91-layout); items 4, 7. Design docs:
   [`screens/game/handoff.md`](../../../ui_ux/versions/v0.2/screens/game/handoff.md)
@@ -1013,7 +1039,8 @@ Architecture capture: none (W3-a).
   `rule_dots_decorative_until_monitored`,
   `rule_no_data_never_looks_like_zero`, `rule_gauge_shows_last_and_band`,
   `rule_alerts_and_notices_never_look_alike`,
-  `rule_absent_data_is_data`.
+  `rule_absent_data_is_data`, `ui_game_screen_regions`,
+  `rule_ui_reads_player_view_only`, `req_ui_performance_targets`.
 - Revisions: none.
 - Done when:
   - the same architecture always draws the same map (a layout test);
@@ -1032,9 +1059,11 @@ Architecture capture: none (W3-a).
   key; 12b selection, the marks of firing rules, the notices strip and
   the E2E spec.
 
+Record: 2558e28, merge 1c13cd9. Differs: a box's and a segment's words, gauges and progress drawn in an `aria-hidden` sibling of the `role=button` group (axe's label-in-name), to ux-writer; a new test scenario `testdata/scenarios/ui/ui-crash/` and the harness's listing at five, to spec-writer (wave log).
+
 ### Chunk 13 — Box details and actions
 
-Status: planned
+Status: merged (w3, 886b731)
 Wave: 3
 Depends on: 6, 9, 11
 Architecture capture: none (W3-a).
@@ -1061,7 +1090,8 @@ Architecture capture: none (W3-a).
   Refusals; Routing Rules).
 - Atoms: `rule_ui_offers_exactly_the_listing`,
   `rule_resize_price_shown_first`, `rule_unavailable_actions_absent`,
-  `rule_ui_holds_no_rule`.
+  `rule_ui_holds_no_rule`, `ui_game_screen_regions`,
+  `rule_ui_shows_refusals_in_words`, `rule_ui_reads_player_view_only`.
 - Revisions: none.
 - Done when:
   - the parity spec passes on both browsers;
@@ -1070,9 +1100,11 @@ Architecture capture: none (W3-a).
   - a refused action shows its words and is not resent.
 - Verification: chunk checks; the parity spec on Firefox too.
 
+Record: 791acc8, merge 886b731. Differs: the alert slot in the resize dialog shows the raw condition, its words left to chunk 15's `condition.ts`; a refusal whose control the re-read listing removed shows under the Actions head, to ux-writer; `postAction` in the client, the listing re-read on action notices in the game store, and `dialog:modal { margin: auto }` in `styles.css` (also fixing home's Delete dialog), outside the Files line (wave log).
+
 ### Chunk 14 — Costs, customers and cash
 
-Status: planned
+Status: merged (w3, 7b86955)
 Wave: 3
 Depends on: 6, 8, 9, 11
 Architecture capture: none (W3-a).
@@ -1097,7 +1129,8 @@ Architecture capture: none (W3-a).
   (Layout Tree; Components and Content; Opening at a Segment; Focus and
   Keyboard; Responsive Behavior; States).
 - Atoms: `rule_player_view_costs_block`, `rule_ui_holds_no_rule`,
-  `rule_business_observables_history`, `req_ui_game_screen`.
+  `rule_business_observables_history`, `req_ui_game_screen`,
+  `ui_game_screen_regions`, `rule_ui_reads_player_view_only`.
 - Revisions: none.
 - Done when:
   - every amount on both tabs is one the server sent (the E2E spec
@@ -1276,6 +1309,8 @@ field is `entity_playtest_summary`'s revision).
     `--output-format json` (a test);
   - `go test ./tools/playtest/...` passes; no real session is run.
 - Verification: chunk checks.
+
+Record: 1a80ee2, merge 7b86955. Differs: none from the spec or design; `web/src/components/rail/business.ts` added (history reads and rule threshold lines, no condition evaluated).
 
 ## Release gate
 

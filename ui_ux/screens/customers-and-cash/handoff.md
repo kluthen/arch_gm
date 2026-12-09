@@ -82,9 +82,14 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 ## Opening at a Segment
 
 - **From the map.** When the game screen opens this tab for a segment
-  clicked on the map, the panel scrolls that segment's `section` to the
-  top of the scroll area, at once (no smooth scroll), and moves focus to
-  its `h3`.
+  activated on the map, the panel scrolls that segment's `section` to
+  the top of the scroll area, at once (no smooth scroll). Focus then
+  depends on how the segment was activated:
+  - **Pointer.** A `click` event on the segment (a mouse or a touch)
+    moves focus to the segment's `h3`.
+  - **Keys.** Enter or Space handled by the map's keys leaves focus on
+    the map, on that segment, so the player can keep moving across it
+    ([screens/game](../game/handoff.md#focus-and-keyboard): Map keys).
 - **From the tab.** The panel opens at its top and focus stays where
   the game screen leaves it.
 - **Unknown segment.** An id the panel does not have opens at the top.

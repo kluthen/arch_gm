@@ -32,6 +32,7 @@ tabpanel "Box"                    (rail-tabs; scrolls in .layout-rail-scroll)
    ├─ box-actions                 (.panel .stack-lg; absent in Watching, Ended, Game left)
    │  ├─ .panel-head "Actions"
    │  ├─ reconnect-hint           (.field-hint; only while reconnecting or unreachable) "Reconnecting…"
+   │  ├─ refusal-orphan           (.field-error, tabindex -1; only when a refused action left the listing)
    │  ├─ action-restart           (.stack)          one per listing entry,
    │  ├─ action-resize            (.stack .field)   in the listing's order
    │  ├─ action-other             (.stack; proposed)
@@ -148,6 +149,13 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   [flows/connection](../../flows/connection/handoff.md#refusals-in-words)
   (Refusals in Words). It stays until the player sends another action
   on this box, or another box is selected. Never retried.
+  - **Control gone.** When the re-read listing no longer offers the
+    refused action (after `action_unavailable`, say), its control
+    leaves and the words stay: `refusal-orphan`, a `.field-error` with
+    `data-refusal="<kind>"` and `tabindex="-1"`, directly under the
+    actions' head (after the "Reconnecting…" hint when it shows). If
+    the listing offers the action again while the words stand, they
+    return under its control.
 - **Alert rules line.** `rules-line`, counting the player's rules whose
   condition names this box's `cpu` or `mem`:
   - **No rule.** `p .ink-2` "No alert rules on this box.", the words
@@ -244,9 +252,9 @@ use names its caption, observable and value kind (percent, count or
 money); everything else is here.
 
 ```
-history-chart          (figure .stack)
-├─ chart-head          (.chart-head: caption and range switch)
-│  ├─ caption          (figcaption: e.g. "CPU utilisation", term marked by the using screen)
+history-chart          (figure .stack, aria-labelledby the caption's id)
+├─ chart-head          (figcaption .chart-head: caption and range switch)
+│  ├─ caption          (span data-part="caption", with an id: e.g. "CPU utilisation", term marked by the using screen)
 │  └─ range            (.seg-control .view-switch, role="toolbar", aria-label "Range for CPU utilisation")
 │     └─ .seg-option ×4   "1 h" · "6 h" · "24 h" · "14 d"   (aria-pressed)
 ├─ cursor-readout      (.data .ink-2; only while a cursor is shown)
@@ -266,8 +274,11 @@ history-chart          (figure .stack)
   sample per game minute, a value or `null` for no data, from the start
   of the range to the game's current time. The chart draws samples as
   they are; it computes no game figure.
-- **Chart head.** `.chart-head`: the caption on the left, the range
-  switch on the right.
+- **Chart head.** `.chart-head` is the figure's `figcaption`, its first
+  child (a `figcaption` is a direct child of its `figure`): the caption
+  on the left, in a `span`, the range switch on the right. The figure
+  is labelled by the caption's `span` (`aria-labelledby`), so its
+  accessible name is the caption alone, without the range options.
 - **Range.** `.seg-control .view-switch` of four `.seg-option`: "1 h",
   "6 h", "24 h", "14 d"; "24 h" pressed by default. Each chart keeps its own range for
   as long as the game screen is open. Choosing a range re-reads the
@@ -397,6 +408,14 @@ history-chart          (figure .stack)
 - **Restart refused.** Focus stays on the restart button; its
   `.field-error` is read through `aria-describedby` and announced in the
   game screen's polite live region.
+- **Refused control gone.** When the re-read listing removes the control
+  that holds focus (or "Review resize…", focus's place after a refused
+  resize), focus moves to the refusal's words under the actions' head
+  ([Components and Content](#components-and-content): Action refusal),
+  so it is never dropped to the page. If the player has moved focus
+  elsewhere by then, it stays there. When a later re-read offers the
+  action again while focus is on those words, focus moves to the
+  returned control, which the words now sit under and describe.
 - **Dialog opens.** Initial focus on "Cancel"; tab order: the alert
   slot's Acknowledge buttons, Cancel, Resize; focus stays in the dialog.
 - **Dialog closes.** On Cancel or Escape, focus returns to "Review
@@ -437,7 +456,8 @@ history-chart          (figure .stack)
 - **Error.** A failed listing read: `box-actions` holds a `.load-error`,
   "Could not load the actions for this box." with `.btn .btn-sm` "Try
   again"; the rest of the panel keeps working. Charts per their Error.
-- **Refused.** The refusal's words under the action that caused it
+- **Refused.** The refusal's words under the action that caused it, or
+  under the actions' head when the re-read listing no longer offers it
   ([Components and Content](#components-and-content): Action refusal).
 - **No data.** Each gauge: hatched track, "⊘ no data", range line "No
   data"; the charts draw the gap. Nothing else changes: the actions stay

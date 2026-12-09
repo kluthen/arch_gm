@@ -1,0 +1,298 @@
+<script setup lang="ts">
+// The Costs tab (screens/costs): the total monthly cost, the bill (each
+// box's hosting with the selected box marked, the share bar, the
+// recurring expenses and the totals), the hosting not yet billed with its
+// history, and the ledger, newest first. Every amount is the costs
+// block's, a frame's or a ledger entry's, written by the Formats: the
+// panel adds nothing up. The share bar's lengths are presentation.
+// @spec-link [[rule_player_view_costs_block]]
+// @spec-link [[rule_ui_holds_no_rule]]
+// @spec-link [[req_ui_game_screen]]
+// @spec-link [[ui_game_screen_regions]]
+import { computed, useId } from "vue";
+import { amount, gameInstant, rowTime } from "../../format";
+import { chartWaits, useGameScreen, type TabRequest } from "../../gameScreen";
+import { useLateLoading } from "../../loading";
+import { fill, messages } from "../../messages";
+import DataTable, { type DataColumn, type DataRow } from "../DataTable.vue";
+import HistoryChart from "../HistoryChart.vue";
+import { columnsOf } from "../map/layout";
+import ShareBar from "../ShareBar.vue";
+import TermTip from "../TermTip.vue";
+import { historyRead, thresholdsFor } from "./business";
+
+defineProps<{ request: TabRequest & { tab: "costs" } }>();
+
+defineOptions({ name: "CostsTab" });
+
+const c = messages.costs;
+const screen = useGameScreen();
+const { model, store, mode, live, stale } = screen;
+const id = useId();
+
+const state = computed(() => model.state);
+const currency = computed(() => state.value?.scenario.currency ?? "USD");
+const money = (decimal: string) => amount(decimal, currency.value);
+/** The connection is not live: a failed ledger's Try again is disabled. */
+const down = computed(() => !live.value);
+const chartWaiting = computed(() => chartWaits(mode.value, live.value));
+
+// --- The bill ---------------------------------------------------------------------
+
+/** The boxes in the map's order: its box columns, each top to bottom. */
+const boxOrder = computed(() => {
+  const s = state.value;
+  if (s === null) return [];
+  return columnsOf({ segments: s.segments, boxes: s.boxes, lines: s.lines })
+    .filter((col) => col.kind === "box")
+    .flatMap((col) => col.ids);
+});
+
+const hosting = computed(() => {
+  const s = state.value;
+  if (s === null) return [];
+  const prices = new Map(s.costs.boxes.map((b) => [b.id, b.price_per_month]));
+  return boxOrder.value.flatMap((box) => {
+    const held = s.boxes.find((b) => b.id === box);
+    const price = prices.get(box);
+    if (held === undefined || price === undefined) return [];
+    return [
+      {
+        id: box,
+        label: held.label,
+        size: held.size.id,
+        price,
+        selected: model.selectedBox === box,
+      },
+    ];
+  });
+});
+
+const hostingColumns: DataColumn[] = [
+  { key: "box", label: c.box },
+  { key: "size", label: c.size, cellClass: "data" },
+  { key: "price", label: c.perMonth, num: true },
+];
+
+const hostingRows = computed<DataRow[]>(() => {
+  const s = state.value;
+  if (s === null) return [];
+  return [
+    ...hosting.value.map((b) => ({
+      key: b.id,
+      cells: { box: b.label, size: b.size, price: money(b.price) },
+      selected: b.selected,
+    })),
+    {
+      key: "hosting-total",
+      cells: { box: c.hostingTotal, size: "", price: money(s.costs.hosting_per_month) },
+      total: true,
+    },
+  ];
+});
+
+const shareParts = computed(() => {
+  const s = state.value;
+  if (s === null) return [];
+  return [
+    ...hosting.value.map((b) => ({ key: b.id, amount: b.price, selected: b.selected })),
+    { key: "expenses", amount: s.costs.expenses_per_month },
+  ];
+});
+
+const expenseColumns: DataColumn[] = [
+  { key: "expense", label: c.expense },
+  { key: "amount", label: c.perMonth, num: true },
+];
+
+const expenseRows = computed<DataRow[]>(() => {
+  const s = state.value;
+  if (s === null) return [];
+  const lines: DataRow[] = s.costs.recurring_expenses.map((e) => ({
+    key: `expense-${e.id}`,
+    cells: { expense: e.label, amount: money(e.amount) },
+  }));
+  if (lines.length === 0) {
+    lines.push({ key: "no-expenses", cells: { expense: c.noExpenses, amount: "" } });
+  }
+  return [
+    ...lines,
+    {
+      key: "expenses-total",
+      cells: { expense: c.expensesTotal, amount: money(s.costs.expenses_per_month) },
+      total: true,
+    },
+    {
+      key: "total",
+      cells: { expense: c.totalMonthly, amount: money(s.costs.total_per_month) },
+      total: true,
+    },
+  ];
+});
+
+// --- Unbilled hosting -------------------------------------------------------------
+
+// The state's unbilled is the costs block's as read, then each frame's as
+// the game runs: whichever is newer by tick (a stopped game sends no
+// frames, so a state read after a reconnection holds it there).
+const unbilled = computed(() => (state.value === null ? null : money(state.value.unbilled)));
+const readUnbilled = computed(() => historyRead(model.id, "unbilled"));
+const unbilledThresholds = computed(() => thresholdsFor(model.alerts, "unbilled"));
+
+// --- The ledger -------------------------------------------------------------------
+
+const ledgerPart = computed(() => model.parts.ledger);
+const ledgerFailed = computed(
+  () => ledgerPart.value.status === "failed" && model.ledger.length === 0,
+);
+const ledgerLoading = computed(
+  () => !ledgerFailed.value && ledgerPart.value.status !== "loaded" && model.ledger.length === 0,
+);
+const lateLoading = useLateLoading(() => ledgerLoading.value);
+
+const ledgerColumns: DataColumn[] = [
+  { key: "time", label: c.time, cellClass: "data nowrap" },
+  { key: "kind", label: c.kind },
+  { key: "label", label: c.label },
+  { key: "amount", label: c.amount, num: true, cellClass: "nowrap" },
+];
+
+interface LedgerLine {
+  readonly row: DataRow;
+  /** The entry's full instant, read after its row time. */
+  readonly instant: string;
+  /** The kind has words; an unknown one shows its code. */
+  readonly known: boolean;
+}
+
+const ledgerLines = computed<LedgerLine[]>(() =>
+  [...model.ledger].reverse().map((e, i) => {
+    const words = money(e.amount);
+    const kind = c.kinds[e.kind];
+    return {
+      row: {
+        key: e.n === null ? `tick-${e.tick}-${i}` : `n-${e.n}`,
+        cells: {
+          time: rowTime(e.time),
+          kind: kind ?? e.kind,
+          label: e.description,
+          amount: e.amount.startsWith("-") ? words : fill(c.amountIn, { amount: words }),
+        },
+      },
+      instant: gameInstant(e.time),
+      known: kind !== undefined,
+    };
+  }),
+);
+const ledgerRows = computed(() => ledgerLines.value.map((l) => l.row));
+const ledgerByKey = computed(() => new Map(ledgerLines.value.map((l) => [l.row.key, l])));
+
+function retryLedger(): void {
+  if (!down.value) store.reread("ledger");
+}
+</script>
+
+<template>
+  <div>
+    <section class="panel" :aria-labelledby="`${id}-monthly`">
+      <h2 :id="`${id}-monthly`" class="panel-head">
+        <span
+          ><TermTip term="monthly cost">{{ c.monthlyCost }}</TermTip
+          ><template v-if="stale">{{ messages.data.lastKnown }}</template></span
+        >
+        <span class="panel-figure" data-figure="monthly" :data-stale="stale ? 'true' : undefined">{{
+          state ? money(state.costs.total_per_month) : messages.data.noData
+        }}</span>
+      </h2>
+    </section>
+
+    <section class="panel stack" data-part="bill" :aria-label="c.hosting">
+      <DataTable :columns="hostingColumns" :rows="hostingRows" data-table="hosting">
+        <template #caption
+          ><TermTip term="hosting">{{ c.hosting }}</TermTip></template
+        >
+        <template #cell-box="{ row, value }"
+          ><span v-if="row.selected" class="visually-hidden">{{ c.selected }}</span
+          >{{ value }}</template
+        >
+      </DataTable>
+      <ShareBar :parts="shareParts" />
+      <DataTable :columns="expenseColumns" :rows="expenseRows" data-table="expenses">
+        <template #caption
+          ><TermTip term="recurring expense">{{ c.expenses }}</TermTip></template
+        >
+      </DataTable>
+    </section>
+
+    <section class="panel stack" :aria-labelledby="`${id}-unbilled`">
+      <h2 :id="`${id}-unbilled`" class="panel-head">
+        <span
+          ><TermTip term="unbilled hosting">{{ c.unbilled }}</TermTip
+          ><template v-if="stale">{{ messages.data.lastKnown }}</template></span
+        >
+        <span
+          class="panel-figure"
+          data-figure="unbilled"
+          :data-stale="stale ? 'true' : undefined"
+          >{{ unbilled ?? messages.data.noData }}</span
+        >
+      </h2>
+      <p class="field-hint">{{ c.unbilledHint }}</p>
+      <HistoryChart
+        v-if="state"
+        :caption="c.unbilled"
+        :subject="c.unbilledSubject"
+        kind="money"
+        :currency="currency"
+        :read="readUnbilled"
+        :clock="state.time"
+        :start="state.start"
+        :thresholds="unbilledThresholds"
+        :stale="stale"
+        :reconnecting="chartWaiting"
+      />
+    </section>
+
+    <section class="panel stack" :aria-labelledby="`${id}-ledger`">
+      <h2 :id="`${id}-ledger`" class="panel-head">
+        <TermTip term="ledger">{{ c.ledger }}</TermTip>
+      </h2>
+      <p v-if="ledgerFailed" class="load-error">
+        {{ c.ledgerNotLoaded }}
+        <button
+          type="button"
+          class="btn btn-sm"
+          :aria-disabled="down ? 'true' : undefined"
+          :aria-describedby="down ? `${id}-reconnecting` : undefined"
+          @click="retryLedger"
+        >
+          {{ messages.tryAgain }}
+        </button>
+        <span v-if="down" :id="`${id}-reconnecting`" class="field-hint">{{ c.reconnecting }}</span>
+      </p>
+      <div v-else-if="ledgerLoading" class="stack" aria-busy="true">
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+        <p v-if="lateLoading" class="loading-line">{{ messages.loading }}</p>
+      </div>
+      <p v-else-if="ledgerRows.length === 0" class="empty-state">{{ c.ledgerEmpty }}</p>
+      <DataTable
+        v-else
+        :columns="ledgerColumns"
+        :rows="ledgerRows"
+        :label="c.ledger"
+        data-table="ledger"
+      >
+        <template #cell-time="{ row, value }"
+          ><span aria-hidden="true">{{ value }}</span
+          ><span class="visually-hidden">{{ ledgerByKey.get(row.key)?.instant }}</span></template
+        >
+        <template #cell-kind="{ row, value }"
+          ><span v-if="ledgerByKey.get(row.key)?.known === false" class="data">{{ value }}</span
+          ><template v-else>{{ value }}</template></template
+        >
+      </DataTable>
+    </section>
+  </div>
+</template>

@@ -12,6 +12,7 @@ import * as api from "./api/client";
 import { ApiError, requestError } from "./api/client";
 import { keepLease } from "./api/stream";
 import type { GameRef, GameStatus } from "./api/types.gen";
+import { markJoined } from "./play";
 
 /** The requests a start sends, and where the tab keeps its lease. */
 export interface StartRequests {
@@ -51,6 +52,7 @@ export type StartOutcome =
 function keep(status: GameStatus, requests: StartRequests): void {
   if (status.lease !== undefined) {
     requests.keepLease(status.id, status.lease);
+    markJoined(status.id);
   }
 }
 

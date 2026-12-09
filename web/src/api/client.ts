@@ -5,9 +5,11 @@
 // @spec-link [[module_ui_api_client]]
 // @spec-link [[rule_ui_reads_player_view_only]]
 import type {
+  ActionRequest,
   Actions,
   AlertLog,
   Alerts,
+  Accepted,
   ErrorDocument,
   GameRef,
   GameStatus,
@@ -16,6 +18,7 @@ import type {
   Listing,
   Notices,
   Scenarios,
+  SpeedRequest,
   State,
 } from "./types.gen";
 
@@ -139,11 +142,23 @@ export const joinGame = (id: string) =>
 /** POST /v1/games/{id}/leave. */
 export const leaveGame = (id: string) => request<GameStatus>("POST", `${game(id)}/leave`);
 
+/** PUT /v1/games/{id}/speed: a ladder speed, or max until a bound. */
+export const setSpeed = (id: string, body: SpeedRequest) =>
+  request<GameStatus>("PUT", `${game(id)}/speed`, body);
+
+/** POST /v1/games/{id}/alerts/{rule}/ack: acknowledges a firing alert. */
+export const ackAlert = (id: string, rule: string) =>
+  request<Accepted>("POST", `${game(id)}/alerts/${encodeURIComponent(rule)}/ack`);
+
 /** GET /v1/games/{id}/alerts: the alert rules. */
 export const getAlerts = (id: string) => request<Alerts>("GET", `${game(id)}/alerts`);
 
 /** GET /v1/games/{id}/actions: the actions listing. */
 export const getActions = (id: string) => request<Actions>("GET", `${game(id)}/actions`);
+
+/** POST /v1/games/{id}/actions: one of the listing's actions, on its box. */
+export const postAction = (id: string, body: ActionRequest) =>
+  request<Accepted>("POST", `${game(id)}/actions`, body);
 
 /** GET /v1/games/{id}/notices: the notices at or after since, or all. */
 export const getNotices = (id: string, since?: number) =>

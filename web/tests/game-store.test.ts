@@ -1,5 +1,9 @@
 // The game store on the golden streams (chunk 6b): recorded by archgm
-// replay --stream from the short golden set's saves (make generate).
+// replay --stream from the short golden set's saves (make generate); and
+// the store's rules: the game's status from the games listing beside each
+// state read, a lost game followed without a lease while it runs, the
+// state re-read on a firing alert, the actions re-read on an action's
+// start and completion, its progress cleared at completion.
 // @test-link [[entity_ui_game_store]]
 // @test-link [[specification_ui_connection_reads]]
 // @test-link [[rule_ui_rereads_journals_on_connect]]
@@ -18,6 +22,7 @@ import type {
   FrameMessage,
   HelloMessage,
   Ledger,
+  Listing,
   LedgerMessage,
   NoticeMessage,
   Notices,
@@ -413,6 +418,162 @@ describe("the game store on the golden streams", () => {
     const store = storeOn(new GoldenServer(golden("resize")));
     store.selectBox("app");
     expect(store.model.selectedBox).toBe("app");
+  });
+});
+
+/** The games listing with this store's game g1 at a status. */
+const listingOf = (status: Listing["games"][number]["status"]): Listing =>
+  ({
+    api: 1,
+    games: [{ id: "g1", scenario: { id: "s", title: "S" }, status }],
+  }) as unknown as Listing;
+
+/** The golden server's reads, each call counted, the listing answering with status(). */
+function counted(server: GoldenServer, status: () => Listing["games"][number]["status"]) {
+  const calls = { getGame: 0, getActions: 0, listGames: 0 };
+  const reads: GameReads = {
+    getGame: () => (calls.getGame++, server.getGame()),
+    getAlerts: () => server.getAlerts(),
+    getActions: () => (calls.getActions++, server.getActions()),
+    getNotices: (id, since) => server.getNotices(id, since),
+    getAlertLog: (id, since) => server.getAlertLog(id, since),
+    getLedger: (id, since) => server.getLedger(id, since),
+    listGames: async () => (calls.listGames++, listingOf(status())),
+  };
+  return { reads, calls };
+}
+
+describe("the game store's rules", () => {
+  it("reads the game's status from the games listing beside each state read", async () => {
+    const server = new GoldenServer(golden("resize"));
+    let listed: Listing["games"][number]["status"] = "stopped";
+    const { reads, calls } = counted(server, () => listed);
+    const store = new GameStore("g1", {
+      reads,
+      follow: { open: server.open },
+      lease: () => null,
+      forget: () => {},
+    });
+    store.start();
+    await settle();
+    expect(store.model.connection).toBe("connected");
+    expect(calls).toMatchObject({ getGame: 1, listGames: 1 });
+    // The state says only running: the listing's stopped is the status.
+    expect(store.model.status).toBe("stopped");
+    listed = "running";
+    store.reread("state");
+    await settle();
+    expect(calls).toMatchObject({ getGame: 2, listGames: 2 });
+    expect(store.model.status).toBe("running");
+  });
+
+  it("follows a game this tab lost without a lease when the listing shows it running", async () => {
+    const server = new GoldenServer(golden("resize"));
+    const { reads, calls } = counted(server, () => "running");
+    const leases: (string | null)[] = [];
+    const forgotten: string[] = [];
+    const store = new GameStore("g1", {
+      reads,
+      follow: {
+        open: async (_id, lease) => {
+          leases.push(lease);
+          if (lease !== null) {
+            return { outcome: "refused", error: new ApiError(409, "no_such_lease", "") };
+          }
+          return server.open();
+        },
+      },
+      lease: () => "00ff",
+      forget: (id) => forgotten.push(id),
+    });
+    store.start();
+    await settle();
+    expect(leases).toEqual(["00ff", null]);
+    expect(calls.listGames).toBeGreaterThanOrEqual(1);
+    expect(forgotten).toContain("g1");
+    expect(store.model.lease).toBeNull();
+    expect(store.model.status).toBe("running");
+    expect(store.model.connection).toBe("connected");
+  });
+
+  it("reads the state again on every firing alert message, and only then", async () => {
+    const messages = golden("alert-lifecycle");
+    const server = new GoldenServer(messages);
+    const { reads, calls } = counted(server, () => "running");
+    const store = new GameStore("g1", {
+      reads,
+      follow: { open: server.open },
+      lease: () => null,
+      forget: () => {},
+    });
+    store.start();
+    await settle();
+    expect(calls.getGame).toBe(1);
+    const alerts = messages.filter((m): m is AlertMessage => m.type === "alert");
+    const firing = alerts.filter((m) => m.state === "firing");
+    const other = alerts.filter((m) => m.state !== "firing");
+    expect(firing.length).toBeGreaterThan(0);
+    expect(other.length).toBeGreaterThan(0);
+    for (const m of other) server.streams[0]!.push(m);
+    await settle();
+    expect(calls.getGame).toBe(1);
+    for (const m of firing) server.streams[0]!.push(m);
+    await settle();
+    expect(calls.getGame).toBe(1 + firing.length);
+  });
+
+  it("re-reads the actions on an action's start and completion, its progress cleared at completion", async () => {
+    const messages = golden("resize");
+    const server = new GoldenServer(messages);
+    const { reads, calls } = counted(server, () => "running");
+    // The first state read shows the box acting; later reads never answer,
+    // so only the completion notice can clear its progress.
+    const getGame = reads.getGame;
+    reads.getGame = async (id) => {
+      if (calls.getGame > 0) {
+        calls.getGame++;
+        return new Promise<State>(() => {});
+      }
+      const state = await getGame(id);
+      state.boxes = [
+        {
+          id: "app",
+          kind: "server",
+          label: "App server",
+          size: { id: "vm-1" },
+          action: {
+            kind: "resize",
+            up_at: "2027-01-04T10:01:00Z",
+            started_tick: 35940,
+            done_tick: 36060,
+            size: "vm-2",
+          },
+        },
+      ] as unknown as State["boxes"];
+      return state;
+    };
+    const store = new GameStore("g1", {
+      reads,
+      follow: { open: server.open },
+      lease: () => null,
+      forget: () => {},
+    });
+    store.start();
+    await settle();
+    expect(calls.getActions).toBe(1);
+    const notice = (kind: string) => {
+      const m = messages.find((x): x is NoticeMessage => x.type === "notice" && x.kind === kind);
+      if (m === undefined) throw new Error(`the resize stream has no ${kind} notice`);
+      return m;
+    };
+    server.streams[0]!.push(notice("action_started"));
+    await settle();
+    expect(calls.getActions).toBe(2);
+    expect(store.model.state?.boxes[0]?.action).not.toBeNull();
+    server.streams[0]!.push(notice("action_completed"));
+    await settle();
+    expect(calls.getActions).toBe(3);
+    expect(store.model.state?.boxes[0]?.action).toBeNull();
   });
 });
 

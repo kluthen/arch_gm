@@ -123,3 +123,33 @@ Each makes the design match what v0.2 ships, at the root and here alike.
   [screens/box-details](screens/box-details/handoff.md#history-chart),
   [screens/home](screens/home/handoff.md#states),
   [screens/briefing](screens/briefing/handoff.md#states).
+- **The games message when nothing clears it** (2026-12-09): with no
+  game, nothing on home may clear a kept message; it stays until home
+  is left; it and
+  Refresh failed share one line, each clearing by its own rule; with no
+  game, a failed refresh shows the games section.
+  [screens/home](screens/home/handoff.md#games).
+- **The top bar is taller at wide** (2026-12-09): `--topbar-h` is 60 px
+  at wide (72 px in Projection mode), so the clock, larger there, stays
+  inside the bar; the clock's "+n" keeps its line's height
+  (`.clock-more`). [ui_common.css](ui_common.css) (1.12, 1.13, 4.18),
+  [screens/game](screens/game/handoff.md#responsive-behavior).
+- **A firing alert re-reads the state** (2026-12-09): no `speed`
+  message names the rules holding x1 when the speed was already x1.
+  [screens/game](screens/game/handoff.md#stream-to-screen).
+- **A map node's words sit beside its button** (2026-12-09): the
+  button holds the shapes, the words are a hidden sibling, so the
+  visible text never contradicts the accessible name (WCAG 2.5.3); the
+  arrow, grid and map key take the specimen's values.
+  [screens/game](screens/game/handoff.md#map).
+- **A refusal whose control left** (2026-12-09) stays under the Box
+  tab's actions head, and takes focus if its control had it.
+  [screens/box-details](screens/box-details/handoff.md#components-and-content).
+- **A segment opened from the map** (2026-12-09): a click moves focus
+  to the segment's heading in the Customers tab; Enter or Space on the
+  map leaves focus on the map.
+  [screens/customers-and-cash](screens/customers-and-cash/handoff.md#opening-at-a-segment).
+- **A chart's head is its figcaption** (2026-12-09): the caption, in a
+  `span` that names the figure, sits in it beside the range switch, so
+  the markup is valid and the chart's name is the caption alone.
+  [screens/box-details](screens/box-details/handoff.md#history-chart).

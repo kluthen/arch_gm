@@ -611,3 +611,244 @@ its CI run green). Chunks 6, 7, 8, 9, 10. κ = 2.
   test, web, generated and e2e all succeeded. This was the first run of
   the `e2e` job (Chromium, `--with-deps` on ubuntu-24.04) and of
   `generated` with Node (G9's wave-2 note).
+
+## Wave 3 (started 2026-12-09)
+
+Branch `v0.2-w3`, cut from `main` at f2f277a (wave 2 merged). Chunks 11,
+12, 13, 14; chain 11 → 12, 13, 14 (W3-a). κ = 2. This run is under the
+owner's delegation (owner away): the driver takes the recommended option
+at each decision point, records it in `specs/decisions.md` as a delegated
+call, and merges the wave itself once its gate passes. Wave 2's worktree
+and merged branches removed.
+
+- **Wave preflight (documentalist, c2e6d09):** PROCEED for 11, 12, 13,
+  14; no conflicts; the four STABLE atoms in reach are only read. W3-a
+  recorded as two DRAFT atoms: `ui_game_screen_regions` and
+  `specification_game_screen_modes` (four modes; waiting, game left,
+  unreachable and loading folded into watching or reconnecting, per the
+  design's "Controls by Mode"). Promotion past DRAFT waits for the wave
+  sync.
+- **Plan v12 (spec-writer, df612d2):** the preflight's Atoms-line
+  corrections on chunks 11–14; chunk 11 names its rail-tab stubs.
+- **Design pass (ux-writer):** wave 2's two open home points (a kept
+  deletion message with no games; with "Refresh failed") sent to
+  ux-writer on `v0.2-w3`.
+- **Design pass done (ux-writer, 8d41e73, ux D92–D93, delegated calls for
+  G11; ux-critic ALIGNED at round 4):** with no game, a kept games message
+  stays until home is left (no dismiss, no time-out); the kept message and
+  Refresh failed share the games message's one line, each clearing by its
+  own rule; a failed refresh with no game shows the section; hidden
+  row-error words clear with their row; the unreachable row error clears
+  when the server answers again.
+- **Home follow-up merged (coding-executor, 10791a5, merge 595b6a2):** the
+  four D92–D93 points in `HomeView.vue`, tests first; plus a found bug: on
+  reconnection the listings' status watch re-took the page down on the
+  games listing's stale failure (now reacts only to a fresh failure).
+  Lint clean; 8/8 unit; `home.spec.ts` 17/17 on Chromium.
+- **Chunk 11 merged** (coding-leader, 3d638d5 11a, 6e38156 11b, merge
+  04fbe98): every Done when holds (speed.spec, lease-watch.spec with one
+  `lease_expired` line, connection.spec, the top bar's fit at 1280×720
+  both modes, the drawers with axe and CSP); 248 web tests. Deviations:
+  - the store reads the games listing for the live status ("stopped" is
+    in no state document): against `entity_ui_game_store`, accepted by
+    the driver (delegated), for the wave sync to revise the atom;
+  - the store re-reads the state on each firing alert (no speed message
+    for a hold at x1), not in the design's Stream to Screen: to ux-writer;
+  - the clock is 54.6 px against `--topbar-h` 52 px at 1920 px and over
+    in the default display: to ux-writer (the fit test keeps 1280×720);
+  - `no_such_lease` while another client plays falls back to watching;
+    the held explanation shows the raw condition (its words are chunk
+    15's); the move to the result at a live end is chunk 16's.
+  - Figures: 2 agents, 282 tool calls, 57.5M tokens in / 300k out, max
+    context 365k (over 300k: the two-half chunk ran in one owner with
+    three E2E specs and a proxy harness), $27.20.
+- **Chunks 12 and 13 dispatched** (κ = 2); 14 follows the first to merge.
+- **Design corrections (ux-writer, 4479677, ux D94–D95, delegated, ux-critic
+  ALIGNED round 2):** the top bar is taller at wide (`--topbar-h` 60 px,
+  72 px in Projection) and the clock's "+n" is `.btn.clock-more`; the
+  state re-read on every firing alert recorded as what v0.2 ships.
+- **Clock fix merged (coding-executor, 8bb557d, merge 600fd6a):** "+n" on
+  `clock-more`; the top bar's fit check back at 1920×1080, the clock inside
+  `--topbar-h` in all six cases; `speed.spec.ts` 9/9 on Chromium.
+- **Chunk 12 merged** (coding-leader, 2558e28, merge 1c13cd9): every Done
+  when holds but M2, left for the gate (layout.test 13, notices.test 14,
+  map.spec on Chromium with axe and CSP, and on Firefox once). Deviations:
+  - a box's (and segment's) words, gauges and progress sit in an
+    `aria-hidden` sibling of the `role=button` group, to pass axe's
+    label-in-name with the design's names: to ux-writer to record;
+  - a new test scenario `testdata/scenarios/ui/ui-crash/` (ui-quiet with
+    a manual crash at 00:02) and the harness's listing at five: to
+    spec-writer to note in the plan;
+  - values filled from tokens and the specimen (arrow size, grid dots,
+    map key padding).
+  - Selection contract passed to chunk 13 (BoxTab reads
+    `model.selectedBox`).
+  - Figures: 2 agents, 287 tool calls, 51.7M tokens in / 239k out, max
+    context 348k (over 300k: two E2E browsers, five components), $23.23.
+- **Chunk 14 dispatched** (κ = 2, beside 13).
+- **Plan v13 (spec-writer, f3582b1):** `ui-crash` written into chunks 8
+  and 12.
+- **Chunk 13 merged** (coding-leader, 791acc8 rebased on chunk 12, merge
+  886b731): every Done when holds (parity.spec and act.spec, 20 passed on
+  Chromium and Firefox; 289 web tests); the selection contract applied.
+  Outside its Files line: `postAction`, the listing re-read on action
+  notices, `dialog:modal { margin: auto }` (also fixes home's Delete
+  dialog). Deviations:
+  - the resize dialog's alert slot shows the raw condition: its words are
+    chunk 15's `condition.ts` (carried into chunk 15's brief, with chunk
+    11's held explanation);
+  - a refusal whose control the re-read listing removed shows under the
+    Actions head: to ux-writer (added to the map pass).
+  - Figures: 2 agents, 189 tool calls, 31.0M tokens in / 150k out, max
+    context 260k, $16.19.
+- **Design corrections (ux-writer, c3d3c6c, ux D97–D98, delegated,
+  ux-critic ALIGNED round 2):** the map's node words beside the button,
+  as chunk 12 built; a refusal whose control left the listing shows under
+  the Actions head, with a focus rule (focus to the words, back to the
+  control if it returns). No ux D96 (number taken by a parallel
+  reservation). BoxTab focus fix dispatched to a coding-executor.
+- **Chunk 14 merged** (coding-leader, 1a80ee2, merge 7b86955): every Done
+  when holds (panels.spec 4/4 on Chromium, comparing every amount to the
+  server's; no "satisf" anywhere; the tabs' states in unit tests, 49/49).
+  No deviation; markup choices where the design is open (panel heads
+  `h2.panel-head`, the ledger's time as the notices strip's). Risk:
+  `business.ts` duplicates a few lines of BoxTab's history and threshold
+  code.
+  - Figures: 2 agents, 139 tool calls, 16.7M tokens in / 98k out, max context 195k, $9.65 at API prices.
+- **BoxTab fix merged (coding-executor, b470d91, merge f7c4105):** ux D98's
+  focus rule; the live region announces the refusal once; 6 unit cases
+  and one E2E case, act.spec 7/7 on Chromium.
+- **Wave gate dispatched** (coding-executor, verification level: wave gate).
+
+### Wave 3 gate (2026-12-09, armenelos, AMD Ryzen 5 PRO 8640HS, 12 threads)
+
+From c9e8004 (coding-executor):
+- `make lint test`: pass (Go 23 packages; web 302 tests in 20 files; a
+  non-failing Vue warning, `<figcaption>` in a `<div>` in
+  `HistoryChart.vue`, from wave 2).
+- `make generate` clean; golden replays (check mode) 6/6; lockfile check
+  pass (287 packages).
+- `make e2e` (Chromium and Firefox): 109 passed, 7 failed at first;
+  fixed, tests only: 4faa263 (`home.spec` counts five scenarios), af5c3ee
+  (`home.spec`'s Back now checks the leave-on-Back rule chunk 11 built),
+  9ae9461 (`speed.spec`'s flaky clock instant). Then 114 passed, 6
+  skipped (Chromium-only harness tests), 2 failed: `map.spec.ts:77` on
+  both browsers, a design conflict (focus after a segment opens the
+  Customers tab: `customers-and-cash` says to the segment's `h3`, the
+  game's map keys say focus stays on the map). Sent to ux-writer.
+- **M1 = 95,950 B gzip** (JS 86,990, CSS 8,687, HTML 273), wave 2 52,132,
+  +43,818; 9.15% of 1 MiB.
+- **M2** (9fbb4b4, opt-in spec `web/tests/measure/`, Node 26.14.0,
+  Playwright 1.65.2, headless 1440×900, `ui-quiet`): 5 minutes at
+  x10,000, about 2.95M game s, achieved x10,005 (Chromium 159.0.8154.6)
+  and x10,008 (Firefox 159.0); lag 27–1,034 game s, never growing (no
+  frame backlog); one stream opened, none ended, no reconnecting banner;
+  no long task ≥ 50 ms (Chromium); longest gap between frames 16.8 ms
+  and 17.5 ms.
+- **Gate fixes after the first run:** ux D99 (segment focus) and its code,
+  3a042c6; the chart's `figcaption` as the figure's child, 3ab1c58, and
+  ux D100 (748050c). Full `make e2e` re-run: 116 passed, 6 skipped
+  (Chromium-only), 0 failed.
+- **Wave sync (documentalist, 901a51e, then 0b4145a):** under the
+  delegation, `entity_ui_game_store` revised (status from the games
+  listing beside each state read, re-read on a firing alert);
+  `ui_game_screen_regions` revised (the Customers request's activation,
+  GameView's full role, `GameBanners.vue`) and DRAFT → REVIEW;
+  `specification_ui_connection_reads` revised (the added re-reads);
+  `specification_game_screen_modes` stays DRAFT until chunk 15. Tags on
+  the M2 spec and `panels.test.ts`. Drift 1 (rail tabs deriving liveness
+  themselves) fixed in code, b9bb86e (`screen.live`, `chartWaits`), and
+  the store's rules unit-tested, 47bb0f3 (316 web tests; panels, act and
+  connection specs on Chromium).
+- **Delegated calls logged** (spec-writer, 024b3ec): spec D186 (the
+  driver merges each wave), D187 (four modes), D188 (the store's reads),
+  D189 (wave 3's design calls ux D92–D100); review register B11–B13 and
+  X16; plan v14 aligns the deltas with D186. The sync's revisions are
+  spec D190, written with wave 4's calls.
+- **No dependency changed:** no security-advisor check.
+
+### Wave 3 report (2026-12-09)
+
+- **Merged:** chunks 11, 12, 13 and 14, with follow-ups (home ux D92–D93,
+  the clock ux D94, BoxTab's refusal focus ux D98, the gate's fixes, the
+  sync's liveness fix). No chunk moved.
+- **Gate:** green after test-only fixes and the D99 conflict; M1 = 95,950
+  B gzip (+43,818); M2 holds at x10,000 on both browsers.
+- **Carried to wave 4** (its design pass and preflight):
+  - the ledger's "Reconnecting…" hint now shows whenever the connection
+    is not live (connecting, game left, ended), where the word is wrong:
+    ux-writer;
+  - an ended game's charts keep Try again enabled (they still read),
+    which `specification_game_screen_modes`' "in every mode" does not
+    say: documentalist;
+  - chunk 15 fills the condition's words in chunk 11's held explanation
+    and chunk 13's resize dialog alert slot (both show the raw condition).
+- **For the owner, at G11:** D186–D190, X16 (ux D92–D100), the atoms at
+  REVIEW.
+- **Open gates:** G9, G10, G11, G13 (owner; out of this run's scope).
+- **Numbering:** `doc-ids compare main v0.2-w3`: 0 collisions.
+- **Cost:** 48 agents, 2,484 tool calls, 372.1M tokens in / 2.3M out, max
+  context 367k, $230.70 at API prices (`agent-stats wave 3`, which counts
+  every agent tagged wave 3 since the wave began). **These figures are not this wave's alone:** `agent-stats` also counts agents of other sessions on this machine that use the same project paths and task names (it lists a "v0.3 master spec" spec-writer and a second "chunk 11" builder that this driver never started), and it has no session filter. The chunk lines above carry the same mixing (each says 2 agents where this wave ran one owner). Read them as an upper bound.
+- **Merged into `main` by the driver** (spec D186); worktrees and merged
+  branches removed.
+
+### v0.2 wave 3
+
+- Time: 2026-12-09 12:37 → 2026-12-09 20:10 (7h32)
+- Agents: 48 · tool calls: 2,484 · model turns: 2,317
+- Tokens in: 372.1M (fresh 5k, cache write 8.6M, cache read 363.5M) · out: 2.3M
+- Max context: 367k (driver (top level): driver session 5e544e01)
+- Cost: $230.70 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Counted, but their brief names no wave: general-purpose: Build v0.3 UI; ux-critic: v0.2 built screens critique; ux-writer: v0.3 design set; documentalist: v0.3 spec ingestion; spec-writer: v0.3 master spec and plan
+- Not counted: other top-level sessions active in the window, with no agent of this wave: f0d87e27
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| driver (top level) | 3 | 649 | 130.7M | 671k | $85.61 | 37% | 367k |
+| general-purpose | 5 | 489 | 81.7M | 470k | $53.34 | 23% | 363k |
+| coding-leader | 4 | 501 | 94.5M | 407k | $33.60 | 15% | 365k |
+| ux-writer | 6 | 184 | 21.3M | 197k | $15.58 | 7% | 308k |
+| ux-critic | 15 | 215 | 8.7M | 127k | $12.55 | 5% | 140k |
+| spec-writer | 4 | 81 | 11.6M | 149k | $12.34 | 5% | 366k |
+| documentalist | 5 | 130 | 9.4M | 127k | $10.30 | 4% | 208k |
+| coding-executor | 6 | 235 | 14.2M | 117k | $7.38 | 3% | 105k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 11 | 2 | 282 | 57.5M | 300k | $27.20 | 12% | 365k |
+| 12 | 2 | 287 | 51.7M | 239k | $23.23 | 10% | 348k |
+| 13 | 2 | 189 | 31.0M | 150k | $16.19 | 7% | 260k |
+| 14 | 2 | 139 | 16.7M | 98k | $9.65 | 4% | 195k |
+| outside chunks |  |  |  |  | $154.43 | 67% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 55 | 2% |  | 51k |
+| doc-get | 33 | 1% |  | 95k |
+| plan | 93 | 4% | 20 | 447k |
+| spec | 86 | 3% | 6 | 655k |
+| design | 292 | 12% | 25 | 1.4M |
+| intent | 54 | 2% | 6 | 179k |
+| other docs | 137 | 6% | 22 | 548k |
+| source | 800 | 32% | 223 | 2.2M |
+| checks | 252 | 10% |  | 365k |
+| git | 158 | 6% |  | 395k |
+| shell other | 366 | 15% | 44 | 1.1M |
+| skills | 27 | 1% |  | 846 |
+| other files | 81 | 3% | 6 | 1.5M |
+| other tools | 50 | 2% |  | 3k |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| ! driver (top level) | driver session 5e544e01 | 335 | 367k | $41.46 |
+| ! driver (top level) | driver session 715740b2 | 254 | 367k | $40.27 |
+| ! spec-writer | v0.3 master spec and plan | 53 | 366k | $11.11 |
+| ! coding-leader | v0.2 w3 chunk 11 | 175 | 365k | $12.57 |
+| ! general-purpose | Build v0.2 chunk 11 | 107 | 363k | $14.63 |
+(! = over 300k tokens of context)

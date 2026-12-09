@@ -6,6 +6,7 @@ priority: 2
 tags: [v0.2, ui, stream]
 dependents:
   - [[module_ui_stream_reader]]
+  - [[specification_game_screen_modes]]
 type: RULE
 layer: BUSINESS
 human_name: The UI shows a lost connection and recovers

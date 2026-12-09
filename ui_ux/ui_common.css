@@ -146,7 +146,7 @@
   --focus-ring-w: 2px;
   --focus-ring-offset: 2px;
 
-  --topbar-h: 52px;
+  --topbar-h: 52px;           /* holds the clock's three lines below wide */
   --alert-row-h: 40px;
   --alert-rows-max: 2;        /* rows shown before "+n more firing" */
   --banner-h: 36px;
@@ -243,6 +243,8 @@
     --map-box-w: 224px;
     --map-col-gap: 128px;
     --notices-h: 200px;
+    --topbar-h: 60px;          /* holds the clock's three lines with its
+                                  main line at --text-xl */
   }
 }
 @media (max-height: 859.98px) {            /* short */
@@ -296,6 +298,12 @@
   :root[data-display="projection"] {
     --rail-w: 400px;
     --map-box-w: 224px;
+  }
+}
+@media (min-width: 1920px) {               /* wide */
+  :root[data-display="projection"] {
+    --topbar-h: 72px;          /* the clock's three lines, main line at
+                                  the larger --text-xl */
   }
 }
 
@@ -985,6 +993,8 @@ a.btn-danger:hover { color: var(--color-crit); }
    buttons; all from the game screen's handoff. The bar never wraps: its
    parts keep their width, the title (the h1) gives way first down to
    --topbar-title-min, and the reason line is cut at --speed-reason-w.
+   Its height, --topbar-h, holds the clock's three lines in every range
+   and display mode: it grows at wide, where the clock's main line does.
    .topbar-speed     the speed group: control, then the readout column
    .topbar-actions   the right-hand buttons, pushed to the right edge
    .topbar-unfolded  shown only while the bar is not folded (product
@@ -1010,6 +1020,13 @@ a.btn-danger:hover { color: var(--color-crit); }
 button.topbar-title { font: inherit; color: var(--color-ink-1); background: transparent; border: 0; border-radius: var(--radius-sm); padding: var(--space-1) var(--space-2); text-align: left; cursor: pointer; }
 button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { background: var(--color-raised); }
 .clock-sub { font-size: var(--text-sm); color: var(--color-ink-2); }
+/* The clock's "+n" (the hidden segments' local times), with .btn .btn-quiet.
+   States: default, hover, focus-visible, expanded: those of .btn-quiet.
+   Set in its line's own type and leading, so it never makes the line (or
+   the bar) taller; its hit area, drawn by ::before, is still --hit-min
+   square (2.5.8). The lines above and below it hold no target. */
+.btn.clock-more { display: inline-block; position: relative; min-height: 0; min-width: 0; padding: 0 var(--space-1); border: 0; font-size: inherit; line-height: inherit; vertical-align: baseline; }
+.btn.clock-more::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--hit-min)); height: var(--hit-min); transform: translate(-50%, -50%); }
 .speed-readout { font-family: var(--font-data); font-size: var(--text-sm); color: var(--color-ink-2); line-height: var(--leading-tight); }
 .speed-readout[data-behind="true"] .speed-achieved { color: var(--color-warn); }
 .speed-reason { font-size: var(--text-sm); color: var(--color-ink-2); max-width: var(--speed-reason-w); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1126,6 +1143,7 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 .chart[data-stale="true"] .chart-line { stroke: var(--color-ink-3); }
 .chart-point { fill: var(--color-chart-line); }     /* a lone valued minute between gaps */
 .chart-summary { font-family: var(--font-data); font-size: var(--text-sm); color: var(--color-ink-2); }
+/* The chart's figcaption: the caption's span and the range switch. */
 .chart-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); margin-bottom: var(--space-1); }
 .sparkline { height: var(--sparkline-h); width: 100%; }
 

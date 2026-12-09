@@ -10,6 +10,7 @@ parents:
   - [[req_browser_ui]]
 dependents:
   - [[module_ui_stream_reader]]
+  - [[specification_game_screen_modes]]
 version: 0.2
 ---
 

@@ -202,3 +202,164 @@ describe("home's games", () => {
     wrapper.unmount();
   });
 });
+
+/**
+ * A server the test steers: its games, whether the games listing fails
+ * (refused, or with no answer), and the answer to a join.
+ */
+function steer(initial: GameSummary[]) {
+  const server = {
+    games: initial,
+    listing: "ok" as "ok" | "refused" | "unreachable",
+    join: null as Response | null,
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (path: string, init?: RequestInit) => {
+      if (server.listing === "unreachable") throw new TypeError("Failed to fetch");
+      const m = /^\/v1\/games\/([^/]+)$/.exec(path);
+      if (m !== null && init?.method === "DELETE") {
+        server.games = server.games.filter((g) => g.id !== m[1]);
+        return json({ api: 1, id: m[1] });
+      }
+      if (path.endsWith("/join") && server.join !== null) return server.join.clone();
+      if (path === "/v1/games") {
+        return server.listing === "refused"
+          ? json({ api: 1, code: "internal", message: "boom" }, 500)
+          : json({ api: 1, games: server.games });
+      }
+      if (path === "/v1/scenarios") return json({ api: 1, scenarios: [scenario] });
+      return json({ api: 1, code: "invalid_request", message: "no" }, 400);
+    }),
+  );
+  return server;
+}
+
+async function mountHome() {
+  const wrapper = mount(HomeView, { attachTo: document.body });
+  await flushPromises();
+  return wrapper;
+}
+
+/** A 5-second refresh, run at once. */
+async function refresh() {
+  await homeStore().readGames();
+  await flushPromises();
+}
+
+describe("home's games message", () => {
+  const h = messages.home;
+  const section = (w: Awaited<ReturnType<typeof mountHome>>) =>
+    w.find("section[aria-labelledby='home-games']");
+  const status = (w: Awaited<ReturnType<typeof mountHome>>) => section(w).find("[role='status']");
+  const hidden = (w: Awaited<ReturnType<typeof mountHome>>) => status(w).find(".visually-hidden");
+
+  // ux D92: with no game, a failed refresh shows the section for its sentence.
+  it("shows the section, heading and Refresh failed's sentence only, when a refresh fails with no game", async () => {
+    const server = steer([]);
+    const wrapper = await mountHome();
+    expect(section(wrapper).exists()).toBe(false);
+
+    server.listing = "refused";
+    await refresh();
+    expect(section(wrapper).exists()).toBe(true);
+    expect(section(wrapper).find("h2").text()).toBe("Games");
+    expect(status(wrapper).text()).toBe(h.refreshFailed);
+    expect(section(wrapper).find("table").exists()).toBe(false);
+    expect(section(wrapper).find(".load-error").exists()).toBe(false);
+    expect(wrapper.text()).toContain(h.firstGame);
+
+    // The next good refresh clears the sentence, and the section goes.
+    server.listing = "ok";
+    await refresh();
+    expect(section(wrapper).exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  // ux D93: the kept message and Refresh failed share the line, each clearing by its own rule.
+  it("puts the kept message then Refresh failed's sentence on one line, each clearing on its own", async () => {
+    const server = steer([
+      game("first-server-1", { status: "stopped" }),
+      game("first-server-2", { status: "stopped" }),
+    ]);
+    const wrapper = await mountHome();
+    const deleted = "Game first-server-1 deleted.";
+
+    await wrapper.find("[aria-label='Delete first-server-1']").trigger("click");
+    await wrapper.find("dialog .btn-danger").trigger("click");
+    await flushPromises();
+    expect(status(wrapper).text()).toBe(deleted);
+
+    server.listing = "refused";
+    await refresh();
+    expect(status(wrapper).text()).toBe(`${deleted} ${h.refreshFailed}`);
+
+    // The next good refresh clears the sentence and leaves the kept message.
+    server.listing = "ok";
+    await refresh();
+    expect(status(wrapper).text()).toBe(deleted);
+
+    // The player's next action clears the kept message and leaves the sentence.
+    server.listing = "refused";
+    await refresh();
+    await wrapper.find("[aria-label='Delete first-server-2']").trigger("click");
+    expect(status(wrapper).text()).toBe(h.refreshFailed);
+    await wrapper.find("dialog .btn").trigger("click"); // Cancel
+    server.listing = "ok";
+    await refresh();
+    expect(status(wrapper).text()).toBe("");
+    wrapper.unmount();
+  });
+
+  // ux D93: a row error's hidden words go with the row a refresh removes.
+  it("clears a row error's hidden words when a refresh removes its row", async () => {
+    const server = steer([
+      game("first-server-1", { status: "stopped" }),
+      game("first-server-2", { status: "stopped" }),
+    ]);
+    server.join = json({ api: 1, code: "shutting_down", message: "shutting down" }, 503);
+    const wrapper = await mountHome();
+    const words = "The server is shutting down. Start it again, then reload this page.";
+
+    await wrapper.find("[aria-label='Resume first-server-1']").trigger("click");
+    await flushPromises();
+    expect(wrapper.find("tr[data-game='first-server-1'] .field-error").text()).toBe(words);
+    expect(hidden(wrapper).text()).toBe(words);
+
+    // A refresh that keeps the row keeps its error.
+    await refresh();
+    expect(hidden(wrapper).text()).toBe(words);
+
+    server.games = server.games.filter((g) => g.id !== "first-server-1");
+    await refresh();
+    expect(wrapper.find("tr[data-game='first-server-1']").exists()).toBe(false);
+    expect(hidden(wrapper).text()).toBe("");
+    expect(status(wrapper).text()).toBe("");
+    wrapper.unmount();
+  });
+
+  // ux D93: the unreachable row error goes when the server answers again.
+  it("clears the unreachable row error, shown and hidden, when the server answers again", async () => {
+    const server = steer([game("first-server-1", { status: "stopped" })]);
+    const wrapper = await mountHome();
+
+    server.listing = "unreachable";
+    await refresh();
+    const banner = () => wrapper.find("[role='region'][aria-label='Connection']");
+    expect(banner().exists()).toBe(true);
+    await wrapper.find("[aria-label='Resume first-server-1']").trigger("click");
+    await flushPromises();
+    const error = () => wrapper.find("tr[data-game='first-server-1'] .field-error");
+    expect(error().text()).toBe(h.unreachable);
+    expect(hidden(wrapper).text()).toBe(h.unreachable);
+
+    // Retry now is the connection's, not an action on home: the server's answer clears it.
+    server.listing = "ok";
+    await banner().find("button").trigger("click");
+    await flushPromises();
+    expect(banner().exists()).toBe(false);
+    expect(error().exists()).toBe(false);
+    expect(hidden(wrapper).text()).toBe("");
+    wrapper.unmount();
+  });
+});

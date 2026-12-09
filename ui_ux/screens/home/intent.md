@@ -26,7 +26,13 @@ finding it gone, leaves a message ("Game first-server-2 deleted.") that
 the player needs to see and a screen reader needs to announce; removing
 the section would take the message, its live region and the heading
 focus falls back to with it. So the section stays, heading and message
-only, until the player's next action clears the message.
+only, until the player's next action clears the message, or the player
+leaves home. With no game left there may be no action to take, and the
+message, still true, simply stays: a dismiss button would add a control
+for a line that harms nothing, and a time-out would take it from a slow
+reader. A failed refresh with no game keeps the section for the same
+reason: "the list may be out of date" matters most when the list shows
+nothing.
 
 U2, the Teacher-Author, uses home for U2.G3 (show a game to a group): a
 teacher, on the laptop driving the projector, opens a game played in

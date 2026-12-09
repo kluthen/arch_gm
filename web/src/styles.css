@@ -92,3 +92,12 @@
   --breakpoint-standard: 1440px;
   --breakpoint-wide: 1920px;
 }
+
+/* Preflight sets every element's margin to 0, which takes away the
+   browser's own centring of a modal dialog (margin: auto): this puts it
+   back, so .dialog opens centred as ui_common.css 4.15 draws it. */
+@layer base {
+  dialog:modal {
+    margin: auto;
+  }
+}
