@@ -1,6 +1,10 @@
 # v0.1 — Build plan
 
-Status: v22 (2026-12-09): wave 8's fix on the wave branch before its
+Status: v23 (2026-12-09): wave 9's preflight corrections (chunks 30 to
+32: the W9 and W9-b atoms; the briefing in `scenario.yaml`; the image's
+references built in its build stage, `image-check`'s public address,
+its fixture scenarios by a bind mount, `view_forbidden`,
+`tools/whole-game.sh`); writes in spec D163–D165. v22 (2026-12-09): wave 8's fix on the wave branch before its
 gate (the playtester's session loads no MCP server); chunk 31 waits on
 it; writes in spec D157–D160. v21 (2026-12-09): wave 8's preflight corrections (chunks 27 to
 29: atoms, the `catalog` line in the command table, the player
@@ -2525,7 +2529,9 @@ reads it: the id `first-server`, `scenario.yaml`'s briefing, and the
   scenario ever and it validates (item 19).
 - Scope: in: a run of the game master agent on the brief (started on
   G5's go-ahead); `scenarios/first-server/brief.md`, `scenario.yaml`
-  and `validation.json` (`--write`); §18.2's validator rows checked
+  (the player's `briefing` beside its `title`; the folder holds no
+  briefing file, spec D149; the scenario ends after a 1st, past 00:00
+  on it, spec D159) and `validation.json` (`--write`); §18.2's validator rows checked
   (night crash unnoticed, day crash felt and windowed, idle run lost);
   the two expected warnings (§18.3), `resize_pointless` and
   `runway_longer_than_game`, and no other (the §10.4 example raised
@@ -2542,7 +2548,7 @@ reads it: the id `first-server`, `scenario.yaml`'s briefing, and the
   [18.3](master-spec.md#183-indicative-parameters),
   [16.2](master-spec.md#162-the-game-master); item 19.
 - Atoms: `vision_arch_gm`, `req_first_scenario`,
-  `rule_scenario_folder_layout`.
+  `rule_scenario_folder_layout`, `specification_scenario_folder`.
 - Revisions: none.
 - Done when: `archgm validate scenarios/first-server/scenario.yaml`
   passes with the night crash unnoticed, the day crash felt and
@@ -2591,7 +2597,9 @@ Architecture capture: W9 (with chunk 30).
 - Atoms: `vision_arch_gm`, `req_first_scenario`, `req_playtest`,
   `rule_playtest_never_in_ci`,
   `rule_reference_solutions_follow_model_changes`,
-  `rule_golden_replays`.
+  `rule_golden_replays`, `rule_playtest_verdict`,
+  `rule_dodged_event_flagged`, `rule_reference_solution_choice`,
+  `rule_whole_game_checks_by_hand`, `specification_scenario_folder`.
 - Revisions: none.
 - Done when: the summary says viable, the first game reported apart and
   dodged events flagged; the reference solution replays with
@@ -2615,20 +2623,39 @@ that starts it (MS §5.7).
 - Scope: in: `Dockerfile` (build stage `golang:1.27.4-trixie`, runtime
   `gcr.io/distroless/static-debian13:nonroot`, both by the digests G8
   approved; `archgm` built through the Makefile, static,
-  `CGO_ENABLED=0`; the scenarios, the generated references and
-  `schema/` copied in; `/data` a volume writable by the image's user;
-  the default command and environment of MS §5.7) and `.dockerignore`
-  (the build context without `.git`, `bin/`, `.archgm/`, `.playtest/`,
-  `.claude/`, `docs/`, `specs/`, `ui_ux/`); `make check-env` now reading
-  this Dockerfile's `FROM` line too; `make image-check`: builds the
-  image, starts it on a free loopback port with a fresh volume, plays
-  through the host's client (`game new`, `join`, one `act`, `wait`,
-  `leave`), stops the container, starts a new one on the same volume
-  and finds the game there, then removes the container, the volume and
-  the image; `make whole-game` runs it. Out: publishing or tagging a
-  release image (none in v0.1); the first scenario itself (chunk 30).
+  `CGO_ENABLED=0`; `scenarios/` and `schema/` copied in; **the
+  references generated in the build stage** by the stage's `archgm
+  catalog` with `make generate`'s arguments (`--audience gm --format
+  md` to `catalog.md`, `--audience player --format md` to
+  `reference.md`), copied to `/game/reference/`, so nothing under
+  `.claude/` enters the build context (spec D163); `/data` a volume
+  writable by the image's user; the default command and environment
+  of MS §5.7) and `.dockerignore` (the build context without `.git`,
+  `bin/`, `.archgm/`, `.playtest/`, `.claude/`, `.agent/`, `docs/`,
+  `specs/`, `ui_ux/`); `make image-check` (`tools/image-check.sh`):
+  builds the image, starts it on a free loopback port `<port>` with
+  `-p 127.0.0.1:<port>:8765 -e ARCHGM_PUBLIC_ADDR=127.0.0.1:<port>`
+  and a fresh volume (spec D164), plays through the host's client
+  (`ARCHGM_SERVER=http://127.0.0.1:<port>`; `game new`, `join`, one
+  `act`, `wait`, `leave`), stops the container, starts a new one on
+  the same volume and finds the game there, copies the image's
+  `/game/reference/` out (`docker create`, `docker cp`) and compares
+  it byte for byte with the committed references, then removes the
+  containers, the volume and the image. **Its scenarios** (spec D165):
+  given a scenarios folder and an id, it bind-mounts the folder
+  read-only over `/game/scenarios` (`-v <dir>:/game/scenarios:ro`);
+  the chunk's fixture is `testdata/scenarios/valid/`, id
+  `idle-run-won`; with no folder it plays the image's own
+  `scenarios/` (`first-server`), which is how `tools/whole-game.sh`
+  runs it. `make whole-game` runs it through `tools/whole-game.sh`.
+  `COPY scenarios/` needs the folder, which chunk 30 creates: chunk 32
+  merges into the wave branch after chunk 30, and its owner merges
+  chunk 30's commit into its branch before the clean-clone build; no
+  placeholder goes into `scenarios/`.
+  Out: publishing or tagging a release image (none in v0.1); the first
+  scenario itself (chunk 30).
 - Files: `Dockerfile`, `.dockerignore`, `Makefile`,
-  `tools/image-check.sh`.
+  `tools/image-check.sh`, `tools/whole-game.sh`.
 - Spec sections: [5.7](master-spec.md#57-the-game-image),
   [14.6](master-spec.md#146-http),
   [14.2](master-spec.md#142-live-games-in-the-server),
@@ -2636,16 +2663,20 @@ that starts it (MS §5.7).
 - Atoms: `vision_arch_gm`, `req_game_image`,
   `rule_server_loopback_by_default`, `rule_host_and_origin_checked`,
   `rule_server_writes_saves`, `rule_server_reloads_unfinished_games`,
-  `rule_scenarios_by_id_only`.
+  `rule_scenarios_by_id_only`, `rule_author_mode_server`,
+  `rule_omniscient_view_author_only`, `rule_whole_game_checks_by_hand`,
+  `specification_game_image`.
+- Revisions: none.
 - Done when:
   - `docker build` succeeds from a clean clone, and the image is
     linux/amd64 and runs as a non-root user;
-  - `make image-check` passes on a fixture scenario folder (the release
-    gate runs it on the first scenario);
+  - `make image-check` passes on the fixture scenario folder (the
+    release gate runs it on the first scenario), the image's references
+    byte-identical to `make generate`'s;
   - stopping the container writes every game's save, with `shutdown` in
     its live log;
   - started with its default command, the server refuses the omniscient
-    view (`author_only`); the image holds none of the paths
+    view (`view_forbidden`); the image holds none of the paths
     `.dockerignore` leaves out.
 - Verification: chunk checks; `make image-check` (its point).
 

@@ -419,7 +419,15 @@ nothing to any registry.
   with `ARCHGM_PUBLIC_ADDR=127.0.0.1:8765` (section 14.6). A player
   then plays through the client as on the host: the host's
   `archgm game …`, whose default server address is that one, or the
-  image's own (`docker exec <container> archgm game …`).
+  image's own (`docker exec <container> archgm game …`). Published on
+  another host port, the server needs that address as its public one,
+  or it refuses the client's Host (`forbidden_origin`, section 14.6):
+  `docker run --rm -p 127.0.0.1:9000:8765 -e ARCHGM_PUBLIC_ADDR=127.0.0.1:9000 -v archgm-data:/data arch_gm`,
+  the host's client then given `ARCHGM_SERVER=http://127.0.0.1:9000`.
+- **The references are generated in the build stage** by its own
+  `archgm catalog`, with `make generate`'s arguments, so they are byte
+  for byte the committed ones and the build context holds nothing of
+  `.claude/`.
 - **Stopping the container is a normal shutdown** (a terminate signal):
   every game's save is written, and a new container on the same volume
   reloads the unfinished games (section 14.2).

@@ -689,3 +689,20 @@ authoritative.
   carry a seventh column, Meaning (the parameter's own documentation),
   after W8-a's six** (wave 8, chunk 27): a GM choosing a value needs what
   it does. Call L112. Now in: the W8-a atom at the sync.
+- **D163 (2026-12-09): the game image's references are generated in its
+  build stage by `archgm catalog` with `make generate`'s arguments;
+  `.dockerignore` keeps `.claude/` (and `.agent/`) out whole** (wave 9
+  preflight, W9-b): deterministic output, nothing of the agents' tree
+  in the context; `image-check` compares them with the committed files.
+  Call L113. Now in: MS §5.7; plan v23, chunk 32.
+- **D164 (2026-12-09): `image-check` publishes on a free loopback port
+  with `ARCHGM_PUBLIC_ADDR` set to it; a user publishing on another
+  port does the same, and points the client there with
+  `ARCHGM_SERVER`** (wave 9 preflight): the Host check accepts only the
+  public address. Call L114. Now in: MS §5.7; plan v23, chunk 32.
+- **D165 (2026-12-09): `image-check`'s fixture scenarios reach the image
+  by a read-only bind mount over `/game/scenarios`
+  (`testdata/scenarios/valid/`, `idle-run-won`); without a folder it
+  plays the image's own `first-server`** (wave 9 preflight): no second
+  build context, and the release gate checks the image as shipped.
+  Call L115. Now in: plan v23, chunk 32.
