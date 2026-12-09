@@ -1407,3 +1407,13 @@ text, without `total_cost_usd`; from the session record's token usage
 golden` moved only those. `make whole-game` passed (validate, replay 2
 saves, golden 2 cases, fuzz 2 targets, bench), run before chunk 32
 merged, so without its image step.
+
+**Chunk 31 merged** (bb6e8ef). Figures (chunk owner, the playtest
+session not included): 1 agents, 24 tool calls, 2.2M tokens in / 11k out, max context 124k, $1.51 at API prices. For spec-writer at the wave's end: M5's cost
+was estimated from the session record (the launcher writes
+`session/output.log` as text, no `total_cost_usd`); the settings'
+`Write(./**)` is not matched by file permission checks (Claude Code's
+warning: use `Edit(./**)`); after a game ends, `game result`/`game
+state` need `--game` (no unfinished game to resolve), as documented,
+which the playtester tripped on; removing a chunk worktree removes its
+`.playtest/` (server data, session folder).

@@ -2593,7 +2593,13 @@ reads it: the id `first-server`, `scenario.yaml`'s briefing, and the
 
 ### Chunk 31 — The first playtest and the whole-game set
 
-Status: in progress
+Status: merged (w9, bb6e8ef)
+Record: 2dd4f8a, merge bb6e8ef, M5 in the wave log (d965f06). Viable:
+game 1 won blind, one game played. M5's cost is an estimate (the
+launcher's output log is text, no `total_cost_usd`); the settings'
+`Write(./**)` allow rule is not matched by file checks (Claude Code
+wants `Edit(./**)`): both to spec-writer at the wave's end.
+`make whole-game` ran without the image step (chunk 32 not yet merged).
 Wave: 9
 Depends on: 23, 26, 29, 30, G5, wave 8's fix, wave 9's fix
 Architecture capture: W9 (with chunk 30).
