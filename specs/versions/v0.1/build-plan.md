@@ -2152,7 +2152,7 @@ which the client (chunk 25) and v0.2's UI build on.
 
 ### Chunk 25 — The player client and commands
 
-Status: planned
+Status: in progress
 Wave: 7
 Depends on: 22, 24
 Architecture capture: W7-b (`api_player_client`): the client's
@@ -2218,7 +2218,7 @@ the player-only mode on the client side.
 
 ### Chunk 26 — The playtest launcher
 
-Status: planned
+Status: in progress
 Wave: 7
 Depends on: 18, 21, 24
 Architecture capture: W7-c (`entity_playtest_summary`,
