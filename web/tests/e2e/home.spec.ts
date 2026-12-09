@@ -177,6 +177,18 @@ test.describe("home", () => {
     });
   });
 
+  test("keeps the deletion said under Games when the last game goes", async ({ page, cli }) => {
+    json(await cli("new", "ui-quiet", "--json"));
+    await page.goto("/");
+    await page.getByRole("button", { name: "Delete ui-quiet-1" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+    const games = page.getByRole("region", { name: "Games" });
+    await expect(games.getByRole("status")).toHaveText("Game ui-quiet-1 deleted.");
+    await expect(games.getByRole("table")).toHaveCount(0);
+    await expect(page.getByText("Pick a scenario and read its briefing.")).toBeVisible();
+    await expectAccessible(page);
+  });
+
   test("shows the server unreachable, keeps the list, and says why Resume waits", async ({
     page,
     cli,
@@ -218,6 +230,7 @@ test.describe("home", () => {
     );
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Wrong address" })).toBeVisible();
+    await expect(page).toHaveTitle("Wrong address · arch_gm");
     await expectAccessible(page);
   });
 });

@@ -11,7 +11,7 @@ import { defineComponent, h, ref } from "vue";
 import GlossaryDefinitions from "../src/components/GlossaryDefinitions.vue";
 import GlossaryDrawer from "../src/components/GlossaryDrawer.vue";
 import TermTip from "../src/components/TermTip.vue";
-import { glossary, type GlossaryEntry } from "../src/glossary";
+import { glossary, headTerm, type GlossaryEntry } from "../src/glossary";
 
 // ---- The lexicon test -----------------------------------------------------
 
@@ -156,6 +156,21 @@ describe("the marking test", () => {
 });
 
 // ---- The term tip -----------------------------------------------------------
+
+// ux D88: a capital first letter, unless the term is cased on purpose.
+describe("a term's capital first letter", () => {
+  it.each([
+    ["alert rule", "Alert rule"],
+    ["p95 latency", "P95 latency"],
+    ["vCPU", "vCPU"],
+    ["MRR", "MRR"],
+    ["Apdex", "Apdex"],
+    ["x", "X"],
+    ["", ""],
+  ])("shows %j as %j", (term, shown) => {
+    expect(headTerm(term)).toBe(shown);
+  });
+});
 
 describe("the term tip", () => {
   let wrapper: VueWrapper;
@@ -413,7 +428,7 @@ describe("the glossary drawer", () => {
     expect(wrapper.find(".field-hint").text()).toBe(`1 of ${glossary.length} terms`);
 
     await input().setValue("vcpus");
-    expect(wrapper.findAll("dt").map((dt) => dt.text())).toEqual(["VCPU"]);
+    expect(wrapper.findAll("dt").map((dt) => dt.text())).toEqual(["vCPU"]);
 
     // "subscription" is only in a definition.
     await input().setValue("subscription");

@@ -102,6 +102,7 @@ describe("the app", () => {
     showWrongAddress();
     await flushPromises();
     expect(wrapper.find("h1").text()).toBe("Wrong address");
+    expect(document.title).toBe("Wrong address · arch_gm");
     expect(wrapper.find("p").text()).toBe(
       "The server refused this page's address. Open the game at the address the server printed when it started.",
     );

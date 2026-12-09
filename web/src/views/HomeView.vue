@@ -104,6 +104,8 @@ const message = ref("");
 /** A row error, said again through the games message's live region. */
 const announcement = ref("");
 const refreshFailed = computed(() => model.gamesRead && refused(model.gamesStatus));
+/** Last game gone: with no game left, the section stays for its message until it clears. */
+const gamesSection = computed(() => !noGames.value || message.value !== "");
 const rowErrors = reactive(new Map<string, FieldWords>());
 const busy = reactive(new Set<string>());
 
@@ -386,7 +388,7 @@ const briefingPath = (id: string) => pathOf({ name: "briefing", scenario: id });
       <p class="ink-2">{{ h.tagline }}</p>
     </header>
 
-    <section v-if="!noGames" class="stack-lg" aria-labelledby="home-games">
+    <section v-if="gamesSection" class="stack-lg" aria-labelledby="home-games">
       <h2 id="home-games" ref="gamesHeading" class="caps ink-3" tabindex="-1">
         {{ h.gamesHeading }}
       </h2>
@@ -400,7 +402,13 @@ const briefingPath = (id: string) => pathOf({ name: "briefing", scenario: id });
           {{ messages.tryAgain }}
         </button>
       </p>
-      <table v-else ref="table" class="data-table" @focusin="onFocusIn" @focusout="onFocusOut">
+      <table
+        v-else-if="!noGames"
+        ref="table"
+        class="data-table"
+        @focusin="onFocusIn"
+        @focusout="onFocusOut"
+      >
         <thead>
           <tr>
             <th scope="col">{{ h.columnScenario }}</th>

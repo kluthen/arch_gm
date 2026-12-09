@@ -7,6 +7,8 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameSummary } from "../src/api/client";
 import { keepLease } from "../src/api/stream";
+import { messages } from "../src/messages";
+import { homeStore } from "../src/stores/home";
 import HomeView from "../src/views/HomeView.vue";
 
 const game = (id: string, over: Partial<GameSummary>): GameSummary => ({
@@ -150,6 +152,53 @@ describe("home's games", () => {
       "a-2",
       "a-1",
     ]);
+    wrapper.unmount();
+  });
+
+  // ux D87: Last game gone.
+  it("keeps the section for its message when the last game is deleted, until the next action", async () => {
+    let games = [game("first-server-1", { status: "stopped" })];
+    let scenariosRead = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string, init?: RequestInit) => {
+        if (path === "/v1/games/first-server-1" && init?.method === "DELETE") {
+          games = [];
+          return json({ api: 1, id: "first-server-1" });
+        }
+        if (path === "/v1/games") return json({ api: 1, games });
+        // The scenarios fail once, so home offers an action that is not a game's.
+        if (path === "/v1/scenarios" && scenariosRead++ > 0) {
+          return json({ api: 1, scenarios: [scenario] });
+        }
+        return json({ api: 1, code: "invalid_request", message: "no" }, 400);
+      }),
+    );
+    // The store outlives a mount: forget the scenarios earlier tests read.
+    Object.assign(homeStore().model, { scenarios: [], scenariosRead: false });
+    const wrapper = mount(HomeView, { attachTo: document.body });
+    await flushPromises();
+    const section = () => wrapper.find("section[aria-labelledby='home-games']");
+    const firstGame = messages.home.firstGame;
+
+    await wrapper.find("[data-action='delete']").trigger("click");
+    await wrapper.find("dialog .btn-danger").trigger("click");
+    await flushPromises();
+    expect(section().exists()).toBe(true);
+    expect(section().find("h2").text()).toBe("Games");
+    expect(section().find("[role='status']").text()).toBe("Game first-server-1 deleted.");
+    expect(section().find("table").exists()).toBe(false);
+
+    // A refresh keeps the message.
+    await homeStore().readGames();
+    await flushPromises();
+    expect(section().find("[role='status']").text()).toBe("Game first-server-1 deleted.");
+
+    // The player's next action on home clears it, and the section goes.
+    await wrapper.find(".load-error .btn").trigger("click");
+    await flushPromises();
+    expect(section().exists()).toBe(false);
+    expect(wrapper.text()).toContain(firstGame);
     wrapper.unmount();
   });
 });

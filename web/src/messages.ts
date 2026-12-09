@@ -149,6 +149,7 @@ export const messages = {
   // The page shown in place of the app on a forbidden_origin refusal
   // (flows/connection, Refusals in Words: forbidden_origin).
   wrongAddress: {
+    title: "Wrong address · arch_gm",
     heading: "Wrong address",
     text: "The server refused this page's address. Open the game at the address the server printed when it started.",
   },

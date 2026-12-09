@@ -33,9 +33,14 @@ export function definitionId(key: string): string {
   return `glossary-def-${key.replaceAll(" ", "-")}`;
 }
 
-/** A term as the tip and the drawer show it: a capital first letter. */
+/**
+ * A term as the tip and the drawer show it: its first letter raised when
+ * lower case, unless its second character is an upper-case letter ("vCPU").
+ */
 export function headTerm(term: string): string {
-  return term.charAt(0).toUpperCase() + term.slice(1);
+  const [first = "", second = ""] = term;
+  if (!/^\p{Ll}$/u.test(first) || /^\p{Lu}$/u.test(second)) return term;
+  return first.toUpperCase() + term.slice(first.length);
 }
 
 /** The term tip shown, one at a time: its owner's token, or null. */
