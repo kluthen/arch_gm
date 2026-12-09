@@ -1,6 +1,12 @@
 # Engine API, CLI, HTTP and the state stream
 
-Status: draft v9 (2026-12-08, money stop conditions judged after a cash
+Status: draft v11 (2026-12-09, wave 7: a playtest server's game from a
+body naming no source; a refused creation's codes; a stream's cadence
+bounds; `wait` and the stream lift both deadlines; `forbidden_for_player`
+the command line's own; local times in `game state` only among the
+player commands; the game's end in the live log: D146–D148, D150); v10 (2026-12-09, a player command's game found by a prior
+listing; the server's own error codes; `until` at or before the game's
+time refused: D143, D144); v9 (2026-12-08, money stop conditions judged after a cash
 batch too; the list documents; deleting a game; wave 6's live and
 stream calls: D137–D141); v8 (stop conditions checked in a view by the
 session, judged at each minute's end and level-triggered; the author
@@ -75,6 +81,17 @@ owns its session; every request on a game is serialised through it.
   (`--scenarios`, default `scenarios/`). A player names a scenario by its
   id, never by a file path (D46). An author may also send a scenario
   document or a save document ([§6](#6-http)).
+- **A playtest server** also takes a body naming no source, `{}`, and
+  creates a game of its one scenario: that is what `game new` without an
+  id sends. Any other server refuses `{}` `invalid_request`, as every
+  server refuses a body naming several sources (D146).
+- **A refused creation** (D148): an id the server does not hold is
+  `invalid_params`, path `scenario` (on a playtest server, any id but its
+  own); an invalid scenario document or save is `invalid_params`, path
+  `scenario_document` or `save`; a scenario document over 1 MiB is
+  `too_large`, path `scenario_document`. A scenario under the scenarios
+  root that fails to load is the server's own fault: `internal_error`,
+  logged.
 - The new game gets an id `<scenario-id>-<n>` (`n` counts from 1 in the
   server's data directory) and status `stopped`: **it waits for its
   player to join.**
@@ -119,6 +136,9 @@ owns its session; every request on a game is serialised through it.
   hold it (§3; D139).
 - A speed change on a game that is not running is refused
   (`not_joined`, `game_ended`).
+- `max` with an `until` instant at or before the game's time is
+  refused (`invalid_params`, path `until`): a run until always runs at
+  least one tick. `month-end` is always after it (D144).
 - **Speed is not game state.** It is not in the save or the state hash,
   and it never changes what a given action log produces
   ([engine.md](engine.md) §7).
@@ -167,9 +187,11 @@ from its last save, at most one game day earlier than where it was.
 
 Beside each save the server appends a **live log**
 (`<data>/games/<game-id>.live.ndjson`): every join, leave and speed
-change (the player's, the drop to x1, a run-until bound), with its tick
-and the real time; the game's end is not in it (the save records the
-result; D139). It is not game state and not part of the save; the
+change (the player's, the drop to x1, a run-until bound), and the
+game's end, each with its tick and the real time. The end line (event
+`end`, status `ended`, reason `ended`) carries no result, which the save
+records (D139): it closes the last running span, so the real time
+played counts up to the end (D150). It is not game state and not part of the save; the
 playtest launcher reads it ([agents.md](agents.md) §3).
 
 ## 3. Alert rules — D43
@@ -306,16 +328,31 @@ archgm game ledger   [--since <tick>]
 archgm game result
 ```
 
-- **Each command is one HTTP request;** the CLI holds no game state and
-  writes no file.
-- `game new` without a scenario id is for a playtest server, which has
-  only one scenario.
+- **Each command is one HTTP request,** preceded by one `GET /v1/games`
+  when the CLI has to find the game itself (below; D143); the CLI holds
+  no game state and writes no file.
+- `game new` without a scenario id sends a body naming no source, `{}`,
+  which only a playtest server accepts, creating a game of its one
+  scenario ([§2](#2-live-games-in-the-server--d41-d42)); any other
+  server refuses it `invalid_request` (D146).
 - **The server** is `--server <url>`, else `ARCHGM_SERVER`, else
   `http://127.0.0.1:8765`. **The game** is `--game <id>`, else
-  `ARCHGM_GAME`, else the server's only unfinished game.
+  `ARCHGM_GAME`, else the server's only unfinished game (`stopped` or
+  `running`), read from the games listing; with none, or more than one,
+  the command is a usage error (exit status 2) naming the unfinished
+  games, and sends nothing else.
+- `game speed max --until` an instant at or before the game's time is
+  refused `invalid_params`, path `until`, as `PUT speed` refuses it;
+  `author run`'s `time=` refuses the same instant `invalid_condition`,
+  as it refuses any stop condition (D144).
 - Under `ARCHGM_PLAYER_ONLY=1` the CLI refuses `--server` (the address
-  comes from `ARCHGM_SERVER`, set by the playtest launcher), the
-  omniscient view, and every author and headless command but `version`.
+  comes from `ARCHGM_SERVER`, set by the playtest launcher, and without
+  it the command is refused rather than sent to the default address),
+  the omniscient view, and every author and headless command but
+  `version`; these refusals are `forbidden_for_player`, exit status 1,
+  with the error document on standard output under a player command's
+  `--json`. It is the command line's own code: the CLI refuses before
+  sending anything, and no server response carries it (D148).
 
 ### Author commands: stepping a save file — D45
 
@@ -365,14 +402,17 @@ content with `tick` and `time`, `act` and the alert actions `{api,
 tick}`, `advance` and `run` the step's report `{api, reason, ticks,
 tick, time, status, notices}` (D136). In text, times print in UTC and in
 the segments' local time, once per distinct offset (the state
-document's `utc_offset`); JSON times are UTC only. Exit status: 0 success, 1 rejected (unavailable action, bad
+document's `utc_offset`), in every author command and in `game state`;
+the other player commands print UTC only, each being one request when
+only the state document carries `utc_offset` (D147). JSON times are UTC
+only. Exit status: 0 success, 1 rejected (unavailable action, bad
 parameter, held speed, game already ended), 2 usage, I/O or connection
 error.
 
 ## 6. HTTP
 
 ```
-POST   /v1/games                          {scenario: "<id>"} → {id}   (authors also {scenario_document} or {save})
+POST   /v1/games                          {scenario: "<id>"} → {id}   (a playtest server also {}; authors also {scenario_document} or {save})
 GET    /v1/games                          the server's games (below)
 GET    /v1/games/{id}                     state       ?view=
 POST   /v1/games/{id}/join
@@ -408,6 +448,16 @@ status, its stream subscribers closed without `end`, its save, snapshot
 and live log removed, nothing written; a playtest server refuses it
 (`playtest_limit`); the id is not given again while the server runs
 (D140).
+
+**Refusals** are the session's error documents, with an HTTP status set
+by their code. The server adds three codes of its own (D143):
+`no_such_game` (404), a game id it does not hold, or a deleted one;
+`shutting_down` (503), a request reaching a game after the server's
+shutdown began; and `internal_error` (500), a failure that is no
+refusal, which the server also logs. A refused creation's codes are in
+[§2](#2-live-games-in-the-server--d41-d42). `forbidden_for_player` is
+not among the server's codes: it is the command line's own
+([§5](#5-cli--d41-d45), D148).
 
 ### Local only, and guarded — D46, D76
 
@@ -469,10 +519,12 @@ request cannot exhaust the server:
   and anything after the document rejected (`invalid_request`).
 - **The HTTP server** sets a read-header timeout (5 s), a read timeout
   (30 s), a write timeout (30 s), an idle timeout (120 s) and a header
-  size limit (64 KiB). Two responses lift the write timeout for
-  themselves: `wait` extends it to its own timeout plus 30 s, and the
-  stream clears it, since a stream stays open for as long as its
-  subscriber reads.
+  size limit (64 KiB). Two responses lift the read and the write
+  deadlines for themselves: `wait` extends both to its own timeout plus
+  30 s, and the stream clears both, since a stream stays open for as
+  long as its subscriber reads. The read deadline must move too: once it
+  passes, the server cancels the request's context, which would end a
+  `wait` or a stream at 30 s (D148).
 
 ## 7. The state stream — D26
 
@@ -509,7 +561,9 @@ ending before the first minute has every aggregate `null`, `samples` 0
   messages), so it is golden-tested. A live stream sends a frame about
   every 100 ms of real time while the game runs (at the end of the
   first batch at least 100 ms after the previous frame, D141), unless
-  its subscriber asks for a `cadence` (D62): then its frames are cut at the same
+  its subscriber asks for a `cadence` (D62; at least 1 s and at most a
+  day of game time, else `invalid_params`, path `cadence`, D148): then
+  its frames are cut at the same
   game-time boundaries as a headless stream's, by the same code, and the
   two streams carry the same messages apart from the live-only `speed`
   messages and the frames' `speed` field. That is how the live stream is

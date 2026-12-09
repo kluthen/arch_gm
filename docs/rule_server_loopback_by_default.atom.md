@@ -9,7 +9,8 @@ tags: [v0.1, api, http, guards]
 parents:
   - [[req_http_api]]
 layer: BUSINESS
-dependents: []
+dependents:
+  - [[api_http_server]]
 ---
 
 # The server binds to loopback by default

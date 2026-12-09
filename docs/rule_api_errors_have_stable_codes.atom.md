@@ -2,6 +2,7 @@
 id: rule_api_errors_have_stable_codes
 status: DRAFT
 dependents:
+  - [[api_http_server]]
   - [[api_session]]
 parents:
   - [[req_engine_api]]
@@ -19,7 +20,7 @@ tags: [v0.1, api]
 A client, human or program, can rely on what a refusal means.
 
 ## THE RULE / LOGIC
-Errors are JSON documents with a stable code, a message for people and, where it applies, a path. Nothing is coerced: a bad parameter is an error, never silently replaced by a default. The codes: action_unavailable, invalid_params, already_pending, not_joined, already_joined, invalid_speed, speed_held, game_ended, invalid_condition, unknown_observable, rule_exists, too_many_rules, no_such_rule, not_firing, view_forbidden, author_only, forbidden_for_player, forbidden_origin, too_large, invalid_request, playtest_limit.
+Errors are JSON documents with a stable code, a message for people and, where it applies, a path. Nothing is coerced: a bad parameter is an error, never silently replaced by a default. The codes: action_unavailable, invalid_params, already_pending, not_joined, already_joined, invalid_speed, speed_held, game_ended, invalid_condition, unknown_observable, rule_exists, too_many_rules, no_such_rule, not_firing, view_forbidden, author_only, forbidden_origin, too_large, invalid_request, playtest_limit; and the server's own: no_such_game (a game id the server does not hold, or a deleted one), shutting_down (a request reaching a game after the server's shutdown began) and internal_error (a failure that is no refusal, which the server also logs). forbidden_for_player is the command line's own code: the command line refuses before sending anything, and no server response carries it.
 
 ## TECHNICAL INTERFACE
 Error documents in HTTP responses and in the command line's --json output; command exit statuses.

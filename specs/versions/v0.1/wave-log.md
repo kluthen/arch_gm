@@ -971,3 +971,169 @@ documents and D140's deletion, and removes the dead engine choice in
 `specification_server_data_directory`). M4b at wave 7's gate.
 
 Open gates: G6. Branches left: `v0.2-prep` (the owner's other session).
+
+## Between waves 6 and 7: the CI fix
+
+Wave 6's push (CI run 48184545109) failed `make test`: `internal/live`
+(TestWaitReasons, TestSavesWrittenAtEachMoment, TestLiveLog) and
+`internal/stream` (TestLiveStreamMatchesHeadless). Test-only races,
+reproduced locally with 8 parallel runs on two cores (every run failed on
+`main`): the fake clock was moved before the game slept on it, losing the
+move's batch; and a request is served after the batch its arrival woke
+the game for, so a run at max starts after `SetSpeed` returns. Fixed in
+the tests (Advance waits for a pending timer; tests poll until a max
+run's bound or the end), 2a46789, merged into `main` at fb8abb2 and
+pushed. No behaviour changed.
+
+## Wave 7 — chunks 24, 25, 26
+
+Started 2026-12-09, in a fresh driver session. Branch `v0.1-w7`, worktree
+`/home/bastien/work/arch_gm-wt/v0.1-w7`, cut from `main` at fb8abb2. κ = 2;
+chunks 25 and 26 follow chunk 24 (in-wave chain on W7-a).
+
+**Preflight** (documentalist, b0e5388): every chunk proceeds.
+
+| Chunk | Verdict | Captures |
+|---|---|---|
+| 24 | proceed | W7-a: `api_http_server` |
+| 25 | proceed | W7-b: `api_player_client` |
+| 26 | proceed | W7-c: `entity_playtest_summary`, `specification_playtest_launch` |
+
+Capture calls for the owner's end review (none blocks): W7-a's new codes
+`no_such_game` (404), `shutting_down` (503), `internal_error` (500), the
+status per code, an unknown scenario refused `invalid_params` (path
+`scenario`), the join/leave/speed and listing documents, `result` null
+while running; W7-b's implicit game resolution by one `GET /v1/games`
+(none or several unfinished: exit 2), and `ARCHGM_PLAYER_ONLY=1` without
+`ARCHGM_SERVER` refused `forbidden_for_player`; W7-c's `inconclusive`
+verdict for a session that ended early with no win and nothing cut, the
+Claude Code flags (to be checked by chunk 26's owner), `playtest/`
+replaced whole, the launcher exiting 0 whatever the verdict.
+
+Sent to spec-writer before any chunk: the preflight's plan corrections
+(Atoms and Revisions of chunks 24, 25, 26; D137's carry into chunk 25;
+§14.5's "one HTTP request" against W7-b), the open point from wave 6
+(`SetSpeed`'s run-until bound refusal unstated, and its code against
+`author run`'s `invalid_condition`), and W7-c's verdict gap.
+
+Plan v19 (spec-writer, d38aa32): the corrections applied; D143 (W7-a's
+three codes, W7-b's prior listing; §14.5, §14.6), D144 (no code change:
+`PUT speed`'s until refusal stays `invalid_params`, `author run` keeps
+`invalid_condition`), D145 (`inconclusive` confirmed, `cut_by_limit`
+tells a limit cut apart); calls L95–L97.
+
+**Chunk 24 merged** (0c57fa4; 24a ede7bb8, 24b 9ce8171). Every Done
+when item met with a named test (`internal/httpapi/httpapi_test.go`,
+`internal/cli/serve_test.go`); chunk checks pass (`make lint`, race
+tests on httpapi, cli, live, stream, session, detmath; `make generate`
+clean with the new `schema/api-v1.schema.json`). Figures: 2 agents,
+137 tool calls, 19.6M tokens in / 132k out, max context 253k, $8.19.
+For the sync: `module_live_driver` gains `ErrNoGame` and the `Closer`
+on quit (how shutdown and deletion end a stream); `wait` and the stream
+lift the read deadline as well as the write deadline (else the 30 s read
+timeout cancels the request). For spec-writer at the wave's end, codes
+chosen where the spec is silent: an invalid `scenario_document` or `save`
+body `invalid_params` with that path; an embedded scenario over 1 MiB
+`too_large`; a create body naming none or several sources
+`invalid_request`; a cadence over a day `invalid_params`; a scenario under
+`--scenarios` that fails to load `internal_error`. Also: the schema marks
+an action's `target` required while the server reads a missing one as ""
+(the session refuses it); `rule_api_errors_have_stable_codes` lists
+`forbidden_for_player`, which no server document carries; Origin accepts
+the public address only, a note for v0.2's UI. The executor's edit to
+`internal/cli/cli_test.go`'s expected output (the new `api` schema) was
+refused by the auto-mode classifier; the chunk owner made it.
+
+Chunks 25 and 26 dispatched side by side (κ = 2). Chunk 26's smoke run
+drives a game through `archgm game` (chunk 25), so its owner builds 26a
+first and merges `v0.1-w7` once chunk 25 has merged before the smoke
+run; if chunk 25 is still out, it stops at a WIP commit.
+
+**Chunk 25 merged** (d23cc62; 25a 0290f66, 25b abd31c1). Every Done
+when item met with a named test; the end-to-end test (alert-lifecycle,
+live and author paths: identical save bytes; live SSE against
+`replay --stream` at 1 h: 63 messages matching) passed 100 runs under
+`-race -cpu=1,2`; `unbilled<0.01` stops at the billing tick + 1, a
+customer threshold at the minute's end. Figures: 1 agents, 78 tool calls, 10.6M tokens in / 71k out, max context 202k, $4.41 at API prices.
+Spec gaps sent to spec-writer: (1) `game new` with no id (MS §14.5,
+§16.3 step 2, the playtester's way in) is refused `invalid_request` by
+chunk 24's server, which takes only `{scenario: <id>}`; the client
+sends `{}`. (2) Local times print only in `game state`, the one
+document with `utc_offset`. For the wave gate:
+`TestGameCommandsResolveTheServer` expects nothing on 127.0.0.1:8765.
+
+**Chunk 26 merged** (00b1eb6; 26a 9110f9f, 26b 72993c4). Every Done when
+item met with a named test; the smoke run (stub through the test seam,
+fixture `tools/playtest/testdata/scenarios/few-days`) passes three times
+under `-race`, ~4.4 s, skipped under `-short`. Figures: 1 agents, 68 tool calls, 8.3M tokens in / 68k out, max context 176k, $3.79 at API prices.
+Sent to spec-writer: `briefing.md` absent from §10.7 though the
+launcher requires it (needed before chunk 31); an ended game's last span
+uncounted in `real_time` and `speeds` (end not logged, D139); and, for
+chunk 29, the unverified `--setting-sources ""` and whether a session
+under the repo reads its `CLAUDE.md` (blind play). Chunk 26 confirmed
+chunk 25's gap 1 by hand against `serve --playtest`.
+
+**Wave 7's fix** (spec-writer 84f1d31, plan v20: D146–D150, calls
+L98–L102; coding-executor): D146 a playtest server reads `POST /v1/games
+{}` as its own scenario (d741d4a); D149 the launcher writes
+`sandbox/briefing.md` from `scenario.yaml` (09ac2d7); D150 the live log
+records the game's end, event `end` (f188686). D147 (local times in
+`game state` only) and D148 (chunk 24's codes, both deadlines lifted,
+`forbidden_for_player` the command line's own code) needed no code.
+Chunk 29 gains the probe-session checks (`--setting-sources ""`, no
+`CLAUDE.md` or memory in a session under the repo) and the plugin skill
+names. M4b had no harness: a coding-executor writes one, env-gated as
+M4a's.
+
+**Wave gate** (armenelos, AMD Ryzen 5 PRO 8640HS, 12 threads, go1.27.4,
+2026-12-09): `make lint test` green, every package; `make generate`
+then `git diff --exit-code` clean. The live-driving packages (httpapi,
+cli, live, stream) also passed six parallel race runs each on two cores
+(wave 6's CI failure mode).
+- **M4b** (`ARCHGM_M4B=1 go test -count=1 -v -run TestM4b
+  ./internal/httpapi/`, 467fcf1): held. Request latency through HTTP,
+  60 requests a speed: median 0.13–0.20 ms at x1 to x10,000, 12.7 ms at
+  max (a request waits for the running batch, up to 10 ms); max 26.9 ms
+  overall (budget 50 ms). A one-year game held: HeapInuse 7.9 MB, Sys
+  47.7 MB, RSS ~29 MB (budget 200 MB). Weak spot: at x10 no action was
+  applied (the x1 actions still under way), so only "answered" was
+  exercised there.
+
+**Sync** (documentalist, 51fc4e8): 18 atoms revised through `atd update`
+(the chunks' Revisions and D143–D150); `api_http_server`,
+`api_player_client`, `entity_playtest_summary`,
+`specification_playtest_launch` DRAFT → REVIEW; no drift; tags complete.
+It also extended `rule_live_log_beside_save` (D150's end line) and
+`rule_playtest_mode_server` (D146's `{}`), the rulings speaking to them.
+The driver dropped `@test-link [[vision_arch_gm]]` from the e2e test
+(1b03609). Proposed, not applied, for the owner: `rule_player_only_mode`
+to state that without `ARCHGM_SERVER` a player command is refused, never
+sent to the default address, `forbidden_for_player` being the command
+line's own code. For spec-writer at wave 8: an oversized save in
+`POST /v1/games` is refused `too_large`, path `save` (MS §14.2 names it
+for a scenario document only); the schema's required action `target`.
+
+**Report.** Chunks 24, 25, 26 merged; none moved. The wave's fix
+(D146, D149, D150) landed on the wave branch before the gate.
+- Wave cost: 11 agents, 613 tool calls, 68.8M tokens in / 466k out,
+  $30.00 (coding-leader $14.86, documentalist $5.33, coding-executor
+  $4.10, spec-writer $3.24, driver $2.46). By chunk: 24 $8.19, 25 $4.41,
+  26 $3.79; outside chunks $13.61. Largest context 253k (chunk 24's
+  owner); none above 300k.
+- `doc-ids compare main v0.1-w7`: no collision. Merged into `main` and
+  pushed under the standing authority.
+
+For the owner (end review, nothing blocks): calls L95–L102, rulings
+D143–D150; the W7 capture calls (listed at this wave's start);
+`rule_player_only_mode`'s proposed wording; chunk 24's Origin rule
+(public address only), a note for v0.2's UI.
+
+**For wave 8** (chunks 27, 28, 29; 27 first): chunk 29 carries the probe
+session checks (`--setting-sources ""`, no `CLAUDE.md` or memory under
+the repo; a failure blocks it back to spec-writer: the sandbox would
+leave the repository) and the plugin skill names
+(`playtester:playtest`); `game new` without an id now works on a
+playtest server (D146); the launcher needs `.claude/agents/playtester.md`,
+`.claude/playtester.settings.json`, `.claude/skills/{playtest,player-cli}`.
+
+Open gates: G6. Branches left: `v0.2-prep` (the owner's other session).

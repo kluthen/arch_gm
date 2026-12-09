@@ -26,6 +26,7 @@ check-env:
 
 build: check-env
 	go build -o bin/archgm ./cmd/archgm
+	go build -o bin/playtest ./tools/playtest
 
 test: check-env
 	go test -race $(filter-out $(addprefix $(MODULE)/internal/,$(NO_RACE_PKGS)),$(shell go list ./...))
@@ -79,6 +80,8 @@ whole-game: build
 # Rewrites every generated file. The list grows with the chunks that
 # generate, and CLAUDE.md lists the same files.
 generate: check-env
+	go run ./cmd/archgm schema api > schema/api-v1.schema.json.tmp
+	mv schema/api-v1.schema.json.tmp schema/api-v1.schema.json
 	go run ./cmd/archgm schema scenario > schema/scenario-v1.schema.json.tmp
 	mv schema/scenario-v1.schema.json.tmp schema/scenario-v1.schema.json
 	go run ./cmd/archgm schema save > schema/save-v1.schema.json.tmp

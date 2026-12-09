@@ -1099,7 +1099,52 @@ func TestLiveLog(t *testing.T) {
 	st.clk.Advance(1500 * time.Millisecond)
 	st.d.Shutdown()
 
-	data, err := os.ReadFile(LogPath(st.data, g.ID()))
+	got := logLines(t, st, g.ID())
+	want := []string{
+		"join 0 2026-12-08T12:00:00.000Z running 1 join",
+		"speed 0 2026-12-08T12:00:00.000Z running 1000 player",
+		"speed 1001 2026-12-08T12:00:02.000Z running 1 alert",
+		"speed 1001 2026-12-08T12:00:02.000Z running max player",
+		"speed 3600 2026-12-08T12:00:02.000Z running 1 until_reached",
+		"leave 3600 2026-12-08T12:00:02.000Z stopped 1 leave",
+		"join 3600 2026-12-08T12:00:02.000Z running 1 join",
+		"leave 3601 2026-12-08T12:00:03.500Z stopped 1 shutdown",
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("the live log:\n%s", strings.Join(got, "\n"))
+	}
+}
+
+// A game played to its end has its end line last: event end, status and
+// reason ended, with its tick and the real time; a shutdown after it
+// appends nothing.
+//
+// @test-link [[rule_live_log_beside_save]]
+// @test-link [[specification_server_data_directory]]
+func TestLiveLogEnd(t *testing.T) {
+	st := newSetup(t, t.TempDir(), noEvents)
+	g := st.create(t)
+	ok(t, g.Join())
+	ok(t, g.SetSpeed(speed(t, Max)))
+	end := settled(t, g, over)
+	st.d.Shutdown()
+
+	got := logLines(t, st, g.ID())
+	want := []string{
+		"join 0 2026-12-08T12:00:00.000Z running 1 join",
+		"speed 0 2026-12-08T12:00:00.000Z running max player",
+		"end " + strconv.FormatInt(end.Tick, 10) + " 2026-12-08T12:00:00.000Z ended 1 ended",
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("the live log:\n%s", strings.Join(got, "\n"))
+	}
+}
+
+// logLines reads the game's live log, each line checked to be in
+// LogLine's form, as "event tick real_time status target reason".
+func logLines(t *testing.T, st *setup, id string) []string {
+	t.Helper()
+	data, err := os.ReadFile(LogPath(st.data, id))
 	ok(t, err)
 	var got []string
 	for _, l := range strings.Split(strings.TrimSuffix(string(data), "\n"), "\n") {
@@ -1113,17 +1158,74 @@ func TestLiveLog(t *testing.T) {
 		got = append(got, strings.Join([]string{line.Event, strconv.FormatInt(line.Tick, 10), line.RealTime,
 			line.Status, line.Target, line.Reason}, " "))
 	}
-	want := []string{
-		"join 0 2026-12-08T12:00:00.000Z running 1 join",
-		"speed 0 2026-12-08T12:00:00.000Z running 1000 player",
-		"speed 1001 2026-12-08T12:00:02.000Z running 1 alert",
-		"speed 1001 2026-12-08T12:00:02.000Z running max player",
-		"speed 3600 2026-12-08T12:00:02.000Z running 1 until_reached",
-		"leave 3600 2026-12-08T12:00:02.000Z stopped 1 leave",
-		"join 3600 2026-12-08T12:00:02.000Z running 1 join",
-		"leave 3601 2026-12-08T12:00:03.500Z stopped 1 shutdown",
+	return got
+}
+
+// closingRecorder is a recorder the driver closes.
+type closingRecorder struct {
+	recorder
+	closed bool
+}
+
+func (r *closingRecorder) Close() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.closed = true
+}
+
+// Deleting a running game stops it, closes its observers without an end,
+// removes it from the listing and removes its save, snapshot and live log;
+// any later request on it is refused, and its id is not given again.
+//
+// @test-link [[module_live_driver]]
+// @test-link [[specification_server_data_directory]]
+func TestDeleteRemovesTheGameAndItsFiles(t *testing.T) {
+	data := t.TempDir()
+	st := newSetup(t, data, noEvents)
+	g := st.create(t)
+	ok(t, g.Join())
+	r := &closingRecorder{recorder: recorder{clk: st.clk}}
+	ok(t, g.Observe(r))
+	st.clk.Advance(3 * time.Second)
+	settled(t, g, func(in Info) bool { return in.Tick >= 3 })
+	path := SavePath(data, g.ID())
+	ok(t, os.WriteFile(save.SnapshotPath(path), []byte("a snapshot"), 0o644))
+	for _, p := range []string{path, save.SnapshotPath(path), LogPath(data, g.ID())} {
+		if _, err := os.Stat(p); err != nil {
+			t.Fatalf("before the deletion: %v", err)
+		}
 	}
-	if !slices.Equal(got, want) {
-		t.Fatalf("the live log:\n%s", strings.Join(got, "\n"))
+
+	ok(t, st.d.Delete(g.ID()))
+	for _, p := range []string{path, save.SnapshotPath(path), LogPath(data, g.ID())} {
+		if _, err := os.Stat(p); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("%s after the deletion: %v", p, err)
+		}
+	}
+	r.mu.Lock()
+	closed, reasons := r.closed, slices.Clone(r.changes)
+	r.mu.Unlock()
+	if !closed {
+		t.Fatal("the observer was not closed")
+	}
+	for _, c := range reasons {
+		if c.Reason == ReasonEnded || c.Reason == ReasonLeave || c.Reason == ReasonShutdown {
+			t.Fatalf("a deleted game told its observer %s", c.Reason)
+		}
+	}
+	if st.d.Game(g.ID()) != nil || len(st.d.Games()) != 0 {
+		t.Fatal("the deleted game is still listed")
+	}
+	if _, err := g.Info(); !errors.Is(err, ErrNoGame) {
+		t.Fatalf("a request on the deleted game: %v", err)
+	}
+	if _, err := g.Wait(context.Background(), 0, nil); !errors.Is(err, ErrNoGame) {
+		t.Fatalf("a wait on the deleted game: %v", err)
+	}
+	if err := st.d.Delete(g.ID()); !errors.Is(err, ErrNoGame) {
+		t.Fatalf("deleting it again: %v", err)
+	}
+	if g2 := st.create(t); g2.ID() != "few-days-2" {
+		t.Fatalf("the next game's id %s", g2.ID())
 	}
 }

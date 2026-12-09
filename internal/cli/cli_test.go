@@ -68,13 +68,13 @@ func TestNoCommandPrintsUsageAndExits2(t *testing.T) {
 func TestUnknownCommandInGroupExits2(t *testing.T) {
 	saved := commands
 	t.Cleanup(func() { commands = saved })
-	commands = append(commands[:len(commands):len(commands)], command{group: "game", name: "list", summary: "test", run: func(command, []string, *env) int { return 0 }})
+	commands = append(commands[:len(commands):len(commands)], command{group: "game", name: "stub", summary: "test", run: func(command, []string, *env) int { return 0 }})
 
 	if status, _, stderr := run("game", "nope"); status != 2 || !strings.Contains(stderr, `unknown command "game nope"`) {
 		t.Fatalf("status = %d, stderr %q; want 2 naming the command", status, stderr)
 	}
-	if status, _, _ := run("game", "list"); status != 0 {
-		t.Fatalf("game list: status = %d, want 0", status)
+	if status, _, _ := run("game", "stub"); status != 0 {
+		t.Fatalf("game stub: status = %d, want 0", status)
 	}
 }
 
@@ -198,11 +198,11 @@ func TestSchemaStreamIsTheCommittedFile(t *testing.T) {
 // @test-link [[module_cli_commands]]
 func TestSchemaRefusesUnknownDocumentAndMissingArgument(t *testing.T) {
 	status, _, stderr := run("schema", "savegame")
-	if status != 2 || !strings.Contains(stderr, `unknown schema "savegame"; this engine knows: save, scenario, stream, validation-report`) {
+	if status != 2 || !strings.Contains(stderr, `unknown schema "savegame"; this engine knows: api, save, scenario, stream, validation-report`) {
 		t.Fatalf("status = %d, stderr %q", status, stderr)
 	}
 	status, _, stderr = run("schema")
-	if status != 2 || !strings.Contains(stderr, "usage: archgm schema <scenario|save|stream|validation-report>") {
+	if status != 2 || !strings.Contains(stderr, "usage: archgm schema <api|scenario|save|stream|validation-report>") {
 		t.Fatalf("status = %d, stderr %q", status, stderr)
 	}
 }

@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/kluthen/arch_gm/internal/session"
+	"github.com/kluthen/arch_gm/internal/httpapi"
 )
 
 var authorActCommand = command{
@@ -50,12 +50,6 @@ func jsonText(text string) json.RawMessage {
 	return data
 }
 
-// acceptedReport is an accepted submission: the tick it is stamped with.
-type acceptedReport struct {
-	API  int   `json:"api"`
-	Tick int64 `json:"tick"`
-}
-
 func runAuthorAct(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	ps := params{}
@@ -81,7 +75,7 @@ func runAuthorAct(c command, args []string, e *env) int {
 // accepted prints an accepted submission.
 func accepted(c command, e *env, asJSON bool, n int64) int {
 	if asJSON {
-		return printJSON(c, e, acceptedReport{API: session.API, Tick: n})
+		return printJSON(c, e, httpapi.Accepted{API: httpapi.API, Tick: n})
 	}
 	fmt.Fprintf(e.stdout, "accepted, stamped tick %d\n", n)
 	return exitOK

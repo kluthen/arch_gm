@@ -4,11 +4,10 @@ package cli
 
 import (
 	"fmt"
+	"io"
 	"time"
 
-	"github.com/kluthen/arch_gm/internal/money"
-	"github.com/kluthen/arch_gm/internal/session"
-	"github.com/kluthen/arch_gm/internal/sim"
+	"github.com/kluthen/arch_gm/internal/httpapi"
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
@@ -18,33 +17,6 @@ var authorHistoryCommand = command{
 	usage:   "<game.json> <observable> [--from <instant>] [--to <instant>] [--json]",
 	summary: "print a player observable's minute samples",
 	run:     runAuthorHistory,
-}
-
-// historyReport is a series as the author commands print it: each sample
-// dated at its minute's start, its value in the observable's unit (money
-// as an amount's text), null for no data.
-type historyReport struct {
-	API        int            `json:"api"`
-	Observable string         `json:"observable"`
-	Unit       string         `json:"unit"`
-	Samples    []sampleReport `json:"samples"`
-}
-
-type sampleReport struct {
-	Time  string `json:"time"`
-	Value any    `json:"value"`
-}
-
-func sampleValue(u sim.Unit, v sim.Value) any {
-	switch {
-	case !v.Data:
-		return nil
-	case u == sim.UnitMoney:
-		return money.Amount(v.Int).Display()
-	case u == sim.UnitNumber:
-		return v.Float
-	}
-	return v.Int
 }
 
 // runAuthorHistory prints the samples whose minute starts in [--from,
@@ -82,20 +54,23 @@ func runAuthorHistory(c command, args []string, e *env) int {
 		if err != nil {
 			return a.refusal(c, e, *asJSON, err)
 		}
-		r := historyReport{API: session.API, Observable: series.Observable, Unit: series.Unit.String(), Samples: []sampleReport{}}
-		for _, s := range series.Samples {
-			r.Samples = append(r.Samples, sampleReport{Time: s.Time.UTC().Format(time.RFC3339), Value: sampleValue(series.Unit, s.Value)})
-		}
+		r := httpapi.HistoryOf(series)
 		if *asJSON {
 			return printJSON(c, e, r)
 		}
-		for _, s := range r.Samples {
-			if s.Value == nil {
-				fmt.Fprintf(e.stdout, "%s nodata\n", a.times.at(s.Time))
-			} else {
-				fmt.Fprintf(e.stdout, "%s %v\n", a.times.at(s.Time), s.Value)
-			}
-		}
+		writeHistory(e.stdout, a.times, r)
 		return exitOK
 	})
+}
+
+// writeHistory prints an observable's minute samples, one a line: the
+// minute's start, then the value at the minute's end (MS §14.5).
+func writeHistory(w io.Writer, z localTimes, h httpapi.History) {
+	for _, s := range h.Samples {
+		if s.Value == nil {
+			fmt.Fprintf(w, "%s nodata\n", z.at(s.Time))
+		} else {
+			fmt.Fprintf(w, "%s %v\n", z.at(s.Time), s.Value)
+		}
+	}
 }

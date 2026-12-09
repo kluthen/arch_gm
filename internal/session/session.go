@@ -27,7 +27,6 @@ import (
 	"github.com/kluthen/arch_gm/internal/save"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim"
-	"github.com/kluthen/arch_gm/internal/version"
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
@@ -101,11 +100,10 @@ type LoadOptions struct {
 
 // Session is one game and what its operations keep beside it.
 type Session struct {
-	set    *registry.Set
-	sc     *scenario.Scenario
-	g      *sim.Game
-	embed  save.Scenario // the save's scenario block, as given
-	engine string        // the engine the save names
+	set   *registry.Set
+	sc    *scenario.Scenario
+	g     *sim.Game
+	embed save.Scenario // the save's scenario block, as given
 
 	actions     []save.Action
 	checkpoints []save.Checkpoint
@@ -142,18 +140,18 @@ func New(set *registry.Set, sc *scenario.Scenario) (*Session, error) {
 	if err != nil {
 		return nil, fmt.Errorf("session: %w", err)
 	}
-	return start(set, sc, save.New(sc.ID, hash, canonical).Scenario, version.EngineVersion)
+	return start(set, sc, save.New(sc.ID, hash, canonical).Scenario)
 }
 
 // start builds the session of a new game of sc, embedded in its saves as
-// embed and recorded by engine.
-func start(set *registry.Set, sc *scenario.Scenario, embed save.Scenario, engine string) (*Session, error) {
+// embed; its saves record the running engine (Save).
+func start(set *registry.Set, sc *scenario.Scenario, embed save.Scenario) (*Session, error) {
 	g, err := sim.New(sc, set, sim.Options{})
 	if err != nil {
 		return nil, fmt.Errorf("session: %w", err)
 	}
 	s := &Session{
-		set: set, sc: sc, g: g, embed: embed, engine: engine,
+		set: set, sc: sc, g: g, embed: embed,
 		actions: []save.Action{}, checkpoints: []save.Checkpoint{},
 		hist: newHistories(g, sc.Start),
 	}

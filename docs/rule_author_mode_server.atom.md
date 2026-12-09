@@ -7,7 +7,8 @@ priority: 2
 tags: [v0.1, access, http]
 parents:
   - [[req_access_model]]
-dependents: []
+dependents:
+  - [[api_http_server]]
 type: RULE
 human_name: Author mode of the server
 ---

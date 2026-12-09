@@ -6,6 +6,7 @@ version: 0.1
 priority: 1
 human_name: The local HTTP API
 dependents:
+  - [[api_http_server]]
   - [[rule_host_and_origin_checked]]
   - [[rule_request_inputs_bounded]]
   - [[rule_scenarios_by_id_only]]
@@ -23,8 +24,9 @@ Every game is played through one local HTTP/JSON server, which any client (the p
 
 ## THE RULE / LOGIC
 Version 1 of the API, JSON request and response bodies (application/json):
-- POST /v1/games {scenario: "<id>"} returns {id}; authors may instead send {scenario_document} or {save}.
-- GET /v1/games: the server's games, with status. GET /v1/games/{id}?view=: the state. DELETE /v1/games/{id}.
+- POST /v1/games {scenario: "<id>"} returns {id}; authors may instead send {scenario_document} or {save}; a playtest server also takes a body naming no source, {}, as its one scenario.
+- GET /v1/games: the games listing, per game in creation order: id; scenario {id, title}; status (stopped, running or ended); tick and time, where the game stands; outcome and reason, null until the game ends, then the result's. Nothing else of the game or its scenario.
+- GET /v1/games/{id}?view=: the state. DELETE /v1/games/{id}: removes the game in any status and returns {api, id}.
 - POST /v1/games/{id}/join; POST /v1/games/{id}/leave.
 - PUT /v1/games/{id}/speed {speed: 1|10|100|1000|10000|"max", until?: <instant>|"month-end"}.
 - GET /v1/games/{id}/wait?timeout=&since=.
@@ -33,10 +35,11 @@ Version 1 of the API, JSON request and response bodies (application/json):
 - GET /v1/games/{id}/history/{observable}?from=&to=; GET /v1/games/{id}/notices?since=, /ledger?since=, /alert-log?since=, /result.
 - GET /v1/games/{id}/save (authors only).
 - GET /v1/games/{id}/stream?view=&cadence= (text/event-stream).
+The lists are documents like the others, never bare arrays: {api, tick, <name>: [...]}, tick being where the game stands when read. The journals are notices, ledger and alert_log, each entry with its tick and time; since selects the entries at or after a tick, so the next read's since is the returned tick and nothing is missed or read twice. The alert rules are alerts, one entry per rule with its alert's state. history is {api, observable, unit, samples}.
 The server has no accounts: one local player.
 
 ## TECHNICAL INTERFACE
 archgm serve [--addr 127.0.0.1:8765] [--data .archgm] [--scenarios scenarios] [--author] [--playtest <scenario-id> --max-games <n>].
 
 ## EXPECTATION
-End-to-end on a two-day synthetic scenario, every route answers with the documents the session returns.
+End-to-end on a two-day synthetic scenario, every route answers with the documents the session returns. The games listing gives each game's id, scenario, status, tick, time, outcome and reason, outcome and reason null until it ends; the list routes give {api, tick, <name>} documents, and a journal read again with since set to the returned tick repeats no entry; DELETE gives {api, id}.

@@ -583,7 +583,8 @@ authoritative.
   `speed_held` alerts in its message only; an accepted ack or delete
   releases the speed at once; live frames at the first batch ≥ 100 ms
   after the last; the live log omits the end. Call L91. Now in: MS
-  §14.2, §14.3, §14.7; plan v18, chunks 24, 26.
+  §14.2, §14.3, §14.7; plan v18, chunks 24, 26. Revised by D150: the
+  live log now records the end.
 - **D140 (2026-12-08): `DELETE /v1/games/{id}` removes a game in any
   status, with its save, snapshot and live log, and returns `{api, id}`;
   chunk 24 builds it with a `live` deletion** (wave 6: §14.6 listed the
@@ -598,3 +599,42 @@ authoritative.
   only; `make golden` re-records both sets, `make whole-game` nothing;
   the whole-game set's layout (`<id>/`, `<id>-solution/`). Call L94. Now
   in: MS §12.3, §15.3, §17.2; plan v18, chunk 31.
+- **D143 (2026-12-09): wave 7's captures confirmed on two spec points:**
+  a player command with no `--game` and no `ARCHGM_GAME` finds the game
+  by a prior `GET /v1/games` (W7-b); the server's own codes are
+  `no_such_game` 404, `shutting_down` 503, `internal_error` 500 (W7-a).
+  Call L95. Now in: MS §14.5, §14.6; plan v19, chunks 24, 25.
+- **D144 (2026-12-09): `PUT speed` `max` with `until` at or before the
+  game's time is refused `invalid_params`, path `until` (as built);
+  `author run`'s `time=` keeps `invalid_condition`; no code change**:
+  each follows its own family (a parameter, a stop condition). Call L96.
+  Now in: MS §14.2, §14.5; plan v19, chunk 24.
+- **D145 (2026-12-09): no win, nothing cut by the limit, the session
+  ended before the games ran out: the verdict is `inconclusive`** (W7-c's
+  call): an unfinished game is neither won nor lost; the summary tells
+  the two cases apart. Call L97. Now in: MS §16.3; plan v19, chunk 26.
+- **D146 (2026-12-09): a playtest server reads a create body naming no
+  source, `{}`, as its own scenario; any other server refuses `{}`
+  `invalid_request`; `create_request`'s schema admits `{}`** (wave 7,
+  chunk 25's gap): the playtester knows the briefing, not the id. A
+  fix on the wave branch before its gate, no new chunk. Call L98. Now
+  in: MS §14.2, §14.5, §14.6; plan v20, wave 7.
+- **D147 (2026-12-09): among the player commands, only `game state`
+  prints local times; the others print UTC** (wave 7, chunk 25, as
+  built): each command is one request and only the state document
+  carries `utc_offset`. Call L99. Now in: MS §14.5.
+- **D148 (2026-12-09): chunk 24's codes confirmed** (wave 7): a refused
+  creation's codes; a stream cadence over a day `invalid_params`; `wait`
+  and the stream lift the read deadline too; `forbidden_for_player` is
+  the command line's own code, in no server response. Call L100. Now
+  in: MS §14.2, §14.5, §14.6, §14.7.
+- **D149 (2026-12-09): the playtest launcher writes `sandbox/briefing.md`
+  from `scenario.yaml` (title, then `briefing`); the scenario folder has
+  no briefing file** (wave 7, chunk 26's gap): one source, the text the
+  player sees at `game_started`. A fix on the wave branch. Call L101.
+  Now in: MS §16.3; plan v20, wave 7.
+- **D150 (2026-12-09): the live log records the game's end (event
+  `end`, status `ended`), closing the last running span** (wave 7,
+  chunk 26's gap): otherwise an ended game's last span counts no real
+  time. Revises D139's "the end not logged". A fix on the wave branch.
+  Call L102. Now in: MS §14.2; plan v20, wave 7.

@@ -1,0 +1,649 @@
+package httpapi
+
+// @spec-link [[api_http_server]]
+// @spec-link [[entity_state_document]]
+// @spec-link [[entity_actions_listing]]
+// @spec-link [[rule_api_errors_have_stable_codes]]
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"reflect"
+	"strings"
+
+	"github.com/kluthen/arch_gm/internal/avail"
+	"github.com/kluthen/arch_gm/internal/session"
+	"github.com/kluthen/arch_gm/internal/view"
+)
+
+// The value syntaxes the schema states.
+const (
+	moneySyntax     = `^-?[0-9]+\.[0-9]{2}$`
+	instantSyntax   = `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$`
+	utcOffsetSyntax = `^[+-][0-9]{2}:[0-9]{2}$`
+)
+
+// The enums the schema states.
+var (
+	statuses     = []string{"stopped", "running", "ended"}
+	units        = []string{"percent", "count", "money", "number"}
+	speedTargets = []string{"1", "10", "100", "1000", "10000", "max"}
+	alertStates  = []string{"firing", "resolved", "acknowledged", "deleted"}
+	errorCodes   = []string{
+		"action_unavailable", "invalid_params", "already_pending", "not_joined", "already_joined",
+		"invalid_speed", "speed_held", "game_ended", "invalid_condition", "unknown_observable",
+		"rule_exists", "too_many_rules", "no_such_rule", "not_firing", "view_forbidden",
+		"author_only", "forbidden_origin", "too_large", "invalid_request", "playtest_limit",
+		"no_such_game", "shutting_down", "internal_error",
+	}
+)
+
+// errorDocument is the document session.Error marshals to (its
+// MarshalJSON), described here because the error type has no JSON fields
+// of its own.
+type errorDocument struct {
+	API     int             `json:"api"`
+	Code    string          `json:"code"`
+	Message string          `json:"message"`
+	Path    string          `json:"path,omitempty"`
+	Result  *session.Result `json:"result,omitempty"`
+}
+
+// docs describes every field of every type a document or a request body
+// holds, by the Go type's name and the field's JSON name. A field without a
+// description is an error, so the schema follows the types.
+var docs = map[string]string{
+	"httpapi.GameRef.api": "The API's version.",
+	"httpapi.GameRef.id":  "The game's id in the server.",
+
+	"httpapi.Listing.api":                "The API's version.",
+	"httpapi.Listing.games":              "The server's games, in creation order.",
+	"httpapi.GameEntry.id":               "The game's id in the server.",
+	"httpapi.GameEntry.scenario":         "The scenario played.",
+	"httpapi.GameEntry.status":           "The game's status.",
+	"httpapi.GameEntry.tick":             "The tick the game is at.",
+	"httpapi.GameEntry.time":             "The tick's instant.",
+	"httpapi.GameEntry.outcome":          "won or lost; null until the game ends.",
+	"httpapi.GameEntry.reason":           "Why the game ended; null until it ends.",
+	"httpapi.ScenarioRef.id":             "The scenario's id.",
+	"httpapi.ScenarioRef.title":          "The scenario's title.",
+	"httpapi.GameStatus.api":             "The API's version.",
+	"httpapi.GameStatus.id":              "The game's id in the server.",
+	"httpapi.GameStatus.status":          "The game's status.",
+	"httpapi.GameStatus.tick":            "The tick the game is at.",
+	"httpapi.GameStatus.time":            "The tick's instant.",
+	"httpapi.GameStatus.speed":           "The game's speed.",
+	"httpapi.Speed.target":               "The speed asked: 1, 10, 100, 1000, 10000 or max.",
+	"httpapi.Speed.achieved":             "The speed achieved, in game seconds per real second.",
+	"httpapi.WaitDocument.api":           "The API's version.",
+	"httpapi.WaitDocument.reason":        "Why the wait returned.",
+	"httpapi.WaitDocument.since":         "The tick the wait looked from: the alert changes and notices are those at or after it.",
+	"httpapi.WaitDocument.tick":          "The tick the game is at.",
+	"httpapi.WaitDocument.time":          "The tick's instant.",
+	"httpapi.WaitDocument.status":        "The game's status.",
+	"httpapi.WaitDocument.speed":         "The game's speed.",
+	"httpapi.WaitDocument.alerts":        "The alerts firing, acknowledged or not.",
+	"httpapi.WaitDocument.alert_changes": "The alert log's entries at or after since.",
+	"httpapi.WaitDocument.notices":       "The notices at or after since.",
+	"httpapi.Accepted.api":               "The API's version.",
+	"httpapi.Accepted.tick":              "The tick the submission is stamped with.",
+
+	"httpapi.NoticesDocument.api":        "The API's version.",
+	"httpapi.NoticesDocument.tick":       "The tick the game is at when read: the next read's since.",
+	"httpapi.NoticesDocument.notices":    "The notices at or after since, in order.",
+	"httpapi.LedgerDocument.api":         "The API's version.",
+	"httpapi.LedgerDocument.tick":        "The tick the game is at when read: the next read's since.",
+	"httpapi.LedgerDocument.ledger":      "The cash entries at or after since, in order.",
+	"httpapi.AlertLogDocument.api":       "The API's version.",
+	"httpapi.AlertLogDocument.tick":      "The tick the game is at when read: the next read's since.",
+	"httpapi.AlertLogDocument.alert_log": "The alert changes at or after since, in order.",
+	"httpapi.AlertsDocument.api":         "The API's version.",
+	"httpapi.AlertsDocument.tick":        "The tick the game is at when read.",
+	"httpapi.AlertsDocument.alerts":      "The alert rules, in order, each with its alert's state.",
+
+	"httpapi.NoticeEntry.tick":          "The tick the notice was emitted at.",
+	"httpapi.NoticeEntry.time":          "The tick's instant.",
+	"httpapi.NoticeEntry.kind":          "The notice's kind.",
+	"httpapi.NoticeEntry.severity":      "Its severity.",
+	"httpapi.NoticeEntry.text":          "The sentence the player reads.",
+	"httpapi.NoticeEntry.fields":        "Its fields, in order.",
+	"stream.NoticeField.name":           "The field's name.",
+	"stream.NoticeField.value":          "Its value as text, in its canonical form.",
+	"httpapi.LedgerEntry.tick":          "The tick the entry was booked at.",
+	"httpapi.LedgerEntry.time":          "The tick's instant.",
+	"httpapi.LedgerEntry.kind":          "The entry's kind.",
+	"httpapi.LedgerEntry.subject":       "The id of the segment, box or expense line it is for.",
+	"httpapi.LedgerEntry.description":   "The entry, for people.",
+	"httpapi.LedgerEntry.amount":        "Its signed amount.",
+	"httpapi.LedgerEntry.balance_after": "The cash once it is booked.",
+	"httpapi.AlertEntry.tick":           "The tick the alert changed at.",
+	"httpapi.AlertEntry.time":           "The tick's instant.",
+	"httpapi.AlertEntry.rule":           "The rule's id.",
+	"httpapi.AlertEntry.condition":      "The rule's condition, as set.",
+	"httpapi.AlertEntry.state":          "The alert's new state; deleted when its rule was deleted.",
+	"httpapi.AlertEntry.unit":           "The unit of the condition's observable.",
+	"httpapi.AlertEntry.value":          "The condition's observable's value then: a number in its unit, money as a decimal string, null for no data.",
+
+	"httpapi.History.api":        "The API's version.",
+	"httpapi.History.observable": "The observable's name.",
+	"httpapi.History.unit":       "Its unit.",
+	"httpapi.History.samples":    "Its minute samples whose minute starts in [from, to), in order.",
+	"httpapi.Sample.time":        "The minute's start.",
+	"httpapi.Sample.value":       "The value at the minute's end: a number in the observable's unit, money as a decimal string, null for no data.",
+
+	"view.Document.api":             "The state document's version.",
+	"view.Document.view":            "The view the document is in.",
+	"view.Document.tick":            "The tick the game is at.",
+	"view.Document.time":            "The game's current instant.",
+	"view.Document.end":             "The scenario's end.",
+	"view.Document.status":          "The game's status.",
+	"view.Document.scenario":        "The scenario played.",
+	"view.Document.objectives":      "The objectives, in file order, each with its status.",
+	"view.Document.boxes":           "The boxes, in scenario order.",
+	"view.Document.lines":           "The map's lines, in scenario order.",
+	"view.Document.segments":        "The customer segments, in scenario order.",
+	"view.Document.catalogue":       "What can be bought.",
+	"view.Document.customers":       "The customers.",
+	"view.Document.mrr":             "The monthly recurring revenue.",
+	"view.Document.cash":            "The cash.",
+	"view.Document.unbilled":        "The usage not yet billed.",
+	"view.Document.costs":           "What the scenario fixes of the company's economy: scenario constants, not observables.",
+	"view.Document.alerts":          "The player's alert rules, in order, each with its alert's state.",
+	"view.Document.result":          "The end-of-game result; null while the game runs.",
+	"view.Document.omniscient":      "What the omniscient view adds; left out of the player view.",
+	"view.ScenarioInfo.id":          "The scenario's id.",
+	"view.ScenarioInfo.title":       "The scenario's title.",
+	"view.ScenarioInfo.briefing":    "The briefing, which describes the company.",
+	"view.ScenarioInfo.currency":    "The currency the amounts are in.",
+	"view.Objective.index":          "The objective's place in the scenario, from 0.",
+	"view.Objective.kind":           "Its kind.",
+	"view.Objective.params":         "Its parameter block as the scenario's canonical JSON writes it, its keys in byte order.",
+	"view.Objective.status":         "Its status.",
+	"view.Size.id":                  "The size's id.",
+	"view.Size.vcpu":                "Its virtual CPUs.",
+	"view.Size.ram_mb":              "Its memory, in MB.",
+	"view.Size.disk_gb":             "Its disk, in GB.",
+	"view.Size.price_per_month":     "Its monthly price.",
+	"view.Box.id":                   "The box's id.",
+	"view.Box.kind":                 "Its kind.",
+	"view.Box.label":                "Its label.",
+	"view.Box.size":                 "The size it runs at.",
+	"view.Box.action":               "The player's own action in progress on it; null when none.",
+	"view.Box.metrics":              "Each observable its sensors grant, by short name (cpu, mem): an integer percent, null for no data.",
+	"view.BoxAction.kind":           "The action.",
+	"view.BoxAction.size":           "For a resize, the new size; left out otherwise.",
+	"view.BoxAction.up_at":          "The instant the box is due up.",
+	"view.Line.from":                "The box the line leaves.",
+	"view.Line.to":                  "The box it reaches.",
+	"view.Segment.id":               "The segment's id.",
+	"view.Segment.label":            "Its label.",
+	"view.Segment.price_per_month":  "Its monthly price per customer.",
+	"view.Segment.utc_offset":       "Its customers' fixed UTC offset, as the scenario writes it: a client shows times in the segment's local time from it.",
+	"view.Segment.customers":        "Its customers.",
+	"view.Catalogue.sizes":          "The sizes, in catalogue order.",
+	"view.Costs.recurring_expenses": "The recurring expense lines, in scenario order.",
+	"view.Costs.overdraft":          "The overdraft allowed.",
+	"view.Expense.id":               "The expense line's id.",
+	"view.Expense.label":            "Its label.",
+	"view.Expense.amount":           "Its monthly amount.",
+	"view.Alert.rule":               "The rule's id.",
+	"view.Alert.condition":          "The rule's condition, as set.",
+	"view.Alert.state":              "Its alert's state.",
+
+	"session.Result.omniscient":                           "What the omniscient view adds; left out of the player view.",
+	"view.Result.outcome":                                 "won or lost.",
+	"view.Result.reason":                                  "Why the game ended.",
+	"view.Result.failures":                                "The failures that lost it.",
+	"view.Result.end":                                     "The instant the game ended.",
+	"view.Result.cash":                                    "The cash at the end.",
+	"view.Result.lowest_balance":                          "The lowest balance over the game.",
+	"view.Result.unbilled":                                "The usage not yet billed at the end.",
+	"view.Result.objectives":                              "Each objective's status at the end.",
+	"view.Result.segments":                                "Each segment's figures.",
+	"view.ObjectiveResult.index":                          "The objective's place in the scenario, from 0.",
+	"view.ObjectiveResult.kind":                           "Its kind.",
+	"view.ObjectiveResult.status":                         "Its status at the end.",
+	"view.SegmentResult.id":                               "The segment's id.",
+	"view.SegmentResult.customers_start":                  "Its customers at the start.",
+	"view.SegmentResult.customers_end":                    "Its customers at the end.",
+	"view.SegmentResult.won":                              "The customers won.",
+	"view.SegmentResult.lost_unhappy":                     "The customers lost unhappy with the service.",
+	"view.SegmentResult.lost_other":                       "The customers lost otherwise.",
+	"view.SegmentResult.not_won":                          "The customers not won because of the service.",
+	"view.SegmentResult.mrr_start":                        "Its monthly recurring revenue at the start.",
+	"view.SegmentResult.mrr_end":                          "Its monthly recurring revenue at the end.",
+	"view.OmniscientResult.segments":                      "Each segment's hidden figures.",
+	"view.OmniscientSegment.id":                           "The segment's id.",
+	"view.OmniscientSegment.satisfaction":                 "Its satisfaction at the end.",
+	"view.OmniscientSegment.bad_service_customer_minutes": "Its customer-minutes of bad service over the game.",
+
+	"view.OmniscientPart.seed":        "The scenario's seed.",
+	"view.OmniscientPart.gm_notes":    "The scenario's notes for the game master.",
+	"view.OmniscientPart.boxes":       "Each box's whole state.",
+	"view.OmniscientPart.events":      "The scenario's events, each with its drawn tick and its outcome.",
+	"view.OmniscientPart.observables": "Each omniscient-only observable by its name: a number, null for no data.",
+	"view.OmniscientPart.result":      "What the omniscient result adds; null while the game runs.",
+	"view.BoxStatus.id":               "The box's id.",
+	"view.BoxStatus.state":            "Its state.",
+	"view.BoxStatus.size":             "The size it runs at.",
+	"view.BoxStatus.billed_size":      "The size it is billed at: the new one from a resize's start.",
+	"view.BoxStatus.own_action":       "The player's own restart or resize is in progress.",
+	"view.BoxStatus.pending_tick":     "The tick of its pending completion; null when none.",
+	"view.Event.id":                   "The event's id.",
+	"view.Event.kind":                 "Its kind.",
+	"view.Event.target":               "The box it strikes.",
+	"view.Event.expect":               "What the scenario declares of it.",
+	"view.Event.tick":                 "Its drawn tick.",
+	"view.Event.time":                 "The tick's instant.",
+	"view.Event.outcome":              "Its outcome so far.",
+
+	"avail.Listing.api":          "The listing's version.",
+	"avail.Listing.tick":         "The tick the game is at.",
+	"avail.Listing.actions":      "The actions the player may take now: boxes in scenario order, kinds in the scenario's availability order on each. Empty once the game has ended.",
+	"avail.Listing.more_locked":  "Some action of the build is locked by the scenario.",
+	"avail.ListedAction.kind":    "The action.",
+	"avail.ListedAction.target":  "The box it acts on.",
+	"avail.ListedAction.label":   "The action, for people.",
+	"avail.ListedAction.params":  "Its parameters by name, each with the choices it takes; {} when there is none.",
+	"avail.ParamChoice.type":     "enum, or the parameter's registry type's name.",
+	"avail.ParamChoice.values":   "An enum's values, a size enum's being size objects; left out for any other type.",
+	"avail.Size.id":              "The size's id.",
+	"avail.Size.vcpu":            "Its virtual CPUs.",
+	"avail.Size.ram_mb":          "Its memory, in MB.",
+	"avail.Size.disk_gb":         "Its disk, in GB.",
+	"avail.Size.price_per_month": "Its monthly price.",
+
+	"httpapi.errorDocument.api":     "The API's version.",
+	"httpapi.errorDocument.code":    "The refusal's stable code.",
+	"httpapi.errorDocument.message": "What was refused and why, for people.",
+	"httpapi.errorDocument.path":    "The path of what was refused, where it applies.",
+	"httpapi.errorDocument.result":  "For game_ended only: the ended game's result.",
+
+	"httpapi.createBody.scenario":          "The id of a scenario the server holds.",
+	"httpapi.createBody.scenario_document": "A scenario document, as JSON; author servers only.",
+	"httpapi.createBody.save":              "A save document; author servers only.",
+	"httpapi.speedBody.speed":              "The speed: 1, 10, 100, 1000 or 10000 as a number, or max.",
+	"httpapi.speedBody.until":              "For max only: the bound to run until, an RFC 3339 instant or month-end, the default.",
+	"httpapi.actBody.kind":                 "The action, a kind of the actions listing.",
+	"httpapi.actBody.target":               "The box it acts on.",
+	"httpapi.actBody.params":               "Its parameters by name; none when left out.",
+	"httpapi.alertBody.rule":               "The new rule's id.",
+	"httpapi.alertBody.condition":          "Its condition.",
+}
+
+func apiConst() []any { return []any{"type", "integer", "const", API} }
+
+func tick() []any { return []any{"type", "integer", "minimum", 0} }
+
+func count() []any { return []any{"type", "integer", "minimum", 0} }
+
+func instant() []any { return []any{"type", "string", "pattern", instantSyntax} }
+
+func amount() []any { return []any{"type", "string", "pattern", moneySyntax} }
+
+func oneOfStrings(values []string) []any { return []any{"type", "string", "enum", values} }
+
+// overrides are the fields whose schema says more than their Go type.
+var overrides = map[string][]any{
+	"httpapi.GameRef.api":               apiConst(),
+	"httpapi.Listing.api":               apiConst(),
+	"httpapi.GameEntry.status":          oneOfStrings(statuses),
+	"httpapi.GameEntry.tick":            tick(),
+	"httpapi.GameEntry.time":            instant(),
+	"httpapi.GameEntry.outcome":         {"type", []string{"string", "null"}, "enum", []any{"won", "lost", nil}},
+	"httpapi.GameStatus.api":            apiConst(),
+	"httpapi.GameStatus.status":         oneOfStrings(statuses),
+	"httpapi.GameStatus.tick":           tick(),
+	"httpapi.GameStatus.time":           instant(),
+	"httpapi.Speed.target":              oneOfStrings(speedTargets),
+	"httpapi.WaitDocument.api":          apiConst(),
+	"httpapi.WaitDocument.reason":       oneOfStrings([]string{"alert", "ended", "until_reached", "stopped", "timeout"}),
+	"httpapi.WaitDocument.since":        tick(),
+	"httpapi.WaitDocument.tick":         tick(),
+	"httpapi.WaitDocument.time":         instant(),
+	"httpapi.WaitDocument.status":       oneOfStrings(statuses),
+	"httpapi.Accepted.api":              apiConst(),
+	"httpapi.Accepted.tick":             tick(),
+	"httpapi.NoticesDocument.api":       apiConst(),
+	"httpapi.NoticesDocument.tick":      tick(),
+	"httpapi.LedgerDocument.api":        apiConst(),
+	"httpapi.LedgerDocument.tick":       tick(),
+	"httpapi.AlertLogDocument.api":      apiConst(),
+	"httpapi.AlertLogDocument.tick":     tick(),
+	"httpapi.AlertsDocument.api":        apiConst(),
+	"httpapi.AlertsDocument.tick":       tick(),
+	"httpapi.NoticeEntry.tick":          tick(),
+	"httpapi.NoticeEntry.time":          instant(),
+	"httpapi.NoticeEntry.severity":      oneOfStrings([]string{"info", "warning", "critical"}),
+	"httpapi.LedgerEntry.tick":          tick(),
+	"httpapi.LedgerEntry.time":          instant(),
+	"httpapi.LedgerEntry.amount":        amount(),
+	"httpapi.LedgerEntry.balance_after": amount(),
+	"httpapi.AlertEntry.tick":           tick(),
+	"httpapi.AlertEntry.time":           instant(),
+	"httpapi.AlertEntry.state":          oneOfStrings(alertStates),
+	"httpapi.AlertEntry.unit":           oneOfStrings(units),
+	"httpapi.AlertEntry.value":          {"type", []string{"number", "string", "null"}},
+	"httpapi.History.api":               apiConst(),
+	"httpapi.History.unit":              oneOfStrings(units),
+	"httpapi.Sample.time":               instant(),
+	"httpapi.Sample.value":              {"type", []string{"number", "string", "null"}},
+
+	"view.Document.api":            apiConst(),
+	"view.Document.view":           oneOfStrings([]string{"player", "omniscient"}),
+	"view.Document.tick":           tick(),
+	"view.Document.time":           instant(),
+	"view.Document.end":            instant(),
+	"view.Document.status":         oneOfStrings([]string{"running", "ended"}),
+	"view.Document.customers":      count(),
+	"view.Document.mrr":            amount(),
+	"view.Document.cash":           amount(),
+	"view.Document.unbilled":       amount(),
+	"view.Objective.index":         count(),
+	"view.Objective.params":        {"type", "object"},
+	"view.Objective.status":        oneOfStrings([]string{"pending", "met", "failed", "unresolved"}),
+	"view.Size.price_per_month":    amount(),
+	"view.Box.metrics":             {"type", "object", "additionalProperties", newObj("type", []string{"integer", "null"})},
+	"view.BoxAction.up_at":         instant(),
+	"view.Segment.price_per_month": amount(),
+	"view.Segment.utc_offset":      {"type", "string", "pattern", utcOffsetSyntax},
+	"view.Segment.customers":       count(),
+	"view.Costs.overdraft":         amount(),
+	"view.Expense.amount":          amount(),
+	"view.Alert.state":             oneOfStrings([]string{"resolved", "firing", "acknowledged"}),
+
+	"view.Result.outcome":                {"type", "string", "enum", []string{"won", "lost"}},
+	"view.Result.failures":               {"type", "array", "items", newObj("type", "string", "pattern", `^(bankrupt|objective_failed:[0-9]+)$`)},
+	"view.Result.end":                    instant(),
+	"view.Result.cash":                   amount(),
+	"view.Result.lowest_balance":         amount(),
+	"view.Result.unbilled":               amount(),
+	"view.SegmentResult.mrr_start":       amount(),
+	"view.SegmentResult.mrr_end":         amount(),
+	"view.ObjectiveResult.index":         count(),
+	"view.ObjectiveResult.status":        oneOfStrings([]string{"pending", "met", "failed", "unresolved"}),
+	"view.SegmentResult.customers_start": count(),
+	"view.SegmentResult.customers_end":   count(),
+
+	"view.BoxStatus.state": oneOfStrings([]string{"up", "down", "restarting", "resizing"}),
+	"view.Event.tick":      tick(),
+	"view.Event.time":      instant(),
+	"view.Event.outcome":   oneOfStrings([]string{"not_fired", "fired_with_effect", "fired_without_effect", "left_out"}),
+
+	"avail.Listing.api":          apiConst(),
+	"avail.Listing.tick":         tick(),
+	"avail.ParamChoice.type":     oneOfStrings([]string{"enum", "integer", "decimal", "money", "duration", "instant", "identifier", "list", "utc_offset"}),
+	"avail.Size.price_per_month": amount(),
+
+	"httpapi.errorDocument.api":  apiConst(),
+	"httpapi.errorDocument.code": oneOfStrings(errorCodes),
+
+	"httpapi.createBody.scenario":          {"type", "string"},
+	"httpapi.createBody.scenario_document": {"$ref", "scenario-v1.schema.json"},
+	"httpapi.createBody.save":              {"$ref", "save-v1.schema.json"},
+	"httpapi.speedBody.speed":              {"type", []string{"integer", "string"}, "enum", []any{1, 10, 100, 1000, 10000, "max"}},
+	"httpapi.speedBody.until":              {"type", "string", "anyOf", []any{newObj("format", "date-time"), newObj("const", "month-end")}},
+}
+
+// optional are the request bodies' fields a client may leave out, whose
+// Go types say nothing of it.
+var optional = map[string]bool{
+	"httpapi.createBody.scenario":          true,
+	"httpapi.createBody.scenario_document": true,
+	"httpapi.createBody.save":              true,
+	"httpapi.speedBody.until":              true,
+	"httpapi.actBody.params":               true,
+}
+
+// document is a def of the schema: a response document or a request body.
+type document struct {
+	name string
+	typ  reflect.Type // nil for a def given by hand
+	doc  string
+	hand *obj // the def's schema, when typ is nil
+}
+
+// responses are the documents the routes answer, in the order of the
+// schema's oneOf.
+var responses = []document{
+	{"game_ref", reflect.TypeFor[GameRef](), "POST /v1/games (status 201) and DELETE /v1/games/{id}: the game created or deleted.", nil},
+	{"listing", reflect.TypeFor[Listing](), "GET /v1/games: the server's games, in creation order.", nil},
+	{"state", reflect.TypeFor[view.Document](), "GET /v1/games/{id}?view=: the state document in the view.", nil},
+	{"game_status", reflect.TypeFor[GameStatus](), "POST /v1/games/{id}/join, POST /v1/games/{id}/leave and PUT /v1/games/{id}/speed: the game as it then stands.", nil},
+	{"wait", reflect.TypeFor[WaitDocument](), "GET /v1/games/{id}/wait: why the wait returned, where the game stands, and what happened since its since.", nil},
+	{"actions", reflect.TypeFor[avail.Listing](), "GET /v1/games/{id}/actions: the actions listing.", nil},
+	{"accepted", reflect.TypeFor[Accepted](), "POST /v1/games/{id}/actions, POST /v1/games/{id}/alerts, DELETE /v1/games/{id}/alerts/{rule} and POST /v1/games/{id}/alerts/{rule}/ack: the tick the submission is stamped with.", nil},
+	{"notices", reflect.TypeFor[NoticesDocument](), "GET /v1/games/{id}/notices?since=: the notices journal from since.", nil},
+	{"ledger", reflect.TypeFor[LedgerDocument](), "GET /v1/games/{id}/ledger?since=: the ledger journal from since.", nil},
+	{"alert_log", reflect.TypeFor[AlertLogDocument](), "GET /v1/games/{id}/alert-log?since=: the alert log from since.", nil},
+	{"alerts", reflect.TypeFor[AlertsDocument](), "GET /v1/games/{id}/alerts: the alert rules, each with its alert's state.", nil},
+	{"history", reflect.TypeFor[History](), "GET /v1/games/{id}/history/{observable}?from=&to=: an observable's minute samples.", nil},
+	{"result", reflect.TypeFor[*session.Result](), "GET /v1/games/{id}/result?view=: the end-of-game result in the view; null while the game runs.", nil},
+	{"save", nil, "GET /v1/games/{id}/save: the save document.", newObj("$ref", "save-v1.schema.json")},
+	{"error", reflect.TypeFor[errorDocument](), "Any route's refusal: a stable code, a message for people, the path where it applies, and for game_ended the result.", nil},
+}
+
+// requests are the request bodies the routes take.
+var requests = []document{
+	{"create_request", reflect.TypeFor[createBody](), "POST /v1/games's body: exactly one of scenario, scenario_document and save, or, on a playtest server only, none: the server's own scenario.", nil},
+	{"speed_request", reflect.TypeFor[speedBody](), "PUT /v1/games/{id}/speed's body.", nil},
+	{"action_request", reflect.TypeFor[actBody](), "POST /v1/games/{id}/actions's body.", nil},
+	{"alert_request", reflect.TypeFor[alertBody](), "POST /v1/games/{id}/alerts's body.", nil},
+}
+
+// Schema is the HTTP API's JSON Schema (draft 2020-12), generated from the
+// documents' types: one response document, any of them; the request
+// bodies are in its $defs. It is what archgm schema api prints and
+// schema/api-v1.schema.json holds.
+func Schema() ([]byte, error) {
+	defs := newObj()
+	var oneOf []any
+	used := map[string]bool{}
+	for _, d := range append(append([]document{}, responses...), requests...) {
+		def := newObj("description", d.doc)
+		s := d.hand
+		if d.typ != nil {
+			var err error
+			if s, err = schemaOf(d.typ, false, used); err != nil {
+				return nil, err
+			}
+		}
+		for _, k := range s.keys {
+			def.set(k, s.vals[k])
+		}
+		if d.typ == reflect.TypeFor[createBody]() {
+			def.set("oneOf", []any{
+				newObj("required", []string{"scenario"}),
+				newObj("required", []string{"scenario_document"}),
+				newObj("required", []string{"save"}),
+				newObj("maxProperties", 0),
+			})
+		}
+		defs.set(d.name, def)
+	}
+	for _, d := range responses {
+		oneOf = append(oneOf, newObj("$ref", "#/$defs/"+d.name))
+	}
+	for _, m := range []map[string]bool{described(), overridden(), optional} {
+		for k := range m { // checking each: the order is irrelevant
+			if !used[k] {
+				return nil, fmt.Errorf("httpapi: schema: %s describes no field", k)
+			}
+		}
+	}
+	o := newObj(
+		"$schema", "https://json-schema.org/draft/2020-12/schema",
+		"title", fmt.Sprintf("arch_gm HTTP API documents (version %d)", API),
+		"description", "Generated by archgm schema api from the engine's types; do not edit. "+
+			"One document a route of the HTTP API answers; the request bodies are in $defs.",
+		"oneOf", oneOf,
+		"$defs", defs,
+	)
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(o); err != nil {
+		return nil, err
+	}
+	return b.Bytes(), nil
+}
+
+// described is the docs' keys.
+func described() map[string]bool {
+	out := make(map[string]bool, len(docs))
+	for k := range docs { // building a set: the order is irrelevant
+		out[k] = true
+	}
+	return out
+}
+
+// overridden is the overrides' keys.
+func overridden() map[string]bool {
+	out := make(map[string]bool, len(overrides))
+	for k := range overrides { // building a set: the order is irrelevant
+		out[k] = true
+	}
+	return out
+}
+
+var rawMessage = reflect.TypeFor[json.RawMessage]()
+
+// schemaOf is Go type t's schema; a pointer admits null unless omitted
+// when empty. used collects the descriptions and overrides read.
+func schemaOf(t reflect.Type, omitEmpty bool, used map[string]bool) (*obj, error) {
+	switch {
+	case t == rawMessage:
+		return newObj(), nil
+	case t.Kind() == reflect.Pointer:
+		o, err := schemaOf(t.Elem(), false, used)
+		if err != nil || omitEmpty {
+			return o, err
+		}
+		return o.set("type", []string{o.vals["type"].(string), "null"}), nil
+	case t.Kind() == reflect.Struct:
+		return closedObject(t, used)
+	case t.Kind() == reflect.Slice:
+		items, err := schemaOf(t.Elem(), false, used)
+		if err != nil {
+			return nil, err
+		}
+		return newObj("type", "array", "items", items), nil
+	case t.Kind() == reflect.Map && t.Key().Kind() == reflect.String:
+		values, err := schemaOf(t.Elem(), false, used)
+		if err != nil {
+			return nil, err
+		}
+		return newObj("type", "object", "additionalProperties", values), nil
+	case t.Kind() == reflect.String:
+		return newObj("type", "string"), nil
+	case t.Kind() == reflect.Int || t.Kind() == reflect.Int64:
+		return newObj("type", "integer"), nil
+	case t.Kind() == reflect.Float64:
+		return newObj("type", "number"), nil
+	case t.Kind() == reflect.Bool:
+		return newObj("type", "boolean"), nil
+	}
+	return nil, fmt.Errorf("httpapi: schema: no schema for type %v", t)
+}
+
+// closedObject is struct type t's schema: its JSON fields, embedded
+// structs' included, in order, each described; every field required
+// unless omitted when empty or optional; no other property.
+func closedObject(t reflect.Type, used map[string]bool) (*obj, error) {
+	properties := newObj()
+	required := []string{}
+	if err := addFields(t, properties, &required, used); err != nil {
+		return nil, err
+	}
+	return newObj("type", "object", "properties", properties, "required", required, "additionalProperties", false), nil
+}
+
+func addFields(t reflect.Type, properties *obj, required *[]string, used map[string]bool) error {
+	for i := range t.NumField() {
+		f := t.Field(i)
+		name, opts, _ := strings.Cut(f.Tag.Get("json"), ",")
+		if f.Anonymous && name == "" {
+			if err := addFields(f.Type, properties, required, used); err != nil {
+				return err
+			}
+			continue
+		}
+		key := t.String() + "." + name
+		used[key] = true
+		doc, ok := docs[key]
+		if !ok {
+			return fmt.Errorf("httpapi: schema: %s has no description", key)
+		}
+		omitEmpty := opts == "omitempty"
+		p := describe(doc)
+		if kv, ok := overrides[key]; ok {
+			for j := 0; j+1 < len(kv); j += 2 {
+				p.set(kv[j].(string), kv[j+1])
+			}
+		} else {
+			s, err := schemaOf(f.Type, omitEmpty, used)
+			if err != nil {
+				return fmt.Errorf("%s: %w", key, err)
+			}
+			for _, k := range s.keys {
+				p.set(k, s.vals[k])
+			}
+		}
+		properties.set(name, p)
+		if !omitEmpty && !optional[key] {
+			*required = append(*required, name)
+		}
+	}
+	return nil
+}
+
+// obj is a JSON object that keeps its keys in the order they were set.
+type obj struct {
+	keys []string
+	vals map[string]any
+}
+
+func newObj(kv ...any) *obj {
+	o := &obj{vals: map[string]any{}}
+	for i := 0; i+1 < len(kv); i += 2 {
+		o.set(kv[i].(string), kv[i+1])
+	}
+	return o
+}
+
+func (o *obj) set(k string, v any) *obj {
+	if _, ok := o.vals[k]; !ok {
+		o.keys = append(o.keys, k)
+	}
+	o.vals[k] = v
+	return o
+}
+
+func (o *obj) MarshalJSON() ([]byte, error) {
+	var b bytes.Buffer
+	b.WriteByte('{')
+	for i, k := range o.keys {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		kb, err := json.Marshal(k)
+		if err != nil {
+			return nil, err
+		}
+		b.Write(kb)
+		b.WriteByte(':')
+		var vb bytes.Buffer
+		enc := json.NewEncoder(&vb)
+		enc.SetEscapeHTML(false)
+		if err := enc.Encode(o.vals[k]); err != nil {
+			return nil, err
+		}
+		b.Write(bytes.TrimSuffix(vb.Bytes(), []byte("\n")))
+	}
+	b.WriteByte('}')
+	return b.Bytes(), nil
+}
+
+func describe(doc string, kv ...any) *obj { return newObj(append([]any{"description", doc}, kv...)...) }

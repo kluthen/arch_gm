@@ -9,7 +9,8 @@ version: 0.1
 human_name: How the reference solution is chosen
 parents:
   - [[req_playtest]]
-dependents: []
+dependents:
+  - [[entity_playtest_summary]]
 ---
 
 # How the reference solution is chosen

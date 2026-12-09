@@ -13,6 +13,7 @@ const (
 	LogJoin  = "join"
 	LogLeave = "leave"
 	LogSpeed = "speed"
+	LogEnd   = "end"
 )
 
 // LogTimeLayout is the live log's real time: RFC 3339, UTC, to the
@@ -20,31 +21,30 @@ const (
 const LogTimeLayout = "2006-01-02T15:04:05.000Z"
 
 // LogLine is one line of a game's live log (<data>/games/<id>.live.ndjson),
-// appended at every join, leave and speed change: one JSON object per
-// line, its keys in this order. It is not game state and never part of
-// the save; the playtest launcher reads it.
+// appended at every join, leave and speed change and at the game's end:
+// one JSON object per line, its keys in this order. It is not game state
+// and never part of the save; the playtest launcher reads it.
 type LogLine struct {
-	// Event is join, leave or speed.
+	// Event is join, leave, speed or end.
 	Event string `json:"event"`
 	// Tick is the game's tick then.
 	Tick int64 `json:"tick"`
 	// RealTime is the driver's clock then, in LogTimeLayout.
 	RealTime string `json:"real_time"`
 	// Status is the game's status after it: running after a join or a
-	// speed change, stopped after a leave.
+	// speed change, stopped after a leave, ended at the end.
 	Status string `json:"status"`
 	// Target is the target speed after it: 1, 10, 100, 1000, 10000 or
-	// max; 1 after a leave.
+	// max; 1 after a leave or the end.
 	Target string `json:"target"`
 	// Reason is why: join for a join; leave or shutdown for a leave; for a
 	// speed change player (the player's change), alert (the drop to x1)
-	// or until_reached (a run-until bound, back to x1).
+	// or until_reached (a run-until bound, back to x1); ended for the end.
 	Reason string `json:"reason"`
 }
 
-// logChange appends change c to the game's live log, when it is a join, a
-// leave or a speed change and the driver has a data directory. A failure
-// is logged: the live log is not game state.
+// logChange appends change c to the game's live log, when the driver has
+// a data directory. A failure is logged: the live log is not game state.
 func (g *Game) logChange(c Change) {
 	if g.d.opt.Data == "" {
 		return
@@ -58,8 +58,10 @@ func (g *Game) logChange(c Change) {
 		line.Event = LogLeave
 	case ReasonPlayer, ReasonAlert, ReasonUntil:
 		line.Event = LogSpeed
+	case ReasonEnded:
+		line.Event = LogEnd
 	default:
-		return // the end: the save records it
+		return
 	}
 	data, err := json.Marshal(line)
 	if err == nil {

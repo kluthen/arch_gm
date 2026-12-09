@@ -36,15 +36,15 @@ func runAuthorState(c command, args []string, e *env) int {
 		if *asJSON {
 			return printJSON(c, e, d)
 		}
-		a.writeState(e.stdout, d)
+		writeState(e.stdout, a.times, d)
 		return exitOK
 	})
 }
 
 // writeState prints the state document in short text, its times in UTC
 // and in the segments' local times.
-func (a *authorGame) writeState(w io.Writer, d view.Document) {
-	fmt.Fprintf(w, "tick %d, %s: %s (ends %s)\n", d.Tick, a.times.at(d.Time), d.Status, a.times.at(d.End))
+func writeState(w io.Writer, z localTimes, d view.Document) {
+	fmt.Fprintf(w, "tick %d, %s: %s (ends %s)\n", d.Tick, z.at(d.Time), d.Status, z.at(d.End))
 	fmt.Fprintf(w, "customers %d, MRR %s, cash %s, unbilled %s\n", d.Customers, d.MRR, d.Cash, d.Unbilled)
 	for _, s := range d.Segments {
 		fmt.Fprintf(w, "segment %s (UTC%s): %d customers at %s a month\n", s.ID, s.UTCOffset, s.Customers, s.PricePerMonth)
@@ -59,22 +59,20 @@ func (a *authorGame) writeState(w io.Writer, d view.Document) {
 			}
 		}
 		if b.Action != nil {
-			fmt.Fprintf(w, "; %s, up at %s", b.Action.Kind, a.times.at(b.Action.UpAt))
+			fmt.Fprintf(w, "; %s, up at %s", b.Action.Kind, z.at(b.Action.UpAt))
 		}
 		fmt.Fprintln(w)
 	}
 	for _, o := range d.Objectives {
 		fmt.Fprintf(w, "objective %d, %s: %s\n", o.Index, o.Kind, o.Status)
 	}
-	for _, a := range d.Alerts {
-		fmt.Fprintf(w, "alert %s: %s, %s\n", a.Rule, a.Condition, a.State)
-	}
+	writeAlerts(w, d.Alerts)
 	if d.Omniscient != nil {
 		for _, b := range d.Omniscient.Boxes {
 			fmt.Fprintf(w, "box %s: %s\n", b.ID, b.State)
 		}
 		for _, ev := range d.Omniscient.Events {
-			fmt.Fprintf(w, "event %s: %s on %s at %s: %s\n", ev.ID, ev.Kind, ev.Target, a.times.at(ev.Time), ev.Outcome)
+			fmt.Fprintf(w, "event %s: %s on %s at %s: %s\n", ev.ID, ev.Kind, ev.Target, z.at(ev.Time), ev.Outcome)
 		}
 		for _, name := range sortedKeys(d.Omniscient.Observables) {
 			if f := d.Omniscient.Observables[name]; f != nil {
@@ -85,7 +83,14 @@ func (a *authorGame) writeState(w io.Writer, d view.Document) {
 		}
 	}
 	if d.Result != nil {
-		fmt.Fprintf(w, "result: %s (%s) at %s\n", d.Result.Outcome, d.Result.Reason, a.times.at(d.Result.End))
+		fmt.Fprintf(w, "result: %s (%s) at %s\n", d.Result.Outcome, d.Result.Reason, z.at(d.Result.End))
+	}
+}
+
+// writeAlerts prints the alert rules, each with its alert's state.
+func writeAlerts(w io.Writer, alerts []view.Alert) {
+	for _, r := range alerts {
+		fmt.Fprintf(w, "alert %s: %s, %s\n", r.Rule, r.Condition, r.State)
 	}
 }
 

@@ -105,7 +105,7 @@ func fromSnapshot(set *registry.Set, doc *save.Document, snap *save.Snapshot) *S
 	embed := doc.Scenario
 	embed.Document = append(json.RawMessage(nil), doc.Scenario.Document...)
 	s := &Session{
-		set: set, sc: sc, g: g, embed: embed, engine: doc.Engine,
+		set: set, sc: sc, g: g, embed: embed,
 		actions: make([]save.Action, 0, len(before)), checkpoints: append([]save.Checkpoint{}, doc.Checkpoints[:upTo+1]...),
 		hist: newHistories(g, sc.Start), fromSnapshot: true,
 	}

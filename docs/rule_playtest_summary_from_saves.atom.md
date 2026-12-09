@@ -9,7 +9,8 @@ type: RULE
 priority: 2
 parents:
   - [[req_playtest]]
-dependents: []
+dependents:
+  - [[entity_playtest_summary]]
 ---
 
 # The playtest summary is computed from the saves

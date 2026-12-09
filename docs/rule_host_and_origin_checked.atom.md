@@ -9,7 +9,8 @@ layer: BUSINESS
 priority: 2
 parents:
   - [[req_http_api]]
-dependents: []
+dependents:
+  - [[api_http_server]]
 ---
 
 # Host and Origin are checked
