@@ -182,3 +182,22 @@ day; CI on the v0.1 release merge passed). Chunks 1–5.
   - First server-side timing (curl, not M4): the page in 0.4–0.65 ms.
   - Figures: 1 agents, 38 tool calls, 3.2M tokens in / 29k out, max context 111k, $1.67 at API prices.
 - **Every wave-1 chunk is merged** (1, 2, 3, 4, 5, 18). The wave gate starts.
+- **Wave gate (coding-executor, at e2b5ddc, armenelos idle).** Every step passes; no fix commits.
+
+  | Step | Result |
+  |---|---|
+  | `make lint test` | exit 0 |
+  | `make generate` | no diff |
+  | `TestGolden`, check mode, `-count=1` | 7 passed |
+  | `make check-lockfile` | 287 packages; the fixtures behave as required |
+  | `make e2e` | a stub until chunk 8: it builds, then passes |
+
+  - **M1:** 32,663 bytes gzip, 3.1% of the 1 MiB limit, unchanged since chunk 1.
+  - **M4,** first load of `/` from the local server with cold caches, 5 runs each:
+
+    | Browser | Median | Max |
+    |---|---|---|
+    | Chromium 159.0.8154.6 (headless shell 1255) | 27.9 ms | 47 ms |
+    | Firefox 159.0 (1572) | 142 ms | 149 ms |
+
+    Limit 2 s. Machine: Ryzen 5 PRO 8640HS. The browsers ran in the dev container image with host networking; Node 26.14.0 and Playwright 1.65.2 there. M4 measures today's minimal UI shell, so it is worth re-taking as the bundle grows.
