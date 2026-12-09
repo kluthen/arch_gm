@@ -37,13 +37,14 @@ test.describe("home", () => {
     await expect(page.getByRole("heading", { name: "Games" })).toHaveCount(0);
     await expect(page.locator("article.panel h3")).toHaveText([
       "Low cash",
+      "A server that crashes",
       "A locked month",
       "A quiet month",
       "Two short days",
     ]);
-    await expect(page.locator("article.panel").nth(2).locator("p.ink-2")).toHaveText(
-      /Mon 2027-01-04\s*→\s*to\s*Mon 2027-02-15/,
-    );
+    await expect(
+      page.locator("article.panel", { hasText: "A quiet month" }).locator("p.ink-2"),
+    ).toHaveText(/Mon 2027-01-04\s*→\s*to\s*Mon 2027-02-15/);
     await expectAccessible(page);
 
     // A term tip: the "Scenarios" heading's term, by keyboard focus.
