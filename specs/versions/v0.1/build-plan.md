@@ -2016,7 +2016,7 @@ Architecture capture: none.
 
 ### Chunk 24 — The HTTP server
 
-Status: planned
+Status: in progress
 Wave: 7
 Depends on: 20, 21
 Architecture capture: W7-a (`api_http_server`): the HTTP API (§14.6's
