@@ -11,6 +11,7 @@ parents:
   - [[rule_ui_holds_no_rule]]
   - [[rule_ui_reads_player_view_only]]
 dependents:
+  - [[specification_game_screen_modes]]
   - [[specification_ui_connection_reads]]
 layer: ARCHITECTURE
 ---

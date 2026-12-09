@@ -9,6 +9,7 @@ parents:
   - [[req_browser_ui]]
 dependents:
   - [[module_ui_stream_reader]]
+  - [[specification_game_screen_modes]]
 type: RULE
 priority: 2
 ---

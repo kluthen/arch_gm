@@ -8,7 +8,8 @@ type: RULE
 version: 0.2
 human_name: The UI shows the result when a game ends
 tags: [v0.2, ui, result]
-dependents: []
+dependents:
+  - [[specification_game_screen_modes]]
 layer: BUSINESS
 ---
 

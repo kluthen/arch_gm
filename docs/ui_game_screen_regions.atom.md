@@ -1,0 +1,37 @@
+---
+id: ui_game_screen_regions
+status: DRAFT
+parents:
+  - [[req_ui_game_screen]]
+dependents: []
+type: UI
+layer: ARCHITECTURE
+version: 0.2
+priority: 2
+human_name: The game screen's regions
+tags: [v0.2, architecture, ui, game-screen]
+---
+
+# The game screen's regions
+
+## INTENT
+Every part of the game screen has one fixed place and one component, so each part can be built on its own and dropped into the screen without reworking it.
+
+## THE RULE / LOGIC
+- web/src/views/GameView.vue is the game screen at /games/{id}: it lays out the regions, mounts one component in each, owns which rail tab is shown and which drawer is open, and nothing else. Each region carries its name as a data-region attribute.
+- topbar: web/src/components/TopBar.vue, holding the title button, web/src/components/Clock.vue, web/src/components/SpeedControl.vue, Terms, Projection (the View menu while the bar is folded) and Leave game.
+- banners: the screen's banners, zero to two at a time, from the components already shared by the UI's screens.
+- alert-strip: web/src/components/AlertStrip.vue, absent when no alert row is shown.
+- stage: map, web/src/components/map/MapView.vue, over notices-strip, web/src/components/NoticesStrip.vue.
+- rail: web/src/components/Rail.vue, holding rail-summary (the four fixed figures), rail-objectives (web/src/components/Objectives.vue) and rail-tabs, whose panels are web/src/components/rail/BoxTab.vue, CostsTab.vue, CustomersTab.vue and AlertsTab.vue, in that order.
+- The briefing and glossary drawers open over the stage, one at a time, never over the top bar or the alert strip.
+- Every component mounted in a region reads the game from the game store and the screen's mode itself; the screen passes a tab only what opened it (the selected box for Box, the segment for Customers, the rule or the new-rule request for Alerts). A component never switches the shown tab itself: it asks the screen.
+- The work that builds the screen's frame creates every region's component as a stub with this interface; the work that builds a region replaces its stub in place, without changing GameView.vue's layout.
+
+## TECHNICAL INTERFACE
+web/src/views/GameView.vue (the regions topbar, banners, alert-strip, stage with map and notices-strip, rail with rail-summary, rail-objectives and rail-tabs, as data-region attributes; the shown tab, kept in sessionStorage under archgm.tab.<game id>; the open drawer). Components: TopBar.vue, Clock.vue, SpeedControl.vue, AlertStrip.vue, map/MapView.vue, NoticesStrip.vue, Rail.vue, Objectives.vue, rail/BoxTab.vue, rail/CostsTab.vue, rail/CustomersTab.vue, rail/AlertsTab.vue, under web/src/components/.
+
+## EXPECTATION
+- The game screen's DOM has exactly the regions topbar, banners, alert-strip (when a row is shown), stage, map, notices-strip, rail, rail-summary, rail-objectives and rail-tabs, each with its component.
+- Replacing a region's stub with its built component changes neither GameView.vue's layout nor another region's component.
+- Selecting a box shows the Box tab; activating a segment shows the Customers tab at that segment; a firing alert never switches the tab.
