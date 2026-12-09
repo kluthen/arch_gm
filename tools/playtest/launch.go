@@ -1,3 +1,4 @@
+// @spec-link [[specification_scenario_folder]]
 package main
 
 // @spec-link [[specification_playtest_launch]]
