@@ -111,7 +111,9 @@ test.describe("the speed", () => {
       "Run until reached Mon 2027-01-04 · 02:00:00 UTC. Back at x1.",
     );
     await expect(option(page, "x1")).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".clock-main")).toHaveText("Mon 2027-01-04 · 02:00:00 UTC");
+    // Back at x1 the clock moves on a second a second: under load it may
+    // first show 02:00:01 or later. The reason line holds the exact instant.
+    await expect(page.locator(".clock-main")).toHaveText(/^Mon 2027-01-04 · 02:00:0\d UTC$/);
   });
 
   test("runs until the end of the month, read the same by the reason line", async ({ page }) => {
