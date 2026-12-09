@@ -719,3 +719,29 @@ and merged branches removed.
   focus rule; the live region announces the refusal once; 6 unit cases
   and one E2E case, act.spec 7/7 on Chromium.
 - **Wave gate dispatched** (coding-executor, verification level: wave gate).
+
+### Wave 3 gate (2026-12-09, armenelos, AMD Ryzen 5 PRO 8640HS, 12 threads)
+
+From c9e8004 (coding-executor):
+- `make lint test`: pass (Go 23 packages; web 302 tests in 20 files; a
+  non-failing Vue warning, `<figcaption>` in a `<div>` in
+  `HistoryChart.vue`, from wave 2).
+- `make generate` clean; golden replays (check mode) 6/6; lockfile check
+  pass (287 packages).
+- `make e2e` (Chromium and Firefox): 109 passed, 7 failed at first;
+  fixed, tests only: 4faa263 (`home.spec` counts five scenarios), af5c3ee
+  (`home.spec`'s Back now checks the leave-on-Back rule chunk 11 built),
+  9ae9461 (`speed.spec`'s flaky clock instant). Then 114 passed, 6
+  skipped (Chromium-only harness tests), 2 failed: `map.spec.ts:77` on
+  both browsers, a design conflict (focus after a segment opens the
+  Customers tab: `customers-and-cash` says to the segment's `h3`, the
+  game's map keys say focus stays on the map). Sent to ux-writer.
+- **M1 = 95,950 B gzip** (JS 86,990, CSS 8,687, HTML 273), wave 2 52,132,
+  +43,818; 9.15% of 1 MiB.
+- **M2** (9fbb4b4, opt-in spec `web/tests/measure/`, Node 26.14.0,
+  Playwright 1.65.2, headless 1440×900, `ui-quiet`): 5 minutes at
+  x10,000, about 2.95M game s, achieved x10,005 (Chromium 159.0.8154.6)
+  and x10,008 (Firefox 159.0); lag 27–1,034 game s, never growing (no
+  frame backlog); one stream opened, none ended, no reconnecting banner;
+  no long task ≥ 50 ms (Chromium); longest gap between frames 16.8 ms
+  and 17.5 ms.
