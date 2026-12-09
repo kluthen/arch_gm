@@ -94,7 +94,7 @@ func TestPayrollOnTheFridayBefore(t *testing.T) {
 	if len(notices) != 1 || notices[0].Tick != friday {
 		t.Fatalf("billing notices %+v, want one, at the Friday's batch", notices)
 	}
-	want := []Field{{"revenue", "0.00"}, {"invoice_payments", "0.00"}, {"hosting", "0.00"}, {"expenses", "300.00"}, {"balance", "500.00"}}
+	want := []Field{{"revenue", "0.00"}, {"invoice_payments", "0.00"}, {"charges", "0.00"}, {"expenses", "300.00"}, {"balance", "500.00"}}
 	if !slices.Equal(notices[0].Fields, want) {
 		t.Errorf("the payroll's billing notice has %+v, want %+v", notices[0].Fields, want)
 	}
@@ -113,7 +113,7 @@ func TestPayrollOnTheFridayBefore(t *testing.T) {
 	}
 	notices = billingNotices(g)
 	if len(notices) != 1 || notices[0].Tick != first || notices[0].Fields[1] != (Field{"invoice_payments", "0.00"}) {
-		t.Errorf("billing notices after the Friday: %+v, want the 1st's alone, in v0.3's parts", notices)
+		t.Errorf("billing notices after the Friday: %+v, want the 1st's alone, invoice payments included", notices)
 	}
 	if g.nextBilling != tickOf(t, g, "2027-03-01T00:00:00Z") || g.nextBatch != first+86400 {
 		t.Errorf("after the 1st: next billing %d, next batch %d", g.nextBilling, g.nextBatch)

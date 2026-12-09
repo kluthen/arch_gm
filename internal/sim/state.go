@@ -102,6 +102,19 @@ type segment struct {
 	// badMinutes is the customer-minutes of bad service: per minute whose
 	// Apdex was below adequacy, the customers active in it.
 	badMinutes float64
+	// groups hold an anniversary segment's customers by billing day, paying
+	// per plan; nil for a segment billed on the 1st.
+	groups *ledger.Groups
+	plan   registry.AnniversaryPlan
+}
+
+// monthlyValue is what one of the segment's customers counts in the MRR:
+// its monthly price, or an annual plan's price / 12, rounded down.
+func (s *segment) monthlyValue() money.Amount {
+	if s.groups != nil {
+		return s.plan.MonthlyValue
+	}
+	return s.spec.PricePerMonth
 }
 
 // EventOutcome is an event's outcome so far.
@@ -369,7 +382,7 @@ func (g *Game) buildSegments() error {
 		}
 		seg := segment{spec: kind.Impl.Segment(sg.Params)}
 		var m customers.Models
-		var haveJourney bool
+		var haveJourney, anniversary bool
 		for _, tr := range sg.Traits {
 			e, err := g.set.TraitModel(sg.Kind, tr.Trait, tr.Model)
 			if err != nil {
@@ -386,6 +399,8 @@ func (g *Game) buildSegments() error {
 				m.Churn = impl.Churn(tr.Params)
 			case registry.AcquisitionModel:
 				m.Acquisition = impl.Acquisition(tr.Params)
+			case registry.AnniversaryModel:
+				seg.plan, anniversary = impl.Anniversary(tr.Params, seg.spec.PricePerMonth), true
 			case registry.BillingModel:
 				// the monthly calendar is the ledger's
 			default:
@@ -396,6 +411,9 @@ func (g *Game) buildSegments() error {
 			return fmt.Errorf("sim: segment %s: a trait without a model", sg.ID)
 		}
 		seg.Segment = customers.New(sg.ID, seg.spec.InitialCustomers, seg.spec.UTCOffset, m)
+		if anniversary {
+			seg.groups = ledger.NewGroups(seg.plan.Yearly, g.sc.Start, seg.spec.InitialCustomers)
+		}
 		g.segments = append(g.segments, seg)
 	}
 	return nil

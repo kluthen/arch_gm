@@ -137,29 +137,25 @@ func (g *Game) customersWon(segment string, count int64) {
 		Field{"segment", segment}, Field{"count", intText(count)})
 }
 
-// billed emits billing for a batch: its revenue, its hosting charges and
-// its expenses, the last two as what they cost, and the balance after it.
-func (g *Game) billed(revenue, charges, expenses, balance money.Amount) {
-	g.notify(NoticeBilling, Info,
-		fmt.Sprintf("Billing: revenue %s, hosting charges %s, expenses %s; balance %s.",
-			revenue.Display(), charges.Display(), expenses.Display(), balance.Display()),
-		Field{"revenue", moneyText(revenue)}, Field{"charges", moneyText(charges)},
+// billed emits billing for a batch (MS v0.3 §11.1 item 6): its
+// subscription revenue, monthly and anniversary, its hosting charges and
+// its recurring expenses (payroll included), the last two as what they
+// cost, and the balance after it. With day-level cash (payments not nil)
+// it adds the batch's invoice payments, zero when nothing was paid;
+// without, the notice is v0.1's exactly.
+func (g *Game) billed(revenue money.Amount, payments *money.Amount, charges, expenses, balance money.Amount) {
+	fields := []Field{{"revenue", moneyText(revenue)}}
+	text := "Billing: revenue " + revenue.Display()
+	if payments != nil {
+		fields = append(fields, Field{"invoice_payments", moneyText(*payments)})
+		text += ", invoice payments " + payments.Display()
+	}
+	fields = append(fields, Field{"charges", moneyText(charges)},
 		Field{"expenses", moneyText(expenses)}, Field{"balance", moneyText(balance)})
-}
-
-// billedParts emits billing for a daily batch that booked anything (MS v0.3
-// §11.1 item 6): its subscription revenue, monthly and anniversary, its
-// invoice payments, its hosting charges and its recurring expenses (payroll
-// included), the last two as what they cost, and the balance after it;
-// every part present, zero when nothing of it was due. A scenario without
-// day-level cash keeps v0.1's billing notice (billed).
-func (g *Game) billedParts(revenue, payments, hosting, expenses, balance money.Amount) {
 	g.notify(NoticeBilling, Info,
-		fmt.Sprintf("Billing: revenue %s, invoice payments %s, hosting %s, expenses %s; balance %s.",
-			revenue.Display(), payments.Display(), hosting.Display(), expenses.Display(), balance.Display()),
-		Field{"revenue", moneyText(revenue)}, Field{"invoice_payments", moneyText(payments)},
-		Field{"hosting", moneyText(hosting)}, Field{"expenses", moneyText(expenses)},
-		Field{"balance", moneyText(balance)})
+		fmt.Sprintf("%s, hosting charges %s, expenses %s; balance %s.",
+			text, charges.Display(), expenses.Display(), balance.Display()),
+		fields...)
 }
 
 // actionStarted emits action_started for a player action applied: its kind

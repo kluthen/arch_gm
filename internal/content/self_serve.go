@@ -21,7 +21,7 @@ func (selfServe) Traits() []registry.TraitRule {
 		{Trait: registry.TraitSatisfaction, Models: []string{customers.ModelAsymmetricStock}, Default: customers.ModelAsymmetricStock},
 		{Trait: registry.TraitChurn, Models: []string{customers.ModelLinearHazard}, Default: customers.ModelLinearHazard},
 		{Trait: registry.TraitAcquisition, Models: []string{customers.ModelSteadyRate}, Default: customers.ModelSteadyRate},
-		{Trait: registry.TraitBilling, Models: []string{modelMonthlyCalendar}, Default: modelMonthlyCalendar},
+		{Trait: registry.TraitBilling, Models: []string{modelMonthlyCalendar, modelAnniversary}, Default: modelMonthlyCalendar},
 	}
 }
 
