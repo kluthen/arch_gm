@@ -129,6 +129,13 @@ review).
   Validation by ux-critic: rounds 1 to 4 DRIFT (Box tab actions in
   Connecting, first-load reasons, the opening state read, the flow
   diagram; fixed), round 5 ALIGNED.
+- **Release gate design pass** (D102 to D104, 2026-12-09), root and
+  `versions/v0.2/`: with no game (Game not found, the opening read's
+  Error) the game screen drops the rail and the notices strip
+  (`data-frame="bare"`); a briefing's single line break is a soft wrap;
+  " · last known" keeps wrapping stat labels, accepted. Delegated
+  calls, for G11. Build follow-up: the bare frame, and the briefing's
+  soft wrap on the page, in the drawer and in home's opening.
 
 ## Next Unit of Work
 

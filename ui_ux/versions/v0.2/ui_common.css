@@ -484,6 +484,12 @@ button.link { font: inherit; background: none; border: 0; padding: 0; }
 }
 .layout-rail-scroll { overflow-y: auto; min-height: 0; }
 
+/* The game screen without a game (Game not found; the opening read's
+   Error): no rail and no notices strip are rendered; the stage spans the
+   body and holds only the map region's message. */
+.layout-game-body[data-frame="bare"] { grid-template-columns: minmax(0, 1fr); }
+.layout-game-body[data-frame="bare"] > .layout-stage { grid-template-rows: minmax(0, 1fr); border-right: 0; }
+
 .cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .stack { display: flex; flex-direction: column; gap: var(--space-2); }
 .stack-lg { display: flex; flex-direction: column; gap: var(--space-4); }

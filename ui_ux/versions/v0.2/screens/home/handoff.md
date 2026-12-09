@@ -191,9 +191,11 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
     `p.line-clamp-3.pre-line`, in `--color-ink-1`, which shows the first three
     lines and cuts the rest (the briefing is plain text; see the
     briefing screen's
-    [Briefing Text](../briefing/handoff.md#briefing-text)). Its line
-    breaks are kept, so a short first paragraph is followed by the start
-    of the next. The whole text is one action away, on the briefing page.
+    [Briefing Text](../briefing/handoff.md#briefing-text)). Its
+    paragraphs are read as there (Paragraphs); each paragraph break
+    becomes one line break, so a short first paragraph is followed by
+    the start of the next on a line of its own. The whole text is one
+    action away, on the briefing page.
   - **Read the briefing.** `a.btn` "Read the briefing" → `/scenarios/{id}`,
     accessible name "Read the briefing: Ten customers, one server".
 

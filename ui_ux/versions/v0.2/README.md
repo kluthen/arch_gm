@@ -134,6 +134,19 @@ Each makes the design match what v0.2 ships, at the root and here alike.
   inside the bar; the clock's "+n" keeps its line's height
   (`.clock-more`). [ui_common.css](ui_common.css) (1.12, 1.13, 4.18),
   [screens/game](screens/game/handoff.md#responsive-behavior).
+- **Without a game, no rail and no notices strip** (2026-12-09): Game
+  not found and the opening read's Error show the stage alone, the
+  message (the `h1`, focused unless a full page load just opened it)
+  and the way out, with a document title; nothing claims a game.
+  [screens/game](screens/game/handoff.md#without-a-game),
+  [ui_common.css](ui_common.css) (3. Layout).
+- **A briefing's single line break is a soft wrap** (2026-12-09):
+  blank lines still separate paragraphs.
+  [screens/briefing](screens/briefing/handoff.md#briefing-text),
+  [screens/home](screens/home/handoff.md#scenarios).
+- **" · last known" may wrap a stat's label** (2026-12-09), accepted
+  while the connection is down.
+  [screens/game](screens/game/handoff.md#states).
 - **A firing alert re-reads the state** (2026-12-09): no `speed`
   message names the rules holding x1 when the speed was already x1.
   [screens/game](screens/game/handoff.md#stream-to-screen).

@@ -822,3 +822,33 @@ is listed for the owner's end review in
   disabled with no hint where a banner shows (dead control to a screen
   reader). Root and `versions/v0.2/`. Now in:
   [screens/game/handoff.md](screens/game/handoff.md#a-failed-parts-try-again).
+
+- **D102 (2026-12-09): with no game, no rail and no notices strip**
+  (release gate; the build drew "⊘ no data" stats and skeleton
+  objectives and notices under Game not found). Delegated call (owner
+  unavailable), for G11. Game not found and the opening read's Error
+  render the stage alone (`data-frame="bare"`), the message its `h1`,
+  with a document title. "No data" and a skeleton both claim a game.
+  Rejected: an empty rail frame (a game's
+  shape, an empty landmark). Root and `versions/v0.2/`. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#without-a-game),
+  [ui_common.css](ui_common.css) (3. Layout).
+
+- **D103 (2026-12-09): a briefing's single line break is a soft wrap**
+  (release gate; lines orphaned in the drawer). Delegated call (owner
+  unavailable), for G11. Scenario briefings are hard-wrapped near 70
+  columns in YAML, so a kept break orphans words in any narrower
+  column. A single break becomes a space; blank lines still separate
+  paragraphs; home's opening keeps one break per paragraph break.
+  Supersedes D74's kept line breaks. Root and `versions/v0.2/`. Now in:
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#briefing-text),
+  [screens/home/handoff.md](screens/home/handoff.md#scenarios).
+
+- **D104 (2026-12-09): " · last known" stays on each stat's label**
+  (release gate; it wraps the compact rail's labels). Delegated call
+  (owner unavailable), for G11. Kept: each figure, read alone, must say
+  it may be old, and the state lasts only until the connection returns.
+  Cost: uneven stat rows while stale. Rejected: one note for the whole
+  summary (a stat read alone loses it). Root and `versions/v0.2/`. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#states),
+  [screens/game/intent.md](screens/game/intent.md#modes-and-honesty).

@@ -121,8 +121,9 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
   untrusted, so no `v-html`). Characters such as `*` or `#` show as
   written.
 - **Paragraphs.** One or more blank lines separate paragraphs; each
-  paragraph is a `p`. A single line break inside a paragraph is kept as
-  a line break.
+  paragraph is a `p`. A single line break inside a paragraph is a soft
+  wrap from the author's editor: it and the spaces around it become one
+  space, so the text wraps to its column, the drawer's included.
 - **Prose.** The text is a `.prose` block, on the page and in the
   drawer: its paragraph spacing, type, leading and ink are `.prose`'s.
 - **Line length.** The text runs at most `--prose-w` wide (`.prose`'s
