@@ -1349,3 +1349,13 @@ in the build stage; `.claude/` and `.agent/` out of the context), D164
 the same recipe in MS §5.7), D165 (fixture scenarios by a read-only bind
 mount); calls L113–L115. Chunks 30 and 32 dispatched side by side;
 chunk 32 merges after chunk 30 (`COPY scenarios/`).
+
+Chunk 30's game master run: one round, `claude -p --agent game-master`
+from the chunk worktree, scoped by a settings file (read anything;
+write and edit only `scenarios/first-server/`; Bash `bin/archgm`):
+50 turns, 2 min 47 s (166,811 ms), $1.18 (`total_cost_usd`
+1.1842). It wrote `brief.md` and `scenario.yaml` and ran
+`validate --write`; valid at the first hand-over, so no second round.
+Night crash unnoticed (0 customers lost), day crash felt and windowed
+(11 lost), idle run lost with 2 customers; warnings `resize_pointless`
+(cpu at most 22%) and `runway_longer_than_game` (8.6 months) only.
