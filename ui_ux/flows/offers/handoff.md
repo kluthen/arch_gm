@@ -126,7 +126,8 @@ flowchart TD
 ## Returning to a Game
 
 - **Offers first.** A game entered with an offer open (resumed,
-  joined, watched, or reloaded) shows the Offers tab first
+  joined or watched) shows the Offers tab first; a reload restores the
+  tab shown before it, as every reload does
   ([screens/game](../../screens/game/handoff.md#tab-switching), Tab
   Switching: Initial tab), the soonest deadline at the top.
 - **No replay.** The drop line is not replayed; the reason line is the

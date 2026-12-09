@@ -86,8 +86,10 @@ tabpanel "Offers"                  (rail-tabs; scrolls in .layout-rail-scroll)
 - **Answer results announced.** `offers-status` (polite) announces only
   the answers given in this tab: "Offer accepted: Hartley Group wants a
   pilot." or "Offer declined: Hartley Group wants a pilot.". Arrivals
-  and lapses are not announced here: the notices strip says them, and
-  saying them twice would bury them.
+  and lapses are not announced here: the game screen's notice
+  announcer says them
+  ([screens/game](../game/handoff.md#notices-strip), Notices Strip:
+  Offer notices announced), and saying them twice would bury them.
 - **Heading terms.** In "Open offers" the word "offers" is a `.term`
   (the glossary's "offer"); in "Answered offers" it is plain, as a
   term is marked once per panel.
@@ -266,7 +268,8 @@ move (reconnecting, ended), neither does it.
 - **When a focused card moves.** An open offer that lapses while focus
   is in its card: the
   confirmation closes and focus moves to the card's Details toggle in
-  Answered offers. Nothing is announced: the notices strip says it.
+  Answered offers. Nothing more is announced here: the game screen's
+  notice announcer reads the lapse.
 - **Updates.** A countdown, a re-read or a new card never moves focus;
   a new card is placed by its deadline without scrolling the panel.
 

@@ -1101,7 +1101,7 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
    each after a "→" the markup provides (aria-hidden).                  */
 .effect-list { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-sm); color: var(--color-ink-1); }
 .effect-list > li { display: grid; grid-template-columns: var(--space-4) minmax(0, 1fr); }
-/* The deadline: "Answer by Fri 2027-02-04 09:00 UTC" over the time left,
+/* The deadline: "Answer by Thu 2027-02-04 09:00 UTC" over the time left,
    "2 d 23 h 14 min left", in data type; replaced each clock update, no
    tween, never coloured by how little is left.                         */
 .countdown { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: var(--text-sm); color: var(--color-ink-1); }

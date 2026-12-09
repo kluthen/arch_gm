@@ -110,13 +110,13 @@ main.layout-page                              (route /games/{id}/result)
 
   | Row label | Value |
   |---|---|
-  | "At the start" | customers at the start (a contract segment's accounts) |
-  | "At the end" | customers at the end (a contract segment's accounts) |
-  | "Won" | customers won, as given |
+  | **[v0.3 changed]** "At the start" | customers at the start (a contract segment's accounts) |
+  | **[v0.3 changed]** "At the end" | customers at the end (a contract segment's accounts) |
+  | **[v0.3 changed]** "Won" | customers won, as given |
   | **[v0.3 new]** "Won from marketing pushes" | customers won from marketing pushes |
   | **[v0.3 new]** "Won through offers" | customers won through accepted offers |
-  | "Lost, unhappy with the service" | customers lost for that cause (a contract segment's: accounts not renewed for it) |
-  | "Lost for other reasons" | customers lost for other reasons |
+  | **[v0.3 changed]** "Lost, unhappy with the service" | customers lost for that cause (a contract segment's: accounts not renewed for it) |
+  | **[v0.3 changed]** "Lost for other reasons" | customers lost for other reasons (a contract segment's: accounts not renewed for other reasons) |
   | **[v0.3 changed]** "Not won" | customers not won, as given, prospects turned away by bad word of mouth and a push's prospects who did not sign up included (one decimal: "2.4") |
   | **[v0.3 new]** "Accounts renewed" | accounts that renewed |
   | **[v0.3 new]** "Accounts lost" | accounts that did not renew |
@@ -144,8 +144,8 @@ main.layout-page                              (route /games/{id}/result)
   - **[v0.3 new]** **Not applicable.** A figure the result does not
     give for a segment shows "–" (`aria-hidden`) in `.ink-3`, followed
     by a `.visually-hidden` "not applicable". As the result is shaped,
-    that is the pushes and offers rows for a contract segment and the
-    accounts rows for a self-serve one; the UI goes by the figures
+    that is the pushes row for a contract segment and the accounts
+    rows for a self-serve one; the UI goes by the figures
     given, never by the kind. A figure given as 0 shows "0".
   - **[v0.3 new]** **Table scroll.** The table sits in a
     `div.table-scroll` (ui_common.css 4.22), `role="region"`,

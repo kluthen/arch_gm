@@ -4,6 +4,7 @@
 > - *New:* several segments fan in to the server, and a segment an offer activates appears in one step ([Map](#map): Fan-in; Segment appearing)
 > - *New:* the Offers tab's badge ([Rail](#rail): Offers tab badge)
 > - *New:* the offer notice's link to its offer ([Notices Strip](#notices-strip): Offer link)
+> - *New:* offer arrivals and lapses are read aloud ([Notices Strip](#notices-strip): Offer notices announced; Critical notices announced)
 > - *New:* "Read the offer" opens the Offers tab ([Tab Switching](#tab-switching): Offer opens Offers)
 > - *New:* the listing's entries by target, and its re-read ([Stream to Screen](#stream-to-screen): Listing entries; Listing re-read)
 > - *New:* the time left, a duration, and invoicing ([Formats](#formats): Time left; Duration; Invoicing)
@@ -576,10 +577,17 @@ region.
 - **Long lists.** The list renders the newest 200 rows; a
   `.btn .btn-quiet .btn-sm` "Show older notices" at its end renders 200
   more. The notices are kept in memory for the whole game.
-- **Critical notices announced.** A separate `.visually-hidden` polite
+- **[v0.3 changed]** **Critical notices announced.** A separate `.visually-hidden` polite
   live region reads each critical notice as it arrives: "Critical
   notice: " then its words. Info and warning notices are not
-  announced.
+  announced, except the offer notices below.
+- **[v0.3 new]** **Offer notices announced.** The same live region
+  reads `offer_received` and `offer_lapsed` as they arrive: "Offer: "
+  then the notice's words. An offer's deadline runs in game time, so a
+  player who cannot see the strip must still hear that one arrived and
+  that one lapsed; the answers the player gives are announced by the
+  Offers tab itself (`screens/offers`, The Panel: Answer results
+  announced).
 
 ### Rail
 
@@ -987,7 +995,7 @@ notice's own; the expected one is given for each kind.
   8 customers on Mon 2027-02-15." Without the objective's words:
   "Objective 2 failed."
 - **[v0.3 new]** **offer_received.** The offer and its deadline (info):
-  "Offer: “Hartley Group wants a pilot”. Answer by Fri 2027-02-04 09:00
+  "Offer: “Hartley Group wants a pilot”. Answer by Thu 2027-02-04 09:00
   UTC." (Formats: Minute instant), followed by the Read the offer link
   ([Notices Strip](#notices-strip): Notice row). The deadline is the
   notice's, else the state's for that offer.
@@ -1018,9 +1026,9 @@ notice's own; the expected one is given for each kind.
   $98.00." / "1 refund requested in Bakeries: $49.00."
 - **[v0.3 new]** **renewal_upcoming.** The account, its segment, the
   renewal date and the outlook: `on_track` (info) "Acme & Co in
-  Accounting firms renews on Tue 2027-03-01. The account manager
+  Accounting firms renews on Mon 2027-03-01. The account manager
   expects it to renew."; `at_risk` (warning) "Acme & Co in Accounting
-  firms renews on Tue 2027-03-01. The account manager thinks it is at
+  firms renews on Mon 2027-03-01. The account manager thinks it is at
   risk." (Formats: Date). An outlook not listed here falls back to the
   text.
 - **[v0.3 new]** **account_renewed.** The account and its segment

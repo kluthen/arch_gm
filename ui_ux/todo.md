@@ -5,9 +5,8 @@ Read this first. Then [open-questions.md](open-questions.md).
 ## Status (2026-12-09)
 
 - **v0.2: released and frozen as built** in
-  [versions/v0.2/](versions/v0.2/README.md). The root is identical to
-  the frozen copy (only relative link depths differ) and carries no
-  change marks.
+  [versions/v0.2/](versions/v0.2/README.md). The root now carries
+  v0.3's work, marked against that copy.
 - **v0.2's working record: archived** in
   [archive/v0.2/](archive/v0.2/README.md): decisions D1 to D82 and this
   file's v0.2 status record.

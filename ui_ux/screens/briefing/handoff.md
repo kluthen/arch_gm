@@ -188,7 +188,8 @@ the drawer.
   listed: it exists only once an offer activates it, and listing it
   would announce the offer.
 - **Source on the page.** The scenarios listing's entry for this
-  scenario: each active segment's label, kind and UTC offset.
+  scenario, which carries each active segment's id, label, kind and
+  UTC offset, and the accounts' labels its objectives name.
 - **Source in game.** The game's state, whose segments are the active
   ones: a segment an offer activates joins the list at its end.
 - **No segments.** When the source gives no segment, the part (its
@@ -214,10 +215,11 @@ result screen and the home list's reasons.
     2027-02-15", each bound written as an instant above.
   - **The whole game.** A `during` from the game's start to its end:
     " throughout the game".
-  - **Neither given.** An objective with neither is worded with its
-    kind's default as the master spec gives it: on the end's date for
-    a customer count and an MRR; throughout the game for keep cash
-    above and customers lost; nothing for an account's renewal.
+  - **Neither given.** The game's state and the scenarios listing give
+    every objective its `on` or its `during`, the kind's default
+    resolved by the server. Should an objective come with neither, it
+    is worded without an instant or a period: the UI does not apply
+    the defaults itself.
   - **An offer's instants.** An objective an offer added carries its
     instants resolved in the game's state (an offset such as "+30d"
     in the scenario arrives as an instant), and is worded as any

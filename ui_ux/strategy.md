@@ -8,6 +8,7 @@
 > - *New:* the Estimate and Open offer states ([Edge-case Mapping](#edge-case-mapping): Estimate; Open offer)
 > - *New:* the Offers flow and screen ([Flow Index](#flow-index))
 > - *Changed:* the interface serves the v0.3 master spec too (the introduction); the Customers tab's scope ([Flow Index](#flow-index))
+> - *Changed:* five tabs ([Trade-off Analysis](#trade-off-analysis): A side rail with tabs, against panels all visible at once)
 > - *Removed:* nothing
 
 The reasoning behind the browser UI that v0.2 adds to the game. The
@@ -162,9 +163,9 @@ Each persona's context of use, and what it forces on the design:
   notice, so it never looks like a firing alert (no amber fill, no
   pulse); but unlike a notice it waits for an answer, so it lives on a
   card with its own place, the Offers tab, until answered or lapsed,
-  and then stays there as a record. Accepting is a decision with
-  consequences (money, accounts, objectives), so it asks once more,
-  inline, as deleting a rule does.
+  and then stays there as a record. Both answers are final and
+  accepting has consequences (money, accounts, objectives), so either
+  answer asks once more, inline, as deleting a rule does.
 - **A number, its range, and nothing more.** A gauge shows the last value
   and, under it, the lowest-to-highest range since the last update, so a
   spike between two updates at x10,000 is still seen. It does not judge
@@ -189,9 +190,12 @@ Each persona's context of use, and what it forces on the design:
   panel, the alert rules and the objectives do not fit side by side.
   The figures that must be always visible (customers, MRR, cash, the
   monthly cost, the objectives) sit in a fixed block above the tabs; the
-  detail panels share the tabbed area (Box, Costs, Customers, Alerts).
+  detail panels share the tabbed area.
   Favours U1 on a laptop; U2 projecting loses nothing, since a teacher
   shows one panel at a time anyway.
+  - **[v0.3 changed]** **The tabs.** Box, Costs, Customers, Offers,
+    Alerts: v0.3 adds Offers, and the tabs take their words' width so
+    five fit the rail at compact.
 - **Notices in a fixed strip under the map, against a tab.** A notice of
   customers lost is the clearest "what customers felt" on screen
   (U1.G1); in a tab it would arrive unseen. The strip costs about a

@@ -2,6 +2,7 @@
 
 > **Changes since v0.2**
 > - *New:* an offer's drop, and why nothing holds the speed after it ([The Reason Line](#the-reason-line))
+> - *Changed:* nothing
 > - *Removed:* nothing
 
 Why the speed control is shaped as it is. The steps and routing are in
