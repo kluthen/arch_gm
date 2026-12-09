@@ -16,31 +16,35 @@ import (
 )
 
 // hostCheck holds what the Host and Origin headers may name: the public
-// address, or localhost with its port, for Host; the public address's
-// origin for Origin.
+// address, or localhost with its port, for Host; the http origins of the
+// same two for Origin (localhost's only when the public address has a
+// port).
 type hostCheck struct {
-	hosts  map[string]bool
-	origin string
+	hosts   map[string]bool
+	origins map[string]bool
 }
 
 func newHostCheck(public string) hostCheck {
-	c := hostCheck{hosts: map[string]bool{strings.ToLower(public): true}, origin: "http://" + strings.ToLower(public)}
+	public = strings.ToLower(public)
+	c := hostCheck{hosts: map[string]bool{public: true}, origins: map[string]bool{"http://" + public: true}}
 	if _, port, err := net.SplitHostPort(public); err == nil {
 		c.hosts["localhost:"+port] = true
+		c.origins["http://localhost:"+port] = true
 	}
 	return c
 }
 
 // check refuses a request whose Host names anything but the public
 // address or localhost with its port, or whose Origin, when present, is
-// not the public address's origin (forbidden_origin): it stops another
-// web page from driving the server or reading it through a rebound name.
+// not exactly one of the accepted origins (forbidden_origin): it stops
+// another web page from driving the server or reading its games through a
+// rebound name.
 func (c hostCheck) check(r *http.Request) error {
 	if !c.hosts[strings.ToLower(r.Host)] {
 		return refuse(codeForbiddenOrig, "", "the Host %q is not the server's address", r.Host)
 	}
 	if origins, present := r.Header["Origin"]; present {
-		if len(origins) != 1 || strings.ToLower(origins[0]) != c.origin {
+		if len(origins) != 1 || !c.origins[strings.ToLower(origins[0])] {
 			return refuse(codeForbiddenOrig, "", "the Origin %q is not the server's", strings.Join(origins, ", "))
 		}
 	}

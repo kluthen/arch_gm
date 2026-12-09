@@ -20,6 +20,7 @@ import {
 } from "vue";
 import * as api from "../api/client";
 import { ApiError, Unreachable, requestError, type GameSummary } from "../api/client";
+import { briefingOpening } from "../briefingText";
 import DeleteDialog from "../components/DeleteDialog.vue";
 import ScenarioDates from "../components/ScenarioDates.vue";
 import TermTip from "../components/TermTip.vue";
@@ -560,7 +561,7 @@ const briefingPath = (id: string) => pathOf({ name: "briefing", scenario: id });
           <article class="panel stack">
             <h3 class="section-title">{{ s.title }}</h3>
             <ScenarioDates :start="s.start" :end="s.end" />
-            <p class="line-clamp-3 pre-line ink-1">{{ s.briefing }}</p>
+            <p class="line-clamp-3 pre-line ink-1">{{ briefingOpening(s.briefing) }}</p>
             <p>
               <a
                 class="btn"

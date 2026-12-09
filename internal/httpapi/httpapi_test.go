@@ -490,25 +490,79 @@ func TestShutdownLeavesEveryRunningGame(t *testing.T) {
 	}
 }
 
-// A foreign Host or Origin is refused forbidden_origin and changes
-// nothing; the public address, localhost with its port, and the public
-// address's origin are served.
+// A request under /v1/ with a foreign Host, or with an Origin other than
+// the two accepted (the public address's, and localhost's at its port), is
+// refused forbidden_origin and changes nothing, on GET as on a write; the
+// public address, localhost with its port, and either accepted origin,
+// in any case, are served. /v1 itself is the API's and checked too.
 //
 // @test-link [[rule_host_and_origin_checked]]
 // @test-link [[api_http_server]]
 func TestForeignHostOrOriginRefused(t *testing.T) {
-	h := newHarness(t, Config{}, nil)
+	h := newHarness(t, Config{}, withFakeUI)
 	_, port, _ := net.SplitHostPort(h.public)
 	create := map[string]any{"scenario": "few-days"}
-	h.refused(http.StatusForbidden, "forbidden_origin", "", "POST", "/v1/games", create, "Host", "attacker.example:"+port)
-	h.refused(http.StatusForbidden, "forbidden_origin", "", "POST", "/v1/games", create, "Host", "localhost:1")
-	h.refused(http.StatusForbidden, "forbidden_origin", "", "POST", "/v1/games", create, "Origin", "http://attacker.example")
-	h.refused(http.StatusForbidden, "forbidden_origin", "", "POST", "/v1/games", create, "Origin", "null")
+	for _, hdr := range [][]string{
+		{"Host", "attacker.example:" + port},
+		{"Host", "localhost:1"},
+		{"Origin", "http://attacker.example"},
+		{"Origin", "null"},
+		{"Origin", "http://localhost:1"},
+		{"Origin", "https://localhost:" + port},
+		{"Origin", "http://127.0.0.2:" + port},
+	} {
+		h.refused(http.StatusForbidden, "forbidden_origin", "", "POST", "/v1/games", create, hdr...)
+		h.refused(http.StatusForbidden, "forbidden_origin", "", "GET", "/v1/games", nil, hdr...)
+	}
+	h.refused(http.StatusForbidden, "forbidden_origin", "", "GET", "/v1", nil, "Host", "attacker.example:"+port)
+	h.refused(http.StatusForbidden, "forbidden_origin", "", "GET", "/v1/", nil, "Host", "attacker.example:"+port)
 	if d := h.ok(http.StatusOK, "GET", "/v1/games", nil); len(d["games"].([]any)) != 0 {
 		t.Fatalf("a refused request created a game: %v", d)
 	}
 	h.ok(http.StatusOK, "GET", "/v1/games", nil, "Host", "localhost:"+port)
 	h.ok(http.StatusCreated, "POST", "/v1/games", create, "Origin", "http://"+h.public)
+	h.ok(http.StatusCreated, "POST", "/v1/games", create, "Host", "localhost:"+port, "Origin", "http://localhost:"+port)
+	h.ok(http.StatusCreated, "POST", "/v1/games", create, "Host", "LOCALHOST:"+port, "Origin", "HTTP://LocalHost:"+port)
+}
+
+// Two Origin headers are refused, even when each is an accepted one.
+//
+// @test-link [[rule_host_and_origin_checked]]
+func TestTwoOriginsRefused(t *testing.T) {
+	h := newHarness(t, Config{}, nil)
+	req, err := http.NewRequest("GET", "http://"+h.public+"/v1/games", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Add("Origin", "http://"+h.public)
+	req.Header.Add("Origin", "http://"+h.public)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("two Origin headers: %d, want 403", resp.StatusCode)
+	}
+}
+
+// A public address without a port accepts no localhost origin.
+//
+// @test-link [[rule_host_and_origin_checked]]
+func TestLocalhostOriginNeedsAPort(t *testing.T) {
+	c := newHostCheck("game.example")
+	for _, o := range []string{"http://localhost", "http://localhost:80"} {
+		r := httptest.NewRequest("GET", "http://game.example/v1/games", nil)
+		r.Header.Set("Origin", o)
+		if c.check(r) == nil {
+			t.Errorf("Origin %s accepted on a public address without a port", o)
+		}
+	}
+	r := httptest.NewRequest("GET", "http://game.example/v1/games", nil)
+	r.Header.Set("Origin", "http://GAME.example")
+	if err := c.check(r); err != nil {
+		t.Errorf("the public address's origin refused: %v", err)
+	}
 }
 
 // A scenario is named by its id only: a file path, or an id the scenarios

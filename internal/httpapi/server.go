@@ -116,15 +116,19 @@ func (s *Server) Shutdown(ctx context.Context, hs *http.Server) error {
 }
 
 // ServeHTTP runs the guards, then the route's handler; a path outside
-// /v1/ is the UI's, except on a playtest server; a path no route matches
-// is refused 404, a method the route does not take 405, both
-// invalid_request.
+// /v1/ is the UI's, except on a playtest server, and a GET or HEAD of it
+// skips the Host and Origin check (MS §6: the UI's files are served at any
+// address); a path no route matches is refused 404, a method the route
+// does not take 405, both invalid_request.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if err := s.host.check(r); err != nil {
-		writeError(w, s.cfg.Logf, err)
-		return
+	ui := s.servesUI(r)
+	if !ui || r.Method != http.MethodGet && r.Method != http.MethodHead {
+		if err := s.host.check(r); err != nil {
+			writeError(w, s.cfg.Logf, err)
+			return
+		}
 	}
-	if s.servesUI(r) {
+	if ui {
 		s.serveUI(w, r)
 		return
 	}
