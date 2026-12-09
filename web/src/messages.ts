@@ -26,6 +26,20 @@ export const messages = {
     text: "The server refused this page's address. Open the game at the address the server printed when it started.",
   },
 
+  // The term tip and the glossary drawer (screens/glossary).
+  glossary: {
+    tipNote: "This game's word, not the trade's.",
+    title: "Terms",
+    close: "Close",
+    lead: "Every game term on screen, with its meaning.",
+    filterLabel: "Filter terms",
+    count: "{n} terms",
+    countFiltered: "{m} of {n} terms",
+    empty: "No term matches “{filter}”.",
+    listLabel: "Terms list",
+    gameWord: "(this game's word)",
+  },
+
   // Every refusal in words, by code (flows/connection, Refusals in Words).
   refusals: {
     actionUnavailable: "This action is not available now.",

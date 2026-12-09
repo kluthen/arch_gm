@@ -1,0 +1,338 @@
+[
+  {
+    "key": "acknowledge",
+    "term": "acknowledge",
+    "forms": ["acknowledged", "acknowledgement"],
+    "definition": "Your \"seen it\" on a firing alert. The alert keeps firing, but it no longer holds the speed at x1, sends no more notifications, and cannot fire again until it has resolved.",
+    "game": false
+  },
+  {
+    "key": "action",
+    "term": "action",
+    "forms": [],
+    "definition": "Something you do to the game: restart a box, resize it, set an alert rule.",
+    "game": false
+  },
+  {
+    "key": "alert",
+    "term": "alert",
+    "forms": [],
+    "definition": "The state of one of your alert rules: resolved, firing, or firing and acknowledged.",
+    "game": false
+  },
+  {
+    "key": "alert log",
+    "term": "alert log",
+    "forms": [],
+    "definition": "The record of every alert change: each firing, resolution, acknowledgement and deleted rule, with its time and observed value.",
+    "game": false
+  },
+  {
+    "key": "alert rule",
+    "term": "alert rule",
+    "forms": ["alert rules", "rule", "rules"],
+    "definition": "A condition you set on a metric or a business figure, such as \"database CPU above 80%\", \"no data from the app server\" or \"fewer than 9 customers\". When it holds, its alert fires.",
+    "game": false
+  },
+  {
+    "key": "bankruptcy",
+    "term": "bankruptcy",
+    "forms": [],
+    "definition": "The loss: cash below the allowed overdraft.",
+    "game": false
+  },
+  {
+    "key": "base churn",
+    "term": "base churn",
+    "forms": [],
+    "definition": "Customers who leave for reasons unrelated to the service's quality, such as their budget. A small, steady rate.",
+    "game": false
+  },
+  {
+    "key": "box",
+    "term": "box",
+    "forms": ["boxes"],
+    "definition": "One component on the map: a server, a database.",
+    "game": true
+  },
+  {
+    "key": "briefing",
+    "term": "briefing",
+    "forms": [],
+    "definition": "The scenario's opening text: the company, its situation and what is expected of you.",
+    "game": false
+  },
+  {
+    "key": "cash",
+    "term": "cash",
+    "forms": [],
+    "definition": "Money in the bank now.",
+    "game": false
+  },
+  {
+    "key": "churn",
+    "term": "churn",
+    "forms": [],
+    "definition": "Customers leaving.",
+    "game": false
+  },
+  {
+    "key": "customer",
+    "term": "customer",
+    "forms": ["customers"],
+    "definition": "A paying account of the service.",
+    "game": false
+  },
+  {
+    "key": "customers not won",
+    "term": "customers not won",
+    "forms": [],
+    "definition": "Sign-ups lost because customers were unhappy and did not recommend the service: what an outage costs in growth, often more than in customers who leave.",
+    "game": true
+  },
+  {
+    "key": "customers won",
+    "term": "customers won",
+    "forms": ["won"],
+    "definition": "Customers who joined during the game. Not the same as customers not won.",
+    "game": false
+  },
+  {
+    "key": "delete",
+    "term": "delete",
+    "forms": [],
+    "definition": "Removing an alert rule. Its alert resolves; setting the rule again is up to you.",
+    "game": false
+  },
+  {
+    "key": "firing",
+    "term": "firing",
+    "forms": ["fired", "fires"],
+    "definition": "An alert whose condition holds. Firing drops the speed to x1 and holds it there until you acknowledge it.",
+    "game": false
+  },
+  {
+    "key": "game status",
+    "term": "game status",
+    "forms": ["status"],
+    "definition": "Where a game stands: waiting for its player (nobody is playing it, so its clock is stopped), being played, or ended.",
+    "game": true
+  },
+  {
+    "key": "game time",
+    "term": "game time",
+    "forms": [],
+    "definition": "The date and time inside the game, in UTC, as opposed to real time. At x100, a minute of real time is 100 minutes of game time.",
+    "game": true
+  },
+  {
+    "key": "held",
+    "term": "held",
+    "forms": ["holds", "holding"],
+    "definition": "The speed kept at x1 by a firing alert nobody has acknowledged. Faster speeds and run until come back once it is acknowledged, its rule deleted, or it resolves.",
+    "game": true
+  },
+  {
+    "key": "hosting",
+    "term": "hosting",
+    "forms": [],
+    "definition": "What the provider charges for the boxes: each box's size at its monthly price.",
+    "game": false
+  },
+  {
+    "key": "lease",
+    "term": "lease",
+    "forms": [],
+    "definition": "This browser's claim on a game, kept alive by its connection. Once the connection has been gone for 30 seconds, the lease expires and the game is left.",
+    "game": false
+  },
+  {
+    "key": "leaving the game",
+    "term": "leaving the game",
+    "forms": [],
+    "definition": "The only way to stop the clock. Nobody plays, nothing happens, and the game resumes where it was left.",
+    "game": false
+  },
+  {
+    "key": "ledger",
+    "term": "ledger",
+    "forms": [],
+    "definition": "The record of every money movement.",
+    "game": false
+  },
+  {
+    "key": "locked action",
+    "term": "locked action",
+    "forms": [],
+    "definition": "An action that exists in the game but is not available in this scenario, or not yet.",
+    "game": true
+  },
+  {
+    "key": "metric",
+    "term": "metric",
+    "forms": [],
+    "definition": "A measured quantity over time, such as CPU or memory.",
+    "game": false
+  },
+  {
+    "key": "monthly cost",
+    "term": "monthly cost",
+    "forms": [],
+    "definition": "What the service costs per month at its current setup: the hosting of every box plus the recurring expenses.",
+    "game": false
+  },
+  {
+    "key": "MRR",
+    "term": "MRR",
+    "forms": [],
+    "definition": "Monthly recurring revenue: what all customers pay per month.",
+    "game": false
+  },
+  {
+    "key": "no data",
+    "term": "no data",
+    "forms": [],
+    "definition": "A metric that stopped arriving, for example because its box crashed. Not the same as zero.",
+    "game": false
+  },
+  {
+    "key": "not monitored",
+    "term": "not monitored",
+    "forms": [],
+    "definition": "Something no sensor lets you see, shown as such and never as zero. In this version no line is monitored: the dots moving along the lines are decoration.",
+    "game": true
+  },
+  {
+    "key": "notice",
+    "term": "notice",
+    "forms": [],
+    "definition": "A message from the game itself, with a severity: customers lost or won, a bill, an action finished. Not an alert: you do not set notices, and they never change the speed.",
+    "game": true
+  },
+  {
+    "key": "objective",
+    "term": "objective",
+    "forms": ["objectives"],
+    "definition": "A condition the scenario sets for winning, such as \"at least 8 customers on 2027-03-01\".",
+    "game": false
+  },
+  {
+    "key": "objective status",
+    "term": "objective status",
+    "forms": [],
+    "definition": "Where an objective stands: pending during play, then met or failed, or unresolved when the game ended before it could be judged.",
+    "game": false
+  },
+  {
+    "key": "overdraft",
+    "term": "overdraft",
+    "forms": [],
+    "definition": "How far below zero cash may go before bankruptcy.",
+    "game": false
+  },
+  {
+    "key": "recurring expense",
+    "term": "recurring expense",
+    "forms": ["recurring expenses"],
+    "definition": "A fixed monthly cost other than hosting, such as a software subscription.",
+    "game": false
+  },
+  {
+    "key": "resize",
+    "term": "resize",
+    "forms": [],
+    "definition": "Moving a box to a bigger or smaller size. The box is down while it restarts.",
+    "game": false
+  },
+  {
+    "key": "resolved",
+    "term": "resolved",
+    "forms": ["resolves"],
+    "definition": "An alert whose condition no longer holds. It can fire again.",
+    "game": false
+  },
+  {
+    "key": "result",
+    "term": "result",
+    "forms": [],
+    "definition": "What the game reports when it ends: won or lost and why, the objectives' status, customers lost by cause, customers not won, MRR and cash.",
+    "game": false
+  },
+  {
+    "key": "review",
+    "term": "review",
+    "forms": ["reviewing"],
+    "definition": "Opening an ended game's result and its final game screen, read-only.",
+    "game": true
+  },
+  {
+    "key": "run until",
+    "term": "run until",
+    "forms": [],
+    "definition": "The fastest speed: as fast as the machine allows, until an alert fires, a chosen date, or the end of the month; then back to x1.",
+    "game": false
+  },
+  {
+    "key": "scenario",
+    "term": "scenario",
+    "forms": [],
+    "definition": "One game's setup: the company, its customers, its starting architecture, its budget and its objectives.",
+    "game": false
+  },
+  {
+    "key": "segment",
+    "term": "segment",
+    "forms": ["segments"],
+    "definition": "A group of customers sharing a price, a usage pattern and expectations.",
+    "game": false
+  },
+  {
+    "key": "severity",
+    "term": "severity",
+    "forms": [],
+    "definition": "How serious a notice is: info, warning or critical.",
+    "game": false
+  },
+  {
+    "key": "size",
+    "term": "size",
+    "forms": [],
+    "definition": "A box's hardware: vCPUs, memory, disk, and its monthly price.",
+    "game": false
+  },
+  {
+    "key": "speed",
+    "term": "speed",
+    "forms": [],
+    "definition": "How many game seconds pass per real second, from x1 to x10,000. The target speed is the one you set; the achieved speed is what the machine delivered.",
+    "game": false
+  },
+  {
+    "key": "unbilled hosting",
+    "term": "unbilled hosting",
+    "forms": [],
+    "definition": "Hosting used this month and not billed yet. It is billed on the 1st.",
+    "game": false
+  },
+  {
+    "key": "utilisation",
+    "term": "utilisation",
+    "forms": [],
+    "definition": "The share of a box's capacity in use, such as CPU at 88%.",
+    "game": false
+  },
+  {
+    "key": "vCPU",
+    "term": "vCPU",
+    "forms": ["vCPUs"],
+    "definition": "A virtual CPU: one share of a physical processor that a cloud provider rents out. A size's processing power is counted in vCPUs.",
+    "game": false
+  },
+  {
+    "key": "watching",
+    "term": "watching",
+    "forms": [],
+    "definition": "Opening, read-only, a game another client is playing on this machine.",
+    "game": true
+  }
+]
