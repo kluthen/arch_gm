@@ -432,3 +432,23 @@ its CI run green). Chunks 6, 7, 8, 9, 10. κ = 2.
   3. Wave 3 binds `read`, `clock`, `start`, `stale` and `reconnecting`
   from the store.
   Figures: $F.
+- **Chunk 10 built, not merged** (7cff850 on `v0.2-c10-home-briefing`,
+  worktree kept; `merge-tree` clean against 2216560). Its owner stopped
+  on a design deviation: screens/home's Delete Dialog "Still deletable
+  check" reads `GET /v1/games/{id}`, whose `status` (running|ended)
+  can't tell a waiting game from one being played; it built the check on
+  the games listing (`confirmDelete` in `HomeView.vue`). Every Done
+  when item passes, except that the drawers' E2E has no opener before
+  chunk 11. 168 web tests pass, and `home.spec.ts` passes 12 tests on
+  Chromium. Wrong address is reached in E2E by answering `/v1/` with
+  `forbidden_origin`.
+  Figures: 1 agents, 100 tool calls, 13.0M tokens in / 83k out, max context 226k, $5.26 at API prices.
+- **Sent:** to ux-writer, the delete-check ruling (blocking the merge),
+  plus the wave's other design points: the "Game X deleted." message
+  lost with the last game; "vCPU" capitalised; Wrong address's title;
+  chunk 9's per-chart hatch ids; and the choices chunks 9 and 10 made
+  where the design was silent. To spec-writer, the drawers' E2E check
+  moves from chunk 10 to chunk 11, and the deltas' `make golden`
+  becomes the check mode `go test ./internal/save -run '^TestGolden$'`
+  (`make golden` rewrites the whole-game set, which every chunk had to
+  revert).

@@ -844,7 +844,7 @@ Architecture capture: none.
 
 ### Chunk 10 — Home, briefing and start
 
-Status: planned
+Status: built (7cff850, waiting on ux-writer's ruling on the delete check)
 Wave: 2
 Depends on: 6, 7, 8
 Architecture capture: none; builds on W2-a (244fa17):
