@@ -147,6 +147,21 @@ func (g *Game) billed(revenue, charges, expenses, balance money.Amount) {
 		Field{"expenses", moneyText(expenses)}, Field{"balance", moneyText(balance)})
 }
 
+// billedParts emits billing for a daily batch that booked anything (MS v0.3
+// §11.1 item 6): its subscription revenue, monthly and anniversary, its
+// invoice payments, its hosting charges and its recurring expenses (payroll
+// included), the last two as what they cost, and the balance after it;
+// every part present, zero when nothing of it was due. A scenario without
+// day-level cash keeps v0.1's billing notice (billed).
+func (g *Game) billedParts(revenue, payments, hosting, expenses, balance money.Amount) {
+	g.notify(NoticeBilling, Info,
+		fmt.Sprintf("Billing: revenue %s, invoice payments %s, hosting %s, expenses %s; balance %s.",
+			revenue.Display(), payments.Display(), hosting.Display(), expenses.Display(), balance.Display()),
+		Field{"revenue", moneyText(revenue)}, Field{"invoice_payments", moneyText(payments)},
+		Field{"hosting", moneyText(hosting)}, Field{"expenses", moneyText(expenses)},
+		Field{"balance", moneyText(balance)})
+}
+
 // actionStarted emits action_started for a player action applied: its kind
 // and target, the new size for a resize, and the instant the box is due up
 // when it is.

@@ -255,7 +255,7 @@ func (g *schemaGen) scenario() *obj {
 		"economy", closed([]string{"starting_cash", "recurring_expenses"},
 			"starting_cash", param(pCash),
 			"overdraft", param(pOverdraft),
-			"recurring_expenses", array(closed([]string{"id", "label", "amount"}, "id", param(pID), "label", text("What the expense is."), "amount", param(pAmount)))),
+			"recurring_expenses", array(closed([]string{"id", "label", "amount"}, "id", param(pID), "label", text("What the expense is."), "amount", param(pAmount), "due", param(pDue)))),
 		"availability", closed([]string{"actions", "sizes"},
 			"actions", array(names(g.reg.Actions)),
 			"sizes", newObj("description", "The sizes each box may be resized to.", "type", "object",

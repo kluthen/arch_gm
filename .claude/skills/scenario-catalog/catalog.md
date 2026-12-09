@@ -400,3 +400,36 @@ Negative, one per scenario expense line on each billing day, for the month start
 - **A player sees:** A line of the ledger for each recurring expense.
 
 Takes no parameter.
+
+### invoice_payment
+
+Positive, the day an account's invoice is paid, at that day's batch.
+
+- **Teaches:** Money invoiced is not cash until it is paid: a large unpaid invoice can leave a profitable company short.
+- **When to use:** The engine books it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** A line of the ledger for each invoice paid, on the day it is paid.
+
+Takes no parameter.
+
+### refund
+
+Negative, when a refund request arrives: one month's price, booked at once, outside the daily batch.
+
+- **Teaches:** Unhappy customers cost more than their lost subscription: some ask for their money back.
+- **When to use:** The engine books it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** A line of the ledger for each refund, the moment the request arrives.
+
+Takes no parameter.
+
+### offer_payment
+
+Positive or negative, at the tick an offer is accepted: the offer's cash effect, booked at once.
+
+- **Teaches:** Some deals move cash the moment they are signed, a payment in or a cost out.
+- **When to use:** The engine books it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** A line of the ledger when an accepted offer pays or costs cash.
+
+Takes no parameter.

@@ -715,7 +715,8 @@ func (d *decoder) economy(n *Node) Economy {
 		e.RecurringExpenses = []Expense{}
 		for _, item := range d.list(x) {
 			var ex Expense
-			if g := d.mapping(item, "id", "label", "amount"); g != nil {
+			ex.Due = pDue.Default
+			if g := d.mapping(item, "id", "label", "amount", "due"); g != nil {
 				d.require(item, g, "id", "label", "amount")
 				if y := g["id"]; y != nil {
 					ex.ID = d.value(y, pID).Text
@@ -723,6 +724,9 @@ func (d *decoder) economy(n *Node) Economy {
 				d.textField(g["label"], &ex.Label)
 				if y := g["amount"]; y != nil {
 					ex.Amount = d.value(y, pAmount).Money
+				}
+				if y := g["due"]; y != nil {
+					ex.Due = d.value(y, pDue).Text
 				}
 			}
 			e.RecurringExpenses = append(e.RecurringExpenses, ex)

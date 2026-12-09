@@ -56,6 +56,7 @@ var (
 	pCash      = registry.Param{Name: "starting_cash", Type: registry.Money, Min: "-1000000000", Max: "1000000000", Required: true, Doc: "The cash at the start."}
 	pOverdraft = registry.Param{Name: "overdraft", Type: registry.Money, Min: "0", Max: "1000000000", Default: "0.00", Doc: "How far below zero the balance may go before bankruptcy."}
 	pAmount    = registry.Param{Name: "amount", Type: registry.Money, Min: "-1000000000", Max: "1000000000", Required: true, Doc: "The monthly amount."}
+	pDue       = registry.Param{Name: "due", Type: registry.Enum, Values: []string{DueFirstOfMonth, DueLastWorkingDay}, Default: DueFirstOfMonth, Doc: "When the expense is paid: first_of_month, on each 1st for the month starting; last_working_day, on the month's last Monday to Friday (UTC, no public holidays), for the month (payroll)."}
 	pInstant   = registry.Param{Name: "instant", Type: registry.Instant, Required: true, Doc: "An instant within the game."}
 	pExpect    = registry.Param{Name: "expect", Type: registry.Enum, Values: []string{"felt", "unnoticed"}, Required: true, Doc: "Whether customers are meant to feel the event; the validator checks it."}
 )

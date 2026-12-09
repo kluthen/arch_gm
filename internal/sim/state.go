@@ -241,7 +241,14 @@ type Game struct {
 
 	ledger      *ledger.Ledger
 	nextBilling int64
-	expenses    []ledger.ExpenseLine
+	expenses    []ledger.ExpenseLine // the first_of_month lines, in file order
+	payroll     []ledger.ExpenseLine // the last_working_day lines, in file order
+	// dayCash says the scenario has day-level cash, so the game has a daily
+	// batch, due at nextBatch (specification_daily_batch_queue_entry).
+	dayCash   bool
+	nextBatch int64
+	// cash is what the cash checks found in the tick being processed.
+	cash tickCash
 
 	events     []event
 	objectives []objective
@@ -466,7 +473,17 @@ func (g *Game) buildLedger() {
 	})
 	g.nextBilling = g.ledger.NextBilling(0)
 	for _, e := range g.sc.Economy.RecurringExpenses {
-		g.expenses = append(g.expenses, ledger.ExpenseLine{ID: e.ID, Label: e.Label, Amount: e.Amount})
+		line := ledger.ExpenseLine{ID: e.ID, Label: e.Label, Amount: e.Amount}
+		if e.Due == scenario.DueLastWorkingDay {
+			g.payroll = append(g.payroll, line)
+		} else {
+			g.expenses = append(g.expenses, line)
+		}
+	}
+	g.dayCash = g.sc.DayLevelCash()
+	g.nextBatch = -1
+	if g.dayCash {
+		g.nextBatch = g.ledger.NextDay(0)
 	}
 }
 

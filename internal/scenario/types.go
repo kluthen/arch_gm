@@ -3,6 +3,8 @@ package scenario
 // @spec-link [[entity_scenario]]
 // @spec-link [[req_scenario_structure]]
 // @spec-link [[req_scenario_contract]]
+// @spec-link [[specification_daily_batch_queue_entry]]
+// @spec-link [[rule_payroll_last_working_day]]
 
 import (
 	"time"
@@ -111,6 +113,25 @@ type Expense struct {
 	ID     string
 	Label  string
 	Amount money.Amount
+	Due    string // DueFirstOfMonth (the default) or DueLastWorkingDay
+}
+
+// When a recurring expense is paid (MS v0.3 §9.4).
+const (
+	DueFirstOfMonth   = "first_of_month"   // on each 1st, for the month starting
+	DueLastWorkingDay = "last_working_day" // on the month's last Monday to Friday, for the month
+)
+
+// DayLevelCash reports whether cash moves on days other than the 1st in the
+// scenario's games (MS v0.3 §9.1): it has a last_working_day expense line.
+// Only such a scenario's games have a daily batch.
+func (s *Scenario) DayLevelCash() bool {
+	for _, e := range s.Economy.RecurringExpenses {
+		if e.Due == DueLastWorkingDay {
+			return true
+		}
+	}
+	return false
 }
 
 // Availability is what the player may do: the actions on the map, and the

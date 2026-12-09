@@ -4,11 +4,12 @@ package ledger
 // @spec-link [[rule_bankruptcy_below_overdraft]]
 // @spec-link [[rule_failures_on_one_tick_ordered]]
 // @spec-link [[rule_objective_keep_cash_above]]
+// @spec-link [[rule_cash_checks_on_any_day]]
 
 import "github.com/kluthen/arch_gm/internal/money"
 
-// CashObjective is a keep_cash_above objective: it fails after a cash batch
-// that leaves the balance below Amount.
+// CashObjective is a keep_cash_above objective: it fails after a cash batch,
+// or an entry booked outside one, that leaves the balance below Amount.
 type CashObjective struct {
 	Index  int          // its index in the scenario's objectives
 	Amount money.Amount // the balance it keeps above

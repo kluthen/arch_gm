@@ -28,6 +28,8 @@ type spec struct {
 	cash         string
 	overdraft    string
 	expense      string
+	payroll      string // a last_working_day expense line's amount, or empty for none
+	billing      string // the billing trait's block, or empty to leave it out
 	perMonth     string // acquisition
 	churn        string // the churn trait's block
 	objectives   string // the objectives list's items
@@ -52,6 +54,14 @@ func (s spec) yaml() string {
 	params := ""
 	if s.serverParams != "" {
 		params = ", params: " + s.serverParams
+	}
+	payroll := ""
+	if s.payroll != "" {
+		payroll = fmt.Sprintf("    - {id: salaries, label: \"Salaries\", amount: %q, due: last_working_day}\n", s.payroll)
+	}
+	billing := ""
+	if s.billing != "" {
+		billing = "      billing: " + s.billing + "\n"
 	}
 	return fmt.Sprintf(`format: archgm/scenario
 version: 1
@@ -89,17 +99,17 @@ customers:
       satisfaction: {model: asymmetric_stock}
       churn: %s
       acquisition: {model: steady_rate, per_month: %s}
-economy:
+%seconomy:
   starting_cash: %q
   overdraft: %q
   recurring_expenses:
     - {id: tools, label: "Tools", amount: %q}
-availability:
+%savailability:
   actions: [restart, resize]
   sizes: {app: [vm-1, vm-2], db: [db-1]}
 objectives:
 %s%s`, s.start, s.end, params, s.customers, s.activity, s.activity, s.rate, s.cpuMS, s.churn, s.perMonth,
-		s.cash, s.overdraft, s.expense, s.objectives, events)
+		billing, s.cash, s.overdraft, s.expense, payroll, s.objectives, events)
 }
 
 func registries(t testing.TB) *registry.Set {
