@@ -115,7 +115,6 @@ const e2eCadence = "1h"
 // @test-link [[req_player_cli]]
 // @test-link [[req_engine_api]]
 // @test-link [[api_player_client]]
-// @test-link [[vision_arch_gm]]
 func TestPlayerCommandsAndAuthorPathGiveTheSameGame(t *testing.T) {
 	root := t.TempDir()
 	text, err := os.ReadFile(twoDays)
