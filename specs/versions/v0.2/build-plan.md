@@ -1,6 +1,10 @@
 # v0.2 — Build plan
 
-Status: v11 (2026-12-09): found building chunk 10: the drawers' E2E check
+Status: v12 (2026-12-09): wave 3's preflight written in (c2e6d09): W3-a
+recorded as `ui_game_screen_regions` and
+`specification_game_screen_modes`; chunks 11–14's atoms completed;
+chunk 11 names its rail-tab stubs and folds the design's other cases
+into the four modes. v11 (2026-12-09): found building chunk 10: the drawers' E2E check
 (glossary drawer, in-game briefing drawer) moves to chunk 11, whose top
 bar has their only opener, chunk 10's E2E keeping the term tip; the
 chunk checks and the wave gate run the golden replays in check mode
@@ -39,8 +43,7 @@ v0.1 is concluded, in G4, and the design calls approved, in G6 (spec
 D132); notices worded by the UI from their fields and the create-game
 codes, in G5 and chunks 3, 4 and 12 (spec D133). v3: the second
 review's should-fix items written in; **approved** under the owner's
-delegation (spec D106) after the reviewer's OKAY. v2 wrote in the first
-review's findings (spec D105).
+delegation (spec D106) after the reviewer's OKAY.
 Written from: [master-spec.md](master-spec.md) as consolidated
 2026-12-08, with its [access model](access-model.md), the standing
 [personas](../../personas.md), and the UI/UX design set in
@@ -919,7 +922,12 @@ Architecture capture: W3-a: the game screen's regions and the
 component each later chunk mounts there (map, notices strip, rail tabs,
 alert strip), created by this chunk as stubs, and the mode (playing,
 watching, ended, reconnecting) every component reads to show or remove
-its controls.
+its controls; recorded as `ui_game_screen_regions` and
+`specification_game_screen_modes`. The rail tabs' stubs are `BoxTab`,
+`CostsTab`, `CustomersTab` and `AlertsTab` (`AlertsTab` is chunk 15's,
+wave 4). The design's other cases (waiting, game left, unreachable,
+loading) fold into the four modes as the game screen's Controls by Mode
+sets them.
 
 - Goal: the game screen with its top bar, clock, speed control, banners,
   rail frame and objectives, in each mode, with leaving, the lease's
@@ -962,7 +970,12 @@ its controls.
 - Atoms: `req_ui_game_screen`, `rule_held_speeds_shown_held`,
   `rule_watching_is_read_only`, `rule_closing_the_browser_leaves_the_game`,
   `rule_ui_shows_connection_loss`, `rule_speed_ladder`,
-  `rule_leave_is_the_only_stop`, `user_story_teacher_projects_a_game`.
+  `rule_leave_is_the_only_stop`, `user_story_teacher_projects_a_game`,
+  `ui_game_screen_regions`, `specification_game_screen_modes`,
+  `rule_tab_holds_its_game_by_lease`, `rule_ui_shows_refusals_in_words`,
+  `rule_ui_legible_when_projected`,
+  `rule_on_screen_definitions_from_lexicon`,
+  `rule_ui_shows_result_at_end`.
 - Revisions: none.
 - Done when:
   - held speeds cannot be chosen and name their alerts; a refused speed
@@ -1013,7 +1026,8 @@ Architecture capture: none (W3-a).
   `rule_dots_decorative_until_monitored`,
   `rule_no_data_never_looks_like_zero`, `rule_gauge_shows_last_and_band`,
   `rule_alerts_and_notices_never_look_alike`,
-  `rule_absent_data_is_data`.
+  `rule_absent_data_is_data`, `ui_game_screen_regions`,
+  `rule_ui_reads_player_view_only`, `req_ui_performance_targets`.
 - Revisions: none.
 - Done when:
   - the same architecture always draws the same map (a layout test);
@@ -1061,7 +1075,8 @@ Architecture capture: none (W3-a).
   Refusals; Routing Rules).
 - Atoms: `rule_ui_offers_exactly_the_listing`,
   `rule_resize_price_shown_first`, `rule_unavailable_actions_absent`,
-  `rule_ui_holds_no_rule`.
+  `rule_ui_holds_no_rule`, `ui_game_screen_regions`,
+  `rule_ui_shows_refusals_in_words`, `rule_ui_reads_player_view_only`.
 - Revisions: none.
 - Done when:
   - the parity spec passes on both browsers;
@@ -1097,7 +1112,8 @@ Architecture capture: none (W3-a).
   (Layout Tree; Components and Content; Opening at a Segment; Focus and
   Keyboard; Responsive Behavior; States).
 - Atoms: `rule_player_view_costs_block`, `rule_ui_holds_no_rule`,
-  `rule_business_observables_history`, `req_ui_game_screen`.
+  `rule_business_observables_history`, `req_ui_game_screen`,
+  `ui_game_screen_regions`, `rule_ui_reads_player_view_only`.
 - Revisions: none.
 - Done when:
   - every amount on both tabs is one the server sent (the E2E spec
