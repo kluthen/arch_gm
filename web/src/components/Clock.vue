@@ -67,7 +67,7 @@ const progress = computed(() => {
             <template #default="{ describedBy }">
               <button
                 type="button"
-                class="btn btn-quiet btn-sm data"
+                class="btn btn-quiet clock-more data"
                 :aria-label="hiddenLabel"
                 :aria-describedby="describedBy"
               >

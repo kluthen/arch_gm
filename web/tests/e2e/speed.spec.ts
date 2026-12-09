@@ -2,7 +2,8 @@
 // flows/control-speed), against a real archgm serve: choosing a speed, the
 // target and achieved readout, run until and its bound, the speed held by
 // a firing alert, a refused speed never resent, the drawers from Terms and
-// the title, and the bar fitting 1280×720 in both display modes. Each
+// the title, and the bar fitting, clock included, at short (1280×720),
+// standard (1440×900) and wide (1920×1080) in both display modes. Each
 // screen is scanned with axe; the fixtures fail any test whose page
 // reports a Content-Security-Policy violation.
 // @test-link [[req_ui_game_screen]]
@@ -236,6 +237,7 @@ test.describe("the top bar", () => {
   for (const size of [
     { width: 1280, height: 720 },
     { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
   ]) {
     test(`fits on one line at ${size.width}×${size.height} in both display modes`, async ({
       page,
@@ -261,8 +263,9 @@ test.describe("the top bar", () => {
 
 /**
  * The top bar's content on one line: nothing overflows the bar, its
- * visible parts do not overlap, and the title keeps at least
- * --topbar-title-min.
+ * visible parts do not overlap, the title keeps at least
+ * --topbar-title-min, and the clock's lines and progress line stay inside
+ * the bar's height, --topbar-h.
  */
 async function expectFits(page: Page): Promise<void> {
   await expect(page.locator(".clock-main")).toBeVisible();
@@ -288,13 +291,38 @@ async function expectFits(page: Page): Promise<void> {
     probe.style.width = "var(--topbar-title-min)";
     h1.append(probe);
     const min = probe.getBoundingClientRect().width;
+    probe.style.width = "";
+    probe.style.height = "var(--topbar-h)";
+    h1.append(probe);
+    const topbarH = probe.getBoundingClientRect().height;
     probe.remove();
+    const clockParts = [...(bar.querySelector(".clock")?.children ?? [])].map((el) =>
+      el.getBoundingClientRect(),
+    );
+    const clockTop = Math.min(...clockParts.map((r) => r.top));
+    const clockBottom = Math.max(...clockParts.map((r) => r.bottom));
     return {
-      overflow: bar.scrollWidth > bar.clientWidth,
-      overlaps,
-      outside,
-      title: h1.getBoundingClientRect().width >= min - 0.5,
+      checks: {
+        overflow: bar.scrollWidth > bar.clientWidth,
+        overlaps,
+        outside,
+        title: h1.getBoundingClientRect().width >= min - 0.5,
+        height: Math.abs(barRect.height - topbarH) < 0.5,
+        clock:
+          clockParts.length === 4 &&
+          clockTop >= barRect.top - 0.5 &&
+          clockBottom <= barRect.bottom + 0.5,
+      },
+      measured: `--topbar-h ${topbarH}px, clock ${clockTop - barRect.top}..${clockBottom - barRect.top}px`,
     };
   });
-  expect(fit).toEqual({ overflow: false, overlaps: false, outside: false, title: true });
+  test.info().annotations.push({ type: "top bar", description: fit.measured });
+  expect(fit.checks, fit.measured).toEqual({
+    overflow: false,
+    overlaps: false,
+    outside: false,
+    title: true,
+    height: true,
+    clock: true,
+  });
 }
