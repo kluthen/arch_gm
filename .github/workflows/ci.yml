@@ -53,6 +53,12 @@ jobs:
         with:
           go-version: ${{ steps.toolchain.outputs.version }}
           cache-dependency-path: go.mod
+      # make generate writes the UI's API types too, with Node.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm install --global --ignore-scripts --no-audit --no-fund "npm@$(node -p 'require("./web/package.json").engines.npm')"
       - run: make generate
       # Intent-to-add first, so that a generated file missing from the
       # repository shows in the diff too.

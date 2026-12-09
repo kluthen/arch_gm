@@ -149,9 +149,14 @@ IMAGE_SCENARIO ?=
 image-check: build
 	tools/image-check.sh $(if $(IMAGE_SCENARIOS),$(IMAGE_SCENARIOS) $(or $(IMAGE_SCENARIO),$(error IMAGE_SCENARIO names the scenario played from IMAGE_SCENARIOS)))
 
+# The short golden set's cases (MS §15.3), whose saves give the UI's golden
+# streams (MS §12).
+GOLDEN_CASES := $(notdir $(patsubst %/,%,$(sort $(dir $(wildcard testdata/golden/*/game.save.json)))))
+
 # Rewrites every generated file. The list grows with the chunks that
-# generate, and CLAUDE.md lists the same files.
-generate: check-env-go
+# generate, and CLAUDE.md lists the same files. It runs Node, for the UI's
+# API types, so it needs the whole check-env and the UI's dependencies.
+generate: web-deps
 	go run ./cmd/archgm schema api > schema/api-v1.schema.json.tmp
 	mv schema/api-v1.schema.json.tmp schema/api-v1.schema.json
 	go run ./cmd/archgm schema scenario > schema/scenario-v1.schema.json.tmp
@@ -167,3 +172,11 @@ generate: check-env-go
 	mv .claude/skills/scenario-catalog/catalog.md.tmp .claude/skills/scenario-catalog/catalog.md
 	go run ./cmd/archgm catalog --audience player --format md > .claude/skills/player-cli/reference.md.tmp
 	mv .claude/skills/player-cli/reference.md.tmp .claude/skills/player-cli/reference.md
+	@# The UI's API types, from the schemas just written.
+	node web/scripts/generate-types.mjs
+	@# The UI's golden streams: each short golden save replayed into its
+	@# player-view stream, a frame every game hour.
+	rm -rf web/tests/golden && mkdir -p web/tests/golden
+	for c in $(GOLDEN_CASES); do \
+		go run ./cmd/archgm replay testdata/golden/$$c/game.save.json --view player --cadence 1h --stream web/tests/golden/$$c.ndjson >/dev/null; \
+	done

@@ -1,0 +1,130 @@
+// The Formats (screens/game, Formats): the only place an amount, an
+// instant, a speed or a count becomes text. An amount stays the server's
+// decimal string: it is written, never computed.
+// @spec-link [[entity_ui_game_store]]
+// @spec-link [[rule_ui_holds_no_rule]]
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+const pad = (n: number, width = 2) => String(n).padStart(width, "0");
+
+/** The parts of an instant, in UTC, or at a fixed offset in minutes. */
+function parts(instant: string, offsetMinutes = 0) {
+  const at = new Date(Date.parse(instant) + offsetMinutes * 60_000);
+  if (Number.isNaN(at.getTime())) throw new RangeError(`not an instant: ${instant}`);
+  return {
+    weekday: WEEKDAYS[at.getUTCDay()] as string,
+    date: `${pad(at.getUTCFullYear(), 4)}-${pad(at.getUTCMonth() + 1)}-${pad(at.getUTCDate())}`,
+    monthDay: `${pad(at.getUTCMonth() + 1)}-${pad(at.getUTCDate())}`,
+    minute: `${pad(at.getUTCHours())}:${pad(at.getUTCMinutes())}`,
+    second: `${pad(at.getUTCHours())}:${pad(at.getUTCMinutes())}:${pad(at.getUTCSeconds())}`,
+  };
+}
+
+/** Game instant: "Tue 2027-01-12 · 14:20:05 UTC". */
+export function gameInstant(instant: string): string {
+  const p = parts(instant);
+  return `${p.weekday} ${p.date} · ${p.second} UTC`;
+}
+
+/** Date: "Mon 2027-02-15". */
+export function gameDate(instant: string): string {
+  const p = parts(instant);
+  return `${p.weekday} ${p.date}`;
+}
+
+/**
+ * Short time: "14:12:00 UTC", or "Mon 01-11 14:12:00 UTC" when the
+ * instant is on another game day than the clock's.
+ */
+export function shortTime(instant: string, clock: string): string {
+  const p = parts(instant);
+  if (p.date === parts(clock).date) return `${p.second} UTC`;
+  return `${p.weekday} ${p.monthDay} ${p.second} UTC`;
+}
+
+/** Row time: "01-12 14:20:05", the zone in the column's head. */
+export function rowTime(instant: string): string {
+  const p = parts(instant);
+  return `${p.monthDay} ${p.second}`;
+}
+
+/** Minute instant: "Wed 2027-01-20 14:32 UTC". */
+export function minuteInstant(instant: string): string {
+  const p = parts(instant);
+  return `${p.weekday} ${p.date} ${p.minute} UTC`;
+}
+
+/** Local time: "15:20" at the server's UTC offset ("+01:00"). */
+export function localTime(instant: string, utcOffset: string): string {
+  const m = /^([+-])(\d{2}):(\d{2})$/.exec(utcOffset);
+  if (m === null) throw new RangeError(`not a UTC offset: ${utcOffset}`);
+  const minutes = (Number(m[2]) * 60 + Number(m[3])) * (m[1] === "-" ? -1 : 1);
+  return parts(instant, minutes).minute;
+}
+
+/** The offset as the server gives it: "(UTC+01:00)". */
+export function utcOffset(offset: string): string {
+  return `(UTC${offset})`;
+}
+
+const grouped = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
+/** Speed: a target speed, "x1" to "x10,000". */
+export function speed(target: string): string {
+  return /^\d+$/.test(target) ? `x${grouped(target)}` : target;
+}
+
+/** An achieved speed, rounded to a whole number: "x612", "x41,200". */
+export function achievedSpeed(achieved: number): string {
+  return `x${grouped(String(Math.round(achieved)))}`;
+}
+
+const symbols = new Map<string, string>();
+
+/** The currency's symbol, as English writes it: "$" for USD. */
+export function currencySymbol(currency: string): string {
+  let symbol = symbols.get(currency);
+  if (symbol === undefined) {
+    symbol =
+      new Intl.NumberFormat("en-US", { style: "currency", currency })
+        .formatToParts(0)
+        .find((p) => p.type === "currency")?.value ?? currency;
+    symbols.set(currency, symbol);
+  }
+  return symbol;
+}
+
+/**
+ * Amount: the server's decimal string with the currency's symbol and
+ * thousands separators, two decimals: "$1,234.50", "−$12.00". The string
+ * is rewritten, never computed: decimals past the second are kept when
+ * they are not zeros.
+ */
+export function amount(decimal: string, currency: string): string {
+  const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(decimal);
+  if (m === null) throw new RangeError(`not a decimal amount: ${decimal}`);
+  const [, sign, units = "", fraction = ""] = m;
+  const cents = fraction.padEnd(2, "0").replace(/(?<=^\d{2}\d*?)0+$/, "");
+  return `${sign === "-" ? "−" : ""}${currencySymbol(currency)}${grouped(units)}.${cents}`;
+}
+
+/** Percentage: a whole percent, "23%". */
+export function percent(value: number): string {
+  return `${Math.round(value)}%`;
+}
+
+/** A range of percentages, in words: "18 to 31%". */
+export function percentRange(min: number, max: number): string {
+  return `${Math.round(min)} to ${Math.round(max)}%`;
+}
+
+/** Memory: "2 GB" for a whole number of GB, otherwise "512 MB". */
+export function memory(megabytes: number): string {
+  return megabytes % 1024 === 0 ? `${megabytes / 1024} GB` : `${megabytes} MB`;
+}
+
+/** Counts: "1 customer", "10 customers". */
+export function count(n: number, singular: string, plural: string): string {
+  return `${grouped(String(n))} ${n === 1 ? singular : plural}`;
+}
