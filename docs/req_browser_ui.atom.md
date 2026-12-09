@@ -46,7 +46,7 @@ priority: 1
 The same game is playable in a browser, by a student who has never used a terminal: the browser UI is one more client of the local server, served by it and offering exactly what its API offers.
 
 ## THE RULE / LOGIC
-- archgm serve serves the UI at / and its files under it, GET only, beside the API under /v1/, from the server's own origin: no separate web server and no list of allowed origins, so the server's Host and Origin checks apply to the UI's requests exactly as to the API's. Any path that is neither one of the UI's files nor under /v1/ returns the UI's page, so the UI's own screens survive a reload.
+- archgm serve serves the UI at / and its files under it, GET only, beside the API under /v1/, from the server's own origin: no separate web server and no list of allowed origins, so the server's Host and Origin checks guard every API request the UI sends exactly as the command line's. The UI's files themselves, the same public, read-only bytes for every visitor, are served at any address, so a page opened at an address the server does not accept still loads and explains the wrong address in words. Any path that is neither one of the UI's files nor under /v1/ returns the UI's page, so the UI's own screens survive a reload.
 - The UI's files are built into the archgm program itself: the game stays one program, started with one command, and the game image runs no second process.
 - On start, the server prints the address to open in the browser.
 - The UI is a client like the command line: it holds no game rule, reads only the player view, and offers exactly the actions, speeds and alert operations the API offers.
