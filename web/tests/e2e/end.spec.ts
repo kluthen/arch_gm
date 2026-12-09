@@ -104,6 +104,21 @@ test("the short scenario's end gives way to its result, then reviews the same", 
     ["MRR at the start", expect.stringMatching(/^\$[\d,]+\.\d{2}$/)],
     ["MRR at the end", expect.stringMatching(/^\$[\d,]+\.\d{2}$/)],
   ]);
+  // A segment's column head stands over its figures, right-aligned with them.
+  const edges = await page
+    .getByRole("table", { name: "Customers and MRR by segment" })
+    .evaluate((table) => {
+      const right = (el: Element | null) => {
+        const range = document.createRange();
+        range.selectNodeContents(el!);
+        return Math.round(range.getBoundingClientRect().right);
+      };
+      return {
+        head: right(table.querySelector("thead th")),
+        figures: [...table.querySelectorAll("tbody td.num")].map(right),
+      };
+    });
+  for (const figure of edges.figures) expect(figure).toBe(edges.head);
   await expectAccessible(page);
   const live = await shown(page);
 
