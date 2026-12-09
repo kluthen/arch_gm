@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V28, B1–B2). "MS v0.3" is the
+V1–V28, B1–B2; D231 unused). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -516,3 +516,10 @@ V1–V28, B1–B2). "MS v0.3" is the
   Spec-writer's call under the owner's delegation of this run (owner
   unavailable). Call V28. Now in: MS v0.3 §10, §11, §11.1 items 2, 8,
   §14; api §9; visibility-and-availability; scenario-format.
+- **D232 (2026-12-09): the v0.3 build plan is approved (v3)** after the
+  reviewer's OKAY on v2 at G1, with its two small fixes applied (the
+  first-server check's copy keeps the folder name; chunk 20's rule form
+  offers each segment's MRR). G2 is done; D230's atom updates go to
+  wave 1's preflight. Spec-writer's call under the owner's delegation
+  of this run (owner unavailable). Call B2. Now in:
+  [build plan](versions/v0.3/build-plan.md), gates G1, G2.

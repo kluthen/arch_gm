@@ -1,10 +1,8 @@
 # v0.3 — Build plan
 
-Status: v2 (2026-12-09): the reviewer's REJECT at G1 applied: the
-engine's 0.3.0 at the release gate (spec D228), new observables
-streamed only from chunk 15 (spec D229), a runnable first-server check,
-in-wave file overlaps resolved, split rules and new files named.
-Approval waits for G1's re-check.
+Status: v3 (2026-12-09): approved under the owner's delegation after
+the reviewer's OKAY at G1 (spec D232); G2 done. Wave 1 waits for G5; wave 5
+for G4.
 
 Written from: [master-spec.md](master-spec.md) as consolidated and
 amended 2026-12-09 (spec D200–D226), v0.2's
@@ -79,8 +77,8 @@ machine `armenelos`).
 
 | Gate | What | Cleared by | Blocks | Status |
 |---|---|---|---|---|
-| G1 | **This plan's review and approval.** An independent `reviewer` pass over the plan against the master spec and the design set; spec-writer applies what it finds; the plan is then approved under the owner's delegation of this run, recorded in `decisions.md`. | reviewer, spec-writer | wave 1 | open |
-| G2 | **Intent ingestion.** `documentalist` ingested the master spec (25ad00c, 72 DRAFT atoms); a refinement over spec D224–D226 (the points it found vague, the UI's fields, the kept names) before wave 1's preflight. | documentalist | wave 1 | open (ingested; refinement pending) |
+| G1 | **This plan's review and approval.** An independent `reviewer` pass over the plan against the master spec and the design set; spec-writer applies what it finds; the plan is then approved under the owner's delegation of this run, recorded in `decisions.md`. | reviewer, spec-writer | wave 1 | done (reviewer OKAY on v2; approved, spec D232) |
+| G2 | **Intent ingestion.** `documentalist` ingested the master spec (25ad00c, 72 DRAFT atoms); a refinement over spec D224–D226 (the points it found vague, the UI's fields, the kept names) before wave 1's preflight. | documentalist | wave 1 | done (refined in 2da5912 over D224–D226; D230's two atom updates go to wave 1's preflight) |
 | G3 | **The design set validated:** ux-critic ALIGNED (round 3, 6267ede). The build cites the root documents at the commit G4 leaves; the freeze into `ui_ux/versions/v0.3/` is ux-writer's at the release gate. | ux-writer, ux-critic | wave 5 | done (2026-12-09, 6267ede) |
 | G4 | **The design follow-up to spec D225 and D226:** ux Q41 and Q42 closed against MS §11.1; the field names the handoffs assume aligned with §11.1 (the result's and segments' kept v0.1 names, `won_push`, an effect's `text`, offers' `status`, `upcoming` rows, objectives' explicit mode, the notice fields); *self-serve*, *outlook* and *estimate* marked as glossary terms now that the lexicon has them; a ux-critic check of the changed sections. A docs step on the wave branch, in no chunk. | ux-writer, ux-critic | wave 5 | open |
 | G5 | **`v0.3-prep` merged into `main`** (the spec, the design set, this plan), after G1; wave 1 is cut from that `main`. | wave driver | wave 1 | open |
@@ -196,8 +194,9 @@ release gate.
     records its new cases only, and the existing files must come out
     byte-identical (`git diff --exit-code testdata/golden/<existing>`).
   - **every Go chunk:** `first-server`'s validation report unchanged
-    (item 3): `make build`, copy `scenarios/first-server/` to a
-    scratch folder, run `bin/archgm validate --write` on the copy, and
+    (item 3): `make build`, copy `scenarios/first-server/` to
+    `<scratch>/first-server/` (the folder keeps the scenario's id, which
+    the validator requires), run `bin/archgm validate --write` on it, and
     `diff` its `validation.json` with the committed one; no difference.
     (`go test ./internal/validate/` skips first-server by design.)
   - a new registry entry: the registry's documentation test passes
@@ -996,7 +995,8 @@ Architecture capture: none beyond W5-a.
 - Scope: in: the briefing's customers part from the scenarios listing;
   objective wording for the new kinds and modes; the result's
   per-segment figures and accounts (renewed, lost with cause, pending);
-  the alert rule form's signals. Out: everything else.
+  the alert rule form's signals and each segment's MRR. Out: everything
+  else.
 - Files: `web/src/views/BriefingView.vue`,
   `web/src/components/BriefingBody.vue`, `web/src/objectives.ts`,
   `web/src/components/Objectives.vue`, `web/src/views/ResultView.vue`,
