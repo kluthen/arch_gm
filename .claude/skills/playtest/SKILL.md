@@ -29,7 +29,9 @@ read and write files in your working directory alone.
    the server holds the one scenario you play) prints the game's id; then
    `archgm game join`. The clock starts at x1 as soon as you join. While
    the game is the server's only unfinished one, the other commands find
-   it without `--game`; pass `--game <id>` if one asks for it.
+   it without `--game`. Once the game has ended it is no longer
+   unfinished: from then on name it, `--game <id>` (the id `game new`
+   printed; `archgm game list` shows every game).
 
 3. **Set the alert rules first,** at x1, before any other speed: what
    would wake a person running this service. Look first
@@ -61,7 +63,7 @@ read and write files in your working directory alone.
      it.
    - `until_reached`: set the speed again.
    - `timeout`: wait again, or look first.
-   - `ended`: read the result, `archgm game result`.
+   - `ended`: read the result, `archgm game result --game <id>`.
    - `stopped`: the game is not running; join it again
      (`archgm game join`), set the speed again, and note it in the report.
 

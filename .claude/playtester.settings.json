@@ -3,8 +3,7 @@
     "defaultMode": "dontAsk",
     "allow": [
       "Bash(archgm game *)",
-      "Edit(./**)",
-      "Write(./**)"
+      "Edit(./**)"
     ],
     "deny": [
       "Read(//**/scenarios/**)",

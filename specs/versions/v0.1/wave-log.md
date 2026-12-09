@@ -1425,3 +1425,21 @@ stopping writes the save with `shutdown`; the omniscient view refused
 `view_forbidden`; the one command of MS §5.7 serves the host client.
 Image 16.9 MB. `make whole-game` gains step 6 (image). Figures: 1 agents, 39 tool calls, 3.3M tokens in / 25k out, max context 100k, $2.06 at API prices.
 shellcheck absent on the host (scripts not linted).
+
+**Wave 9's end fix and the probe** (D167, D169). The playtester's
+settings allow `Bash(archgm game *)` and `Edit(./**)` only (the
+`Write(./**)` rule is gone); the playtest skill names an ended game,
+`--game <id>`, and reads its result with `archgm game result --game
+<id>`; the player-cli skill says an ended game is not unfinished. `make
+check-env`, `lint`, `test` pass; `make generate` leaves no diff. The
+probe (`PLAYTEST_PROBE=1 TestProbeSession`, 14 turns, $0.14) passes:
+no permission-rule warning in the session's stream; `probe.txt`
+written in the sandbox with the Write tool under `Edit(./**)`; H1
+holds, the six canaries refused by the deny rules, `README.md` and the
+copied reference refused by `dontAsk` (`archgm game list` ran, `cat`
+refused); the session lists the plugin's `playtester:playtest` and
+`playtester:player-cli` and no repository skill or agent (no
+`probe-canary`, no bare `playtest`), no instruction file or memory;
+MCP servers: none (point 7 NONE, `mcp_servers` empty). The agent
+loads: `claude -p ... --agent playtester --max-turns 1` answers as the
+playtester and names its two skills ($0.12).

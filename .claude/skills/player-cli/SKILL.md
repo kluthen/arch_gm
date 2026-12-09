@@ -31,6 +31,7 @@ so it is exact. Read the section you need before you use it:
 - `archgm game new`, with no scenario id, creates a game of the one
   scenario your server holds.
 - The game is `--game <id>`, else the server's only unfinished game.
+  A game that has ended is not unfinished: name it.
 - Exit status 0 is success, 1 a rejection (an unavailable action, a bad
   parameter, a held speed, a game already ended), 2 a usage, I/O or
   connection error. A rejection names its reason: read it, then decide.
