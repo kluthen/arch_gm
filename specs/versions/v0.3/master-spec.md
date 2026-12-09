@@ -966,9 +966,10 @@ beside the decimal string); instants are RFC 3339.
 2. **Segments in the state:** `id`, `label`, `kind`, `utc_offset`,
    `active`, `customers`, `mrr`, `price_per_month`, `billing_period`
    (`month`, `year`, or absent for `monthly_calendar` and `contract`),
-   `annual_price` (with `year` only); `won` (`acquisition`, `push`,
-   `offer`, and `total`), `lost` (`unhappy`, `other`), `not_won` (one
-   decimal) since `start`; contract segments: `accounts`, each with
+   `annual_price` (with `year` only); since `start`: `won` (the total,
+   every customer who joined) with `won_acquisition`, `won_push`,
+   `won_offer`, then `lost_unhappy`, `lost_other`, `not_won` (one
+   decimal), the result's v0.1 names; contract segments: `accounts`, each with
    `id`, `label`, `users`, `contract_value`, `term_months`,
    `term_start`, `renewal`, `invoicing`, `payment_terms_days`,
    `outlook` (`on_track`, `at_risk`, or absent). Segments not yet
@@ -1017,10 +1018,11 @@ beside the decimal string); instants are RFC 3339.
    opens on the same tick, the reason is `alert` (it may hold x1; the
    offer's drop is subsumed). The wait then returns `alert`, and its
    notices since `since` include the `offer_received`.
-8. **The result** per segment: `id`, `kind`, `customers_start`,
-   `customers_end`, `won` (`acquisition`, `push`, `offer`, `total`:
-   every customer who joined counts, whatever brought them), `lost`
-   (`unhappy`, `other`), `not_won`, `mrr_start`, `mrr_end`; per
+8. **The result** per segment keeps v0.1's fields and names
+   (`customers_start`, `customers_end`, `won`, `lost_unhappy`,
+   `lost_other`, `not_won`, `mrr_start`, `mrr_end`; `won` stays the
+   total: every customer who joined counts, whatever brought them) and
+   adds `id`, `kind`, `won_acquisition`, `won_push`, `won_offer`; per
    contract segment also `accounts`: each `id`, `label`, `outcome`
    (`renewed`, `lost`, `pending`: a renewal at or after `end`;
    `in_term`: none due), with `cause` for `lost`, and the counts

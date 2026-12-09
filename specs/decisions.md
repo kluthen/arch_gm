@@ -473,3 +473,10 @@ V1–V27). "MS v0.3" is the
   under the owner's delegation of this run (owner unavailable).
   Rejected: the UI deriving any of them. Call V27. Now in: MS v0.3
   §11.1, §18 item 7; `docs/lexicon.md`.
+- **D226 (2026-12-09): the result and the segments keep v0.1's field
+  names** (`won` as the total, `lost_unhappy`, `lost_other`, `not_won`)
+  and add `won_acquisition`, `won_push`, `won_offer` beside them; D225's
+  nested `won` and `lost` objects would have renamed shipped fields.
+  Spec-writer's correction under the owner's delegation of this run
+  (owner unavailable), found reading `internal/view/view.go` for the
+  plan. Call V27. Now in: MS v0.3 §11.1 items 2, 8.
