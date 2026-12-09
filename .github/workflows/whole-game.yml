@@ -2,6 +2,8 @@
 # tab, never on a push. They run through make, so make check-env holds the
 # runner to the pinned toolchain and target. A figure taken here never
 # gates (MS §17.4): the reference machine's are the figures of record.
+# The game image's UI step (v0.2 MS §12) needs Node, npm and Playwright's
+# Chromium and Firefox beside Go.
 name: whole-game
 
 on:
@@ -29,6 +31,16 @@ jobs:
         with:
           go-version: ${{ steps.toolchain.outputs.version }}
           cache-dependency-path: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm install --global --ignore-scripts --no-audit --no-fund "npm@$(node -p 'require("./web/package.json").engines.npm')"
+      - run: make web-deps
+      # Playwright's browsers at the version web/package.json pins, with
+      # the system libraries they need.
+      - working-directory: web
+        run: npx playwright install --with-deps chromium firefox
       - env:
           FUZZ_TIME: ${{ inputs.fuzz_time }}
         run: make whole-game FUZZ_TIME="$FUZZ_TIME"
