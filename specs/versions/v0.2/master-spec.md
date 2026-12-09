@@ -288,7 +288,8 @@ appears, and nothing the API refuses is offered as if it would work.
   readable. The game's start and end dates.
 - **The speed control:** the ladder x1, x10, x100, x1000, x10,000, and
   run until, bounded by the end of the month (the default) or an instant
-  the player picks before the game's end. Both the target and the
+  the player picks; one at or after the game's end is accepted and the
+  run stops at the end (section 8). Both the target and the
   achieved speed are shown, so a machine that cannot keep up is visible.
   While a firing, unacknowledged alert holds the speed at x1, the faster
   speeds and run until are shown as held, naming the alerts that hold
