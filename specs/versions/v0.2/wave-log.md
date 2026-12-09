@@ -408,3 +408,15 @@ its CI run green). Chunks 6, 7, 8, 9, 10. κ = 2.
   Figures: 1 agent, 95 tool calls, 14.1M tokens in / 96k out, max
   context 218k, $5.78.
 - **Chunk 9 dispatched** after chunk 6.
+- **Chunk 8 merged** (ca8fcf9; 56ebc41): `make e2e` green on Chromium
+  and Firefox (12 passed, 6 Firefox copies of browser-free checks
+  skipped, 20.7 s), nothing left behind; an injected inline style and an
+  unlabelled button both fail it on both browsers; the four
+  `testdata/scenarios/ui/` scenarios validate (expected warnings only).
+  Done when item 3 partly: the empty root answers `[]`, and the browser
+  check of home's "no scenarios" state moves to chunk 10's home spec.
+  New CI `e2e` job (Chromium, `--with-deps`), not yet run on CI; no
+  failed-run artifact upload (it would need a vetted action).
+  Figures: 1 agent, 44 tool calls, 4.2M tokens in / 37k out, max
+  context 130k, $2.10.
+- **Chunk 10 dispatched** after chunk 8.

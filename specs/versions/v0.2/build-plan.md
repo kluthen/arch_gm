@@ -735,7 +735,13 @@ modules).
 
 ### Chunk 8 — The E2E harness
 
-Status: planned
+Status: merged (w2, ca8fcf9)
+Record: 56ebc41; the fixture's variants are `test.use({ scenarios:
+"empty" })` and `test.use({ playtest: "<id>" })`; ui-alert fires on
+setting `cash<100.00` (a rule is evaluated when set); home's "no
+scenarios" screen is checked in the browser by chunk 10's home spec
+(home had no view); CI gains an `e2e` job (Chromium), not yet run on
+CI.
 Wave: 2
 Depends on: 1, 2, G7
 Architecture capture: none (test tooling stays out of the intent
