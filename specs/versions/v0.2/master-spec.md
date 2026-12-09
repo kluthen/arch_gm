@@ -2,7 +2,8 @@
 
 Consolidated 2026-12-08 under the owner's delegation of v0.2's
 preparation; revised 2026-12-09 at the build's start, against v0.1's
-shipped code (sections 2, 5, 7.1, 8, 11.5, 14). Companions: the [access model](access-model.md), the
+shipped code (sections 2, 5, 7.1, 8, 11.5, 14), and in wave 1 (section
+11.2: the install-script exemption list and scoped overrides). Companions: the [access model](access-model.md), the
 standing [personas document](../../personas.md), and the UI/UX design
 set in [`ui_ux/`](../../../ui_ux/README.md), which says how everything
 below looks and moves. Every call made in the owner's stead is listed in
@@ -665,6 +666,10 @@ recorded in the build plan and re-checked when the build starts.
 - npm, with `web/package-lock.json` committed and installed with
   `npm ci` everywhere; only a leader changes it, after a dependency
   check.
+- `overrides` in `web/package.json` are allowed only when a dependency
+  check names them, each scoped to the package that pulls the
+  overridden one in (never a top-level override), at an exact version
+  that check vetted.
 - `web/.npmrc`: no package install scripts, exact versions, a minimum
   release age of 7 days (a younger security fix is admitted by name at a
   dependency check), no git dependencies, the engines enforced.
@@ -672,8 +677,21 @@ recorded in the build plan and re-checked when the build starts.
   Node and npm declared with a hard failure on any other.
 - A check fails when the lockfile resolves a package from anywhere but
   the public npm registry, lacks a `sha512` integrity, or marks a
-  package as having install scripts; CI verifies the registry
+  package as having install scripts, unless that package is on the
+  install-script exemption list below; CI verifies the registry
   signatures after installing.
+- **The install-script exemption list.** An entry is admitted only by
+  exact name, version and `sha512` integrity, and only after a
+  dependency check that names it; it matches a lockfile entry only when
+  all three match. The check also fails when an exempted entry is no
+  longer `optional`, or its `os` no longer excludes linux (so it could
+  be installed on the platforms v0.2 builds on). Nothing is exempted by
+  platform alone, and no exemption is made by an `overrides` stub. The
+  list:
+
+  | Package | Version | Integrity | Why |
+  |---|---|---|---|
+  | `fsevents` | 2.3.3 | `sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==` | `vite`'s optional macOS file watcher, `os: ["darwin"]`; never installed on linux, and `ignore-scripts` blocks its script anyway |
 - Development servers bind the loopback only: Vite never with `--host`
   and with its file-serving restrictions left on; Vitest's UI and API
   servers never run; Playwright's UI and trace viewer on the loopback.

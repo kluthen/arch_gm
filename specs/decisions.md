@@ -200,3 +200,12 @@ the [v0.2 master spec](versions/v0.2/master-spec.md) "MS v0.2".
   the patch then lands in one small change, before the release gate.
   Now in: plan v8, G3's pins, G3, G7, G8, G13;
   [versions/v0.2/review.md](versions/v0.2/review.md) §4.
+- **D184 (2026-12-09): the lockfile check gains an install-script
+  exemption list; scoped `overrides` named by a dependency check are
+  allowed.** The wave driver's call under the owner's delegation of
+  v0.2, on security-advisor's vetting: `fsevents` 2.3.3 (`vite`'s
+  optional macOS watcher) is exempted by name, version and integrity;
+  two scoped overrides clear four medium findings on `glob` and
+  `minimatch`. Rejected: a platform-wide exemption (too broad), an
+  `overrides` stub for `fsevents` (a new dependency). Call B9. Now in:
+  MS v0.2 §11.2; plan v9, G3, G3's pins, chunk 1.

@@ -1,6 +1,11 @@
 # v0.2 — Build plan
 
-Status: v8 (2026-12-09): the owner's ruling on Node (spec D183): G3
+Status: v9 (2026-12-09): the lockfile rule's install-script exemption
+list (spec D184, delegated): MS §11.2 exempts `fsevents` 2.3.3 by name,
+version and integrity and allows `overrides` a dependency check names;
+G3's pins gain the two scoped overrides (`glob` 14.0.7 under
+`js-beautify`, `minimatch` 11.0.10 under `editorconfig`) and both
+`js-yaml` lines; chunk 1's lockfile check and its fixtures follow. v8 (2026-12-09): the owner's ruling on Node (spec D183): G3
 pins Node 26.14.0 and its `node` image digest for now, G3 done and G7's
 Node part done; the move to the security release's 26.x patch is the
 new gate G13, before the release gate; G8 records the accepted risk. v7 (2026-12-09): the documentalist's chunk 18 captures (98e20d6):
@@ -87,7 +92,7 @@ machine).
 |---|---|---|---|---|
 | G1 | **This plan's review and approval.** An independent `reviewer` pass over the plan against the master spec and the design set; spec-writer applies what it finds; the plan is then approved under the owner's delegation of v0.2's preparation, recorded in `decisions.md`. | reviewer, spec-writer | wave 1 | done (2026-12-08, spec D106) |
 | G2 | **Intent ingestion.** `documentalist` ingested the v0.2 master spec and access model (a7d8f43, 43 atoms) and refined it over D104 and D105 (a7c75d1); spec D107's three wording points applied at wave 1's preflight (92e17ea). | documentalist | wave 1 | done (2026-12-09, 92e17ea) |
-| G3 | **Dependency preflight** of the UI stack (skill `dependency-check`). Done on 2026-12-08; re-run at wave 1's start (2026-12-09): no advisory on any vetted version, five pins stepped back past the 7-day release age (spec D181; the table below). Node: the 2026-12-09 security release's 26.x patch is not published; under the owner's ruling (spec D183) chunk 1 pins 26.14.0 and the image digest security-advisor read, and the move to the patch is G13. | security-advisor | chunk 1 (the Node pin and image) | done (2026-12-09; Node 26.14.0 under spec D183, the patch is G13) |
+| G3 | **Dependency preflight** of the UI stack (skill `dependency-check`). Done on 2026-12-08; re-run at wave 1's start (2026-12-09): no advisory on any vetted version, five pins stepped back past the 7-day release age (spec D181; the table below). Node: the 2026-12-09 security release's 26.x patch is not published; under the owner's ruling (spec D183) chunk 1 pins 26.14.0 and the image digest security-advisor read, and the move to the patch is G13. Re-checked in chunk 1 (2026-12-09, spec D184): `fsevents` 2.3.3 vetted for the install-script exemption list, `js-yaml` 4.3.2 and 5.5.0 both clear, and the two scoped overrides below clearing four medium findings on `minimatch` 10.2.6 and `glob` 13.0.7 (dev only, through `@vue/test-utils` → `js-beautify`'s CLI, not reachable). | security-advisor | chunk 1 (the Node pin and image) | done (2026-12-09; Node 26.14.0 under spec D183, the patch is G13; exemption and overrides under spec D184) |
 | G4 | **v0.1's release gate passed and merged into `main`.** v0.2's first wave branch is cut from that `main`. The owner's ruling (2026-12-08, spec D132): "when v0.1 is concluded, only then will v0.2 start". | the v0.1 wave driver, owner | wave 1 | done (2026-12-09: v0.1's release merged into `main` at 2e881f8, tag `v0.1`; `v0.2-prep` merged with it the same day, and merges into `main` before wave 1 is cut) |
 | G5 | **v0.1's shipped code read against MS §5 and §8** by `codebase-explorer` at wave 1's preflight; chunks 3 and 4 trimmed to what is missing and every **Files** line corrected (spec D180, which closes O11; spec D177 settles O19). | wave driver, spec-writer | chunks 3 and 4, every chunk's **Files** | done (2026-12-09, plan v6) |
 | G6 | **The design set validated** by ux-critic (ALIGNED) and frozen for v0.2 (`ui_ux/versions/v0.2/` once the owner approves it, or the root tier documents at the validated commit, which this plan's header then names), after G12. The owner approved the design calls on 2026-12-08 (spec D132), after reviewing the specimens; the freeze is ux-writer's. | ux-writer, ux-critic | waves 2–4 | done (2026-12-09, a623cd2: frozen in `ui_ux/versions/v0.2/`, ux D82; the build imports the root `ui_common.css`, identical at the freeze) |
@@ -99,7 +104,7 @@ machine).
 | G12 | **The design set aligned with v0.1's names** (spec D177) **and without `company`** (spec D178), before G6's freeze: refusal words for `invalid_params` with `path` `until`, `rule` or `scenario` and for `internal_error` on creating a game, in place of `invalid_speed` (run until), `invalid_condition` (a malformed rule id), `no_such_scenario` and `invalid_scenario` (`flows/connection`, `flows/control-speed`, `flows/alerts`, `screens/alert-rules`, `flows/home-to-game`); the speed reason `alert` for `alert_fired` (`flows/control-speed`, `flows/alerts`); a notice's `text` for `message`; the run-until instant check no longer "mirroring the API's bound" at the end (an instant at or after the end is accepted, MS §8); home's and the briefing's "company · dates" line. | ux-writer | wave 2 (chunks 7, 10), and chunks 11, 12, 15 | done (2026-12-09, ffc45ab, ux-critic ALIGNED; ux D79–D81) |
 | G13 | **The move to the Node 26 security patch** (spec D183): once the 2026-12-09 security release's 26.x patch is published, one small change of its own, in no chunk, on the wave branch in progress when it lands (or `main` between waves): the Node pin file, `tools/check-env.sh`, the `node` image digest (the development container, and the root Dockerfile's `web` stage once chunk 17 has written it), `.tech` (the accepted risk closed) and the host's user-local install. A dependency check before and after it (skill `dependency-gating-protocol`). | a coding-leader at the wave driver's request, security-advisor | the release gate | open |
 
-**G3's pins** (2026-12-08; re-checked 2026-12-09, Node under spec D183, then written into
+**G3's pins** (2026-12-08; re-checked 2026-12-09, Node under spec D183, the exemption and overrides under spec D184, then written into
 `web/package.json`, `web/.npmrc`, the Node pin file and `.tech` by
 chunk 1):
 
@@ -109,9 +114,11 @@ chunk 1):
 | npm | 12.2.3 (`npm install -g npm@12.2.3` over Node 26's bundled 11) |
 | Runtime dependency | `vue` 3.5.46 (3.5.x unless 3.6 is released and needed) |
 | Build | `vite` 8.4.1, `@vitejs/plugin-vue` 6.1.1, `tailwindcss` and `@tailwindcss/vite` 4.3.5 |
-| Types | `typescript` 6.0.3 (not 7: vue-tsc and typescript-eslint need 6.x), `vue-tsc` 3.3.14, `json-schema-to-typescript` 16.0.0 (its `js-yaml` resolves to 5.5.0 under the release-age filter, ≥ 5.4.1), `@types/node` 26.6.11 |
+| Types | `typescript` 6.0.3 (not 7: vue-tsc and typescript-eslint need 6.x), `vue-tsc` 3.3.14, `json-schema-to-typescript` 16.0.0 (`js-yaml` resolves twice: 5.5.0, and 4.3.2 under `@apidevtools/json-schema-ref-parser` 11.9.3; js-yaml 5.x ≥ 5.4.1, 4.x ≥ 4.3.2), `@types/node` 26.6.11 |
 | Tests | `vitest` 5.1.2, `@vue/test-utils` 2.6.0 and `happy-dom` 21.0.4 (the component tests' DOM), `@playwright/test` 1.65.2 (Chromium 159 rev 1255, Firefox 159 rev 1572, confirmed), `@axe-core/playwright` 4.14.1 (pulling `axe-core` ~4.14.1) |
 | Lint | `eslint` 10.16.0, `@eslint/js` 10.0.1, `globals` 17.15.0, `eslint-plugin-vue` 10.13.0, `typescript-eslint` 8.74.0, `@vue/eslint-config-typescript` 14.9.0, `prettier` 3.10.1; **not** `eslint-config-prettier` or `@vue/eslint-config-prettier` |
+| Overrides | Scoped, in `web/package.json` (MS §11.2): `{"js-beautify": {"glob": "14.0.7"}, "editorconfig": {"minimatch": "11.0.10"}}`, clearing GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 (`minimatch` 10.2.6) and GHSA-c6wh-w8c3-cv3g and GHSA-qxr8-q827-836c (`glob` 13.0.7), all medium, dev only, through `@vue/test-utils` 2.6.0 → `js-beautify` 2.0.3 |
+| Install-script exemptions | `fsevents` 2.3.3 at the integrity MS §11.2 lists (`vite`'s optional macOS dependency) |
 | CI | `actions/setup-node` v7.2.0 at `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`, `package-manager-cache: false` or `cache: npm` with `cache-dependency-path: web/package-lock.json` |
 
 ## Waves
@@ -271,7 +278,9 @@ wave log's record.
   the "UI not built: run `make build`" page); `Makefile` targets
   `web` (npm ci and build), `build` with `-tags webui`, `test` and
   `lint` running the UI's too, `e2e` (a stub until chunk 8),
-  `check-lockfile` (registry, `sha512` integrity, no install scripts);
+  `check-lockfile` (registry, `sha512` integrity, no install scripts
+  outside MS §11.2's exemption list, an exempted entry still `optional`
+  and its `os` still excluding linux);
   `tools/check-env.sh` checking Node, npm and Playwright against their
   pins; the Node pin file (`.node-version`); `.devcontainer/Dockerfile`
   copying Node and npm from the pinned `node` image, npm 12.2.3,
@@ -306,8 +315,11 @@ wave log's record.
   - `make lint test` runs the UI's lint, type check and unit tests;
   - `make check-env` refuses another Node, npm or Playwright version;
   - `make check-lockfile` fails on a lockfile entry outside the public
-    registry, without `sha512` integrity, or with install scripts (three
-    fixture lockfiles);
+    registry, without `sha512` integrity, or with install scripts, and
+    on an install-script entry that matches an exemption in name but not
+    in version or integrity, or an exempted entry no longer `optional`
+    or no longer excluding linux; it passes the real lockfile with
+    `fsevents` 2.3.3 (fixture lockfiles for each case);
   - the development container builds and runs `make build`;
   - the golden replays pass unchanged.
 - Verification: chunk checks; M1's first figure; the post-change

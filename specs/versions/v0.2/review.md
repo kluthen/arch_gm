@@ -15,7 +15,7 @@ still open, and what v0.2 asks of v0.1.
 **Your rulings so far** (spec D132, 2026-12-08): the design calls X1–X15
 (§1c) are **approved**, after your review of the component specimens;
 and **v0.2 starts only once v0.1 is concluded** (plan gate G4). The
-spec calls (§1, V1–V18) and the plan calls (§1b, B1–B8) remain open for
+spec calls (§1, V1–V18) and the plan calls (§1b, B1–B9) remain open for
 your review. V17, V18, B7 and B8 were added at wave 1's start
 (2026-12-09), once v0.1's shipped code had been read (plan G5).
 
@@ -143,6 +143,7 @@ code, expensive after the first build waves.
 | B5 | **No data preflight:** no data register exists, and v0.2 stores no user data | low | plan, Read first |
 | B7 | **The launcher's cost record is a wave-1 chunk** (chunk 18), not moved to a later version: Claude Code's `total_cost_usd` into `summary.json`, `null` when absent; Go only. Closes O18 | low | spec D179, MS §11.5, plan chunk 18 |
 | B8 | **Five UI pins stepped back** to versions past the 7-day release age at G3's re-run (vue 3.5.46, vite 8.4.1, vue-tsc 3.3.14, typescript-eslint 8.74.0, prettier 3.10.1); none was a security fix. The wave driver's call on security-advisor's advice | low | spec D181, plan G3 |
+| B9 | **The lockfile check's install-script exemption list, and scoped overrides** (chunk 1): `fsevents` 2.3.3, `vite`'s optional macOS dependency, exempted by exact name, version and `sha512` integrity, the check failing if it stops being `optional` or its `os` stops excluding linux; a platform-wide exemption and an `overrides` stub rejected. Two scoped overrides (`glob` 14.0.7 under `js-beautify`, `minimatch` 11.0.10 under `editorconfig`) clear four medium, dev-only findings; overrides are allowed when a dependency check names them. The wave driver's call on security-advisor's vetting | low (a list entry, two lines of `package.json`) | spec D184, MS §11.2, plan G3 |
 
 ## 1c. Design calls (ux-writer), ranked
 
