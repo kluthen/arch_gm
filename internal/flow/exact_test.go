@@ -63,14 +63,14 @@ func relErr(got float64, want *big.Float) float64 {
 // queue too long to reject, and returns the step's output.
 func oneBox(t *testing.T, vcpus int, d, lambda float64) BoxOutput {
 	t.Helper()
-	in := Input{
+	in := input01{
 		Arrivals: lambda, Activity: 1, ApdexT: 0.5, Timeout: 2,
-		Path: []Step{{CPU: d, Calls: 1, Box: Box{
+		Path: []step01{{CPU: d, Calls: 1, Box: Box{
 			Serves: true, VCPUs: vcpus, RAM: 4096, BaseMem: 100, MemPerInFlight: 1, MaxQueue: 1e6,
 		}}},
 	}
 	var out Output
-	if err := Run(&in, &out); err != nil {
+	if err := runOne(&in, &out); err != nil {
 		t.Fatal(err)
 	}
 	return out.Boxes[0]
