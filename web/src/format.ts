@@ -119,6 +119,21 @@ export function percentRange(min: number, max: number): string {
   return `${Math.round(min)} to ${Math.round(max)}%`;
 }
 
+/** A whole number with thousands separators, as a count writes it: "1,250". */
+export function wholeNumber(n: number): string {
+  return `${n < 0 ? "−" : ""}${grouped(String(Math.abs(Math.round(n))))}`;
+}
+
+/**
+ * Where a server's decimal amount sits on a chart's axis: a position
+ * (presentation, MS §7.3), never written, summed or compared as a figure.
+ * The amount itself is always shown as the server's string, by amount().
+ */
+export function decimalPosition(decimal: string): number {
+  if (!/^-?\d+(?:\.\d+)?$/.test(decimal)) throw new RangeError(`not a decimal amount: ${decimal}`);
+  return Number.parseFloat(decimal);
+}
+
 /** Memory: "2 GB" for a whole number of GB, otherwise "512 MB". */
 export function memory(megabytes: number): string {
   return megabytes % 1024 === 0 ? `${megabytes / 1024} GB` : `${megabytes} MB`;
