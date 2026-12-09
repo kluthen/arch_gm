@@ -14,6 +14,7 @@ dependents:
   - [[module_alert_engine]]
   - [[rule_alert_actions_are_player_actions]]
   - [[rule_alert_condition_forms]]
+  - [[rule_alert_conditions_on_signals]]
   - [[rule_alert_evaluation_points]]
   - [[rule_alert_lifecycle]]
   - [[rule_alerts_listing_fields]]

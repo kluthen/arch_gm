@@ -1,0 +1,28 @@
+---
+id: rule_validator_customer_warnings
+status: DRAFT
+dependents: []
+human_name: Validator warnings on customers and offers
+parents:
+  - [[req_validator]]
+  - [[rule_validator_warnings]]
+type: RULE
+layer: BUSINESS
+version: 0.3
+priority: 2
+tags: [v0.3, validator]
+---
+
+# Validator warnings on customers and offers
+
+## INTENT
+The validator flags what is probably a mistake in a scenario with customers in depth, without deciding for the game master.
+
+## THE RULE / LOGIC
+Warnings, which do not fail validation, are added for: a felt event that raises no ticket and no mention in the idle run while some segment has delayed_signals; a contract account that does not renew in the healthy run; a marketing push that converts nobody in the idle run; a segment whose healthy settle level of remembered satisfaction is below its churn or renewal threshold; a segment never active during the game; an offer whose accept run ends lost while the idle run does not; a conditional event that does not fire in the idle run.
+
+## TECHNICAL INTERFACE
+Warnings in the validation report.
+
+## EXPECTATION
+Each warning has a valid fixture that produces it and still validates.

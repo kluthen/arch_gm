@@ -19,10 +19,10 @@ parents:
 The player can look back at how customers, revenue and cash moved, as they can for a box's metrics.
 
 ## THE RULE / LOGIC
-The history read serves the business observables (customers in total, each segment's customers, MRR, cash, unbilled hosting) at one-minute resolution over the last 14 game days, like the box metrics.
+The history read serves the business observables (customers in total, each segment's customers, MRR, cash, unbilled hosting, each segment's tickets and the company's social mentions) at one-minute resolution over the last 14 game days, like the box metrics.
 
 ## TECHNICAL INTERFACE
-GET /v1/games/{id}/history/{observable} with customers, <segment>.customers, mrr, cash, unbilled.
+GET /v1/games/{id}/history/{observable} with customers, <segment>.customers, mrr, cash, unbilled, <segment>.tickets, social.
 
 ## EXPECTATION
 A history read of each business observable returns its one-minute series over 14 game days.

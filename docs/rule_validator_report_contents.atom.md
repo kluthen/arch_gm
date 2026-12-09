@@ -7,6 +7,7 @@ tags: [v0.1, validator]
 dependents:
   - [[entity_validation_report]]
   - [[module_validate]]
+  - [[rule_validator_report_per_segment]]
 layer: BUSINESS
 priority: 2
 human_name: The validation report

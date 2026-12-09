@@ -1,0 +1,28 @@
+---
+id: rule_old_scenarios_play_unchanged
+status: DRAFT
+layer: BUSINESS
+version: 0.3
+tags: [v0.3, compatibility, scenario-format]
+parents:
+  - [[req_full_customer_model]]
+  - [[req_scenario_contract]]
+type: RULE
+priority: 2
+human_name: Old scenarios play unchanged
+dependents: []
+---
+
+# Old scenarios play unchanged
+
+## INTENT
+A scenario written for the simplest customer model teaches the same lesson after the model grows.
+
+## THE RULE / LOGIC
+A scenario that names only the simplest models (one segment, request_response, asymmetric_stock, linear_hazard, steady_rate, monthly_calendar, crash with fixed or windowed timing, survive, customer_count, keep_cash_above) plays exactly as before, its notices included: signals are off unless the scenario turns them on, and no new notice kind appears. It validates with the same report as before.
+
+## TECHNICAL INTERFACE
+archgm validate; the golden replays; first-server.
+
+## EXPECTATION
+first-server validates with the same report as before, and its golden and whole-game saves replay unchanged.

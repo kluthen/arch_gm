@@ -4,6 +4,7 @@ status: STABLE
 human_name: Bankruptcy below the overdraft
 dependents:
   - [[module_ledger]]
+  - [[rule_cash_checks_on_any_day]]
 layer: BUSINESS
 version: 0.1
 priority: 2

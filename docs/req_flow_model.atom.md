@@ -13,6 +13,7 @@ dependents:
   - [[api_flow_step]]
   - [[entity_flow_minute_integrals]]
   - [[rule_down_box_fails_every_request]]
+  - [[rule_one_queue_per_box]]
   - [[rule_out_of_memory_kill]]
   - [[rule_request_holds_upstream_box]]
   - [[rule_saturation_builds_backlog_then_rejects]]

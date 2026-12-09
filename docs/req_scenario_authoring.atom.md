@@ -4,6 +4,7 @@ status: STABLE
 layer: BUSINESS
 priority: 1
 dependents:
+  - [[req_customer_scenarios]]
   - [[req_first_scenario]]
   - [[req_generated_references]]
   - [[req_playtest]]

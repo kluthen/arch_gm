@@ -3,6 +3,7 @@ id: rule_event_declares_felt_or_unnoticed
 status: STABLE
 dependents:
   - [[module_validate]]
+  - [[rule_event_target_and_expect_by_kind]]
 type: RULE
 version: 0.1
 tags: [v0.1, catalogue, events, validator]

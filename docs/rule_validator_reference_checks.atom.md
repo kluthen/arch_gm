@@ -5,7 +5,8 @@ type: RULE
 version: 0.1
 priority: 2
 human_name: Validator: references and semantics
-dependents: []
+dependents:
+  - [[rule_validator_references_for_offers_and_segments]]
 layer: BUSINESS
 tags: [v0.1, validator]
 parents:

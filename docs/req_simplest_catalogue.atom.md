@@ -4,8 +4,11 @@ status: STABLE
 dependents:
   - [[api_registry_entry_interfaces]]
   - [[module_content]]
+  - [[rule_background_timing]]
+  - [[rule_conditional_timing]]
   - [[rule_crash_event]]
   - [[rule_event_declares_felt_or_unnoticed]]
+  - [[rule_event_target_and_expect_by_kind]]
   - [[rule_event_timing_fixed_or_windowed]]
   - [[rule_host_metrics_basic_sensor]]
   - [[rule_resize_action]]

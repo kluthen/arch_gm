@@ -5,7 +5,8 @@ version: 0.1
 priority: 1
 human_name: Performance budget, measured
 tags: [v0.1, quality, performance]
-dependents: []
+dependents:
+  - [[req_performance_budget_customers_in_depth]]
 type: REQUIREMENT
 layer: BUSINESS
 parents:

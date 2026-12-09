@@ -6,6 +6,7 @@ version: 0.1
 dependents:
   - [[entity_actions_listing]]
   - [[module_availability]]
+  - [[rule_availability_widened_by_offers]]
 type: RULE
 priority: 2
 human_name: Available actions: engine, scenario, game state

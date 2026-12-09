@@ -10,6 +10,7 @@ parents:
 dependents:
   - [[api_registry_entry_interfaces]]
   - [[module_customer_segment]]
+  - [[rule_traits_renewal_and_signals]]
 type: RULE
 priority: 2
 ---

@@ -1,0 +1,29 @@
+---
+id: rule_social_spike
+status: DRAFT
+dependents: []
+type: RULE
+version: 0.3
+priority: 2
+human_name: A social spike
+tags: [v0.3, signals, notices, reputation]
+parents:
+  - [[req_signals_without_monitoring]]
+  - [[rule_reputation]]
+layer: BUSINESS
+---
+
+# A social spike
+
+## INTENT
+A public burst of complaints is news the player hears of, and it costs the company's standing.
+
+## THE RULE / LOGIC
+A social spike happens when the mentions of the last 15 minutes are at least 3 and at least three times the baseline's 15 minutes, at most once every 6 hours. Each spike gives the notice social_spike (warning) and damages the reputation by spike_damage.
+
+## TECHNICAL INTERFACE
+Notice social_spike.
+
+## EXPECTATION
+- Two bursts of mentions two hours apart give one social_spike notice and one reputation damage.
+- Two mentions in 15 minutes never make a spike.
