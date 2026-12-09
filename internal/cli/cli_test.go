@@ -68,13 +68,13 @@ func TestNoCommandPrintsUsageAndExits2(t *testing.T) {
 func TestUnknownCommandInGroupExits2(t *testing.T) {
 	saved := commands
 	t.Cleanup(func() { commands = saved })
-	commands = append(commands[:len(commands):len(commands)], command{group: "game", name: "list", summary: "test", run: func(command, []string, *env) int { return 0 }})
+	commands = append(commands[:len(commands):len(commands)], command{group: "game", name: "stub", summary: "test", run: func(command, []string, *env) int { return 0 }})
 
 	if status, _, stderr := run("game", "nope"); status != 2 || !strings.Contains(stderr, `unknown command "game nope"`) {
 		t.Fatalf("status = %d, stderr %q; want 2 naming the command", status, stderr)
 	}
-	if status, _, _ := run("game", "list"); status != 0 {
-		t.Fatalf("game list: status = %d, want 0", status)
+	if status, _, _ := run("game", "stub"); status != 0 {
+		t.Fatalf("game stub: status = %d, want 0", status)
 	}
 }
 
