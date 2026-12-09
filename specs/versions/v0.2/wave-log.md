@@ -927,3 +927,94 @@ Acknowledge as the strip's (`useLostAck`), 2921d7a, unit and E2E.
   95,950, +13,022; 10.4% of 1 MiB.
 - No dependency changed (chunk 17 pins the existing Node image in the
   Dockerfile's new stage, G3's digest): no security-advisor check.
+- **Delegated calls logged** (spec-writer, c8969e8): spec D192 (ux D101
+  taken), D193 (chunk 15's gaps fixed in the wave; the UI step restarts
+  at both firings); review register B16, X17.
+- **Wave sync (documentalist, 0de52cc):** D191's two STABLE revisions
+  applied (`rule_whole_game_checks_by_hand` gains the UI step;
+  `specification_game_image` the web stage, `build-go`, 17.6 MB, the UI
+  step in `image-check`), both stay STABLE pending the owner's
+  ratification at G11; `specification_game_screen_modes`' caveat removed
+  (the code follows D101); `specification_whole_game_ui_step` worded for
+  the restart at both firings. Tags in `alertsTab.ts` and
+  `tools/whole-game.sh`. Found: `tools/whole-game.sh:141` did not parse
+  (an apostrophe in a parameter default), so `make whole-game` would stop
+  at step 7: fixed by the driver, c412202 (`bash -n` passes). Left: the
+  UI step drives more names than W4-a's hook list (the briefing link,
+  Leave game, the Alerts tab, New rule, the Run until dialog's Run, the map's
+  App server button), for the release gate's critique; atd does not scan
+  the Dockerfile or `.sh` files (as in v0.1).
+
+### Wave 4 report (2026-12-09)
+
+- **Merged:** chunks 15, 16, 17, the D101 follow-up, the resize dialog's
+  lost Acknowledge and the whole-game.sh fix. No chunk moved.
+- **Gate:** green (135 E2E passed on both browsers, 386 web tests, Go
+  suite, golden 6/6, lockfile); M1 = 108,972 B gzip (+13,022). The image
+  check with the UI step passed on Chromium and Firefox (chunk 17).
+- **For the owner, at G11:** spec D190–D193, review B14–B16 and X17, the
+  two STABLE revisions under D191, and the atoms ready for STABLE.
+- **Open gates:** G9, G10, G11, G13 (owner; outside this run).
+- **Numbering:** checked before the merge.
+- **Cost (upper bound, see wave 3's note):** 21 agents, 1,085 tool calls, 159.8M tokens in / 770k out, max context 347k, $73.94 at API prices.
+- **Merged into `main` by the driver** (spec D186); then the release
+  gate on `v0.2-rg`.
+
+### v0.2 wave 4
+
+- Time: 2026-12-09 13:52 → 2026-12-09 21:16 (7h24)
+- Agents: 21 · tool calls: 1,085 · model turns: 1,035
+- Tokens in: 159.8M (fresh 2k, cache write 2.8M, cache read 157.0M) · out: 770k
+- Max context: 347k (driver (top level): driver session 715740b2)
+- Cost: $73.94 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Counted, but their brief names no wave: general-purpose: Build v0.3 UI
+- Not counted: other top-level sessions active in the window, with no agent of this wave: f0d87e27, 5e544e01
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| general-purpose | 3 | 293 | 47.6M | 257k | $27.88 | 38% | 339k |
+| coding-leader | 4 | 379 | 58.2M | 257k | $20.64 | 28% | 298k |
+| driver (top level) | 2 | 167 | 38.2M | 108k | $15.53 | 21% | 347k |
+| documentalist | 3 | 88 | 6.0M | 49k | $3.36 | 5% | 109k |
+| ux-writer | 1 | 52 | 5.4M | 37k | $2.46 | 3% | 133k |
+| ux-critic | 5 | 57 | 2.2M | 39k | $2.34 | 3% | 59k |
+| spec-writer | 2 | 17 | 801k | 11k | $0.88 | 1% | 59k |
+| coding-executor | 1 | 32 | 1.5M | 12k | $0.85 | 1% | 62k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 15 | 2 | 243 | 45.6M | 221k | $20.51 | 28% | 336k |
+| 16 | 2 | 153 | 17.2M | 95k | $8.86 | 12% | 191k |
+| 17 | 1 | 76 | 8.8M | 43k | $3.27 | 4% | 152k |
+| outside chunks |  |  |  |  | $41.29 | 56% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 42 | 4% |  | 42k |
+| doc-get | 12 | 1% |  | 25k |
+| plan | 37 | 3% | 19 | 119k |
+| spec | 13 | 1% | 2 | 80k |
+| design | 67 | 6% | 1 | 301k |
+| intent | 30 | 3% | 4 | 103k |
+| other docs | 101 | 9% | 12 | 351k |
+| source | 398 | 37% | 110 | 1.3M |
+| checks | 123 | 11% |  | 196k |
+| git | 71 | 7% |  | 198k |
+| shell other | 146 | 13% | 20 | 261k |
+| skills | 10 | 1% |  | 314 |
+| other files | 13 | 1% |  | 318k |
+| other tools | 22 | 2% |  | 1k |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| ! driver (top level) | driver session 715740b2 | 81 | 347k | $9.39 |
+| ! general-purpose | Build v0.3 UI | 93 | 339k | $10.67 |
+| ! general-purpose | Build v0.2 chunk 15 | 119 | 336k | $12.10 |
+| coding-leader | v0.2 w4 chunk 15 | 124 | 298k | $8.41 |
+| driver (top level) | driver session eec4e9f0 | 86 | 247k | $6.14 |
+(! = over 300k tokens of context)
