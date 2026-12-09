@@ -248,10 +248,12 @@ result screen and the home list's reasons.
   - **Segment.** After "lost": "At most 2 customers lost in Bakeries,
     unhappy with the service, throughout the game"; with a contract
     segment the noun is "account", as for a customer count ("At most
-    1 account lost in Accounting firms, …").
+    1 account lost in Accounting firms, unhappy with the service,
+    throughout the game").
   - **Cause.** `unhappy`, or no cause: ", unhappy with the service";
     `other`: ", for other reasons"; `any`: nothing.
-  - **Singular and none.** `count` 1: "At most 1 customer lost, …";
+  - **Singular and none.** `count` 1: "At most 1 customer lost,
+    unhappy with the service, throughout the game";
     `count` 0: "No customer lost, unhappy with the service,
     throughout the game".
   - **By an instant.** With an `on`, " by Mon 2027-02-15" takes the

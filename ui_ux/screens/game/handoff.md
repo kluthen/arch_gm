@@ -507,7 +507,10 @@ listing the lines.
   dots; where the paths overlap they draw as one. There is one
   `path.map-line-arrow`, at the server, and one "⊘ not monitored" tag
   (`rect.map-line-tag-bg` and `text.map-line-tag`), above the last
-  stretch's midpoint, `--map-tag-lift` above it.
+  stretch's midpoint, `--map-tag-lift` above it. The gap between the
+  segment column and the server's column is then `--map-col-gap-fan`
+  instead of `--map-col-gap`, so the last stretch holds the tag with
+  the trunk clear of it; the other columns keep `--map-col-gap`.
 - **[v0.3 changed]** **Line description.** The map's `.visually-hidden`
   description lists each line, one per segment, in the segments'
   order: "Lines, in the direction of requests: Bakeries to App server,

@@ -192,6 +192,13 @@
   --upcoming-initial: 10;         /* movements shown in the next 30 days
                                      before "Show all n movements" (a
                                      count, read by the app) */
+  --map-col-gap-fan: calc(var(--map-col-gap) + 2 * var(--space-6));
+                                  /* several segments: the gap between the
+                                     segment column and the server, wide
+                                     enough that the one tag on the last
+                                     stretch clears the trunk (5.3); it
+                                     follows --map-col-gap in every range
+                                     and display mode */
   /* end v0.3 new */
   --speed-reason-w: 28ch;     /* the top bar's reason line, then truncated */
   --topbar-title-min: 6ch;    /* the title button never folds below this */
@@ -630,6 +637,9 @@ a.btn-danger:hover { color: var(--color-crit); }
 /* View switch ("Rules | Log", chart ranges): the segmented control in the
    UI face, not the data face. Same states as .seg-option.              */
 .view-switch .seg-option { font-family: var(--font-ui); font-size: var(--text-sm); min-width: 0; }
+/* v0.3 new: a range label never breaks inside ("24 h"), whatever the
+   chart caption's length beside it. */
+.view-switch .seg-option { white-space: nowrap; }
 
 /* ---- 4.2b List row (alert rules, other stacked records) ---------------
    States: default, hover ([data-interactive="true"] only), busy (its
@@ -815,6 +825,9 @@ a.btn-danger:hover { color: var(--color-crit); }
    ink-3, dd the value in ink-1; the dl carries .data when its values
    are data.                                                           */
 .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-4); font-size: var(--text-sm); }
+/* v0.3 new: a long label ("Won from marketing pushes") wraps within its
+   column rather than pushing its value onto two lines. */
+.facts { grid-template-columns: fit-content(45%) minmax(0, 1fr); }
 .facts dt { color: var(--color-ink-3); font-family: var(--font-ui); }
 .facts dd { color: var(--color-ink-1); }
 
@@ -1105,7 +1118,10 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
    "2 d 23 h 14 min left", in data type; replaced each clock update, no
    tween, never coloured by how little is left.                         */
 .countdown { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: var(--text-sm); color: var(--color-ink-1); }
-.countdown-left { font-size: var(--text-md); font-weight: var(--weight-medium); }
+.countdown-left { display: block; font-size: var(--text-md); font-weight: var(--weight-medium); }
+/* A control placed directly in the card (the answered card's details
+   toggle) keeps its own width rather than the column's. */
+.offer-card > .btn { align-self: flex-start; }
 
 /* ---- 4.20 Account item (a contract segment's account) -----------------
    States: default; static. A .spread head (label, outlook chip) over a
@@ -1218,7 +1234,9 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
    left edge's middle, ending in the one arrow. Each line is still its own
    path (and carries its own dots); where they overlap they draw as one.
    The "⊘ not monitored" tag is drawn once, at the last stretch's
-   midpoint. With one segment the line is v0.2's straight line. */
+   midpoint; the segment column then sits --map-col-gap-fan from the
+   server's, so the tag clears the trunk. With one segment the line is
+   v0.2's straight line and the gap --map-col-gap. */
 .map-line[data-fan="true"] { stroke-linejoin: miter; }
 
 

@@ -194,7 +194,8 @@ tabpanel "Offers"                  (rail-tabs; scrolls in .layout-rail-scroll)
 - **Details toggle.** `.btn .btn-quiet .btn-sm` "Show terms" with
   `aria-expanded="false"` and `aria-controls` its `answered-details`;
   "Hide terms" and `aria-expanded="true"` while open. Accessible name
-  "Show the terms of Hartley Group wants a pilot". Its state is kept
+  "Show terms: Hartley Group wants a pilot" ("Hide terms: …" while
+  open), so the visible label is its start. Its state is kept
   for the tab's session, per offer, and lost on a reload.
 - **Answered details.** `answered-details`, `.stack`, `hidden` while
   collapsed: the offer text and requirements as on an open card, then
