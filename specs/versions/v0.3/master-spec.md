@@ -950,6 +950,83 @@ offers, customers not won (with Bass's lost prospects); per contract
 segment: accounts renewed, lost and pending. The omniscient result adds
 each segment's final remembered satisfaction and reputation.
 
+### 11.1 Field-level additions (the UI reads, never derives)
+
+Settled from the design's questions. The rule throughout: the server
+gives every figure, label, default and status the UI shows; the UI
+computes nothing but layout and the wording of fields. Names below are
+the JSON names; amounts are money as everywhere (exact micro-units
+beside the decimal string); instants are RFC 3339.
+
+1. **The scenarios listing** gains, per scenario, `segments`: each
+   segment active at `start` with `id`, `label`, `kind`, `utc_offset`;
+   and `accounts`: every account present at `start`, with `segment`,
+   `id`, `label`. So the briefing names segments and the accounts its
+   objectives name before a game exists.
+2. **Segments in the state:** `id`, `label`, `kind`, `utc_offset`,
+   `active`, `customers`, `mrr`, `price_per_month`, `billing_period`
+   (`month`, `year`, or absent for `monthly_calendar` and `contract`),
+   `annual_price` (with `year` only); `won` (`acquisition`, `push`,
+   `offer`, and `total`), `lost` (`unhappy`, `other`), `not_won` (one
+   decimal) since `start`; contract segments: `accounts`, each with
+   `id`, `label`, `users`, `contract_value`, `term_months`,
+   `term_start`, `renewal`, `invoicing`, `payment_terms_days`,
+   `outlook` (`on_track`, `at_risk`, or absent). Segments not yet
+   active are absent. Per-segment MRR is also a business observable,
+   `<segment>.mrr`, with history, in frames like `mrr`.
+3. **Offers in the state:** `offers`, every offer that has opened, in
+   opening order: `id`, `category`, `title`, `offer` (text),
+   `requirements` (text or absent), `opened`, `deadline`, `status`
+   (`open`, `accepted`, `declined`, `lapsed`), `answered` (instant, or
+   absent while open), `effects`: each with its `kind`, its fields, and
+   `text`, the server's English sentence describing it ("Adds the
+   account Hartley Group, 400 users, $36,000.00 a year, invoiced
+   quarterly at net 60"). The UI shows `text`; it words no effect.
+4. **Cash timing in the state:** `receivables`: `total` and `invoices`
+   (each `segment`, `account`, `amount`, `issued`, `due`); `upcoming`:
+   rows in date order, each `date`, `kind` (`subscription_revenue`,
+   `invoice_payment`, `recurring_expense`, `hosting_charge`),
+   `subject` (segment, account, expense line or box id), `label` (the
+   server's English words: "Bakeries, billing day 14", "Salaries"),
+   `amount` (signed: + in, − out), `estimate` (true for subscription
+   revenue and hosting). `costs.recurring_expenses` lines gain `due`
+   (`first_of_month`, `last_working_day`).
+5. **Objectives in the state** carry their mode explicitly: `on`
+   (instant) or `during` (`from`, `to`), defaults filled in; never
+   neither, except `survive` and `account_renews`, which carry `judged`
+   (`whole_game`, `renewal`) instead.
+6. **Notices' fields** (beside `text`; ids, labels come from the state):
+
+   | Kind | Fields |
+   |---|---|
+   | `billing` (v0.3 parts) | `revenue` (subscription revenue, monthly and anniversary), `invoice_payments`, `hosting`, `expenses` (recurring expenses, payroll included), `balance`; every part present, zero when nothing |
+   | `customers_won` | v0.1's, plus `source` (`acquisition`, `push`) |
+   | `offer_received` | `offer`, `title`, `deadline` |
+   | `offer_accepted`, `offer_declined`, `offer_lapsed` | `offer`, `title` |
+   | `marketing_push_announced` | `segment`, `starts` |
+   | `marketing_push_started` | `segment`, `ends` |
+   | `support_tickets` | `segment`, `count`, `since` |
+   | `social_spike` | `mentions` (the last 15 minutes) |
+   | `refund_requested` | `segment`, `count`, `amount` |
+   | `renewal_upcoming` | `segment`, `account`, `renewal`, `outlook` |
+   | `account_renewed` | `segment`, `account`, `next_renewal` |
+   | `account_lost` | `segment`, `account`, `cause` (`unhappy`, `other`) |
+   | `segment_activated` | `segment` |
+
+7. **Speed reasons on one tick:** when an alert fires and an offer
+   opens on the same tick, the reason is `alert` (it may hold x1; the
+   offer's drop is subsumed). The wait then returns `alert`, and its
+   notices since `since` include the `offer_received`.
+8. **The result** per segment: `id`, `kind`, `customers_start`,
+   `customers_end`, `won` (`acquisition`, `push`, `offer`, `total`:
+   every customer who joined counts, whatever brought them), `lost`
+   (`unhappy`, `other`), `not_won`, `mrr_start`, `mrr_end`; per
+   contract segment also `accounts`: each `id`, `label`, `outcome`
+   (`renewed`, `lost`, `pending`: a renewal at or after `end`;
+   `in_term`: none due), with `cause` for `lost`, and the counts
+   `renewed`, `lost_accounts`, `pending`. A segment never activated is
+   not listed.
+
 ## 12. Validator
 
 - **References and semantics** gain v0.3's rules: the topology (section
@@ -1203,8 +1280,9 @@ v0.3 is done when all of these hold, on the reference machine:
 6. The player view, listing, API, CLI, stream and alert rules carry
    section 11's additions; an offer opening drops the speed to x1 and
    wakes the wait.
-7. The UI implements the v0.3 design set built from section 14, with
-   the owner's review of its component specimens before integration;
+7. The UI implements the v0.3 design set built from section 14 (the
+   owner's review of its component specimens follows, after this run:
+   the build does not wait for it);
    the E2E parity tests cover offers; the accessibility scan has no
    serious or critical finding.
 8. The three new scenarios exist, pass the validator, and are

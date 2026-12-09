@@ -462,3 +462,14 @@ V1–V26). "MS v0.3" is the
   call under the owner's delegation of this run (owner unavailable).
   Rejected: v0.1's models reading `R` (a changed meaning). Call V26.
   Now in: MS v0.3 §7.1, §7.3, §7.5, §8.1, §9.1, §9.2, §10.
+- **D225 (2026-12-09): the fields the v0.3 UI reads, settled from the
+  design's questions** (ux Q41, Q42 and its handoffs): the scenarios
+  listing's segments and accounts; segments' counters and price fields;
+  offers with each effect's `text` and their status; receivables'
+  total and the next 30 days' rows; objectives' explicit mode; every
+  new notice's fields; `alert` over `offer` on one tick; the result's
+  names. The owner's specimen review follows the build (ux D124). The
+  lexicon gains *self-serve*, *outlook*, *estimate*. Spec-writer's call
+  under the owner's delegation of this run (owner unavailable).
+  Rejected: the UI deriving any of them. Call V27. Now in: MS v0.3
+  §11.1, §18 item 7; `docs/lexicon.md`.

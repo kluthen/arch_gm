@@ -41,7 +41,7 @@ term of the engine's code and its API, not shown to the player;
 | bound (run until) **(game)** | Where run until stops if no alert fires first: the end of the month, or a chosen instant. Never past the game's end. | limit, deadline |
 | instant | One point in time: a date and a time of day, to the second, in UTC unless said otherwise. A date alone names a whole day. | moment; date (for a point in time) |
 | briefing | The scenario's opening text: the company, its situation and what is expected of the player. Shown before the game starts and reachable during it. | intro |
-| result | What the engine reports when a game ends: won or lost and why, the objectives' status, customers lost by cause, customers not won, MRR and cash. The raw material of the post-mortem. | score |
+| result | What the engine reports when a game ends: won or lost and why, the objectives' status; per segment customers won (by acquisition, a push or an offer), lost by cause, not won, and MRR; per contract segment the accounts renewed, lost and pending; cash. The raw material of the post-mortem. | score |
 | joining a game | Taking a game as its one player: the clock starts, at x1. | |
 | game status **(game)** | Where a game stands for the player: *waiting for its player* (nobody is playing it; API `stopped`), *being played* (`running`), or *ended*. | paused (a game nobody plays is not paused: its clock is stopped) |
 | game time **(game)** | The date and time inside the game, in UTC, as opposed to real time. At x100, a minute of real time is 100 minutes of game time. | |
@@ -171,7 +171,10 @@ term of the engine's code and its API, not shown to the player;
 
 | Term | Meaning | Instead of |
 |---|---|---|
-| customer | A paying account of the service. | client (in this project "client" means software calling the engine: the UI, the CLI) |
+| customer | Someone who pays for the service: a self-serve subscriber, or a business account under contract (one customer, many users). | client (in this project "client" means software calling the engine: the UI, the CLI) |
+| self-serve | A segment whose customers sign up and pay by card on their own, without a sales contract, and can cancel any time. | B2C, retail (not the same) |
+| outlook **(game)** | The account manager's read of an account's coming renewal, given 30 days before it: *on track* or *at risk*. | forecast |
+| estimate | A figure the game projects rather than knows, e.g. next month's subscription revenue in the next 30 days: it changes if customers come or go. | |
 | segment | A group of customers sharing a price, a usage pattern and expectations. | customer kind, profile |
 | local time (a segment's) | The time of day where a segment's customers are, from its UTC offset: what sets their busy hours. Game time stays in UTC. | |
 | subscription | A customer's monthly paid plan. Cancelling it is churn. | |
@@ -179,11 +182,11 @@ term of the engine's code and its API, not shown to the player;
 | Apdex | A standard score of how well requests are served: satisfied requests count fully, tolerating ones count half. | |
 | satisfaction **(game)** | A segment's remembered experience, 0 to 1: falls fast on bad service, recovers slowly. | happiness (fine on screen) |
 | churn | Customers leaving. "Churn rate": the share leaving per period. | |
-| customers not won **(game)** | The sign-ups lost because customers were unhappy and did not recommend the service: what an outage costs in growth, often more than in churn. | |
+| customers not won **(game)** | The sign-ups lost to poor service: prospects turned away because customers were unhappy and did not recommend the service, and a marketing push's prospects who tried it while it was failing. What an outage costs in growth, often more than in churn. | |
 | settle level **(game)** | Where satisfaction settles when the same pattern (a slow hour every day, say) repeats. | |
 | base churn | Customers who leave for reasons unrelated to the service's quality (budget, moved on). In the game, a small steady rate. | |
 | acquisition | New customers arriving. Organic: by word of mouth and reputation; inorganic: bought, e.g. an ad campaign. | |
-| customers won | Customers who joined during the game, by acquisition. Not the same as *customers not won*. | new customers (fine in conversation) |
+| customers won | Customers who joined during the game: by acquisition, from a marketing push, or through an offer. Not the same as *customers not won*. | new customers (fine in conversation) |
 | marketing push | A campaign, a conference talk, a forum post: a burst of prospects who try the service; they sign up according to how it held up while they tried it. | ad event |
 | prospect | Someone who might become a customer: reached by a push or by word of mouth, not yet signed up. | lead (a lead is a prospect a sales team tracks) |
 | conversion rate | The share of prospects who become customers. | |
