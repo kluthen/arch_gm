@@ -971,3 +971,53 @@ documents and D140's deletion, and removes the dead engine choice in
 `specification_server_data_directory`). M4b at wave 7's gate.
 
 Open gates: G6. Branches left: `v0.2-prep` (the owner's other session).
+
+## Between waves 6 and 7: the CI fix
+
+Wave 6's push (CI run 48184545109) failed `make test`: `internal/live`
+(TestWaitReasons, TestSavesWrittenAtEachMoment, TestLiveLog) and
+`internal/stream` (TestLiveStreamMatchesHeadless). Test-only races,
+reproduced locally with 8 parallel runs on two cores (every run failed on
+`main`): the fake clock was moved before the game slept on it, losing the
+move's batch; and a request is served after the batch its arrival woke
+the game for, so a run at max starts after `SetSpeed` returns. Fixed in
+the tests (Advance waits for a pending timer; tests poll until a max
+run's bound or the end), 2a46789, merged into `main` at fb8abb2 and
+pushed. No behaviour changed.
+
+## Wave 7 — chunks 24, 25, 26
+
+Started 2026-12-09, in a fresh driver session. Branch `v0.1-w7`, worktree
+`/home/bastien/work/arch_gm-wt/v0.1-w7`, cut from `main` at fb8abb2. κ = 2;
+chunks 25 and 26 follow chunk 24 (in-wave chain on W7-a).
+
+**Preflight** (documentalist, b0e5388): every chunk proceeds.
+
+| Chunk | Verdict | Captures |
+|---|---|---|
+| 24 | proceed | W7-a: `api_http_server` |
+| 25 | proceed | W7-b: `api_player_client` |
+| 26 | proceed | W7-c: `entity_playtest_summary`, `specification_playtest_launch` |
+
+Capture calls for the owner's end review (none blocks): W7-a's new codes
+`no_such_game` (404), `shutting_down` (503), `internal_error` (500), the
+status per code, an unknown scenario refused `invalid_params` (path
+`scenario`), the join/leave/speed and listing documents, `result` null
+while running; W7-b's implicit game resolution by one `GET /v1/games`
+(none or several unfinished: exit 2), and `ARCHGM_PLAYER_ONLY=1` without
+`ARCHGM_SERVER` refused `forbidden_for_player`; W7-c's `inconclusive`
+verdict for a session that ended early with no win and nothing cut, the
+Claude Code flags (to be checked by chunk 26's owner), `playtest/`
+replaced whole, the launcher exiting 0 whatever the verdict.
+
+Sent to spec-writer before any chunk: the preflight's plan corrections
+(Atoms and Revisions of chunks 24, 25, 26; D137's carry into chunk 25;
+§14.5's "one HTTP request" against W7-b), the open point from wave 6
+(`SetSpeed`'s run-until bound refusal unstated, and its code against
+`author run`'s `invalid_condition`), and W7-c's verdict gap.
+
+Plan v19 (spec-writer, d38aa32): the corrections applied; D143 (W7-a's
+three codes, W7-b's prior listing; §14.5, §14.6), D144 (no code change:
+`PUT speed`'s until refusal stays `invalid_params`, `author run` keeps
+`invalid_condition`), D145 (`inconclusive` confirmed, `cut_by_limit`
+tells a limit cut apart); calls L95–L97.
