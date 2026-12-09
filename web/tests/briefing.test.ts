@@ -38,7 +38,7 @@ describe("the briefing drawer", () => {
       "Mon 2027-01-04 → to Mon 2027-02-15",
     );
     expect(drawer.findAll(".prose p").map((p) => p.text())).toEqual([
-      "Acme sells *widgets*.\nIt has one server.",
+      "Acme sells *widgets*. It has one server.",
       "Keep its customers.",
     ]);
     expect(drawer.findAll("ol li").map((li) => li.text())).toEqual([
