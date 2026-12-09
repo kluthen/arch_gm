@@ -127,6 +127,8 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 - **Ended.** Unchanged; the charts stop following, and the local time
   stops with the game clock.
 - **Game left.** Unchanged; the local time stops with the game clock.
+  The charts read as in Ended
+  ([screens/box-details](../box-details/handoff.md#states): Game left).
 - **Reconnecting.** After `--stale-after`, the figures get
   `data-stale="true"` (`.panel-figure[data-stale="true"]`: ink-2) and
   their panel heads gain " · last known"; the charts per their Not

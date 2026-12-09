@@ -31,7 +31,7 @@ tabpanel "Box"                    (rail-tabs; scrolls in .layout-rail-scroll)
    │  └─ gauge-mem                (.gauge) + range line (.stat-sub)
    ├─ box-actions                 (.panel .stack-lg; absent in Watching, Ended, Game left)
    │  ├─ .panel-head "Actions"
-   │  ├─ reconnect-hint           (.field-hint; only while reconnecting or unreachable) "Reconnecting…"
+   │  ├─ reconnect-hint           (.field-hint; while reconnecting or unreachable "Reconnecting…"; while connecting, with a failed listing shown, "Connecting…")
    │  ├─ refusal-orphan           (.field-error, tabindex -1; only when a refused action left the listing)
    │  ├─ action-restart           (.stack)          one per listing entry,
    │  ├─ action-resize            (.stack .field)   in the listing's order
@@ -373,8 +373,11 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
   history." (the caption's words, lower case but for "CPU", "MRR" and
   a box's or segment's label: "the cash history", "the customers in
   Bakeries history") and under it `.btn .btn-sm` "Try again"; the
-  range toolbar stays usable. While Reconnecting or Server unreachable
-  that "Try again" is disabled (Not current).
+  range toolbar stays usable. That "Try again" waits while a connection
+  is on its way, and reads in Game left and Ended
+  ([screens/game](../game/handoff.md#a-failed-parts-try-again)); while
+  it waits, a `.field-hint` under it says why: "Connecting…" or
+  "Reconnecting…".
 - **Younger than the range.** When the game began after the range's
   start, the x axis starts at the game's first minute and its left label
   is "start"; the pressed range stays; the summary opens "Since the
@@ -389,9 +392,10 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
   its line in ink-3), the summary gains "Not current: reconnecting.",
   and the chart stops re-reading until the state has been read again.
   While Reconnecting or Server unreachable, a chart's Error "Try again"
-  is `aria-disabled="true"`, described by "Reconnecting…", as a failed
-  journal's (`flows/connection`, Connecting: A read fails); the chart
-  is read again once the state has been.
+  is `aria-disabled="true"`, described by its `.field-hint`
+  "Reconnecting…", as a failed journal's
+  ([screens/game](../game/handoff.md#a-failed-parts-try-again)); the
+  chart is read again once the state has been.
 
 ## Focus and Keyboard
 
@@ -472,8 +476,15 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
   the actions stay usable.
 - **Watching.** `box-actions`, `new-rule` and the dialog are absent; the
   rest is complete, the progress line included.
-- **Ended.** As Watching; charts stop following.
-- **Game left.** As Watching, until the game is joined again.
+- **Ended.** As Watching; charts stop following. A failed actions
+  listing is not shown (the actions are absent); a chart's "Try again"
+  reads ([screens/game](../game/handoff.md#a-failed-parts-try-again):
+  Ended).
+- **Game left.** As Watching, until the game is joined again. The
+  charts read their history as in Ended, with no connection to wait
+  for, and a chart's "Try again" reads
+  ([screens/game](../game/handoff.md#a-failed-parts-try-again): Game
+  left).
 - **Reconnecting.** Every control that changes the game (restart, the
   resize select and "Review resize…", Other action's button, "New rule on
   this box", the dialog's Resize and Acknowledge), and the "Try again"
@@ -487,6 +498,13 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
   (`data-stale="true"` on each `.gauge` and on the price's
   `.panel-figure`); the charts per their Not current.
 - **Server unreachable.** As Reconnecting.
+- **Connecting.** The controls follow the screen's mode. A failed
+  actions listing's "Try again", when `box-actions` is shown, is
+  `aria-disabled="true"`, described by `reconnect-hint` with the words
+  "Connecting…"; nothing else in the actions is disabled for it. A
+  chart's "Try again" waits with "Connecting…"
+  ([screens/game](../game/handoff.md#a-failed-parts-try-again):
+  Connecting).
 - **Limit reached.** "New rule on this box" is `aria-disabled` exactly
   when the alert rules screen's own new-rule control is, with the same
   reason as its `.field-hint`
