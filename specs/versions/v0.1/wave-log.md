@@ -1314,3 +1314,31 @@ be rerun before the first playtest if Claude Code has moved since
 2.1.340. A fresh driver session is advisable (this one at 236k).
 
 Open gates: G6. Branches left: `v0.2-prep` (the owner's other session).
+
+## Wave 9 — chunks 30, 31, 32
+
+Started 2026-12-09, in the same driver session. Branch `v0.1-w9`,
+worktree `/home/bastien/work/arch_gm-wt/v0.1-w9`, cut from `main` at
+65fccb2 (wave 8 pushed). κ = 2; chunk 31 follows chunk 30 (W9); chunk 32
+is independent. G5 cleared (the LLM runs, the local Claude); G8 cleared.
+
+**Preflight** (documentalist, 9d2ddb0): every chunk proceeds; chunk 32
+after its plan corrections.
+
+| Chunk | Verdict | Captures |
+|---|---|---|
+| 30 | proceed | W9: `specification_scenario_folder` (with 31) |
+| 31 | proceed | W9 |
+| 32 | proceed, after corrections | W9-b: `specification_game_image` |
+
+W9-b's call for the owner's end review: the file names under
+`/game/reference/` are those `make generate` gives. Claude Code is
+still 2.1.340: no probe rerun needed before the playtest.
+
+Sent to spec-writer before any chunk: chunk 30's briefing and ending
+lines (D149, D159); chunk 32's conflicts (`.dockerignore` excludes
+`.claude/` where the references are generated; `image-check` on a free
+port refused by the Host check unless `ARCHGM_PUBLIC_ADDR` follows it;
+how a fixture reaches the image; `view_forbidden` not `author_only`;
+check-env already reads the Dockerfile; `tools/whole-game.sh` in Files);
+Atoms lines.
