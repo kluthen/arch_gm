@@ -10,9 +10,11 @@ the words are the [lexicon](../docs/lexicon.md)'s.
 
 v0.2, the UI's first version, is frozen as built in
 [versions/v0.2/](versions/v0.2/README.md), with the specimens the owner
-reviewed. The root is the work in progress towards the next version;
-that work has not started, so the root still reads as v0.2 and nothing
-is marked as changed.
+reviewed, and released. The root is the work in progress towards v0.3,
+"Customers and business, in depth"
+([roadmap](../docs/roadmap.md)); that work has not started, so the root
+still reads as v0.2 and nothing is marked as changed. v0.2's working
+record is in [archive/v0.2/](archive/v0.2/README.md).
 
 | Frozen version | What |
 |---|---|
@@ -37,7 +39,7 @@ then the flow or screen you need.
 | [decisions.md](decisions.md) | Append-only log of design decisions |
 | [versions/](versions/v0.2/README.md) | Approved versions' designs, frozen, each with a README of its decisions worth keeping; v0.2's holds the specimens the owner reviewed |
 | [explorations/](explorations/README.md) | The three style directions mocked up before the choice; A is the one taken |
-| [archive/](archive/README.md) | Closed working records |
+| [archive/](archive/README.md) | Closed milestones' working records, kept verbatim |
 
 The flows and screens are listed, with links, in the strategy's
 [Flow Index](strategy.md#flow-index). Screens are specified once, in
