@@ -611,3 +611,25 @@ its CI run green). Chunks 6, 7, 8, 9, 10. κ = 2.
   test, web, generated and e2e all succeeded. This was the first run of
   the `e2e` job (Chromium, `--with-deps` on ubuntu-24.04) and of
   `generated` with Node (G9's wave-2 note).
+
+## Wave 3 (started 2026-12-09)
+
+Branch `v0.2-w3`, cut from `main` at f2f277a (wave 2 merged). Chunks 11,
+12, 13, 14; chain 11 → 12, 13, 14 (W3-a). κ = 2. This run is under the
+owner's delegation (owner away): the driver takes the recommended option
+at each decision point, records it in `specs/decisions.md` as a delegated
+call, and merges the wave itself once its gate passes. Wave 2's worktree
+and merged branches removed.
+
+- **Wave preflight (documentalist, c2e6d09):** PROCEED for 11, 12, 13,
+  14; no conflicts; the four STABLE atoms in reach are only read. W3-a
+  recorded as two DRAFT atoms: `ui_game_screen_regions` and
+  `specification_game_screen_modes` (four modes; waiting, game left,
+  unreachable and loading folded into watching or reconnecting, per the
+  design's "Controls by Mode"). Promotion past DRAFT waits for the wave
+  sync.
+- **Plan v12 (spec-writer, df612d2):** the preflight's Atoms-line
+  corrections on chunks 11–14; chunk 11 names its rail-tab stubs.
+- **Design pass (ux-writer):** wave 2's two open home points (a kept
+  deletion message with no games; with "Refresh failed") sent to
+  ux-writer on `v0.2-w3`.
