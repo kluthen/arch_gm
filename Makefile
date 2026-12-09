@@ -26,6 +26,7 @@ check-env:
 
 build: check-env
 	go build -o bin/archgm ./cmd/archgm
+	go build -o bin/playtest ./tools/playtest
 
 test: check-env
 	go test -race $(filter-out $(addprefix $(MODULE)/internal/,$(NO_RACE_PKGS)),$(shell go list ./...))
