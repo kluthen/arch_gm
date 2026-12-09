@@ -56,4 +56,5 @@ and after any dependency change.
   `schema/stream-v1.schema.json`, `schema/validation-report-v1.schema.json`,
   `.claude/skills/scenario-catalog/catalog.md` (the game master's
   catalogue), `.claude/skills/player-cli/reference.md` (the player
-  reference) and `web/src/api/types.gen.ts` (the UI's API types).
+  reference), `web/src/api/types.gen.ts` (the UI's API types) and
+  `web/tests/golden/` (the UI's golden streams).

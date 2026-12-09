@@ -302,6 +302,7 @@ export class StreamFollower {
     }
     this.failures = 0;
     this.live = true;
+    this.running = false; // until this connection's frames or a read say so
     const connection = ++this.connection;
     this.events.connected(connection);
     this.armStall();

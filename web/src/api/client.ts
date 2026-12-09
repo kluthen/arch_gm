@@ -64,6 +64,16 @@ const isErrorDocument = (body: unknown): body is ErrorDocument =>
   typeof (body as { code?: unknown }).code === "string" &&
   typeof (body as { message?: unknown }).message === "string";
 
+/**
+ * requestError is a failed request's error as a screen shows it: an
+ * ApiError or Unreachable as the request gave it, or an ApiError without
+ * a code for an answer that could not be read.
+ */
+export function requestError(err: unknown): ApiError | Unreachable {
+  if (err instanceof ApiError || err instanceof Unreachable) return err;
+  return new ApiError(0, undefined, err instanceof Error ? err.message : String(err));
+}
+
 /** apiError reads a response that is not a success into an ApiError. */
 export async function apiError(response: Response): Promise<ApiError> {
   let body: unknown;
