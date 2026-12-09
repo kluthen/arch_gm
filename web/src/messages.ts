@@ -40,6 +40,21 @@ export const messages = {
     gameWord: "(this game's word)",
   },
 
+  // The data components (ui_common.css 4.6, 4.7, 4.10): a figure the
+  // server has no data for is never written as a zero (screens/game, Gauge
+  // Values; Box accessible name; Rail: Summary; Reconnecting).
+  data: {
+    noData: "⊘ no data",
+    lastKnown: " · last known",
+    alertFiring: "▲",
+    alertAcknowledged: "△",
+    gaugeValue: "{label} {value}",
+    gaugeRange: ", range {range}",
+    gaugeGap: ", with minutes of no data",
+    gaugeNoData: "{label} no data",
+    gaugeLastKnown: "Last known {sentence}",
+  },
+
   // Every refusal in words, by code (flows/connection, Refusals in Words).
   refusals: {
     actionUnavailable: "This action is not available now.",
