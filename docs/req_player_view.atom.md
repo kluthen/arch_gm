@@ -28,24 +28,27 @@ The player runs the service on what its owner could really know: business figure
 ## THE RULE / LOGIC
 Visible:
 - the calendar time and tick, the game status, the speed (target and achieved), the run-until bound in force, and what holds the speed at x1 (the ids of the alert rules holding it);
-- the scenario's title, start, end, currency and briefing (which names the company), its objectives (kind and parameters, and each one's instant on or period during) and their status;
-- the architecture: boxes (id, kind, label, size and its specs), lines, segments (id, kind, label, price, UTC offset); a segment declared inactive is absent until an offer activates it;
-- per contract segment, its accounts: label, users, contract value, term, renewal date, invoicing, payment terms and outlook (from the account's latest renewal_upcoming notice of the current term; absent before one);
+- the scenario's title, start, end, currency and briefing (which names the company), its objectives (kind and parameters, and each one's mode stated explicitly, defaults filled in) and their status;
+- the architecture: boxes (id, kind, label, size and its specs), lines, segments; a segment declared inactive is absent until an offer activates it;
+- per segment: id, label, kind, UTC offset, whether it is active, customers, MRR, price per month, and for an anniversary-billed segment its billing period (month or year) with the annual price for a yearly one; since the start, customers won (the total, and those won by acquisition, from marketing pushes and through offers), customers lost by cause (unhappy with the service, other reasons) and customers not won (one decimal);
+- per contract segment, its accounts: id, label, users, contract value, term, term start, renewal date, invoicing, payment terms and outlook (from the account's latest renewal_upcoming notice of the current term; absent before one);
 - the catalogue entries the scenario makes available, with prices;
 - each box's sensor metrics: cpu and mem per minute, or no data, with 14 days of history;
 - what the player started: an action in progress on a box, with its kind, the instant the box is due up, the ticks it started and completes, and the new size for a resize ("app restarting, up at 10:42:30"), and the action log;
-- customers (per segment and in total; a contract segment's customers are its accounts), monthly recurring revenue (count × price for a self-serve segment; a contract segment's accounts' yearly values over 12), cash balance, the ledger, the unbilled hosting of the current month;
+- customers (per segment and in total; a contract segment's customers are its accounts), monthly recurring revenue (in total and per segment, with history; count × price for a self-serve segment; a contract segment's accounts' yearly values over 12), cash balance, the ledger, the unbilled hosting of the current month;
 - the signals, as business observables with history: each segment's tickets and the company's social mentions;
-- the open offers (id, category, title, offer and requirements text, deadline, each effect described in words), and the answered ones in the log;
+- every offer that has opened, open or answered, with its status and each effect described in words by the server; the answers also in the action log;
 - the receivables and the cash movements upcoming in the next 30 days;
-- what the scenario fixes of the company's economy: the recurring expense lines (id, label, monthly amount) and the overdraft. They are scenario constants, not observables: no alert rule watches them;
+- what the scenario fixes of the company's economy: the recurring expense lines (id, label, monthly amount, due schedule) and the overdraft. They are scenario constants, not observables: no alert rule watches them;
 - notices; the player's alert rules, their alerts' states and the alert log;
 - the available actions; at the end, the player result.
 
-Hidden: whether a box is up or down unless the player's own action is in progress on it; request rates, latency, errors, Apdex, backlogs, memory beyond the sensor's percentage; satisfaction, its worst episode and grievances, the remembered satisfaction, the reputation and the customer accumulators; the renewal probabilities (only an account's outlook hints at them); the signals' delay lines; prospects not yet converted; the activity tables and journey parameters (the briefing may describe them in words); the events, their timing (background schedules and conditional triggers included), the game master's notes and the seed. Customers not won are told only at the end, in the result.
+
+Hidden: whether a box is up or down unless the player's own action is in progress on it; request rates, latency, errors, Apdex, backlogs, memory beyond the sensor's percentage; satisfaction, its worst episode and grievances, the remembered satisfaction, the reputation and the customer accumulators; the renewal probabilities (only an account's outlook hints at them); the signals' delay lines; prospects not yet converted; the activity tables and journey parameters (the briefing may describe them in words); the events, their timing (background schedules and conditional triggers included), the game master's notes and the seed.
 
 ## TECHNICAL INTERFACE
-The state, history, notices, ledger, alerts and result operations in the player view; the player stream.
+The state, history, notices, ledger, alerts and result operations in the player view; the player stream. State segments[] {id, label, kind, utc_offset, active, customers, mrr, price_per_month, billing_period (month | year; absent for calendar and contract billing), annual_price (with year), won, won_acquisition, won_push, won_offer, lost_unhappy, lost_other, not_won, accounts[] (contract) {id, label, users, contract_value, term_months, term_start, renewal, invoicing, payment_terms_days, outlook (on_track | at_risk | absent)}}; the observable <segment>.mrr.
 
 ## EXPECTATION
-The player view shows exactly the observables listed as visible; no hidden quantity appears in any player document.
+- The player view shows exactly the observables listed as visible; no hidden quantity appears in any player document.
+- A segment's counts since the start use the same names as the result's per-segment figures.

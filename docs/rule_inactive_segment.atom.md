@@ -21,7 +21,7 @@ A game master can prepare a segment that joins only when the player wins it, for
 A segment may be declared active: false. Until it is activated it generates no traffic, pays nothing, counts no customers, and is absent from the player view; its calls are not among any box's call classes. It becomes active only through an offer's activate_segment effect. At least one segment is active at the scenario's start.
 
 ## TECHNICAL INTERFACE
-Segment field active (true by default); the offer effect activate_segment; notice segment_activated.
+Segment field active (true by default); the offer effect activate_segment; notice segment_activated {segment}.
 
 ## EXPECTATION
 - An inactive segment generates no request, books no revenue and does not appear in the player view until activated.

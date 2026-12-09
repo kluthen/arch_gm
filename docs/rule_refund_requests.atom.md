@@ -22,7 +22,7 @@ Unhappy customers who leave ask for their money back days later, so an outage ke
 Of the self-serve customers lost unhappy with the service in a minute, refund_share of them (through an accumulator) ask for a refund refund_delay later. Each refund is one month's price (with an annual plan, annual_price / 12 rounded down to the micro-unit), granted automatically and booked as a refund ledger entry at its tick, with the notice refund_requested (warning); the cash checks run at once. Self-serve only: a contract segment with refund_share above 0 is refused. Refunds are not a recovery action the player takes.
 
 ## TECHNICAL INTERFACE
-Parameters refund_share, refund_delay; ledger kind refund; notice refund_requested.
+Parameters refund_share, refund_delay; ledger kind refund; notice refund_requested {segment, count, amount}.
 
 ## EXPECTATION
 - Customers lost to an outage bring refund entries refund_delay later, one month's price each.

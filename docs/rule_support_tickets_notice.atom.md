@@ -21,7 +21,7 @@ The player is told when customers start writing in, without being flooded.
 The notice support_tickets (warning) is given at the first minute tickets arrive in a segment after an hour without any, then at most once an hour while they keep arriving, with the count of tickets since the previous such notice.
 
 ## TECHNICAL INTERFACE
-Notice support_tickets {segment, count}.
+Notice support_tickets {segment, count, since}.
 
 ## EXPECTATION
 Tickets arriving every minute for three hours give three support_tickets notices whose counts add up to the tickets that arrived.

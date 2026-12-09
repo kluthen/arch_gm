@@ -21,7 +21,7 @@ The game master chooses whether the player hears of a push ahead, at its start, 
 With announce ahead, the notice marketing_push_announced (info) is given ahead before the start; with at_start, the notice marketing_push_started (info) at the start; with none, no notice: the push still comes, and the player meets it through load and sign-ups. A push started by an offer is announced at its start.
 
 ## TECHNICAL INTERFACE
-Notices marketing_push_announced and marketing_push_started.
+Notices marketing_push_announced {segment, starts} and marketing_push_started {segment, ends}.
 
 ## EXPECTATION
 A push with announce none gives no notice but still loads the boxes and brings sign-ups.

@@ -21,7 +21,7 @@ A renewal the game does not reach is not decided by it.
 A renewal at or after the scenario's end is not decided: the result lists the account as pending.
 
 ## TECHNICAL INTERFACE
-The result's accounts pending, per contract segment.
+The result's account outcome pending and count pending, per contract segment.
 
 ## EXPECTATION
 An account whose renewal falls after the end appears as pending in the result, neither renewed nor lost.

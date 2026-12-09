@@ -20,7 +20,7 @@ human_name: The UI holds no game rule
 The UI can never drift from the engine, because it decides nothing the engine decides.
 
 ## THE RULE / LOGIC
-Every figure, availability and condition the UI shows comes from the server. The UI computes no game figure (it adds no prices up), evaluates no alert condition, and never decides on its own that an action, a speed or an operation is available. A proportion drawn from two server amounts for display (a bar's length, a percentage rounded for display) is presentation, not a game figure. What it needs and the player view lacks is added to the server's view, not computed in the UI.
+Every figure, label, default, status, availability and condition the UI shows comes from the server; the UI computes nothing but layout and the wording of fields. It computes no game figure (it adds no prices up), evaluates no alert condition, words no offer effect, and never decides on its own that an action, a speed or an operation is available. A proportion drawn from two server amounts for display (a bar's length, a percentage rounded for display) is presentation, not a game figure. What it needs and the player view lacks is added to the server's view, not computed in the UI.
 
 ## TECHNICAL INTERFACE
 The player view, the actions listing, the alerts and the stream, read as the server sends them.

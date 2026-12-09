@@ -21,7 +21,7 @@ A renewal's outcome is told as a business learns it: the account signs again, or
 An account that renews starts a new term at the renewal instant, whose first invoice is issued then; notice account_renewed (info). An account that does not renew leaves: the segment's customers drop by one and its users stop making traffic; notice account_lost (critical); the invoices already issued are still paid. Its cause is unhappy with the service when R_bar was below the renewal threshold, and other reasons otherwise (a draw that went against good odds: budgets, a merger); that cause counts in the result's customers lost by cause and in the objective customers_lost_at_most.
 
 ## TECHNICAL INTERFACE
-Notices account_renewed and account_lost; the result's accounts renewed and lost and customers lost by cause.
+Notices account_renewed {segment, account, next_renewal} and account_lost {segment, account, cause: unhappy | other}; the result's account outcomes renewed and lost, its counts renewed and lost_accounts, and customers lost by cause.
 
 ## EXPECTATION
 - A lost account's issued invoices are still paid on their due dates.
