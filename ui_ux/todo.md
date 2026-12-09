@@ -20,8 +20,9 @@ Read this first. Then [open-questions.md](open-questions.md).
 - **v0.3's design: in progress, under the owner's delegation**
   (2026-12-09, branch `v0.3-prep`). Strategy, tokens and motion done;
   the delegated calls are D110 to D124 (questions Q26 to Q40, closed by
-  delegation); the Tier 3 write-up and the specimens follow; then
-  ux-critic's validation.
+  delegation, and D125); Tier 3 written and the specimens drawn;
+  ux-critic ALIGNED in round 3 save two spec-side dependencies, open
+  as Q41 and Q42 (spec-writer).
 
 ## Complete
 
@@ -49,8 +50,8 @@ v0.2's units are as frozen; v0.3's rows say where each unit stands.
 | screens/box-details, screens/costs, screens/customers-and-cash, flows/act-on-a-box | written, validated |
 | screens/alert-rules, screens/glossary, flows/alerts | written, validated |
 | screens/home, screens/briefing, screens/result, flows/home-to-game, flows/game-end | written, validated |
-| **v0.3:** flows/offers, screens/offers, flows/control-speed (offer reason) | written, in validation |
-| **v0.3:** screens/customers-and-cash, screens/costs, screens/alert-rules | written, in validation |
-| **v0.3:** screens/game, screens/box-details | written, in validation |
-| **v0.3:** screens/briefing, screens/result, screens/glossary | written, in validation |
-| **v0.3:** specimens/ | to do |
+| **v0.3:** flows/offers, screens/offers, flows/control-speed (offer reason) | written, validated (ALIGNED) |
+| **v0.3:** screens/customers-and-cash, screens/costs, screens/alert-rules | written, validated (ALIGNED) |
+| **v0.3:** screens/game, screens/box-details | written, validated (ALIGNED) |
+| **v0.3:** screens/briefing, screens/result, screens/glossary | written, validated (ALIGNED) |
+| **v0.3:** specimens/ | drawn, for the owner's review (predate a few corrections, listed in their index) |
