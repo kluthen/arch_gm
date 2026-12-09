@@ -92,3 +92,15 @@ freeze; v0.2's release tag holds the state that shipped.
   [motion.md](motion.md#decorative-dots), [motion.md](motion.md#never-animated).
 - **Named breakpoints.** compact (1280 to 1439 wide), standard, wide
   (1920 and up), short (under 860 high). [ui_common.css](ui_common.css).
+
+## Corrections Since the Freeze
+
+Each makes the design match what v0.2 ships, at the root and here alike.
+
+- **A journal's `since` is inclusive** (2026-12-09), as the server reads
+  it. [flows/connection](flows/connection/handoff.md#connecting).
+- **Every refusal code accounted for** (2026-12-09): `shutting_down`
+  has its words; the three codes the UI never meets take the unknown
+  code's. [flows/connection](flows/connection/handoff.md#refusals-in-words).
+- **Page not found** (2026-12-09) for a path no route matches.
+  [flows/home-to-game](flows/home-to-game/handoff.md#opening-the-ui).

@@ -48,14 +48,14 @@ is missed whatever the stream itself resumes.
   tick the screen received a message for on the last connection where
   that journal's read (first or Try again) succeeded, since that last
   tick may have been only partly received. A journal is read with
-  `since` that tick, `since` being exclusive (the entries after it);
-  without `since` on the first connection, while its read has never
+  `since` that tick, `since` being inclusive (the entries at or after
+  it); without `since` on the first connection, while its read has never
   succeeded, or when that tick is 0 or less. A failed read leaves the
   tick where it was, so the next connection reads the journal from
   before its failure.
 - **Apply.** The reads replace the screen's state, rules and listing.
   Each journal's read is the truth from the first tick it covers (the
-  tick after `since`; every tick when it is read without `since`): the rows
+  tick `since` itself; every tick when it is read without `since`): the rows
   held for those ticks are replaced by the read's entries, in the
   read's order (`n`), so a partly received tick is neither repeated nor
   missed, whether the rows held came from a read or from the stream
@@ -125,8 +125,8 @@ is missed whatever the stream itself resumes.
   a playing tab has 30 seconds to reopen its stream before the server
   leaves the game.
 - **Other error answers.** An attempt answered with an error that is
-  not listed under [Routing Rules](#routing-rules) (a server error)
-  counts as failed; the banner stays Reconnecting and the schedule goes
+  not listed under [Routing Rules](#routing-rules) (a server error), or
+  refused `shutting_down`, counts as failed; the banner stays Reconnecting and the schedule goes
   on.
 - **Back.** When an attempt's stream is accepted and its reads applied,
   the banners region announces "Connected again." When alerts fired
@@ -165,7 +165,9 @@ The game was left without this tab's player asking.
   dots still. The state is read once more so the screen shows where the
   game stopped. That read comes first: if it finds the game ended (it
   ended during the outage), the result opens (`flows/game-end`) and the
-  Game left banner never shows.
+  Game left banner never shows. If that read fails (refused
+  `shutting_down`, or no answer), Game left shows as it is, over the
+  last state held.
 - **Join again.** `flows/leave-and-watch`, Joining With a Lease.
 - **A watching tab.** It holds no lease, so it never shows Game left: a
   stopped status turns it to Waiting for its player
@@ -269,6 +271,19 @@ as markup.
   is on the server's console." In the briefing's start error
   (`screens/briefing`, Starting a Game: Create refused). Elsewhere, as
   an unknown code.
+- **shutting_down:** the server has begun to shut down and refuses
+  every request that reaches a game: "The server is shutting down. Start
+  it again, then reload this page." Next to the control that caused it,
+  on any screen. A connection attempt refused `shutting_down` is not
+  shown as a refusal: it counts as failed, as a server error does
+  ([Reconnecting](#reconnecting): Other error answers), since the next
+  attempt finds the server gone (Server unreachable) or back.
+- **Codes the UI never meets:** `view_forbidden` (the omniscient view,
+  which the UI never asks for), `author_only` (saves and games from a
+  document, which the UI never sends) and `playtest_limit` (a playtest
+  server, which does not serve the UI) answer requests the UI does not
+  make or a server it is not served by. Should one reach it, it shows
+  as an unknown code.
 - **Unknown code:** any other code, or an error with no code: "The
   server refused this: {message}" followed by the code in `.data`
   ("(code: {code})"), next to the control that caused it.
@@ -279,8 +294,8 @@ as markup.
   give (`flows/leave-and-watch`, Opening a Game).
 - **Stream drop.** Reconnecting, at once.
 - **Attempt with no answer.** Server unreachable.
-- **Attempt answered with a server error.** Stays Reconnecting; the
-  schedule goes on.
+- **Attempt answered with a server error, or refused shutting_down.**
+  Stays Reconnecting; the schedule goes on.
 - **Attempt refused no_such_lease.** Game left, unless the state read
   that follows finds the game ended: then `flows/game-end`.
 - **Attempt finds the game gone.** Game not found; attempts stop.

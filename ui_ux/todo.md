@@ -65,6 +65,9 @@ review).
   README of the decisions worth keeping, and the specimens, their
   notices redrawn with the Notice Wording. The root is identical to the
   frozen copy and stays so while v0.2 is built.
+- **Wave 2 preflight corrections** (D83 to D85, 2026-12-09), at the
+  root and in `versions/v0.2/`: `since` inclusive, `shutting_down`'s
+  words and the codes the UI never meets, Page not found.
 
 ## Next Unit of Work
 

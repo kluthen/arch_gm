@@ -657,3 +657,29 @@ is listed for the owner's end review in
   their notices redrawn with the Notice Wording. The root stays as v0.2
   until the next version's design starts. Now in:
   [versions/v0.2/README.md](versions/v0.2/README.md).
+
+- **D83 (2026-12-09): a journal's `since` is inclusive** (wave 2
+  preflight; spec D177, master spec §8). The server reads the entries at
+  or after `since`; the design said exclusive (D51), so Apply would have
+  held tick `since` twice. Each read now covers from tick `since` itself;
+  the cut-offs were already right for an inclusive read. A correction to
+  match v0.2, made at the root and in `versions/v0.2/`. Now in:
+  [flows/connection/handoff.md](flows/connection/handoff.md#connecting).
+
+- **D84 (2026-12-09): `shutting_down` gets words; three codes never
+  reach the UI** (wave 2 preflight). A request during the server's
+  shutdown is refused `shutting_down`: its own sentence next to the
+  control, and on a connection attempt it counts as failed, like a
+  server error; a failed state read under Game left shows Game left
+  over the last state held. `view_forbidden`, `author_only` and `playtest_limit`
+  answer requests the UI never sends or a playtest server, which does
+  not serve the UI: the unknown-code words. A correction to match v0.2,
+  root and `versions/v0.2/`. Now in:
+  [flows/connection/handoff.md](flows/connection/handoff.md#refusals-in-words).
+
+- **D85 (2026-12-09): Page not found for a path no route matches**
+  (wave 2 preflight). The server answers any non-asset path with the
+  UI's page, so `/foo` needs a state: a page built as Wrong address is,
+  with "Back to games", reading nothing. A correction to match v0.2,
+  root and `versions/v0.2/`. Now in:
+  [flows/home-to-game/handoff.md](flows/home-to-game/handoff.md#opening-the-ui).
