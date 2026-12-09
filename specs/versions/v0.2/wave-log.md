@@ -604,3 +604,10 @@ its CI run green). Chunks 6, 7, 8, 9, 10. κ = 2.
 | coding-leader | v0.2 w2 chunk 9 | 78 | 188k | $4.30 |
 | driver (top level) | driver session ab84ffce | 49 | 179k | $2.99 |
 | coding-leader | v0.2 w2 chunk 7 | 67 | 167k | $3.57 |
+
+- **Merged into `main`** at the owner's word (dadc592) and pushed. The
+  owner removes the wave's worktrees and branches.
+- **CI on the merge** (run 48284891302, dadc592): devcontainer, lint,
+  test, web, generated and e2e all succeeded. This was the first run of
+  the `e2e` job (Chromium, `--with-deps` on ubuntu-24.04) and of
+  `generated` with Node (G9's wave-2 note).
