@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# @spec-link [[rule_whole_game_checks_by_hand]]
+# @spec-link [[specification_whole_game_ui_step]]
 # make whole-game: the whole-game checks (MS §17.1, §17.2; v0.2 MS §12),
 # run by hand.
 # Every step runs, even after one has failed; each says what it checked

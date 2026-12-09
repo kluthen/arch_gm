@@ -34,8 +34,7 @@ Every part of the game screen shows or removes its controls from one shared answ
 - The opening read of the game's state, made before any stream opens, has no connection on its way: when it fails, its Try again is enabled with no hint and reads the state again as the opening read.
 
 ## TECHNICAL INTERFACE
-One derived mode (playing | watching | ended | reconnecting) and the connection's status, computed from web/src/stores/game.ts (game status, connection status, this tab's lease) and provided by web/src/views/GameView.vue to every component of the game screen.
-The code does not follow the Try again rule yet: it still disables a failed part's Try again whenever the connection is not live, except a history chart's in an ended game, and has no hint naming the reason.
+One derived mode (playing | watching | ended | reconnecting) and the connection's status, computed from web/src/stores/game.ts (game status, connection status, this tab's lease) and provided by web/src/views/GameView.vue to every component of the game screen. What a failed part's Try again waits with is derived once, beside the mode (tryAgainWait in web/src/gameScreen.ts); the store's reread reads a part on the current connection, once with no stream when no connection comes, and nothing while one is on its way; readOpening reads the opening state again.
 
 ## EXPECTATION
 - A game joined from the command line opens watching: no control that changes the game is in the DOM.
