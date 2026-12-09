@@ -1,6 +1,10 @@
 # v0.2 — Build plan
 
-Status: v6 (2026-12-09): wave 1's preflight written in: G5's read of
+Status: v7 (2026-12-09): the documentalist's chunk 18 captures (98e20d6):
+`specification_playtest_launch` and `rule_playtest_records_its_cost`
+in its atoms and revisions, and `rule_playtest_summary_from_saves`'s
+rewording pending the owner's sign-off (review §4); MS §8's run-until
+instant takes any UTC offset, as v0.1 does (spec D177). v6 (2026-12-09): wave 1's preflight written in: G5's read of
 v0.1's code (spec D180, O11 closed) trims chunks 3 and 4 and corrects
 every **Files** line; v0.2's additions keep v0.1's names (spec D177,
 O19), no `company` (spec D178), design alignment gate G12; the
@@ -1132,9 +1136,18 @@ field is `entity_playtest_summary`'s revision).
   where the session's output is collected), `tools/playtest/summary.go`,
   `tools/playtest/launch_test.go`, `tools/playtest/summary_test.go`.
 - Spec sections: [11.5](master-spec.md#115-the-playtests-cost); item 12.
-- Atoms: `req_playtest_launcher`, `entity_playtest_summary`.
+- Atoms: `req_playtest_launcher`, `entity_playtest_summary`,
+  `specification_playtest_launch` (STABLE), `rule_playtest_records_its_cost`
+  (new, DRAFT, spec D179), `rule_playtest_summary_from_saves` (STABLE,
+  business).
 - Revisions: `entity_playtest_summary` gains `cost_usd`. Applied at the
-  wave sync.
+  wave sync. `specification_playtest_launch`, additive: the session's
+  command line gains `--output-format json`, which also changes what
+  `session/output.log` holds. Applied at the wave sync.
+  `rule_playtest_summary_from_saves`: "summary.json's outcome is
+  computed from the saves and live logs; beside it, the summary records
+  the session's cost as reported (`rule_playtest_records_its_cost`)",
+  pending the owner's sign-off (review §4), at the wave sync.
 - Done when:
   - with the stub session, `summary.json` carries the stub's
     `total_cost_usd` exactly; without a record, or a record without the

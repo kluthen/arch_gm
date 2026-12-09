@@ -187,6 +187,7 @@ with the game.
 
 | Question | For | Ref |
 |---|---|---|
+| **The playtest summary's cost line (chunk 18).** STABLE `rule_playtest_summary_from_saves` says `summary.json` is computed from the saves and live logs; `cost_usd` (spec D179) comes from Claude Code's report instead. The documentalist proposes: "summary.json's outcome is computed from the saves and live logs; beside it, the summary records the session's cost as reported (`rule_playtest_records_its_cost`)". Sign off, or change it. | you, at wave 1's sync | plan chunk 18, spec D179 |
 | The omniscient view in the UI, for authors | you, by v1.0 | spec O12 |
 | Watching a playtest live | you, any later version | spec O13 |
 | ~~Points of v0.1 the UI relies on~~ *Answered from v0.1's code at G5 (spec D180, §5 below)* | — | spec O11 (closed) |

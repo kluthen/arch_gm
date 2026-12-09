@@ -552,7 +552,8 @@ not change it): its briefing names the company.
      index in its journal (`n`, from 1); `since` stays v0.1's, the
      entries at or after that tick. The UI re-reads from the tick before
      the last one it holds and drops entries by `n` (section 7.8).
-   - **Run until:** the instant is RFC 3339 in UTC; one at or before the
+   - **Run until:** the instant is RFC 3339, with any UTC offset, as
+     v0.1 accepts it (the UI sends it in UTC); one at or before the
      current game time is refused as v0.1 does, `invalid_params` with
      `path: "until"`. One at or after the game's end is accepted, as in
      v0.1: the run stops at the end (reason `ended`).
