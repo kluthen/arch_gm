@@ -6,6 +6,7 @@ parents:
 dependents:
   - [[entity_state_document]]
   - [[module_view]]
+  - [[rule_omniscient_customer_observables]]
   - [[specification_observable_names]]
 layer: BUSINESS
 priority: 2

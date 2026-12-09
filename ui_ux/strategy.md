@@ -1,4 +1,15 @@
-# Strategy: arch_gm's interface, v0.2
+# Strategy: arch_gm's interface
+
+> **Changes since v0.2**
+> - *New:* what v0.3 must make visible ([Problem Alignment](#problem-alignment): v0.3, customers and business)
+> - *New:* deadlines in game time ([Context of Use](#context-of-use): Offers at speed)
+> - *New:* offers are the game's and wait for an answer ([Mental Models](#mental-models): An offer asks)
+> - *New:* the v0.3 trade-offs ([Trade-off Analysis](#trade-off-analysis): Offers in a tab; Cash timing beside cash; Several segments fan in)
+> - *New:* the Estimate and Open offer states ([Edge-case Mapping](#edge-case-mapping): Estimate; Open offer)
+> - *New:* the Offers flow and screen ([Flow Index](#flow-index))
+> - *Changed:* the interface serves the v0.3 master spec too (the introduction); the Customers tab's scope ([Flow Index](#flow-index))
+> - *Changed:* five tabs ([Trade-off Analysis](#trade-off-analysis): A side rail with tabs, against panels all visible at once)
+> - *Removed:* nothing
 
 The reasoning behind the browser UI that v0.2 adds to the game. The
 design system is in [ui_common.css](ui_common.css) and
@@ -8,6 +19,12 @@ this design serves is the v0.2 master spec
 ([specs/versions/v0.2/master-spec.md](../specs/versions/v0.2/master-spec.md)),
 section 7 above all; the words are the
 [lexicon](../docs/lexicon.md)'s.
+
+**[v0.3 changed]** v0.3 adds the customers and business in depth
+([specs/versions/v0.3/master-spec.md](../specs/versions/v0.3/master-spec.md),
+section 14 for the UI): several segments, contract accounts, signals,
+offers, marketing pushes, cash at realistic times. The UI still holds
+no rule: every figure, estimate and outlook is the server's.
 
 ## Problem Alignment
 
@@ -48,6 +65,24 @@ What the interface must make visible, because it is the lesson:
   number into a warning.
 - **Speed is a decision with a safety net.** The speed control says what
   the player asked for, what the machine delivered, and what holds it.
+- **[v0.3 new]** **v0.3, customers and business.** For U1.G1, U1.G2
+  and U1.G3 more fully, and U3.G1 (master spec v0.3 §3):
+  - **Segments differ.** Each segment's kind, local time, customers or
+    accounts, MRR and signals are a click from the map, so an outage at
+    03:00 UTC reads as night for one segment and a working day for
+    another.
+  - **Contracts decide late.** An account's renewal date and the
+    account manager's outlook sit with the account, so the player sees
+    the bill coming months after the outage that earned it.
+  - **Signals arrive late.** Tickets and social mentions are business
+    figures with history and alert rules, never monitoring: the player
+    hears of trouble the way a business does.
+  - **Cash moves at its own times.** Receivables and the next 30 days
+    sit beside cash and the overdraft, so a profitable company short of
+    cash is visible before it is bankrupt.
+  - **An offer is a trade-off under a deadline.** Its terms, effects in
+    words and game-time deadline are on one card with Accept and
+    Decline.
 
 ## Context of Use
 
@@ -84,6 +119,12 @@ Each persona's context of use, and what it forces on the design:
 - **The teacher talks over the game, sometimes away from the keyboard
   (U2).** Consequence: nothing important animates for attention beyond a
   few seconds, and the screen stays readable when nobody touches it.
+- **[v0.3 new]** **Offers at speed.** For U1, an offer's deadline is
+  game time: three days pass in 26 seconds at x10,000. Consequence: the
+  offer's arrival drops the speed to x1 once (the server's rule) and
+  the Offers tab keeps a badge while an offer is open; the deadline is
+  shown as an instant and as the time left, both following the clock.
+  A student returning to a game with an offer open lands on it.
 - **Alone, no teacher, leaves when lost (U3).** Consequence: every game
   term the UI shows is a term the player can open for its definition, in
   one hover, focus or tap, and a glossary lists them all.
@@ -118,6 +159,13 @@ Each persona's context of use, and what it forces on the design:
   owner's rule. The interface never pretends otherwise: there is no
   pause button and no speed below x1, and "Leave game" says that it
   stops the clock and that the game resumes from the games list.
+- **[v0.3 new]** **An offer asks.** An offer is the game's, like a
+  notice, so it never looks like a firing alert (no amber fill, no
+  pulse); but unlike a notice it waits for an answer, so it lives on a
+  card with its own place, the Offers tab, until answered or lapsed,
+  and then stays there as a record. Both answers are final and
+  accepting has consequences (money, accounts, objectives), so either
+  answer asks once more, inline, as deleting a rule does.
 - **A number, its range, and nothing more.** A gauge shows the last value
   and, under it, the lowest-to-highest range since the last update, so a
   spike between two updates at x10,000 is still seen. It does not judge
@@ -142,9 +190,12 @@ Each persona's context of use, and what it forces on the design:
   panel, the alert rules and the objectives do not fit side by side.
   The figures that must be always visible (customers, MRR, cash, the
   monthly cost, the objectives) sit in a fixed block above the tabs; the
-  detail panels share the tabbed area (Box, Costs, Customers, Alerts).
+  detail panels share the tabbed area.
   Favours U1 on a laptop; U2 projecting loses nothing, since a teacher
   shows one panel at a time anyway.
+  - **[v0.3 changed]** **The tabs.** Box, Costs, Customers, Offers,
+    Alerts: v0.3 adds Offers, and the tabs take their words' width so
+    five fit the rail at compact.
 - **Notices in a fixed strip under the map, against a tab.** A notice of
   customers lost is the clearest "what customers felt" on screen
   (U1.G1); in a tab it would arrive unseen. The strip costs about a
@@ -183,6 +234,22 @@ Each persona's context of use, and what it forces on the design:
 - **No single-key shortcuts in v0.2.** They would help a teacher, but
   WCAG 2.1.4 requires a way to turn them off, and the class laptop's
   student types into the alert rule form. Deferred.
+- **[v0.3 new]** **Offers in a tab.** The Offers tab joins the rail,
+  with a badge while an offer is open. Rejected: an offer strip under
+  the alert strip, which would compete with the alert's one loud
+  treatment and cost map height at 1280×720; a modal on arrival, which
+  would block a game that keeps running. The tab never switches by
+  itself, as for alerts: the player's choice of tab stays.
+- **[v0.3 new]** **Cash timing beside cash.** Receivables and the next
+  30 days follow the Cash panel in the Customers tab, where the
+  overdraft and the bankruptcy sentence are. Rejected: a sixth tab,
+  which the rail cannot hold at compact width, and the Costs tab,
+  which says what the service costs rather than when cash moves.
+- **[v0.3 new]** **Several segments fan in.** Up to eight segments
+  stack in the map's first column and their lines join one trunk into
+  the server, with one "not monitored" tag. Straight lines from eight
+  nodes into one point would be steep and their tags would collide.
+  Tickets and MRR stay off the map: the map is the architecture.
 - **No bundled web font.** The system sans and monospace stacks keep the
   UI inside its size budget, need no font loading under the strict
   content security policy, and give tabular numbers on every desktop
@@ -233,6 +300,14 @@ states below that it can be in, with the same names.
   seconds), the screen says so and offers to join again.
 - **Limit reached.** When the server's limit is reached (32 alert
   rules), the control that would exceed it says why it is unavailable.
+- **[v0.3 new]** **Estimate.** A figure the server marks as an
+  estimate (in the next 30 days: subscription revenue and the next
+  hosting charge) carries "≈ estimate"; it is never
+  shown as a fact.
+- **[v0.3 new]** **Open offer.** While an offer is open its card shows
+  the deadline and the answer buttons; in Watching and Ended the card
+  shows without them. An answer refused (the offer closed meanwhile)
+  is worded under the buttons, and the card follows the server's state.
 
 ## Flow Index
 
@@ -245,6 +320,7 @@ states below that it can be in, with the same names.
 | Leave and watch | Leave a game; what closing the browser does; watch a game played elsewhere, then join it | [flows/leave-and-watch/](flows/leave-and-watch/intent.md) |
 | Game end | See the result, then the final screen | [flows/game-end/](flows/game-end/intent.md) |
 | Connection | Lose the connection, reconnect, find the server unreachable or the game left; refusals in words | [flows/connection/](flows/connection/intent.md) |
+| **[v0.3 new]** Offers | An offer arrives, is read, accepted or declined, or lapses; an offer still open on return | [flows/offers/](flows/offers/intent.md) |
 
 | Screen | What | Documents |
 |---|---|---|
@@ -253,8 +329,9 @@ states below that it can be in, with the same names.
 | Game | The game screen: top bar, clock, speed control, alert strip, banners, map, notices, the rail | [screens/game/](screens/game/intent.md) |
 | Box details | The rail's Box tab: specs, price, gauges, history, actions, the resize confirmation | [screens/box-details/](screens/box-details/intent.md) |
 | Costs | The rail's Costs tab: monthly cost, hosting, expenses, unbilled hosting, ledger | [screens/costs/](screens/costs/intent.md) |
-| Customers and cash | The rail's Customers tab: customers, MRR, cash, overdraft, their history | [screens/customers-and-cash/](screens/customers-and-cash/intent.md) |
+| **[v0.3 changed]** Customers and cash | The rail's Customers tab: customers, segments and accounts, signals, MRR, cash, overdraft, the next 30 days, receivables, their history | [screens/customers-and-cash/](screens/customers-and-cash/intent.md) |
 | Alert rules | The rail's Alerts tab: the rules, the new-rule form, the alert log | [screens/alert-rules/](screens/alert-rules/intent.md) |
+| **[v0.3 new]** Offers | The rail's Offers tab: open offers with their terms, effects, deadline and answer; the answered and lapsed ones | [screens/offers/](screens/offers/intent.md) |
 | Result | The end-of-game result | [screens/result/](screens/result/intent.md) |
 | Glossary | The term tip on every game term, and the glossary drawer | [screens/glossary/](screens/glossary/intent.md) |
 

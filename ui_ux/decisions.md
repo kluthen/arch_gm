@@ -260,3 +260,172 @@ archive them once that review closes.
   [screens/box-details/intent.md](screens/box-details/intent.md),
   [screens/glossary/handoff.md](screens/glossary/handoff.md#where-terms-are-marked),
   [screens/alert-rules/handoff.md](screens/alert-rules/handoff.md#rule-list).
+
+## v0.3's design (2026-12-09, under the owner's delegation)
+
+Every entry below is a **delegated call (owner unavailable), for the
+owner's end review**: the recommended option taken in the owner's stead,
+its question closed by delegation in
+[open-questions.md](open-questions.md). Sources: master spec v0.3 §14
+([specs/versions/v0.3/master-spec.md](../specs/versions/v0.3/master-spec.md)),
+and the wave driver's relay of spec-writer's amendment (an account's
+outlook is a player-view field; a lost renewal counts as `unhappy`;
+refunds are self-serve only).
+
+- **D110 (2026-12-09): offers live in a fifth rail tab, "Offers"**
+  (closes ux Q26). Box · Costs · Customers · Offers · Alerts; an open
+  offer puts "◇ n" on the tab. Rejected: an offer strip under the alert
+  strip (competes with the alert's one loud treatment, costs map height
+  at 720p); a modal on arrival (the game keeps running; one modal only);
+  offers inside Customers (buried). Now in:
+  [screens/offers/handoff.md](screens/offers/handoff.md),
+  [screens/game/handoff.md](screens/game/handoff.md#rail).
+
+- **D111 (2026-12-09): an offer's arrival claims no more than the drop**
+  (closes ux Q27). Reason line "Dropped to x1: an offer arrived.", the
+  `offer_received` notice with "Read the offer", the tab badge; the tab
+  never switches by itself and nothing pulses. Rejected: switching to
+  Offers (overrides the player's choice of tab); the attention pulse
+  (the player's alerts' own). Now in:
+  [flows/offers/handoff.md](flows/offers/handoff.md),
+  [flows/control-speed/handoff.md](flows/control-speed/handoff.md#reason-lines).
+
+- **D112 (2026-12-09): accepting and declining both confirm inline**
+  (closes ux Q28). The answer buttons give way to a neutral inline
+  confirm ("Accept this offer? Its effects apply at once." / "Decline
+  this offer? It closes for good.") with "Keep deciding". Both answers
+  are irreversible and accepting may book money and add objectives.
+  Rejected: no confirmation; a modal dialog. Now in:
+  [screens/offers/handoff.md](screens/offers/handoff.md).
+
+- **D113 (2026-12-09): the deadline as an instant and a neutral time
+  left** (closes ux Q29). "Answer by Thu 2027-02-04 09:00 UTC" over
+  "2 d 23 h 14 min left", following the game clock, no colour as it
+  runs out. Rejected: amber near the deadline (a threshold the game
+  would decide, against the neutral-gauge rule). Now in:
+  [screens/offers/handoff.md](screens/offers/handoff.md).
+
+- **D114 (2026-12-09): a game entered with an open offer opens on
+  Offers** (closes ux Q30). The initial tab is Offers when an offer is
+  open, before v0.2's Alerts/Customers rule; the drop line is not
+  replayed. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#tab-switching).
+
+- **D115 (2026-12-09): several segments fan in to the server** (closes
+  ux Q31). Segments stack in the first column in the player view's
+  order; with two or more, their lines join one trunk and carry one
+  "not monitored" tag; one segment keeps v0.2's straight line. The node
+  shows its kind (SELF-SERVE, CONTRACT), customers or accounts, local
+  time; tickets and MRR stay in the rail. Rejected: straight converging
+  lines (steep, tags collide). Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#map).
+
+- **D116 (2026-12-09): an activated segment appears without motion**
+  (closes ux Q32). The map is laid out again in one step; the
+  `segment_activated` notice says it. Rejected: the attention pulse.
+  Now in: [motion.md](motion.md#never-animated),
+  [screens/game/handoff.md](screens/game/handoff.md#map).
+
+- **D117 (2026-12-09): accounts as a list, soonest renewal first**
+  (closes ux Q33). Per contract segment, each account with its outlook
+  chip (the player view's field), users, value, term and renewal,
+  invoicing; five shown, then "Show all n accounts". Rejected: a table
+  (five columns do not fit the rail). Now in:
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md).
+
+- **D118 (2026-12-09): signals in the Customers tab and the rule form**
+  (closes ux Q34). Tickets per segment and social mentions company-wide,
+  each a figure with its chart, shown when `hello` lists the observable;
+  the rule form gains a "Signals" group. Rejected: signals on the map
+  (the map is the architecture). Now in:
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md),
+  [screens/alert-rules/handoff.md](screens/alert-rules/handoff.md#composing-the-condition).
+
+- **D119 (2026-12-09): cash timing sits beside cash** (closes ux Q35).
+  "Next 30 days" and "Receivables" follow the Cash panel in the
+  Customers tab; estimates carry "≈ estimate"; the ledger's new kinds
+  are in Costs. Rejected: a sixth "Cash" tab (the bar would not fit at
+  compact); Costs (what the service costs, not when cash moves). Now in:
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md),
+  [screens/costs/handoff.md](screens/costs/handoff.md).
+
+- **D120 (2026-12-09): objectives name their instant or period; no
+  progress** (closes ux Q36). The new kinds worded; `during` as "from …
+  to …"; the rail's list scrolls past about four rows; an offer's
+  objective is appended. The spec gives no progress figure, so none is
+  shown. Now in:
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#objective-wording),
+  [screens/game/handoff.md](screens/game/handoff.md#rail).
+
+- **D121 (2026-12-09): the result's table grows by rows and scrolls
+  sideways** (closes ux Q37). Rows for won from pushes, won through
+  offers, accounts renewed, lost and pending ("–" where a segment's kind
+  has none); past the column's width the table scrolls with its row
+  labels kept. Now in:
+  [screens/result/handoff.md](screens/result/handoff.md).
+
+- **D122 (2026-12-09): the briefing lists the segments** (closes ux
+  Q38). A "Customers" list of the active segments: label, kind, UTC
+  offset. Now in:
+  [screens/briefing/handoff.md](screens/briefing/handoff.md).
+
+- **D123 (2026-12-09): unlocked actions and sizes appear in place,
+  unmarked** (closes ux Q39). The listing is re-read on an accepted
+  offer; the Box tab shows only entries targeting a box. Rejected: a
+  "new" mark (the offer's effect words already said it). Now in:
+  [screens/box-details/handoff.md](screens/box-details/handoff.md).
+
+- **D124 (2026-12-09): specimens for the owner's later review; the
+  build does not wait** (closes ux Q40). v0.3's new components are drawn
+  in [specimens/](specimens/index.html); in this run the build plan
+  proceeds without the owner's specimen review, which follows. Now in:
+  [README.md](README.md).
+
+- **D125 (2026-12-09): the next 30 days shows ten movements, then "Show
+  all"** (write-up of ux D119). Anniversary billing lists a movement
+  for most days of the month per segment; the list is cut at
+  `--upcoming-initial` as the accounts are. Delegated call (owner
+  unavailable), for the owner's end review. Now in:
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#components-and-content).
+
+- **D126 (2026-12-09): the briefing and objectives read the fields spec
+  D225 settled** (closes ux Q41). The page names segments and accounts
+  from the scenarios listing's `segments` and `accounts`; every
+  objective is worded from its explicit `on`, `during` or `judged`,
+  with no default applied by the UI. Now in:
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#the-customers-part).
+
+- **D127 (2026-12-09): self-serve, outlook, estimate and acquisition
+  are glossary terms** (closes ux Q42; the lexicon gained them, spec
+  D225). A chip or a table cell carries no mark, so "outlook" is marked
+  in a new hint under a contract segment's accounts, "estimate" in the
+  next 30 days' hint, "self-serve" on the result's column head.
+  Delegated call (owner unavailable), for the owner's end review. Now
+  in: [screens/glossary/handoff.md](screens/glossary/handoff.md#per-screen-and-region).
+
+- **D128 (2026-12-09): the handoffs read spec D225 and D226's field
+  names, and drop what those fields settle** (G4 of the v0.3 build
+  plan). The billing notice shows its non-zero parts ("nothing due"
+  when all are zero); a next-30-days movement reads its kind in the
+  ledger's words, then its label; an annual plan's price reads "a year
+  per customer"; push notices drop prospects and duration (not sent);
+  a segment's MRR is a watchable money observable. Delegated call,
+  for the owner's end review. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#notice-wording),
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#components-and-content).
+
+- **D129 (2026-12-09): the result shows won by acquisition, an
+  account in term, and a lost account's cause** (spec D226: the result
+  gives `won_acquisition`, outcome `in_term` and `cause`). With the
+  row, the three "won" rows under "Won" account for its total without
+  the UI subtracting. Delegated call, for the owner's end review. Now
+  in: [screens/result/handoff.md](screens/result/handoff.md#customers).
+
+- **D130 (2026-12-10): a lost account keeps the label last read, else
+  shows its id** (stopgap pending ux Q44). In play the state drops a
+  lost account; the receivables panel and the objective words use the
+  label the screen last read, else the id in `.data`; the result reads
+  its own `accounts`. Delegated call (owner unavailable), for the
+  owner's end review. Now in:
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#objective-wording),
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#components-and-content).

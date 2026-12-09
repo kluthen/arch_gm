@@ -1,5 +1,13 @@
 # Control the speed: handoff
 
+> **Changes since v0.2**
+> - *New:* an offer's arrival drops the speed to x1, nothing held ([Drop to x1](#drop-to-x1): An offer's arrival)
+> - *New:* the reason line for an offer ([Reason Lines](#reason-lines))
+> - *New:* the routing on an offer's arrival ([Routing Rules](#routing-rules): Offer arrives)
+> - *New:* the offer's drop in the diagram, and the `offer` reason in the API ([Flow](#flow); the introduction)
+> - *Changed:* run until also stops when an offer arrives ([Run Until](#run-until): Popover text)
+> - *Removed:* nothing
+
 Setting the speed on the ladder, running until a bound, and what the
 player sees when the speed is held, dropped to x1, or brought back by a
 bound. All of it happens on `screens/game`, in the top bar's speed
@@ -12,6 +20,10 @@ RFC 3339, UTC; the stream's `speed` messages (status, target, the
 run-until bound `until`, the rule ids holding the speed, reason) and
 each frame's `speed: {target, achieved}`; the state's speed, `until`
 and the rule ids holding it at x1.
+
+**[v0.3 new]** The `speed` message's reason gains `offer`: an offer
+opened and the speed, above x1, dropped to x1 once
+([flows/offers](../offers/handoff.md#arrival), Arrival).
 
 ## Flow
 
@@ -31,6 +43,9 @@ flowchart TD
   H -->|See rules| T[screens/game: Alerts tab]
   E -->|alert fires| X[drop to x1: reason line, alert strip row]
   E -->|bound reached| Y[back at x1: reason line]
+  E -->|offer arrives| O[drop to x1: offer reason line; options free]
+  O --> A
+  %% v0.3 new: the offer's drop (O)
   X --> H2[held state] --> A
   Y --> A
 ```
@@ -68,9 +83,9 @@ flowchart TD
 - **Popover heading.** `h3.popover-title` "Run until", its words a
   `.term` (the glossary's "run until"). It labels the popover and the
   bound choice.
-- **Popover text.** A `p`, first line: "As fast as this computer
-  allows, until an alert fires or the bound is reached. Then back to
-  x1."
+- **[v0.3 changed]** **Popover text.** A `p`, first line: "As fast as
+  this computer allows, until an alert fires, an offer arrives or the
+  bound is reached. Then back to x1."
 - **Bound choice.** A `fieldset.stack` with no legend,
   `aria-labelledby` the popover heading, of two radios, each a
   `label.choice` holding its native radio and its words:
@@ -175,6 +190,25 @@ hold; it does not decide them.
   interruption sees why the game is at x1 though the strip is empty.
 - **Already at x1.** An alert that fires at x1 changes no speed; the
   options become held and the reason line reads as Held.
+- **[v0.3 new]** **An offer's arrival.** An offer that opens while the
+  speed is above x1, run until included, drops it to x1 once; the
+  `speed` message's reason is `offer`.
+  - **What shows.** At once, without motion: "x1" pressed and the
+    reason line "Dropped to x1: an offer arrived.", with no ‖ glyph and
+    no held option: nothing holds the speed, and the player may choose
+    any speed at once. The offer itself is told by its notice and the
+    Offers tab's badge ([flows/offers](../offers/handoff.md#arrival),
+    Arrival).
+  - **How long.** The line stays until the player's next speed change,
+    as a Bound Reached line does, so a player back from an
+    interruption sees why the game is at x1.
+  - **At x1.** An offer that opens at x1 changes no speed and writes no
+    line.
+  - **With an alert.** When an alert fires on the tick an offer opens,
+    the server's reason is `alert`, never `offer`: the offer's drop is
+    subsumed, and the line is the alert's (the Held line or its drop
+    line). The hold is what the player must act on, and the offer has
+    its notice and badge.
 
 ## Bound Reached
 
@@ -228,6 +262,7 @@ x1: What shows).
 | `alert_released`, by deleting the rule | "Released: rule app-nodata deleted. Choose a speed." |
 | `alert_released`, by the alert resolving | "x1 since alert app-nodata fired at 03:00:00 UTC. It resolved at 03:25:00 UTC." |
 | `until_reached` | "Run until reached the end of the month. Back at x1." |
+| **[v0.3 new]** `offer`, the speed was above x1 | "Dropped to x1: an offer arrived." |
 | `leave`, `lease_expired`, `shutdown` | (no line: the screen leaves, or shows Game left or Waiting for its player) |
 | `ended` | (no line: the game has ended, `flows/game-end`) |
 
@@ -241,6 +276,11 @@ x1: What shows).
 - **Ladder option or Run until, held.** Opens the held explanation;
   sends nothing.
 - **Run until, free.** Opens the run-until popover.
+- **[v0.3 new]** **Offer arrives.** The speed drops to x1 and stays
+  free; the screen stays as it is and no tab switches. The notice's
+  "Read the offer" shows the Offers tab
+  ([flows/offers](../offers/handoff.md#routing-rules), Routing Rules:
+  Read the offer).
 - **See rules.** Closes the held explanation; shows the Alerts tab of
   `screens/game` (`screens/alert-rules`).
 - **Refusal not_joined.** The game has no player now: the screen

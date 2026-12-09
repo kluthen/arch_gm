@@ -1,5 +1,16 @@
 # Alert rules: handoff
 
+> **Changes since v0.2**
+> - *New:* signals, a kind of observable ([Composing the Condition](#composing-the-condition): Observable kinds)
+> - *Changed:* the Value field's units and hints for signals ([New Rule Form](#new-rule-form): Value field)
+> - *Changed:* the now line's signal values ([New Rule Form](#new-rule-form): Preview)
+> - *New:* a segment's MRR, a money observable ([Composing the Condition](#composing-the-condition): Observable kinds; Observable words; Condition in words)
+> - *Changed:* the Watch field's options, a "Signals" group, and the example ([Composing the Condition](#composing-the-condition): Observable words)
+> - *Changed:* a signal's default condition ([Composing the Condition](#composing-the-condition): Default condition)
+> - *Changed:* a signal's condition in words ([Composing the Condition](#composing-the-condition): Condition in words)
+> - *Changed:* a signal's proposed rule id ([Composing the Condition](#composing-the-condition): Proposed rule id)
+> - *Removed:* nothing
+
 The rail's "Alerts" tab on the game screen
 ([screens/game](../game/handoff.md), region `rail-tabs`): the player's
 alert rules with their alerts' states, the form that sets a rule, and the
@@ -115,13 +126,17 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   Before an observable is chosen, its first option, "Choose…" with an
   empty value, is selected, as Watch's is; that option goes once an
   observable is chosen.
-- **Value field.** `.field`, label "Value", an `.input` (`inputmode`
-  "decimal", `.data`) inside `.input-suffix` with the unit: "%" after
-  the input for a box metric, "customers" after it for a customer count,
-  the scenario's currency symbol before it for money (as the rest of the
-  game screen formats money). Hint under it, `.field-hint`:
+- **[v0.3 changed]** **Value field.** `.field`, label "Value", an
+  `.input` (`inputmode` "decimal", `.data`) inside `.input-suffix` with
+  the unit: "%" after the input for a box metric, "customers" after it
+  for a customer count, "tickets" after it for a segment's tickets,
+  "mentions" after it for social mentions, the scenario's currency
+  symbol before it for money (as the rest of the game screen formats
+  money). Hint under it, `.field-hint`:
   - box metric: "A whole number of percent, as the gauges show it."
   - customers: "A whole number of customers."
+  - tickets: "A whole number of tickets in the last hour."
+  - social mentions: "A whole number of mentions in the last hour."
   - money: "An amount, such as 100.00."
   The field is removed, not disabled, while "has no data" is chosen.
   Before an observable is chosen it has no unit and no hint.
@@ -132,7 +147,7 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   prefilled from the condition (Composing the Condition: Proposed rule
   id). Hint: "Lowercase letters, digits and hyphens, starting with a
   letter. Proposed from the condition; you may change it."
-- **Preview.** Under the fields, three lines:
+- **[v0.3 changed]** **Preview.** Under the fields, three lines:
   - the sentence, `.ink-1`: "Fires when {condition in words}." (e.g.
     "Fires when App server CPU is above 80%."); until both an
     observable and a condition are chosen: "Choose what to watch and a
@@ -142,7 +157,8 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
     "Condition: app.cpu>80"); absent until the condition is complete;
   - the now line, `.data .ink-2`: "Now: {value}" with the observable's
     latest value from the stream's frames (e.g. "Now: 23%", "Now: 10
-    customers", "Now: $512.40", "Now: ⊘ no data"); absent until an
+    customers", "Now: 4 tickets", "Now: 3 mentions", "Now: $512.40",
+    "Now: ⊘ no data"); absent until an
     observable is chosen. It reports the value; it never says whether
     the rule would fire.
 - **Set rule button.** `.btn .btn-primary` "Set rule", the one primary
@@ -284,17 +300,23 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
 The UI turns the player's choices into v0.1's condition syntax and into
 words; it decides nothing about the condition. The server judges it.
 
-- **Observable kinds.** Each name in the `hello`'s list of observables
-  is one of:
+- **[v0.3 changed]** **Observable kinds.** Each name in the `hello`'s
+  list of observables is one of:
   - box metric: `<box>.cpu` or `<box>.mem`, where `<box>` is a box of
     the game's architecture; unit percent; "has no data" allowed;
   - customers: `customers`, or `<segment>.customers` for a segment of
     the game; unit customers;
+  - signal: `<segment>.tickets` for a segment of the game, unit
+    tickets; `social`, unit mentions; both count what arrived in the
+    last hour;
   - money: `mrr`, `cash`, `unbilled`; unit the scenario's currency;
+  - **[v0.3 new]** a segment's money: `<segment>.mrr` for a segment of
+    the game; unit the scenario's currency, worded and defaulted as
+    money;
   - other: any other name (a later version's observable); shown by its
     raw name, no unit, no "has no data".
-- **Observable words.** Option text and condition words, from the
-  game's box and segment labels:
+- **[v0.3 changed]** **Observable words.** Option text and condition
+  words, from the game's box and segment labels:
 
   | Observable | Option and words | Group |
   |---|---|---|
@@ -302,17 +324,25 @@ words; it decides nothing about the condition. The server judges it.
   | `<box>.mem` | "{box label}: memory"; words "{box label} memory" | the box's group, after CPU |
   | `customers` | "Customers, all segments" | "Customers", first |
   | `<segment>.customers` | "Customers: {segment label}" | "Customers", in `hello` order |
+  | **[v0.3 new]** `<segment>.tickets` | "Tickets: {segment label}" | "Signals", after "Customers", in `hello` order |
+  | **[v0.3 new]** `social` | "Social mentions" | "Signals", after the segments' tickets |
   | `mrr` | "MRR" | "Money" |
+  | **[v0.3 new]** `<segment>.mrr` | "MRR: {segment label}" | "Money", after "MRR", in `hello` order |
   | `cash` | "Cash" | "Money" |
   | `unbilled` | "Unbilled hosting" | "Money" |
   | other | the raw name | "Other", last |
 
-  Example, the first scenario: App server: CPU, App server: memory,
-  Database: CPU, Database: memory; Customers, all segments, Customers:
-  Bakeries; MRR, Cash, Unbilled hosting.
-- **Default condition.** When an observable is first chosen, Condition
-  takes its kind's default: "is above" for a box metric and for unbilled
-  hosting, "is below" for customers, MRR and cash, "is above" for other.
+  Example, a game with two segments that both have signals, Bakeries
+  and Accounting firms: App server: CPU, App server: memory, Database:
+  CPU, Database: memory; Customers, all segments, Customers: Bakeries,
+  Customers: Accounting firms; Tickets: Bakeries, Tickets: Accounting
+  firms, Social mentions; MRR, MRR: Bakeries, MRR: Accounting firms,
+  Cash, Unbilled hosting. A game whose
+  `hello` lists no signal has no "Signals" group.
+- **[v0.3 changed]** **Default condition.** When an observable is first
+  chosen, Condition takes its kind's default: "is above" for a box
+  metric, for unbilled hosting and for a signal, "is below" for
+  customers, MRR (a segment's included) and cash, "is above" for other.
   Choosing another observable later keeps the player's condition, unless
   it was "has no data" and the new observable is not a box metric: then
   the kind's default.
@@ -322,7 +352,7 @@ words; it decides nothing about the condition. The server judges it.
   typed, spaces trimmed from its ends and nothing else changed (e.g.
   `app.cpu>80`, `bakeries.customers<9`, `cash<100.00`); for "has no data",
   `{observable}=nodata` (e.g. `app.cpu=nodata`).
-- **Condition in words.** Used in the preview sentence ("Fires when
+- **[v0.3 changed]** **Condition in words.** Used in the preview sentence ("Fires when
   {words}.") and on each rule's condition line:
   - box metric: "{box label} CPU is above 80%", "{box label} memory has
     no data";
@@ -331,23 +361,31 @@ words; it decides nothing about the condition. The server judges it.
     e.g. "there are fewer than 9 customers";
   - a segment: the same, followed by " in {segment label}", e.g. "there
     are fewer than 9 customers in Bakeries";
+  - a segment's tickets: "there are more than 5 tickets in the last
+    hour from {segment label}" (`>`), "at least 5" (`>=`), "fewer than
+    5" (`<`), "at most 5" (`<=`), e.g. "there are at least 5 tickets in
+    the last hour from Bakeries";
+  - social mentions: the same with "social mentions" and no segment,
+    e.g. "there are more than 3 social mentions in the last hour";
   - money: "{MRR | cash | unbilled hosting} is above $500.00", with the
     figure formatted as the game screen formats money; capitalised only
     at the start of a sentence ("MRR" always upper case);
+  - **[v0.3 new]** a segment's MRR: "MRR in {segment label} is below
+    $500.00";
   - other: "{raw name} is above {value}".
   On the condition line the words start with a capital ("There are
   fewer than 9 customers").
-- **Proposed rule id.** Built from the observable, the operator and the
+- **[v0.3 changed]** **Proposed rule id.** Built from the observable, the operator and the
   value, all lower case:
   - the observable with `.` replaced by `-` (`app-cpu`,
-    `bakeries-customers`, `customers`);
+    `bakeries-customers`, `customers`, `bakeries-tickets`, `social`);
   - then `above`, `at-or-above`, `below`, `at-or-below`, or `nodata`;
   - then the value (none for `nodata`), with a trailing `.00` or `.0`
     dropped and any other `.` replaced by `-` (`100.00` gives `100`,
     `99.50` gives `99-50`);
   - joined by `-`: `app-cpu-above-80`, `app-cpu-nodata`,
     `customers-below-9`, `bakeries-customers-at-or-below-8`,
-    `cash-below-100`;
+    `cash-below-100`, `bakeries-tickets-above-5`, `social-above-3`;
   - cut to its first 40 characters, then any trailing `-` removed.
   It follows the condition as the player composes it. Once the player
   types in the Rule id field, it stops following; emptying the field

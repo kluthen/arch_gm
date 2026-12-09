@@ -3,6 +3,7 @@ id: req_blocking_wait
 status: STABLE
 dependents:
   - [[module_live_driver]]
+  - [[rule_offer_wakes_the_wait]]
 human_name: The blocking wait
 parents:
   - [[req_live_play]]

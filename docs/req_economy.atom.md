@@ -4,6 +4,7 @@ status: STABLE
 tags: [v0.1, economy]
 dependents:
   - [[module_ledger]]
+  - [[req_cash_at_realistic_times]]
   - [[rule_bankruptcy_below_overdraft]]
   - [[rule_billing_on_the_first]]
   - [[rule_box_billed_in_every_state]]
@@ -11,6 +12,7 @@ dependents:
   - [[rule_hosting_prorated_to_the_second]]
   - [[rule_ledger_append_only]]
   - [[rule_money_exact_micro_units]]
+  - [[rule_refund_requests]]
   - [[rule_single_currency_label]]
   - [[rule_unbilled_hosting_reported]]
 type: REQUIREMENT

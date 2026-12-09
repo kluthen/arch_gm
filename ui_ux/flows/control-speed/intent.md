@@ -1,5 +1,10 @@
 # Control the speed: intent
 
+> **Changes since v0.2**
+> - *New:* an offer's drop, and why nothing holds the speed after it ([The Reason Line](#the-reason-line))
+> - *Changed:* nothing
+> - *Removed:* nothing
+
 Why the speed control is shaped as it is. The steps and routing are in
 [handoff.md](handoff.md); the control sits on `screens/game`'s top bar.
 
@@ -74,6 +79,15 @@ the student who looked away: they come back, find x1, and read
 "Dropped to x1: alert app-nodata fired" without searching the notices
 or the alert log. A change the player made needs no line, so it clears
 it.
+
+**[v0.3 new]** An offer's arrival is a forced change too: the server
+drops the speed to x1 once, and the line says "Dropped to x1: an offer
+arrived." It carries no ‖ glyph, because nothing holds the speed: the
+spec rejected a hold until the offer is answered, as a hold the player
+did not ask for. The student may go straight back to x10,000 with the
+offer unread; the Offers tab's badge stays as the reminder. Where an
+alert fires in the same tick, the server gives the alert's reason and
+the line is the alert's: the hold is what the student must act on.
 
 ## Run Until
 

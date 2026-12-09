@@ -1,6 +1,6 @@
 # Saves, replay and golden replays
 
-Status: draft v8 (2026-12-08, the whole-game set's layout, `make golden`
+Status: draft v9 (2026-12-09, v0.3, §5, spec D201); v8 (2026-12-08, the whole-game set's layout, `make golden`
 and `make whole-game`: D142); v7 (an author command's snapshot: D130); v6
 (the save's `engine`, the replay's output,
 a re-record that ends earlier, the snapshot's integrity: D123–D126;
@@ -188,3 +188,18 @@ a save, so v0.1 keeps a **snapshot** beside each save and loads from it.
   session loaded by a full replay (state, views, journals, histories,
   and the game that follows), and a snapshot that does not match its
   save, or is corrupted, is ignored, never used.
+
+## 5. v0.3: saves and golden replays (D201)
+
+- The save format stays version 1: the new action kinds are entries of
+  the action log as any other.
+- **v0.1's and v0.2's golden replays and whole-game saves replay to the
+  same checkpoints**, unchanged: the state encoding writes v0.3's state
+  only for a scenario that has it (a section absent from a v0.1-shaped
+  scenario is not encoded), and the flow reduces bit for bit
+  (flow-model §6). If a chunk finds this impossible, it stops and asks:
+  regenerating them is a ruling, not a chunk's choice.
+- **New golden cases** for v0.3: several segments and journeys, a
+  contract renewal both ways, an offer accepted and one lapsed, a push,
+  a background event, anniversary billing and invoices with a
+  bankruptcy between two 1sts.

@@ -1,5 +1,9 @@
 # Box details: intent
 
+> **Changes since v0.2**
+> - *New:* why what an offer unlocks appears unmarked ([Exactly the Listing's Actions](#exactly-the-listings-actions))
+> - *Removed:* nothing
+
 The rail's "Box" tab: everything about the one box the player selected on
 the map. The buildable structure is in [handoff.md](handoff.md); this
 page says why it is shaped this way. The tab sits in the game screen's
@@ -74,6 +78,16 @@ is up rather than showing a disabled button whose condition the UI would
 have to know. The single inert "More actions locked" entry tells U1 and
 U3 that the game has more than this scenario lets them do, and its term
 tip says what a locked action is, without listing what they are.
+
+**[v0.3 new]** In v0.3 the listing can grow during a game: a tech offer
+the player accepts may unlock an action or a cheaper size. What it
+unlocks appears in place, as one more control or one more size in the
+select, with no "new" mark: the offer's effects already said in words
+what accepting would unlock, and the player chose it. A mark would be
+one more thing to dismiss, and a highlight would borrow the attention
+the screen keeps for the player's own alerts. "More actions locked"
+keeps meaning what the server says it means, against what is
+available now, so it goes once nothing is locked any more.
 
 ## The Share as Two Figures
 

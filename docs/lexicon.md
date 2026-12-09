@@ -28,7 +28,9 @@ term of the engine's code and its API, not shown to the player;
 | validator **(game)** | The deterministic program that checks a scenario is well formed, runs, and that its events have the effect they declare. | |
 | reference solution **(game)** | The playtest's won game kept as the baseline: anyone can replay it. The first win in which no event was dodged; if every win dodged one, the first win, flagged as such. | |
 | dodged event **(game)** | An event that fired without effect because the player, knowing it was coming from an earlier game, acted just before it. Playtests flag it. | |
-| objective | A condition the scenario sets for winning, e.g. "at least 8 customers on 2027-03-01". | goal, win condition (fine in conversation) |
+| objective | A condition the scenario sets for winning, e.g. "at least 8 customers on 2027-03-01". Judged at an instant (`on`) or held over a period (`during`). | goal, win condition (fine in conversation) |
+| offer **(game)** | A deal or a proposal put to the player, with its terms, its requirements and a deadline to answer: accept or decline. Accepting can bring an account, a segment, a push, an objective, or unlock actions and sizes. Unanswered, it lapses. | opportunity (on screen; *opportunity* is the event kind's name in a scenario, and in sales a deal still being negotiated) |
+| opportunity **(engine)** | The event kind that puts an offer to the player. Business opportunities bring customers and deals; tech opportunities bring tools, discounts or free tiers. | |
 | objective status | Where an objective stands: *pending* during play, then *met* or *failed*, or *unresolved* when the game ended before it could be judged. | |
 | bankruptcy | The loss: cash below the allowed overdraft. | game over (fine in conversation) |
 | speed | How many game seconds pass per real second: x1, x10, x100, x1000, x10,000. x1 is the minimum. The *target speed* is the one set; the *achieved speed* is what the machine delivered, lower when it cannot keep up. | |
@@ -39,7 +41,7 @@ term of the engine's code and its API, not shown to the player;
 | bound (run until) **(game)** | Where run until stops if no alert fires first: the end of the month, or a chosen instant. Never past the game's end. | limit, deadline |
 | instant | One point in time: a date and a time of day, to the second, in UTC unless said otherwise. A date alone names a whole day. | moment; date (for a point in time) |
 | briefing | The scenario's opening text: the company, its situation and what is expected of the player. Shown before the game starts and reachable during it. | intro |
-| result | What the engine reports when a game ends: won or lost and why, the objectives' status, customers lost by cause, customers not won, MRR and cash. The raw material of the post-mortem. | score |
+| result | What the engine reports when a game ends: won or lost and why, the objectives' status; per segment customers won (by acquisition, a push or an offer), lost by cause, not won, and MRR; per contract segment the accounts renewed, lost and pending; cash. The raw material of the post-mortem. | score |
 | joining a game | Taking a game as its one player: the clock starts, at x1. | |
 | game status **(game)** | Where a game stands for the player: *waiting for its player* (nobody is playing it; API `stopped`), *being played* (`running`), or *ended*. | paused (a game nobody plays is not paused: its clock is stopped) |
 | game time **(game)** | The date and time inside the game, in UTC, as opposed to real time. At x100, a minute of real time is 100 minutes of game time. | |
@@ -61,7 +63,9 @@ term of the engine's code and its API, not shown to the player;
 | healthy run **(game)** | The scenario played with no player action and no event: how the service does when nothing goes wrong. | |
 | era **(later)** | The period a scenario is set in, from the start of the commercial web (mid-1990s) on. It decides which tools exist, what they cost and how the world's networks behave. | "in the past" |
 | post-mortem | The write-up after an incident, or here after a game: what happened, when, why, what customers felt, what could have been done. *Blameless*: it looks at causes, not at whom to blame. | debrief (fine in conversation) |
-| event | Something the scenario makes happen at a given time or by chance: a crash, an ad campaign. | "dumb event" (a simple scheduled event) |
+| event | Something the scenario makes happen at a given time or by chance: a crash, a marketing push, an offer. Its timing is fixed, windowed (drawn in a window), background (recurring at random, at a mean interval) or conditional (once a condition on the game has held). | "dumb event" (a simple scheduled event) |
+| background rate | An event's timing that makes it recur at random, a mean interval apart (a Poisson process). | |
+| conditional trigger | An event's timing that makes it happen once a condition on the game holds, e.g. "when the company reaches 50 customers". | |
 | felt / unnoticed **(game)** | What an event declares about itself: whether customers should notice it. | |
 | action | Something the player does: restart a box, resize it, set an alert rule. An action's settings (resize's new size) are its *parameters*. | option (an *available action* is what the player can do now) |
 | locked action **(game)** | An action that exists in the game but is not available in this scenario or not yet; shown only as "More actions locked". | more options |
@@ -108,6 +112,11 @@ term of the engine's code and its API, not shown to the player;
 | outage | A period when customers cannot use the service. | downtime (downtime may be planned; an outage is not) |
 | downtime | A period when the service, or a box, is down, planned or not. | |
 | availability | The share of time the service works as customers experience it. | uptime (server-side; availability is what customers see) |
+| endpoint | One operation the service offers (list invoices, export a month), with its own cost per request. In the game, each endpoint a segment uses is one of its journeys. | route, page (fine in conversation) |
+| traffic mix | How a box's traffic splits between endpoints of different costs: a rare, heavy export can be most of the load. | |
+| read/write ratio | The share of requests that read data versus those that change it. Writes usually cost the database more. In the game, written as separate journeys. | |
+| call class **(engine)** | One step of one journey of one segment, as a box sees it: its calls per second and the CPU each needs. A box serves all its classes in one queue. | |
+| flash crowd | A sudden surge of visitors, e.g. after a launch or a viral post. | traffic spike (fine) |
 
 ## Seeing what happens (monitoring and alerting)
 
@@ -162,7 +171,10 @@ term of the engine's code and its API, not shown to the player;
 
 | Term | Meaning | Instead of |
 |---|---|---|
-| customer | A paying account of the service. | client (in this project "client" means software calling the engine: the UI, the CLI) |
+| customer | Someone who pays for the service: a self-serve subscriber, or a business account under contract (one customer, many users). | client (in this project "client" means software calling the engine: the UI, the CLI) |
+| self-serve | A segment whose customers sign up and pay by card on their own, without a sales contract, and can cancel any time. | B2C, retail (not the same) |
+| outlook **(game)** | The account manager's read of an account's coming renewal, given 30 days before it: *on track* or *at risk*. | forecast |
+| estimate | A figure the game projects rather than knows, e.g. next month's subscription revenue in the next 30 days: it changes if customers come or go. | |
 | segment | A group of customers sharing a price, a usage pattern and expectations. | customer kind, profile |
 | local time (a segment's) | The time of day where a segment's customers are, from its UTC offset: what sets their busy hours. Game time stays in UTC. | |
 | subscription | A customer's monthly paid plan. Cancelling it is churn. | |
@@ -170,12 +182,39 @@ term of the engine's code and its API, not shown to the player;
 | Apdex | A standard score of how well requests are served: satisfied requests count fully, tolerating ones count half. | |
 | satisfaction **(game)** | A segment's remembered experience, 0 to 1: falls fast on bad service, recovers slowly. | happiness (fine on screen) |
 | churn | Customers leaving. "Churn rate": the share leaving per period. | |
-| customers not won **(game)** | The sign-ups lost because customers were unhappy and did not recommend the service: what an outage costs in growth, often more than in churn. | |
+| customers not won **(game)** | The sign-ups lost to poor service: prospects turned away because customers were unhappy and did not recommend the service, and a marketing push's prospects who tried it while it was failing. What an outage costs in growth, often more than in churn. | |
 | settle level **(game)** | Where satisfaction settles when the same pattern (a slow hour every day, say) repeats. | |
 | base churn | Customers who leave for reasons unrelated to the service's quality (budget, moved on). In the game, a small steady rate. | |
-| acquisition | New customers arriving. Organic: by word of mouth and reputation; inorganic: bought, e.g. an ad campaign. | |
-| customers won | Customers who joined during the game, by acquisition. Not the same as *customers not won*. | new customers (fine in conversation) |
-| marketing push **(later)** | A campaign, a conference, a forum post: a temporary surge of traffic that brings some customers. | ad event |
+| acquisition | New customers arriving on their own: by word of mouth and the market, as the company's reputation allows (the trade's *organic* acquisition). In the game, customers brought by a marketing push or through an offer are counted apart, never as acquisition: the API's `won_acquisition` and `source: acquisition` mean this organic arrival only. | inorganic acquisition (in the game, say *from a marketing push*) |
+| customers won | Customers who joined during the game: by acquisition, from a marketing push, or through an offer. Not the same as *customers not won*. | new customers (fine in conversation) |
+| marketing push | A campaign, a conference talk, a forum post: a burst of prospects who try the service; they sign up according to how it held up while they tried it. | ad event |
+| prospect | Someone who might become a customer: reached by a push or by word of mouth, not yet signed up. | lead (a lead is a prospect a sales team tracks) |
+| conversion rate | The share of prospects who become customers. | |
+| market size | How many could ever become customers of a segment. | |
+| word of mouth | Customers telling others about the service, for good or bad. Bad word of mouth turns prospects away. | |
+| Bass diffusion | A standard model of how a product spreads: some adopt on their own (innovation), most because others did (imitation). | |
+| reputation **(game)** | The company's public standing, 0 to 1, hidden: hurt by social media spikes, recovers slowly, and scales how many prospects sign up. | brand |
+| worst episode **(game)** | The worst stretch of service a segment remembers; it fades over days (the *peak* of the peak-end rule). | |
+| peak-end rule | People judge an experience mostly by its worst moment and its end, not by its average. | |
+| grievance **(game)** | One incident a segment remembers; grievances fade over weeks. | complaint (a complaint is a ticket) |
+| patience **(game)** | How many grievances a segment shrugs off before each further one costs satisfaction. | |
+| remembered satisfaction **(game)** | A segment's satisfaction as its customers remember it: the stock, the worst episode and the grievances past patience combined. What churn, renewals and word of mouth read. | |
+| contract segment | A segment of business customers under contract: each account pays a yearly value and decides only at renewal. | enterprise segment (fine in conversation) |
+| account | A business customer under contract: one customer, with many users. | client |
+| user | One person using the service. A self-serve customer is one user; an account has many. | |
+| contract value | What an account pays per year (annual contract value, ACV). | |
+| term | The length of a contract, e.g. 12 months, from its start to its renewal. | |
+| renewal | The date a contract ends and the account decides whether to sign again. | |
+| invoice | A bill the company sends an account; paid later, by its payment terms. | |
+| payment terms (net 30, net 60) | How many days an account has to pay an invoice. | |
+| receivable (accounts receivable) | Money invoiced and not paid yet: owed, not cash. | |
+| billing date | The day a customer pays each period: in the game, their sign-up's day of the month (anniversary billing) or the 1st. | |
+| annual plan | A self-serve subscription paid for a year up front, usually at a discount. | |
+| payroll | Salaries; in the game a recurring expense paid on the last working day of the month. | |
+| refund | Money paid back to a customer, here one month's price to a customer who left unhappy. | |
+| support ticket | A customer's request for help, e.g. "I can't save my invoice". Tickets arrive some time after customers suffer: a signal without monitoring. | complaint |
+| social mentions, social spike | What people post publicly about the company; a spike is a burst well above the usual level, minutes after an outage people notice. | buzz |
+| signal **(game)** | What a business hears of its service without monitoring: support tickets, social mentions, refund requests. Each arrives with a delay. | |
 | MRR | Monthly recurring revenue: what all customers pay per month. | |
 | subscription revenue | The ledger entry for what a segment's customers pay at a billing: the customers present on the 1st times the monthly price. | |
 | billing | The monthly settlement, on the 1st at 00:00 UTC: the customers' subscriptions are paid, the previous month's hosting is charged, the recurring expenses for the month starting are paid. Each is a ledger entry; a notice sums them. | |

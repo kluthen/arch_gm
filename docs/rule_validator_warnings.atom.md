@@ -8,6 +8,7 @@ parents:
   - [[req_validator]]
 dependents:
   - [[module_validate]]
+  - [[rule_validator_customer_warnings]]
 version: 0.1
 priority: 2
 human_name: Validator warnings

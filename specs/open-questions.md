@@ -33,6 +33,13 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   author's overlay (hidden states, rates, the event schedule) would help
   a teacher explain a game afterwards and an author tune one. Out of
   v0.2; for v1.0's post-mortem at the latest. Owner.
+- **O21 (2026-12-09) — newcomer cohorts and a churned-customer pool.**
+  v0.1's extension points foresaw customers brought by a marketing push
+  keeping their own satisfaction for a while, and churned customers
+  going to a pool rather than back to the market. v0.3 does neither
+  (D209): converts join the segment's stock. Revisit if v0.3's
+  playtests show pushes teaching the wrong lesson. Owner, any later
+  version.
 - **O13 (2026-12-08) — watching a playtest live.** The playtest server
   serves no UI in v0.2 (D87). A read-only UI there would let the owner
   watch the playtester play; it must then offer nothing that changes a

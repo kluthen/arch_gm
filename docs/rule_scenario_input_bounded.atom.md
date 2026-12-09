@@ -9,6 +9,7 @@ type: RULE
 human_name: A scenario is bounded before it is parsed
 dependents:
   - [[api_strict_yaml_reader]]
+  - [[rule_scenario_size_limits]]
 layer: BUSINESS
 version: 0.1
 ---

@@ -8,6 +8,7 @@ human_name: Felt or unnoticed, by ablation
 tags: [v0.1, validator, events]
 dependents:
   - [[module_validate]]
+  - [[rule_felt_on_whole_customer_state]]
 type: RULE
 parents:
   - [[req_validator]]

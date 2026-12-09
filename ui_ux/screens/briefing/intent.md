@@ -1,5 +1,12 @@
 # Briefing: intent
 
+> **Changes since v0.2**
+> - *New:* why the briefing names the segments ([Who the Customers Are](#who-the-customers-are))
+> - *New:* objectives say when they are judged, and the new kinds ([Objectives in Words](#objectives-in-words))
+> - *New:* no customer figures in the Customers part ([What Was Left Out](#what-was-left-out))
+> - *Changed:* nothing
+> - *Removed:* nothing
+
 Why the briefing is shaped as it is, on its page and in its in-game
 drawer. The buildable structure is in [handoff.md](handoff.md).
 
@@ -55,6 +62,41 @@ here. The same words are used on every screen that names an objective,
 so a student reading "Objective 2 failed" on the result recognises the
 line they read before starting.
 
+**[v0.3 new]** From v0.3 an objective is judged either at an instant
+or over a period, and the difference is the lesson: "MRR of at least
+$1,000.00 on Mon 2027-02-15" is met by a strong finish, while "At most
+2 customers lost, unhappy with the service, throughout the game" is
+lost by one bad week, whatever comes after. So every objective ends
+with when it is judged, an instant as " on …", a period as " from …
+to …", the whole game as " throughout the game", and the default is
+written out too, so a student never has to know that a kind has one.
+A count in a contract segment says "accounts", the word the Customers
+tab and the result use for that segment's customers. An objective an
+offer adds is worded the same way, appended after the scenario's,
+because the student meets it in the rail and the result with the same
+numbering. No progress is shown towards any objective: the server
+gives none, and the UI computes no figure of its own.
+
+## Who the Customers Are
+
+**[v0.3 new]** A v0.3 scenario may have several segments: self-serve
+customers in one country, businesses under contract in another. Who
+they are shapes every decision the student will make (when the busy
+hours fall, what a bad hour costs, who decides only at renewal), so
+the briefing names them before the objectives, which are often about
+them. Each segment gets one line: its label, its kind and its local
+time. The kind tells U1, the Learner, which customers churn along the
+way and which decide at a renewal (U1.G2); the local time tells them
+that an outage at 23:00 UTC may hit one segment's working day and the
+other's night. The lead line, "Each segment keeps its own local time",
+carries the two terms a student is least likely to know, each one
+hover away.
+
+A segment the scenario keeps inactive is left out: it arrives with an
+offer, and listing it would give the offer away. In game, the drawer
+reads the game's state, so a segment activated by an accepted offer
+joins the list there.
+
 ## Plain Text, Read Safely
 
 The briefing is plain text: paragraphs separated by blank
@@ -87,3 +129,7 @@ without leaving the game screen.
   it starts; describing it is the briefing's job.
 - **Difficulty or duration estimates.** The scenario gives none, and the
   UI computes no figure of its own.
+- **[v0.3 new]** **Customer figures per segment.** Counts, prices and
+  MRR in the Customers part would repeat the rail, which shows them
+  from the first minute; the part says who the customers are, and the
+  briefing text says what they mean to the company.

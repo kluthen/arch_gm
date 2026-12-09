@@ -7,7 +7,8 @@ version: 0.1
 priority: 2
 human_name: Objective: customer count
 tags: [v0.1, winning-losing, objectives]
-dependents: []
+dependents:
+  - [[rule_objective_customer_count_per_segment]]
 parents:
   - [[req_winning_and_losing]]
 ---

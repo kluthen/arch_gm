@@ -12,9 +12,16 @@ dependents:
   - [[entity_scenario_finding]]
   - [[entity_validation_report]]
   - [[module_validate]]
+  - [[rule_felt_on_whole_customer_state]]
   - [[rule_felt_or_unnoticed_by_ablation]]
+  - [[rule_validator_accept_run]]
+  - [[rule_validator_customer_warnings]]
+  - [[rule_validator_events_fire_by_timing]]
   - [[rule_validator_reference_checks]]
+  - [[rule_validator_references_for_offers_and_segments]]
   - [[rule_validator_report_contents]]
+  - [[rule_validator_report_per_segment]]
+  - [[rule_validator_runs_in_parallel]]
   - [[rule_validator_warnings]]
 version: 0.1
 human_name: The validator

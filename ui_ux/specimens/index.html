@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: v0.3 components for review</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+</head>
+<body class="spec-body">
+<header class="spec-header">
+  <h1>arch_gm v0.3: component specimens</h1>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+
+<section class="spec-component" id="about">
+  <h2>What this is</h2>
+  <p class="spec-lead">A sample of each component v0.3 adds or changes, drawn with the real
+  design tokens and component classes (<code>ui_ux/ui_common.css</code>), in every state its
+  handoff specifies, side by side, for your review. The content is v0.3's "two time zones"
+  shape: the segment Bakeries (self-serve, UTC+01:00, $49.00 a month) and the segment
+  Accounting firms (contract, UTC+10:00), with the account Acme &amp; Co (120 users,
+  $12,000.00 a year, quarterly, net 60) and the offer "Hartley Group wants a pilot"
+  (business, 400 users, $36,000.00 a year, answer within 3 days, by Thu 2027-02-04 09:00
+  UTC). What v0.2 already had and v0.3 leaves alone is not drawn again: it is in
+  <code>ui_ux/versions/v0.2/specimens/</code>.</p>
+  <p class="spec-note"><b>Review material, not the design.</b> The handoffs
+  (<code>ui_ux/screens/*/handoff.md</code>, <code>ui_ux/flows/*/handoff.md</code>) and
+  <code>ui_ux/ui_common.css</code> are authoritative. If a specimen and a handoff disagree,
+  the handoff is right and the specimen is a bug. Each state is labelled with the handoff
+  section it comes from. A change you ask for lands in the handoffs as a decision, then
+  here.</p>
+  <p class="spec-note"><b>The build does not wait for this review.</b> In this run the build
+  of v0.3 goes ahead on the handoffs; your review follows it, and what you change comes
+  back as a decision and a fix.</p>
+  <p class="spec-lead">Every page opens from disk with no network. The toolbar switches
+  <b>Projection mode</b> (the classroom projector display) and <b>Reduced motion</b>; your
+  choice follows you from page to page. The pages are drawn for a 1440 px wide window; rail
+  frames are pinned to the compact (360 px) or standard (400 px) rail width each caption
+  names. Strings the server words (an offer's text, a ledger label, an account a handoff
+  does not name) are marked illustrative where they appear.</p>
+  <p class="spec-lead">What a static page cannot show: the time left counting down, a card
+  moving from open to answered, a segment appearing on the map, the dots moving, keyboard
+  order across the screen and screen-reader announcements. Those are in the captions and are
+  checked on the built game.</p>
+</section>
+
+<section class="spec-component" id="pages">
+  <h2>The pages</h2>
+  <ul class="spec-index-list">
+    <li><a href="offers.html" data-spec-carry><b>Offers tab</b></a>: the open offer card
+      (business and tech), its confirmation, sending and refusals, the deadline and every
+      wording of the time left, the answered cards (accepted, declined, lapsed; collapsed and
+      expanded), the panel's states (empty, loading, error, watching, ended, reconnecting),
+      the speed's "Dropped to x1: an offer arrived." and the offer notices with "Read the
+      offer".</li>
+    <li><a href="rail-v03.html" data-spec-carry><b>Rail: tabs and objectives</b></a>: the
+      five-tab bar at compact and standard widths with the Offers badge "◇ 1" beside the
+      Alerts badge, the objectives in v0.3's wordings scrolling past their cap, and the whole
+      rail at 1280 × 720.</li>
+    <li><a href="customers-v03.html" data-spec-carry><b>Customers tab</b></a>: a self-serve
+      segment (kind, price, MRR, local time, tickets), a contract segment with its accounts
+      (on track, at risk, no outlook; "Show all 10 accounts"; none), social mentions, the next
+      30 days with its estimates, the receivables.</li>
+    <li><a href="map-v03.html" data-spec-carry><b>Map</b></a>: the segment node naming its
+      kind, three and two segments fanning in to the App server with one "⊘ not monitored"
+      tag, and the one-segment map as v0.2.</li>
+    <li><a href="result-and-briefing-v03.html" data-spec-carry><b>Result and briefing</b></a>:
+      the result's customers table with three segments, its "–" cells and new rows, scrolling
+      sideways with its row labels kept, the accounts with Renewed / Lost / Pending; the
+      briefing's Customers part and every new objective wording.</li>
+    <li><a href="alerts-v03.html" data-spec-carry><b>Alerts form and ledger</b></a>: the new
+      rule form with the Signals group ("Now: 4 tickets"), and the ledger's new kinds
+      (invoice payment, refund, offer payment).</li>
+  </ul>
+</section>
+
+<section class="spec-component" id="checklist">
+  <h2>What to look at</h2>
+  <table class="data-table spec-check">
+    <thead><tr><th>Component</th><th>Look at</th></tr></thead>
+    <tbody>
+      <tr><td><a href="offers.html" data-spec-carry>Offer card</a></td><td>Does an open offer read as something waiting for you, without looking like an alert? Accept and Decline carry the same weight: is that right, or should one lead? Is the confirmation's neutral blue distinct enough from a deletion's red?</td></tr>
+      <tr><td><a href="offers.html#time-left">Deadline</a></td><td>The time left never changes colour as it runs out. Calm enough, or too calm?</td></tr>
+      <tr><td><a href="offers.html#answered">Answered offers</a></td><td>Accepted, declined and lapsed, each collapsed to its title and status line. Enough of a record?</td></tr>
+      <tr><td><a href="rail-v03.html" data-spec-carry>Tab bar</a></td><td>Five tabs and two badges at 360 px, in Projection too. The offer's outline badge next to the alert's solid one: do they read as different?</td></tr>
+      <tr><td><a href="rail-v03.html#objectives">Objectives</a></td><td>Seven objectives in a list that scrolls on its own. Still readable at a glance? Do the wordings say clearly when each is judged?</td></tr>
+      <tr><td><a href="customers-v03.html" data-spec-carry>Customers tab</a></td><td>Self-serve against contract: kind tag, "3 accounts", the accounts with their outlook. The Next 30 days' "≈ estimate". Is the tab getting too long?</td></tr>
+      <tr><td><a href="map-v03.html" data-spec-carry>Map fan-in</a></td><td>Three segments' lines joining into one trunk. Readable? And see the tag where it meets the trunk (an open point below).</td></tr>
+      <tr><td><a href="result-and-briefing-v03.html" data-spec-carry>Result table</a></td><td>Three columns with "–" where a figure does not apply, and the sideways scroll.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="spec-component" id="open-points">
+  <h2>Points found while drawing</h2>
+  <p class="spec-lead">Small disagreements between the documents, met while drawing. All of
+  them have since been corrected in the design (the handoffs and ui_common.css); the pages
+  were drawn before the corrections and are not redrawn for them. Also corrected after
+  drawing: the gap before a fan-in is now <code>--map-col-gap-fan</code>, wider, so the tag
+  clears the trunk; a long fact label wraps in its column instead of pushing its value onto
+  two lines; the chart range labels never break; an answered card's toggle reads "Show
+  terms: …" as its accessible name. Later still, the handoffs took the player view's
+  settled fields: an effect shows the server's sentence; the billing, push, tickets,
+  renewal and lost-account notices are worded from their fields; a movement of the next 30
+  days reads its kind, then its label; "outlook" and "estimate" are marked terms under their
+  hints; the result adds "Won by organic acquisition", the "In term" chip and a lost account's
+  cause. Where a page differs, the handoff wins.</p>
+  <ul class="stack">
+    <li><b>Weekday of the offer's deadline.</b> The offer notice's wording example
+      (<code>screens/game</code>, Notice Wording: offer_received) and the comment of
+      ui_common.css 4.19 write "Fri 2027-02-04"; 2027-02-04 is a Thursday, as
+      <code>screens/offers</code> writes it. Drawn as "Thu".</li>
+    <li><b>Weekday of a renewal.</b> The renewal notice's examples
+      (<code>screens/game</code>, Notice Wording: renewal_upcoming) write "Tue 2027-03-01";
+      2027-03-01 is a Monday.</li>
+    <li><b>The "not monitored" tag on a fan-in.</b> At the token values, the tag is wider
+      than the trunk's last stretch, so centred on it the tag's background crosses the trunk
+      just above the join (<code>screens/game</code>, Map: Fan-in; ui_common.css 5.3).</li>
+    <li><b>"Won through offers" on a contract segment.</b> The result's Not applicable rule
+      treats the offers row as not applicable to a contract segment, yet accounts join a
+      contract segment through offers.</li>
+  </ul>
+</section>
+
+</main>
+</body>
+</html>

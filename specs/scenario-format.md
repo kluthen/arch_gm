@@ -1,6 +1,6 @@
 # Scenario format and registries
 
-Status: draft v3 (2026-12-08: input limits, D64). Feeds the master
+Status: draft v4 (2026-12-09: v0.3's additions, §8, spec D201–D211); v3 (2026-12-08: input limits, D64). Feeds the master
 spec §10; the master spec is authoritative.
 
 The scenario file is the only contract between the game master and the
@@ -231,3 +231,36 @@ The id is the folder name. Everything here is versioned in git; there is
 no sealed part in v0.1 (D31): the event schedule lives in `scenario.yaml`
 and `gm_notes`, and keeping it from the player is the interface's job
 ([visibility-and-availability.md](visibility-and-availability.md)).
+
+## 8. v0.3: what the format gains (D201, D202)
+
+All additions: `format: archgm/scenario`, `version: 1` stays.
+
+- **Segments:** 1 to 8; the `contract` kind with its `accounts`;
+  optional `active: false` (a segment an offer activates); new trait
+  models (`journey_mix`, `peak_end`, `remembered_hazard`, `bass`,
+  `anniversary`, `contract_invoice`, `logistic_renewal`,
+  `delayed_signals`, `none`) and two new traits, `renewal` and
+  `signals` ([customer-model.md](customer-model.md) Part II).
+- **`customers.reputation`**, optional: `initial`, `spike_damage`,
+  `recovery_half_life`.
+- **Economy:** a recurring expense's `due`.
+- **Events:** `target` required or refused by kind; kinds
+  `opportunity`, `marketing_push`; timings `background`, `when`;
+  `expect: offered` ([opportunities-and-events.md](opportunities-and-events.md)).
+- **Objectives:** `on` and `during` on every kind but `survive` and
+  `account_renews`, which refuse both; kinds
+  `mrr_at_least`, `customers_lost_at_most`, `account_renews`.
+- **A new registry, offer effects**; the registry table grows to
+  eleven.
+- **The v0.3 topology rule** replaces v0.1's: 1 to 8 segments, exactly
+  one `server` box and one `database` box, a line from every segment to
+  the server and one from the server to the database; every journey's
+  steps are the server, then optionally the database. Anything else:
+  `topology_not_supported`, as before.
+- **Limits:** 6 journeys per segment, 100 accounts per contract segment
+  (those offers add included), 64 events, 1,000 background occurrences
+  in all, 16 effects per offer, 32 objectives including those offers
+  add. The file's 1 MiB and depth 32 caps stay (a v0.3 scenario nests
+  about nine deep: an offer's inline objective).
+- **Reserved identifiers** gain `social`.

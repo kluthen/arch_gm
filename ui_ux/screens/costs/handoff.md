@@ -1,5 +1,12 @@
 # Costs: handoff
 
+> **Changes since v0.2**
+> - *New:* an expense line's due day ([Components and Content](#components-and-content): Expenses table)
+> - *Changed:* the ledger's kinds in words ([Components and Content](#components-and-content): Ledger table)
+> - *Changed:* where the costs block's due rules come from ([Components and Content](#components-and-content): Data sources)
+> - *Changed:* the empty ledger's words ([States](#states): Empty)
+> - *Removed:* nothing
+
 The rail's "Costs" tab panel in `rail-tabs` ([screens/game](../game/handoff.md)):
 the total monthly cost, the hosting per box, the recurring expenses, the
 unbilled hosting and its history, and the ledger. Reasoning:
@@ -46,6 +53,9 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
   ([flows/connection](../../flows/connection/handoff.md#connecting),
   Connecting), and the stream's `ledger` messages.
   The panel adds nothing up.
+  - **[v0.3 new]** **Due rules.** Each line of the costs block's
+    `recurring_expenses` carries its `due`: `first_of_month` or
+    `last_working_day`.
 - **Monthly cost.** `.panel-head` "Monthly cost", "Monthly cost" marked
   as a term; `.panel-figure` the total monthly cost, "$80.00".
 - **Hosting table.** `.data-table` with `caption` "Hosting" ("Hosting"
@@ -73,6 +83,14 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
   - **Expense row.** One per recurring expense line, in the costs block's
     order: its label and its monthly amount in `td.num` ("Software
     subscriptions", "$40.00").
+  - **[v0.3 new]** **Due day.** When at least one line's `due` is not
+    `first_of_month`, each line's
+    label cell shows under the label, `span.text-sm.ink-2`, when it is
+    paid: `first_of_month` "paid on the 1st", `last_working_day` "paid
+    on the last working day"; an unknown rule shows its code in
+    `.data`. When every line is due on the 1st, no row shows it (as
+    v0.2). The hosting is always billed on
+    the 1st and its rows never show it.
   - **Expenses total.** `tr.row-total`: "Expenses total", the costs
     block's expenses total ("$40.00").
   - **Total monthly cost.** The table's last `tr.row-total`: "Total
@@ -97,9 +115,11 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
     [screens/game](../game/handoff.md#formats) (Formats: Row time):
     "02-01 00:00:00"; the header says UTC. The full instant (Formats:
     Game instant) is in a `.visually-hidden` span.
-  - **Kind.** In words: `subscription_revenue` "Subscription revenue",
-    `hosting_charge` "Hosting charge", `recurring_expense` "Recurring
-    expense"; an unknown kind shows its code in `.data`.
+  - **[v0.3 changed]** **Kind.** In words: `subscription_revenue`
+    "Subscription revenue", `hosting_charge` "Hosting charge",
+    `recurring_expense` "Recurring expense", `invoice_payment` "Invoice
+    payment", `refund` "Refund", `offer_payment` "Offer payment"; an
+    unknown kind shows its code in `.data`.
   - **Label.** The entry's label as sent.
   - **Amount.** `td.num`, signed, per
     [screens/game](../game/handoff.md#formats) (Formats: Amount) with a
@@ -131,11 +151,11 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
 
 ## States
 
-- **Empty.** No recurring expense: the expenses table's body holds one
+- **[v0.3 changed]** **Empty.** No recurring expense: the expenses table's body holds one
   row "No recurring expenses.", and its totals still show. No ledger
-  entry: `.empty-state` "No money has moved yet. Revenue, hosting and
-  expenses are entered at each billing." The unbilled chart per its
-  Empty.
+  entry: `.empty-state` "No money has moved yet. Revenue, invoices,
+  hosting and expenses are entered as they fall due." The unbilled
+  chart per its Empty.
 - **Loading.** The costs block comes with the state the game screen
   already holds, so the bill shows at once; the ledger shows three
   `.skeleton` rows until its first read, a `p.loading-line` "Loading…"

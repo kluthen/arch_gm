@@ -1,7 +1,8 @@
 # Flow model (v0.1)
 
-Status: draft v2 (2026-12-08). Feeds the master spec §7; the master spec
-is authoritative.
+Status: draft v3 (2026-12-09, v0.3: several call classes at a box, §6,
+spec D202); v2 (2026-12-08). Feeds the v0.1 master spec §7 and the v0.3
+master spec §6; the master specs are authoritative.
 
 Requests are modelled as rates through boxes, per tick, never as
 individual requests (D10). The model is the research recommendation
@@ -147,3 +148,44 @@ generation is stale is ignored, so a restart issued during an
 auto-recovery wait replaces it cleanly. Auto-recovery brings the box
 back `up` exactly `recover_after` after the crash; that delay includes
 the reboot (the provider or a watchdog restarted it).
+
+## 6. v0.3: the traffic mix — several call classes at one box (D202)
+
+In v0.3 several segments, each with several journeys, send calls to the
+same server and database. A **call class** `c` is one step of one
+journey of one segment: at its box it brings `λ_c` calls per second,
+each needing `D_c` seconds of CPU. The box is **one FIFO queue** shared
+by its classes; the v0.1 equations run once per box, on the classes'
+totals, with the mean service time:
+
+```
+Λ_b = Σ_c λ_c                                calls arriving at b
+D̄_b = Σ_c λ_c · D_c / Λ_b                     mean CPU per call      (Λ_b > 0)
+D̄_b = (Σ_c D_c) / n_b                         unweighted mean        (Λ_b = 0, n_b classes)
+μ   = c_b / D̄_b
+Q', rej, e_b, ρ, a, busy_b as §2 with λ = Λ_b and D = D̄_b
+W_b = Q' / μ + ErlangCWait(c_b, a, D̄_b)       queueing wait, the same for every class
+R_c = W_b + D_c                               a class's time at b
+λadm_c = λ_c · (1 − e_b)                      rejections share the box's rate
+```
+
+Boxes are computed in path order (the server, then the database: the
+v0.3 topology guarantees it), so a database class's arrivals are its
+journey's admitted server calls times its `calls`. Per journey, `p_admit`,
+`R_tot`, `X` and `err` follow §2 with its own classes' `R_c` and `e_b`;
+memory is `L_b = Σ_c λadm_c · hold_c`.
+
+- **Bit for bit with v0.1.** When a box carries a single class (every
+  v0.1 scenario), `D̄_b` is that class's `D_c` itself, not computed by
+  division, and every expression reduces to §2's: v0.1's golden replays
+  keep their checkpoints (D201).
+- **What it teaches.** A heavy export shares the queue with cheap page
+  views: when month-end exports pile up, the page views wait behind
+  them. A journey that is a small share of the requests can be most of
+  the load (the traffic mix).
+- **Documented approximations.** One FIFO queue (no priorities); the
+  backlog is counted in calls and served at the current mix's mean;
+  response times stay exponential for Apdex (§2).
+- **Prospects** of a marketing push add their trial visits' calls to
+  the segment's classes ([opportunities-and-events.md](opportunities-and-events.md)
+  §3).

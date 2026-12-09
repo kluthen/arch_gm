@@ -14,6 +14,7 @@ dependents:
   - [[rule_live_log_beside_save]]
   - [[rule_new_game_waits_for_its_player]]
   - [[rule_no_inactivity_timeout]]
+  - [[rule_offer_drops_speed_to_x1]]
   - [[rule_one_player_per_game]]
   - [[rule_requests_applied_between_batches]]
   - [[rule_run_until_bound]]

@@ -1,6 +1,7 @@
 # Personas
 
-Status: settled v2 (2026-12-08). The order of the personas was settled by
+Status: settled v2 (2026-12-08); checked for v0.3 on 2026-12-09 (spec
+D217): who it is for and their goals unchanged, one tension added. The order of the personas was settled by
 the owner on 2026-12-08 (O1); their contexts of use were settled for v0.2
 under the owner's delegation of v0.2's preparation (D94), listed for the
 owner's end review in [versions/v0.2/review.md](versions/v0.2/review.md).
@@ -139,6 +140,7 @@ not personas; they are actors
 | Hidden information vs feeling of unfairness | U1.G2 (decide with incomplete information) vs U1's boundary (unfair randomness) | Hidden by default (the game is about seeing costing money); every hidden cause explained after the game (v1.0's post-mortem); during play, every term the UI shows is defined on screen |
 | A terminal-first foundation | U2 (comfortable) vs U1, U3 (not necessarily) | v0.1 is headless and serves U2; from v0.2 everything a player does is in the UI |
 | A dark console look vs a lit classroom's projector | The owner's choice (direction A) vs U2.G3 and U1 in a class | The owner chose the dark direction; the design keeps it and makes it legible when projected, rather than reopening the choice (D94) |
+| A contract renewal decided by a draw vs randomness that feels unfair | U1.G2 (practise under uncertainty) vs U1's boundary (unfair randomness) | v0.3: the draw is fixed by the scenario's seed, so the player changes only the odds, by how the account was served; the account manager's outlook warns 30 days before; the game master's validator report shows the odds (D205, D217) |
 | Fast play vs a class's interruptions | U1.G2 (time pressure) vs U1's context (attention elsewhere at x1) | No pause, by the owner's rule; the drop to x1 on a firing alert is the safety net, and closing the browser leaves the game |
 
 ## 7. Goal coverage
