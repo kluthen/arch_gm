@@ -15,14 +15,15 @@ still open, and what v0.2 asks of v0.1.
 **Your rulings so far** (spec D132, 2026-12-08): the design calls X1–X15
 (§1c) are **approved**, after your review of the component specimens;
 and **v0.2 starts only once v0.1 is concluded** (plan gate G4). The
-spec calls (§1, V1–V18) and the plan calls (§1b, B1–B15) remain open for
+spec calls (§1, V1–V19) and the plan calls (§1b, B1–B15) remain open for
 your review. V17, V18, B7 and B8 were added at wave 1's start
 (2026-12-09), once v0.1's shipped code had been read (plan G5). B11–B13
 and the design calls X16 were added during wave 3, made by the wave
 driver while you were unavailable (spec D186–D189); X16 is open, unlike
 X1–X15. B14–B15 were added at wave 4's start, the same way (spec
 D190–D191), and B16 and the design call X17 during wave 4 (spec
-D192–D193).
+D192–D193). V19 was added at the release gate, the same way (spec
+D194).
 
 **Your ruling on Node** (spec D183, 2026-12-09): v0.2 builds on Node
 26.14.0 until the 2026-12-09 security release's 26.x patch is
@@ -62,6 +63,27 @@ code, expensive after the first build waves.
 | V16 | **Notices worded by the UI:** each notice carries its fields (the engine already records them) beside the English sentence; the UI words it like the rest of the screen ("$490.00", the box's label, the clock's time), the sentence kept for the command line, the agents and unknown kinds. Creating a game gains two refusal codes, `no_such_scenario` and `invalid_scenario`. Both asked of v0.1's server chunks, not yet built (O11 (f)) | low | spec D133, MS §7.3, §8 item 8 |
 | V17 | **v0.2 renames nothing v0.1 ships** (read against its code at G5): a notice keeps `text` and its `fields` list, the speed reason stays `alert`, journals' `since` stays inclusive (entries gain `n`), and v0.1's refusal codes stay (`invalid_params` for a bad run-until instant, a malformed rule id and an unknown scenario; `internal_error` for a scenario that does not load); an `until` past the end is accepted. So `api` stays 1 and `contract_arch_gm` only grows. Takes back V16's two create codes. *If you prefer the new names, the contract goes to 0.2.0 and the command line, agents and skills change with it.* | medium | spec D177, MS §8, plan G12 |
 | V18 | **No `company` in v0.2:** the scenario format has no such field; the briefing names the company; home and the briefing show title and dates | low | spec D178, MS §8, plan G12 |
+| V19 | **Release gate, made under your delegation while you were unavailable** (open for review): the server accepts the `localhost` origin beside the public address's, as it already accepted `localhost` as a Host, and serves the UI's files (`GET`/`HEAD` outside `/v1/`, not on a playtest server) at any address. So the UI opened at `http://localhost:<port>/` works (it was a blank page: its scripts were refused), and opened at any other address it shows its Wrong address page (it was the server's raw JSON refusal). Every API request keeps v0.1's checks; the files are public and read-only. Exempting the files from the Origin check only, a server-written Wrong address page, and a redirect to the public address rejected | low | spec D194, MS §6, §12 |
+
+### V19. The guards and the UI's files (spec D194)
+
+- **The problem** (ux-critic at the release gate): the design's Wrong
+  address page could not be reached. At `http://localhost:<port>/` the
+  page loaded but its script and stylesheet, fetched with an `Origin`
+  of `http://localhost:<port>`, were refused: a blank page. At any other
+  name the browser showed the server's raw refusal.
+- **Options.** (a) Serve the UI's files without the Origin check only.
+  (b) Accept the `localhost` origin, and serve the UI's files without
+  either check. (c) A Wrong address page written by the server. (d) A
+  redirect to the public address.
+- **Choice: (b).** (a) leaves the raw refusal at another name, and at
+  `localhost` lets the reads through (a same-origin read sends no
+  `Origin`) but refuses the first write, mid-game, at an address the
+  server accepts. (c) is a second copy of the designed page. (d) may
+  send the browser to an address it cannot reach. Nothing is weakened:
+  the files are public and change nothing, every API request keeps the
+  checks, and only the machine itself can serve a `localhost` page.
+- **Undo cost: low** (a guard's order in one file, two tests).
 
 ### V2. Closing the browser leaves the game (spec D85)
 

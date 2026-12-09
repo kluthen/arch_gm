@@ -279,3 +279,13 @@ the [v0.2 master spec](versions/v0.2/master-spec.md) "MS v0.2".
   itself, but the player cannot see it). The wave driver's call under
   the owner's delegation of this run (owner unavailable). Rejected:
   asserting recovery without a restart. Call B16. Now in: wave 4.
+- **D194 (2026-12-09): the accepted origins follow the accepted hosts,
+  and the UI's files are served at any address** (GET/HEAD outside
+  `/v1/`, not on a playtest server), so `localhost` works and any other
+  address shows Wrong address. The wave driver's call under the owner's
+  delegation of this run (owner unavailable). Rejected: exempting the
+  files from the Origin check only (the page at another name stays raw
+  JSON; at `localhost` the reads pass, the first write is refused); a
+  server-written Wrong address page (a second copy of the design); a
+  redirect to the public address (may be unreachable). Call V19. Now
+  in: MS v0.2 §6, §12; api.md §6.

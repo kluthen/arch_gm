@@ -1,6 +1,8 @@
 # Engine API, CLI, HTTP and the state stream
 
-Status: draft v11 (2026-12-09, wave 7: a playtest server's game from a
+Status: draft v12 (2026-12-09, v0.2's release gate: the accepted origins
+follow the accepted hosts, and the UI's files are served at any address,
+D194; the v0.2 master spec §6 states it); v11 (2026-12-09, wave 7: a playtest server's game from a
 body naming no source; a refused creation's codes; a stream's cadence
 bounds; `wait` and the stream lift both deadlines; `forbidden_for_player`
 the command line's own; local times in `game state` only among the
@@ -479,10 +481,15 @@ played through it, so it guards what it can:
   game image sets it to `127.0.0.1:8765`.
 - **Host and Origin are checked** on every request: the `Host` header
   must name the public address or `localhost` with its port, and an
-  `Origin` header, when present, must be the public address's origin.
-  Anything else is refused (`forbidden_origin`). This stops another web
+  `Origin` header, when present, must be the origin of one of those
+  (`http://` and the public address, or `http://localhost:<port>`;
+  v0.2, D194). Anything else is refused (`forbidden_origin`). This stops another web
   page from sending requests to the server (cross-site request forgery)
   or reading its answers through a rebound domain name (DNS rebinding).
+  From v0.2, a server that serves the UI answers a `GET` or `HEAD` for
+  a path outside `/v1/` (the UI's public, read-only files) without
+  these checks, so a page opened at a wrong address can show its own
+  Wrong address explanation (D194; v0.2 master spec §6).
   Request bodies must be `application/json`.
 - **Scenarios by id only** for players: the server never opens a file
   path a client sends.
