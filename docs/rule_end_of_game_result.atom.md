@@ -1,6 +1,6 @@
 ---
 id: rule_end_of_game_result
-status: DRAFT
+status: REVIEW
 version: 0.1
 priority: 2
 tags: [v0.1, winning-losing, result]

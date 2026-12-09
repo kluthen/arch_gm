@@ -1,6 +1,6 @@
 ---
 id: req_performance_budget
-status: DRAFT
+status: REVIEW
 version: 0.1
 priority: 1
 human_name: Performance budget, measured

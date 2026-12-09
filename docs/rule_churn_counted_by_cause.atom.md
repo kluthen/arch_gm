@@ -1,6 +1,6 @@
 ---
 id: rule_churn_counted_by_cause
-status: DRAFT
+status: REVIEW
 tags: [v0.1, customer-model, churn]
 parents:
   - [[req_customer_model]]

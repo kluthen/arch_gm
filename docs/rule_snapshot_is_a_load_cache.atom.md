@@ -1,6 +1,6 @@
 ---
 id: rule_snapshot_is_a_load_cache
-status: DRAFT
+status: REVIEW
 version: 0.1
 parents:
   - [[req_save_and_replay]]

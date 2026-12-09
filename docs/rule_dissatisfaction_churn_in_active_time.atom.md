@@ -1,6 +1,6 @@
 ---
 id: rule_dissatisfaction_churn_in_active_time
-status: DRAFT
+status: REVIEW
 type: RULE
 human_name: Dissatisfaction churn runs in active time only
 tags: [v0.1, customer-model, churn]

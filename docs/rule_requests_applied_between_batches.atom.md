@@ -1,6 +1,6 @@
 ---
 id: rule_requests_applied_between_batches
-status: DRAFT
+status: REVIEW
 type: RULE
 layer: BUSINESS
 version: 0.1

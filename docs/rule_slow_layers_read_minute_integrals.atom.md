@@ -1,6 +1,6 @@
 ---
 id: rule_slow_layers_read_minute_integrals
-status: DRAFT
+status: REVIEW
 version: 0.1
 tags: [v0.1, determinism, clock]
 parents:

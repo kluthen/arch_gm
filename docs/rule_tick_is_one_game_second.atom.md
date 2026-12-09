@@ -1,6 +1,6 @@
 ---
 id: rule_tick_is_one_game_second
-status: DRAFT
+status: REVIEW
 type: RULE
 version: 0.1
 priority: 2

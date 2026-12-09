@@ -1,6 +1,6 @@
 ---
 id: rule_host_metrics_basic_sensor
-status: DRAFT
+status: REVIEW
 tags: [v0.1, catalogue, sensors, visibility]
 dependents: []
 layer: BUSINESS

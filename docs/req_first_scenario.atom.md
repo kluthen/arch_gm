@@ -1,6 +1,6 @@
 ---
 id: req_first_scenario
-status: DRAFT
+status: REVIEW
 type: REQUIREMENT
 version: 0.1
 priority: 1

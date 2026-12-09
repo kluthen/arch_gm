@@ -1,6 +1,6 @@
 ---
 id: rule_leave_is_the_only_stop
-status: DRAFT
+status: REVIEW
 type: RULE
 priority: 2
 human_name: No pause: leaving is the only stop

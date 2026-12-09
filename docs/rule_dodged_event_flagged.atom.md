@@ -1,6 +1,6 @@
 ---
 id: rule_dodged_event_flagged
-status: DRAFT
+status: REVIEW
 human_name: A dodged event is flagged
 tags: [v0.1, playtest]
 layer: BUSINESS

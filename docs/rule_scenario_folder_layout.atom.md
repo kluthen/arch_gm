@@ -1,6 +1,6 @@
 ---
 id: rule_scenario_folder_layout
-status: DRAFT
+status: REVIEW
 version: 0.1
 priority: 2
 tags: [v0.1, scenario-format, authoring]

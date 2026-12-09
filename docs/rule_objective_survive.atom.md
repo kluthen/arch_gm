@@ -1,6 +1,6 @@
 ---
 id: rule_objective_survive
-status: DRAFT
+status: REVIEW
 layer: BUSINESS
 priority: 2
 tags: [v0.1, winning-losing, objectives]

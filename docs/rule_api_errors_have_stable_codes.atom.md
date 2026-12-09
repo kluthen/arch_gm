@@ -1,6 +1,6 @@
 ---
 id: rule_api_errors_have_stable_codes
-status: DRAFT
+status: REVIEW
 dependents:
   - [[api_http_server]]
   - [[api_session]]

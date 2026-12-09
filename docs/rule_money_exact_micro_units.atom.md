@@ -1,6 +1,6 @@
 ---
 id: rule_money_exact_micro_units
-status: DRAFT
+status: REVIEW
 version: 0.1
 priority: 2
 human_name: Money is exact, in micro-units

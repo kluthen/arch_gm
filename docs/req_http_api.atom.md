@@ -1,6 +1,6 @@
 ---
 id: req_http_api
-status: DRAFT
+status: REVIEW
 type: REQUIREMENT
 version: 0.1
 priority: 1

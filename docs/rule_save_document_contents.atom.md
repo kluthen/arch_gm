@@ -1,6 +1,6 @@
 ---
 id: rule_save_document_contents
-status: DRAFT
+status: REVIEW
 type: RULE
 version: 0.1
 priority: 2

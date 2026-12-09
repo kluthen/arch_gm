@@ -1,6 +1,6 @@
 ---
 id: rule_customers_not_won_tracked
-status: DRAFT
+status: REVIEW
 version: 0.1
 tags: [v0.1, customer-model, acquisition]
 layer: BUSINESS

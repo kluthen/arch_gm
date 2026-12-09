@@ -1,6 +1,6 @@
 ---
 id: rule_incompatible_change_means_new_entry
-status: DRAFT
+status: REVIEW
 layer: BUSINESS
 version: 0.1
 type: RULE

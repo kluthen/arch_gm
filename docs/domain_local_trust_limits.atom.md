@@ -1,6 +1,6 @@
 ---
 id: domain_local_trust_limits
-status: DRAFT
+status: REVIEW
 priority: 2
 human_name: Accepted limits of the local trust model
 tags: [v0.1, access]

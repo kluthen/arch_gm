@@ -1,6 +1,6 @@
 ---
 id: rule_acquisition_scaled_by_satisfaction
-status: DRAFT
+status: REVIEW
 tags: [v0.1, customer-model, acquisition]
 parents:
   - [[req_customer_model]]

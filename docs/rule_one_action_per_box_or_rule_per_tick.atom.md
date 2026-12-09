@@ -1,6 +1,6 @@
 ---
 id: rule_one_action_per_box_or_rule_per_tick
-status: DRAFT
+status: REVIEW
 type: RULE
 version: 0.1
 priority: 2

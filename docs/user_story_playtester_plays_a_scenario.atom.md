@@ -1,6 +1,6 @@
 ---
 id: user_story_playtester_plays_a_scenario
-status: DRAFT
+status: REVIEW
 type: USER_STORY
 version: 0.1
 tags: [v0.1, playtest]

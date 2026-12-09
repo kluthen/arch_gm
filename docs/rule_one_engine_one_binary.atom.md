@@ -1,6 +1,6 @@
 ---
 id: rule_one_engine_one_binary
-status: DRAFT
+status: REVIEW
 type: RULE
 layer: BUSINESS
 priority: 2

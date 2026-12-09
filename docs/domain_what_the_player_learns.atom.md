@@ -1,6 +1,6 @@
 ---
 id: domain_what_the_player_learns
-status: DRAFT
+status: REVIEW
 dependents: []
 type: DOMAIN
 layer: BUSINESS

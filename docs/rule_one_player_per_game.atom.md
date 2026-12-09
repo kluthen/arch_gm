@@ -1,6 +1,6 @@
 ---
 id: rule_one_player_per_game
-status: DRAFT
+status: REVIEW
 layer: BUSINESS
 version: 0.1
 human_name: One player per game; joining starts the clock at x1

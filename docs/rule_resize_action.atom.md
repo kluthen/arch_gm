@@ -1,6 +1,6 @@
 ---
 id: rule_resize_action
-status: DRAFT
+status: REVIEW
 type: RULE
 layer: BUSINESS
 human_name: Action: resize a box

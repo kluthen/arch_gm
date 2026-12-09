@@ -1,6 +1,6 @@
 ---
 id: rule_denials_visible_but_blocked
-status: DRAFT
+status: REVIEW
 version: 0.1
 parents:
   - [[req_access_model]]

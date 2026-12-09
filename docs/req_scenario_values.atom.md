@@ -1,6 +1,6 @@
 ---
 id: req_scenario_values
-status: DRAFT
+status: REVIEW
 version: 0.1
 human_name: Scenario value syntax
 tags: [v0.1, scenario-format]

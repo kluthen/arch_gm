@@ -1,6 +1,6 @@
 ---
 id: rule_registry_entry_contract
-status: DRAFT
+status: REVIEW
 layer: BUSINESS
 priority: 2
 human_name: What every registry entry carries

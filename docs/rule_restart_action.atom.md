@@ -1,6 +1,6 @@
 ---
 id: rule_restart_action
-status: DRAFT
+status: REVIEW
 type: RULE
 human_name: Action: restart a box
 tags: [v0.1, catalogue, actions]

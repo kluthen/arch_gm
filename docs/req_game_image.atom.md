@@ -1,6 +1,6 @@
 ---
 id: req_game_image
-status: DRAFT
+status: REVIEW
 type: REQUIREMENT
 version: 0.1
 priority: 2

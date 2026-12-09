@@ -1,6 +1,6 @@
 ---
 id: req_deterministic_simulation
-status: DRAFT
+status: REVIEW
 type: REQUIREMENT
 priority: 1
 human_name: Deterministic, replayable games

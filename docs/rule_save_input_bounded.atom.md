@@ -1,6 +1,6 @@
 ---
 id: rule_save_input_bounded
-status: DRAFT
+status: REVIEW
 type: RULE
 layer: BUSINESS
 version: 0.1

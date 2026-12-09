@@ -1,6 +1,6 @@
 ---
 id: rule_validator_reference_checks
-status: DRAFT
+status: REVIEW
 type: RULE
 version: 0.1
 priority: 2

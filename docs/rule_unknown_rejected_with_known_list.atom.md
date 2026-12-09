@@ -1,6 +1,6 @@
 ---
 id: rule_unknown_rejected_with_known_list
-status: DRAFT
+status: REVIEW
 dependents:
   - [[module_registry]]
 priority: 2

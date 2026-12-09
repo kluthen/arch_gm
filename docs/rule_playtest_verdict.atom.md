@@ -1,6 +1,6 @@
 ---
 id: rule_playtest_verdict
-status: DRAFT
+status: REVIEW
 layer: BUSINESS
 tags: [v0.1, playtest]
 parents:

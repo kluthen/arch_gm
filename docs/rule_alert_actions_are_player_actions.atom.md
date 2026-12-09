@@ -1,6 +1,6 @@
 ---
 id: rule_alert_actions_are_player_actions
-status: DRAFT
+status: REVIEW
 type: RULE
 layer: BUSINESS
 version: 0.1

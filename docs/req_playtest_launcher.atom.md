@@ -1,6 +1,6 @@
 ---
 id: req_playtest_launcher
-status: DRAFT
+status: REVIEW
 type: REQUIREMENT
 priority: 1
 human_name: The playtest launcher

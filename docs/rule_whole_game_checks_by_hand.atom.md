@@ -1,6 +1,6 @@
 ---
 id: rule_whole_game_checks_by_hand
-status: DRAFT
+status: REVIEW
 priority: 2
 human_name: Whole-game checks run by hand
 tags: [v0.1, quality]

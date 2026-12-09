@@ -1,6 +1,6 @@
 ---
 id: rule_event_timing_fixed_or_windowed
-status: DRAFT
+status: REVIEW
 type: RULE
 version: 0.1
 human_name: Event timing: fixed or windowed

@@ -1,6 +1,6 @@
 ---
 id: req_access_model
-status: DRAFT
+status: REVIEW
 layer: BUSINESS
 version: 0.1
 priority: 1

@@ -1,6 +1,6 @@
 ---
 id: rule_objective_keep_cash_above
-status: DRAFT
+status: REVIEW
 version: 0.1
 type: RULE
 priority: 2

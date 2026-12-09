@@ -1,6 +1,6 @@
 ---
 id: rule_reference_solutions_follow_model_changes
-status: DRAFT
+status: REVIEW
 priority: 2
 parents:
   - [[req_playtest]]

@@ -1,6 +1,6 @@
 ---
 id: rule_request_holds_upstream_box
-status: DRAFT
+status: REVIEW
 type: RULE
 version: 0.1
 priority: 2

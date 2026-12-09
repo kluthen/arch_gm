@@ -1,6 +1,6 @@
 ---
 id: req_scenario_authoring
-status: DRAFT
+status: REVIEW
 layer: BUSINESS
 priority: 1
 dependents:

@@ -1,6 +1,6 @@
 ---
 id: rule_live_log_beside_save
-status: DRAFT
+status: REVIEW
 type: RULE
 layer: BUSINESS
 version: 0.1

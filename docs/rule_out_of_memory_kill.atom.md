@@ -1,6 +1,6 @@
 ---
 id: rule_out_of_memory_kill
-status: DRAFT
+status: REVIEW
 version: 0.1
 human_name: A box out of memory is killed and restarts
 tags: [v0.1, flow-model, box-states]

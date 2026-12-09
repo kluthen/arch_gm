@@ -1,6 +1,6 @@
 ---
 id: req_session_operations
-status: DRAFT
+status: REVIEW
 type: REQUIREMENT
 human_name: Session operations
 parents:

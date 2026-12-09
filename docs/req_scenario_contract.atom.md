@@ -1,6 +1,6 @@
 ---
 id: req_scenario_contract
-status: DRAFT
+status: REVIEW
 type: REQUIREMENT
 layer: BUSINESS
 version: 0.1

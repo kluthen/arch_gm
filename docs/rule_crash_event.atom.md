@@ -1,6 +1,6 @@
 ---
 id: rule_crash_event
-status: DRAFT
+status: REVIEW
 layer: BUSINESS
 priority: 2
 dependents: []

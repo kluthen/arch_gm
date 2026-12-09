@@ -1,6 +1,6 @@
 ---
 id: req_run_an_online_service
-status: DRAFT
+status: REVIEW
 version: 0.1
 human_name: Run an online service
 tags: [v0.1, core-loop]

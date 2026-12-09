@@ -1,6 +1,6 @@
 ---
 id: rule_objective_customer_count
-status: DRAFT
+status: REVIEW
 type: RULE
 layer: BUSINESS
 version: 0.1
