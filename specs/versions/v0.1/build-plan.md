@@ -2388,7 +2388,7 @@ into.
 
 ### Chunk 28 — The game master agent and its skills
 
-Status: planned
+Status: in progress
 Wave: 8
 Depends on: 15, 22, 27
 Architecture capture: none.
@@ -2423,7 +2423,7 @@ Architecture capture: none.
 
 ### Chunk 29 — The playtester agent, its skills and settings
 
-Status: planned
+Status: in progress
 Wave: 8
 Depends on: 25, 26, 27
 Architecture capture: none.
