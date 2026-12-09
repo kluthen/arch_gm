@@ -9,6 +9,7 @@ parents:
 dependents:
   - [[module_rng]]
   - [[rule_background_timing]]
+  - [[specification_background_occurrences]]
 priority: 2
 human_name: Seeded random streams per source
 type: RULE
