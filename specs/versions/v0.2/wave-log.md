@@ -469,3 +469,40 @@ its CI run green). Chunks 6, 7, 8, 9, 10. κ = 2.
 - **Follow-up** (D87 in `HomeView.vue`, D88 in chunk 7's capitalising
   helper, D89 in the Wrong address page) dispatched to a coding-executor
   on `v0.2-w2`, before the gate.
+- **Follow-ups merged** (0aa7090, coding-executor): D87, D88 and D89, each
+  with tests; 221 web tests pass, and `home.spec.ts` passes 13 tests on
+  Chromium. Two small points the design leaves open, for wave 3's design
+  pass:
+  - with no games and no errors, home has no action that clears a kept
+    deletion message;
+  - how a kept deletion message and Refresh failed combine.
+
+### Wave 2 gate (2026-12-09, armenelos, AMD Ryzen 5 PRO 8640HS, 12 threads)
+
+- `make lint test` passes (Go, and web with 221 tests in 14 files).
+- `make generate` leaves `git diff --exit-code` clean.
+- The golden replays pass in check mode
+  (`go test ./internal/save -run '^TestGolden$'`).
+- `make check-lockfile`: 287 packages, the fixtures refused as required.
+- `make e2e` (Chromium and Firefox): first run 35 passed, 6 skipped, 3
+  failed, all on Firefox (`home.spec.ts` :180, :192 and :283, "Page
+  crashed" in the axe scan).
+  - Cause: a Firefox 159 segfault when Playwright's utility world and
+    axe-core both read an element's `ariaLabelledByElements`; the app is
+    not at fault.
+  - Fix 27fd1d8, harness only: on Firefox, `expectAccessible` nulls the
+    element-reference getters for the scan's length. The results are
+    unchanged rule by rule.
+  - Tracked as ISS-001 (5e4475f), to remove once Firefox is fixed.
+  - Rerun: 38 passed, 6 skipped.
+- **M1 = 52,132 bytes gzip** (4.97% of 1 MiB; wave 1 32,663, +19,469),
+  the sum of `gzip -9 -c` over `internal/webui/dist`'s files, the method
+  that reproduces wave 1's figure. HistoryChart is not placed on a
+  screen yet, so it is probably not in the bundle.
+- **M3:** a 14-day history (20,161 samples) drawn by `HistoryChart.vue`,
+  median of 7 runs from mount to `d` set: Chromium 159.0.8154.6 36.0 ms,
+  Firefox 159.0 42.0 ms (to the next frame: 41.8 ms and 50.0 ms). This
+  used a temporary production-mode Vite harness, since deleted.
+- Dependencies: none changed (chunk 6 and chunk 8 changed CI jobs only,
+  with already-pinned actions), so no security-advisor post-change check.
+- The documentalist's wave sync was dispatched after the tests.
