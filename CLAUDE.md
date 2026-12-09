@@ -38,7 +38,13 @@ and after any dependency change.
   `check-lockfile`, `generate`; `test-go`, `lint-go`, `test-web` and
   `lint-web` run one half. Every target runs `check-env` first (its Go
   part alone for the Go-only targets). A plain `go build` or `go test`
-  needs no Node and serves the "UI not built" page.
+  needs no Node and serves the "UI not built" page. By hand only, never
+  on a push: `image-check` (the game image built and
+  played, then first-server to its end in the browser on it, Chromium
+  and Firefox) and `whole-game` (every whole-game check, that one
+  included); both need Docker and Playwright's browsers. The game
+  image's `web` stage builds the UI on the pinned `node` image, and its
+  build stage runs `build-go`, `build`'s Go half.
 - `.devcontainer/` describes the one toolchain (Go 1.27.5, linux/amd64,
   `GOAMD64=v1`; Node from `.node-version`, npm from `web/package.json`'s
   `engines.npm`, Playwright's browsers); `make check-env` holds the host

@@ -22,7 +22,7 @@ MODULE := github.com/kluthen/arch_gm
 # well as in internal/detmath's rules test.
 NO_RACE_PKGS := sim detmath rng money flow customers ledger content validate
 
-.PHONY: check-env check-env-go web web-deps build test test-go test-web lint lint-go lint-web e2e check-lockfile generate bench golden whole-game image-check
+.PHONY: check-env check-env-go web web-deps build build-go test test-go test-web lint lint-go lint-web e2e check-lockfile generate bench golden whole-game image-check
 
 check-env:
 	@tools/check-env.sh
@@ -46,9 +46,18 @@ web: web-deps
 	npm --prefix web run build
 
 # archgm with the UI built in; a plain go build gives the "UI not built" page.
+define GO_BUILD
+go build -tags webui -o bin/archgm ./cmd/archgm
+go build -o bin/playtest ./tools/playtest
+endef
+
 build: web
-	go build -tags webui -o bin/archgm ./cmd/archgm
-	go build -o bin/playtest ./tools/playtest
+	$(GO_BUILD)
+
+# build's Go half, on a UI already built into internal/webui/dist: the game
+# image's build stage, whose UI comes from its web stage (MS §11.4).
+build-go: check-env-go
+	$(GO_BUILD)
 
 # The Go tests run without the webui tag (MS §11.3).
 test: test-go test-web
@@ -140,8 +149,9 @@ golden: check-env-go
 # --verify on every reference solution and playtest game, the whole-game
 # golden set, every fuzz target for FUZZ_TIME, archgm bench on every
 # scenario, and the game image's check (image-check, on the image's own
-# scenarios). With no scenario yet each step but the image's says it had
-# nothing to check. The folders can point elsewhere, at a fixture:
+# scenarios) with its UI step on Chromium and Firefox, each reported. With
+# no scenario yet each step but the image's says it had nothing to check.
+# The folders can point elsewhere, at a fixture:
 #   make whole-game WHOLE_GAME_SCENARIOS=<dir> WHOLE_GAME_SET=<dir>
 WHOLE_GAME_SCENARIOS ?= scenarios
 WHOLE_GAME_SET ?= testdata/wholegame
@@ -152,9 +162,11 @@ whole-game: build
 
 # The game image's check (MS §5.7), by hand and in make whole-game, never in
 # CI: builds the image, plays a game through the host's client against it,
-# restarts it on the same volume, compares its references, then removes
-# everything it made. By default it plays the image's own scenarios
-# (first-server); a scenarios folder bind-mounted over them instead:
+# restarts it on the same volume, compares its references, plays
+# first-server to its end in the browser on it (the UI step, Chromium then
+# Firefox, which need Playwright's browsers), then removes everything it
+# made. By default it plays the image's own scenarios (first-server); a
+# scenarios folder bind-mounted over them instead, without the UI step:
 #   make image-check IMAGE_SCENARIOS=testdata/scenarios/valid IMAGE_SCENARIO=idle-run-won
 IMAGE_SCENARIOS ?=
 IMAGE_SCENARIO ?=

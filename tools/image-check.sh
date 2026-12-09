@@ -5,7 +5,9 @@
 # @test-link [[rule_server_writes_saves]]
 # @test-link [[rule_server_reloads_unfinished_games]]
 # @test-link [[rule_omniscient_view_author_only]]
-# make image-check: the game image's whole-game check (MS §5.7, §17.1).
+# @test-link [[specification_whole_game_ui_step]]
+# make image-check: the game image's whole-game check (MS §5.7, §17.1;
+# v0.2 MS §11.4, §12).
 #
 #   tools/image-check.sh [<scenarios-dir> <scenario-id>]
 #
@@ -16,11 +18,21 @@
 # log), starts a new container on the same volume and finds the game there,
 # compares the image's /game/reference/ byte for byte with the committed
 # references, and checks the image holds none of the paths .dockerignore
-# leaves out. Then removes the containers, the volume and the image.
+# leaves out. Then the UI step: on a new container on the same volume, the
+# browser plays first-server from its briefing to its end
+# (web/tests/e2e/whole-game.spec.ts), on Chromium, then on Firefox, each
+# browser's outcome reported. Then removes the containers, the volume and
+# the image.
 #
 # Given a scenarios folder and an id, the folder is bind-mounted read-only
 # over /game/scenarios; with none, the image's own scenarios/ is played,
-# with first-server. The image is built locally only and never pushed.
+# with first-server. The UI step plays the image's own first-server only:
+# with a scenarios folder it is skipped, and says so. The image is built
+# locally only and never pushed.
+#
+# IMAGE_CHECK_REPORT, when set, names a file that receives one line per
+# browser of the UI step: "<browser> passed", "<browser> failed" or
+# "<browser> skipped" (make whole-game's summary reads it).
 set -u
 cd "$(dirname "$0")/.." || exit 1
 
@@ -161,5 +173,29 @@ echo "$list"
 grep -q "$game" <<<"$list" || fail "the new container does not hold $game"
 "$archgm" game state || fail "game state"
 docker stop "$cid" >/dev/null || fail "docker stop"
+
+report() { [ -z "${IMAGE_CHECK_REPORT:-}" ] || echo "$1 $2" >>"$IMAGE_CHECK_REPORT"; }
+
+ui_failed=()
+if [ -n "$scenarios_dir" ]; then
+	say "the UI step: skipped, it plays the image's own first-server"
+	report chromium skipped
+	report firefox skipped
+else
+	say "the UI step: first-server played in the browser"
+	start
+	for browser in chromium firefox; do
+		echo "-- $browser"
+		if (cd web && ARCHGM_E2E_URL=$ARCHGM_SERVER npx playwright test \
+			--project="$browser" --workers=1 tests/e2e/whole-game.spec.ts); then
+			report "$browser" passed
+		else
+			report "$browser" failed
+			ui_failed+=("$browser")
+		fi
+	done
+	docker stop "$cid" >/dev/null || fail "docker stop"
+	[ ${#ui_failed[@]} -eq 0 ] || fail "the UI step failed on ${ui_failed[*]}"
+fi
 
 say "passed (image size $((size / 1000000)) MB)"
