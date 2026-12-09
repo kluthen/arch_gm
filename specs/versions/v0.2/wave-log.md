@@ -136,3 +136,18 @@ day; CI on the v0.1 release merge passed). Chunks 1–5.
 - **Wave gate note:** `make golden` runs `-update-golden` with `-tags wholegame`, so it re-records the whole-game set, which the plan keeps for the release gate. At this gate the golden check runs in check mode (`go test ./internal/save -run '^TestGolden$'`) and the whole-game files are left alone. Plan delta to correct at the next revision.
 - **Wave 1 state:** chunks 3, 4, 5 and 18 are merged. Chunks 1 and 2 are blocked on G7/G3: the Node 26 security release was still unpublished at 07:06 UTC.
 - **Interim Go check on the merged wave branch** (after 88d31d0, armenelos): `make lint test` passes, and `TestGolden` in check mode passes.
+- **Owner ruling (2026-12-09), on Node.** The owner wrote: "i allow you to work on the currently installed version of node. I understand the risks but it's only a security patch…", then "if need be install node 26".
+  - The host only had Node 22.23.5, a different major from the plan's 26, so the driver installed Node 26.14.0 user-local in `~/.local/opt/node-v26.14.0-linux-x64`. The tarball's checksum was verified against nodejs.org's SHASUMS256. A symlink in `~/.local/bin` puts it ahead of `/usr/bin`. The global npm in `~/.npm-global` was upgraded to 12.2.3.
+  - The move to the security patch, once it is published, is a follow-up.
+  - spec-writer is recording the ruling and revising G3, G7 and the follow-up. Chunk 1 is dispatched on 26.14.0.
+- **Spec D183 and plan v8 (spec-writer, 63a92a6).**
+  - The ruling: Node 26.14.0 until the patch, with the image pinned by digest.
+  - G3 is done. G7's Node part is done; its browsers part is still open for chunk 8.
+  - G8 records the accepted risk in `.tech`.
+  - New gate G13: the move to the Node 26 security patch. It is one small change with a security-advisor check before and after, and it blocks the release gate.
+  - Spec D182 is unused on every branch; `doc-ids next` skipped it, and the gap is harmless.
+- **The owner asked that the dev container carry the right tools.** The bar sent to chunk 1:
+  - Node 26.14.0 and npm 12.2.3, copied from the pinned image;
+  - Playwright's Chromium 1255 and Firefox 1572, with their system packages, at a fixed `PLAYWRIGHT_BROWSERS_PATH`;
+  - Go unchanged;
+  - shown on the host's Docker: the image builds, `make check-env` and `make build` pass inside it, and a headless browser launches.
