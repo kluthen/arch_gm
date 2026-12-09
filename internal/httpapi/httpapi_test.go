@@ -283,7 +283,7 @@ func TestRoutesAnswerTheirDocuments(t *testing.T) {
 	games := list["games"].([]any)
 	g := games[0].(map[string]any)
 	if list["api"] != float64(1) || len(games) != 1 || g["id"] != id || g["status"] != "stopped" || g["tick"] != float64(0) ||
-		g["time"] != "2027-01-04T00:00:00Z" || g["outcome"] != nil || g["reason"] != nil || g["leased"] != false || len(g) != 8 {
+		g["time"] != "2027-01-04T00:00:00Z" || g["outcome"] != nil || g["reason"] != nil || g["leased"] != false || g["created"] == nil || len(g) != 9 {
 		t.Fatalf("the listing: %v", list)
 	}
 	if sc := g["scenario"].(map[string]any); sc["id"] != "few-days" || sc["title"] != "Ten customers, one server, three days" {
@@ -322,7 +322,11 @@ func TestRoutesAnswerTheirDocuments(t *testing.T) {
 	for _, j := range []struct{ route, name string }{{"notices", "notices"}, {"ledger", "ledger"}, {"alert-log", "alert_log"}, {"alerts", "alerts"}} {
 		d := h.ok(http.StatusOK, "GET", "/v1/games/"+id+"/"+j.route, nil)
 		entries, isList := d[j.name].([]any)
-		if d["api"] != float64(1) || d["tick"] == nil || !isList || len(d) != 3 {
+		keys := 3
+		if j.name == "alerts" {
+			keys = 4 // and the game's limit on alert rules
+		}
+		if d["api"] != float64(1) || d["tick"] == nil || !isList || len(d) != keys {
 			t.Fatalf("%s: %v", j.route, d)
 		}
 		if j.name == "notices" && len(entries) == 0 {

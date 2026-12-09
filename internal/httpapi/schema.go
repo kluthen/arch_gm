@@ -23,6 +23,7 @@ const (
 	instantSyntax   = `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$`
 	utcOffsetSyntax = `^[+-][0-9]{2}:[0-9]{2}$`
 	leaseSyntax     = `^[0-9a-f]{32}$`
+	createdSyntax   = `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{9}Z$`
 )
 
 // The enums the schema states.
@@ -68,6 +69,7 @@ var docs = map[string]string{
 	"httpapi.GameEntry.outcome":          "won or lost; null until the game ends.",
 	"httpapi.GameEntry.reason":           "Why the game ended; null until it ends.",
 	"httpapi.GameEntry.leased":           "Whether a lease holds the game: it was joined with a lease that has neither expired nor been ended by a leave.",
+	"httpapi.GameEntry.created":          "The real time the game was created, RFC 3339 in UTC to the nanosecond, for ordering; for a game the server reloaded from its save at its start, the reload.",
 	"httpapi.ScenarioRef.id":             "The scenario's id.",
 	"httpapi.ScenarioRef.title":          "The scenario's title.",
 	"httpapi.GameStatus.api":             "The API's version.",
@@ -104,7 +106,30 @@ var docs = map[string]string{
 	"httpapi.AlertsDocument.api":         "The API's version.",
 	"httpapi.AlertsDocument.tick":        "The tick the game is at when read.",
 	"httpapi.AlertsDocument.alerts":      "The alert rules, in order, each with its alert's state.",
+	"httpapi.AlertsDocument.limit":       "The alert rules the game holds at most.",
+	"httpapi.AlertRule.observable":       "The condition's observable.",
+	"httpapi.AlertRule.op":               "The condition's comparison, or =nodata for no data.",
+	"httpapi.AlertRule.value":            "The condition's limit as written; null for no data.",
+	"httpapi.AlertRule.acknowledged":     "Whether the alert is firing and acknowledged.",
+	"httpapi.AlertRule.observed":         "The observable's value now: a number in its unit, money as a decimal string, null for no data.",
+	"httpapi.AlertRule.since":            "The instant since which the alert is in its state: its rule's last change in the alert log, or its setting.",
 
+	"httpapi.ScenariosDocument.api":       "The API's version.",
+	"httpapi.ScenariosDocument.scenarios": "The scenarios a player can start, in id order: those that load; on a playtest server, its own.",
+	"httpapi.ScenarioEntry.id":            "The scenario's id, to create a game of it with.",
+	"httpapi.ScenarioEntry.title":         "Its title.",
+	"httpapi.ScenarioEntry.start":         "The instant its games start at.",
+	"httpapi.ScenarioEntry.end":           "The instant they end at.",
+	"httpapi.ScenarioEntry.currency":      "The currency its amounts are in.",
+	"httpapi.ScenarioEntry.briefing":      "Its briefing, which describes the company.",
+	"httpapi.ScenarioEntry.objectives":    "Its objectives, in file order.",
+	"view.ObjectiveSpec.index":            "The objective's place in the scenario, from 0.",
+	"view.ObjectiveSpec.kind":             "Its kind.",
+	"view.ObjectiveSpec.params":           "Its parameter block as the scenario's canonical JSON writes it, its keys in byte order.",
+
+	"httpapi.NoticeEntry.n":             "The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.",
+	"httpapi.LedgerEntry.n":             "The entry's index in the ledger journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.",
+	"httpapi.AlertEntry.n":              "The change's index in the alert log, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.",
 	"httpapi.NoticeEntry.tick":          "The tick the notice was emitted at.",
 	"httpapi.NoticeEntry.time":          "The tick's instant.",
 	"httpapi.NoticeEntry.kind":          "The notice's kind.",
@@ -296,6 +321,7 @@ var overrides = map[string][]any{
 	"httpapi.GameEntry.tick":            tick(),
 	"httpapi.GameEntry.time":            instant(),
 	"httpapi.GameEntry.outcome":         {"type", []string{"string", "null"}, "enum", []any{"won", "lost", nil}},
+	"httpapi.GameEntry.created":         {"type", "string", "pattern", createdSyntax},
 	"httpapi.GameStatus.api":            apiConst(),
 	"httpapi.GameStatus.status":         oneOfStrings(statuses),
 	"httpapi.GameStatus.tick":           tick(),
@@ -318,6 +344,19 @@ var overrides = map[string][]any{
 	"httpapi.AlertLogDocument.tick":     tick(),
 	"httpapi.AlertsDocument.api":        apiConst(),
 	"httpapi.AlertsDocument.tick":       tick(),
+	"httpapi.AlertsDocument.limit":      {"type", "integer", "const", AlertLimit},
+	"httpapi.AlertRule.op":              oneOfStrings([]string{"<", "<=", ">", ">=", "=nodata"}),
+	"httpapi.AlertRule.value":           {"type", []string{"string", "null"}},
+	"httpapi.AlertRule.observed":        {"type", []string{"number", "string", "null"}},
+	"httpapi.AlertRule.since":           instant(),
+	"httpapi.ScenariosDocument.api":     apiConst(),
+	"httpapi.ScenarioEntry.start":       instant(),
+	"httpapi.ScenarioEntry.end":         instant(),
+	"view.ObjectiveSpec.index":          count(),
+	"view.ObjectiveSpec.params":         {"type", "object"},
+	"httpapi.NoticeEntry.n":             {"type", "integer", "minimum", 1},
+	"httpapi.LedgerEntry.n":             {"type", "integer", "minimum", 1},
+	"httpapi.AlertEntry.n":              {"type", "integer", "minimum", 1},
 	"httpapi.NoticeEntry.tick":          tick(),
 	"httpapi.NoticeEntry.time":          instant(),
 	"httpapi.NoticeEntry.severity":      oneOfStrings([]string{"info", "warning", "critical"}),
@@ -424,10 +463,11 @@ var responses = []document{
 	{"notices", reflect.TypeFor[NoticesDocument](), "GET /v1/games/{id}/notices?since=: the notices journal from since.", nil},
 	{"ledger", reflect.TypeFor[LedgerDocument](), "GET /v1/games/{id}/ledger?since=: the ledger journal from since.", nil},
 	{"alert_log", reflect.TypeFor[AlertLogDocument](), "GET /v1/games/{id}/alert-log?since=: the alert log from since.", nil},
-	{"alerts", reflect.TypeFor[AlertsDocument](), "GET /v1/games/{id}/alerts: the alert rules, each with its alert's state.", nil},
+	{"alerts", reflect.TypeFor[AlertsDocument](), "GET /v1/games/{id}/alerts: the alert rules, each with its alert's state, and the game's limit on them.", nil},
 	{"history", reflect.TypeFor[History](), "GET /v1/games/{id}/history/{observable}?from=&to=: an observable's minute samples.", nil},
 	{"result", reflect.TypeFor[*session.Result](), "GET /v1/games/{id}/result?view=: the end-of-game result in the view; null while the game runs.", nil},
 	{"save", nil, "GET /v1/games/{id}/save: the save document.", newObj("$ref", "save-v1.schema.json")},
+	{"scenarios", reflect.TypeFor[ScenariosDocument](), "GET /v1/scenarios: the scenarios a player can start.", nil},
 	{"error", reflect.TypeFor[errorDocument](), "Any route's refusal: a stable code, a message for people, the path where it applies, and for game_ended the result.", nil},
 }
 

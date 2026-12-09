@@ -43,7 +43,11 @@ type WaitResult struct {
 	// entries at or after since.
 	AlertChanges []sim.AlertChange
 	Notices      []sim.Notice
-	Since        int64 // the since the wait used
+	// AlertChangesFirst and NoticesFirst are the n, the index in its
+	// journal from 1, of AlertChanges' and Notices' first entry.
+	AlertChangesFirst int
+	NoticesFirst      int
+	Since             int64 // the since the wait used
 }
 
 // waiter is a wait in progress.
@@ -163,6 +167,7 @@ func (g *Game) answer(w *waiter, reason string) {
 		Reason: reason, Tick: tick, Time: g.timeAt(tick), Status: g.status,
 		Target: g.target(), Achieved: g.achieved(g.clock.Now()), Alerts: []view.Alert{},
 		AlertChanges: g.s.AlertLog(w.since), Notices: g.s.Notices(w.since), Since: w.since,
+		AlertChangesFirst: g.s.AlertLogFirst(w.since), NoticesFirst: g.s.NoticesFirst(w.since),
 	}
 	for _, a := range g.s.Alerts(view.Player) {
 		if a.State != sim.AlertResolved.String() {

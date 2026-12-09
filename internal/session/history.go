@@ -2,6 +2,7 @@ package session
 
 // @spec-link [[api_session]]
 // @spec-link [[req_session_operations]]
+// @spec-link [[rule_business_observables_history]]
 
 import (
 	"fmt"
