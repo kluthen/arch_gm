@@ -790,3 +790,15 @@ is listed for the owner's end review in
   Root and `versions/v0.2/`. Now in:
   [screens/box-details/handoff.md](screens/box-details/handoff.md#components-and-content),
   [flows/act-on-a-box/handoff.md](flows/act-on-a-box/handoff.md#refusals).
+
+- **D99 (2026-12-09): a segment opened from the map takes focus on a
+  click, not on the map's keys** (wave 3 gate; chunks 12 and 14
+  disagreed). Delegated call (owner unavailable), for G11. A `click`
+  event moves focus to the segment's `h3`; Enter or Space through the
+  map's keys leaves it on the map, so a keyboard player keeps moving
+  across the map. Rejected: the `h3` in every case (pulls the keyboard
+  player off the map). Cost, for G11: tabbing into the panel after
+  Enter starts at its top, not at the segment. Root and
+  `versions/v0.2/`. Now in:
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#opening-at-a-segment),
+  [screens/game/handoff.md](screens/game/handoff.md#focus-and-keyboard).

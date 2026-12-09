@@ -102,6 +102,15 @@ review).
   focus. Validation by ux-critic: round 1 DRIFT (focus on the words
   dropped when the control returned; fixed with a focus rule), round 2
   ALIGNED.
+- **Wave 3 gate: focus after a segment opens Customers** (D99,
+  2026-12-09), root and `versions/v0.2/`: a click on a map segment
+  moves focus to its `h3`; Enter or Space on the map keeps focus on the
+  map. Delegated call, for the owner's G11 review. Build follow-up:
+  `CustomersTab.vue`'s `open()` focuses the `h3` only when the map
+  passes a click activation (today it always does, failing
+  `map.spec.ts:77`). Validation by ux-critic: round 1 DRIFT ("A switch
+  from the map leaves focus on the map" had no exception; a screen
+  reader's activation was promised as a click), round 2 ALIGNED.
 
 ## Next Unit of Work
 

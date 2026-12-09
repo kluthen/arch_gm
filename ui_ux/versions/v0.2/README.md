@@ -145,3 +145,7 @@ Each makes the design match what v0.2 ships, at the root and here alike.
 - **A refusal whose control left** (2026-12-09) stays under the Box
   tab's actions head, and takes focus if its control had it.
   [screens/box-details](screens/box-details/handoff.md#components-and-content).
+- **A segment opened from the map** (2026-12-09): a click moves focus
+  to the segment's heading in the Customers tab; Enter or Space on the
+  map leaves focus on the map.
+  [screens/customers-and-cash](screens/customers-and-cash/handoff.md#opening-at-a-segment).

@@ -559,7 +559,8 @@ once (no transition beyond `--ease-out-fast` on the tab itself).
   that box. Deselecting leaves the Box tab shown, with its empty state.
 - **Segment opens Customers.** Activating a segment shows the Customers
   tab, scrolled to that segment's part (the panel receives the segment
-  id).
+  id, and whether a click or the map's keys activated it: focus follows
+  `screens/customers-and-cash`, Opening at a Segment).
 
 - **Rules open Alerts.** "Rules" in an alert row shows the Alerts tab on
   that rule; "+n more firing" and the held explanation's "See rules"
@@ -797,7 +798,12 @@ order: top bar, banners, alert strip, map, notices strip, rail.
   height), Up and Down within a column, Home and End to the first and
   last node. Enter or Space activates: a box toggles its selection, a
   segment opens the Customers tab. Escape deselects the selected box.
-  Focus stays on the map after any of these.
+  Focus stays on the map after any of these keys, so the player can
+  keep moving across it; the segment's accessible name says it opens
+  the Customers tab, and Tab reaches the panel past the notices strip
+  and the tab bar. A pointer click on a segment moves focus to the
+  segment's heading instead
+  ([screens/customers-and-cash](../customers-and-cash/handoff.md#opening-at-a-segment)).
 - **Map focus ring.** `rect.map-focus` drawn outside the box (or
   segment) on `:focus-visible`; the selection brackets and the focus
   ring can show together.
@@ -809,7 +815,9 @@ order: top bar, banners, alert strip, map, notices strip, rail.
 - **Switches from the rail and strip.** When "Rules", "+n more
   firing", "See rules" or "New rule on this box" switches to Alerts, the
   Alerts panel places focus (`screens/alert-rules`, Opening the Tab). A
-  switch from the map leaves focus on the map.
+  switch from the map leaves focus on the map, except a click on a
+  segment, which moves it to the segment's heading
+  ([screens/customers-and-cash](../customers-and-cash/handoff.md#opening-at-a-segment)).
 - **After acknowledging.** When an alert row leaves after its
   Acknowledge, focus moves to the next row's Acknowledge; when the strip
   is gone, to the speed control's pressed option (x1), since choosing a
