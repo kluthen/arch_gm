@@ -37,6 +37,7 @@ type Entry[T any] struct {
 type Registry[T any] struct {
 	what    string // what an entry is, in an error: "event kind"
 	entries map[string]Entry[T]
+	order   []string // the names in registration order
 }
 
 // New makes an empty registry whose entries are called what ("event kind").
@@ -59,6 +60,7 @@ func (r *Registry[T]) Register(e Entry[T]) error {
 		return fmt.Errorf("%s %q: already registered", r.what, e.Name)
 	}
 	r.entries[e.Name] = e
+	r.order = append(r.order, e.Name)
 	return nil
 }
 
@@ -81,6 +83,16 @@ func (r *Registry[T]) Names() []string {
 func (r *Registry[T]) Entries() []Entry[T] {
 	out := make([]Entry[T], 0, len(r.entries))
 	for _, name := range r.Names() {
+		out = append(out, r.entries[name])
+	}
+	return out
+}
+
+// Registered lists the entries in registration order, the order the
+// catalogue gives them in.
+func (r *Registry[T]) Registered() []Entry[T] {
+	out := make([]Entry[T], 0, len(r.order))
+	for _, name := range r.order {
 		out = append(out, r.entries[name])
 	}
 	return out

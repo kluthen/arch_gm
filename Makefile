@@ -90,3 +90,8 @@ generate: check-env
 	mv schema/stream-v1.schema.json.tmp schema/stream-v1.schema.json
 	go run ./cmd/archgm schema validation-report > schema/validation-report-v1.schema.json.tmp
 	mv schema/validation-report-v1.schema.json.tmp schema/validation-report-v1.schema.json
+	mkdir -p .claude/skills/scenario-catalog .claude/skills/player-cli
+	go run ./cmd/archgm catalog --audience gm --format md > .claude/skills/scenario-catalog/catalog.md.tmp
+	mv .claude/skills/scenario-catalog/catalog.md.tmp .claude/skills/scenario-catalog/catalog.md
+	go run ./cmd/archgm catalog --audience player --format md > .claude/skills/player-cli/reference.md.tmp
+	mv .claude/skills/player-cli/reference.md.tmp .claude/skills/player-cli/reference.md
