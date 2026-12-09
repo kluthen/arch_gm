@@ -452,3 +452,20 @@ its CI run green). Chunks 6, 7, 8, 9, 10. κ = 2.
   becomes the check mode `go test ./internal/save -run '^TestGolden$'`
   (`make golden` rewrites the whole-game set, which every chunk had to
   revert).
+- **Plan v11** (spec-writer, 70f1ac6): the drawers' E2E check moves to
+  chunk 11, and the golden replays run in check mode in chunks and wave
+  gates (`make golden` only at the release gate).
+- **Design rulings** (ux-writer, ac05d31 and 37bbd5b, ux D86–D91; ux-critic
+  DRIFT then ALIGNED):
+  - D86: the delete check reads the games listing, as chunk 10 built it.
+  - D87: the last game's deletion message keeps the games section, with
+    no table.
+  - D88: the capital first letter is raised only when the second
+    character is not upper case ("vCPU" stays).
+  - D89: Wrong address's title is "Wrong address · arch_gm".
+  - D90: per-chart hatch ids are accepted.
+  - D91: chunks 9's and 10's silent-design choices are confirmed.
+- **Chunk 10 merged** by the driver (f843538) after D86.
+- **Follow-up** (D87 in `HomeView.vue`, D88 in chunk 7's capitalising
+  helper, D89 in the Wrong address page) dispatched to a coding-executor
+  on `v0.2-w2`, before the gate.

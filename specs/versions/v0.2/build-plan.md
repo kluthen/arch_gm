@@ -854,7 +854,11 @@ Architecture capture: none.
 
 ### Chunk 10 — Home, briefing and start
 
-Status: built (7cff850, waiting on ux-writer's ruling on the delete check)
+Status: merged (w2, f843538)
+Record: 7cff850; the delete dialog's "Still deletable check" reads the
+games listing, not the game's state (the state can't tell waiting from
+played): the design was corrected to match (ux D86); the drawers' E2E
+check moved to chunk 11 (plan v11).
 Wave: 2
 Depends on: 6, 7, 8
 Architecture capture: none; builds on W2-a (244fa17):
