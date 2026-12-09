@@ -9,7 +9,8 @@ parents:
 type: RULE
 layer: BUSINESS
 version: 0.1
-dependents: []
+dependents:
+  - [[specification_whole_game_ui_step]]
 ---
 
 # Whole-game checks run by hand

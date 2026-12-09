@@ -7,7 +7,8 @@ layer: BUSINESS
 version: 0.2
 parents:
   - [[req_browser_ui]]
-dependents: []
+dependents:
+  - [[specification_whole_game_ui_step]]
 priority: 1
 human_name: The learner plays a game in the browser
 ---
