@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V29, B1–B2; D231 unused). "MS v0.3" is the
+V1–V30, B1–B2; D231 unused). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -532,3 +532,15 @@ V1–V29, B1–B2; D231 unused). "MS v0.3" is the
   as the API's `won_acquisition`. Spec-writer's call under the owner's
   delegation of this run (owner unavailable). Call V29. Now in: MS v0.3
   §7.3, §11.1 item 2; plan v4 chunks 7, 15, 19; `docs/lexicon.md`.
+- **D234 (2026-12-10): two points from wave 1's chunk 3.** (1) A yearly
+  customer present at `start` bills first on `start`'s date plus
+  `1 + floor(k · 365 / N)` days, all in the year after `start`;
+  the month spread put the last twelfth in `start`'s month of the
+  first year, billed at once (rejected: a day-of-game index, a hold
+  list). (2) The `billing` notice keeps v0.1's parts and names
+  (`charges`, not D225's `hosting`, per D226) and adds
+  `invoice_payments` only when the scenario has day-level cash, so
+  v0.1-shaped games' streams stay identical. Recorded: the canonical
+  JSON writes `due` only when `last_working_day`. Spec-writer's call
+  under the owner's delegation (owner unavailable). Call V30. Now in:
+  MS v0.3 §9.2, §9.4, §11.1 item 6; economy §5; scenario-format.

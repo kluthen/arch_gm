@@ -822,10 +822,12 @@ A customer pays at sign-up, then on the same day each month (or year).
 - **Customers present at `start`** have paid their current period;
   customer `k` of `N` (counted from 0) has the billing day
   `d = 1 + floor(k · 28 / N)`. With `month`, they bill on day `d` of
-  each month. With `year`, their billing date is day `d` of the month
-  `m` months after `start`'s month, `m = 1 + floor(k · 12 / N)` (1 to
-  12; 12 is `start`'s month in the next year), and the same date each
-  year after.
+  each month. With `year`, their billing date is `start`'s date (UTC)
+  plus `1 + floor(k · 365 / N)` days, so every one falls in the year
+  after `start` and none before it, and the same date each year after;
+  the 366-entry array keys it by its day of a leap year. A game spans
+  at most 366 days, so a customer present at `start` pays at most once
+  in it.
 - **A customer who leaves** is taken from the largest group (ties: the
   earliest billing day), without refund unless a refund request follows.
 - **MRR** stays customers × `price_per_month`; with `year`,
@@ -856,6 +858,9 @@ rule, paid in advance) or `last_working_day` (the month's last Monday
 to Friday, UTC calendar, no public holidays, paid at that day's batch
 for the month). Payroll is a line with `due: last_working_day`; its
 ledger kind stays `recurring_expense`. **Hosting stays on the 1st.**
+The canonical JSON writes `due` only when it is `last_working_day`
+(the one exception to "defaults filled in": writing the default would
+change every existing scenario's hash); loading fills it back.
 
 ### 9.5 Ledger entry kinds added
 
@@ -1010,7 +1015,7 @@ beside the decimal string); instants are RFC 3339.
 
    | Kind | Fields |
    |---|---|
-   | `billing` (v0.3 parts) | `revenue` (subscription revenue, monthly and anniversary), `invoice_payments`, `hosting`, `expenses` (recurring expenses, payroll included), `balance`; every part present, zero when nothing |
+   | `billing` | v0.1's parts and names kept: `revenue` (subscription revenue, monthly and anniversary), `charges` (hosting), `expenses` (recurring expenses, payroll included), `balance`; plus `invoice_payments` when the scenario has day-level cash (present in each of its batch notices, zero when nothing), absent otherwise, so a v0.1-shaped game's notice is v0.1's exactly |
    | `customers_won` | v0.1's, plus `source` (`acquisition`, `push`) |
    | `offer_received` | `offer`, `title`, `deadline` |
    | `offer_accepted`, `offer_declined`, `offer_lapsed` | `offer`, `title` |

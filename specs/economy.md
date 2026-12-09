@@ -155,8 +155,9 @@ year): the **billing date** is their own.
   entry per segment per batch counts the group due and the sign-ups.
 - **Customers present at `start`** have paid their current period;
   they are spread evenly: customer `k` of `N` (0-based) bills on day
-  `1 + floor(k · 28 / N)` of the month (`month`), or on that day of the
-  month `1 + floor(k · 12 / N)` after `start`'s month (`year`).
+  `1 + floor(k · 28 / N)` of the month (`month`), or on `start`'s date
+  plus `1 + floor(k · 365 / N)` days (`year`; spec D234), all in the
+  year after `start`.
 - **A customer who leaves** is taken from the largest group (ties: the
   earliest billing day) and is not refunded, unless a refund request
   follows (§5.5).
