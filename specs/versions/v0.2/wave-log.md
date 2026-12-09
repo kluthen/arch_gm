@@ -663,3 +663,10 @@ and merged branches removed.
     context 365k (over 300k: the two-half chunk ran in one owner with
     three E2E specs and a proxy harness), $27.20.
 - **Chunks 12 and 13 dispatched** (κ = 2); 14 follows the first to merge.
+- **Design corrections (ux-writer, 4479677, ux D94–D95, delegated, ux-critic
+  ALIGNED round 2):** the top bar is taller at wide (`--topbar-h` 60 px,
+  72 px in Projection) and the clock's "+n" is `.btn.clock-more`; the
+  state re-read on every firing alert recorded as what v0.2 ships.
+- **Clock fix merged (coding-executor, 8bb557d, merge 600fd6a):** "+n" on
+  `clock-more`; the top bar's fit check back at 1920×1080, the clock inside
+  `--topbar-h` in all six cases; `speed.spec.ts` 9/9 on Chromium.
