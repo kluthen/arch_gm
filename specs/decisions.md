@@ -209,3 +209,10 @@ the [v0.2 master spec](versions/v0.2/master-spec.md) "MS v0.2".
   `minimatch`. Rejected: a platform-wide exemption (too broad), an
   `overrides` stub for `fsevents` (a new dependency). Call B9. Now in:
   MS v0.2 §11.2; plan v9, G3, G3's pins, chunk 1.
+- **D185 (2026-12-09): the E2E fixture's interface is fixed in the
+  plan, and the UI test scenarios get their own root
+  `testdata/scenarios/ui/`.** Under the owner's delegation, on the
+  wave 2 preflight: test tooling stays out of ATD, so the plan states
+  the interface chunk 10 builds on; four scenarios, `ui-quiet` with
+  `more_locked` false. Rejected: `ui-*` beside `valid/` and `invalid/`
+  (listed as broken folders). Call B10. Now in: plan v10, chunk 8.
