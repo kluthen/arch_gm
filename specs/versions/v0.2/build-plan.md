@@ -353,7 +353,14 @@ Architecture capture: none (W1-a fixes `internal/webui`'s interface).
 
 ### Chunk 3 — The player view's and the stream's new fields
 
-Status: planned
+Status: merged (w1, fdda405)
+Record: 66486be (one commit); names chosen: `start`, `until`,
+`held_by`, `action.started_tick`/`done_tick`, costs `boxes`,
+`hosting_per_month`, `expenses_per_month`, `total_per_month`,
+`unbilled`; result `mrr`; frame readings' `nodata_minutes`, `segments`,
+`objectives`; `alert_released` only on an ack or delete releasing the
+last hold. The whole-game set's result and stream files now differ by
+the added fields, to be re-recorded at the release gate.
 Wave: 1
 Depends on: G5
 Architecture capture: W1-b, additive revisions of `entity_state_document`,

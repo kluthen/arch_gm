@@ -124,3 +124,8 @@ day; CI on the v0.1 release merge passed). Chunks 1–5.
   - the alerts listing's `since` and `observed`.
 
   Figures: 1 agents, 72 tool calls, 9.2M tokens in / 50k out, max context 208k, $3.75 at API prices.
+- **Chunk 3 merged** (fdda405; 66486be). Every Done when item is evidenced. Golden checkpoints are identical. The short set is re-recorded, and a test shows it equals v0.1's files once the added fields are removed.
+  - The field names it chose are in the plan's Record, and go to the sync for `entity_state_document` and `specification_state_stream`.
+  - It did not run `make golden`: that target also re-records the whole-game set, which is planned for the release gate. `TestWholeGame` (`-tags wholegame`) is expected to fail on the added fields until then.
+  - Risk: during a resize cut short by a crash, the cost price shows the old size until the box recovers.
+  - Figures: 1 agents, 97 tool calls, 18.1M tokens in / 72k out, max context 258k, $6.21 at API prices.
