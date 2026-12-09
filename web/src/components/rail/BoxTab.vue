@@ -652,6 +652,17 @@ const charts = computed(() => {
         {{ b.rulesNoneBefore }}<TermTip term="alert rule">{{ b.rulesNoneTerm }}</TermTip
         >{{ b.rulesNoneAfter }}
       </p>
+      <button
+        v-if="controls && box"
+        type="button"
+        class="btn btn-quiet btn-sm"
+        data-part="new-rule"
+        :aria-disabled="reconnecting ? 'true' : undefined"
+        :aria-describedby="reconnecting ? ids.hint : undefined"
+        @click="!reconnecting && screen.showTab({ tab: 'alerts', newRuleOn: box.id })"
+      >
+        {{ b.newRuleOnBox }}
+      </button>
     </div>
 
     <div class="panel" data-part="size">

@@ -8,6 +8,7 @@ import type {
   ActionRequest,
   Actions,
   AlertLog,
+  AlertRequest,
   Alerts,
   Accepted,
   ErrorDocument,
@@ -152,6 +153,14 @@ export const setSpeed = (id: string, body: SpeedRequest) =>
 /** POST /v1/games/{id}/alerts/{rule}/ack: acknowledges a firing alert. */
 export const ackAlert = (id: string, rule: string) =>
   request<Accepted>("POST", `${game(id)}/alerts/${encodeURIComponent(rule)}/ack`);
+
+/** POST /v1/games/{id}/alerts: sets an alert rule, its condition in v0.1's syntax. */
+export const setAlert = (id: string, body: AlertRequest) =>
+  request<Accepted>("POST", `${game(id)}/alerts`, body);
+
+/** DELETE /v1/games/{id}/alerts/{rule}: deletes a rule, resolving its alert. */
+export const deleteAlert = (id: string, rule: string) =>
+  request<Accepted>("DELETE", `${game(id)}/alerts/${encodeURIComponent(rule)}`);
 
 /** GET /v1/games/{id}/alerts: the alert rules. */
 export const getAlerts = (id: string) => request<Alerts>("GET", `${game(id)}/alerts`);

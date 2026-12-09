@@ -218,16 +218,27 @@ watch(
   },
 );
 
+// While the page is hidden, the title starts with the count of firing,
+// unacknowledged alerts; it never alternates or blinks (screens/game,
+// Alert Strip: Tab title).
+const hidden = ref(document.visibilityState === "hidden");
+const onVisibility = () => (hidden.value = document.visibilityState === "hidden");
+document.addEventListener("visibilitychange", onVisibility);
+const firingCount = computed(
+  () => (model.alerts?.alerts ?? []).filter((r) => r.state === "firing" && !r.acknowledged).length,
+);
 watch(
-  () => model.state?.scenario.title,
-  (title) => {
-    document.title = title === undefined ? messages.app.name : fill(g.title, { title });
+  () => [model.state?.scenario.title, hidden.value ? firingCount.value : 0] as const,
+  ([title, n]) => {
+    if (title === undefined) document.title = messages.app.name;
+    else document.title = n > 0 ? fill(g.titleFiring, { n, title }) : fill(g.title, { title });
   },
   { immediate: true },
 );
 
 onMounted(() => store.start());
 onUnmounted(() => {
+  document.removeEventListener("visibilitychange", onVisibility);
   removeGuard?.();
   clearTimeout(staleTimer);
   store.stop();

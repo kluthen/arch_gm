@@ -17,6 +17,7 @@ import * as api from "../api/client";
 import { ApiError, requestError } from "../api/client";
 import type { SpeedRequest } from "../api/types.gen";
 import { achievedSpeed, fieldValues, gameMinute, shortTime } from "../format";
+import { gameNames, ruleWords } from "../condition";
 import { controlsPresent, useGameScreen } from "../gameScreen";
 import { fill, messages } from "../messages";
 import { fieldWords, refusalWords, type FieldWords } from "../refusals";
@@ -344,7 +345,8 @@ const heldRows = computed(() =>
     const known = model.alerts?.alerts.find((r) => r.rule === rule);
     const fired =
       known !== undefined && model.state !== null ? shortTime(known.since, model.state.time) : null;
-    return { rule, condition: known?.condition ?? "", fired };
+    const words = known === undefined ? null : ruleWords(known, gameNames(model.state));
+    return { rule, words, condition: known?.condition ?? "", fired };
   }),
 );
 
@@ -543,7 +545,12 @@ function describedBy(option: Option): string | undefined {
           <div v-for="row in heldRows" :key="row.rule" class="popover-row" :data-rule="row.rule">
             <span aria-hidden="true">▲</span>
             <span class="data bold">{{ row.rule }}</span>
-            <span class="data">{{ row.condition }}</span>
+            <span
+              ><template v-if="row.words">{{ row.words }}</template
+              ><span class="data">{{
+                row.words ? fill(messages.strip.raw, { condition: row.condition }) : row.condition
+              }}</span></span
+            >
             <span v-if="row.fired">{{ fill(s.fired, { time: row.fired }) }}</span>
             <button
               type="button"

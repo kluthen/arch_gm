@@ -544,7 +544,16 @@ export class GameStore {
       case "rules":
         if (m.type === "alert") {
           const since = cutoff.since.get(m.rule);
-          if (since !== undefined && m.tick <= since) return;
+          if (since !== undefined && m.tick <= since) {
+            // The read already holds the change, but it came live on this
+            // connection: a listener still hears it (a firing's attention),
+            // and a firing still re-reads the state for the rules holding x1.
+            if (part === "alerts") {
+              if (m.state === "firing") this.reread("state");
+              this.notify({ message: m, time: this.time(m.tick) });
+            }
+            return;
+          }
         }
         break;
     }
@@ -624,6 +633,9 @@ export class GameStore {
         ...(m.size !== undefined ? { size: m.size } : {}),
       };
     }
+    // A rule set is applied without an alert message unless it fires at
+    // once: the rules are read again to list it (flows/alerts, Applied).
+    if (m.kind === "alert_set") this.reread("alerts");
     this.reread("actions");
     if (m.kind === "resize") this.reread("state");
   }

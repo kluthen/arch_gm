@@ -522,6 +522,37 @@ describe("the game store's rules", () => {
     expect(calls.getGame).toBe(1 + firing.length);
   });
 
+  it("still announces a live firing the rules' read already holds, and reads the state", async () => {
+    const messages = golden("alert-lifecycle");
+    const server = new GoldenServer(messages);
+    const { reads, calls } = counted(server, () => "running");
+    const store = new GameStore("g1", {
+      reads,
+      follow: { open: server.open },
+      lease: () => null,
+      forget: () => {},
+    });
+    store.start();
+    await settle();
+    // A rule set at once firing: the rules' read (after alert_set) lists
+    // it firing before its alert message arrives.
+    const [first] = messages.filter((m): m is AlertMessage => m.type === "alert");
+    expect(first).toBeDefined();
+    const firing = { ...first!, state: "firing" } as AlertMessage;
+    server.tick = firing.tick + 1;
+    store.reread("alerts");
+    await settle();
+    const rule = store.model.alerts?.alerts.find((r) => r.rule === firing.rule);
+    expect(rule).toBeDefined();
+    const heard: string[] = [];
+    store.listen({ message: (m) => m.type === "alert" && heard.push(m.rule) });
+    const before = calls.getGame;
+    server.streams[0]!.push(firing);
+    await settle();
+    expect(heard).toEqual([firing.rule]);
+    expect(calls.getGame).toBe(before + 1);
+  });
+
   it("re-reads the actions on an action's start and completion, its progress cleared at completion", async () => {
     const messages = golden("resize");
     const server = new GoldenServer(messages);
