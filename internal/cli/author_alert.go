@@ -5,6 +5,7 @@ package cli
 import (
 	"fmt"
 
+	"github.com/kluthen/arch_gm/internal/httpapi"
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
@@ -33,11 +34,11 @@ func runAuthorAlert(c command, args []string, e *env) int {
 		var err error
 		switch pos[1] {
 		case "list":
-			rules := a.s.Alerts(view.Player)
+			d := httpapi.Alerts(a.s, view.Player)
 			if *asJSON {
-				return printJSON(c, e, rules)
+				return printJSON(c, e, d)
 			}
-			for _, r := range rules {
+			for _, r := range d.Alerts {
 				fmt.Fprintf(e.stdout, "alert %s: %s, %s\n", r.Rule, r.Condition, r.State)
 			}
 			return exitOK

@@ -4,7 +4,8 @@ package cli
 
 import (
 	"fmt"
-	"time"
+
+	"github.com/kluthen/arch_gm/internal/httpapi"
 )
 
 var authorLedgerCommand = command{
@@ -13,17 +14,6 @@ var authorLedgerCommand = command{
 	usage:   "<game.json> [--since <tick>] [--json]",
 	summary: "print the cash entries booked at or after a tick",
 	run:     runAuthorLedger,
-}
-
-// entryReport is a ledger entry as the author commands print it.
-type entryReport struct {
-	Tick         int64  `json:"tick"`
-	Time         string `json:"time"`
-	Kind         string `json:"kind"`
-	Subject      string `json:"subject"`
-	Description  string `json:"description"`
-	Amount       string `json:"amount"`
-	BalanceAfter string `json:"balance_after"`
 }
 
 func runAuthorLedger(c command, args []string, e *env) int {
@@ -35,15 +25,11 @@ func runAuthorLedger(c command, args []string, e *env) int {
 		return status
 	}
 	return withSave(c, pos[0], e, func(a *authorGame) int {
-		out := []entryReport{}
-		for _, en := range a.s.Ledger(*since) {
-			out = append(out, entryReport{Tick: en.Tick, Time: a.instant(en.Tick).Format(time.RFC3339), Kind: en.Kind,
-				Subject: en.Subject, Description: en.Description, Amount: en.Amount.Display(), BalanceAfter: en.BalanceAfter.Display()})
-		}
+		d := httpapi.Ledger(a.s, a.timeline(), *since)
 		if *asJSON {
-			return printJSON(c, e, out)
+			return printJSON(c, e, d)
 		}
-		for _, en := range out {
+		for _, en := range d.Ledger {
 			fmt.Fprintf(e.stdout, "tick %d, %s: %s %s: %s, balance %s (%s)\n",
 				en.Tick, a.times.at(en.Time), en.Kind, en.Subject, en.Amount, en.BalanceAfter, en.Description)
 		}

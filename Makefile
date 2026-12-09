@@ -79,6 +79,8 @@ whole-game: build
 # Rewrites every generated file. The list grows with the chunks that
 # generate, and CLAUDE.md lists the same files.
 generate: check-env
+	go run ./cmd/archgm schema api > schema/api-v1.schema.json.tmp
+	mv schema/api-v1.schema.json.tmp schema/api-v1.schema.json
 	go run ./cmd/archgm schema scenario > schema/scenario-v1.schema.json.tmp
 	mv schema/scenario-v1.schema.json.tmp schema/scenario-v1.schema.json
 	go run ./cmd/archgm schema save > schema/save-v1.schema.json.tmp

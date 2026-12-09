@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/save"
 	"github.com/kluthen/arch_gm/internal/session"
@@ -198,42 +197,15 @@ func (c *Cutter) journal(s *session.Session) {
 			c.Send(&Action{Header: Header{Tick: a.Tick}, Kind: a.Kind, Target: a.Target, Params: a.Params})
 		}
 	}
-	for _, e := range s.Ledger(c.at) {
-		c.Send(&Ledger{
-			Header: Header{Tick: e.Tick}, Kind: e.Kind, Subject: e.Subject, Description: e.Description,
-			Amount: e.Amount.Display(), BalanceAfter: e.BalanceAfter.Display(),
-		})
-	}
-	for _, n := range s.Notices(c.at) {
-		m := &Notice{Header: Header{Tick: n.Tick}, Kind: n.Kind, Severity: n.Severity.String(), Text: n.Text, Fields: []NoticeField{}}
-		for _, f := range n.Fields {
-			m.Fields = append(m.Fields, NoticeField{Name: f.Name, Value: f.Value})
-		}
+	for _, m := range LedgerMessages(s, c.at) {
 		c.Send(m)
 	}
-	for _, ch := range s.AlertLog(c.at) {
-		unit := ch.Unit.String()
-		var value any
-		if ch.Value.Data {
-			switch unit {
-			case "number":
-				value = ch.Value.Float
-			case "money":
-				value = money.Amount(ch.Value.Int).Display()
-			default:
-				value = ch.Value.Int
-			}
-		}
-		c.Send(&Alert{
-			Header: Header{Tick: ch.Tick}, Rule: ch.Rule, Condition: ch.Condition,
-			State: alertStates[ch.Change.String()], Unit: unit, Value: value,
-		})
+	for _, m := range NoticeMessages(s, c.at) {
+		c.Send(m)
 	}
-}
-
-// alertStates is an alert's state after each change.
-var alertStates = map[string]string{
-	"fired": "firing", "resolved": "resolved", "acknowledged": "acknowledged", "deleted": "deleted",
+	for _, m := range AlertMessages(s, c.at) {
+		c.Send(m)
+	}
 }
 
 // aggregator is an observable's samples over the current span, and the

@@ -243,7 +243,7 @@ func (a *authorGame) run(stops []stopCondition) (stepReport, error) {
 			reason = stop.Reason.String()
 		}
 	}
-	return a.report(reason, a.s.Tick()-from, a.s.Notices(from)[before:]), nil
+	return a.report(reason, a.s.Tick()-from, a.noticesSince(from, before)), nil
 }
 
 // holds judges the condition after a stride that started at tick from,

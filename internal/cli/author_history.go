@@ -6,9 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/kluthen/arch_gm/internal/money"
-	"github.com/kluthen/arch_gm/internal/session"
-	"github.com/kluthen/arch_gm/internal/sim"
+	"github.com/kluthen/arch_gm/internal/httpapi"
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
@@ -18,33 +16,6 @@ var authorHistoryCommand = command{
 	usage:   "<game.json> <observable> [--from <instant>] [--to <instant>] [--json]",
 	summary: "print a player observable's minute samples",
 	run:     runAuthorHistory,
-}
-
-// historyReport is a series as the author commands print it: each sample
-// dated at its minute's start, its value in the observable's unit (money
-// as an amount's text), null for no data.
-type historyReport struct {
-	API        int            `json:"api"`
-	Observable string         `json:"observable"`
-	Unit       string         `json:"unit"`
-	Samples    []sampleReport `json:"samples"`
-}
-
-type sampleReport struct {
-	Time  string `json:"time"`
-	Value any    `json:"value"`
-}
-
-func sampleValue(u sim.Unit, v sim.Value) any {
-	switch {
-	case !v.Data:
-		return nil
-	case u == sim.UnitMoney:
-		return money.Amount(v.Int).Display()
-	case u == sim.UnitNumber:
-		return v.Float
-	}
-	return v.Int
 }
 
 // runAuthorHistory prints the samples whose minute starts in [--from,
@@ -82,10 +53,7 @@ func runAuthorHistory(c command, args []string, e *env) int {
 		if err != nil {
 			return a.refusal(c, e, *asJSON, err)
 		}
-		r := historyReport{API: session.API, Observable: series.Observable, Unit: series.Unit.String(), Samples: []sampleReport{}}
-		for _, s := range series.Samples {
-			r.Samples = append(r.Samples, sampleReport{Time: s.Time.UTC().Format(time.RFC3339), Value: sampleValue(series.Unit, s.Value)})
-		}
+		r := httpapi.HistoryOf(series)
 		if *asJSON {
 			return printJSON(c, e, r)
 		}

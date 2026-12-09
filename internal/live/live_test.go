@@ -1127,3 +1127,72 @@ func TestLiveLog(t *testing.T) {
 		t.Fatalf("the live log:\n%s", strings.Join(got, "\n"))
 	}
 }
+
+// closingRecorder is a recorder the driver closes.
+type closingRecorder struct {
+	recorder
+	closed bool
+}
+
+func (r *closingRecorder) Close() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.closed = true
+}
+
+// Deleting a running game stops it, closes its observers without an end,
+// removes it from the listing and removes its save, snapshot and live log;
+// any later request on it is refused, and its id is not given again.
+//
+// @test-link [[module_live_driver]]
+// @test-link [[specification_server_data_directory]]
+func TestDeleteRemovesTheGameAndItsFiles(t *testing.T) {
+	data := t.TempDir()
+	st := newSetup(t, data, noEvents)
+	g := st.create(t)
+	ok(t, g.Join())
+	r := &closingRecorder{recorder: recorder{clk: st.clk}}
+	ok(t, g.Observe(r))
+	st.clk.Advance(3 * time.Second)
+	settled(t, g, func(in Info) bool { return in.Tick >= 3 })
+	path := SavePath(data, g.ID())
+	ok(t, os.WriteFile(save.SnapshotPath(path), []byte("a snapshot"), 0o644))
+	for _, p := range []string{path, save.SnapshotPath(path), LogPath(data, g.ID())} {
+		if _, err := os.Stat(p); err != nil {
+			t.Fatalf("before the deletion: %v", err)
+		}
+	}
+
+	ok(t, st.d.Delete(g.ID()))
+	for _, p := range []string{path, save.SnapshotPath(path), LogPath(data, g.ID())} {
+		if _, err := os.Stat(p); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("%s after the deletion: %v", p, err)
+		}
+	}
+	r.mu.Lock()
+	closed, reasons := r.closed, slices.Clone(r.changes)
+	r.mu.Unlock()
+	if !closed {
+		t.Fatal("the observer was not closed")
+	}
+	for _, c := range reasons {
+		if c.Reason == ReasonEnded || c.Reason == ReasonLeave || c.Reason == ReasonShutdown {
+			t.Fatalf("a deleted game told its observer %s", c.Reason)
+		}
+	}
+	if st.d.Game(g.ID()) != nil || len(st.d.Games()) != 0 {
+		t.Fatal("the deleted game is still listed")
+	}
+	if _, err := g.Info(); !errors.Is(err, ErrNoGame) {
+		t.Fatalf("a request on the deleted game: %v", err)
+	}
+	if _, err := g.Wait(context.Background(), 0, nil); !errors.Is(err, ErrNoGame) {
+		t.Fatalf("a wait on the deleted game: %v", err)
+	}
+	if err := st.d.Delete(g.ID()); !errors.Is(err, ErrNoGame) {
+		t.Fatalf("deleting it again: %v", err)
+	}
+	if g2 := st.create(t); g2.ID() != "few-days-2" {
+		t.Fatalf("the next game's id %s", g2.ID())
+	}
+}

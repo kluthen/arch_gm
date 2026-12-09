@@ -2,8 +2,10 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -280,7 +282,7 @@ func TestPlayerOnlyRefusesAuthorAndHeadlessCommands(t *testing.T) {
 			t.Errorf("%s: status %d, stdout %q, stderr %q", c.fullName(), status, stdout, stderr)
 		}
 	}
-	for _, name := range []string{"validate", "schema", "replay", "bench", "author new", "author run", "author advance"} {
+	for _, name := range []string{"validate", "schema", "replay", "bench", "serve", "author new", "author run", "author advance"} {
 		if !seen[name] {
 			t.Errorf("%s is not refused", name)
 		}
@@ -499,5 +501,50 @@ func TestAuthorNewRemovesTheSnapshot(t *testing.T) {
 	author(t, 0, "new", fewDaysYAML, "--save", path)
 	if _, err := os.Stat(save.SnapshotPath(path)); !os.IsNotExist(err) {
 		t.Fatalf("the snapshot is left beside the new save: %v", err)
+	}
+}
+
+// The list commands print the documents the server's list routes return,
+// {api, tick, <name>}, tick where the game stands, so that a read with
+// since set to it repeats no entry.
+//
+// @test-link [[api_author_commands]]
+// @test-link [[req_http_api]]
+func TestAuthorListDocuments(t *testing.T) {
+	path := newGame(t, alertLifecycle)
+	author(t, 0, "alert", path, "set", "app-down", "app.cpu=nodata")
+	author(t, 0, "advance", path, "1d")
+	for _, tc := range []struct {
+		args []string
+		name string
+	}{
+		{[]string{"notices", path, "--json"}, "notices"},
+		{[]string{"ledger", path, "--json"}, "ledger"},
+		{[]string{"alert", path, "list", "--json"}, "alerts"},
+	} {
+		var doc map[string]json.RawMessage
+		if err := json.Unmarshal([]byte(author(t, 0, tc.args...)), &doc); err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		var entries []map[string]any
+		if string(doc["api"]) != "1" || string(doc["tick"]) != "86400" || len(doc) != 3 {
+			t.Fatalf("%s: %v", tc.name, doc)
+		}
+		// No cash entry is booked before the month's billing: the ledger is
+		// [], a list all the same.
+		if err := json.Unmarshal(doc[tc.name], &entries); err != nil || entries == nil || (len(entries) == 0 && tc.name != "ledger") {
+			t.Fatalf("%s: %s (%v)", tc.name, doc[tc.name], err)
+		}
+		if tc.name == "alerts" {
+			continue
+		}
+		var next map[string]json.RawMessage
+		args := append(slices.Clone(tc.args), "--since", "86400")
+		if err := json.Unmarshal([]byte(author(t, 0, args...)), &next); err != nil {
+			t.Fatal(err)
+		}
+		if string(next[tc.name]) != "[]" {
+			t.Fatalf("%s since the returned tick: %s", tc.name, next[tc.name])
+		}
 	}
 }

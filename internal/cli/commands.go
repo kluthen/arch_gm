@@ -14,6 +14,7 @@ var commands = []command{
 	benchCommand.as(classHeadless),
 	validateCommand.as(classHeadless),
 	replayCommand.as(classHeadless),
+	serveCommand.as(classHeadless),
 	authorNewCommand.as(classAuthor),
 	authorStateCommand.as(classAuthor),
 	authorActionsCommand.as(classAuthor),
