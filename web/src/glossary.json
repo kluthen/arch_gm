@@ -108,7 +108,7 @@
     "key": "firing",
     "term": "firing",
     "forms": ["fired", "fires"],
-    "definition": "An alert whose condition holds. Firing drops the speed to x1 and holds it there until you acknowledge it.",
+    "definition": "An alert whose condition holds. Firing drops the speed to x1 and holds it there until you acknowledge it, delete its rule, or it resolves.",
     "game": false
   },
   {
