@@ -1,5 +1,12 @@
 # Result: intent
 
+> **Changes since v0.2**
+> - *New:* two kinds of segment in one table, the scroll, the accounts lists ([Two Kinds of Segment](#two-kinds-of-segment))
+> - *New:* an offer's objectives on the result ([Objectives an Offer Added](#objectives-an-offer-added))
+> - *New:* the hidden figures left out ([What Was Left Out](#what-was-left-out): Remembered satisfaction and reputation)
+> - *Changed:* nothing
+> - *Removed:* nothing
+
 Why the result is shaped as it is. The buildable structure is in
 [handoff.md](handoff.md).
 
@@ -47,6 +54,53 @@ server gives it beside the per-segment figures, and
 next to the cash it shows what late churn costs even when the game
 ends before the next bill.
 
+## Two Kinds of Segment
+
+**[v0.3 new]** v0.3 puts self-serve customers and contract accounts in
+one game, and the result has to show both without the UI deciding
+anything about either. The table keeps v0.2's shape (one column per
+segment, one row per figure) and grows by rows: customers won from
+marketing pushes and through offers, which separate the growth the
+player earned by holding up under a push from the growth that came
+with a deal; and accounts renewed, lost and pending, the only way a
+contract segment's customers come and go. Where a figure means
+nothing for a segment, the cell says "–", and a screen reader hears
+"not applicable" rather than a dash. The UI writes it where the result
+gives no figure, not where it believes a kind has none: the rule which
+figures a kind has stays the server's.
+
+A contract segment's "At the start" and "At the end" are accounts, not
+users and not some other count. That is said once, in the column head
+("contract, in accounts"), rather than in the row labels: the rows are
+shared by every column, so a row label would have to hedge for two
+kinds on two rows, while the column is exactly where the kind
+changes. The head also gives a self-serve segment its kind, so a
+student reading across the table sees why one column has pushes and
+the other renewals.
+
+With up to eight segments, the table can be wider than the page's
+column. It scrolls sideways inside its own frame with the row labels
+kept in place, so every figure stays next to what it is; the page
+itself never scrolls sideways, and the outcome and objectives above
+keep their reading width.
+
+Each contract segment's accounts are listed by name with their
+outcome (renewed, lost, pending) when the result names them, because
+for U1, the Learner, "Hartley Group did not renew" is the lesson, and
+"1 account lost" only its count. When the result gives counts only,
+the table's rows carry them and nothing more is shown. A pending
+account is the honest third case: its renewal falls after the end, so
+the game cannot say.
+
+## Objectives an Offer Added
+
+**[v0.3 new]** An accepted offer may add an objective, and a game can
+be lost by it. Such objectives follow the scenario's on the result in
+the order they were accepted, numbered on from them, exactly as the
+rail numbers them during play, so "Objective 4 failed" points at the
+same line on both screens. Their words come from the game's state,
+like every objective's.
+
 ## Ready for the Post-mortem
 
 The result is the raw material of the post-mortem v1.0 will compute
@@ -75,3 +129,6 @@ type scales in Projection mode with the rest of the interface.
   the post-mortem's.
 - **Play again.** Not asked for in v0.2; a student finds the scenario
   on home.
+- **[v0.3 new]** **Remembered satisfaction and reputation.** The
+  result gives them to an author; showing them to a player is
+  revealing hidden states, which is the post-mortem's job.

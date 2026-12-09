@@ -1,5 +1,12 @@
 # Game screen: intent
 
+> **Changes since v0.2**
+> - *New:* why several segments fan in, and why one that appears does not move ([Several Segments](#several-segments))
+> - *New:* why an offer arrives quietly, and why it has a tab of its own ([Offers Arrive Quietly](#offers-arrive-quietly))
+> - *Changed:* the detail panels are five ([What Was Demoted](#what-was-demoted): The detail panels)
+> - *Changed:* the first tab shown is Offers while an offer is open ([Progressive Disclosure](#progressive-disclosure))
+> - *Removed:* nothing
+
 The screen a game is played on, and the one a teacher projects. The
 buildable structure is in [handoff.md](handoff.md); the policy it
 applies is in [strategy.md](../../strategy.md).
@@ -77,10 +84,13 @@ wrong" before "what does it look like":
 - **The dots** on the lines are decoration, and say so: a neutral
   colour, a fixed tempo, a "not monitored" tag on every line. A student
   must not read health into them.
-- **The detail panels** (box, costs, customers, alerts) share one
-  tabbed area. A box selected on the map opens its details; the tabs
-  just under the summary are the way into each panel, so the summary's
-  figures stay plain figures.
+- **[v0.3 changed]** **The detail panels** (box, costs, customers,
+  offers, alerts) share one tabbed area. A box selected on the map
+  opens its details; the tabs just under the summary are the way into
+  each panel, so the summary's figures stay plain figures. The
+  objectives above the tabs keep their place even when offers add
+  some: past about four rows their list scrolls on its own rather than
+  push the tabs down at 1280×720.
 - **The game id** is small under the title: a teacher needs it to talk
   about a game, a student rarely.
 
@@ -105,6 +115,55 @@ makes the empty state ("No alert rules yet. Set one…") the first thing
 the rail asks. Once a rule exists, the Customers tab is the default,
 since customers are what the rules protect. The nudge names no
 scenario's answer: it only opens a tab.
+
+**[v0.3 changed]** Before either, a game entered while an offer is open
+opens on the Offers tab. An offer has a deadline in game time, which
+runs out in seconds at x10,000; a student who comes back to a game
+must meet the open question first, not find it later behind a badge.
+A reload in the same browser tab keeps the tab the player chose.
+
+## Several Segments
+
+**[v0.3 new]** v0.3 brings up to eight segments, self-serve and
+contract, onto one map. They stack in the first column in the player
+view's order, and their lines join one trunk into the server, with one
+arrow and one "not monitored" tag. Straight lines from eight nodes
+into one point would be steep, cross the column gap at different
+angles and collide their tags; the trunk keeps the map's grammar of
+right-angled, left-to-right flow, and says the true thing: every
+segment's requests reach the same server. One segment keeps v0.2's
+straight line exactly, so a v0.2 scenario draws the same map.
+
+Each segment node says its kind ("SELF-SERVE", "CONTRACT") and what
+it counts ("10 customers", "3 accounts"), because the two kinds are
+different businesses: a bakery leaves at any time, an accounting firm
+only at its renewal, and a student (U1.G1) reading why customers left
+needs to know which. Tickets and MRR stay off the map, in the
+Customers tab: the map is the architecture, and a figure on it would
+compete with the gauges the player acts on.
+
+A segment an offer activates appears in one step: the map is laid out
+again, without motion, and the `segment_activated` notice says what
+happened. A pulse would borrow the firing alert's one loud treatment
+for news the player chose by accepting the offer.
+
+## Offers Arrive Quietly
+
+**[v0.3 new]** An offer is the game's, not the player's: it is news
+with a deadline, not a problem the player asked to be told about. So
+it claims no more than the drop to x1 the server makes: a reason line
+under the speed ("Dropped to x1: an offer arrived."), a notice with a
+"Read the offer" link, and an outlined "◇ 1" on the Offers tab. The
+tab never switches by itself, as for alerts, and nothing pulses. The
+firing alert stays the one loud thing on the screen: a solid row, a
+pulse, a held speed. A student who sees amber knows it is their own
+alert, and one who sees the outlined diamond knows a deal is waiting.
+
+The offer has a tab of its own rather than a strip or a dialog. A
+strip under the alert strip would compete with the alert for the top
+of the screen and cost the map height at 1280×720; a dialog would
+block a game that keeps running. In the rail, the offer waits beside
+the business it affects, and stays there as a record once answered.
 
 ## Modes and Honesty
 

@@ -299,7 +299,7 @@ refunds are self-serve only).
   [screens/offers/handoff.md](screens/offers/handoff.md).
 
 - **D113 (2026-12-09): the deadline as an instant and a neutral time
-  left** (closes ux Q29). "Answer by Fri 2027-02-04 09:00 UTC" over
+  left** (closes ux Q29). "Answer by Thu 2027-02-04 09:00 UTC" over
   "2 d 23 h 14 min left", following the game clock, no colour as it
   runs out. Rejected: amber near the deadline (a threshold the game
   would decide, against the neutral-gauge rule). Now in:
@@ -380,3 +380,10 @@ refunds are self-serve only).
   in [specimens/](specimens/index.html); in this run the build plan
   proceeds without the owner's specimen review, which follows. Now in:
   [README.md](README.md).
+
+- **D125 (2026-12-09): the next 30 days shows ten movements, then "Show
+  all"** (write-up of ux D119). Anniversary billing lists a movement
+  for most days of the month per segment; the list is cut at
+  `--upcoming-initial` as the accounts are. Delegated call (owner
+  unavailable), for the owner's end review. Now in:
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#components-and-content).

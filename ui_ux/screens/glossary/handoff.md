@@ -1,5 +1,12 @@
 # Glossary: handoff
 
+> **Changes since v0.2**
+> - *New:* the v0.3 terms: account, billing date, contract segment, contract value, invoice, local time, marketing push, offer, payment terms, payroll, prospect, receivable, refund, renewal, signal, social mentions, support ticket, term, user ([Glossary Entries](#glossary-entries); [Glossary Entries](#glossary-entries): Other forms)
+> - *Changed:* the definitions of customer, objective and result ([Glossary Entries](#glossary-entries))
+> - *New:* the terms marked in the Offers tab ([Per Screen and Region](#per-screen-and-region): Offers)
+> - *Changed:* the terms marked in the Customers tab, the briefing and the result ([Per Screen and Region](#per-screen-and-region): Customers and cash; Briefing; Result)
+> - *Removed:* nothing
+
 Two parts that share one source: the **term tip**, which every game term
 the UI shows opens in one hover, focus or tap; and the **glossary
 drawer** (`drawer-glossary`) on the game screen, opened from the top
@@ -175,6 +182,7 @@ The definitions, verbatim:
 
 | Key | Definition | Game |
 |---|---|---|
+| **[v0.3 new]** account | A business customer under contract: one customer, with many users. It pays a yearly contract value and decides only at its renewal whether to stay. | |
 | acknowledge | Your "seen it" on a firing alert. The alert keeps firing, but it no longer holds the speed at x1, sends no more notifications, and cannot fire again until it has resolved. | |
 | action | Something you do to the game: restart a box, resize it, set an alert rule. | |
 | alert | The state of one of your alert rules: resolved, firing, or firing and acknowledged. | |
@@ -182,11 +190,14 @@ The definitions, verbatim:
 | alert rule | A condition you set on a metric or a business figure, such as "database CPU above 80%", "no data from the app server" or "fewer than 9 customers". When it holds, its alert fires. | |
 | bankruptcy | The loss: cash below the allowed overdraft. | |
 | base churn | Customers who leave for reasons unrelated to the service's quality, such as their budget. A small, steady rate. | |
+| **[v0.3 new]** billing date | The day a customer pays each period: in the game, the day of the month they signed up, or the 1st. | |
 | box | One component on the map: a server, a database. | yes |
 | briefing | The scenario's opening text: the company, its situation and what is expected of you. | |
 | cash | Money in the bank now. | |
 | churn | Customers leaving. | |
-| customer | A paying account of the service. | |
+| **[v0.3 new]** contract segment | A segment of business customers under contract: each account pays a yearly value and decides only at its renewal. | |
+| **[v0.3 new]** contract value | What an account pays per year (annual contract value, ACV). | |
+| **[v0.3 changed]** customer | Someone who pays for the service: a self-serve customer, or a business account under contract. | |
 | customers not won | Sign-ups lost because customers were unhappy and did not recommend the service: what an outage costs in growth, often more than in customers who leave. | yes |
 | customers won | Customers who joined during the game. Not the same as customers not won. | |
 | delete | Removing an alert rule. Its alert resolves; setting the rule again is up to you. | |
@@ -195,42 +206,66 @@ The definitions, verbatim:
 | game time | The date and time inside the game, in UTC, as opposed to real time. At x100, a minute of real time is 100 minutes of game time. | yes |
 | held | The speed kept at x1 by a firing alert nobody has acknowledged. Faster speeds and run until come back once it is acknowledged, its rule deleted, or it resolves. | yes |
 | hosting | What the provider charges for the boxes: each box's size at its monthly price. | |
+| **[v0.3 new]** invoice | A bill the company sends an account. It is paid later, by the account's payment terms. | |
 | lease | This browser's claim on a game, kept alive by its connection. Once the connection has been gone for 30 seconds, the lease expires and the game is left. | |
 | leaving the game | The only way to stop the clock. Nobody plays, nothing happens, and the game resumes where it was left. | |
 | ledger | The record of every money movement. | |
+| **[v0.3 new]** local time | The time of day where a segment's customers are, from its UTC offset: it sets their busy hours. Game time stays in UTC. | |
 | locked action | An action that exists in the game but is not available in this scenario, or not yet. | yes |
+| **[v0.3 new]** marketing push | A campaign, a conference talk, a forum post: a burst of prospects who try the service. They sign up according to how it held up while they tried it. | |
 | metric | A measured quantity over time, such as CPU or memory. | |
 | monthly cost | What the service costs per month at its current setup: the hosting of every box plus the recurring expenses. | |
 | MRR | Monthly recurring revenue: what all customers pay per month. | |
 | no data | A metric that stopped arriving, for example because its box crashed. Not the same as zero. | |
 | not monitored | Something no sensor lets you see, shown as such and never as zero. In this version no line is monitored: the dots moving along the lines are decoration. | yes |
 | notice | A message from the game itself, with a severity: customers lost or won, a bill, an action finished. Not an alert: you do not set notices, and they never change the speed. | yes |
-| objective | A condition the scenario sets for winning, such as "at least 8 customers on 2027-03-01". | |
+| **[v0.3 changed]** objective | A condition the scenario sets for winning, such as "at least 8 customers on 2027-03-01". Some are judged at an instant, others must hold over a period. Accepting an offer can add one. | |
 | objective status | Where an objective stands: pending during play, then met or failed, or unresolved when the game ended before it could be judged. | |
+| **[v0.3 new]** offer | A deal or a proposal put to you, with its terms, its requirements and a deadline to answer: accept or decline. Accepting can bring an account, a segment, a marketing push, an objective, or unlock actions and sizes. Unanswered, it lapses. | yes |
 | overdraft | How far below zero cash may go before bankruptcy. | |
+| **[v0.3 new]** payment terms | How many days an account has to pay an invoice: net 60 means 60 days. | |
+| **[v0.3 new]** payroll | Salaries. In the game, a recurring expense paid on the last working day of the month. | |
+| **[v0.3 new]** prospect | Someone who might become a customer, reached by a marketing push or by word of mouth, not yet signed up. | |
+| **[v0.3 new]** receivable | Money invoiced and not paid yet: owed to you, not cash. | |
 | recurring expense | A fixed monthly cost other than hosting, such as a software subscription. | |
+| **[v0.3 new]** refund | Money paid back to a self-serve customer who left unhappy: one month's price. | |
+| **[v0.3 new]** renewal | The date a contract ends and the account decides whether to sign again. An account that does not renew leaves. | |
 | resize | Moving a box to a bigger or smaller size. The box is down while it restarts. | |
 | resolved | An alert whose condition no longer holds. It can fire again. | |
-| result | What the game reports when it ends: won or lost and why, the objectives' status, customers lost by cause, customers not won, MRR and cash. | |
+| **[v0.3 changed]** result | What the game reports when it ends: won or lost and why, the objectives' status, customers won and lost by cause, customers not won, accounts renewed, lost and pending, MRR and cash. | |
 | review | Opening an ended game's result and its final game screen, read-only. | yes |
 | run until | The fastest speed: as fast as the machine allows, until an alert fires, a chosen date, or the end of the month; then back to x1. | |
 | scenario | One game's setup: the company, its customers, its starting architecture, its budget and its objectives. | |
 | segment | A group of customers sharing a price, a usage pattern and expectations. | |
 | severity | How serious a notice is: info, warning or critical. | |
+| **[v0.3 new]** signal | What a business hears of its service without monitoring: support tickets, social mentions, refund requests. Each arrives some time after the trouble. | yes |
 | size | A box's hardware: vCPUs, memory, disk, and its monthly price. | |
+| **[v0.3 new]** social mentions, social spike | What people post publicly about the company. A spike is a burst well above the usual level, minutes after an outage people notice. | |
 | speed | How many game seconds pass per real second, from x1 to x10,000. The target speed is the one you set; the achieved speed is what the machine delivered. | |
+| **[v0.3 new]** support ticket | A customer's request for help, such as "I can't save my invoice". Tickets arrive some time after customers suffer: a signal you get without monitoring. | |
+| **[v0.3 new]** term | The length of a contract, such as 12 months, from its start to its renewal. | |
 | unbilled hosting | Hosting used this month and not billed yet. It is billed on the 1st. | |
+| **[v0.3 new]** user | One person using the service. A self-serve customer is one user; an account has many. | |
 | utilisation | The share of a box's capacity in use, such as CPU at 88%. | |
 | vCPU | A virtual CPU: one share of a physical processor that a cloud provider rents out. A size's processing power is counted in vCPUs. | |
 | watching | Opening, read-only, a game another client is playing on this machine. | yes |
 
-- **Other forms.** The `forms` of the entries above: acknowledge:
-  "acknowledged", "acknowledgement"; alert rule: "alert rules", "rule",
-  "rules"; box: "boxes"; customer: "customers"; customers won: "won";
-  firing: "fired", "fires"; game status: "status"; held: "holds",
-  "holding"; objective: "objectives"; recurring expense: "recurring
-  expenses"; resolved: "resolves"; review: "reviewing"; segment:
-  "segments"; vCPU: "vCPUs".
+- **[v0.3 changed]** **Other forms.** The `forms` of the entries
+  above: acknowledge: "acknowledged", "acknowledgement"; alert rule:
+  "alert rules", "rule", "rules"; box: "boxes"; customer: "customers";
+  customers won: "won"; firing: "fired", "fires"; game status:
+  "status"; held: "holds", "holding"; objective: "objectives";
+  recurring expense: "recurring expenses"; resolved: "resolves";
+  review: "reviewing"; segment: "segments"; vCPU: "vCPUs". From v0.3:
+  account: "accounts"; billing date: "billing day"; contract segment:
+  "contract"; invoice: "invoices", "invoicing"; marketing push:
+  "marketing pushes", "push", "pushes"; offer: "offers"; payment
+  terms: "net"; prospect: "prospects"; receivable: "receivables",
+  "accounts receivable"; refund: "refunds"; renewal: "renewed",
+  "renews"; signal: "signals"; social mentions, social spike: "social",
+  "mentions", "social mentions", "social spike"; support ticket:
+  "support tickets", "ticket", "tickets"; user: "users".
+
 
 ## Where Terms Are Marked
 
@@ -302,20 +337,34 @@ The definitions, verbatim:
     the ledger's heading "Ledger".
 - **Customers and cash**
   ([screens/customers-and-cash](../customers-and-cash/handoff.md)):
-  - **Customers tab.** "customer" on its heading "Customers"; "segment"
-    on the heading "Segments"; "MRR" and "cash" on their headings;
-    "overdraft" on the "Overdraft" label; "bankruptcy" on "Bankruptcy"
-    in the bankruptcy sentence.
+  - **[v0.3 changed]** **Customers tab.** "customer" on its heading
+    "Customers"; "segment" on the heading "Segments"; "MRR" and "cash"
+    on their headings; "overdraft" on the "Overdraft" label;
+    "bankruptcy" on "Bankruptcy" in the bankruptcy sentence. From
+    v0.3: "account" on a contract segment's "Accounts" heading; on the
+    panel's first account only, "user" on "Users", "contract value"
+    on "Contract value", "term" on "Term", "invoice" on "Invoicing"
+    and "payment terms" on the "net …" words; "support ticket" on
+    "Tickets" in "Tickets, last hour"; "social mentions, social spike"
+    on the heading "Social mentions"; "receivable" on the heading
+    "Receivables". The segment's MRR row, the local time row, the next
+    30 days' heading and the outlook chips carry none.
+- **[v0.3 new]** **Offers** ([screens/offers](../offers/handoff.md)):
+  - **Offers tab.** "offer" on "offers" in the heading "Open offers",
+    once for the panel. The cards' text, effects and chips carry none:
+    they are the server's words or state marks.
 - **Alert rules** ([screens/alert-rules](../alert-rules/handoff.md)):
   - **Alerts tab.** "alert rule" on the heading "Alert rules"; "alert",
     "resolved", "firing" and "acknowledge" in the states key; "held" on
     "Holds" in the first rule's hold line; "alert log" on the Log view's
     heading "Alert log".
 - **Briefing** ([screens/briefing](../briefing/handoff.md)):
-  - **Briefing page and drawer.** "briefing" on the "Briefing" heading;
-    "objective" on the "Objectives" heading; on the page only,
-    "scenario" on the eyebrow "Scenario". The briefing's own text
-    carries none.
+  - **[v0.3 changed]** **Briefing page and drawer.** "briefing" on the
+    "Briefing" heading; "customer" on the "Customers" heading;
+    "segment" and "local time" in the Customers lead "Each segment
+    keeps its own local time."; "objective" on the "Objectives"
+    heading; on the page only, "scenario" on the eyebrow "Scenario".
+    The briefing's own text and the segment lines carry none.
 - **Home** ([screens/home](../home/handoff.md)):
   - **Games list.** "game status" on the column head "Status"; "game
     time" on the column head "Game time". The status chips and lines
@@ -323,12 +372,17 @@ The definitions, verbatim:
     "watching" and "review" are in the drawer).
   - **Scenarios.** "scenario" on the heading "Scenarios".
 - **Result** ([screens/result](../result/handoff.md)):
-  - **Result page.** "result" on the eyebrow "Result"; "objective" on
-    the heading "Objectives"; "customers won" on the row label "Won";
-    "customers not won" on the row label "Not won"; "MRR" on the row
-    label "MRR at the start"; "cash" on the label "Cash at the end";
-    "unbilled hosting" on the label "Unbilled hosting at the end". The
-    outcome's reason sentence carries none.
+  - **[v0.3 changed]** **Result page.** "result" on the eyebrow
+    "Result"; "objective" on the heading "Objectives"; "contract
+    segment" on "contract" in the first contract segment's column
+    head; "customers won" on the row label "Won"; "marketing push" on
+    "marketing pushes" in "Won from marketing pushes"; "offer" on
+    "offers" in "Won through offers"; "customers not won" on the row
+    label "Not won"; "account" on "Accounts" and "renewal" on
+    "renewed" in "Accounts renewed"; "MRR" on the row label "MRR at
+    the start"; "cash" on the label "Cash at the end"; "unbilled
+    hosting" on the label "Unbilled hosting at the end". The outcome's
+    reason sentence, the accounts lists and their chips carry none.
 - **Glossary drawer.** None: it is the definitions.
 
 ## Focus and Keyboard

@@ -50,8 +50,8 @@ v0.2's units are as frozen; v0.3's rows say where each unit stands.
 | screens/box-details, screens/costs, screens/customers-and-cash, flows/act-on-a-box | written, validated |
 | screens/alert-rules, screens/glossary, flows/alerts | written, validated |
 | screens/home, screens/briefing, screens/result, flows/home-to-game, flows/game-end | written, validated |
-| **v0.3:** flows/offers, screens/offers, flows/control-speed (offer reason) | being written |
-| **v0.3:** screens/customers-and-cash, screens/costs, screens/alert-rules | being written |
-| **v0.3:** screens/game, screens/box-details | being written |
-| **v0.3:** screens/briefing, screens/result, screens/glossary | being written |
+| **v0.3:** flows/offers, screens/offers, flows/control-speed (offer reason) | written, in validation |
+| **v0.3:** screens/customers-and-cash, screens/costs, screens/alert-rules | written, in validation |
+| **v0.3:** screens/game, screens/box-details | written, in validation |
+| **v0.3:** screens/briefing, screens/result, screens/glossary | written, in validation |
 | **v0.3:** specimens/ | to do |

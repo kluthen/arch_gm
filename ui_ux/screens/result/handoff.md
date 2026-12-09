@@ -1,5 +1,15 @@
 # Result: handoff
 
+> **Changes since v0.2**
+> - *New:* rows for customers won from marketing pushes and through offers, and for accounts renewed, lost and pending ([Customers](#customers): Customers table)
+> - *New:* the column head names the segment's kind ([Customers](#customers): Customers table: Column head; Customers table: Segment names); "–" for a figure the result does not give ([Customers](#customers): Customers table: Not applicable)
+> - *New:* the table scrolls sideways with its row labels kept ([Customers](#customers): Customers table: Table scroll)
+> - *New:* each contract segment's accounts with their outcome, when the result names them ([Customers](#customers): Accounts lists)
+> - *New:* an objective an offer added, failed ([Outcome Wording](#outcome-wording): Objective failed: An offer's objective); the omniscient figures stay hidden ([What the Result Reads](#what-the-result-reads): Omniscient figures)
+> - *Changed:* the objectives an offer added are listed after the scenario's ([Objectives](#objectives): Objective row); the customers table's caption ([Customers](#customers): Caption); what is read from the game's state ([What the Result Reads](#what-the-result-reads): The game's state)
+> - *Changed:* the tab order ([Focus and Keyboard](#focus-and-keyboard): Tab order); the table at compact and in Projection mode ([Responsive Behavior](#responsive-behavior): Compact; Projection mode)
+> - *Removed:* nothing
+
 Route `/games/{id}/result`: the end-of-game result. It replaces the game
 screen when the game ends, and opens from home's "Review". The reasoning
 is in [intent.md](intent.md); the flow is
@@ -26,7 +36,16 @@ main.layout-page                              (route /games/{id}/result)
         status chip
   section.stack  result-customers
     h2.caps.ink-3  "Customers"
-    table.data-table  customers-table         (one column per segment)
+    div.table-scroll  customers-scroll        (v0.3 new; role=region, aria-labelledby the heading;
+                                               tabindex 0 only while the table overflows)
+      table.data-table  customers-table       (one column per segment)
+    div.stack  result-accounts                (v0.3 new; one per contract segment whose accounts
+                                               the result names, in the table's order)
+      h3.caps.ink-3  "Accounts in Accounting firms"
+      ul.account-list
+        li.account-item > div.spread
+          span.account-name  account label
+          outcome chip
   section.stack  result-money
     h2.caps.ink-3  "Money"
     div.cluster  money stats                  (.stat.stat-lg each)
@@ -63,8 +82,10 @@ main.layout-page                              (route /games/{id}/result)
 
 - **Objectives heading.** `h2.caps.ink-3` "Objectives", marked as a
   `.term` (objective).
-- **Objective row.** An `li`, one per objective, in the scenario's
-  order, numbered by the list as on the briefing (`ol.list-numbered`);
+- **[v0.3 changed]** **Objective row.** An `li`, one per objective, in
+  the game's order: the scenario's, then those accepted offers added,
+  in acceptance order; numbered by the list as on the briefing
+  (`ol.list-numbered`);
   inside it a `div.spread`: first a `div.stack` holding the objective's
   words (per the briefing screen's
   [Objective Wording](../briefing/handoff.md#objective-wording)) at
@@ -80,34 +101,86 @@ main.layout-page                              (route /games/{id}/result)
 ### Customers
 
 - **Customers heading.** `h2.caps.ink-3` "Customers".
-- **Customers table.** A `.data-table` with a first column of row
-  labels (`th scope="row"`, drawn as body text, ui_common.css 4.10;
-  the first column's head is an empty `td`) and one column per segment, headed by the segment's name
-  in `th.num` ("Bakeries"), right over its figures; values in `td.num`.
-  Rows, in this order:
+- **[v0.3 changed]** **Customers table.** A `.data-table` with a first
+  column of row labels (`th scope="row"`, drawn as body text,
+  ui_common.css 4.10; the first column's head is an empty `td`) and
+  one column per segment of the result, in its order, headed per
+  Column head, right over its figures; values in `td.num`, each as the
+  result gives it. Rows, in this order:
 
   | Row label | Value |
   |---|---|
-  | "At the start" | customers at the start |
-  | "At the end" | customers at the end |
-  | "Won" | customers won |
-  | "Lost, unhappy with the service" | customers lost for that cause |
+  | "At the start" | customers at the start (a contract segment's accounts) |
+  | "At the end" | customers at the end (a contract segment's accounts) |
+  | "Won" | customers won, as given |
+  | **[v0.3 new]** "Won from marketing pushes" | customers won from marketing pushes |
+  | **[v0.3 new]** "Won through offers" | customers won through accepted offers |
+  | "Lost, unhappy with the service" | customers lost for that cause (a contract segment's: accounts not renewed for it) |
   | "Lost for other reasons" | customers lost for other reasons |
-  | "Not won" | customers not won, as given (one decimal: "2.4") |
+  | **[v0.3 changed]** "Not won" | customers not won, as given, prospects turned away by bad word of mouth and a push's prospects who did not sign up included (one decimal: "2.4") |
+  | **[v0.3 new]** "Accounts renewed" | accounts that renewed |
+  | **[v0.3 new]** "Accounts lost" | accounts that did not renew |
+  | **[v0.3 new]** "Accounts pending" | accounts whose renewal falls at or after the end, not decided |
   | "MRR at the start" | the segment's MRR at the start |
   | "MRR at the end" | the segment's MRR at the end |
 
-  - **Terms.** "Won" is marked as a `.term` (customers won), "Not won"
-    as a `.term` (customers not won), "MRR at the start" as a `.term`
-    (MRR); each once.
+  - **[v0.3 changed]** **Terms.** "Won" is marked as a `.term`
+    (customers won), "marketing pushes" in "Won from marketing pushes"
+    as a `.term` (marketing push), "offers" in "Won through offers" as
+    a `.term` (offer), "Not won" as a `.term` (customers not won),
+    "Accounts" in "Accounts renewed" as a `.term` (account) and
+    "renewed" in it as a `.term` (renewal), "MRR at the start" as a
+    `.term` (MRR); each once.
+  - **[v0.3 new]** **Column head.** `th.num scope="col"`: the
+    segment's label ("Bakeries"), then a `br` and a `span` with its
+    kind: "self-serve" for a self-serve segment, "contract, in
+    accounts" for a contract segment (its counts are accounts); in the
+    table head's capitals. The first contract column's "contract" is
+    marked as a `.term` (contract segment). The head's accessible name
+    reads both: "Accounting firms, contract, in accounts".
+  - **[v0.3 new]** **Segment names.** Each segment's label and kind
+    from the game's state, by the result's segment id; a segment the
+    state does not name shows its id in `.data` and no kind line.
+  - **[v0.3 new]** **Not applicable.** A figure the result does not
+    give for a segment shows "–" (`aria-hidden`) in `.ink-3`, followed
+    by a `.visually-hidden` "not applicable". As the result is shaped,
+    that is the pushes and offers rows for a contract segment and the
+    accounts rows for a self-serve one; the UI goes by the figures
+    given, never by the kind. A figure given as 0 shows "0".
+  - **[v0.3 new]** **Table scroll.** The table sits in a
+    `div.table-scroll` (ui_common.css 4.22), `role="region"`,
+    `aria-labelledby` the Customers heading. When the segments' columns
+    no longer fit `--page-w` at their narrowest, the table scrolls
+    sideways inside it and the row labels stay in place. While (and
+    only while) the table is wider than the wrapper, the wrapper has
+    `tabindex="0"`, so the arrow keys scroll it, and shows the focus
+    ring on `:focus-visible`; the UI checks this on render and when
+    the window is resized.
   - **No totals.** The UI adds nothing up: a total column or row appears
     only if the result gives one. With v0.2's one segment there is one
     value column.
   - **MRR placement.** The two MRR rows hold each segment's MRR; the
     game's total MRR, which the result also gives, is in the money
     section ([Money](#money): MRR), so no MRR is added up here.
-- **Caption.** The table's `caption` is `.visually-hidden`: "Customers
-  and MRR by segment".
+- **[v0.3 changed]** **Caption.** The table's `caption` is
+  `.visually-hidden`: "Customers, accounts and MRR by segment".
+- **[v0.3 new]** **Accounts lists.** After the table, one `div.stack`
+  per contract segment whose accounts the result names, in the
+  table's segment order: an `h3.caps.ink-3` "Accounts in Accounting
+  firms" (no term: the table's row label marks "account"), then a
+  `ul.account-list`, one `li.account-item` per account
+  in the result's order, holding a `div.spread`: `span.account-name`
+  the account's label, then its outcome chip.
+  - **Outcome chips.** Renewed: `.chip.chip-ok` "● Renewed"; lost:
+    `.chip.chip-crit` "◆ Lost"; pending: `.chip.chip-neutral` "–
+    Pending". Chips render in capitals; the glyph is `aria-hidden`.
+  - **Account names.** The account's label as the result gives it,
+    else from the game's state; else its id in `.data`.
+  - **Counts only.** When the result gives a segment's accounts as
+    counts only, there is no list for it: the table's accounts rows
+    hold them.
+  - **All shown.** Every account the result names is listed, with no
+    "Show all": the page scrolls.
 
 ### Money
 
@@ -155,6 +228,11 @@ screen and a short form for home's status line (the games listing's
   the objectives are numbered on every screen. When the objective's
   words cannot be found, the text ends before the colon: long "Objective
   2 failed on Mon 2027-02-15 00:00 UTC.", short "Objective 2 failed."
+  - **[v0.3 new]** **An offer's objective.** An objective an accepted
+    offer added has its index after the scenario's, in acceptance
+    order, and is numbered on from them the same way; its words come
+    from the game's state, which holds it: "Objective 4 failed on Tue
+    2027-05-04 00:00 UTC: Hartley Group in Accounting firms renews."
 - **Lost at the end.** Reason `end`, lost (should not happen: a failure
   at the end names its objective). Long and short: "Not every objective
   was met at the end."
@@ -173,12 +251,17 @@ screen and a short form for home's status line (the games listing's
 - **The result.** From the stream's `end` message when the result
   replaces a live game screen (no extra read); otherwise
   `GET /v1/games/{id}/result`.
-- **The game's state.** `GET /v1/games/{id}` for the scenario's title,
-  the objectives' kinds and parameters, the segments' names and the
-  currency. Read first: a game whose status is not `ended` shows the
+- **[v0.3 changed]** **The game's state.** `GET /v1/games/{id}` for
+  the scenario's title, the objectives' kinds and parameters (those an
+  offer added included), the segments' labels and kinds, the
+  accounts' labels and the currency. Read first: a game whose status is not `ended` shows the
   [Not ended](#states) state and the result is not read.
 - **No figure of its own.** Every number on the page is the result's;
   the UI formats, never computes.
+- **[v0.3 new]** **Omniscient figures.** What the result adds for an
+  author (each segment's remembered satisfaction, the reputation, the
+  hidden figures) is never shown: the player view leaves it out, and
+  revealing hidden states is the post-mortem's.
 
 ## Focus and Keyboard
 
@@ -186,25 +269,29 @@ screen and a short form for home's status line (the games listing's
   a screen reader announces "Won" or "Lost" first, then the reason, and
   a sighted keyboard user starts at the top. This holds both when the
   result replaces the game screen and when it opens from home.
-- **Tab order.** The term tips in reading order (Result, Objectives,
-  Won, Not won, MRR, Cash, Unbilled hosting), then See the final game screen,
-  then Back to games.
+- **[v0.3 changed]** **Tab order.** The term tips in reading order
+  (Result, Objectives), the table's scroll region while it overflows,
+  the table's term tips (the contract column head's "contract", Won,
+  marketing pushes, offers, Not won, Accounts, renewed, MRR), the
+  money's (Cash, Unbilled hosting), then See the final game screen, then Back to games.
 - **Announcement on a live end.** When the result replaces a game
   screen this tab was showing, the move to the outcome heading is the
   announcement; no separate live region.
 
 ## Responsive Behavior
 
-- **Compact.** As standard (the column keeps `--page-w`, which fits at
-  `bp-min` with its padding); the money stats wrap onto a second line
-  if needed.
+- **[v0.3 changed]** **Compact.** As standard (the column keeps
+  `--page-w`, which fits at `bp-min` with its padding); the money
+  stats wrap onto a second line if needed; the customers table scrolls
+  sideways when its segments do not fit
+  ([Customers](#customers): Customers table: Table scroll).
 - **Standard.** The column is `--page-w` wide, centred. The design size.
 - **Wide.** As standard; extra width is margin.
 - **Short.** The page scrolls as a whole. The outcome and the reason
   are always in the first screen; the actions sit at the end.
-- **Projection mode.** Tokens only: `--text-hero` and the other sizes
+- **[v0.3 changed]** **Projection mode.** Tokens only: `--text-hero` and the other sizes
   grow, strokes thicken. The customers table keeps one column per
-  segment.
+  segment, and scrolls sideways with fewer segments than at standard.
 
 ## States
 

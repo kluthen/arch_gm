@@ -298,7 +298,7 @@ states below that it can be in, with the same names.
   rules), the control that would exceed it says why it is unavailable.
 - **[v0.3 new]** **Estimate.** A figure the server marks as an
   estimate (in the next 30 days: subscription revenue and the next
-  hosting charge) carries "≈ estimate", the word a term; it is never
+  hosting charge) carries "≈ estimate"; it is never
   shown as a fact.
 - **[v0.3 new]** **Open offer.** While an offer is open its card shows
   the deadline and the answer buttons; in Watching and Ended the card

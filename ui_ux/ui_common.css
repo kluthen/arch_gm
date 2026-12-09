@@ -189,6 +189,9 @@
   --account-list-initial: 5;      /* accounts shown per contract segment
                                      before "Show all n accounts" (a count,
                                      read by the app, not by CSS) */
+  --upcoming-initial: 10;         /* movements shown in the next 30 days
+                                     before "Show all n movements" (a
+                                     count, read by the app) */
   /* end v0.3 new */
   --speed-reason-w: 28ch;     /* the top bar's reason line, then truncated */
   --topbar-title-min: 6ch;    /* the title button never folds below this */
@@ -1114,8 +1117,9 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 
 /* ---- 4.21 Estimate mark ------------------------------------------------
    States: default; static. "≈" (aria-hidden) then the word "estimate"
-   (a .term) after a figure the server marks as estimated, in the Next
-   30 days table. Never colour alone: the glyph and the word carry it.  */
+   after a figure the server marks as estimated, in the Next 30 days
+   table (plain text until the lexicon defines "estimate"). Never
+   colour alone: the glyph and the word carry it.                       */
 .estimate { font-size: var(--text-xs); color: var(--color-ink-2); white-space: nowrap; }
 .estimate::before { content: "≈ "; }
 
@@ -1131,6 +1135,9 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 .rail-objectives-list:focus-visible, .table-scroll:focus-visible { outline: var(--focus-ring-w) solid var(--color-focus); outline-offset: var(--focus-ring-offset); }
 .table-scroll { overflow-x: auto; max-width: 100%; }
 .table-scroll th[scope="row"] { position: sticky; left: 0; background: var(--color-canvas); }
+/* The top-left cell (an empty td over the row labels) stays too, so the
+   column heads slide under it, not over the kept labels. */
+.table-scroll thead tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--color-canvas); }
 /* end v0.3 new */
 
 

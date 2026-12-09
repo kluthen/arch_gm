@@ -1,5 +1,10 @@
 # Connection: handoff
 
+> **Changes since v0.2**
+> - *New:* the refusals of an answer to an offer ([Refusals in Words](#refusals-in-words): action_unavailable; already_pending)
+> - *Changed:* action_unavailable and already_pending are worded by what was sent ([Refusals in Words](#refusals-in-words): action_unavailable; already_pending)
+> - *Removed:* nothing
+
 How the game screen connects to a game and stays connected: what it
 reads on every connection, what it shows when the stream drops, when
 the server cannot be reached, and when the game was left without the
@@ -189,9 +194,16 @@ refused operation. `{rule}`, `{box}`, `{message}` and the like are
 filled from the request or the error document, by interpolation, never
 as markup.
 
-- **action_unavailable:** "This action is not available now." Under the
-  action's button in the Box tab (`screens/box-details`); the actions
-  listing is then re-read, which is a read, not a retry.
+- **[v0.3 changed]** **action_unavailable:** two wordings, by what was
+  sent; the actions listing is then re-read, which is a read, not a
+  retry:
+  - **On a box action.** "This action is not available now." Under the
+    action's button in the Box tab (`screens/box-details`).
+  - **[v0.3 new]** **On an offer's answer.** `accept_offer` or
+    `decline_offer` on an offer that is no longer open: "This offer is
+    closed: it was answered or it lapsed." Under the offer card's
+    buttons, then with the card in Answered offers once the state is
+    re-read (`screens/offers`, Open Offers: Answer refused).
 - **invalid_params:** by the refusal's `path`:
   - **On the run-until instant.** `path` `until` (an instant at or
     before the game's current time, as the game moved on meanwhile):
@@ -208,7 +220,8 @@ as markup.
   - **On an action's settings.** Any other `path`: "The server did not
     accept these settings: {message}" Under the action's button or in
     the resize dialog (`screens/box-details`).
-- **already_pending:** two wordings, by what was sent:
+- **[v0.3 changed]** **already_pending:** one wording per kind of
+  request sent:
   - **On a box action.** "Another action on {box label} was accepted in
     this same game second. Wait for it to show, then try again if you
     still need to." Under the action's button.
@@ -216,6 +229,10 @@ as markup.
     in this same game second. Wait for it to show, then try again if
     you still need to." Under the rule's Acknowledge or Delete
     (`screens/alert-rules`), or in the alert strip's row.
+  - **[v0.3 new]** **On an offer's answer.** "Another answer to this
+    offer was accepted in this same game second. Wait for it to show."
+    Under the offer card's buttons (`screens/offers`, Open Offers:
+    Answer refused).
 - **too_large:** "The request was too large for the server to read."
   Next to the control that sent it (in practice the rule form,
   `screens/alert-rules`).

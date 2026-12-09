@@ -1,5 +1,11 @@
 # Alert rules: intent
 
+> **Changes since v0.2**
+> - *New:* why signals are watchable and grouped after customers ([Setting a Rule Without Knowing the Syntax](#setting-a-rule-without-knowing-the-syntax): Signals, watchable like customers)
+> - *Changed:* where signals sit among the groups ([Setting a Rule Without Knowing the Syntax](#setting-a-rule-without-knowing-the-syntax): Grouped by box, then customers, then money)
+> - *Changed:* the log's switch, now that the rail has five tabs ([The Log Behind a Switch](#the-log-behind-a-switch))
+> - *Removed:* nothing
+
 The rail's "Alerts" tab: where the player writes the conditions that will
 wake them, sees which of them hold now, and reads what happened while
 they were away. The buildable structure is in [handoff.md](handoff.md);
@@ -58,10 +64,20 @@ and never has to type it.
   UI can never offer something the player cannot see, and a later
   version's sensors appear without a UI change ("Other", raw, until the
   UI learns to word them).
-- **Grouped by box, then customers, then money.** The groups follow the
-  game screen's mental model: the map is the architecture, the rail is
-  the business. Boxes come in the map's left-to-right order, so "App
-  server" is where the player's eye already puts it.
+- **[v0.3 changed]** **Grouped by box, then customers, then money.**
+  The groups follow the game screen's mental model: the map is the
+  architecture, the rail is the business. Boxes come in the map's
+  left-to-right order, so "App server" is where the player's eye
+  already puts it. Signals sit between customers and money (below).
+- **[v0.3 new]** **Signals, watchable like customers.** Tickets and
+  social mentions are business figures, not monitoring: the game hears
+  them without any sensor, and a business with no monitoring at all is
+  woken by them. So the form offers them as it offers customers, in
+  their own "Signals" group right after "Customers", worded as counts
+  "in the last hour" so the player knows the figure is a window, not a
+  total. A rule on a segment's tickets is the realistic first alert of
+  a company that has bought nothing, and the lesson is in its lag:
+  set beside a rule on a box's CPU, it fires half an hour later.
 - **Operators in words.** "is at or above" rather than `>=`: the
   difference between above and at-or-above is the kind of thing a
   student gets wrong once and remembers, if it is spelled out.
@@ -119,9 +135,14 @@ delete-and-set would hide that consequence.
 The alert log answers "what happened while I wasn't looking", which
 matters to a student back from an interruption, but less often than the
 rules. It shares the tab behind a "Rules | Log" switch rather than
-taking a fifth tab, which the rail at 1280×720 cannot afford. Its
-entries are plain glyph-and-word rows, not chips: the solid alert tag
-means "firing now", and a log full of them would wear that meaning out.
+taking a tab of its own, which the rail at 1280×720 cannot afford.
+
+**[v0.3 changed]** The rail now holds five tabs (Box, Costs, Customers,
+Offers, Alerts) and has no room for a sixth, so the switch stays.
+
+Its entries are plain glyph-and-word rows, not chips: the solid alert
+tag means "firing now", and a log full of them would wear that meaning
+out.
 
 ## What Was Left Out
 

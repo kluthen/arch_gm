@@ -1,5 +1,10 @@
 # Glossary: intent
 
+> **Changes since v0.2**
+> - *New:* the business vocabulary v0.3 brings ([The Business Words](#the-business-words))
+> - *Changed:* nothing
+> - *Removed:* nothing
+
 How the interface explains its own words: a tip on each game term, and a
 drawer that lists them all. The buildable structure is in
 [handoff.md](handoff.md).
@@ -86,6 +91,23 @@ words; the glossary is its player-facing edition, in plain words and
 addressed to the player, and nothing a player cannot see (scheduled
 events, satisfaction) leaks into a definition. A new on-screen word goes
 into the lexicon first.
+
+## The Business Words
+
+**[v0.3 new]** v0.3 is where the game's vocabulary turns from the
+machine room to the business: account, contract value, renewal,
+invoice, payment terms, receivable, support ticket, social mentions,
+marketing push, prospect, offer. These are the words U1, the Learner,
+will hear in a first meeting with a sales or finance team, and the
+game uses them as the trade does, each one a hover away where it first
+appears. A player who never heard "net 60" learns it on the account
+that pays at net 60, and learns in the same tip why the cash has not
+arrived yet. Two of them, offer and signal, are the game's own framing
+of a real thing, and their tips say so.
+
+The rule that the lexicon comes first holds here too: a word the
+screens want to explain that the lexicon does not define yet waits
+for the lexicon, rather than being defined in the UI alone.
 
 ## What Was Left Out
 
