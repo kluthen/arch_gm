@@ -1,6 +1,6 @@
 ---
 id: module_ui_words
-status: DRAFT
+status: REVIEW
 layer: ARCHITECTURE
 version: 0.2
 priority: 2

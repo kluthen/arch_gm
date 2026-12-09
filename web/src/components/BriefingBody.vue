@@ -3,6 +3,7 @@
 // them (screens/briefing, Briefing Text; Objective Wording). The text is
 // plain: shown by interpolation only, one p per paragraph (blank lines
 // part them), a single line break kept.
+// @spec-link [[rule_game_created_only_on_start]]
 import { computed } from "vue";
 import { objectiveWords, type ObjectiveScenario, type ObjectiveSpec } from "../objectives";
 import WordsText from "./WordsText.vue";

@@ -3,6 +3,7 @@
 // It shows what home's delete has come to; home sends the requests. Focus
 // goes to Cancel on opening; Escape is Cancel; Tab cycles between Cancel
 // and Delete; the page behind is inert.
+// @spec-link [[user_story_learner_resumes_a_game]]
 import { onMounted, useTemplateRef } from "vue";
 import { fill, messages } from "../messages";
 

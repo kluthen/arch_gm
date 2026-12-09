@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Page not found (flows/home-to-game, Opening the UI: Page not found): any
 // path no route matches. It reads nothing from the server.
+// @spec-link [[ui_app_routes]]
 import { onMounted, useTemplateRef } from "vue";
 import { messages } from "../messages";
 import { followLink, shell } from "../router";

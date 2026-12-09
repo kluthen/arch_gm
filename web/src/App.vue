@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The app's frame: the view of the route shown (router.ts), or the Wrong
 // address page once a forbidden_origin refusal has replaced the app.
+// @spec-link [[ui_app_routes]]
 import { computed, onMounted, onUnmounted, type Component } from "vue";
 import GlossaryDefinitions from "./components/GlossaryDefinitions.vue";
 import { pathOf, shell, startRouter, views } from "./router";
