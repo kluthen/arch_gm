@@ -10,6 +10,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { computed, defineComponent, h, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { State } from "../src/api/types.gen";
+import AlertStrip from "../src/components/AlertStrip.vue";
 import Clock from "../src/components/Clock.vue";
 import SpeedControl from "../src/components/SpeedControl.vue";
 import TopBar from "../src/components/TopBar.vue";
@@ -428,5 +429,126 @@ describe("a failed part's Try again in the notices strip and the Alerts tab", ()
       hints: 1,
       read: false,
     });
+  });
+});
+
+// The alert strip and the held explanation (screens/game, Alert Strip;
+// screens/alert-rules, States: Lost request).
+describe("an Acknowledge that gets no answer, in the strip and the held explanation", () => {
+  const firingRule = (rule: string, since = "2027-01-04T00:00:30Z") => ({
+    rule,
+    condition: "cash<100.00",
+    state: "firing" as const,
+    observable: "cash",
+    op: "<" as const,
+    value: "100.00",
+    acknowledged: false,
+    observed: "80.00",
+    since,
+  });
+  const notify = (store: GameStore, event: object) =>
+    (store as unknown as { notify(e: object): void }).notify(event);
+
+  function lostScreen() {
+    const fetch = vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    vi.stubGlobal("fetch", fetch);
+    const made = screenFor({ lease: "L" });
+    made.model.alerts = { api: 1, tick: 60, limit: 32, alerts: [firingRule("low")] };
+    made.model.state = { ...state, held_by: ["low"] };
+    return { ...made, fetch };
+  }
+
+  it("says the strip's was not sent once the rules are read again and it did not happen", async () => {
+    const { screen, model } = lostScreen();
+    const w = mountIn(AlertStrip, screen);
+    await w.get('[aria-label="Acknowledge low"]').trigger("click");
+    await flushPromises();
+    expect(w.get('[aria-label="Acknowledge low"]').attributes("aria-busy")).toBeUndefined();
+    expect(w.find(".field-error").exists()).toBe(false);
+    // The reconnection reads the rules: still firing, unacknowledged.
+    model.connection = "connected";
+    notify(screen.store, { read: "alerts" });
+    await flushPromises();
+    expect(w.get('[data-rule="low"] .field-error').text()).toBe(
+      "Not sent: the connection dropped. Try again.",
+    );
+  });
+
+  it("says nothing in the strip when the read finds it happened", async () => {
+    const { screen, model } = lostScreen();
+    model.alerts!.alerts.push(firingRule("other"));
+    const w = mountIn(AlertStrip, screen);
+    await w.get('[aria-label="Acknowledge low"]').trigger("click");
+    await flushPromises();
+    model.alerts!.alerts[0]!.acknowledged = true;
+    model.alerts!.alerts[0]!.state = "acknowledged";
+    notify(screen.store, { read: "alerts" });
+    await flushPromises();
+    expect(w.find(".field-error").exists()).toBe(false);
+  });
+
+  it("says the held explanation's was not sent once the rules are read again", async () => {
+    const { screen, model, speed, read } = lostScreen();
+    speed.joined();
+    read("state");
+    const w = mountIn(SpeedControl, screen);
+    await flushPromises();
+    await w.get('[data-speed="10"]').trigger("click");
+    await flushPromises();
+    const popover = () => document.body.querySelector('[role="dialog"]')!;
+    const ack = popover().querySelector<HTMLButtonElement>('[data-rule="low"] button')!;
+    ack.click();
+    await flushPromises();
+    expect(popover().querySelector(".field-error")).toBeNull();
+    model.connection = "connected";
+    notify(screen.store, { read: "alerts" });
+    await flushPromises();
+    expect(popover().querySelector('[data-rule="low"] .field-error')?.textContent?.trim()).toBe(
+      "Not sent: the connection dropped. Try again.",
+    );
+  });
+});
+
+describe("the alert strip's attention", () => {
+  afterEach(() => document.documentElement.style.removeProperty("--alert-rows-max"));
+
+  it("gives a row counted in +n more firing no attention, even once it comes into view", async () => {
+    document.documentElement.style.setProperty("--alert-rows-max", "2");
+    const { screen, model } = screenFor({ lease: "L" });
+    model.alerts = { api: 1, tick: 60, limit: 32, alerts: [] };
+    const w = mountIn(AlertStrip, screen);
+    const fire = (rule: string, since: string) => {
+      model.alerts!.alerts.push({
+        rule,
+        condition: "cash<100.00",
+        state: "firing",
+        observable: "cash",
+        op: "<",
+        value: "100.00",
+        acknowledged: false,
+        observed: "80.00",
+        since,
+      });
+      (screen.store as unknown as { notify(e: object): void }).notify({
+        message: { type: "alert", rule, state: "firing", tick: 60, condition: "cash<100.00" },
+        time: since,
+      });
+    };
+    // Three fire live, the oldest last in the order: it is counted in +1 more.
+    fire("c", "2027-01-04T00:00:10Z");
+    fire("b", "2027-01-04T00:00:20Z");
+    fire("a", "2027-01-04T00:00:30Z");
+    await flushPromises();
+    expect(w.findAll(".alert-row").map((r) => r.attributes("data-rule"))).toEqual(["a", "b"]);
+    expect(w.get(".alert-more").text()).toBe("+1 more firing");
+    for (const r of w.findAll(".alert-row")) expect(r.attributes("data-new")).toBe("true");
+    // a is acknowledged: c comes into view, steady.
+    model.alerts!.alerts.find((r) => r.rule === "a")!.state = "acknowledged";
+    await flushPromises();
+    const rows = w.findAll(".alert-row");
+    expect(rows.map((r) => r.attributes("data-rule"))).toEqual(["b", "c"]);
+    expect(rows[1]!.attributes("data-new")).toBeUndefined();
   });
 });

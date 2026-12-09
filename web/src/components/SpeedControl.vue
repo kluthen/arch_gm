@@ -14,11 +14,12 @@
 // @spec-link [[specification_game_screen_modes]]
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from "vue";
 import * as api from "../api/client";
-import { ApiError, requestError } from "../api/client";
+import { ApiError, Unreachable, requestError } from "../api/client";
 import type { SpeedRequest } from "../api/types.gen";
 import { achievedSpeed, fieldValues, gameMinute, shortTime } from "../format";
 import { gameNames, ruleWords } from "../condition";
 import { controlsPresent, useGameScreen } from "../gameScreen";
+import { useLostAck } from "../lostAck";
 import { fill, messages } from "../messages";
 import { fieldWords, refusalWords, type FieldWords } from "../refusals";
 import { showWrongAddress } from "../router";
@@ -359,6 +360,10 @@ watch(
   },
 );
 
+const lose = useLostAck(screen.store, (rule) => {
+  ackError.value = { rule, words: { text: messages.alerts.notSent } };
+});
+
 async function acknowledge(rule: string): Promise<void> {
   if (acking.value !== null || reconnecting.value) return;
   acking.value = rule;
@@ -367,6 +372,10 @@ async function acknowledge(rule: string): Promise<void> {
     await api.ackAlert(model.id, rule);
   } catch (err) {
     const error = requestError(err);
+    if (error instanceof Unreachable) {
+      lose(rule);
+      return;
+    }
     const words =
       error instanceof ApiError
         ? fieldWords(error, { op: "alert-action", rule })

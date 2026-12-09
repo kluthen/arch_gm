@@ -6,8 +6,11 @@
 // acknowledged from the strip, the speed released, then deleted; a rule
 // set from "New rule on this box" that fires, is acknowledged in the tab
 // and resolves by itself; the attention's three cycles, none under
-// reduced motion. Each screen is scanned with axe; the fixtures fail any
-// test whose page reports a Content-Security-Policy violation.
+// reduced motion; a row counted in "+n more firing" with no attention
+// once it comes into view, and an Acknowledge that gets no answer saying
+// it was not sent, in the strip and the held explanation. Each screen is
+// scanned with axe; the fixtures fail any test whose page reports a
+// Content-Security-Policy violation.
 // @test-link [[req_ui_alert_rules]]
 // @test-link [[rule_firing_alert_reaches_player_at_once]]
 // @test-link [[rule_firing_alert_drops_speed_to_x1]]
@@ -245,6 +248,58 @@ test.describe("an alert rule", () => {
     await page.reload();
     await expect(row).toHaveCount(1);
     await expect(row).not.toHaveAttribute("data-new", "true");
+  });
+
+  test("counts rows past the strip's with no attention; an unanswered Acknowledge was not sent", async ({
+    page,
+    cli,
+  }) => {
+    await start(page, "ui-alert");
+    // Three rules that fire on the same tick, the night's first sample.
+    for (const rule of ["cpu-a", "cpu-b", "cpu-c"]) {
+      json(await cli("alert", "set", rule, "app.cpu<1", "--json"));
+    }
+    await option(page, "x10,000").click();
+    const rows = strip(page).locator(".alert-row");
+    await expect(rows).toHaveCount(2, { timeout: 15_000 });
+    await expect(strip(page).locator(".alert-more")).toHaveText("+1 more firing");
+    await expect(rows.nth(0)).toHaveAttribute("data-rule", "cpu-a");
+    await expect(rows.nth(1)).toHaveAttribute("data-rule", "cpu-b");
+
+    // An Acknowledge that gets no answer: once the rules are read again
+    // (a rule set elsewhere), the alert still firing says it was not sent.
+    const ack = "**/v1/games/*/alerts/*/ack";
+    await page.route(ack, (route) => route.abort("internetdisconnected"));
+    const stripAck = strip(page).getByRole("button", { name: "Acknowledge cpu-a" });
+    await stripAck.click();
+    await expect(stripAck).not.toHaveAttribute("aria-busy", "true");
+    await expect(strip(page).locator(".field-error")).toHaveCount(0);
+    json(await cli("alert", "set", "cpu-high", "app.cpu>99", "--json"));
+    const notSent = "Not sent: the connection dropped. Try again.";
+    await expect(strip(page).locator('[data-rule="cpu-a"] .field-error')).toHaveText(notSent);
+
+    // The same in the held explanation.
+    await option(page, "x10").click({ force: true }); // aria-disabled: held
+    const held = page.getByRole("dialog", { name: "Speed held at x1" });
+    const heldRow = held.locator('[data-rule="cpu-b"]');
+    await heldRow.getByRole("button", { name: "Acknowledge" }).click();
+    await expect(heldRow.getByRole("button", { name: "Acknowledge" })).not.toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+    await expect(heldRow.locator(".field-error")).toHaveCount(0);
+    json(await cli("alert", "set", "cpu-higher", "app.cpu>98", "--json"));
+    await expect(heldRow.locator(".field-error")).toHaveText(notSent);
+    await scan(page);
+    await page.keyboard.press("Escape");
+
+    // Acknowledged for real: the row counted in "+1 more firing" comes
+    // into view, steady.
+    await page.unroute(ack);
+    await stripAck.click();
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(1)).toHaveAttribute("data-rule", "cpu-c");
+    await expect(rows.nth(1)).not.toHaveAttribute("data-new", "true");
   });
 
   test.describe("under reduced motion", () => {
