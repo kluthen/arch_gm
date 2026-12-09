@@ -165,7 +165,8 @@ func TestAuthorWritesTheLastCheckpointsSnapshot(t *testing.T) {
 // @test-link [[rule_stepping_runs_past_alerts]]
 func TestAuthorRunStopConditions(t *testing.T) {
 	path := newGame(t, alertLifecycle)
-	author(t, 0, "alert", path, "set", "app-down", "app.cpu=nodata") // fires at tick 0: no data yet
+	author(t, 0, "alert", path, "set", "many", "customers>5")        // fires at tick 0: 10 customers
+	author(t, 0, "alert", path, "set", "app-down", "app.cpu=nodata") // fires in the night crash
 	tick := func() int64 { return readSave(t, path).Tick }
 
 	out := author(t, 0, "run", path, "--until", "for=1h")
@@ -187,7 +188,7 @@ func TestAuthorRunStopConditions(t *testing.T) {
 
 	// alert: after the firing tick, and only with alert.
 	path = newGame(t, alertLifecycle)
-	author(t, 0, "alert", path, "set", "app-down", "app.cpu=nodata")
+	author(t, 0, "alert", path, "set", "many", "customers>5")
 	out = author(t, 0, "run", path, "--until", "alert")
 	if tick() != 1 || !strings.Contains(out, "stopped (alert)") {
 		t.Fatalf("alert: tick %d, %q", tick(), out)

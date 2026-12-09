@@ -1342,3 +1342,78 @@ port refused by the Host check unless `ARCHGM_PUBLIC_ADDR` follows it;
 how a fixture reaches the image; `view_forbidden` not `author_only`;
 check-env already reads the Dockerfile; `tools/whole-game.sh` in Files);
 Atoms lines.
+
+Plan v23 (spec-writer, fccc43a): D163 (the image's references generated
+in the build stage; `.claude/` and `.agent/` out of the context), D164
+(`image-check` on a free port with `ARCHGM_PUBLIC_ADDR` following it;
+the same recipe in MS §5.7), D165 (fixture scenarios by a read-only bind
+mount); calls L113–L115. Chunks 30 and 32 dispatched side by side;
+chunk 32 merges after chunk 30 (`COPY scenarios/`).
+
+Chunk 30's game master run: one round, `claude -p --agent game-master`
+from the chunk worktree, scoped by a settings file (read anything;
+write and edit only `scenarios/first-server/`; Bash `bin/archgm`):
+50 turns, 2 min 47 s (166,811 ms), $1.18 (`total_cost_usd`
+1.1842). It wrote `brief.md` and `scenario.yaml` and ran
+`validate --write`; valid at the first hand-over, so no second round.
+Night crash unnoticed (0 customers lost), day crash felt and windowed
+(11 lost), idle run lost with 2 customers; warnings `resize_pointless`
+(cpu at most 22%) and `runway_longer_than_game` (8.6 months) only.
+
+**Chunk 30 merged** (38890f7; 7b71c6e). `archgm validate` passes:
+night crash unnoticed, day crash felt (windowed 09:00–15:00 local, 11
+customers lost), idle run lost; warnings `resize_pointless` and
+`runway_longer_than_game` only. The game master's values (6 weeks from
+Mon 8 Feb 2027, EUR) differ from §18.3's indicative ones, within its
+remit. Figures (chunk owner): 1 agents, 27 tool calls, 1.6M tokens in / 11k out, max context 71k, $0.86 at API prices. Sent to spec-writer before chunk 31:
+a `nodata` alert set at tick 0 fires at once (MS §14.3 evaluates at
+creation; no minute has closed), against the player reference's advice.
+Noted: in the game master's `-p` session, the user-level RTK hook
+rewrote `wc`/`cat` and broke the allow rules (it used Read instead);
+the playtester's session loads no user settings (probe), so it is not
+affected.
+
+**Wave 9's fix** (spec-writer d7de31f, plan v24: D166, call L116;
+coding-executor a147448): a `=nodata` condition is false until the
+game's first minute has ended (MS §14.3, "No data waits for the first
+minute"). Only `testdata/golden/alert-lifecycle/stream.ndjson` moved
+(the tick-0 fire and tick-59 resolve gone, `seq` renumbered);
+`first-server`'s `validation.json` byte-identical; the player reference
+says it. `make test` green. Chunk 31 dispatched on the fixed engine.
+
+**M5: the first playtest** (chunk 31, 2dd4f8a). `bin/playtest
+first-server` (5 games allowed, 3 h limit), Claude Code 2.1.340, on the
+fixed engine: 11 min 31 s of real time for the session (02:12–02:23
+UTC), 665 s of it in game 1. **1 game played, won** (end, 22 Mar 2027:
+10 → 13 customers, cash EUR 969, lowest balance 600), so **viable**;
+not cut by the limit. The playtester stopped after the win, seeing no
+better line to test. Game 1, played blind: 8 alert rules set at x1
+before any speed change (`=nodata` on both boxes, cpu/mem high,
+customers < 10, cash < 200), then x1000/x10000; the night crash (11 Feb
+01:30) and the day crash (24 Feb 11:12, office hours) both woke it
+through `app.cpu=nodata` and were restarted within about a minute,
+no customer lost; never resized. Both events fired with effect; no
+dodge (game 1 cannot dodge). Blindness checked in the session record:
+it read only its sandbox's `briefing.md`, wrote only `notes.md` and
+`report.md` there, ran only `archgm game` commands (one shell loop
+refused by the settings). Cost: the launcher's output log is plain
+text, without `total_cost_usd`; from the session record's token usage
+(claude-opus-5-5, 20 calls: 42 in, 25.6k cache write, 385k cache read,
+5.3k out) about $0.31–0.39 at API prices. **Reference solution**: game
+1, unflagged; `archgm replay --verify` passes on it and on
+`games/1.save.json` (42 checkpoints). **Whole-game set**:
+`first-server/` (idle, lost with 2 customers) and
+`first-server-solution/` (re-recorded identical, won with 13); `make
+golden` moved only those. `make whole-game` passed (validate, replay 2
+saves, golden 2 cases, fuzz 2 targets, bench), run before chunk 32
+merged, so without its image step.
+
+**Chunk 31 merged** (bb6e8ef). Figures (chunk owner, the playtest
+session not included): 1 agents, 24 tool calls, 2.2M tokens in / 11k out, max context 124k, $1.51 at API prices. For spec-writer at the wave's end: M5's cost
+was estimated from the session record (the launcher writes
+`session/output.log` as text, no `total_cost_usd`); the settings'
+`Write(./**)` is not matched by file permission checks (Claude Code's
+warning: use `Edit(./**)`); after a game ends, `game result`/`game
+state` need `--game` (no unfinished game to resolve), as documented,
+which the playtester tripped on; removing a chunk worktree removes its
+`.playtest/` (server data, session folder).

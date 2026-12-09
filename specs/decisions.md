@@ -706,3 +706,9 @@ authoritative.
   plays the image's own `first-server`** (wave 9 preflight): no second
   build context, and the release gate checks the image as shipped.
   Call L115. Now in: plan v23, chunk 32.
+- **D166 (2026-12-09): a `=nodata` condition is false until the game's
+  first minute has ended; a rule on no data set at the start waits for
+  the first sample** (wave 9, chunk 30's finding): a metric not yet
+  reported has not stopped arriving, and an alert that fires during
+  warm-up is noise that teaches acknowledging without looking. Call
+  L116. Now in: MS §14.3; plan v24, wave 9's fix.

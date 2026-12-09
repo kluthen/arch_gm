@@ -2012,6 +2012,16 @@ hosting), at every tick with a cash batch, and at the tick a rule is
 created (against the current values). Evaluation reads only the player
 view's values, and its result is game state, in the state hash.
 
+**No data waits for the first minute.** A sensor reports at a minute's
+end, so until the game's first minute has ended a box's metrics have no
+data although nothing has stopped arriving. A `=nodata` condition is
+false until then: a rule on no data set at the start stays resolved,
+and is first judged on the first sample, at the first minute's end,
+where it fires only if the box was down throughout that minute. The
+view still shows those metrics as no data (section 13.2); only the
+rule waits. Thresholds need no such wait: against no data they are
+false anyway.
+
 #### States
 
 The **alert rule** is the condition the player sets; the **alert** is
