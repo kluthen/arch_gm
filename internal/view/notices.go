@@ -1,0 +1,29 @@
+package view
+
+// @spec-link [[entity_notice]]
+// @spec-link [[rule_notice_kinds]]
+
+// NoticeKind is a notice kind and the names of its fields, in their
+// order: Fields always come first, then any of Optional, in its order.
+type NoticeKind struct {
+	Kind     string
+	Fields   []string
+	Optional []string
+}
+
+// NoticeKinds are the notice kinds the engine emits, in the order of the
+// catalogue, each with its field names (entity_notice): the closed list
+// the API and stream schemas state, which grows only by addition. An
+// action_started has size for a resize, then up_at when the box is due
+// up.
+var NoticeKinds = []NoticeKind{
+	{Kind: "game_started", Fields: []string{"briefing"}},
+	{Kind: "customers_lost", Fields: []string{"segment", "unhappy", "other"}},
+	{Kind: "customers_won", Fields: []string{"segment", "count"}},
+	{Kind: "billing", Fields: []string{"revenue", "charges", "expenses", "balance"}},
+	{Kind: "action_started", Fields: []string{"kind", "target"}, Optional: []string{"size", "up_at"}},
+	{Kind: "action_completed", Fields: []string{"kind", "target"}},
+	{Kind: "objective_met", Fields: []string{"index", "kind"}},
+	{Kind: "objective_failed", Fields: []string{"index", "kind"}},
+	{Kind: "game_ended", Fields: []string{"outcome", "reason"}},
+}

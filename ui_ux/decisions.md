@@ -624,3 +624,36 @@ is listed for the owner's end review in
   [ui_common.css](ui_common.css) (2, 4.15),
   [screens/glossary/handoff.md](screens/glossary/handoff.md#layout-tree),
   [screens/result/handoff.md](screens/result/handoff.md#states).
+
+- **D79 (2026-12-09): the design keeps v0.1's codes and names** (spec
+  D177, gate G12). A run-until instant refused is `invalid_params`
+  (`path` `until`), a malformed rule id `invalid_params` (`path`
+  `rule`), a create for a missing scenario `invalid_params` (`path`
+  `scenario`), one that does not load `internal_error`; `invalid_speed`
+  and `invalid_condition` keep only the speed and the condition. The
+  speed reason is `alert`; `ended` gets its row. Run until no longer
+  bounds the instant at the end: one past it runs to the end. Now in:
+  [flows/connection/handoff.md](flows/connection/handoff.md#refusals-in-words),
+  [flows/control-speed/handoff.md](flows/control-speed/handoff.md#run-until),
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#starting-a-game).
+
+- **D80 (2026-12-09): no company name on home or the briefing** (spec
+  D178). The "company · dates" line is the dates alone; the briefing
+  text names the company. Now in:
+  [screens/home/handoff.md](screens/home/handoff.md#components-and-content),
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#page).
+
+- **D81 (2026-12-09): the UI words notices; `text` is the fallback**
+  (closes Q18; spec D133, D177). One wording per v0.1 notice kind from
+  its `fields`, in the screen's formats; an unknown kind, or fields the
+  wording cannot use, shows the notice's `text`. The specimens still
+  show the server's sentences. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#notice-wording).
+
+- **D82 (2026-12-09): v0.2's design frozen** (gate G6; the owner's
+  approval, spec D132). The tier documents are copied to `versions/v0.2/`
+  (`strategy.md`'s links out of `ui_ux/` re-pointed for the depth), with
+  a README of the decisions worth keeping; the specimens moved there,
+  their notices redrawn with the Notice Wording. The root stays as v0.2
+  until the next version's design starts. Now in:
+  [versions/v0.2/README.md](versions/v0.2/README.md).

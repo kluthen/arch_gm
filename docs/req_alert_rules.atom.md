@@ -26,7 +26,7 @@ dependents:
 Without alerts nobody could play at speed: the player's own alert rules, on what the player can see, wake them in time.
 
 ## THE RULE / LOGIC
-- An alert rule is a condition the player sets, under an id the player chooses (an identifier); its alert is the state it produces. A malformed rule id is refused with invalid_condition, naming rule as the field at fault; every refusal of an alert operation names, as its path, the field it concerns.
+- An alert rule is a condition the player sets, under an id the player chooses (an identifier); its alert is the state it produces. A malformed rule id is refused with invalid_params, naming rule as the field at fault; every refusal of an alert operation names, as its path, the field it concerns.
 - Rules watch the free basic host metrics and the business figures; a game holds at most 32 rules.
 - Rules are evaluated by the engine; alert state is game state, in the state hash and the save.
 - Basic alert rules have no timed silences and no alert policies.

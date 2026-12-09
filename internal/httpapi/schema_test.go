@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/session"
@@ -57,6 +58,77 @@ func TestSchemaErrorDocumentMatchesSessionError(t *testing.T) {
 		}
 		if d.API != API || d.Code != e.Code || d.Message != e.Message || d.Path != e.Path || (d.Result == nil) != (e.Result == nil) {
 			t.Fatalf("%s decodes to %+v", data, d)
+		}
+	}
+}
+
+// The player view's state document carries the fields v0.2 adds, and no
+// field of the player part bears a name only the omniscient part has:
+// no omniscient-only quantity in the player view.
+//
+// @test-link [[entity_state_document]]
+// @test-link [[req_player_view]]
+// @test-link [[rule_api_grows_by_addition]]
+func TestPlayerStateCarriesNoOmniscientOnlyField(t *testing.T) {
+	generated, err := Schema()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sch map[string]any
+	if err := json.Unmarshal(generated, &sch); err != nil {
+		t.Fatal(err)
+	}
+	state := sch["$defs"].(map[string]any)["state"].(map[string]any)
+	props := state["properties"].(map[string]any)
+	player, omniscient := map[string]bool{}, map[string]bool{}
+	for name, p := range props {
+		if name == "omniscient" {
+			fieldPaths(p, name, omniscient)
+			continue
+		}
+		fieldPaths(p, name, player)
+	}
+	for _, path := range []string{
+		"start", "until", "held_by",
+		"boxes.action.started_tick", "boxes.action.done_tick",
+		"costs.boxes.id", "costs.boxes.price_per_month", "costs.hosting_per_month",
+		"costs.expenses_per_month", "costs.total_per_month", "costs.unbilled",
+		"result.mrr",
+	} {
+		if !player[path] {
+			t.Errorf("the player state has no %s", path)
+		}
+	}
+	names := map[string]bool{}
+	for path := range player {
+		names[path[strings.LastIndex(path, ".")+1:]] = true
+	}
+	for path := range omniscient {
+		name := path[strings.LastIndex(path, ".")+1:]
+		switch name {
+		case "omniscient", "id", "size", "kind", "state", "tick", "time", "boxes", "segments", "result", "observables", "outcome":
+			continue // names both parts use, for what each part holds
+		}
+		if names[name] {
+			t.Errorf("the player state has a field named %s, as the omniscient part's %s", name, path)
+		}
+	}
+}
+
+// fieldPaths adds to out the dotted path of every property under schema
+// s, at path, through objects and array items.
+func fieldPaths(s any, path string, out map[string]bool) {
+	out[path] = true
+	m, ok := s.(map[string]any)
+	if !ok {
+		return
+	}
+	if items, ok := m["items"]; ok {
+		fieldPaths(items, path, out)
+	}
+	if props, ok := m["properties"].(map[string]any); ok {
+		for name, p := range props {
+			fieldPaths(p, path+"."+name, out)
 		}
 	}
 }

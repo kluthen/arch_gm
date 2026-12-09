@@ -164,9 +164,10 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   [flows/connection/handoff.md](../../flows/connection/handoff.md)
   (Refusals in Words), placed by code:
   - `unknown_observable`: under Watch;
-  - `invalid_condition`: under Rule id when its `path` is `rule` (a
-    malformed id); otherwise under Value, or under Condition when "has
-    no data" is chosen;
+  - `invalid_params` with `path` `rule` (a malformed id): under Rule
+    id;
+  - `invalid_condition`: under Value, or under Condition when "has no
+    data" is chosen;
   - `rule_exists`: under Rule id;
   - any other refusal whose `path` names a field of the form (`rule` or
     `condition`): under Rule id, or under Value;

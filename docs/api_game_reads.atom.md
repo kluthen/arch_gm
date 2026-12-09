@@ -29,6 +29,7 @@ The views, the alert rules and the validator read a game through one surface of 
   - Alerts() []AlertStatus, the alert rules and their alerts' states (module_alert_engine).
   - LedgerEntries(since int64) []ledger.Entry: a copy of the ledger journal's entries booked at or after tick since, in booking order; the journal is game state, so the session's ledger journal is read here.
 - Every read returns a value or a copy and changes neither the game nor its outputs.
+- sim gains no read for the journals' indexes or the alerts listing's fields: they are derived above sim from LedgerEntries (an entry's place in the journal), Alerts, the alert changes the session journals, and Value.
 
 ## TECHNICAL INTERFACE
 internal/sim/observables.go: ObservableInfo, Unit and its four values, Value, Game.Observables, Game.Lookup, Game.Value, SegmentStatus and Game.Segments, OwnAction and Game.OwnAction, BoxStatus and Game.BoxStatus. internal/sim/state.go: Game.LedgerEntries. Read by internal/view, internal/avail, internal/validate, internal/session and the alert engine.

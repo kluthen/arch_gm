@@ -31,9 +31,13 @@ type Game struct {
 	id    string
 	d     *Driver
 	clock Clock
-	reqs  chan func()
-	done  chan struct{} // closed once the goroutine has ended
-	gone  error         // why it ended, ErrShutdown or ErrNoGame; read once done is closed
+	// created is the real time the driver took the game in: its creation,
+	// or for a game reloaded from its save, which does not keep it, the
+	// reload.
+	created time.Time
+	reqs    chan func()
+	done    chan struct{} // closed once the goroutine has ended
+	gone    error         // why it ended, ErrShutdown or ErrNoGame; read once done is closed
 
 	// Owned by the goroutine.
 	s        *session.Session
@@ -56,6 +60,8 @@ type Game struct {
 	releasedAt int64
 
 	nextCheckpoint int64 // the tick of the next daily checkpoint
+
+	lease *lease // the current lease, nil for none
 }
 
 // newGame holds session s as game id, stopped.
@@ -66,7 +72,7 @@ func newGame(d *Driver, id string, s *session.Session) *Game {
 		panic(fmt.Sprintf("live: the state document's time %q: %v", doc.Time, err))
 	}
 	g := &Game{
-		id: id, d: d, clock: d.opt.Clock, reqs: make(chan func()), done: make(chan struct{}), gone: ErrShutdown,
+		id: id, d: d, clock: d.opt.Clock, created: d.opt.Clock.Now(), reqs: make(chan func()), done: make(chan struct{}), gone: ErrShutdown,
 		s: s, start: now.Add(-time.Duration(s.Tick()) * time.Second), scenario: doc.Scenario.ID, title: doc.Scenario.Title,
 		status: Stopped, untilAt: -1, released: map[string]bool{},
 	}
@@ -146,6 +152,7 @@ func (g *Game) loop() {
 			g.observers = nil
 			return
 		}
+		g.expireLease()
 		d, timed := g.sleep()
 		if timed && d <= 0 {
 			continue
@@ -166,11 +173,13 @@ func (g *Game) loop() {
 	}
 }
 
-// sleep is how long the goroutine may sleep before the next batch or a
-// wait's timeout, and false to sleep until a request.
+// sleep is how long the goroutine may sleep before the next batch, a
+// wait's timeout or the lease's expiry, and false to sleep until a
+// request.
 func (g *Game) sleep() (time.Duration, bool) {
+	due, leased := g.leaseDue()
 	if g.status != Running {
-		return 0, false
+		return due, leased
 	}
 	now := g.clock.Now()
 	var d time.Duration
@@ -179,6 +188,9 @@ func (g *Game) sleep() (time.Duration, bool) {
 	}
 	for _, w := range g.waiters {
 		d = min(d, w.deadline.Sub(now))
+	}
+	if leased {
+		d = min(d, due)
 	}
 	return d, true
 }
@@ -273,9 +285,10 @@ func (g *Game) target() string {
 }
 
 // changed tells the observers, the live log and the waiters that the
-// status or the speed changed, for reason.
+// status or the speed changed, or the speed's hold was released, for
+// reason.
 func (g *Game) changed(reason Reason, now time.Time) {
-	c := Change{Status: g.status, Target: g.target(), Reason: reason, Real: now}
+	c := Change{Status: g.status, Target: g.target(), Until: g.until(), HeldBy: g.heldBy(), Reason: reason, Real: now}
 	g.logChange(c)
 	if len(g.observers) > 0 {
 		g.notify(func(o Observer) { o.Change(g.s, c) })
@@ -294,6 +307,35 @@ func (g *Game) notify(f func(Observer)) {
 	}
 	clear(g.observers[len(kept):])
 	g.observers = kept
+}
+
+// until is the run-until bound in force, in RFC 3339 UTC: nil but while
+// the game runs at max.
+func (g *Game) until() *string {
+	if g.status != Running || !g.pace.speed.Max {
+		return nil
+	}
+	s := g.timeAt(g.pace.until).UTC().Format(time.RFC3339)
+	return &s
+}
+
+// heldBy is holding's list, [] when no alert holds the speed.
+func (g *Game) heldBy() []string {
+	if held := g.holding(); held != nil {
+		return held
+	}
+	return []string{}
+}
+
+// State is the state document in view v, with what the driver holds:
+// the run-until bound in force and the rules holding the speed.
+func (g *Game) State(v view.View) (view.Document, error) {
+	var d view.Document
+	err := g.do(func() {
+		d = g.s.State(v)
+		d.Until, d.HeldBy = g.until(), g.heldBy()
+	})
+	return d, err
 }
 
 // gameEnded is the game_ended error, with the result in the player view.
@@ -317,6 +359,10 @@ type Info struct {
 	Time     time.Time // the tick's instant
 	Target   string
 	Achieved float64
+	Leased   bool // the game has a current lease
+	// Created is the real time the game was created, on the driver's
+	// clock; a game reloaded from its save was created at the reload.
+	Created time.Time
 }
 
 // Info is where the game stands.
@@ -324,7 +370,8 @@ func (g *Game) Info() (Info, error) {
 	var in Info
 	err := g.do(func() {
 		in = Info{ID: g.id, Scenario: g.scenario, Title: g.title, Status: g.status, Tick: g.s.Tick(),
-			Time: g.timeAt(g.s.Tick()), Target: g.target(), Achieved: g.achieved(g.clock.Now())}
+			Time: g.timeAt(g.s.Tick()), Target: g.target(), Achieved: g.achieved(g.clock.Now()), Leased: g.lease != nil,
+			Created: g.created}
 	})
 	return in, err
 }
@@ -338,34 +385,37 @@ func (g *Game) Read(f func(s *session.Session)) error {
 }
 
 // Join takes the game as its one player and starts its clock: running at
-// x1, whatever speed it had when it was left.
+// x1, whatever speed it had when it was left. It starts no lease.
 func (g *Game) Join() error {
 	var err error
-	if e := g.do(func() {
-		switch g.status {
-		case Ended:
-			err = g.gameEnded()
-			return
-		case Running:
-			err = &session.Error{Code: CodeAlreadyJoined, Message: "the game already has its player"}
-			return
-		}
-		now := g.clock.Now()
-		g.status = Running
-		g.pace.reset(Speed{Ladder: 1}, now)
-		g.pace.runningSince, g.pace.samples = now, nil
-		if !g.waited {
-			g.since = g.s.Tick()
-		}
-		g.changed(ReasonJoin, now)
-	}); e != nil {
+	if e := g.do(func() { err = g.join() }); e != nil {
 		return e
 	}
 	return err
 }
 
+// join is Join on the game's goroutine.
+func (g *Game) join() error {
+	switch g.status {
+	case Ended:
+		return g.gameEnded()
+	case Running:
+		return &session.Error{Code: CodeAlreadyJoined, Message: "the game already has its player"}
+	}
+	now := g.clock.Now()
+	g.status = Running
+	g.pace.reset(Speed{Ladder: 1}, now)
+	g.pace.runningSince, g.pace.samples = now, nil
+	if !g.waited {
+		g.since = g.s.Tick()
+	}
+	g.changed(ReasonJoin, now)
+	return nil
+}
+
 // Leave stops the game's clock: stopped, the speed forgotten, the save
-// written. The game resumes where it was left at the next join.
+// written, the lease ended. The game resumes where it was left at the
+// next join.
 func (g *Game) Leave() error {
 	var err error
 	if e := g.do(func() {
@@ -383,9 +433,10 @@ func (g *Game) Leave() error {
 	return err
 }
 
-// leave stops a running game for reason.
+// leave stops a running game for reason, and ends its lease.
 func (g *Game) leave(reason Reason) {
 	g.status = Stopped
+	g.lease = nil
 	g.pace.reset(Speed{Ladder: 1}, g.clock.Now())
 	g.persist(false)
 	g.changed(reason, g.clock.Now())
@@ -520,11 +571,7 @@ func (g *Game) AlertSet(rule, condition string) (int64, error) {
 // holds the speed.
 func (g *Game) AlertDelete(rule string) (int64, error) {
 	return g.submit("alert_delete", func() (int64, error) {
-		t, err := g.s.AlertDelete(rule)
-		if err == nil {
-			g.release(rule)
-		}
-		return t, err
+		return g.releasing(rule, func() (int64, error) { return g.s.AlertDelete(rule) })
 	})
 }
 
@@ -532,12 +579,24 @@ func (g *Game) AlertDelete(rule string) (int64, error) {
 // the speed.
 func (g *Game) AlertAck(rule string) (int64, error) {
 	return g.submit("alert_ack", func() (int64, error) {
-		t, err := g.s.AlertAck(rule)
-		if err == nil {
-			g.release(rule)
-		}
-		return t, err
+		return g.releasing(rule, func() (int64, error) { return g.s.AlertAck(rule) })
 	})
+}
+
+// releasing runs submission f, which releases rule's alert once accepted:
+// when that alert was the last one holding the speed, the change
+// alert_released follows.
+func (g *Game) releasing(rule string, f func() (int64, error)) (int64, error) {
+	held := len(g.holding()) > 0
+	t, err := f()
+	if err != nil {
+		return t, err
+	}
+	g.release(rule)
+	if held && len(g.holding()) == 0 {
+		g.changed(ReasonAlertReleased, g.clock.Now())
+	}
+	return t, err
 }
 
 // Observe adds an observer to the game: attached now, then called on the

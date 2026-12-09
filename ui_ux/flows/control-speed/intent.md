@@ -84,7 +84,9 @@ has an instant in mind. A chosen instant is one radio away for the
 player who wants to stop before Monday's business hours. The popover
 says, before anything is sent, that the run stops when an alert fires:
 the student who has set no rule learns there that nothing will stop it
-but the bound.
+but the bound. An instant past the game's end is not refused: the run
+stops at the end, which ends the game, so the fields' hint names the
+end instead of the form forbidding it.
 
 ## What Was Left Out
 

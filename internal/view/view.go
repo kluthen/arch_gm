@@ -11,6 +11,7 @@ package view
 // @spec-link [[req_player_view]]
 // @spec-link [[req_visibility_and_availability]]
 // @spec-link [[rule_end_of_game_result]]
+// @spec-link [[rule_state_carries_scenario_text]]
 
 import (
 	"fmt"
@@ -60,12 +61,22 @@ func Parse(name string) (View, error) {
 // Document is the state document (entity_state_document). Its fields are
 // in the JSON's key order.
 type Document struct {
-	API        int             `json:"api"`
-	View       string          `json:"view"`
-	Tick       int64           `json:"tick"`
-	Time       string          `json:"time"`
-	End        string          `json:"end"`
-	Status     string          `json:"status"`
+	API    int    `json:"api"`
+	View   string `json:"view"`
+	Tick   int64  `json:"tick"`
+	Time   string `json:"time"`
+	Start  string `json:"start"`
+	End    string `json:"end"`
+	Status string `json:"status"`
+	// Until is the run-until bound in force, null when none: a live
+	// game's, which the live driver sets.
+	Until *string `json:"until"`
+	// HeldBy are the ids of the alert rules holding the speed at x1, in
+	// the order the rules were set: the rules whose alert is firing and
+	// unacknowledged. The live driver also leaves out those released by
+	// an acknowledgement or a deletion it accepted for the tick the game
+	// is at.
+	HeldBy     []string        `json:"held_by"`
 	Scenario   ScenarioInfo    `json:"scenario"`
 	Objectives []Objective     `json:"objectives"`
 	Boxes      []Box           `json:"boxes"`
@@ -123,11 +134,16 @@ type Box struct {
 	Metrics map[string]*int64 `json:"metrics"`
 }
 
-// BoxAction is the player's own action in progress on a box.
+// BoxAction is the player's own action in progress on a box: its kind,
+// the new size for a resize, the instant the box is due up, and the ticks
+// it started and completes at. StartedTick is read from the action log,
+// which the session holds and sets (session.State).
 type BoxAction struct {
-	Kind string `json:"kind"`
-	Size *Size  `json:"size,omitempty"` // for a resize: the new size
-	UpAt string `json:"up_at"`
+	Kind        string `json:"kind"`
+	Size        *Size  `json:"size,omitempty"` // for a resize: the new size
+	UpAt        string `json:"up_at"`
+	StartedTick int64  `json:"started_tick"`
+	DoneTick    int64  `json:"done_tick"`
 }
 
 // Line is a line of the map.
@@ -152,11 +168,26 @@ type Catalogue struct {
 	Sizes []Size `json:"sizes"`
 }
 
-// Costs is what the scenario fixes of the company's economy: scenario
-// constants, not observables (MS §9.3, §13.2).
+// Costs is what the service costs each month (rule_player_view_costs_block):
+// what the scenario fixes of the company's economy, scenario constants
+// and not observables (MS §9.3, §13.2), then what view computes from the
+// state: each box's monthly hosting price at its size (the new size from
+// the start of the player's own resize), the monthly totals, and the
+// hosting not yet billed this month.
 type Costs struct {
 	RecurringExpenses []Expense `json:"recurring_expenses"`
 	Overdraft         string    `json:"overdraft"`
+	Boxes             []BoxCost `json:"boxes"`
+	HostingPerMonth   string    `json:"hosting_per_month"`
+	ExpensesPerMonth  string    `json:"expenses_per_month"`
+	TotalPerMonth     string    `json:"total_per_month"`
+	Unbilled          string    `json:"unbilled"`
+}
+
+// BoxCost is a box's monthly hosting price.
+type BoxCost struct {
+	ID            string `json:"id"`
+	PricePerMonth string `json:"price_per_month"`
 }
 
 // Expense is a recurring monthly expense line.
@@ -184,6 +215,9 @@ type Result struct {
 	Unbilled      string            `json:"unbilled"`
 	Objectives    []ObjectiveResult `json:"objectives"`
 	Segments      []SegmentResult   `json:"segments"`
+	// MRR is the monthly recurring revenue at the end, in total: the sum of
+	// the segments' mrr_end.
+	MRR string `json:"mrr"`
 }
 
 // ObjectiveResult is an objective's status at the end.
@@ -270,8 +304,10 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 		View:   v.String(),
 		Tick:   g.Tick(),
 		Time:   instant(g.Now()),
+		Start:  instant(sc.Start),
 		End:    instant(sc.End),
 		Status: "running",
+		HeldBy: []string{},
 		Scenario: ScenarioInfo{
 			ID: sc.ID, Title: sc.Title, Briefing: sc.Briefing, Currency: sc.Currency,
 		},
@@ -284,7 +320,7 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 		MRR:        readMoney(g, "mrr"),
 		Cash:       readMoney(g, "cash"),
 		Unbilled:   readMoney(g, "unbilled"),
-		Costs:      Costs{RecurringExpenses: []Expense{}, Overdraft: sc.Economy.Overdraft.Display()},
+		Costs:      Costs{RecurringExpenses: []Expense{}, Overdraft: sc.Economy.Overdraft.Display(), Boxes: []BoxCost{}},
 		Alerts:     []Alert{},
 	}
 	if g.Ended() {
@@ -296,15 +332,20 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 		})
 	}
 	sensors := g.SensorObservables()
+	var hosting, expenses money.Amount
 	for i, b := range sc.Architecture.Boxes {
 		box := Box{ID: b.ID, Kind: b.Kind, Label: b.Label, Size: SizeOf(sizes[g.BoxSize(i)]), Metrics: map[string]*int64{}}
+		price := sizes[g.BoxSize(i)].PricePerMonth
 		if a, ok := g.OwnAction(i); ok {
-			box.Action = &BoxAction{Kind: a.Kind, UpAt: tickInstant(sc, a.UpAt)}
+			box.Action = &BoxAction{Kind: a.Kind, UpAt: tickInstant(sc, a.UpAt), DoneTick: a.UpAt}
 			if a.Size != "" {
 				z := SizeOf(sizes[a.Size])
 				box.Action.Size = &z
+				price = sizes[a.Size].PricePerMonth
 			}
 		}
+		hosting += price
+		d.Costs.Boxes = append(d.Costs.Boxes, BoxCost{ID: b.ID, PricePerMonth: price.Display()})
 		for _, s := range sensors {
 			for _, name := range s.Observables {
 				box.Metrics[name] = nil
@@ -333,9 +374,15 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 	}
 	for _, e := range sc.Economy.RecurringExpenses {
 		d.Costs.RecurringExpenses = append(d.Costs.RecurringExpenses, Expense{ID: e.ID, Label: e.Label, Amount: e.Amount.Display()})
+		expenses += e.Amount
 	}
+	d.Costs.HostingPerMonth, d.Costs.ExpensesPerMonth = hosting.Display(), expenses.Display()
+	d.Costs.TotalPerMonth, d.Costs.Unbilled = (hosting + expenses).Display(), d.Unbilled
 	for _, a := range g.Alerts() {
 		d.Alerts = append(d.Alerts, Alert{Rule: a.Rule, Condition: a.Condition, State: a.State.String()})
+		if a.State == sim.AlertFiring {
+			d.HeldBy = append(d.HeldBy, a.Rule)
+		}
 	}
 	r, ended := g.Result()
 	if ended {
@@ -373,13 +420,16 @@ func playerResult(r sim.Result) *Result {
 	for _, o := range r.Objectives {
 		out.Objectives = append(out.Objectives, ObjectiveResult{Index: o.Index, Kind: o.Kind, Status: o.Status.String()})
 	}
+	var mrr money.Amount
 	for _, s := range r.Segments {
 		out.Segments = append(out.Segments, SegmentResult{
 			ID: s.ID, CustomersStart: s.CustomersStart, CustomersEnd: s.CustomersEnd,
 			Won: s.Won, LostUnhappy: s.LostUnhappy, LostOther: s.LostOther, NotWon: s.NotWon,
 			MRRStart: s.MRRStart.Display(), MRREnd: s.MRREnd.Display(),
 		})
+		mrr += s.MRREnd
 	}
+	out.MRR = mrr.Display()
 	return out
 }
 

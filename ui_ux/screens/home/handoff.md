@@ -34,7 +34,7 @@ main.layout-page                              (route /)
     ul.stack  scenario-list
       li > article.panel  scenario-row        (one per scenario, in the listing's order)
         h3.section-title  title
-        p.ink-2  company · dates              (dates in .data)
+        p.ink-2  dates                        (in .data)
         p.line-clamp-3.pre-line  briefing's first lines
         a.btn  "Read the briefing"            (href /scenarios/{id})
 dialog.dialog  delete-dialog                  (modal; one at a time)
@@ -135,10 +135,11 @@ dialog.dialog  delete-dialog                  (modal; one at a time)
 - **Scenario row.** An `article.panel` per scenario, in the listing's
   order:
   - **Title.** `h3.section-title`, the scenario's `title`.
-  - **Company and dates.** `p.ink-2`: the `company`, a " · ", then the
-    dates in `.data`: "Mon 2027-01-04 → Mon 2027-02-15" (weekday and
-    date of `start` and `end`, UTC). The arrow is `aria-hidden`, followed
-    by a `.visually-hidden` " to ".
+  - **Dates.** `p.ink-2` holding the dates in `.data`: "Mon 2027-01-04
+    → Mon 2027-02-15" (weekday and date of `start` and `end`, UTC). The
+    arrow is `aria-hidden`, followed by a `.visually-hidden` " to ".
+    No company name: a scenario has none, and its briefing names the
+    company.
   - **Opening.** The briefing's first lines: its text as plain text in a
     `p.line-clamp-3.pre-line`, in `--color-ink-1`, which shows the first three
     lines and cuts the rest (the briefing is plain text; see the

@@ -42,7 +42,7 @@ func runGameAlert(c command, args []string, e *env) int {
 		if err != nil {
 			return g.fail(err)
 		}
-		return g.print(d, func(w io.Writer) { writeAlerts(w, d.Alerts) })
+		return g.print(d, func(w io.Writer) { writeAlerts(w, d.Rules()) })
 	case "set":
 		n, err = g.cl.AlertSet(ctx, id, pos[1], pos[2])
 	case "delete":

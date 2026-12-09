@@ -25,6 +25,7 @@ No client reaches past the session to the simulation, and the save format never 
 - The transports httpapi and stream sit above live and session and never import sim.
 - session uses save for the save document and the snapshot file; save imports neither session nor anything above it. Replay, checkpoint verification and the snapshot's capture, check and restore live in session. The golden tests, an external test package, may import both.
 - cli uses client for the player commands and session for the author and headless ones.
+- webui imports nothing of the engine; httpapi uses it to serve the UI, and cli reads its Built.
 - There is no import cycle.
 
 ## TECHNICAL INTERFACE

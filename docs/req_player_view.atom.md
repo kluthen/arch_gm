@@ -26,11 +26,11 @@ The player runs the service on what its owner could really know: business figure
 ## THE RULE / LOGIC
 Visible:
 - the calendar time and tick, the game status, the speed (target and achieved), the run-until bound in force, and what holds the speed at x1 (the ids of the alert rules holding it);
-- the scenario's title, company, start, end, currency and briefing, its objectives (kind and parameters) and their status;
+- the scenario's title, start, end, currency and briefing (which names the company), its objectives (kind and parameters) and their status;
 - the architecture: boxes (id, kind, label, size and its specs), lines, segments (id, label, price, UTC offset);
 - the catalogue entries the scenario makes available, with prices;
 - each box's sensor metrics: cpu and mem per minute, or no data, with 14 days of history;
-- what the player started: an action in progress on a box, with its kind, the ticks it started and completes, and the new size for a resize ("app restarting, up at 10:42:30"), and the action log;
+- what the player started: an action in progress on a box, with its kind, the instant the box is due up, the ticks it started and completes, and the new size for a resize ("app restarting, up at 10:42:30"), and the action log;
 - customers (per segment and in total), monthly recurring revenue (count × price), cash balance, the ledger, the unbilled hosting of the current month;
 - what the scenario fixes of the company's economy: the recurring expense lines (id, label, monthly amount) and the overdraft. They are scenario constants, not observables: no alert rule watches them;
 - notices; the player's alert rules, their alerts' states and the alert log;

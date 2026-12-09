@@ -1,0 +1,330 @@
+# v0.2 — Wave log
+
+The wave driver's record of v0.2's build: one entry per wave (start,
+preflight verdicts, chunks and their figures, the gate, the sync, the
+merge). Plan: [build-plan.md](build-plan.md). Authoritative for what
+happened; the plan holds what is to be built.
+
+## Wave 1 (started 2026-12-09)
+
+Branch `v0.2-w1`, cut from `main` at the merge of `v0.2-prep`
+(v0.2's spec, design and plan v5, merged into `main` and pushed the same
+day; CI on the v0.1 release merge passed). Chunks 1–5.
+
+- **κ = 2**, the owner's standing setting from v0.1 (the plan's delta
+  still says 1; spec-writer to align it).
+- **G7 open:** Node's 2026-12-09 security release is not out
+  (nodejs.org lists 26.14.0, 2026-11-30, as newest; the plan excludes
+  it). Host: Node 22.23.5, npm 12.2.0; Playwright cache holds chromium
+  1228/1234/1243 and firefox 1543, not the pinned 1255/1572. Chunk 1
+  (and 2, which depends on it) wait; chunks 3, 4, 5 are Go-only.
+- **Dispatched at start, in parallel:** documentalist wave preflight
+  (chunks 1–5, captures, G2's D107 wording); codebase-explorer for G5;
+  security-advisor for G3's re-run.
+- **G5 (codebase-explorer):** v0.1 ships part of MS §8. Shipped:
+  - recurring expenses, the overdraft, `utc_offset`;
+  - the business observables' history;
+  - ledger `description`;
+  - `no_such_game`.
+
+  Missing or different:
+  - the stream does not resume from `Last-Event-ID`;
+  - no `GET /v1/scenarios`;
+  - notices carry `text` and a `fields` array;
+  - `since` is inclusive;
+  - the speed reason is `alert`;
+  - a bad run-until instant answers `invalid_params`;
+  - a scenario that fails to load answers `internal_error`;
+  - `company` has no source in the scenario format.
+
+  Several of the plan's **Files** paths do not exist (`view/player.go`, `httpapi/games.go`, `errors.go`, `history.go`, `join.go`…). The report is handed to spec-writer for the plan revision (O19, `company`, O18, O11, chunks 3 and 4 trimmed, Files fixed, κ = 2).
+- **G3 re-run (security-advisor):** every pin is clear, no advisories. Five pins are younger than the 7-day release age and are stepped back:
+
+  | Package | From | To |
+  |---|---|---|
+  | vue | 3.5.47 | 3.5.46 |
+  | vite | 8.4.2 | 8.4.1 |
+  | vue-tsc | 3.4.1 | 3.3.14 |
+  | typescript-eslint | 8.75.0 | 8.74.0 |
+  | prettier | 3.10.2 | 3.10.1 |
+
+  The step-backs are the driver's call on the advisor's recommendation, sent to spec-writer. `@axe-core/playwright` is set at 4.14.1. The Node 26 security patch and its image are not out yet (26.14.0 is treated as affected), so G3 stays open on Node only.
+- **Wave preflight (documentalist, 92e17ea).** Verdicts by chunk:
+
+  | Chunk | Verdict |
+  |---|---|
+  | 1 | PROCEED |
+  | 2 | PROCEED |
+  | 3 | sign-off pending (G5, O19, W1-b) |
+  | 4 | sign-off pending (G5, O19, W1-c) |
+  | 5 | PROCEED |
+
+  Captures:
+  - recorded as DRAFT: W1-a `module_webui` and W1-d `specification_join_lease`;
+  - held until the trim of chunks 3 and 4: W1-b and W1-c, additive revisions to STABLE architecture atoms.
+
+  **G2 closed:** D107's wording is applied to `rule_ui_rereads_journals_on_connect`, and the other two points were already applied.
+
+  Sent to spec-writer:
+  - the plan fixes (chunk 1's capture line, which names tooling atoms that don't exist; Revisions for `api_http_server`, `module_live_driver` and `module_internal_packages`; the atoms missing from chunks 3 and 4);
+  - two more v0.1 changes for O19: the creation codes `no_such_scenario` and `invalid_scenario`, and the non-`/v1/` 404 that becomes the UI page.
+- **Driver's call, logged for G11:** the plan's approval covers additive revisions to STABLE architecture atoms (W1-b, W1-c and the chunk Revisions). Atom statuses stay the owner's.
+- **Plan v6 (spec-writer, a36031e).**
+  - Rulings:
+    - spec D177 (O19): additive throughout; v0.1's names and codes stay, `api` 1, the contract only grows.
+    - spec D178: no `company` in v0.2.
+    - spec D179 (O18): new chunk 18 in wave 1, the launcher's cost record, Go only.
+    - spec D180 (O11): G5's answers; no stream resume in v0.2.
+    - spec D181: G3's five step-backs.
+  - All of them are logged in review.md for G11.
+  - Chunks 3 and 4 are trimmed, each with a split rule, and every Files line is corrected.
+  - G2 and G5 are done.
+  - New G12: ux-writer aligns the design set with D177 and D178 before G6 (it blocks wave 2).
+  - Wave 1 is now chunks 1–5 and 18; κ = 2.
+- **Captures W1-b and W1-c and the D177/D178 realignment (documentalist, 98e20d6).**
+  - Chunks 3 and 4: PROCEED.
+  - Chunk 18: PROCEED, sign-off pending. A new DRAFT atom, `rule_playtest_records_its_cost`, records the cost. One owner question: STABLE `rule_playtest_summary_from_saves` needs a reworded clause to allow `cost_usd`.
+  - Plan fixes sent to spec-writer: `specification_playtest_launch` added to chunk 18, and MS §8's "UTC" changed to match v0.1's "any offset".
+  - Business atoms that describe v0.1 again (`rule_run_until_bound`, `rule_api_errors_have_stable_codes`, `req_alert_rules`) stay DRAFT. Re-promoting them is the owner's call after chunk 4's sync.
+- **Chunks dispatched (κ = 2):**
+  - chunk 5, the join lease;
+  - chunk 3, the view and stream fields.
+- **G12 dispatched to ux-writer** (the design set aligned with D177/D178).
+- **Plan v7 (spec-writer, cae9233):** chunk 18's Atoms and Revisions completed, the owner question in review §4; MS §8's run-until instant takes any UTC offset (D177, no new ruling).
+- **G12 cleared (ux-writer, ffc45ab).** ux-critic returned ALIGNED on round 2; round 1's two low findings were fixed.
+  - Refusals are worded by `path`.
+  - `alert` and `ended` are added to the reason table.
+  - The run-until hint now names the end.
+  - A Notice Wording section covers v0.1's nine kinds, falling back to `text`.
+  - The company line is gone.
+  - Recorded as ux D79–D81; ux Q18 is closed and the ux open questions are empty.
+- **Dispatched next:**
+  - spec-writer, to fix MS §7.3's leftover "before the game's end";
+  - ux-writer, for G6, the freeze into `ui_ux/versions/v0.2/`.
+- **Chunk 5 merged** (493b8a2; 5a e5be1c0, 5b 8e1a1dd). All of its Done when items are evidenced by live tests on a fake clock and the HTTP lease test. `make golden` and `make generate` are clean.
+  - Calls made within the chunk:
+    - `no_such_lease` answers 404;
+    - the join's body is optional, so v0.1's CLI join without a body still works;
+    - the game's end does not end the lease.
+  - Left for the sync: the `module_live_driver` and `api_http_server` revisions.
+  - Merges still to come: chunk 4 conflicts on the listing's field count (`httpapi_test.go`), `GameEntry` and `Info`. Chunk 3 adds `alert_released` beside `lease_expired`.
+  - Figures: 1 agent, 53 tool calls, 5.5M tokens in / 37k out, max context 148k, $2.52.
+- **Spec fix (spec-writer, 131c55a):** MS §7.3 run-until matches §8 and D177. The rest of the spec and the access model were swept clean. The agent's report gave the wrong hash.
+- **G6 cleared (ux-writer, a623cd2):** the design is frozen in `ui_ux/versions/v0.2/` (ux D82), the specimens moved there, and their notices redrawn to the Notice Wording. Chunks cite `versions/v0.2/` and keep importing the root `ui_common.css`. A design fix during the build goes to both, with a decision entry. G6 and G12 are set to done in the plan.
+- **Chunk 4 merged** (99c5c45; 4539ca4). Every Done when item is evidenced:
+  - the scenarios listing leaks nothing omniscient;
+  - the journals' `n` is exact across a lost connection (a deliberately broken offset made the test fail);
+  - `created` and the alerts listing's 9 fields;
+  - an unknown body field is named in `path`;
+  - the pinning tests for v0.1's history, run until and create codes;
+  - golden files unchanged.
+
+  Readings it made where the spec is silent, for spec-writer at the gate:
+  - `created` for a game reloaded at server start is the reload's time, because the save doesn't keep it;
+  - the alerts listing's `since` and `observed`.
+
+  Figures: 1 agents, 72 tool calls, 9.2M tokens in / 50k out, max context 208k, $3.75 at API prices.
+- **Chunk 3 merged** (fdda405; 66486be). Every Done when item is evidenced. Golden checkpoints are identical. The short set is re-recorded, and a test shows it equals v0.1's files once the added fields are removed.
+  - The field names it chose are in the plan's Record, and go to the sync for `entity_state_document` and `specification_state_stream`.
+  - It did not run `make golden`: that target also re-records the whole-game set, which is planned for the release gate. `TestWholeGame` (`-tags wholegame`) is expected to fail on the added fields until then.
+  - Risk: during a resize cut short by a crash, the cost price shows the old size until the box recovers.
+  - Figures: 1 agents, 97 tool calls, 18.1M tokens in / 72k out, max context 258k, $6.21 at API prices.
+- **Chunk 18 merged** (88d31d0; 603e894). Every Done when item is evidenced with stub sessions: a record, a record without the figure, no record, and a cut by the time limit. The command line differs from v0.1's only by `--output-format json`.
+  - One edit outside the Files line: `probe_test.go`, to avoid a second format flag.
+  - The new DRAFT `rule_playtest_records_its_cost` has no code link. Tooling carries no new tags, but `tools/playtest` already has v0.1 tags. The sync decides.
+  - Figures: 1 agents, 24 tool calls, 1.7M tokens in / 14k out, max context 90k, $0.97 at API prices.
+- **Wave gate note:** `make golden` runs `-update-golden` with `-tags wholegame`, so it re-records the whole-game set, which the plan keeps for the release gate. At this gate the golden check runs in check mode (`go test ./internal/save -run '^TestGolden$'`) and the whole-game files are left alone. Plan delta to correct at the next revision.
+- **Wave 1 state:** chunks 3, 4, 5 and 18 are merged. Chunks 1 and 2 are blocked on G7/G3: the Node 26 security release was still unpublished at 07:06 UTC.
+- **Interim Go check on the merged wave branch** (after 88d31d0, armenelos): `make lint test` passes, and `TestGolden` in check mode passes.
+- **Owner ruling (2026-12-09), on Node.** The owner wrote: "i allow you to work on the currently installed version of node. I understand the risks but it's only a security patch…", then "if need be install node 26".
+  - The host only had Node 22.23.5, a different major from the plan's 26, so the driver installed Node 26.14.0 user-local in `~/.local/opt/node-v26.14.0-linux-x64`. The tarball's checksum was verified against nodejs.org's SHASUMS256. A symlink in `~/.local/bin` puts it ahead of `/usr/bin`. The global npm in `~/.npm-global` was upgraded to 12.2.3.
+  - The move to the security patch, once it is published, is a follow-up.
+  - spec-writer is recording the ruling and revising G3, G7 and the follow-up. Chunk 1 is dispatched on 26.14.0.
+- **Spec D183 and plan v8 (spec-writer, 63a92a6).**
+  - The ruling: Node 26.14.0 until the patch, with the image pinned by digest.
+  - G3 is done. G7's Node part is done; its browsers part is still open for chunk 8.
+  - G8 records the accepted risk in `.tech`.
+  - New gate G13: the move to the Node 26 security patch. It is one small change with a security-advisor check before and after, and it blocks the release gate.
+  - Spec D182 is unused on every branch; `doc-ids next` skipped it, and the gap is harmless.
+- **The owner asked that the dev container carry the right tools.** The bar sent to chunk 1:
+  - Node 26.14.0 and npm 12.2.3, copied from the pinned image;
+  - Playwright's Chromium 1255 and Firefox 1572, with their system packages, at a fixed `PLAYWRIGHT_BROWSERS_PATH`;
+  - Go unchanged;
+  - shown on the host's Docker: the image builds, `make check-env` and `make build` pass inside it, and a headless browser launches.
+- **Chunk 1 stopped on a spec conflict.** WIP 08aa22d on `v0.2-c1-web-toolchain`; the worktree is kept.
+  - Everything else is met and evidenced.
+  - The dev container meets the owner's bar: the image builds in about 65 s and is 2.71 GB, of which 1.0 GB is browsers. Inside it, `make check-env` and `make build` pass, the content hashes are identical to the host build, and Chromium 159 and Firefox 159 launch headless.
+  - M1 = 32,663 bytes gzip (limit 1 MiB).
+  - The conflict: MS §11.2's lockfile check refuses any entry marked with install scripts, and vite 8.4.1's darwin-only optional `fsevents` 2.3.3 is one.
+  - Also found: `js-yaml` 4.3.2 under `@apidevtools/json-schema-ref-parser` 11.9.3, beside G3's 5.5.0.
+  - Both went to security-advisor for vetting, then to spec-writer for the ruling.
+- **Vetting by security-advisor** (read-only, on chunk 1's lockfile):
+  - `fsevents` 2.3.3 is clear and should be admitted by name, version and `sha512`.
+  - `js-yaml` 4.3.2 is clear; it is the 4.x line's fix.
+  - `cve-watch check` found 4 medium findings the chunk brought in: glob 13.0.7 and minimatch 10.2.6, via `@vue/test-utils` → `js-beautify`, reached only from js-beautify's command line and dev-only. They are fixed by two scoped overrides (glob 14.0.7, minimatch 11.0.10).
+- **Driver's ruling under the delegation, logged for G11:** an install-script exemption list (exact name, version and integrity, still optional and not on linux), the two overrides, and the js-yaml note reworded.
+  - spec-writer is amending MS §11.2 and G3.
+  - A fresh coding-leader is resuming chunk 1 from 08aa22d with this settlement and will merge it.
+- **Spec D184 and plan v9 (spec-writer, 19ec185):** MS §11.2 gains the install-script exemption list (`fsevents` 2.3.3) and the rule on scoped overrides. G3's pins are updated. Logged as B9 for G11.
+- **Chunk 1 merged** (26c232c; bb73b41), resumed from the WIP with D184.
+  - `check-lockfile`: 287 packages pass. Fixtures: the exempted one passes; the other version, the other integrity, not-optional and on-linux all fail.
+  - The overrides apply: glob 14.0.7, minimatch 11.0.10 throughout, path-scurry 3.0.3 new. `cve-watch check` reports 0.
+  - The dev container was rebuilt with them and `make build` passes inside it.
+  - On the wave branch, `make build` and `make test` pass.
+  - M1 is 32,663 bytes gzip.
+  - Figures (both owners): 3 agents, 104 tool calls, 8.1M tokens in / 82k out, max context 139k, $4.44 at API prices.
+- **Chunk 2 merged** (c410c15; a8fbef9). Every Done when item is evidenced by tests and by curl against the built binary: the headers, a foreign Host or Origin refused, the playtest 404, non-GET refused, the address printed.
+  - Choices where the spec is silent:
+    - HEAD is served alongside GET;
+    - `/v1` stays the API's;
+    - a missing hashed asset gets the page;
+    - the wording of the printed line.
+  - First server-side timing (curl, not M4): the page in 0.4–0.65 ms.
+  - Figures: 1 agents, 38 tool calls, 3.2M tokens in / 29k out, max context 111k, $1.67 at API prices.
+- **Every wave-1 chunk is merged** (1, 2, 3, 4, 5, 18). The wave gate starts.
+- **Wave gate (coding-executor, at e2b5ddc, armenelos idle).** Every step passes; no fix commits.
+
+  | Step | Result |
+  |---|---|
+  | `make lint test` | exit 0 |
+  | `make generate` | no diff |
+  | `TestGolden`, check mode, `-count=1` | 7 passed |
+  | `make check-lockfile` | 287 packages; the fixtures behave as required |
+  | `make e2e` | a stub until chunk 8: it builds, then passes |
+
+  - **M1:** 32,663 bytes gzip, 3.1% of the 1 MiB limit, unchanged since chunk 1.
+  - **M4,** first load of `/` from the local server with cold caches, 5 runs each:
+
+    | Browser | Median | Max |
+    |---|---|---|
+    | Chromium 159.0.8154.6 (headless shell 1255) | 27.9 ms | 47 ms |
+    | Firefox 159.0 (1572) | 142 ms | 149 ms |
+
+    Limit 2 s. Machine: Ryzen 5 PRO 8640HS. The browsers ran in the dev container image with host networking; Node 26.14.0 and Playwright 1.65.2 there. M4 measures today's minimal UI shell, so it is worth re-taking as the bundle grows.
+- **G8 cleared (security-advisor, f9b670d): CLEAR.**
+  - The resolved tree matches G3's pins exactly. The overrides and the `fsevents` exemption hold.
+  - The bundle ships only Vue: `@vue/reactivity`, `runtime-core`, `runtime-dom` and `shared`.
+  - `.tech` now carries the lockfile, Node 26.14.0 as a platform, the node image, setup-node, and the web tooling.
+  - The 17 CVEs of Node's 2026-12-09 release are ignored under D183, approved by the owner, until 2026-12-16.
+  - `cve-watch check` exits 0.
+  - The two Debian image entries stay without a CPE. A CPE would only produce false positives; the reason is written into `.tech`.
+- **Node 26.15.0 is published** (security release, 17 CVEs). G13 can start once `node:26.15.0-trixie-slim` is on Docker Hub; it was not there at about 09:00 UTC.
+- **Pending for the owner (G11):**
+  - Playwright browsers. Proposed default: test-only, loopback only, not watched by cve-watch, re-checked at each Playwright bump.
+  - The Node risk's review date, 2026-12-16.
+  - Optional: SBOMs for the Debian images.
+- **For spec-writer:** G3 calls `sha256:0266f6c9…` "the linux/amd64 digest", but it is the multi-arch index's digest. The amd64 manifest is `sha256:978934d8…`.
+- **Wave sync (documentalist, 1515735 and bddb084).** Every chunk Revision is applied, with statuses unchanged.
+  - Tags were placed for `rule_playtest_records_its_cost` (in `tools/playtest`) and `rule_state_carries_scenario_text`. The latter has no test yet.
+  - Broken `tags:` lines in three wave-1 captures are repaired.
+  - Two additive architecture revisions are applied under the plan's approval, the driver's call, logged for G11:
+    - `specification_server_data_directory` gains the live-log reasons `lease_expired` and `alert_released`;
+    - `specification_package_dependencies` places `webui`.
+  - `atd lint` is clean, and `atd check --full` shows 266 atoms. The UI rules are still NO_IMPL.
+  - Open for the owner at G11:
+    - the wording of `rule_playtest_summary_from_saves` (`cost_usd` comes from the session's closing record);
+    - optionally, "billed size during a resize" in `rule_player_view_costs_block`;
+    - the DRAFT atoms to re-promote once v0.2 ships, among them the contract's `req_http_api`, `req_state_stream`, `req_player_view`, `req_alert_rules`, `rule_api_errors_have_stable_codes` and `rule_run_until_bound`.
+- **After the sync:** `make lint test` and `TestGolden` (`-count=1`) pass. `doc-ids compare main v0.2-w1` shows 0 collisions.
+
+### Wave 1 report (2026-12-09)
+
+**Chunks merged:**
+
+| Chunk | What it built | Merge |
+|---|---|---|
+| 1 | the web toolchain, build and dev container | 26c232c |
+| 2 | serving the UI | c410c15 |
+| 3 | the view and stream fields | fdda405 |
+| 4 | listings, journals and codes | 99c5c45 |
+| 5 | the join lease | 493b8a2 |
+| 18 | the playtest's cost | 88d31d0 |
+
+No chunk was moved.
+
+**Gates cleared:** G2, G3 (under D183/D184), G5, G6, G7's Node part, G8 and G12.
+
+**Gates still open:**
+
+| Gate | What remains | Who holds it |
+|---|---|---|
+| G7 | the Playwright browsers on the host, before chunk 8 | owner |
+| G9 | CI with the UI jobs, which runs on this push | owner/CI |
+| G10 | a first-time player, after wave 4 | owner |
+| G11 | the end review | owner |
+| G13 | Node 26.15.0, waiting for its Docker image | wave driver, with security-advisor |
+
+**Rulings of the wave:** spec D177–D181, D183 and D184; ux D79–D82.
+
+**Owner questions for G11:**
+- the wording of `rule_playtest_summary_from_saves`;
+- the Playwright browsers' watching default;
+- the Node risk's review date, 2026-12-16;
+- the wording of the costs block during a resize;
+- which atoms to re-promote at release.
+
+**Figures:**
+- M1: 32,663 bytes gzip.
+- M4: Chromium 27.9 ms and Firefox 142 ms (medians, armenelos).
+- Cost: 25 agents, about 990 tool calls, 102M tokens in and 658k out, max context 258k (chunk 3's owner, under the 300k mark), $47.65 at API prices, 2h33.
+- 59% of the cost fell outside chunks: preflight, captures, three plan revisions, the G12 and G6 design work, G3, G8 and the sync. A first wave carries those.
+
+#### v0.2 wave 1
+
+- Time: 2026-12-09 07:37 → 2026-12-09 10:10 (2h33)
+- Agents: 25 · tool calls: 988 · model turns: 957
+- Tokens in: 102.7M (fresh 2k, cache write 2.7M, cache read 99.9M) · out: 659k
+- Max context: 258k (coding-leader: v0.2 w1 chunk 3 view and stream fields)
+- Cost: $47.76 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+
+#### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| coding-leader | 7 | 369 | 45.1M | 270k | $18.83 | 39% | 258k |
+| documentalist | 3 | 157 | 15.9M | 103k | $7.24 | 15% | 171k |
+| driver (top level) | 1 | 77 | 15.2M | 68k | $6.99 | 15% | 248k |
+| spec-writer | 5 | 118 | 10.0M | 83k | $5.43 | 11% | 166k |
+| ux-writer | 2 | 85 | 7.3M | 46k | $3.37 | 7% | 131k |
+| security-advisor | 3 | 85 | 4.3M | 50k | $2.84 | 6% | 86k |
+| codebase-explorer | 1 | 49 | 3.0M | 18k | $1.51 | 3% | 115k |
+| ux-critic | 2 | 31 | 1.3M | 15k | $1.09 | 2% | 78k |
+| coding-executor | 1 | 17 | 581k | 7k | $0.45 | 1% | 41k |
+
+#### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 3 | 104 | 8.1M | 82k | $4.44 | 9% | 139k |
+| 2 | 1 | 38 | 3.2M | 29k | $1.67 | 3% | 111k |
+| 3 | 1 | 97 | 18.1M | 72k | $6.21 | 13% | 258k |
+| 4 | 1 | 72 | 9.2M | 50k | $3.75 | 8% | 208k |
+| 5 | 1 | 53 | 5.5M | 37k | $2.52 | 5% | 148k |
+| 18 | 1 | 24 | 1.7M | 14k | $0.97 | 2% | 90k |
+| outside chunks |  |  |  |  | $28.19 | 59% |  |
+
+#### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 25 | 3% |  | 23k |
+| doc-get | 24 | 2% |  | 75k |
+| plan | 79 | 8% | 24 | 239k |
+| spec | 65 | 7% | 2 | 215k |
+| design | 18 | 2% | 2 | 83k |
+| intent | 70 | 7% | 10 | 289k |
+| other docs | 106 | 11% | 8 | 356k |
+| source | 49 | 5% | 10 | 56k |
+| checks | 41 | 4% |  | 37k |
+| git | 90 | 9% |  | 327k |
+| shell other | 334 | 34% | 27 | 856k |
+| skills | 12 | 1% |  | 402 |
+| other files | 42 | 4% | 9 | 270k |
+| other tools | 33 | 3% |  | 11k |
+
+#### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| coding-leader | v0.2 w1 chunk 3 view and stream fields | 97 | 258k | $6.21 |
+| driver (top level) | driver session 467038b8 | 77 | 248k | $6.99 |
+| coding-leader | v0.2 w1 chunk 4 listings journals codes | 72 | 208k | $3.75 |
+| documentalist | v0.2 wave 1 documentalist sync | 71 | 171k | $3.34 |
+| spec-writer | v0.2 w1 plan revision after G5 | 62 | 166k | $3.27 |

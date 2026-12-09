@@ -3,8 +3,12 @@ package httpapi
 // @spec-link [[api_http_server]]
 // @spec-link [[req_http_api]]
 // @spec-link [[api_author_commands]]
+// @spec-link [[rule_games_listing_fields]]
+// @spec-link [[rule_journals_resume_exactly]]
+// @spec-link [[rule_alerts_listing_fields]]
 
 import (
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -42,7 +46,14 @@ type GameEntry struct {
 	Time     string      `json:"time"`
 	Outcome  *string     `json:"outcome"`
 	Reason   *string     `json:"reason"`
+	Leased   bool        `json:"leased"`
+	Created  string      `json:"created"`
 }
+
+// CreatedLayout is the games listing's creation time: RFC 3339, UTC, to
+// the nanosecond, so the times of games created in one second still order
+// them.
+const CreatedLayout = "2006-01-02T15:04:05.000000000Z"
 
 // ScenarioRef is a scenario named in the listing.
 type ScenarioRef struct {
@@ -58,6 +69,8 @@ type GameStatus struct {
 	Tick   int64  `json:"tick"`
 	Time   string `json:"time"`
 	Speed  Speed  `json:"speed"`
+	// Lease is the lease a join with a lease started; absent otherwise.
+	Lease string `json:"lease,omitempty"`
 }
 
 // Speed is a live game's speed.
@@ -110,16 +123,42 @@ type AlertLogDocument struct {
 	AlertLog []AlertEntry `json:"alert_log"`
 }
 
-// AlertsDocument is the alert rules, each with its alert's state.
+// AlertsDocument is the alert rules, each with its alert's state, and the
+// game's limit on alert rules.
 type AlertsDocument struct {
-	API    int          `json:"api"`
-	Tick   int64        `json:"tick"`
-	Alerts []view.Alert `json:"alerts"`
+	API    int         `json:"api"`
+	Tick   int64       `json:"tick"`
+	Alerts []AlertRule `json:"alerts"`
+	Limit  int         `json:"limit"`
+}
+
+// Rules are the document's rules as the state document gives them.
+func (d AlertsDocument) Rules() []view.Alert {
+	out := make([]view.Alert, 0, len(d.Alerts))
+	for _, a := range d.Alerts {
+		out = append(out, a.Alert)
+	}
+	return out
+}
+
+// AlertRule is an alert rule in the alerts listing: the state document's
+// rule, rule, condition and state, then its condition's parts, whether
+// its alert is acknowledged, the observable's value now and since when
+// the alert is in its state.
+type AlertRule struct {
+	view.Alert
+	Observable   string `json:"observable"`
+	Op           string `json:"op"`
+	Value        any    `json:"value"`
+	Acknowledged bool   `json:"acknowledged"`
+	Observed     any    `json:"observed"`
+	Since        string `json:"since"`
 }
 
 // NoticeEntry is a notice: the stream's notice message's content with its
-// tick and time.
+// index in the journal, its tick and time.
 type NoticeEntry struct {
+	N        int                  `json:"n"`
 	Tick     int64                `json:"tick"`
 	Time     string               `json:"time"`
 	Kind     string               `json:"kind"`
@@ -129,8 +168,9 @@ type NoticeEntry struct {
 }
 
 // LedgerEntry is a cash entry: the stream's ledger message's content with
-// its tick and time.
+// its index in the journal, its tick and time.
 type LedgerEntry struct {
+	N            int    `json:"n"`
 	Tick         int64  `json:"tick"`
 	Time         string `json:"time"`
 	Kind         string `json:"kind"`
@@ -141,8 +181,9 @@ type LedgerEntry struct {
 }
 
 // AlertEntry is an alert change: the stream's alert message's content with
-// its tick and time.
+// its index in the alert log, its tick and time.
 type AlertEntry struct {
+	N         int    `json:"n"`
 	Tick      int64  `json:"tick"`
 	Time      string `json:"time"`
 	Rule      string `json:"rule"`
@@ -190,8 +231,10 @@ func (tl Timeline) At(tick int64) string {
 // NoticeEntries are the notices emitted at or after tick since.
 func NoticeEntries(s *session.Session, tl Timeline, since int64) []NoticeEntry {
 	out := []NoticeEntry{}
-	for _, m := range stream.NoticeMessages(s, since) {
-		out = append(out, NoticeEntry{Tick: m.Tick, Time: tl.At(m.Tick), Kind: m.Kind, Severity: m.Severity, Text: m.Text, Fields: m.Fields})
+	first := s.NoticesFirst(since)
+	for i, m := range stream.NoticeMessages(s, since) {
+		out = append(out, NoticeEntry{N: first + i, Tick: m.Tick, Time: tl.At(m.Tick), Kind: m.Kind, Severity: m.Severity,
+			Text: m.Text, Fields: m.Fields})
 	}
 	return out
 }
@@ -204,8 +247,9 @@ func Notices(s *session.Session, tl Timeline, since int64) NoticesDocument {
 // Ledger is the ledger journal from tick since.
 func Ledger(s *session.Session, tl Timeline, since int64) LedgerDocument {
 	out := []LedgerEntry{}
-	for _, m := range stream.LedgerMessages(s, since) {
-		out = append(out, LedgerEntry{Tick: m.Tick, Time: tl.At(m.Tick), Kind: m.Kind, Subject: m.Subject,
+	first := s.LedgerFirst(since)
+	for i, m := range stream.LedgerMessages(s, since) {
+		out = append(out, LedgerEntry{N: first + i, Tick: m.Tick, Time: tl.At(m.Tick), Kind: m.Kind, Subject: m.Subject,
 			Description: m.Description, Amount: m.Amount, BalanceAfter: m.BalanceAfter})
 	}
 	return LedgerDocument{API: API, Tick: s.Tick(), Ledger: out}
@@ -214,24 +258,68 @@ func Ledger(s *session.Session, tl Timeline, since int64) LedgerDocument {
 // AlertLog is the alert log from tick since.
 func AlertLog(s *session.Session, tl Timeline, since int64) AlertLogDocument {
 	out := []AlertEntry{}
-	for _, m := range stream.AlertMessages(s, since) {
-		out = append(out, alertEntry(m, tl))
+	first := s.AlertLogFirst(since)
+	for i, m := range stream.AlertMessages(s, since) {
+		out = append(out, AlertEntry{N: first + i, Tick: m.Tick, Time: tl.At(m.Tick), Rule: m.Rule, Condition: m.Condition,
+			State: m.State, Unit: m.Unit, Value: m.Value})
 	}
 	return AlertLogDocument{API: API, Tick: s.Tick(), AlertLog: out}
 }
 
-func alertEntry(m *stream.Alert, tl Timeline) AlertEntry {
-	return AlertEntry{Tick: m.Tick, Time: tl.At(m.Tick), Rule: m.Rule, Condition: m.Condition, State: m.State, Unit: m.Unit, Value: m.Value}
+// AlertLimit is the alert rules a game holds at most
+// (rule_alerts_listing_fields).
+const AlertLimit = 32
+
+// Alerts is the alert rules in view v, each read from the session: its
+// alert's state (Alerts), its condition's parts as CheckCondition parses
+// them, the observable's value now (Read), and since when the alert is in
+// its state: the tick of the rule's last change in the alert log, or of
+// its setting when its alert has not changed since.
+func Alerts(s *session.Session, v view.View) AlertsDocument {
+	tl := TimelineOf(s)
+	since := map[string]int64{}
+	for _, a := range s.ActionLog(0) {
+		if a.Kind != "alert_set" {
+			continue
+		}
+		var rule string
+		if err := json.Unmarshal(a.Params["rule"], &rule); err != nil {
+			panic(fmt.Sprintf("httpapi: an alert_set action's rule %s: %v", a.Params["rule"], err))
+		}
+		since[rule] = a.Tick
+	}
+	for _, ch := range s.AlertLog(0) {
+		since[ch.Rule] = max(since[ch.Rule], ch.Tick)
+	}
+	observables := map[string]session.Observable{}
+	for _, o := range s.Observables(view.Omniscient) {
+		observables[o.Name] = o
+	}
+	d := AlertsDocument{API: API, Tick: s.Tick(), Alerts: []AlertRule{}, Limit: AlertLimit}
+	for _, a := range s.Alerts(v) {
+		// The rule's condition was checked when it was set: it parses.
+		c, err := s.CheckCondition(view.Omniscient, a.Condition)
+		if err != nil {
+			panic(fmt.Sprintf("httpapi: rule %s's condition: %v", a.Rule, err))
+		}
+		r := AlertRule{Alert: a, Observable: c.Name, Op: c.Op.String(), Acknowledged: a.State == stateAcknowledged,
+			Since: tl.At(since[a.Rule])}
+		if c.Limit != "" {
+			r.Value = c.Limit
+		}
+		if o, held := observables[c.Name]; held {
+			if f, data := s.Read(o); data {
+				r.Observed = stream.AlertValue(o.Unit, true, int64(f), f)
+			}
+		}
+		d.Alerts = append(d.Alerts, r)
+	}
+	return d
 }
 
-// Alerts is the alert rules in view v.
-func Alerts(s *session.Session, v view.View) AlertsDocument {
-	alerts := s.Alerts(v)
-	if alerts == nil {
-		alerts = []view.Alert{}
-	}
-	return AlertsDocument{API: API, Tick: s.Tick(), Alerts: alerts}
-}
+// stateAcknowledged is the state of a firing alert the player has
+// acknowledged.
+const stateAcknowledged = "acknowledged"
 
 // HistoryOf is a series as the history route gives it.
 func HistoryOf(series session.Series) History {

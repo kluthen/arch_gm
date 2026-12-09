@@ -40,11 +40,11 @@ Version 1 of the API, JSON request and response bodies (application/json):
 - GET /v1/games/{id}/save (authors only).
 - GET /v1/games/{id}/stream?view=&cadence=&lease= (text/event-stream).
 - GET / and every other path outside /v1/: the browser UI (not on a playtest server).
-The lists are documents like the others, never bare arrays: {api, tick, <name>: [...]}, tick being where the game stands when read. The journals are notices, ledger and alert_log, each entry with its index n in its journal (from 1), its tick and time; since selects the entries after a tick, not those at it. The alert rules are alerts, one entry per rule with its alert's state. history is {api, observable, unit, samples}.
+The lists are documents like the others, never bare arrays: {api, tick, <name>: [...]}, tick being where the game stands when read. The journals are notices, ledger and alert_log, each entry with its index n in its journal (from 1), its tick and time; since selects the entries at or after a tick. The alert rules are alerts, one entry per rule with its alert's state. history is {api, observable, unit, samples}.
 The server has no accounts: one local player.
 
 ## TECHNICAL INTERFACE
 archgm serve [--addr 127.0.0.1:8765] [--data .archgm] [--scenarios scenarios] [--author] [--playtest <scenario-id> --max-games <n>].
 
 ## EXPECTATION
-End-to-end on a two-day synthetic scenario, every route answers with the documents the session returns. The games listing gives each game's id, scenario, status, tick, time, created, leased, outcome and reason, outcome and reason null until it ends; the list routes give {api, tick, <name>} documents, and a journal read since tick t gives only the entries stamped after t, each with its n; DELETE gives {api, id}.
+End-to-end on a two-day synthetic scenario, every route answers with the documents the session returns. The games listing gives each game's id, scenario, status, tick, time, created, leased, outcome and reason, outcome and reason null until it ends; the list routes give {api, tick, <name>} documents, and a journal read since tick t gives the entries stamped t or later, each with its n; DELETE gives {api, id}.

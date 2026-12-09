@@ -15,8 +15,15 @@ still open, and what v0.2 asks of v0.1.
 **Your rulings so far** (spec D132, 2026-12-08): the design calls X1–X15
 (§1c) are **approved**, after your review of the component specimens;
 and **v0.2 starts only once v0.1 is concluded** (plan gate G4). The
-spec calls (§1, V1–V16) and the plan calls (§1b, B1–B6) remain open for
-your review.
+spec calls (§1, V1–V18) and the plan calls (§1b, B1–B9) remain open for
+your review. V17, V18, B7 and B8 were added at wave 1's start
+(2026-12-09), once v0.1's shipped code had been read (plan G5).
+
+**Your ruling on Node** (spec D183, 2026-12-09): v0.2 builds on Node
+26.14.0 until the 2026-12-09 security release's 26.x patch is
+published, the risk accepted; then it moves to the patch in one small
+change before the release gate (plan G13). Node 26.14.0 and npm 12.2.3
+are installed user-local on `armenelos` (`~/.local/opt`), not host-wide.
 
 **How to answer.** For each item: *agree*, *change to …*, or *discuss*.
 Silence on an item is read as agreement once v0.2's build starts. Each
@@ -48,6 +55,8 @@ code, expensive after the first build waves.
 | V15 | The fields the UI needs from the documents (frames' `samples` and `nodata_minutes`, per-segment counts, scenario text in the state, actions in progress, journals' exclusive `since`…), settled from the design's questions; a game being played stays deletable through the API | low | spec D104, MS §8 item 8 |
 | V14 | Supply-chain and page-security rules: no install scripts, a 7-day minimum release age, a lockfile check, a CSP with no `unsafe-*`, no `v-html`, no static inline styles, tests that fail on a CSP violation | low | spec D95, MS §6, §11.2, §12 |
 | V16 | **Notices worded by the UI:** each notice carries its fields (the engine already records them) beside the English sentence; the UI words it like the rest of the screen ("$490.00", the box's label, the clock's time), the sentence kept for the command line, the agents and unknown kinds. Creating a game gains two refusal codes, `no_such_scenario` and `invalid_scenario`. Both asked of v0.1's server chunks, not yet built (O11 (f)) | low | spec D133, MS §7.3, §8 item 8 |
+| V17 | **v0.2 renames nothing v0.1 ships** (read against its code at G5): a notice keeps `text` and its `fields` list, the speed reason stays `alert`, journals' `since` stays inclusive (entries gain `n`), and v0.1's refusal codes stay (`invalid_params` for a bad run-until instant, a malformed rule id and an unknown scenario; `internal_error` for a scenario that does not load); an `until` past the end is accepted. So `api` stays 1 and `contract_arch_gm` only grows. Takes back V16's two create codes. *If you prefer the new names, the contract goes to 0.2.0 and the command line, agents and skills change with it.* | medium | spec D177, MS §8, plan G12 |
+| V18 | **No `company` in v0.2:** the scenario format has no such field; the briefing names the company; home and the briefing show title and dates | low | spec D178, MS §8, plan G12 |
 
 ### V2. Closing the browser leaves the game (spec D85)
 
@@ -132,6 +141,9 @@ code, expensive after the first build waves.
 | B4 | **The whole-game checks gain a browser run of the first scenario on the game image**, at the release gate only | low | plan chunk 17 |
 | B6 | **v0.2's added fields and the golden replays:** checkpoints stay identical; the expected result and stream files may gain only the added fields, re-recorded with a test that they are otherwise equal; a presentation change, not a model change, so no reference solution is re-recorded | low | spec D105, MS §5 |
 | B5 | **No data preflight:** no data register exists, and v0.2 stores no user data | low | plan, Read first |
+| B7 | **The launcher's cost record is a wave-1 chunk** (chunk 18), not moved to a later version: Claude Code's `total_cost_usd` into `summary.json`, `null` when absent; Go only. Closes O18 | low | spec D179, MS §11.5, plan chunk 18 |
+| B8 | **Five UI pins stepped back** to versions past the 7-day release age at G3's re-run (vue 3.5.46, vite 8.4.1, vue-tsc 3.3.14, typescript-eslint 8.74.0, prettier 3.10.1); none was a security fix. The wave driver's call on security-advisor's advice | low | spec D181, plan G3 |
+| B9 | **The lockfile check's install-script exemption list, and scoped overrides** (chunk 1): `fsevents` 2.3.3, `vite`'s optional macOS dependency, exempted by exact name, version and `sha512` integrity, the check failing if it stops being `optional` or its `os` stops excluding linux; a platform-wide exemption and an `overrides` stub rejected. Two scoped overrides (`glob` 14.0.7 under `js-beautify`, `minimatch` 11.0.10 under `editorconfig`) clear four medium, dev-only findings; overrides are allowed when a dependency check names them. The wave driver's call on security-advisor's vetting | low (a list entry, two lines of `package.json`) | spec D184, MS §11.2, plan G3 |
 
 ## 1c. Design calls (ux-writer), ranked
 
@@ -182,14 +194,22 @@ with the game.
 
 | Question | For | Ref |
 |---|---|---|
+| **The playtest summary's cost line (chunk 18).** STABLE `rule_playtest_summary_from_saves` says `summary.json` is computed from the saves and live logs; `cost_usd` (spec D179) comes from Claude Code's report instead. The documentalist proposes: "summary.json's outcome is computed from the saves and live logs; beside it, the summary records the session's cost as reported (`rule_playtest_records_its_cost`)". Sign off, or change it. | you, at wave 1's sync | plan chunk 18, spec D179 |
 | The omniscient view in the UI, for authors | you, by v1.0 | spec O12 |
 | Watching a playtest live | you, any later version | spec O13 |
-| Points of v0.1 the UI relies on | the v0.1 wave driver | spec O11, §5 below |
-| **Node 26 on armenelos, host-wide.** The host runs Node 22 (NodeSource), shared with your other projects (affilio-retours, infinite-flow-*), whose engines accept 26. Switch now, or at v0.2's start (Node 22 reaches end of life on 2027-04-30 either way). Independently: update the host's Node 22 after the Node.js security release of 2026-12-09. | you, before v0.2's wave 1 (plan G7) | security-advisor preflight |
+| ~~Points of v0.1 the UI relies on~~ *Answered from v0.1's code at G5 (spec D180, §5 below)* | — | spec O11 (closed) |
+| ~~Node 26 on armenelos, host-wide~~ *Answered (spec D183): Node 26.14.0 user-local under `~/.local/opt`, first on `PATH`, the host's Node 22 untouched; the move to the security patch is plan G13.* Still yours, outside v0.2: update the host's Node 22 (NodeSource, used by your other projects) after the Node.js security release of 2026-12-09. | you | spec D183, plan G7, G13 |
 | **The contract after v0.2** (documentalist, at ingestion): once v0.2's atoms are promoted, which join `contract_arch_gm`'s guaranteed surface (likely the API additions: scenarios listing, games listing fields, business history, costs block, UTC offsets, the join lease, "the API grows by addition"; and "no UI on a playtest server"); whether the UI's own behaviour belongs in the contract at all; and its version: the contract's rules make an additive change a patch (0.1.1) but also read the version as the product's (0.2.0). Proposed: 0.2.0, the API additions in, the UI's behaviour out. | you, when v0.2's atoms are promoted | ATD ingestion, `contract_arch_gm` |
 | **Watch the Playwright browsers in the daily sweep?** (a, recommended) record Chrome and Firefox as platforms with CPEs: more items, triaged "batch with the Playwright bump"; (b) record them without CPE, with a rule that Playwright moves at least every two months. | you, at the first post-change check (plan G8) | security-advisor preflight |
 
 ## 5. What v0.2 asks of v0.1
+
+*Answered 2026-12-09 from v0.1's shipped code (plan G5, spec D180):
+(1) afresh at `seq` 1, no resume, and v0.2 builds none; (2) yes, both;
+(3) yes; (4) id, scenario, status, tick, time, outcome and reason;
+(5) `samples` and the repeated latest sample yes, the rest added by
+chunks 3 and 4; (6) `fields` yes, as a list; the codes are v0.1's
+`invalid_params` and `internal_error`, kept (V17).*
 
 Nothing in v0.1 must change for v0.1's own sake, and v0.2 builds after
 v0.1's release, so every addition below is v0.2's work (MS §8). These

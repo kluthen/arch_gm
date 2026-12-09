@@ -1,6 +1,8 @@
 # Every push and pull request (MS §17.2). Every job runs through make, so
 # make check-env holds it to the pinned toolchain and target. No job is
-# gated on wall-clock speed. Actions are pinned by commit.
+# gated on wall-clock speed. Actions are pinned by commit. The Go jobs run
+# the Go half of make lint and make test; the web job runs the UI's half,
+# on the pushes that touch it (v0.2 MS §12).
 name: ci
 
 on:
@@ -23,7 +25,7 @@ jobs:
         with:
           go-version: ${{ steps.toolchain.outputs.version }}
           cache-dependency-path: go.mod
-      - run: make lint
+      - run: make lint-go
 
   test:
     runs-on: ubuntu-24.04
@@ -37,7 +39,7 @@ jobs:
         with:
           go-version: ${{ steps.toolchain.outputs.version }}
           cache-dependency-path: go.mod
-      - run: make test
+      - run: make test-go
 
   generated:
     runs-on: ubuntu-24.04
@@ -64,8 +66,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       # Runs only when the container's inputs changed: .devcontainer/,
-      # go.mod or the Makefile (and check-env's script, split from it).
-      # A new branch, or a base CI cannot find, counts as changed.
+      # go.mod, the Makefile (and check-env's script, split from it), the
+      # Node pin or the UI's manifest and lockfile, from which it installs
+      # Playwright's browsers. A new branch, or a base CI cannot find,
+      # counts as changed.
       - id: inputs
         env:
           EVENT: ${{ github.event_name }}
@@ -75,13 +79,67 @@ jobs:
           if [ "$EVENT" = pull_request ]; then base=$PR_BASE; else base=$PUSH_BEFORE; fi
           if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
             changed=true
-          elif git diff --quiet "$base" HEAD -- .devcontainer go.mod Makefile tools/check-env.sh; then
+          elif git diff --quiet "$base" HEAD -- .devcontainer go.mod Makefile tools/check-env.sh .node-version web/package.json web/package-lock.json web/.npmrc; then
             changed=false
           else
             changed=true
           fi
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
       - if: steps.inputs.outputs.changed == 'true'
-        run: docker build --tag archgm-dev .devcontainer
+        run: docker build --platform=linux/amd64 --tag archgm-dev --file .devcontainer/Dockerfile .
       - if: steps.inputs.outputs.changed == 'true'
         run: docker run --rm --volume "$PWD:/workspace" --workdir /workspace archgm-dev make check-env
+
+  # The UI's checks (v0.2 MS §11.2, §12): the lockfile's supply-chain check,
+  # the registry signatures, the lint, the type check and the unit tests.
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Runs only when a push touches the UI or what it reads: web/, the
+      # schemas, the server's packages it talks to, internal/webui, or the
+      # job's own tooling. A new branch, or a base CI cannot find, counts
+      # as changed.
+      - id: inputs
+        env:
+          EVENT: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then base=$PR_BASE; else base=$PUSH_BEFORE; fi
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            changed=true
+          elif git diff --quiet "$base" HEAD -- web schema internal/httpapi internal/live internal/view internal/stream internal/session internal/webui ui_ux/ui_common.css .node-version Makefile tools/check-env.sh tools/check-lockfile.sh; then
+            changed=false
+          else
+            changed=true
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+      - if: steps.inputs.outputs.changed == 'true'
+        id: toolchain
+        run: echo "version=$(sed -n 's/^toolchain go//p' go.mod)" >> "$GITHUB_OUTPUT"
+      - if: steps.inputs.outputs.changed == 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ steps.toolchain.outputs.version }}
+          cache-dependency-path: go.mod
+      - if: steps.inputs.outputs.changed == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - if: steps.inputs.outputs.changed == 'true'
+        run: npm install --global --ignore-scripts --no-audit --no-fund "npm@$(node -p 'require("./web/package.json").engines.npm')"
+      - if: steps.inputs.outputs.changed == 'true'
+        run: make check-lockfile
+      - if: steps.inputs.outputs.changed == 'true'
+        run: make web-deps
+      - if: steps.inputs.outputs.changed == 'true'
+        run: npm --prefix web audit signatures
+      - if: steps.inputs.outputs.changed == 'true'
+        run: make lint-web
+      - if: steps.inputs.outputs.changed == 'true'
+        run: make test-web

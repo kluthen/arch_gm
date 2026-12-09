@@ -7,6 +7,7 @@ package httpapi
 // @spec-link [[rule_playtest_mode_server]]
 // @spec-link [[rule_run_until_bound]]
 // @spec-link [[req_blocking_wait]]
+// @spec-link [[specification_join_lease]]
 
 import (
 	"bytes"
@@ -52,6 +53,7 @@ func (s *Server) routes() *http.ServeMux {
 		routeResult:      s.result,
 		routeSave:        s.save,
 		routeStream:      s.stream,
+		routeScenarios:   s.scenarios,
 	} {
 		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 			if err := h(w, r); err != nil {
@@ -199,7 +201,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		e.Status = string(in.Status)
+		e.Status, e.Leased, e.Created = string(in.Status), in.Leased, in.Created.UTC().Format(CreatedLayout)
 		out.Games = append(out.Games, e)
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -211,8 +213,12 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	var d view.Document
-	if err := s.read(r, func(ss *session.Session) { d = ss.State(v) }); err != nil {
+	g, err := s.game(r)
+	if err != nil {
+		return err
+	}
+	d, err := g.State(v)
+	if err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusOK, d)
@@ -232,26 +238,51 @@ func (s *Server) delete(w http.ResponseWriter, r *http.Request) error {
 }
 
 // status answers join, leave and a speed change: the game as it then
-// stands.
-func (s *Server) status(w http.ResponseWriter, g *live.Game) error {
+// stands, and the lease a join started.
+func (s *Server) status(w http.ResponseWriter, g *live.Game, lease string) error {
 	in, err := g.Info()
 	if err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusOK, GameStatus{API: API, ID: in.ID, Status: string(in.Status), Tick: in.Tick,
-		Time: in.Time.UTC().Format(time.RFC3339), Speed: Speed{Target: in.Target, Achieved: in.Achieved}})
+		Time: in.Time.UTC().Format(time.RFC3339), Speed: Speed{Target: in.Target, Achieved: in.Achieved}, Lease: lease})
 	return nil
 }
 
+// joinBody is POST join's body, which a join may leave out: lease true
+// starts a lease.
+type joinBody struct {
+	Lease json.RawMessage `json:"lease"`
+}
+
 func (s *Server) join(w http.ResponseWriter, r *http.Request) error {
+	leased := false
+	if r.ContentLength != 0 {
+		var b joinBody
+		if err := decodeBody(r, &b); err != nil {
+			return err
+		}
+		if b.Lease != nil {
+			if err := json.Unmarshal(b.Lease, &leased); err != nil || bytes.Equal(b.Lease, []byte("null")) {
+				return refuse(codeInvalidParams, "lease", "lease is neither true nor false")
+			}
+		}
+	}
 	g, err := s.game(r)
 	if err != nil {
 		return err
 	}
-	if err := g.Join(); err != nil {
+	if !leased {
+		if err := g.Join(); err != nil {
+			return err
+		}
+		return s.status(w, g, "")
+	}
+	lease, err := g.JoinLeased()
+	if err != nil {
 		return err
 	}
-	return s.status(w, g)
+	return s.status(w, g, lease)
 }
 
 func (s *Server) leave(w http.ResponseWriter, r *http.Request) error {
@@ -262,7 +293,7 @@ func (s *Server) leave(w http.ResponseWriter, r *http.Request) error {
 	if err := g.Leave(); err != nil {
 		return err
 	}
-	return s.status(w, g)
+	return s.status(w, g, "")
 }
 
 // speedBody is PUT speed's body: speed a number of the ladder or "max",
@@ -306,7 +337,7 @@ func (s *Server) speed(w http.ResponseWriter, r *http.Request) error {
 	if err := g.SetSpeed(sp); err != nil {
 		return err
 	}
-	return s.status(w, g)
+	return s.status(w, g, "")
 }
 
 func (s *Server) wait(w http.ResponseWriter, r *http.Request) error {
@@ -341,15 +372,15 @@ func (s *Server) wait(w http.ResponseWriter, r *http.Request) error {
 	d := WaitDocument{API: API, Reason: res.Reason, Since: res.Since, Tick: res.Tick, Time: tl.At(res.Tick),
 		Status: string(res.Status), Speed: Speed{Target: res.Target, Achieved: res.Achieved},
 		Alerts: res.Alerts, AlertChanges: []AlertEntry{}, Notices: []NoticeEntry{}}
-	for _, ch := range res.AlertChanges {
+	for i, ch := range res.AlertChanges {
 		unit := ch.Unit.String()
-		d.AlertChanges = append(d.AlertChanges, AlertEntry{Tick: ch.Tick, Time: tl.At(ch.Tick), Rule: ch.Rule,
+		d.AlertChanges = append(d.AlertChanges, AlertEntry{N: res.AlertChangesFirst + i, Tick: ch.Tick, Time: tl.At(ch.Tick), Rule: ch.Rule,
 			Condition: ch.Condition, State: stream.AlertState(ch.Change.String()), Unit: unit,
 			Value: stream.AlertValue(unit, ch.Value.Data, ch.Value.Int, ch.Value.Float)})
 	}
-	for _, n := range res.Notices {
-		e := NoticeEntry{Tick: n.Tick, Time: tl.At(n.Tick), Kind: n.Kind, Severity: n.Severity.String(), Text: n.Text,
-			Fields: []stream.NoticeField{}}
+	for i, n := range res.Notices {
+		e := NoticeEntry{N: res.NoticesFirst + i, Tick: n.Tick, Time: tl.At(n.Tick), Kind: n.Kind, Severity: n.Severity.String(),
+			Text: n.Text, Fields: []stream.NoticeField{}}
 		for _, f := range n.Fields {
 			e.Fields = append(e.Fields, stream.NoticeField{Name: f.Name, Value: f.Value})
 		}

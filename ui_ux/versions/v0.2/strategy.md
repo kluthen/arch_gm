@@ -1,0 +1,285 @@
+# Strategy: arch_gm's interface, v0.2
+
+The reasoning behind the browser UI that v0.2 adds to the game. The
+design system is in [ui_common.css](ui_common.css) and
+[motion.md](motion.md); each flow and screen has its own `intent.md` and
+`handoff.md` (see the [Flow Index](#flow-index)). The product behaviour
+this design serves is the v0.2 master spec
+([specs/versions/v0.2/master-spec.md](../../../specs/versions/v0.2/master-spec.md)),
+section 7 above all; the words are the
+[lexicon](../../../docs/lexicon.md)'s.
+
+## Problem Alignment
+
+v0.1 built the game headless: a player drives it from a terminal. v0.2's
+problem is that **the people the game is for do not live in a terminal,
+and the lesson is invisible in one.** A crash shows up in v0.1 as a
+`null` in a JSON frame; in the UI it has to show up as a gauge that went
+blank on a box, an alert the player set firing over it, and a notice
+that two customers left "unhappy with the service" an hour later.
+
+Designed for, in the order of the personas document
+([specs/personas.md](../../../specs/personas.md)):
+
+- **U1, the Learner (primary).** The interface serves U1.G1 (see why a
+  service fails: the cause, and what customers felt) and U1.G2 (practise
+  trade-offs under money, time and incomplete information) in full for
+  v0.1's mechanics, and U1.G3 (learn from a finished game) in part,
+  through the result screen. When U1 and another persona pull apart, U1
+  wins.
+- **U2, the Teacher-Author.** v0.2 serves U2.G3 (show a game to a
+  group): a game projected in a lit classroom, and a game watched
+  read-only from a second window while a student or an agent plays it.
+  U2's other goals stay on the command line.
+- **U3, the Curious Player.** U3.G1 (a game with stakes that explains
+  itself as it goes) in part: every game term on screen is defined on
+  screen, and the notices say why customers left.
+
+What the interface must make visible, because it is the lesson:
+
+- **Unknown is not zero.** A metric with no data, a line nobody monitors,
+  a box whose state the player cannot see: each has its own marking and
+  words, never a grey bar that reads as 0%.
+- **Only what customers feel counts.** Customers, MRR and cash are on
+  screen at all times, beside the map, not behind a tab.
+- **Seeing costs effort.** The game shows only what the player has: no
+  health colour on a gauge the player set no threshold for, no "down"
+  badge on a crashed box. The player's own alert rules are what turn a
+  number into a warning.
+- **Speed is a decision with a safety net.** The speed control says what
+  the player asked for, what the machine delivered, and what holds it.
+
+## Context of Use
+
+Each persona's context of use, and what it forces on the design:
+
+- **A laptop, 1366×768 and up, trackpad and keyboard (U1).** The game
+  screen is designed for 1440×900 and 1920×1080 and must work at
+  1280×720 with nothing essential below the fold. Consequence: the
+  business figures and the objectives sit in a fixed block at the top of
+  the side rail, and the rest of the rail scrolls; the notices take a
+  fixed strip under the map rather than a page of their own.
+- **A class with interruptions; a game over several sessions (U1).** The
+  student looks away while the game runs, then looks back. Consequence:
+  the screen must answer "what happened while I wasn't looking" at a
+  glance: the notices feed keeps its history newest first, a firing
+  alert stays on screen until acknowledged or resolved, the speed
+  control says why the speed changed ("dropped to x1: alert app-nodata
+  fired") even after the alert resolved, and the alert log keeps every
+  firing. A
+  returning student starts on the games list with their game's status
+  and game time.
+- **Attention elsewhere at x1, on the screen at speed (U1).** Consequence:
+  the alert drop to x1 is the one moment the game claims attention, and
+  the design spends its loudest treatment there and nowhere else. A
+  notice never claims attention.
+- **A projector in a lit room, read from the back (U2).** Projectors in
+  daylight raise the black level: fine grey steps vanish, thin light
+  text blooms, colour desaturates. Consequence: a **Projection display
+  mode**, inside the dark direction (see the
+  [Trade-off Analysis](#trade-off-analysis)): larger type, heavier
+  strokes, no tertiary grey text, panels separated by edges rather than
+  by shades of near-black, and every state carried by glyph and word as
+  well as hue.
+- **The teacher talks over the game, sometimes away from the keyboard
+  (U2).** Consequence: nothing important animates for attention beyond a
+  few seconds, and the screen stays readable when nobody touches it.
+- **Alone, no teacher, leaves when lost (U3).** Consequence: every game
+  term the UI shows is a term the player can open for its definition, in
+  one hover, focus or tap, and a glossary lists them all.
+- **Keyboard and assistive technology (all).** WCAG 2.2 AA: every control
+  reachable and usable by keyboard with a visible focus ring, the map's
+  boxes and gauges labelled for screen readers, no state by colour alone,
+  motion stopped under reduced motion.
+
+## Mental Models
+
+- **An on-call console, not a game board.** The owner chose the Control
+  Room direction: the screen is an operations console the player is on
+  call at. U1 is learning the trade, and this is what the trade's tools
+  look like (metrics consoles, alert strips, logs): what they learn to
+  read here transfers. Real vocabulary is used throughout, with a
+  definition one action away, because U1 and U3 do not know it yet.
+- **Left to right is the request's path.** The map reads like the
+  journey: customers on the left, then the boxes in the order a request
+  reaches them. A student who knows "browser, server, database" finds
+  that order on screen.
+- **The map is the architecture; the rail is the business.** Everything
+  technical (boxes, gauges, lines) is on the map; everything about
+  customers and money is in the rail. Selecting a box joins the two: the
+  box's own details, history, actions and price open in the rail, and
+  its row is marked in the cost panel.
+- **An alert is mine; a notice is the game's.** The player wrote the
+  alert rule, so a firing alert looks like a pager going off: a solid
+  amber strip across the top with one button, Acknowledge. A notice is
+  the game reporting: a row in the notices feed, with an outlined
+  severity chip. They never share a shape, a place or a word.
+- **No pause, and leaving is the stop.** The player cannot pause, by the
+  owner's rule. The interface never pretends otherwise: there is no
+  pause button and no speed below x1, and "Leave game" says that it
+  stops the clock and that the game resumes from the games list.
+- **A number, its range, and nothing more.** A gauge shows the last value
+  and, under it, the lowest-to-highest range since the last update, so a
+  spike between two updates at x10,000 is still seen. It does not judge
+  the number: whether 88% CPU is bad is for the player to decide, and to
+  say in an alert rule.
+
+## Trade-off Analysis
+
+- **Dark direction kept for projection; a Projection mode instead of a
+  light theme.** The owner chose the dark Control Room direction. The
+  lit-room projector problem is mostly small, thin, low-contrast text
+  and near-black panel steps the projector cannot show; the contrast
+  ratio of light text on dark and dark text on light is the same under
+  ambient light. So the answer stays dark: Projection mode scales type
+  and strokes up and removes every low-contrast element. Rejected: a
+  light "day shift" theme as the projection answer, which would reopen
+  the direction and double every contrast check. It stays sketched in
+  the explorations as the fallback if the first classroom session shows
+  Projection mode failing.
+- **A side rail with tabs, against panels all visible at once.** At
+  1280×720 the box details, the cost panel, the customers and cash
+  panel, the alert rules and the objectives do not fit side by side.
+  The figures that must be always visible (customers, MRR, cash, the
+  monthly cost, the objectives) sit in a fixed block above the tabs; the
+  detail panels share the tabbed area (Box, Costs, Customers, Alerts).
+  Favours U1 on a laptop; U2 projecting loses nothing, since a teacher
+  shows one panel at a time anyway.
+- **Notices in a fixed strip under the map, against a tab.** A notice of
+  customers lost is the clearest "what customers felt" on screen
+  (U1.G1); in a tab it would arrive unseen. The strip costs about a
+  fifth of the map's height, which v0.2's three-box map can afford.
+- **Neutral gauges, against health colours.** A coloured gauge (teal at
+  20%, amber at 88%) would be a threshold the game decides and the
+  player never set, and it would teach that the UI watches for them.
+  Gauges are neutral; a gauge turns amber only when the player's own
+  alert rule on it is firing. Favours U1.G2 (decide with incomplete
+  information) over U3's wish to be told what is wrong.
+- **Decorative dots in a neutral colour.** In v0.2 no sensor grants a
+  line's rate or latency, so the dots carry nothing. Teal dots would
+  claim "healthy"; neutral dots, a "not monitored" tag on every line, and
+  dots that stop when the game is not running keep them honest. When a
+  sensor grants rates (v0.6), dots gain density, speed and colour.
+- **Resize asks for confirmation; restart does not.** A resize changes
+  the monthly price and takes the box down: the spec requires the
+  current and new size and price side by side first. A restart is the
+  incident response: when an alert has dropped the game to x1 and a box
+  shows no data, one click must do it. The restart's cost (the box down
+  while it restarts) is written under its button instead.
+- **The box's share of the cost as two server figures, not a
+  percentage.** "$15.00 of $80.00 a month", with a bar, shows the share
+  without the UI computing a figure of its own; every figure comes from
+  the server.
+- **Overlays never cover the alert strip.** The game runs while the
+  player reads. The briefing and the glossary open as non-modal drawers
+  over the map, below the top bar and the alert strip; the one modal
+  dialog on the game screen (the resize confirmation) carries the firing
+  alert inside it.
+- **Definitions on labels, not on every word.** Every game term must be
+  one action from its definition, and every definition trigger is a tab
+  stop. Terms are marked once per panel, on headings and labels (the
+  "MRR" label, not each MRR figure in the ledger), and a glossary drawer
+  lists them all. Favours keyboard users over completeness of marking.
+- **No single-key shortcuts in v0.2.** They would help a teacher, but
+  WCAG 2.1.4 requires a way to turn them off, and the class laptop's
+  student types into the alert rule form. Deferred.
+- **No bundled web font.** The system sans and monospace stacks keep the
+  UI inside its size budget, need no font loading under the strict
+  content security policy, and give tabular numbers on every desktop
+  system.
+
+## Edge-case Mapping
+
+The policy every screen applies. Each screen's States section names the
+states below that it can be in, with the same names.
+
+- **Empty.** A list or panel with nothing in it yet says what will appear
+  there and how it gets there, in one sentence ("No alert rules yet. Set
+  one to be woken when something changes."). Never a blank area.
+- **Loading.** A first load shows the panel's frame with skeleton rows in
+  the raised colour and no shimmer; after 400 ms without data a
+  "Loading…" line appears. A refresh of data already shown keeps the old
+  data visible and marks nothing.
+- **Error.** A read that fails says what could not be loaded, in words,
+  with a "Try again" button, inside the panel that failed; the rest of
+  the screen keeps working.
+- **Refused.** A refusal from the server is shown in plain words next to
+  the control that caused it, from its code; an unknown code shows the
+  server's own message. The UI never retries a refused operation.
+- **No data.** A metric with no data has a hatched track, the words
+  "no data" and the ⊘ glyph, never an empty bar. In a chart, a gap is
+  drawn as a gap, with the hatch.
+- **Not monitored.** Something no sensor gives the player (every line in
+  v0.2) is tagged "not monitored" with the ⊘ glyph.
+- **Action in progress.** The player's own restart or resize shows on the
+  box (what is happening: "Restarting", with its progress bar) and in
+  its details (also when the box is up: "Restarting · up at 10:42:30").
+- **Held.** While a firing, unacknowledged alert holds the speed at x1,
+  the faster speeds and run until are shown as held, naming the alerts,
+  and choosing one explains instead of sending.
+- **Watching.** A game another client plays opens read-only: every
+  control that changes the game is absent, and a banner says the game is
+  played elsewhere.
+- **Ended.** An ended game is read-only, as in watching, with a banner
+  linking to its result.
+- **Reconnecting.** When the stream drops, a banner says so at once; the
+  last data stays on screen, marked as not current, and the controls
+  that change the game wait until the connection is back.
+- **Server unreachable.** When the server cannot be reached, a banner
+  says so, with the address, when the next retry is, and a "Retry now"
+  button.
+- **Game left.** When the game was left without the player asking (the
+  server restarted, or the connection was down past the lease's 30
+  seconds), the screen says so and offers to join again.
+- **Limit reached.** When the server's limit is reached (32 alert
+  rules), the control that would exceed it says why it is unavailable.
+
+## Flow Index
+
+| Flow | Goal | Documents |
+|---|---|---|
+| Home to game | Find a scenario or a game, read the briefing, start, resume, watch, review or delete | [flows/home-to-game/](flows/home-to-game/intent.md) |
+| Control the speed | Set the speed, run until a bound, understand held and dropped speeds | [flows/control-speed/](flows/control-speed/intent.md) |
+| Act on a box | Select a box, read its details and history, restart or resize it | [flows/act-on-a-box/](flows/act-on-a-box/intent.md) |
+| Alerts | Set, list and delete alert rules; see a firing alert, acknowledge it; read the alert log | [flows/alerts/](flows/alerts/intent.md) |
+| Leave and watch | Leave a game; what closing the browser does; watch a game played elsewhere, then join it | [flows/leave-and-watch/](flows/leave-and-watch/intent.md) |
+| Game end | See the result, then the final screen | [flows/game-end/](flows/game-end/intent.md) |
+| Connection | Lose the connection, reconnect, find the server unreachable or the game left; refusals in words | [flows/connection/](flows/connection/intent.md) |
+
+| Screen | What | Documents |
+|---|---|---|
+| Home | The games list and the scenarios | [screens/home/](screens/home/intent.md) |
+| Briefing | A scenario's briefing and objectives, and the start; also the in-game briefing drawer | [screens/briefing/](screens/briefing/intent.md) |
+| Game | The game screen: top bar, clock, speed control, alert strip, banners, map, notices, the rail | [screens/game/](screens/game/intent.md) |
+| Box details | The rail's Box tab: specs, price, gauges, history, actions, the resize confirmation | [screens/box-details/](screens/box-details/intent.md) |
+| Costs | The rail's Costs tab: monthly cost, hosting, expenses, unbilled hosting, ledger | [screens/costs/](screens/costs/intent.md) |
+| Customers and cash | The rail's Customers tab: customers, MRR, cash, overdraft, their history | [screens/customers-and-cash/](screens/customers-and-cash/intent.md) |
+| Alert rules | The rail's Alerts tab: the rules, the new-rule form, the alert log | [screens/alert-rules/](screens/alert-rules/intent.md) |
+| Result | The end-of-game result | [screens/result/](screens/result/intent.md) |
+| Glossary | The term tip on every game term, and the glossary drawer | [screens/glossary/](screens/glossary/intent.md) |
+
+## Growth Ahead
+
+What later versions will strain in this design, so that v0.2 does not
+paint them into a corner:
+
+- **v0.6, bought monitoring.** Dots become meaningful: density for rate,
+  speed for latency, colour for a hop over its threshold, as the Control
+  Room exploration drew them. The "not monitored" tag then marks only
+  the lines without a sensor. More metrics per box mean more gauges: the
+  box on the map keeps at most three, chosen by the player, and the rest
+  move to the Box tab. Alert policies and silences join the Alerts tab.
+  The notices feed will need grouping at speed ("customers lost ×14 in
+  the last game hour").
+- **v0.7, more boxes and architecture editing.** The map's automatic
+  left-to-right layout holds for a chain of a few boxes; branching
+  topologies and more than about eight boxes need either scenario-given
+  positions or a layered layout, plus pan and zoom, which v0.2 leaves
+  out. Editing needs an edit mode distinct from play, since the game
+  keeps running. The rail's Box tab is where a box's configuration will
+  grow.
+- **v0.8, regions.** The Control Room direction's region frames and
+  collapsible region tiles, with numbers hidden below a zoom threshold.
+- **v1.0, the post-mortem.** The result screen is designed as its first
+  page: the post-mortem's timeline, causes and the hidden states revealed
+  will extend it rather than replace it.

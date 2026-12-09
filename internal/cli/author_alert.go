@@ -36,7 +36,7 @@ func runAuthorAlert(c command, args []string, e *env) int {
 			if *asJSON {
 				return printJSON(c, e, d)
 			}
-			writeAlerts(e.stdout, d.Alerts)
+			writeAlerts(e.stdout, d.Rules())
 			return exitOK
 		case "set":
 			n, err = a.s.AlertSet(pos[2], pos[3])

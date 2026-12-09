@@ -161,3 +161,51 @@ the [v0.2 master spec](versions/v0.2/master-spec.md) "MS v0.2".
   and O1–O2, verbatim; the master spec, access model, first scenario,
   release notes, build plan and wave log stay in `versions/v0.1/`. Now
   in: [archive/v0.1/README.md](archive/v0.1/README.md).
+- **D177 (2026-12-09): v0.2's server additions keep every v0.1 name and
+  meaning; `api` stays 1 and `contract_arch_gm` only grows** (O19, G5).
+  A notice keeps `text` and its `fields` list; the speed reason `alert`
+  (and `ended`) stay; `since` stays inclusive, entries gain `n`; v0.1's
+  `invalid_params` (paths `until`, `rule`, `scenario`) and
+  `internal_error` (a scenario that does not load) stay, an `until` at
+  or after the end is accepted; an action keeps `up_at`. Renaming would
+  break the command line, the agents and a STABLE contract for no
+  player gain. Reverses D133's create codes. A path outside `/v1/`
+  answering the UI page is MS §6, outside the API. Call V17. Now in:
+  MS v0.2 §5, §8; plan v6, chunks 3, 4, G12.
+- **D178 (2026-12-09): no `company` in v0.2.** The scenario format has
+  none and v0.2 does not change it (MS §5); its briefing names the
+  company. Rejected: an optional scenario field (a format change for a
+  label). Call V18. Now in: MS v0.2 §7.1, §8 items 1, 8; plan G12.
+- **D179 (2026-12-09): the launcher records the playtest's cost in
+  v0.2's wave 1, as a chunk of its own** (O18, D168): Claude Code's
+  closing JSON record's `total_cost_usd` into `summary.json`, `null`
+  when absent. Go only, no Node. Call B7. Now in: MS v0.2 §2, §11.5,
+  §14 item 12; plan v6, chunk 18.
+- **D180 (2026-12-09): O11 closed by G5's read of v0.1's code.** The
+  stream starts afresh at `seq` 1 and ignores `Last-Event-ID`; v0.2
+  builds no resume (the UI re-reads the journals, MS v0.2 §7.8). The
+  recurring expenses, overdraft, business history, `no_such_game` and
+  segments' `utc_offset` ship; the rest of MS v0.2 §8 is chunks 3, 4
+  and 5. Now in: plan v6, G5, chunks 3, 4.
+- **D181 (2026-12-09): five UI pins stepped back to versions past the
+  7-day release age** (G3's re-run, the wave driver taking
+  security-advisor's advice; none is a security fix): `vue` 3.5.46,
+  `vite` 8.4.1, `vue-tsc` 3.3.14, `typescript-eslint` 8.74.0,
+  `prettier` 3.10.1. Call B8. Now in: plan v6, G3's pins.
+- **D183 (2026-12-09): the owner's ruling: v0.2 builds on Node 26.14.0
+  until the 2026-12-09 security release's 26.x patch is published**
+  ("i allow you to work on the currently installed version of node…
+  it's only a security patch"; "if need be install node 26"). The owner
+  accepts the risk (26.14.0 treated as affected, HIGH, no CVE IDs yet);
+  the patch then lands in one small change, before the release gate.
+  Now in: plan v8, G3's pins, G3, G7, G8, G13;
+  [versions/v0.2/review.md](versions/v0.2/review.md) §4.
+- **D184 (2026-12-09): the lockfile check gains an install-script
+  exemption list; scoped `overrides` named by a dependency check are
+  allowed.** The wave driver's call under the owner's delegation of
+  v0.2, on security-advisor's vetting: `fsevents` 2.3.3 (`vite`'s
+  optional macOS watcher) is exempted by name, version and integrity;
+  two scoped overrides clear four medium findings on `glob` and
+  `minimatch`. Rejected: a platform-wide exemption (too broad), an
+  `overrides` stub for `fsevents` (a new dependency). Call B9. Now in:
+  MS v0.2 §11.2; plan v9, G3, G3's pins, chunk 1.

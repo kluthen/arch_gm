@@ -16,7 +16,7 @@ main.layout-page                              (route /scenarios/{id})
   header.stack
     p.caps.ink-3  "Scenario"                  (.term: scenario)
     h1.page-title  title                      (tabindex -1)
-    p.ink-2  company · dates                  (dates in .data)
+    p.ink-2  dates                            (in .data)
   section.stack  briefing-section
     h2.caps.ink-3  "Briefing"                 (.term: briefing)
     div.prose  briefing-text                  (one p per paragraph)
@@ -39,7 +39,7 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
     p.ink-2  running note                     (only while the game's status is running)
     div.stack
       h3.section-title  title
-      p.ink-2  company · dates
+      p.ink-2  dates
     div.prose  briefing-text
     h3.caps.ink-3  "Objectives"               (.term: objective)
     ol.stack.list-numbered  objective-list
@@ -62,10 +62,10 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
 - **Eyebrow.** `p.caps.ink-3` "Scenario", marked as a `.term`
   (scenario).
 - **Title.** `h1.page-title`, the scenario's `title` ("Ten customers, one server").
-- **Company and dates.** `p.ink-2`: the `company`, " · ", then "Mon
-  2027-01-04 → Mon 2027-02-15" in `.data` (weekday and date of `start`
-  and `end`, UTC; the arrow `aria-hidden`, followed by a
-  `.visually-hidden` " to ").
+- **Dates.** `p.ink-2` holding "Mon 2027-01-04 → Mon 2027-02-15" in
+  `.data` (weekday and date of `start` and `end`, UTC; the arrow
+  `aria-hidden`, followed by a `.visually-hidden` " to "). No company
+  name: a scenario has none, and its briefing names the company.
 - **Briefing heading.** `h2.caps.ink-3` "Briefing", marked as a `.term`.
 - **Briefing body.** The scenario's `briefing`, per
   [Briefing Text](#briefing-text).
@@ -104,7 +104,7 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
   shown only while the game's status is running, whether this tab plays
   it or watches it; not while the drawer is loading (the status is not
   known yet).
-- **Content.** The title (`h3`), company and dates, the briefing text,
+- **Content.** The title (`h3`), the dates, the briefing text,
   then "Objectives" (`h3.caps.ink-3`, marked as a `.term`) and the
   objective list, exactly as on the page. No objective status: the
   rail's objectives show it.
@@ -127,8 +127,8 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
   drawer: its paragraph spacing, type, leading and ink are `.prose`'s.
 - **Line length.** The text runs at most `--prose-w` wide (`.prose`'s
   measure); in the drawer the narrower drawer bounds it.
-- **Source in game.** The game's state: its `title`, `company`,
-  `start`, `end`, `briefing` and objectives, so a game never depends on
+- **Source in game.** The game's state: its `title`, `start`, `end`,
+  `briefing` and objectives, so a game never depends on
   its scenario file still being there or still loading. The scenarios
   listing is read on the page only.
 
@@ -166,6 +166,13 @@ result screen and the home list's reasons.
   its code, per the connection flow's
   [Refusals in Words](../../flows/connection/handoff.md#refusals-in-words);
   nothing was created, the button returns to its default.
+  - **Scenario gone or broken.** A refusal `invalid_params` with `path`
+    `scenario` (the scenario was removed after the listing was read) or
+    `internal_error` (it no longer loads): the page also re-reads the
+    scenarios listing, a read and not a retry. When the listing no
+    longer has the scenario, the page shows its Scenario not found
+    state, with the start error's words kept as its first line; when
+    it still has it, the page stays as it is, with the start error.
 - **Join refused.** The UI deletes the game it has just created
   (`DELETE /v1/games/{new id}`), then shows the join's refusal in the
   start error. No game is left behind.
@@ -188,6 +195,9 @@ result screen and the home list's reasons.
   then Start the game, then Back.
 - **Start failed.** Focus stays on Start the game; the start error has
   `role="alert"` and is announced.
+- **Start failed, scenario gone.** When the page turns to Scenario not
+  found after a refused start, focus goes to its "Back to games"; the
+  start error's words, already announced, open the `.empty-state`.
 - **Drawer opens.** Focus moves to the drawer's heading
   (`tabindex="-1"`), so a screen reader starts reading the briefing.
 - **Drawer is not a trap.** Tab moves through the drawer's term tips
@@ -233,7 +243,9 @@ result screen and the home list's reasons.
 - **Scenario not found:** The listing loaded but has no scenario with
   this id: `.empty-state` "No scenario first-server here. It may have
   been removed, or it no longer loads." and an `a.btn` "Back to games"
-  → `/`.
+  → `/`. Reached from a refused start, the `.empty-state` opens with
+  the start error's words ("This scenario could not be loaded on the
+  server. Its error is on the server's console.").
 - **Refused:** A start refused shows its words in the start error, per
   [Starting a Game](#starting-a-game).
 - **Starting:** Start the game busy, Back `aria-disabled`, per

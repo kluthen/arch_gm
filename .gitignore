@@ -10,3 +10,6 @@ bin/
 *.snap
 # atd audit's cache
 docs/.atd_audit.db
+# the UI's dependencies and its build output, embedded under the webui tag
+web/node_modules/
+internal/webui/dist/

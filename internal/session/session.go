@@ -184,8 +184,25 @@ func (s *Session) Tick() int64 { return s.g.Tick() }
 // Ended reports whether the game has ended.
 func (s *Session) Ended() bool { return s.g.Ended() }
 
-// State is the state document in view v.
-func (s *Session) State(v view.View) view.Document { return view.State(s.g, s.sc, v) }
+// State is the state document in view v, each action in progress with the
+// tick it started at: the tick of the last action of its kind on its box
+// in the action log, applied before the tick the game is at.
+func (s *Session) State(v view.View) view.Document {
+	d := view.State(s.g, s.sc, v)
+	for i := range d.Boxes {
+		a := d.Boxes[i].Action
+		if a == nil {
+			continue
+		}
+		for j := len(s.actions) - 1; j >= 0; j-- {
+			if l := s.actions[j]; l.Target == d.Boxes[i].ID && l.Kind == a.Kind && l.Tick < s.g.Tick() {
+				a.StartedTick = l.Tick
+				break
+			}
+		}
+	}
+	return d
+}
 
 // Actions is the actions listing: avail.List's while the game runs and,
 // once it has ended, the empty listing. It is the same in both views.

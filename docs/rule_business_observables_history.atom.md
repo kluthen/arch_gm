@@ -4,7 +4,8 @@ status: DRAFT
 type: RULE
 version: 0.2
 tags: [v0.2, api, http, history]
-dependents: []
+dependents:
+  - [[api_session]]
 layer: BUSINESS
 priority: 2
 human_name: The business figures have a history

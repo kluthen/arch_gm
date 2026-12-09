@@ -9,7 +9,8 @@ parents:
   - [[req_browser_ui]]
 priority: 2
 human_name: Closing the browser leaves the game
-dependents: []
+dependents:
+  - [[specification_join_lease]]
 ---
 
 # Closing the browser leaves the game

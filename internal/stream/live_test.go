@@ -202,7 +202,9 @@ func settled(t *testing.T, g *live.Game, cond func(live.Info) bool) {
 // A live stream at a game-time cadence carries the same messages as the
 // headless stream of the game's save at that cadence, but for the speed
 // messages and the frames' speed field; its speed messages give every
-// change of status or speed with its reason, and every message validates
+// change of status or speed with its reason, the rules holding the speed
+// and the run-until bound in force, acknowledging the last holding alert
+// sends alert_released with no rule holding, and every message validates
 // against the stream's schema.
 //
 // @test-link [[rule_stream_cadence]]
@@ -257,6 +259,7 @@ func TestLiveStreamMatchesHeadless(t *testing.T) {
 
 			var got []string
 			var reasons []string
+			var held []string
 			for i, m := range msgs {
 				if Head(m).Seq != int64(i+1) {
 					t.Fatalf("message %d has seq %d", i, Head(m).Seq)
@@ -264,6 +267,10 @@ func TestLiveStreamMatchesHeadless(t *testing.T) {
 				switch m := m.(type) {
 				case *Speed:
 					reasons = append(reasons, m.Status+"/"+m.Target+"/"+m.Reason)
+					held = append(held, fmt.Sprintf("%v/%v", m.HeldBy, m.Until != nil))
+					if m.Until != nil && *m.Until != "2027-01-04T09:00:00Z" && *m.Until != "2027-02-01T00:00:00Z" {
+						t.Fatalf("a speed message's until: %s", *m.Until)
+					}
 					continue
 				case *Hello:
 					if m.Game == nil || *m.Game != g.ID() {
@@ -284,10 +291,14 @@ func TestLiveStreamMatchesHeadless(t *testing.T) {
 					t.Fatalf("message %d:\nlive:     %s\nheadless: %s", i, got[i], w)
 				}
 			}
-			wantReasons := []string{"running/1/join", "running/1000/player", "running/1/alert",
+			wantReasons := []string{"running/1/join", "running/1000/player", "running/1/alert", "running/1/alert_released",
 				"running/max/player", "running/1/until_reached", "running/max/player"}
 			if !slices.Equal(reasons, wantReasons) {
 				t.Fatalf("the speed messages: %v", reasons)
+			}
+			wantHeld := []string{"[]/false", "[]/false", "[few]/false", "[]/false", "[]/true", "[]/false", "[]/true"}
+			if !slices.Equal(held, wantHeld) {
+				t.Fatalf("the speed messages' holding rules and bounds: %v", held)
 			}
 		})
 	}

@@ -8,7 +8,10 @@ parents:
 type: RULE
 layer: BUSINESS
 tags: [v0.2, api, live-play, lease]
-dependents: []
+dependents:
+  - [[api_http_server]]
+  - [[module_live_driver]]
+  - [[specification_join_lease]]
 version: 0.2
 ---
 

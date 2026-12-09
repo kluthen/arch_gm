@@ -8,7 +8,8 @@ human_name: A playtest server serves no UI
 tags: [v0.2, access, playtest, ui]
 parents:
   - [[req_access_model]]
-dependents: []
+dependents:
+  - [[api_http_server]]
 version: 0.2
 ---
 

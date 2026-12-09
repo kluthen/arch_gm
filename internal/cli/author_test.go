@@ -546,7 +546,11 @@ func TestAuthorListDocuments(t *testing.T) {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
 		var entries []map[string]any
-		if string(doc["api"]) != "1" || string(doc["tick"]) != "86400" || len(doc) != 3 {
+		keys := 3
+		if tc.name == "alerts" {
+			keys = 4 // and the game's limit on alert rules
+		}
+		if string(doc["api"]) != "1" || string(doc["tick"]) != "86400" || len(doc) != keys {
 			t.Fatalf("%s: %v", tc.name, doc)
 		}
 		// No cash entry is booked before the month's billing: the ledger is

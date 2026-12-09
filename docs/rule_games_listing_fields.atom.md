@@ -4,7 +4,8 @@ status: DRAFT
 human_name: What the games listing gives per game
 parents:
   - [[req_http_api]]
-dependents: []
+dependents:
+  - [[api_http_server]]
 type: RULE
 priority: 2
 tags: [v0.2, api, http]

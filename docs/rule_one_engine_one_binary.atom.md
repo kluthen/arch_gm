@@ -12,6 +12,7 @@ version: 0.1
 dependents:
   - [[module_cli_commands]]
   - [[module_internal_packages]]
+  - [[module_webui]]
 ---
 
 # One engine, one binary

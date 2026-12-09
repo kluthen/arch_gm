@@ -83,7 +83,8 @@ func (l *Live) Attach(s *session.Session, st live.State) {
 // Tick feeds the cutter the tick just run.
 func (l *Live) Tick(s *session.Session) { l.c.Feed(s) }
 
-// Change sends a speed message. A frame by time closes first the span run
+// Change sends a speed message: a change of status or speed, or the
+// release of the speed's hold. A frame by time closes first the span run
 // before the game stopped.
 func (l *Live) Change(s *session.Session, ch live.Change) {
 	if l.c.done {
@@ -96,7 +97,12 @@ func (l *Live) Change(s *session.Session, ch live.Change) {
 	if ch.Status != live.Running {
 		l.achieve = 0
 	}
-	l.c.Send(&Speed{Header: Header{Tick: s.Tick()}, Status: string(ch.Status), Target: ch.Target, Reason: string(ch.Reason)})
+	held := ch.HeldBy
+	if held == nil {
+		held = []string{}
+	}
+	l.c.Send(&Speed{Header: Header{Tick: s.Tick()}, Status: string(ch.Status), Target: ch.Target,
+		Until: ch.Until, HeldBy: held, Reason: string(ch.Reason)})
 }
 
 // Batch takes the achieved speed and, for frames by time, closes a frame

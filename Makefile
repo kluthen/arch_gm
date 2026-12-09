@@ -1,5 +1,8 @@
-# The one entry point for building and checking arch_gm (MS §5.5). Every
-# target runs check-env first, here, in the development container and in CI.
+# The one entry point for building and checking arch_gm (MS §5.5, §11.3).
+# Every target runs check-env first, here, in the development container and
+# in CI: the whole of it (Go, Node, npm, Playwright) when the target runs
+# Node, its Go part (check-env-go) when it runs Go alone, so that CI's Go
+# jobs need no Node.
 
 SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
@@ -19,20 +22,51 @@ MODULE := github.com/kluthen/arch_gm
 # well as in internal/detmath's rules test.
 NO_RACE_PKGS := sim detmath rng money flow customers ledger content validate
 
-.PHONY: check-env build test lint generate bench golden whole-game image-check
+.PHONY: check-env check-env-go web web-deps build test test-go test-web lint lint-go lint-web e2e check-lockfile generate bench golden whole-game image-check
 
 check-env:
 	@tools/check-env.sh
 
-build: check-env
-	go build -o bin/archgm ./cmd/archgm
+check-env-go:
+	@tools/check-env.sh --go-only
+
+# The UI's dependencies, installed with npm ci from the committed lockfile
+# (MS §11.2), again whenever the lockfile or the manifest changes.
+WEB_DEPS := web/node_modules/.package-lock.json
+
+$(WEB_DEPS): web/package-lock.json web/package.json web/.npmrc
+	npm --prefix web ci --no-audit --no-fund
+	@touch $@
+
+web-deps: check-env $(WEB_DEPS)
+
+# The UI's build, into internal/webui/dist, which archgm embeds under the
+# webui tag (MS §6).
+web: web-deps
+	npm --prefix web run build
+
+# archgm with the UI built in; a plain go build gives the "UI not built" page.
+build: web
+	go build -tags webui -o bin/archgm ./cmd/archgm
 	go build -o bin/playtest ./tools/playtest
 
-test: check-env
+# The Go tests run without the webui tag (MS §11.3).
+test: test-go test-web
+
+test-go: check-env-go
 	go test -race $(filter-out $(addprefix $(MODULE)/internal/,$(NO_RACE_PKGS)),$(shell go list ./...))
 	$(if $(NO_RACE_PKGS),go test $(addprefix ./internal/,$(NO_RACE_PKGS)))
 
-lint: check-env
+test-web: web-deps
+	npm --prefix web test
+
+# The UI's lint: ESLint, Prettier's check and the type check (vue-tsc).
+lint: lint-go lint-web
+
+lint-web: web-deps
+	npm --prefix web run lint
+
+lint-go: check-env-go
 	@unformatted=$$("$$(go env GOROOT)/bin/gofmt" -l $$(go list -f '{{.Dir}}' ./...)); \
 	if [ -n "$$unformatted" ]; then echo "gofmt: not formatted:" >&2; echo "$$unformatted" >&2; exit 1; fi
 	go vet ./...
@@ -44,6 +78,31 @@ lint: check-env
 		echo "lint: a build at GOAMD64=v3 failed without the platform requirement's message:" >&2; echo "$$out" >&2; exit 1; \
 	fi; \
 	echo "lint: a build at GOAMD64=v3 fails, as required"
+
+# The browser tests (MS §12) against a freshly built archgm. The harness and
+# the specs come with v0.2's chunk 8; until then this says so and passes.
+e2e: build
+	@echo "e2e: no browser test yet"
+
+# The lockfile's supply-chain check (MS §11.2) on web/package-lock.json, then
+# the check itself on its fixtures: the refused ones it must refuse, the
+# accepted one (an exempted install script) it must accept.
+LOCKFILE_FIXTURES := not-registry no-sha512 install-script exempted-other-version exempted-other-integrity exempted-not-optional exempted-on-linux
+LOCKFILE_ACCEPTED_FIXTURES := exempted
+
+check-lockfile: check-env
+	tools/check-lockfile.sh web/package-lock.json
+	@for f in $(LOCKFILE_FIXTURES); do \
+		if tools/check-lockfile.sh tools/testdata/lockfile/$$f.json 2>/dev/null; then \
+			echo "check-lockfile: the fixture $$f.json passed; it must fail" >&2; exit 1; \
+		fi; \
+	done; \
+	echo "check-lockfile: the fixtures $(LOCKFILE_FIXTURES) are refused, as required"
+	@for f in $(LOCKFILE_ACCEPTED_FIXTURES); do \
+		tools/check-lockfile.sh tools/testdata/lockfile/$$f.json >/dev/null || { \
+			echo "check-lockfile: the fixture $$f.json failed; it must pass" >&2; exit 1; }; \
+	done; \
+	echo "check-lockfile: the fixture $(LOCKFILE_ACCEPTED_FIXTURES) is accepted, as required"
 
 # The tick budget (MS §17.4): archgm bench on a scenario, by default the
 # §10.4 example's six weeks, then the Go benchmark of the same loop. The
@@ -60,7 +119,7 @@ bench: build
 # the whole-game set that no longer wins reported, naming its new end. The
 # flag is the golden test's own, so it runs in that package only. A change
 # to the files is a model change, said in its commit message.
-golden: check-env
+golden: check-env-go
 	go test -timeout 0 -tags wholegame ./internal/save/ -run '^(TestGolden|TestWholeGame)$$' -update-golden
 
 # The whole-game checks (MS §17.1, §17.2), by hand only, never in CI's
@@ -92,7 +151,7 @@ image-check: build
 
 # Rewrites every generated file. The list grows with the chunks that
 # generate, and CLAUDE.md lists the same files.
-generate: check-env
+generate: check-env-go
 	go run ./cmd/archgm schema api > schema/api-v1.schema.json.tmp
 	mv schema/api-v1.schema.json.tmp schema/api-v1.schema.json
 	go run ./cmd/archgm schema scenario > schema/scenario-v1.schema.json.tmp

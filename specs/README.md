@@ -29,7 +29,7 @@ master spec (and to its draft, while the drafts are kept).
 
 | Document | Purpose | Status |
 |---|---|---|
-| [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [release notes](versions/v0.1/release-notes.md), [build plan](versions/v0.1/build-plan.md) and [wave log](versions/v0.1/wave-log.md); v0.2's [master spec](versions/v0.2/master-spec.md), [access model](versions/v0.2/access-model.md), [review register](versions/v0.2/review.md) and [build plan](versions/v0.2/build-plan.md) | v0.1 released 2026-12-09 (gate passed, G6 cleared: D171–D174); build plan v26, closed. v0.2 ready to start: build plan v5 |
+| [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [release notes](versions/v0.1/release-notes.md), [build plan](versions/v0.1/build-plan.md) and [wave log](versions/v0.1/wave-log.md); v0.2's [master spec](versions/v0.2/master-spec.md), [access model](versions/v0.2/access-model.md), [review register](versions/v0.2/review.md) and [build plan](versions/v0.2/build-plan.md) | v0.1 released 2026-12-09 (gate passed, G6 cleared: D171–D174); build plan v26, closed. v0.2 building, wave 1: build plan v9 (Node 26.14.0 until the security patch, D183; install-script exemption list and scoped overrides, D184) |
 | [personas.md](personas.md) | Who arch_gm is for: U1 Learner, U2 Teacher-Author, U3 Curious Player | settled v2 (O1, D94) |
 | [ui.md](ui.md) | v0.2: the browser UI's behaviour and the server additions it needs | draft v1, feeds the v0.2 master spec |
 | [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image | draft v4, feeds master §5 |
@@ -46,7 +46,7 @@ master spec (and to its draft, while the drafts are kept).
 | [agents.md](agents.md) | The game master and the playtester, their skills, the live playtest and its launcher, generated references | draft v6, feeds master §16 |
 | [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v7, feeds master §17 |
 | [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design | draft v3, feeds master §19 |
-| [open-questions.md](open-questions.md) | Open-questions register (O5–O7, O11–O13 open; O4, O8 closed on `v0.2-prep`; O1, O2 archived) | live |
+| [open-questions.md](open-questions.md) | Open-questions register (O5–O7, O12, O13 open; O4, O8 closed on `v0.2-prep`; O11, O18, O19 closed at v0.2's wave 1; O1, O2 archived) | live |
 | [decisions.md](decisions.md) | Decisions log (live: v0.2's D84–D95, D104–D107, D132–D133 and v0.1's last, D168–D175; D1–D167 archived) | live |
 | [archive/](archive/README.md) | Closed milestones' working records, verbatim; [v0.1](archive/v0.1/README.md) maps each archived decision to where it now lives | archived 2026-12-09 |
 
@@ -76,14 +76,16 @@ still open are in the build plan.
   documents (D104); golden replays keep their checkpoints, outputs gain
   only the added fields (D105).
 - Notices worded by the UI from their kind and `fields`, the English
-  sentence a fallback; creating a game refused with `no_such_scenario`
-  or `invalid_scenario` (D133; what v0.1 shipped of it is read at G5,
-  O11).
+  sentence a fallback (D133). Read against v0.1's shipped code (G5,
+  D180): every server addition keeps v0.1's names and meanings
+  (`text`, the `fields` list, `alert`, inclusive `since`, v0.1's
+  create and run-until codes), so `api` stays 1 and the contract only
+  grows (D177); no `company` (D178).
 - Design set: direction A, Control Room (owner), validated by ux-critic;
   its design calls approved by the owner on 2026-12-08 (D132). Build
   plan approved under delegation (D106); the launcher's cost record
-  (D168) joins it. The spec and plan calls stay open for the owner's
-  review (G11).
+  (D168) is MS §11.5 and plan chunk 18 (D179). The spec and plan calls
+  stay open for the owner's review (G11).
 
 ## Status snapshot — v0.1, released
 

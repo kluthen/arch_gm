@@ -70,22 +70,28 @@ const (
 	routeResult      = "GET /v1/games/{id}/result"
 	routeSave        = "GET /v1/games/{id}/save"
 	routeStream      = "GET /v1/games/{id}/stream"
+	routeScenarios   = "GET /v1/scenarios"
 )
 
 // withBody are the routes that take a JSON body.
 var withBody = map[string]bool{routeCreate: true, routeSpeed: true, routeAct: true, routeAlertSet: true}
 
+// withOptionalBody are the routes that may take a JSON body, or none: the
+// join, whose body asks for a lease.
+var withOptionalBody = map[string]bool{routeJoin: true}
+
 // withView are the routes that take ?view=.
 var withView = map[string]bool{routeState: true, routeResult: true, routeStream: true}
 
 // guard runs the guards a request passes once its route is known, in
-// order: the body's media type on a route with a body (415); the mode: an
+// order: the body's media type on a route with a body, or one that may
+// take a body and was sent one (415); the mode: an
 // author operation (the omniscient view, the save) on a server without
 // --author or a playtest server, and a deletion on a playtest server. A
 // game from a scenario document or a save, which only its body names, is
 // checked by its handler. A refused request changes nothing.
 func (s *Server) guard(r *http.Request, route string) error {
-	if withBody[route] {
+	if withBody[route] || withOptionalBody[route] && r.ContentLength != 0 {
 		mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 		if err != nil || mt != "application/json" {
 			return &routeError{status: http.StatusUnsupportedMediaType,

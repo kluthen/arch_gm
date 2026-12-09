@@ -110,6 +110,49 @@ func (d *Driver) Create(id string) (*Game, error) {
 	return d.CreateScenario(sc)
 }
 
+// BrokenScenario is a scenario under the scenarios root that does not
+// load, with why.
+type BrokenScenario struct {
+	ID  string
+	Err error
+}
+
+// Scenarios reads every scenario under the scenarios root, as Create
+// would: each folder whose name is a scenario id and that holds a
+// scenario.yaml. It gives those that load (validator stages 1 to 3) in id
+// order, and those that do not with their error. ids, when not empty,
+// limits the reading to those ids.
+func (d *Driver) Scenarios(ids ...string) ([]*scenario.Scenario, []BrokenScenario, error) {
+	if len(ids) == 0 {
+		entries, err := os.ReadDir(d.opt.Scenarios)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, e := range entries { // in name order
+			if e.IsDir() && scenarioID.MatchString(e.Name()) {
+				ids = append(ids, e.Name())
+			}
+		}
+	}
+	var loaded []*scenario.Scenario
+	var broken []BrokenScenario
+	for _, id := range ids {
+		if !scenarioID.MatchString(id) {
+			continue
+		}
+		sc, err := scenario.LoadFile(d.opt.Set, filepath.Join(d.opt.Scenarios, id, scenario.FolderFile))
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			continue // not a scenario folder
+		case err != nil:
+			broken = append(broken, BrokenScenario{ID: id, Err: err})
+		default:
+			loaded = append(loaded, sc)
+		}
+	}
+	return loaded, broken, nil
+}
+
 // CreateScenario creates a game of a scenario already read and checked by
 // scenario.Load or LoadFile: an author's scenario document.
 func (d *Driver) CreateScenario(sc *scenario.Scenario) (*Game, error) {

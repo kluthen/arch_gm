@@ -426,9 +426,13 @@ func TestLeaveStopsTheClock(t *testing.T) {
 
 // A firing alert stops the batch at its tick and drops the speed to x1;
 // any faster speed is refused with speed_held, listing the alerts, until
-// the alert is acknowledged or its rule deleted.
+// the alert is acknowledged or its rule deleted. The state lists the rules
+// holding the speed, none from the release on, and the release is a
+// change for the reason alert_released, no rule holding.
 //
 // @test-link [[rule_firing_alert_drops_speed_to_x1]]
+// @test-link [[specification_state_stream]]
+// @test-link [[entity_state_document]]
 // @test-link [[rule_requests_applied_between_batches]]
 // @test-link [[module_live_driver]]
 func TestFiringAlertDropsTheSpeed(t *testing.T) {
@@ -474,12 +478,26 @@ func TestFiringAlertDropsTheSpeed(t *testing.T) {
 			if in := info(t, g); in.Tick != at+4 {
 				t.Fatalf("held at x1: tick %d", in.Tick)
 			}
+			if d, err := g.State(view.Player); err != nil || !slices.Equal(d.HeldBy, []string{"few"}) || d.Until != nil {
+				t.Fatalf("held: the state's held_by %v, until %v (%v)", d.HeldBy, d.Until, err)
+			}
 			if release == "ack" {
 				_, err = g.AlertAck("few")
 			} else {
 				_, err = g.AlertDelete("few")
 			}
 			ok(t, err)
+			if d, err := g.State(view.Player); err != nil || d.HeldBy == nil || len(d.HeldBy) != 0 {
+				t.Fatalf("released: the state's held_by %v (%v)", d.HeldBy, err)
+			}
+			if release == "delete" {
+				rec.mu.Lock()
+				last := rec.changes[len(rec.changes)-1]
+				rec.mu.Unlock()
+				if last.Reason != ReasonAlertReleased || len(last.HeldBy) != 0 || last.Target != "1" || last.Until != nil {
+					t.Fatalf("the release's change: %+v", last)
+				}
+			}
 			ok(t, g.SetSpeed(speed(t, "1000")))
 			st.clk.Advance(time.Second)
 			if in := info(t, g); in.Tick != at+1004 || in.Target != "1000" {
@@ -1109,9 +1127,9 @@ func copyDir(t *testing.T, from, to string) {
 	}
 }
 
-// Every join, leave and speed change has its line in the live log, with
-// its tick, the real time and, for a leave on shutdown, the reason
-// shutdown.
+// Every join, leave and speed change, and the release of the speed's hold,
+// has its line in the live log, with its tick, the real time and, for a
+// leave on shutdown, the reason shutdown.
 //
 // @test-link [[rule_live_log_beside_save]]
 // @test-link [[specification_server_data_directory]]
@@ -1140,6 +1158,7 @@ func TestLiveLog(t *testing.T) {
 		"join 0 2026-12-08T12:00:00.000Z running 1 join",
 		"speed 0 2026-12-08T12:00:00.000Z running 1000 player",
 		"speed 1001 2026-12-08T12:00:02.000Z running 1 alert",
+		"speed 1001 2026-12-08T12:00:02.000Z running 1 alert_released",
 		"speed 1001 2026-12-08T12:00:02.000Z running max player",
 		"speed 3600 2026-12-08T12:00:02.000Z running 1 until_reached",
 		"leave 3600 2026-12-08T12:00:02.000Z stopped 1 leave",

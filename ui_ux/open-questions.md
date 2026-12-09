@@ -9,14 +9,4 @@ Q8 to Q17 in
 Q19 to Q22 in
 [archive/2026-12-08-specimen-review/](archive/2026-12-08-specimen-review/README.md).
 
-- **Q18 — notices as the engine words them (route to spec-writer).**
-  The v0.1 engine's notice sentences carry raw values: amounts without
-  "$" ("revenue 490.00"), box ids ("Restart of app…"), ISO instants,
-  reason codes ("objective_failed:1"). The notices strip shows them as
-  sent (screens/game/handoff.md, Notices Strip), so they read unlike
-  every other figure on screen. Whether v0.2's server words notices for
-  a player, and the create-game request's refusal codes (not in
-  api.md; screens/briefing/handoff.md, Starting a Game: Create
-  refused), are the spec's. Seen in specimens/alerts-and-notices.html
-  and drawers-and-briefing.html.
-
+No question is open. Q18 was closed by D81.

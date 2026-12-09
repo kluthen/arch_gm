@@ -2,6 +2,7 @@
 package main
 
 // @spec-link [[specification_playtest_launch]]
+// @spec-link [[rule_playtest_records_its_cost]]
 // @spec-link [[req_playtest_launcher]]
 // @spec-link [[rule_playtester_plays_blind]]
 // @spec-link [[rule_playtest_mode_server]]
@@ -402,13 +403,15 @@ func stopServer(p *process) error {
 // sandbox. The playtester definition, its skills and its settings reach it
 // through its command line and session/ only; no other setting source is
 // loaded, and no MCP server: --strict-mcp-config with no --mcp-config, and
-// no claude.ai connector (spec D158).
+// no claude.ai connector (spec D158). --output-format json makes it end its
+// output with its closing record, which holds its cost (spec D179).
 func sessionCommand(o launchOptions, l layout, server string) *exec.Cmd {
 	program := sessionProgram
 	if o.program != "" {
 		program = o.program
 	}
 	cmd := exec.Command(program, "-p", openingPrompt,
+		"--output-format", "json",
 		"--agents", filepath.Join(l.session, "agents.json"),
 		"--agent", agentName,
 		"--plugin-dir", filepath.Join(l.session, "plugin"),
@@ -487,8 +490,17 @@ func writePlaytest(o launchOptions, l layout, cut bool) error {
 	if err := content.Register(set); err != nil {
 		return err
 	}
+	cost, err := sessionCost(filepath.Join(l.session, "output.log"))
+	if err != nil {
+		return fmt.Errorf("the session's output: %w", err)
+	}
+	if cost.usd != nil {
+		fmt.Fprintf(o.Stdout, "playtest: the session cost %s USD, as Claude Code reports it\n", *cost.usd)
+	} else {
+		fmt.Fprintf(o.Stdout, "playtest: %s: cost_usd is null\n", cost.missing)
+	}
 	sum, err := Summarize(set, SummaryInput{Scenario: o.ID, GamesAllowed: o.Games, TimeLimit: o.TimeLimit,
-		CutByLimit: cut, Games: games})
+		CutByLimit: cut, CostUSD: cost.usd, Games: games})
 	if err != nil {
 		return fmt.Errorf("the summary: %w", err)
 	}
@@ -535,6 +547,40 @@ func writePlaytest(o launchOptions, l layout, cut bool) error {
 	fmt.Fprintf(o.Stdout, "playtest: verdict %s, %s\n", sum.Verdict, verdictText(sum))
 	fmt.Fprintf(o.Stdout, "playtest: written to %s\n", final)
 	return nil
+}
+
+// cost is what the session's output says of its cost: usd, the closing
+// record's total_cost_usd as given, or nil with missing saying why.
+type cost struct {
+	usd     *json.Number
+	missing string
+}
+
+// sessionCost reads the session's cost from its output: the last line that
+// is a JSON object of type result, the closing record --output-format json
+// ends it with, and its total_cost_usd, kept as written (spec D179). A
+// session cut by the time limit or crashed leaves no record, or one without
+// the figure.
+func sessionCost(path string) (cost, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return cost{}, err
+	}
+	lines := strings.Split(string(data), "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		var record struct {
+			Type         string       `json:"type"`
+			TotalCostUSD *json.Number `json:"total_cost_usd"`
+		}
+		if json.Unmarshal([]byte(lines[i]), &record) != nil || record.Type != "result" {
+			continue
+		}
+		if record.TotalCostUSD == nil {
+			return cost{missing: "the session's closing record holds no total_cost_usd"}, nil
+		}
+		return cost{usd: record.TotalCostUSD}, nil
+	}
+	return cost{missing: "the session left no closing record"}, nil
 }
 
 // verdictText says what the verdict rests on.

@@ -3,8 +3,10 @@ id: req_browser_ui
 status: DRAFT
 tags: [v0.2, ui]
 dependents:
+  - [[api_http_server]]
   - [[domain_personas_and_goals]]
   - [[domain_ui_design_tensions]]
+  - [[module_webui]]
   - [[req_ui_alert_rules]]
   - [[req_ui_browsers_and_screens]]
   - [[req_ui_game_screen]]

@@ -342,6 +342,7 @@ func TestEndLineClosesTheLastSpan(t *testing.T) {
 // The document's keys, in order, and its nulls.
 //
 // @test-link [[entity_playtest_summary]]
+// @test-link [[rule_playtest_records_its_cost]]
 func TestSummaryDocument(t *testing.T) {
 	sum := summarize(t, SummaryInput{GamesAllowed: 3, Games: []GameFiles{game(1, neverJoined(t), nil)}})
 	data, err := json.Marshal(sum)
@@ -349,7 +350,7 @@ func TestSummaryDocument(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`{"api":1,"scenario":"few-days","games_allowed":3,"time_limit":"3h","cut_by_limit":false,"verdict":"inconclusive",` +
+		`{"api":1,"scenario":"few-days","games_allowed":3,"time_limit":"3h","cut_by_limit":false,"cost_usd":null,"verdict":"inconclusive",` +
 			`"first_game":{"outcome":null,"reason":null},"reference_solution":null,"games":[`,
 		`{"n":1,"id":"few-days-1","outcome":null,"reason":null,"result":null,"played":false,"left_mid_game":false,` +
 			`"cut_by_limit":false,"events":[],"real_time":0,"speeds":{"1":0,"10":0,"100":0,"1000":0,"10000":0,"max":0}}`,
@@ -357,6 +358,10 @@ func TestSummaryDocument(t *testing.T) {
 		if !strings.Contains(string(data), want) {
 			t.Errorf("summary.json lacks %s:\n%s", want, data)
 		}
+	}
+	cost := json.Number("0.4213370000000001")
+	if data, err := json.Marshal(summarize(t, SummaryInput{CostUSD: &cost})); err != nil || !strings.Contains(string(data), `"cost_usd":0.4213370000000001,`) {
+		t.Errorf("summary.json with a cost: %s (%v)", data, err)
 	}
 	for d, want := range map[time.Duration]string{0: "0s", 90 * time.Second: "1m30s", 3 * time.Hour: "3h", 26*time.Hour + time.Second: "1d2h1s"} {
 		if got := formatDuration(d); got != want {

@@ -1,0 +1,94 @@
+# arch_gm UI/UX: v0.2, frozen
+
+v0.2 is the UI's first version: the browser UI the game gains beside the
+command line. This folder is its design as approved by the owner on
+2026-12-08, after the review of the component specimens, and aligned on
+2026-12-09 with v0.1's names. It is frozen: nothing here is edited,
+except a correction that makes it match what v0.2 actually shipped. The
+work in progress for the next version is at the `ui_ux/` root.
+
+The behaviour it serves is the
+[v0.2 master spec](../../../specs/versions/v0.2/master-spec.md), for the
+[personas](../../../specs/personas.md); the words are the
+[lexicon](../../../docs/lexicon.md)'s.
+
+## What Is Here
+
+| Document | What |
+|---|---|
+| [strategy.md](strategy.md) | Tier 1: problem, context of use, mental models, trade-offs, edge-case policy, flow index |
+| [ui_common.css](ui_common.css) | Tier 2: tokens and component classes, as approved |
+| [motion.md](motion.md) | Tier 2: what moves and what must not |
+| `flows/<name>/` | Tier 3: each flow's `intent.md` and `handoff.md` |
+| `screens/<name>/` | Tier 3: each screen's `intent.md` and `handoff.md` |
+| [specimens/](specimens/index.html) | Review material, not design source: the static pages the owner reviewed, drawing each key component in every state with this folder's `ui_common.css`. The handoffs and `ui_common.css` are authoritative where the two differ |
+
+**The token source.** The build imports the live `ui_ux/ui_common.css`
+at the root (Tailwind reads it). The copy here is its state at the
+freeze; v0.2's release tag holds the state that shipped.
+
+## Decisions Worth Keeping
+
+- **A dark operations console.** Direction A, "Control Room", with a
+  Projection display mode for a lit classroom projector.
+  [strategy.md](strategy.md#mental-models), [ui_common.css](ui_common.css).
+- **One game screen that fits 1280 × 720.** Top bar, banners, alert
+  strip, then the map over the notices strip on the left and a rail on
+  the right (summary, objectives, tabs Box, Costs, Customers, Alerts),
+  the always-on figures above the fold.
+  [screens/game](screens/game/handoff.md#layout-tree),
+  [strategy.md](strategy.md#trade-off-analysis).
+- **Gauges are neutral.** No threshold of the UI's colours a gauge; it
+  turns amber only while the player's own rule on it fires, so the
+  player learns to set alerts rather than read the UI's.
+  [strategy.md](strategy.md#trade-off-analysis).
+- **Alerts and notices never look alike.** The player's firing alert is
+  a solid amber row under the top bar; the game's notice is a row with
+  an outlined severity chip in the notices strip.
+  [screens/game](screens/game/handoff.md#alert-strip),
+  [screens/game](screens/game/handoff.md#notices-strip).
+- **The UI words the notices.** One wording per notice kind, from its
+  fields, in the game screen's formats; the server's `text` only as the
+  fallback. [screens/game](screens/game/handoff.md#notice-wording).
+- **One source for formats and wording.** The game screen's Formats are
+  the only definition of how times, amounts, speeds and percentages are
+  written; the briefing's Objective Wording the only wording of
+  objectives. [screens/game](screens/game/handoff.md#formats),
+  [screens/briefing](screens/briefing/handoff.md#objective-wording).
+- **The speed control and run until.** The ladder as a segmented control
+  plus "Run until"; held options stay focusable and name the holding
+  alerts; a reason line follows each drop to x1 and each bound reached.
+  [flows/control-speed](flows/control-speed/handoff.md).
+- **Resize is confirmed, restart is not.** Restart is the incident
+  response, one click; resize shows both sizes side by side before it
+  is sent. [screens/box-details](screens/box-details/handoff.md).
+- **Leaving is safe.** "Leave game" without confirmation; any in-app
+  move away from a game this tab plays leaves first.
+  [flows/leave-and-watch](flows/leave-and-watch/handoff.md).
+- **Connection states the player can trust.** "Reconnecting" at once,
+  game-changing controls wait until the state is re-read, stale data
+  marked, "Server unreachable" with its next retry, "Game left" when the
+  lease is lost. [flows/connection](flows/connection/handoff.md).
+- **Refusals in words.** Every refusal code the server sends has its
+  sentence and its place, an unknown code the generic one.
+  [flows/connection](flows/connection/handoff.md#refusals-in-words).
+- **The end of a game.** The result replaces the game screen; the final
+  screen stays reachable read-only behind an "Ended" banner.
+  [flows/game-end](flows/game-end/handoff.md).
+- **Home is one page.** The games list first when games exist, then the
+  scenarios, refreshed every 5 s while visible; no company name, the
+  briefing names it. [screens/home](screens/home/handoff.md).
+- **Terms marked once per panel.** On headings and labels, with a
+  "Terms" drawer; the map's terms sit in a key under it, so no box adds
+  a tab stop. [screens/glossary](screens/glossary/handoff.md).
+- **Keyboard and screen readers.** No single-key shortcuts; arrow keys
+  between boxes; the notices strip is not a live region, critical
+  notices are announced politely.
+  [strategy.md](strategy.md#trade-off-analysis),
+  [screens/game](screens/game/handoff.md#focus-and-keyboard).
+- **Motion only where it means something.** Decorative dots on lines,
+  neutral and fixed in tempo, stopped by reduced motion or an in-page
+  control; nothing animates a figure.
+  [motion.md](motion.md#decorative-dots), [motion.md](motion.md#never-animated).
+- **Named breakpoints.** compact (1280 to 1439 wide), standard, wide
+  (1920 and up), short (under 860 high). [ui_common.css](ui_common.css).

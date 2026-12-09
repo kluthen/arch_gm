@@ -86,11 +86,17 @@ type Frame struct {
 	Status   string `json:"status"`
 	// Observables are the boxes' sampled readings (box.observable), each
 	// aggregated over the minute samples taken in the span.
-	Observables map[string]Aggregate `json:"observables"`
-	Customers   int64                `json:"customers"`
-	MRR         string               `json:"mrr"`
-	Cash        string               `json:"cash"`
-	Unbilled    string               `json:"unbilled"`
+	Observables map[string]Reading `json:"observables"`
+	Customers   int64              `json:"customers"`
+	MRR         string             `json:"mrr"`
+	Cash        string             `json:"cash"`
+	Unbilled    string             `json:"unbilled"`
+	// Segments are the customers per segment at the span's end, by the
+	// segment's id.
+	Segments map[string]int64 `json:"segments"`
+	// Objectives are each objective's status at the span's end, in file
+	// order.
+	Objectives []ObjectiveStatus `json:"objectives"`
 	// Speed is a live game's, left out of a headless stream.
 	Speed *FrameSpeed `json:"speed,omitempty"`
 	// Omniscient is what the omniscient view adds.
@@ -107,6 +113,20 @@ type Aggregate struct {
 	Mean    *float64 `json:"mean"`
 	Last    *float64 `json:"last"`
 	Samples int64    `json:"samples"`
+}
+
+// Reading is a box's reading over a span: its aggregate, and the minutes
+// of the span whose sample was no data, so a short gap inside a valued
+// span shows at any cadence. A span that took no sample has 0.
+type Reading struct {
+	Aggregate
+	NodataMinutes int64 `json:"nodata_minutes"`
+}
+
+// ObjectiveStatus is an objective's status at a frame's end.
+type ObjectiveStatus struct {
+	Index  int    `json:"index"`
+	Status string `json:"status"`
 }
 
 // FrameSpeed is a live game's speed over the frame.
@@ -140,12 +160,19 @@ type NoticeField struct {
 }
 
 // Action is an applied action, alert actions included: the action log's
-// entry, its tick the one it applied at.
+// entry, its tick the one it applied at. A box action that put the box in
+// the player's own action in progress carries it as the state document
+// has it (view.BoxAction): the new size for a resize, the instant the box
+// is due up, the ticks it started and completes at.
 type Action struct {
 	Header
-	Kind   string                     `json:"kind"`
-	Target string                     `json:"target,omitempty"`
-	Params map[string]json.RawMessage `json:"params"`
+	Kind        string                     `json:"kind"`
+	Target      string                     `json:"target,omitempty"`
+	Params      map[string]json.RawMessage `json:"params"`
+	Size        *view.Size                 `json:"size,omitempty"`
+	UpAt        string                     `json:"up_at,omitempty"`
+	StartedTick *int64                     `json:"started_tick,omitempty"`
+	DoneTick    *int64                     `json:"done_tick,omitempty"`
 }
 
 // Alert is a change of an alert: the rule, its new state (firing,
@@ -172,12 +199,17 @@ type Ledger struct {
 	BalanceAfter string `json:"balance_after"`
 }
 
-// Speed is a live game's change of status or speed, with its reason.
+// Speed is a live game's change of status or speed, or the release of its
+// speed's hold: the status, the target speed, the run-until bound in
+// force and the rules holding the speed, as the state document has them,
+// and the reason.
 type Speed struct {
 	Header
-	Status string `json:"status"`
-	Target string `json:"target"`
-	Reason string `json:"reason"`
+	Status string   `json:"status"`
+	Target string   `json:"target"`
+	Until  *string  `json:"until"`
+	HeldBy []string `json:"held_by"`
+	Reason string   `json:"reason"`
 }
 
 // End closes a stream once the game has ended: the result in the stream's

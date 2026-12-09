@@ -9,7 +9,8 @@ parents:
 version: 0.2
 priority: 2
 human_name: The player view gives the costs
-dependents: []
+dependents:
+  - [[entity_state_document]]
 ---
 
 # The player view gives the costs

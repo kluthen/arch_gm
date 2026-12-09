@@ -3,7 +3,8 @@ id: rule_segment_utc_offset_visible
 status: DRAFT
 parents:
   - [[req_player_view]]
-dependents: []
+dependents:
+  - [[entity_state_document]]
 type: RULE
 layer: BUSINESS
 version: 0.2

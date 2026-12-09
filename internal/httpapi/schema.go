@@ -22,6 +22,8 @@ const (
 	moneySyntax     = `^-?[0-9]+\.[0-9]{2}$`
 	instantSyntax   = `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$`
 	utcOffsetSyntax = `^[+-][0-9]{2}:[0-9]{2}$`
+	leaseSyntax     = `^[0-9a-f]{32}$`
+	createdSyntax   = `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{9}Z$`
 )
 
 // The enums the schema states.
@@ -35,7 +37,7 @@ var (
 		"invalid_speed", "speed_held", "game_ended", "invalid_condition", "unknown_observable",
 		"rule_exists", "too_many_rules", "no_such_rule", "not_firing", "view_forbidden",
 		"author_only", "forbidden_origin", "too_large", "invalid_request", "playtest_limit",
-		"no_such_game", "shutting_down", "internal_error",
+		"no_such_game", "shutting_down", "internal_error", "no_such_lease",
 	}
 )
 
@@ -66,6 +68,8 @@ var docs = map[string]string{
 	"httpapi.GameEntry.time":             "The tick's instant.",
 	"httpapi.GameEntry.outcome":          "won or lost; null until the game ends.",
 	"httpapi.GameEntry.reason":           "Why the game ended; null until it ends.",
+	"httpapi.GameEntry.leased":           "Whether a lease holds the game: it was joined with a lease that has neither expired nor been ended by a leave.",
+	"httpapi.GameEntry.created":          "The real time the game was created, RFC 3339 in UTC to the nanosecond, for ordering; for a game the server reloaded from its save at its start, the reload.",
 	"httpapi.ScenarioRef.id":             "The scenario's id.",
 	"httpapi.ScenarioRef.title":          "The scenario's title.",
 	"httpapi.GameStatus.api":             "The API's version.",
@@ -74,6 +78,7 @@ var docs = map[string]string{
 	"httpapi.GameStatus.tick":            "The tick the game is at.",
 	"httpapi.GameStatus.time":            "The tick's instant.",
 	"httpapi.GameStatus.speed":           "The game's speed.",
+	"httpapi.GameStatus.lease":           "The lease a join with a lease started, to open the game's stream with (?lease=); absent otherwise.",
 	"httpapi.Speed.target":               "The speed asked: 1, 10, 100, 1000, 10000 or max.",
 	"httpapi.Speed.achieved":             "The speed achieved, in game seconds per real second.",
 	"httpapi.WaitDocument.api":           "The API's version.",
@@ -101,7 +106,30 @@ var docs = map[string]string{
 	"httpapi.AlertsDocument.api":         "The API's version.",
 	"httpapi.AlertsDocument.tick":        "The tick the game is at when read.",
 	"httpapi.AlertsDocument.alerts":      "The alert rules, in order, each with its alert's state.",
+	"httpapi.AlertsDocument.limit":       "The alert rules the game holds at most.",
+	"httpapi.AlertRule.observable":       "The condition's observable.",
+	"httpapi.AlertRule.op":               "The condition's comparison, or =nodata for no data.",
+	"httpapi.AlertRule.value":            "The condition's limit as written; null for no data.",
+	"httpapi.AlertRule.acknowledged":     "Whether the alert is firing and acknowledged.",
+	"httpapi.AlertRule.observed":         "The observable's value now: a number in its unit, money as a decimal string, null for no data.",
+	"httpapi.AlertRule.since":            "The instant since which the alert is in its state: its rule's last change in the alert log, or its setting.",
 
+	"httpapi.ScenariosDocument.api":       "The API's version.",
+	"httpapi.ScenariosDocument.scenarios": "The scenarios a player can start, in id order: those that load; on a playtest server, its own.",
+	"httpapi.ScenarioEntry.id":            "The scenario's id, to create a game of it with.",
+	"httpapi.ScenarioEntry.title":         "Its title.",
+	"httpapi.ScenarioEntry.start":         "The instant its games start at.",
+	"httpapi.ScenarioEntry.end":           "The instant they end at.",
+	"httpapi.ScenarioEntry.currency":      "The currency its amounts are in.",
+	"httpapi.ScenarioEntry.briefing":      "Its briefing, which describes the company.",
+	"httpapi.ScenarioEntry.objectives":    "Its objectives, in file order.",
+	"view.ObjectiveSpec.index":            "The objective's place in the scenario, from 0.",
+	"view.ObjectiveSpec.kind":             "Its kind.",
+	"view.ObjectiveSpec.params":           "Its parameter block as the scenario's canonical JSON writes it, its keys in byte order.",
+
+	"httpapi.NoticeEntry.n":             "The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.",
+	"httpapi.LedgerEntry.n":             "The entry's index in the ledger journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.",
+	"httpapi.AlertEntry.n":              "The change's index in the alert log, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.",
 	"httpapi.NoticeEntry.tick":          "The tick the notice was emitted at.",
 	"httpapi.NoticeEntry.time":          "The tick's instant.",
 	"httpapi.NoticeEntry.kind":          "The notice's kind.",
@@ -136,8 +164,11 @@ var docs = map[string]string{
 	"view.Document.view":            "The view the document is in.",
 	"view.Document.tick":            "The tick the game is at.",
 	"view.Document.time":            "The game's current instant.",
+	"view.Document.start":           "The scenario's start, tick 0's instant.",
 	"view.Document.end":             "The scenario's end.",
 	"view.Document.status":          "The game's status.",
+	"view.Document.until":           "The run-until bound in force; null when none.",
+	"view.Document.held_by":         "The ids of the alert rules holding the speed at x1, in the order they were set; [] when none.",
 	"view.Document.scenario":        "The scenario played.",
 	"view.Document.objectives":      "The objectives, in file order, each with its status.",
 	"view.Document.boxes":           "The boxes, in scenario order.",
@@ -148,7 +179,7 @@ var docs = map[string]string{
 	"view.Document.mrr":             "The monthly recurring revenue.",
 	"view.Document.cash":            "The cash.",
 	"view.Document.unbilled":        "The usage not yet billed.",
-	"view.Document.costs":           "What the scenario fixes of the company's economy: scenario constants, not observables.",
+	"view.Document.costs":           "What the service costs each month: the scenario's recurring expenses and overdraft, constants and not observables, then each box's hosting price, the monthly totals and the hosting not yet billed.",
 	"view.Document.alerts":          "The player's alert rules, in order, each with its alert's state.",
 	"view.Document.result":          "The end-of-game result; null while the game runs.",
 	"view.Document.omniscient":      "What the omniscient view adds; left out of the player view.",
@@ -174,6 +205,8 @@ var docs = map[string]string{
 	"view.BoxAction.kind":           "The action.",
 	"view.BoxAction.size":           "For a resize, the new size; left out otherwise.",
 	"view.BoxAction.up_at":          "The instant the box is due up.",
+	"view.BoxAction.started_tick":   "The tick it started at.",
+	"view.BoxAction.done_tick":      "The tick it completes at: up_at's tick.",
 	"view.Line.from":                "The box the line leaves.",
 	"view.Line.to":                  "The box it reaches.",
 	"view.Segment.id":               "The segment's id.",
@@ -184,6 +217,13 @@ var docs = map[string]string{
 	"view.Catalogue.sizes":          "The sizes, in catalogue order.",
 	"view.Costs.recurring_expenses": "The recurring expense lines, in scenario order.",
 	"view.Costs.overdraft":          "The overdraft allowed.",
+	"view.Costs.boxes":              "Each box's monthly hosting price at its size, the new one from the start of a resize, in scenario order.",
+	"view.Costs.hosting_per_month":  "The monthly hosting total: the sum of the boxes' prices.",
+	"view.Costs.expenses_per_month": "The monthly expenses total: the sum of the recurring expense lines.",
+	"view.Costs.total_per_month":    "The total monthly cost: hosting and expenses.",
+	"view.Costs.unbilled":           "The hosting not yet billed this month.",
+	"view.BoxCost.id":               "The box's id.",
+	"view.BoxCost.price_per_month":  "Its monthly hosting price.",
 	"view.Expense.id":               "The expense line's id.",
 	"view.Expense.label":            "Its label.",
 	"view.Expense.amount":           "Its monthly amount.",
@@ -201,6 +241,7 @@ var docs = map[string]string{
 	"view.Result.unbilled":                                "The usage not yet billed at the end.",
 	"view.Result.objectives":                              "Each objective's status at the end.",
 	"view.Result.segments":                                "Each segment's figures.",
+	"view.Result.mrr":                                     "The monthly recurring revenue at the end, in total.",
 	"view.ObjectiveResult.index":                          "The objective's place in the scenario, from 0.",
 	"view.ObjectiveResult.kind":                           "Its kind.",
 	"view.ObjectiveResult.status":                         "Its status at the end.",
@@ -270,6 +311,7 @@ var docs = map[string]string{
 	"httpapi.actBody.params":               "Its parameters by name; none when left out.",
 	"httpapi.alertBody.rule":               "The new rule's id.",
 	"httpapi.alertBody.condition":          "Its condition.",
+	"httpapi.joinBody.lease":               "true to start a lease: the server leaves the game once no stream has held it for 30 seconds. A join without it, or with false, has no lease.",
 }
 
 func apiConst() []any { return []any{"type", "integer", "const", API} }
@@ -292,10 +334,12 @@ var overrides = map[string][]any{
 	"httpapi.GameEntry.tick":            tick(),
 	"httpapi.GameEntry.time":            instant(),
 	"httpapi.GameEntry.outcome":         {"type", []string{"string", "null"}, "enum", []any{"won", "lost", nil}},
+	"httpapi.GameEntry.created":         {"type", "string", "pattern", createdSyntax},
 	"httpapi.GameStatus.api":            apiConst(),
 	"httpapi.GameStatus.status":         oneOfStrings(statuses),
 	"httpapi.GameStatus.tick":           tick(),
 	"httpapi.GameStatus.time":           instant(),
+	"httpapi.GameStatus.lease":          {"type", "string", "pattern", leaseSyntax},
 	"httpapi.Speed.target":              oneOfStrings(speedTargets),
 	"httpapi.WaitDocument.api":          apiConst(),
 	"httpapi.WaitDocument.reason":       oneOfStrings([]string{"alert", "ended", "until_reached", "stopped", "timeout"}),
@@ -313,9 +357,23 @@ var overrides = map[string][]any{
 	"httpapi.AlertLogDocument.tick":     tick(),
 	"httpapi.AlertsDocument.api":        apiConst(),
 	"httpapi.AlertsDocument.tick":       tick(),
+	"httpapi.AlertsDocument.limit":      {"type", "integer", "const", AlertLimit},
+	"httpapi.AlertRule.op":              oneOfStrings([]string{"<", "<=", ">", ">=", "=nodata"}),
+	"httpapi.AlertRule.value":           {"type", []string{"string", "null"}},
+	"httpapi.AlertRule.observed":        {"type", []string{"number", "string", "null"}},
+	"httpapi.AlertRule.since":           instant(),
+	"httpapi.ScenariosDocument.api":     apiConst(),
+	"httpapi.ScenarioEntry.start":       instant(),
+	"httpapi.ScenarioEntry.end":         instant(),
+	"view.ObjectiveSpec.index":          count(),
+	"view.ObjectiveSpec.params":         {"type", "object"},
+	"httpapi.NoticeEntry.n":             {"type", "integer", "minimum", 1},
+	"httpapi.LedgerEntry.n":             {"type", "integer", "minimum", 1},
+	"httpapi.AlertEntry.n":              {"type", "integer", "minimum", 1},
 	"httpapi.NoticeEntry.tick":          tick(),
 	"httpapi.NoticeEntry.time":          instant(),
 	"httpapi.NoticeEntry.severity":      oneOfStrings([]string{"info", "warning", "critical"}),
+	"httpapi.NoticeEntry.kind":          oneOfStrings(noticeKindNames()),
 	"httpapi.LedgerEntry.tick":          tick(),
 	"httpapi.LedgerEntry.time":          instant(),
 	"httpapi.LedgerEntry.amount":        amount(),
@@ -330,28 +388,37 @@ var overrides = map[string][]any{
 	"httpapi.Sample.time":               instant(),
 	"httpapi.Sample.value":              {"type", []string{"number", "string", "null"}},
 
-	"view.Document.api":            apiConst(),
-	"view.Document.view":           oneOfStrings([]string{"player", "omniscient"}),
-	"view.Document.tick":           tick(),
-	"view.Document.time":           instant(),
-	"view.Document.end":            instant(),
-	"view.Document.status":         oneOfStrings([]string{"running", "ended"}),
-	"view.Document.customers":      count(),
-	"view.Document.mrr":            amount(),
-	"view.Document.cash":           amount(),
-	"view.Document.unbilled":       amount(),
-	"view.Objective.index":         count(),
-	"view.Objective.params":        {"type", "object"},
-	"view.Objective.status":        oneOfStrings([]string{"pending", "met", "failed", "unresolved"}),
-	"view.Size.price_per_month":    amount(),
-	"view.Box.metrics":             {"type", "object", "additionalProperties", newObj("type", []string{"integer", "null"})},
-	"view.BoxAction.up_at":         instant(),
-	"view.Segment.price_per_month": amount(),
-	"view.Segment.utc_offset":      {"type", "string", "pattern", utcOffsetSyntax},
-	"view.Segment.customers":       count(),
-	"view.Costs.overdraft":         amount(),
-	"view.Expense.amount":          amount(),
-	"view.Alert.state":             oneOfStrings([]string{"resolved", "firing", "acknowledged"}),
+	"view.Document.api":             apiConst(),
+	"view.Document.view":            oneOfStrings([]string{"player", "omniscient"}),
+	"view.Document.tick":            tick(),
+	"view.Document.time":            instant(),
+	"view.Document.start":           instant(),
+	"view.Document.end":             instant(),
+	"view.Document.status":          oneOfStrings([]string{"running", "ended"}),
+	"view.Document.until":           {"type", []string{"string", "null"}, "pattern", instantSyntax},
+	"view.Document.customers":       count(),
+	"view.Document.mrr":             amount(),
+	"view.Document.cash":            amount(),
+	"view.Document.unbilled":        amount(),
+	"view.Objective.index":          count(),
+	"view.Objective.params":         {"type", "object"},
+	"view.Objective.status":         oneOfStrings([]string{"pending", "met", "failed", "unresolved"}),
+	"view.Size.price_per_month":     amount(),
+	"view.Box.metrics":              {"type", "object", "additionalProperties", newObj("type", []string{"integer", "null"})},
+	"view.BoxAction.up_at":          instant(),
+	"view.BoxAction.started_tick":   tick(),
+	"view.BoxAction.done_tick":      tick(),
+	"view.Segment.price_per_month":  amount(),
+	"view.Segment.utc_offset":       {"type", "string", "pattern", utcOffsetSyntax},
+	"view.Segment.customers":        count(),
+	"view.Costs.overdraft":          amount(),
+	"view.Costs.hosting_per_month":  amount(),
+	"view.Costs.expenses_per_month": amount(),
+	"view.Costs.total_per_month":    amount(),
+	"view.Costs.unbilled":           amount(),
+	"view.BoxCost.price_per_month":  amount(),
+	"view.Expense.amount":           amount(),
+	"view.Alert.state":              oneOfStrings([]string{"resolved", "firing", "acknowledged"}),
 
 	"view.Result.outcome":                {"type", "string", "enum", []string{"won", "lost"}},
 	"view.Result.failures":               {"type", "array", "items", newObj("type", "string", "pattern", `^(bankrupt|objective_failed:[0-9]+)$`)},
@@ -359,6 +426,7 @@ var overrides = map[string][]any{
 	"view.Result.cash":                   amount(),
 	"view.Result.lowest_balance":         amount(),
 	"view.Result.unbilled":               amount(),
+	"view.Result.mrr":                    amount(),
 	"view.SegmentResult.mrr_start":       amount(),
 	"view.SegmentResult.mrr_end":         amount(),
 	"view.ObjectiveResult.index":         count(),
@@ -384,6 +452,7 @@ var overrides = map[string][]any{
 	"httpapi.createBody.save":              {"$ref", "save-v1.schema.json"},
 	"httpapi.speedBody.speed":              {"type", []string{"integer", "string"}, "enum", []any{1, 10, 100, 1000, 10000, "max"}},
 	"httpapi.speedBody.until":              {"type", "string", "anyOf", []any{newObj("format", "date-time"), newObj("const", "month-end")}},
+	"httpapi.joinBody.lease":               {"type", "boolean"},
 }
 
 // optional are the request bodies' fields a client may leave out, whose
@@ -394,6 +463,7 @@ var optional = map[string]bool{
 	"httpapi.createBody.save":              true,
 	"httpapi.speedBody.until":              true,
 	"httpapi.actBody.params":               true,
+	"httpapi.joinBody.lease":               true,
 }
 
 // document is a def of the schema: a response document or a request body.
@@ -417,10 +487,11 @@ var responses = []document{
 	{"notices", reflect.TypeFor[NoticesDocument](), "GET /v1/games/{id}/notices?since=: the notices journal from since.", nil},
 	{"ledger", reflect.TypeFor[LedgerDocument](), "GET /v1/games/{id}/ledger?since=: the ledger journal from since.", nil},
 	{"alert_log", reflect.TypeFor[AlertLogDocument](), "GET /v1/games/{id}/alert-log?since=: the alert log from since.", nil},
-	{"alerts", reflect.TypeFor[AlertsDocument](), "GET /v1/games/{id}/alerts: the alert rules, each with its alert's state.", nil},
+	{"alerts", reflect.TypeFor[AlertsDocument](), "GET /v1/games/{id}/alerts: the alert rules, each with its alert's state, and the game's limit on them.", nil},
 	{"history", reflect.TypeFor[History](), "GET /v1/games/{id}/history/{observable}?from=&to=: an observable's minute samples.", nil},
 	{"result", reflect.TypeFor[*session.Result](), "GET /v1/games/{id}/result?view=: the end-of-game result in the view; null while the game runs.", nil},
 	{"save", nil, "GET /v1/games/{id}/save: the save document.", newObj("$ref", "save-v1.schema.json")},
+	{"scenarios", reflect.TypeFor[ScenariosDocument](), "GET /v1/scenarios: the scenarios a player can start.", nil},
 	{"error", reflect.TypeFor[errorDocument](), "Any route's refusal: a stable code, a message for people, the path where it applies, and for game_ended the result.", nil},
 }
 
@@ -430,6 +501,7 @@ var requests = []document{
 	{"speed_request", reflect.TypeFor[speedBody](), "PUT /v1/games/{id}/speed's body.", nil},
 	{"action_request", reflect.TypeFor[actBody](), "POST /v1/games/{id}/actions's body.", nil},
 	{"alert_request", reflect.TypeFor[alertBody](), "POST /v1/games/{id}/alerts's body.", nil},
+	{"join_request", reflect.TypeFor[joinBody](), "POST /v1/games/{id}/join's body, which a join may leave out.", nil},
 }
 
 // Schema is the HTTP API's JSON Schema (draft 2020-12), generated from the
@@ -557,7 +629,42 @@ func closedObject(t reflect.Type, used map[string]bool) (*obj, error) {
 	if err := addFields(t, properties, &required, used); err != nil {
 		return nil, err
 	}
-	return newObj("type", "object", "properties", properties, "required", required, "additionalProperties", false), nil
+	o := newObj("type", "object", "properties", properties, "required", required, "additionalProperties", false)
+	if t == reflect.TypeFor[NoticeEntry]() {
+		o.set("oneOf", noticeKinds())
+	}
+	return o, nil
+}
+
+// noticeKindNames are the notice kinds, the closed list of view.NoticeKinds.
+func noticeKindNames() []string {
+	out := make([]string, 0, len(view.NoticeKinds))
+	for _, k := range view.NoticeKinds {
+		out = append(out, k.Kind)
+	}
+	return out
+}
+
+// noticeKinds are a notice's alternatives, one per kind of
+// view.NoticeKinds: its fields' names, in their order.
+func noticeKinds() []any {
+	out := make([]any, 0, len(view.NoticeKinds))
+	for _, k := range view.NoticeKinds {
+		prefix := make([]any, 0, len(k.Fields))
+		for _, f := range k.Fields {
+			prefix = append(prefix, newObj("properties", newObj("name", newObj("const", f))))
+		}
+		fields := newObj("prefixItems", prefix)
+		if len(k.Optional) > 0 {
+			fields.set("items", newObj("properties", newObj("name", newObj("enum", k.Optional))))
+		} else {
+			fields.set("items", false)
+		}
+		fields.set("minItems", len(k.Fields)).set("maxItems", len(k.Fields)+len(k.Optional))
+		out = append(out, newObj("description", k.Kind+": its fields, in order.",
+			"properties", newObj("kind", newObj("const", k.Kind), "fields", fields)))
+	}
+	return out
 }
 
 func addFields(t reflect.Type, properties *obj, required *[]string, used map[string]bool) error {

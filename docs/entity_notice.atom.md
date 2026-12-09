@@ -1,6 +1,6 @@
 ---
 id: entity_notice
-status: STABLE
+status: DRAFT
 tags: [v0.1, architecture, notices]
 parents:
   - [[rule_box_changes_unannounced]]
@@ -25,6 +25,7 @@ The game speaks to the player through notices of one shape, handed to the caller
 - objective_met is emitted only for an objective met before the end: one met at the end-of-game evaluation is announced by game_ended alone. objective_failed is emitted for every failed objective, the end included.
 - Within a tick, notices follow the tick's steps: the queue (billing; action_completed, for the player's completions; action_started, for each player action applied), the minute layer (per segment in scenario order, customers_lost then customers_won), the game checks (objective_met and objective_failed, in file order), then game_ended.
 - Nothing that happens to a box unprompted emits a notice: no crash, out-of-memory restart or recovery.
+- The notice kinds and each kind's field names above form a closed list in the generated API and stream schemas, which grows only by addition; Text stays the sentence the command line and the agents read, and Fields keeps its list form.
 - Hand-out: each notice is appended to the game's outbox as it is emitted; the caller takes them in order (TakeNotices, module_simulation) and journals them. Notices are not game state: they are not encoded and change no hash. The journal, and reading it since a tick, are the session's.
 
 ## TECHNICAL INTERFACE
@@ -34,3 +35,4 @@ internal/sim/notices.go: Notice{Tick int64; Kind string; Severity Severity; Text
 - A seeded run emits each notice kind at its moment with its severity: game_ended critical when lost, info when won.
 - A crash, an out-of-memory restart and an auto-recovery emit no notice.
 - Notices taken after a run come in emission order, with the same ticks, texts and fields on every run.
+- The generated schemas list every notice kind with its field names as a closed list, and every notice of the golden streams validates against it.
