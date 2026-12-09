@@ -607,7 +607,14 @@ or the last holding stream, the live log's and the `speed` message's
 
 ### Chunk 6 — The API client and the game store
 
-Status: planned
+Status: merged (w2, 79b8ad6)
+Record: e4a0c1c (6a), 0634139 (6b), baae18e (fix, merged b0782fc);
+the types come from `web/scripts/generate-types.mjs` (2020-12 tuples
+rewritten for `json-schema-to-typescript`); CI's `generated` job gains
+Node; the state document carries no live status, so a watched stopped
+game's status is unknown until a frame or `speed` message (for the
+screen chunks); leaving is not built (a later chunk forgets the lease
+first).
 Wave: 2
 Depends on: 1, 3, 4, 5
 Architecture capture: W2-a (244fa17), this chunk's part:

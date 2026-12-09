@@ -393,3 +393,18 @@ its CI run green). Chunks 6, 7, 8, 9, 10. κ = 2.
   Figures: 1 agent, 67 tool calls, 7.3M tokens in / 67k out, max context
   167k, $3.57.
 - **Chunk 8 dispatched** after chunk 7.
+- **Chunk 6 merged** (79b8ad6; 6a e4a0c1c, 6b 0634139; fix baae18e
+  merged b0782fc, its money lint rule exempting chunk 7's `tokens.ts`):
+  every Done when item met (six golden streams, cut-and-re-read equal,
+  with mutation checks; generated types clean; ESLint forbids number
+  parsing outside `format.ts`). 141 web tests pass on `v0.2-w2`.
+  `make generate` now needs Node: CI's `generated` job gains setup-node
+  (not yet run on CI). For the screen chunks (10, 11): the state
+  document has no live status, so a watched stopped game's status is
+  unknown until a frame or `speed` message; leaving must forget the
+  lease before it leaves. `make golden` rewrote the whole-game set's
+  outputs (wave 1's added fields only); the chunk restored them, to be
+  re-recorded at the release gate.
+  Figures: 1 agent, 95 tool calls, 14.1M tokens in / 96k out, max
+  context 218k, $5.78.
+- **Chunk 9 dispatched** after chunk 6.
