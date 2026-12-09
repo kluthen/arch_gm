@@ -420,3 +420,15 @@ its CI run green). Chunks 6, 7, 8, 9, 10. κ = 2.
   Figures: 1 agent, 44 tool calls, 4.2M tokens in / 37k out, max
   context 130k, $2.10.
 - **Chunk 10 dispatched** after chunk 8.
+- **Chunk 9 merged** (390cf14; 9a 21a7f0a, 9b 2dc1f84): Done when 1
+  and 3 met (no data never reads as 0, every component named; ShareBar
+  `aria-hidden` per the design); item 2's gap met, a 25-minute gap kept
+  at ≥ 1 px in a 14-day chart; M3 sanity-checked only under happy-dom
+  (mount under 1 s), the real figure at the gate. It added `getHistory`
+  to the client (no chunk owned it) and `decimalPosition` and
+  `wholeNumber` to `format.ts`. Its unique hatch id per chart departs
+  from the CSS comment's single `#hatch` (not a token change). Risk:
+  the chart's geometry has not been seen in a real browser before wave
+  3. Wave 3 binds `read`, `clock`, `start`, `stale` and `reconnecting`
+  from the store.
+  Figures: $F.

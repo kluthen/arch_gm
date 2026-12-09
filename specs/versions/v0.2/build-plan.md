@@ -796,7 +796,13 @@ record; the fixture's interface below is fixed by this plan, spec D185).
 
 ### Chunk 9 — The data components
 
-Status: planned
+Status: merged (w2, 390cf14)
+Record: 21a7f0a (9a), 2dc1f84 (9b); also `web/src/chart/reduce.ts`,
+`getHistory` in `client.ts` (no chunk owned the history read),
+`decimalPosition` and `wholeNumber` in `format.ts`; the chart reads
+through a `read(from)` prop the placing screen binds; each chart's
+hatch pattern gets its own id, not one global `#hatch`; ShareBar is
+`aria-hidden` as the design says; M3 at wave 2's gate.
 Wave: 2
 Depends on: 1, G6
 Architecture capture: none.
