@@ -21,8 +21,11 @@ Read this first. Then [open-questions.md](open-questions.md).
   (2026-12-09, branch `v0.3-prep`). Strategy, tokens and motion done;
   the delegated calls are D110 to D124 (questions Q26 to Q40, closed by
   delegation, and D125); Tier 3 written and the specimens drawn;
-  ux-critic ALIGNED in round 3 save two spec-side dependencies, open
-  as Q41 and Q42 (spec-writer).
+  ux-critic ALIGNED in round 3 save two spec-side dependencies, Q41
+  and Q42, since closed against spec D225 and D226 (D126, D127). The
+  build plan's G4: the handoffs aligned with MS v0.3 §11.1's field
+  names (D128, D129); one spec-side gap open as Q44 (spec-writer),
+  with D130's stopgap.
 
 ## Complete
 
@@ -55,3 +58,4 @@ v0.2's units are as frozen; v0.3's rows say where each unit stands.
 | **v0.3:** screens/game, screens/box-details | written, validated (ALIGNED) |
 | **v0.3:** screens/briefing, screens/result, screens/glossary | written, validated (ALIGNED) |
 | **v0.3:** specimens/ | drawn, for the owner's review (predate a few corrections, listed in their index) |
+| **v0.3, G4:** field alignment with MS §11.1 (customers-and-cash, game, offers, result, briefing, glossary, costs, alert-rules, flows/offers, flows/control-speed) | written, validated (ALIGNED, round 3) |

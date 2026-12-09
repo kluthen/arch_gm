@@ -9,7 +9,8 @@ the notices strip, the rail's tab bar) and
 [screens/offers](../../screens/offers/handoff.md) (the Offers tab).
 Reasoning: [intent.md](intent.md).
 
-The API: the state's open offers and its log of answered ones; the
+The API: the state's `offers`, each with its `status` (`open`,
+`accepted`, `declined`, `lapsed`) and its effects' `text`; the
 listing's entries with `target_kind` `offer` (`accept_offer`,
 `decline_offer`, one of each per open offer); the answer sent as
 `POST /v1/games/{id}/actions` `{kind: "accept_offer" | "decline_offer",

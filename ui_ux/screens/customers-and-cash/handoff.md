@@ -12,7 +12,7 @@
 > - *New:* the estimate state ([States](#states): Estimate)
 > - *Changed:* the panel's parts and their order ([Layout Tree](#layout-tree): Order)
 > - *Changed:* where each figure comes from ([Components and Content](#components-and-content): Data sources)
-> - *Changed:* a segment's head, facts and chart: kind, MRR, won from pushes ([Components and Content](#components-and-content): Segment)
+> - *Changed:* a segment's head, facts and chart: kind, MRR, the annual plan's price, won from pushes ([Components and Content](#components-and-content): Segment)
 > - *Changed:* figures in accounts ([Components and Content](#components-and-content): Figures)
 > - *Changed:* the tab stops and updates ([Focus and Keyboard](#focus-and-keyboard): Tab stops; Updates)
 > - *Changed:* long lists ([Responsive Behavior](#responsive-behavior): Compact; Short)
@@ -45,6 +45,7 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 │     ├─ segment-facts           (v0.3 changed; dl.facts.data: Price, MRR, Local time, Won from marketing pushes)
 │     ├─ segment-accounts        (v0.3 new; contract only; .stack)
 │     │  ├─ h4.bold "Accounts"
+│     │  ├─ hint                 (p .field-hint)
 │     │  ├─ .account-list        (ul, id "accounts-<segment id>")
 │     │  │  └─ .account-item ×k  (li)
 │     │  │     ├─ account-head   (.spread: .account-name, outlook .chip)
@@ -71,7 +72,7 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 │  ├─ hint                       (p .field-hint)
 │  └─ upcoming table             (table .data-table: Date | Movement | Amount)
 └─ cc-receivables                (v0.3 new; .panel .stack; when it shows: Receivables)
-   ├─ .panel-head "Receivables" + .panel-figure (only when the server gives a total)
+   ├─ .panel-head "Receivables" + .panel-figure (the total)
    └─ receivables table          (table .data-table: Account | Amount | Issued | Due)
 ```
 
@@ -86,19 +87,21 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 - **[v0.3 changed]** **Data sources.** The panel computes no figure.
   - **Business figures.** Customers in total, MRR and cash from the
     stream's frames (business figures) and the state.
-  - **Segments.** Each segment's label, kind, price and UTC offset from
+  - **Segments.** Each segment's `label`, `kind`, `price_per_month`,
+    `billing_period`, `annual_price`, `utc_offset` and `won_push` from
     the state's segments; its customers from the frames' `segments`
-    (the state's until the first frame).
-  - **MRR per segment.** The segment's MRR from the player view: the latest
-    frame's `segments` entry when it carries one, else the state's
+    (the state's `customers` until the first frame).
+  - **MRR per segment.** The segment's MRR from the frames' business
+    observable `<segment>.mrr` (the state's segment `mrr` until the
+    first frame).
+  - **Account fields.** A contract segment's `accounts`, each with its
+    `label`, `users`, `contract_value`, `term_months`, `renewal`,
+    `invoicing`, `payment_terms_days` and `outlook`, from the state's
     segment.
-  - **Account fields.** A contract segment's accounts, each with its label,
-    users, contract value, term, renewal date, invoicing, payment terms
-    and outlook, from the state's segment.
   - **Signals.** The latest value of `<segment>.tickets` and of
     `social` from the frames, which carry them as business figures.
-  - **Cash timing.** The next 30 days and the receivables from the
-    state.
+  - **Cash timing.** The next 30 days from the state's `upcoming`, the
+    receivables from its `receivables` (`total` and `invoices`).
   - **Costs block.** The overdraft, from the state's costs block.
   - **Histories.** From `GET /v1/games/{id}/history/{observable}`.
 - **[v0.3 new]** **Re-read.** The accounts and the cash timing change
@@ -130,8 +133,14 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     segment's is ([screens/game](../game/handoff.md#stream-to-screen),
     Stream to Screen: Frame), so it agrees with the map and the total.
   - **[v0.3 changed]** **Price.** Self-serve only: `dl` row "Price",
-    "$49.00 a month per customer": the segment's price as sent. A
-    contract segment has no price row: each account has its own value.
+    by the segment's `billing_period`:
+    - **Monthly.** `month`, or none: `price_per_month` and " a month
+      per customer": "$49.00 a month per customer".
+    - **Annual plan.** `year`: `annual_price` and " a year per
+      customer": "$490.00 a year per customer". The segment's MRR row
+      gives the monthly figure; the UI divides nothing.
+    A contract segment has no price row: each account has its own
+    value.
   - **[v0.3 new]** **Segment MRR.** `dl` row "MRR", the segment's MRR:
     "$490.00" for Bakeries; "$1,000.00" for Accounting firms with Acme
     & Co alone. The word is not marked as a term here: the MRR panel
@@ -140,10 +149,9 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     time shifted by the segment's `utc_offset`, written per
     [screens/game](../game/handoff.md#formats) (Formats: Local time). It
     follows the game clock.
-  - **[v0.3 new]** **Won from marketing pushes.** Self-serve only, and only when
-    the player view gives the segment's count of customers won from
-    marketing pushes: `dl` row "Won from marketing pushes", "12". Without that
-    figure the row is absent, never "0".
+  - **[v0.3 new]** **Won from marketing pushes.** Self-serve only: `dl`
+    row "Won from marketing pushes", the segment's `won_push` since the
+    start: "12"; "0" before any push.
   - **Segment chart.** History chart, caption "Customers in
     Bakeries", observable `<segment>.customers`, count.
   - **[v0.3 new]** **Contract segment chart.** For a contract segment
@@ -152,6 +160,10 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
   facts: `segment-accounts`, a `.stack`.
   - **Accounts heading.** `h4.bold` "Accounts", "Accounts" marked as a
     term (account).
+  - **Accounts hint.** Under the heading, `.field-hint` "Soonest renewal
+    first. An account's outlook shows 30 days before its renewal.",
+    "outlook" marked as a term (outlook) in the panel's first contract
+    segment only. It also says why an account may have no chip.
   - **Account order.** `.account-list` (`ul`) of `.account-item`
     (`li`), soonest renewal first; accounts renewing at the same
     instant keep the player view's order.
@@ -159,23 +171,23 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     ("Acme & Co"), then its outlook chip:
     - `on_track`: `.chip .chip-info` "○ ON TRACK";
     - `at_risk`: `.chip .chip-warn` "△ AT RISK";
-    - no outlook (before the term's first renewal notice): no chip, and
-      nothing in its place.
+    - no `outlook` (before the term's first renewal notice): no chip,
+      and nothing in its place.
   - **Outlook name.** The chip's words are preceded by a
     `.visually-hidden` "Renewal outlook: ", so the item reads "Acme &
     Co, Renewal outlook: at risk". The chip is static text, never a
     button.
   - **Users.** `dl` row "Users", "120".
-  - **Contract value.** `dl` row "Contract value", the account's value
-    per year per [screens/game](../game/handoff.md#formats) (Formats:
+  - **Contract value.** `dl` row "Contract value", the account's
+    `contract_value` (per year) per [screens/game](../game/handoff.md#formats) (Formats:
     Amount), then " a year": "$12,000.00 a year".
-  - **Term.** `dl` row "Term", the term's length in months, then
-    "renews" and the renewal date per
+  - **Term.** `dl` row "Term", `term_months`, then
+    "renews" and the `renewal` date per
     [screens/game](../game/handoff.md#formats) (Formats: Date): "12
     months, renews Tue 2027-06-01"; "1 month, renews …" for one month.
-  - **Invoicing.** `dl` row "Invoicing", the invoicing period in words
+  - **Invoicing.** `dl` row "Invoicing", `invoicing` in words
     ("Annual", "Quarterly", "Monthly"; an unknown period as sent in
-    `.data`), a comma, then the payment terms as "net" and the days:
+    `.data`), a comma, then `payment_terms_days` as "net" and the days:
     "Quarterly, net 60"; with 0 days, "Monthly, net 0".
   - **Account terms.** On the panel's first account only, "Users",
     "Contract value", "Term", "Invoicing" and the "net …" words are
@@ -237,30 +249,32 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
   - **Upcoming hint.** `.field-hint` "Money the company knows will move
     in the next 30 days. Revenue and hosting are estimates: they change
     as customers come and go."
+  - **Upcoming terms.** In the hint, "estimates" is marked as a term
+    (estimate).
   - **Upcoming table.** `.data-table`, header cells "Date", "Movement",
-    "Amount" (`th.num`, over its figures); one row per movement the
-    player view lists, soonest first; movements on the same date keep
-    the player view's order. Rows are not interactive.
-  - **Upcoming date.** The movement's date per
+    "Amount" (`th.num`, over its figures); one row per `upcoming` row,
+    in the order sent (date order); rows on the same date keep that
+    order. Rows are not interactive.
+  - **Upcoming date.** The row's `date` per
     [screens/game](../game/handoff.md#formats) (Formats: Date): "Fri
     2027-01-29", in a `.nowrap` cell.
-  - **Movement.** The movement's label as sent ("Subscription revenue:
-    Bakeries", "Invoice payment: Acme & Co", "Payroll"). A movement
-    sent without a label shows its kind in the ledger's words
+  - **Movement.** The row's `kind` in the ledger's words
     ([screens/costs](../costs/handoff.md#components-and-content):
-    Ledger table).
-  - **Upcoming amount.** `td.num`, signed as the ledger's amounts are:
-    "+$490.00", "−$40.00".
-  - **Estimate mark.** A movement the server marks as an estimate has,
-    after its amount in the same cell, `span.estimate` holding the word
+    Ledger table: Kind), a colon, then its `label` as sent:
+    "Subscription revenue: Bakeries, billing day 14", "Invoice payment:
+    Acme & Co", "Recurring expense: Salaries". The kind says which way
+    and why; the label says whose. An unknown kind shows its code in
+    `.data`.
+  - **Upcoming amount.** `td.num`, the row's `amount`, signed as the
+    ledger's amounts are: "+$490.00", "−$40.00".
+  - **Estimate mark.** A row whose `estimate` is true has, after its
+    amount in the same cell, `span.estimate` holding the word
     "estimate": the cell reads "+$490.00 ≈ estimate". The "≈" comes
-    from the class and is not read; the word is. The word is plain
-    text, not a term, until the lexicon defines it; the hint above says
-    what an estimate is here: "Revenue and hosting are estimates: they
-    change as customers come and go."
+    from the class and is not read; the word is. It is a table cell, so
+    the word is not marked; the hint above marks it.
   - **Long list.** The table shows the first `--upcoming-initial`
     movements, then a `.btn .btn-quiet .btn-sm` "Show all 42
-    movements" (the player view's count), which shows the rest and
+    movements" (the count of `upcoming` rows), which shows the rest and
     becomes "Show fewer"; focus stays on the button. Anniversary
     billing can list a movement for most days of the month per
     segment.
@@ -268,18 +282,22 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
   `cc-receivables`. It shows when the game has a contract segment or
   the player view lists a receivable; otherwise it is absent.
   - **Receivables head.** `.panel-head` "Receivables" ("Receivables"
-    marked as a term, receivable). A `.panel-figure` with the total
-    only when the player view gives one; the UI never adds the rows up.
+    marked as a term, receivable), `.panel-figure` the receivables'
+    `total`; the UI never adds the rows up.
   - **Receivables table.** `.data-table`, header cells "Account",
-    "Amount" (`th.num`), "Issued", "Due"; one row per open invoice,
-    soonest due first, the same due date in the player view's order.
-    Rows are not interactive.
-  - **Receivable account.** The account's label ("Acme & Co"); when the
+    "Amount" (`th.num`), "Issued", "Due"; one row per entry of
+    `invoices`, soonest `due` first, the same due date in the order
+    sent. Rows are not interactive.
+  - **Receivable account.** The label of the `account` in its
+    `segment` ("Acme & Co"): from the state's segments; for an account
+    lost since (no longer in the state, its invoices still paid), the
+    label this panel last read for it; else the account's id in
+    `.data`. When the
     game has more than one contract segment, followed by `.ink-2` " ·
     {segment label}".
-  - **Receivable amount.** `td.num`, unsigned: "$3,000.00" (owed to the
-    company, not cash yet).
-  - **Receivable dates.** Issued and Due per
+  - **Receivable amount.** `td.num`, the invoice's `amount`, unsigned:
+    "$3,000.00" (owed to the company, not cash yet).
+  - **Receivable dates.** `issued` and `due` per
     [screens/game](../game/handoff.md#formats) (Formats: Date), each in
     a `.nowrap` cell: "Fri 2027-01-01", "Tue 2027-03-02".
 - **[v0.3 changed]** **Figures.** Per
@@ -359,9 +377,9 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 - **[v0.3 changed]** **Error.** Each chart per its Error, the tickets
   and social charts included; the figures, the accounts and the cash
   timing are not read separately and cannot fail here.
-- **[v0.3 new]** **Estimate.** A movement the server marks as an
-  estimate carries its estimate mark; nothing else on the panel is
-  shown as an estimate, and the UI marks none by itself.
+- **[v0.3 new]** **Estimate.** A movement whose `estimate` is true
+  carries its estimate mark; nothing else on the panel is shown as an
+  estimate, and the UI marks none by itself.
 - **[v0.3 changed]** **Watching.** Unchanged: the panel has no control
   that changes the game. "Show all" stays: it changes only what the
   panel shows.

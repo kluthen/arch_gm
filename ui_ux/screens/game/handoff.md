@@ -7,7 +7,7 @@
 > - *New:* offer arrivals and lapses are read aloud ([Notices Strip](#notices-strip): Offer notices announced)
 > - *New:* "Read the offer" opens the Offers tab ([Tab Switching](#tab-switching): Offer opens Offers)
 > - *New:* the listing's entries by target, and its re-read ([Stream to Screen](#stream-to-screen): Listing entries; Listing re-read)
-> - *New:* the time left, a duration, and invoicing ([Formats](#formats): Time left; Duration; Invoicing)
+> - *New:* the time left and invoicing ([Formats](#formats): Time left; Invoicing)
 > - *New:* the wording of every v0.3 notice kind ([Notice Wording](#notice-wording))
 > - *New:* the Offers tab's failed read follows the same Try again ([A Failed Part's Try Again](#a-failed-parts-try-again))
 > - *Changed:* the critical notices' announcer also reads the offer notices ([Notices Strip](#notices-strip): Critical notices announced)
@@ -661,7 +661,7 @@ scrolls.
   firing" or "1 firing, acknowledged".
 - **[v0.3 new]** **Offers tab badge.** While offers are open, the
   Offers tab carries `.tab-badge .tab-badge-offer` "◇ 1" (the count of
-  open offers in the state), outlined, never filled; with none open,
+  the state's `offers` whose `status` is `open`), outlined, never filled; with none open,
   no badge. The tab's accessible name adds "1 open offer" or "2 open
   offers". The badge appears and goes without motion, and does not
   pulse.
@@ -827,12 +827,10 @@ are applied (`flows/connection`, Connecting).
   `speed.achieved`), gauges, summary figures, each segment's customers,
   its accounts for a contract segment
   (`segments`: the map segments and the Customers tab's segment heads),
-  each segment's MRR where the frame carries it, the signals
+  each segment's MRR (the business figure `<segment>.mrr`), the signals
   (`<segment>.tickets` and `social`, for the Customers tab's figures and
   charts), the objectives' statuses, the clock's progress line, the action
-  progress rows. No tween: each value is replaced. A segment's MRR the
-  frame does not carry comes from the state, re-read as State re-read
-  says.
+  progress rows. No tween: each value is replaced.
 - **Notice message.** A new row at the top of the notices strip; a
   critical one is announced.
 - **Alert message.** Firing: a strip row with attention, the box mark,
@@ -853,7 +851,8 @@ are applied (`flows/connection`, Connecting).
   (`until`), the rule ids holding the speed, and the reason line
   (`flows/control-speed`, Reason Lines), the reason `offer` included:
   an offer opened and the speed dropped to x1, once, with nothing
-  holding it. A status of `stopped` while
+  holding it. When an alert fires on the tick an offer opens, the
+  reason is `alert`, never `offer`. A status of `stopped` while
   this tab plays: Game left; while watching: Waiting for its player.
 - **Action message.** The box's progress row starts from the message's
   action in progress (`kind`, `started_tick`, `done_tick`, and `size`
@@ -879,12 +878,13 @@ are applied (`flows/connection`, Connecting).
   (`action_completed`) or a billing batch notice arrives, on any day: the costs
   block, the boxes' sizes and the actions in progress come from it.
   It is re-read too, with the listing, on the notices Listing re-read
-  names: the offers (open and answered), the active segments, each
-  contract segment's accounts with their outlook, the objectives (an
-  accepted offer may add some), receivables and the next 30 days come
-  from it. The state alone is re-read on `renewal_upcoming` (the
-  account's outlook changes), and on `customers_won` and
-  `customers_lost` when the frames do not carry each segment's MRR.
+  names: the offers (`offers`, each with its `status`), the active
+  segments, each contract segment's accounts with their outlook, the
+  objectives (an accepted offer may add some), `receivables` and
+  `upcoming` come from it. The state alone is re-read on
+  `renewal_upcoming` (the account's outlook changes), and on
+  `customers_won` and `customers_lost` (a segment's `won_push` and the
+  next 30 days' revenue move with its customers).
   It is re-read on a `ledger` message (a refund or an offer's payment
   is booked outside a batch), and when the game clock passes 00:00 UTC
   (the daily batch may issue invoices and move the next 30 days
@@ -931,15 +931,12 @@ the same formats.
   GB"), otherwise in MB ("512 MB").
 - **[v0.3 changed]** **Counts.** "1 customer", "10 customers"; "1
   account", "3 accounts"; "1 user", "120 users"; "1 ticket", "3
-  tickets"; "1 mention", "4 mentions"; "1 refund", "2 refunds";
-  "1 prospect", "2,000 prospects". Thousands separators as in Amount.
+  tickets"; "1 mention", "4 mentions"; "1 refund", "2 refunds".
+  Thousands separators as in Amount.
 - **[v0.3 new]** **Time left.** Game time until an instant, following
   the clock: as [screens/offers](../offers/handoff.md#time-left) (Time
   Left) writes it, "2 d 23 h 14 min left". It is the one figure the UI
   computes, from the deadline and the clock, as it does a local time.
-- **[v0.3 new]** **Duration.** A span of game time the server gives
-  (a push's length): in the units Time left uses, without "left":
-  "3 d", "2 h 30 min".
 - **[v0.3 new]** **Invoicing.** An account's invoicing and payment
   terms: `annual` "Annual", `quarterly` "Quarterly", `monthly`
   "Monthly" (an unknown period as sent), then ", net" and the payment
@@ -957,12 +954,11 @@ from the game's state; objectives as the briefing words them
 numbered from 1 (the field's index plus 1).
 
 **[v0.3 new]** Accounts are named by their labels from their contract
-segment's accounts in the state; offers by their titles from the
-state's offers, open or answered, in curly quotes (“Hartley Group
-wants a pilot”). Each v0.3 kind below names what its fields mean; the
-field names are the API schema's. A part that reads an optional field
-is shown only when the notice carries it. The severity chip is the
-notice's own; the expected one is given for each kind.
+segment's accounts in the state; offers by the notice's `title`, in
+curly quotes (“Hartley Group wants a pilot”). Each v0.3 kind below
+lists its fields by their API names; every field listed is always
+present. The severity chip is the notice's own; the expected one is
+given for each kind.
 
 - **game_started.** "The game has started." followed by the Read the
   briefing link. The `briefing` field is not shown in the row: the
@@ -974,18 +970,20 @@ notice's own; the expected one is given for each kind.
   and the colon with it: "1 customer in Architecture practices
   cancelled their subscription, unhappy with the service." or "…, for
   other reasons."
-- **[v0.3 changed]** **customers_won.** `segment`, `count`: "{n customers} in {segment}
-  subscribed." With the reason that they came from a marketing push:
-  "12 customers in Bakeries subscribed, from the marketing push."
-- **[v0.3 changed]** **billing.** `revenue`, `charges`, `expenses`, `balance`, each per
-  Formats: Amount: "Billing: revenue $490.00, hosting $60.00, expenses
-  $30.00; cash now $400.00." A batch now comes on any day, and books
-  only what falls due that day; the notice carries the parts it
-  booked, and the row shows those, in this order: revenue (subscription
-  revenue), invoice payments received, hosting, expenses (recurring
-  expenses, payroll included): "Billing: invoice payments $3,000.00;
-  cash now $3,400.00." / "Billing: expenses $4,000.00; cash now
-  −$600.00."
+- **[v0.3 changed]** **customers_won.** `segment`, `count`, `source`:
+  `acquisition` "{n customers} in {segment} subscribed."; `push` "12
+  customers in Bakeries subscribed, from the marketing push."
+- **[v0.3 changed]** **billing.** `revenue`, `invoice_payments`,
+  `hosting`, `expenses`, `balance`, each per Formats: Amount: "Billing:
+  revenue $490.00, hosting $60.00, expenses $30.00; cash now $400.00."
+  A batch now comes on any day and books only what falls due that day;
+  every part is sent, zero when nothing of it was due. The row shows
+  the parts that are not zero, in this order: `revenue` "revenue"
+  (subscription revenue), `invoice_payments` "invoice payments",
+  `hosting` "hosting", `expenses` "expenses" (recurring expenses,
+  payroll included): "Billing: invoice payments $3,000.00; cash now
+  $3,400.00." / "Billing: expenses $4,000.00; cash now −$600.00." With
+  every part zero: "Billing: nothing due; cash now $400.00."
 - **action_started.** `kind`, `target`, then `size` for a resize and
   `up_at` when the box is due up: "Restart of App server started." or
   "Resize of App server to vm-2 started.", followed, with `up_at`, by
@@ -998,49 +996,50 @@ notice's own; the expected one is given for each kind.
 - **objective_failed.** `index`, `kind`: "Objective 2 failed: At least
   8 customers on Mon 2027-02-15." Without the objective's words:
   "Objective 2 failed."
-- **[v0.3 new]** **offer_received.** The offer and its deadline (info):
-  "Offer: “Hartley Group wants a pilot”. Answer by Thu 2027-02-04 09:00
-  UTC." (Formats: Minute instant), followed by the Read the offer link
-  ([Notices Strip](#notices-strip): Notice row). The deadline is the
-  notice's, else the state's for that offer.
-- **[v0.3 new]** **offer_accepted.** The offer (info): "You accepted the
-  offer “Hartley Group wants a pilot”."
-- **[v0.3 new]** **offer_declined.** The offer (info): "You declined the
-  offer “Hartley Group wants a pilot”."
-- **[v0.3 new]** **offer_lapsed.** The offer (warning): "The offer
-  “Hartley Group wants a pilot” lapsed: it was not answered in time."
-- **[v0.3 new]** **marketing_push_announced.** The segment, the start
-  instant, and, when present, the prospects and the duration (info):
-  "A marketing push for Bakeries starts Wed 2027-01-20 14:32 UTC." With
-  prospects and duration: "A marketing push for Bakeries starts Wed
-  2027-01-20 14:32 UTC: 2,000 prospects expected over 3 d." (Formats:
-  Minute instant; Counts; Duration).
-- **[v0.3 new]** **marketing_push_started.** The segment, and, when
-  present, the prospects and the duration (info): "A marketing push for
-  Bakeries has started." / "A marketing push for Bakeries has started:
-  2,000 prospects expected over 3 d."
-- **[v0.3 new]** **support_tickets.** The segment and the tickets
-  since the last such notice (warning): "3 tickets from Accounting
-  firms since the last report." / "1 ticket from Bakeries since the
-  last report."
-- **[v0.3 new]** **social_spike.** The mentions of the last 15 minutes
-  (warning): "A spike of social mentions: 9 mentions in 15 minutes."
-- **[v0.3 new]** **refund_requested.** The segment, the number of
-  refunds and their amount (warning): "2 refunds requested in Bakeries:
-  $98.00." / "1 refund requested in Bakeries: $49.00."
-- **[v0.3 new]** **renewal_upcoming.** The account, its segment, the
-  renewal date and the outlook: `on_track` (info) "Acme & Co in
+- **[v0.3 new]** **offer_received.** `offer`, `title`, `deadline`
+  (info): "Offer: “Hartley Group wants a pilot”. Answer by Thu
+  2027-02-04 09:00 UTC." (Formats: Minute instant), followed by the
+  Read the offer link, which opens the offer by its `offer` id
+  ([Notices Strip](#notices-strip): Notice row).
+- **[v0.3 new]** **offer_accepted.** `offer`, `title` (info): "You
+  accepted the offer “Hartley Group wants a pilot”."
+- **[v0.3 new]** **offer_declined.** `offer`, `title` (info): "You
+  declined the offer “Hartley Group wants a pilot”."
+- **[v0.3 new]** **offer_lapsed.** `offer`, `title` (warning): "The
+  offer “Hartley Group wants a pilot” lapsed: it was not answered in
+  time."
+- **[v0.3 new]** **marketing_push_announced.** `segment`, `starts`
+  (info): "A marketing push for Bakeries starts Wed 2027-01-20 14:32
+  UTC." (Formats: Minute instant).
+- **[v0.3 new]** **marketing_push_started.** `segment`, `ends` (info):
+  "A marketing push for Bakeries has started; it runs until Sat
+  2027-01-23 14:32 UTC." (Formats: Minute instant).
+- **[v0.3 new]** **support_tickets.** `segment`, `count`, `since`
+  (warning): "3 tickets from Accounting firms since 14:12:00 UTC." /
+  "1 ticket from Bakeries since Mon 01-11 22:40:00 UTC." (Formats:
+  Counts; Short time).
+- **[v0.3 new]** **social_spike.** `mentions`, those of the last 15
+  minutes (warning): "A spike of social mentions: 9 mentions in 15
+  minutes."
+- **[v0.3 new]** **refund_requested.** `segment`, `count`, `amount`
+  (warning): "2 refunds requested in Bakeries: $98.00." / "1 refund
+  requested in Bakeries: $49.00."
+- **[v0.3 new]** **renewal_upcoming.** `segment`, `account`,
+  `renewal` (a date), `outlook`: `on_track` (info) "Acme & Co in
   Accounting firms renews on Mon 2027-03-01. The account manager
   expects it to renew."; `at_risk` (warning) "Acme & Co in Accounting
   firms renews on Mon 2027-03-01. The account manager thinks it is at
   risk." (Formats: Date). An outlook not listed here falls back to the
   text.
-- **[v0.3 new]** **account_renewed.** The account and its segment
-  (info): "Acme & Co in Accounting firms renewed its contract."
-- **[v0.3 new]** **account_lost.** The account and its segment
-  (critical, so announced): "Acme & Co in Accounting firms did not
-  renew. It leaves; invoices already sent will still be paid."
-- **[v0.3 new]** **segment_activated.** The segment (info): "Accounting
+- **[v0.3 new]** **account_renewed.** `segment`, `account`,
+  `next_renewal` (info): "Acme & Co in Accounting firms renewed its
+  contract. Next renewal Wed 2028-03-01." (Formats: Date).
+- **[v0.3 new]** **account_lost.** `segment`, `account`, `cause`
+  (critical, so announced): `unhappy` "Acme & Co in Accounting firms
+  did not renew, unhappy with the service. It leaves; invoices already
+  sent will still be paid."; `other` "…did not renew, for other
+  reasons. It leaves; …".
+- **[v0.3 new]** **segment_activated.** `segment` (info): "Accounting
   firms is now a customer segment." The segment's label comes from the
   state read the notice triggers ([Stream to Screen](#stream-to-screen):
   Listing re-read); until that read lands, the row shows the notice's
@@ -1053,8 +1052,9 @@ notice's own; the expected one is given for each kind.
 - **[v0.3 changed]** **Fallback to the text.** A kind not in this list, or a notice whose
   fields the wording cannot use (a field it needs is missing, a field
   it does not know is present, a box, segment, account or offer id the
-  state does not have, an action kind not listed above, an outlook or
-  a customers-won reason not listed above, an outcome or end reason the
+  state does not have, an action kind not listed above, an outlook, a
+  customers-won source or a lost account's cause not listed above, an
+  outcome or end reason the
   result's Outcome Wording does not know), shows the notice's `text` as
   the server words it, by interpolation. Its severity chip and time
   are shown as for any notice.

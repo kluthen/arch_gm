@@ -387,3 +387,45 @@ refunds are self-serve only).
   `--upcoming-initial` as the accounts are. Delegated call (owner
   unavailable), for the owner's end review. Now in:
   [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#components-and-content).
+
+- **D126 (2026-12-09): the briefing and objectives read the fields spec
+  D225 settled** (closes ux Q41). The page names segments and accounts
+  from the scenarios listing's `segments` and `accounts`; every
+  objective is worded from its explicit `on`, `during` or `judged`,
+  with no default applied by the UI. Now in:
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#the-customers-part).
+
+- **D127 (2026-12-09): self-serve, outlook, estimate and acquisition
+  are glossary terms** (closes ux Q42; the lexicon gained them, spec
+  D225). A chip or a table cell carries no mark, so "outlook" is marked
+  in a new hint under a contract segment's accounts, "estimate" in the
+  next 30 days' hint, "self-serve" on the result's column head.
+  Delegated call (owner unavailable), for the owner's end review. Now
+  in: [screens/glossary/handoff.md](screens/glossary/handoff.md#per-screen-and-region).
+
+- **D128 (2026-12-09): the handoffs read spec D225 and D226's field
+  names, and drop what those fields settle** (G4 of the v0.3 build
+  plan). The billing notice shows its non-zero parts ("nothing due"
+  when all are zero); a next-30-days movement reads its kind in the
+  ledger's words, then its label; an annual plan's price reads "a year
+  per customer"; push notices drop prospects and duration (not sent);
+  a segment's MRR is a watchable money observable. Delegated call,
+  for the owner's end review. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#notice-wording),
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#components-and-content).
+
+- **D129 (2026-12-09): the result shows won by acquisition, an
+  account in term, and a lost account's cause** (spec D226: the result
+  gives `won_acquisition`, outcome `in_term` and `cause`). With the
+  row, the three "won" rows under "Won" account for its total without
+  the UI subtracting. Delegated call, for the owner's end review. Now
+  in: [screens/result/handoff.md](screens/result/handoff.md#customers).
+
+- **D130 (2026-12-10): a lost account keeps the label last read, else
+  shows its id** (stopgap pending ux Q44). In play the state drops a
+  lost account; the receivables panel and the objective words use the
+  label the screen last read, else the id in `.data`; the result reads
+  its own `accounts`. Delegated call (owner unavailable), for the
+  owner's end review. Now in:
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#objective-wording),
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#components-and-content).

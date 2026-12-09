@@ -1,8 +1,8 @@
 # Glossary: handoff
 
 > **Changes since v0.2**
-> - *New:* the v0.3 terms: account, billing date, contract segment, contract value, invoice, local time, marketing push, offer, payment terms, payroll, prospect, receivable, refund, renewal, signal, social mentions, support ticket, term, user ([Glossary Entries](#glossary-entries); [Glossary Entries](#glossary-entries): Other forms)
-> - *Changed:* the definitions of customer, objective and result ([Glossary Entries](#glossary-entries))
+> - *New:* the v0.3 terms: account, acquisition, billing date, contract segment, contract value, estimate, invoice, local time, marketing push, offer, outlook, payment terms, payroll, prospect, receivable, refund, renewal, self-serve, signal, social mentions, support ticket, term, user ([Glossary Entries](#glossary-entries); [Glossary Entries](#glossary-entries): Other forms)
+> - *Changed:* the definitions of customer, customers not won, customers won, objective and result ([Glossary Entries](#glossary-entries))
 > - *New:* the terms marked in the Offers tab ([Per Screen and Region](#per-screen-and-region): Offers)
 > - *Changed:* the terms marked in the Customers tab, the briefing and the result ([Per Screen and Region](#per-screen-and-region): Customers and cash; Briefing; Result)
 > - *Removed:* nothing
@@ -184,6 +184,7 @@ The definitions, verbatim:
 |---|---|---|
 | **[v0.3 new]** account | A business customer under contract: one customer, with many users. It pays a yearly contract value and decides only at its renewal whether to stay. | |
 | acknowledge | Your "seen it" on a firing alert. The alert keeps firing, but it no longer holds the speed at x1, sends no more notifications, and cannot fire again until it has resolved. | |
+| **[v0.3 new]** acquisition | New customers arriving. Organic: on their own, by word of mouth and the service's reputation; inorganic: bought, such as a marketing push. | |
 | action | Something you do to the game: restart a box, resize it, set an alert rule. | |
 | alert | The state of one of your alert rules: resolved, firing, or firing and acknowledged. | |
 | alert log | The record of every alert change: each firing, resolution, acknowledgement and deleted rule, with its time and observed value. | |
@@ -198,9 +199,10 @@ The definitions, verbatim:
 | **[v0.3 new]** contract segment | A segment of business customers under contract: each account pays a yearly value and decides only at its renewal. | |
 | **[v0.3 new]** contract value | What an account pays per year (annual contract value, ACV). | |
 | **[v0.3 changed]** customer | Someone who pays for the service: a self-serve customer, or a business account under contract. | |
-| customers not won | Sign-ups lost because customers were unhappy and did not recommend the service: what an outage costs in growth, often more than in customers who leave. | yes |
-| customers won | Customers who joined during the game. Not the same as customers not won. | |
+| **[v0.3 changed]** customers not won | The sign-ups lost to poor service: prospects turned away because customers were unhappy and did not recommend the service, and a marketing push's prospects who tried it while it was failing. What an outage costs in growth, often more than in customers who leave. | yes |
+| **[v0.3 changed]** customers won | Customers who joined during the game: on their own (organic acquisition), from a marketing push, or through an offer. Not the same as customers not won. | |
 | delete | Removing an alert rule. Its alert resolves; setting the rule again is up to you. | |
+| **[v0.3 new]** estimate | A figure the game projects rather than knows, such as next month's subscription revenue in the next 30 days: it changes if customers come or go. | |
 | firing | An alert whose condition holds. Firing drops the speed to x1 and holds it there until you acknowledge it, delete its rule, or it resolves. | |
 | game status | Where a game stands: waiting for its player (nobody is playing it, so its clock is stopped), being played, or ended. | yes |
 | game time | The date and time inside the game, in UTC, as opposed to real time. At x100, a minute of real time is 100 minutes of game time. | yes |
@@ -222,6 +224,7 @@ The definitions, verbatim:
 | **[v0.3 changed]** objective | A condition the scenario sets for winning, such as "at least 8 customers on 2027-03-01". Some are judged at an instant, others must hold over a period. Accepting an offer can add one. | |
 | objective status | Where an objective stands: pending during play, then met or failed, or unresolved when the game ended before it could be judged. | |
 | **[v0.3 new]** offer | A deal or a proposal put to you, with its terms, its requirements and a deadline to answer: accept or decline. Accepting can bring an account, a segment, a marketing push, an objective, or unlock actions and sizes. Unanswered, it lapses. | yes |
+| **[v0.3 new]** outlook | The account manager's read of an account's coming renewal, given 30 days before it: on track or at risk. | yes |
 | overdraft | How far below zero cash may go before bankruptcy. | |
 | **[v0.3 new]** payment terms | How many days an account has to pay an invoice: net 60 means 60 days. | |
 | **[v0.3 new]** payroll | Salaries. In the game, a recurring expense paid on the last working day of the month. | |
@@ -232,11 +235,12 @@ The definitions, verbatim:
 | **[v0.3 new]** renewal | The date a contract ends and the account decides whether to sign again. An account that does not renew leaves. | |
 | resize | Moving a box to a bigger or smaller size. The box is down while it restarts. | |
 | resolved | An alert whose condition no longer holds. It can fire again. | |
-| **[v0.3 changed]** result | What the game reports when it ends: won or lost and why, the objectives' status, customers won and lost by cause, customers not won, accounts renewed, lost and pending, MRR and cash. | |
+| **[v0.3 changed]** result | What the game reports when it ends: won or lost and why, the objectives' status; per segment the customers won (on their own, from a marketing push or through an offer), lost by cause and not won, and MRR; per contract segment the accounts renewed, lost and pending; cash. | |
 | review | Opening an ended game's result and its final game screen, read-only. | yes |
 | run until | The fastest speed: as fast as the machine allows, until an alert fires, a chosen date, or the end of the month; then back to x1. | |
 | scenario | One game's setup: the company, its customers, its starting architecture, its budget and its objectives. | |
 | segment | A group of customers sharing a price, a usage pattern and expectations. | |
+| **[v0.3 new]** self-serve | A segment whose customers sign up and pay by card on their own, without a sales contract, and can cancel any time. | |
 | severity | How serious a notice is: info, warning or critical. | |
 | **[v0.3 new]** signal | What a business hears of its service without monitoring: support tickets, social mentions, refund requests. Each arrives some time after the trouble. | yes |
 | size | A box's hardware: vCPUs, memory, disk, and its monthly price. | |
@@ -258,9 +262,10 @@ The definitions, verbatim:
   recurring expense: "recurring expenses"; resolved: "resolves";
   review: "reviewing"; segment: "segments"; vCPU: "vCPUs". From v0.3:
   account: "accounts"; billing date: "billing day"; contract segment:
-  "contract"; invoice: "invoices", "invoicing"; marketing push:
-  "marketing pushes", "push", "pushes"; offer: "offers"; payment
-  terms: "net"; prospect: "prospects"; receivable: "receivables",
+  "contract"; estimate: "estimates"; invoice: "invoices", "invoicing";
+  marketing push: "marketing pushes", "push", "pushes"; offer:
+  "offers"; outlook: "on track", "at risk"; payment terms: "net";
+  prospect: "prospects"; receivable: "receivables",
   "accounts receivable"; refund: "refunds"; renewal: "renewed",
   "renews"; signal: "signals"; social mentions, social spike: "social",
   "mentions", "social mentions", "social spike"; support ticket:
@@ -347,8 +352,12 @@ The definitions, verbatim:
     and "payment terms" on the "net …" words; "support ticket" on
     "Tickets" in "Tickets, last hour"; "social mentions, social spike"
     on the heading "Social mentions"; "receivable" on the heading
-    "Receivables". The segment's MRR row, the local time row, the next
-    30 days' heading and the outlook chips carry none.
+    "Receivables"; in the first contract segment's accounts hint,
+    "outlook" on "outlook"; in the next 30 days' hint, "estimate" on
+    "estimates". The segment's MRR row, the local time row, the next
+    30 days' heading, the kind tags ("SELF-SERVE": self-serve is
+    marked on the result page and listed in the drawer), the outlook
+    chips and the estimate marks carry none.
 - **[v0.3 new]** **Offers** ([screens/offers](../offers/handoff.md)):
   - **Offers tab.** "offer" on "offers" in the heading "Open offers",
     once for the panel. The cards' text, effects and chips carry none:
@@ -373,9 +382,11 @@ The definitions, verbatim:
   - **Scenarios.** "scenario" on the heading "Scenarios".
 - **Result** ([screens/result](../result/handoff.md)):
   - **[v0.3 changed]** **Result page.** "result" on the eyebrow
-    "Result"; "objective" on the heading "Objectives"; "contract
-    segment" on "contract" in the first contract segment's column
-    head; "customers won" on the row label "Won"; "marketing push" on
+    "Result"; "objective" on the heading "Objectives"; "self-serve" on
+    "self-serve" in the first self-serve segment's column head;
+    "contract segment" on "contract" in the first contract segment's
+    column head; "customers won" on the row label "Won"; "acquisition"
+    on "acquisition" in "Won by organic acquisition"; "marketing push" on
     "marketing pushes" in "Won from marketing pushes"; "offer" on
     "offers" in "Won through offers"; "customers not won" on the row
     label "Not won"; "account" on "Accounts" and "renewal" on

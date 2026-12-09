@@ -188,10 +188,13 @@ the drawer.
   listed: it exists only once an offer activates it, and listing it
   would announce the offer.
 - **Source on the page.** The scenarios listing's entry for this
-  scenario, which carries each active segment's id, label, kind and
-  UTC offset, and the accounts' labels its objectives name.
-- **Source in game.** The game's state, whose segments are the active
-  ones: a segment an offer activates joins the list at its end.
+  scenario: its `segments`, each segment active at the start with
+  `id`, `label`, `kind` and `utc_offset`; and its `accounts`, each
+  account present at the start with `segment`, `id` and `label`, for
+  the objectives that name one.
+- **Source in game.** The game's state, whose `segments` are the
+  active ones (`id`, `label`, `kind`, `utc_offset`): a segment an offer
+  activates joins the list at its end.
 - **No segments.** When the source gives no segment, the part (its
   heading, lead and list) is not shown.
 - **No figures.** No customer count, price or MRR: the rail shows them
@@ -205,8 +208,9 @@ used wherever an objective is named: this screen, the drawer, the
 result screen and the home list's reasons.
 
 - **[v0.3 new]** **Instant or period.** Every objective but `survive`
-  ends with when it is judged, from its `on` (an instant) or its
-  `during` (a period, `from` and `to`), as the source gives them.
+  and `account_renews` ends with when it is judged, from its `on` (an
+  instant) or its `during` (a period, `from` and `to`), as the source
+  gives them, the kind's default already filled in by the server.
   - **On an instant.** `on`: " on Mon 2027-02-15" (game screen
     [Formats](../game/handoff.md#formats): Date). An instant that is
     not midnight UTC adds its time: " on Wed 2027-01-20 12:00 UTC"
@@ -215,11 +219,10 @@ result screen and the home list's reasons.
     2027-02-15", each bound written as an instant above.
   - **The whole game.** A `during` from the game's start to its end:
     " throughout the game".
-  - **Neither given.** The game's state and the scenarios listing give
-    every objective its `on` or its `during`, the kind's default
-    resolved by the server. Should an objective come with neither, it
-    is worded without an instant or a period: the UI does not apply
-    the defaults itself.
+  - **Judged.** `survive` and `account_renews` carry `judged` instead:
+    `whole_game` and `renewal`, which their own words below say. An
+    objective with none of `on`, `during` and `judged` reads as an
+    Unknown kind: the UI applies no default itself.
   - **An offer's instants.** An objective an offer added carries its
     instants resolved in the game's state (an offset such as "+30d"
     in the scenario arrives as an instant), and is worded as any
@@ -263,9 +266,14 @@ result screen and the home list's reasons.
   at the account's renewal, which the words do not date: the
   Customers tab's account list shows it.
 - **[v0.3 new]** **Names.** A segment or an account is named by its
-  label, from the game's state in game and on the result, from the
-  scenarios listing on the page. A label the source does not have
-  shows the id in `.data` ("At least 3 accounts in `firms` …").
+  `label`: on the page, from the scenarios listing's `segments` and
+  `accounts`; in game, from the game's state; on the result, from the
+  result's segment `accounts` first, then the game's state. The noun
+  "account" follows the segment's `kind` from the same source. An
+  account the source no longer holds (lost at its renewal, so gone
+  from the state) is named by the label the screen last read for it,
+  else by its id in `.data` ("Objective 4: `hartley` in Accounting
+  firms renews").
 - **[v0.3 changed]** **Unknown kind.** A kind this version does not
   know, or a known kind whose parameters the words cannot use (an
   amount missing, a period without its end): "Objective: " followed by

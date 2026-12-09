@@ -53,9 +53,9 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
   ([flows/connection](../../flows/connection/handoff.md#connecting),
   Connecting), and the stream's `ledger` messages.
   The panel adds nothing up.
-  - **[v0.3 new]** **Due rules.** An expense line's due rule
-    (`first_of_month`, `last_working_day`) from the costs block, when
-    the block gives one.
+  - **[v0.3 new]** **Due rules.** Each line of the costs block's
+    `recurring_expenses` carries its `due`: `first_of_month` or
+    `last_working_day`.
 - **Monthly cost.** `.panel-head` "Monthly cost", "Monthly cost" marked
   as a term; `.panel-figure` the total monthly cost, "$80.00".
 - **Hosting table.** `.data-table` with `caption` "Hosting" ("Hosting"
@@ -83,13 +83,13 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
   - **Expense row.** One per recurring expense line, in the costs block's
     order: its label and its monthly amount in `td.num` ("Software
     subscriptions", "$40.00").
-  - **[v0.3 new]** **Due day.** When the costs block gives the lines'
-    due rules and at least one line is not due on the 1st, each line's
+  - **[v0.3 new]** **Due day.** When at least one line's `due` is not
+    `first_of_month`, each line's
     label cell shows under the label, `span.text-sm.ink-2`, when it is
     paid: `first_of_month` "paid on the 1st", `last_working_day` "paid
     on the last working day"; an unknown rule shows its code in
-    `.data`. When every line is due on the 1st, or the block gives no
-    rule, no row shows it (as v0.2). The hosting is always billed on
+    `.data`. When every line is due on the 1st, no row shows it (as
+    v0.2). The hosting is always billed on
     the 1st and its rows never show it.
   - **Expenses total.** `tr.row-total`: "Expenses total", the costs
     block's expenses total ("$40.00").

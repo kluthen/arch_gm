@@ -4,6 +4,7 @@
 > - *New:* signals, a kind of observable ([Composing the Condition](#composing-the-condition): Observable kinds)
 > - *Changed:* the Value field's units and hints for signals ([New Rule Form](#new-rule-form): Value field)
 > - *Changed:* the now line's signal values ([New Rule Form](#new-rule-form): Preview)
+> - *New:* a segment's MRR, a money observable ([Composing the Condition](#composing-the-condition): Observable kinds; Observable words; Condition in words)
 > - *Changed:* the Watch field's options, a "Signals" group, and the example ([Composing the Condition](#composing-the-condition): Observable words)
 > - *Changed:* a signal's default condition ([Composing the Condition](#composing-the-condition): Default condition)
 > - *Changed:* a signal's condition in words ([Composing the Condition](#composing-the-condition): Condition in words)
@@ -309,6 +310,9 @@ words; it decides nothing about the condition. The server judges it.
     tickets; `social`, unit mentions; both count what arrived in the
     last hour;
   - money: `mrr`, `cash`, `unbilled`; unit the scenario's currency;
+  - **[v0.3 new]** a segment's money: `<segment>.mrr` for a segment of
+    the game; unit the scenario's currency, worded and defaulted as
+    money;
   - other: any other name (a later version's observable); shown by its
     raw name, no unit, no "has no data".
 - **[v0.3 changed]** **Observable words.** Option text and condition
@@ -323,6 +327,7 @@ words; it decides nothing about the condition. The server judges it.
   | **[v0.3 new]** `<segment>.tickets` | "Tickets: {segment label}" | "Signals", after "Customers", in `hello` order |
   | **[v0.3 new]** `social` | "Social mentions" | "Signals", after the segments' tickets |
   | `mrr` | "MRR" | "Money" |
+  | **[v0.3 new]** `<segment>.mrr` | "MRR: {segment label}" | "Money", after "MRR", in `hello` order |
   | `cash` | "Cash" | "Money" |
   | `unbilled` | "Unbilled hosting" | "Money" |
   | other | the raw name | "Other", last |
@@ -331,12 +336,13 @@ words; it decides nothing about the condition. The server judges it.
   and Accounting firms: App server: CPU, App server: memory, Database:
   CPU, Database: memory; Customers, all segments, Customers: Bakeries,
   Customers: Accounting firms; Tickets: Bakeries, Tickets: Accounting
-  firms, Social mentions; MRR, Cash, Unbilled hosting. A game whose
+  firms, Social mentions; MRR, MRR: Bakeries, MRR: Accounting firms,
+  Cash, Unbilled hosting. A game whose
   `hello` lists no signal has no "Signals" group.
 - **[v0.3 changed]** **Default condition.** When an observable is first
   chosen, Condition takes its kind's default: "is above" for a box
   metric, for unbilled hosting and for a signal, "is below" for
-  customers, MRR and cash, "is above" for other.
+  customers, MRR (a segment's included) and cash, "is above" for other.
   Choosing another observable later keeps the player's condition, unless
   it was "has no data" and the new observable is not a box metric: then
   the kind's default.
@@ -364,6 +370,8 @@ words; it decides nothing about the condition. The server judges it.
   - money: "{MRR | cash | unbilled hosting} is above $500.00", with the
     figure formatted as the game screen formats money; capitalised only
     at the start of a sentence ("MRR" always upper case);
+  - **[v0.3 new]** a segment's MRR: "MRR in {segment label} is below
+    $500.00";
   - other: "{raw name} is above {value}".
   On the condition line the words start with a capital ("There are
   fewer than 9 customers").

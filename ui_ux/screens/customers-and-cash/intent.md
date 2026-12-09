@@ -120,7 +120,10 @@ chip shows exactly the server's outlook, and nothing before the term's
 first renewal notice: an empty place, not a grey "unknown" chip, which
 would hint that a figure exists and is being withheld. The chip uses
 the notices' glyphs (○ info, △ warning) so at-risk reads the same here
-as in the notice that announced it.
+as in the notice that announced it. One line under the accounts'
+heading says when an outlook appears, so an account without a chip
+reads as "not yet", and it carries the word's definition, since a chip
+cannot.
 
 ## Signals Live Here, Not on the Map
 

@@ -86,8 +86,8 @@ arrived." It carries no ‖ glyph, because nothing holds the speed: the
 spec rejected a hold until the offer is answered, as a hold the player
 did not ask for. The student may go straight back to x10,000 with the
 offer unread; the Offers tab's badge stays as the reminder. Where an
-alert holds the speed in the same tick, the line is the alert's: the
-hold is what the student must act on.
+alert fires in the same tick, the server gives the alert's reason and
+the line is the alert's: the hold is what the student must act on.
 
 ## Run Until
 

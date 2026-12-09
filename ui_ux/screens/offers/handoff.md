@@ -60,15 +60,17 @@ tabpanel "Offers"                  (rail-tabs; scrolls in .layout-rail-scroll)
 
 ### The Panel
 
-- **Data sources.** The open offers from the state's open offers (id,
-  category, title, offer text, requirements text, deadline, each
-  effect's words); the answered ones from the state's log of answered
-  offers (the same fields, the status `accepted`, `declined` or
-  `lapsed`, and the instant it was answered or lapsed); the answers
-  from the listing (`GET /v1/games/{id}/actions`), its entries whose
-  `target_kind` is `offer`. The panel words nothing the server sends
-  as words: the offer, the requirements and each effect are shown as
-  the server gives them.
+- **Data sources.** Every offer from the state's `offers`, each with
+  `id`, `category`, `title`, `offer` (its text), `requirements` (text,
+  or absent when it has none), `opened`, `deadline`, `status` and
+  `answered`, and its `effects`, each with its `text`. A `status` of
+  `open` puts the offer in Open offers; `accepted`, `declined` or
+  `lapsed` in Answered offers, with `answered` as the instant it was
+  answered or lapsed. The answers come from the listing (`GET
+  /v1/games/{id}/actions`), its entries whose `target_kind` is
+  `offer`. The panel words nothing the server sends as words: the
+  offer, the requirements and each effect's `text` are shown as the
+  server gives them; an effect's other fields are not shown.
 - **Offer actions.** An open offer's Accept shows only when the listing
   has an `accept_offer` entry whose `target` is the offer's id, and
   its Decline only when the listing has a `decline_offer` entry for it.
@@ -116,13 +118,12 @@ tabpanel "Offers"                  (rail-tabs; scrolls in .layout-rail-scroll)
   hours." Absent when the offer has no requirements text.
 - **Effects.** `offer-effects`: `p.text-sm.ink-2` "If you accept:",
   then `ul.effect-list`, one `li` per effect in the server's order: a
-  `span` "→" (`aria-hidden="true"`) and the effect's words, exactly as
-  the server gives them. With the example's two effects:
-  - "Hartley Group joins Accounting firms: 400 users, $36,000.00 a
-    year, quarterly at net 60, from the next 00:00 UTC."
-  - "A new objective: Hartley Group renews its contract."
-  The UI writes no effect itself, and shows an effect with no words as
-  "An effect the server did not describe." in `.ink-2`.
+  `span` "→" (`aria-hidden="true"`) and the effect's `text`, exactly as
+  the server gives it. With the example's two effects:
+  - "Adds the account Hartley Group, 400 users, $36,000.00 a year,
+    invoiced quarterly at net 60"
+  - "Adds the objective: Hartley Group renews its contract"
+  The UI writes no effect itself.
 - **Deadline.** `p.countdown`, two lines:
   - **Answer by.** First line, "Answer by Thu 2027-02-04 09:00 UTC":
     the deadline per [screens/game](../game/handoff.md#formats)
@@ -178,8 +179,8 @@ tabpanel "Offers"                  (rail-tabs; scrolls in .layout-rail-scroll)
 
 - **Answered list.** `offers-answered`, a `.panel .stack` with
   `.panel-head` `h3` "Answered offers", then an `ol.stack`, newest
-  first by the instant each was answered or lapsed. Absent while no
-  offer is answered.
+  `answered` first; equal instants in the reverse of the state's
+  order. Absent while no offer is answered.
 - **Answered card.** `article.offer-card[data-status]`, its status
   `accepted`, `declined` or `lapsed` (no edge, ink-2 body): the head
   (category and status chip, as an open card's), the `h4.offer-title`
@@ -189,8 +190,9 @@ tabpanel "Offers"                  (rail-tabs; scrolls in .layout-rail-scroll)
   `.chip .chip-neutral` "– DECLINED" or `.chip .chip-warn` "△ LAPSED".
 - **Status line.** `p.text-sm`: "Accepted Tue 2027-02-02 · 10:14:05
   UTC", "Declined Tue 2027-02-02 · 10:14:05 UTC" or "Lapsed Thu
-  2027-02-04 · 09:00:00 UTC, unanswered", the instant per
-  [screens/game](../game/handoff.md#formats) (Formats: Game instant).
+  2027-02-04 · 09:00:00 UTC, unanswered", the offer's `answered`
+  instant per [screens/game](../game/handoff.md#formats) (Formats:
+  Game instant).
 - **Details toggle.** `.btn .btn-quiet .btn-sm` "Show terms" with
   `aria-expanded="false"` and `aria-controls` its `answered-details`;
   "Hide terms" and `aria-expanded="true"` while open. Accessible name

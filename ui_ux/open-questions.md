@@ -10,26 +10,26 @@ Q19 to Q22 in
 [archive/2026-12-08-specimen-review/](archive/2026-12-08-specimen-review/README.md),
 Q18 in [archive/v0.2/](archive/v0.2/open-questions-Q18.md).
 
-Two questions are open, both owned by spec-writer (cross-tree); the
-design states what it reads and waits on them.
+One question is open, owned by spec-writer (cross-tree); the design
+states what it reads and waits on it.
 
-- **Q41 (open, spec-writer)** The scenarios listing (`GET
-  /v1/scenarios`) carries no segments, so the briefing page's Customers
-  part, and objective words that name a segment or an account, have no
-  source before a game exists. Needed per scenario: each active
-  segment's id, label, kind and UTC offset, and the labels of the
-  accounts its objectives name. See screens/briefing/handoff.md, The
-  Customers Part: Source on the page; Objective Wording: Names. The
-  in-game drawer reads the game's state and is not affected.
-- **Q42 (open, spec-writer)** The lexicon (`docs/lexicon.md`) lacks
-  *self-serve* (segment), *outlook* (an account's renewal outlook) and
-  *estimate* (a figure in the next 30 days), and its *customer* ("a
-  paying account") and *result* entries lag v0.3. The glossary's
-  customer and result definitions run ahead of it; "SELF-SERVE",
-  "ON TRACK"/"AT RISK" and "estimate" stay unmarked until the lexicon
-  defines them. See screens/glossary/handoff.md, Glossary Entries;
+- **Q44 (open, spec-writer)** A lost account leaves the player view,
+  yet its invoices stay in `receivables` (ids only) and an
+  `account_renews` objective still names it: in play the UI has no
+  label for it, against MS v0.3 §11.1's rule that the server gives
+  every label. Needed: either lost accounts stay in the state with
+  their label, or receivables and objectives carry the account's
+  label. Meanwhile ux D130's fallback. See
   screens/customers-and-cash/handoff.md, Components and Content:
-  Accounts, Next 30 days.
+  Receivable account; screens/briefing/handoff.md, Objective Wording:
+  Names.
+
+## Closed Against the Spec (v0.3)
+
+- **Q41** The scenarios listing carried no segments for the briefing.
+  Closed by ux D126 (spec D225).
+- **Q42** The lexicon lacked self-serve, outlook and estimate. Closed
+  by ux D127 (spec D225).
 
 ## Closed by Delegation (v0.3)
 

@@ -204,10 +204,11 @@ hold; it does not decide them.
     interruption sees why the game is at x1.
   - **At x1.** An offer that opens at x1 changes no speed and writes no
     line.
-  - **With an alert.** When an alert holds the speed as the `offer`
-    reason arrives (both in one tick), the line is the alert's (the
-    Held line or its drop line): the hold is what the player must act
-    on, and the offer has its notice and badge.
+  - **With an alert.** When an alert fires on the tick an offer opens,
+    the server's reason is `alert`, never `offer`: the offer's drop is
+    subsumed, and the line is the alert's (the Held line or its drop
+    line). The hold is what the player must act on, and the offer has
+    its notice and badge.
 
 ## Bound Reached
 

@@ -59,10 +59,11 @@ ends before the next bill.
 **[v0.3 new]** v0.3 puts self-serve customers and contract accounts in
 one game, and the result has to show both without the UI deciding
 anything about either. The table keeps v0.2's shape (one column per
-segment, one row per figure) and grows by rows: customers won from
-marketing pushes and through offers, which separate the growth the
-player earned by holding up under a push from the growth that came
-with a deal; and accounts renewed, lost and pending, the only way a
+segment, one row per figure) and grows by rows: customers won by
+organic acquisition, from marketing pushes and through offers, which separate
+the growth the service earned on its reputation, the growth the player
+earned by holding up under a push, and the growth that came with a
+deal; and accounts renewed, lost and pending, the only way a
 contract segment's customers come and go. Where a figure means
 nothing for a segment, the cell says "–", and a screen reader hears
 "not applicable" rather than a dash. The UI writes it where the result
@@ -75,8 +76,8 @@ users and not some other count. That is said once, in the column head
 shared by every column, so a row label would have to hedge for two
 kinds on two rows, while the column is exactly where the kind
 changes. The head also gives a self-serve segment its kind, so a
-student reading across the table sees why one column has pushes and
-the other renewals.
+student reading across the table sees why one column has renewals and
+the other none.
 
 With up to eight segments, the table can be wider than the page's
 column. It scrolls sideways inside its own frame with the row labels
@@ -85,12 +86,12 @@ itself never scrolls sideways, and the outcome and objectives above
 keep their reading width.
 
 Each contract segment's accounts are listed by name with their
-outcome (renewed, lost, pending) when the result names them, because
-for U1, the Learner, "Hartley Group did not renew" is the lesson, and
-"1 account lost" only its count. When the result gives counts only,
-the table's rows carry them and nothing more is shown. A pending
-account is the honest third case: its renewal falls after the end, so
-the game cannot say.
+outcome (renewed, lost, pending, in term), and a lost one with its
+cause, because for U1, the Learner, "Hartley Group did not renew,
+unhappy with the service" is the lesson, and "1 account lost" only its
+count. A pending account is the honest third case: its renewal falls
+after the end, so the game cannot say; an account in term had no
+renewal due at all, and says so rather than vanishing from the list.
 
 ## Objectives an Offer Added
 
