@@ -852,3 +852,16 @@ is listed for the owner's end review in
   summary (a stat read alone loses it). Root and `versions/v0.2/`. Now in:
   [screens/game/handoff.md](screens/game/handoff.md#states),
   [screens/game/intent.md](screens/game/intent.md#modes-and-honesty).
+
+- **D105 (2026-12-09): a number column's head sits right; the stage
+  has one shrinkable column** (release gate; the code patched both with
+  utilities). Delegated call (owner unavailable), for G11. `.data-table
+  th.num` is right-aligned like `td.num`, so a head sits over its
+  figures: result, costs, alert log, home's Game time (home's head
+  was plain; it moves too). `.layout-stage` gets
+  `grid-template-columns: minmax(0, 1fr)`, as `.layout-game` and
+  `.layout-game-body` have: its implicit `auto` column grew to the map
+  drawing and pushed the map under the rail. Agrees with D102's bare
+  stage, which sets rows only. Root and `versions/v0.2/`. Now in:
+  [ui_common.css](ui_common.css) (3. Layout, 4.10), the result, costs,
+  alert-rules and home handoffs.

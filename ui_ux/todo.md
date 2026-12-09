@@ -136,6 +136,13 @@ review).
   " · last known" keeps wrapping stat labels, accepted. Delegated
   calls, for G11. Build follow-up: the bare frame, and the briefing's
   soft wrap on the page, in the drawer and in home's opening.
+- **Release gate token corrections** (D105, 2026-12-09), root and
+  `versions/v0.2/`: `.data-table th.num` right-aligned; `.layout-stage`
+  gets one `minmax(0, 1fr)` column. Delegated call, for G11. Build
+  follow-up: drop the `text-right` utility in `ResultView.vue` and
+  `grid-cols-[minmax(0,1fr)]` in `GameView.vue`; home's Game time head
+  takes `th.num` (`HomeView.vue`). Validation by ux-critic: round 1
+  DRIFT (other number heads unnamed; fixed).
 
 ## Next Unit of Work
 

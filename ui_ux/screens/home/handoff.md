@@ -22,7 +22,8 @@ main.layout-page                              (route /)
                                                sentence, then a .visually-hidden span with a row error's words;
                                                empty unless a message is shown)
     table.data-table  games-table
-      thead  Scenario | Game | Status | Game time | Actions (visually hidden)   (.term: game status, game time)
+      thead  Scenario | Game | Status | Game time | Actions (visually hidden)   (.term: game status, game time;
+                                               Game time in th.num, over its figures)
       tbody
         tr  game-row                          (one per game, in the games order)
           td  scenario title

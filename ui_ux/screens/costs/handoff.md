@@ -49,7 +49,8 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
 - **Monthly cost.** `.panel-head` "Monthly cost", "Monthly cost" marked
   as a term; `.panel-figure` the total monthly cost, "$80.00".
 - **Hosting table.** `.data-table` with `caption` "Hosting" ("Hosting"
-  marked as a term) and header cells "Box", "Size", "Per month".
+  marked as a term) and header cells "Box", "Size", "Per month"
+  (`th.num`, over its figures).
   - **Hosting row.** One per box, in the map's order: the box's label
     ("App server"), its size id in `.data` ("vm-1"), and its monthly
     hosting price in `td.num` ("$15.00").
@@ -68,7 +69,7 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
   Content: Share).
 - **Expenses table.** `.data-table` with `caption` "Recurring expenses"
   ("Recurring expenses" marked as a term), header cells "Expense", "Per
-  month".
+  month" (`th.num`, over its figures).
   - **Expense row.** One per recurring expense line, in the costs block's
     order: its label and its monthly amount in `td.num` ("Software
     subscriptions", "$40.00").
@@ -89,7 +90,8 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
   money.
 - **Ledger heading.** `.panel-head` "Ledger", marked as a term.
 - **Ledger table.** `.data-table`, header cells "Time (UTC)", "Kind",
-  "Label", "Amount"; one row per entry, newest first; every entry kept,
+  "Label", "Amount" (`th.num`, over its figures); one row per entry,
+  newest first; every entry kept,
   no paging in v0.2.
   - **Time.** The entry's game time, written per
     [screens/game](../game/handoff.md#formats) (Formats: Row time):

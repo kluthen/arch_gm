@@ -170,3 +170,10 @@ Each makes the design match what v0.2 ships, at the root and here alike.
   why ("Connecting…", "Reconnecting…"), only while a connection is on
   its way; in Game left and Ended it reads.
   [screens/game](screens/game/handoff.md#a-failed-parts-try-again).
+- **A number column's head sits right** (2026-12-09), over its figures
+  (`.data-table th.num`); **the stage's one column shrinks**
+  (`.layout-stage`, `minmax(0, 1fr)`), so the map's drawing never
+  pushes it under the rail. [ui_common.css](ui_common.css) (3. Layout,
+  4.10), [screens/result](screens/result/handoff.md#customers),
+  [screens/costs](screens/costs/handoff.md), [screens/alert-rules](screens/alert-rules/handoff.md),
+  [screens/home](screens/home/handoff.md#layout-tree).
