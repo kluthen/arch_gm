@@ -7,15 +7,31 @@ roadmap, concept notes, research, the [lexicon](../docs/lexicon.md)) is
 [../docs/](../docs/overview.md); it is not rewritten (D1), except the
 lexicon, which every spec change keeps current.
 
-Phase: **v0.1 released 2026-12-09; v0.2 (the UI) ready to start** (its
-preparation, branch `v0.2-prep`, merged with the released v0.1 the same
-day). v0.1's release gate passed, the owner's end review
-(G6) accepted every call made in the owner's stead (D171), and every
-ATD atom is STABLE. v0.1's working record (the review register, the two
-independent reviews, decisions D1–D167, questions O1–O2) is archived in
-[archive/v0.1/](archive/v0.1/README.md), with a table of where each
-archived decision now lives. The [release notes](versions/v0.1/release-notes.md),
-the [build plan](versions/v0.1/build-plan.md) and the
+Phase: **v0.2 (the UI) built, its release gate's automated items
+passed; the owner's items pending; not released.** All four waves are
+merged and the release gate ran on branch `v0.2-rg` on 2026-12-09 under
+the owner's delegation ([release notes](versions/v0.2/release-notes.md),
+the [wave log](versions/v0.2/wave-log.md)'s "Release gate"). Still open,
+all the owner's: G9 (CI on GitHub), G10 (a first-time player), G11 (the
+owner's end review of every delegated call in the
+[review register](versions/v0.2/review.md), D186–D198 among them, and
+the atoms' STABLE promotions), G13 (the move to the Node security
+patch), H1 (the projected check) and H2 (the keyboard and screen-reader
+pass); the merge of `v0.2-rg` into `main` waits for the owner. What was
+already closed is archived in [archive/v0.2-built/](archive/v0.2-built/README.md)
+(v0.1's last rulings D168–D175 and questions O11, O18, O19; D199); v0.2's
+review register, its rulings and its documents stay live for G11.
+**Next: v0.3, "Customers and business, in depth"** (segments, journeys,
+contracts, delayed signals, opportunities, marketing pushes;
+[roadmap](../docs/roadmap.md)), not specified yet.
+
+v0.1 was released 2026-12-09 (release gate passed, G6 cleared: D171;
+every v0.1 atom STABLE). Its working record (the review register, the
+two independent reviews, decisions D1–D167, questions O1–O2) is
+archived in [archive/v0.1/](archive/v0.1/README.md), with a table of
+where each archived decision now lives. The
+[release notes](versions/v0.1/release-notes.md), the
+[build plan](versions/v0.1/build-plan.md) and the
 [wave log](versions/v0.1/wave-log.md) stay in the version's folder.
 
 **The [v0.1 master spec](versions/v0.1/master-spec.md) is authoritative,**
@@ -29,7 +45,7 @@ master spec (and to its draft, while the drafts are kept).
 
 | Document | Purpose | Status |
 |---|---|---|
-| [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [release notes](versions/v0.1/release-notes.md), [build plan](versions/v0.1/build-plan.md) and [wave log](versions/v0.1/wave-log.md); v0.2's [master spec](versions/v0.2/master-spec.md), [access model](versions/v0.2/access-model.md), [review register](versions/v0.2/review.md) and [build plan](versions/v0.2/build-plan.md) | v0.1 released 2026-12-09 (gate passed, G6 cleared: D171–D174); build plan v26, closed. v0.2 building, wave 4: build plan v15 (wave 4's preflight written in; chunk 17's STABLE atom revisions approved under delegation, D191) |
+| [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [release notes](versions/v0.1/release-notes.md), [build plan](versions/v0.1/build-plan.md) and [wave log](versions/v0.1/wave-log.md); v0.2's [master spec](versions/v0.2/master-spec.md), [access model](versions/v0.2/access-model.md), [review register](versions/v0.2/review.md), [build plan](versions/v0.2/build-plan.md), [wave log](versions/v0.2/wave-log.md) and [release notes](versions/v0.2/release-notes.md) | v0.1 released 2026-12-09 (gate passed, G6 cleared: D171–D174); build plan v26, closed. v0.2 built, release gate's automated items passed; build plan v16; owner items G9, G10, G11, G13, H1, H2 open |
 | [personas.md](personas.md) | Who arch_gm is for: U1 Learner, U2 Teacher-Author, U3 Curious Player | settled v2 (O1, D94) |
 | [ui.md](ui.md) | v0.2: the browser UI's behaviour and the server additions it needs | draft v1, feeds the v0.2 master spec |
 | [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image | draft v4, feeds master §5 |
@@ -46,20 +62,22 @@ master spec (and to its draft, while the drafts are kept).
 | [agents.md](agents.md) | The game master and the playtester, their skills, the live playtest and its launcher, generated references | draft v6, feeds master §16 |
 | [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v7, feeds master §17 |
 | [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design | draft v3, feeds master §19 |
-| [open-questions.md](open-questions.md) | Open-questions register (O5–O7, O12, O13 open; O4, O8 closed on `v0.2-prep`; O11, O18, O19 closed at v0.2's wave 1; O1, O2 archived) | live |
-| [decisions.md](decisions.md) | Decisions log (live: v0.2's D84–D95, D104–D107, D132–D133 and v0.1's last, D168–D175; D1–D167 archived) | live |
-| [archive/](archive/README.md) | Closed milestones' working records, verbatim; [v0.1](archive/v0.1/README.md) maps each archived decision to where it now lives | archived 2026-12-09 |
+| [open-questions.md](open-questions.md) | Open-questions register (O5–O7, O12, O13 open; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
+| [decisions.md](decisions.md) | Decisions log (live: v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
+| [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md), a partial pass | v0.1 and v0.2-built archived 2026-12-09 |
 
-## Status snapshot — v0.2 (the UI), ready to start
+## Status snapshot — v0.2 (the UI), built; owner items pending
 
-v0.2 was prepared on branch `v0.2-prep` under the owner's delegation and
-brought up to date with the released v0.1 on 2026-12-09.
+v0.2 was prepared on branch `v0.2-prep` under the owner's delegation,
+brought up to date with the released v0.1 and built in four waves on
+2026-12-09; its release gate's automated items passed on `v0.2-rg`.
 [versions/v0.2/](versions/v0.2/README.md) holds its
 [master spec](versions/v0.2/master-spec.md), [access model](versions/v0.2/access-model.md),
-review register and [build plan](versions/v0.2/build-plan.md); the design
-set is in [../ui_ux/](../ui_ux/README.md) (direction A, Control Room,
-owner's ruling). Its gate G4 (v0.1 concluded) is cleared; the gates
-still open are in the build plan.
+review register, [build plan](versions/v0.2/build-plan.md), wave log and
+release notes; the design set is in [../ui_ux/](../ui_ux/README.md)
+(direction A, Control Room, owner's ruling), frozen as built. Open:
+G9, G10, G11, G13, H1, H2 (see the phase above and the build plan's
+gates table).
 
 - The UI is served by `archgm serve` from files embedded behind a build
   tag; strict CSP, no framing; no UI on a playtest server (D87).
@@ -84,8 +102,9 @@ still open are in the build plan.
 - Design set: direction A, Control Room (owner), validated by ux-critic;
   its design calls approved by the owner on 2026-12-08 (D132). Build
   plan approved under delegation (D106); the launcher's cost record
-  (D168) is MS §11.5 and plan chunk 18 (D179). The spec and plan calls
-  stay open for the owner's review (G11).
+  (D168) is MS §11.5 and plan chunk 18 (D179). The spec, plan and
+  design calls made in the owner's stead, at preparation and during the
+  build (D186–D198 among them), stay open for the owner's review (G11).
 
 ## Status snapshot — v0.1, released
 
@@ -139,7 +158,8 @@ still open are in the build plan.
 - YAML v4, the one outside module; `toolchain go1.27.5` at least (D170), input
   limits on every file and request (D64, D74); the playtest launcher in
   Go, with a time limit (D63).
-- **Carried to v0.2:** the launcher records the playtest's cost (D168);
+- **Carried to v0.2:** the launcher records the playtest's cost (D168,
+  built in v0.2's chunk 18: D179);
   how the UI notifies a firing alert (O4, since settled: D86) and
   whether closing it leaves the game (O8, since settled: D85); the
   Origin check and a UI served from elsewhere
@@ -153,4 +173,7 @@ Seeded on 2026-12-07 from the input record in `docs/`, after the roadmap
 was reordered to put a headless foundation first (C30). Revised on
 2026-12-08 on the owner's rulings and two independent reviews. v0.1
 built in 9 waves and released 2026-12-09; its working record archived
-the same day ([archive/v0.1/](archive/v0.1/README.md)).
+the same day ([archive/v0.1/](archive/v0.1/README.md)). v0.2 built in 4
+waves the same day, its release gate's automated items passed; what
+was already closed archived ([archive/v0.2-built/](archive/v0.2-built/README.md)),
+the rest kept live for the owner's items.
