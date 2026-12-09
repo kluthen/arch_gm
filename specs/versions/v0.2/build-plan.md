@@ -1,6 +1,12 @@
 # v0.2 — Build plan
 
-Status: v5 (2026-12-09): G4 cleared, v0.1 released and merged into
+Status: v6 (2026-12-09): wave 1's preflight written in: G5's read of
+v0.1's code (spec D180, O11 closed) trims chunks 3 and 4 and corrects
+every **Files** line; v0.2's additions keep v0.1's names (spec D177,
+O19), no `company` (spec D178), design alignment gate G12; the
+launcher's cost record is chunk 18 (spec D179, O18); G3 re-checked, five
+pins stepped back (spec D181); the documentalist's captures and
+revisions (92e17ea); G2 and G5 done; κ = 2. v5 (2026-12-09): G4 cleared, v0.1 released and merged into
 `main` (2e881f8, tag `v0.1`); `v0.2-prep` brought up to date with that
 `main`; G5 and O11 reworded for a released v0.1; the launcher's cost
 record (spec D168) found with no chunk, open as spec O18; four MS §8
@@ -43,14 +49,15 @@ machine).
   the added fields, with a test that they are otherwise equal; the
   whole-game set's are re-recorded the same way at the release gate
   (spec D105, MS §5).
-- **File names are indicative** where they name a file inside a v0.1
-  package (`internal/view/player.go`, `internal/stream/frame.go`…): the
-  package is v0.1's, the file is whichever v0.1 shipped (G5).
-- **v0.2 was specified against v0.1's spec, not its code** (MS §5). Each
-  chunk's **Files** line for a v0.1 package is the path v0.1's master
-  spec (§5.1) gives it; the wave 1 preflight confirms them against the
-  shipped code (G5), and where the code and this plan disagree on a v0.1
-  point, the code wins and spec-writer corrects the plan.
+- **Files lines are read from v0.1's shipped code** (G5, spec D180),
+  with line ranges where a chunk changes part of a large file; a range
+  is a pointer, not a limit. Where the code and this plan still
+  disagree on a v0.1 point, the code wins and spec-writer corrects the
+  plan.
+- **v0.2 renames nothing v0.1 ships** (spec D177): a notice's `text`
+  and `fields` list, the speed reason `alert`, inclusive `since`, and
+  v0.1's create and run-until codes stay. A chunk that finds itself
+  renaming a field or a code stops and asks spec-writer.
 - **The UI holds no rule** (MS §13): a chunk that finds itself computing
   a game figure, an availability or a condition in the browser stops and
   asks spec-writer for a server addition instead.
@@ -72,38 +79,39 @@ machine).
 | Gate | What | Cleared by | Blocks | Status |
 |---|---|---|---|---|
 | G1 | **This plan's review and approval.** An independent `reviewer` pass over the plan against the master spec and the design set; spec-writer applies what it finds; the plan is then approved under the owner's delegation of v0.2's preparation, recorded in `decisions.md`. | reviewer, spec-writer | wave 1 | done (2026-12-08, spec D106) |
-| G2 | **Intent ingestion.** `documentalist` ingested the v0.2 master spec and access model (a7d8f43, 43 atoms) and refined it over D104 and D105 (a7c75d1). **Open:** three wording points of spec D107 (the journals' re-read from the tick before, ledger `description`, `path` on every body refusal) for `rule_journals_resume_exactly`, `rule_ui_rereads_journals_on_connect` and `rule_api_errors_have_stable_codes`, at wave 1's preflight at the latest. | documentalist | wave 1 | done (2026-12-08, a7d8f43, a7c75d1) but for D107's wording |
-| G3 | **Dependency preflight** of the UI stack (skill `dependency-check`). Done on 2026-12-08 (versions below); **re-run when wave 1 starts**, since the build is months away: every pin below, the Node 26 patch and the node image digest first. | security-advisor | chunk 1 | preflight done (2026-12-08, spec D95); re-check open |
+| G2 | **Intent ingestion.** `documentalist` ingested the v0.2 master spec and access model (a7d8f43, 43 atoms) and refined it over D104 and D105 (a7c75d1); spec D107's three wording points applied at wave 1's preflight (92e17ea). | documentalist | wave 1 | done (2026-12-09, 92e17ea) |
+| G3 | **Dependency preflight** of the UI stack (skill `dependency-check`). Done on 2026-12-08; re-run at wave 1's start (2026-12-09): no advisory on any vetted version, five pins stepped back past the 7-day release age (spec D181; the table below). **Open only for Node:** the 2026-12-09 security release is not published, 26.14.0 is treated as affected and no patched `node:26` image exists yet; the patch and its image digest are vetted before chunk 1 writes the Node pin. | security-advisor | chunk 1 (the Node pin and image) | re-check done 2026-12-09 but for the Node patch |
 | G4 | **v0.1's release gate passed and merged into `main`.** v0.2's first wave branch is cut from that `main`. The owner's ruling (2026-12-08, spec D132): "when v0.1 is concluded, only then will v0.2 start". | the v0.1 wave driver, owner | wave 1 | done (2026-12-09: v0.1's release merged into `main` at 2e881f8, tag `v0.1`; `v0.2-prep` merged with it the same day, and merges into `main` before wave 1 is cut) |
-| G5 | **v0.1's shipped code read against MS §5 and §8** (closes spec O11, and settles spec O19 before chunks 3 and 4; the documentalist's merge report of 2026-12-09 already lists what v0.1 ships of item 8 and what is missing): does the stream resume from `Last-Event-ID`; does the player view carry the recurring expense lines and the overdraft; does `history` serve the business observables; what does the games listing give; do notices reach the stream and the journal with their `fields`, and which codes does creating a game answer (MS §8 item 8). Done by `codebase-explorer` at wave 1's preflight; spec-writer then trims chunks 3 and 4 to what is missing and fixes every **Files** line that names a v0.1 path the code does not have. | wave driver, spec-writer | chunks 3 and 4, every chunk's **Files** | open |
-| G6 | **The design set validated** by ux-critic (ALIGNED) and frozen for v0.2 (`ui_ux/versions/v0.2/` once the owner approves it, or the root tier documents at the validated commit, which this plan's header then names). The owner approved the design calls on 2026-12-08 (spec D132), after reviewing the specimens; the freeze is ux-writer's. | ux-writer, ux-critic | waves 2–4 | open |
+| G5 | **v0.1's shipped code read against MS §5 and §8** by `codebase-explorer` at wave 1's preflight; chunks 3 and 4 trimmed to what is missing and every **Files** line corrected (spec D180, which closes O11; spec D177 settles O19). | wave driver, spec-writer | chunks 3 and 4, every chunk's **Files** | done (2026-12-09, plan v6) |
+| G6 | **The design set validated** by ux-critic (ALIGNED) and frozen for v0.2 (`ui_ux/versions/v0.2/` once the owner approves it, or the root tier documents at the validated commit, which this plan's header then names), after G12. The owner approved the design calls on 2026-12-08 (spec D132), after reviewing the specimens; the freeze is ux-writer's. | ux-writer, ux-critic | waves 2–4 | open |
 | G7 | **Host prerequisites on the reference machine** (`armenelos`): Node 26 (the pinned patch) and npm 12.2.3 on the host (the owner's host-wide change, review.md §4), Playwright's Chromium and Firefox at the pinned version (`npx playwright install chromium firefox`, no root), and the system libraries `npx playwright install-deps --dry-run chromium firefox` lists, installed by the owner if any are missing. | owner | chunk 1 (Node), chunk 8 (browsers) | open |
 | G8 | **Dependency post-change check** after wave 1, which creates `web/package-lock.json` and the Node pins (skill `dependency-check`, post-change): the resolved tree against G3's pins, the lockfile diff listed, the built bundle shipping only Vue, `.tech` brought up to date (the lockfile, Node as a platform, the node image, `actions/setup-node`), and the owner's answer on watching the Playwright browsers recorded. Any later dependency change gets its own preflight and post-change check. | security-advisor | wave 1's merge into `main` | open |
 | G9 | **CI runs on GitHub** with the UI jobs, after the owner pushes `main` once wave 1 has merged; each later wave's run is noted in the wave log. | owner | the release gate (items 6, 9) | open |
 | G10 | **A first-time player plays v0.1's first scenario to its end in the UI** (MS §14 item 10): someone other than its author, without help, then says why customers left. The owner arranges it once wave 4 has merged; the wave log records who, how long, and what they said. | owner | the release gate | open |
 | G11 | **The owner's end review of the delegated calls** ([review.md](review.md)). A call the owner changes becomes a ruling and a plan revision; nothing waits on it before the release gate. | owner | the release gate | open |
+| G12 | **The design set aligned with v0.1's names** (spec D177) **and without `company`** (spec D178), before G6's freeze: refusal words for `invalid_params` with `path` `until`, `rule` or `scenario` and for `internal_error` on creating a game, in place of `invalid_speed` (run until), `invalid_condition` (a malformed rule id), `no_such_scenario` and `invalid_scenario` (`flows/connection`, `flows/control-speed`, `flows/alerts`, `screens/alert-rules`, `flows/home-to-game`); the speed reason `alert` for `alert_fired` (`flows/control-speed`, `flows/alerts`); a notice's `text` for `message`; the run-until instant check no longer "mirroring the API's bound" at the end (an instant at or after the end is accepted, MS §8); home's and the briefing's "company · dates" line. | ux-writer | wave 2 (chunks 7, 10), and chunks 11, 12, 15 | open |
 
-**G3's pins** (2026-12-08; re-checked at G3's re-run, then written into
+**G3's pins** (2026-12-08; re-checked 2026-12-09 but for Node, then written into
 `web/package.json`, `web/.npmrc`, the Node pin file and `.tech` by
 chunk 1):
 
 | What | Pin |
 |---|---|
-| Node.js | 26.x LTS, the patch of the 2026-12-09 security release or later (not 26.14.0); `node:26.x.y-trixie-slim` by digest for the development container's copy and the image's `web` stage |
+| Node.js | 26.x LTS, the patch of the 2026-12-09 security release or later (not 26.14.0, treated as affected); `node:26.x.y-trixie-slim` by digest for the development container's copy and the image's `web` stage. **Not yet published** at G3's re-run: vetted before chunk 1 writes the pin |
 | npm | 12.2.3 (`npm install -g npm@12.2.3` over Node 26's bundled 11) |
-| Runtime dependency | `vue` 3.5.47 (3.5.x unless 3.6 is released and needed) |
-| Build | `vite` 8.4.2, `@vitejs/plugin-vue` 6.1.1, `tailwindcss` and `@tailwindcss/vite` 4.3.5 |
-| Types | `typescript` 6.0.3 (not 7: vue-tsc and typescript-eslint need 6.x), `vue-tsc` 3.4.1, `json-schema-to-typescript` 16.0.0 (its `js-yaml` resolved ≥ 5.4.1), `@types/node` 26.6.11 |
-| Tests | `vitest` 5.1.2, `@vue/test-utils` 2.6.0 and `happy-dom` 21.0.4 (the component tests' DOM), `@playwright/test` 1.65.2 (Chromium 159 rev 1255, Firefox 159 rev 1572), `@axe-core/playwright` (its version vetted at G3's re-run) |
-| Lint | `eslint` 10.16.0, `@eslint/js` 10.0.1, `globals` 17.15.0, `eslint-plugin-vue` 10.13.0, `typescript-eslint` 8.75.0, `@vue/eslint-config-typescript` 14.9.0, `prettier` 3.10.2; **not** `eslint-config-prettier` or `@vue/eslint-config-prettier` |
+| Runtime dependency | `vue` 3.5.46 (3.5.x unless 3.6 is released and needed) |
+| Build | `vite` 8.4.1, `@vitejs/plugin-vue` 6.1.1, `tailwindcss` and `@tailwindcss/vite` 4.3.5 |
+| Types | `typescript` 6.0.3 (not 7: vue-tsc and typescript-eslint need 6.x), `vue-tsc` 3.3.14, `json-schema-to-typescript` 16.0.0 (its `js-yaml` resolves to 5.5.0 under the release-age filter, ≥ 5.4.1), `@types/node` 26.6.11 |
+| Tests | `vitest` 5.1.2, `@vue/test-utils` 2.6.0 and `happy-dom` 21.0.4 (the component tests' DOM), `@playwright/test` 1.65.2 (Chromium 159 rev 1255, Firefox 159 rev 1572, confirmed), `@axe-core/playwright` 4.14.1 (pulling `axe-core` ~4.14.1) |
+| Lint | `eslint` 10.16.0, `@eslint/js` 10.0.1, `globals` 17.15.0, `eslint-plugin-vue` 10.13.0, `typescript-eslint` 8.74.0, `@vue/eslint-config-typescript` 14.9.0, `prettier` 3.10.1; **not** `eslint-config-prettier` or `@vue/eslint-config-prettier` |
 | CI | `actions/setup-node` v7.2.0 at `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`, `package-manager-cache: false` or `cache: npm` with `cache-dependency-path: web/package-lock.json` |
 
 ## Waves
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3, 4, 5 | G1, G2, G3 (re-check), G4, G5 (chunks 3, 4), G7 (Node) | planned |
-| 2 | 6, 7, 8, 9, 10 | wave 1, G6, G7 (browsers, chunk 8), G8 | planned |
+| 1 | 1, 2, 3, 4, 5, 18 | G1, G2, G3 (the Node patch, chunk 1), G4, G5 (chunks 3, 4), G7 (Node) | planned |
+| 2 | 6, 7, 8, 9, 10 | wave 1, G6, G7 (browsers, chunk 8), G8, G12 | planned |
 | 3 | 11, 12, 13, 14 | wave 2 | planned |
 | 4 | 15, 16, 17 | wave 3 | planned |
 
@@ -119,7 +127,7 @@ chunk 10's specs and the harness's.
 ```
 w1   1 toolchain, web/ ← G3, G4, G7  →  2 serving the UI ← 1
      3 view and stream fields ← G5     4 HTTP listings, journals, codes ← G5
-     5 the join lease
+     5 the join lease                  18 the playtest's cost
 w2   6 API client and game store ← 1,3,4,5  →  10 home, briefing, start ← 6,7
      7 app shell, glossary, refusals ← 1    →  10
      8 E2E harness ← 1,2, G7                 9 data components ← 1, G6
@@ -138,7 +146,7 @@ in wave 2 only chunk 10 does, and it depends on 8.
 
 ## Workflow deltas
 
-- **κ = 1** (the model's default; the owner has not set one).
+- **κ = 2** (the owner's standing setting, kept from v0.1).
 - **Branches and worktrees:** waves are `v0.2-w<n>` in
   `/home/bastien/work/arch_gm-wt/v0.2-w<n>`, cut from `main` (wave 1
   once `v0.2-prep` has merged into it; G4 has cleared); chunks are `v0.2-c<id>-<slug>` in
@@ -152,15 +160,24 @@ in wave 2 only chunk 10 does, and it depends on 8.
   check, skill `dependency-gating-protocol`); `web/src/messages.ts`
   (each screen's strings); `web/src/glossary.json` (each screen's
   terms, after the lexicon); the UI's router table; the error-code
-  list in `internal/httpapi/errors.go`; the HTTP route table
-  `internal/httpapi/routes.go` (chunks 2, 4, 5 each register theirs);
-  the games listing's field list in `internal/httpapi/games.go`
-  (chunk 4 writes it, chunk 5 adds `leased`); the generated
+  list in `internal/httpapi/schema.go` (:33-39; chunk 5 adds
+  `no_such_lease`); the schema sources `internal/httpapi/schema.go` and
+  `internal/stream/schema.go` (chunks 3, 4, 5); the HTTP routes in
+  `internal/httpapi/routes.go` with their patterns and body maps in
+  `internal/httpapi/guards.go` (:52-79; chunks 2, 4, 5 each register
+  theirs); the games listing's fields in `internal/httpapi/documents.go`
+  (:36-51) and `internal/live/game.go`'s `Info` (:310-330) (chunk 4
+  adds `created`, chunk 5 `leased`); the speed reasons in
+  `internal/live/observer.go` and `internal/live/livelog.go` (chunk 3
+  adds `alert_released`, chunk 5 `lease_expired`); the generated
   `schema/*.schema.json` and `web/src/api/types.gen.ts` (regenerated
   with `make generate` at each merge, never merged by hand); the short
-  golden set's `result.json` and `stream.ndjson` and the stripped-fields
-  list in `internal/save/golden_test.go` (chunks 3 and 4; re-recorded by
-  replaying the saves at each merge, never merged by hand); the game
+  golden set's `result.json` and `stream.ndjson` (six cases under
+  `testdata/golden/`), the stripped-fields list in
+  `internal/save/golden_test.go`, and the golden comparisons in
+  `internal/cli/replay_test.go` (:42, :236) and
+  `internal/stream/stream_test.go` (:416) (chunks 3 and 4; re-recorded
+  by replaying the saves at each merge, never merged by hand); the game
   screen's regions in `web/src/views/GameView.vue` and the rail's tab
   list in `web/src/components/Rail.vue` (chunk 11 creates each region
   and tab as a stub per W3-a; chunks 12, 13, 14 and 15 replace their
@@ -225,11 +242,9 @@ Architecture capture: W1-a: the UI's place in the build: `web/`'s layout
 files, and whether they were built in, under the `webui` build tag),
 the make targets (`build`, `test`, `lint`, `e2e`, `generate`, the
 lockfile check) and `check-env`'s Node, npm and Playwright pins, the CI
-job for the UI. Captured as architecture atoms extending
-`specification_make_targets`, `specification_toolchain_pins`,
-`specification_ci_jobs` and `module_internal_packages` only where they
-state product intent (spec D83: tooling is out of the atoms' scope, so
-most of this capture is the wave log's record, not an atom).
+job for the UI. Recorded as `module_webui` (92e17ea); the tooling
+(make targets, pins, CI) stays out of the atoms (spec D83) and is the
+wave log's record.
 
 - Goal: a `web/` project that builds, lints and tests, embedded into
   `archgm` by `make build`, with Node pinned on the host, in the
@@ -273,8 +288,9 @@ most of this capture is the wave log's record, not an atom).
   [6](master-spec.md#6-where-the-ui-runs); items 1, 9.
   Design docs: [`ui_common.css`](../../../ui_ux/ui_common.css), whole:
   the tokens Tailwind reads, Projection mode included.
-- Atoms: `req_browser_ui`, `rule_ui_forbids_framing`.
-- Revisions: none.
+- Atoms: `req_browser_ui`, `rule_ui_forbids_framing`, `module_webui`.
+- Revisions: `module_internal_packages` gains `webui` in its package
+  list (applied at the wave sync).
 - Done when:
   - `make build` produces `bin/archgm` with the UI embedded; `go build
     ./...` and `go test ./...` pass on a machine without Node, and the
@@ -305,18 +321,22 @@ Architecture capture: none (W1-a fixes `internal/webui`'s interface).
   to the UI's page for any non-asset path outside `/v1/`, the `Host`
   and `Origin` checks on it, the CSP and the other headers, the caching
   rules, 404 at `/` under `--playtest`, the address printed on start
-  (`cmd/archgm`'s serve output). Out: the UI itself.
+  (`archgm serve`'s output). Out: the UI itself.
 - Files: `internal/httpapi/ui.go`, `internal/httpapi/ui_test.go`,
-  `internal/httpapi/routes.go` (shared route table),
-  `internal/cli/serve.go`.
+  `internal/httpapi/routes.go` and `internal/httpapi/guards.go` (:52-79,
+  the route patterns; shared), `internal/cli/serve.go` (:135, where it
+  prints the address).
 - Spec sections: [6](master-spec.md#6-where-the-ui-runs);
   [access model](access-model.md) §5 (Scenarios and the UI), §7; items
   1, 2, 7.
 - Atoms: `req_browser_ui`, `rule_ui_forbids_framing`,
   `rule_no_ui_on_playtest_server`, `rule_host_and_origin_checked`,
   `req_http_api`.
-- Revisions: none (`rule_denials_visible_but_blocked` was revised at the
-  ingestion's refinement, a7c75d1).
+- Revisions: `api_http_server` (STABLE, additive): a path outside
+  `/v1/` that no route matched answered 404 `invalid_request`; it now
+  answers the UI's page (404 still under `--playtest`).
+  (`rule_denials_visible_but_blocked` was revised at the ingestion's
+  refinement, a7c75d1.)
 - Done when:
   - `/`, an asset and an unknown UI path answer with the exact headers
     of MS §6, `no-cache` on the page and `immutable` on hashed assets;
@@ -332,138 +352,196 @@ Architecture capture: none (W1-a fixes `internal/webui`'s interface).
 Status: planned
 Wave: 1
 Depends on: G5
-Architecture capture: W1-b: the player view's additions (the `costs`
-block, segments' `utc_offset`, the scenario text, `until`, what holds
-the speed as rule ids, actions in progress), the frames' additions
-(`samples`, `nodata_minutes`, per-segment counts, objective statuses)
-and the notices' `fields` (spec D133), in their JSON Schemas, which the
-UI's generated types follow.
+Architecture capture: W1-b, additive revisions of `entity_state_document`,
+`specification_state_stream` and `entity_notice` (spec D177): the costs
+block's added figures; the state's `start`, `until` and holding rule
+ids; an action in progress's `started_tick`, `done_tick` and `size`
+beside `up_at`, in the state and the `action` and `speed` messages; the
+frames' `nodata_minutes`, `segments` and objective statuses; the closed
+lists of notice kinds (with each kind's field names) and of speed
+reasons; the result's total MRR.
 
 - Goal: the state and the stream carry everything MS §8 items 3, 4 and
   8 list for the view, the frames and the `action` and `speed`
   messages, computed by `view` and `stream` from state that exists.
-- Scope: in: whatever of MS §8 items 3, 4 and 8 (state, frames,
-  messages, notices, ledger entries, the result's fields) G5 found
-  missing in v0.1's code; the schemas regenerated. Out: HTTP listings,
-  journals and codes (chunk 4); the lease (chunk 5).
-- Files: `internal/view/costs.go`, `internal/view/player.go`,
-  `internal/view/view_test.go`, `internal/stream/frame.go`,
-  `internal/stream/messages.go`, `internal/stream/stream_test.go`,
-  `internal/session/result.go`, `internal/save/golden_test.go` (the
-  comparison with the added fields removed), `schema/api-v1.schema.json`,
-  `schema/stream-v1.schema.json`, `testdata/golden/*/stream.ndjson` and
-  `testdata/golden/*/result.json` of the short set (re-recorded by
-  replaying their saves; spec D105).
+- Scope: in, what G5 found missing (spec D180): the costs block's
+  per-box monthly hosting price, hosting total, expenses total, total
+  monthly cost and unbilled hosting (v0.1 ships the expense lines and
+  the overdraft); in the state, `start` (today only in the stream's
+  `hello`), `until`, the rule ids holding the speed, and an action in
+  progress's `started_tick`, `done_tick` and `size` beside v0.1's
+  `up_at`, the `action` and `speed` messages carrying the same; the
+  frames' `nodata_minutes`, `segments: {<id>: <count>}` and each
+  objective's status; the speed reason `alert_released`; in the
+  schemas, the closed list of notice kinds with each kind's field names
+  and the closed list of speed reasons (v0.1's, `ended` included, with
+  `alert_released` and `lease_expired`, which chunk 5 emits); the
+  result's total MRR, computed in `view` from the figures
+  `internal/sim` already gives. Schemas regenerated. Out: renaming
+  anything (spec D177: `text`, the `fields` list and the reason `alert`
+  stay; no `company`, spec D178); the simulation packages; HTTP
+  listings, journals and codes (chunk 4); the lease (chunk 5).
+- Files: `internal/view/view.go` (the costs block :155-167, the result
+  :176-207 and :364-384, `State()` :261-348), `internal/view/view_test.go`,
+  `internal/stream/frames.go`, `internal/stream/messages.go`,
+  `internal/stream/schema.go` and `internal/httpapi/schema.go` (shared
+  schema sources), `internal/live/observer.go` and
+  `internal/live/livelog.go` (shared speed reasons),
+  `schema/api-v1.schema.json`, `schema/stream-v1.schema.json`; the
+  golden files (shared lists): `internal/save/golden_test.go` (the
+  comparison with the added fields removed),
+  `internal/stream/stream_test.go` and `internal/cli/replay_test.go`,
+  and the six short cases' `testdata/golden/*/stream.ndjson` and
+  `result.json` (re-recorded by replaying their saves; spec D105).
 - Spec sections: [8](master-spec.md#8-server-additions) items 3, 4, 8;
   [5](master-spec.md#5-what-v02-builds-on); item 3.
 - Atoms: `rule_player_view_costs_block`, `rule_segment_utc_offset_visible`,
   `rule_api_grows_by_addition`, `rule_ui_reads_player_view_only`,
   `req_player_view`, `rule_frames_carry_span_aggregates`,
-  `rule_two_views`, `rule_golden_replays`.
-- Revisions: none (`rule_golden_replays` was revised at the ingestion's
-  refinement, a7c75d1).
+  `rule_two_views`, `rule_golden_replays`, `req_state_stream`,
+  `rule_state_carries_scenario_text`, `rule_notice_kinds`,
+  `rule_end_of_game_result`.
+- Revisions: `entity_state_document`, `specification_state_stream` and
+  `entity_notice` (STABLE, additive: W1-b); to spec D177 and D178:
+  `req_state_stream` (a notice's `text` and `fields` list, the reason
+  `alert`, an action's `up_at` kept), `rule_state_carries_scenario_text`,
+  `req_player_view` and `rule_ui_reads_player_view_only` (no `company`).
+  Applied at the wave sync.
 - Done when:
   - the costs block's figures equal the ledger's at the next billing for
     a game with a resize mid-month (a table test);
-  - a live frame whose span closes no minute repeats the latest sample
-    with `samples: 0`, and `null` appears only after a minute of no
-    data; a 3-minute crash inside a 1-hour frame shows
-    `nodata_minutes: 3`;
+  - a 3-minute crash inside a 1-hour frame shows `nodata_minutes: 3`
+    (v0.1's `samples` and repeated latest sample unchanged);
   - the omniscient-only quantities stay absent from every new field
     (a test over the player view's schema);
-  - every notice in the stream and the notices journal carries its
-    `fields` as v0.1 §11.7's kinds define them, and the schema lists
-    each kind's field names (unless G5 found them shipped);
+  - the generated schemas list every v0.1 notice kind with its field
+    names and every speed reason as closed lists, and every notice and
+    `speed` message of the golden streams validates against them;
+  - acknowledging the last holding alert sends a `speed` message with
+    reason `alert_released` and an empty list of holding rules;
   - the golden replays' checkpoints are identical; the short set's
     `stream.ndjson` and `result.json`, re-recorded, equal the old ones
     once the added fields are removed (a test); the commit says so.
 - Verification: chunk checks.
-- Split rule: 3a the state's additions (costs, offsets, scenario text,
-  `until`, holds, actions in progress); 3b the frames' and messages'
-  additions and the result's fields.
+- Split rule: 3a the state's additions (costs, `start`, `until`, holds,
+  actions in progress) and the `action` and `speed` messages; 3b the
+  frames' additions, the closed lists, `alert_released` and the
+  result's total MRR.
 
 ### Chunk 4 — Listings, journals and codes
 
 Status: planned
 Wave: 1
 Depends on: G5
-Architecture capture: W1-c: `GET /v1/scenarios`, the games listing's
-fields, the business observables' history, the journals' `n` and
-exclusive `since`, the alerts listing's fields and `limit`, the codes
-`no_such_game`, `invalid_speed` with `path: "until"`, and the create
-refusals `no_such_scenario` and `invalid_scenario` with
-`path: "scenario"` (spec D133).
+Architecture capture: W1-c, additive revisions of `api_http_server`,
+`api_session` and `api_game_reads` (spec D177): `GET /v1/scenarios` and
+its fields; the games listing's `created`; the journals' `n`, `since`
+unchanged; the alerts listing's added fields and `limit`; `path` on a
+refused body field; v0.1's create and run-until codes kept.
 
 - Goal: the HTTP API gives the UI the scenario list, a full games list,
-  every player observable's history and journals it can re-read without
-  gaps or repeats.
-- Scope: in: MS §8 items 1, 2, 6 and the HTTP parts of item 8 (alerts,
-  journals, run-until refusals, games), whatever G5 found missing;
-  schemas regenerated. Out: view fields (chunk 3), the lease (chunk 5).
-- Files: `internal/httpapi/scenarios.go`, `internal/httpapi/games.go`,
-  `internal/httpapi/history.go`, `internal/httpapi/routes.go` (shared
-  route table), `internal/httpapi/errors.go` (shared code list),
-  `internal/httpapi/listings_test.go`, `internal/session/journals.go`,
-  `internal/live/games.go`, `schema/api-v1.schema.json`,
-  `internal/save/golden_test.go` and `testdata/golden/*/stream.ndjson`,
-  `testdata/golden/*/result.json` of the short set (shared lists: only
-  if the journals' `n` or the alerts' fields reach the stream or the
-  result).
+  and journals and alerts it can re-read without gaps or repeats.
+- Scope: in, what G5 found missing (spec D180): `GET /v1/scenarios`
+  (MS §8 item 1); the games listing's `created` (the creation's real
+  time, which `live` does not keep yet); each journal entry's `n`
+  (notices, ledger, alert log), `since` staying inclusive; the alerts
+  listing's `observable`, `op`, `value`, `acknowledged`, `observed` and
+  `since` per rule, and the game's `limit`; `path` naming a body field
+  the request may not carry in its `invalid_request` (none for a body
+  that is not JSON); tests pinning what v0.1 does and v0.2 relies on:
+  every business observable's history (`<segment>.customers`, `mrr`,
+  `cash`, `unbilled`; v0.1 tests only `customers`), an `until` at or
+  after the end accepted and the run stopping there with reason
+  `ended`, an unknown or path-like scenario id refused `invalid_params`
+  with `path: "scenario"`. Schemas regenerated. Out: view and stream
+  fields (chunk 3); the lease and `leased` (chunk 5); any renamed code
+  (spec D177); resuming a stream from `Last-Event-ID` (none in v0.2,
+  spec D180).
+- Files: `internal/httpapi/scenarios.go` and
+  `internal/httpapi/listings_test.go` (new; beside
+  `internal/httpapi/httpapi_test.go` and `internal/httpapi/m4b_test.go`),
+  `internal/httpapi/routes.go` (:96-207 games, :449-485 history) and
+  `internal/httpapi/guards.go` (shared routes),
+  `internal/httpapi/documents.go` (:36-51, shared games fields; the
+  alerts listing), `internal/httpapi/limits.go` (:45-54, the unknown
+  field's `path`), `internal/httpapi/server.go` (:157-241, refusals),
+  `internal/httpapi/schema.go` (shared), `internal/stream/journal.go`
+  and `internal/session/journals.go` (`n`),
+  `internal/session/history.go` (its tests), `internal/live/driver.go`
+  and `internal/live/game.go` (:310-330, `Info`'s creation time;
+  shared), `schema/api-v1.schema.json`; the golden files (shared lists)
+  only if `n` reaches the stream or the result.
 - Spec sections: [8](master-spec.md#8-server-additions) items 1, 2, 6,
   8; [7.1](master-spec.md#71-scenarios-and-games); item 3.
 - Atoms: `rule_scenarios_listing`, `rule_games_listing_fields`,
   `rule_business_observables_history`, `rule_api_grows_by_addition`,
   `rule_api_errors_have_stable_codes`, `rule_scenarios_by_id_only`,
-  `req_http_api`.
-- Revisions: none.
+  `req_http_api`, `rule_journals_resume_exactly`,
+  `rule_alerts_listing_fields`, `rule_run_until_bound`.
+- Revisions: `api_http_server`, `api_session` and `api_game_reads`
+  (STABLE, additive: W1-c); to spec D177 and D178:
+  `rule_journals_resume_exactly` and `req_http_api` (`since` inclusive),
+  `rule_run_until_bound` (`invalid_params` with `path: "until"`; an
+  instant at or after the end accepted), `req_alert_rules` (a malformed
+  rule id `invalid_params` with `path: "rule"`),
+  `rule_api_errors_have_stable_codes` (no `no_such_scenario` or
+  `invalid_scenario`), `rule_scenarios_listing` (no `company`). Applied
+  at the wave sync.
 - Done when:
   - the scenarios listing shows only loadable scenarios and never an
     event, `gm_notes` or the seed (a fixture with each); a broken one is
     logged; a playtest server lists its one scenario;
-  - journals re-read with `since` after a reconnection return exactly
-    the missed entries (a test interleaving reads and ticks);
-  - an unknown game id answers `no_such_game`; a run-until instant out
-    of range answers `invalid_speed` with `path: "until"`;
-  - creating a game from an unknown id or a file path answers
-    `no_such_scenario`, from a scenario that does not load
-    `invalid_scenario` (its first finding, logged on the console), both
-    with `path: "scenario"` (unless G5 found them shipped);
+  - journals re-read with `since` after a reconnection, entries dropped
+    by `n`, give exactly the missed entries (a test interleaving reads
+    and ticks); `n` runs 1, 2, 3 per journal;
+  - the games listing orders by `created`; the alerts listing gives
+    every field and `limit`;
+  - an unknown field in a body is refused with its `path`;
+  - each pinning test above passes against v0.1's behaviour unchanged;
   - the golden replays' checkpoints are identical; a result or stream
     file that changes, changes only by the added fields (D105's test).
 - Verification: chunk checks.
-- Split rule: 4a scenarios and games listings, history; 4b journals,
-  alerts listing and the codes.
+- Split rule: 4a the scenarios listing, the games listing's `created`,
+  the history tests; 4b the journals' `n`, the alerts listing, the
+  body field's `path`, the run-until and create tests.
 
 ### Chunk 5 — The join lease
 
 Status: planned
 Wave: 1
 Depends on: G4
-Architecture capture: W1-d: the lease: `join {lease: true}` and its
-answer, the stream's `lease` parameter, `no_such_lease`, the 30-second
-expiry from the join or the last holding stream, the live log's and the
-`speed` message's `lease_expired`; not game state.
+Architecture capture: W1-d, recorded as `specification_join_lease`
+(92e17ea): the lease: `join {lease: true}` and its answer, the stream's
+`lease` parameter, `no_such_lease`, the 30-second expiry from the join
+or the last holding stream, the live log's and the `speed` message's
+`lease_expired`; not game state.
 
 - Goal: a game joined with a lease is left 30 seconds after no stream
   holds it; a join without one behaves as in v0.1.
 - Scope: in: MS §8 item 5; the lease in the games listing's `leased`
-  (with chunk 4's listing, a shared field list); schemas. Out: the UI's
-  side (chunk 6).
-- Files: `internal/live/lease.go`, `internal/live/lease_test.go`,
-  `internal/live/game.go`, `internal/httpapi/join.go`,
-  `internal/httpapi/games.go` (shared field list: `leased`),
-  `internal/httpapi/routes.go` (shared route table),
-  `internal/httpapi/sse.go`, `internal/httpapi/errors.go` (shared code
-  list), `schema/api-v1.schema.json`.
+  (with chunk 4's listing, a shared field list); the join taking a body
+  (today it takes none); schemas. Out: the UI's side (chunk 6).
+- Files: `internal/live/lease.go` and `internal/live/lease_test.go`
+  (new), `internal/live/game.go` (shared `Info`),
+  `internal/live/observer.go` (:48-56) and `internal/live/livelog.go`
+  (:40-61) (shared speed reasons: `lease_expired`),
+  `internal/httpapi/routes.go` (:246-255, the join) and
+  `internal/httpapi/guards.go` (:76, the join into the body map; shared
+  routes), `internal/httpapi/sse.go`, `internal/httpapi/documents.go`
+  (shared games fields: `leased`), `internal/httpapi/schema.go` (shared
+  code list: `no_such_lease`), `schema/api-v1.schema.json`.
 - Spec sections: [8](master-spec.md#8-server-additions) item 5;
   [7.5](master-spec.md#75-leaving-and-closing-the-browser);
   [access model](access-model.md) §3, §6; item 3.
 - Atoms: `rule_join_lease`, `rule_lease_is_not_game_state`,
   `rule_closing_the_browser_leaves_the_game`,
   `rule_no_inactivity_timeout`, `rule_leave_is_the_only_stop`,
-  `req_live_play`, `domain_local_trust_limits`.
-- Revisions: none (the ingestion already qualified
-  `rule_no_inactivity_timeout`).
+  `req_live_play`, `domain_local_trust_limits`,
+  `specification_join_lease`.
+- Revisions: `module_live_driver` and `api_http_server` (STABLE,
+  additive): the lease, the join's body, the stream's `lease`
+  parameter, `leased` and `no_such_lease`. Applied at the wave sync.
+  (The ingestion already qualified `rule_no_inactivity_timeout`.)
 - Done when:
   - with a fake clock: a leased game whose stream closes is left at
     30 s, not before; a reconnection at 29 s keeps it; a join never
@@ -826,7 +904,7 @@ Architecture capture: none (W3-a).
     formats (amounts with the currency, boxes by label, instants as the
     clock, the end's reason in words), over the golden streams'
     notices; a kind the messages file lacks shows the server's
-    `message`;
+    `text` (spec D177);
   - M2 holds at x10,000.
 - Verification: chunk checks; M2 at wave 3's gate.
 - Split rule: 12a the layout, boxes, segments, lines and dots, the map
@@ -1031,6 +1109,41 @@ stable.
 - Split rule: 17a the Dockerfile's `web` stage and the image check;
   17b the whole-game UI step, README and `CLAUDE.md`.
 
+### Chunk 18 — The playtest's cost
+
+Status: planned
+Wave: 1
+Depends on: G1
+Architecture capture: none (the launcher is tooling; its summary's
+field is `entity_playtest_summary`'s revision).
+
+- Goal: a playtest's `summary.json` records what the playtester's
+  session cost, as Claude Code reports it (spec D179, deferred from
+  v0.1 by spec D168).
+- Scope: in: the session started with `--output-format json`; the
+  session's closing JSON record read from its output; `cost_usd` in
+  `summary.json` (the record's `total_cost_usd`, as given), `null` with
+  a line on the launcher's output when no record or no figure came back
+  (a session cut by the time limit, a crash); the tests' stub session
+  printing a record, a record without the figure, and none. Out: the
+  session's prompt, sandbox, tools and settings (unchanged); any UI;
+  any Node.
+- Files: `tools/playtest/launch.go` (`sessionCommand`, :398-415, and
+  where the session's output is collected), `tools/playtest/summary.go`,
+  `tools/playtest/launch_test.go`, `tools/playtest/summary_test.go`.
+- Spec sections: [11.5](master-spec.md#115-the-playtests-cost); item 12.
+- Atoms: `req_playtest_launcher`, `entity_playtest_summary`.
+- Revisions: `entity_playtest_summary` gains `cost_usd`. Applied at the
+  wave sync.
+- Done when:
+  - with the stub session, `summary.json` carries the stub's
+    `total_cost_usd` exactly; without a record, or a record without the
+    figure, `cost_usd` is `null` and the launcher says so;
+  - the session's command line differs from v0.1's only by
+    `--output-format json` (a test);
+  - `go test ./tools/playtest/...` passes; no real session is run.
+- Verification: chunk checks.
+
 ## Release gate
 
 On `v0.2-rg`, cut from `main` once wave 4 has merged:
@@ -1042,7 +1155,8 @@ On `v0.2-rg`, cut from `main` once wave 4 has merged:
   Behavior sections, its serious findings fixed or ruled on; item 7 by the
   measurements on the reference machine; item 9 by the development
   container, CI, `make check-env` and chunk 17's image; item 10 by G10;
-  item 11 by the glossary check and a read of the lexicon;
+  item 11 by the glossary check and a read of the lexicon; item 12 by
+  chunk 18's tests (the next real playtest shows its figure);
 - the whole-game golden set's result and stream files re-recorded by
   replaying its saves, checkpoints identical, the stripped-fields test
   passing (spec D105); then `make whole-game`, with chunk 17's UI step,

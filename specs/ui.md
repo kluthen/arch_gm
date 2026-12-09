@@ -78,7 +78,7 @@ sound and desktop notifications (D86); accounts.
 ### 3.1 Scenarios and games (U1.G2, U1, U3)
 
 - **Scenarios:** every scenario under the server's scenarios root that
-  loads, with its title, company, start and end dates, briefing and
+  loads, with its title, start and end dates, briefing and
   objectives (§4, new `GET /v1/scenarios`). Nothing else: the events,
   `gm_notes` and the seed stay hidden. A scenario that does not load is
   left out of the list and reported on the server's console.
@@ -232,8 +232,7 @@ one-minute resolution (v0.1's history), with gaps drawn as gaps.
 Every refusal the server sends (v0.1's stable error codes) is shown in
 words, near what caused it; an unknown code shows the server's message.
 The UI never retries a refused action by itself. Creating a game is
-refused with `no_such_scenario` or `invalid_scenario` besides v0.1's
-codes (D133; master spec §8 item 8).
+refused with v0.1's codes (D177; master spec §8 item 8).
 
 ## 4. What the UI reads, and the server additions (D88, D90)
 
@@ -248,7 +247,7 @@ formats. Its API types are generated from the server's JSON Schemas
 since nothing existing changes meaning):
 
 1. **`GET /v1/scenarios`**: the loadable scenarios with id, title,
-   company, start, end, currency, briefing and objectives (their
+   start, end, currency, briefing and objectives (no company: D178; their
    player-view form). Under `--playtest`, only its scenario.
 2. **The games listing** (`GET /v1/games`) gives, per game: id, scenario
    id and title, status, the game time reached, whether it has a lease

@@ -1,7 +1,8 @@
 # arch_gm v0.2 — master spec: the UI
 
 Consolidated 2026-12-08 under the owner's delegation of v0.2's
-preparation. Companions: the [access model](access-model.md), the
+preparation; revised 2026-12-09 at the build's start, against v0.1's
+shipped code (sections 2, 5, 7.1, 8, 11.5, 14). Companions: the [access model](access-model.md), the
 standing [personas document](../../personas.md), and the UI/UX design
 set in [`ui_ux/`](../../../ui_ux/README.md), which says how everything
 below looks and moves. Every call made in the owner's stead is listed in
@@ -60,7 +61,9 @@ an alert.
 - the server additions the UI needs, all additive (section 8);
 - the UI's build, its place in `make`, the development container, CI
   and the game image; its tests, the E2E parity harness among them
-  (sections 11, 12).
+  (sections 11, 12);
+- the playtest launcher recording each playtest's cost (section 11.5),
+  deferred from v0.1.
 
 **Out of v0.2:** any new mechanic, action, event, component or sensor
 (each later version adds its own, in the API first, then the UI);
@@ -146,7 +149,9 @@ against code: at the time of writing v0.1's build is in its second wave,
 and the server, the views and the stream do not exist yet. v0.2's build
 starts after v0.1's release, against the code v0.1 actually ships;
 where that code and this document disagree on a v0.1 point, v0.1 wins
-and this document is corrected.
+and this document is corrected. It was read against v0.1's shipped code
+when v0.2's build started (2026-12-09), and section 8 now keeps every
+name and meaning v0.1 ships.
 
 **What the UI reads** (all in the player view, v0.1 §13.2):
 
@@ -171,7 +176,8 @@ fields), `internal/session` (the journals' entry numbers and `since`,
 the result's fields), a new
 `internal/webui` (the embedded files), `cmd/archgm` (the address printed
 on start), the generated `schema/`, the `Makefile`, `.devcontainer/`,
-CI, and the game image's Dockerfile. It does not touch the simulation
+CI, the game image's Dockerfile, and the playtest launcher
+(`tools/playtest`, section 11.5). It does not touch the simulation
 packages, the scenario format, the save format or the agents.
 
 **At risk, and guarded:**
@@ -247,7 +253,7 @@ appears, and nothing the API refuses is offered as if it would work.
 ### 7.1 Scenarios and games
 
 - **The scenarios** offered are the server's loadable scenarios, each
-  with its title, company, start and end dates, briefing and objectives
+  with its title, start and end dates, briefing and objectives
   (section 8, the scenarios listing); its currency is used only to
   format amounts. Nothing else about a scenario is shown. A scenario
   that fails to load is left out of the list and
@@ -437,12 +443,15 @@ refused action by itself.
 
 ## 8. Server additions
 
-All additive: no existing field or endpoint changes meaning, so the API
-stays `"api": 1`. Their JSON Schemas are generated into `schema/` like
-the rest.
+All additive: no existing field, code or endpoint changes name or
+meaning, so the API stays `"api": 1`; where v0.2 needs something v0.1
+already gives under its own name, it uses v0.1's name. Their JSON
+Schemas are generated into `schema/` like the rest. The scenario has no
+company name of its own (the scenario format has none, and v0.2 does
+not change it): its briefing names the company.
 
 1. **`GET /v1/scenarios`**: the scenarios a player can start, each with
-   `id`, `title`, `company`, `start`, `end`, `currency`, `briefing` and
+   `id`, `title`, `start`, `end`, `currency`, `briefing` and
    `objectives` in their player-view form. Only scenarios that load
    (validator stages 1 to 3) are listed; the others are logged on the
    server's console with their error. On a playtest server, only its
@@ -452,7 +461,7 @@ the rest.
    `scenario` (its id and title), `status`, `time` (the game time
    reached), `leased` (whether a lease holds it), and once ended
    `outcome` (`won` or `lost`, with the reason). Fields v0.1 already
-   gives stay as they are.
+   gives (`tick`, and `reason` beside `outcome`) stay as they are.
 3. **A `costs` block in the player view's state:** per box, its monthly
    hosting price at its current size; the recurring expense lines (label,
    monthly amount); the monthly hosting total, the expenses total, and
@@ -501,47 +510,52 @@ the rest.
    - **Frames, business figures:** besides v0.1's totals, the customers
      per segment (`segments: {<id>: <count>}`) and each objective's
      status, so the UI does not re-read the state to follow them.
-   - **The state** carries the scenario's `title`, `company`, `start`,
+   - **The state** carries the scenario's `title`, `start`,
      `end`, `currency`, `briefing` (plain text, paragraphs separated by
      a blank line) and objectives (kind and parameters), so a game never
      depends on its scenario file still being there; the run-until bound
      in force (`until`), and what holds the speed as a list of rule ids;
-     per box, the player's action in progress as `{kind, started_tick,
-     done_tick, size}` (`size` for a resize). The `action` and `speed`
+     per box, the player's action in progress as `{kind, up_at,
+     started_tick, done_tick, size}` (`up_at` v0.1's instant of
+     completion; `size` for a resize). The `action` and `speed`
      messages carry the same fields.
-   - **Notices** carry their `kind`, `severity`, an English `message`
-     and their `fields`: an object of the kind's fields, each value a
+   - **Notices** carry their `kind`, `severity`, v0.1's English `text`
+     and their `fields`: v0.1's list of `{name, value}` pairs, in the
+     kind's order, each value a
      string in its canonical form (integers in decimal, money exact with
      at least two decimals, instants in RFC 3339 UTC, boxes, segments
      and sizes by their ids, objectives by their index from 0, the end's
      reason as `end`, `bankrupt` or `objective_failed:<index>`). The
      kinds and each kind's field names are v0.1 §11.7's, as the engine
      already records them; they form a closed list in the generated
-     schema, which grows only by addition. `message` stays the sentence
+     schema, which grows only by addition. `text` stays the sentence
      the command line and the agents read, unchanged; the UI words
      notices from `kind` and `fields` (section 7.3). Ledger entries
      carry their `kind`, `description` and `amount` (v0.1's
      names); `speed` messages a
-     `reason` from a closed list (`join`, `leave`, `player`,
-     `alert_fired`, `until_reached`, `alert_released`, `lease_expired`,
-     `shutdown`); the result its outcome reason and every failure of the
+     `reason` from a closed list (v0.1's `join`, `leave`, `player`,
+     `alert` (an alert fired), `until_reached`, `ended`, `shutdown`, and
+     the added `alert_released` and `lease_expired`); the result its
+     outcome reason and every failure of the
      final tick as codes, objectives named by their index in file order
      from 0, MRR in total and per segment.
    - **Alerts:** per rule `rule`, `condition`, `observable`, `op`,
      `value`, `state`, `acknowledged`, `observed`, `since`; the listing
      also gives the game's `limit` (32). A malformed rule id is refused
-     with `invalid_condition` and `path: "rule"`.
+     as v0.1 does, `invalid_params` with `path: "rule"`.
    - **Refusals:** every refusal of a request whose body has fields (an
      alert rule, a speed with `until`, an action's parameters, a join)
      names the field it concerns in `path`, so the UI shows it under that
-     field.
+     field; a field the request may not carry is named too. A body that
+     is not JSON names none.
    - **Journals** (notices, ledger, alert log): each entry carries its
-     index in its journal (`n`, from 1), and `since` is exclusive (the
-     entries after that tick). The UI re-reads from the tick before the
-     last one it holds and drops entries by `n` (section 7.8).
-   - **Run until:** the instant is RFC 3339 in UTC, after the current
-     game time and before the game's end; any other is refused with
-     `invalid_speed` and `path: "until"`.
+     index in its journal (`n`, from 1); `since` stays v0.1's, the
+     entries at or after that tick. The UI re-reads from the tick before
+     the last one it holds and drops entries by `n` (section 7.8).
+   - **Run until:** the instant is RFC 3339 in UTC; one at or before the
+     current game time is refused as v0.1 does, `invalid_params` with
+     `path: "until"`. One at or after the game's end is accepted, as in
+     v0.1: the run stops at the end (reason `ended`).
    - **Games:** a game id the server does not know is refused with
      `no_such_game`; the games listing gives each game's `created` (the
      real time it was created), for ordering. A game being played can
@@ -549,20 +563,19 @@ the rest.
      it. After a refused join, the UI deletes the game it has just
      created unless the refusal is `already_joined` (another client
      joined it first, and the game is theirs).
-   - **Creating a game** (`POST /v1/games {scenario}`) is refused with:
-     `no_such_scenario` and `path: "scenario"` when the id is not a
-     scenario id or names no scenario folder under the server's
-     scenarios root (a file path included: the server never opens it);
-     `invalid_scenario` and `path: "scenario"` when the scenario exists
-     but does not load (validator stages 1 to 3), its message the first
-     finding, also logged on the server's console; `playtest_limit` on a
-     playtest server for another scenario or beyond its budget;
-     `invalid_request`, `too_large`, `author_only` and
-     `forbidden_origin` as v0.1 §14.6 says. Of these the UI can meet the
-     first two (a scenario removed or broken after the list was read:
-     it then re-reads the scenarios listing) and, through a
-     misconfiguration, `forbidden_origin`; the others need a request
-     the UI never sends or a server it is not served by.
+   - **Creating a game** (`POST /v1/games {scenario}`) is refused with
+     v0.1's codes (v0.1 §14.2): `invalid_params` and `path: "scenario"`
+     when the id is not a scenario id or names no scenario folder under
+     the server's scenarios root (a file path included: the server
+     never opens it), and on a playtest server for another scenario;
+     `internal_error` when the scenario exists but does not load (the
+     server's fault, logged on its console); `playtest_limit` beyond a
+     playtest server's budget; `invalid_request`, `too_large`,
+     `author_only` and `forbidden_origin` as v0.1 §14.6 says. Of these
+     the UI can meet the first two (a scenario removed or broken after
+     the list was read: it then re-reads the scenarios listing) and,
+     through a misconfiguration, `forbidden_origin`; the others need a
+     request the UI never sends or a server it is not served by.
 
 ## 9. The map and the words
 
@@ -684,6 +697,19 @@ The game image's build gains a stage that builds the UI; its runtime is
 unchanged (one static `archgm`, now with the UI inside). `docker run …`
 as in v0.1, then the printed address on the host's loopback.
 
+### 11.5 The playtest's cost
+
+v0.1's playtest launcher (`tools/playtest`, v0.1 §16.3) runs the
+playtester's Claude Code session but does not record what it cost.
+From v0.2 it starts the session with `--output-format json`, reads the
+session's closing JSON record, and writes `cost_usd` (the record's
+`total_cost_usd`, as given) into `summary.json` beside the rest; with
+no record, or one without that figure (a session killed by the time
+limit, say), `cost_usd` is `null` and the launcher says so on its
+output. Nothing else changes: the session's prompt, sandbox, tools and
+settings stay as v0.1's, and the cost is an author-side figure the
+playtester never sees.
+
 ## 12. Quality
 
 - **Unit and component tests** (Vitest) for the stream client, the
@@ -797,6 +823,8 @@ v0.2 is done when all of these hold, on the reference machine:
     other than its author, who can say afterwards why customers left.
 11. The lexicon holds every term the UI shows, and the glossary matches
     it.
+12. A playtest's `summary.json` carries the session's cost as Claude
+    Code reported it, or `null` when no figure came back (section 11.5).
 
 ## 15. Deferred items and open questions
 
