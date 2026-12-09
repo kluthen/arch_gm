@@ -1145,7 +1145,7 @@ Architecture capture: none (W3-a).
 
 ### Chunk 15 — Alert rules and firing alerts
 
-Status: in progress
+Status: merged (w4, 2184cfd)
 Wave: 4
 Depends on: 11, 12, 13
 Architecture capture: none.
@@ -1212,6 +1212,8 @@ Architecture capture: none.
 - Split rule: 15a the rule form, list and log, "New rule on this box";
   15b the alert strip, its attention, the title count and the E2E spec.
 
+Record: 334b4de (15a), dbd32e1 (15b), merge 2184cfd. Differs: the strip's and the held explanation's Acknowledge show no "Not sent" on a lost request, and a row counted in "+n more firing" can animate when it comes into view: both fixed by the wave's D101 follow-up (wave log); `web/src/alertsTab.ts` keeps the tab's draft per game; the store re-reads rules on `alert_set` and passes on a live alert the rules read already holds.
+
 ### Chunk 16 — The result and the end of a game
 
 Status: merged (w4, 17b5b2b)
@@ -1258,7 +1260,7 @@ Record: 35d3030, merge 17b5b2b. Differs: none; `web/src/outcome.ts` and `format.
 
 ### Chunk 17 — The game image, the whole-game step and the docs
 
-Status: planned
+Status: in progress
 Wave: 4
 Depends on: 2, 15, 16
 Architecture capture: W4-a, recorded as

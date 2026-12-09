@@ -883,3 +883,15 @@ Under the owner's delegation (owner away).
   read-only, review from the list identical; 104 unit tests; lease-watch,
   connection and home 23 passed). No deviation; W4-a's hooks kept.
   Figures (upper bound, see wave 3's note): 2 agents, 153 tool calls, 17.2M tokens in / 95k out, max context 191k, $8.86 at API prices.
+- **Chunk 15 merged** (coding-leader, 334b4de 15a, dbd32e1 15b, merge
+  2184cfd): every Done when holds (condition.test 20, every form accepted
+  by the real server; alerts.spec 5 on Chromium: set, fire at x1, held,
+  strip, title count, acknowledge, delete, resolve; three attention cycles,
+  none under reduced motion). D101 followed in the Alerts tab with a
+  local helper. Short of the design: no "Not sent" on a lost Acknowledge
+  in the strip and the held explanation; a "+n more firing" row can
+  animate on coming into view. Both go to the D101 follow-up.
+  Figures (upper bound): 2 agents, 243 tool calls, 45.6M tokens in / 221k out, max context 336k, $20.51 at API prices.
+- **Chunk 17 dispatched**, and beside it the **D101 follow-up**
+  (coding-executor: the shared Try-again rule in `gameScreen.ts`, the
+  store's `reread` with no connection, the hints, and chunk 15's two gaps).
