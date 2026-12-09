@@ -45,6 +45,15 @@ export function connectionLive(m: Pick<GameModel, "connection">): boolean {
   return m.connection === "connected";
 }
 
+/**
+ * Whether a history chart waits for the connection (no reads, Try again
+ * disabled): while it is not live, except in an ended game, whose history
+ * stays readable with no connection to come.
+ */
+export function chartWaits(mode: Mode, live: boolean): boolean {
+  return !live && mode !== "ended";
+}
+
 /** Whether the controls that change the game are in the DOM (enabled or not). */
 export function controlsPresent(mode: Mode): boolean {
   return mode === "playing" || mode === "reconnecting";

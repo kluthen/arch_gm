@@ -9,6 +9,7 @@
 // @test-link [[rule_resize_price_shown_first]]
 // @test-link [[rule_ui_shows_refusals_in_words]]
 // @test-link [[rule_ui_holds_no_rule]]
+// @test-link [[specification_game_screen_modes]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { computed, defineComponent, h, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -539,6 +540,29 @@ describe("the Box tab", () => {
     expect(restart.attributes("aria-disabled")).toBe("true");
     expect(w.find('[data-part="actions"] .field-hint').text()).toBe("Reconnecting…");
   });
+
+  it.each(["connecting", "left"] as const)(
+    "disables a failed chart's Try again while %s",
+    async (connection) => {
+      const fetch = vi.fn(async () =>
+        json({ api: 1, error: { code: "internal_error", message: "boom" } }, 500),
+      );
+      vi.stubGlobal("fetch", fetch);
+      const { screen, model } = screenFor({});
+      const w = mountTab(screen, "app");
+      await flushPromises();
+      const retries = () => w.findAll('[data-part="history"] .chart-message button');
+      expect(retries().length).toBe(2);
+      for (const b of retries()) expect(b.attributes("aria-disabled")).toBeUndefined();
+      model.connection = connection;
+      await flushPromises();
+      for (const b of retries()) expect(b.attributes("aria-disabled")).toBe("true");
+      const reads = fetch.mock.calls.length;
+      await retries()[0]!.trigger("click");
+      await flushPromises();
+      expect(fetch.mock.calls.length).toBe(reads);
+    },
+  );
 });
 
 describe("the store's progress", () => {

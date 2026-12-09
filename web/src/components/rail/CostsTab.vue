@@ -11,7 +11,7 @@
 // @spec-link [[ui_game_screen_regions]]
 import { computed, useId } from "vue";
 import { amount, gameInstant, rowTime } from "../../format";
-import { useGameScreen, type TabRequest } from "../../gameScreen";
+import { chartWaits, useGameScreen, type TabRequest } from "../../gameScreen";
 import { useLateLoading } from "../../loading";
 import { fill, messages } from "../../messages";
 import DataTable, { type DataColumn, type DataRow } from "../DataTable.vue";
@@ -19,7 +19,7 @@ import HistoryChart from "../HistoryChart.vue";
 import { columnsOf } from "../map/layout";
 import ShareBar from "../ShareBar.vue";
 import TermTip from "../TermTip.vue";
-import { connectionDown, historyRead, thresholdsFor } from "./business";
+import { historyRead, thresholdsFor } from "./business";
 
 defineProps<{ request: TabRequest & { tab: "costs" } }>();
 
@@ -27,13 +27,15 @@ defineOptions({ name: "CostsTab" });
 
 const c = messages.costs;
 const screen = useGameScreen();
-const { model, store, stale } = screen;
+const { model, store, mode, live, stale } = screen;
 const id = useId();
 
 const state = computed(() => model.state);
 const currency = computed(() => state.value?.scenario.currency ?? "USD");
 const money = (decimal: string) => amount(decimal, currency.value);
-const down = computed(() => connectionDown(model));
+/** The connection is not live: a failed ledger's Try again is disabled. */
+const down = computed(() => !live.value);
+const chartWaiting = computed(() => chartWaits(mode.value, live.value));
 
 // --- The bill ---------------------------------------------------------------------
 
@@ -247,7 +249,7 @@ function retryLedger(): void {
         :start="state.start"
         :thresholds="unbilledThresholds"
         :stale="stale"
-        :reconnecting="down"
+        :reconnecting="chartWaiting"
       />
     </section>
 

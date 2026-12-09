@@ -14,6 +14,7 @@ import Clock from "../src/components/Clock.vue";
 import SpeedControl from "../src/components/SpeedControl.vue";
 import TopBar from "../src/components/TopBar.vue";
 import {
+  chartWaits,
   connectionLive,
   gameMode,
   gameScreenKey,
@@ -85,6 +86,13 @@ describe("the mode", () => {
     expect(connectionLive({ connection: "connected" })).toBe(true);
     expect(connectionLive({ connection: "reconnecting" })).toBe(false);
     expect(connectionLive({ connection: "unreachable" })).toBe(false);
+  });
+
+  it("has a chart wait while the connection is not live, unless the game has ended", () => {
+    expect(chartWaits("watching", true)).toBe(false);
+    expect(chartWaits("watching", false)).toBe(true);
+    expect(chartWaits("reconnecting", false)).toBe(true);
+    expect(chartWaits("ended", false)).toBe(false);
   });
 });
 

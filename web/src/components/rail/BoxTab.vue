@@ -41,7 +41,7 @@ import {
   type Sent,
 } from "../../actions";
 import { amount, memory, percentRange, shortTime } from "../../format";
-import { controlsPresent, useGameScreen, type TabRequest } from "../../gameScreen";
+import { chartWaits, controlsPresent, useGameScreen, type TabRequest } from "../../gameScreen";
 import { useLateLoading } from "../../loading";
 import { fill, messages } from "../../messages";
 import type { FieldWords } from "../../refusals";
@@ -57,7 +57,7 @@ defineProps<{ request: TabRequest & { tab: "box" } }>();
 
 const b = messages.box;
 const screen = useGameScreen();
-const { model, store, mode, stale } = screen;
+const { model, store, mode, live, stale } = screen;
 const id = useId();
 
 // --- The box ----------------------------------------------------------------------
@@ -78,9 +78,7 @@ const kindWords = (kind: string) => b.kinds[kind] ?? kind;
 /** The controls that change the game are on the page (Playing, Reconnecting). */
 const controls = computed(() => controlsPresent(mode.value));
 const reconnecting = computed(() => mode.value === "reconnecting");
-const connectionDown = computed(
-  () => model.connection === "reconnecting" || model.connection === "unreachable",
-);
+const chartWaiting = computed(() => chartWaits(mode.value, live.value));
 
 function clearSelection(): void {
   store.selectBox(null);
@@ -526,9 +524,9 @@ const charts = computed(() => {
         <button
           type="button"
           class="btn btn-sm"
-          :aria-disabled="connectionDown ? 'true' : undefined"
-          :aria-describedby="connectionDown ? ids.hint : undefined"
-          @click="!connectionDown && store.reread('actions')"
+          :aria-disabled="live ? undefined : 'true'"
+          :aria-describedby="live ? undefined : ids.hint"
+          @click="live && store.reread('actions')"
         >
           {{ messages.tryAgain }}
         </button>
@@ -697,7 +695,7 @@ const charts = computed(() => {
         :start="state.start"
         :thresholds="chart.thresholds"
         :stale="stale"
-        :reconnecting="connectionDown"
+        :reconnecting="chartWaiting"
         :active="mode !== 'ended'"
       />
     </div>
