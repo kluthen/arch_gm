@@ -8,6 +8,7 @@ import type {
   ActionRequest,
   Actions,
   AlertLog,
+  AlertRequest,
   Alerts,
   Accepted,
   ErrorDocument,
@@ -17,6 +18,7 @@ import type {
   Ledger,
   Listing,
   Notices,
+  Result,
   Scenarios,
   SpeedRequest,
   State,
@@ -37,6 +39,8 @@ export type HistorySample = History["samples"][number];
 export type GameSummary = Listing["games"][number];
 /** A scenario as the scenarios listing gives it. */
 export type ScenarioSummary = Scenarios["scenarios"][number];
+/** An ended game's result, in the player view. */
+export type GameResult = NonNullable<Result>;
 
 /**
  * A request the server answered with something other than a success: its
@@ -150,6 +154,14 @@ export const setSpeed = (id: string, body: SpeedRequest) =>
 export const ackAlert = (id: string, rule: string) =>
   request<Accepted>("POST", `${game(id)}/alerts/${encodeURIComponent(rule)}/ack`);
 
+/** POST /v1/games/{id}/alerts: sets an alert rule, its condition in v0.1's syntax. */
+export const setAlert = (id: string, body: AlertRequest) =>
+  request<Accepted>("POST", `${game(id)}/alerts`, body);
+
+/** DELETE /v1/games/{id}/alerts/{rule}: deletes a rule, resolving its alert. */
+export const deleteAlert = (id: string, rule: string) =>
+  request<Accepted>("DELETE", `${game(id)}/alerts/${encodeURIComponent(rule)}`);
+
 /** GET /v1/games/{id}/alerts: the alert rules. */
 export const getAlerts = (id: string) => request<Alerts>("GET", `${game(id)}/alerts`);
 
@@ -174,6 +186,9 @@ export const getHistory = (id: string, observable: string, from: string) =>
     "GET",
     `${game(id)}/history/${encodeURIComponent(observable)}?from=${encodeURIComponent(from)}`,
   );
+
+/** GET /v1/games/{id}/result: the end-of-game result; null while the game has not ended. */
+export const getResult = (id: string) => request<GameResult | null>("GET", `${game(id)}/result`);
 
 /** GET /v1/games/{id}/ledger: the ledger at or after since, or all. */
 export const getLedger = (id: string, since?: number) =>

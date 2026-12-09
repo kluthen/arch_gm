@@ -117,6 +117,18 @@ review).
   figure). Delegated call, for the owner's G11 review. No build
   follow-up; the v0.2 specimens keep the old markup (review material).
   Validation by ux-critic: ALIGNED.
+- **Wave 4 design pass: a failed part's Try again** (D101, 2026-12-09),
+  root and `versions/v0.2/`: it waits, with "Connecting…" or
+  "Reconnecting…", only while a connection is on its way; in Game left
+  and Ended it reads, with no hint. Delegated call, for the owner's G11
+  review. Build follow-up: the store reads a part with no connection
+  in Game left and Ended; the hint shows in the notices strip and
+  (visibly) a chart; the opening state read's Try again stays enabled
+  (it precedes any stream); the declared-intent atom
+  `specification_game_screen_modes` follows (documentalist).
+  Validation by ux-critic: rounds 1 to 4 DRIFT (Box tab actions in
+  Connecting, first-load reasons, the opening state read, the flow
+  diagram; fixed), round 5 ALIGNED.
 
 ## Next Unit of Work
 

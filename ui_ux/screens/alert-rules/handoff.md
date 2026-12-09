@@ -27,7 +27,7 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
         rules-count (.panel-figure .data) "3 of 32"
         new-rule (.btn .btn-sm) "New rule"
       limit-note (.field-hint; only when the limit is reached)
-      reconnect-hint (.field-hint; only while reconnecting or unreachable) "Reconnecting…"
+      reconnect-hint (.field-hint; while reconnecting or unreachable "Reconnecting…"; while connecting, with a failed read shown, "Connecting…")
       states-key (.ink-2; one line, four .term)
     rule-form (form, .panel .stack; only while open)
       h4.bold "New alert rule"
@@ -59,7 +59,7 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   log-view (shown when "Log" is pressed)
     log-top (.panel .stack)
       log-head (.panel-head) h3 "Alert log" (.term on "Alert log")
-      reconnect-hint (.field-hint; only while reconnecting or unreachable) "Reconnecting…"
+      reconnect-hint (.field-hint; while reconnecting or unreachable "Reconnecting…"; while connecting, with a failed read shown, "Connecting…")
     log-table (.data-table) Time (UTC) | Rule | Change | Observed
     log-more (.btn .btn-sm) "Show {n} more"
     log-empty (.empty-state)
@@ -474,8 +474,20 @@ tab with one of these requests, and the tab does the rest.
   their states, observed lines and hold lines, and the log stay. Empty
   text: "No alert rules in this game yet."
 - **Ended.** As Watching. Empty text: "No alert rules were set in this
-  game."
-- **Game left.** As Watching until the player joins again.
+  game." A failed rules or log read's "Try again" stays enabled and
+  reads, with no hint
+  ([screens/game](../game/handoff.md#a-failed-parts-try-again): Ended).
+- **Game left.** As Watching until the player joins again. A failed
+  rules or log read's "Try again" stays enabled and reads, with no hint
+  ([screens/game](../game/handoff.md#a-failed-parts-try-again): Game
+  left).
+- **Connecting.** The "Try again" of a failed rules or log read is
+  `aria-disabled="true"`, described by `reconnect-hint` with the words
+  "Connecting…", in the same place as in Reconnecting; nothing else
+  here is disabled for it (the controls that change the game follow the
+  screen's mode)
+  ([screens/game](../game/handoff.md#a-failed-parts-try-again):
+  Connecting).
 - **Reconnecting.** "New rule", "Set rule", "Acknowledge", "Delete",
   the confirmation's "Delete", and the "Try again" of a failed rules or
   log read (in every mode, Watching included) stay in place as

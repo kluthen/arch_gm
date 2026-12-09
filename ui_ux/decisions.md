@@ -811,3 +811,14 @@ is listed for the owner's end review in
   range switch, and the figure is labelled by that `span`, its name the
   caption alone. Look unchanged. Root and `versions/v0.2/`. Now in:
   [screens/box-details/handoff.md](screens/box-details/handoff.md#history-chart).
+
+- **D101 (2026-12-09): a failed part's Try again waits only for a
+  connection on its way** (wave 4; wave 3 disabled it whenever not
+  live). Delegated call (owner unavailable), for G11. Connecting: disabled,
+  "Connecting…"; Reconnecting, Server unreachable: disabled,
+  "Reconnecting…"; Game left, Ended: enabled, reads once, no hint (no
+  connection comes, so a disabled one would strand the part; the
+  banner says why). One rule for every part, charts included. Rejected:
+  disabled with no hint where a banner shows (dead control to a screen
+  reader). Root and `versions/v0.2/`. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#a-failed-parts-try-again).

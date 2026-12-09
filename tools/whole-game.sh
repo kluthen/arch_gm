@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# make whole-game: the whole-game checks (MS §17.1, §17.2), run by hand.
+# @spec-link [[rule_whole_game_checks_by_hand]]
+# @spec-link [[specification_whole_game_ui_step]]
+# make whole-game: the whole-game checks (MS §17.1, §17.2; v0.2 MS §12),
+# run by hand.
 # Every step runs, even after one has failed; each says what it checked
 # and whether it passed, or that it had nothing to check, and the summary
 # at the end lists every step's outcome. Exit status 1 when a step failed.
@@ -121,13 +124,22 @@ fi
 
 # 6. The game image (MS §5.7): built, started with one command, a game
 # played through the host's client, reloaded by a new container on the
-# same volume. It plays the image's own scenarios.
-say "the game image"
-if tools/image-check.sh; then
+# same volume. It plays the image's own scenarios. 7. Its UI step (v0.2
+# MS §12): first-server played to its end in the browser on the image, on
+# Chromium and on Firefox, each reported; not run when the image's check
+# stopped before it.
+say "the game image, and its UI step"
+ui_report=$(mktemp)
+trap 'rm -f "$log" "$ui_report"' EXIT
+if IMAGE_CHECK_REPORT=$ui_report tools/image-check.sh; then
 	step image passed
 else
 	step image failed
 fi
+for browser in chromium firefox; do
+	outcome=$(sed -n "s/^$browser //p" "$ui_report")
+	step "ui-$browser" "${outcome:-failed (not run: the image check stopped before it)}"
+done
 
 say "summary"
 printf '%s\n' "${summary[@]}"

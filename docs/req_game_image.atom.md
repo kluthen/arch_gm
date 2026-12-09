@@ -7,6 +7,7 @@ priority: 2
 human_name: The game image
 dependents:
   - [[specification_game_image]]
+  - [[specification_whole_game_ui_step]]
 layer: BUSINESS
 tags: [v0.1, release, container]
 parents:

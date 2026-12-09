@@ -13,7 +13,7 @@
 // @spec-link [[ui_game_screen_regions]]
 import { computed, nextTick, onMounted, useId, useTemplateRef, watch } from "vue";
 import { amount, count, localTime, utcOffset, wholeNumber } from "../../format";
-import { chartWaits, useGameScreen, type TabRequest } from "../../gameScreen";
+import { useGameScreen, type TabRequest } from "../../gameScreen";
 import { fill, messages } from "../../messages";
 import HistoryChart from "../HistoryChart.vue";
 import TermTip from "../TermTip.vue";
@@ -25,13 +25,12 @@ defineOptions({ name: "CustomersTab" });
 
 const m = messages.customers;
 const screen = useGameScreen();
-const { model, mode, live, stale } = screen;
+const { model, wait, stale } = screen;
 const id = useId();
 
 const state = computed(() => model.state);
 const currency = computed(() => state.value?.scenario.currency ?? "USD");
 const money = (decimal: string) => amount(decimal, currency.value);
-const down = computed(() => chartWaits(mode.value, live.value));
 
 /** A chart's read and the player's rules on its observable. */
 function chart(observable: string) {
@@ -133,7 +132,7 @@ watch(
         :start="state.start"
         :thresholds="charts.customers.thresholds"
         :stale="stale"
-        :reconnecting="down"
+        :wait="wait"
       />
     </section>
 
@@ -176,7 +175,7 @@ watch(
           :start="state.start"
           :thresholds="seg.thresholds"
           :stale="stale"
-          :reconnecting="down"
+          :wait="wait"
         />
       </section>
     </section>
@@ -202,7 +201,7 @@ watch(
         :start="state.start"
         :thresholds="charts.mrr.thresholds"
         :stale="stale"
-        :reconnecting="down"
+        :wait="wait"
       />
     </section>
 
@@ -240,7 +239,7 @@ watch(
         :start="state.start"
         :thresholds="charts.cash.thresholds"
         :stale="stale"
-        :reconnecting="down"
+        :wait="wait"
       />
     </section>
   </div>

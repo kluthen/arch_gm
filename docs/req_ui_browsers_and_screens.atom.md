@@ -9,6 +9,7 @@ human_name: Where the UI is used: browsers and screens
 tags: [v0.2, ui, platforms]
 dependents:
   - [[module_ui_words]]
+  - [[specification_whole_game_ui_step]]
 parents:
   - [[req_browser_ui]]
 ---

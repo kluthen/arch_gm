@@ -41,7 +41,7 @@ import {
   type Sent,
 } from "../../actions";
 import { amount, memory, percentRange, shortTime } from "../../format";
-import { chartWaits, controlsPresent, useGameScreen, type TabRequest } from "../../gameScreen";
+import { controlsPresent, useGameScreen, type TabRequest } from "../../gameScreen";
 import { useLateLoading } from "../../loading";
 import { fill, messages } from "../../messages";
 import type { FieldWords } from "../../refusals";
@@ -57,7 +57,7 @@ defineProps<{ request: TabRequest & { tab: "box" } }>();
 
 const b = messages.box;
 const screen = useGameScreen();
-const { model, store, mode, live, stale } = screen;
+const { model, store, mode, wait, stale } = screen;
 const id = useId();
 
 // --- The box ----------------------------------------------------------------------
@@ -78,7 +78,6 @@ const kindWords = (kind: string) => b.kinds[kind] ?? kind;
 /** The controls that change the game are on the page (Playing, Reconnecting). */
 const controls = computed(() => controlsPresent(mode.value));
 const reconnecting = computed(() => mode.value === "reconnecting");
-const chartWaiting = computed(() => chartWaits(mode.value, live.value));
 
 function clearSelection(): void {
   store.selectBox(null);
@@ -217,6 +216,15 @@ const actionsLoading = computed(() => !actionsFailed.value && entries.value === 
 const lateActions = useLateLoading(actionsLoading);
 const actionControls = computed<ActionControl[]>(() => (entries.value ?? []).map(controlOf));
 const moreLocked = computed(() => model.actions?.more_locked === true);
+/**
+ * The shared hint under the Actions head: the controls wait while
+ * reconnecting, and a failed listing's Try again while a connection is on
+ * its way (screens/game, A Failed Part's Try Again).
+ */
+const actionsHint = computed<string | null>(() => {
+  if (reconnecting.value) return b.reconnecting;
+  return actionsFailed.value ? wait.value : null;
+});
 
 /** A refusal's words, under the control of the action it refused. */
 const refusal = ref<{ box: string; kind: string; words: FieldWords } | null>(null);
@@ -504,7 +512,7 @@ const charts = computed(() => {
       <h3 class="panel-head">
         <TermTip term="action">{{ b.actions }}</TermTip>
       </h3>
-      <p v-if="reconnecting" :id="ids.hint" class="field-hint">{{ b.reconnecting }}</p>
+      <p v-if="actionsHint !== null" :id="ids.hint" class="field-hint">{{ actionsHint }}</p>
       <p
         v-if="orphanRefusal"
         :id="ids.refusal(orphanRefusal.kind)"
@@ -524,9 +532,9 @@ const charts = computed(() => {
         <button
           type="button"
           class="btn btn-sm"
-          :aria-disabled="live ? undefined : 'true'"
-          :aria-describedby="live ? undefined : ids.hint"
-          @click="live && store.reread('actions')"
+          :aria-disabled="wait !== null ? 'true' : undefined"
+          :aria-describedby="wait !== null ? ids.hint : undefined"
+          @click="wait === null && store.reread('actions')"
         >
           {{ messages.tryAgain }}
         </button>
@@ -652,6 +660,17 @@ const charts = computed(() => {
         {{ b.rulesNoneBefore }}<TermTip term="alert rule">{{ b.rulesNoneTerm }}</TermTip
         >{{ b.rulesNoneAfter }}
       </p>
+      <button
+        v-if="controls && box"
+        type="button"
+        class="btn btn-quiet btn-sm"
+        data-part="new-rule"
+        :aria-disabled="reconnecting ? 'true' : undefined"
+        :aria-describedby="reconnecting ? ids.hint : undefined"
+        @click="!reconnecting && screen.showTab({ tab: 'alerts', newRuleOn: box.id })"
+      >
+        {{ b.newRuleOnBox }}
+      </button>
     </div>
 
     <div class="panel" data-part="size">
@@ -695,7 +714,7 @@ const charts = computed(() => {
         :start="state.start"
         :thresholds="chart.thresholds"
         :stale="stale"
-        :reconnecting="chartWaiting"
+        :wait="wait"
         :active="mode !== 'ended'"
       />
     </div>

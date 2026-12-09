@@ -10,14 +10,18 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { computed, defineComponent, h, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { State } from "../src/api/types.gen";
+import AlertStrip from "../src/components/AlertStrip.vue";
 import Clock from "../src/components/Clock.vue";
 import SpeedControl from "../src/components/SpeedControl.vue";
 import TopBar from "../src/components/TopBar.vue";
+import { alertsTabState } from "../src/alertsTab";
+import { ApiError } from "../src/api/client";
+import NoticesStrip from "../src/components/NoticesStrip.vue";
+import AlertsTab from "../src/components/rail/AlertsTab.vue";
 import {
-  chartWaits,
-  connectionLive,
   gameMode,
   gameScreenKey,
+  tryAgainWait,
   type GameScreen,
   type ModeInputs,
 } from "../src/gameScreen";
@@ -81,18 +85,22 @@ describe("the mode", () => {
       "watching",
     );
   });
+});
 
-  it("says the connection is live only while connected", () => {
-    expect(connectionLive({ connection: "connected" })).toBe(true);
-    expect(connectionLive({ connection: "reconnecting" })).toBe(false);
-    expect(connectionLive({ connection: "unreachable" })).toBe(false);
+describe("a failed part's Try again", () => {
+  it("waits only while a connection is on its way, saying which", () => {
+    expect(tryAgainWait(inputs({ connection: "connecting" }))).toBe("Connecting…");
+    expect(tryAgainWait(inputs({ connection: "reconnecting" }))).toBe("Reconnecting…");
+    expect(tryAgainWait(inputs({ connection: "unreachable" }))).toBe("Reconnecting…");
+    expect(tryAgainWait(inputs({ lease: "L", connection: "unreachable" }))).toBe("Reconnecting…");
   });
 
-  it("has a chart wait while the connection is not live, unless the game has ended", () => {
-    expect(chartWaits("watching", true)).toBe(false);
-    expect(chartWaits("watching", false)).toBe(true);
-    expect(chartWaits("reconnecting", false)).toBe(true);
-    expect(chartWaits("ended", false)).toBe(false);
+  it("reads when connected, in Game left, and in an ended game whatever the connection", () => {
+    expect(tryAgainWait(inputs({ connection: "connected" }))).toBeNull();
+    expect(tryAgainWait(inputs({ connection: "left" }))).toBeNull();
+    expect(tryAgainWait(inputs({ connection: "ended" }))).toBeNull();
+    expect(tryAgainWait(inputs({ status: "ended", connection: "reconnecting" }))).toBeNull();
+    expect(tryAgainWait(inputs({ status: "ended", connection: "connecting" }))).toBeNull();
   });
 });
 
@@ -119,7 +127,7 @@ function screenFor(over: Partial<GameModel>) {
     store,
     model,
     mode: computed(() => gameMode(model)),
-    live: computed(() => connectionLive(model)),
+    wait: computed(() => tryAgainWait(model)),
     stale: ref(false),
     speed,
     drawer: ref(null),
@@ -300,5 +308,247 @@ describe("the clock", () => {
     // ux D94: clock-more keeps the button inside the clock's line; btn-sm would not.
     expect(more.classes()).toContain("clock-more");
     expect(more.classes()).not.toContain("btn-sm");
+  });
+});
+
+// A failed part's Try again by status (screens/game, A Failed Part's Try
+// Again): disabled with its hint while a connection is on its way, enabled
+// with none, reading the part, when connected, in Game left and once ended.
+describe("a failed part's Try again in the notices strip and the Alerts tab", () => {
+  const failed = () => ({
+    status: "failed" as const,
+    error: new ApiError(500, "internal_error", "boom"),
+  });
+  const AlertsHost = defineComponent({
+    render: () => h(AlertsTab, { request: { tab: "alerts" } }),
+  });
+
+  /** The failed part's Try again, its hint as described, and whether a press reads. */
+  async function tryAgain(
+    w: ReturnType<typeof mountIn>,
+    store: GameStore,
+    part: Part,
+    where: string,
+  ) {
+    const reread = vi.spyOn(store, "reread").mockImplementation(() => {});
+    const button = w.get(`${where} .load-error button`);
+    const describedBy = button.attributes("aria-describedby");
+    const hint = describedBy === undefined ? null : document.getElementById(describedBy);
+    await button.trigger("click");
+    return {
+      disabled: button.attributes("aria-disabled") === "true",
+      hint:
+        hint === null
+          ? null
+          : { text: hint.textContent, fieldHint: hint.classList.contains("field-hint") },
+      hints: w.findAll(`${where} .field-hint`).length,
+      read: reread.mock.calls.some(([p]) => p === part),
+    };
+  }
+
+  const waiting = [
+    ["connecting", "Connecting…"],
+    ["reconnecting", "Reconnecting…"],
+    ["unreachable", "Reconnecting…"],
+  ] as const;
+  const reading = [
+    [{ connection: "connected" }],
+    [{ connection: "left" }],
+    [{ connection: "ended", status: "ended" }],
+    [{ connection: "reconnecting", status: "ended" }],
+  ] as const;
+
+  it.each(waiting)("the notices strip waits while %s, saying %s", async (connection, words) => {
+    const { screen, model } = screenFor({ connection });
+    model.parts.notices = failed();
+    const w = mountIn(NoticesStrip, screen);
+    await flushPromises();
+    const got = await tryAgain(w, screen.store, "notices", "");
+    expect(got).toEqual({
+      disabled: true,
+      hint: { text: words, fieldHint: true },
+      hints: 1,
+      read: false,
+    });
+    // The hint is the last of the part's .load-error.
+    expect(w.get(".load-error").element.lastElementChild?.textContent).toBe(words);
+  });
+
+  it.each(reading)("the notices strip reads with no hint: %o", async (over) => {
+    const { screen, model } = screenFor(over);
+    model.parts.notices = failed();
+    const w = mountIn(NoticesStrip, screen);
+    await flushPromises();
+    const got = await tryAgain(w, screen.store, "notices", "");
+    expect(got).toEqual({ disabled: false, hint: null, hints: 0, read: true });
+  });
+
+  it.each(waiting)(
+    "the rules wait while %s, saying %s under the heading",
+    async (connection, words) => {
+      const { screen, model } = screenFor({ connection });
+      model.parts.alerts = failed();
+      const w = mountIn(AlertsHost, screen);
+      await flushPromises();
+      const got = await tryAgain(w, screen.store, "alerts", '[data-view="rules"]');
+      expect(got).toEqual({
+        disabled: true,
+        hint: { text: words, fieldHint: true },
+        hints: 1,
+        read: false,
+      });
+    },
+  );
+
+  it.each(reading)("the rules and the log read with no hint: %o", async (over) => {
+    for (const view of ["rules", "log"] as const) {
+      const { screen, model } = screenFor(over);
+      model.parts.alerts = view === "rules" ? failed() : { status: "loaded" };
+      if (view === "log") model.alerts = { api: 1, tick: 60, limit: 32, alerts: [] };
+      model.parts.alertLog = failed();
+      alertsTabState(screen.store).view = view;
+      const w = mountIn(AlertsHost, screen);
+      await flushPromises();
+      const part = view === "rules" ? "alerts" : "alertLog";
+      const got = await tryAgain(w, screen.store, part, `[data-view="${view}"]`);
+      expect(got, view).toEqual({ disabled: false, hint: null, hints: 0, read: true });
+      w.unmount();
+    }
+  });
+
+  it.each(waiting)("the log waits while %s, saying %s", async (connection, words) => {
+    const { screen, model } = screenFor({ connection });
+    model.parts.alertLog = failed();
+    alertsTabState(screen.store).view = "log";
+    const w = mountIn(AlertsHost, screen);
+    await flushPromises();
+    const got = await tryAgain(w, screen.store, "alertLog", '[data-view="log"]');
+    expect(got).toEqual({
+      disabled: true,
+      hint: { text: words, fieldHint: true },
+      hints: 1,
+      read: false,
+    });
+  });
+});
+
+// The alert strip and the held explanation (screens/game, Alert Strip;
+// screens/alert-rules, States: Lost request).
+describe("an Acknowledge that gets no answer, in the strip and the held explanation", () => {
+  const firingRule = (rule: string, since = "2027-01-04T00:00:30Z") => ({
+    rule,
+    condition: "cash<100.00",
+    state: "firing" as const,
+    observable: "cash",
+    op: "<" as const,
+    value: "100.00",
+    acknowledged: false,
+    observed: "80.00",
+    since,
+  });
+  const notify = (store: GameStore, event: object) =>
+    (store as unknown as { notify(e: object): void }).notify(event);
+
+  function lostScreen() {
+    const fetch = vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    vi.stubGlobal("fetch", fetch);
+    const made = screenFor({ lease: "L" });
+    made.model.alerts = { api: 1, tick: 60, limit: 32, alerts: [firingRule("low")] };
+    made.model.state = { ...state, held_by: ["low"] };
+    return { ...made, fetch };
+  }
+
+  it("says the strip's was not sent once the rules are read again and it did not happen", async () => {
+    const { screen, model } = lostScreen();
+    const w = mountIn(AlertStrip, screen);
+    await w.get('[aria-label="Acknowledge low"]').trigger("click");
+    await flushPromises();
+    expect(w.get('[aria-label="Acknowledge low"]').attributes("aria-busy")).toBeUndefined();
+    expect(w.find(".field-error").exists()).toBe(false);
+    // The reconnection reads the rules: still firing, unacknowledged.
+    model.connection = "connected";
+    notify(screen.store, { read: "alerts" });
+    await flushPromises();
+    expect(w.get('[data-rule="low"] .field-error').text()).toBe(
+      "Not sent: the connection dropped. Try again.",
+    );
+  });
+
+  it("says nothing in the strip when the read finds it happened", async () => {
+    const { screen, model } = lostScreen();
+    model.alerts!.alerts.push(firingRule("other"));
+    const w = mountIn(AlertStrip, screen);
+    await w.get('[aria-label="Acknowledge low"]').trigger("click");
+    await flushPromises();
+    model.alerts!.alerts[0]!.acknowledged = true;
+    model.alerts!.alerts[0]!.state = "acknowledged";
+    notify(screen.store, { read: "alerts" });
+    await flushPromises();
+    expect(w.find(".field-error").exists()).toBe(false);
+  });
+
+  it("says the held explanation's was not sent once the rules are read again", async () => {
+    const { screen, model, speed, read } = lostScreen();
+    speed.joined();
+    read("state");
+    const w = mountIn(SpeedControl, screen);
+    await flushPromises();
+    await w.get('[data-speed="10"]').trigger("click");
+    await flushPromises();
+    const popover = () => document.body.querySelector('[role="dialog"]')!;
+    const ack = popover().querySelector<HTMLButtonElement>('[data-rule="low"] button')!;
+    ack.click();
+    await flushPromises();
+    expect(popover().querySelector(".field-error")).toBeNull();
+    model.connection = "connected";
+    notify(screen.store, { read: "alerts" });
+    await flushPromises();
+    expect(popover().querySelector('[data-rule="low"] .field-error')?.textContent?.trim()).toBe(
+      "Not sent: the connection dropped. Try again.",
+    );
+  });
+});
+
+describe("the alert strip's attention", () => {
+  afterEach(() => document.documentElement.style.removeProperty("--alert-rows-max"));
+
+  it("gives a row counted in +n more firing no attention, even once it comes into view", async () => {
+    document.documentElement.style.setProperty("--alert-rows-max", "2");
+    const { screen, model } = screenFor({ lease: "L" });
+    model.alerts = { api: 1, tick: 60, limit: 32, alerts: [] };
+    const w = mountIn(AlertStrip, screen);
+    const fire = (rule: string, since: string) => {
+      model.alerts!.alerts.push({
+        rule,
+        condition: "cash<100.00",
+        state: "firing",
+        observable: "cash",
+        op: "<",
+        value: "100.00",
+        acknowledged: false,
+        observed: "80.00",
+        since,
+      });
+      (screen.store as unknown as { notify(e: object): void }).notify({
+        message: { type: "alert", rule, state: "firing", tick: 60, condition: "cash<100.00" },
+        time: since,
+      });
+    };
+    // Three fire live, the oldest last in the order: it is counted in +1 more.
+    fire("c", "2027-01-04T00:00:10Z");
+    fire("b", "2027-01-04T00:00:20Z");
+    fire("a", "2027-01-04T00:00:30Z");
+    await flushPromises();
+    expect(w.findAll(".alert-row").map((r) => r.attributes("data-rule"))).toEqual(["a", "b"]);
+    expect(w.get(".alert-more").text()).toBe("+1 more firing");
+    for (const r of w.findAll(".alert-row")) expect(r.attributes("data-new")).toBe("true");
+    // a is acknowledged: c comes into view, steady.
+    model.alerts!.alerts.find((r) => r.rule === "a")!.state = "acknowledged";
+    await flushPromises();
+    const rows = w.findAll(".alert-row");
+    expect(rows.map((r) => r.attributes("data-rule"))).toEqual(["b", "c"]);
+    expect(rows[1]!.attributes("data-new")).toBeUndefined();
   });
 });

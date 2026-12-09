@@ -37,8 +37,21 @@ docker build -t arch_gm .
 docker run --rm -p 127.0.0.1:8765:8765 -v archgm-data:/data arch_gm
 ```
 
-Then play from the host with the client (`make build` gives
-`bin/archgm`):
+### Play in the browser
+
+Open the address the server prints, `http://127.0.0.1:8765/`, in a
+current desktop Chrome, Edge, Firefox or Safari. Pick a scenario, read
+its briefing and start the game: it is created and joined in one step,
+its clock at x1. Set alert rules on what you can see (a box's metric
+going blank, CPU or memory high, customers or cash low), then raise the
+speed; when an alert fires the game drops to x1 and says which rule
+fired. Act on the boxes, acknowledge the alert, play on. Leave when you
+must stop, or close the tab, and resume later from the games list; at
+the end, the result says whether you won and why.
+
+### Play from the command line
+
+From the host, with the client (`make build` gives `bin/archgm`):
 
 ```sh
 bin/archgm game new first-server      # prints the game's id
@@ -62,13 +75,15 @@ On the host, through `make` (every target checks the toolchain first):
 
 | Command | What |
 |---|---|
-| `make check-env` | Holds the host to the one toolchain (Go 1.27.5, linux/amd64) |
-| `make build` | Builds `bin/archgm` and `bin/playtest` |
-| `make test` | The test suite |
-| `make lint` | Formatting, `go vet`, the platform check |
-| `make generate` | Rewrites the generated files: the JSON Schemas and the agents' references |
-| `make image-check` | Builds the game image and plays a game against it |
-| `make whole-game` | The whole-game checks: every scenario, replay, fuzz target and the image |
+| `make check-env` | Holds the host to the one toolchain (Go 1.27.5, linux/amd64; Node from `.node-version`, npm and Playwright from `web/package.json`) |
+| `make build` | Builds the UI, then `bin/archgm` with it inside, and `bin/playtest` |
+| `make test` | The test suite: Go's, then the UI's unit tests |
+| `make lint` | Formatting, `go vet`, the platform check; the UI's ESLint, Prettier and type check |
+| `make e2e` | The browser tests, on Chromium and Firefox (Playwright's browsers installed first) |
+| `make check-lockfile` | The supply-chain check of the UI's lockfile |
+| `make generate` | Rewrites the generated files: the JSON Schemas, the agents' references, the UI's API types and golden streams |
+| `make image-check` | Builds the game image, plays a game against it with the client, then first-server to its end in the browser |
+| `make whole-game` | The whole-game checks: every scenario, replay, fuzz target, the image and its browser step |
 
 ## Where to read next
 

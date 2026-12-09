@@ -1,5 +1,6 @@
-# The game image's build context (MS §5.7): the sources, the scenarios and
-# the schemas; none of these.
+# The game image's build context (MS §5.7; v0.2 MS §11.4): the sources, the
+# scenarios, the schemas and the UI's sources with the design tokens; none
+# of these.
 .git
 bin/
 .archgm/
@@ -8,4 +9,12 @@ bin/
 .agent/
 docs/
 specs/
-ui_ux/
+# The design set, but for the tokens the UI's styles import.
+ui_ux/*
+!ui_ux/ui_common.css
+# The UI's dependencies and outputs on the host: the web stage installs and
+# builds its own.
+web/node_modules/
+web/test-results/
+web/playwright-report/
+internal/webui/dist/

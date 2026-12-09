@@ -145,11 +145,21 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
   is in the selection colour.
 - **Watching.** Unchanged: the panel has no control that changes the
   game.
-- **Ended.** Unchanged; the chart stops following.
-- **Game left.** Unchanged.
+- **Ended.** Unchanged; the chart stops following. A failed ledger's
+  "Try again" stays enabled and reads the ledger
+  ([screens/game](../game/handoff.md#a-failed-parts-try-again): Ended).
+- **Game left.** Unchanged; a failed ledger's "Try again" stays enabled
+  and reads the ledger
+  ([screens/game](../game/handoff.md#a-failed-parts-try-again): Game
+  left).
+- **Connecting.** A failed ledger's "Try again" is
+  `aria-disabled="true"`, described by a `.field-hint` "Connecting…",
+  last in its `.load-error`
+  ([screens/game](../game/handoff.md#a-failed-parts-try-again):
+  Connecting).
 - **Reconnecting.** A failed ledger's "Try again" is
   `aria-disabled="true"`, in every mode, described by a `.field-hint`
-  "Reconnecting…" under it. After `--stale-after`, the monthly cost and the
+  "Reconnecting…", last in its `.load-error`. After `--stale-after`, the monthly cost and the
   unbilled hosting `.panel-figure`s get `data-stale="true"`
   (`.panel-figure[data-stale="true"]`: ink-2) and their panel heads gain
   " · last known"; the tables keep their values; the chart per its Not

@@ -16,3 +16,5 @@ internal/webui/dist/
 # the browser tests' results and report
 web/test-results/
 web/playwright-report/
+# a test runner wrapper's JSON report of vitest's run
+web/.vitest/

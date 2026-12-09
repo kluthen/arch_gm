@@ -10,10 +10,12 @@
 // @spec-link [[rule_ui_holds_no_rule]]
 import { computed, nextTick, onMounted, ref, useId, useTemplateRef, watch } from "vue";
 import * as api from "../api/client";
-import { ApiError, requestError } from "../api/client";
+import { Unreachable, requestError } from "../api/client";
 import type { Size } from "../actions";
 import { amount, memory, percent, shortTime, wholeNumber } from "../format";
+import { gameNames, ruleWords } from "../condition";
 import { useGameScreen } from "../gameScreen";
+import { useLostAck } from "../lostAck";
 import { fill, messages } from "../messages";
 import { fieldWords, type FieldWords } from "../refusals";
 import { showWrongAddress } from "../router";
@@ -38,7 +40,7 @@ const emit = defineEmits<{ cancel: []; confirm: [] }>();
 
 const r = messages.resize;
 const b = messages.box;
-const { model } = useGameScreen();
+const { model, store } = useGameScreen();
 const titleId = useId();
 const dialog = useTemplateRef<HTMLDialogElement>("dialog");
 const cancelButton = useTemplateRef<HTMLButtonElement>("cancelButton");
@@ -77,6 +79,8 @@ const rows = computed(() => [
 
 type Rule = NonNullable<typeof model.alerts>["alerts"][number];
 
+const names = computed(() => gameNames(model.state));
+
 /** Firing, unacknowledged alerts, newest firing first, then by rule id. */
 const firing = computed<Rule[]>(() =>
   (model.alerts?.alerts ?? [])
@@ -110,6 +114,9 @@ const holds = (rule: Rule) => model.state?.held_by.includes(rule.rule) ?? false;
 
 const acking = ref<string | null>(null);
 const ackError = ref<{ rule: string; words: FieldWords } | null>(null);
+const lose = useLostAck(store, (rule) => {
+  ackError.value = { rule, words: { text: messages.alerts.notSent } };
+});
 
 async function acknowledge(rule: string): Promise<void> {
   if (acking.value !== null || props.reconnecting) return;
@@ -119,10 +126,11 @@ async function acknowledge(rule: string): Promise<void> {
     await api.ackAlert(model.id, rule);
   } catch (err) {
     const error = requestError(err);
-    const words =
-      error instanceof ApiError
-        ? fieldWords(error, { op: "alert-action", rule })
-        : { text: messages.home.unreachable };
+    if (error instanceof Unreachable) {
+      lose(rule);
+      return;
+    }
+    const words = fieldWords(error, { op: "alert-action", rule });
     if (words === "wrong-address") showWrongAddress();
     else ackError.value = { rule, words };
   } finally {
@@ -199,7 +207,12 @@ function confirm(): void {
         <span class="chip chip-alert">{{ r.alertTag }}</span>
         <span class="data bold">{{ alert.rule }}</span>
         <span class="alert-row-condition"
-          ><span class="alert-row-meta">{{ alert.condition }}</span></span
+          ><template v-if="ruleWords(alert, names)">{{ ruleWords(alert, names) }}</template
+          ><span class="alert-row-meta">{{
+            ruleWords(alert, names)
+              ? fill(messages.strip.raw, { condition: alert.condition })
+              : alert.condition
+          }}</span></span
         >
         <span class="alert-row-meta">{{ fill(r.observed, { value: observedWords(alert) }) }}</span>
         <span v-if="firedWords(alert)" class="alert-row-meta">{{

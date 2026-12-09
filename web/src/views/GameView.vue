@@ -8,6 +8,7 @@
 // @spec-link [[ui_game_screen_regions]]
 // @spec-link [[specification_game_screen_modes]]
 // @spec-link [[rule_ui_reads_player_view_only]]
+// @spec-link [[rule_ui_shows_result_at_end]]
 import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from "vue";
 import AlertStrip from "../components/AlertStrip.vue";
 import BriefingDrawer from "../components/BriefingDrawer.vue";
@@ -19,10 +20,10 @@ import GameRail from "../components/Rail.vue";
 import TopBar from "../components/TopBar.vue";
 import {
   TABS,
-  connectionLive,
   controlsPresent,
   gameMode,
   gameScreenKey,
+  tryAgainWait,
   type Drawer,
   type GameScreen,
   type Tab,
@@ -30,6 +31,7 @@ import {
 } from "../gameScreen";
 import { useLateLoading } from "../loading";
 import { fill, messages } from "../messages";
+import { handResult } from "../outcome";
 import { leaveGame, takeJoined } from "../play";
 import { followLink, navigate, pathOf, setLeaveGuard, showWrongAddress } from "../router";
 import { SpeedTracker } from "../speed";
@@ -44,7 +46,7 @@ const speed = new SpeedTracker(store);
 if (takeJoined(props.game)) speed.joined();
 const model = store.model;
 const mode = computed(() => gameMode(model));
-const live = computed(() => connectionLive(model));
+const wait = computed(() => tryAgainWait(model));
 
 // --- Drawers -------------------------------------------------------------------
 
@@ -134,6 +136,38 @@ async function leave(): Promise<void> {
   navigate(outcome === "ended" ? pathOf({ name: "result", game: model.id }) : "/");
 }
 
+// --- The end -----------------------------------------------------------------------
+
+// The result replaces the screen, in the history too (flows/game-end,
+// Routing Rules): at the end message, playing or watching, with the result
+// it brought; or, read by the result, when the game is found ended by a
+// tab that held its lease or by a reconnection. A game opened ended with
+// no lease, by a link or the result's button, stays here in its Ended
+// state. The move waits for the store to end the connection (which
+// forgets the lease): a frame can say ended before the end message comes.
+let heldLease = model.lease !== null;
+let wasConnected = false;
+watch(
+  () => model.lease,
+  (lease) => {
+    if (lease !== null) heldLease = true;
+  },
+);
+watch(
+  () => model.connection,
+  (now) => {
+    if (now === "connected") wasConnected = true;
+    if (now !== "ended") return;
+    if (model.result === null && !heldLease && !wasConnected) return;
+    removeGuard?.();
+    removeGuard = null;
+    if (model.result !== null && model.state !== null) {
+      handResult(model.id, { result: model.result, state: model.state });
+    }
+    navigate(pathOf({ name: "result", game: model.id }), { replace: true });
+  },
+);
+
 // --- Not current ------------------------------------------------------------------
 
 const stale = ref(false);
@@ -154,7 +188,7 @@ const screen: GameScreen = {
   store,
   model,
   mode,
-  live,
+  wait,
   stale,
   speed,
   drawer,
@@ -184,16 +218,27 @@ watch(
   },
 );
 
+// While the page is hidden, the title starts with the count of firing,
+// unacknowledged alerts; it never alternates or blinks (screens/game,
+// Alert Strip: Tab title).
+const hidden = ref(document.visibilityState === "hidden");
+const onVisibility = () => (hidden.value = document.visibilityState === "hidden");
+document.addEventListener("visibilitychange", onVisibility);
+const firingCount = computed(
+  () => (model.alerts?.alerts ?? []).filter((r) => r.state === "firing" && !r.acknowledged).length,
+);
 watch(
-  () => model.state?.scenario.title,
-  (title) => {
-    document.title = title === undefined ? messages.app.name : fill(g.title, { title });
+  () => [model.state?.scenario.title, hidden.value ? firingCount.value : 0] as const,
+  ([title, n]) => {
+    if (title === undefined) document.title = messages.app.name;
+    else document.title = n > 0 ? fill(g.titleFiring, { n, title }) : fill(g.title, { title });
   },
   { immediate: true },
 );
 
 onMounted(() => store.start());
 onUnmounted(() => {
+  document.removeEventListener("visibilitychange", onVisibility);
   removeGuard?.();
   clearTimeout(staleTimer);
   store.stop();
@@ -229,12 +274,7 @@ onUnmounted(() => {
           </div>
           <p v-else-if="loadFailed" class="load-error">
             {{ g.notLoaded }}
-            <button
-              type="button"
-              class="btn"
-              :aria-disabled="live ? undefined : 'true'"
-              @click="live && store.reread('state')"
-            >
+            <button type="button" class="btn" @click="store.readOpening()">
               {{ messages.tryAgain }}
             </button>
             <a class="btn btn-quiet" href="/" @click="followLink($event, '/')">{{

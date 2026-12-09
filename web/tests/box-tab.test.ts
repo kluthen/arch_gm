@@ -14,10 +14,11 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { computed, defineComponent, h, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { actionsFor, controlOf, progressWords, sizeWords, type ActionEntry } from "../src/actions";
+import { ApiError } from "../src/api/client";
 import type { Actions, State } from "../src/api/types.gen";
 import BoxTab from "../src/components/rail/BoxTab.vue";
 import {
-  connectionLive,
+  tryAgainWait,
   gameMode,
   gameScreenKey,
   type GameScreen,
@@ -156,7 +157,7 @@ function screenFor(over: Partial<GameModel>) {
     store,
     model,
     mode: computed(() => gameMode(model)),
-    live: computed(() => connectionLive(model)),
+    wait: computed(() => tryAgainWait(model)),
     stale: ref(false),
     speed,
     drawer: ref(null),
@@ -529,6 +530,67 @@ describe("the Box tab", () => {
     );
   });
 
+  describe("an Acknowledge in the resize confirmation that gets no answer", () => {
+    const notify = (store: GameStore, event: object) =>
+      (store as unknown as { notify(e: object): void }).notify(event);
+
+    async function openLost() {
+      const fetch = vi.fn(async (path: string) => {
+        if (path.endsWith("/ack")) throw new TypeError("Failed to fetch");
+        if (path.includes("/history/")) return json({ api: 1, observable: "x", samples: [] });
+        return json({});
+      });
+      vi.stubGlobal("fetch", fetch);
+      const { screen, model } = screenFor({});
+      model.alerts = {
+        api: 1,
+        tick: 60,
+        limit: 32,
+        alerts: ["low", "other"].map((rule) => ({
+          rule,
+          condition: "app.cpu>80",
+          state: "firing" as const,
+          observable: "app.cpu",
+          op: ">" as const,
+          value: "80",
+          acknowledged: false,
+          observed: 92,
+          since: "2027-01-04T00:00:30Z",
+        })),
+      };
+      const w = mountTab(screen, "app");
+      await flushPromises();
+      await w.find('[data-kind="resize"] button').trigger("click");
+      await flushPromises();
+      const dialog = () => document.querySelector<HTMLDialogElement>('[data-dialog="resize"]')!;
+      dialog().querySelector<HTMLButtonElement>('[aria-label="Acknowledge low"]')!.click();
+      await flushPromises();
+      return { screen, model, dialog };
+    }
+
+    it("shows nothing at once, and says it was not sent once the rules are read again", async () => {
+      const { screen, dialog } = await openLost();
+      const ack = dialog().querySelector('[aria-label="Acknowledge low"]')!;
+      expect(ack.getAttribute("aria-busy")).toBeNull();
+      expect(dialog().querySelector(".field-error")).toBeNull();
+      // The reconnection reads the rules: still firing, unacknowledged.
+      notify(screen.store, { read: "alerts" });
+      await flushPromises();
+      expect(dialog().querySelector('[data-rule="low"] .field-error')?.textContent?.trim()).toBe(
+        "Not sent: the connection dropped. Try again.",
+      );
+    });
+
+    it("says nothing when the read finds it happened", async () => {
+      const { screen, model, dialog } = await openLost();
+      model.alerts!.alerts[0]!.acknowledged = true;
+      model.alerts!.alerts[0]!.state = "acknowledged";
+      notify(screen.store, { read: "alerts" });
+      await flushPromises();
+      expect(dialog().querySelector(".field-error")).toBeNull();
+    });
+  });
+
   it("disables the controls while reconnecting, with the hint", async () => {
     serve();
     const { screen, model } = screenFor({});
@@ -541,9 +603,46 @@ describe("the Box tab", () => {
     expect(w.find('[data-part="actions"] .field-hint').text()).toBe("Reconnecting…");
   });
 
-  it.each(["connecting", "left"] as const)(
-    "disables a failed chart's Try again while %s",
-    async (connection) => {
+  it.each([
+    ["connected", { connection: "connected" }, null],
+    ["reconnecting", { connection: "reconnecting" }, "Reconnecting…"],
+    ["unreachable", { connection: "unreachable" }, "Reconnecting…"],
+  ] as const)(
+    "words a failed actions listing's Try again by status: %s",
+    async (_, over, words) => {
+      serve();
+      const { screen, model, rereads } = screenFor({});
+      model.parts.actions = {
+        status: "failed",
+        error: new ApiError(500, "internal_error", "boom"),
+      };
+      Object.assign(model, over);
+      const w = mountTab(screen, "app");
+      await flushPromises();
+      const retry = w.get('[data-part="actions"] .load-error button');
+      const hints = w.findAll('[data-part="actions"] > .field-hint');
+      if (words === null) {
+        expect(retry.attributes("aria-disabled")).toBeUndefined();
+        expect(retry.attributes("aria-describedby")).toBeUndefined();
+        expect(hints.length).toBe(0);
+      } else {
+        expect(retry.attributes("aria-disabled")).toBe("true");
+        // The shared reconnect hint under the Actions head describes it.
+        expect(hints.map((h) => h.text())).toEqual([words]);
+        expect(retry.attributes("aria-describedby")).toBe(hints[0]!.attributes("id"));
+      }
+      await retry.trigger("click");
+      expect(rereads.includes("actions")).toBe(words === null);
+    },
+  );
+
+  it.each([
+    ["connecting", "Connecting…"],
+    ["reconnecting", "Reconnecting…"],
+    ["unreachable", "Reconnecting…"],
+  ] as const)(
+    "disables a failed chart's Try again while %s, saying %s",
+    async (connection, words) => {
       const fetch = vi.fn(async () =>
         json({ api: 1, error: { code: "internal_error", message: "boom" } }, 500),
       );
@@ -557,12 +656,33 @@ describe("the Box tab", () => {
       model.connection = connection;
       await flushPromises();
       for (const b of retries()) expect(b.attributes("aria-disabled")).toBe("true");
+      expect(
+        w.findAll('[data-part="history"] .chart-message .field-hint').map((h) => h.text()),
+      ).toEqual([words, words]);
       const reads = fetch.mock.calls.length;
       await retries()[0]!.trigger("click");
       await flushPromises();
       expect(fetch.mock.calls.length).toBe(reads);
     },
   );
+
+  it("reads a failed chart again in Game left, with no hint", async () => {
+    const fetch = vi.fn(async () =>
+      json({ api: 1, error: { code: "internal_error", message: "boom" } }, 500),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const { screen } = screenFor({ connection: "left", lease: null });
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    const retries = () => w.findAll('[data-part="history"] .chart-message button');
+    expect(retries().length).toBe(2);
+    for (const b of retries()) expect(b.attributes("aria-disabled")).toBeUndefined();
+    expect(w.find('[data-part="history"] .field-hint').exists()).toBe(false);
+    const reads = fetch.mock.calls.length;
+    await retries()[0]!.trigger("click");
+    await flushPromises();
+    expect(fetch.mock.calls.length).toBe(reads + 1);
+  });
 });
 
 describe("the store's progress", () => {

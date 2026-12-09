@@ -1,6 +1,10 @@
 # v0.2 — Build plan
 
-Status: v14 (2026-12-09): the wave driver merges each wave into `main`
+Status: v15 (2026-12-09): wave 4's preflight written in (7bd5e14): W4-a
+recorded as `specification_whole_game_ui_step`; chunks 15–17's atoms
+and files completed; chunk 15 fills the condition's words in chunks 11
+and 13; chunk 17's two STABLE atom revisions approved (spec D191);
+W4-a's hooks kept stable by chunks 15 and 16. v14 (2026-12-09): the wave driver merges each wave into `main`
 once its gate passes and removes the merged worktrees and branches
 (spec D186), in Workflow deltas. v13 (2026-12-09): found building chunk 12: a fifth UI test
 scenario, `ui-crash` (the app server crashing at 00:02 with manual
@@ -146,7 +150,7 @@ chunk 1):
 | 1 | 1, 2, 3, 4, 5, 18 | G1, G2, G3, G4, G5 (chunks 3, 4), G7 (Node) | merged (2026-12-09) |
 | 2 | 6, 7, 8, 9, 10 | wave 1, G6, G7 (browsers, chunk 8), G8, G12 | gated (2026-12-09) |
 | 3 | 11, 12, 13, 14 | wave 2 | merged (2026-12-09) |
-| 4 | 15, 16, 17 | wave 3 | planned |
+| 4 | 15, 16, 17 | wave 3 | merged (2026-12-09) |
 
 In-wave edges, each a chain of two whose interface a capture fixes in
 the wave preflight: wave 1, 1 → 2 (W1-a); wave 2, 6 → 10 and 7 → 10
@@ -1141,7 +1145,7 @@ Architecture capture: none (W3-a).
 
 ### Chunk 15 — Alert rules and firing alerts
 
-Status: planned
+Status: merged (w4, 2184cfd)
 Wave: 4
 Depends on: 11, 12, 13
 Architecture capture: none.
@@ -1152,14 +1156,26 @@ Architecture capture: none.
   condition syntax with a proposed rule id, the rule list, the log), the
   alert strip, the attention motion, the tab title's count, "New rule on
   this box" in the Box tab, refusals by field (the map's marks are
-  chunk 12's, from the store); E2E on
+  chunk 12's, from the store); the condition's words also fill chunk
+  11's held explanation (`SpeedControl.vue`) and chunk 13's resize
+  dialog alert slot (`ResizeDialog.vue`), which show the raw condition
+  today; E2E on
   the alert test scenario: set, fire at x1, the speed held, acknowledge,
-  released, delete, resolve by itself. Out: sound and desktop
-  notifications (none).
-- Files: `web/src/components/rail/AlertsTab.vue`,
-  `web/src/components/RuleForm.vue`, `web/src/components/AlertStrip.vue`,
+  released, delete, resolve by itself. Keeps W4-a's hooks stable: the
+  rule form's Watch, Condition (with its "has no data" option), Value,
+  Rule id and "Set rule"; the `alert-strip` region and each row's
+  "Acknowledge". Out: sound and desktop notifications (none).
+- Files: `web/src/components/rail/AlertsTab.vue` and
+  `web/src/components/AlertStrip.vue` (stubs today, replaced in place),
+  `web/src/components/RuleForm.vue`,
   `web/src/condition.ts`, `web/src/components/rail/BoxTab.vue` (the
-  "New rule on this box" line), `web/tests/condition.test.ts`,
+  "New rule on this box" line; it already sends a request to the
+  Alerts tab, :647), `web/src/api/client.ts` (no set or delete alert
+  call yet), `web/src/views/GameView.vue` and `web/src/messages.ts`
+  (the page title's firing count, GameView.vue:188-190),
+  `web/src/components/SpeedControl.vue` (its Acknowledge at :360/:552,
+  and the held explanation's words), `web/src/components/ResizeDialog.vue`
+  (the alert slot's words), `web/tests/condition.test.ts`,
   `web/tests/e2e/alerts.spec.ts`.
 - Spec sections: [7.4](master-spec.md#74-alert-rules-and-firing-alerts),
   [7.3](master-spec.md#73-the-game-screen); item 4. Design docs:
@@ -1177,7 +1193,12 @@ Architecture capture: none.
 - Atoms: `req_ui_alert_rules`, `rule_firing_alert_reaches_player_at_once`,
   `rule_no_sound_no_desktop_notification`,
   `rule_alerts_and_notices_never_look_alike`, `rule_alert_lifecycle`,
-  `rule_firing_alert_drops_speed_to_x1`, `rule_alert_condition_forms`.
+  `rule_firing_alert_drops_speed_to_x1`, `rule_alert_condition_forms`,
+  `ui_game_screen_regions`, `specification_game_screen_modes`,
+  `specification_alert_conditions`, `rule_alerts_listing_fields`,
+  `rule_alert_actions_are_player_actions`,
+  `rule_ui_shows_refusals_in_words`, `rule_ui_holds_no_rule`,
+  `rule_ui_accessibility`, `specification_whole_game_ui_step`.
 - Revisions: none.
 - Done when:
   - the condition composer produces exactly v0.1's syntax for every form
@@ -1191,9 +1212,11 @@ Architecture capture: none.
 - Split rule: 15a the rule form, list and log, "New rule on this box";
   15b the alert strip, its attention, the title count and the E2E spec.
 
+Record: 334b4de (15a), dbd32e1 (15b), merge 2184cfd. Differs: the strip's and the held explanation's Acknowledge show no "Not sent" on a lost request, and a row counted in "+n more firing" can animate when it comes into view: both fixed by the wave's D101 follow-up (wave log); `web/src/alertsTab.ts` keeps the tab's draft per game; the store re-reads rules on `alert_set` and passes on a live alert the rules read already holds.
+
 ### Chunk 16 — The result and the end of a game
 
-Status: planned
+Status: merged (w4, 17b5b2b)
 Wave: 4
 Depends on: 10, 11
 Architecture capture: none.
@@ -1202,8 +1225,15 @@ Architecture capture: none.
   reviewed later.
 - Scope: in: the result screen, the live end, the final game screen
   read-only, reviewing from the games list; E2E on the short test
-  scenario at x10,000. Out: the post-mortem (v1.0).
+  scenario at x10,000. Keeps W4-a's hooks stable: the result's h1
+  outcome, its Objectives, Customers and Money sections and "See the
+  final game screen"; the briefing's "Start the game"; the Box tab's
+  "Restart"; Run until and x10,000. Out: the post-mortem (v1.0).
 - Files: `web/src/views/ResultView.vue`, `web/src/outcome.ts`,
+  `web/src/router.ts` (registers `ResultView`: `/games/{id}/result`
+  exists but `views`, router.ts:27, has none), `web/src/api/client.ts`
+  (no result read yet), `web/src/views/GameView.vue` (the live end
+  giving way; Leave at :134 already routes there),
   `web/tests/e2e/end.spec.ts`.
 - Spec sections: [7.7](master-spec.md#77-the-end-of-a-game); item 4.
   Design docs:
@@ -1214,7 +1244,10 @@ Architecture capture: none.
   [`flows/game-end/handoff.md`](../../../ui_ux/versions/v0.2/flows/game-end/handoff.md)
   (The Live End; The Final Game Screen; Reviewing Later; Routing Rules).
 - Atoms: `rule_ui_shows_result_at_end`, `rule_end_of_game_result`,
-  `rule_customers_not_won_tracked`.
+  `rule_customers_not_won_tracked`, `ui_app_routes`,
+  `specification_game_screen_modes`,
+  `user_story_learner_resumes_a_game`,
+  `specification_whole_game_ui_step`.
 - Revisions: none.
 - Done when:
   - the short scenario's end shows its result with every failure of the
@@ -1223,16 +1256,18 @@ Architecture capture: none.
     same result.
 - Verification: chunk checks.
 
+Record: 35d3030, merge 17b5b2b. Differs: none; `web/src/outcome.ts` and `format.ts`'s `oneDecimal` added; the game screen moves to the result on the store's end, not on the mode turning ended (a frame can say ended before the end message).
+
 ### Chunk 17 — The game image, the whole-game step and the docs
 
-Status: planned
+Status: merged (w4, 8652581)
 Wave: 4
 Depends on: 2, 15, 16
-Architecture capture: W4-a: the whole-game UI step: the scripted
-browser run of the first scenario on the game image, and what it drives
-in chunks 15 and 16 (the rule form's fields, the alert strip's
-Acknowledge, the result screen's sections), which those chunks keep
-stable.
+Architecture capture: W4-a, recorded as
+`specification_whole_game_ui_step`: the scripted browser run of the
+first scenario on the game image, and what it drives in chunks 15 and
+16 (the rule form's fields, the alert strip's Acknowledge, the result
+screen's sections), which those chunks keep stable.
 
 - Goal: the game image serves the UI; the whole-game checks play the
   first scenario in the browser; the README says how to play.
@@ -1241,18 +1276,35 @@ stable.
   the runtime unchanged; `make whole-game`'s UI step (on the image:
   start the first scenario from its briefing, set a "no data" rule on
   the server, run until, the alert at the crash, acknowledge, restart,
-  run to the end at x10,000, the result) on both browsers; README's
-  "Play in the browser", `CLAUDE.md`'s commands. Out: publishing the
-  image (never).
+  run to the end at x10,000, the result) on both browsers; first-server
+  has two crashes (the night crash recovers by itself, the day crash
+  needs a Restart), so the rule fires twice and the step acknowledges
+  both; README's
+  "Play in the browser", `CLAUDE.md`'s commands. The image build is
+  very likely broken at HEAD (the Dockerfile runs `make build` in the
+  golang image, and `build` now needs Node); the `web` stage fixes it.
+  Out: publishing the image (never).
 - Files: `Dockerfile`, `.dockerignore`, `web/tests/e2e/whole-game.spec.ts`,
   `tools/image-check.sh` (v0.1's image step, which the UI step extends),
-  `Makefile` (`whole-game`), `.github/workflows/whole-game.yml`,
-  `README.md`, `CLAUDE.md`.
+  `tools/whole-game.sh`, `web/tests/e2e/fixtures.ts` (an external
+  address mode), `web/playwright.config.ts` or the Makefile's `e2e`
+  target (so `make e2e` doesn't pick up `whole-game.spec.ts`),
+  `Makefile` (`whole-game`), `.github/workflows/whole-game.yml` (Go
+  only today; the UI step needs Node and Playwright's browsers),
+  possibly `tools/check-env.sh` (it checks only the `golang` FROM line;
+  a Node move moves every `FROM node` line), `README.md`, `CLAUDE.md`.
 - Spec sections: [11.4](master-spec.md#114-the-game-image),
   [12](master-spec.md#12-quality); items 6, 9. 
 - Atoms: `req_game_image`, `user_story_learner_plays_in_the_browser`,
-  `req_ui_browsers_and_screens`.
-- Revisions: none.
+  `req_ui_browsers_and_screens`, `specification_game_image`,
+  `rule_whole_game_checks_by_hand`, `specification_whole_game_ui_step`.
+- Revisions (approved, spec D191; applied at the wave sync):
+  `rule_whole_game_checks_by_hand` (STABLE, BUSINESS) gains the UI step
+  per [12](master-spec.md#12-quality) (the first scenario played to its
+  end in the browser on the image, on Chromium and Firefox);
+  `specification_game_image` (STABLE, ARCHITECTURE) gains the pinned
+  `node` `web` stage and the webui-tagged build, its size figure,
+  `.dockerignore`'s web entries, and `image-check` running the UI step.
 - Done when:
   - `docker build` and the v0.1 run command serve the UI at the printed
     address on the host's loopback;
@@ -1311,6 +1363,8 @@ field is `entity_playtest_summary`'s revision).
 - Verification: chunk checks.
 
 Record: 1a80ee2, merge 7b86955. Differs: none from the spec or design; `web/src/components/rail/business.ts` added (history reads and rule threshold lines, no condition evaluated).
+
+Record: 12b7034 (17a), 55ab7d6 (17b), merge 8652581. Differs: none; a `build-go` Makefile target (the Go half of `build`) for the image's Go stage; the UI step restarts the app server at both firings (the player cannot see the night crash recovers by itself). Image 17.6 MB (v0.1 16.9 MB; the UI adds 355,376 B to the binary).
 
 ## Release gate
 

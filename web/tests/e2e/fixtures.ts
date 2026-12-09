@@ -15,6 +15,10 @@
 //   browser (for watching a game and for races).
 // - The CSP hook: every test fails on any Content-Security-Policy
 //   violation a page of its browser reports, with no call in the spec.
+// - The external address mode, externalTest: the same checks against a
+//   server started outside the tests, at $ARCHGM_E2E_URL, in place of the
+//   fixtures' own (the whole-game UI step's game image); no server and no
+//   cli are started.
 // - expectAccessible(page): the axe scan of the screen shown, failing on
 //   any serious or critical finding. On Firefox, axe reads the ARIA
 //   references from their attributes during the scan (see
@@ -178,6 +182,22 @@ export const test = base.extend<Fixtures & Options>({
     },
     { auto: true },
   ],
+});
+
+/**
+ * The external address mode: test's checks against the server at
+ * $ARCHGM_E2E_URL, which the tests neither start nor stop. A test using it
+ * fails at once when the variable is unset.
+ */
+export const externalTest = test.extend<{ externalURL: string }>({
+  externalURL: [process.env.ARCHGM_E2E_URL ?? "", { option: true }],
+
+  baseURL: async ({ externalURL }, use) => {
+    if (externalURL === "") {
+      throw new Error("ARCHGM_E2E_URL names no server: the external address mode needs one");
+    }
+    await use(externalURL);
+  },
 });
 
 /**

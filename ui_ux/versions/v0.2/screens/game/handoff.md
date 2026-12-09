@@ -601,13 +601,55 @@ rules.
 - **Reconnecting.** The controls that change the game stay in place
   with `aria-disabled="true"` and the accessible description
   "Reconnecting…"; activating one does nothing. This applies on top of
-  Playing. In every mode, the read-only ones included, the "Try again"
-  of a part whose read failed, wherever that part is shown (the notices
-  strip here; the actions, the ledger, the rules and the alert log in
-  the tabs), is
-  `aria-disabled="true"` with the same description: the next
-  connection reads that part anyway (`flows/connection`, Connecting: A
-  read fails). In a read-only mode it is the only thing disabled.
+  Playing. A failed part's "Try again" follows [A Failed Part's Try
+  Again](#a-failed-parts-try-again), in every mode.
+
+## A Failed Part's Try Again
+
+The "Try again" of a part whose read failed, wherever that part is
+shown: the notices strip, the Box tab's actions, the ledger, the rules
+and the alert log, and a history chart; and the game's state, whose
+map region Error comes only from the opening read (Opening read,
+below). It waits only while a connection is on its way or not yet
+made; with none to come, it reads.
+
+- **Opening read.** On the first load the state is read before any
+  stream opens (`flows/leave-and-watch`, Opening a Game: Read first).
+  When that read fails, no connection is on its way: the map region's
+  "Try again" is enabled, with no hint, and reads the state again as
+  the opening read.
+- **Connecting.** The screen's connection is being made, from the
+  stream's opening until every read of that connection has answered:
+  on the first load, after Join game or Join again, or when a left
+  game is found played and followed again. A part that failed before this connection waits because
+  the connection reads it anyway; a part that failed in this
+  connection's own reads waits because the connection is made, and the
+  screen Connected, only once every read has answered. Either way the
+  "Try again" is `aria-disabled="true"`, described by the hint
+  "Connecting…"; activating it does nothing; it is enabled when the
+  screen is Connected (or reads, in Ended).
+- **Reconnecting.** As Connecting, the hint "Reconnecting…".
+- **Server unreachable.** As Reconnecting, the hint "Reconnecting…":
+  the banner says the server is unreachable and when the next attempt
+  is.
+- **Game left.** The "Try again" is enabled, with no hint: no
+  connection comes until the player joins again, and the banner says
+  why. It reads the part once, with no stream to buffer against; an
+  answer still in flight when Join again opens a connection is
+  ignored, and that connection reads the part.
+- **Ended.** As Game left: the game no longer changes, and no
+  connection comes. This applies whatever the connection's status.
+- **Connected.** Enabled, with no hint
+  (`flows/connection`, Connecting: A read fails).
+- **Hint.** A `.field-hint` holding the words, the button's
+  `aria-describedby`, shown only while the button is disabled. Where it
+  sits: last in the part's `.load-error` (the notices strip; the
+  ledger); in a chart's
+  `div.chart-message`, under its "Try again"; for the Box tab's actions,
+  the shared `reconnect-hint` under the "Actions" head
+  (`screens/box-details`); for the rules and the log, the shared
+  `reconnect-hint` under the shown view's heading
+  (`screens/alert-rules`).
 
 ## Gauge Values
 
@@ -913,7 +955,8 @@ Limit reached does not apply here (`screens/alert-rules`).
   mark where shown. A journal that fails to load shows its error inside
   its own part: the notices strip's body holds a `.load-error`, "Could
   not load the notices." with "Try again" (`.btn .btn-sm`); the rest
-  keeps working.
+  keeps working. Each "Try again" follows [A Failed Part's Try
+  Again](#a-failed-parts-try-again).
 - **Empty:** the notices strip with no notice yet: `.empty-state` "No
   notices yet. The game's messages appear here, newest first: customers
   won or lost, bills, actions finished." The alert strip with no row is
@@ -933,11 +976,18 @@ Limit reached does not apply here (`screens/alert-rules`).
 - **Waiting for its player:** the Waiting banner with Join game;
   controls as Watching. The dots stand still.
 - **Ended:** the Ended banner with See the result; controls per
-  [Controls by Mode](#controls-by-mode): Ended. Reached from the result
-  or from home's review (`flows/game-end`).
-- **Reconnecting:** the Reconnecting banner at once; controls, and a
-  failed part's "Try again" in every mode, `aria-disabled` per
-  [Controls by Mode](#controls-by-mode): Reconnecting; dots still. After `--stale-after` without a frame,
+  [Controls by Mode](#controls-by-mode): Ended; a failed part's "Try
+  again" enabled ([A Failed Part's Try Again](#a-failed-parts-try-again):
+  Ended). Reached from the result or from home's review
+  (`flows/game-end`).
+- **Connecting:** a failed part's "Try again" per [A Failed Part's Try
+  Again](#a-failed-parts-try-again): Connecting; no banner of its own
+  (on the first load, the Loading state shows).
+- **Reconnecting:** the Reconnecting banner at once; controls
+  `aria-disabled` per [Controls by Mode](#controls-by-mode):
+  Reconnecting, and a failed part's "Try again" in every mode per [A
+  Failed Part's Try Again](#a-failed-parts-try-again): Reconnecting;
+  dots still. After `--stale-after` without a frame,
   shown data is marked not current: `data-stale="true"` on the stats
   (" · last known" follows the label's term: "Cash · last known"), the gauges and the
   boxes, and the banner gains its "What you see is from…" sentence.
@@ -946,7 +996,9 @@ Limit reached does not apply here (`screens/alert-rules`).
   part's "Try again" stay disabled as in Reconnecting; shown data
   stays, marked not current.
 - **Game left:** the Game left banner with Join again; controls as
-  Watching; dots still. Its causes: `flows/connection`, Game Left.
+  Watching; a failed part's "Try again" enabled ([A Failed Part's Try
+  Again](#a-failed-parts-try-again): Game left); dots still. Its
+  causes: `flows/connection`, Game Left.
 - **Game not found:** the game id names no game on this server: the
   top bar holds only the product mark where shown (while the bar is
   folded it holds nothing, and the way home is in the region) and, in

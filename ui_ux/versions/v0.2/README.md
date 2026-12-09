@@ -153,3 +153,7 @@ Each makes the design match what v0.2 ships, at the root and here alike.
   `span` that names the figure, sits in it beside the range switch, so
   the markup is valid and the chart's name is the caption alone.
   [screens/box-details](screens/box-details/handoff.md#history-chart).
+- **A failed part's Try again** (2026-12-09) waits, with a hint naming
+  why ("Connecting…", "Reconnecting…"), only while a connection is on
+  its way; in Game left and Ended it reads.
+  [screens/game](screens/game/handoff.md#a-failed-parts-try-again).

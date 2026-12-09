@@ -1,8 +1,8 @@
 // The Costs and Customers tabs' states (screens/costs, States;
 // screens/customers-and-cash, States; Opening at a Segment): no recurring
 // expense, the ledger's kinds and signs, a failed ledger or chart whose
-// Try again is disabled while the connection is not live (an ended
-// game's charts still read), the figures not current, the bankruptcy
+// Try again waits, with its hint, only while a connection is on its way
+// (Game left and an ended game read), the figures not current, the bankruptcy
 // sentence's bound,
 // a segment opened from the map (focus on its heading after a click, left
 // on the map after its keys), and an unknown segment opening the panel at
@@ -20,7 +20,7 @@ import { ApiError } from "../src/api/client";
 import type { State } from "../src/api/types.gen";
 import CostsTab from "../src/components/rail/CostsTab.vue";
 import CustomersTab from "../src/components/rail/CustomersTab.vue";
-import { connectionLive, gameMode, gameScreenKey, type GameScreen } from "../src/gameScreen";
+import { gameMode, gameScreenKey, tryAgainWait, type GameScreen } from "../src/gameScreen";
 import { SpeedTracker } from "../src/speed";
 import { GameStore, type GameModel, type LedgerRow } from "../src/stores/game";
 
@@ -86,7 +86,7 @@ function screenFor(over: Partial<GameModel>) {
     store,
     model,
     mode: computed(() => gameMode(model)),
-    live: computed(() => connectionLive(model)),
+    wait: computed(() => tryAgainWait(model)),
     stale,
     speed,
     drawer: ref(null),
@@ -213,9 +213,13 @@ describe("the Costs tab", () => {
     expect(reread).toHaveBeenCalledWith("ledger");
   });
 
-  it.each(["connecting", "left"] as const)(
-    "disables a failed ledger's and chart's Try again while %s",
-    async (connection) => {
+  it.each([
+    ["connecting", "Connecting…"],
+    ["reconnecting", "Reconnecting…"],
+    ["unreachable", "Reconnecting…"],
+  ] as const)(
+    "disables a failed ledger's and chart's Try again while %s, described by %s",
+    async (connection, words) => {
       failHistory();
       const parts = loaded();
       parts.ledger = { status: "failed", error: new ApiError(500, "internal_error", "boom") };
@@ -224,14 +228,24 @@ describe("the Costs tab", () => {
       const w = mountIn(CostsTab, { request: { tab: "costs" } }, screen);
       await flushPromises();
       expect(w.get(".chart-message button").attributes("aria-disabled")).toBeUndefined();
+      expect(w.find(".chart-message .field-hint").exists()).toBe(false);
+      expect(w.find(".load-error .field-hint").exists()).toBe(false);
       model.connection = connection;
       await flushPromises();
       const ledgerRetry = w.get(".load-error button");
       expect(ledgerRetry.attributes("aria-disabled")).toBe("true");
+      const ledgerHint = document.getElementById(ledgerRetry.attributes("aria-describedby")!);
+      expect(ledgerHint?.textContent).toBe(words);
+      expect(ledgerHint?.classList.contains("field-hint")).toBe(true);
       await ledgerRetry.trigger("click");
       expect(reread).not.toHaveBeenCalled();
       const chartRetry = w.get(".chart-message button");
       expect(chartRetry.attributes("aria-disabled")).toBe("true");
+      // A visible hint under the chart's Try again, describing it.
+      const chartHint = w.get(".chart-message .field-hint");
+      expect(chartHint.text()).toBe(words);
+      expect(chartHint.classes()).not.toContain("visually-hidden");
+      expect(chartRetry.attributes("aria-describedby")).toBe(chartHint.attributes("id"));
       const reads = historyReads();
       await chartRetry.trigger("click");
       await flushPromises();
@@ -239,14 +253,28 @@ describe("the Costs tab", () => {
     },
   );
 
-  it("keeps an ended game's chart readable, its Try again enabled", async () => {
+  it.each([
+    ["in Game left", { connection: "left" }],
+    ["once ended", { status: "ended", connection: "ended" }],
+    ["once ended, whatever the connection", { status: "ended", connection: "reconnecting" }],
+  ] as const)("reads a failed ledger and chart %s, with no hint", async (_, over) => {
     failHistory();
-    const { screen } = screenFor({ parts: loaded(), status: "ended", connection: "ended" });
+    const parts = loaded();
+    parts.ledger = { status: "failed", error: new ApiError(500, "internal_error", "boom") };
+    const { screen, store } = screenFor({ parts, ...over });
+    const reread = vi.spyOn(store, "reread").mockImplementation(() => {});
     const w = mountIn(CostsTab, { request: { tab: "costs" } }, screen);
     await flushPromises();
     expect(historyReads()).toBe(1);
+    const ledgerRetry = w.get(".load-error button");
+    expect(ledgerRetry.attributes("aria-disabled")).toBeUndefined();
+    expect(ledgerRetry.attributes("aria-describedby")).toBeUndefined();
+    expect(w.find(".load-error .field-hint").exists()).toBe(false);
+    await ledgerRetry.trigger("click");
+    expect(reread).toHaveBeenCalledWith("ledger");
     const retry = w.get(".chart-message button");
     expect(retry.attributes("aria-disabled")).toBeUndefined();
+    expect(w.find(".chart-message .field-hint").exists()).toBe(false);
     await retry.trigger("click");
     await flushPromises();
     expect(historyReads()).toBe(2);
@@ -267,7 +295,7 @@ describe("the Costs tab", () => {
 });
 
 describe("the Customers tab", () => {
-  it.each(["connecting", "left"] as const)(
+  it.each(["connecting", "reconnecting", "unreachable"] as const)(
     "disables a failed chart's Try again while %s",
     async (connection) => {
       failHistory();
@@ -287,11 +315,21 @@ describe("the Customers tab", () => {
     },
   );
 
-  it("keeps an ended game's charts readable", async () => {
-    const { screen } = screenFor({ parts: loaded(), status: "ended", connection: "ended" });
-    mountIn(CustomersTab, { request: { tab: "customers" } }, screen);
+  it.each([
+    ["once ended", { status: "ended", connection: "ended" }],
+    ["in Game left", { connection: "left" }],
+  ] as const)("keeps the charts readable %s, their Try again enabled", async (_, over) => {
+    failHistory();
+    const { screen } = screenFor({ parts: loaded(), ...over });
+    const w = mountIn(CustomersTab, { request: { tab: "customers" } }, screen);
     await flushPromises();
-    expect(historyReads()).toBeGreaterThan(0);
+    const reads = historyReads();
+    expect(reads).toBeGreaterThan(0);
+    const retry = w.findAll(".chart-message button")[0]!;
+    expect(retry.attributes("aria-disabled")).toBeUndefined();
+    await retry.trigger("click");
+    await flushPromises();
+    expect(historyReads()).toBe(reads + 1);
   });
 
   it("shows zero as a value, a negative cash, and the overdraft as the bankruptcy bound", async () => {

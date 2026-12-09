@@ -14,10 +14,12 @@
 // @spec-link [[specification_game_screen_modes]]
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from "vue";
 import * as api from "../api/client";
-import { ApiError, requestError } from "../api/client";
+import { ApiError, Unreachable, requestError } from "../api/client";
 import type { SpeedRequest } from "../api/types.gen";
 import { achievedSpeed, fieldValues, gameMinute, shortTime } from "../format";
+import { gameNames, ruleWords } from "../condition";
 import { controlsPresent, useGameScreen } from "../gameScreen";
+import { useLostAck } from "../lostAck";
 import { fill, messages } from "../messages";
 import { fieldWords, refusalWords, type FieldWords } from "../refusals";
 import { showWrongAddress } from "../router";
@@ -344,7 +346,8 @@ const heldRows = computed(() =>
     const known = model.alerts?.alerts.find((r) => r.rule === rule);
     const fired =
       known !== undefined && model.state !== null ? shortTime(known.since, model.state.time) : null;
-    return { rule, condition: known?.condition ?? "", fired };
+    const words = known === undefined ? null : ruleWords(known, gameNames(model.state));
+    return { rule, words, condition: known?.condition ?? "", fired };
   }),
 );
 
@@ -357,6 +360,10 @@ watch(
   },
 );
 
+const lose = useLostAck(screen.store, (rule) => {
+  ackError.value = { rule, words: { text: messages.alerts.notSent } };
+});
+
 async function acknowledge(rule: string): Promise<void> {
   if (acking.value !== null || reconnecting.value) return;
   acking.value = rule;
@@ -365,6 +372,10 @@ async function acknowledge(rule: string): Promise<void> {
     await api.ackAlert(model.id, rule);
   } catch (err) {
     const error = requestError(err);
+    if (error instanceof Unreachable) {
+      lose(rule);
+      return;
+    }
     const words =
       error instanceof ApiError
         ? fieldWords(error, { op: "alert-action", rule })
@@ -543,7 +554,12 @@ function describedBy(option: Option): string | undefined {
           <div v-for="row in heldRows" :key="row.rule" class="popover-row" :data-rule="row.rule">
             <span aria-hidden="true">▲</span>
             <span class="data bold">{{ row.rule }}</span>
-            <span class="data">{{ row.condition }}</span>
+            <span
+              ><template v-if="row.words">{{ row.words }}</template
+              ><span class="data">{{
+                row.words ? fill(messages.strip.raw, { condition: row.condition }) : row.condition
+              }}</span></span
+            >
             <span v-if="row.fired">{{ fill(s.fired, { time: row.fired }) }}</span>
             <button
               type="button"

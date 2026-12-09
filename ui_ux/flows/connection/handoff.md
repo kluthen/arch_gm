@@ -12,10 +12,10 @@ The screen is `screens/game`. Why it is shaped this way:
 
 ```mermaid
 flowchart TD
-  C[Connecting: open stream, read state and journals] -->|stream accepted| OK[screens/game: connected, in its mode]
+  C[Connecting: open stream, read state and journals] -->|stream accepted, reads answered| OK[screens/game: connected, in its mode]
   OK -->|stream ends or errors| RC[screens/game: Reconnecting]
   RC --> AT[attempt: Connecting]
-  AT -->|stream accepted| OK
+  AT -->|stream accepted, reads answered| OK
   AT -->|no answer from the server| SU[screens/game: Server unreachable]
   SU -->|next try or Retry now| AT
   AT -->|other error answer| RC
@@ -97,9 +97,15 @@ is missed whatever the stream itself resumes.
   cut-off, and the buffered messages are then applied or dropped by it.
   A Try again still in flight when the stream drops is abandoned: its
   answer is ignored, and the reconnection reads the part as above.
-  While Reconnecting or Server unreachable, a failed part's Try again
-  is `aria-disabled="true"`, described by "Reconnecting…": the next
-  connection reads that part anyway.
+  While a connection is on its way (Connecting, Reconnecting, Server
+  unreachable), a failed part's Try again is `aria-disabled="true"`,
+  described by "Connecting…" or "Reconnecting…": a part that failed
+  before the connection is read by it anyway, and one that failed in
+  its reads waits until the connection is made, once all its reads have
+  answered, when Try again is enabled. With
+  none to come (Game left, Ended), it reads the
+  part once, with no stream to buffer against
+  (`screens/game`, A Failed Part's Try Again).
 
 ## Stream Drop
 
@@ -291,8 +297,10 @@ as markup.
 
 ## Routing Rules
 
-- **Stream accepted.** Connected, in the mode the state and the lease
-  give (`flows/leave-and-watch`, Opening a Game).
+- **Stream accepted.** The mode the state and the lease give applies
+  at once (`flows/leave-and-watch`, Opening a Game); the screen is
+  Connected once the connection's reads have answered (Connecting:
+  Connected).
 - **Stream drop.** Reconnecting, at once.
 - **Attempt with no answer.** Server unreachable.
 - **Attempt answered with a server error, or refused shutting_down.**

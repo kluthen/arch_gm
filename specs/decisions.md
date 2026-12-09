@@ -246,3 +246,36 @@ the [v0.2 master spec](versions/v0.2/master-spec.md) "MS v0.2".
   focus: a click moves it to the heading, keys stay on the map), D100
   (a chart's head is its figcaption). Call X16. Now in:
   [versions/v0.2/review.md](versions/v0.2/review.md) §1c.
+- **D190 (2026-12-09): wave 3's sync revisions accepted.**
+  `ui_game_screen_regions` (GameView's full role, `GameBanners.vue`, the
+  Customers request's activation) and `specification_ui_connection_reads`
+  (the added re-reads) revised to match the code; the rail tabs'
+  own liveness rule fixed in code to read `screen.live` (the atom wins);
+  `specification_game_screen_modes`' ended-game exception for charts,
+  revised at wave 4's preflight. The wave driver's call under the
+  owner's delegation of this run (owner unavailable). Rejected: changing
+  the code to GameView's narrower role. Call B14. Now in: `docs/` atoms.
+- **D191 (2026-12-09): chunk 17's two STABLE atom revisions approved**
+  in the plan: `rule_whole_game_checks_by_hand` gains the UI step (MS
+  §12), `specification_game_image` the `web` stage and its checks. The
+  wave driver's call under the owner's delegation of this run (owner
+  unavailable). Rejected: holding chunk 17 for the owner's sign-off.
+  Call B15. Now in: plan v15, chunk 17's Revisions.
+- **D192 (2026-12-09): ux D101 taken: a failed part's Try again on the
+  game screen is disabled, with a hint naming the reason, only while a
+  connection is on its way** (connecting, reconnecting, unreachable);
+  enabled, reading once, in Game left and Ended, charts included; the
+  opening read enabled. The wave driver's call under the owner's
+  delegation of this run (owner unavailable). Rejected: disabling it
+  whenever not live (strands a failed part of an ended game under
+  review until a reload). Call X17. Now in: atom
+  `specification_game_screen_modes` (b3d3128); code, the D101
+  follow-up (204da5e).
+- **D193 (2026-12-09): chunk 15's two gaps against the design fixed in
+  the wave**, not recorded as design changes: no "Not sent" on a lost
+  Acknowledge in the strip, the held explanation and the resize dialog;
+  attention on "+n more firing" rows. And the whole-game UI step
+  restarts the app server at both firings (night-crash recovers by
+  itself, but the player cannot see it). The wave driver's call under
+  the owner's delegation of this run (owner unavailable). Rejected:
+  asserting recovery without a restart. Call B16. Now in: wave 4.

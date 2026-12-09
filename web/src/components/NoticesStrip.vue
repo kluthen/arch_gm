@@ -18,7 +18,7 @@ import TermTip from "./TermTip.vue";
 
 const n = messages.notices;
 const screen = useGameScreen();
-const { model, store } = screen;
+const { model, store, wait } = screen;
 const id = useId();
 const listId = `${id}-list`;
 
@@ -189,11 +189,13 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="btn btn-sm"
-          :aria-disabled="screen.live.value ? undefined : 'true'"
-          @click="screen.live.value && store.reread('notices')"
+          :aria-disabled="wait !== null ? 'true' : undefined"
+          :aria-describedby="wait !== null ? `${id}-wait` : undefined"
+          @click="wait === null && store.reread('notices')"
         >
           {{ messages.tryAgain }}
         </button>
+        <span v-if="wait !== null" :id="`${id}-wait`" class="field-hint">{{ wait }}</span>
       </p>
       <ol v-else-if="loading" :id="listId" class="notices-list" aria-busy="true">
         <li v-for="i in 3" :key="i" class="notice-row">

@@ -1,0 +1,273 @@
+// The result (screens/result): the outcome in words, long form (Outcome
+// Wording), and the page in each of its states, read from the server or
+// handed by a live end with no read.
+// @test-link [[rule_ui_shows_result_at_end]]
+// @test-link [[rule_end_of_game_result]]
+// @test-link [[rule_customers_not_won_tracked]]
+// @test-link [[module_ui_words]]
+import { flushPromises, mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { GameResult } from "../src/api/client";
+import { handResult, outcomeLong, type ResultGame } from "../src/outcome";
+import ResultView from "../src/views/ResultView.vue";
+
+const scenario = { end: "2027-02-15T00:00:00Z", currency: "USD" };
+const objectives = {
+  list: [
+    { index: 0, kind: "survive", params: {} },
+    { index: 1, kind: "customer_count", params: { at_least: 8 } },
+    { index: 2, kind: "keep_cash_above", params: { amount: "100.00" } },
+  ],
+  scenario,
+};
+
+const result = (over: Partial<GameResult> = {}): GameResult => ({
+  outcome: "lost",
+  reason: "objective_failed:1",
+  failures: ["objective_failed:1"],
+  end: "2027-02-15T00:00:00Z",
+  cash: "512.40",
+  lowest_balance: "-42.10",
+  unbilled: "31.25",
+  objectives: [
+    { index: 0, kind: "survive", status: "met" },
+    { index: 1, kind: "customer_count", status: "failed" },
+    { index: 2, kind: "keep_cash_above", status: "unresolved" },
+  ],
+  segments: [
+    {
+      id: "bakeries",
+      customers_start: 10,
+      customers_end: 7,
+      won: 1,
+      lost_unhappy: 3,
+      lost_other: 1,
+      not_won: 2.4,
+      mrr_start: "490.00",
+      mrr_end: "343.00",
+    },
+  ],
+  mrr: "343.00",
+  ...over,
+});
+
+const text = (words: ReturnType<typeof outcomeLong>) =>
+  words.map((w) => `${w.text}${w.data ?? ""}${w.tail ?? ""}`).join("");
+
+describe("the outcome in words, long form", () => {
+  it("words a win at the end", () => {
+    const won = result({ outcome: "won", reason: "end", failures: [] });
+    expect(text(outcomeLong(won, objectives))).toBe(
+      "Every objective was met at the end of the scenario.",
+    );
+  });
+
+  it("words a bankruptcy at its instant", () => {
+    const bankrupt = result({
+      reason: "bankrupt",
+      failures: ["bankrupt"],
+      end: "2027-01-27T14:05:00Z",
+    });
+    expect(text(outcomeLong(bankrupt, objectives))).toBe(
+      "Bankrupt on Wed 2027-01-27 14:05 UTC: cash fell below the overdraft.",
+    );
+  });
+
+  it("words a failed objective by its number and words, or its number alone", () => {
+    expect(text(outcomeLong(result(), objectives))).toBe(
+      "Objective 2 failed on Mon 2027-02-15 00:00 UTC: At least 8 customers on Mon 2027-02-15.",
+    );
+    expect(text(outcomeLong(result()))).toBe("Objective 2 failed on Mon 2027-02-15 00:00 UTC.");
+  });
+
+  it("names every further failure of the final tick by its number", () => {
+    const many = result({
+      reason: "bankrupt",
+      failures: ["bankrupt", "objective_failed:0", "objective_failed:2"],
+    });
+    expect(text(outcomeLong(many, objectives))).toBe(
+      "Bankrupt on Mon 2027-02-15 00:00 UTC: cash fell below the overdraft." +
+        " On the same tick: objective 1 failed; objective 3 failed.",
+    );
+  });
+
+  it("words a loss at the end, and a reason it does not know with its code", () => {
+    expect(text(outcomeLong(result({ reason: "end", failures: [] })))).toBe(
+      "Not every objective was met at the end.",
+    );
+    expect(outcomeLong(result({ reason: "meteor", failures: ["meteor"] }))).toEqual([
+      { text: "Lost. ", data: "meteor" },
+    ]);
+  });
+});
+
+const game: ResultGame = {
+  end: scenario.end,
+  scenario: {
+    id: "first-server",
+    title: "Ten customers, one server",
+    briefing: "Bakeries.",
+    currency: "USD",
+  },
+  objectives: objectives.list.map((o) => ({ ...o, status: "pending" as const })),
+  segments: [
+    {
+      id: "bakeries",
+      label: "Bakeries",
+      price_per_month: "49.00",
+      utc_offset: "+01:00",
+      customers: 7,
+    },
+  ],
+};
+
+const state = (status: "running" | "ended") => ({ api: 1, view: "player", status, ...game });
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+function serve(answer: (path: string) => Response) {
+  const fetch = vi.fn(async (path: string) => answer(path));
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+}
+
+const ended = (path: string) => (path.endsWith("/result") ? json(result()) : json(state("ended")));
+
+describe("the result page", () => {
+  beforeEach(() => {
+    document.body.innerHTML = "";
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("reads the state, then the result, and shows every part of it", async () => {
+    const fetch = serve(ended);
+    const wrapper = mount(ResultView, {
+      props: { game: "first-server-2" },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(fetch.mock.calls.map((c) => c[0])).toEqual([
+      "/v1/games/first-server-2",
+      "/v1/games/first-server-2/result",
+    ]);
+    const h1 = wrapper.get("h1");
+    expect(h1.text()).toBe("◆ Lost");
+    expect(h1.classes()).toContain("text-crit");
+    expect(document.activeElement).toBe(h1.element);
+    expect(document.title).toBe("Lost · first-server-2 · arch_gm");
+    expect(wrapper.get("[data-region=result-context] p.ink-2").text()).toBe(
+      "Ten customers, one server · first-server-2 · ended Mon 2027-02-15 00:00 UTC",
+    );
+    expect(wrapper.get("section[data-region=outcome] p").text()).toBe(
+      "Objective 2 failed on Mon 2027-02-15 00:00 UTC: At least 8 customers on Mon 2027-02-15.",
+    );
+
+    const rows = wrapper.findAll("[data-region=result-objectives] li");
+    expect(rows.map((li) => li.get(".chip").text())).toEqual(["● MET", "◆ FAILED", "– UNRESOLVED"]);
+    expect(rows[2]!.text()).toContain("The game ended before this could be judged.");
+    expect(rows[0]!.text()).not.toContain("judged");
+
+    const table = wrapper.get("table.data-table");
+    expect(table.get("caption").text()).toBe("Customers and MRR by segment");
+    expect(table.findAll("thead th").map((th) => th.text())).toEqual(["Bakeries"]);
+    expect(
+      table.findAll("tbody tr").map((tr) => [tr.get("th").text(), tr.get("td.num").text()]),
+    ).toEqual([
+      ["At the start", "10"],
+      ["At the end", "7"],
+      ["Won", "1"],
+      ["Lost, unhappy with the service", "3"],
+      ["Lost for other reasons", "1"],
+      ["Not won", "2.4"],
+      ["MRR at the start", "$490.00"],
+      ["MRR at the end", "$343.00"],
+    ]);
+
+    const stats = wrapper.findAll("[data-region=result-money] .stat");
+    expect(stats.map((s) => [s.get(".stat-label").text(), s.get(".stat-value").text()])).toEqual([
+      ["Cash at the end", "$512.40"],
+      ["Lowest cash reached", "−$42.10"],
+      ["Unbilled hosting at the end", "$31.25"],
+      ["MRR at the end", "$343.00"],
+    ]);
+    const actions = wrapper.findAll("[data-region=result-actions] a");
+    expect(actions.map((a) => [a.text(), a.attributes("href")])).toEqual([
+      ["See the final game screen", "/games/first-server-2"],
+      ["Back to games", "/"],
+    ]);
+    wrapper.unmount();
+  });
+
+  it("shows a live end's result with no read", async () => {
+    const fetch = serve(ended);
+    handResult("g1", {
+      result: result({ outcome: "won", reason: "end", failures: [] }),
+      state: game,
+    });
+    const wrapper = mount(ResultView, { props: { game: "g1" }, attachTo: document.body });
+    await flushPromises();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(wrapper.get("h1").text()).toBe("● Won");
+    expect(wrapper.get("h1").classes()).toContain("text-ok");
+    expect(document.activeElement).toBe(wrapper.get("h1").element);
+    wrapper.unmount();
+  });
+
+  it("says a game not ended has no result, and does not read it", async () => {
+    const fetch = serve(() => json(state("running")));
+    const wrapper = mount(ResultView, { props: { game: "g1" } });
+    await flushPromises();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(wrapper.find("h1").exists()).toBe(false);
+    expect(wrapper.get(".empty-state").text()).toBe(
+      "This game has not ended yet, so it has no result.",
+    );
+    expect(wrapper.findAll("a").map((a) => [a.text(), a.attributes("href")])).toEqual([
+      ["Open the game", "/games/g1"],
+      ["Back to games", "/"],
+    ]);
+  });
+
+  it("says a game not found in the refusal's words", async () => {
+    serve(() => json({ api: 1, code: "no_such_game", message: "no" }, 404));
+    const wrapper = mount(ResultView, { props: { game: "g9" } });
+    await flushPromises();
+    expect(wrapper.get(".empty-state").text()).toBe(
+      "There is no game g9 on this server. It may have been deleted.",
+    );
+    expect(wrapper.findAll("a").map((a) => a.text())).toEqual(["Back to games"]);
+  });
+
+  it("keeps the header when only the result fails, and Try again reads again", async () => {
+    let fail = true;
+    const fetch = serve((path) => {
+      if (!path.endsWith("/result")) return json(state("ended"));
+      return fail ? json({ api: 1, code: "internal_error", message: "x" }, 500) : json(result());
+    });
+    const wrapper = mount(ResultView, { props: { game: "g1" } });
+    await flushPromises();
+    expect(wrapper.get(".load-error").text()).toContain("Could not load the result.");
+    expect(wrapper.get("[data-region=result-context] p.ink-2").text()).toBe(
+      "Ten customers, one server · g1",
+    );
+    expect(wrapper.findAll("[data-region=result-actions] a").map((a) => a.text())).toEqual([
+      "Back to games",
+    ]);
+    fail = false;
+    await wrapper.get(".load-error button").trigger("click");
+    await flushPromises();
+    expect(fetch).toHaveBeenCalledTimes(4);
+    expect(wrapper.get("h1").text()).toBe("◆ Lost");
+  });
+
+  it("drops the header when the state cannot be read", async () => {
+    serve(() => json({ api: 1, code: "internal_error", message: "x" }, 500));
+    const wrapper = mount(ResultView, { props: { game: "g1" } });
+    await flushPromises();
+    expect(wrapper.find("[data-region=result-context]").exists()).toBe(false);
+    expect(wrapper.get(".load-error").text()).toContain("Could not load the result.");
+  });
+});
