@@ -1,6 +1,6 @@
 # v0.1 catalogue: the registry entries
 
-Status: draft v2 (2026-12-08). Feeds the master spec §11; the master
+Status: draft v3 (2026-12-09: v0.3's entries, §9); v2 (2026-12-08). Feeds the master spec §11; the master
 spec is authoritative.
 
 The simplest catalogue: one customer segment, one server, one database;
@@ -176,3 +176,18 @@ and drops the speed to x1 ([api.md](api.md) §3).
 
 `subscription_revenue`, `hosting_charge`, `recurring_expense`
 ([economy.md](economy.md) §2).
+
+## 9. v0.3 entries
+
+v0.3's entries are specified where their mechanics are: segment kind
+`contract` and the new trait models in
+[customer-model.md](customer-model.md) Part II and
+[economy.md](economy.md) §5; event kinds `opportunity` and
+`marketing_push`, the timings `background` and `when`, the offer
+effects, the actions `accept_offer` and `decline_offer`, the objectives
+and the notices in
+[opportunities-and-events.md](opportunities-and-events.md); ledger
+kinds in [economy.md](economy.md) §5.5. Every entry carries the
+registry's four parts (name, parameters, implementation,
+documentation), so the GM's catalogue and the player's reference are
+generated with them.

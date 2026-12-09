@@ -1,6 +1,6 @@
 # Quality: tests, CI, performance
 
-Status: draft v7 (2026-12-09: §5, what the declared intent covers:
+Status: draft v8 (2026-12-09: v0.3's budget, §6, spec D214); v7 (2026-12-09: §5, what the declared intent covers:
 D83, D173). v6 (2026-12-08: the validator tested without the race
 detector: D127; `Exp`'s accuracy test: D77; one platform,
 no arm64, the development container and the game image: D74–D76;
@@ -116,3 +116,17 @@ development container, a toolchain pin or harness plumbing.
 `@spec-link` and `@test-link` go in Go code; agent, skill, script and
 Dockerfile files carry none, and the business intent they serve stays in
 the atoms.
+
+## 6. v0.3: performance budget (D214)
+
+- **The first scenario keeps v0.1's budget** (a tick ≤ 2 µs, a
+  six-week idle run ≤ 10 s, its validation ≤ 60 s).
+- **A v0.3 reference scenario** (`testdata/scenarios/valid/v03-reference`:
+  three segments, one of them `contract` with 10 accounts, seven
+  journeys, two offers, a push, a background event, eight weeks):
+  a tick ≤ 5 µs on average (ceiling 20 µs), an eight-week idle run
+  ≤ 30 s, its full validation ≤ 3 minutes with the runs in parallel.
+  `archgm bench` and `make bench` run both scenarios.
+- Cost per tick grows with call classes (segments × journeys × steps,
+  at most 96) and stays one Erlang C per box; per minute, with
+  segments and accounts.

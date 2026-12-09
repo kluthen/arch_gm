@@ -289,3 +289,128 @@ everything v0.2 does not change), and "plan" is the
   (D84–D198) and every v0.2 document stay live until G11, for a later
   `v0.2` archive. Now in:
   [archive/v0.2-built/README.md](archive/v0.2-built/README.md).
+
+**v0.3's preparation (2026-12-09, branch `v0.3-prep`).** Every entry
+from D200 is a call made in the owner's stead under the owner's
+delegation of this run (owner unavailable), listed for the owner's end
+review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
+V1–V20). "MS v0.3" is the
+[v0.3 master spec](versions/v0.3/master-spec.md).
+
+- **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
+  with named deferrals; it does not wait for v0.2's open owner items.**
+  Deferred: free-to-paid conversion, a sales pipeline stock, NPS
+  surveys, recovery actions (status updates, apologies, credits),
+  newcomer cohorts, late payers, hosting on day 3, batch journeys.
+  v0.3 builds on `main` as it is; a G11 reversal becomes a ruling
+  applied then. Spec-writer's call under the owner's delegation of this
+  run (owner unavailable). Rejected: waiting for G9–G13. Call V1. Now
+  in: MS v0.3 §2.
+- **D201 (2026-12-09): everything v0.3 adds is an addition:** scenario
+  format 1, `api` 1, save format 1; v0.1's models and kinds unchanged;
+  v0.1's and v0.2's golden replays keep their checkpoints (v0.3's state
+  encoded only when present); engine version 0.3.0. Regenerating the
+  golden replays is a ruling, not a chunk's choice. Spec-writer's call
+  under the owner's delegation of this run (owner unavailable).
+  Rejected: a format 2; regenerated golden replays. Call V2. Now in: MS
+  v0.3 §5.
+- **D202 (2026-12-09): several segments (≤ 8) and journeys (≤ 6 each)
+  on one server and one database; each box one FIFO queue at its
+  calls' mean service time; the read/write ratio written as journeys.**
+  Journey model `journey_mix` with weights. Spec-writer's call under the
+  owner's delegation of this run (owner unavailable). Rejected: per-class
+  priority queues; a `writes` share on steps; more boxes (v0.7). Calls
+  V3, V4. Now in: MS v0.3 §6; [flow-model.md](flow-model.md) §6.
+- **D203 (2026-12-09): satisfaction model `peak_end`:** v0.1's stock
+  plus a fading worst episode and grievances past a patience, giving a
+  remembered satisfaction `R`; defaults ω 0.3, worst half-life 7 d,
+  patience 2, grievance half-life 30 d, penalty 0.1, from a calibration
+  script (one outage costs about as in v0.1; repeated short ones now
+  cost). Spec-writer's call under the owner's delegation of this run
+  (owner unavailable). Rejected: the research's ω 0.5 and 30 d (doubles
+  an outage's cost). Call V5. Now in: MS v0.3 §7.1.
+- **D204 (2026-12-09): churn model `remembered_hazard`, v0.1's linear
+  form on `R`.** Spec-writer's call under the owner's delegation of this
+  run (owner unavailable). Rejected: the research's exponential hazard
+  (barely reacts, hard to tune, as in v0.1). Call V6. Now in: MS v0.3
+  §7.2.
+- **D205 (2026-12-09): segment kind `contract`:** accounts with users,
+  a yearly value and a term, deciding only at renewal by a logistic
+  probability of the term's mean and ending `R`, against one draw per
+  renewal from the account's own stream; an outlook notice 30 days
+  ahead. Spec-writer's call under the owner's delegation of this run
+  (owner unavailable). Rejected: a deterministic threshold (one cliff);
+  per-account satisfaction. Call V7. Now in: MS v0.3 §7.3.
+- **D206 (2026-12-09): acquisition model `bass`** with signed word of
+  mouth, prospects lost to bad word of mouth as customers not won, and
+  a hidden company reputation damaged by social spikes. Spec-writer's
+  call under the owner's delegation of this run (owner unavailable).
+  Rejected: a sales pipeline stock (offers stand in). Call V8. Now in:
+  MS v0.3 §7.4.
+- **D207 (2026-12-09): signals without monitoring — tickets, social
+  mentions, refund requests — with fixed delays, as business
+  observables alert rules may watch, and coalesced notices;** trait
+  `signals`, default `none` for `self_serve` (v0.1 unchanged).
+  Spec-writer's call under the owner's delegation of this run (owner
+  unavailable). Rejected: drawn delays and noise; signals only as
+  notices. Call V9. Now in: MS v0.3 §7.5.
+- **D208 (2026-12-09): offers** (the roadmap's opportunities): an event
+  kind, accepted or declined by two player actions while open, lapsing
+  at a deadline; accepting applies typed effects from a new registry;
+  requirements are words, checked only through objectives the offer
+  attaches. Spec-writer's call under the owner's delegation of this run
+  (owner unavailable). Rejected: preconditions to accept. Call V10. Now
+  in: MS v0.3 §8.1.
+- **D209 (2026-12-09): marketing pushes bring prospects whose trial
+  visits load the service and who convert by the Apdex they meet;**
+  converts join the segment's stock. Spec-writer's call under the
+  owner's delegation of this run (owner unavailable). Rejected:
+  newcomer cohorts with their own satisfaction; a churned-customer pool
+  (O21). Call V11. Now in: MS v0.3 §8.2.
+- **D210 (2026-12-09): timings `background` (a Poisson process drawn at
+  load on its own stream) and `when` (once, on an omniscient
+  observable's condition held for a while).** Spec-writer's call under
+  the owner's delegation of this run (owner unavailable). Rejected:
+  conditions on the player view only. Call V12. Now in: MS v0.3 §8.3.
+- **D211 (2026-12-09): every objective takes `on` or `during`; new kinds
+  `mrr_at_least`, `customers_lost_at_most`, `account_renews`.**
+  Spec-writer's call under the owner's delegation of this run (owner
+  unavailable). Call V13. Now in: MS v0.3 §10.
+- **D212 (2026-12-09): cash at realistic times:** a daily batch;
+  anniversary billing (monthly or yearly) with customers grouped by
+  billing day; contract invoices paid at net N; payroll on the last
+  working day; refunds; receivables and the next 30 days in view;
+  hosting stays on the 1st. Spec-writer's call under the owner's
+  delegation of this run (owner unavailable). Rejected: hosting on day 3
+  (v0.9). Call V14. Now in: MS v0.3 §9; [economy.md](economy.md) §5.
+- **D213 (2026-12-09): the validator judges felt or unnoticed on each
+  segment's whole customer state, runs an accept run per offer, and
+  gains teaching warnings.** Spec-writer's call under the owner's
+  delegation of this run (owner unavailable). Call V15. Now in: MS v0.3
+  §12.
+- **D214 (2026-12-09): performance budget:** the first scenario keeps
+  v0.1's; a v0.3 reference scenario ticks in ≤ 5 µs and validates in
+  ≤ 3 minutes with its runs in parallel. Spec-writer's call under the
+  owner's delegation of this run (owner unavailable). Call V16. Now in:
+  MS v0.3 §15.
+- **D215 (2026-12-09): three new scenarios from the game master's
+  briefs** (two segments and a renewal; a launch-week push on a traffic
+  mix; a big deal against cash timing), validated and playtested.
+  Spec-writer's call under the owner's delegation of this run (owner
+  unavailable). Call V17. Now in: MS v0.3 §13.
+- **D216 (2026-12-09): O5 closed: v0.1's customer defaults stay;**
+  v0.3's playtests report what outages cost, checked at its release
+  gate. The one playtest so far (first-server) gave no evidence against
+  them, and changing them would break v0.1's golden replays.
+  Spec-writer's call under the owner's delegation of this run (owner
+  unavailable). Closes O5. Call V18. Now in: MS v0.3 §18.
+- **D217 (2026-12-09): personas unchanged for v0.3, one tension added
+  (a renewal's draw); the access model is not rewritten:** v0.3 adds
+  player actions under v0.2's rules and no kind of user. Spec-writer's
+  call under the owner's delegation of this run (owner unavailable).
+  Call V19. Now in: [personas.md](personas.md) §6; MS v0.3 §3, §16.
+- **D218 (2026-12-09): the UI shows v0.3 through the same rule-free
+  client:** offers to answer, signals, segments and accounts, cash
+  timing and objectives' periods; ux-writer designs them before any
+  chunk builds them. Spec-writer's call under the owner's delegation of
+  this run (owner unavailable). Call V20. Now in: MS v0.3 §14.

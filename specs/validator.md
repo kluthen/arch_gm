@@ -1,6 +1,6 @@
 # Validator
 
-Status: draft v2 (2026-12-08: healthy run, money and teaching
+Status: draft v3 (2026-12-09: v0.3, §5, spec D213); v2 (2026-12-08: healthy run, money and teaching
 warnings). Feeds the master spec §12; the master spec is authoritative.
 
 `archgm validate <scenario>` is the deterministic gate every scenario
@@ -90,3 +90,41 @@ One idle run, one repeat, one healthy run and one ablation run per
 event: for the simplest scenario (six weeks, two events) five runs of
 about 3.6 million ticks.
 Budget in [quality.md](quality.md) §4.
+
+## 5. v0.3: the whole customer state, offers, new warnings (D213)
+
+- **Stage 3** gains the references and rules of v0.3's additions
+  (scenario-format §8, the effects' references, offer actions listed
+  when an offer exists, renewals inside the game for
+  `account_renews`, a push's target a `self_serve` segment).
+- **Stage 5, events fire:** a background event fires at least once; a
+  conditional event that does not fire in the idle run is a
+  **warning** (`conditional_never_fired`), not a finding; an offer
+  fires when it opens.
+- **Stage 6, felt or unnoticed, on each segment's whole customer
+  state.** *Unnoticed*: at every minute, every segment's state is bit
+  for bit the same in both runs (satisfaction stocks and memories,
+  accumulators, customers, accounts and their term means, the signals'
+  delay lines), reputation too, and the ledger is the same. *Felt*:
+  some segment's remembered satisfaction `R` differs by at least 0.01
+  at some minute, or some customer count, account or ledger entry
+  differs. In between: rejected, as v0.1. For v0.1's models `R = S`, so
+  v0.1's verdicts do not change.
+- **`expect: offered`:** the offer opens in the idle run (stage 5), and
+  an **accept run** (the idle run with the offer accepted at the tick
+  it opens, at each occurrence for a background offer) runs to its end
+  without an engine error. The report gives the accept run's outcome
+  and customers beside the idle run's.
+- **New warnings:** a felt event that raises no support ticket and no
+  social mention in the idle run while some segment has
+  `delayed_signals` (the player hears nothing); a contract account that
+  does not renew in the healthy run; a push that converts nobody in the
+  idle run; a segment's healthy settle level of `R` below its churn
+  threshold (per segment now); a segment never active during the game;
+  an offer whose accept run ends lost while the idle run does not.
+- **Report:** per segment where v0.1 gave one; each renewal's drawn
+  `u` and its `p` in the healthy and idle runs (the JSON only, for the
+  GM).
+- **Cost:** one more run per offer (its accept run). The runs are
+  independent and may run in parallel, each on its own goroutine:
+  nothing is shared between runs, so determinism holds.

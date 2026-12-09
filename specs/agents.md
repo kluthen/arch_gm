@@ -1,6 +1,6 @@
 # The game master and the playtester
 
-Status: draft v7 (2026-12-09, the settings' one `Edit(./**)` write
+Status: draft v8 (2026-12-09, v0.3, §6, spec D215); v7 (2026-12-09, the settings' one `Edit(./**)` write
 rule: D167; `--game` after a game's end: D169); v6 (2026-12-09, the sandbox outside the repository, the
 reference in the plugin's skill, no MCP server, ending after a 1st:
 D157–D159); v5 (2026-12-09, `briefing.md` written by the launcher
@@ -256,3 +256,18 @@ leading ones (metrics) as well as the customer count.
 - The repository's `CLAUDE.md` (developer sessions) says that developer
   sessions are not games, points at `specs/README.md`, and lists the
   generated files that must not be edited by hand.
+
+## 6. v0.3: the agents and their skills (D215)
+
+- The game master's catalogue and the player's reference are
+  regenerated with v0.3's entries (the generated files); the
+  `scenario-writing` skill gains v0.3's lessons and tuning notes
+  (several segments, contracts and renewals, offers, pushes, signals,
+  cash timing), and its template a v0.3 example.
+- The player's skill (`player-cli`) gains offers (reading one,
+  accepting, declining, the deadline), the signals and alert rules on
+  them, receivables and upcoming payments.
+- The playtester's procedure is unchanged: it plays blind, from the
+  briefing and the player's commands; an offer is a decision it makes.
+- New scenarios, written by the game master from briefs, validated and
+  playtested (master spec v0.3 §12).

@@ -1,6 +1,6 @@
 # Engine API, CLI, HTTP and the state stream
 
-Status: draft v12 (2026-12-09, v0.2's release gate: the accepted origins
+Status: draft v13 (2026-12-09, v0.3's additions, §9, spec D201); v12 (2026-12-09, v0.2's release gate: the accepted origins
 follow the accepted hosts, and the UI's files are served at any address,
 D194; the v0.2 master spec §6 states it); v11 (2026-12-09, wave 7: a playtest server's game from a
 body naming no source; a refused creation's codes; a stream's cadence
@@ -646,3 +646,13 @@ that starts at 00:00 UTC on the 1st, the first of a minute (D137); they
 are level-triggered (one already true stops the run at the first point
 it is judged at which it still holds); a run steps at least one tick, so `time=` at or
 before the game's time and `for=` under one second are refused (D135).
+
+## 9. v0.3: what the API gains (D201)
+
+All additive: **`api` stays 1**. The state document gains v0.3's player
+view (visibility-and-availability §4); the listing gains `target_kind`
+and the offer actions; the notices gain their kinds with fields; frames
+carry the new observables; alert rules may watch `<segment>.tickets`
+and `social`. The player's CLI acts on an offer as on a box
+(`archgm game act accept_offer big-deal`). Refusal codes unchanged: an
+answer to a closed offer is `action_unavailable`.

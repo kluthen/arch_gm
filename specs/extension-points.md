@@ -1,6 +1,7 @@
 # Extension points: where each later version plugs in
 
-Status: draft v3 (2026-12-08: v0.2's Origin check noted).
+Status: draft v4 (2026-12-09: how v0.3 used its row, below the table);
+v3 (2026-12-08: v0.2's Origin check noted).
 Feeds the master spec §19; the master spec is authoritative.
 
 v0.1 builds the smallest game, but its shapes are chosen so that every
@@ -26,6 +27,17 @@ breaks a row here is a scope event to raise with the owner.
 | v1.0 | Campaign | a campaign file listing scenarios (a new document type, versioned like scenarios); the engine-computed debrief from the result plus the omniscient minute series; comparison with the playtest's reference save | keep the debrief's inputs anywhere but the engine |
 | v1.x | Product evolution, open-ended play | features as events that add journeys or change step demands (journeys are data); open-ended scenarios as an optional `end`, with the span limit lifted once the macro-step exists; content pools as scenario blocks drawn from their own streams | make `end` structurally required beyond the format's validation rule |
 | v1.x | Online | accounts above the HTTP API, replacing the local server's loopback and origin guards; one player per game becomes a joined account; observers as more stream subscribers in the player view; replay viewers from `replay --stream`; saves and scenarios stored as the same JSON documents in PostgreSQL; the online GM through the same validator and playtest | let the stream carry the omniscient view by default; put game logic in the HTTP layer |
+
+## How v0.3 used its row (spec D200–D212)
+
+As foreseen, with three departures: newcomers from a push join the
+segment's stock (no cohort of their own) and churned customers go back
+to the market (no pool) (D209, O21); per-customer billing dates are
+held as counts per billing day, as foreseen; the felt check reads each
+segment's remembered satisfaction and whole state (D213). v0.3 also
+widens the topology rule to several segments on one server and one
+database, and lets several call classes share a box's queue
+([flow-model.md](flow-model.md) §6). Format version 1 holds.
 
 ## Format versions
 

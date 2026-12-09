@@ -1,6 +1,6 @@
 # Visibility and availability
 
-Status: draft v3 (2026-12-08, a segment's UTC offset in the player
+Status: draft v4 (2026-12-09, v0.3's player view, §4); v3 (2026-12-08, a segment's UTC offset in the player
 view: D136); v2 (live play and alerts). Feeds the master
 spec §13; the master spec is authoritative.
 
@@ -150,3 +150,29 @@ changes it during play; v0.3's events and accepted opportunities will
   `action_unavailable` and changes nothing; it is not logged.
 - The alert actions are not in the listing: they are always available
   and belong to the engine, not to the scenario ([api.md](api.md) §3).
+
+## 4. v0.3: what the player view gains (D207, D208, D212)
+
+- **Segments:** kind, label, customers (accounts for `contract`), MRR;
+  per account: label, users, contract value, term, renewal date,
+  invoicing, payment terms. A segment declared `active: false` is
+  absent until activated.
+- **Signals** (business observables, granted by the game): `<segment>.tickets`
+  and `social`, with history; alert rules may watch them.
+- **Offers:** the open offers, their text, effects and deadline; the
+  answered ones in the log.
+- **Cash timing:** receivables and the upcoming 30 days
+  ([economy.md](economy.md) §5.6).
+- **Objectives** with their `on` or `during`.
+- **Hidden** (added): `P`, `G`, `R`, reputation, renewal probabilities,
+  the signals' delay lines, prospects not yet converted, the conditional
+  triggers and background schedule.
+- **Omniscient observables** (added): `<segment>.remembered`,
+  `<segment>.worst`, `<segment>.grievances`, `reputation`,
+  `<segment>.<journey>.apdex`, `.rate`, `.error_rate`; `journey.*` stays
+  for a scenario of one segment with one journey.
+
+**Availability changes during play:** the scenario layer is game state,
+initialised from the file and widened by accepted offers' unlock
+effects. The listing's entries gain `target_kind` (`box` or `offer`);
+`accept_offer` and `decline_offer` are listed per open offer.
