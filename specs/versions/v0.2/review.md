@@ -15,12 +15,13 @@ still open, and what v0.2 asks of v0.1.
 **Your rulings so far** (spec D132, 2026-12-08): the design calls X1–X15
 (§1c) are **approved**, after your review of the component specimens;
 and **v0.2 starts only once v0.1 is concluded** (plan gate G4). The
-spec calls (§1, V1–V18) and the plan calls (§1b, B1–B13) remain open for
+spec calls (§1, V1–V18) and the plan calls (§1b, B1–B15) remain open for
 your review. V17, V18, B7 and B8 were added at wave 1's start
 (2026-12-09), once v0.1's shipped code had been read (plan G5). B11–B13
 and the design calls X16 were added during wave 3, made by the wave
 driver while you were unavailable (spec D186–D189); X16 is open, unlike
-X1–X15.
+X1–X15. B14–B15 were added at wave 4's start, the same way (spec
+D190–D191).
 
 **Your ruling on Node** (spec D183, 2026-12-09): v0.2 builds on Node
 26.14.0 until the 2026-12-09 security release's 26.x patch is
@@ -151,6 +152,8 @@ code, expensive after the first build waves.
 | B11 | **The wave driver merges each wave into `main` once its gate passes** and removes the merged worktrees and branches (your standing instruction for this run; until wave 2 you merged and removed). You still push `main` | low (process) | spec D186, plan Workflow deltas |
 | B12 | **The game screen keeps four modes** (playing, watching, ended, reconnecting): the design's other cases (waiting, game left, unreachable, loading) fold into watching or reconnecting; more mode values rejected | low | spec D187, plan chunk 11 (W3-a) |
 | B13 | **The UI's game store reads the games listing on each connection** for the live status ("stopped" is in no state document) **and re-reads the state on every firing alert** (a hold at x1 sends no speed message); a server addition rejected, the API stays as v0.1 ships it | low (one extra read per connection and per alert) | spec D188, plan chunk 11, atom `entity_ui_game_store` |
+| B14 | **Wave 3's sync revisions accepted:** `ui_game_screen_regions` (GameView's full role, `GameBanners.vue`, the Customers request's activation) and `specification_ui_connection_reads` (the added re-reads) revised to match the code; the rail tabs' liveness fixed in code to read `screen.live` (the atom wins); `specification_game_screen_modes` gains the ended game's exception for charts. Changing the code to GameView's narrower role rejected | low (records follow the code) | spec D190, `docs/` atoms |
+| B15 | **Chunk 17's two STABLE atom revisions approved without your sign-off:** `rule_whole_game_checks_by_hand` gains the UI step (the first scenario to its end in the browser on the image, Chromium and Firefox); `specification_game_image` gains the pinned `node` `web` stage, the webui-tagged build, its size figure, `.dockerignore`'s web entries and `image-check` running the UI step. Holding chunk 17 for you rejected | low (both follow MS §11.4 and §12) | spec D191, plan chunk 17 |
 
 ## 1c. Design calls (ux-writer), ranked
 
