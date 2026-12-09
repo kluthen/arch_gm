@@ -6,7 +6,8 @@ priority: 2
 tags: [v0.3, economy, cash-timing]
 parents:
   - [[req_cash_at_realistic_times]]
-dependents: []
+dependents:
+  - [[specification_daily_batch_queue_entry]]
 type: RULE
 layer: BUSINESS
 human_name: The daily batch

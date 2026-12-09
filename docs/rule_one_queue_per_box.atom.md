@@ -10,6 +10,7 @@ parents:
   - [[req_segments_and_journeys]]
 dependents:
   - [[rule_flow_reduces_to_single_class]]
+  - [[specification_flow_call_single_class]]
 type: RULE
 priority: 2
 ---
