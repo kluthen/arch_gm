@@ -656,3 +656,7 @@ carry the new observables; alert rules may watch `<segment>.tickets`
 and `social`. The player's CLI acts on an offer as on a box
 (`archgm game act accept_offer big-deal`). Refusal codes unchanged: an
 answer to a closed offer is `action_unavailable`.
+
+An offer opening drops the speed to x1 (reason `offer`, in the `speed`
+message), and the blocking wait gains the reason `offer`
+([opportunities-and-events.md](opportunities-and-events.md) §7, D219).

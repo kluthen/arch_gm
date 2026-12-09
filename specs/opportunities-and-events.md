@@ -207,3 +207,14 @@ and after every cash batch in `[from, to)`.
 
 Each carries its fields (v0.2's rule, D133) beside the English sentence.
 As in v0.1, nothing that happens to a box unprompted is a notice.
+
+## 7. An offer drops the speed to x1 (D219)
+
+An offer's deadline is game time: at x10,000 a three-day deadline is
+26 real seconds. So **an offer opening stops the batch at that tick and
+drops the speed to x1**, as a firing alert does, once: nothing holds it
+there, and the player sets the speed again. The `speed` message's
+reason is `offer`; the blocking `wait` returns with reason `offer` when
+an offer opened since `since`, at once if one did. Notices still never
+change the speed: this is the offer's own rule, in the engine's alert
+step, not the notice's.

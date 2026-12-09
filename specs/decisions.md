@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V20). "MS v0.3" is the
+V1–V21). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -414,3 +414,11 @@ V1–V20). "MS v0.3" is the
   timing and objectives' periods; ux-writer designs them before any
   chunk builds them. Spec-writer's call under the owner's delegation of
   this run (owner unavailable). Call V20. Now in: MS v0.3 §14.
+- **D219 (2026-12-09): an offer opening drops the speed to x1, once,
+  without holding it; the wait returns with reason `offer`.** An offer's
+  deadline is game time, which passes in seconds at x10,000; the player
+  and the playtester must meet it. Spec-writer's call under the owner's
+  delegation of this run (owner unavailable). Rejected: an alertable
+  `offers_open` figure (the player must think of it first); holding x1
+  until answered (a hold the player did not ask for). Call V21. Now in:
+  MS v0.3 §8.1; [opportunities-and-events.md](opportunities-and-events.md) §7.
