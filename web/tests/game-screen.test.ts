@@ -111,6 +111,7 @@ function screenFor(over: Partial<GameModel>) {
     model,
     mode: computed(() => gameMode(model)),
     live: computed(() => connectionLive(model)),
+    stale: ref(false),
     speed,
     drawer: ref(null),
     showTab: (r) => shown.push(r),

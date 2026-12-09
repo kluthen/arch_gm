@@ -11,24 +11,30 @@
 import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from "vue";
 import AlertStrip from "../components/AlertStrip.vue";
 import BriefingDrawer from "../components/BriefingDrawer.vue";
+import GameBanners from "../components/GameBanners.vue";
 import GlossaryDrawer from "../components/GlossaryDrawer.vue";
 import MapView from "../components/map/MapView.vue";
 import NoticesStrip from "../components/NoticesStrip.vue";
+import GameRail from "../components/Rail.vue";
 import TopBar from "../components/TopBar.vue";
 import {
+  TABS,
   connectionLive,
+  controlsPresent,
   gameMode,
   gameScreenKey,
   type Drawer,
   type GameScreen,
+  type Tab,
   type TabRequest,
 } from "../gameScreen";
 import { useLateLoading } from "../loading";
 import { fill, messages } from "../messages";
 import { leaveGame, takeJoined } from "../play";
-import { followLink, navigate, pathOf, showWrongAddress } from "../router";
+import { followLink, navigate, pathOf, setLeaveGuard, showWrongAddress } from "../router";
 import { SpeedTracker } from "../speed";
 import { GameStore } from "../stores/game";
+import { tokenMs } from "../tokens";
 
 const props = defineProps<{ game: string }>();
 
@@ -63,23 +69,93 @@ function closeDrawer(): void {
 
 // --- Tabs ------------------------------------------------------------------------
 
-const tabRequest = ref<TabRequest | null>(null);
-function showTab(request: TabRequest): void {
-  tabRequest.value = request;
+// The shown tab is kept for the tab's session and restored on a reload;
+// on entering a game, the Alerts tab while it has no alert rule, the
+// Customers tab otherwise (screens/game, Tab Switching: Initial tab).
+const tabKey = `archgm.tab.${props.game}`;
+
+function storedTab(): Tab | null {
+  let stored: string | null = null;
+  try {
+    stored = sessionStorage.getItem(tabKey);
+  } catch {
+    // Storage refused: the initial tab.
+  }
+  return (TABS as readonly string[]).includes(stored ?? "") ? (stored as Tab) : null;
 }
+
+const restored = storedTab();
+const tabRequest = ref<TabRequest>({ tab: restored ?? "customers" });
+let chosen = restored !== null;
+
+function showTab(request: TabRequest): void {
+  chosen = true;
+  tabRequest.value = request;
+  try {
+    sessionStorage.setItem(tabKey, request.tab);
+  } catch {
+    // Storage refused: the tab holds for this page.
+  }
+}
+
+watch(
+  () => model.alerts,
+  (alerts) => {
+    if (chosen || alerts === null) return;
+    chosen = true;
+    tabRequest.value = { tab: alerts.alerts.length === 0 ? "alerts" : "customers" };
+  },
+  { immediate: true },
+);
 
 // --- Leaving ---------------------------------------------------------------------
 
+// Any move inside the app away from a game this tab plays sends leave
+// first (flows/leave-and-watch, Leaving: In-app navigation).
+let removeGuard: (() => void) | null = null;
+watch(
+  mode,
+  (now) => {
+    removeGuard?.();
+    removeGuard = null;
+    if (controlsPresent(now)) {
+      removeGuard = setLeaveGuard(async () => {
+        await leaveGame(model.id);
+      });
+    }
+  },
+  { immediate: true },
+);
+
 async function leave(): Promise<void> {
+  removeGuard?.();
+  removeGuard = null;
   const outcome = await leaveGame(model.id);
   navigate(outcome === "ended" ? pathOf({ name: "result", game: model.id }) : "/");
 }
+
+// --- Not current ------------------------------------------------------------------
+
+const stale = ref(false);
+let staleTimer: ReturnType<typeof setTimeout> | undefined;
+watch(
+  () => model.connection === "reconnecting" || model.connection === "unreachable",
+  (down) => {
+    clearTimeout(staleTimer);
+    if (!down) {
+      stale.value = false;
+      return;
+    }
+    staleTimer = setTimeout(() => (stale.value = true), tokenMs("--stale-after"));
+  },
+);
 
 const screen: GameScreen = {
   store,
   model,
   mode,
   live,
+  stale,
   speed,
   drawer,
   showTab,
@@ -118,6 +194,8 @@ watch(
 
 onMounted(() => store.start());
 onUnmounted(() => {
+  removeGuard?.();
+  clearTimeout(staleTimer);
   store.stop();
   speed.dispose();
 });
@@ -126,7 +204,7 @@ onUnmounted(() => {
 <template>
   <div class="layout-game">
     <TopBar :bare="notFound" />
-    <div class="layout-game-banners" data-region="banners" aria-live="polite"></div>
+    <GameBanners />
     <AlertStrip />
     <div class="layout-game-body">
       <BriefingDrawer
@@ -167,7 +245,7 @@ onUnmounted(() => {
         </section>
         <NoticesStrip />
       </main>
-      <aside class="layout-rail" data-region="rail" :aria-label="g.railLabel"></aside>
+      <GameRail :request="tabRequest" :stale="stale" />
     </div>
   </div>
 </template>

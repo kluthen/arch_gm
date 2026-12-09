@@ -10,14 +10,18 @@ import { onBeforeUnmount, ref, useId, useTemplateRef, watch } from "vue";
 import { shownTip } from "../glossary";
 import { tokenPx } from "../tokens";
 
-const props = defineProps<{
-  /** The description; no tip opens while it is empty. */
-  text: string;
-  /** The tip's lines, when it shows the description one item per line. */
-  lines?: readonly string[];
-  /** False when the description is already on screen under its own id (the speed reason). */
-  describe?: boolean;
-}>();
+// A boolean prop left out reads false in Vue: describe defaults to true.
+const props = withDefaults(
+  defineProps<{
+    /** The description; no tip opens while it is empty. */
+    text: string;
+    /** The tip's lines, when it shows the description one item per line. */
+    lines?: readonly string[];
+    /** False when the description is already on screen under its own id (the speed reason). */
+    describe?: boolean;
+  }>(),
+  { describe: true },
+);
 
 defineSlots<{ default(props: { describedBy: string }): unknown }>();
 
@@ -80,7 +84,7 @@ onBeforeUnmount(close);
     @keydown="onKey"
   >
     <slot v-bind="{ describedBy: id }" />
-    <span v-if="describe !== false" :id="id" class="visually-hidden">{{ text }}</span>
+    <span v-if="describe" :id="id" class="visually-hidden">{{ text }}</span>
     <Teleport to="body">
       <div
         v-if="shown"

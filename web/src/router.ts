@@ -104,15 +104,50 @@ function follow(): void {
   state.moved = true;
 }
 
+/**
+ * What runs before any move inside the app away from the page shown: the
+ * game screen's leave while its tab plays the game (flows/leave-and-watch,
+ * Leaving: In-app navigation). The move waits for it. A guard runs once:
+ * it is removed before it runs.
+ */
+type Guard = () => Promise<void>;
+let guard: Guard | null = null;
+
+/** Sets the guard of the page shown; the function it returns removes it. */
+export function setLeaveGuard(g: Guard): () => void {
+  guard = g;
+  return () => {
+    if (guard === g) guard = null;
+  };
+}
+
+/** Runs the guard, if any, then the move. */
+function guarded(move: () => void): void {
+  const g = guard;
+  if (g === null) {
+    move();
+    return;
+  }
+  guard = null;
+  void g().finally(move);
+}
+
 /** Moves to a path inside the app, with a history entry unless replace. */
 export function navigate(path: string, options: { replace?: boolean } = {}): void {
-  if (options.replace === true) {
-    window.history.replaceState(null, "", path);
-  } else {
-    window.history.pushState(null, "", path);
-  }
-  follow();
-  window.scrollTo(0, 0);
+  guarded(() => {
+    if (options.replace === true) {
+      window.history.replaceState(null, "", path);
+    } else {
+      window.history.pushState(null, "", path);
+    }
+    follow();
+    window.scrollTo(0, 0);
+  });
+}
+
+/** Back and Forward: the address bar has moved; the page follows once the guard ran. */
+function popped(): void {
+  guarded(follow);
 }
 
 /**
@@ -137,8 +172,8 @@ export function followLink(event: MouseEvent, path: string): void {
 /** Follows the browser's Back and Forward; returns what stops it. */
 export function startRouter(): () => void {
   state.route = matchPath(window.location.pathname);
-  window.addEventListener("popstate", follow);
-  return () => window.removeEventListener("popstate", follow);
+  window.addEventListener("popstate", popped);
+  return () => window.removeEventListener("popstate", popped);
 }
 
 /**

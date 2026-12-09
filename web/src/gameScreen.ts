@@ -78,6 +78,8 @@ export interface GameScreen {
   readonly model: GameModel;
   readonly mode: ComputedRef<Mode>;
   readonly live: ComputedRef<boolean>;
+  /** Shown data is marked not current: --stale-after without a frame since the connection dropped. */
+  readonly stale: Readonly<Ref<boolean>>;
   readonly speed: SpeedTracker;
   /** The drawer open, if any. */
   readonly drawer: Readonly<Ref<Drawer | null>>;
