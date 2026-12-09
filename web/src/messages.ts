@@ -1,0 +1,79 @@
+// Every string the UI shows, in English and in the lexicon's terms
+// (module_ui_words, MS §10): no component writes a sentence of its own.
+// Each screen's strings are added here by the work that builds the screen
+// (a shared list). A value placed in a message goes through fill(), as
+// text: Vue's text interpolation then shows it, never as markup.
+// @spec-link [[module_ui_words]]
+
+export const messages = {
+  app: {
+    name: "arch_gm",
+  },
+
+  // The page for a path no route matches (flows/home-to-game, Opening the
+  // UI: Page not found).
+  notFound: {
+    title: "Page not found · arch_gm",
+    heading: "Page not found",
+    text: "There is no page at this address in arch_gm.",
+    backToGames: "Back to games",
+  },
+
+  // The page shown in place of the app on a forbidden_origin refusal
+  // (flows/connection, Refusals in Words: forbidden_origin).
+  wrongAddress: {
+    heading: "Wrong address",
+    text: "The server refused this page's address. Open the game at the address the server printed when it started.",
+  },
+
+  // Every refusal in words, by code (flows/connection, Refusals in Words).
+  refusals: {
+    actionUnavailable: "This action is not available now.",
+    invalidParamsUntil: "The game is already past this instant. Choose a later one.",
+    invalidParamsRule: "The server did not accept this rule id: {message}",
+    invalidParamsScenario: "This scenario is no longer on the server.",
+    invalidParamsSettings: "The server did not accept these settings: {message}",
+    alreadyPendingBox:
+      "Another action on {box} was accepted in this same game second. Wait for it to show, then try again if you still need to.",
+    alreadyPendingRule:
+      "Another change to rule {rule} was accepted in this same game second. Wait for it to show, then try again if you still need to.",
+    tooLarge: "The request was too large for the server to read.",
+    invalidRequest:
+      "The server could not read the request. This is a fault in the interface; please report it with this message: {message}",
+    speedHeld: "The speed is held at x1 by a firing alert.",
+    invalidSpeed: "The server did not accept this speed: {message}",
+    notJoined: "Nobody is playing this game now, so it cannot be changed.",
+    alreadyJoined: "Someone else is already playing this game.",
+    joinedFirst: "Someone else joined this game first. You are watching it.",
+    gameEnded: "This game has ended.",
+    invalidCondition: "The server could not read this condition: {message}",
+    unknownObservable: "This game does not show {observable}, so a rule cannot watch it.",
+    ruleExists:
+      "A rule called {rule} already exists. Choose another id, or delete that rule first.",
+    tooManyRules:
+      "This game already has {limit} rules, the most it can hold. Delete one to set another.",
+    noSuchRule: "Rule {rule} no longer exists.",
+    notFiring: "This alert is no longer firing, or was already acknowledged.",
+    noSuchGame: "There is no game {game} on this server. It may have been deleted.",
+    scenarioNotLoaded:
+      "This scenario could not be loaded on the server. Its error is on the server's console.",
+    shuttingDown: "The server is shutting down. Start it again, then reload this page.",
+    unknown: "The server refused this: {message}",
+    unknownCode: "(code: {code})",
+  },
+} as const;
+
+/** The values a message's placeholders take, by name. */
+export type MessageValues = Readonly<Record<string, string | number>>;
+
+/**
+ * Fills a message's {name} placeholders with values, in one pass: a value
+ * is never read again for placeholders, and a placeholder with no value is
+ * left as it is. The result is text, to be shown by text interpolation.
+ */
+export function fill(template: string, values: MessageValues): string {
+  return template.replace(/\{([A-Za-z]+)\}/g, (whole, name: string) => {
+    const value = values[name];
+    return value === undefined ? whole : String(value);
+  });
+}
