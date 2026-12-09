@@ -4,7 +4,8 @@ status: DRAFT
 layer: BUSINESS
 priority: 2
 human_name: What the alerts listing gives
-dependents: []
+dependents:
+  - [[api_http_server]]
 type: RULE
 version: 0.2
 tags: [v0.2, api, alerting]

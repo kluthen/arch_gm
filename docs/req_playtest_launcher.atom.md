@@ -10,6 +10,7 @@ version: 0.1
 parents:
   - [[req_playtest]]
 dependents:
+  - [[rule_playtest_records_its_cost]]
   - [[specification_playtest_launch]]
 ---
 
