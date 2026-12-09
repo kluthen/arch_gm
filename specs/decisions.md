@@ -669,3 +669,23 @@ authoritative.
   not checked for presence apart: an absent one reads as empty and is
   refused by its value's check (no `target`: `action_unavailable`); no
   code or schema change** (wave 7's record). Call L108. Now in: MS §14.6.
+- **D157 (2026-12-09): D153 and D154 applied as chunk 29 built them;
+  the sandbox (under the system's temporary directory) and Claude Code's
+  own record of the session are left in place after a playtest** (wave
+  8, chunk 29's probe): the sandbox holds the playtester's notes beside
+  its report, and the temporary directory is cleaned by the system.
+  Call L109. Now in: MS §16.3; topic draft agents.md.
+- **D158 (2026-12-09): the playtester's session loads no MCP server: the
+  launcher passes `--strict-mcp-config` (no `--mcp-config`) and sets
+  `ENABLE_CLAUDEAI_MCP_SERVERS=false`; Claude Code's bundled skills stay**
+  (wave 8, chunk 29's probe saw an account connector attach): least
+  privilege; a wave fix on `v0.1-w8` before chunk 31's playtest. Call
+  L110. Now in: MS §16.3; topic draft agents.md.
+- **D159 (2026-12-09): §16.2's tuning note reads "end a scenario after a
+  1st (past 00:00 on it)"** (wave 8, chunk 28): a game ending at 00:00
+  on a 1st does not bill it (§6.1's exclusive `end`, §9.2), as
+  `tuning.md` states. Call L111. Now in: MS §16.2; topic draft agents.md.
+- **D160 (2026-12-09): the game master's catalogue's parameter tables
+  carry a seventh column, Meaning (the parameter's own documentation),
+  after W8-a's six** (wave 8, chunk 27): a GM choosing a value needs what
+  it does. Call L112. Now in: the W8-a atom at the sync.

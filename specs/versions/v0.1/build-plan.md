@@ -1,6 +1,8 @@
 # v0.1 — Build plan
 
-Status: v21 (2026-12-09): wave 8's preflight corrections (chunks 27 to
+Status: v22 (2026-12-09): wave 8's fix on the wave branch before its
+gate (the playtester's session loads no MCP server); chunk 31 waits on
+it; writes in spec D157–D160. v21 (2026-12-09): wave 8's preflight corrections (chunks 27 to
 29: atoms, the `catalog` line in the command table, the player
 reference's advice as generator text, the probe's checks on the
 repository's `.claude/` and on reading the skill's reference, each with
@@ -184,6 +186,19 @@ log appends an `end` line when the game ends (`internal/live`), and
 the summary's last running span closes on it (`tools/playtest`). The
 smoke run's stub then creates its game with a bare `game new`. Chunk
 29 depends on (1); chunk 31 on (2) and (3).
+
+**Wave 8's fix, on the wave branch before its gate** (after chunks 27
+to 29 merged; spec D158; no new chunk, a few lines on merged code):
+`sessionCommand` (`tools/playtest/launch.go`) adds `--strict-mcp-config`
+to the session's command line, with no `--mcp-config`, and sets
+`ENABLE_CLAUDEAI_MCP_SERVERS=false` in its environment, dropping any
+inherited value as it does `ARCHGM_PLAYER_ONLY`; the smoke run checks
+both (`TestSmokeRun`). The probe (`PLAYTEST_PROBE=1`) then runs again,
+its prompt gaining one question (name every MCP server whose
+instructions or tools are in context, or none), and passes when the
+answer is none, the stream's `system` messages list no MCP server and
+its tools no `mcp__` tool; result in the wave log. Chunk 31 depends on
+it.
 
 ```
 w1   1 ← G7, G8
@@ -2538,7 +2553,7 @@ reads it: the id `first-server`, `scenario.yaml`'s briefing, and the
 
 Status: planned
 Wave: 9
-Depends on: 23, 26, 29, 30, G5
+Depends on: 23, 26, 29, 30, G5, wave 8's fix
 Architecture capture: W9 (with chunk 30).
 
 - Goal: the playtester plays the first scenario live and blind and
