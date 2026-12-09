@@ -638,7 +638,20 @@ export class GameStore {
     void _type;
     void _seq;
     this.model.notices.push({ ...entry, n: null, time: this.time(m.tick) } as NoticeRow);
+    // An action's start and completion change the listing (flows/act-on-a-box,
+    // Progress and Completion); its completion removes its progress at once,
+    // before the state's read confirms it.
+    if (m.kind === "action_started" || m.kind === "action_completed") this.reread("actions");
+    if (m.kind === "action_completed") this.completed(m);
     if (m.kind === "action_completed" || m.kind === "billing") this.reread("state");
+  }
+
+  /** completed removes the progress of the action a completion notice names. */
+  private completed(m: NoticeMessage): void {
+    const fields = (m as { fields?: { name?: string; value?: unknown }[] }).fields ?? [];
+    const target = fields.find((f) => f.name === "target")?.value;
+    const box = this.model.state?.boxes.find((b) => b.id === target);
+    if (box !== undefined) box.action = null;
   }
 
   private applyLedger(m: LedgerMessage): void {
