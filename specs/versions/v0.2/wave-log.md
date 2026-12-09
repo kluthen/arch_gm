@@ -250,7 +250,7 @@ No chunk was moved.
 |---|---|---|
 | G7 | the Playwright browsers on the host, before chunk 8 | owner |
 | G9 | CI with the UI jobs, which runs on this push | owner/CI |
-| G10 | | owner |
+| G10 | a first-time player, after wave 4 | owner |
 | G11 | the end review | owner |
 | G13 | Node 26.15.0, waiting for its Docker image | wave driver, with security-advisor |
 
