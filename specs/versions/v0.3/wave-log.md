@@ -597,3 +597,10 @@ Branch `v0.3-w5`, cut from `main` at 72ab6dc. Chunks 16, 17, 18, 19, 20
   to 0.00 dropped; the upcoming invoice row's label is the account's
   label (the code right; §9.6 reworded). Fixes 1 and 2 dispatched to a
   coding-executor.
+- **Fix 5376e47** (coding-executor, ef960c9; D254): `sim.New` runs an
+  `opening()` step that journals tick 0's start-time notices with
+  `game_started`; tick 0's step applies only actions; a tick-0 state
+  restores only as `New`'s game; upcoming rows rounding to 0.00 dropped
+  (`money.Amount.RoundsToZero`). Goldens byte-identical; go 1089,
+  web 489, customers e2e pass. For the sync: `api_session` says `New`
+  journals `game_started` — also tick 0's start-time notices.
