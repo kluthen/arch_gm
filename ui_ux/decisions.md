@@ -756,3 +756,12 @@ autonomous work), for the owner's end review with v0.4's specimens.
   tree in the handoff and the token source (ux-critic's findings).
   Delegated call. Now in:
   [screens/game/handoff.md](screens/game/handoff.md#formats).
+
+- **D171 (2026-12-10): the Suppliers drawer reads the spec's supplier
+  interface** (spec §12.2): the form's optional "What is wrong" when
+  the listing offers `about`; four statuses, "○ OPEN", "● FIXED",
+  "● NO FAULT FOUND" (neutral: nothing was broken), "△ KNOWN INCIDENT"
+  (counts as open), any other as sent; notices and Site rows link "Open
+  in Suppliers", never a bare "ticket"; focus goes to the heading, the
+  ticket or the form's part, by opener. Delegated call. Now in:
+  [screens/suppliers/handoff.md](screens/suppliers/handoff.md).

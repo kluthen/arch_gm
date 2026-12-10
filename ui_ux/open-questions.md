@@ -71,9 +71,10 @@ reworks a screen.
   unreadable sector and a member failing during the rebuild (a cause
   field?); a part model's display label; the supplier values. See
   screens/game/handoff.md, Notice Wording.
-- **Q61** The supplier interface's data: the player view's suppliers
-  (id, kind, label, what each repairs, its response clock), and each
-  repair ticket's id, supplier, part, opened at, expected by, status,
-  outcome (fixed, no fault found) and resolved at, kept after it
-  resolves. Spec-writer is adding the interface to §16. See
-  screens/suppliers/handoff.md.
+- **Q61** The supplier interface (spec §12.2 answers most): still
+  missing a ticket's cost on the listing entry (or "included"); the
+  ticket id on `ticket_opened` / `ticket_resolved`; whether the
+  listing declares `about` and its values; whether a former supplier
+  and its tickets stay in the view; the instant a ticket became a
+  known incident; the `ticket_resolved` wording for `known_incident`.
+  See screens/suppliers/handoff.md.
