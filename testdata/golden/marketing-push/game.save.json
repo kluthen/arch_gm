@@ -1,0 +1,272 @@
+{
+  "format": "archgm/save",
+  "version": 1,
+  "engine": "0.1.0",
+  "scenario": {
+    "id": "marketing-push",
+    "sha256": "497db8c6d7e24ef419a1bfccad78cf64a92170ee9008f332f21242f5f6495a6e",
+    "document": {
+      "format": "archgm/scenario",
+      "version": 1,
+      "id": "marketing-push",
+      "title": "A push on a small server",
+      "seed": 4242,
+      "start": "2027-01-04T00:00:00Z",
+      "end": "2027-01-08T00:00:00Z",
+      "currency": "USD",
+      "briefing": "You run Ledgerly, invoicing for small bakeries.\n",
+      "gm_notes": "A golden replay of the short set (v0.3 MS §15.1): a marketing push.\n",
+      "catalogue": {
+        "sizes": [
+          {
+            "id": "vm-1",
+            "for": "server",
+            "vcpu": 1,
+            "ram_mb": 2048,
+            "disk_gb": 40,
+            "price_per_month": "15.00"
+          },
+          {
+            "id": "db-1",
+            "for": "database",
+            "vcpu": 1,
+            "ram_mb": 2048,
+            "disk_gb": 20,
+            "price_per_month": "25.00"
+          }
+        ]
+      },
+      "architecture": {
+        "boxes": [
+          {
+            "id": "app",
+            "kind": "server",
+            "label": "App server",
+            "size": "vm-1",
+            "params": {
+              "boot_time": "1m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 2,
+              "max_queue": 500
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "size": "db-1",
+            "params": {
+              "boot_time": "2m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 8,
+              "max_queue": 100
+            }
+          }
+        ],
+        "lines": [
+          {
+            "from": "bakeries",
+            "to": "app"
+          },
+          {
+            "from": "app",
+            "to": "db"
+          }
+        ]
+      },
+      "customers": {
+        "segments": [
+          {
+            "id": "bakeries",
+            "kind": "self_serve",
+            "label": "Bakeries",
+            "initial_customers": 10,
+            "price_per_month": "49.00",
+            "utc_offset": "+01:00",
+            "activity": {
+              "model": "weekly_table",
+              "weekdays": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.3",
+                "1",
+                "1",
+                "1",
+                "0.8",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.3",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ],
+              "weekend": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ]
+            },
+            "journey": {
+              "model": "request_response",
+              "requests_per_customer_per_second": "0.5",
+              "apdex_t": "500ms",
+              "timeout": "30s",
+              "steps": [
+                {
+                  "box": "app",
+                  "cpu_ms": "40",
+                  "calls": 1
+                },
+                {
+                  "box": "db",
+                  "cpu_ms": "4",
+                  "calls": 3
+                }
+              ]
+            },
+            "satisfaction": {
+              "model": "peak_end",
+              "initial": "0.95",
+              "adequacy": "0.85",
+              "fall_time": "1h",
+              "rise_time": "3d",
+              "worst_weight": "0.3",
+              "worst_half_life": "7d",
+              "patience": 2,
+              "grievance_half_life": "30d",
+              "grievance_penalty": "0.1"
+            },
+            "churn": {
+              "model": "remembered_hazard",
+              "threshold": "0.7",
+              "base_per_month": "0.03",
+              "dissatisfied_per_active_day": "0.3"
+            },
+            "acquisition": {
+              "model": "bass",
+              "market_size": 400,
+              "innovation": "0.03",
+              "imitation": "0.38"
+            },
+            "billing": {
+              "model": "monthly_calendar"
+            },
+            "signals": {
+              "model": "delayed_signals",
+              "ticket_delay": "30m",
+              "tickets_per_hour": "0.5",
+              "social_delay": "5m",
+              "mentions_per_hour": "0.1",
+              "baseline_mentions_per_hour": "0.002",
+              "refund_share": "0.5",
+              "refund_delay": "3d"
+            }
+          }
+        ]
+      },
+      "economy": {
+        "starting_cash": "800.00",
+        "overdraft": "0.00",
+        "recurring_expenses": [
+          {
+            "id": "tools",
+            "label": "Domain, e-mail, accounting",
+            "amount": "40.00"
+          }
+        ]
+      },
+      "availability": {
+        "actions": [
+          "restart"
+        ],
+        "sizes": {
+          "app": [
+            "vm-1"
+          ],
+          "db": [
+            "db-1"
+          ]
+        }
+      },
+      "objectives": [
+        {
+          "kind": "survive",
+          "params": {}
+        }
+      ],
+      "events": [
+        {
+          "id": "launch",
+          "kind": "marketing_push",
+          "target": "bakeries",
+          "timing": {
+            "at": "2027-01-05T09:00:00Z"
+          },
+          "params": {
+            "prospects": 600,
+            "duration": "3h",
+            "visit_length": "20m",
+            "conversion": "0.2",
+            "min_apdex": "0.5",
+            "announce": "ahead",
+            "ahead": "1d"
+          },
+          "expect": "felt"
+        }
+      ]
+    }
+  },
+  "tick": 345600,
+  "status": "ended",
+  "actions": [],
+  "checkpoints": [
+    {
+      "tick": 86400,
+      "state": "sha256:22e4df5fa64c08d7b74ae84c349c05853492e4a92d9b1c1b1ca3ef6a960013e4"
+    },
+    {
+      "tick": 172800,
+      "state": "sha256:e1c72063b9c8db2d11ddd541541c8b61fc7f3ddf90e9f3e05f3f05ca44dba0fe"
+    },
+    {
+      "tick": 259200,
+      "state": "sha256:624498e571d1351f4f5aebf02bce333dd0f3669157040e0f44f00cf4b87a47e9"
+    },
+    {
+      "tick": 345600,
+      "state": "sha256:6a9603275b203f2a0a54947b995f1994d14f78290029a2f2691b4eea90ff6147"
+    }
+  ]
+}

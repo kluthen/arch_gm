@@ -1,0 +1,191 @@
+{
+  "format": "archgm/validation-report",
+  "version": 1,
+  "engine": "0.1.0",
+  "scenario": {
+    "id": "v03-reference",
+    "sha256": "ecd02a5e250e63f2356d9214e332bff269ed3555ae3da52a9ee5cc79c08938d3"
+  },
+  "valid": true,
+  "stage": 7,
+  "findings": [],
+  "idle": {
+    "outcome": "won",
+    "reason": "end",
+    "end": "2027-03-01T00:00:00Z",
+    "cash": "6298.74",
+    "lowest_balance": "6298.74",
+    "lowest_balance_at": "2027-02-28T12:11:00Z",
+    "customers": 105,
+    "bad_service_customer_minutes": 316426.5,
+    "segments": [
+      {
+        "id": "bakeries",
+        "customers": 81,
+        "bad_service_customer_minutes": 293920.60000000003
+      },
+      {
+        "id": "firms",
+        "customers": 8,
+        "bad_service_customer_minutes": 9831.500000000004
+      },
+      {
+        "id": "cafes",
+        "customers": 16,
+        "bad_service_customer_minutes": 12674.399999999958
+      }
+    ]
+  },
+  "runway_months": 1.6304347826086956,
+  "healthy": {
+    "outcome": "won",
+    "reason": "end",
+    "customers": 110,
+    "lowest_active_apdex": null,
+    "mean_response_time": null,
+    "settle_level": 0.9993351144880513,
+    "segments": [
+      {
+        "id": "bakeries",
+        "customers": 67,
+        "lowest_active_apdex": 0.9993123785215119,
+        "mean_response_time": 0.06786093995388748,
+        "settle_level": 0.9995345801417302
+      },
+      {
+        "id": "firms",
+        "customers": 10,
+        "lowest_active_apdex": 0.9983915509912977,
+        "mean_response_time": 0.08024248372218121,
+        "settle_level": 0.9989594534250682
+      },
+      {
+        "id": "cafes",
+        "customers": 33,
+        "lowest_active_apdex": 0.9999542860302751,
+        "mean_response_time": 0.03873078496968555,
+        "settle_level": 0.9999603115932986
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "db-failure",
+      "kind": "crash",
+      "target": "db",
+      "expect": "felt",
+      "windowed": false,
+      "tick": 2087049,
+      "time": "2027-01-28T03:44:09Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.39140317078161124,
+      "customers_lost": 11
+    },
+    {
+      "id": "launch",
+      "kind": "marketing_push",
+      "target": "bakeries",
+      "expect": "felt",
+      "windowed": false,
+      "tick": 3139200,
+      "time": "2027-02-09T08:00:00Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.9995762091658016,
+      "customers_lost": 2
+    },
+    {
+      "id": "hartley",
+      "kind": "opportunity",
+      "target": "",
+      "expect": "offered",
+      "windowed": false,
+      "tick": 1260000,
+      "time": "2027-01-18T14:00:00Z",
+      "outcome": "fired_with_effect",
+      "measured": "unnoticed",
+      "max_satisfaction_difference": 0,
+      "customers_lost": 0,
+      "accept": {
+        "outcome": "won",
+        "reason": "end",
+        "end": "2027-03-01T00:00:00Z",
+        "customers": 98
+      }
+    },
+    {
+      "id": "bigger-server",
+      "kind": "opportunity",
+      "target": "",
+      "expect": "offered",
+      "windowed": false,
+      "tick": 1850400,
+      "time": "2027-01-25T10:00:00Z",
+      "outcome": "fired_with_effect",
+      "measured": "unnoticed",
+      "max_satisfaction_difference": 0,
+      "customers_lost": 0,
+      "accept": {
+        "outcome": "won",
+        "reason": "end",
+        "end": "2027-03-01T00:00:00Z",
+        "customers": 105
+      }
+    }
+  ],
+  "renewals": [
+    {
+      "segment": "firms",
+      "account": "acme",
+      "renewal": 1,
+      "healthy": {
+        "time": "2027-02-10T00:00:00Z",
+        "drawn": 0.6441265884459587,
+        "probability": 0.9386618399563661,
+        "renewed": true
+      },
+      "idle": {
+        "time": "2027-02-10T00:00:00Z",
+        "drawn": 0.6441265884459587,
+        "probability": 0.18651550432742128,
+        "renewed": false
+      }
+    },
+    {
+      "segment": "firms",
+      "account": "brightbooks",
+      "renewal": 1,
+      "healthy": {
+        "time": "2027-02-22T00:00:00Z",
+        "drawn": 0.22105325923471264,
+        "probability": 0.9388609790392904,
+        "renewed": true
+      },
+      "idle": {
+        "time": "2027-02-22T00:00:00Z",
+        "drawn": 0.22105325923471264,
+        "probability": 0.01908983029308583,
+        "renewed": false
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "idle_run_won",
+      "message": "the idle run is won: the scenario may need no player action"
+    },
+    {
+      "code": "apdex_t_below_five_response_times",
+      "message": "firms's apdex_t, 300ms, is less than five times the healthy run's mean response time, 0.080 s: a healthy service already loses score"
+    },
+    {
+      "code": "felt_event_after_last_billing",
+      "message": "the felt marketing_push launch fires at 2027-02-09T08:00:00Z (bakeries Tue 09:00, firms Tue 03:00, cafes Tue 17:00 local), after the game's last billing day, 2027-02-01T00:00:00Z (bakeries Mon 01:00, firms Sun 19:00, cafes Mon 09:00 local): the customers it costs cost no cash within the game"
+    },
+    {
+      "code": "peak_end_with_simplest_models",
+      "message": "bakeries's satisfaction model is peak_end, and its churn and acquisition models are linear_hazard and steady_rate, which read the satisfaction stock: its memories change nothing but its signals"
+    }
+  ]
+}

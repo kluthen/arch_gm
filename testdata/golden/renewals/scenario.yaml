@@ -1,0 +1,60 @@
+# Two accounts reach the end of their term in the game: one renews, one
+# is lost, each drawn from its own random stream at even odds.
+format: archgm/scenario
+version: 1
+id: renewals
+title: "A renewal each way"
+seed: 4242
+start: "2027-01-04T00:00:00Z"
+end:   "2027-01-08T00:00:00Z"
+currency: USD
+
+briefing: |
+  You run Ledgerly, invoicing for accounting firms under yearly contracts.
+gm_notes: |
+  A golden replay of the short set (v0.3 MS §15.1): a renewal each way.
+
+catalogue:
+  sizes:
+    - {id: vm-1, for: server,   vcpu: 1, ram_mb: 2048, disk_gb: 40, price_per_month: "15.00"}
+    - {id: db-1, for: database, vcpu: 1, ram_mb: 2048, disk_gb: 20, price_per_month: "25.00"}
+
+architecture:
+  boxes:
+    - {id: app, kind: server,   label: "App server", size: vm-1}
+    - {id: db,  kind: database, label: "Database",   size: db-1}
+  lines:
+    - {from: firms, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: firms
+      kind: contract
+      label: "Accounting firms"
+      utc_offset: "-05:00"
+      accounts:
+        - {id: acme, label: "Acme & Co", users: 120, contract_value: "12000.00", term_months: 12,
+           started: "2026-01-05T15:00:00Z", invoicing: quarterly, payment_terms_days: 60}
+        - {id: brightbooks, label: "Brightbooks", users: 60, contract_value: "9000.00", term_months: 12,
+           started: "2026-01-06T15:00:00Z", invoicing: monthly}
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.05,
+                      apdex_t: "300ms", timeout: "10s",
+                      steps: [{box: app, cpu_ms: 20}, {box: db, cpu_ms: 2, calls: 2}]}
+      renewal:       {model: logistic_renewal, renew_base: 0.5, notice_ahead: "1d"}
+
+economy:
+  starting_cash: "2000.00"
+  overdraft: "0.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "40.00"}
+
+availability:
+  actions: [restart]
+  sizes: {app: [vm-1], db: [db-1]}
+
+objectives:
+  - {kind: survive}
+events: []

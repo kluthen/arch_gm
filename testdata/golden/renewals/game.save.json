@@ -1,0 +1,268 @@
+{
+  "format": "archgm/save",
+  "version": 1,
+  "engine": "0.1.0",
+  "scenario": {
+    "id": "renewals",
+    "sha256": "14692e36f729fffb5fc2cabc909e172ad4c09c8cfddcafeea3a6bfeb45f9d3a3",
+    "document": {
+      "format": "archgm/scenario",
+      "version": 1,
+      "id": "renewals",
+      "title": "A renewal each way",
+      "seed": 4242,
+      "start": "2027-01-04T00:00:00Z",
+      "end": "2027-01-08T00:00:00Z",
+      "currency": "USD",
+      "briefing": "You run Ledgerly, invoicing for accounting firms under yearly contracts.\n",
+      "gm_notes": "A golden replay of the short set (v0.3 MS §15.1): a renewal each way.\n",
+      "catalogue": {
+        "sizes": [
+          {
+            "id": "vm-1",
+            "for": "server",
+            "vcpu": 1,
+            "ram_mb": 2048,
+            "disk_gb": 40,
+            "price_per_month": "15.00"
+          },
+          {
+            "id": "db-1",
+            "for": "database",
+            "vcpu": 1,
+            "ram_mb": 2048,
+            "disk_gb": 20,
+            "price_per_month": "25.00"
+          }
+        ]
+      },
+      "architecture": {
+        "boxes": [
+          {
+            "id": "app",
+            "kind": "server",
+            "label": "App server",
+            "size": "vm-1",
+            "params": {
+              "boot_time": "1m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 2,
+              "max_queue": 500
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "size": "db-1",
+            "params": {
+              "boot_time": "2m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 8,
+              "max_queue": 100
+            }
+          }
+        ],
+        "lines": [
+          {
+            "from": "firms",
+            "to": "app"
+          },
+          {
+            "from": "app",
+            "to": "db"
+          }
+        ]
+      },
+      "customers": {
+        "segments": [
+          {
+            "id": "firms",
+            "kind": "contract",
+            "label": "Accounting firms",
+            "utc_offset": "-05:00",
+            "accounts": [
+              {
+                "id": "acme",
+                "label": "Acme & Co",
+                "users": 120,
+                "contract_value": "12000.00",
+                "term_months": 12,
+                "started": "2026-01-05T15:00:00Z",
+                "invoicing": "quarterly",
+                "payment_terms_days": 60
+              },
+              {
+                "id": "brightbooks",
+                "label": "Brightbooks",
+                "users": 60,
+                "contract_value": "9000.00",
+                "term_months": 12,
+                "started": "2026-01-06T15:00:00Z",
+                "invoicing": "monthly",
+                "payment_terms_days": 30
+              }
+            ],
+            "activity": {
+              "model": "weekly_table",
+              "weekdays": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.3",
+                "1",
+                "1",
+                "1",
+                "0.8",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.3",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ],
+              "weekend": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ]
+            },
+            "journey": {
+              "model": "request_response",
+              "requests_per_customer_per_second": "0.05",
+              "apdex_t": "300ms",
+              "timeout": "10s",
+              "steps": [
+                {
+                  "box": "app",
+                  "cpu_ms": "20",
+                  "calls": 1
+                },
+                {
+                  "box": "db",
+                  "cpu_ms": "2",
+                  "calls": 2
+                }
+              ]
+            },
+            "satisfaction": {
+              "model": "peak_end",
+              "initial": "0.95",
+              "adequacy": "0.85",
+              "fall_time": "1h",
+              "rise_time": "3d",
+              "worst_weight": "0.3",
+              "worst_half_life": "7d",
+              "patience": 2,
+              "grievance_half_life": "30d",
+              "grievance_penalty": "0.1"
+            },
+            "billing": {
+              "model": "contract_invoice"
+            },
+            "renewal": {
+              "model": "logistic_renewal",
+              "renew_base": "0.5",
+              "steepness": "15",
+              "threshold": "0.7",
+              "notice_ahead": "1d"
+            },
+            "signals": {
+              "model": "delayed_signals",
+              "ticket_delay": "10m",
+              "tickets_per_hour": "0.05",
+              "social_delay": "5m",
+              "mentions_per_hour": "0",
+              "baseline_mentions_per_hour": "0",
+              "refund_share": "0",
+              "refund_delay": "3d"
+            }
+          }
+        ]
+      },
+      "economy": {
+        "starting_cash": "2000.00",
+        "overdraft": "0.00",
+        "recurring_expenses": [
+          {
+            "id": "tools",
+            "label": "Domain, e-mail, accounting",
+            "amount": "40.00"
+          }
+        ]
+      },
+      "availability": {
+        "actions": [
+          "restart"
+        ],
+        "sizes": {
+          "app": [
+            "vm-1"
+          ],
+          "db": [
+            "db-1"
+          ]
+        }
+      },
+      "objectives": [
+        {
+          "kind": "survive",
+          "params": {}
+        }
+      ],
+      "events": []
+    }
+  },
+  "tick": 345600,
+  "status": "ended",
+  "actions": [],
+  "checkpoints": [
+    {
+      "tick": 86400,
+      "state": "sha256:5c62e41a7265ab0b44fa7776d0d9bb0b4f94d86f2c43caf188c446927c00e66b"
+    },
+    {
+      "tick": 172800,
+      "state": "sha256:a89ef2ce8db746256ac74203ee8b88973624fdf82690041d296128794ceb02e3"
+    },
+    {
+      "tick": 259200,
+      "state": "sha256:e54ce6914a06fb4dc498ea6a3b661adc7e450b31a1cde4da3a24ecb0d502c012"
+    },
+    {
+      "tick": 345600,
+      "state": "sha256:2043828f7cc89c6d4bf06fd54c2720012ef481ae16c27808dfc65ded8e20ff30"
+    }
+  ]
+}

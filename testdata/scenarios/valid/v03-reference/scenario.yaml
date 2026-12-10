@@ -1,0 +1,175 @@
+# v03-reference: the v0.3 reference scenario of the performance budget
+# (v0.3 MS §15.3): three segments, one of them contract with 10 accounts,
+# seven journeys, two offers, a marketing push and a background event,
+# over eight weeks. archgm bench and make bench run it beside
+# first-server; its full validation is measured, never run in a test. Its
+# models are those the scenario package's stand-in registry knows, as
+# every valid fixture's (FuzzCanonicalRoundTrip's seed corpus).
+format: archgm/scenario
+version: 1
+id: v03-reference
+title: "Bakeries, firms and cafes"
+seed: 4242
+start: "2027-01-04T00:00:00Z"
+end:   "2027-03-01T00:00:00Z"
+currency: USD
+
+briefing: |
+  You run Ledgerly, invoicing for bakeries, accounting firms and cafes, on
+  one application server in front of one managed database. Stay in
+  business, and keep your accounts.
+gm_notes: |
+  The v0.3 reference scenario, sized for the budget rather than for a
+  lesson: v0.3's mechanics run at once. Bakeries are self-serve with three
+  journeys, remembered satisfaction and signals; ten accounting firms are
+  under contract with three journeys, two of them renewing in the game;
+  cafes in Tokyo take orders on one journey. A business offer brings an eleventh account, a
+  tech offer a bigger server; a marketing push brings prospects to the
+  bakeries; the database fails every couple of weeks.
+
+catalogue:
+  sizes:
+    - {id: vm-2, for: server,   vcpu: 2, ram_mb: 4096,  disk_gb: 80,  price_per_month: "30.00"}
+    - {id: vm-4, for: server,   vcpu: 4, ram_mb: 8192,  disk_gb: 160, price_per_month: "60.00"}
+    - {id: db-2, for: database, vcpu: 2, ram_mb: 4096,  disk_gb: 40,  price_per_month: "50.00"}
+    - {id: db-4, for: database, vcpu: 4, ram_mb: 8192,  disk_gb: 80,  price_per_month: "100.00"}
+
+architecture:
+  boxes:
+    - {id: app, kind: server,   label: "App server", size: vm-2}
+    - {id: db,  kind: database, label: "Database",   size: db-2}
+  lines:
+    - {from: bakeries, to: app}
+    - {from: firms, to: app}
+    - {from: cafes, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: bakeries
+      kind: self_serve
+      label: "Bakeries"
+      initial_customers: 60
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0.2,0.4,0.4,0.4,0.4,0.4,0.2,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - {id: browse, label: "Browse invoices", requests_per_customer_per_second: 0.3,
+             apdex_t: "500ms", timeout: "30s", steps: [{box: app, cpu_ms: 30}, {box: db, cpu_ms: 3, calls: 3}]}
+          - {id: invoice, label: "Write an invoice", weight: 2, requests_per_customer_per_second: 0.05,
+             apdex_t: "800ms", timeout: "30s", steps: [{box: app, cpu_ms: 60}, {box: db, cpu_ms: 10, calls: 4}]}
+          - {id: export, label: "Month-end export", weight: 3, requests_per_customer_per_second: 0.002,
+             apdex_t: "5s", timeout: "60s", steps: [{box: app, cpu_ms: 400}, {box: db, cpu_ms: 150, calls: 4}]}
+      satisfaction:  {model: peak_end}
+      churn:         {model: linear_hazard}
+      acquisition:   {model: steady_rate, per_month: 6}
+      signals:       {model: delayed_signals}
+    - id: firms
+      kind: contract
+      label: "Accounting firms"
+      utc_offset: "-05:00"
+      accounts:
+        - {id: acme, label: "Acme & Co", users: 120, contract_value: "12000.00", term_months: 12,
+           started: "2026-02-10T00:00:00Z", invoicing: quarterly, payment_terms_days: 60}
+        - {id: brightbooks, label: "Brightbooks", users: 60, contract_value: "9000.00", term_months: 12,
+           started: "2026-02-22T00:00:00Z", invoicing: monthly}
+        - {id: ledger-lane, label: "Ledger Lane", users: 40, contract_value: "6000.00", term_months: 12,
+           started: "2026-06-01T00:00:00Z", invoicing: quarterly}
+        - {id: tallyhouse, label: "Tallyhouse", users: 25, contract_value: "4800.00", term_months: 12,
+           started: "2026-09-01T00:00:00Z", invoicing: monthly}
+        - {id: northwind, label: "Northwind Accounts", users: 200, contract_value: "24000.00", term_months: 24,
+           started: "2025-11-15T00:00:00Z", invoicing: annual, payment_terms_days: 45}
+        - {id: penny-wise, label: "Penny Wise", users: 15, contract_value: "2400.00", term_months: 12,
+           started: "2026-05-01T00:00:00Z", invoicing: monthly}
+        - {id: balance-co, label: "Balance Co", users: 80, contract_value: "10000.00", term_months: 12,
+           started: "2026-07-15T00:00:00Z", invoicing: quarterly}
+        - {id: ironbook, label: "Ironbook", users: 300, contract_value: "36000.00", term_months: 36,
+           started: "2025-04-01T00:00:00Z", invoicing: annual, payment_terms_days: 60}
+        - {id: ledgerline, label: "Ledgerline", users: 30, contract_value: "3600.00", term_months: 6,
+           started: "2026-10-20T00:00:00Z", invoicing: monthly}
+        - {id: sumworks, label: "Sumworks", users: 50, contract_value: "7200.00", term_months: 12,
+           started: "2026-11-01T00:00:00Z", invoicing: quarterly, payment_terms_days: 45}
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - {id: post, label: "Post entries", requests_per_customer_per_second: 0.01,
+             apdex_t: "300ms", timeout: "10s", steps: [{box: app, cpu_ms: 20}, {box: db, cpu_ms: 2, calls: 2}]}
+          - {id: reconcile, label: "Reconcile a bank feed", weight: 2, requests_per_customer_per_second: 0.002,
+             apdex_t: "2s", timeout: "30s", steps: [{box: app, cpu_ms: 120}, {box: db, cpu_ms: 30, calls: 3}]}
+          - {id: report, label: "Quarterly report", weight: 3, requests_per_customer_per_second: 0.0002,
+             apdex_t: "5s", timeout: "60s", steps: [{box: app, cpu_ms: 300}, {box: db, cpu_ms: 200, calls: 3}]}
+    - id: cafes
+      kind: self_serve
+      label: "Cafes"
+      initial_customers: 30
+      price_per_month: "29.00"
+      utc_offset: "+09:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0.3,0.6,1,1,1,1,1,1,1,1,1,0.6,0.3,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0.5,1,1,1,1,1,1,1,1,1,0.5,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.3,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: app, cpu_ms: 30}, {box: db, cpu_ms: 3, calls: 2}]}
+      satisfaction:  {model: asymmetric_stock}
+      churn:         {model: linear_hazard}
+      acquisition:   {model: steady_rate, per_month: 3}
+
+economy:
+  starting_cash: "15000.00"
+  overdraft: "1000.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "120.00"}
+    - {id: payroll, label: "Salaries", amount: "9000.00", due: last_working_day}
+
+availability:
+  actions: [restart, resize, accept_offer, decline_offer]
+  sizes: {app: [vm-2], db: [db-2, db-4]}
+
+objectives:
+  - {kind: survive}
+
+events:
+  - id: db-failure
+    kind: crash
+    target: db
+    timing: {background: {mean_interval: "14d", max: 6}}
+    params: {recovery: auto, recover_after: "30m"}
+    expect: felt
+  - id: launch
+    kind: marketing_push
+    target: bakeries
+    timing: {at: "2027-02-09T08:00:00Z"}
+    params: {prospects: 3000, duration: "1d", conversion: 0.05, announce: ahead, ahead: "2d"}
+    expect: felt
+  - id: hartley
+    kind: opportunity
+    timing: {at: "2027-01-18T14:00:00Z"}
+    expect: offered
+    params:
+      category: business
+      title: "Hartley Group wants a contract"
+      offer: |
+        Hartley Group, 400 accountants, moves onto Ledgerly under a yearly
+        contract invoiced monthly.
+      answer_within: "2d"
+      effects:
+        - kind: add_account
+          segment: firms
+          account: {id: hartley, label: "Hartley Group", users: 400, contract_value: "48000.00",
+                    term_months: 12, invoicing: monthly, payment_terms_days: 30}
+  - id: bigger-server
+    kind: opportunity
+    timing: {at: "2027-01-25T10:00:00Z"}
+    expect: offered
+    params:
+      category: tech
+      title: "A bigger server at a discount"
+      offer: |
+        Your host offers its four-vCPU server for the App server.
+      answer_within: "3d"
+      effects:
+        - {kind: unlock_sizes, box: app, sizes: [vm-4]}

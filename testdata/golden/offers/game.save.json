@@ -1,0 +1,441 @@
+{
+  "format": "archgm/save",
+  "version": 1,
+  "engine": "0.1.0",
+  "scenario": {
+    "id": "offers",
+    "sha256": "a796f24c8aed8dbb3119030f453cc37401deed14cef42081c389a2ca91d922fe",
+    "document": {
+      "format": "archgm/scenario",
+      "version": 1,
+      "id": "offers",
+      "title": "An offer accepted, one lapsed",
+      "seed": 4242,
+      "start": "2027-01-04T00:00:00Z",
+      "end": "2027-01-08T00:00:00Z",
+      "currency": "USD",
+      "briefing": "You run Ledgerly, invoicing for bakeries and accounting firms.\n",
+      "gm_notes": "A golden replay of the short set (v0.3 MS §15.1): an offer accepted and\none lapsed.\n",
+      "catalogue": {
+        "sizes": [
+          {
+            "id": "vm-1",
+            "for": "server",
+            "vcpu": 1,
+            "ram_mb": 2048,
+            "disk_gb": 40,
+            "price_per_month": "15.00"
+          },
+          {
+            "id": "vm-2",
+            "for": "server",
+            "vcpu": 2,
+            "ram_mb": 4096,
+            "disk_gb": 80,
+            "price_per_month": "30.00"
+          },
+          {
+            "id": "db-1",
+            "for": "database",
+            "vcpu": 1,
+            "ram_mb": 2048,
+            "disk_gb": 20,
+            "price_per_month": "25.00"
+          }
+        ]
+      },
+      "architecture": {
+        "boxes": [
+          {
+            "id": "app",
+            "kind": "server",
+            "label": "App server",
+            "size": "vm-1",
+            "params": {
+              "boot_time": "1m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 2,
+              "max_queue": 500
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "size": "db-1",
+            "params": {
+              "boot_time": "2m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 8,
+              "max_queue": 100
+            }
+          }
+        ],
+        "lines": [
+          {
+            "from": "bakeries",
+            "to": "app"
+          },
+          {
+            "from": "firms",
+            "to": "app"
+          },
+          {
+            "from": "app",
+            "to": "db"
+          }
+        ]
+      },
+      "customers": {
+        "segments": [
+          {
+            "id": "bakeries",
+            "kind": "self_serve",
+            "label": "Bakeries",
+            "initial_customers": 10,
+            "price_per_month": "49.00",
+            "utc_offset": "+01:00",
+            "activity": {
+              "model": "weekly_table",
+              "weekdays": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.3",
+                "1",
+                "1",
+                "1",
+                "0.8",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.3",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ],
+              "weekend": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ]
+            },
+            "journey": {
+              "model": "request_response",
+              "requests_per_customer_per_second": "0.5",
+              "apdex_t": "500ms",
+              "timeout": "30s",
+              "steps": [
+                {
+                  "box": "app",
+                  "cpu_ms": "40",
+                  "calls": 1
+                },
+                {
+                  "box": "db",
+                  "cpu_ms": "4",
+                  "calls": 3
+                }
+              ]
+            },
+            "satisfaction": {
+              "model": "asymmetric_stock",
+              "initial": "0.95",
+              "adequacy": "0.85",
+              "fall_time": "1h",
+              "rise_time": "3d"
+            },
+            "churn": {
+              "model": "linear_hazard",
+              "threshold": "0.7",
+              "base_per_month": "0.03",
+              "dissatisfied_per_active_day": "0.3"
+            },
+            "acquisition": {
+              "model": "steady_rate",
+              "per_month": "2",
+              "threshold": "0.7",
+              "independent_share": "0.05"
+            },
+            "billing": {
+              "model": "monthly_calendar"
+            }
+          },
+          {
+            "id": "firms",
+            "kind": "contract",
+            "label": "Accounting firms",
+            "utc_offset": "-05:00",
+            "accounts": [
+              {
+                "id": "ledger-lane",
+                "label": "Ledger Lane",
+                "users": 40,
+                "contract_value": "6000.00",
+                "term_months": 12,
+                "started": "2026-06-01T00:00:00Z",
+                "invoicing": "quarterly",
+                "payment_terms_days": 30
+              }
+            ],
+            "activity": {
+              "model": "weekly_table",
+              "weekdays": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.3",
+                "1",
+                "1",
+                "1",
+                "0.8",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.3",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ],
+              "weekend": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ]
+            },
+            "journey": {
+              "model": "request_response",
+              "requests_per_customer_per_second": "0.05",
+              "apdex_t": "300ms",
+              "timeout": "10s",
+              "steps": [
+                {
+                  "box": "app",
+                  "cpu_ms": "20",
+                  "calls": 1
+                },
+                {
+                  "box": "db",
+                  "cpu_ms": "2",
+                  "calls": 2
+                }
+              ]
+            },
+            "satisfaction": {
+              "model": "peak_end",
+              "initial": "0.95",
+              "adequacy": "0.85",
+              "fall_time": "1h",
+              "rise_time": "3d",
+              "worst_weight": "0.3",
+              "worst_half_life": "7d",
+              "patience": 2,
+              "grievance_half_life": "30d",
+              "grievance_penalty": "0.1"
+            },
+            "billing": {
+              "model": "contract_invoice"
+            },
+            "renewal": {
+              "model": "logistic_renewal",
+              "renew_base": "0.95",
+              "steepness": "15",
+              "threshold": "0.7",
+              "notice_ahead": "30d"
+            },
+            "signals": {
+              "model": "delayed_signals",
+              "ticket_delay": "10m",
+              "tickets_per_hour": "0.05",
+              "social_delay": "5m",
+              "mentions_per_hour": "0",
+              "baseline_mentions_per_hour": "0",
+              "refund_share": "0",
+              "refund_delay": "3d"
+            }
+          }
+        ]
+      },
+      "economy": {
+        "starting_cash": "800.00",
+        "overdraft": "0.00",
+        "recurring_expenses": [
+          {
+            "id": "tools",
+            "label": "Domain, e-mail, accounting",
+            "amount": "40.00"
+          }
+        ]
+      },
+      "availability": {
+        "actions": [
+          "restart",
+          "resize",
+          "accept_offer",
+          "decline_offer"
+        ],
+        "sizes": {
+          "app": [
+            "vm-1"
+          ],
+          "db": [
+            "db-1"
+          ]
+        }
+      },
+      "objectives": [
+        {
+          "kind": "survive",
+          "params": {}
+        }
+      ],
+      "events": [
+        {
+          "id": "hartley",
+          "kind": "opportunity",
+          "timing": {
+            "at": "2027-01-04T01:00:00Z"
+          },
+          "params": {
+            "category": "business",
+            "title": "Hartley Group wants a contract",
+            "offer": "Hartley Group moves its accounting onto Ledgerly under a yearly\ncontract, and pays for a pilot up front.\n",
+            "requirements": "They expect the service to stay up during their office hours.\n",
+            "answer_within": "2d",
+            "effects": [
+              {
+                "kind": "cash",
+                "amount": "5000.00"
+              },
+              {
+                "kind": "add_account",
+                "segment": "firms",
+                "account": {
+                  "id": "hartley",
+                  "label": "Hartley Group",
+                  "users": 200,
+                  "contract_value": "24000.00",
+                  "term_months": 12,
+                  "invoicing": "monthly",
+                  "payment_terms_days": 0
+                }
+              }
+            ]
+          },
+          "expect": "offered"
+        },
+        {
+          "id": "kiosk",
+          "kind": "opportunity",
+          "timing": {
+            "at": "2027-01-04T03:00:00Z"
+          },
+          "params": {
+            "category": "tech",
+            "title": "A bigger server at a discount",
+            "offer": "Your host offers its two-vCPU server for the App server.\n",
+            "answer_within": "1h",
+            "effects": [
+              {
+                "kind": "unlock_sizes",
+                "box": "app",
+                "sizes": [
+                  "vm-2"
+                ]
+              }
+            ]
+          },
+          "expect": "offered"
+        }
+      ]
+    }
+  },
+  "tick": 345600,
+  "status": "ended",
+  "actions": [
+    {
+      "tick": 7200,
+      "kind": "accept_offer",
+      "target": "hartley",
+      "params": {}
+    }
+  ],
+  "checkpoints": [
+    {
+      "tick": 86400,
+      "state": "sha256:fffad9c2011981b7430353efe21780fdb07d5f9f529771dc0919691c50615933"
+    },
+    {
+      "tick": 172800,
+      "state": "sha256:42c0480f28dcb742271852f01a511bdae056276efaf84b9772794c0276c7e534"
+    },
+    {
+      "tick": 259200,
+      "state": "sha256:00ff197bd951d5ac9e58c8ee8ee96eaa8e275bec6dc6d3ea016de471ad06b36f"
+    },
+    {
+      "tick": 345600,
+      "state": "sha256:c8e5b3503f5d9448fd2bc3fed93e3875fa2923f3f9729ede8474ed53bdb5a757"
+    }
+  ]
+}

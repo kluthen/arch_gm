@@ -1,0 +1,79 @@
+{
+  "outcome": "lost",
+  "reason": "bankrupt",
+  "failures": [
+    "bankrupt",
+    "objective_failed:0"
+  ],
+  "end": "2027-02-26T00:00:01Z",
+  "cash": "-505.00",
+  "lowest_balance": "-505.00",
+  "unbilled": "5.71",
+  "objectives": [
+    {
+      "index": 0,
+      "kind": "survive",
+      "status": "failed"
+    }
+  ],
+  "segments": [
+    {
+      "id": "bakeries",
+      "customers_start": 30,
+      "customers_end": 31,
+      "won": 1,
+      "lost_unhappy": 0,
+      "lost_other": 0,
+      "not_won": 0.1,
+      "mrr_start": "1470.00",
+      "mrr_end": "1519.00",
+      "kind": "self_serve",
+      "won_acquisition": 1,
+      "won_push": 0,
+      "won_offer": 0
+    },
+    {
+      "id": "firms",
+      "customers_start": 1,
+      "customers_end": 1,
+      "won": 0,
+      "lost_unhappy": 0,
+      "lost_other": 0,
+      "not_won": 0,
+      "mrr_start": "750.00",
+      "mrr_end": "750.00",
+      "kind": "contract",
+      "won_acquisition": 0,
+      "won_push": 0,
+      "won_offer": 0,
+      "accounts": [
+        {
+          "id": "brightbooks",
+          "label": "Brightbooks",
+          "outcome": "in_term"
+        }
+      ],
+      "renewed": 0,
+      "lost_accounts": 0,
+      "pending": 0
+    }
+  ],
+  "mrr": "2269.00",
+  "omniscient": {
+    "segments": [
+      {
+        "id": "bakeries",
+        "satisfaction": 0.9702387454815975,
+        "bad_service_customer_minutes": 0,
+        "remembered": 0.9702387454815975
+      },
+      {
+        "id": "firms",
+        "satisfaction": 0.9703074038840344,
+        "bad_service_customer_minutes": 0,
+        "remembered": 0.979215182718824
+      }
+    ],
+    "reputation": 1
+  }
+}

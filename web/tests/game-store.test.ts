@@ -334,11 +334,17 @@ describe("the game store on the golden streams", () => {
   it("has the golden streams", () => {
     expect(cases).toEqual([
       "alert-lifecycle",
+      "anniversary-invoices",
       "arbitrary-ticks",
+      "background-event",
       "bankruptcy",
+      "marketing-push",
+      "offers",
       "out-of-memory",
+      "renewals",
       "resize",
       "saturation",
+      "segments-journeys",
     ]);
   });
 
@@ -361,11 +367,12 @@ describe("the game store on the golden streams", () => {
       store.start();
       await settle();
       // The cut: right after a journal entry, inside its tick when that
-      // tick holds another entry, so the re-read must not double it.
+      // tick holds another entry, so the re-read must not double it; and
+      // early enough that the next stream resumes before the last message.
       const journal = new Set(["notice", "ledger", "alert"]);
       const entries = messages
         .map((m, i) => i)
-        .filter((i) => i > 1 && i < messages.length - 2 && journal.has(messages[i]!.type));
+        .filter((i) => i > 1 && i < messages.length - 3 && journal.has(messages[i]!.type));
       const later = entries.filter((i) => i > messages.length / 3);
       const cut =
         later.find(

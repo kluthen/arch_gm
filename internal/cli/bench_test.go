@@ -6,7 +6,10 @@ import (
 	"testing"
 )
 
-const firstServer = "../../testdata/scenarios/valid/first-server/scenario.yaml"
+const (
+	firstServer  = "../../testdata/scenarios/valid/first-server/scenario.yaml"
+	v03Reference = "../../testdata/scenarios/valid/v03-reference/scenario.yaml"
+)
 
 // archgm bench on a day of the §10.4 example reports the machine, the
 // overall cost per tick and ticks per second, and the cost of every layer
@@ -31,6 +34,27 @@ func TestBenchReportsOverallAndPerLayerCost(t *testing.T) {
 		regexp.MustCompile(`(?m)^  day +1 +\d+\.\d +\d+\.\d$`),
 		regexp.MustCompile(`(?m)^  outside +-?\d+\.\d$`),
 		regexp.MustCompile(`(?m)^  total +\d+\.\d$`),
+	} {
+		if !want.MatchString(stdout) {
+			t.Errorf("no line matches %s in:\n%s", want, stdout)
+		}
+	}
+}
+
+// archgm bench runs the v0.3 reference scenario too (v0.3 MS §15.3): a day
+// of it reports its overall cost per tick and each layer's.
+//
+// @test-link [[req_performance_budget_customers_in_depth]]
+func TestBenchRunsTheV03Reference(t *testing.T) {
+	status, stdout, stderr := run("bench", "--days", "1", v03Reference)
+	if status != 0 {
+		t.Fatalf("status = %d, want 0 (stderr %q)", status, stderr)
+	}
+	for _, want := range []*regexp.Regexp{
+		regexp.MustCompile(`(?m)^scenario  v03-reference, 86400 ticks of 4838400 \(2027-01-04 00:00 UTC to 2027-01-05 00:00 UTC\)$`),
+		regexp.MustCompile(`(?m)^overall   \d+\.\d ns/tick, \d+ ticks/s, \d+\.\d{3} s$`),
+		regexp.MustCompile(`(?m)^  flow +86400 +\d+\.\d +\d+\.\d$`),
+		regexp.MustCompile(`(?m)^  minute +1440 +\d+\.\d +\d+\.\d$`),
 	} {
 		if !want.MatchString(stdout) {
 			t.Errorf("no line matches %s in:\n%s", want, stdout)

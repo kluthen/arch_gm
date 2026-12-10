@@ -20,6 +20,10 @@ var update = flag.Bool("update", false, "rewrite the expected validation.json fi
 // (C34); the wave gate measures it.
 const firstServer = "first-server"
 
+// v03Reference is the v0.3 reference scenario's folder (v0.3 MS §15.3):
+// eight weeks, measured as M2 like first-server, never validated in a test.
+const v03Reference = "v03-reference"
+
 // warningFolders are the valid fixtures that each raise one warning, named
 // for it; no-warnings raises none.
 var warningFolders = []string{
@@ -54,7 +58,7 @@ func TestValidFixtureReports(t *testing.T) {
 	raised := map[string]bool{}
 	for _, path := range dirs {
 		folder := filepath.Base(filepath.Dir(path))
-		if folder == firstServer {
+		if folder == firstServer || folder == v03Reference {
 			continue
 		}
 		t.Run(folder, func(t *testing.T) {
