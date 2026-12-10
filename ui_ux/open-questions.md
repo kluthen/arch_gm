@@ -55,3 +55,11 @@ reworks a screen.
   premises the player cannot buy network gear; the design hides those
   groups there (proposed) unless the view's shop is already per site.
   See screens/site/handoff.md, Shop: Shared premises.
+- **Q57** A part's status, an array's state or a site's power can
+  change with no notice, and no stream message says the inventory
+  changed: the UI would learn it only at its next state read. See
+  screens/game/handoff.md, Stream to Screen: Hardware re-read.
+- **Q58** The v0.4 notices' fields: `rebuild_failed` covers both an
+  unreadable sector and a member failing during the rebuild (a cause
+  field?); a part model's display label; the supplier values. See
+  screens/game/handoff.md, Notice Wording.

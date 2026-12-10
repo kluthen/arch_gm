@@ -1,16 +1,54 @@
 # Game screen: handoff
 
+> **Changes since v0.3**
+> - *New:* sites drawn as frames around their boxes ([Map](#map): Site frames)
+> - *New:* the cloud's frame ([Map](#map): Cloud frame)
+> - *New:* a site with no box ([Map](#map): Site with no box)
+> - *New:* a site's head: kind, local time, power, "you are here", gear chips ([Map](#map): Frame head)
+> - *New:* where the player is, on the map ([Map](#map): Location chip)
+> - *New:* an array's state on a site box ([Map](#map): Box)
+> - *New:* a site box's site and array in its name ([Map](#map): Site box accessible name)
+> - *New:* no hardware hint on a box with no data ([Map](#map): No hardware hint)
+> - *New:* lines and frames ([Map](#map): Lines across frames)
+> - *Changed:* one thing selected, a box or a site ([Map](#map): Selection)
+> - *Changed:* "Support tickets", never a bare "tickets", on the segment's name ([Map](#map): Segment accessible name)
+> - *New:* "Open site" and "Open box" on a notice row ([Notices Strip](#notices-strip): Notice row)
+> - *Changed:* the first tab's label follows the selection ([Rail](#rail): Tab bar)
+> - *Changed:* deselecting leaves the first tab labelled "Box" ([Tab Switching](#tab-switching): Box opens Box)
+> - *New:* a site opens the Site tab ([Tab Switching](#tab-switching): Site opens Site)
+> - *New:* "Open box" opens the Box tab ([Tab Switching](#tab-switching): Notice opens Box)
+> - *New:* v0.4's controls that change the game ([Controls by Mode](#controls-by-mode))
+> - *Changed:* watching keeps site selection ([Controls by Mode](#controls-by-mode): Watching)
+> - *Changed:* the listing's site and part entries ([Stream to Screen](#stream-to-screen): Listing entries)
+> - *New:* the player view's sites, location, inventory and shop ([Stream to Screen](#stream-to-screen): Sites and hardware)
+> - *New:* re-reads on the hardware notices ([Stream to Screen](#stream-to-screen): Hardware re-read)
+> - *New:* a trip's arrival and a rebuild's end ([Formats](#formats): Clock time)
+> - *Changed:* "support tickets" in the counts ([Formats](#formats): Counts)
+> - *Changed:* "support tickets" in the notice ([Notice Wording](#notice-wording): support_tickets)
+> - *New:* the v0.4 notices ([Notice Wording](#notice-wording): Hardware notices)
+> - *Changed:* the fallback covers the v0.4 fields ([Notice Wording](#notice-wording): Fallback to the text)
+> - *New:* the location chip's keys ([Focus and Keyboard](#focus-and-keyboard): Location chip keys)
+> - *Changed:* frame heads in the map's keys ([Focus and Keyboard](#focus-and-keyboard): Map keys)
+> - *New:* where "Open site" and "Open box" put focus ([Focus and Keyboard](#focus-and-keyboard): Open site and Open box focus)
+> - *Changed:* Escape deselects a site too ([Focus and Keyboard](#focus-and-keyboard): Escape order)
+> - *New:* frame heads at narrow ranges ([Responsive Behavior](#responsive-behavior): Gear chips that do not fit)
+> - *Changed:* sites in Watching, Ended and Reconnecting ([States](#states): Watching; Ended; Reconnecting)
+> - *New:* not known and waiting on a supplier ([States](#states): Not known; Waiting on a supplier)
+> - *Removed:* nothing
+
 The game screen at `/games/{id}`: the top bar, the banners, the alert
 strip, the map over the notices strip, and the rail's frame.
 
-The rail's
+**[v0.4 changed]** The rail's
 tab panels are specified in their own screens: `screens/box-details`
-(Box), `screens/costs` (Costs), `screens/customers-and-cash`
+(Box), `screens/site` (Site, the first tab while a site is selected),
+`screens/costs` (Costs), `screens/customers-and-cash`
 (Customers), `screens/offers` (Offers), `screens/alert-rules` (Alerts). The drawers are specified
 in `screens/briefing` ("In game" variant) and `screens/glossary`. The
 flows that drive this screen are `flows/control-speed`,
 `flows/leave-and-watch`, `flows/connection`, `flows/act-on-a-box`,
-`flows/alerts`, `flows/offers` and `flows/game-end`. Why it is shaped this way:
+`flows/alerts`, `flows/offers`, `flows/game-end` and, in a game with
+sites, `flows/repair-hardware`. Why it is shaped this way:
 [intent.md](intent.md).
 
 Every visual value is a token or class of
@@ -25,6 +63,13 @@ firms" (contract, UTC+10:00), with the account "Acme & Co" (120 users,
 $12,000.00 a year, quarterly, net 60) and the offer "Hartley Group
 wants a pilot" (business, 400 users, $36,000.00 a year, answer within
 3 days).
+
+**[v0.4 new]** Examples of what v0.4 adds use a game with two sites
+at the same clock (14:20 UTC): "The office" (office, UTC+01:00, so
+15:20 local) holding `app` ("App server", a RAID 1 of two disks, two
+power supplies) with a switch, one internet line and a UPS; and
+"Hartley incubator" (shared premises, UTC+01:00) holding `db`
+("Database") behind the landlord's switch and line.
 
 ## Layout Tree
 
@@ -48,7 +93,14 @@ div.layout-game                                  (whole viewport)
                            over the stage; role=dialog, aria-modal=false, aria-labelledby its heading)
     main.layout-stage                             region "stage"
       section              region "map"
-        svg.map-canvas     segments (g.map-segment-hit, then their words), lines,
+        button.location-chip  (v0.4 new; a game with sites only: where the player is,
+                           over the region's top left; a plain span when it names no site)
+        svg.map-canvas     (v0.4 new: first, behind everything, the frames:
+                           g.map-site[data-site] per site, holding rect.map-site, then
+                           g.map-site-hit (the head's button: shapes only), then the head's
+                           words (aria-hidden); g.map-site[data-kind="cloud"] holding
+                           rect.map-site and its words only; none in a game without sites)
+                           segments (g.map-segment-hit, then their words), lines,
                            boxes (g[data-box]: g.map-box-hit, then the box's words)
                            (1 to 8 segments stacked in the first column;
                            with two or more, their lines fan in to one trunk)
@@ -64,6 +116,7 @@ div.layout-game                                  (whole viewport)
       section rail-objectives  .panel: head "Objectives" + ol.stack.list-numbered.rail-objectives-list
                                of objectives (scrolls past --rail-objectives-max-h)
       div.tabs                 rail-tabs: Box · Costs · Customers · Offers · Alerts
+                               (v0.4 changed; the first reads "Site" while a site is selected)
       div.layout-rail-scroll   the selected tab's panel (sibling screens)
     div.popover            run-until popover, held explanation (anchored to the speed group);
                            the View menu (anchored to its button, only while the bar is folded)
@@ -377,6 +430,109 @@ listing the lines.
 - **Fit.** The drawing scales down uniformly to fit the region, never
   below `--map-scale-min`; below that the region scrolls. It never
   scales above 1. No pan, no zoom.
+- **[v0.4 new]** **Site frames.** In a game whose player view lists
+  sites, every box on a site sits inside its site's frame, a
+  `g.map-site` (`data-site` the site's id) whose `rect.map-site`
+  encloses the boxes' columns with `--map-site-pad` around them and the
+  head band (`--map-site-head-h`) across its top. A game without sites
+  draws no frame: the map is v0.3's. The columns keep the journey's
+  left-to-right order; a frame only encloses the columns its boxes
+  stand in. The topology keeps at most one server and one database, so
+  a frame's boxes are always next to each other: both boxes on one site
+  make one frame across two columns, two sites make two adjacent
+  frames. Where a frame's edge falls between two columns, the gap
+  between them gains that frame's `--map-site-pad`, and two adjacent
+  frames stand `--map-site-gap` apart, so a line and its tag stay clear
+  of every frame. All frames share one top edge, so their boxes stay
+  level with each other. Segments are never inside a frame. A game has
+  at most four sites. Frames are drawn first, behind the lines and the
+  nodes. The layout still depends only on the architecture and the
+  sites, so a game always draws the same map.
+- **[v0.4 new]** **Cloud frame.** In a game with sites, every box not
+  on a site sits inside one `g.map-site[data-kind="cloud"]` frame,
+  drawn as a site's, whose head holds only its kind tag, "CLOUD": no
+  gear, no power, no local time, no "you are here". It is not a button,
+  not focusable and never selected; its words are `aria-hidden` (each
+  box's name says "in the cloud"). A game with sites and no cloud box
+  draws no cloud frame.
+- **[v0.4 new]** **Site with no box.** A site the player view lists
+  that holds no box is a head-only frame (the head band and its pad,
+  enclosing nothing), stacked under the last column, `--map-site-gap`
+  below what stands there, in the player view's site order. It is a
+  full head: everything in [Map](#map): Frame head applies.
+- **[v0.4 new]** **Frame head.** The head band of a site's frame. The
+  button first: a `g.map-site-hit`, `role="button"`, `aria-pressed`
+  for selection, holding the shapes only (`rect.map-focus`,
+  `path.map-select`, as on a box). Then the head's words, a `g` with
+  `aria-hidden="true"` and `pointer-events="none"`, in four lines, each
+  cut with an ellipsis where it does not fit:
+  - **Site kind.** Line 1, `text.map-site-kind`: the site's kind from
+    the player view, `office` "OFFICE", `shared` "SHARED PREMISES"; any
+    other kind shows its id, upper-cased. At the line's right end,
+    "You are here" when it applies; the kind is cut first.
+  - **You are here.** `text.map-site-here` "◉ YOU ARE HERE" while the
+    player view says the player is on this site; nothing while the
+    player is elsewhere or travelling (the location chip says that).
+    Never cut.
+  - **Site name.** Line 2, `text.map-site-name`: the site's label
+    ("The office").
+  - **Site time.** Line 3, `text.map-site-sub`: the site's local time
+    from its UTC offset, as the clock's local times are worked out,
+    "15:20 local" ([Formats](#formats): Local time, without the
+    offset, which the Site tab gives).
+  - **Power.** On line 3, after the local time and " · ",
+    `text.map-power` with `data-power` from the site's power: `on`
+    "Power on", quiet (`--ink-2`); `battery` "△ On battery" (warn);
+    `off` "◆ Power off" (crit). When the player view does not know the
+    site's power (`null`), `data-power="unknown"` and nothing is
+    written, and the " · " goes with it: the map says nothing about
+    what is not known; the Site tab says "not known".
+  - **Gear chips.** Line 4: one `.map-gear` per switch, internet line
+    and UPS of the site (the landlord's included), in that order, then
+    the inventory's order. Its word is the part kind's short name,
+    "Switch", "Line" or "UPS", followed by the part's id when the site
+    has two of that kind ("Line isp-1", "Line isp-2"). `data-status`
+    from the part's status: `failed` "◆ Line" in the crit colour;
+    `working` and `unknown` (status `null`) quiet and alike, the word
+    alone: the map shows only a known failure, and the Site tab tells
+    working from not known. No line is drawn to a gear chip. When the
+    chips do not fit: [Responsive Behavior](#responsive-behavior):
+    Gear chips that do not fit.
+  - **Head activation.** Activating the head selects the site and
+    shows the first rail tab as "Site" on it
+    ([Tab Switching](#tab-switching): Site opens Site); activating the
+    selected site's head deselects it.
+  - **Head accessible name.** Its `aria-label`, rebuilt as values
+    change (not a live region): the label, the kind in words, the local
+    time, the power when known ("power on", "on battery", "power off"),
+    "you are here" when it applies, then each gear chip by its short
+    name and status word ("working", "failed", "not known"), then what
+    it does: "The office, office, 15:20 local, power on, you are here,
+    switch working, line not known, UPS working. Opens the Site tab." /
+    "Hartley incubator, shared premises, 15:20 local, switch not known,
+    line not known. Opens the Site tab." Not current: it opens with
+    "Last known: ".
+- **[v0.4 new]** **Location chip.** In a game with sites, a
+  `.location-chip` over the `map` region's top left, where the player
+  is, from the player view; the fit leaves the drawing clear of it.
+  Absent in a game without sites. `data-where`:
+  - **Elsewhere.** `elsewhere`, a plain `span`, "You: elsewhere"; not
+    focusable.
+  - **At a site.** `site`, a `button`, "You: at The office";
+    activating it selects that site and shows the Site tab on it
+    ([Tab Switching](#tab-switching): Site opens Site). Accessible
+    name "You are at The office. Opens the Site tab."
+  - **Travelling.** `travelling`, a `button`, "You: travelling to The
+    office · arrives 15:40 (in 20 min)": the arrival is the player
+    view's arriving instant ([Formats](#formats): Clock time), the
+    time left the display wording of [Formats](#formats): Time left,
+    in minutes under an hour ("in 20 min", "in 1 h 5 min", "in 2 d 3
+    h"). Activating it opens that site, as above. Accessible name "You
+    are travelling to The office, arriving 15:40 UTC, in 20 minutes.
+    Opens the Site tab."
+  - **Location not current.** While shown data is not current, the
+    chip carries `data-stale="true"` and its accessible name opens with
+    "Last known: ".
 - **Box.** A `g[data-box]` (the box's id) holding two groups. First the
   button: a `g.map-box-hit`, `role="button"`, `aria-pressed` for
   selection, holding the shapes only, in order: `rect.map-attention`,
@@ -418,6 +574,24 @@ listing the lines.
     The "up at" time is not on the map: a box is too narrow for it at
     compact and in Projection mode. It is in the box's accessible name
     and in the Box tab (`screens/box-details`).
+  - **[v0.4 new]** **Array row.** On a site box whose array the player
+    view knows (`state` not `null`) and is not `ok`, the progress row
+    says so, in the same `div.map-progress`: `degraded` "△ Array
+    degraded"; `rebuilding` "○ Rebuilding · ends 18:20" ([Formats](#formats):
+    Clock time) with the `.progress` under it, its fill from the
+    rebuild's start to its end as game time moves, or at the player
+    view's rebuild progress where it gives no start; `lost` "◆ Array
+    lost". Nothing when the array is `ok` or not known: the map shows
+    only a known trouble. While the player's own action runs on the box,
+    its row takes the place; when that action is the rebuild, the row
+    is the rebuilding one above. The rebuild's end is the player
+    view's; with no end given, the row reads "○ Rebuilding" and its bar
+    stands at the given progress.
+  - **[v0.4 new]** **Reinstall row.** A reinstall after a lost array
+    shows as "○ Reinstalling · ends 22:00" with its bar, in place of
+    "◆ Array lost", only when the player view gives the reinstall in
+    progress and its end (proposed field); otherwise the row stays "◆
+    Array lost" until the box is up.
 - **Box attributes.** On the `g.map-box-hit`, where the CSS hooks of
   ui_common.css 5.1 read them: `data-selected="true"` when selected;
   `data-alert="firing"` or `"acknowledged"` as for the alert glyph;
@@ -435,6 +609,20 @@ listing the lines.
   10:42:30 UTC." Not current: each gauge's sentence opens with "Last
   known" and keeps its range: "Last known CPU 23%, range 18 to 31%.",
   "Last known CPU no data."
+- **[v0.4 new]** **Site box accessible name.** In a game with sites,
+  the box's name adds where it stands after its kind ("on The office",
+  "in the cloud"), and, when the array row shows, its sentence before
+  the alert: "App server, server, on The office, size vm-1, 1 vCPU, 2
+  GB. CPU 23%, range 18 to 31%. Array rebuilding, ends 18:20 UTC. No
+  alert." / "Array degraded." / "Array lost." / "Reinstalling, ends
+  22:00 UTC." The array words open with "Last known" while not current,
+  as the gauges'.
+- **[v0.4 new]** **No hardware hint.** A box the player cannot reach
+  and a box that is down both show "no data", exactly as a crashed box
+  does ([Gauge Values](#gauge-values): No data): no frame mark, no
+  gear colour and no word on the box says which. The map shows a
+  hardware cause only where the player view itself states one: a known
+  failed gear chip, a known power state, a known array state.
 - **Segment.** Built as the box: a `g.map-segment-hit`, `role="button"`,
   no `aria-pressed`, holding the shapes only, in order: `rect.map-focus`
   (drawn outside the segment on `:focus-visible`, as on the box) and
@@ -457,11 +645,13 @@ listing the lines.
   - **Segment activation.** Activating it opens the
     Customers tab at that segment ([Tab Switching](#tab-switching)); a
     segment is never selected.
-  - **Segment accessible name.** Label, kind, count, local time, then
+  - **[v0.4 changed]** **Segment accessible name.** Label, kind, count, local time, then
     what it does: "Bakeries, self-serve segment, 10 customers, local
     time 15:20. Opens the Customers tab." / "Accounting firms, contract
     segment, 3 accounts, local time 00:20. Opens the Customers tab."
-    Tickets and MRR are not on the map: they are in the Customers tab.
+    Support tickets and MRR are not on the map: they are in the
+    Customers tab. "Support tickets", never a bare "tickets": a repair
+    ticket is another thing.
 - **Segment appearing.** A segment absent from the player
   view (declared inactive) is not drawn, and the map is laid out
   without it. When it is activated, the next state read lists it, and
@@ -483,6 +673,13 @@ listing the lines.
   interactive and not focusable. With one segment,
   its line into the server is exactly this straight line; with two or
   more, the segments' lines fan in ([Map](#map): Fan-in).
+- **[v0.4 new]** **Lines across frames.** With sites, a line is drawn
+  as above and over the frames: a segment's line runs from outside
+  every frame into the frame of the box it calls, through its edge, to
+  the box; a line between boxes in two frames crosses both edges. The
+  fan-in's trunk stands in the gap before the first frame, outside it.
+  No line is drawn to a frame head or a gear chip: the gear is part of
+  the site, not a step of the journey.
 - **Fan-in.** With two or more segments, each segment's
   `path.map-line` (`data-fan="true"`) leaves its right edge's middle
   horizontally, turns `--map-fan-x` right of the segment column into
@@ -512,12 +709,17 @@ listing the lines.
   toggle is pressed ([Map](#map): Map key); otherwise they stand still,
   evenly spaced. They are `aria-hidden`. Rules:
   [motion.md](../../motion.md), Decorative Dots.
-- **Selection.** Activating a box selects it (`data-selected`,
-  `aria-pressed="true"`) and opens the Box tab; activating the selected
-  box, or Escape, deselects it. At most one box is selected. No box is
-  selected on entry, and the selection is not kept across a reload.
-  The selection marks the box's cost row at once (`screens/costs`).
-  Selection: `flows/act-on-a-box`.
+- **[v0.4 changed]** **Selection.** At most one thing is selected on
+  the map, a box or a site. Activating a box selects it
+  (`data-selected`, `aria-pressed="true"`) and opens the Box tab;
+  activating a site's frame head selects the site (`data-selected` on
+  its `g.map-site-hit`, `aria-pressed="true"`, the brackets drawn round
+  the head) and opens the Site tab. Selecting one deselects the other.
+  Activating the selected box or head, or Escape, deselects it. Nothing
+  is selected on entry, and the selection is not kept across a reload.
+  The selection of a box marks its cost row at once (`screens/costs`);
+  a site's marks none. Selection: `flows/act-on-a-box`,
+  `flows/repair-hardware`.
 
 ### Notices Strip
 
@@ -556,6 +758,15 @@ region.
     pilot"). It opens the Offers tab on that offer, open or answered
     ([Tab Switching](#tab-switching): Offer opens Offers). It reads
     only, so it is present in every mode.
+  - **[v0.4 new]** **Site and box links.** A v0.4 hardware notice row
+    adds, after its words, a `.link` button "Open site" or "Open box",
+    as [Notice Wording](#notice-wording): Hardware notices gives for
+    its kind, whose accessible name adds the site's or the box's label
+    ("Open site: The office", "Open box: App server"). It selects that
+    site or box and shows its tab ([Tab Switching](#tab-switching):
+    Site opens Site; Notice opens Box). It reads only, so it is present
+    in every mode. When the site or box it names is not in the state,
+    there is no link.
 - **New notices.** A new notice is added at the top without motion.
   When the list is scrolled away from its top, new rows get
   `data-new="true"` and a `.btn .btn-sm .notices-new` "↑ 3 new notices"
@@ -629,10 +840,14 @@ scrolls.
     .chip-neutral` "– UNRESOLVED".
   - **Objective names.** Each item reads "Objective 1: at least 8
     customers on Mon 2027-02-15. Pending."
-- **Tab bar.** `rail-tabs`: `.tabs` (`role="tablist"`, labelled
+- **[v0.4 changed]** **Tab bar.** `rail-tabs`: `.tabs` (`role="tablist"`, labelled
   "Details") with five `.tab`s (`role="tab"`), exactly "Box", "Costs",
   "Customers", "Offers", "Alerts", each controlling one `role="tabpanel"` in
-  `.layout-rail-scroll`. The panels' contents: `screens/box-details`,
+  `.layout-rail-scroll`. The first tab's label follows the map's
+  selection: "Site" while a site is selected, its panel then
+  `screens/site`; "Box" while a box or nothing is selected. It stays
+  the first tab in place, one tab with one panel, so the tab bar's keys
+  and the stored tab are unchanged. The panels' contents: `screens/box-details`,
   `screens/costs`, `screens/customers-and-cash`, `screens/offers`,
   `screens/alert-rules`. The tabs share the rail's width as
   ui_common.css 4.3 lays them out, both badges included, at every
@@ -655,8 +870,17 @@ scrolls.
 The game screen owns which tab is shown. A switch selects the tab at
 once (no transition beyond `--ease-out-fast` on the tab itself).
 
-- **Box opens Box.** Selecting a box on the map shows the Box tab with
-  that box. Deselecting leaves the Box tab shown, with its empty state.
+- **[v0.4 changed]** **Box opens Box.** Selecting a box on the map
+  shows the first tab, labelled "Box", with that box. Deselecting
+  (a box or a site) leaves the first tab shown, labelled "Box", with
+  its empty state.
+- **[v0.4 new]** **Site opens Site.** Activating a site's frame head,
+  the location chip when it names a site, or a notice row's "Open
+  site" selects that site (deselecting any box) and shows the first
+  tab, labelled "Site", with that site (`screens/site`).
+- **[v0.4 new]** **Notice opens Box.** A notice row's "Open box"
+  selects that box (deselecting any site) and shows the Box tab with
+  it, as selecting it on the map does.
 - **Segment opens Customers.** Activating a segment shows the Customers
   tab, scrolled to that segment's part (the panel receives the segment
   id, and whether a click or the map's keys activated it: focus follows
@@ -694,14 +918,22 @@ Acknowledge, the box actions, the rule form, Acknowledge and Delete on
 rules, and an offer's Accept and Decline (the Offers tab, with their
 inline confirmations).
 
+**[v0.4 new]** In a game with sites they also include the Site tab's
+and the Box tab's hardware actions (`screens/site`,
+`screens/box-details`): Go on site, ordering parts, a swap's or an
+install's repair form and its confirm, Rebuild, and Open a repair
+ticket. Selecting a box or a site, the location chip and the notice
+rows' "Open site" and "Open box" only read, so they are not among them.
+
 - **Playing.** This tab holds the game's lease: every control is
   present and enabled.
-- **Watching.** Another client plays the game. Every control that
+- **[v0.4 changed]** **Watching.** Another client plays the game. Every control that
   changes the game is absent from the DOM, not disabled. The speed
   readout and reason line stay; the alert strip shows its rows with
   "Rules" and without "Acknowledge". The title button, Terms,
   Projection (the View menu while the bar is folded), the map key's dots toggle, the
-  tabs, box selection and every read stay.
+  tabs, box and site selection (the frame heads, the location chip,
+  "Open site" and "Open box") and every read stay.
 - **Waiting for its player.** The game has no player (and this tab
   holds no lease): as Watching, with the Waiting banner and its Join
   game.
@@ -851,12 +1083,38 @@ are applied (`flows/connection`, Connecting).
 - **Ledger message.** Passed to the Costs and Customers panels.
 - **End message.** The game-end flow (`flows/game-end`): the result
   replaces this screen.
-- **Listing entries.** Each entry of the actions
+- **[v0.4 changed]** **Listing entries.** Each entry of the actions
   listing carries its `target_kind`: entries targeting a box (`box`)
   feed the Box tab (`screens/box-details`), entries targeting an offer
   (`offer`, the accept and decline actions, once per open offer) feed
-  the Offers tab (`screens/offers`). An entry of another target kind is
+  the Offers tab (`screens/offers`). Entries targeting a site (`site`)
+  feed the Site tab (`screens/site`); entries targeting a part
+  (`part`) feed the part's row, in the Site tab and, for a part in a
+  box, in that box's Box tab too. An entry of another target kind is
   shown nowhere. `more_locked` is the Box tab's.
+- **[v0.4 new]** **Sites and hardware.** In a game with sites, the
+  player view's sites (label, kind, local offset, business hours,
+  travel, remote hands, contractor, attended), the player's location
+  (on a site, travelling to one with the arriving instant, or
+  elsewhere), the asset inventory (parts and their statuses, each site
+  box's array, each site's power, spares, orders, repair tickets) and
+  the shop come from the state, its opening read and its re-reads.
+  They feed the frames, the frame heads, the location chip, the array
+  rows, and the Site and Box tabs. Frames carry what they carried
+  before: gauges keep coming from them, and the hardware sensor's
+  observables, as any observable, feed the alert rules. A trip is the
+  player's own action in progress: its `action` message re-reads the
+  state, which says where the player is travelling and when they
+  arrive.
+- **[v0.4 new]** **Hardware re-read.** The actions listing and the
+  state are re-read on every v0.4 hardware notice
+  ([Notice Wording](#notice-wording): Hardware notices): each changes
+  the inventory or the player's place, and with them what the listing
+  offers. A part's status, an array's state and a site's power can
+  also change with no notice (a failure produces none); they reach
+  the screen with the next state read, and (proposed) on a stream
+  message that says the inventory changed, which the stream does not
+  carry yet.
 - **Listing re-read.** The actions listing is re-read,
   with the state, on the notices `offer_received`, `offer_accepted`,
   `offer_declined`, `offer_lapsed`, `segment_activated`,
@@ -909,6 +1167,12 @@ the same formats.
   is not midnight, the result's instants.
 - **Local time.** Hours and minutes: "15:20", the offset as the server
   gives it: "(UTC+01:00)".
+- **[v0.4 new]** **Clock time.** A game instant shown on the map where
+  a box or the location chip is too narrow for a Short time: hours and
+  minutes, game time, no zone: "18:20"; when the instant is on another
+  game day than the clock's, prefixed with weekday and month-day: "Wed
+  01-13 18:20". Its accessible text adds " UTC". For a rebuild's end, a
+  reinstall's end and a trip's arrival.
 - **Speed.** "x1", "x10", "x100", "x1000", "x10,000". An achieved speed
   is rounded to a whole number with thousands separators: "x612",
   "x41,200".
@@ -918,10 +1182,10 @@ the same formats.
 - **Percentage.** A whole percent: "23%". A range: "18 to 31%" in words.
 - **Memory.** A size's RAM in GB when it is a whole number of GB ("2
   GB"), otherwise in MB ("512 MB").
-- **Counts.** "1 customer", "10 customers"; "1
-  account", "3 accounts"; "1 user", "120 users"; "1 ticket", "3
-  tickets"; "1 mention", "4 mentions"; "1 refund", "2 refunds".
-  Thousands separators as in Amount.
+- **[v0.4 changed]** **Counts.** "1 customer", "10 customers"; "1
+  account", "3 accounts"; "1 user", "120 users"; "1 support ticket", "3
+  support tickets"; "1 mention", "4 mentions"; "1 refund", "2 refunds";
+  "1 spare", "2 spares". Thousands separators as in Amount.
 - **Time left.** Game time until an instant, following
   the clock: as [screens/offers](../offers/handoff.md#time-left) (Time
   Left) writes it, "2 d 23 h 14 min left". It is the one figure the UI
@@ -1006,10 +1270,11 @@ given for each kind.
 - **marketing_push_started.** `segment`, `ends` (info):
   "A marketing push for Bakeries has started; it runs until Sat
   2027-01-23 14:32 UTC." (Formats: Minute instant).
-- **support_tickets.** `segment`, `count`, `since`
-  (warning): "3 tickets from Accounting firms since 14:12:00 UTC." /
-  "1 ticket from Bakeries since Mon 01-11 22:40:00 UTC." (Formats:
-  Counts; Short time).
+- **[v0.4 changed]** **support_tickets.** `segment`, `count`, `since`
+  (warning): "3 support tickets from Accounting firms since 14:12:00
+  UTC." / "1 support ticket from Bakeries since Mon 01-11 22:40:00
+  UTC." (Formats: Counts; Short time). Never a bare "ticket", in every
+  game.
 - **social_spike.** `mentions`, those of the last 15
   minutes (warning): "A spike of social mentions: 9 mentions in 15
   minutes."
@@ -1040,11 +1305,75 @@ given for each kind.
   "The game has ended: lost.", then the reason's short form from the
   result's [Outcome Wording](../result/handoff.md#outcome-wording):
   "The game has ended: lost. Bankrupt: cash fell below the overdraft."
+- **[v0.4 new]** **Hardware notices.** The eleven kinds that follow,
+  `arrived_on_site` to `action_failed`, come with v0.4, in a game with
+  sites. Their fields are not yet in the API schema: every wording
+  below is (proposed), its fields named as the master spec's prose
+  names them, to be matched to the schema's names once it lists them.
+  Sites, boxes and parts are named by their labels from the state's
+  sites and asset inventory, a part model by its label from the
+  inventory or the shop; a part in a box reads "Disk 2 of App server",
+  a part of a site "Line 1 at The office". The doer, `by`: `self` "by
+  you", `remote_hands` "by remote hands", `contractor` "by the
+  contractor". The supplier: `isp` "the ISP", `landlord` "the
+  landlord", `vendor` "the vendor". A field a wording reads for one
+  clause only, when absent, drops that clause and its punctuation: the
+  row never fills in a value the notice does not give. Each row
+  carries the link its kind names ([Notices Strip](#notices-strip):
+  Notice row). A failure itself never produces a notice: nothing below
+  reports a part failing, a power cut or a network outage.
+- **[v0.4 new]** **arrived_on_site.** `site` (info), "Open site":
+  "You are on site at The office."
+- **[v0.4 new]** **parts_delivered.** `site`, `model`, `count` (info),
+  "Open site": "2 spares delivered to The office: 4 TB NAS hard
+  drive." / "1 spare delivered to …" (Formats: Counts).
+- **[v0.4 new]** **part_swapped.** `part`, its box or site, `model`
+  (the spare put in), `by` (info), "Open box" for a part in a box,
+  "Open site" otherwise: "Disk 2 of App server swapped by remote hands
+  (4 TB NAS hard drive)." / "Switch at The office swapped by you (8-port
+  switch)." Without `model`, the parenthesis goes.
+- **[v0.4 new]** **part_installed.** `part`, its box or site, `model`,
+  `by` (info), the link as for a swap: "Power supply 2 installed in App
+  server by you (550 W power supply)." / "UPS installed at The office by
+  the contractor (1,500 VA UPS)."
+- **[v0.4 new]** **line_installed.** `site`, `part` (info), "Open
+  site": "The ISP installed internet line Line 2 at The office."
+- **[v0.4 new]** **rebuild_started.** `box`, the rebuild's end (info),
+  "Open box": "Rebuild of App server's array started; it ends at
+  18:20:00 UTC." (Formats: Short time). Without the end: "Rebuild of
+  App server's array started."
+- **[v0.4 new]** **rebuild_finished.** `box` (info), "Open box":
+  "Rebuild of App server's array finished."
+- **[v0.4 new]** **rebuild_failed.** `box` (critical, so announced),
+  "Open box": "Rebuild of App server's array failed: the array is
+  lost." When the notice gives the cause as an unreadable sector
+  (proposed field), it adds: " A disk could not read a sector back (an
+  unrecoverable read error)."; any other cause, or none, adds nothing.
+- **[v0.4 new]** **reinstall_finished.** `box` (info), "Open box":
+  "Reinstall of App server finished."
+- **[v0.4 new]** **ticket_opened.** `part`, `supplier`, expected by
+  (info), "Open site" (repair tickets live in the Site tab): "Repair
+  ticket opened with the ISP for Line 1 at The office; expected by Wed
+  2027-01-13 11:00 UTC." (Formats: Minute instant). Without the
+  expected time, the clause after the semicolon goes.
+- **[v0.4 new]** **ticket_resolved.** `part`, `supplier`, the result
+  (info), "Open site": fixed "Repair ticket for Line 1 at The office
+  resolved: the ISP fixed it."; no fault found "Repair ticket for Line
+  1 at The office closed: the ISP found no fault."
+- **[v0.4 new]** **action_failed.** `kind`, `target`, `reason`
+  (warning): `unreachable` "Could not reach App server.", "Open box",
+  and nothing more, whatever the action and whatever the cause: the
+  row never says why. `no_replacement` "Rebuild of App server's array
+  did not start: no replacement disk is in place yet.", "Open box".
+  `array_ok` "Rebuild of App server's array did not start: the array
+  is ok.", "Open box". A reason not listed here falls back to the
+  text.
 - **Action kinds.** `restart` reads "Restart", `resize` "Resize".
-- **Fallback to the text.** A kind not in this list, or a notice whose
+- **[v0.4 changed]** **Fallback to the text.** A kind not in this list, or a notice whose
   fields the wording cannot use (a field it needs is missing, a field
-  it does not know is present, a box, segment, account or offer id the
-  state does not have, an action kind not listed above, an outlook, a
+  it does not know is present, a box, segment, account, offer, site or
+  part id the state does not have, a doer, a supplier, a repair ticket's
+  result or a failed action's reason not listed above, an action kind not listed above, an outlook, a
   customers-won source or a lost account's cause not listed above, an
   outcome or end reason the
   result's Outcome Wording does not know), shows the notice's `text` as
@@ -1101,12 +1430,17 @@ order: top bar, banners, alert strip, map, notices strip, rail.
   tabindex, on the pressed option); Left and Right move between
   options, Home and End to the first and last; Enter or Space activates.
   Held options stay focusable.
-- **Map keys.** The map is one Tab stop (roving tabindex over its
-  segments and boxes, starting on the selected box, else the first
-  segment). Left and Right move between columns (to the node nearest in
+- **[v0.4 changed]** **Map keys.** The map is one Tab stop (roving tabindex over its
+  segments, frame heads and boxes, starting on the selected box or
+  site head, else the first segment). A frame head is a node of its
+  frame's first column, just above its boxes, so it comes before them
+  in the map's order; a head-only frame is a node of the last column,
+  under what stands there, in the player view's site order; the cloud
+  frame is not a node. Left and Right move between columns (to the node nearest in
   height), Up and Down within a column, Home and End to the first and
-  last node. Enter or Space activates: a box toggles its selection, a
-  segment opens the Customers tab. Escape deselects the selected box.
+  last node. Enter or Space activates: a box or a frame head toggles
+  its selection, a segment opens the Customers tab. Escape deselects
+  the selected box or site.
   Focus stays on the map after any of these keys, so the player can
   keep moving across it; the segment's accessible name says it opens
   the Customers tab, and Tab reaches the panel past the notices strip
@@ -1116,6 +1450,10 @@ order: top bar, banners, alert strip, map, notices strip, rail.
 - **Map focus ring.** `rect.map-focus` drawn outside the box (or
   segment) on `:focus-visible`; the selection brackets and the focus
   ring can show together.
+- **[v0.4 new]** **Location chip keys.** When it is a button, the
+  location chip is one Tab stop, before the map's; Enter or Space opens
+  its site, and focus stays on the chip. As a plain span it takes no
+  Tab stop.
 - **Dots toggle keys.** The map key's dots toggle is one Tab stop, after
   the map key's terms; Enter or Space toggles it, and focus stays on it.
 - **Tab bar keys.** The tab bar is one Tab stop; Left and Right move and
@@ -1127,6 +1465,12 @@ order: top bar, banners, alert strip, map, notices strip, rail.
   switch from the map leaves focus on the map, except a click on a
   segment, which moves it to the segment's heading
   ([screens/customers-and-cash](../customers-and-cash/handoff.md#opening-at-a-segment)).
+- **[v0.4 new]** **Open site and Open box focus.** When a notice
+  row's "Open site" or "Open box" switches the first tab, focus moves
+  to the panel's heading (`tabindex="-1"`): the Site tab's site title
+  (`screens/site`) or the Box tab's box heading
+  (`screens/box-details`). A switch from a frame head or the location
+  chip leaves focus where it was, as a switch from the map does.
 - **Read the offer focus.** When a notice row's "Read the
   offer" switches to Offers, the Offers panel places focus on that
   offer ([screens/offers](../offers/handoff.md#opening-the-tab): Open
@@ -1151,9 +1495,9 @@ order: top bar, banners, alert strip, map, notices strip, rail.
 - **Popovers.** The run-until popover and the held explanation move
   focus into themselves and close on Escape, returning focus to their
   option (`flows/control-speed`).
-- **Escape order.** Escape closes the innermost open thing first: a
-  term tip, then a popover, then a drawer, then deselects the box (only
-  when focus is on the map).
+- **[v0.4 changed]** **Escape order.** Escape closes the innermost open thing first: a
+  term tip, then a popover, then a drawer, then deselects the box or
+  the site (only when focus is on the map).
 - **New notices button.** After it scrolls the list to the top, focus
   moves to the newest row (each row is focusable, `tabindex="-1"`).
 - **Banner actions.** A banner that appears does not take focus; its
@@ -1186,6 +1530,14 @@ token overrides of 1.12 apply on their own.
 - **Map key.** One line at every range and in both display modes, the
   dots toggle at its end; its type is never reduced at short (the map
   region gives up the height).
+- **[v0.4 new]** **Gear chips that do not fit.** A frame head is as
+  wide as its frame, so a one-column frame at compact, or in
+  Projection mode below wide, may not hold every gear chip on its
+  line. The chips then show the known failed ones first, then as many
+  others as fit, then "+n" (`text.map-site-sub`) for the rest; a failed
+  chip is never hidden behind "+n". The head's accessible name always
+  lists every chip, and the Site tab every part. The head's other
+  lines cut with an ellipsis; "◉ YOU ARE HERE" is never cut.
 - **Projection mode.** `data-display="projection"`: the tokens of 1.13
   apply (larger type, heavier strokes, taller top bar and alert rows,
   no tertiary ink). The range rules above apply as well; the
@@ -1242,24 +1594,41 @@ Limit reached does not apply here (`screens/alert-rules`).
 - **No data:** a gauge per [Gauge Values](#gauge-values): No data.
 - **Not monitored:** every line's "⊘ not monitored"
   tag; on a fan-in, the one tag on its last stretch.
+- **[v0.4 new]** **Not known:** on the map, a gear chip whose part's
+  status is not known is quiet, like a working one; a site's power not
+  known writes nothing; an array not known shows no array row
+  ([Map](#map): Frame head; Box). The head's accessible name says "not
+  known" for each such chip. "? NOT KNOWN" itself is the Site and Box
+  tabs' (`screens/site`, `screens/box-details`). Never "working",
+  never a "no data" hatch.
+- **[v0.4 new]** **Waiting on a supplier:** nothing on the map marks
+  an order in transit or an open repair ticket: they are rows in the
+  Site tab (`screens/site`), and their ends arrive as notices
+  (`parts_delivered`, `ticket_resolved`). A trip under way is the
+  location chip's "travelling" with its arrival and time left
+  ([Map](#map): Location chip).
 - **Action in progress:** the box's progress row and
   `data-busy="true"`; the box's details say the same
   (`screens/box-details`).
 - **Held:** the faster speeds and Run until shown held, the reason line
   naming the alerts (`flows/control-speed`, Held).
-- **Watching:** the Watching banner; controls per [Controls by
-  Mode](#controls-by-mode): Watching.
+- **[v0.4 changed]** **Watching:** the Watching banner; controls per [Controls by
+  Mode](#controls-by-mode): Watching. In a game with sites, the frame
+  heads, the location chip and the notices' "Open site" and "Open box"
+  still select and open their tab; the hardware actions are absent
+  there as every control that changes the game is.
 - **Waiting for its player:** the Waiting banner with Join game;
   controls as Watching. The dots stand still.
-- **Ended:** the Ended banner with See the result; controls per
-  [Controls by Mode](#controls-by-mode): Ended; a failed part's "Try
+- **[v0.4 changed]** **Ended:** the Ended banner with See the result; controls per
+  [Controls by Mode](#controls-by-mode): Ended, frame heads and the
+  location chip still selecting as in Watching; a failed part's "Try
   again" enabled ([A Failed Part's Try Again](#a-failed-parts-try-again):
   Ended). Reached from the result or from home's review
   (`flows/game-end`).
 - **Connecting:** a failed part's "Try again" per [A Failed Part's Try
   Again](#a-failed-parts-try-again): Connecting; no banner of its own
   (on the first load, the Loading state shows).
-- **Reconnecting:** the Reconnecting banner at once; controls
+- **[v0.4 changed]** **Reconnecting:** the Reconnecting banner at once; controls
   `aria-disabled` per [Controls by Mode](#controls-by-mode):
   Reconnecting, and a failed part's "Try again" in every mode per [A
   Failed Part's Try Again](#a-failed-parts-try-again): Reconnecting;
@@ -1270,6 +1639,11 @@ Limit reached does not apply here (`screens/alert-rules`).
   two lines and only that stat's value and sub-line move down, so the
   grid's rows go uneven), the gauges and the
   boxes, and the banner gains its "What you see is from…" sentence.
+  In a game with sites, the location chip and each frame head (its
+  power and gear chips) are marked not current too: `data-stale="true"`
+  on `.location-chip` and on each `g.map-site-hit`, and their
+  accessible names open with "Last known: "
+  ([Map](#map): Frame head; Location chip).
 - **Server unreachable:** the Unreachable banner in place of
   Reconnecting, with its countdown and Retry now; controls and a failed
   part's "Try again" stay disabled as in Reconnecting; shown data
