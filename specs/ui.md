@@ -42,7 +42,7 @@ part (the result, as v0.1 computes it).
 
 **Out of v0.2:** new mechanics, actions, events or components (each
 later version adds its own, in the API first, then the UI); editing the
-architecture (adding or connecting boxes, v0.7); the omniscient view in
+architecture (adding or connecting boxes, v0.8); the omniscient view in
 the UI (O12); the post-mortem (v1.0); replay viewers and observers over
 a network (online stage); the playtest server serving the UI (O13);
 mobile and touch-first layouts; languages other than English (D92);
@@ -274,7 +274,7 @@ since nothing existing changes meaning):
 v0.2 has v0.1's one topology (a segment, a server, a database). The
 UI lays the map out by itself, left to right along the journey: segments,
 then the boxes in path order. No positions are added to the scenario
-format; v0.7, which widens the topology, decides whether scenarios carry
+format; v0.8, which widens the topology, decides whether scenarios carry
 positions.
 
 ## 6. On-screen definitions (D93; U3.G1, U1.G1)

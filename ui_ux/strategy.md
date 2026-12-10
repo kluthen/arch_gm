@@ -8,6 +8,7 @@
 > - *New:* the Not known and Waiting on a supplier states ([Edge-case Mapping](#edge-case-mapping): Not known; Waiting on a supplier)
 > - *New:* the Repair hardware flow, the Site screen and the Suppliers drawer ([Flow Index](#flow-index))
 > - *Changed:* the Box tab's scope, a site box's hardware ([Flow Index](#flow-index))
+> - *Changed:* the later versions' numbers follow the roadmap's, which inserted random events at v0.7 ([Growth Ahead](#growth-ahead): v0.8, more boxes and architecture editing; v0.11, regions)
 > - *Removed:* nothing
 
 The reasoning behind the browser UI that v0.2 adds to the game. The
@@ -445,14 +446,14 @@ paint them into a corner:
   move to the Box tab. Alert policies and silences join the Alerts tab.
   The notices feed will need grouping at speed ("customers lost ×14 in
   the last game hour").
-- **v0.7, more boxes and architecture editing.** The map's automatic
+- **[v0.4 changed]** **v0.8, more boxes and architecture editing.** The map's automatic
   left-to-right layout holds for a chain of a few boxes; branching
   topologies and more than about eight boxes need either scenario-given
   positions or a layered layout, plus pan and zoom, which v0.2 leaves
   out. Editing needs an edit mode distinct from play, since the game
   keeps running. The rail's Box tab is where a box's configuration will
   grow.
-- **v0.8, regions.** The Control Room direction's region frames and
+- **[v0.4 changed]** **v0.11, regions.** The Control Room direction's region frames and
   collapsible region tiles, with numbers hidden below a zoom threshold.
 - **v1.0, the post-mortem.** The result screen is designed as its first
   page: the post-mortem's timeline, causes and the hidden states revealed

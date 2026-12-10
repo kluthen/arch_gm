@@ -34,7 +34,7 @@ location, travel or business hours exists yet.
 
 What v0.4 leaves for later (owner's ruling D260): air conditioning and
 heat, correlated disk failures, theft and fire, RAM and RAID
-controllers, colocation and the other sites (v0.9); and, by D278, the
+controllers, colocation and the other sites (v0.10); and, by D278, the
 shared premises' carrier-grade NAT, static IP, contended bandwidth and
 blocklisted shared IP.
 

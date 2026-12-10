@@ -1,6 +1,8 @@
 # arch_gm: long-term roadmap
 
-Draft of 2026-12-07, reordered the same day. The order is the proposal.
+Draft of 2026-12-07, reordered the same day; amended 2026-12-10 (a
+milestone inserted at v0.7, the versions after it renumbered: see
+"Inserted at v0.7" below). The order is the proposal.
 Version contents will be refined into specs one version at a time, as
 db_audit_gm does. Everything up to v1.0 serves one goal: **show that the
 system works**, with one local player, no accounts and no hosting (C14).
@@ -37,13 +39,14 @@ where they first fit, as material for that version's events.
 | v0.4 | **Sites and hardware:** office, shared premises, local network | That hardware fails, that you are the remote hands, and that the landlord's network is not yours |
 | v0.5 | Data durability: backups and restore | That replication (and RAID) is not a backup; RPO/RTO; off-site copies; tested restores |
 | v0.6 | Observability and alerting | That seeing costs money; golden signals; alerts; monitoring that fails along with what it watches |
-| v0.7 | Scaling out | Load balancers, instances, caches, connection pools, the limits of adding instances |
-| v0.8 | Change management and maintenance | Deploys and config pushes as the top cause of outages; canary, blue/green, rollback; maintenance windows vs zero-downtime |
-| v0.9 | Hosting models: leaving the office | Colocation, dedicated, cloud, managed; upfront payment vs running cost; lead times; commitments |
-| v0.10 | Going global | Latency from distance, time zones, regions, CDN, DNS, regional outages, partitions |
-| v0.11 | Contracts: SLI/SLO/SLA | Error budgets, SLA credits, burn-rate alerts, segments under contract |
-| v0.12 | Third parties | Dependencies with their own outages: payment, e-mail, identity, CDN provider |
-| v0.13 | Security | DDoS, credential stuffing, ransomware and immutable backups |
+| v0.7 | **The world around the company:** random events, competitors, the news feed | That small things go wrong and small chances come by all the time, to you and to others; that the company has competitors; that the news can foreshadow what is coming |
+| v0.8 | Scaling out | Load balancers, instances, caches, connection pools, the limits of adding instances |
+| v0.9 | Change management and maintenance | Deploys and config pushes as the top cause of outages; canary, blue/green, rollback; maintenance windows vs zero-downtime |
+| v0.10 | Hosting models: leaving the office | Colocation, dedicated, cloud, managed; upfront payment vs running cost; lead times; commitments |
+| v0.11 | Going global | Latency from distance, time zones, regions, CDN, DNS, regional outages, partitions |
+| v0.12 | Contracts: SLI/SLO/SLA | Error budgets, SLA credits, burn-rate alerts, segments under contract |
+| v0.13 | Third parties | Dependencies with their own outages: payment, e-mail, identity, CDN provider |
+| v0.14 | Security | DDoS, credential stuffing, ransomware and immutable backups |
 | v1.0 | First release: a campaign | A sequence of GM-generated scenarios from the office server to a global service |
 | v1.x | Product evolution | New features and requirements, new customer profiles, opportunities that change the product, open-ended scenarios |
 | v1.x | Online | Accounts, a public scenario library, saved games, observers, then a paid online GM |
@@ -62,8 +65,27 @@ where they first fit, as material for that version's events.
   business starts in an office, and failing hardware is its first real
   incident. It leads straight into backups (v0.5): a dead disk is where
   "RAID is not a backup" is learnt.
-- **Hosting models (v0.9) now come before going global (v0.10).** Going
+- **Hosting models (v0.10) now come before going global (v0.11).** Going
   global presupposes leaving the office for colocation or cloud regions.
+
+**Inserted at v0.7** (2026-12-10, the owner's ruling, spec D318):
+the world around the company (random events, competitors, the news
+feed), right after observability and alerting. The versions after it move up by one
+(spec D319); the numbers on this page are the new ones. Records written
+before that date (the decisions log, the archives, v0.1 to v0.3's
+version folders, the concept notes, the UI/UX tree's frozen versions)
+keep the old numbers; read them through this table:
+
+| Theme | Before 2026-12-10 | From 2026-12-10 |
+|---|---|---|
+| The world around the company | — | v0.7 |
+| Scaling out | v0.7 | v0.8 |
+| Change management and maintenance | v0.8 | v0.9 |
+| Hosting models | v0.9 | v0.10 |
+| Going global | v0.10 | v0.11 |
+| Contracts: SLI/SLO/SLA | v0.11 | v0.12 |
+| Third parties | v0.12 | v0.13 |
+| Security | v0.13 | v0.14 |
 
 ## Versions
 
@@ -205,7 +227,7 @@ P19).
   - repair: who fixes it, travel time, where parts come from.
 
   This version brings the office and shared premises (an incubator or
-  coworking space). The other sites come with v0.9.
+  coworking space). The other sites come with v0.10.
 - **Components with seeded, age-banded failure rates:**
   - disks, in RAID or not;
   - power supply, memory, RAID controller;
@@ -283,7 +305,73 @@ P19).
 - Incident material: AWS S3 2017 (status page down), Facebook 2021.
 
 
-### v0.7: scaling out
+### v0.7: the world around the company
+
+Added 2026-12-10 on the owner's ruling (spec D318), named by the owner
+(spec D328). One milestone, three parts: random events, competitors,
+the news feed. A roadmap-level plan: its master spec comes when it is
+prepared.
+
+- **Random events:** a library of minor events
+  valid in any scenario. **The game master owns it,** as it owns the
+  hardware catalogue (v0.4): one file per entry, a check, a generated
+  reference and a game master's skill of its own (spec D320).
+  - **Minor incidents:** a dead disk, and the like.
+  - **Minor offers:** a discount on a catalogue product (there whether
+    the player uses it or not), a small customer contract, good or bad
+    publicity (press coverage, a news leak).
+  - **A roll every 2 to 3 days,** the gap drawn at random between the
+    two, not v0.3's background rate (a Poisson process): about one
+    event on the player every 15 days, 2 to 3 news items a week in
+    all; how it is drawn deterministically is the spec's (spec D330).
+  - **Each scenario opts in;** the game master chooses entries,
+    excludes some, overrides them, may lengthen the gaps (never
+    shorten them) and keeps quiet periods: no random event within 48
+    hours of an event the game master declares felt, nor inside a
+    quiet window it sets; a roll that falls there is dropped whole,
+    news included, not moved (spec D332).
+  - **Resolved into the scenario's canonical JSON,** as hardware models
+    are, so a save replays the events it was played with. Built on
+    v0.3's offers (event kind `opportunity`) for minor offers.
+  - **Wording with placeholders** from a closed list (the competitor,
+    the part, the amount, the site, the segment), filled by the engine
+    when the event lands (spec D333).
+  - **"Minor" is enforced, not hoped for:** caps per entry (money,
+    customers, duration), and the validator checks that turning the
+    library off leaves the idle run's result unchanged, as the
+    felt-or-unnoticed ablation does for one event.
+- **Competitors:** fictional companies, never real ones; a small shared
+  list (the game master's, spec D320) that a scenario may override.
+- **The news feed:** an ambient channel, neither a notice nor an
+  alert, in the player view, the API, the stream and the UI, so the
+  playtester sees it too.
+  - A random event that does not apply to the player's company (a dead
+    disk where the company has no disks) still lands: as news about a
+    competitor. Each event lands on the player's company on a 1 in 6
+    chance (a d6), otherwise on a competitor; one picked for the
+    player that does not apply falls to a competitor (spec D329).
+  - A competitor's incident is news only in v0.7; its customers
+    looking elsewhere is a lever for later (spec D331).
+  - The game master's own events may use the feed too: news
+    foreshadowing a parts shortage, or a provider's outage to come.
+  - Large-scale network events (an internet exchange point losing
+    capacity) are news only here: the engine gains no network delay in
+    v0.7; networking comes with going global and the eras (spec D327).
+  - **Flavour news,** one item a day: the world going on, with no
+    effect on the game whatsoever (spec D334). Text-only entries of
+    their own kind in the same library, so no effect is possible;
+    their own seeded stream, so they never shift another draw; the
+    scenario may switch them off; quiet periods drop them too (spec
+    D335).
+  - The feed's volume: about 7 flavour items and 2 to 3 random-event
+    items a week, plus the game master's own news. For the design
+    (ux-writer): whether, and how, the feed tells flavour from news
+    that matters.
+- Every question raised with it is settled (spec D327–D335); the rest
+  is for its master spec.
+
+
+### v0.8: scaling out
 
 - **Load balancer** on a line, with health checks.
 - **Several app instances; autoscaling policy.**
@@ -297,7 +385,7 @@ P19).
 - Incident material: Slack 2021, Roblox 2021, Pokémon GO 2016.
 
 
-### v0.8: change management and maintenance
+### v0.9: change management and maintenance
 
 - **Deploys and config pushes** as events: the GM schedules them; some
   are bad.
@@ -309,17 +397,17 @@ P19).
   - patches, version upgrades, schema migrations, hardware replacement,
     certificate renewals;
   - maintenance windows the player schedules and may announce;
-  - zero-downtime techniques now that v0.7 brought redundancy;
+  - zero-downtime techniques now that v0.8 brought redundancy;
   - maintenance debt growing when deferred.
-- **Coming after scaling out (v0.7) is deliberate.** Before redundancy, every maintenance
+- **Coming after scaling out (v0.8) is deliberate.** Before redundancy, every maintenance
   needs downtime, and that lesson can show up earlier as a single "patch
-  needs a reboot" event. After v0.7, the player can buy the downtime
+  needs a reboot" event. After v0.8, the player can buy the downtime
   away.
 - Incident material: Knight 2012, CrowdStrike 2024, Cloudflare 2019 and
   2025, Fastly 2021.
 
 
-### v0.9: hosting models: leaving the office
+### v0.10: hosting models: leaving the office
 
 - **Builds on v0.4's sites.** Moving out is a lesson: each step hands a set
   of risks to someone else, for a price (shared responsibility).
@@ -340,7 +428,7 @@ P19).
 - Material: 37signals cloud exit, Dropbox, a16z.
 
 
-### v0.10: going global
+### v0.11: going global
 
 - **Geography:** customer segments in regions; latency from distance;
   handshake round trips.
@@ -351,13 +439,19 @@ P19).
   - regional outage;
   - packet loss for one region;
   - a network partition between your nodes, with split-brain risk;
-  - a CDN provider outage.
+  - a CDN provider outage;
+  - candidate (spec D327): an internet exchange point losing 30% of
+    its capacity, raising response times for a few days while the
+    servers look healthy, announced in the news feed (v0.7).
+- **Networking is worked on here together with the eras** (v1.x)
+  (spec D327): network delay as part of a request's response time,
+  latency from distance on top of it.
 - **"Unnoticed at night" ends:** some region is always awake.
 - Incident material: AWS us-east-1 2021 and 2025, GitHub 2018, Google
   Cloud 2019 and 2025.
 
 
-### v0.11: contracts: SLI, SLO, SLA
+### v0.12: contracts: SLI, SLO, SLA
 
 - **SLIs and SLOs:** the player defines them per journey and segment.
 - **Error budgets and burn-rate alerts.**
@@ -369,7 +463,7 @@ P19).
 - **Optional status page:** incident communication affects trust.
 
 
-### v0.12: third parties
+### v0.13: third parties
 
 - **External dependencies the service needs:** payment, e-mail, identity,
   maps, and so on. Each has its own availability, latency, price and
@@ -382,7 +476,7 @@ P19).
   2020, Teams certificate 2020.
 
 
-### v0.13: security
+### v0.14: security
 
 - **Attacks:**
   - DDoS (capacity, CDN, rate limiting);
@@ -424,7 +518,7 @@ order above.
 
 - **The service changes during a game** (C19):
   - feature releases bring new endpoints, journeys and resource
-    profiles, and ship as deploys (v0.8's risks apply);
+    profiles, and ship as deploys (v0.9's risks apply);
   - new customer profiles appear;
   - opportunities, in place since v0.3, can now change the product
     itself, not only bring customers and unlocks.
@@ -442,7 +536,9 @@ order above.
 - **An era is mostly data:** a dated catalogue (what exists, at what
   price) and the world's parameters (network latency and bandwidth,
   hardware lead times). The per-scenario availability already in place
-  carries most of it.
+  carries most of it. Network delay is designed with going global
+  (v0.11) to serve both (spec D327); an internet exchange point's lost
+  capacity is a candidate event.
 - To decide when it is specified: whether an era can advance during a
   game (a technology arriving as a scenario event), and a research note
   on the history of web infrastructure.
@@ -473,7 +569,12 @@ These run through every version rather than belonging to one.
 - **Determinism:** golden replays from v0.1, on x86-64 Linux only (C41).
 - **GM and playtester skills:** every new registry entry ships with its
   line in the GM's catalogue skill and what the playtester needs to use
-  it (P16).
+  it (P16). **Data the GM owns that several scenarios share** gets its
+  own folder, its own check, a generated reference and its own skill;
+  what lives in one scenario stays in `scenario-writing` (spec D320).
+  The hardware catalogue (v0.4) is the first; candidates: v0.7's random
+  events and competitors, v0.10's hosting providers, v0.13's third
+  parties.
 - **Teaching layer:**
   - each mechanic explains itself (why a request failed, why a customer
     left), as Server Survival's failure badges do;

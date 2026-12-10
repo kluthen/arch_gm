@@ -65,5 +65,5 @@ D324 gives each new registry entry a minimal static implementation so
 `module_registry`'s check stands; D325 builds chunk 4's view fields
 ahead of G3, an expected gap at the sync, not drift; D326 confirms the
 captures' two readings (inline resolved models; the image's `CMD`
-passes `--hardware /game/hardware`). D324–D326 are call W31 (G8).
+passes `--hardware /game/hardware`). D324–D326 are call W34 (G8; numbered W31 on the wave branch, renumbered when main's W31–W33 merged in).
 Chunk 1 projects ~286k: its split rule (1a, 1b) applies.

@@ -1101,6 +1101,37 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   "Keep a level of recurring revenue, or reach one through a deal"**
   (OW5), documentalist's proposal; applied to the DRAFT atom by
   documentalist. Call W30. Now in: the atom.
+- **D318 (2026-12-10): a milestone joins the roadmap at v0.7, right
+  after observability and alerting:** random events (a library of
+  minor incidents and minor offers the game master owns, each scenario
+  opting in, resolved into its canonical JSON, "minor" enforced by
+  caps and an ablation of the whole library), fictional competitors,
+  and a news feed. Working title (O37). Owner's ruling. Now in:
+  [roadmap](../docs/roadmap.md) v0.7; [extension-points.md](extension-points.md) v0.7 row.
+- **D319 (2026-12-10): the versions after v0.6 move up by one**
+  (scaling out v0.8 … security v0.14). Records written before keep
+  the old numbers, read through the roadmap's table; the live drafts
+  and v0.4's master spec now use the new ones. Rejected: a fractional
+  number (v0.6.5), which breaks one number per theme. Call in the
+  owner's stead (W31). Now in: [roadmap](../docs/roadmap.md),
+  "Inserted at v0.7".
+- **D320 (2026-12-10): data the game master owns that several
+  scenarios share gets its own folder, check, generated reference and
+  skill;** what lives in one scenario stays in `scenario-writing`.
+  Hardware is the first. Owner's ruling (agreed in discussion). Now in:
+  [agents.md](agents.md) §8; [roadmap](../docs/roadmap.md), cross-cutting tracks.
+- **D321 (2026-12-10): v0.4's chunk 15 splits `scenario-writing`'s
+  `tuning.md` (452 lines) by topic,** in the same skill; `tuning.md`
+  stays as the index. Owner's ruling (agreed in discussion); the cut
+  into four files is spec-writer's. The plan is approved (D314); a
+  small revision inside a chunk that already rewrites the skill, no
+  re-approval asked. Now in: [build plan](versions/v0.4/build-plan.md) chunk 15.
+- **D322 (2026-12-10): v0.7's working terms:** *random event* (O37
+  keeps the name open), *minor incident* over the owner's *mishap* (the
+  trade's word, an incident of low severity), *minor offer* over
+  *business opportunity*, *competitor*, *news feed*, *publicity* and
+  *press coverage*. Call in the owner's stead (W31). Now in:
+  [lexicon](../docs/lexicon.md), "The market around the company".
 - **D323 (2026-12-10): wave 1's preflight revisions P1–P13 written
   into chunks 1–4's Revisions lines;** added after the plan's
   approval, so all but P7 (approved with D300) wait for the owner's
@@ -1113,16 +1144,73 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   completeness check holds unchanged. Rejected: relaxing its
   "implementation" clause for entries whose behaviour comes later (a
   STABLE rule weakened for one chunk, and nil entries later chunks
-  could miss). Call W31. Now in: build plan chunk 1.
+  could miss). Call W34. Now in: build plan chunk 1.
 - **D325 (2026-12-10): chunk 4's view fields are built before G3's
   atoms;** the wave 1 sync reports them as code with no ARCHITECTURE
   atom yet, an expected gap G3 closes. Rejected: ingesting §12.3
   item 19 alone ahead of G3, which would cut the view's atoms
-  piecemeal; the state side is P8. Call W31. Now in: build plan
+  piecemeal; the state side is P8. Call W34. Now in: build plan
   chunk 4, G3.
 - **D326 (2026-12-10): two capture readings confirmed:** resolved
   models are written inline with no `use`, so canonical text loads
   with no catalogue (MS §7.2); the image's `CMD` passes `--hardware
   /game/hardware` as it passes `--scenarios`, the image having no
-  working directory holding `hardware/`. Call W31. Now in: build plan
+  working directory holding `hardware/`. Call W34. Now in: build plan
   chunks 1, 2.
+- **D327 (2026-12-10): O42 ruled: no network delay in v0.7;**
+  large-scale network events are news only there. Networking is worked
+  on later, with the eras (v1.x) and going global's latency (v0.11);
+  an internet exchange point losing capacity is a candidate event for
+  then. Owner's ruling. Now in: [roadmap](../docs/roadmap.md) v0.7,
+  v0.11, eras; [lexicon](../docs/lexicon.md) *network delay*.
+- **D328 (2026-12-10): O37 ruled: v0.7 is "The world around the
+  company";** the lexicon's terms stay (*random event*, *minor
+  incident*, *minor offer*, *competitor*, *news feed*). Owner's ruling,
+  on spec-writer's proposal. Now in: [roadmap](../docs/roadmap.md) v0.7;
+  [lexicon](../docs/lexicon.md).
+- **D329 (2026-12-10): O38 ruled: a random event lands on the player's
+  company on a 1 in 6 chance (a d6), otherwise on a competitor;** one
+  picked for the player that does not apply falls to a competitor.
+  Owner's ruling. Now in: [roadmap](../docs/roadmap.md) v0.7;
+  [extension-points.md](extension-points.md) v0.7 row.
+- **D330 (2026-12-10): O40 ruled in part: a random event is rolled
+  every 2 to 3 days,** the gap to the next roll drawn at random between
+  2 and 3 days (not v0.3's exponential background gap); with D329's
+  d6, about one event on the player every 15 days, the rest news about
+  competitors (2 to 3 items a week). The draw's shape is for v0.7's
+  spec. Owner's ruling (amending a first "once a week" the same day).
+  Now in: [roadmap](../docs/roadmap.md) v0.7.
+- **D331 (2026-12-10): O39: a competitor's incident is news only in
+  v0.7;** its customers looking elsewhere stays a later lever. Simplest,
+  and it keeps the player's result moved only by what lands on them.
+  Call in the owner's stead (W32). Now in: [roadmap](../docs/roadmap.md) v0.7.
+- **D332 (2026-12-10): O40's rest: quiet periods and spacing:** no
+  random event within 48 h before or after an event the game master
+  declares felt (after only, for one whose moment is known only in
+  play), nor inside a quiet window the scenario sets; a roll that falls
+  there is dropped whole, news included, not moved, so later rolls
+  stay the same. At D330's rate that drops one or two rolls around
+  each felt event and keeps the feed quiet while the lesson plays. A
+  scenario may lengthen the gaps (D318's scaling), never shorten them.
+  The 48 h is a tuning assumption for the spec.
+  Call in the owner's stead (W32). Now in: [roadmap](../docs/roadmap.md) v0.7.
+- **D333 (2026-12-10): O41: an entry's wording uses placeholders from
+  a closed list** (competitor, part, amount, site, segment), checked by
+  the library's check and filled by the engine when the event lands
+  (its target is known only then); the canonical JSON holds the
+  entry's text, and a replay reproduces the words. Rejected: one whole
+  text per variant (the library multiplies). Call in the owner's stead
+  (W32). Now in: [roadmap](../docs/roadmap.md) v0.7.
+- **D334 (2026-12-10): v0.7 adds flavour news:** one news item a day,
+  the world going on, with no effect on the game whatsoever. Owner's
+  ruling. Now in: [roadmap](../docs/roadmap.md) v0.7; [lexicon](../docs/lexicon.md).
+- **D335 (2026-12-10): flavour news's shape:** text-only entries of
+  their own kind in the shared library (D320), so no effect is
+  possible by construction; one a day at a random moment, from their
+  own seeded stream, so they never shift another draw; the scenario's
+  opt-in may switch them off; D332's quiet periods drop them too (the
+  stream untouched); worded by the player character's rules, never
+  about the player's company, placeholders from D333's list. The feed
+  then carries about 10 items a week; telling flavour from news that
+  matters is left to ux-writer's v0.7 design. Call in the owner's
+  stead (W33). Now in: [roadmap](../docs/roadmap.md) v0.7.
