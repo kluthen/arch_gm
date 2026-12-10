@@ -1,0 +1,59 @@
+# v0.4 — Wave log
+
+The wave driver's record of v0.4's build: one entry per wave (start,
+preflight verdicts, chunks and their figures, the gate, the sync, the
+merge). Plan: [build-plan.md](build-plan.md). Authoritative for what
+happened; the plan holds what is to be built.
+
+Unlike v0.3, the owner did not renew the per-wave merge delegation
+(spec D186; spec D314): each gated wave merges into `main` on the
+owner's word. Nothing is pushed.
+
+## Preparation (2026-12-10)
+
+- **Design set:** the owner approved v0.4's specimens, no change asked
+  (ux D185, 032be88); the pages move into `ui_ux/versions/v0.4/` at the
+  freeze. The delegated calls ux D144–D183 still wait for the owner's
+  end review (G8).
+- **Build plan** (spec-writer): v1 afcbc92; the owner approved it
+  ("it's approved", spec D314, G1); v2 1bdd2fa settles the player
+  character's OW2/OW3 tension (D315: OW3 is OW2's exception), adds
+  audit row A14 with an objective's `floor` field (D316, chunks 4 and
+  22, new gate G12 for ux-writer) and rewords `mrr_at_least`'s intent
+  (D317); call W30 for the owner's end review. Open owner question:
+  O36 (ux Q66, G6), blocking chunk 8 and chunk 13's line `monthly`.
+- **Intent** (documentalist): the player character ingested as 21
+  DRAFT business atoms (f45139e), clearing G2; no STABLE revision
+  needed.
+- **G5:** `v0.4-prep` merged into `main` (493a054); `v0.4-w1` cut from
+  it in `/home/bastien/work/arch_gm-wt/v0.4-w1`.
+
+Left for others: ux-writer's G12 (before wave 5) and the stale
+"draft" line about the master spec in `ui_ux/README.md`.
+
+## Wave 1 (chunks 1, 2, 3, 4)
+
+Started 2026-12-10 from `main` 493a054.
+
+**Preflight** (documentalist, 0b283d7): no halt. Chunks 1, 2, 3, 4:
+PROCEED WITH NOTES. Captures (DRAFT, ARCHITECTURE): W1-a
+`module_hardware_catalogue`, `specification_hardware_kind_registries`,
+`specification_hardware_directory`,
+`specification_scenario_hardware_resolution`; W1-b
+`specification_push_prospects_lost_count`. D315–D317 applied to the
+DRAFT atoms; A14 is `rule_offer_added_objective_words` (new).
+
+Readings in the captures, for the chunk owners to confirm: resolved
+models written inline without `use`; the image's default command
+passes `--hardware /game/hardware`; documentation-only registry
+entries against `module_registry`'s completeness check.
+
+Proposed revisions P1–P13 of STABLE and REVIEW atoms (registry count,
+game image, canonical JSON, scenario and state entities, serve and
+author flags, `flow.Minute`, objective modes, validator warnings):
+only P7 is already an approved Revision (chunk 3); the rest wait for
+the owner's sign-off before the wave sync applies them.
+
+Sent to spec-writer before any chunk: the Revisions lines of chunks
+1–4, chunk 4's and chunk 1's Atoms lines, the registry completeness
+reading, and chunk 4's view fields ahead of G3.
