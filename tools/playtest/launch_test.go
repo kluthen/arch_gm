@@ -461,7 +461,11 @@ func TestServerStartsOnAHardwareScenario(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { os.RemoveAll(l.sandbox) })
+	t.Cleanup(func() {
+		if err := os.RemoveAll(l.sandbox); err != nil {
+			t.Error(err)
+		}
+	})
 	server, url, err := startServer(o, l)
 	if err != nil {
 		t.Fatal(err)
