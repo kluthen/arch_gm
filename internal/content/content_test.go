@@ -78,8 +78,8 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"segment kinds", s.SegmentKinds.Names(), "contract self_serve"},
 		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass contract_invoice delayed_signals journey_mix linear_hazard logistic_renewal monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
-		{"actions", s.Actions.Names(), "resize restart"},
-		{"event kinds", s.EventKinds.Names(), "crash marketing_push"},
+		{"actions", s.Actions.Names(), "accept_offer decline_offer resize restart"},
+		{"event kinds", s.EventKinds.Names(), "crash marketing_push opportunity"},
 		{"event timings", s.EventTimings.Names(), "at background when window"},
 		{"objectives", s.Objectives.Names(), "account_renews customer_count customers_lost_at_most keep_cash_above mrr_at_least survive"},
 	} {
@@ -114,6 +114,7 @@ func TestLedgerEntryKindsAreTheLedgersConstants(t *testing.T) {
 func TestNoticeKinds(t *testing.T) {
 	want := []string{"account_lost", "account_renewed", "action_completed", "action_started", "billing", "customers_lost", "customers_won",
 		"game_ended", "game_started", "marketing_push_announced", "marketing_push_started", "objective_failed", "objective_met",
+		"offer_accepted", "offer_declined", "offer_lapsed", "offer_received",
 		"refund_requested", "renewal_upcoming", "social_spike", "support_tickets"}
 	if got := set(t).NoticeKinds.Names(); !slices.Equal(got, want) {
 		t.Fatalf("notice kinds %v, want %v", got, want)
@@ -454,6 +455,7 @@ type fakeGame struct {
 	states  []registry.BoxState
 	changes []registry.BoxChange
 	pushes  []fakePush
+	offers  int
 }
 
 type fakePush struct {
@@ -470,6 +472,7 @@ func (g *fakeGame) BoxState(box int) registry.BoxState   { return g.states[box] 
 func (g *fakeGame) BoxSize(int) string                   { return "vm-1" }
 func (g *fakeGame) BootTime(int) time.Duration           { return 90 * time.Second }
 func (g *fakeGame) Change(box int, c registry.BoxChange) { g.changes = append(g.changes, c) }
+func (g *fakeGame) OpenOffer()                           { g.offers++ }
 
 var allStates = []registry.BoxState{registry.BoxUp, registry.BoxDown, registry.BoxRestarting, registry.BoxResizing}
 
@@ -484,11 +487,19 @@ var allStates = []registry.BoxState{registry.BoxUp, registry.BoxDown, registry.B
 // @test-link [[api_entry_state_access]]
 func TestActions(t *testing.T) {
 	s := set(t)
-	if got := strings.Join(s.Actions.Names(), " "); got != "resize restart" {
+	if got := strings.Join(s.Actions.Names(), " "); got != "accept_offer decline_offer resize restart" {
 		t.Fatalf("actions %q", got)
 	}
 	for _, name := range s.Actions.Names() {
 		a, _ := s.Actions.Lookup(name)
+		if answer, ok := a.Impl.(registry.OfferAction); ok {
+			// An answer's precondition is its offer's being open, read by
+			// the listing; it answers whatever the boxes do.
+			if !answer.Available(false) || !answer.Available(true) || answer.Accepts() != (name == "accept_offer") {
+				t.Errorf("%s: available %v, %v, accepts %v", name, answer.Available(false), answer.Available(true), answer.Accepts())
+			}
+			continue
+		}
 		if !a.Impl.Available(false) || a.Impl.Available(true) {
 			t.Errorf("%s: available %v without and %v with the player's own action in progress; want true, false",
 				name, a.Impl.Available(false), a.Impl.Available(true))

@@ -1730,6 +1730,8 @@
           "items": {
             "type": "string",
             "enum": [
+              "accept_offer",
+              "decline_offer",
               "resize",
               "restart"
             ]
@@ -1975,6 +1977,7 @@
               "crash",
               "marketing_push",
               "none_standin",
+              "opportunity",
               "segment_standin"
             ]
           },
@@ -2308,6 +2311,46 @@
                 "params": {
                   "type": "object",
                   "properties": {},
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "opportunity"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "description": "The title.",
+                      "type": "string"
+                    },
+                    "answer_within": {
+                      "description": "The time to answer.",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "1h",
+                        "maximum": "30d"
+                      }
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "answer_within"
+                  ],
                   "additionalProperties": false
                 }
               }

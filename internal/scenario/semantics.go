@@ -55,6 +55,7 @@ const (
 	CodeOnWithDuring     = "on_with_during"                      // an objective with both on and during (MS v0.3 §10)
 	CodeModeNotForKind   = "mode_not_for_kind"                   // on or during on an objective kind taking neither (MS v0.3 §10)
 	CodeRenewalOutside   = "renewal_outside_game"                // an account_renews whose account does not renew in [start, end) (MS v0.3 §10)
+	CodeOfferAnswers     = "offer_answers_not_available"         // an opportunity event, and availability.actions lacks an answer to it (MS v0.3 §8.1)
 )
 
 // The parameters stage 3 relates to one another (MS §12.1) wherever a
@@ -667,9 +668,20 @@ func (c *semantics) pushes() {
 	}
 }
 
-// availability checks, when resize is available, that each box's own size
-// is among the sizes it may have.
+// availability checks, in a scenario with an event opening an offer, that
+// availability.actions lists every action answering one; and, when resize
+// is available, that each box's own size is among the sizes it may have.
+//
+// @spec-link [[rule_offer_answer_actions]]
 func (c *semantics) availability() {
+	if slices.ContainsFunc(c.s.Events, c.opensOffer) {
+		for _, e := range c.reg.Actions.Entries() {
+			if _, answer := e.Impl.(registry.OfferAction); answer && !slices.Contains(c.s.Availability.Actions, e.Name) {
+				c.add("availability.actions", CodeOfferAnswers,
+					fmt.Sprintf("the scenario has an opportunity event, so availability.actions lists %s", e.Name))
+			}
+		}
+	}
 	if !slices.Contains(c.s.Availability.Actions, "resize") {
 		return
 	}
@@ -773,4 +785,14 @@ func (c *semantics) accountTerms(base string, g Segment) {
 				canonicalInstant(started.Instant), canonicalInstant(r), canonicalInstant(c.s.Start)))
 		}
 	}
+}
+
+// opensOffer reports whether an event's kind opens an offer.
+func (c *semantics) opensOffer(e Event) bool {
+	k, err := c.reg.EventKinds.Lookup(e.Kind)
+	if err != nil {
+		return false
+	}
+	_, ok := k.Impl.(registry.OfferKind)
+	return ok
 }

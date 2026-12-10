@@ -69,7 +69,8 @@ type optionalSection struct {
 // at the end of the list, never elsewhere, so the sections already there
 // keep their place.
 var optionalSections = []*optionalSection{dailyBatchSection, anniversarySection, activeSection, memoriesSection, reputationSection,
-	backgroundSection, conditionalSection, signalsSection, accountsSection, pushesSection, sinceSection, invoicesSection}
+	backgroundSection, conditionalSection, signalsSection, accountsSection, pushesSection, sinceSection, invoicesSection,
+	offersSection}
 
 // buildOptional fixes the optional sections the game has, in registration
 // order, from its scenario.

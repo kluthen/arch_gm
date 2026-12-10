@@ -36,6 +36,7 @@ const (
 	StopDone  StopReason = iota + 1 // the ticks asked for have run
 	StopEnded                       // the game has ended
 	StopAlert                       // an alert fired, and the caller asked to stop on it
+	StopOffer                       // an offer opened, no alert fired, and the caller asked to stop on offers
 )
 
 func (r StopReason) String() string {
@@ -46,6 +47,8 @@ func (r StopReason) String() string {
 		return "ended"
 	case StopAlert:
 		return "alert"
+	case StopOffer:
+		return "offer"
 	}
 	return fmt.Sprintf("StopReason(%d)", int(r))
 }
@@ -90,14 +93,31 @@ func compareCashFailures(a, b ledger.Failure) int {
 	return cmp.Compare(a.Objective, b.Objective)
 }
 
-// Step runs up to n ticks and stops early, after the tick, when the game
-// ends, or, with stopOnAlert, when an alert fired in it (StopAlert, also
-// when that tick is the n-th); without stopOnAlert it runs on whatever
-// fires. The game cannot end on a tick an alert fires. An error is a NaN
-// or an infinity in game state, a *detmath.NonFiniteError naming the tick,
-// the layer and the quantity, or an invalid flow input, which is a bug:
-// the game is then unusable, and every later call returns the same error.
+// StopOn says what stops a run of ticks early, beyond the game's end.
+type StopOn struct {
+	Alert bool // an alert fired
+	Offer bool // an offer opened: the live driver's drop to x1 (MS v0.3 §8.1)
+}
+
+// Step runs up to n ticks as StepOn does, stopping on alerts with
+// stopOnAlert and never on offers.
 func (g *Game) Step(n int64, stopOnAlert bool) (Stop, error) {
+	return g.StepOn(n, StopOn{Alert: stopOnAlert})
+}
+
+// StepOn runs up to n ticks and stops early, after the tick, when the game
+// ends; with on.Alert, when an alert fired in it (StopAlert, also when that
+// tick is the n-th); with on.Offer, when an offer opened in it and no
+// alert fired (StopOffer): an alert firing on the tick an offer opens
+// subsumes the offer's stop. Otherwise it runs on whatever fires or opens.
+// The game cannot end on a tick an alert fires. An error is a NaN or an
+// infinity in game state, a *detmath.NonFiniteError naming the tick, the
+// layer and the quantity, or an invalid flow input, which is a bug: the
+// game is then unusable, and every later call returns the same error.
+//
+// @spec-link [[specification_offer_speed_wait_and_strides]]
+// @spec-link [[rule_offer_drops_speed_to_x1]]
+func (g *Game) StepOn(n int64, on StopOn) (Stop, error) {
 	if g.err != nil {
 		return Stop{}, g.err
 	}
@@ -109,8 +129,11 @@ func (g *Game) Step(n int64, stopOnAlert bool) (Stop, error) {
 			return Stop{Ticks: ran}, err
 		}
 		ran++
-		if fired && stopOnAlert {
+		if fired && on.Alert {
 			return Stop{Reason: StopAlert, Ticks: ran}, nil
+		}
+		if g.offerOpened && !fired && on.Offer && g.status == running {
+			return Stop{Reason: StopOffer, Ticks: ran}, nil
 		}
 	}
 	if g.status == ended {
@@ -125,6 +148,7 @@ func (g *Game) step() (fired bool, err error) {
 	t := g.tick
 
 	g.cash = tickCash{}
+	g.offerOpened = false
 	g.renewals = g.renewals[:0]
 	g.sinceStep(t)
 	g.begin(LayerQueue)
@@ -204,6 +228,7 @@ func (g *Game) queuePhase(t int64) {
 		}
 	}
 	g.actions = g.actions[:0]
+	g.lapseOffers(t)
 }
 
 // bill books the month's batch, then runs its cash checks once, and queues

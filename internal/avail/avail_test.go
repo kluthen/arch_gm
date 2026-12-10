@@ -60,10 +60,10 @@ func listingJSON(t *testing.T, l Listing) string {
 func TestFirstScenarioListingAtTickZero(t *testing.T) {
 	g, sc, set := game(t)
 	want := `{"api":1,"tick":0,"actions":[` +
-		`{"kind":"restart","target":"app","label":"Restart App server","params":{}},` +
-		`{"kind":"resize","target":"app","label":"Resize App server","params":{"size":{"type":"enum","values":[` +
+		`{"kind":"restart","target":"app","target_kind":"box","label":"Restart App server","params":{}},` +
+		`{"kind":"resize","target":"app","target_kind":"box","label":"Resize App server","params":{"size":{"type":"enum","values":[` +
 		`{"id":"vm-2","vcpu":2,"ram_mb":4096,"disk_gb":80,"price_per_month":"30.00"}]}}},` +
-		`{"kind":"restart","target":"db","label":"Restart Database","params":{}}` +
+		`{"kind":"restart","target":"db","target_kind":"box","label":"Restart Database","params":{}}` +
 		`],"more_locked":false}`
 	if got := listingJSON(t, List(g, sc, set)); got != want {
 		t.Errorf("listing:\n got %s\nwant %s", got, want)

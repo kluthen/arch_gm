@@ -111,6 +111,7 @@ var invalidFixtures = map[string][]fixture{
 	"unknown-reference-objective-segment.yaml":  {{3, CodeUnknownReference, 59, "objectives[1].params.segment"}},
 	"renewal-outside-game.yaml":                 {{3, CodeRenewalOutside, 58, "objectives[1].params.account"}},
 	"mode-not-for-kind-account-renews.yaml":     {{3, CodeModeNotForKind, 59, "objectives[1].params.during"}},
+	"offer-answers-not-available.yaml":          {{3, CodeOfferAnswers, 54, "availability.actions"}},
 }
 
 func checkFindings(t *testing.T, got Findings, want []fixture) {

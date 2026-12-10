@@ -34,4 +34,8 @@ var NoticeKinds = []NoticeKind{
 	{Kind: "account_lost", Fields: []string{"segment", "account", "cause"}},
 	{Kind: "marketing_push_announced", Fields: []string{"segment", "starts"}},
 	{Kind: "marketing_push_started", Fields: []string{"segment", "ends"}},
+	{Kind: "offer_received", Fields: []string{"offer", "title", "deadline"}},
+	{Kind: "offer_accepted", Fields: []string{"offer", "title"}},
+	{Kind: "offer_declined", Fields: []string{"offer", "title"}},
+	{Kind: "offer_lapsed", Fields: []string{"offer", "title"}},
 }

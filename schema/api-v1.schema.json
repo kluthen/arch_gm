@@ -1164,6 +1164,7 @@
           "type": "string",
           "enum": [
             "alert",
+            "offer",
             "ended",
             "until_reached",
             "stopped",
@@ -1365,7 +1366,11 @@
                   "account_renewed",
                   "account_lost",
                   "marketing_push_announced",
-                  "marketing_push_started"
+                  "marketing_push_started",
+                  "offer_received",
+                  "offer_accepted",
+                  "offer_declined",
+                  "offer_lapsed"
                 ]
               },
               "severity": {
@@ -1973,6 +1978,129 @@
                     "maxItems": 2
                   }
                 }
+              },
+              {
+                "description": "offer_received: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "offer_received"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "offer"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "title"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "deadline"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                }
+              },
+              {
+                "description": "offer_accepted: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "offer_accepted"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "offer"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "title"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              {
+                "description": "offer_declined: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "offer_declined"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "offer"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "title"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              {
+                "description": "offer_lapsed: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "offer_lapsed"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "offer"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "title"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
               }
             ]
           }
@@ -2017,7 +2145,11 @@
                 "type": "string"
               },
               "target": {
-                "description": "The box it acts on.",
+                "description": "The box it acts on, or the offer it answers, by its id.",
+                "type": "string"
+              },
+              "target_kind": {
+                "description": "What target names: box or offer.",
                 "type": "string"
               },
               "label": {
@@ -2094,6 +2226,7 @@
             "required": [
               "kind",
               "target",
+              "target_kind",
               "label",
               "params"
             ],
@@ -2189,7 +2322,11 @@
                   "account_renewed",
                   "account_lost",
                   "marketing_push_announced",
-                  "marketing_push_started"
+                  "marketing_push_started",
+                  "offer_received",
+                  "offer_accepted",
+                  "offer_declined",
+                  "offer_lapsed"
                 ]
               },
               "severity": {
@@ -2788,6 +2925,129 @@
                         "properties": {
                           "name": {
                             "const": "ends"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              {
+                "description": "offer_received: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "offer_received"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "offer"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "title"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "deadline"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                }
+              },
+              {
+                "description": "offer_accepted: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "offer_accepted"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "offer"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "title"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              {
+                "description": "offer_declined: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "offer_declined"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "offer"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "title"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              {
+                "description": "offer_lapsed: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "offer_lapsed"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "offer"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "title"
                           }
                         }
                       }

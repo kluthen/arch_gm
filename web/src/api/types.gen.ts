@@ -472,6 +472,69 @@ export type StreamNotice =
           name?: "ends";
         },
       ];
+    }
+  | {
+      kind?: "offer_received";
+      /**
+       * @minItems 3
+       * @maxItems 3
+       */
+      fields?: [
+        {
+          name?: "offer";
+        },
+        {
+          name?: "title";
+        },
+        {
+          name?: "deadline";
+        },
+      ];
+    }
+  | {
+      kind?: "offer_accepted";
+      /**
+       * @minItems 2
+       * @maxItems 2
+       */
+      fields?: [
+        {
+          name?: "offer";
+        },
+        {
+          name?: "title";
+        },
+      ];
+    }
+  | {
+      kind?: "offer_declined";
+      /**
+       * @minItems 2
+       * @maxItems 2
+       */
+      fields?: [
+        {
+          name?: "offer";
+        },
+        {
+          name?: "title";
+        },
+      ];
+    }
+  | {
+      kind?: "offer_lapsed";
+      /**
+       * @minItems 2
+       * @maxItems 2
+       */
+      fields?: [
+        {
+          name?: "offer";
+        },
+        {
+          name?: "title";
+        },
+      ];
     };
 /**
  * POST /v1/games's body: exactly one of scenario, scenario_document and save, or, on a playtest server only, none: the server's own scenario.
@@ -1159,7 +1222,7 @@ export interface Wait {
   /**
    * Why the wait returned.
    */
-  reason: "alert" | "ended" | "until_reached" | "stopped" | "timeout";
+  reason: "alert" | "offer" | "ended" | "until_reached" | "stopped" | "timeout";
   /**
    * The tick the wait looked from: the alert changes and notices are those at or after it.
    */
@@ -1553,6 +1616,69 @@ export interface Wait {
           },
         ];
       }
+    | {
+        kind?: "offer_received";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "offer";
+          },
+          {
+            name?: "title";
+          },
+          {
+            name?: "deadline";
+          },
+        ];
+      }
+    | {
+        kind?: "offer_accepted";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "offer";
+          },
+          {
+            name?: "title";
+          },
+        ];
+      }
+    | {
+        kind?: "offer_declined";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "offer";
+          },
+          {
+            name?: "title";
+          },
+        ];
+      }
+    | {
+        kind?: "offer_lapsed";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "offer";
+          },
+          {
+            name?: "title";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -1586,7 +1712,11 @@ export interface Wait {
       | "account_renewed"
       | "account_lost"
       | "marketing_push_announced"
-      | "marketing_push_started";
+      | "marketing_push_started"
+      | "offer_received"
+      | "offer_accepted"
+      | "offer_declined"
+      | "offer_lapsed";
     /**
      * Its severity.
      */
@@ -1634,9 +1764,13 @@ export interface Actions {
      */
     kind: string;
     /**
-     * The box it acts on.
+     * The box it acts on, or the offer it answers, by its id.
      */
     target: string;
+    /**
+     * What target names: box or offer.
+     */
+    target_kind: string;
     /**
      * The action, for people.
      */
@@ -2033,6 +2167,69 @@ export interface Notices {
           },
         ];
       }
+    | {
+        kind?: "offer_received";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "offer";
+          },
+          {
+            name?: "title";
+          },
+          {
+            name?: "deadline";
+          },
+        ];
+      }
+    | {
+        kind?: "offer_accepted";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "offer";
+          },
+          {
+            name?: "title";
+          },
+        ];
+      }
+    | {
+        kind?: "offer_declined";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "offer";
+          },
+          {
+            name?: "title";
+          },
+        ];
+      }
+    | {
+        kind?: "offer_lapsed";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "offer";
+          },
+          {
+            name?: "title";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -2066,7 +2263,11 @@ export interface Notices {
       | "account_renewed"
       | "account_lost"
       | "marketing_push_announced"
-      | "marketing_push_started";
+      | "marketing_push_started"
+      | "offer_received"
+      | "offer_accepted"
+      | "offer_declined"
+      | "offer_lapsed";
     /**
      * Its severity.
      */
@@ -2520,7 +2721,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
     }[];
   };
   availability: {
-    actions: ("resize" | "restart")[];
+    actions: ("accept_offer" | "decline_offer" | "resize" | "restart")[];
     /**
      * The sizes each box may be resized to.
      */
@@ -2579,7 +2780,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
      * The id, unique in its block; boxes and segments share one namespace.
      */
     id: string;
-    kind: "crash" | "marketing_push";
+    kind: "crash" | "marketing_push" | "opportunity";
     /**
      * What the event acts on, by its kind: a box for a crash; absent for a kind without target.
      */
@@ -2647,7 +2848,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
     /**
      * What the game master expects of the event, among the values its kind accepts (felt or unnoticed for a crash); the validator checks it.
      */
-    expect: "felt" | "unnoticed";
+    expect: "felt" | "unnoticed" | "offered";
   }[];
 }
 /**
@@ -3148,7 +3349,11 @@ export interface StreamNotice1 {
     | "account_renewed"
     | "account_lost"
     | "marketing_push_announced"
-    | "marketing_push_started";
+    | "marketing_push_started"
+    | "offer_received"
+    | "offer_accepted"
+    | "offer_declined"
+    | "offer_lapsed";
   /**
    * Its severity.
    */
@@ -3369,7 +3574,8 @@ export interface SpeedMessage {
     | "ended"
     | "shutdown"
     | "alert_released"
-    | "lease_expired";
+    | "lease_expired"
+    | "offer";
 }
 /**
  * Once, when the game has ended: the result.
@@ -3749,7 +3955,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
     }[];
   };
   availability: {
-    actions: ("resize" | "restart")[];
+    actions: ("accept_offer" | "decline_offer" | "resize" | "restart")[];
     /**
      * The sizes each box may be resized to.
      */
@@ -3808,7 +4014,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
      * The id, unique in its block; boxes and segments share one namespace.
      */
     id: string;
-    kind: "crash" | "marketing_push";
+    kind: "crash" | "marketing_push" | "opportunity";
     /**
      * What the event acts on, by its kind: a box for a crash; absent for a kind without target.
      */
@@ -3876,7 +4082,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
     /**
      * What the game master expects of the event, among the values its kind accepts (felt or unnoticed for a crash); the validator checks it.
      */
-    expect: "felt" | "unnoticed";
+    expect: "felt" | "unnoticed" | "offered";
   }[];
 }
 /**

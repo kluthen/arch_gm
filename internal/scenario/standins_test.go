@@ -47,6 +47,18 @@ func (standInPush) Target() registry.TargetKind       { return registry.TargetSe
 func (standInPush) Expects() []string                 { return []string{"felt"} }
 func (standInPush) Push(registry.Block) registry.Push { return registry.Push{} }
 
+// standInOffer stands in for opportunity, the kind that opens an offer.
+type standInOffer struct{ standInEvent }
+
+func (standInOffer) Target() registry.TargetKind         { return registry.TargetNone }
+func (standInOffer) Expects() []string                   { return []string{"offered"} }
+func (standInOffer) Offer(registry.Block) registry.Offer { return registry.Offer{} }
+
+// standInAnswer stands in for accept_offer and decline_offer.
+type standInAnswer struct{ standIn }
+
+func (standInAnswer) Accepts() bool { return true }
+
 func (standInEvent) Fire(registry.Game, int, registry.Block) bool { return false }
 func (k standInEvent) Target() registry.TargetKind                { return k.target }
 func (k standInEvent) Expects() []string                          { return k.expects }
@@ -239,6 +251,15 @@ func standIns(t testing.TB) *registry.Set {
 	for _, name := range []string{"restart", "resize"} {
 		must(s.Actions.Register(registry.Entry[registry.Action]{Name: name, Params: registry.NoParams, Impl: standIn{}, Doc: doc("The " + name + " action.")}))
 	}
+	for _, name := range []string{"accept_offer", "decline_offer"} {
+		must(s.Actions.Register(registry.Entry[registry.Action]{Name: name, Params: registry.NoParams, Impl: standInAnswer{}, Doc: doc("The " + name + " action.")}))
+	}
+	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
+		Name: "opportunity", Impl: standInOffer{}, Doc: doc("An offer."), Params: registry.Spec{
+			{Name: "title", Type: registry.Text, Required: true, Doc: "The title."},
+			{Name: "answer_within", Type: registry.Duration, Unit: "s", Min: "1h", Max: "30d", Required: true, Doc: "The time to answer."},
+		},
+	}))
 	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
 		Name: "crash",
 		Params: registry.Spec{

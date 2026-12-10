@@ -72,6 +72,22 @@ type (
 		// whether it had an effect.
 		Fire(g Game, target int, p Block) (effect bool)
 	}
+	// OfferKind is an event kind that opens an offer (`opportunity`, MS v0.3
+	// §8.1): the simulation reads the offer's terms from it at load, and its
+	// Fire opens the offer through Game.OpenOffer.
+	OfferKind interface {
+		EventKind
+		Offer(p Block) Offer
+	}
+	// OfferAction is an action that answers an open offer (`accept_offer`,
+	// `decline_offer`) rather than acting on a box: its target is an offer
+	// and its Apply is never called (specification_offer_answer_actions).
+	OfferAction interface {
+		Action
+		// Accepts reports whether the answer accepts the offer, else it
+		// declines it.
+		Accepts() bool
+	}
 	// PushKind is an event kind that starts a marketing push on its
 	// segment (MS v0.3 §8.2): the simulation reads the push's parameters
 	// from it at load, to announce the push ahead, and when it restores a
@@ -477,6 +493,21 @@ type Push struct {
 	Ahead       time.Duration // with AnnounceAhead: how long before the start
 }
 
+// Offer is an offer's terms (MS v0.3 §8.1).
+type Offer struct {
+	Category     string // OfferBusiness or OfferTech, a label
+	Title        string
+	Text         string        // the offer, in words
+	Requirements string        // in words; empty for none
+	AnswerWithin time.Duration // from its opening to its deadline
+}
+
+// The values of an offer's category.
+const (
+	OfferBusiness = "business"
+	OfferTech     = "tech"
+)
+
 // The values of a push's announce.
 const (
 	AnnounceNone    = "none"
@@ -505,6 +536,9 @@ type Game interface {
 	// StartPush starts a marketing push on the segment from the current
 	// tick (MS v0.3 §8.2).
 	StartPush(segment int, p Push)
+	// OpenOffer opens the offer of the event being fired at the current
+	// tick (MS v0.3 §8.1).
+	OpenOffer()
 }
 
 // BoxState is a box's state (MS §7.5).

@@ -480,7 +480,11 @@
             "account_renewed",
             "account_lost",
             "marketing_push_announced",
-            "marketing_push_started"
+            "marketing_push_started",
+            "offer_received",
+            "offer_accepted",
+            "offer_declined",
+            "offer_lapsed"
           ]
         },
         "severity": {
@@ -1088,6 +1092,129 @@
               "maxItems": 2
             }
           }
+        },
+        {
+          "description": "offer_received: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "offer_received"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "offer"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "title"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "deadline"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
+            }
+          }
+        },
+        {
+          "description": "offer_accepted: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "offer_accepted"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "offer"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "title"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        },
+        {
+          "description": "offer_declined: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "offer_declined"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "offer"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "title"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        },
+        {
+          "description": "offer_lapsed: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "offer_lapsed"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "offer"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "title"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
         }
       ]
     },
@@ -1360,7 +1487,8 @@
             "ended",
             "shutdown",
             "alert_released",
-            "lease_expired"
+            "lease_expired",
+            "offer"
           ]
         }
       },

@@ -2188,6 +2188,8 @@
           "items": {
             "type": "string",
             "enum": [
+              "accept_offer",
+              "decline_offer",
               "resize",
               "restart"
             ]
@@ -2566,7 +2568,8 @@
             "type": "string",
             "enum": [
               "crash",
-              "marketing_push"
+              "marketing_push",
+              "opportunity"
             ]
           },
           "target": {
@@ -2732,7 +2735,8 @@
             "type": "string",
             "enum": [
               "felt",
-              "unnoticed"
+              "unnoticed",
+              "offered"
             ]
           }
         },
@@ -2876,6 +2880,64 @@
                   "required": [
                     "prospects",
                     "duration"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "opportunity"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "category": {
+                      "description": "A label: business (customers and deals) or tech (tools, discounts, free tiers).",
+                      "type": "string",
+                      "enum": [
+                        "business",
+                        "tech"
+                      ]
+                    },
+                    "title": {
+                      "description": "The offer's title, as the player sees it.",
+                      "type": "string"
+                    },
+                    "offer": {
+                      "description": "The offer's terms, in words.",
+                      "type": "string"
+                    },
+                    "requirements": {
+                      "description": "What the offer expects of the service, in words; optional. Nothing checks it: an objective the offer attaches does.",
+                      "type": "string"
+                    },
+                    "answer_within": {
+                      "description": "How long the player has to answer, in game time, from the opening; unanswered by then, the offer lapses.",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "1h",
+                        "maximum": "30d"
+                      }
+                    }
+                  },
+                  "required": [
+                    "category",
+                    "title",
+                    "offer",
+                    "answer_within"
                   ],
                   "additionalProperties": false
                 }

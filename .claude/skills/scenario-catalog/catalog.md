@@ -349,6 +349,28 @@ Move a box to another size: it is down for its boot time, billed at the new size
 |---|---|---|---|---|---|---|
 | `size` | identifier |  |  |  | yes | The new size: one the scenario allows for this box, other than its current one. |
 
+### accept_offer
+
+Accept an open offer: its effects apply, in order, at the action's tick.
+
+- **Teaches:** Saying yes to a deal binds the business to what it brings, the obligations included.
+- **When to use:** List it in availability.actions, with decline_offer, in every scenario with an opportunity event (stage 3 requires both).
+- **Typical values:** None: it takes no parameter. Its target is the offer's id.
+- **A player sees:** An Accept action on each open offer, up to its deadline; then the offer_accepted notice.
+
+Takes no parameter.
+
+### decline_offer
+
+Decline an open offer: it closes, and nothing it offered applies.
+
+- **Teaches:** Turning a deal down is a decision too: what the service could not carry is not worth its revenue.
+- **When to use:** List it in availability.actions, with accept_offer, in every scenario with an opportunity event (stage 3 requires both).
+- **Typical values:** None: it takes no parameter. Its target is the offer's id.
+- **A player sees:** A Decline action on each open offer, up to its deadline; then the offer_declined notice.
+
+Takes no parameter.
+
 ## Event kinds
 
 ### crash
@@ -383,6 +405,23 @@ A burst of prospects tries the segment's service for a while and signs up by the
 | `min_apdex` | decimal |  | 0 to 0.95 | 0.5 | no | The Apdex at or below which nobody signs up; below the target segment's adequacy. |
 | `announce` | enum |  | one of: none, at_start, ahead | none | no | The notice the player gets: none, at_start (marketing_push_started at the start) or ahead (marketing_push_announced ahead before it). |
 | `ahead` | duration | s | 1h to 30d |  | no | With announce ahead, and only then (required): how long before the start the push is announced; at the game's start if that is earlier. |
+
+### opportunity
+
+An offer opens: the player accepts it, declines it, or lets it lapse at its deadline. Opening it drops a live game's speed to x1 once, and wakes the player's wait.
+
+- **Teaches:** A deal is a trade-off: a big account brings revenue and obligations, a tool or a discount a cost or a constraint. Saying yes is a decision about what the service can carry.
+- **When to use:** To put a business or tech decision to the player at a time of the scenario's choosing. List accept_offer and decline_offer in availability.actions; expect offered. Write the requirements as words, and attach what holds the player to them as an objective.
+- **Typical values:** answer_within 1d to 3d: game time passes in seconds at x10,000, so the speed drop is what lets a player meet it.
+- **A player sees:** The offer_received notice and the open offer with its terms and deadline; accept_offer and decline_offer on it in the actions listing; then offer_accepted, offer_declined or offer_lapsed.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `category` | enum |  | one of: business, tech |  | yes | A label: business (customers and deals) or tech (tools, discounts, free tiers). |
+| `title` | text |  |  |  | yes | The offer's title, as the player sees it. |
+| `offer` | text |  |  |  | yes | The offer's terms, in words. |
+| `requirements` | text |  |  |  | no | What the offer expects of the service, in words; optional. Nothing checks it: an objective the offer attaches does. |
+| `answer_within` | duration | s | 1h to 30d |  | yes | How long the player has to answer, in game time, from the opening; unanswered by then, the offer lapses. |
 
 ## Event timings
 
@@ -730,6 +769,50 @@ Info, when a marketing push announced at_start starts.
 - **When to use:** The engine emits it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
 - **A player sees:** The segment the push targets and the instant its last prospects arrive.
+
+Takes no parameter.
+
+### offer_received
+
+Info, when an offer opens: its id, its title and its deadline. In a live game the offer's opening drops the speed to x1 once.
+
+- **Teaches:** A deal arrives with a deadline in game time: the player decides while the clock runs.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The offer's title and the instant it lapses unless answered.
+
+Takes no parameter.
+
+### offer_accepted
+
+Info, when the player accepts an offer: its effects apply then, in order.
+
+- **Teaches:** A deal accepted brings what it offered, obligations included.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The offer's title.
+
+Takes no parameter.
+
+### offer_declined
+
+Info, when the player declines an offer: nothing it offered applies.
+
+- **Teaches:** A deal turned down is a decision too.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The offer's title.
+
+Takes no parameter.
+
+### offer_lapsed
+
+Warning, when an offer's deadline passes unanswered: the same as declining it.
+
+- **Teaches:** Not deciding is deciding: an offer left too long lapses.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The offer's title.
 
 Takes no parameter.
 

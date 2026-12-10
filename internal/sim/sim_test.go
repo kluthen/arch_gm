@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"regexp"
@@ -38,6 +39,7 @@ type spec struct {
 	churn        string // the churn trait's block
 	objectives   string // the objectives list's items
 	events       string // the events list's items, or empty
+	actions      string // availability.actions' items, or empty for restart, resize
 }
 
 func defaults() spec {
@@ -123,11 +125,11 @@ customers:
   recurring_expenses:
     - {id: tools, label: "Tools", amount: %q}
 %savailability:
-  actions: [restart, resize]
+  actions: [%s]
   sizes: {app: [vm-1, vm-2], db: [db-1]}
 objectives:
 %s%s`, s.start, s.end, params, s.customers, s.activity, s.activity, s.rate, s.cpuMS, satisfaction, s.churn, acquisition,
-		billing, s.cash, s.overdraft, s.expense, payroll, s.objectives, events)
+		billing, s.cash, s.overdraft, s.expense, payroll, cmp.Or(s.actions, "restart, resize"), s.objectives, events)
 }
 
 func registries(t testing.TB) *registry.Set {
