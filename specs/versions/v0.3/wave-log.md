@@ -329,3 +329,7 @@ Branch `v0.3-w3`, cut from `main` at c6e3376. Chunks 7, 8, 9, 10, 11
   stating each objective's mode — asked of spec-writer which chunk owns
   it. Risk noted: `customers_lost_at_most` sees a mid-minute loss at the
   next minute's end.
+- **Spec D243** (dd4a78f, plan v10): the objectives' explicit mode in
+  the player view goes to chunk 15 (`internal/view/view.go`), shown by
+  chunk 20; judging only at minute ends, cash batches and the period's
+  end confirmed in §10.
