@@ -392,20 +392,27 @@ func (g *Game) decodeWork(d *decoder) {
 			w.hit = d.bool()
 		}
 		w.playerBoot = d.bool()
-		b := &g.boxes[i]
-		switch {
-		case d.err != nil:
-		case w.rebuilds < 0:
-			d.fail("box %s: %d rebuilds", g.boxes[i].id, w.rebuilds)
-		case g.booting(i) && w.end != g.boxes[i].pending:
-			d.fail("box %s: booting to %d, due at %d", g.boxes[i].id, w.end, g.boxes[i].pending)
-		case w.kind != workNone && !g.booting(i) && w.end < g.tick:
-			d.fail("box %s: work ending at %d", g.boxes[i].id, w.end)
-		case w.kind == workReinstall && !g.booting(i) && !hw.arrays[hw.array[i]].lost:
-			d.fail("box %s: a reinstall of an array not lost", g.boxes[i].id)
-		case w.playerBoot && (b.state != registry.BoxRestarting || b.own):
-			d.fail("box %s: the player's boot on a box not booting", g.boxes[i].id)
-		}
+		g.checkWork(d, i, w)
+	}
+}
+
+// checkWork refuses box i's work as decoded when out of range, unless
+// decoding already failed.
+func (g *Game) checkWork(d *decoder, i int, w *hwWork) {
+	hw := g.hw
+	b := &g.boxes[i]
+	switch {
+	case d.err != nil:
+	case w.rebuilds < 0:
+		d.fail("box %s: %d rebuilds", b.id, w.rebuilds)
+	case g.booting(i) && w.end != b.pending:
+		d.fail("box %s: booting to %d, due at %d", b.id, w.end, b.pending)
+	case w.kind != workNone && !g.booting(i) && w.end < g.tick:
+		d.fail("box %s: work ending at %d", b.id, w.end)
+	case w.kind == workReinstall && !g.booting(i) && !hw.arrays[hw.array[i]].lost:
+		d.fail("box %s: a reinstall of an array not lost", b.id)
+	case w.playerBoot && (b.state != registry.BoxRestarting || b.own):
+		d.fail("box %s: the player's boot on a box not booting", b.id)
 	}
 }
 
