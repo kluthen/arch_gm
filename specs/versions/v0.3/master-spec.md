@@ -532,8 +532,10 @@ the account renews if u < p
   account, the date and an outlook, `at_risk` when `p`, computed then,
   is below 0.5, else `on_track`. The one hint of a hidden figure, and a
   realistic one.
-- A renewal at or after `end` is not decided; the result lists the
-  account as pending.
+- A renewal at or after `end` is not decided. Its `renewal_upcoming`
+  notice is still given when it falls in the game; the result lists
+  the account as `pending` then, `in_term` when no notice came
+  (section 11.1 item 8).
 
 ### 7.4 Acquisition model `bass`
 
@@ -590,7 +592,8 @@ mentions due at minute + social_delay  += n · f_s · b · mentions_per_hour / 6
 Each due amount waits in a **delay line** (one slot per minute up to
 the delay, part of the game state); at its minute it adds to an
 accumulator (one per signal per segment, starting at one half), and
-whole tickets and mentions arrive.
+whole tickets and mentions arrive. Delays are whole minutes; stage 3
+refuses any other.
 
 | Parameter | Default (`self_serve`; `contract`) | Range |
 |---|---|---|
@@ -715,8 +718,8 @@ version reuses it to bring its theme in.
 |---|---|---|
 | `cash` | `amount` (signed money, at most 1,000,000,000.00 in absolute value) | books an `offer_payment` at once; the cash checks run |
 | `add_expense` | `expense` (a recurring expense line, `due` included) | adds the line; first paid on its next due date |
-| `activate_segment` | `segment` | a segment declared `active: false` becomes active with its `initial_customers` or accounts; notice `segment_activated` |
-| `add_account` | `segment` (a `contract` segment active at `start`, or activated by an earlier effect of the same offer; stage 3 refuses any other), `account` (without `started`) | the account joins; its term starts at the next 00:00 UTC, its first invoice issued then |
+| `activate_segment` | `segment` | a segment declared `active: false` becomes active with its `initial_customers` (billing as customers present at `start` do, section 9.2) or accounts (their terms starting at the next 00:00 UTC; stage 3 refuses `started` on an inactive segment's accounts); notice `segment_activated`. Its observables are in the history from the game's start, without data while it was inactive |
+| `add_account` | `segment` (a `contract` segment active at `start`, or activated by an earlier effect of the same offer; stage 3 refuses any other), `account` (without `started`) | the account joins; its term starts at the next 00:00 UTC, its first invoice issued then. Stage 3 refuses it in an offer with a `background` timing (each occurrence would add the same account) |
 | `add_objective` | `objective` | adds it after the scenario's objectives, in acceptance order; its instants may be offsets from the acceptance, written `"+30d"` |
 | `unlock_actions` | `actions` (action kinds) | adds them to the availability state |
 | `unlock_sizes` | `box`, `sizes` | adds sizes to the box's resize list (a discount or a free tier is a cheaper size made available) |
@@ -1072,8 +1075,10 @@ beside the decimal string); instants are RFC 3339.
    total: every customer who joined counts, whatever brought them) and
    adds `id`, `kind`, `won_acquisition`, `won_push`, `won_offer`; per
    contract segment also `accounts`: each `id`, `label`, `outcome`
-   (`renewed`, `lost`, `pending`: a renewal at or after `end`;
-   `in_term`: none due), with `cause` for `lost`, and the counts
+   (`renewed`: renewed in the game and not lost since; `lost`;
+   `pending`: its next renewal at or after `end`, its
+   `renewal_upcoming` notice given in the game; `in_term`: no notice
+   yet), with `cause` for `lost`, and the counts
    `renewed`, `lost_accounts`, `pending`. A segment never activated is
    not listed.
 

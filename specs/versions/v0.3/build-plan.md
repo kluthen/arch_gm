@@ -1,10 +1,11 @@
 # v0.3 — Build plan
 
-Status: v7 (2026-12-10): approved under the owner's delegation after
+Status: v8 (2026-12-10): approved under the owner's delegation after
 the reviewer's OKAY at G1 (spec D232); G2 and G4 done; lost accounts
 kept in the state (spec D233, chunks 7, 15, 19); wave 1's and wave 2's
 preflight corrections (captures, atoms and revisions of chunks 1–6;
-spec D235) applied; chunk 5's W2-b atoms named.
+spec D235) applied; chunk 5's W2-b atoms named; wave 3's preflight
+corrections (chunks 7–12; spec D238) applied.
 
 Written from: [master-spec.md](master-spec.md) as consolidated and
 amended 2026-12-09 (spec D200–D226), v0.2's
@@ -167,7 +168,11 @@ release gate.
   their own); the queue classes in `internal/sim/queue.go`; the
   presence flags of the state encoding in `internal/sim/encode.go` and
   `decode.go` (chunk 1's mechanism; each chunk registers its section);
-  the observables table in `internal/sim/observables.go`; the warning
+  the observables table in `internal/sim/observables.go`; the phase
+  calls in `internal/sim/tick.go` (wave 3: chunks 7, 9, 10 each add
+  their own call); the result's checks in `internal/sim/result.go`
+  (chunks 10, 11); `internal/ledger/billing.go`'s booking functions
+  (chunks 8, 11 each add their own); the warning
   codes and their checks in `internal/validate/warnings.go` (chunks 5,
   6 and 14 each add their own); `internal/sim/notices.go`'s kinds (a
   chunk's notices are emitted from its own file through the existing
@@ -550,7 +555,8 @@ Depends on: chunks 4, 6
 Architecture capture: W3-a: an account's state (users, value, term,
 `R_term`'s accumulator, its stream's draw count), the renewal's queue
 entry before the day's batch, its notices and the outlook kept per
-account.
+account. Atoms: `specification_contract_account_state`,
+`specification_contract_renewal_step`.
 
 - Goal: the `contract` kind: accounts with users, deciding only at
   renewal by `logistic_renewal`, with the account manager's outlook.
@@ -568,14 +574,20 @@ account.
   `internal/customers/contract.go` (new), `internal/sim/accounts.go`
   (new), `internal/sim/segments.go` (its hook), `internal/sim/queue.go`,
   `internal/sim/notices.go`, `internal/content/notice_kinds.go`,
+  `internal/content/register.go`, `internal/sim/encode.go`,
+  `internal/sim/state.go`, `internal/sim/tick.go` (users as arrivals),
   `internal/scenario/types.go`, `internal/scenario/semantics.go`; tests
   and invalid fixtures.
 - Spec sections: [7.3](master-spec.md#73-segment-kind-contract); items
   1, 3.
-- Atoms: `req_contract_segments`, `rule_renewal_by_draw`,
+- Atoms: `req_contract_segments`, `rule_traits_renewal_and_signals`,
+  `rule_renewal_by_draw`,
   `rule_renewal_outcome`, `rule_renewal_outlook`,
   `rule_renewal_after_end_pending`.
-- Revisions: none known.
+- Revisions: expected drift until v0.2's G11 on `api_registry_entry_interfaces`,
+  `entity_scenario`, `module_customer_segment`, `module_simulation`
+  (architecture) and `rule_tick_processing_order` (business, not on
+  the contract's surface).
 - Done when: fixed vectors pin a renewal's draw; an account served well
   renews and one served badly does not, on fixed seeds; the outlook
   notice comes `notice_ahead` before; a renewal at `end` is pending.
@@ -588,7 +600,8 @@ account.
 Status: planned
 Wave: 3
 Depends on: chunks 3, 7 (in-wave, W3-a)
-Architecture capture: none beyond W1-b and W3-a.
+Architecture capture: W3-a, atom `specification_contract_invoices_state`
+(invoices and receivables in the state).
 
 - Goal: accounts are invoiced per period and pay at net N; receivables
   and the upcoming 30 days exist in the state for the view.
@@ -599,12 +612,13 @@ Architecture capture: none beyond W1-b and W3-a.
   as a function of the state, not stored. Out: their JSON (chunk 15).
 - Files: `internal/content/contract_invoice.go` (new),
   `internal/ledger/invoices.go` (new), `internal/ledger/upcoming.go`
-  (new), `internal/ledger/billing.go`, `internal/sim/accounts.go`;
-  tests.
+  (new), `internal/ledger/billing.go`, `internal/sim/accounts.go`,
+  `internal/sim/encode.go`, `internal/sim/queue.go`; tests.
 - Spec sections: [9.3](master-spec.md#93-billing-model-contract_invoice),
   [9.6](master-spec.md#96-cash-timing-in-the-player-view); item 1.
 - Atoms: `rule_contract_invoicing`, `rule_cash_timing_in_view`.
-- Revisions: none known.
+- Revisions: `module_ledger` (STABLE architecture), expected drift
+  until v0.2's G11.
 - Done when: a 14-month annual term gives invoices of 12 and 2 months;
   a net-0 renewal invoice is paid the same day; a net-60 quarterly
   account's first payment lands 60 days after its term starts; the
@@ -618,7 +632,8 @@ Wave: 3
 Depends on: chunks 3, 4, 6
 Architecture capture: W3-b: the signals' delay lines and accumulators
 in the state (encoded when present), the observables `<segment>.tickets`
-and `social` as business observables with history.
+and `social` as business observables with history. Atoms:
+`specification_signal_delay_lines`, `specification_signal_observables`.
 
 - Goal: support tickets, social mentions and spikes, and refund
   requests, each delayed, as business figures alert rules may watch.
@@ -633,10 +648,12 @@ and `social` as business observables with history.
   (chunk 19).
 - Files: `internal/customers/signals.go` (new),
   `internal/content/delayed_signals.go` (new),
-  `internal/content/no_signals.go` (new), `internal/content/register.go`,
+  `internal/content/no_signals.go`, `internal/content/register.go`,
   `internal/sim/segments.go` (its hook), `internal/sim/observables.go`,
   `internal/sim/notices.go`, `internal/content/notice_kinds.go`,
-  `internal/sim/conditions.go`, `internal/session/conditions.go`;
+  `internal/sim/conditions.go`, `internal/session/conditions.go`,
+  `internal/sim/encode.go`, `internal/sim/tick.go`,
+  `internal/customers/reputation.go`;
   tests and invalid fixtures.
 - Spec sections: [7.5](master-spec.md#75-signals-without-monitoring-model-delayed_signals);
   item 1.
@@ -644,7 +661,12 @@ and `social` as business observables with history.
   `rule_signals_are_business_observables`, `rule_social_spike`,
   `rule_support_tickets_notice`, `rule_refund_requests`,
   `rule_alert_conditions_on_signals`.
-- Revisions: none known.
+- Revisions: expected drift until v0.2's G11 on
+  `rule_alert_condition_forms` (STABLE business, on the contract's
+  surface: the alert condition forms), `specification_alert_conditions`,
+  `specification_author_stop_conditions`,
+  `specification_observable_names`, `api_registry_entry_interfaces`
+  (architecture).
 - Done when: a crash at 11:00 with `ticket_delay` 30m gives the first
   tickets at 11:30 (fixture); an alert rule on `<segment>.tickets > 0`
   fires, and one on `<segment>.mrr` below an amount; a spike costs
@@ -659,7 +681,8 @@ and `social` as business observables with history.
 Status: planned
 Wave: 3
 Depends on: chunks 4, 5
-Architecture capture: none beyond W2-a (visitors' classes and
+Architecture capture: W3-d, atom `specification_marketing_push_state`
+(a push's state and visitors), beside W2-a (visitors' classes and
 integrals) and W2-b (a segment target).
 
 - Goal: the `marketing_push` event kind: visitors who load the service
@@ -672,14 +695,19 @@ integrals) and W2-b (a segment target).
   (chunk 12b uses this chunk's entry point).
 - Files: `internal/content/marketing_push.go` (new),
   `internal/sim/push.go` (new), `internal/sim/segments.go` (its hook),
-  `internal/sim/notices.go`, `internal/content/notice_kinds.go`;
+  `internal/sim/notices.go`, `internal/content/notice_kinds.go`,
+  `internal/content/register.go`, `internal/sim/tick.go`,
+  `internal/sim/encode.go`, `internal/sim/queue.go`,
+  `internal/sim/result.go`, `internal/scenario/semantics.go`;
   tests and invalid fixtures.
 - Spec sections: [8.2](master-spec.md#82-marketing-pushes-event-kind-marketing_push),
   [6.4](master-spec.md#64-what-a-segment-felt-in-a-minute); item 1.
 - Atoms: `req_marketing_pushes`, `rule_push_announcement`,
   `rule_push_conversion_by_service_quality`,
   `rule_push_visitors_are_not_customers`.
-- Revisions: none known.
+- Revisions: `rule_customers_not_won_tracked` (STABLE business, not on
+  the contract's surface) and `module_simulation` (architecture),
+  expected drift until v0.2's G11.
 - Done when: a push on a server sized for normal days converts less
   than the same push on a bigger size (fixture); visitors leave the
   segment's satisfaction untouched; a `none` push emits no notice.
@@ -692,7 +720,8 @@ Wave: 3
 Depends on: chunks 3, 7 (in-wave, W3-a)
 Architecture capture: W3-c: an objective's mode (`on`, `during`, or
 judged at the whole game or the renewal) and its judging points (every
-minute's end and every cash batch in the period).
+minute's end and every cash batch in the period). Atom:
+`specification_objective_mode`.
 
 - Goal: every objective judged at an instant or over a period; the
   kinds `mrr_at_least`, `customers_lost_at_most`, `account_renews`.
@@ -708,6 +737,7 @@ minute's end and every cash batch in the period).
   `internal/content/customers_lost_at_most.go` (new),
   `internal/content/account_renews.go` (new),
   `internal/registry/engine.go` (`Objective`), `internal/sim/result.go`,
+  `internal/sim/encode.go`, `internal/ledger/billing.go`,
   `internal/scenario/types.go`, `internal/scenario/semantics.go`;
   tests and invalid fixtures.
 - Spec sections: [10](master-spec.md#10-objectives); items 1, 3.
@@ -718,7 +748,11 @@ minute's end and every cash batch in the period).
   `rule_objective_customer_count`, `req_winning_and_losing`.
 - Revisions: `rule_objective_customer_count` (STABLE) gains the
   optional segment and the modes once v0.2's G11 allows (expected drift
-  until then).
+  until then); likewise `rule_objective_keep_cash_above`,
+  `rule_objective_survive` (both on the contract's surface),
+  `rule_objective_status`, `req_winning_and_losing` (business, not on
+  it), `api_registry_entry_interfaces`, `entity_scenario`
+  (architecture).
 - Done when: v0.1's three objectives judge as before (golden replays);
   a `during` customer count fails at the first minute below; a
   `customers_lost_at_most` with `on` counts from `start`; `survive`
@@ -750,7 +784,13 @@ run's entry point for chunk 14.
   In (12b): the offer-effects registry and its eight effects (MS §8.1),
   each with its English `text`; `add_account` only on an active
   segment or one an earlier effect activates; offsets `"+30d"` in an
-  added objective; `segment_activated`; stage-3 references of effects.
+  added objective; `segment_activated` and the activation path (W4-c,
+  atom `specification_segment_activation`: customers set to
+  `initial_customers` billing as start customers, contract accounts
+  starting at the next 00:00 UTC, `g.layoutFlow()` again, the session's
+  history list covering the segment's observables, no data while
+  inactive, spec D238); stage-3 references of effects, and the refusal
+  of `add_account` in a `background` offer (spec D238).
   Out: the view's JSON of offers (chunk 15), the validator's accept run
   (chunk 14), the UI (chunk 17).
 - Files: 12a: `internal/content/opportunity.go` (new),
@@ -761,6 +801,7 @@ run's entry point for chunk 14.
   `internal/live/livelog.go`, `internal/sim/encode.go`; 12b:
   `internal/registry/registry.go`, `internal/registry/engine.go`,
   `internal/content/effects.go` (new), `internal/sim/offers.go`,
+  `internal/session/history.go`,
   `internal/scenario/types.go`, `internal/scenario/semantics.go`;
   tests and invalid fixtures.
 - Spec sections: [8.1](master-spec.md#81-offers-event-kind-opportunity),
