@@ -790,7 +790,7 @@ func (d *decoder) objective(n *Node) Objective {
 	if x := f["kind"]; x != nil {
 		if e, ok := lookup(d, x, d.reg.Objectives, CodeUnknownKind); ok {
 			o.Kind = e.Name
-			o.Params = d.params(e.Params, n, f["params"])
+			o.Params = d.params(registry.ObjectiveParams(e), n, f["params"])
 		}
 	}
 	return o

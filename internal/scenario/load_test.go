@@ -273,7 +273,7 @@ func TestUnknownNamesListWhatTheEngineKnows(t *testing.T) {
 		{"for: database", "for: cache", CodeUnknownKind, "catalogue.sizes[2].for", "this engine knows: database, server"},
 		{"kind: self_serve", "kind: enterprise", CodeUnknownKind, "customers.segments[0].kind", "this engine knows: contract, self_serve"},
 		{"model: linear_hazard", "model: peak_end_hazard", CodeUnknownModel, "customers.segments[0].churn.model", `unknown churn model "peak_end_hazard"; this engine knows: linear_hazard`},
-		{"{kind: survive}", "{kind: thrive}", CodeUnknownKind, "objectives[0].kind", "this engine knows: customer_count, keep_cash_above, survive"},
+		{"{kind: survive}", "{kind: thrive}", CodeUnknownKind, "objectives[0].kind", "this engine knows: account_renews, customer_count, keep_cash_above, survive"},
 		{"actions: [restart, resize]", "actions: [restart, rollback]", CodeUnknownAction, "availability.actions[1]", "this engine knows: resize, restart"},
 		{"timing: {at:", "timing: {every:", CodeUnknownTiming, "events[0].timing.every", "this engine knows: at, background, when, window"},
 		{"currency: USD", "currency: USD\nnotes: x", CodeUnknownField, "notes", "this engine knows: architecture, availability, briefing, catalogue, currency, customers, economy, end, events, format, gm_notes, id, objectives, seed, start, title, version"},

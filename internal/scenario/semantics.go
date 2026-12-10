@@ -52,6 +52,9 @@ const (
 	CodeAheadWithWhen    = "announce_ahead_with_when"            // a push announced ahead whose tick is decided during the game
 	CodeAheadOnly        = "ahead_with_announce_ahead_only"      // ahead missing with announce ahead, or given without it
 	CodeMinApdex         = "min_apdex_not_below_adequacy"        // a push's min_apdex at or above its target's adequacy
+	CodeOnWithDuring     = "on_with_during"                      // an objective with both on and during (MS v0.3 §10)
+	CodeModeNotForKind   = "mode_not_for_kind"                   // on or during on an objective kind taking neither (MS v0.3 §10)
+	CodeRenewalOutside   = "renewal_outside_game"                // an account_renews whose account does not renew in [start, end) (MS v0.3 §10)
 )
 
 // The parameters stage 3 relates to one another (MS §12.1) wherever a
@@ -69,6 +72,8 @@ const (
 	paramRiseTime     = "rise_time"
 	paramFallTime     = "fall_time"
 	paramOn           = "on"
+	paramDuringTo     = "during.to" // a period's end, which may equal end
+	paramSegment      = "segment"   // an objective's segment, by its id
 	paramBaseMemMB    = "base_mem_mb"
 	paramRecovery     = "recovery"
 	paramRecoverAfter = "recover_after"
@@ -117,6 +122,7 @@ func checkSemantics(reg *registry.Set, s *Scenario, root *Node, folder string) F
 		c.add("currency", CodeCurrency, fmt.Sprintf("%q is not an ISO 4217 currency with two decimals, the only ones v0.1 accepts", s.Currency))
 	}
 	c.availability()
+	c.objectives()
 	if len(s.Objectives) == 0 {
 		c.add("objectives", CodeNoObjective, "a scenario has at least one objective; survive is the usual first")
 	}
@@ -397,7 +403,13 @@ func (c *semantics) span() {
 		instants(fmt.Sprintf("events[%d].params", i), e.Params, func(path, name string, t time.Time) { within(path, t, false) })
 	}
 	for i, o := range s.Objectives {
-		instants(fmt.Sprintf("objectives[%d].params", i), o.Params, func(path, name string, t time.Time) { within(path, t, name == paramOn) })
+		instants(fmt.Sprintf("objectives[%d].params", i), o.Params, func(path, name string, t time.Time) {
+			within(path, t, name == paramOn || name == paramDuringTo)
+		})
+		if d, ok := o.Params[registry.ParamDuring]; ok && !d.Period.From.Before(d.Period.To) {
+			c.add(fmt.Sprintf("objectives[%d].params.%s", i, registry.ParamDuring), CodeWindowReversed,
+				fmt.Sprintf("the period starts at %s, which is not before it ends at %s", canonicalInstant(d.Period.From), canonicalInstant(d.Period.To)))
+		}
 	}
 	for i, b := range s.Architecture.Boxes {
 		instants(fmt.Sprintf("architecture.boxes[%d].params", i), b.Params, func(path, _ string, t time.Time) { within(path, t, false) })
@@ -424,6 +436,9 @@ func instants(base string, b registry.Block, f func(path, name string, t time.Ti
 		switch v.Type {
 		case registry.Instant:
 			f(path, name, v.Instant)
+		case registry.Period:
+			f(path+".from", name+".from", v.Period.From)
+			f(path+".to", name+".to", v.Period.To)
 		case registry.List:
 			for i, item := range v.Items {
 				if item.Type == registry.Instant {

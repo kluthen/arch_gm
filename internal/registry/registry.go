@@ -241,7 +241,32 @@ func (s *Set) CheckComplete() error {
 	errs = append(errs, checkEntries(s.NoticeKinds)...)
 	errs = append(errs, checkEntries(s.LedgerEntryKinds)...)
 	errs = append(errs, s.checkTraits()...)
+	errs = append(errs, s.checkObjectiveModes()...)
 	return errors.Join(errs...)
+}
+
+// checkObjectiveModes checks each objective kind's modes: on and during
+// with the default on or during, or a fixed mode, whole_game or renewal;
+// and that no kind declares on or during among its own parameters.
+func (s *Set) checkObjectiveModes() []error {
+	var errs []error
+	for _, e := range s.Objectives.Entries() {
+		if any(e.Impl) == nil {
+			continue // reported by checkEntries
+		}
+		m := e.Impl.Modes()
+		onOrDuring := m.Default == ModeOn || m.Default == ModeDuring
+		fixed := m.Default == ModeWholeGame || m.Default == ModeRenewal
+		if (m.OnOrDuring && !onOrDuring) || (!m.OnOrDuring && !fixed) {
+			errs = append(errs, fmt.Errorf("objective %q: default mode %v with on and during %t", e.Name, m.Default, m.OnOrDuring))
+		}
+		for _, p := range e.Params {
+			if p.Name == ParamOn || p.Name == ParamDuring {
+				errs = append(errs, fmt.Errorf("objective %q: declares %s, which the engine gives every kind", e.Name, p.Name))
+			}
+		}
+	}
+	return errs
 }
 
 func checkEntries[T any](r *Registry[T]) []error {

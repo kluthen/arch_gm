@@ -7,6 +7,7 @@ package registry
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/customers"
@@ -90,17 +91,19 @@ type (
 		Ticks(in TimingInput) []int64
 	}
 
-	// Objective is a scenario objective (`survive`).
+	// Objective is a scenario objective (`survive`). The engine judges it
+	// by its mode (specification_objective_mode); the kind says only
+	// whether its figure holds.
 	Objective interface {
-		// Due is the tick on which the objective is judged by date (the
-		// last tick before its instant) and whether it is dated at all.
-		Due(start, end time.Time, p Block) (tick int64, dated bool)
+		// Modes are the modes the kind takes and its default.
+		Modes() ObjectiveModes
 		// CashFloor is the threshold the ledger's cash checks test for an
-		// objective judged on cash, and whether it is one.
+		// objective judged on cash, and whether it is one: held during a
+		// period, its failures come from the cash checks' result.
 		CashFloor(p Block) (money.Amount, bool)
-		// Judge judges the objective on a tick where its judgment can
-		// change.
-		Judge(c ObjectiveCheck, p Block) Judgment
+		// Holds reports whether the objective's figure holds on a
+		// judgment's inputs.
+		Holds(in ObjectiveInputs, p Block) bool
 	}
 
 	// Sensor is a source of observables on a box (`host_metrics_basic`).
@@ -331,33 +334,123 @@ type JourneyStep struct {
 	Calls int64   // calls per request
 }
 
-// ObjectiveCheck is what an objective is judged on, at one tick.
-type ObjectiveCheck struct {
-	Tick       int64
-	Customers  int64 // all segments, after the tick
-	Bankrupt   bool  // the tick's cash checks found bankruptcy
-	CashFailed bool  // the tick's cash check result lists this objective
-	Due        bool  // this is the objective's dated tick
-	End        bool  // the end-of-game evaluation
-}
+// ObjectiveMode is how an objective is judged (MS v0.3 §10).
+type ObjectiveMode int
 
-// Judgment is an objective's judgment at a tick.
-type Judgment int
-
-// The judgments.
+// The modes. On and During are written in the file (on, during); WholeGame
+// and Renewal are a kind's fixed mode, which takes neither.
 const (
-	Pending Judgment = iota + 1
-	Met
-	Failed
+	ModeOn        ObjectiveMode = iota + 1 // at an instant
+	ModeDuring                             // held over a period
+	ModeWholeGame                          // over the whole game, as survive
+	ModeRenewal                            // at an account's renewal
 )
 
-var judgmentNames = map[Judgment]string{Pending: "pending", Met: "met", Failed: "failed"}
+var objectiveModeNames = map[ObjectiveMode]string{
+	ModeOn: "on", ModeDuring: "during", ModeWholeGame: "whole_game", ModeRenewal: "renewal",
+}
 
-func (j Judgment) String() string {
-	if n, ok := judgmentNames[j]; ok {
+func (m ObjectiveMode) String() string {
+	if n, ok := objectiveModeNames[m]; ok {
 		return n
 	}
-	return fmt.Sprintf("Judgment(%d)", int(j))
+	return fmt.Sprintf("ObjectiveMode(%d)", int(m))
+}
+
+// The parameters on and during, which every objective kind taking them
+// accepts in its params: block beside its own; a kind declares neither in
+// its specification.
+const (
+	ParamOn     = "on"
+	ParamDuring = "during"
+)
+
+// ObjectiveModes are the modes an objective kind takes: on and during, with
+// Default ModeOn (on: end) or ModeDuring (during the whole game); or a fixed
+// mode taking neither, Default ModeWholeGame or ModeRenewal.
+type ObjectiveModes struct {
+	OnOrDuring bool
+	Default    ObjectiveMode
+	// OnFromStart: on: T is held as during [start, T), a count over the
+	// period up to T (customers_lost_at_most).
+	OnFromStart bool
+}
+
+// ObjectiveCounter is an objective that counts over its period: Count is
+// its count since the start, and a judgment's Since its count at the
+// period's first tick, taken before that tick ran.
+type ObjectiveCounter interface {
+	Count(in ObjectiveInputs, p Block) int64
+}
+
+// ModeParams are the parameters on and during as a kind taking them
+// accepts them, documented with its default.
+func (m ObjectiveModes) ModeParams() Spec {
+	if !m.OnOrDuring {
+		return nil
+	}
+	onDoc := "When it is judged: the state after the last tick before this instant, which may be the end. Not with during."
+	if m.OnFromStart {
+		onDoc = "The end of its period, which then runs from the start to this instant (it may be the end). Not with during."
+	}
+	duringDoc := "The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on."
+	if m.Default == ModeOn {
+		onDoc += " By default, on the scenario's end."
+	} else {
+		duringDoc += " By default, the whole game."
+	}
+	return Spec{
+		{Name: ParamOn, Type: Instant, Doc: onDoc},
+		{Name: ParamDuring, Type: Period, Doc: duringDoc},
+	}
+}
+
+// ObjectiveParams are an objective kind's parameters as a scenario writes
+// them: its own, then on and during, which every kind accepts in the file
+// (stage 3 refuses them on a kind taking neither).
+func ObjectiveParams(e Entry[Objective]) Spec {
+	return append(slices.Clip(e.Params),
+		Param{Name: ParamOn, Type: Instant, Doc: "When it is judged."},
+		Param{Name: ParamDuring, Type: Period, Doc: "The period it is held over."})
+}
+
+// ObjectiveInputs are what an objective is judged on, at one tick, on the
+// state after it.
+type ObjectiveInputs struct {
+	Customers int64        // all segments
+	MRR       money.Amount // all segments
+	Balance   money.Amount
+	Bankrupt  bool // the tick's cash checks found bankruptcy
+	Segments  []ObjectiveSegment
+	Renewals  []ObjectiveRenewal // the renewals decided at this tick, in the contract step's order
+	// Since is, for an ObjectiveCounter, its count at its period's first
+	// tick, taken before that tick ran: 0 for a period from the start.
+	Since int64
+}
+
+// ObjectiveSegment is one segment's figures in a judgment's inputs.
+type ObjectiveSegment struct {
+	ID          string
+	Customers   int64
+	MRR         money.Amount
+	LostUnhappy int64 // since the start: churn's, and accounts lost at renewal
+	LostOther   int64
+}
+
+// ObjectiveRenewal is a contract account's renewal decided at a tick.
+type ObjectiveRenewal struct {
+	Segment, Account string
+	Renewed          bool
+}
+
+// Segment is the segment id's figures, and whether it is one.
+func (in ObjectiveInputs) Segment(id string) (ObjectiveSegment, bool) {
+	for _, s := range in.Segments {
+		if s.ID == id {
+			return s, true
+		}
+	}
+	return ObjectiveSegment{}, false
 }
 
 // BoxMinute is a box's sums over one minute's ticks, which a sensor samples.

@@ -81,7 +81,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"actions", s.Actions.Names(), "resize restart"},
 		{"event kinds", s.EventKinds.Names(), "crash marketing_push"},
 		{"event timings", s.EventTimings.Names(), "at background when window"},
-		{"objectives", s.Objectives.Names(), "customer_count keep_cash_above survive"},
+		{"objectives", s.Objectives.Names(), "account_renews customer_count customers_lost_at_most keep_cash_above mrr_at_least survive"},
 	} {
 		if got := strings.Join(c.names, " "); got != c.want {
 			t.Errorf("%s: %s, want %s", c.what, got, c.want)
@@ -670,33 +670,23 @@ func TestObjectives(t *testing.T) {
 		}
 		return e.Impl, check(t, e.Params, block(raw))
 	}
-	start, end := time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC), time.Date(2027, 2, 15, 0, 0, 0, 0, time.UTC)
-	last := int64(end.Sub(start)/time.Second) - 1
-
 	survive, sp := lookup("survive", nil)
 	count, cp := lookup("customer_count", map[string]registry.Raw{"at_least": num("8")})
-	dated, dp := lookup("customer_count", map[string]registry.Raw{"at_least": num("8"), "on": str("2027-01-05T00:00:00Z")})
+	firms, fp := lookup("customer_count", map[string]registry.Raw{"at_least": num("2"), "segment": str("firms")})
 	cash, kp := lookup("keep_cash_above", map[string]registry.Raw{"amount": str("100.00")})
 
 	for _, c := range []struct {
-		what  string
-		o     registry.Objective
-		p     registry.Block
-		tick  int64
-		dated bool
+		what string
+		o    registry.Objective
+		want registry.ObjectiveModes
 	}{
-		{"survive", survive, sp, 0, false},
-		{"customer_count at the end", count, cp, last, true},
-		{"customer_count on a date", dated, dp, 86400 - 1, true},
-		{"keep_cash_above", cash, kp, 0, false},
+		{"survive", survive, registry.ObjectiveModes{Default: registry.ModeWholeGame}},
+		{"customer_count", count, registry.ObjectiveModes{OnOrDuring: true, Default: registry.ModeOn}},
+		{"keep_cash_above", cash, registry.ObjectiveModes{OnOrDuring: true, Default: registry.ModeDuring}},
 	} {
-		if tick, d := c.o.Due(start, end, c.p); tick != c.tick || d != c.dated {
-			t.Errorf("%s: due %d, %v; want %d, %v", c.what, tick, d, c.tick, c.dated)
+		if got := c.o.Modes(); got != c.want {
+			t.Errorf("%s: modes %+v, want %+v", c.what, got, c.want)
 		}
-	}
-	atStart, ap := lookup("customer_count", map[string]registry.Raw{"at_least": num("8"), "on": str("2027-01-04T00:00:00Z")})
-	if tick, _ := atStart.Due(start, end, ap); tick != 0 {
-		t.Errorf("customer_count on the start: due %d, want 0", tick)
 	}
 
 	for _, c := range []struct {
@@ -715,29 +705,95 @@ func TestObjectives(t *testing.T) {
 		}
 	}
 
-	type check = registry.ObjectiveCheck
+	type in = registry.ObjectiveInputs
+	two := []registry.ObjectiveSegment{{ID: "shops", Customers: 9}, {ID: "firms", Customers: 1}}
 	for _, c := range []struct {
 		what string
 		o    registry.Objective
 		p    registry.Block
-		c    check
-		want registry.Judgment
+		in   in
+		want bool
 	}{
-		{"survive, a tick", survive, sp, check{Tick: 5}, registry.Pending},
-		{"survive, bankrupt", survive, sp, check{Bankrupt: true}, registry.Failed},
-		{"survive, bankrupt on the end tick", survive, sp, check{Bankrupt: true, End: true}, registry.Failed},
-		{"survive, the end", survive, sp, check{End: true}, registry.Met},
-		{"customer_count, not due", count, cp, check{Customers: 0}, registry.Pending},
-		{"customer_count, the end before its date", dated, dp, check{End: true, Customers: 10}, registry.Pending},
-		{"customer_count, due with at_least", count, cp, check{Due: true, Customers: 8}, registry.Met},
-		{"customer_count, due with one fewer", count, cp, check{Due: true, Customers: 7}, registry.Failed},
-		{"keep_cash_above, a tick", cash, kp, check{Bankrupt: true}, registry.Pending},
-		{"keep_cash_above, listed by the cash check", cash, kp, check{CashFailed: true}, registry.Failed},
-		{"keep_cash_above, the end", cash, kp, check{End: true}, registry.Met},
+		{"survive", survive, sp, in{}, true},
+		{"survive, bankrupt", survive, sp, in{Bankrupt: true}, false},
+		{"customer_count with at_least", count, cp, in{Customers: 8}, true},
+		{"customer_count with one fewer", count, cp, in{Customers: 7}, false},
+		{"customer_count on a segment, its own too few", firms, fp, in{Customers: 10, Segments: two}, false},
+		{"customer_count on a segment, its own enough", firms, fp, in{Customers: 3, Segments: []registry.ObjectiveSegment{{ID: "shops"}, {ID: "firms", Customers: 2}}}, true},
+		{"keep_cash_above at the floor", cash, kp, in{Balance: 100 * money.MicrosPerUnit}, true},
+		{"keep_cash_above below it", cash, kp, in{Balance: 100*money.MicrosPerUnit - 1}, false},
 	} {
-		if got := c.o.Judge(c.c, c.p); got != c.want {
-			t.Errorf("%s: %v, want %v", c.what, got, c.want)
+		if got := c.o.Holds(c.in, c.p); got != c.want {
+			t.Errorf("%s: holds %v, want %v", c.what, got, c.want)
 		}
+	}
+}
+
+// The three kinds v0.3 adds: their modes, and whether each figure holds.
+//
+// @test-link [[rule_objective_mrr_at_least]]
+// @test-link [[rule_objective_customers_lost_at_most]]
+// @test-link [[rule_objective_account_renews]]
+func TestNewObjectiveKinds(t *testing.T) {
+	s := set(t)
+	lookup := func(name string, raw map[string]registry.Raw) (registry.Objective, registry.Block) {
+		e, err := s.Objectives.Lookup(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return e.Impl, check(t, e.Params, block(raw))
+	}
+	mrr, mp := lookup("mrr_at_least", map[string]registry.Raw{"amount": str("1000.00")})
+	firmsMRR, fp := lookup("mrr_at_least", map[string]registry.Raw{"amount": str("1000.00"), "segment": str("firms")})
+	lost, lp := lookup("customers_lost_at_most", map[string]registry.Raw{"count": num("2")})
+	other, op := lookup("customers_lost_at_most", map[string]registry.Raw{"count": num("2"), "cause": str("other"), "segment": str("firms")})
+	anyLost, ap := lookup("customers_lost_at_most", map[string]registry.Raw{"count": num("2"), "cause": str("any")})
+	renews, rp := lookup("account_renews", map[string]registry.Raw{"segment": str("firms"), "account": str("elm")})
+
+	for _, c := range []struct {
+		what string
+		o    registry.Objective
+		want registry.ObjectiveModes
+	}{
+		{"mrr_at_least", mrr, registry.ObjectiveModes{OnOrDuring: true, Default: registry.ModeOn}},
+		{"customers_lost_at_most", lost, registry.ObjectiveModes{OnOrDuring: true, Default: registry.ModeDuring, OnFromStart: true}},
+		{"account_renews", renews, registry.ObjectiveModes{Default: registry.ModeRenewal}},
+	} {
+		if got := c.o.Modes(); got != c.want {
+			t.Errorf("%s: modes %+v, want %+v", c.what, got, c.want)
+		}
+	}
+
+	const unit = money.MicrosPerUnit
+	segs := []registry.ObjectiveSegment{
+		{ID: "shops", MRR: 2000 * unit, LostUnhappy: 1, LostOther: 5},
+		{ID: "firms", MRR: 999*unit + 990000, LostUnhappy: 2, LostOther: 1},
+	}
+	type in = registry.ObjectiveInputs
+	for _, c := range []struct {
+		what string
+		o    registry.Objective
+		p    registry.Block
+		in   in
+		want bool
+	}{
+		{"mrr 999.99", mrr, mp, in{MRR: 999*unit + 990000}, false},
+		{"mrr 1000.00", mrr, mp, in{MRR: 1000 * unit}, true},
+		{"mrr on a segment, its own below", firmsMRR, fp, in{MRR: 2999 * unit, Segments: segs}, false},
+		{"lost unhappy, 3 over all segments", lost, lp, in{Segments: segs}, false},
+		{"lost unhappy, 3 of which 1 before the period", lost, lp, in{Segments: segs, Since: 1}, true},
+		{"lost for other reasons on firms, 1", other, op, in{Segments: segs}, true},
+		{"lost for any cause, 9", anyLost, ap, in{Segments: segs}, false},
+		{"lost for any cause, 9 of which 7 before", anyLost, ap, in{Segments: segs, Since: 7}, true},
+		{"renewed", renews, rp, in{Renewals: []registry.ObjectiveRenewal{{Segment: "firms", Account: "oak"}, {Segment: "firms", Account: "elm", Renewed: true}}}, true},
+		{"lost at renewal", renews, rp, in{Renewals: []registry.ObjectiveRenewal{{Segment: "firms", Account: "elm"}}}, false},
+	} {
+		if got := c.o.Holds(c.in, c.p); got != c.want {
+			t.Errorf("%s: holds %v, want %v", c.what, got, c.want)
+		}
+	}
+	if n := lost.(registry.ObjectiveCounter).Count(in{Segments: segs}, lp); n != 3 {
+		t.Errorf("unhappy losses counted %d, want 3", n)
 	}
 }
 

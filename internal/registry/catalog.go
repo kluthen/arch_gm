@@ -64,7 +64,7 @@ func (s *Set) Catalog() []CatalogSection {
 		{"Actions", CatalogOf(s.Actions)},
 		{"Event kinds", CatalogOf(s.EventKinds)},
 		{"Event timings", CatalogOf(s.EventTimings)},
-		{"Objectives", CatalogOf(s.Objectives)},
+		{"Objectives", catalogObjectives(s.Objectives)},
 		{"Sensors", CatalogOf(s.Sensors)},
 		{"Notice kinds", CatalogOf(s.NoticeKinds)},
 		{"Ledger entry kinds", CatalogOf(s.LedgerEntryKinds)},
@@ -106,6 +106,16 @@ func (s *Set) segmentKindCatalog() []CatalogEntry {
 				})
 			}
 		}
+	}
+	return out
+}
+
+// catalogObjectives is the objectives' section: each kind taking on and
+// during lists them after its own parameters, with its default.
+func catalogObjectives(r *Registry[Objective]) []CatalogEntry {
+	out := CatalogOf(r)
+	for i, e := range r.Registered() {
+		out[i].Params = append(out[i].Params, catalogParams("", e.Impl.Modes().ModeParams())...)
 	}
 	return out
 }

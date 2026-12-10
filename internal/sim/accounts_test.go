@@ -22,6 +22,7 @@ type contractSpec struct {
 	satisfaction string // the satisfaction trait's block, or empty for the default
 	cpuMS        string // the server's CPU per request
 	bakeries     bool   // a self_serve segment beside it
+	objectives   string // the objectives list's items after survive
 }
 
 func contractDefaults() contractSpec {
@@ -99,8 +100,8 @@ availability:
   sizes: {app: [vm-1], db: [db-1]}
 objectives:
   - {kind: survive}
-events: []
-`, s.start, s.end, lines, s.accounts, s.activity, s.activity, s.cpuMS, traits, bakeries)
+%sevents: []
+`, s.start, s.end, lines, s.accounts, s.activity, s.activity, s.cpuMS, traits, bakeries, s.objectives)
 }
 
 func loadContract(t testing.TB, s contractSpec) (*scenario.Scenario, *Game) {

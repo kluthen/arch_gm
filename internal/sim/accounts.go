@@ -404,6 +404,7 @@ func (g *Game) renew(s *segment, a *account, t int64) {
 		a.termStart, a.term, a.invoices, a.outlook = a.renewal, customers.Term{}, 0, outlookNone
 		a.renewal = g.renewalTick(a)
 		g.accountRenewed(s.ID, a.spec, g.clock.instant(a.renewal))
+		g.renewalDecided(g.segmentIndex(s), g.accountIndexIn(s, a), true)
 		return
 	}
 	a.status, a.lostTick, a.outlook = accountLost, t, outlookNone
@@ -416,6 +417,7 @@ func (g *Game) renew(s *segment, a *account, t int64) {
 	}
 	s.figures()
 	g.accountLost(s.ID, a.spec, causeNames[a.cause])
+	g.renewalDecided(g.segmentIndex(s), g.accountIndexIn(s, a), false)
 }
 
 // The outcomes of a contract account in the result (MS v0.3 §11.1 item 8).
