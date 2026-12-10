@@ -781,7 +781,8 @@ minute's end and every cash batch in the period). Atom:
 
 ### Chunk 12 — Offers
 
-Status: planned
+Status: merged (w4, eda0107)
+Record: 12a d8c7b76 (lifecycle, answers, listing, availability as state, `StopOffer`, `Options.Accept`, section `offers`), 12b 5711341 + 4dbb2d0 (the effects registry and eight effects, section `availability`, offer payments, added expenses and objectives, pushes from offers, activation, `add_account`, the consistency pass with the issued-invoice check, history over activation, `NextCashCheck()`; `SegmentResult.WonOffer`). Three owners (context).
 Wave: 4
 Depends on: chunks 5, 7, 8, 10, 11
 Architecture capture: W4-a: an offer's state (id, `<id>:<n>`, status,

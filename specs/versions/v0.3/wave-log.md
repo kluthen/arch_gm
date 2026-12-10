@@ -436,3 +436,13 @@ Branch `v0.3-w4`, cut from `main` at d10df0f. Chunks 12 (12a, 12b), 14,
   effect sentences with "$36,000.00"; D247 makes the server write
   "36000.00" (as notices do) — the specimen and the offers screen's
   examples follow, or the UI formats the amount (a design call).
+- **Chunk 12** merged (eda0107; 12a d8c7b76, 12b 5711341 + 4dbb2d0, three
+  owners): every Done-when item met (drop to x1, effects in order, lapse
+  then `action_unavailable`, `<id>:2`, unlocked size by `resize`);
+  activation (self-serve and contract), `add_account` counting from its
+  term start, history with no data while inactive, author money stride
+  after an offer's payment (3602 vs 3660); goldens and first-server
+  unchanged. **Driver's call** (delegated, sent to spec-writer): stage 3
+  refuses `add_expense` in a background offer (as D238 does
+  `add_account`), built by chunk 14. For chunk 15: `WonOffer` and
+  never-activated segments in the view and result JSON.
