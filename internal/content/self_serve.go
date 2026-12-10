@@ -23,7 +23,7 @@ func (selfServe) Traits() []registry.TraitRule {
 		{Trait: registry.TraitChurn, Models: []string{customers.ModelLinearHazard, customers.ModelRememberedHazard}, Default: customers.ModelLinearHazard},
 		{Trait: registry.TraitAcquisition, Models: []string{customers.ModelSteadyRate, customers.ModelBass}, Default: customers.ModelSteadyRate},
 		{Trait: registry.TraitBilling, Models: []string{modelMonthlyCalendar, modelAnniversary}, Default: modelMonthlyCalendar},
-		{Trait: registry.TraitSignals, Models: []string{modelNoSignals}, Default: modelNoSignals},
+		{Trait: registry.TraitSignals, Models: []string{modelNoSignals, customers.ModelDelayedSignals}, Default: modelNoSignals},
 	}
 }
 

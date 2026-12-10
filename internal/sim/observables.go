@@ -103,6 +103,8 @@ const (
 	obsSegWorst
 	obsSegGrievances
 	obsReputation
+	obsSegTickets
+	obsSocial
 )
 
 // observable is one observable and where its value lives: idx is a box's
@@ -158,6 +160,10 @@ var (
 
 // journeyPrefix names the journey's observables.
 const journeyPrefix = "journey"
+
+// observableSocial is the company's mentions of the last 60 minutes, a
+// reserved identifier.
+const observableSocial = "social"
 
 // buildObservables lists the game's observables in their fixed order: the
 // business ones, granted by the game; each box's sensor observables,
@@ -233,6 +239,12 @@ func (g *Game) buildObservables() {
 		}
 	}
 	add("reputation", UnitNumber, "", obsReputation, 0, 0)
+	// The signals, business figures (specification_signal_observables).
+	for i := range g.segments {
+		add(g.segments[i].ID+".tickets", UnitCount, GrantGame, obsSegTickets, i, 0)
+		g.observables[len(g.observables)-1].seg = i
+	}
+	add(observableSocial, UnitCount, GrantGame, obsSocial, 0, 0)
 	for i := added; i < len(g.observables); i++ {
 		g.observables[i].info.NotStreamed = true
 	}
@@ -312,6 +324,16 @@ func (g *Game) value(i int, at int64) Value {
 		return floatValue(g.boxes[o.idx].backlog)
 	case obsReputation:
 		return floatValue(g.reputation.Level)
+	case obsSegTickets:
+		if sig := g.segments[o.idx].signals; sig != nil {
+			return intValue(sig.TicketsLastHour())
+		}
+		return intValue(0)
+	case obsSocial:
+		if g.social != nil {
+			return intValue(g.social.LastHour())
+		}
+		return intValue(0)
 	}
 	if o.kind >= obsBoxCalls && o.kind <= obsBoxMem {
 		return g.boxFlowValue(o)

@@ -182,8 +182,8 @@ func TestStepStopsOnAlert(t *testing.T) {
 func TestHistoryServesEveryPlayerObservable(t *testing.T) {
 	s := newSession(t, firstScenario)
 	player := view.Observables(s.g, view.Player)
-	if len(player) != 10 {
-		t.Fatalf("the first scenario has %d player observables, want 10", len(player))
+	if len(player) != 12 {
+		t.Fatalf("the first scenario has %d player observables, want 12", len(player))
 	}
 	names := []string{}
 	for _, o := range player {

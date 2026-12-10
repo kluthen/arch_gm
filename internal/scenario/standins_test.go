@@ -127,6 +127,7 @@ func standIns(t testing.TB) *registry.Set {
 			{Trait: registry.TraitChurn, Models: []string{"linear_hazard"}, Default: "linear_hazard"},
 			{Trait: registry.TraitAcquisition, Models: []string{"steady_rate"}, Default: "steady_rate"},
 			{Trait: registry.TraitBilling, Models: []string{"monthly_calendar"}, Default: "monthly_calendar"},
+			{Trait: registry.TraitSignals, Models: []string{"delayed_signals"}},
 		}},
 		Doc: doc("Customers who sign up on their own."),
 	}))
@@ -183,6 +184,11 @@ func standIns(t testing.TB) *registry.Set {
 			{Name: "market_size", Type: registry.Integer, Min: "0", Max: "100000000", Default: "100000", Doc: "Customers there are to win."},
 		}},
 		{Name: "monthly_calendar", Impl: standInModel{registry.TraitBilling}, Params: registry.NoParams},
+		{Name: "delayed_signals", Impl: standInModel{registry.TraitSignals}, Params: registry.Spec{
+			{Name: "ticket_delay", Type: registry.Duration, Unit: "s", Min: "1m", Max: "24h", Default: "30m", Doc: "The tickets' delay."},
+			{Name: "social_delay", Type: registry.Duration, Unit: "s", Min: "1m", Max: "6h", Default: "5m", Doc: "The mentions' delay."},
+			{Name: "refund_share", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.5", Doc: "The leavers asking for a refund."},
+		}},
 	}
 	for _, m := range models {
 		m.Doc = doc("The " + m.Name + " model.")

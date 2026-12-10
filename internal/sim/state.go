@@ -116,6 +116,9 @@ type segment struct {
 	// per plan; nil for a segment billed on the 1st.
 	groups *ledger.Groups
 	plan   registry.AnniversaryPlan
+	// signals is a delayed_signals segment's delay lines and their state,
+	// nil under signals none.
+	signals *customers.Signals
 }
 
 // monthlyValue is what one of the segment's customers counts in the MRR:
@@ -262,6 +265,9 @@ type Game struct {
 	// reputation is the company's reputation (MS v0.3 §7.4), kept in every
 	// game; only bass segments read it.
 	reputation *customers.Reputation
+	// social is the company's mentions and its last spike, nil without a
+	// delayed_signals segment.
+	social *customers.Social
 
 	// The flow's input, laid out from the active segments' journeys
 	// (layoutFlow), and its outputs, one per journey of in. meterOrder is
@@ -444,6 +450,11 @@ func (g *Game) buildSegments() error {
 				seg.plan, anniversary = impl.Anniversary(tr.Params, seg.spec.PricePerMonth), true
 			case registry.BillingModel:
 				// the monthly calendar is the ledger's
+			case registry.DelayedSignalsModel:
+				seg.signals = customers.NewSignals(impl.DelayedSignals(tr.Params))
+				if g.social == nil {
+					g.social = customers.NewSocial()
+				}
 			case registry.SignalsModel:
 				// none raises nothing
 			default:

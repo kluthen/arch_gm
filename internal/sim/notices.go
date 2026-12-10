@@ -33,6 +33,7 @@ const (
 var NoticeKinds = []string{
 	NoticeGameStarted, NoticeCustomersLost, NoticeCustomersWon, NoticeBilling, NoticeActionStarted,
 	NoticeActionCompleted, NoticeObjectiveMet, NoticeObjectiveFailed, NoticeGameEnded,
+	NoticeSupportTickets, NoticeSocialSpike, NoticeRefundRequested,
 }
 
 // Severity is a notice's severity.

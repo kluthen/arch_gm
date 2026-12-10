@@ -95,6 +95,7 @@ var invalidFixtures = map[string][]fixture{
 	"target-required.yaml":                      {{3, CodeTargetRequired, 68, "events[1]"}},
 	"window-reversed-background.yaml":           {{3, CodeWindowReversed, 71, "events[1].timing.background"}},
 	"limit-exceeded-background.yaml":            {{3, CodeLimitExceeded, 62, "events"}},
+	"signal-delay-not-whole-minute.yaml":        {{3, CodeNotWholeMin, 46, "customers.segments[0].signals.ticket_delay"}},
 }
 
 func checkFindings(t *testing.T, got Findings, want []fixture) {

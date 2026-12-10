@@ -472,7 +472,10 @@
             "action_completed",
             "objective_met",
             "objective_failed",
-            "game_ended"
+            "game_ended",
+            "support_tickets",
+            "social_spike",
+            "refund_requested"
           ]
         },
         "severity": {
@@ -803,6 +806,100 @@
               "items": false,
               "minItems": 2,
               "maxItems": 2
+            }
+          }
+        },
+        {
+          "description": "support_tickets: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "support_tickets"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "segment"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "count"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "since"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
+            }
+          }
+        },
+        {
+          "description": "social_spike: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "social_spike"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "mentions"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 1,
+              "maxItems": 1
+            }
+          }
+        },
+        {
+          "description": "refund_requested: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "refund_requested"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "segment"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "count"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "amount"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
             }
           }
         }
