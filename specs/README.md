@@ -15,9 +15,11 @@ D302; calls in the owner's stead D268–D292, D301, in its
 owner's rulings D303–D308). The design set is validated and its
 specimens approved by the owner (ux D185); the
 [build plan](versions/v0.4/build-plan.md) is approved by the owner
-(D314; v5 with D315–D317, D321, wave 1's corrections D323–D326, and
+(D314; v6 with D315–D317, D321, wave 1's corrections D323–D326,
 its chunk owners' calls confirmed D336–D341, two fixed in chunks 7
-and 9); one owner's question, O36 (ux Q66), gates its chunk 8. **A new milestone
+and 9, and wave 2's preflight D342–D348); one owner's question, O36
+(ux Q66), gates its chunk 8 (8b when split), and two wave 2 Revisions
+await the owner's sign-off (G14). **A new milestone
 joins the roadmap at v0.7,** "The world around the company" (random
 events, competitors, the news feed: D318, D328), the versions after it
 moved up by one (D319); roadmap-level only, its questions O37–O42

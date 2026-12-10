@@ -318,7 +318,7 @@ RAID level during play is deferred.
 
 - Every v0.4 state (sites, parts and their generations and failure
   instants, arrays, spares, orders, tickets, the player's location,
-  power) lives in one optional state section, present only in a
+  power, the shop's models) lives in one optional state section, present only in a
   scenario with a `hardware` block: v0.1–v0.3 games hash as before.
 - Box section unchanged; why a site box does not serve is derived from
   the hardware section.

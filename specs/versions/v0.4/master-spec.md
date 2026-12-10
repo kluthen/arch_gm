@@ -199,7 +199,10 @@ The [lexicon](../../../docs/lexicon.md) is authoritative; its section
   better design on its own: scenario format 1 and `api` 1 (scenario
   files and clients keep working), save format 1 (nothing calls for a
   new one). Every v0.4 hardware state lives in one optional state
-  section, present only when the scenario has a `hardware` block; the
+  section, present only when the scenario has a `hardware` block (the
+  parts' failure instants included; an array's state and a box's
+  `cause` are derived from it, not encoded; a size's shop mark is
+  scenario data, never state); the
   launch objective's count (section 15.1) in its own,
   `push_prospects_lost`, present only when an objective is judged over
   a push (the scenario's own, or one its offers may add); the box
@@ -216,6 +219,9 @@ The [lexicon](../../../docs/lexicon.md) is authoritative; its section
   a power cut is `down`, then `restarting` when it boots. The
   omniscient view gains, per box, why it is down or not serving (a
   `cause`: `crash`, `part`, `power`, `unreachable`, `array_lost`).
+  A down site box takes the first that holds of `array_lost`, `part`,
+  `power`, `crash`; an up box its callers cannot reach, `unreachable`;
+  a restarting box has none.
 - **The engine core assumes no box is a cloud machine.** A box with no
   site is exactly v0.1's rented box (billed by size, in every state). A
   box on a site is owned hardware: not billed hosting, capacity still
@@ -239,7 +245,8 @@ The [lexicon](../../../docs/lexicon.md) is authoritative; its section
   at their defaults: the preset `modern`, an empty `disclose`,
   `player_at` elsewhere, business hours 09:00–18:00, the default
   landlord, empty `parts` and `spares`, `installed` at the start,
-  `reinstall_time` 4 h, and a model's shop mark `shown`; a size's mark
+  `reinstall_time` 4 h, and a model's shop mark `shown` (read as no
+  mark at load, so both write the same); a size's mark
   and a `reason` are written when given (an unmarked size keeps v0.3's
   behaviour, so it is not the same as `shown`); `models`, `sites` and
   each site's `travel` are always written.
@@ -484,14 +491,17 @@ tickets are in the supplier interface (section 12.2).
 - Each part draws its failure instant **once**, when installed (at the
   start for the parts present then; when swapped or installed during
   play), on its own stream `part:<id>:<generation>`; the generation
-  counts that slot's replacements, so a swap never shifts another
-  draw.
+  counts that slot's replacements from 0, so a swap never shifts
+  another draw. The parts are listed each site's first, then each
+  box's disks, then its PSUs, in the scenario's order; a support
+  contract is a service, not a part.
 - One uniform `u` gives `E = −ln(1 − u)`; the engine walks the model's
   curve for the preset from the part's age at install, each band's
   hazard `h = −ln(1 − afr/100)` per year (for a line, `h = per_year`),
   until the accumulated hazard reaches `E`; that instant is the failure
-  (none if past the game's end). Arithmetic as the background timing's,
-  under the engine's determinism rules.
+  (none at or past the game's end), at least one second after the
+  draw. A year is 365 days, as the catalogue writes ages. Arithmetic
+  as the background timing's, under the engine's determinism rules.
 - **Every repair starts a new generation with a new draw:** a swap, an
   install, and every resolved ticket that fixes something (the ISP
   restoring a line, the landlord their gear, the vendor replacing a
@@ -504,8 +514,9 @@ tickets are in the supplier interface (section 12.2).
   resolutions, power returning, outages ending): one comparison on a
   quiet tick.
 - **Order within a tick:** hardware instants are completions (v0.1's
-  class order: billing, completions, events, actions). Among them:
-  power returning and outages ending, then ticket resolutions, then
+  class order: billing, completions, events, actions), after v0.1's
+  box completions. Among them: power returning, outages ending and
+  UPS batteries running out, then ticket resolutions, then
   deliveries, then arrivals (and a travel-then-act repair applying on
   arrival), then rebuild and reinstall ends, then failures; ties in the
   order the scenario lists sites, boxes and parts. A power cut or a
@@ -562,9 +573,16 @@ d), or `{from, to}` drawn uniformly per occurrence on
 - No UPS, or a failed UPS: the whole site is off from the cut's start.
   A working UPS: on battery for its runtime; off at start + runtime if
   the cut lasts longer.
-- When power returns: switches and lines at once; each box boots
-  (`restarting`, its boot time), and goes back down if a part it needs
-  has failed.
+- When power returns: switches and lines at once; each box not up
+  boots, a crashed one included (`restarting`, its boot time), and
+  goes back down if a part it needs has failed.
+- A UPS is full at each cut's start. A cut during a cut, or an outage
+  during an outage, moves the end to the later of the two, and has
+  effect only when it moves it. A UPS failing while on battery turns
+  the site off at once.
+- A drawn duration is in whole seconds, both ends included; `n`
+  counts the event's occurrences from 1. `from` after `to` is refused
+  (`window_reversed`); equal ends are allowed.
 
 **Event kind `network_outage`**, target a site, `duration` as above:
 the site is offline for the duration (the landlord's router reboot,
@@ -677,10 +695,16 @@ under conditions. The GM marks each entry (owner's ruling):
   parameters `model` (a model id listed in the scenario) and at least
   one of `price`, `lead_time`, `shop`, `reason`: from its timing, sets
   them on that model (a shortage starting or ending). Orders already placed keep
-  their price and delivery.
+  their price and delivery. It always fires with effect, even setting
+  a field to its current value; one setting none of the four is
+  refused (`missing_field`).
 - **Sizes** gain the same optional `shop` and `reason`. Without a mark,
   a size keeps v0.3's behaviour (one an offer unlocks hidden until
-  accepted; the others listed).
+  accepted; the others listed). A marked size starts out of every
+  box's resize list, whatever `availability.sizes` gives: a `hidden`
+  one joins a box's list when an accepted `unlock_sizes` names it for
+  that box; a `more` one never does. A size's mark never changes in
+  play (`unlock_models` and `catalogue_change` take models only).
 
 ## 12. The player view, observables and the API
 
@@ -847,7 +871,7 @@ Everything below comes from the server; the UI derives none of it.
       service fee).
 12. **The result's money totals:** hardware purchases, travel,
     interventions (remote hands and contractors together), service
-    fees.
+    fees; absent without a `hardware` block.
 
 **The supplier interface**
 
@@ -896,11 +920,15 @@ Everything below comes from the server; the UI derives none of it.
 | `remote_hands_fee`, `contractor_fee` | an intervention |
 | `service_fee` | internet lines and support contracts, monthly on the 1st for the month starting, with the recurring expenses |
 
-Site boxes are not billed hosting. The GM may still set rent or
+Site boxes are not billed hosting: never metered, they book no
+`hosting_charge` at all. The GM may still set rent or
 electricity as recurring expenses. Service fees follow the recurring
 expenses' rule: what fell due at the start was settled before the
 game, so the start's month is not charged; a line subscribed during
-play pays from the next 1st.
+play pays from the next 1st. They are booked after the recurring
+expenses, one per line in use, then one per support contract, whether
+the part works or not; the subject is the line, or the box a contract
+covers. The billing notice counts them in its `expenses`.
 
 ## 14. Validator
 
@@ -917,7 +945,9 @@ play pays from the next 1st.
   `installed_after_start`, `network_gear_on_shared_site`,
   `site_box_resized`, `site_without_line`, with v0.1's `duplicate_id`
   for a clash in the shared namespace and `reserved_id` for a site
-  named `elsewhere`.
+  named `elsewhere`; `missing_field` for a `catalogue_change` setting
+  nothing, `window_reversed` for a drawn duration whose `from` is
+  after its `to`.
 - **The healthy run** has no hardware failure and no power cut or
   outage (nothing goes wrong). **The idle run** has the background
   failures; the report lists each one drawn (instant, part, effect).

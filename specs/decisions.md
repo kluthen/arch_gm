@@ -1248,3 +1248,44 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   earliest chunk before them that loads scenarios; the generated
   schema's and UI types' growth (~1,300 and ~1,500 lines) watched at
   M3. Wave driver's request. Now in: build plan chunk 14, M3.
+- **D342 (2026-12-10): the shop's state lives inside the hardware
+  section** (W2-b corrected), present with the `hardware` block; a
+  size's mark is scenario data, not state. The plan's own section "or a
+  marked size" was plan v1's wording, not an owner ruling, and
+  contradicted MS §5's one section. Wave 2 preflight correction 1.
+  Call W36. Now in: MS §5; build plan Read first, chunk 7.
+- **D343 (2026-12-10): S1, a `hidden` size is unlocked by
+  `unlock_sizes`:** a marked size starts out of every resize list; an
+  accepted `unlock_sizes` adds a `hidden` one for its box, a `more` one
+  never (MS §12.3 item 10). The existing size unlock, so no new effect.
+  Rejected: `hidden` permanent for sizes. Call W36. Now in: MS §11;
+  build plan chunk 7.
+- **D344 (2026-12-10): S2, service fees count in the billing notice's
+  `expenses`;** booked with the recurring expenses (MS §13), so the
+  notice still tallies its batch. Rejected: a `service_fees` field (an
+  API, design and wording change for a split the ledger already shows).
+  Call W36. Now in: MS §13; build plan chunk 8.
+- **D345 (2026-12-10): wave 2 preflight's 17 readings confirmed as
+  read** (part list order, generation 0, 365-day year, the cause's
+  precedence, the UPS and overlaps, drawn durations, `shown` read as no
+  mark, `catalogue_change` always with effect, site boxes never
+  metered, service fees' order and subject, totals absent without
+  hardware). Call W36. Now in: MS §5, §8.2, §8.4, §11, §12.3, §13, §14.
+- **D346 (2026-12-10): chunk 8's service fees read the game's part
+  list** (an in-wave edge 5 → 8 under W2-a), so chunk 9's installed
+  lines bill with no change to chunk 8; split rule 8a (kinds, bookings,
+  no hosting for site boxes) / 8b (service fees, G6), so 8a can run
+  while G6 is open and chunk 9 needs 8a only. Rejected: reading the
+  scenario and switching in chunk 9. Now in: build plan chunks 8, 9, G6.
+- **D347 (2026-12-10): wave 2 preflight corrections 2–5 and 7, and the
+  Atoms lines:** part and site targets in `semantics.go` with their
+  fixtures (5, 6), the duration-range parameter type (6), M4 on chunk
+  5's `first-server-hardware` (the reference comes in wave 6),
+  `unlock_models` in `effects.go` (7), chunk 8's `Config` files,
+  chunks 13–14's later Revisions. Now in: build plan chunks 5–8, 13, 14, M4.
+- **D348 (2026-12-10): wave 2's Revisions R5.1–R8.8 (with wave 1's
+  carry-overs R5.7, R5.8, R5.10) written into chunks 5–8.** All are
+  additive enumeration updates covered by the owner's go for v0.4,
+  except two that change a STABLE business atom's meaning: R7.10
+  (`rule_resize_action`, D343) and R8.8 (`rule_notice_kinds`, D344);
+  those wait for the owner at the wave sync. Now in: build plan chunks 5–8, G14.

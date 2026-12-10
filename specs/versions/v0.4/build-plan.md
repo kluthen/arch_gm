@@ -1,6 +1,10 @@
 # v0.4 — Build plan
 
-Status: v5 (2026-12-10): wave 1's calls confirmed (D336–D338); D339
+Status: v6 (2026-12-10): wave 2's preflight corrections and Revisions,
+D342–D348 (the shop's state inside the hardware section; S1, S2 and
+the 17 readings confirmed into the master spec; chunk 8's service fees
+read the part list and split around G6; chunks 5–8's Revisions, two
+of them for the owner's sign-off, G14). v5: wave 1's calls confirmed (D336–D338); D339
 (chunk 9: site ids join the shared namespace), D340 (chunk 7: a
 model's `shown` mark not written), D341 (chunk 14: the bench and the
 playtest launcher load the catalogue; the generated files' growth
@@ -45,8 +49,10 @@ machine `armenelos`).
   optional state sections (v0.3's `optionalSections` in
   `internal/sim/encode.go`), present only when the scenario has a
   `hardware` block (or, for chunk 4's, an objective judged over a
-  push, the scenario's or one its offers may add; for chunk 7's, a
-  shop mark on a size); **the box section
+  push, the scenario's or one its offers may add); later hardware
+  state (power, the shop, wave 3's) is appended inside the hardware
+  section, not in sections of its own (W2-a; a size's shop mark is
+  scenario data, never state); **the box section
   and its closed state code stay as they are** (v0.4 adds no box state;
   the why is a separate `cause`). So **v0.1's to v0.3's golden replays
   are expected to keep their checkpoints, `result.json` and
@@ -108,13 +114,14 @@ machine `armenelos`).
 | G3 | **Intent refined over §12.1–§12.3** (spec D310–D313: the view's fields settled with the design set, ingested after the master spec): the player view's, the listing's, the notices' and the frames' fields as atoms, chunk 4's (§12.3 item 19, the push mode; built in wave 1, spec D325) among them. At the latest in wave 4's preflight. | documentalist | chunk 13; wave 5 | open |
 | G4 | **The design set validated and its specimens approved:** ux-critic ALIGNED after the §12.3 fold-in; the owner approved v0.4's specimens with no change (ux D185, 032be88). The build cites the root documents; the freeze into `ui_ux/versions/v0.4/` is ux-writer's at the release gate. | ux-writer, ux-critic, owner | wave 5 | done (2026-12-10, ux D185) |
 | G5 | **`v0.4-prep` merged into `main`** (the spec, the design set, this plan), after G1; wave 1 is cut from that `main`. | wave driver | wave 1 | done (2026-12-10, 493a054) |
-| G6 | **O36 (ux Q66): is the landlord's internet line billed on shared premises?** Proposed: no, the rent covers it. | owner | chunk 8; chunk 13 (a line's `monthly`) | open |
+| G6 | **O36 (ux Q66): is the landlord's internet line billed on shared premises?** Proposed: no, the rent covers it. | owner | chunk 8 (8b when split, spec D346); chunk 13 (a line's `monthly`) | open |
 | G7 | **The game master's brief for the audit's rewordings** ([player-character.md §7](../../player-character.md), rows A8–A13; launch-week with `push_prospects_lost_at_most`, spec D307): the four scenarios' briefings, offers and objectives, the template and `scenario-writing`'s step 4, written for the `game-master` agent. | spec-writer | chunk 23 | open |
-| G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W34 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. | owner | the release gate (recorded) | open |
+| G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W36 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. | owner | the release gate (recorded) | open |
 | G9 | **Earlier versions' owner items:** v0.3's G6–G9 and H2, v0.2's G9–G13, H1 and H2. Not v0.4's to clear; the release gate records their state. | owner | nothing in v0.4's waves | open |
 | G10 | **CI on GitHub** for v0.4's merges, once the owner pushes `main`. | owner | the release gate (recorded) | open |
 | G12 | **The objectives' "reach" words** (spec D316): ux-writer adds to the design's customer-count words (briefing, rail, result) the case `floor` false, "Reach at least 8 customers in Bakeries…", and an offer's added objective as the server words it (row A14). | ux-writer | chunk 22 | open |
 | G13 | **The owner's sign-off on wave 1's revisions** (spec D323): the wave 1 preflight's P1–P6 and P8–P13, written into chunks 1–4's Revisions lines after the plan's approval. P7 needs none (approved with D300). No chunk waits; the wave 1 sync applies only those signed off and reports the rest as pending. | owner | wave 1's sync (those revisions) | done (2026-12-10, the owner: "i agree with current plan, you may proceed for the full v0.4") |
+| G14 | **The owner's sign-off on wave 2's two meaning changes** (spec D348): of chunks 5–8's Revisions, the two that change a STABLE business atom's meaning: R7.10 (`rule_resize_action`: a size marked `more` or `hidden` not offered, spec D343) and R8.8 (`rule_notice_kinds`: billing's `expenses` include the service fees, spec D344). Every other wave 2 Revision is an additive enumeration update, covered by the owner's go for the whole of v0.4. No chunk waits; the wave 2 sync applies those two only once signed off and reports them as pending otherwise. | owner | wave 2's sync (R7.10, R8.8) | open |
 | G11 | **The design set's two small follow-ups** ([ui_ux/todo.md](../../../ui_ux/todo.md)): the View menu and run-until popover under a firing alert's strip (a v0.2 layering), and the map specimen's scaling (review page only). Neither is v0.4's design; a change to the layering becomes a correction. | ux-writer | nothing in v0.4's waves | open |
 
 ## Waves
@@ -122,7 +129,7 @@ machine `armenelos`).
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
 | 1 | 1, 2, 3, 4 | G1, G5; chunk 4: G2 | merged |
-| 2 | 5, 6, 7, 8 | wave 1; chunk 8: G6 | planned |
+| 2 | 5, 6, 7, 8 | wave 1; chunk 8 (8b when split): G6 | planned |
 | 3 | 9, 10, 11, 12 | wave 2 | planned |
 | 4 | 13, 14, 15 | wave 3, G3; chunk 13: G6 | planned |
 | 5 | 17, 18, 19, 20, 21, 22 | wave 4, G3, G4; chunk 22: G2, G12 | planned |
@@ -139,9 +146,10 @@ the wave preflight:
 
 - wave 1: 1 → 2 (W1-a: the part model, the kind registries, where
   `hardware/` is found, and the resolution into canonical JSON);
-- wave 2: 5 → 6 and 5 → 7 (W2-a: the hardware state section, the
-  hardware instants' queue and order, a part's generation and draw, a
-  box's `cause`, the sim's initial state that chunk 7's shop joins);
+- wave 2: 5 → 6, 5 → 7 and 5 → 8 (W2-a: the hardware state section,
+  the hardware instants' queue and order, a part's generation and
+  draw, a box's `cause`, the part list chunk 8's service fees read;
+  W2-b: the shop's state inside that section);
 - wave 3: 9 → 11 and 9 → 12 (W3-a: the player's location in the
   state, the listing's target kinds `site` and `part`, the `by`
   options with the server's delay and cost, a hardware action's
@@ -160,8 +168,8 @@ w1   1 catalogue: kinds, models, hardware/, check ──→ 2 scenario's hardwar
      3 carry-overs: flow.Minute, fuzz on the real registry, open strings
      4 push_prospects_lost_at_most, the audit's engine rows ← G2
 w2   5 hardware state, failure draws, arrays, PSUs ← 2 ──→ 6 power cuts, outages, UPS, reachability ← 5
-                                                   └──→ 7 the shop: marks, unlock_models, catalogue_change ← 2
-     8 money: ledger kinds, service fees, owned boxes ← 2, G6
+                                                   ├──→ 7 the shop: marks, unlock_models, catalogue_change ← 2
+                                                   └──→ 8 money: ledger kinds, owned boxes ← 2; 8b service fees ← 5, G6
 w3   9 location, travel, doers, orders, swap, install ← 5,6,7,8 ──→ 11 suppliers, clocks, tickets ← 5,6
                                                            └──→ 12 the hardware sensor, what is known, hardware_rev ← 5,6
      10 rebuilds, reinstalls, restart on a site box ← 5,6
@@ -201,8 +209,9 @@ release gate.
   rules in `internal/scenario/types.go`, `internal/scenario/decode.go`
   and `internal/scenario/semantics.go` (each mechanic adds its fields
   and stage-3 rules); the presence flags of `optionalSections` in
-  `internal/sim/encode.go` and `decode.go` (each chunk registers its
-  own section, appended); the hardware instants' kinds table in
+  `internal/sim/encode.go` and `decode.go` (chunk 4's and chunk 5's
+  sections, appended; later chunks append their state inside the
+  hardware section, in W2-a's order); the hardware instants' kinds table in
   `internal/sim/hardware.go` (chunk 5 creates it with the order of MS
   §8.2, W2-a; chunks 6, 9, 10, 11 add their own kinds); the phase calls
   in `internal/sim/tick.go`; the observables table in
@@ -280,7 +289,7 @@ release gate.
 | M1. `first-server`: a tick's mean (≤ 2 µs, ceiling 10 µs) and a six-week idle run (≤ 10 s), `archgm bench` | every wave gate | figures, machine |
 | M2. The v0.4 reference scenario: a tick's mean (≤ 5 µs, ceiling 20 µs), an eight-week idle run (≤ 30 s), its full validation (≤ 3 min) | chunk 16, at wave 6's gate; again at the release gate | figures, machine |
 | M3. The UI's bundle size, compressed, against v0.3's figure and the 1 MiB ceiling. Watch: chunk 2 grew the generated `schema/scenario-v1.schema.json` by about 1,300 lines and `web/src/api/types.gen.ts` by about 1,500 (each model entry repeats every part kind's fields in an `allOf`); types compile away, but a schema bundled or a type pulled into runtime code would show here (spec D341) | every wave gate from wave 5 | bytes |
-| M4. A quiet tick's cost with hardware: the v0.4 reference's tick with no hardware instant due against the same scenario without its `hardware` block (MS §17.3: one comparison) | chunk 5 (a benchmark), at wave 2's gate | figures, machine |
+| M4. A quiet tick's cost with hardware: chunk 5's test scenario `first-server-hardware` (first-server with a `hardware` block, `testdata/scenarios/valid/`), its tick with no hardware instant due, against `first-server` without the block (MS §17.3: one comparison); the v0.4 reference (chunk 16) is M2's | chunk 5 (a benchmark), at wave 2's gate | figures, machine |
 | H1. A keyboard-only pass of v0.4's new screens and states (the Site tab, the repair form, the Suppliers drawer, the shop's order form) | the release gate's driver | pass or fail per screen |
 | H2. Unreachable and down alike: on one site box made unreachable (a switch failed) and one dead (its PSU failed), the map, the Box tab and the gauges show the same "no data" and the same controls | chunk 20 (an E2E assertion), again by hand at the release gate | pass or fail |
 
@@ -626,15 +635,23 @@ state document's side is revision P8 below.
 Status: planned
 Wave: 2
 Depends on: chunk 2
-Architecture capture: W2-a: the hardware state section (parts with
-their slot, generation, install instant and failure instant; arrays
-with their members' states; a box's `cause`); the hardware instants'
-queue: one comparison per quiet tick against the earliest pending
-instant, the kinds table in the order of MS §8.2 with ties in the
-scenario's order; a part's draw on `part:<id>:<generation>` by the
-curve walk; the `Game` surface events and actions use to fail, replace
-and install a part; the `sim.Options` switch that leaves background
-failures out (the validator's healthy run). Atoms:
+Architecture capture: W2-a (captured in the wave 2 preflight:
+`specification_hardware_state_section`,
+`specification_hardware_instants_queue`,
+`specification_part_failure_draw`, `specification_box_cause`,
+`api_hardware_game_surface`,
+`specification_run_without_drawn_failures`): the one optional section
+`hardware` (the part list, each part's model, generation, install
+instant, failed flag and pending failure instant, encoded; an array's
+state and a box's `cause` derived from the section, never encoded;
+later state appended inside it: power, then the shop, then wave 3's);
+the hardware instants' queue: one comparison per quiet tick against
+the earliest pending instant, the kinds table in the order of MS
+§8.2 with ties in the scenario's order; a part's draw on
+`part:<id>:<generation>` by the curve walk; the `Game` surface events
+and actions use to fail, replace and install a part; the
+`sim.Options` switch that leaves background failures out (the
+validator's healthy run). Atoms:
 `rule_part_failure_drawn_once_at_install`,
 `rule_hardware_instants_order_in_a_tick`.
 
@@ -654,14 +671,20 @@ failures out (the validator's healthy run). Atoms:
   the player knows (chunk 12).
 - Creates: `internal/hardware/curve.go`, `internal/hardware/curve_test.go`
   (the walk against hand-worked instants), `internal/sim/hardware.go`,
-  `internal/sim/hardware_test.go`, `internal/content/part_failure.go`.
+  `internal/sim/hardware_test.go`, `internal/content/part_failure.go`;
+  `testdata/scenarios/valid/first-server-hardware/scenario.yaml`
+  (first-server with a `hardware` block: one office, the box on it,
+  a RAID 1, one PSU, a line; M4's and the tests' scenario);
+  `testdata/scenarios/invalid/unknown-reference-event-target-part.yaml`.
 - Changes: `internal/sim/state.go` (the section's place and the
   initial state), `internal/sim/boxes.go` (down for a part, the
   `cause`), `internal/sim/queue.go` if the instants ride a queue class,
   `internal/sim/bench_test.go` (M4's benchmark).
 - Shared: `internal/sim/encode.go`, `internal/sim/decode.go`,
   `internal/sim/tick.go`, `internal/registry/engine.go`,
-  `internal/content/register.go`.
+  `internal/content/register.go`, `internal/scenario/semantics.go` (a
+  part target resolved among the part ids),
+  `testdata/scenarios/invalid/`.
 - Interfaces: `optionalSection` — `internal/sim/encode.go`; `rng.New`
   — `internal/rng/rng.go`; `backgroundTiming.Ticks` as the precedent
   for the arithmetic — `internal/content/timings.go`; `Change`,
@@ -676,15 +699,42 @@ failures out (the validator's healthy run). Atoms:
   `rule_array_levels_and_states`, `rule_lost_array_is_an_outage_only`,
   `rule_site_box_states`, `rule_omniscient_box_cause`,
   `rule_state_encoded_only_when_present`, `req_deterministic_simulation`,
-  `rule_event_target_and_expect_by_kind`.
-- Revisions: none known.
+  `rule_event_target_and_expect_by_kind`, `rule_seeded_random_streams`,
+  `rule_validator_runs_with_hardware` (the `Options` switch),
+  `req_performance_budget_sites_and_hardware` (M4),
+  `rule_box_changes_unannounced`.
+- Revisions (wave 2's preflight; spec D348: additive, covered by the
+  owner's go for v0.4): `api_registry_entry_interfaces`: target kind
+  `TargetPart`, a part's index in the game's part list, and
+  `part_failure`'s Fire (R5.1); `api_entry_state_access`: `FailPart`,
+  `ReplacePart`, `RestorePart`, `InstallPart`, a part by its index
+  (R5.2); `specification_event_target_kind`: target kind `part`,
+  resolved among the part ids (R5.3); `entity_scenario`: a part's id
+  as an event target (R5.4); `module_simulation`: the hardware state
+  and first draws in `sim.New`, `Options.WithoutFailureDraws`, the
+  hardware instants in class 2, `BoxCause`, stream
+  `part:<id>:<generation>`, `hardware.go` (R5.5); `module_rng`: stream
+  `part:<part-id>:<generation>` (R5.6);
+  `specification_state_encoding`: sections `push_prospects_lost`
+  (carried from wave 1) and `hardware`, and what is derived, not
+  encoded (R5.7); `module_content`: `part_failure`, and wave 1's part
+  kinds, array levels, site kinds, supplier kinds and
+  `push_prospects_lost_at_most` (R5.8);
+  `rule_event_declares_felt_or_unnoticed`: felt or unnoticed for a
+  `part_failure` (R5.9; chunks 6 and 7 extend the same sentence);
+  `entity_scenario_finding`: wave 1's stage 3 codes and
+  `duplicate_id`'s and `reserved_id`'s glosses for sites, carried from
+  wave 1 (R5.10).
 - Done when: the curve walk matches hand-worked instants for a disk
   aged across two bands and for a line; a swap's new generation leaves
   every other part's instant unchanged; a RAID 1 of two degrades on one
   failure and is lost on two; a lone disk's failure loses its array; a
   box with its only PSU failed is down with cause `part`; a scripted
-  `part_failure` on a failed part fires without effect; a snapshot
-  round-trips the section; M4 within one comparison's cost.
+  `part_failure` on a failed part fires without effect; a box down
+  for both a lost array and a failed PSU gives cause `array_lost` (MS
+  §5's precedence); a snapshot round-trips the section; an event
+  naming an unknown part fails with its own finding; M4 within one
+  comparison's cost on `first-server-hardware`.
 - Verification: chunk checks; M4 at wave 2's gate.
 
 ### Chunk 6 — Power cuts, network outages, the UPS and reachability
@@ -692,9 +742,11 @@ failures out (the validator's healthy run). Atoms:
 Status: planned
 Wave: 2
 Depends on: chunk 2, chunk 5 (in-wave, W2-a)
-Architecture capture: W2-a (above), plus reachability as a function
-of the hardware state (`internal(S)`, `online(S)`), read by the flow
-input's `Serves` and by chunk 12's player reach.
+Architecture capture: W2-a (above), plus a site's power state
+(`specification_site_power_state`) and reachability as a function
+of the hardware state (`specification_site_reachability`:
+`internal(S)`, `online(S)`), read by the flow input's `Serves` and by
+chunk 12's player reach.
 
 - Goal: sites lose power and network, a UPS covers what its runtime
   allows, and a site box serves only when its callers reach it.
@@ -712,13 +764,19 @@ input's `Serves` and by chunk 12's player reach.
 - Creates: `internal/sim/power.go`, `internal/sim/reach.go`,
   `internal/sim/reach_test.go` (every combination of power, switch,
   line, outage and site), `internal/sim/power_test.go`,
-  `internal/content/power_cut.go`, `internal/content/network_outage.go`.
+  `internal/content/power_cut.go`, `internal/content/network_outage.go`;
+  `testdata/scenarios/invalid/unknown-reference-event-target-site.yaml`,
+  `testdata/scenarios/invalid/window-reversed-duration.yaml`.
 - Changes: `internal/sim/boxes.go` (boots on power's return),
   `internal/sim/hardware.go` (its instants: power returning, outages
   ending, the UPS running out).
 - Shared: `internal/sim/tick.go` (the flow input's `Serves`),
   `internal/sim/encode.go`, `internal/registry/engine.go`,
-  `internal/content/register.go`.
+  `internal/content/register.go`, `internal/scenario/semantics.go`
+  (a site target resolved among the site ids),
+  `internal/registry/params.go` (a new parameter type, a duration or
+  `{from, to}`), `schema/scenario-v1.schema.json` (regenerated),
+  `testdata/scenarios/invalid/`.
 - Interfaces: the hardware state and instants — chunk 5;
   `flow.Input` (`Serves`) — `internal/flow/flow.go`; event timings —
   `internal/content/timings.go`.
@@ -728,14 +786,37 @@ input's `Serves` and by chunk 12's player reach.
 - Atoms: `rule_power_cut_event`, `rule_network_outage_event`,
   `rule_site_power_and_ups`, `rule_site_box_serves_when_reachable`,
   `rule_player_reaches_site_box`, `rule_site_box_states`,
-  `rule_omniscient_box_cause`, `req_sites`, `req_flow_model`.
-- Revisions: none known.
+  `rule_omniscient_box_cause`, `req_sites`, `req_flow_model`,
+  `rule_down_box_fails_every_request`, `rule_seeded_random_streams`,
+  `rule_box_changes_unannounced`.
+- Revisions (wave 2's preflight; spec D348: additive, covered by the
+  owner's go for v0.4): `api_registry_entry_interfaces`: target kind
+  `TargetSite`, `power_cut`'s and `network_outage`'s Fire, value type
+  `DurationRange` (R6.1); `api_entry_state_access`: `CutPower`,
+  `StartOutage`, a site by its index in `hardware.sites` (R6.2);
+  `specification_event_target_kind`: target kind `site` (R6.3);
+  `entity_scenario`: a site's id as an event target (R6.4);
+  `entity_parameter_specification`: the duration-range type, under the
+  name the chunk gives it (R6.5); `api_flow_step`: a box serves when up
+  and reached by its callers (R6.6); `module_simulation`: `Serves` from
+  the serve flags, stream `power:<event-id>:<n>`, `power.go`,
+  `reach.go` (R6.7); `module_rng`: stream `power:<event-id>:<n>`
+  (R6.8); `module_content`: `power_cut`, `network_outage`, and the
+  drawn duration's cross-parameter check (R6.9);
+  `entity_scenario_finding`: `window_reversed` for a drawn duration
+  (R6.10); `rule_event_declares_felt_or_unnoticed`: `power_cut` and
+  `network_outage` (R6.11).
 - Done when: the reachability table's every row has a test; a cut
   shorter than the runtime leaves an office up, a longer one takes it
   down at start + runtime; on shared premises the landlord's line is
   off for the whole cut while the player's boxes stay on battery; a
   site with no line fails every request of a segment reaching it, the
-  flow package untouched (`git diff --exit-code internal/flow/flow.go`).
+  flow package untouched (`git diff --exit-code internal/flow/flow.go`);
+  a cut during a cut moves the end only when later, the UPS full again
+  at each new cut; a crashed site box boots when power returns; a
+  drawn duration stays within `{from, to}` in whole seconds and a
+  reversed one fails with `window_reversed`; an event naming an
+  unknown site fails with its own finding.
 - Verification: chunk checks.
 - Split rule: 6a power cuts, the UPS and power's return; 6b network
   outages and reachability.
@@ -745,32 +826,48 @@ input's `Serves` and by chunk 12's player reach.
 Status: planned
 Wave: 2
 Depends on: chunk 2, chunk 5 (in-wave, W2-a)
-Architecture capture: W2-b: the shop's state (each model's and each
-marked size's price, lead time, mark and reason during play), in its
-own optional section present when the scenario has a `hardware` block
-or a marked size.
+Architecture capture: W2-b (`specification_shop_state`, captured in
+the wave 2 preflight): the shop's state, each model's price, lead
+time, mark and reason during play, encoded inside the hardware
+section (W2-a's order), so present with the `hardware` block (MS §5,
+spec D342); a size's mark is scenario data, never state;
+`EffectGame.UnlockModels`, `Game.ChangeModel` with `ModelChange`.
 
 - Goal: what the player may buy now, as the GM marks it, changing
   with offers and events.
 - Scope: in: marks `shown`, `more` with its reason, `hidden` for
   models and sizes (MS §11); offer effect `unlock_models`; event kind
   `catalogue_change` (`unnoticed`, its parameters; orders already
-  placed keep their price and delivery); each model's `sites` where it
+  placed keep their price and delivery; it always fires with effect;
+  one setting none of its four fields is refused, `missing_field`);
+  each model's `sites` where it
   may be ordered or installed (never network gear on shared premises);
   the resize listing keeping only orderable sizes, an unmarked size
-  behaving as v0.3's; a model's explicit `shop: shown` left out of
-  canonical JSON, like an unmarked model (MS §5; spec D340: chunk 2
-  writes it when given), a size's mark still written when given. Out:
+  behaving as v0.3's: a size marked `hidden` or `more` starts out of
+  every box's resize list whatever `availability.sizes` says, an
+  accepted `unlock_sizes` adds a `hidden` one for its box, a `more`
+  one never (MS §11, spec D343); a model's explicit `shop: shown`
+  normalised to no mark at load and so left out of canonical JSON,
+  like an unmarked model (MS §5; spec D340: chunk 2 writes it when
+  given), a size's mark still written when given. Out:
   ordering (chunk 9); the shop's view (chunk 13).
 - Creates: `internal/sim/shop.go`, `internal/sim/shop_test.go`,
-  `internal/content/unlock_models.go`,
-  `internal/content/catalogue_change.go`.
-- Changes: `internal/scenario/canonical.go` (a model's `shown` mark),
-  `internal/sim/effects.go` (the effect's application),
-  `internal/sim/state.go` (`AvailableSizes` through the marks).
+  `internal/content/catalogue_change.go`,
+  `testdata/scenarios/invalid/catalogue-change-sets-nothing.yaml`.
+- Changes: `internal/scenario/hardware.go` (a model's `shown` mark
+  read as no mark), `internal/scenario/canonical.go` (a model's
+  `shown` mark), `internal/content/effects.go` (`unlock_models`, with
+  v0.3's eight offer effects, `module_content`'s rule),
+  `internal/sim/effects.go` (the effect's application; `unlock_sizes`
+  never adding a `more` size, and the decode check of the sizes
+  following), `internal/sim/offers.go` (the starting resize lists
+  leave marked sizes out).
 - Shared: `internal/sim/encode.go`, `internal/avail/avail.go`,
   `internal/registry/engine.go`, `internal/content/register.go`,
-  `internal/scenario/semantics.go`.
+  `internal/scenario/semantics.go`, `testdata/scenarios/invalid/`,
+  `internal/sim/hardware.go` (the shop's initial state, built with
+  the hardware state, and its place in the section; the simulation's
+  `state.go` stays chunk 5's and chunk 8's in this wave).
 - Interfaces: `registry.Effect`, `EffectGame` —
   `internal/registry/engine.go`; v0.3's offer effects —
   `internal/content/effects.go`.
@@ -780,64 +877,140 @@ or a marked size.
   item 4.
 - Atoms: `rule_shop_lists_what_can_be_bought_now`,
   `rule_unlock_models_offer_effect`, `rule_catalogue_change_event`,
-  `req_offer_effects`.
-- Revisions: none known.
+  `req_offer_effects`, `rule_resize_action`,
+  `specification_availability_state`,
+  `specification_scenario_canonical_json`,
+  `rule_event_declares_felt_or_unnoticed`.
+- Revisions (wave 2's preflight; spec D348: additive, covered by the
+  owner's go for v0.4, except R7.10, which waits for the owner's
+  sign-off, G14): `specification_offer_effects_registry`:
+  `EffectGame.UnlockModels`, `unlock_models`' effect and stage 3
+  check, nine entries (R7.1); `api_registry_entry_interfaces`: nine
+  effects, `catalogue_change`'s Fire, value type `ModelChange`
+  (R7.2); `api_entry_state_access`: `ChangeModel` (R7.3);
+  `module_content`: `catalogue_change`, `unlock_models` in
+  `effects.go` with the nine, and their cross-parameter checks
+  (R7.4); `specification_scenario_canonical_json`: a model's mark
+  left out when not given or `shown` (R7.5);
+  `specification_scenario_hardware_resolution`: a model's mark kept
+  when `more` or `hidden` (R7.6); `entity_scenario`: a model's mark
+  empty when `shown` or not given (R7.7); `module_availability`: a
+  size marked `more` or `hidden` not in a box's resize list unless an
+  accepted `unlock_sizes` added a `hidden` one (R7.8);
+  `specification_availability_state`: the starting lists leave marked
+  sizes out; `unlock_sizes` adds a `hidden` size, never a `more` one
+  (R7.9); `rule_resize_action`: a size in this box's resize list, so
+  never one marked `more`, nor one marked `hidden` that no accepted
+  offer unlocked for it (R7.10, G14); `entity_scenario_finding`:
+  `missing_field` for a `catalogue_change` setting nothing (R7.11);
+  `rule_event_declares_felt_or_unnoticed`: unnoticed for a
+  `catalogue_change`, judged only to fire (R7.12).
 - Done when: a model given `shop: shown` has the same canonical JSON
   and hash as one with no mark;
   a hidden model unlocked by an accepted offer is `shown`;
   a `catalogue_change` raises a price and marks a model `more` at its
-  timing and a later one ends the shortage; a `more` size never
-  appears in the resize listing; v0.3's offers golden case unchanged.
+  timing and a later one ends the shortage; one setting a field to
+  its current value still fires with effect, one setting nothing
+  fails `missing_field`; a `more` size never appears in the resize
+  listing, an accepted `unlock_sizes` naming it included; a `hidden`
+  size listed in `availability.sizes` appears only once an accepted
+  `unlock_sizes` names it for that box; v0.3's offers golden case
+  unchanged.
 - Verification: chunk checks.
 
 ### Chunk 8 — Money: hardware's ledger kinds, service fees, owned boxes
 
 Status: planned
 Wave: 2
-Depends on: chunk 2, G6
+Depends on: chunk 2, chunk 5 (in-wave, W2-a: the part list the
+service fees read), G6 (8b only when split)
 Architecture capture: none beyond W2-a (booking functions follow
-v0.3's `internal/ledger/billing.go` pattern).
+v0.3's `internal/ledger/billing.go` pattern). The lines in use are
+read from the game's part list (W2-a), so a line chunk 9 installs in
+play bills from the next 1st with no change here; support contracts
+from the scenario's boxes, fixed in v0.4 (spec D346).
 
 - Goal: owned hardware costs what MS §13 says: purchases, travel and
   interventions booked when they happen, lines and contracts monthly,
   a site box never billed hosting.
 - Scope: in: ledger kinds `hardware_purchase`, `travel`,
   `remote_hands_fee`, `contractor_fee`, `service_fee`; their booking
-  functions, called by chunk 9; service fees on the 1st with the
-  recurring expenses for the lines and contracts in use (the start's
-  month not charged; a line subscribed in play from the next 1st;
-  the landlord's line as G6 rules); a site box metered at nothing;
-  the upcoming 30 days' `service_fee` rows; the result's four totals
-  (hardware purchases, travel, interventions, service fees). Out: the
-  costs block's view (chunk 13).
+  functions, called by chunk 9; service fees on the 1st after the
+  recurring expenses, one per line in use in the part list's order,
+  then one per support contract in the boxes' order, whether the part
+  works or not, subject the
+  line's part id or the box's id for a contract, counted in the
+  billing notice's `expenses` (the start's month not charged; a line
+  subscribed in play from the next 1st; the landlord's line as G6
+  rules); a site box never metered, booking no `hosting_charge` at
+  all; the upcoming 30 days' `service_fee` rows; the result's four
+  totals (hardware purchases, travel, interventions, service fees),
+  absent without a `hardware` block, their field names the chunk's
+  call (MS §13, §12.3 item 12; spec D344, D345). Out: the costs
+  block's view (chunk 13).
 - Creates: `internal/ledger/hardware.go`, `internal/ledger/hardware_test.go`.
 - Changes: `internal/ledger/upcoming.go`, `internal/sim/upcoming.go`,
-  `internal/ledger/meters.go` if a site box is skipped there.
+  `internal/ledger/meters.go` if a site box is skipped there,
+  `internal/ledger/ledger.go` (its `Config`), `internal/sim/state.go`
+  (where the ledger's `Config` is built), `internal/sim/notices.go`
+  (billing's `expenses` with the service fees).
 - Shared: `internal/ledger/billing.go`, `internal/ledger/journal.go`,
   `internal/content/ledger_entry_kinds.go`, `internal/sim/tick.go`
   (the meters' line), `internal/sim/result.go`.
 - Interfaces: `billFirst`, `expenses` — `internal/ledger/billing.go`;
   `Upcoming` — `internal/ledger/upcoming.go`; the scenario's sites and
-  models — chunk 2.
+  models — chunk 2; the part list — chunk 5.
 - Spec sections: [13](master-spec.md#13-money),
   [12.1](master-spec.md#121-field-level-additions-the-ui-reads-never-derives),
   [12.3](master-spec.md#123-what-the-view-gives-the-design-settled-with-the-design-set);
   items 2, 5.
 - Atoms: `rule_hardware_ledger_entry_kinds`,
   `rule_site_box_not_billed_hosting`, `rule_cash_timing_in_view`,
-  `req_economy`.
-- Revisions: none known.
-- Done when: a site box's month bills no hosting; an office line's fee
-  is booked on the second 1st and not the first; a line subscribed
-  mid-month appears in the next 30 days from the next 1st; the result
-  carries the four totals; the landlord's line follows G6's ruling.
+  `req_economy`, `rule_ledger_append_only`, `rule_billing_on_the_first`,
+  `rule_end_of_game_result`, `rule_hosting_prorated_to_the_second`.
+- Revisions (wave 2's preflight; spec D348: additive, covered by the
+  owner's go for v0.4, except R8.8, which waits for the owner's
+  sign-off, G14): `rule_ledger_append_only`: the kinds
+  `hardware_purchase`, `travel`, `remote_hands_fee`, `contractor_fee`,
+  `service_fee` (R8.1); `entity_ledger_entry`: the five kinds and
+  their subjects (R8.2); `module_ledger`: a box on a site never
+  metered, the service fees after the 1st's recurring expenses (lines
+  in the part list's order, then contracts in the boxes'), upcoming
+  service fees, `hardware.go` (R8.3);
+  `rule_billing_on_the_first`: the service fees after the recurring
+  expenses, before the cash checks (R8.4);
+  `specification_contract_invoices_state`: the 1st's upcoming rows
+  with the service fees (R8.5); `rule_end_of_game_result`: with a
+  `hardware` block, the four money totals (R8.6); `module_simulation`:
+  the meter advanced for every box with no site (R8.7);
+  `rule_notice_kinds` and `entity_notice`: billing's `expenses` the
+  recurring expenses, payroll and service fees included (R8.8, G14).
+  When split, R8.1, R8.2, R8.7 and R8.3's meters go with 8a, the rest
+  with 8b.
+- Done when: a site box's month bills no hosting and books no
+  `hosting_charge`; an office line's fee is booked on the second 1st
+  and not the first, after the recurring expenses, and counted in
+  that billing notice's `expenses`; a failed line is still billed; a
+  line subscribed mid-month appears in the next 30 days from the next
+  1st; the result carries the four totals with a `hardware` block and
+  none without (every golden `result.json` byte-identical); the
+  landlord's line follows G6's ruling.
 - Verification: chunk checks.
+- Split rule: 8a the five ledger kinds and the booking functions
+  chunk 9 calls, a site box never metered, the result's totals for
+  purchases, travel and interventions (nothing G6 touches; depends on
+  chunk 2 only); 8b the service fees: their booking on the 1st, the
+  billing notice, the upcoming rows, the result's service-fee total
+  (depends on 8a, chunk 5 and G6). While G6 is open the driver may
+  split at once and run 8a in wave 2; 8b still blocked at wave 2's
+  end moves to wave 3 alone, where nothing depends on it in-wave
+  (chunk 9 needs 8a's booking functions only; spec D346).
 
 ### Chunk 9 — The player's location, doers, orders, swaps and installs
 
 Status: planned
 Wave: 3
-Depends on: chunks 5, 6, 7, 8
+Depends on: chunks 5, 6, 7, 8 (8a when split)
 Architecture capture: W3-a: the player's location in the state
 (`site`, travelling to, arriving, `then`); the listing's target kinds
 `site` and `part`; each action option's `by` values with the server's `delay`
@@ -1091,7 +1264,10 @@ the names the UI and the golden streams use.
   `rule_omniscient_box_cause`, `rule_listing_target_kind`,
   `rule_open_box_state_and_upcoming_kind`, `req_engine_api`,
   `rule_api_grows_by_addition`, and G3's atoms.
-- Revisions: none known.
+- Revisions: `rule_player_view_costs_block` (from wave 2's
+  preflight): a site box shown as owned, a service fee row per line
+  and support contract; the wave 4 preflight words it and says
+  whether it is additive.
 - Done when: `ui-hardware`'s view carries every field of §12.3 items
   1–19; a hardware-free scenario's view, listing and frames are
   unchanged byte for byte (the golden streams); the omniscient view
@@ -1142,7 +1318,9 @@ Architecture capture: none beyond W2-a (the healthy run's switch).
 - Atoms: `rule_validator_hardware_checks`,
   `rule_validator_hardware_warnings`, `rule_validator_runs_with_hardware`,
   `rule_event_declares_felt_or_unnoticed`, `req_validator`.
-- Revisions: none known.
+- Revisions: `module_validate` (from wave 2's preflight): the healthy
+  run sets `Options.WithoutFailureDraws`; the idle run's report lists
+  the drawn failures; the wave 4 preflight words it.
 - Done when: each fixture gives its one warning; a scenario's idle run
   lists its drawn failures; a power cut covered by a UPS is unnoticed
   and one beyond its runtime felt; first-server's report unchanged;
