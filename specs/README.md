@@ -11,7 +11,9 @@ Phase: **v0.3 built; its release gate passed on `v0.3-rg` on
 2026-12-10 under the owner's delegation** (spec D258,
 [release notes](versions/v0.3/release-notes.md)); not released until
 the owner's items close: G6 (the end review of every delegated call in
-v0.3's [review register](versions/v0.3/review.md)), G7 (the specimen
+v0.3's [review register](versions/v0.3/review.md); its STABLE atom
+promotions and revisions were applied on the owner's sign-off on
+2026-12-10, the owner's choices D246 and O23 left open), G7 (the specimen
 review), G8 (v0.2's owner items), G9 (CI on GitHub) and H2 (the
 projected check); open questions O22 and O23 come from its build. What
 was already closed is archived in
@@ -24,8 +26,9 @@ the owner's delegation ([release notes](versions/v0.2/release-notes.md),
 the [wave log](versions/v0.2/wave-log.md)'s "Release gate"). Still open,
 all the owner's: G9 (CI on GitHub), G10 (a first-time player), G11 (the
 owner's end review of every delegated call in the
-[review register](versions/v0.2/review.md), D186–D198 among them, and
-the atoms' STABLE promotions), G13 (the move to the Node security
+[review register](versions/v0.2/review.md), D186–D198 among them; the
+atoms' STABLE promotions within it were applied on the owner's sign-off
+on 2026-12-10, `contract_arch_gm` 0.1.3, the rest of G11 stays open), G13 (the move to the Node security
 patch), H1 (the projected check) and H2 (the keyboard and screen-reader
 pass). Under D186 the wave driver merges `v0.2-rg` into `main` itself;
 these items stay open on `main`. What was
@@ -121,7 +124,8 @@ review register, [build plan](versions/v0.2/build-plan.md), wave log and
 release notes; the design set is in [../ui_ux/](../ui_ux/README.md)
 (direction A, Control Room, owner's ruling), frozen as built. Open:
 G9, G10, G11, G13, H1, H2 (see the phase above and the build plan's
-gates table).
+gates table); G11's atom promotions alone are done (owner's sign-off,
+2026-12-10).
 
 - The UI is served by `archgm serve` from files embedded behind a build
   tag; strict CSP, no framing; no UI on a playtest server (D87).
@@ -149,6 +153,9 @@ gates table).
   (D168) is MS §11.5 and plan chunk 18 (D179). The spec, plan and
   design calls made in the owner's stead, at preparation and during the
   build (D186–D198 among them), stay open for the owner's review (G11).
+  The atoms' STABLE promotions were applied on the owner's sign-off on
+  2026-12-10 (`contract_arch_gm` 0.1.3); the review of the delegated
+  calls is not.
 
 ## Status snapshot — v0.1, released
 

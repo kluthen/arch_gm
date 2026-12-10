@@ -1099,5 +1099,17 @@ owner's delegation; out of scope and not done: G9, G10, G11, G13, H1, H2.
   and the contract's MINOR bump; the `rule_unavailable_actions_absent`
   wording), G13 (Node 26.14.0's accepted risk, D183, to 2026-12-16), H1
   (projected), H2 (keyboard and screen reader by hand).
+- **G11's atom promotions applied on the owner's sign-off, 2026-12-10**
+  ("promote the atoms"; documentalist, branch `owner-atom-promotions`):
+  76 of the 79 atoms promoted to STABLE (held: `rule_state_carries_scenario_text`,
+  no test linked; `entity_ui_home_store` and `module_ui_stream_reader`,
+  resting on `(proposed)` design items of G11's review); the
+  `rule_unavailable_actions_absent` wording ("More actions locked") and
+  the `rule_playtest_summary_from_saves` wording applied; the delegated
+  STABLE revisions (D191's two, the release sync's) ratified as they
+  stand; `contract_arch_gm` 0.1.3 (a PATCH, not the proposed 0.2.0:
+  nothing breaks), the API additions in, the UI's behaviour out. The
+  rest of G11, the review of the delegated calls and the `(proposed)`
+  design items, is not done.
 - **Merged into `main` by the driver** (spec D186): v0.2 is built and
   merged, not released until the owner's items close; no `v0.2` tag.
