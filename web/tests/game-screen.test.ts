@@ -18,6 +18,7 @@ import { alertsTabState } from "../src/alertsTab";
 import { ApiError } from "../src/api/client";
 import NoticesStrip from "../src/components/NoticesStrip.vue";
 import AlertsTab from "../src/components/rail/AlertsTab.vue";
+import RuleForm from "../src/components/RuleForm.vue";
 import {
   gameMode,
   gameScreenKey,
@@ -309,6 +310,27 @@ describe("the clock", () => {
     expect(more.classes()).toContain("clock-more");
     expect(more.classes()).not.toContain("btn-sm");
   });
+
+  // ux D142: the name says the hidden local times; the tip is for sight only.
+  it("names the +n button by its text then the hidden local times, read once", async () => {
+    const segments = [
+      { id: "bakeries", label: "Bakeries", utc_offset: "+01:00", customers: 10 },
+      { id: "florists", label: "Florists", utc_offset: "-05:00", customers: 4 },
+      { id: "grocers", label: "Grocers", utc_offset: "+09:00", customers: 6 },
+    ];
+    const { screen } = screenFor({ state: { ...state, segments } as State });
+    const w = mountIn(Clock, screen);
+    const more = w.find(".clock-sub button");
+    expect(more.attributes("aria-label")).toMatch(/^\+1, other segments' local times: Grocers /);
+    expect(more.attributes("aria-describedby")).toBeUndefined();
+    // No hidden description in the clock: the list is in the name alone.
+    expect(w.text()).not.toContain("Grocers");
+    await more.trigger("focusin");
+    const tip = document.querySelector(".tip");
+    expect(tip?.getAttribute("aria-hidden")).toBe("true");
+    expect(tip?.textContent).toContain("Grocers");
+    await more.trigger("focusout");
+  });
 });
 
 // A failed part's Try again by status (screens/game, A Failed Part's Try
@@ -465,6 +487,46 @@ describe("a rule's condition", () => {
     expect(strip.get(".alert-row-condition").element.textContent).toBe(
       "Cash is below $100.00 (cash<100.00)",
     );
+  });
+});
+
+// The new rule form's now line carries its unit, a count worded per the
+// Formats (screens/alert-rules, New Rule Form: Preview; ux D143).
+describe("the new rule form's now line", () => {
+  const segments = [
+    { id: "bakeries", label: "Bakeries", utc_offset: "+01:00", customers: 10 },
+    {
+      id: "firms",
+      label: "Accounting firms",
+      kind: "contract",
+      utc_offset: "+10:00",
+      customers: 1,
+    },
+  ];
+
+  async function nowFor(observable: string, over: Partial<State> = {}) {
+    const { screen } = screenFor({
+      state: { ...state, segments, customers: 11, ...over } as State,
+    });
+    alertsTabState(screen.store).draft.observable = observable;
+    const w = mountIn(
+      defineComponent({
+        render: () => h(RuleForm, { limit: 32, reconnecting: false, hintId: "hint" }),
+      }),
+      screen,
+    );
+    await flushPromises();
+    const lines = w.findAll('[data-part="preview"] p');
+    const text = lines[lines.length - 1]?.text();
+    w.unmount();
+    return text;
+  }
+
+  it("words customers and accounts as counts", async () => {
+    expect(await nowFor("customers")).toBe("Now: 11 customers");
+    expect(await nowFor("bakeries.customers")).toBe("Now: 10 customers");
+    expect(await nowFor("firms.customers")).toBe("Now: 1 account");
+    expect(await nowFor("customers", { customers: 1 })).toBe("Now: 1 customer");
   });
 });
 

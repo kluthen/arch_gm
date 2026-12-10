@@ -175,10 +175,11 @@ const now = computed<string | null>(() => {
     if (n === null) return fill(a.now, { value: a.notYetKnown });
     return fill(a.now, { value: countOf(n, o.signal === "tickets" ? "ticket" : "mention") });
   } else if (o.kind === "customers") {
-    value =
-      o.segment === undefined
-        ? s.customers
-        : (s.segments.find((x) => x.id === o.segment?.id)?.customers ?? null);
+    // A count carries its noun, as the map counts a segment: accounts in a contract segment.
+    const seg = s.segments.find((x) => x.id === o.segment?.id);
+    const n = o.segment === undefined ? s.customers : (seg?.customers ?? null);
+    if (n === null) return fill(a.now, { value: messages.data.noData });
+    return fill(a.now, { value: countOf(n, seg?.kind === "contract" ? "account" : "customer") });
   } else if (o.kind === "money" && o.segment !== undefined) {
     value = segmentMrr(model, o.segment.id);
   } else if (o.kind === "money") {

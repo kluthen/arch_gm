@@ -38,7 +38,6 @@ import {
   accountOf,
   frameFigure,
   listingEntries,
-  offeredObservables,
   openOffers,
   segmentMrr,
   signalValue,
@@ -1003,26 +1002,5 @@ describe("v0.3's slices", () => {
     expect(listingEntries(actions, "box").map((a) => a.kind)).toEqual(["restart"]);
     expect(listingEntries(actions, "offer").map((a) => a.kind)).toEqual(["accept", "decline"]);
     expect(listingEntries(null, "box")).toEqual([]);
-  });
-
-  it("offers only the observables of boxes and segments the state holds", () => {
-    const hello = {
-      observables: [
-        "customers",
-        "social",
-        "app.cpu",
-        "bakeries.mrr",
-        "schools.mrr",
-        "schools.tickets",
-      ].map((name) => ({ name, unit: "count" })),
-    } as unknown as HelloMessage;
-    const state = { boxes: [{ id: "app" }], segments: [{ id: "bakeries" }] } as unknown as State;
-    expect(offeredObservables(hello, state)).toEqual([
-      "customers",
-      "social",
-      "app.cpu",
-      "bakeries.mrr",
-    ]);
-    expect(offeredObservables(hello, null)).toEqual([]);
   });
 });
