@@ -2506,6 +2506,102 @@ export interface State {
       reason?: string;
     }[];
   };
+  /**
+   * With a hardware block only: the suppliers, kept for the whole game.
+   */
+  suppliers?: {
+    /**
+     * The supplier's id: its kind and what it is one per (landlord:<site>, isp:<model>, vendor:<model>).
+     */
+    id: string;
+    /**
+     * Its kind, an open string. Known values: landlord, isp, vendor.
+     */
+    kind: string;
+    /**
+     * Its label.
+     */
+    label: string;
+    /**
+     * What it covers.
+     */
+    covers: {
+      /**
+       * The sites it covers, by id, in scenario order.
+       */
+      sites: string[];
+      /**
+       * The parts it covers, by id, in the game's part order.
+       */
+      parts: string[];
+    };
+    /**
+     * Its repair clock in the server's words.
+     */
+    clock: string;
+    /**
+     * When its clock counts business hours: those of each site it covers, a ticket counting its part's site's; left out otherwise.
+     */
+    business_hours?: {
+      /**
+       * The site's id.
+       */
+      site: string;
+      /**
+       * Its business hours' start, local time.
+       */
+      from: string;
+      /**
+       * Their end, local time.
+       */
+      to: string;
+    }[];
+  }[];
+  /**
+   * With a hardware block only: every repair ticket of the game, in opening order.
+   */
+  tickets?: {
+    /**
+     * The ticket's id, ticket-<n> from 1 in opening order.
+     */
+    id: string;
+    /**
+     * The supplier it was opened with, by id.
+     */
+    supplier: string;
+    /**
+     * The part it is about, by id.
+     */
+    part: string;
+    /**
+     * The part's label.
+     */
+    part_label: string;
+    /**
+     * What the player said it is about: down, slow or other; null when not said.
+     */
+    about: "down" | "slow" | "other" | null;
+    /**
+     * The instant it was opened.
+     */
+    opened: string;
+    /**
+     * Its status, an open string. Known values: open, resolved, no_fault_found, known_incident; a closed ticket's says how it ended.
+     */
+    status: string;
+    /**
+     * The instant it is expected by, from its supplier's clock.
+     */
+    expected_by: string;
+    /**
+     * The instant it became a known incident; null when it did not.
+     */
+    known_incident_at: string | null;
+    /**
+     * The instant it closed; null while open.
+     */
+    closed: string | null;
+  }[];
 }
 /**
  * POST /v1/games/{id}/join, POST /v1/games/{id}/leave and PUT /v1/games/{id}/speed: the game as it then stands.
@@ -5936,6 +6032,58 @@ export interface Scenarios {
        */
       label: string;
     }[];
+    /**
+     * With a hardware block only: its sites, in file order.
+     */
+    sites?: {
+      /**
+       * The site's id.
+       */
+      id: string;
+      /**
+       * Its label.
+       */
+      label: string;
+      /**
+       * Its kind, an open string. Known values: office, shared.
+       */
+      kind: string;
+      /**
+       * What going there takes, from anywhere.
+       */
+      travel: {
+        /**
+         * Seconds.
+         */
+        time: number;
+        /**
+         * A trip's cost.
+         */
+        cost: string;
+      };
+      /**
+       * Its remote hands, with their cost; null when it has none.
+       */
+      remote_hands: {
+        /**
+         * An intervention's cost.
+         */
+        cost: string;
+      } | null;
+      /**
+       * Its contractor, with the cost of an intervention; null when it has none.
+       */
+      contractor: {
+        /**
+         * An intervention's cost.
+         */
+        cost: string;
+      } | null;
+    }[];
+    /**
+     * With a hardware block only: the site the player starts on; null when elsewhere.
+     */
+    player_at?: string | null;
   }[];
 }
 /**
@@ -6348,6 +6496,10 @@ export interface FrameMessage {
      */
     status: "pending" | "met" | "failed" | "unresolved";
   }[];
+  /**
+   * A counter of the hardware changes the player can know, at the span's end, the same in both views: read the state again when it moves. Only in a game with a hardware block.
+   */
+  hardware_rev?: number;
   /**
    * A live game's speed; left out of a headless stream.
    */

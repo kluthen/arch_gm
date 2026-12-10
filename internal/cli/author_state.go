@@ -187,8 +187,9 @@ func sortedKeys[V any](m map[string]V) []string {
 }
 
 // writeHardware prints, with a hardware block, the sites, where the
-// player is, each site's inventory, the shop and the service fees, as the
-// state document gives them; nothing without one.
+// player is, each site's inventory, the shop, the service fees, the
+// suppliers and the repair tickets, as the state document gives them;
+// nothing without one.
 func writeHardware(w io.Writer, z localTimes, d view.Document) {
 	if d.Player == nil {
 		return
@@ -235,6 +236,34 @@ func writeHardware(w io.Writer, z localTimes, d view.Document) {
 		for _, f := range *d.Costs.ServiceFees {
 			fmt.Fprintf(w, "service fee %s: %s, %s a month\n", f.Subject, f.Label, f.Amount)
 		}
+	}
+	writeSuppliers(w, z, d)
+}
+
+// writeSuppliers prints the suppliers, each with its clock and what it
+// covers, and every repair ticket with its instants.
+func writeSuppliers(w io.Writer, z localTimes, d view.Document) {
+	if d.Suppliers != nil {
+		for _, s := range *d.Suppliers {
+			fmt.Fprintf(w, "supplier %s (%s, %s): %s, covers %s\n", s.ID, s.Label, s.Kind, s.Clock, strings.Join(s.Covers.Parts, ", "))
+		}
+	}
+	if d.Tickets == nil {
+		return
+	}
+	for _, t := range *d.Tickets {
+		fmt.Fprintf(w, "ticket %s (%s) with %s: %s, opened %s", t.ID, t.PartLabel, t.Supplier, t.Status, z.at(t.Opened))
+		if t.About != nil {
+			fmt.Fprintf(w, ", about %s", *t.About)
+		}
+		fmt.Fprintf(w, ", expected by %s", z.at(t.ExpectedBy))
+		if t.KnownIncidentAt != nil {
+			fmt.Fprintf(w, ", known incident at %s", z.at(*t.KnownIncidentAt))
+		}
+		if t.Closed != nil {
+			fmt.Fprintf(w, ", closed %s", z.at(*t.Closed))
+		}
+		fmt.Fprintln(w)
 	}
 }
 

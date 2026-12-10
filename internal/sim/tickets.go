@@ -241,6 +241,9 @@ func (g *Game) TicketTerms(i int) (SupplierRef, time.Time, bool) {
 type Supplier struct {
 	SupplierRef
 	Clock hardware.Clock
+	// Model is an isp's line model's or a vendor's support contract
+	// model's id; empty for a landlord.
+	Model string
 	// Sites and Parts are what it covers: the sites by id, in site order,
 	// and the parts by id, in the part list's order.
 	Sites []string
@@ -259,6 +262,9 @@ func (g *Game) Suppliers() []Supplier {
 	for s, sp := range hw.suppliers {
 		out[s] = Supplier{SupplierRef: SupplierRef{ID: sp.id, Kind: sp.kind, Label: sp.label}, Clock: sp.clock,
 			Sites: []string{}, Parts: []string{}}
+		if sp.model >= 0 {
+			out[s].Model = hw.models[sp.model].ID
+		}
 		covers[s] = make([]bool, len(g.sc.Hardware.Sites))
 		if sp.site >= 0 {
 			covers[s][sp.site] = true
@@ -386,8 +392,9 @@ func ticketNext(g *Game, n int) int64 {
 
 // applyTicket applies ticket n's instant at t: at an open ticket's clock's
 // end, a failed part is fixed and the ticket resolved, a working part
-// during a network outage at its site makes it a known incident, any other
-// closes it no_fault_found; a known incident closes once its outage has
+// during a network outage at its site makes the ISP's or the landlord's a
+// known incident, any other closes it no_fault_found; a known incident
+// closes once its outage has
 // ended, the outages' ends applying first in the tick.
 func applyTicket(g *Game, t, n int64) {
 	tk := &g.hw.tickets[n]
@@ -414,7 +421,7 @@ func (g *Game) ticketClockEnds(n int) {
 		}
 		tk.status, tk.closed = ticketResolved, g.tick
 		g.ticketClosed(n)
-	case g.outageRunning(g.ticketSite(n)):
+	case hw.suppliers[tk.supplier].kind != SupplierVendor && g.outageRunning(g.ticketSite(n)):
 		tk.status, tk.knownAt = ticketKnownIncident, g.tick
 		site := g.sc.Hardware.Sites[g.ticketSite(n)].Label
 		g.notify(NoticeTicketUpdated, Info,

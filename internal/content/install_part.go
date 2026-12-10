@@ -57,7 +57,8 @@ func (installPart) ModelChoices(v registry.HardwareView, kind registry.TargetKin
 	return out
 }
 
-// HandsFree for a line: its provider installs it.
+// HandsFree for a line: its provider installs it, and a by given with it
+// is refused (invalid_params), on every site.
 func (installPart) HandsFree(v registry.HardwareView, p registry.Block) bool {
 	return isLine(v, p[registry.ParamModel].Text)
 }
@@ -94,7 +95,8 @@ func installPartEntry() registry.Entry[registry.Action] {
 		Params: registry.Spec{
 			{Name: registry.ParamModel, Type: registry.Identifier, Required: true,
 				Doc: "The model installed: a spare on the site's shelf with a free place for it (a box's second power supply, " +
-					"a site's second switch, its UPS), or an internet line shown in the shop with a free place for it."},
+					"a site's second switch, its UPS), or an internet line shown in the shop with a free place for it, " +
+					"given without by: a line with a by is refused, on every site."},
 			byParam,
 		},
 		Impl: installPart{},

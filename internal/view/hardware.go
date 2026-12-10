@@ -9,6 +9,7 @@ package view
 // @spec-link [[rule_shop_lists_what_can_be_bought_now]]
 // @spec-link [[rule_omniscient_box_cause]]
 // @spec-link [[rule_hardware_status_known_only_where_someone_looks]]
+// @spec-link [[req_supplier_interface]]
 
 import (
 	"fmt"
@@ -194,6 +195,45 @@ type ShopSize struct {
 	Reason string `json:"reason,omitempty"`
 }
 
+// Supplier is someone the company buys a service from and can open a
+// repair ticket with: what it covers, its clock in the server's words and,
+// when its clock counts business hours, those of each site it covers.
+type Supplier struct {
+	ID            string      `json:"id"`
+	Kind          string      `json:"kind"`
+	Label         string      `json:"label"`
+	Covers        Covers      `json:"covers"`
+	Clock         string      `json:"clock"`
+	BusinessHours []SiteHours `json:"business_hours,omitempty"`
+}
+
+// Covers are the sites and the parts a supplier covers, by id.
+type Covers struct {
+	Sites []string `json:"sites"`
+	Parts []string `json:"parts"`
+}
+
+// SiteHours are a site's business hours, as a supplier's clock counts them.
+type SiteHours struct {
+	Site string `json:"site"`
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
+// Ticket is a repair ticket, every instant the server's.
+type Ticket struct {
+	ID              string  `json:"id"`
+	Supplier        string  `json:"supplier"`
+	Part            string  `json:"part"`
+	PartLabel       string  `json:"part_label"`
+	About           *string `json:"about"`
+	Opened          string  `json:"opened"`
+	Status          string  `json:"status"`
+	ExpectedBy      string  `json:"expected_by"`
+	KnownIncidentAt *string `json:"known_incident_at"`
+	Closed          *string `json:"closed"`
+}
+
 // ServiceFee is a monthly service fee: a line's or a support contract's.
 type ServiceFee struct {
 	Subject string `json:"subject"`
@@ -273,6 +313,55 @@ func addHardware(d *Document, g *sim.Game, sc *scenario.Scenario, v View) {
 	d.Sites, d.Player = h.sites(), h.player()
 	d.Inventory = h.inventory()
 	d.Shop = h.shopDoc(d.Catalogue.Sizes)
+	suppliers, tickets := h.suppliers(), h.tickets()
+	d.Suppliers, d.Tickets = &suppliers, &tickets
+}
+
+// suppliers are the suppliers in their derived order, each clock in words;
+// an isp's best effort for a consumer line.
+func (h *hardwareView) suppliers() []Supplier {
+	out := []Supplier{}
+	for _, s := range h.g.Suppliers() {
+		m := h.models[s.Model]
+		best := s.Kind == sim.SupplierISP && m.Line != nil && m.Line.Class == classBestEffort
+		sp := Supplier{ID: s.ID, Kind: s.Kind, Label: s.Label, Covers: Covers{Sites: s.Sites, Parts: s.Parts},
+			Clock: ClockWords(s.Clock, best)}
+		if s.Clock.Clock != hardware.ClockAlways {
+			sp.BusinessHours = []SiteHours{}
+			for _, id := range s.Sites {
+				k, _ := siteIndex(h.sc, id)
+				bh := h.sc.Hardware.Sites[k].BusinessHours
+				sp.BusinessHours = append(sp.BusinessHours, SiteHours{Site: id, From: hhmm(bh.From), To: hhmm(bh.To)})
+			}
+		}
+		out = append(out, sp)
+	}
+	return out
+}
+
+// tickets are every ticket of the game, in opening order.
+func (h *hardwareView) tickets() []Ticket {
+	out := []Ticket{}
+	parts := h.g.Parts()
+	at := func(t int64) *string {
+		if t < 0 {
+			return nil
+		}
+		s := tickInstant(h.sc, t)
+		return &s
+	}
+	for _, t := range h.g.Tickets() {
+		i := slices.IndexFunc(parts, func(p sim.PartStatus) bool { return p.ID == t.Part })
+		tk := Ticket{ID: t.ID, Supplier: t.Supplier, Part: t.Part, PartLabel: h.g.PartLabel(i),
+			Opened: tickInstant(h.sc, t.Opened), Status: t.Status, ExpectedBy: tickInstant(h.sc, t.ExpectedBy),
+			KnownIncidentAt: at(t.KnownIncidentAt), Closed: at(t.Closed)}
+		if t.About != "" {
+			about := t.About
+			tk.About = &about
+		}
+		out = append(out, tk)
+	}
+	return out
 }
 
 func (h *hardwareView) sites() []Site {

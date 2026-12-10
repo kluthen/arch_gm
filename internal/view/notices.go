@@ -17,7 +17,7 @@ type NoticeKind struct {
 // catalogue, each with its field names (entity_notice): the closed list
 // the API and stream schemas state, which grows only by addition. An
 // action_started has size for a resize, then up_at when the box is due
-// up. A billing notice of a game with day-level cash has invoice_payments
+// up, as a reinstall's has. A billing notice of a game with day-level cash has invoice_payments
 // after its revenue (MS v0.3 §11.1 item 6); any other game's is v0.1's.
 var NoticeKinds = []NoticeKind{
 	{Kind: "game_started", Fields: []string{"briefing"}},

@@ -2481,6 +2481,174 @@
             "sizes"
           ],
           "additionalProperties": false
+        },
+        "suppliers": {
+          "description": "With a hardware block only: the suppliers, kept for the whole game.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "The supplier's id: its kind and what it is one per (landlord:<site>, isp:<model>, vendor:<model>).",
+                "type": "string"
+              },
+              "kind": {
+                "description": "Its kind, an open string. Known values: landlord, isp, vendor.",
+                "type": "string"
+              },
+              "label": {
+                "description": "Its label.",
+                "type": "string"
+              },
+              "covers": {
+                "description": "What it covers.",
+                "type": "object",
+                "properties": {
+                  "sites": {
+                    "description": "The sites it covers, by id, in scenario order.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "parts": {
+                    "description": "The parts it covers, by id, in the game's part order.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "sites",
+                  "parts"
+                ],
+                "additionalProperties": false
+              },
+              "clock": {
+                "description": "Its repair clock in the server's words.",
+                "type": "string"
+              },
+              "business_hours": {
+                "description": "When its clock counts business hours: those of each site it covers, a ticket counting its part's site's; left out otherwise.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "site": {
+                      "description": "The site's id.",
+                      "type": "string"
+                    },
+                    "from": {
+                      "description": "Its business hours' start, local time.",
+                      "type": "string",
+                      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$|^24:00$"
+                    },
+                    "to": {
+                      "description": "Their end, local time.",
+                      "type": "string",
+                      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$|^24:00$"
+                    }
+                  },
+                  "required": [
+                    "site",
+                    "from",
+                    "to"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "label",
+              "covers",
+              "clock"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "tickets": {
+          "description": "With a hardware block only: every repair ticket of the game, in opening order.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "The ticket's id, ticket-<n> from 1 in opening order.",
+                "type": "string"
+              },
+              "supplier": {
+                "description": "The supplier it was opened with, by id.",
+                "type": "string"
+              },
+              "part": {
+                "description": "The part it is about, by id.",
+                "type": "string"
+              },
+              "part_label": {
+                "description": "The part's label.",
+                "type": "string"
+              },
+              "about": {
+                "description": "What the player said it is about: down, slow or other; null when not said.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "down",
+                  "slow",
+                  "other",
+                  null
+                ]
+              },
+              "opened": {
+                "description": "The instant it was opened.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "status": {
+                "description": "Its status, an open string. Known values: open, resolved, no_fault_found, known_incident; a closed ticket's says how it ended.",
+                "type": "string"
+              },
+              "expected_by": {
+                "description": "The instant it is expected by, from its supplier's clock.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "known_incident_at": {
+                "description": "The instant it became a known incident; null when it did not.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "closed": {
+                "description": "The instant it closed; null while open.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              }
+            },
+            "required": [
+              "id",
+              "supplier",
+              "part",
+              "part_label",
+              "about",
+              "opened",
+              "status",
+              "expected_by",
+              "known_incident_at",
+              "closed"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
@@ -6739,6 +6907,100 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "sites": {
+                "description": "With a hardware block only: its sites, in file order.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "description": "The site's id.",
+                      "type": "string"
+                    },
+                    "label": {
+                      "description": "Its label.",
+                      "type": "string"
+                    },
+                    "kind": {
+                      "description": "Its kind, an open string. Known values: office, shared.",
+                      "type": "string"
+                    },
+                    "travel": {
+                      "description": "What going there takes, from anywhere.",
+                      "type": "object",
+                      "properties": {
+                        "time": {
+                          "description": "Seconds.",
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cost": {
+                          "description": "A trip's cost.",
+                          "type": "string",
+                          "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+                        }
+                      },
+                      "required": [
+                        "time",
+                        "cost"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "remote_hands": {
+                      "description": "Its remote hands, with their cost; null when it has none.",
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "cost": {
+                          "description": "An intervention's cost.",
+                          "type": "string",
+                          "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+                        }
+                      },
+                      "required": [
+                        "cost"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "contractor": {
+                      "description": "Its contractor, with the cost of an intervention; null when it has none.",
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "cost": {
+                          "description": "An intervention's cost.",
+                          "type": "string",
+                          "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+                        }
+                      },
+                      "required": [
+                        "cost"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "kind",
+                    "travel",
+                    "remote_hands",
+                    "contractor"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "player_at": {
+                "description": "With a hardware block only: the site the player starts on; null when elsewhere.",
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "required": [

@@ -3,6 +3,7 @@ package stream
 import (
 	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -207,5 +208,160 @@ func checkState(t *testing.T, d view.Document) {
 	state := root["$defs"].(map[string]any)["state"].(map[string]any)
 	if errs := check(root, state, decode(t, string(data)), d.View); errs != nil {
 		t.Errorf("the %s state does not validate: %v", d.View, errs)
+	}
+}
+
+// Every frame of a game with a hardware block carries hardware_rev, the
+// same in both views: a disk failing on the office the sensor watches moves
+// it, the player's swap and rebuild move it again. rebuild_array's action
+// message carries the rebuild it started, with its up_at. Every message
+// validates against the committed stream schema.
+//
+// @test-link [[rule_hardware_rev_moves_on_known_change]]
+// @test-link [[specification_v04_view_documents]]
+// @test-link [[specification_state_stream]]
+func TestFramesCarryHardwareRev(t *testing.T) {
+	set := registries(t)
+	s := hardwareSession(t, set,
+		`  - {id: disk-dies, kind: part_failure, target: d1, timing: {at: "2027-01-04T00:30:00Z"}, expect: felt}
+`)
+	if _, err := s.Step(3600, false); err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range []struct {
+		kind, target string
+		params       map[string]json.RawMessage
+	}{
+		{"swap_part", "d1", map[string]json.RawMessage{"model": json.RawMessage(`"hdd-4tb-nas"`), "by": json.RawMessage(`"contractor"`)}},
+		{"rebuild_array", "app", map[string]json.RawMessage{}},
+	} {
+		if _, err := s.Act(a.kind, a.target, a.params); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.Step(1, false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	doc := playToEnd(t, s)
+	revs := map[view.View][]int64{}
+	for _, v := range []view.View{view.Player, view.Omniscient} {
+		msgs, _, _ := cut(t, set, doc, v, 15*time.Minute)
+		for _, f := range frames(msgs) {
+			if f.HardwareRev == nil {
+				t.Fatalf("%s frame at %d: no hardware_rev", v, f.Tick)
+			}
+			revs[v] = append(revs[v], *f.HardwareRev)
+		}
+		rebuild := false
+		for _, m := range msgs {
+			if a, ok := m.(*Action); ok && a.Kind == "rebuild_array" {
+				rebuild = a.UpAt != "" && a.StartedTick != nil && *a.StartedTick == a.Tick && a.DoneTick != nil
+			}
+		}
+		if !rebuild {
+			t.Errorf("%s stream: rebuild_array's message without its rebuild", v)
+		}
+		validate(t, msgs)
+	}
+	p := revs[view.Player]
+	if !slices.Equal(p, revs[view.Omniscient]) {
+		t.Errorf("hardware_rev: player %v, omniscient %v", p, revs[view.Omniscient])
+	}
+	// Frames end at 00:15, 00:30, 00:45 (the failure applied), 01:00 and
+	// 01:15 (the swap and the rebuild).
+	if len(p) < 5 || p[0] != p[1] || p[2] <= p[1] || p[4] <= p[3] {
+		t.Errorf("hardware_rev %v: want it moved by the failure and the repair", p)
+	}
+}
+
+// validate checks every message against the committed stream schema.
+func validate(t *testing.T, msgs []Message) {
+	t.Helper()
+	raw, err := os.ReadFile("../../schema/stream-v1.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sch map[string]any
+	if err := json.Unmarshal(raw, &sch); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range msgs {
+		data, err := Marshal(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if errs := check(sch, sch, decode(t, string(data)), ""); errs != nil {
+			t.Fatalf("%.300s: %v", data, errs)
+		}
+	}
+}
+
+// The stream schema declares each v0.4 notice kind with its fields, in
+// order (MS v0.4 §12.3 items 8 and 16), and action_started's up_at, which
+// a reinstall carries.
+//
+// @test-link [[specification_v04_view_documents]]
+// @test-link [[rule_hardware_notice_kinds]]
+func TestHardwareNoticeKindsInTheSchema(t *testing.T) {
+	ticket := []string{"ticket", "supplier", "supplier_kind", "supplier_label", "part", "part_label", "status"}
+	part := []string{"part", "part_label", "model", "model_label"}
+	want := map[string][]string{
+		"arrived_on_site":    {"site"},
+		"parts_delivered":    {"site", "model", "model_label", "count"},
+		"part_swapped":       append(slices.Clone(part), "by", "[site|box]"),
+		"part_installed":     append(slices.Clone(part), "by", "[site|box]"),
+		"line_installed":     append(slices.Clone(part), "site"),
+		"rebuild_started":    {"box", "ends"},
+		"rebuild_finished":   {"box"},
+		"rebuild_failed":     {"box", "cause"},
+		"reinstall_finished": {"box"},
+		"action_failed":      {"kind", "target", "reason"},
+		"ticket_opened":      append(slices.Clone(ticket), "expected_by"),
+		"ticket_updated":     ticket,
+		"ticket_resolved":    ticket,
+		"action_started":     {"kind", "target", "[size|up_at]"},
+	}
+	raw, err := os.ReadFile("../../schema/stream-v1.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sch struct {
+		Defs map[string]struct {
+			OneOf []struct {
+				Properties struct {
+					Kind   struct{ Const string }
+					Fields struct {
+						PrefixItems []struct {
+							Properties struct{ Name struct{ Const string } }
+						}
+						Items any
+					}
+				}
+			}
+		} `json:"$defs"`
+	}
+	if err := json.Unmarshal(raw, &sch); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string][]string{}
+	for _, k := range sch.Defs["notice"].OneOf {
+		var names []string
+		for _, p := range k.Properties.Fields.PrefixItems {
+			names = append(names, p.Properties.Name.Const)
+		}
+		if items, ok := k.Properties.Fields.Items.(map[string]any); ok {
+			enum := items["properties"].(map[string]any)["name"].(map[string]any)["enum"].([]any)
+			var opt []string
+			for _, e := range enum {
+				opt = append(opt, e.(string))
+			}
+			names = append(names, "["+strings.Join(opt, "|")+"]")
+		}
+		got[k.Properties.Kind.Const] = names
+	}
+	for kind, fields := range want {
+		if !slices.Equal(got[kind], fields) {
+			t.Errorf("%s: fields %v, want %v", kind, got[kind], fields)
+		}
 	}
 }

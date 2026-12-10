@@ -16,7 +16,7 @@ import (
 // available, the app server under a support contract, the office's shelf
 // holding the spares given (a flow mapping's body) and the annex, a second
 // office with its line, an hour away.
-func partsSession(t *testing.T, spares string) *Session {
+func partsSession(t *testing.T, spares string, more ...[2]string) *Session {
 	t.Helper()
 	set := registries(t)
 	cat, faults, err := scenario.ReadCatalogue(set, "../../hardware")
@@ -28,7 +28,7 @@ func partsSession(t *testing.T, spares string) *Session {
 		t.Fatal(err)
 	}
 	text := string(data)
-	for _, e := range [][2]string{
+	for _, e := range append([][2]string{
 		{"  actions: [restart]\n", "  actions: [restart, go_on_site, order_part, swap_part, install_part, open_ticket]\n"},
 		{"    - {use: isp-pro}\n", "    - {use: isp-pro}\n    - {use: support-nbd}\n"},
 		{"psus: [{id: p1, model: psu-550w}]", "psus: [{id: p1, model: psu-550w}]\n        support: support-nbd"},
@@ -36,7 +36,7 @@ func partsSession(t *testing.T, spares string) *Session {
 			"    - id: annex\n      kind: office\n      label: \"The annex\"\n      utc_offset: \"+01:00\"\n" +
 			"      travel: {time: 1h, cost: \"8.00\"}\n      parts:\n        - {id: line2, model: isp-pro}\n" +
 			"      spares: {hdd-4tb-nas: 1}\n"},
-	} {
+	}, more...) {
 		if strings.Count(text, e[0]) != 1 {
 			t.Fatalf("%q is not in the fixture once", e[0])
 		}
@@ -141,3 +141,33 @@ func TestSelfWhileTravellingOnlyAtTheDestination(t *testing.T) {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// install_part naming a line's model with a by is refused invalid_params on
+// every site: on the annex, whose entry lists lines only and no by, and on
+// the office, whose entry lists by for its spare UPS; without by, the line
+// is accepted on both (spec D374).
+//
+// @test-link [[api_hardware_action_entries]]
+// @test-link [[api_hardware_listing_options]]
+func TestInstallLineRefusesBy(t *testing.T) {
+	ups := [2]string{"    - {use: support-nbd}\n", "    - {use: support-nbd}\n    - {use: ups-1500va}\n"}
+	for _, site := range []string{"annex", "office"} {
+		t.Run(site, func(t *testing.T) {
+			s := partsSession(t, "ups-1500va: 1", ups)
+			a, ok := s.Actions(view.Player).Find("install_part", site)
+			if !ok {
+				t.Fatalf("install_part not listed on %s", site)
+			}
+			if _, by := a.Params["by"]; by != (site == "office") {
+				t.Fatalf("install_part on %s: params %+v", site, a.Params)
+			}
+			_, err := s.Act("install_part", site, raw("model", `"isp-pro"`, "by", `"self"`))
+			if e, ok := err.(*Error); !ok || e.Code != CodeInvalidParams || e.Path != "params.by" {
+				t.Fatalf("a line by self on %s: %v, want invalid_params at params.by", site, err)
+			}
+			if _, err := s.Act("install_part", site, raw("model", `"isp-pro"`)); err != nil {
+				t.Fatalf("a line without by on %s: %v", site, err)
+			}
+		})
+	}
+}

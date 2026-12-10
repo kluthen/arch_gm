@@ -36,9 +36,10 @@ import (
 // (game_ended); the action is not in the current listing
 // (action_unavailable), as an answer to an offer not open is not; its
 // parameters do not fit the listed action's (invalid_params, with the
-// parameter's path); another action on the same target (boxes, sites and
-// parts sharing one namespace), or another answer to the same offer, was
-// accepted for this tick (already_pending). A refused action changes
+// parameter's path), as a by given with a model needing no hands does;
+// another action on the same target (boxes, sites and parts sharing one
+// namespace), or another answer to the same offer, was accepted for this
+// tick (already_pending). A refused action changes
 // nothing and is not logged. params are raw JSON values, as a save holds
 // them; an optional parameter left out stays out of the log.
 func (s *Session) Act(kind, target string, params map[string]json.RawMessage) (int64, error) {
@@ -57,6 +58,9 @@ func (s *Session) Act(kind, target string, params map[string]json.RawMessage) (i
 	block, perr := checkParams(entry.Params, listed.Params, params)
 	if perr != nil {
 		return 0, perr
+	}
+	if err := s.checkHandsFree(entry.Impl, block, params); err != nil {
+		return 0, err
 	}
 	pending := s.pending.boxes
 	if listed.TargetKind == avail.TargetOffer {
@@ -121,6 +125,17 @@ func checkParams(spec registry.Spec, listed map[string]avail.ParamChoice, params
 		return nil, err
 	}
 	return block, nil
+}
+
+// checkHandsFree refuses a by given to a modelled action whose model needs
+// no hands (install_part of an internet line, which its provider
+// installs), whether or not the entry lists by for its other models.
+func (s *Session) checkHandsFree(impl registry.Action, block registry.Block, params map[string]json.RawMessage) *Error {
+	ma, ok := impl.(registry.ModelAction)
+	if _, given := params[registry.ParamBy]; !ok || !given || !ma.HandsFree(s.g, block) {
+		return nil
+	}
+	return invalidParam(registry.ParamBy, fmt.Sprintf("is not taken with %s: its provider installs it", block[registry.ParamModel].Text))
 }
 
 // checkEnum refuses a value of a listed enum that is not one of its ids.

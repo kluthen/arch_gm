@@ -96,3 +96,9 @@ func (s *Session) OfferOpenedSince(since int64) bool { return s.g.OfferOpenedSin
 //
 // @spec-link [[rule_wait_returns_on_arrival]]
 func (s *Session) ArrivedSince(since int64) bool { return s.g.ArrivedSince(since) }
+
+// HardwareRev is the frames' hardware_rev, the same in both views, and
+// false in a game without a hardware block.
+//
+// @spec-link [[rule_hardware_rev_moves_on_known_change]]
+func (s *Session) HardwareRev() (int64, bool) { return s.g.HardwareRev() }

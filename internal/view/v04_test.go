@@ -2,6 +2,7 @@ package view
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"reflect"
 	"strings"
@@ -218,7 +219,8 @@ func TestNoHardwareKeysWithoutHardware(t *testing.T) {
 	step(t, g, 3600)
 	for _, v := range []View{Player, Omniscient} {
 		doc := string(document(t, g, sc, v))
-		for _, key := range []string{`"sites":`, `"player":`, `"inventory":`, `"shop":`, `"service_fees":`, `"owned":`, `"hardware":`} {
+		for _, key := range []string{`"sites":`, `"player":`, `"inventory":`, `"shop":`, `"service_fees":`, `"owned":`, `"hardware":`,
+			`"suppliers":`, `"player_at":`} {
 			if strings.Contains(doc, key) {
 				t.Errorf("%s view: %s in %s", v, key, doc)
 			}
@@ -421,4 +423,45 @@ func TestClockWords(t *testing.T) {
 
 func clockOf(clock string, hours int64) hardware.Clock {
 	return hardware.Clock{Clock: clock, Hours: hours}
+}
+
+// ui-hardware's suppliers are the colo's landlord, the office line's isp
+// and the app server's vendor, each with what it covers, its clock in
+// words and its sites' business hours; a ticket opened on line1 is listed
+// with its instants and its part's label, and stays once closed.
+//
+// @test-link [[req_supplier_interface]]
+// @test-link [[specification_v04_view_documents]]
+func TestSuppliersAndTickets(t *testing.T) {
+	g, sc := hardwareGame(t, "", "  actions: [restart]\n", "  actions: [restart, open_ticket]\n")
+	d := State(g, sc, Player)
+	hours := `"business_hours":[{"site":"%s","from":"09:00","to":"18:00"}]`
+	want := `[{"id":"landlord:colo","kind":"landlord","label":"The colo's landlord","covers":{"sites":["colo"],"parts":["line2"]},` +
+		`"clock":"within 9 business hours",` + fmt.Sprintf(hours, "colo") + `},` +
+		`{"id":"isp:isp-pro","kind":"isp","label":"Pro internet line","covers":{"sites":["office"],"parts":["line1"]},` +
+		`"clock":"within 9 business hours",` + fmt.Sprintf(hours, "office") + `},` +
+		`{"id":"vendor:support-nbd","kind":"vendor","label":"Next-business-day hardware support",` +
+		`"covers":{"sites":["office"],"parts":["d1","d2","p1"]},"clock":"within 9 business hours",` + fmt.Sprintf(hours, "office") + `}]`
+	if b, _ := json.Marshal(d.Suppliers); string(b) != want {
+		t.Errorf("suppliers\n got %s\nwant %s", b, want)
+	}
+	if d.Tickets == nil || len(*d.Tickets) != 0 {
+		t.Fatalf("tickets %v, want none", d.Tickets)
+	}
+	g.Queue(sim.Action{Kind: "open_ticket", Target: "line1", Params: registry.Block{"about": {Type: registry.Enum, Text: "down"}}})
+	step(t, g, 1)
+	// Opened Monday 02:00 local, before the office's hours: nine business
+	// hours end at 18:00 local, 17:00 UTC.
+	ticket := `[{"id":"ticket-1","supplier":"isp:isp-pro","part":"line1","part_label":"Internet line line1 at The office",` +
+		`"about":"down","opened":"2027-01-04T01:00:00Z","status":"%s","expected_by":"2027-01-04T17:00:00Z",` +
+		`"known_incident_at":null,"closed":%s}]`
+	for _, v := range []View{Player, Omniscient} {
+		if b, _ := json.Marshal(State(g, sc, v).Tickets); string(b) != fmt.Sprintf(ticket, "open", "null") {
+			t.Errorf("%s view's tickets %s", v, b)
+		}
+	}
+	step(t, g, 16*3600)
+	if b, _ := json.Marshal(State(g, sc, Player).Tickets); string(b) != fmt.Sprintf(ticket, "no_fault_found", `"2027-01-04T17:00:00Z"`) {
+		t.Errorf("the ticket closed: %s", b)
+	}
 }
