@@ -550,7 +550,8 @@ Architecture capture: none beyond W2-a (the hooks it fills).
 
 ### Chunk 7 — Contract segments and renewals
 
-Status: planned
+Status: merged (w3, ad89a73)
+Record: 7a 13fb9de (the `contract` kind, accounts, `logistic_renewal`, users as traffic, R_term, section `contract_accounts`), 7b ee1d6e5 (the contract step before the batch, the draw, outcomes and causes, notices, outlook, pending/in_term; `AccountOutcomes()`); contract users as the signal population.
 Wave: 3
 Depends on: chunks 4, 6
 Architecture capture: W3-a: an account's state (users, value, term,

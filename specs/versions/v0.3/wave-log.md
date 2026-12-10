@@ -280,3 +280,16 @@ Branch `v0.3-w3`, cut from `main` at c6e3376. Chunks 7, 8, 9, 10, 11
   chunk 7's owner for its merge. Choices to confirm: `not_whole_minute`
   at stage 3 for delays; the tickets notice's expectation reworded;
   `since` = the minute after the previous notice.
+- **Spec D239** (708ebc2, plan v9): a segment kind supplies per-trait
+  parameter defaults; contract's `delayed_signals` defaults; stage 3
+  refuses `refund_share > 0` on contract — follow-up 9c after chunk 7.
+  Chunk 9's three choices confirmed.
+- **Chunk 7** merged (ad89a73; 7a 13fb9de, 7b ee1d6e5; chunk 9
+  integrated: signals counted by a contract segment's users): a pinned
+  renewal draw; served well renews, badly is lost (`unhappy`) and stays
+  in the state; the outlook `notice_ahead` before; a renewal at `end`
+  pending; goldens and first-server unchanged. Choices sent to
+  spec-writer (a short renewed term's notice at its start; outcome
+  precedence; `account_not_in_term`; invoices-issued encoded at 0; an
+  inactive contract segment not stepped) and a prose slip in §7.3
+  (p ≈ 0.475 at 0.70, not 0.45).
