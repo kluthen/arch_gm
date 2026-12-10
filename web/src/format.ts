@@ -197,11 +197,40 @@ export function countOf(n: number, noun: Counted): string {
  * 60"; an invoicing period the UI does not know is written as sent.
  */
 export function invoicing(period: string, paymentTermsDays: number): string {
-  const words = messages.formats.invoicing as Readonly<Record<string, string>>;
-  return fill(messages.formats.invoicingTerms, {
-    invoicing: words[period] ?? period,
-    days: grouped(String(paymentTermsDays)),
-  });
+  const p = invoicingParts(period, paymentTermsDays);
+  return `${p.lead}${p.invoicing}${p.between}${p.terms}${p.tail}`;
+}
+
+/**
+ * Invoicing in its parts, for a screen that marks the payment terms as a
+ * term or the unknown period as data: the period's words (known false
+ * when the UI does not know it, written as sent), the payment terms
+ * ("net 60"), and the words around them.
+ */
+export function invoicingParts(
+  period: string,
+  paymentTermsDays: number,
+): {
+  readonly lead: string;
+  readonly invoicing: string;
+  readonly known: boolean;
+  readonly between: string;
+  readonly terms: string;
+  readonly tail: string;
+} {
+  const f = messages.formats;
+  const words = f.invoicing as Readonly<Record<string, string>>;
+  const known = Object.hasOwn(words, period);
+  const [lead = "", rest = ""] = f.invoicingTerms.split("{invoicing}");
+  const [between = "", tail = ""] = rest.split("{terms}");
+  return {
+    lead,
+    invoicing: known ? (words[period] as string) : period,
+    known,
+    between,
+    terms: fill(f.paymentTerms, { days: grouped(String(paymentTermsDays)) }),
+    tail,
+  };
 }
 
 /**

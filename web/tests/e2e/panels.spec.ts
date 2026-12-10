@@ -130,7 +130,7 @@ test.describe("the Costs tab", () => {
     );
     // No money has moved before the first billing.
     await expect(panel(page).locator(".empty-state")).toHaveText(
-      "No money has moved yet. Revenue, hosting and expenses are entered at each billing.",
+      "No money has moved yet. Revenue, invoices, hosting and expenses are entered as they fall due.",
     );
     await expectNoSatisfaction(page);
     await scan(page);
@@ -214,10 +214,14 @@ test.describe("the Customers tab", () => {
       await expect(section.locator('[data-fact="local-time"]')).toHaveText(
         new RegExp(`^\\d\\d:\\d\\d \\(UTC\\${seg.utc_offset}\\)$`),
       );
-      await expect(section.locator('figcaption [data-part="caption"]')).toHaveText(
+      // Its tickets' chart, then its customers' (hello lists the segment's tickets).
+      await expect(section.locator('figcaption [data-part="caption"]')).toHaveText([
+        `Tickets from ${seg.label}, last hour`,
+        `Customers in ${seg.label}`,
+      ]);
+      await expect(section.getByRole("figure").last()).toHaveAccessibleName(
         `Customers in ${seg.label}`,
       );
-      await expect(section.getByRole("figure")).toHaveAccessibleName(`Customers in ${seg.label}`);
     }
     // At 00:00 UTC the segment at +01:00 reads 01:00.
     await expect(panel(page).locator('[data-fact="local-time"]').first()).toHaveText(
@@ -234,7 +238,11 @@ test.describe("the Customers tab", () => {
     // Each chart: before the first minute, no history yet.
     await expect(panel(page).locator('figcaption [data-part="caption"]')).toHaveText([
       "Customers",
-      ...state.segments.map((s) => `Customers in ${s.label}`),
+      ...state.segments.flatMap((s) => [
+        `Tickets from ${s.label}, last hour`,
+        `Customers in ${s.label}`,
+      ]),
+      "Social mentions, last hour",
       "MRR",
       "Cash",
     ]);
@@ -248,7 +256,7 @@ test.describe("the Customers tab", () => {
     await option(page, "x1000").click();
     await expect(page.locator(".clock-main")).not.toHaveText(/00:0\d:\d\d UTC$/);
     await option(page, "x1").click();
-    await expect(panel(page).locator("svg.chart")).toHaveCount(state.segments.length + 3);
+    await expect(panel(page).locator("svg.chart")).toHaveCount(2 * state.segments.length + 4);
     const after = await stateOf(page.request);
     await expect(figure(page, "cash")).toHaveText(usd(after.cash));
     await expect(figure(page, "mrr")).toHaveText(usd(after.mrr));

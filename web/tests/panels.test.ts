@@ -57,6 +57,8 @@ const state = {
   mrr: "0.00",
   cash: "-120.00",
   unbilled: "12.34",
+  receivables: { total: "0.00", invoices: [] },
+  upcoming: [],
   costs: {
     recurring_expenses: [],
     overdraft: "500.00",
@@ -167,15 +169,51 @@ describe("the Costs tab", () => {
     ]);
     expect(w.find('[data-figure="unbilled"]').text()).toBe("$12.34");
     expect(w.find(".empty-state").text()).toBe(
-      "No money has moved yet. Revenue, hosting and expenses are entered at each billing.",
+      "No money has moved yet. Revenue, invoices, hosting and expenses are entered as they fall due.",
     );
+    // Every line due on the 1st: no row says when it is paid.
+    expect(w.find('[data-part="due"]').exists()).toBe(false);
+  });
+
+  it("says when each expense is paid once one is not due on the 1st", async () => {
+    const { screen, model } = screenFor({ parts: loaded() });
+    model.state!.costs.recurring_expenses = [
+      { id: "tools", label: "Tools", amount: "40.00", due: "first_of_month" },
+      { id: "payroll", label: "Salaries", amount: "3000.00", due: "last_working_day" },
+      { id: "rent", label: "Rent", amount: "900.00", due: "mid_month" as "first_of_month" },
+    ];
+    const w = mountIn(CostsTab, { request: { tab: "costs" } }, screen);
+    await flushPromises();
+    const dues = w.findAll('table[data-table="expenses"] [data-part="due"]');
+    expect(dues.map((d) => d.text())).toEqual([
+      "paid on the 1st",
+      "paid on the last working day",
+      "mid_month",
+    ]);
+    expect(dues[0]?.classes()).toEqual(expect.arrayContaining(["text-sm", "ink-2"]));
+    expect(dues[1]?.find(".data").exists()).toBe(false);
+    expect(dues[2]?.find(".data").exists()).toBe(true);
+  });
+
+  it("names v0.3's ledger kinds in words", async () => {
+    const ledger = [
+      entry(1, "invoice_payment", "Acme & Co", "3000.00"),
+      entry(2, "refund", "Bakeries", "-49.00"),
+      entry(3, "offer_payment", "Cafe deal", "500.00"),
+    ];
+    const { screen } = screenFor({ ledger, parts: loaded() });
+    const w = mountIn(CostsTab, { request: { tab: "costs" } }, screen);
+    await flushPromises();
+    const kinds = w.findAll('table[data-table="ledger"] tbody tr').map((r) => r.findAll("td")[1]);
+    expect(kinds.map((k) => k?.text())).toEqual(["Offer payment", "Refund", "Invoice payment"]);
+    for (const k of kinds) expect(k?.find(".data").exists()).toBe(false);
   });
 
   it("lists the ledger newest first, signed, an unknown kind as its code", async () => {
     const ledger = [
       entry(1, "subscription_revenue", "Shops", "490.00"),
       entry(2, "hosting_charge", "App server", "-15.00"),
-      entry(3, "refund", "Something new", "-1.50"),
+      entry(3, "chargeback", "Something new", "-1.50"),
     ];
     const { screen } = screenFor({ ledger, parts: loaded() });
     const w = mountIn(CostsTab, { request: { tab: "costs" } }, screen);
@@ -185,7 +223,7 @@ describe("the Costs tab", () => {
     expect(time?.get("span[aria-hidden=true]").text()).toBe("02-01 00:00:03");
     expect(time?.get("span.visually-hidden").text()).toBe("Mon 2027-02-01 · 00:00:03 UTC");
     expect(rows.map((r) => r.findAll("td").map((td) => td.text()))).toEqual([
-      ["02-01 00:00:03Mon 2027-02-01 · 00:00:03 UTC", "refund", "Something new", "−$1.50"],
+      ["02-01 00:00:03Mon 2027-02-01 · 00:00:03 UTC", "chargeback", "Something new", "−$1.50"],
       ["02-01 00:00:02Mon 2027-02-01 · 00:00:02 UTC", "Hosting charge", "App server", "−$15.00"],
       ["02-01 00:00:01Mon 2027-02-01 · 00:00:01 UTC", "Subscription revenue", "Shops", "+$490.00"],
     ]);
@@ -407,6 +445,443 @@ describe("the Customers tab", () => {
     const { mapNode, scroller } = await openAt("keys");
     expect(scroller.scrollTop).toBe(160);
     expect(document.activeElement).toBe(mapNode);
+  });
+});
+
+// --- v0.3: segments by kind, accounts, signals, the next 30 days, receivables --------
+
+type Seg = State["segments"][number];
+type Acc = NonNullable<Seg["accounts"]>[number];
+
+const account = (id: string, over: Partial<Acc> = {}): Acc => ({
+  id,
+  label: id.toUpperCase(),
+  users: 120,
+  contract_value: "12000.00",
+  term_months: 12,
+  term_start: "2026-06-01T00:00:00Z",
+  renewal: "2027-06-01T00:00:00Z",
+  invoicing: "quarterly",
+  payment_terms_days: 60,
+  status: "active",
+  ...over,
+});
+
+const bakeries: Seg = {
+  id: "bakeries",
+  label: "Bakeries",
+  price_per_month: "49.00",
+  utc_offset: "+01:00",
+  customers: 10,
+  kind: "self_serve",
+  active: true,
+  mrr: "490.00",
+  billing_period: "month",
+  won: 12,
+  won_acquisition: 0,
+  won_push: 12,
+  won_offer: 0,
+  lost_unhappy: 0,
+  lost_other: 0,
+};
+
+const firms = (accounts: Acc[], over: Partial<Seg> = {}): Seg => ({
+  id: "firms",
+  label: "Accounting firms",
+  price_per_month: "0.00",
+  utc_offset: "-05:00",
+  customers: accounts.filter((a) => a.status === "active").length,
+  kind: "contract",
+  active: true,
+  mrr: "1000.00",
+  won: 0,
+  won_acquisition: 0,
+  won_push: 0,
+  won_offer: 0,
+  lost_unhappy: 0,
+  lost_other: 0,
+  accounts,
+  ...over,
+});
+
+/** The Customers tab over a v0.3 state: the given segments, receivables and upcoming rows. */
+async function customersOf(over: Partial<State>, model: Partial<GameModel> = {}) {
+  const made = screenFor(model);
+  Object.assign(
+    made.model.state!,
+    { receivables: { total: "0.00", invoices: [] }, upcoming: [] },
+    over,
+  );
+  const w = mountIn(CustomersTab, { request: { tab: "customers" } }, made.screen);
+  await flushPromises();
+  return { w, ...made };
+}
+
+const hello = (...names: string[]) =>
+  ({ observables: names.map((name) => ({ name })) }) as unknown as GameModel["hello"];
+const frame = (figures: Record<string, unknown>) =>
+  ({ type: "frame", segments: {}, ...figures }) as unknown as GameModel["frame"];
+
+describe("the Customers tab's v0.3 parts", () => {
+  beforeEach(() => {
+    document.documentElement.style.setProperty("--account-list-initial", "5");
+    document.documentElement.style.setProperty("--upcoming-initial", "10");
+  });
+  afterEach(() => {
+    document.documentElement.style.removeProperty("--account-list-initial");
+    document.documentElement.style.removeProperty("--upcoming-initial");
+  });
+
+  it("shows each segment's kind, price, MRR and customers won from pushes", async () => {
+    const yearly: Seg = {
+      ...bakeries,
+      id: "cafes",
+      label: "Cafes",
+      billing_period: "year",
+      annual_price: "490.00",
+      won_push: 0,
+    };
+    const { w, model } = await customersOf({
+      segments: [
+        bakeries,
+        yearly,
+        firms([account("acme")]),
+        { ...bakeries, id: "x", kind: "new_kind" },
+      ],
+    });
+    const seg = (id: string) => w.get(`section#segment-${id}`);
+    expect(seg("bakeries").get(".kind-tag").text()).toBe("SELF-SERVE");
+    expect(seg("firms").get(".kind-tag").text()).toBe("CONTRACT");
+    expect(seg("x").get(".kind-tag").text()).toBe("new_kind");
+    expect(seg("bakeries").get('[data-fact="price"]').text()).toBe("$49.00 a month per customer");
+    expect(seg("cafes").get('[data-fact="price"]').text()).toBe("$490.00 a year per customer");
+    expect(seg("bakeries").get('[data-fact="mrr"]').text()).toBe("$490.00");
+    expect(seg("bakeries").get('[data-fact="won-push"]').text()).toBe("12");
+    expect(seg("cafes").get('[data-fact="won-push"]').text()).toBe("0");
+    // A contract segment: its accounts as its figure, no price, no pushes.
+    expect(w.get('[data-figure="segment-firms"]').text()).toBe("1 account");
+    expect(seg("firms").find('[data-fact="price"]').exists()).toBe(false);
+    expect(seg("firms").find('[data-fact="won-push"]').exists()).toBe(false);
+    expect(seg("firms").get('figcaption [data-part="caption"]').text()).toBe(
+      "Accounts in Accounting firms",
+    );
+    // The segment's MRR follows the frames' <segment>.mrr once one carries it.
+    model.frame = frame({ "bakeries.mrr": "539.00" });
+    await flushPromises();
+    expect(seg("bakeries").get('[data-fact="mrr"]').text()).toBe("$539.00");
+  });
+
+  it("lists a contract segment's accounts soonest renewal first, with their outlook", async () => {
+    const { w } = await customersOf({
+      segments: [
+        firms([
+          account("later", {
+            label: "Later Ltd",
+            renewal: "2027-09-01T00:00:00Z",
+            outlook: "on_track",
+          }),
+          account("acme", {
+            label: "Acme & Co",
+            renewal: "2027-06-01T00:00:00Z",
+            outlook: "at_risk",
+          }),
+          account("fresh", {
+            label: "Fresh",
+            renewal: "2027-12-01T00:00:00Z",
+            term_months: 1,
+            invoicing: "monthly",
+            payment_terms_days: 0,
+          }),
+        ]),
+      ],
+    });
+    const items = w.findAll("#accounts-firms li.account-item");
+    expect(items.map((i) => i.get(".account-name").text())).toEqual([
+      "Acme & Co",
+      "Later Ltd",
+      "Fresh",
+    ]);
+    const [acme, later, fresh] = items;
+    expect(acme?.get('[data-part="outlook"]').text()).toBe("Renewal outlook: △ AT RISK");
+    expect(acme?.get('[data-part="outlook"]').classes()).toEqual(["chip", "chip-warn"]);
+    expect(acme?.get('[data-part="outlook"] .visually-hidden').text()).toBe("Renewal outlook:");
+    expect(later?.get('[data-part="outlook"]').text()).toBe("Renewal outlook: ○ ON TRACK");
+    expect(later?.get('[data-part="outlook"]').classes()).toEqual(["chip", "chip-info"]);
+    expect(fresh?.find('[data-part="outlook"]').exists()).toBe(false);
+    expect(acme?.get('[data-fact="users"]').text()).toBe("120");
+    expect(acme?.get('[data-fact="contract-value"]').text()).toBe("$12,000.00 a year");
+    expect(acme?.get('[data-fact="term"]').text()).toBe("12 months, renews Tue 2027-06-01");
+    expect(acme?.get('[data-fact="invoicing"]').text()).toBe("Quarterly, net 60");
+    expect(fresh?.get('[data-fact="term"]').text()).toBe("1 month, renews Wed 2027-12-01");
+    expect(fresh?.get('[data-fact="invoicing"]').text()).toBe("Monthly, net 0");
+    // The account terms are marked on the panel's first account only.
+    expect(acme?.findAll("[data-term]").length).toBe(5);
+    expect(later?.findAll("[data-term]").length).toBe(0);
+    expect(w.get('[data-part="accounts"] .field-hint').text()).toBe(
+      "Soonest renewal first. An account's outlook shows 30 days before its renewal.",
+    );
+    expect(w.find('[data-part="show-all"]').exists()).toBe(false);
+    expect(w.find('[data-part="lost-accounts"]').exists()).toBe(false);
+  });
+
+  it("shows five accounts, then all on Show all, kept while the game screen is open", async () => {
+    const accounts = [1, 2, 3, 4, 5, 6].map((n) =>
+      account(`a${n}`, { renewal: `2027-0${n}-01T00:00:00Z` }),
+    );
+    const { w, screen } = await customersOf({ segments: [firms(accounts)] });
+    expect(w.findAll("#accounts-firms li")).toHaveLength(5);
+    const button = w.get('[data-part="show-all"]');
+    expect(button.text()).toBe("Show all 6 accounts");
+    expect(button.attributes("aria-expanded")).toBe("false");
+    expect(button.attributes("aria-controls")).toBe("accounts-firms");
+    await button.trigger("click");
+    expect(w.findAll("#accounts-firms li")).toHaveLength(6);
+    expect(w.get('[data-part="show-all"]').text()).toBe("Show fewer");
+    expect(w.get('[data-part="show-all"]').attributes("aria-expanded")).toBe("true");
+    // The tab mounted again, on the same game screen.
+    w.unmount();
+    const again = mountIn(CustomersTab, { request: { tab: "customers" } }, screen);
+    await flushPromises();
+    expect(again.findAll("#accounts-firms li")).toHaveLength(6);
+  });
+
+  it("lists lost accounts apart, the most recent loss first, with its date and cause", async () => {
+    const lost = (id: string, at: string, cause: string) => {
+      const { renewal: _renewal, ...left } = account(id, {
+        label: id,
+        status: "lost",
+        lost_at: at,
+        cause: cause as "unhappy",
+      });
+      void _renewal;
+      return left;
+    };
+    const { w } = await customersOf({
+      segments: [
+        firms([
+          lost("old", "2027-01-15T00:00:00Z", "unhappy"),
+          lost("recent", "2027-02-01T00:00:00Z", "other"),
+          lost("odd", "2027-01-20T00:00:00Z", "merged"),
+        ]),
+      ],
+    });
+    expect(w.get('[data-part="no-account"]').text()).toBe(
+      "No active account. Accounts join only through offers.",
+    );
+    expect(w.get('[data-part="lost-accounts"] h5').text()).toBe("Lost");
+    const items = w.findAll("#lost-accounts-firms li.account-item.account-lost");
+    expect(items.map((i) => i.get(".account-loss").text())).toEqual([
+      "Lost Mon 2027-02-01 · for other reasons",
+      "Lost Wed 2027-01-20 · merged",
+      "Lost Fri 2027-01-15 · unhappy with the service",
+    ]);
+    expect(items[1]?.find(".account-loss .data").text()).toBe("merged");
+    expect(items[0]?.find(".chip").exists()).toBe(false);
+    expect(items[0]?.find("dl").exists()).toBe(false);
+  });
+
+  it("says a contract segment without accounts has none", async () => {
+    const { w } = await customersOf({ segments: [firms([])] });
+    expect(w.get('[data-part="no-account"]').text()).toBe(
+      "No accounts. Accounts join only through offers.",
+    );
+    expect(w.get('[data-figure="segment-firms"]').text()).toBe("0 accounts");
+  });
+
+  it("shows tickets and social mentions only when hello lists them, not yet known before a frame", async () => {
+    const { w, model, stale } = await customersOf(
+      { segments: [bakeries, firms([account("acme")])] },
+      { hello: hello("customers", "bakeries.tickets", "social") },
+    );
+    expect(w.find('section#segment-firms [data-part="tickets"]').exists()).toBe(false);
+    const tickets = w.get('[data-figure="tickets-bakeries"]');
+    expect(tickets.text()).toBe("not yet known");
+    expect(tickets.attributes("data-unknown")).toBe("true");
+    expect(tickets.attributes("aria-label")).toBe("Tickets in the last hour: not yet known");
+    expect(w.get('[data-figure="social"]').attributes("aria-label")).toBe(
+      "Social mentions in the last hour: not yet known",
+    );
+    // Not yet known is never marked as last known.
+    stale.value = true;
+    await flushPromises();
+    expect(w.get('[data-figure="social"]').attributes("data-stale")).toBeUndefined();
+    stale.value = false;
+    model.frame = frame({ "bakeries.tickets": 4, social: 1 });
+    await flushPromises();
+    expect(w.get('[data-figure="tickets-bakeries"]').text()).toBe("4");
+    expect(w.get('[data-figure="tickets-bakeries"]').attributes("data-unknown")).toBeUndefined();
+    expect(w.get('[data-figure="tickets-bakeries"]').attributes("aria-label")).toBe(
+      "4 tickets in the last hour",
+    );
+    expect(w.get('[data-figure="social"]').attributes("aria-label")).toBe(
+      "1 mention in the last hour",
+    );
+    expect(w.get('section#segment-bakeries [data-part="tickets"] .text-sm').text()).toBe(
+      "Tickets, last hour",
+    );
+    expect(w.findAll('figcaption [data-part="caption"]').map((c) => c.text())).toEqual([
+      "Customers",
+      "Tickets from Bakeries, last hour",
+      "Customers in Bakeries",
+      "Accounts in Accounting firms",
+      "Social mentions, last hour",
+      "MRR",
+      "Cash",
+    ]);
+    stale.value = true;
+    await flushPromises();
+    expect(w.get('[data-figure="social"]').attributes("data-stale")).toBe("true");
+    expect(w.get('section#segment-bakeries [data-fact="mrr"]').text()).toBe("$490.00 · last known");
+  });
+
+  it("leaves the signals out when hello does not list them", async () => {
+    const { w } = await customersOf({ segments: [bakeries] }, { hello: hello("customers") });
+    expect(w.find('[data-part="tickets"]').exists()).toBe(false);
+    expect(w.find('[data-figure="social"]').exists()).toBe(false);
+  });
+
+  const row = (n: number, over: Partial<State["upcoming"][number]> = {}) => ({
+    date: `2027-01-${String(n).padStart(2, "0")}T00:00:00Z`,
+    kind: "subscription_revenue" as const,
+    subject: "bakeries",
+    label: `Bakeries, billing day ${n}`,
+    amount: "49.00",
+    estimate: true,
+    ...over,
+  });
+
+  it("lists the next 30 days signed, labelled, estimates marked, ten then all", async () => {
+    const upcoming = [
+      row(5),
+      row(6, {
+        kind: "invoice_payment",
+        subject: "acme",
+        label: "Acme & Co",
+        amount: "3000.00",
+        estimate: false,
+      }),
+      row(7, {
+        kind: "recurring_expense",
+        subject: "payroll",
+        label: "Salaries",
+        amount: "-3000.00",
+        estimate: false,
+      }),
+      row(8, {
+        kind: "new_kind" as "hosting_charge",
+        label: "Something",
+        amount: "-1.00",
+        estimate: false,
+      }),
+      ...[9, 10, 11, 12, 13, 14, 15, 16].map((n) => row(n)),
+    ];
+    const { w } = await customersOf({ segments: [bakeries], upcoming });
+    const cells = () =>
+      w
+        .findAll('table[data-table="upcoming"] tbody tr')
+        .map((r) => r.findAll("td").map((td) => td.text()));
+    expect(cells()).toHaveLength(10);
+    expect(cells().slice(0, 4)).toEqual([
+      ["Tue 2027-01-05", "Subscription revenue: Bakeries, billing day 5", "+$49.00 estimate"],
+      ["Wed 2027-01-06", "Invoice payment: Acme & Co", "+$3,000.00"],
+      ["Thu 2027-01-07", "Recurring expense: Salaries", "−$3,000.00"],
+      ["Fri 2027-01-08", "new_kind: Something", "−$1.00"],
+    ]);
+    const tr = w.findAll('table[data-table="upcoming"] tbody tr');
+    expect(tr[0]?.get(".estimate").text()).toBe("estimate");
+    expect(tr[1]?.find(".estimate").exists()).toBe(false);
+    expect(tr[3]?.findAll("td")[1]?.find(".data").text()).toBe("new_kind");
+    expect(w.findAll('table[data-table="upcoming"] th').map((t) => t.text())).toEqual([
+      "Date",
+      "Movement",
+      "Amount",
+    ]);
+    const more = w.get('[data-part="show-all-upcoming"]');
+    expect(more.text()).toBe("Show all 12 movements");
+    await more.trigger("click");
+    expect(cells()).toHaveLength(12);
+    expect(w.get('[data-part="show-all-upcoming"]').text()).toBe("Show fewer");
+  });
+
+  it("dates a movement by its UTC day, whatever the browser's zone", async () => {
+    const { w } = await customersOf({ segments: [bakeries], upcoming: [row(29)] });
+    expect(w.get('table[data-table="upcoming"] td').text()).toBe("Fri 2027-01-29");
+    expect(w.find('[data-part="show-all-upcoming"]').exists()).toBe(false);
+  });
+
+  it("says nothing is due when the next 30 days are empty, and leaves the receivables out without a contract", async () => {
+    const { w } = await customersOf({ segments: [bakeries] });
+    expect(w.findAll(".empty-state").map((e) => e.text())).toEqual([
+      "Nothing is due in the next 30 days.",
+    ]);
+    expect(w.find('[data-figure="receivables"]').exists()).toBe(false);
+  });
+
+  it("lists the receivables soonest due first, each account by its label, with the total as sent", async () => {
+    const lostOne = account("gone", {
+      label: "Gone Inc",
+      status: "lost",
+      lost_at: "2027-01-02T00:00:00Z",
+      cause: "other",
+    });
+    const invoice = (acc: string, due: string, amount = "3000.00", segment = "firms") => ({
+      segment,
+      account: acc,
+      amount,
+      issued: "2027-01-01T00:00:00Z",
+      due,
+    });
+    const { w } = await customersOf({
+      segments: [firms([account("acme", { label: "Acme & Co" }), lostOne])],
+      receivables: {
+        total: "9999.00",
+        invoices: [
+          invoice("acme", "2027-03-02T00:00:00Z"),
+          invoice("gone", "2027-02-01T00:00:00Z", "750.00"),
+          invoice("ghost", "2027-03-02T00:00:00Z", "1.00"),
+        ],
+      },
+    });
+    expect(w.get('[data-figure="receivables"]').text()).toBe("$9,999.00");
+    const rows = w.findAll('table[data-table="receivables"] tbody tr');
+    expect(rows.map((r) => r.findAll("td").map((td) => td.text()))).toEqual([
+      ["Gone Inc", "$750.00", "Fri 2027-01-01", "Mon 2027-02-01"],
+      ["Acme & Co", "$3,000.00", "Fri 2027-01-01", "Tue 2027-03-02"],
+      ["ghost", "$1.00", "Fri 2027-01-01", "Tue 2027-03-02"],
+    ]);
+    expect(rows[2]?.find("td .data").text()).toBe("ghost");
+    expect(rows[0]?.find("td .data").exists()).toBe(false);
+  });
+
+  it("names the segment after the account when the game has several contract segments, and says none is waiting", async () => {
+    const other = firms([account("acme", { label: "Acme & Co" })], {
+      id: "law",
+      label: "Law firms",
+    });
+    const { w } = await customersOf({
+      segments: [firms([account("acme", { label: "Acme & Co" })]), other],
+      receivables: {
+        total: "1.00",
+        invoices: [
+          {
+            segment: "law",
+            account: "acme",
+            amount: "1.00",
+            issued: "2027-01-01T00:00:00Z",
+            due: "2027-01-31T00:00:00Z",
+          },
+        ],
+      },
+    });
+    const cell = w.get('table[data-table="receivables"] tbody td');
+    expect(cell.text()).toBe("Acme & Co · Law firms");
+    expect(cell.get(".ink-2").text()).toBe(" · Law firms".trim());
+
+    const empty = await customersOf({ segments: [firms([])] });
+    expect(empty.w.get('[data-figure="receivables"]').text()).toBe("$0.00");
+    expect(empty.w.findAll(".empty-state").map((e) => e.text())).toContain(
+      "No invoice is waiting to be paid.",
+    );
   });
 });
 

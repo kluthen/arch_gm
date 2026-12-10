@@ -1,0 +1,93 @@
+# ui-accounts: a test scenario of the browser tests (v0.2 MS §12), under
+# its own root so that a server pointed at testdata/scenarios lists none of
+# the validator's fixtures. The Customers tab's v0.3 parts (v0.3 MS §7.6,
+# §9.6): bakeries, self-serve on anniversary billing, so revenue moves on
+# many days; accounting firms, contract, whose Acme & Co renews 30 days
+# and 5 minutes after the start (announced at 00:05 UTC, at risk:
+# renew_base 0.1) and Brightbooks, monthly invoices at net 30; payroll on
+# the last working day, tools on the 1st.
+format: archgm/scenario
+version: 1
+id: ui-accounts
+title: "Accounts and cash"
+seed: 4243
+start: "2027-01-04T00:00:00Z"
+end:   "2027-02-15T00:00:00Z"
+currency: USD
+
+briefing: |
+  You run Ledgerly, invoicing for bakeries and accounting firms, on one
+  application server in front of one managed database. Stay in business.
+gm_notes: |
+  The accounts, the signals and the cash timing in the Customers tab. Acme
+  & Co's renewal falls on 2027-02-03 at 00:05 UTC, so the account
+  manager's outlook comes 30 days ahead, five minutes into the game, at
+  risk: the browser tests see the account first without an outlook, then
+  with it once the notice re-reads the state. Brightbooks is
+  invoiced monthly at net 30, so the receivables and the next 30 days hold
+  its invoices. Six weeks, long enough that no test sees it end.
+
+catalogue:
+  sizes:
+    - {id: vm-1, for: server,   vcpu: 1, ram_mb: 2048, disk_gb: 40,  price_per_month: "15.00"}
+    - {id: vm-2, for: server,   vcpu: 2, ram_mb: 4096, disk_gb: 80,  price_per_month: "30.00"}
+    - {id: db-1, for: database, vcpu: 1, ram_mb: 2048, disk_gb: 20,  price_per_month: "25.00"}
+
+architecture:
+  boxes:
+    - {id: app, kind: server,   label: "App server", size: vm-1}
+    - {id: db,  kind: database, label: "Database",   size: db-1}
+  lines:
+    - {from: bakeries, to: app}
+    - {from: firms, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: bakeries
+      kind: self_serve
+      label: "Bakeries"
+      initial_customers: 10
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.5,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}]}
+      satisfaction:  {model: asymmetric_stock}
+      churn:         {model: linear_hazard}
+      acquisition:   {model: steady_rate, per_month: 2}
+      billing:       {model: anniversary, period: month}
+      signals:       {model: delayed_signals}
+    - id: firms
+      kind: contract
+      label: "Accounting firms"
+      utc_offset: "-05:00"
+      accounts:
+        - {id: acme, label: "Acme & Co", users: 120, contract_value: "12000.00", term_months: 12,
+           started: "2026-02-03T00:05:00Z", invoicing: quarterly, payment_terms_days: 60}
+        - {id: brightbooks, label: "Brightbooks", users: 60, contract_value: "9000.00", term_months: 12,
+           started: "2026-12-20T00:00:00Z", invoicing: monthly, payment_terms_days: 30}
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.05,
+                      apdex_t: "300ms", timeout: "10s",
+                      steps: [{box: app, cpu_ms: 20}, {box: db, cpu_ms: 2, calls: 2}]}
+      renewal:       {model: logistic_renewal, renew_base: 0.1}
+
+economy:
+  starting_cash: "20000.00"
+  overdraft: "500.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "40.00"}
+    - {id: payroll, label: "Salaries", amount: "3000.00", due: last_working_day}
+
+availability:
+  actions: [restart, resize]
+  sizes: {app: [vm-1, vm-2], db: [db-1]}
+
+objectives:
+  - {kind: survive}
+
+events: []
