@@ -636,3 +636,25 @@ Branch `v0.3-w5`, cut from `main` at 72ab6dc. Chunks 16, 17, 18, 19, 20
 - **Driver's call** (delegated): M4 ran on `ui-accounts` because v0.3's
   reference scenario (`v03-reference`) comes with chunk 21; M4 is rerun
   on it at the release gate.
+
+### Wave 5 sync and report
+
+- **Sync** (documentalist, 69968b5): W5-a's five captures DRAFT → REVIEW;
+  unexpected drift revised, kept STABLE for G11 (`module_simulation`,
+  `specification_snapshot_validity`: D254's opening step); rewordings
+  (`rule_ui_holds_no_rule`, `rule_end_of_game_result`, `api_session`,
+  `req_offers`, `req_ui_alert_rules`); three tags placed.
+- **For G11:** four STABLE BUSINESS proposals
+  (`rule_unavailable_actions_absent` and `rule_alert_condition_forms` on
+  the Contract's surface, inside the PATCH 0.1.3 of waves 3–4;
+  `rule_absent_data_is_data`, `rule_tick_processing_order` not).
+- **ux-writer** (ce4bb5a, ux D142–D143, ux-critic ALIGNED): the clock's
+  "+n" name confirmed, its tip hidden from assistive technology (code);
+  the rule form's now line carries its unit (code, chunk 20's defect).
+  UI follow-up dispatched (coding-executor).
+- **For the release sync** (spec-writer, no spec change; MS §14 covers
+  it): `req_ui_game_screen` and `rule_ui_shows_result_at_end` take
+  v0.3's content (offers, segments, accounts, signals, receivables, the
+  next 30 days, objectives' periods, unlocks; the result's per-segment
+  figures and accounts).
+- No dependency changed (`npm ci`, 0 vulnerabilities): no security check.
