@@ -9,7 +9,8 @@ version: 0.3
 parents:
   - [[req_player_view]]
   - [[req_signals_without_monitoring]]
-dependents: []
+dependents:
+  - [[specification_signal_observables]]
 type: RULE
 ---
 

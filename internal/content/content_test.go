@@ -659,6 +659,7 @@ func TestTimings(t *testing.T) {
 //
 // @test-link [[rule_objective_survive]]
 // @test-link [[rule_objective_customer_count]]
+// @test-link [[rule_objective_customer_count_per_segment]]
 // @test-link [[rule_objective_keep_cash_above]]
 // @test-link [[api_registry_entry_interfaces]]
 func TestObjectives(t *testing.T) {

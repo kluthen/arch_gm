@@ -6,7 +6,8 @@ priority: 2
 parents:
   - [[req_alert_rules]]
   - [[req_signals_without_monitoring]]
-dependents: []
+dependents:
+  - [[specification_signal_observables]]
 type: RULE
 version: 0.3
 human_name: Alert conditions on signals and segment MRR

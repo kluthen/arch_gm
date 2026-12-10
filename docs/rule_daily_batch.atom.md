@@ -7,6 +7,8 @@ tags: [v0.3, economy, cash-timing]
 parents:
   - [[req_cash_at_realistic_times]]
 dependents:
+  - [[specification_contract_invoices_state]]
+  - [[specification_contract_renewal_step]]
   - [[specification_daily_batch_queue_entry]]
 type: RULE
 layer: BUSINESS

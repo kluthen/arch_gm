@@ -9,7 +9,8 @@ human_name: Objective: MRR at least
 tags: [v0.3, winning-losing, objectives]
 parents:
   - [[req_winning_and_losing]]
-dependents: []
+dependents:
+  - [[specification_objective_mode]]
 ---
 
 # Objective: MRR at least

@@ -6,7 +6,8 @@ parents:
   - [[rule_objective_customer_count]]
 type: RULE
 layer: BUSINESS
-dependents: []
+dependents:
+  - [[specification_objective_mode]]
 version: 0.3
 priority: 2
 human_name: Objective customer_count per segment

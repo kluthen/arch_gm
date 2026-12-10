@@ -1,6 +1,9 @@
 package sim
 
 // @spec-link [[specification_observable_names]]
+// @spec-link [[specification_signal_observables]]
+// @spec-link [[rule_signals_are_business_observables]]
+// @spec-link [[rule_alert_conditions_on_signals]]
 // @spec-link [[specification_added_observable_names]]
 // @spec-link [[api_game_reads]]
 // @spec-link [[rule_observables_granted_by_sensors]]

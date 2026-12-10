@@ -12,6 +12,7 @@ parents:
 dependents:
   - [[rule_availability_widened_by_offers]]
   - [[rule_objectives_added_by_offers]]
+  - [[specification_segment_activation]]
 ---
 
 # Offer effects

@@ -7,6 +7,7 @@ parents:
 dependents:
   - [[specification_added_observable_names]]
   - [[specification_flow_call_classes_from_journeys]]
+  - [[specification_segment_activation]]
   - [[specification_segment_minute_pipeline]]
 type: RULE
 priority: 2

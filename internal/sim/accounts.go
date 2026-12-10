@@ -1,6 +1,8 @@
 package sim
 
 // @spec-link [[specification_contract_account_state]]
+// @spec-link [[specification_contract_renewal_step]]
+// @spec-link [[rule_renewal_after_end_pending]]
 // @spec-link [[req_contract_segments]]
 // @spec-link [[rule_renewal_by_draw]]
 // @spec-link [[specification_contract_invoices_state]]

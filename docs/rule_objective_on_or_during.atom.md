@@ -6,7 +6,8 @@ layer: BUSINESS
 version: 0.3
 priority: 2
 human_name: Objectives at an instant or over a period
-dependents: []
+dependents:
+  - [[specification_objective_mode]]
 tags: [v0.3, winning-losing, objectives]
 parents:
   - [[req_winning_and_losing]]

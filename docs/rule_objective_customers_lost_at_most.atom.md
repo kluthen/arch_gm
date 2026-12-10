@@ -1,7 +1,8 @@
 ---
 id: rule_objective_customers_lost_at_most
 status: DRAFT
-dependents: []
+dependents:
+  - [[specification_objective_mode]]
 priority: 2
 human_name: Objective: customers lost at most
 parents:

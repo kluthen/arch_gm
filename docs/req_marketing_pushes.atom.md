@@ -13,6 +13,7 @@ dependents:
   - [[rule_push_announcement]]
   - [[rule_push_conversion_by_service_quality]]
   - [[rule_push_visitors_are_not_customers]]
+  - [[specification_marketing_push_state]]
 type: REQUIREMENT
 ---
 

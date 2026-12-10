@@ -1,6 +1,6 @@
 ---
 id: specification_signal_observables
-status: DRAFT
+status: REVIEW
 human_name: The signals' observables and their conditions
 tags: [v0.3, observables, signals, alerts]
 dependents: []
@@ -27,7 +27,7 @@ The signals are business figures in the player's view, watched and charted like 
 - Alert conditions and run conditions take <segment>.tickets and social with <, <=, > or >= and an integer, as the customers form; and <segment>.mrr with an operator and an amount, compared as money exactly as mrr and cash. A condition may still name only an observable in the player view.
 
 ## TECHNICAL INTERFACE
-internal/sim/observables.go: the names and their values; internal/sim/conditions.go and internal/session/conditions.go: the condition forms. Names as specification_observable_names defines them.
+internal/sim/observables.go: the names, after reputation, and their values. The condition forms need no code of their own: internal/sim/conditions.go and internal/session/conditions.go take a count observable's limit as an integer and a money observable's as an amount, so <segment>.tickets, social and <segment>.mrr are accepted by their units. Names as specification_observable_names defines them.
 
 ## EXPECTATION
 - Every committed game's hello list and frames are unchanged.

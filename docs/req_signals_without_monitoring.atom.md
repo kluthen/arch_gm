@@ -12,6 +12,7 @@ dependents:
   - [[rule_signals_are_business_observables]]
   - [[rule_social_spike]]
   - [[rule_support_tickets_notice]]
+  - [[specification_signal_delay_lines]]
 version: 0.3
 human_name: Signals without monitoring
 parents:

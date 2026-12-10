@@ -9,7 +9,8 @@ priority: 2
 tags: [v0.3, signals, determinism]
 parents:
   - [[req_signals_without_monitoring]]
-dependents: []
+dependents:
+  - [[specification_signal_delay_lines]]
 ---
 
 # Signal delays are fixed

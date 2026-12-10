@@ -9,7 +9,8 @@ layer: BUSINESS
 human_name: How a push is announced
 parents:
   - [[req_marketing_pushes]]
-dependents: []
+dependents:
+  - [[specification_marketing_push_state]]
 ---
 
 # How a push is announced
