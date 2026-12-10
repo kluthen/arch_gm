@@ -3,11 +3,14 @@
 // formats, over the golden streams' notices, and the server's text for a
 // kind or a field set the messages file does not know. v0.3's kinds
 // (rule_notice_kinds) each worded from its fields, accounts by their labels
-// in their contract segment's accounts, a lost one included.
+// in their contract segment's accounts, a lost one included. v0.4's
+// hardware kinds (rule_hardware_notice_kinds) on ui-hardware's names: parts
+// as their row names them, each row's link, and "support tickets".
 // @test-link [[rule_alerts_and_notices_never_look_alike]]
 // @test-link [[rule_ui_reads_player_view_only]]
 // @test-link [[specification_ui_notice_wording]]
 // @test-link [[rule_notice_kinds]]
+// @test-link [[rule_hardware_notice_kinds]]
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -18,6 +21,7 @@ import {
   type NoticeContext,
   type NoticeLike,
 } from "../src/notices";
+import { uiHardware } from "./ui-hardware";
 
 // The golden scenarios' names, as their player view gives them.
 const ctx: NoticeContext = {
@@ -252,13 +256,13 @@ describe("each v0.3 kind", () => {
       "support_tickets",
       { segment: "firms", count: "3", since: "2027-01-04T08:12:00Z" },
       "warning",
-      "3 tickets from Accounting firms since 08:12:00 UTC.",
+      "3 support tickets from Accounting firms since 08:12:00 UTC.",
     ],
     [
       "support_tickets",
       { segment: "bakeries", count: "1", since: "2027-01-03T22:40:00Z" },
       "warning",
-      "1 ticket from Bakeries since Sun 01-03 22:40:00 UTC.",
+      "1 support ticket from Bakeries since Sun 01-03 22:40:00 UTC.",
     ],
     [
       "social_spike",
@@ -395,6 +399,287 @@ describe("each v0.3 kind", () => {
     expect(billing({ invoice_payments: "0.00", balance: "400.00" })).toBe(
       "Billing: nothing due; cash now $400.00.",
     );
+  });
+});
+
+describe("each v0.4 hardware kind", () => {
+  // ui-hardware's names: its boxes, sites and inventory.
+  const hctx: NoticeContext = {
+    ...ctx,
+    sites: uiHardware.sites,
+    inventory: uiHardware.inventory,
+  };
+  const hw = (kind: string, fields: Record<string, string>) =>
+    noticeWords(notice(kind, fields), hctx);
+  const site = (id: string, label: string) => ({ kind: "site", id, label });
+  const box = (id: string, label: string) => ({ kind: "box", id, label });
+  const ticket = (fields: Record<string, string>) => ({
+    ticket: "ticket-1",
+    supplier: "isp:isp-pro",
+    supplier_kind: "isp",
+    supplier_label: "Fibrelink",
+    part: "line1",
+    part_label: "Internet line line1 at The office",
+    ...fields,
+  });
+
+  it("covers the 13 kinds of rule_hardware_notice_kinds, each in the wording table", () => {
+    const kinds = [
+      "arrived_on_site",
+      "parts_delivered",
+      "part_swapped",
+      "part_installed",
+      "line_installed",
+      "rebuild_started",
+      "rebuild_finished",
+      "rebuild_failed",
+      "reinstall_finished",
+      "action_failed",
+      "ticket_opened",
+      "ticket_updated",
+      "ticket_resolved",
+    ];
+    expect(kinds.filter((k) => !WORDED_KINDS.includes(k))).toEqual([]);
+  });
+
+  it("arrived_on_site: the site's label, Open site", () => {
+    expect(hw("arrived_on_site", { site: "office" })).toMatchObject({
+      text: "You are on site at The office.",
+      link: site("office", "The office"),
+      fallback: false,
+    });
+  });
+
+  it("parts_delivered: the count of spares, the site and the model's label, Open site", () => {
+    const fields = { site: "office", model: "hdd-4tb-nas", model_label: "4 TB NAS hard drive" };
+    expect(hw("parts_delivered", { ...fields, count: "2" })).toMatchObject({
+      text: "2 spares delivered to The office: 4 TB NAS hard drive.",
+      link: site("office", "The office"),
+    });
+    expect(hw("parts_delivered", { ...fields, count: "1" }).text).toBe(
+      "1 spare delivered to The office: 4 TB NAS hard drive.",
+    );
+  });
+
+  it("part_swapped: the part as its row names it, the doer and the spare put in; Open box or Open site", () => {
+    expect(
+      hw("part_swapped", {
+        part: "d1",
+        part_label: "Disk d1 of App server",
+        box: "app",
+        model: "hdd-4tb-nas",
+        model_label: "4 TB NAS hard drive",
+        by: "contractor",
+      }),
+    ).toMatchObject({
+      text: "Disk d1 of App server swapped by the contractor (4 TB NAS hard drive).",
+      link: box("app", "App server"),
+    });
+    expect(
+      hw("part_swapped", {
+        part: "sw1",
+        part_label: "Switch sw1 at The office",
+        site: "office",
+        model: "switch-8p",
+        model_label: "8-port switch",
+        by: "self",
+      }),
+    ).toMatchObject({
+      text: "Switch sw1 at The office swapped by you (8-port switch).",
+      link: site("office", "The office"),
+    });
+  });
+
+  it("part_installed: a part the inventory does not hold yet by its part_label; each doer", () => {
+    const fields = {
+      part: "p9",
+      part_label: "Power supply p9 of App server",
+      box: "app",
+      model: "psu-550w",
+      model_label: "550 W power supply",
+    };
+    expect(hw("part_installed", { ...fields, by: "self" })).toMatchObject({
+      text: "Power supply p9 of App server installed by you (550 W power supply).",
+      link: box("app", "App server"),
+    });
+    expect(hw("part_installed", { ...fields, by: "remote_hands" }).text).toBe(
+      "Power supply p9 of App server installed by remote hands (550 W power supply).",
+    );
+    expect(
+      hw("part_installed", {
+        part: "ups1",
+        part_label: "UPS ups1 at The office",
+        site: "office",
+        model: "ups-1500va",
+        model_label: "1,500 VA UPS",
+        by: "contractor",
+      }).text,
+    ).toBe("UPS ups1 at The office installed by the contractor (1,500 VA UPS).");
+  });
+
+  it("line_installed: the new line at its site, Open site", () => {
+    expect(
+      hw("line_installed", {
+        part: "line3",
+        part_label: "Internet line line3 at The office",
+        site: "office",
+        model: "isp-pro",
+        model_label: "Pro internet line",
+      }),
+    ).toMatchObject({
+      text: "The ISP installed Internet line line3 at The office.",
+      link: site("office", "The office"),
+    });
+  });
+
+  it("rebuild_started, rebuild_finished, reinstall_finished: the box's label, Open box", () => {
+    expect(hw("rebuild_started", { box: "app", ends: "2027-01-04T18:20:00Z" })).toMatchObject({
+      text: "Rebuild of App server's array started; it ends at 18:20:00 UTC.",
+      link: box("app", "App server"),
+    });
+    expect(hw("rebuild_started", { box: "app" }).text).toBe(
+      "Rebuild of App server's array started.",
+    );
+    expect(hw("rebuild_finished", { box: "app" })).toMatchObject({
+      text: "Rebuild of App server's array finished.",
+      link: box("app", "App server"),
+    });
+    expect(hw("reinstall_finished", { box: "app" })).toMatchObject({
+      text: "Reinstall of App server finished.",
+      link: box("app", "App server"),
+    });
+  });
+
+  it("rebuild_failed: the array lost, then each cause; any other cause adds nothing", () => {
+    const lost = "Rebuild of App server's array failed: the array is lost.";
+    expect(hw("rebuild_failed", { box: "app", cause: "unreadable_sector" })).toMatchObject({
+      text: `${lost} A disk could not read a sector back (an unrecoverable read error).`,
+      link: box("app", "App server"),
+    });
+    expect(hw("rebuild_failed", { box: "app", cause: "member_failed" }).text).toBe(
+      `${lost} Another disk of the array failed during the rebuild.`,
+    );
+    expect(hw("rebuild_failed", { box: "app", cause: "flood" }).text).toBe(lost);
+  });
+
+  it("action_failed: each reason, Open box; unreachable never says why, its lead the glossary's term", () => {
+    const failed = (reason: string, kind = "rebuild_array") =>
+      hw("action_failed", { kind, target: "app", reason });
+    expect(failed("unreachable")).toMatchObject({
+      text: "Could not reach App server.",
+      term: { key: "unreachable", words: "Could not reach" },
+      link: box("app", "App server"),
+    });
+    expect(failed("unreachable", "swap_part").text).toBe("Could not reach App server.");
+    expect(failed("no_replacement")).toMatchObject({
+      text: "Rebuild of App server's array did not start: no replacement disk is in place yet.",
+      link: box("app", "App server"),
+    });
+    expect(failed("no_replacement").term).toBeUndefined();
+    expect(failed("array_ok").text).toBe(
+      "Rebuild of App server's array did not start: the array is ok.",
+    );
+  });
+
+  it("action_started: a reinstall's start with its up-at time", () => {
+    for (const kind of ["reinstall", "rebuild_array"]) {
+      expect(hw("action_started", { kind, target: "app", up_at: "2027-01-04T22:40:00Z" })).toEqual({
+        text: "Reinstall of App server started. It is due up at 22:40:00 UTC.",
+        briefing: false,
+        fallback: false,
+      });
+    }
+  });
+
+  it("ticket_opened: the supplier's label, the part and the expected-by instant, Open in Suppliers", () => {
+    expect(
+      hw("ticket_opened", ticket({ status: "open", expected_by: "2027-01-13T11:00:00Z" })),
+    ).toMatchObject({
+      text: "Repair ticket opened with Fibrelink for Internet line line1 at The office; expected by Wed 2027-01-13 11:00 UTC.",
+      link: { kind: "ticket", id: "ticket-1", part: "Internet line line1 at The office" },
+    });
+    expect(hw("ticket_opened", ticket({ status: "open" })).text).toBe(
+      "Repair ticket opened with Fibrelink for Internet line line1 at The office.",
+    );
+  });
+
+  it("ticket_updated: a known incident at the part's site; any other status as sent", () => {
+    expect(hw("ticket_updated", ticket({ status: "known_incident" }))).toMatchObject({
+      text: "Repair ticket for Internet line line1 at The office: known incident, a network outage at The office. It closes when the outage ends.",
+      link: { kind: "ticket", id: "ticket-1" },
+    });
+    expect(hw("ticket_updated", ticket({ status: "parts_ordered" })).text).toBe(
+      "Repair ticket for Internet line line1 at The office: parts ordered.",
+    );
+  });
+
+  it("ticket_resolved: each final status, and any other as sent", () => {
+    const closed = (status: string) => hw("ticket_resolved", ticket({ status })).text;
+    const head = "Repair ticket for Internet line line1 at The office closed: ";
+    expect(closed("resolved")).toBe(`${head}fixed by Fibrelink.`);
+    expect(closed("no_fault_found")).toBe(`${head}no fault found. Fibrelink found it working.`);
+    expect(closed("known_incident")).toBe(`${head}known incident, the outage is over.`);
+    expect(closed("replaced_under_warranty")).toBe(`${head}replaced under warranty.`);
+    expect(hw("ticket_resolved", ticket({ status: "resolved" })).link).toEqual({
+      kind: "ticket",
+      id: "ticket-1",
+      part: "Internet line line1 at The office",
+    });
+  });
+
+  it("has no site or box link when the state does not hold it", () => {
+    const w = hw("part_swapped", {
+      part: "d1",
+      part_label: "Disk d1 of App server",
+      box: "app",
+      model: "hdd-4tb-nas",
+      model_label: "4 TB NAS hard drive",
+      by: "self",
+    });
+    expect(w.link).toEqual(box("app", "App server"));
+    const noBox = noticeWords(
+      notice("part_swapped", {
+        part: "d1",
+        part_label: "Disk d1 of App server",
+        box: "app",
+        model: "hdd-4tb-nas",
+        model_label: "4 TB NAS hard drive",
+        by: "self",
+      }),
+      { ...hctx, boxes: [] },
+    );
+    expect(noBox).toMatchObject({
+      text: "Disk d1 of App server swapped by you (4 TB NAS hard drive).",
+    });
+    expect(noBox.link).toBeUndefined();
+  });
+
+  it("falls back to the text for a site, box, doer or reason the UI does not know", () => {
+    const back = (kind: string, fields: Record<string, string>) => {
+      const w = hw(kind, fields);
+      expect(w.fallback, kind).toBe(true);
+      expect(w.link).toBeUndefined();
+      return w.text;
+    };
+    expect(back("arrived_on_site", { site: "moon" })).toBe("server text");
+    expect(back("rebuild_finished", { box: "cache" })).toBe("server text");
+    expect(back("action_failed", { kind: "rebuild_array", target: "app", reason: "tired" })).toBe(
+      "server text",
+    );
+    expect(
+      back("part_swapped", {
+        part: "d1",
+        part_label: "Disk d1 of App server",
+        box: "app",
+        model: "hdd-4tb-nas",
+        model_label: "4 TB NAS hard drive",
+        by: "robot",
+      }),
+    ).toBe("server text");
+    // A part neither the inventory nor the notice's part_label names.
+    expect(
+      back("line_installed", { part: "line9", site: "office", model: "isp-pro", model_label: "x" }),
+    ).toBe("server text");
   });
 });
 

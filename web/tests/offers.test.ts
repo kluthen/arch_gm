@@ -184,6 +184,8 @@ function screenFor(offers: Offer[], over: Partial<GameModel> = {}) {
     drawer: ref(null),
     showTab: (r) => void shown.push(r),
     toggleDrawer: () => {},
+    suppliers: ref({ at: "top" as const }),
+    openSuppliers: () => {},
     leave: async () => {},
   };
   return { screen, model, store, rereads, shown };

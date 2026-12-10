@@ -186,7 +186,11 @@ export function count(n: number, singular: string, plural: string): string {
 /** The nouns the Formats count. */
 export type Counted = keyof typeof messages.formats.counts;
 
-/** Counts of a v0.3 noun: "1 account", "120 users", "3 tickets", "4 mentions", "2 refunds". */
+/**
+ * Counts of a noun: "1 account", "120 users", "3 support tickets" (the
+ * key "ticket": a customer's, never a bare "ticket"), "4 mentions", "2
+ * refunds", "2 spares".
+ */
 export function countOf(n: number, noun: Counted): string {
   const [singular, plural] = messages.formats.counts[noun];
   return count(n, singular, plural);

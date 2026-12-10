@@ -113,22 +113,25 @@ test.describe("a rule on a signal", () => {
         "Customers",
         ["Customers, all segments", "Customers: Bakeries", "Customers: Accounting firms"],
       ],
-      ["Signals", ["Tickets: Bakeries", "Tickets: Accounting firms", "Social mentions"]],
+      [
+        "Signals",
+        ["Support tickets: Bakeries", "Support tickets: Accounting firms", "Social mentions"],
+      ],
       ["Money", ["MRR", "MRR: Bakeries", "MRR: Accounting firms", "Cash", "Unbilled hosting"]],
     ]);
 
-    await watch.selectOption({ label: "Tickets: Bakeries" });
+    await watch.selectOption({ label: "Support tickets: Bakeries" });
     await expect(page.getByLabel("Condition")).toHaveValue(">");
     await expect(page.getByLabel("Condition").locator("option")).not.toContainText(["has no data"]);
-    await expect(form(page).locator(".input-suffix")).toContainText("tickets");
-    await expect(form(page)).toContainText("A whole number of tickets in the last hour.");
+    await expect(form(page).locator(".input-suffix")).toContainText("support tickets");
+    await expect(form(page)).toContainText("A whole number of support tickets in the last hour.");
     await expect(form(page).locator('[data-part="preview"]')).toContainText(
-      /Now: (\d+ tickets?|not yet known)/,
+      /Now: (\d+ support tickets?|not yet known)/,
     );
     await page.getByLabel("Value").fill("5");
     await expect(page.getByLabel("Rule id")).toHaveValue("bakeries-tickets-above-5");
     await expect(form(page)).toContainText(
-      "Fires when there are more than 5 tickets in the last hour from Bakeries.",
+      "Fires when there are more than 5 support tickets in the last hour from Bakeries.",
     );
     await expect(form(page)).toContainText("Condition: bakeries.tickets>5");
     await scan(page);
@@ -137,7 +140,7 @@ test.describe("a rule on a signal", () => {
     await expect(form(page)).toHaveCount(0);
     const item = ruleItem(page, "bakeries-tickets-above-5");
     await expect(item).toContainText(
-      "There are more than 5 tickets in the last hour from Bakeries",
+      "There are more than 5 support tickets in the last hour from Bakeries",
     );
     const listed = json(await cli("alert", "list", "--game", "ui-renewal-1", "--json")) as {
       alerts: { rule: string; condition: string }[];

@@ -155,16 +155,16 @@ describe("the signals and a segment's MRR", () => {
 
   it("word each operator, compose and propose their ids", () => {
     expect(words("bakeries.tickets", ">", "5")).toBe(
-      "there are more than 5 tickets in the last hour from Bakeries",
+      "there are more than 5 support tickets in the last hour from Bakeries",
     );
     expect(words("bakeries.tickets", ">=", "5")).toBe(
-      "there are at least 5 tickets in the last hour from Bakeries",
+      "there are at least 5 support tickets in the last hour from Bakeries",
     );
     expect(words("bakeries.tickets", "<", "5")).toBe(
-      "there are fewer than 5 tickets in the last hour from Bakeries",
+      "there are fewer than 5 support tickets in the last hour from Bakeries",
     );
     expect(words("bakeries.tickets", "<=", "5")).toBe(
-      "there are at most 5 tickets in the last hour from Bakeries",
+      "there are at most 5 support tickets in the last hour from Bakeries",
     );
     expect(words("social", ">", "3")).toBe(
       "there are more than 3 social mentions in the last hour",
@@ -210,7 +210,10 @@ describe("the signals and a segment's MRR", () => {
         "Customers",
         ["Customers, all segments", "Customers: Bakeries", "Customers: Accounting firms"],
       ],
-      ["Signals", ["Tickets: Bakeries", "Tickets: Accounting firms", "Social mentions"]],
+      [
+        "Signals",
+        ["Support tickets: Bakeries", "Support tickets: Accounting firms", "Social mentions"],
+      ],
       ["Money", ["MRR", "MRR: Bakeries", "MRR: Accounting firms", "Cash", "Unbilled hosting"]],
     ]);
     // Only an inactive segment's signals: no Signals group.

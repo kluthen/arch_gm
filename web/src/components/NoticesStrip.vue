@@ -6,15 +6,17 @@
 // play and never changes the speed: new rows arrive without motion and
 // take no focus; only a critical one is read out, politely, and an
 // offer's arrival or lapse, whose deadline runs in game time. An offer's
-// arrival links to the offer in the Offers tab.
+// arrival links to the offer in the Offers tab; a hardware notice to its
+// site or box, a repair ticket's to the Suppliers drawer at the ticket.
 // @spec-link [[ui_game_screen_regions]]
 // @spec-link [[rule_alerts_and_notices_never_look_alike]]
 // @spec-link [[rule_ui_reads_player_view_only]]
+// @spec-link [[specification_ui_notice_wording]]
 import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from "vue";
 import { gameInstant, rowTime } from "../format";
 import { useGameScreen } from "../gameScreen";
 import { fill, messages } from "../messages";
-import { noticeWords, severityChip, type NoticeContext } from "../notices";
+import { noticeWords, severityChip, type NoticeContext, type NoticeLink } from "../notices";
 import type { NoticeRow } from "../stores/game";
 import TermTip from "./TermTip.vue";
 
@@ -71,6 +73,8 @@ const context = computed<NoticeContext | null>(() => {
     boxes: s.boxes,
     segments: s.segments,
     offers: s.offers,
+    ...(s.sites === undefined ? {} : { sites: s.sites }),
+    ...(s.inventory === undefined ? {} : { inventory: s.inventory }),
     currency: s.scenario.currency,
     clock: clockDay.value,
     start: s.start,
@@ -175,6 +179,37 @@ function readOffer(offer: string): void {
   screen.showTab({ tab: "offers", offer });
 }
 
+/** A hardware link's words and accessible name. */
+function linkWords(link: NoticeLink): { text: string; label: string } {
+  switch (link.kind) {
+    case "site":
+      return { text: n.openSite, label: fill(n.openSiteLabel, { site: link.label }) };
+    case "box":
+      return { text: n.openBox, label: fill(n.openBoxLabel, { box: link.label }) };
+    case "ticket":
+      return { text: n.openSuppliers, label: fill(n.openSuppliersLabel, { part: link.part }) };
+  }
+}
+
+/** Open site selects the site, Open box the box, each showing its tab; Open in Suppliers opens the drawer at the ticket. */
+function follow(link: NoticeLink, event: MouseEvent): void {
+  switch (link.kind) {
+    case "site":
+      store.selectSite(link.id);
+      screen.showTab({ tab: "box", site: link.id });
+      return;
+    case "box":
+      store.selectBox(link.id);
+      screen.showTab({ tab: "box", box: link.id });
+      return;
+    case "ticket":
+      screen.openSuppliers(
+        { at: "ticket", ticket: link.id },
+        event.currentTarget as HTMLElement | null,
+      );
+  }
+}
+
 onMounted(markStage);
 onBeforeUnmount(() => {
   unlisten();
@@ -239,8 +274,11 @@ onBeforeUnmount(() => {
             >
             <span :class="r.chip.className">{{ r.chip.text }}</span>
             <span class="notice-text"
-              >{{ r.words.text
-              }}<template v-if="r.words.briefing"
+              ><template v-if="r.words.term"
+                ><TermTip :term="r.words.term.key">{{ r.words.term.words }}</TermTip
+                >{{ r.words.text.slice(r.words.term.words.length) }}</template
+              ><template v-else>{{ r.words.text }}</template
+              ><template v-if="r.words.briefing"
                 >{{ " "
                 }}<button type="button" class="link" @click="openBriefing">
                   {{ n.readBriefing }}
@@ -254,6 +292,17 @@ onBeforeUnmount(() => {
                   @click="readOffer(r.words.offer)"
                 >
                   {{ n.readOffer }}
+                </button></template
+              ><template v-if="r.words.link !== undefined"
+                >{{ " "
+                }}<button
+                  type="button"
+                  class="link"
+                  :aria-label="linkWords(r.words.link).label"
+                  :data-link="r.words.link.kind"
+                  @click="follow(r.words.link, $event)"
+                >
+                  {{ linkWords(r.words.link).text }}
                 </button></template
               ></span
             >

@@ -94,6 +94,8 @@ function screenFor(over: Partial<GameModel>) {
     drawer: ref(null),
     showTab: () => {},
     toggleDrawer: () => {},
+    suppliers: ref({ at: "top" as const }),
+    openSuppliers: () => {},
     leave: async () => {},
   };
   return { screen, store, model, stale };
@@ -699,7 +701,9 @@ describe("the Customers tab's v0.3 parts", () => {
     const tickets = w.get('[data-figure="tickets-bakeries"]');
     expect(tickets.text()).toBe("not yet known");
     expect(tickets.attributes("data-unknown")).toBe("true");
-    expect(tickets.attributes("aria-label")).toBe("Tickets in the last hour: not yet known");
+    expect(tickets.attributes("aria-label")).toBe(
+      "Support tickets in the last hour: not yet known",
+    );
     expect(w.get('[data-figure="social"]').attributes("aria-label")).toBe(
       "Social mentions in the last hour: not yet known",
     );
@@ -713,17 +717,17 @@ describe("the Customers tab's v0.3 parts", () => {
     expect(w.get('[data-figure="tickets-bakeries"]').text()).toBe("4");
     expect(w.get('[data-figure="tickets-bakeries"]').attributes("data-unknown")).toBeUndefined();
     expect(w.get('[data-figure="tickets-bakeries"]').attributes("aria-label")).toBe(
-      "4 tickets in the last hour",
+      "4 support tickets in the last hour",
     );
     expect(w.get('[data-figure="social"]').attributes("aria-label")).toBe(
       "1 mention in the last hour",
     );
     expect(w.get('section#segment-bakeries [data-part="tickets"] .text-sm').text()).toBe(
-      "Tickets, last hour",
+      "Support tickets, last hour",
     );
     expect(w.findAll('figcaption [data-part="caption"]').map((c) => c.text())).toEqual([
       "Customers",
-      "Tickets from Bakeries, last hour",
+      "Support tickets from Bakeries, last hour",
       "Customers in Bakeries",
       "Accounts in Accounting firms",
       "Social mentions, last hour",
