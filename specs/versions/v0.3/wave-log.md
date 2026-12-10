@@ -387,3 +387,27 @@ Branch `v0.3-w3`, cut from `main` at c6e3376. Chunks 7, 8, 9, 10, 11
   calls D238–D245.
 - No dependency changed: no security check.
 - **Merged into `main`** by the driver (spec D186).
+
+## Wave 4 (started 2026-12-10)
+
+Branch `v0.3-w4`, cut from `main` at d10df0f. Chunks 12 (12a, 12b), 14,
+15 (14 and 15 after 12); κ = 2.
+
+- **Preflight** (documentalist, 311fa3f): chunks 12, 14, 15
+  PROCEED-WITH-SIGNOFF-PENDING. Captures (DRAFT): W4-a
+  `specification_offer_state`, `specification_offer_answer_actions`,
+  `specification_availability_state`, `specification_offer_effects_registry`,
+  `specification_offer_speed_wait_and_strides`,
+  `specification_accept_run_entry_point`; W4-b
+  `specification_v03_view_documents`, `specification_v03_stream_additions`;
+  W4-c `specification_segment_activation` completed. The offer-payment
+  stride settled by `Game.NextCashCheck()`; the issued-invoice check moves
+  into a consistency pass after all sections are read.
+- **Plan v12 and spec D246** (spec-writer, c0ff866): Files, Revisions and
+  captures on chunks 12, 14, 15; chunk 15's three atoms DRAFT, not
+  STABLE; the contract bump is PATCH. The preflight's calls confirmed
+  (answerable through the deadline tick; added accounts count from their
+  term start; `won_offer` in `won`; lists always present; modes as
+  written; `hello` lists inactive segments' names). Alerts keep their
+  minute-end evaluation — judging them at every cash movement is listed
+  for G11 as the owner's choice.
