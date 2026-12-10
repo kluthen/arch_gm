@@ -1,0 +1,828 @@
+{
+  "schema": 1,
+  "tools": {
+    "go": "go1.27.5",
+    "golangci-lint": "2.15.0",
+    "deadcode": "v0.53.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-vue": "10.13.0",
+    "jscpd": "5.4.3",
+    "knip": "6.50.0",
+    "vitest": "5.1.2",
+    "@vitest/coverage-v8": "5.1.2"
+  },
+  "loc": {
+    "go_code": 33641,
+    "go_test": 27978,
+    "web_code": 15577,
+    "web_unit_test": 8696,
+    "web_e2e_test": 4361,
+    "code": 49218,
+    "test": 41035
+  },
+  "go": {
+    "lint": {
+      "dupl": 0,
+      "errcheck": 39,
+      "govet": 0,
+      "ineffassign": 1,
+      "staticcheck": 7,
+      "unused": 1
+    },
+    "complexity_over_15": [
+      {
+        "file": "internal/avail/avail.go",
+        "line": 85,
+        "name": "List",
+        "complexity": 19
+      },
+      {
+        "file": "internal/cli/author_run.go",
+        "line": 194,
+        "name": "(*authorGame).run",
+        "complexity": 20
+      },
+      {
+        "file": "internal/cli/game.go",
+        "line": 96,
+        "name": "(*gameCall).playerOnlyGuard",
+        "complexity": 17
+      },
+      {
+        "file": "internal/cli/replay.go",
+        "line": 47,
+        "name": "runReplay",
+        "complexity": 29
+      },
+      {
+        "file": "internal/customers/signals.go",
+        "line": 198,
+        "name": "(*Signals).Valid",
+        "complexity": 18
+      },
+      {
+        "file": "internal/flow/flow.go",
+        "line": 118,
+        "name": "Run",
+        "complexity": 21
+      },
+      {
+        "file": "internal/flow/flow.go",
+        "line": 299,
+        "name": "checkInput",
+        "complexity": 28
+      },
+      {
+        "file": "internal/httpapi/schema.go",
+        "line": 724,
+        "name": "schemaOf",
+        "complexity": 16
+      },
+      {
+        "file": "internal/httpapi/sse.go",
+        "line": 33,
+        "name": "(*Server).stream",
+        "complexity": 18
+      },
+      {
+        "file": "internal/ledger/upcoming.go",
+        "line": 85,
+        "name": "(*Ledger).Upcoming",
+        "complexity": 18
+      },
+      {
+        "file": "internal/live/game.go",
+        "line": 205,
+        "name": "(*Game).batch",
+        "complexity": 21
+      },
+      {
+        "file": "internal/registry/params.go",
+        "line": 298,
+        "name": "(Param).check",
+        "complexity": 18
+      },
+      {
+        "file": "internal/registry/params.go",
+        "line": 393,
+        "name": "(Param).parse",
+        "complexity": 41
+      },
+      {
+        "file": "internal/registry/params.go",
+        "line": 689,
+        "name": "(Param).validate",
+        "complexity": 47
+      },
+      {
+        "file": "internal/registry/registry.go",
+        "line": 296,
+        "name": "(*Set).checkTraits",
+        "complexity": 20
+      },
+      {
+        "file": "internal/save/document.go",
+        "line": 103,
+        "name": "(*Document).Check",
+        "complexity": 21
+      },
+      {
+        "file": "internal/save/io.go",
+        "line": 114,
+        "name": "(*walker).value",
+        "complexity": 25
+      },
+      {
+        "file": "internal/scenario/decode.go",
+        "line": 102,
+        "name": "checkFormat",
+        "complexity": 18
+      },
+      {
+        "file": "internal/scenario/decode.go",
+        "line": 459,
+        "name": "(*decoder).scenario",
+        "complexity": 18
+      },
+      {
+        "file": "internal/scenario/decode.go",
+        "line": 646,
+        "name": "(*decoder).segment",
+        "complexity": 20
+      },
+      {
+        "file": "internal/scenario/decode.go",
+        "line": 880,
+        "name": "(*decoder).timing",
+        "complexity": 16
+      },
+      {
+        "file": "internal/scenario/effects.go",
+        "line": 122,
+        "name": "(*semantics).effects",
+        "complexity": 39
+      },
+      {
+        "file": "internal/scenario/json.go",
+        "line": 87,
+        "name": "(*jsonReader).value",
+        "complexity": 20
+      },
+      {
+        "file": "internal/scenario/reader.go",
+        "line": 316,
+        "name": "(*walker).walk",
+        "complexity": 18
+      },
+      {
+        "file": "internal/scenario/schema.go",
+        "line": 119,
+        "name": "param",
+        "complexity": 33
+      },
+      {
+        "file": "internal/scenario/semantics.go",
+        "line": 276,
+        "name": "(*semantics).references",
+        "complexity": 17
+      },
+      {
+        "file": "internal/scenario/semantics.go",
+        "line": 361,
+        "name": "(*semantics).span",
+        "complexity": 26
+      },
+      {
+        "file": "internal/scenario/semantics.go",
+        "line": 464,
+        "name": "(*semantics).parameters",
+        "complexity": 21
+      },
+      {
+        "file": "internal/scenario/semantics.go",
+        "line": 635,
+        "name": "(*semantics).pushes",
+        "complexity": 18
+      },
+      {
+        "file": "internal/scenario/semantics.go",
+        "line": 713,
+        "name": "(*semantics).topology",
+        "complexity": 17
+      },
+      {
+        "file": "internal/session/snapshot.go",
+        "line": 73,
+        "name": "fromSnapshot",
+        "complexity": 19
+      },
+      {
+        "file": "internal/session/snapshot.go",
+        "line": 271,
+        "name": "(*Session).decodeOwn",
+        "complexity": 16
+      },
+      {
+        "file": "internal/sim/accounts.go",
+        "line": 494,
+        "name": "(*Game).checkAccount",
+        "complexity": 27
+      },
+      {
+        "file": "internal/sim/conditions.go",
+        "line": 120,
+        "name": "nameLength",
+        "complexity": 16
+      },
+      {
+        "file": "internal/sim/decode.go",
+        "line": 225,
+        "name": "(*Game).decodeState",
+        "complexity": 47
+      },
+      {
+        "file": "internal/sim/observables.go",
+        "line": 173,
+        "name": "(*Game).buildObservables",
+        "complexity": 20
+      },
+      {
+        "file": "internal/sim/observables.go",
+        "line": 280,
+        "name": "(*Game).value",
+        "complexity": 26
+      },
+      {
+        "file": "internal/sim/result.go",
+        "line": 41,
+        "name": "(*Game).checks",
+        "complexity": 35
+      },
+      {
+        "file": "internal/sim/segments.go",
+        "line": 198,
+        "name": "(*Game).layoutFlow",
+        "complexity": 21
+      },
+      {
+        "file": "internal/sim/state.go",
+        "line": 507,
+        "name": "(*Game).buildSegments",
+        "complexity": 29
+      },
+      {
+        "file": "internal/sim/state.go",
+        "line": 669,
+        "name": "(*Game).buildEvents",
+        "complexity": 19
+      },
+      {
+        "file": "internal/stream/schema.go",
+        "line": 338,
+        "name": "schemaOf",
+        "complexity": 16
+      },
+      {
+        "file": "internal/validate/ablation.go",
+        "line": 278,
+        "name": "(*validator).record",
+        "complexity": 43
+      },
+      {
+        "file": "internal/validate/ablation.go",
+        "line": 462,
+        "name": "(*validator).ablations",
+        "complexity": 17
+      },
+      {
+        "file": "internal/validate/ablation.go",
+        "line": 529,
+        "name": "(*validator).ablate",
+        "complexity": 27
+      },
+      {
+        "file": "internal/validate/report.go",
+        "line": 173,
+        "name": "(*Outcome).Report",
+        "complexity": 17
+      },
+      {
+        "file": "internal/validate/report.go",
+        "line": 350,
+        "name": "(*Outcome).WriteText",
+        "complexity": 18
+      },
+      {
+        "file": "internal/validate/warnings.go",
+        "line": 88,
+        "name": "(*Outcome).Warnings",
+        "complexity": 47
+      },
+      {
+        "file": "internal/view/view.go",
+        "line": 511,
+        "name": "State",
+        "complexity": 26
+      },
+      {
+        "file": "internal/view/view.go",
+        "line": 863,
+        "name": "paramValue",
+        "complexity": 20
+      },
+      {
+        "file": "tools/playtest/launch.go",
+        "line": 484,
+        "name": "writePlaytest",
+        "complexity": 18
+      }
+    ],
+    "dead_functions": [
+      {
+        "file": "internal/client/client.go",
+        "line": 210,
+        "name": "Client.Delete"
+      },
+      {
+        "file": "internal/client/client.go",
+        "line": 349,
+        "name": "Client.AlertLog"
+      }
+    ],
+    "tests_passed": 1108,
+    "tests_failed": [],
+    "coverage": {
+      "cmd/archgm": 0,
+      "internal/avail": 97.8,
+      "internal/cli": 81.6,
+      "internal/client": 59.6,
+      "internal/content": 84.1,
+      "internal/customers": 61.8,
+      "internal/detmath": 100,
+      "internal/flow": 96.4,
+      "internal/httpapi": 88.3,
+      "internal/ledger": 94.2,
+      "internal/live": 86.8,
+      "internal/money": 100,
+      "internal/registry": 82,
+      "internal/rng": 94.9,
+      "internal/save": 89.3,
+      "internal/scenario": 91.1,
+      "internal/session": 87.3,
+      "internal/sim": 88.2,
+      "internal/stream": 91,
+      "internal/validate": 79.7,
+      "internal/view": 82.2,
+      "internal/webui": 78.4,
+      "tools/playtest": 81.5
+    },
+    "coverage_total": 86
+  },
+  "web": {
+    "lint": {
+      "vue/one-component-per-file": 7,
+      "vue/require-default-prop": 1
+    },
+    "complexity_over_15": [
+      {
+        "file": "web/src/api/stream.ts",
+        "line": 273,
+        "name": "Async method 'attempt'",
+        "complexity": 17
+      },
+      {
+        "file": "web/src/chart/reduce.ts",
+        "line": 50,
+        "name": "Function 'reduce'",
+        "complexity": 25
+      },
+      {
+        "file": "web/src/components/GameBanners.vue",
+        "line": 100,
+        "name": "Arrow function",
+        "complexity": 17
+      },
+      {
+        "file": "web/src/components/RuleForm.vue",
+        "line": 163,
+        "name": "Arrow function",
+        "complexity": 29
+      },
+      {
+        "file": "web/src/components/map/MapView.vue",
+        "line": 195,
+        "name": "Arrow function",
+        "complexity": 20
+      },
+      {
+        "file": "web/src/components/map/layout.ts",
+        "line": 283,
+        "name": "Function 'nextNode'",
+        "complexity": 23
+      },
+      {
+        "file": "web/src/components/rail/OffersTab.vue",
+        "line": 166,
+        "name": "Arrow function",
+        "complexity": 17
+      },
+      {
+        "file": "web/src/condition.ts",
+        "line": 182,
+        "name": "Function 'conditionWords'",
+        "complexity": 20
+      },
+      {
+        "file": "web/src/notices.ts",
+        "line": 200,
+        "name": "Function 'word'",
+        "complexity": 49
+      },
+      {
+        "file": "web/src/objectives.ts",
+        "line": 125,
+        "name": "Function 'objectiveWords'",
+        "complexity": 38
+      },
+      {
+        "file": "web/src/speed.ts",
+        "line": 171,
+        "name": "Method 'speed'",
+        "complexity": 19
+      },
+      {
+        "file": "web/src/speed.ts",
+        "line": 265,
+        "name": "Function 'reasonWords'",
+        "complexity": 17
+      },
+      {
+        "file": "web/src/stores/game.ts",
+        "line": 474,
+        "name": "Async method 'read'",
+        "complexity": 23
+      },
+      {
+        "file": "web/src/stores/game.ts",
+        "line": 607,
+        "name": "Method 'applyTo'",
+        "complexity": 18
+      },
+      {
+        "file": "web/src/views/BriefingView.vue",
+        "line": 105,
+        "name": "Async function 'start'",
+        "complexity": 23
+      }
+    ],
+    "dead": {
+      "files": [
+        "web/tests/measure/playwright.config.ts"
+      ],
+      "exports": [
+        "web/src/api/client.ts:getActions",
+        "web/src/api/client.ts:getAlertLog",
+        "web/src/api/client.ts:getAlerts",
+        "web/src/api/client.ts:getLedger",
+        "web/src/api/client.ts:send",
+        "web/src/api/stream.ts:RECONNECT_CEILING_MS",
+        "web/src/api/stream.ts:RECONNECT_DELAYS_MS",
+        "web/src/api/stream.ts:STALL_MS",
+        "web/src/api/stream.ts:STOPPING_CODES",
+        "web/src/components/HistoryChart.vue:CHART_RANGES",
+        "web/src/components/HistoryChart.vue:RANGE_MINUTES",
+        "web/src/components/map/Box.vue:actionWords",
+        "web/src/components/map/Box.vue:boxName",
+        "web/src/components/map/Box.vue:metricLabel",
+        "web/src/play.ts:LEAVE_WAIT_MS",
+        "web/src/refusals.ts:unknownRefusal",
+        "web/src/speed.ts:isLadder",
+        "web/src/stores/game.ts:PARTS",
+        "web/src/stores/home.ts:GAMES_REFRESH_MS",
+        "web/tests/e2e/fixtures.ts:uiScenarios"
+      ],
+      "types": [
+        "web/src/chart/reduce.ts:ColumnValues",
+        "web/src/chart/reduce.ts:Span",
+        "web/src/components/map/Box.vue:MapBox",
+        "web/src/components/map/layout.ts:PlacedLine",
+        "web/src/condition.ts:ObservableKind",
+        "web/src/condition.ts:WatchOption",
+        "web/src/refusals.ts:RefusalOp",
+        "web/src/stores/game.ts:AlertLogRow",
+        "web/src/stores/game.ts:ConnectionStatus",
+        "web/src/stores/game.ts:PartStatus",
+        "web/src/stores/game.ts:Segment",
+        "web/tests/e2e/fixtures.ts:Cli",
+        "web/tests/e2e/fixtures.ts:Server"
+      ],
+      "dependencies": []
+    },
+    "tests_passed": 517,
+    "tests_failed": 0,
+    "coverage": {
+      "lines": 77.62,
+      "statements": 75.44,
+      "branches": 65.09,
+      "functions": 77.28
+    }
+  },
+  "duplication": {
+    "percentage": 1.3,
+    "clones": 58,
+    "duplicated_lines": 791,
+    "lines": 60626,
+    "by_format": {
+      "go": {
+        "percentage": 1.74,
+        "clones": 38
+      },
+      "html": {
+        "percentage": 2.44,
+        "clones": 7
+      },
+      "typescript": {
+        "percentage": 0.85,
+        "clones": 13
+      },
+      "vue": {
+        "percentage": 0,
+        "clones": 0
+      }
+    },
+    "clone_list": [
+      "internal/cli/author_ledger.go:23-29 = internal/cli/author_notices.go:18-24",
+      "internal/cli/author_result.go:26-36 = internal/cli/author_state.go:26-36",
+      "internal/cli/author_result.go:30-36 = internal/cli/author_run.go:160-166",
+      "internal/cli/bench.go:39-50 = internal/cli/replay.go:55-66",
+      "internal/cli/bench.go:39-50 = internal/cli/validate.go:32-43",
+      "internal/cli/catalog.go:31-41 = internal/cli/version.go:20-30",
+      "internal/cli/replay.go:198-207 = tools/playtest/launch.go:604-613",
+      "internal/cli/schema.go:42-50 = internal/cli/version.go:19-27",
+      "internal/content/effects.go:279-285 = internal/content/marketing_push.go:43-49",
+      "internal/content/values.go:52-57 = tools/playtest/summary.go:303-308",
+      "internal/httpapi/schema.go:18-24 = internal/stream/schema.go:15-21",
+      "internal/httpapi/schema.go:19-24 = internal/validate/schema.go:11-16",
+      "internal/httpapi/schema.go:299-341 = internal/stream/schema.go:109-151",
+      "internal/httpapi/schema.go:688-700 = internal/stream/schema.go:262-274",
+      "internal/httpapi/schema.go:692-700 = internal/save/document.go:312-320",
+      "internal/httpapi/schema.go:716-757 = internal/stream/schema.go:330-371",
+      "internal/httpapi/schema.go:773-814 = internal/stream/schema.go:273-314",
+      "internal/httpapi/schema.go:820-830 = internal/stream/schema.go:405-415",
+      "internal/httpapi/schema.go:830-848 = internal/stream/schema.go:415-433",
+      "internal/httpapi/schema.go:848-902 = internal/stream/schema.go:433-487",
+      "internal/httpapi/schema.go:852-900 = internal/save/document.go:181-229",
+      "internal/httpapi/schema.go:893-902 = internal/validate/schema.go:222-231",
+      "internal/money/money.go:88-98 = internal/sim/conditions.go:147-157",
+      "internal/registry/params.go:301-306 = internal/registry/params.go:324-329",
+      "internal/save/document.go:180-229 = internal/scenario/schema.go:28-77",
+      "internal/save/document.go:250-257 = internal/validate/schema.go:256-263",
+      "internal/save/document.go:307-320 = internal/validate/schema.go:169-182",
+      "internal/save/io.go:49-59 = internal/save/snapshot.go:152-162",
+      "internal/scenario/effects.go:247-252 = internal/scenario/semantics.go:672-677",
+      "internal/scenario/schema.go:26-77 = internal/validate/schema.go:178-229",
+      "internal/scenario/values.go:136-151 = internal/view/view.go:937-952",
+      "internal/scenario/values.go:137-144 = tools/playtest/summary.go:299-306",
+      "internal/session/act.go:230-236 = internal/session/act.go:247-253",
+      "internal/sim/accounts.go:622-632 = internal/sim/accounts.go:654-664",
+      "internal/sim/notices.go:105-116 = internal/view/view.go:922-933",
+      "internal/sim/push.go:150-157 = internal/sim/segments.go:239-246",
+      "internal/sim/signals.go:119-128 = internal/validate/warnings.go:203-212",
+      "internal/view/observables.go:14-20 = internal/view/observables.go:32-38",
+      "web/src/components/AlertStrip.vue:121-127 = web/src/components/ResizeDialog.vue:116-122",
+      "web/src/components/AlertStrip.vue:122-129 = web/src/components/SpeedControl.vue:363-370",
+      "web/src/components/AlertStrip.vue:142-151 = web/src/components/SpeedControl.vue:379-388",
+      "web/src/components/AlertStrip.vue:229-234 = web/src/components/ResizeDialog.vue:235-240",
+      "web/src/components/AlertStrip.vue:35-43 = web/src/components/rail/AlertsTab.vue:51-59",
+      "web/src/components/BriefingDrawer.vue:66-74 = web/src/components/BriefingDrawer.vue:68-75",
+      "web/src/components/DeleteDialog.vue:27-39 = web/src/components/ResizeDialog.vue:159-171",
+      "web/src/components/DeleteDialog.vue:41-51 = web/src/components/ResizeDialog.vue:174-184",
+      "web/src/components/ResizeDialog.vue:122-133 = web/src/components/SpeedControl.vue:368-379",
+      "web/src/components/SpeedControl.vue:236-243 = web/src/components/TopBar.vue:137-144",
+      "web/src/components/rail/BoxTab.vue:438-443 = web/src/components/rail/business.ts:37-42",
+      "web/src/components/rail/CostsTab.vue:31-40 = web/src/components/rail/CustomersTab.vue:52-59",
+      "web/src/components/rail/CustomersTab.vue:430-436 = web/src/components/rail/CustomersTab.vue:447-452",
+      "web/src/objectives.ts:210-216 = web/src/outcome.ts:51-57",
+      "web/src/objectives.ts:216-222 = web/src/outcome.ts:57-63",
+      "web/src/speed.ts:134-139 = web/src/speed.ts:230-236",
+      "web/src/views/BriefingView.vue:271-279 = web/src/views/BriefingView.vue:275-283",
+      "web/src/views/BriefingView.vue:272-281 = web/src/views/ResultView.vue:539-548",
+      "web/src/views/BriefingView.vue:273-283 = web/src/views/ResultView.vue:537-546",
+      "web/src/views/ResultView.vue:382-388 = web/src/views/ResultView.vue:552-557"
+    ]
+  },
+  "figures": {
+    "duplication.clones": {
+      "value": 58,
+      "better": "lower"
+    },
+    "duplication.percentage": {
+      "value": 1.3,
+      "better": "lower"
+    },
+    "go.complexity_over_15": {
+      "value": 51,
+      "better": "lower"
+    },
+    "go.coverage.cmd/archgm": {
+      "value": 0,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/avail": {
+      "value": 97.8,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/cli": {
+      "value": 81.6,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/client": {
+      "value": 59.6,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/content": {
+      "value": 84.1,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/customers": {
+      "value": 61.8,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/detmath": {
+      "value": 100,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/flow": {
+      "value": 96.4,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/httpapi": {
+      "value": 88.3,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/ledger": {
+      "value": 94.2,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/live": {
+      "value": 86.8,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/money": {
+      "value": 100,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/registry": {
+      "value": 82,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/rng": {
+      "value": 94.9,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/save": {
+      "value": 89.3,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/scenario": {
+      "value": 91.1,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/session": {
+      "value": 87.3,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/sim": {
+      "value": 88.2,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/stream": {
+      "value": 91,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/validate": {
+      "value": 79.7,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/view": {
+      "value": 82.2,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/webui": {
+      "value": 78.4,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.tools/playtest": {
+      "value": 81.5,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage_total": {
+      "value": 86,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.dead_functions": {
+      "value": 2,
+      "better": "lower"
+    },
+    "go.lint.dupl": {
+      "value": 0,
+      "better": "lower"
+    },
+    "go.lint.errcheck": {
+      "value": 39,
+      "better": "lower"
+    },
+    "go.lint.govet": {
+      "value": 0,
+      "better": "lower"
+    },
+    "go.lint.ineffassign": {
+      "value": 1,
+      "better": "lower"
+    },
+    "go.lint.staticcheck": {
+      "value": 7,
+      "better": "lower"
+    },
+    "go.lint.unused": {
+      "value": 1,
+      "better": "lower"
+    },
+    "go.tests_failed": {
+      "value": 0,
+      "better": "lower"
+    },
+    "web.complexity_over_15": {
+      "value": 15,
+      "better": "lower"
+    },
+    "web.coverage.branches": {
+      "value": 65.09,
+      "better": "higher"
+    },
+    "web.coverage.functions": {
+      "value": 77.28,
+      "better": "higher"
+    },
+    "web.coverage.lines": {
+      "value": 77.62,
+      "better": "higher"
+    },
+    "web.coverage.statements": {
+      "value": 75.44,
+      "better": "higher"
+    },
+    "web.dead_dependencies": {
+      "value": 0,
+      "better": "lower"
+    },
+    "web.dead_exports": {
+      "value": 20,
+      "better": "lower"
+    },
+    "web.dead_files": {
+      "value": 1,
+      "better": "lower"
+    },
+    "web.dead_types": {
+      "value": 13,
+      "better": "lower"
+    },
+    "web.lint.vue/one-component-per-file": {
+      "value": 7,
+      "better": "lower"
+    },
+    "web.lint.vue/require-default-prop": {
+      "value": 1,
+      "better": "lower"
+    },
+    "web.tests_failed": {
+      "value": 0,
+      "better": "lower"
+    }
+  }
+}
