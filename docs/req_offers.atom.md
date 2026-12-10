@@ -16,6 +16,7 @@ dependents:
   - [[rule_offer_drops_speed_to_x1]]
   - [[rule_offer_requirements_are_words]]
   - [[rule_offer_wakes_the_wait]]
+  - [[rule_playtester_answers_offers]]
   - [[rule_validator_accept_run]]
   - [[specification_offer_state]]
 type: REQUIREMENT
