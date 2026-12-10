@@ -99,3 +99,31 @@ func TestHoldsOnExactIntegers(t *testing.T) {
 		t.Error("the omniscient view judges a player observable differently")
 	}
 }
+
+// Run conditions take v0.3's business observables as alert rules do: the
+// signals with an integer, a segment's MRR with an amount, judged on the
+// values now.
+//
+// @test-link [[rule_alert_conditions_on_signals]]
+// @test-link [[specification_author_stop_conditions]]
+func TestRunConditionsOnSignals(t *testing.T) {
+	s := newSession(t, firstScenario)
+	step(t, s, 60)
+	for text, want := range map[string]bool{
+		"bakeries.tickets>0": false, "bakeries.tickets<=0": true, "social>=1": false,
+		"bakeries.mrr<490.00": false, "bakeries.mrr<=490.00": true,
+	} {
+		for _, v := range []view.View{view.Player, view.Omniscient} {
+			c, err := s.CheckCondition(v, text)
+			if err != nil {
+				t.Fatalf("%v %s: %v", v, text, err)
+			}
+			if got := s.Holds(c); got != want {
+				t.Errorf("%v %s holds %v; want %v", v, text, got, want)
+			}
+		}
+	}
+	if _, err := s.CheckCondition(view.Player, "social>1.5"); code(err) != CodeInvalidCondition {
+		t.Errorf("social>1.5: %v, want %s", err, CodeInvalidCondition)
+	}
+}

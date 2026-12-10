@@ -3,7 +3,11 @@ package sim
 import (
 	"slices"
 	"testing"
+
+	"github.com/kluthen/arch_gm/internal/money"
 )
+
+func moneyAmount(micros int64) money.Amount { return money.Amount(micros) }
 
 // The tick of the crash at 2027-01-06T11:00:00Z, two days and eleven hours
 // after the test games' start.
@@ -250,4 +254,203 @@ func TestSignalsSectionRestores(t *testing.T) {
 func sameNotice(a, b Notice) bool {
 	return a.Tick == b.Tick && a.Kind == b.Kind && a.Severity == b.Severity && a.Text == b.Text &&
 		slices.Equal(a.Fields, b.Fields)
+}
+
+// A game whose customers leave unhappy fast once the server crashes, and
+// ask for refunds an hour after leaving.
+func refundSpec() spec {
+	s := signalsSpec()
+	s.signals = "{model: delayed_signals, refund_delay: 1h}"
+	s.churn = "{model: linear_hazard, dissatisfied_per_active_day: 1, threshold: 0.95}"
+	s.cash = "100000.00"
+	return s
+}
+
+// Customers lost unhappy bring refund requests refund_delay after the
+// minute they left, refund_share of them through an accumulator: one
+// refund entry and one refund_requested notice per segment and minute,
+// one month's price each, booked at once.
+//
+// @test-link [[rule_refund_requests]]
+// @test-link [[specification_signal_delay_lines]]
+func TestRefundsAfterTheirDelay(t *testing.T) {
+	g := newGame(t, refundSpec(), Options{})
+	var lost []Notice
+	var refunds []Notice
+	for g.Tick() < signalsCrashTick+6*3600 {
+		stepTo(t, g, g.Tick()+3600)
+		ns := g.TakeNotices()
+		lost = append(lost, noticesOf(ns, NoticeCustomersLost)...)
+		refunds = append(refunds, noticesOf(ns, NoticeRefundRequested)...)
+	}
+	unhappyAt := map[int64]int64{}
+	var unhappy int64
+	for _, n := range lost {
+		u, _ := parseInt(field(n, "unhappy"))
+		unhappyAt[n.Tick] += u
+		unhappy += u
+	}
+	if unhappy < 10 || len(refunds) == 0 {
+		t.Fatalf("%d lost unhappy, %d refund notices; want customers lost and refunds", unhappy, len(refunds))
+	}
+	entries := map[int64]int64{}
+	for _, e := range g.LedgerEntries(0) {
+		if e.Kind == "refund" {
+			entries[e.Tick] = int64(e.Amount)
+			if e.Subject != "bakeries" {
+				t.Errorf("refund entry %+v; want bakeries'", e)
+			}
+		}
+	}
+	var requested int64
+	for _, n := range refunds {
+		c, _ := parseInt(field(n, "count"))
+		requested += c
+		if unhappyAt[n.Tick-3600] == 0 {
+			t.Errorf("a refund at tick %d, an hour after a minute nobody left unhappy", n.Tick)
+		}
+		want := int64(c) * 49_000_000
+		if field(n, "segment") != "bakeries" || field(n, "amount") != moneyText(moneyAmount(want)) || entries[n.Tick] != -want || n.Severity != Warning {
+			t.Errorf("refund notice %+v, entry %d; want %d customers at 49.00, booked", n, entries[n.Tick], c)
+		}
+	}
+	if len(entries) != len(refunds) {
+		t.Errorf("%d refund entries, %d notices", len(entries), len(refunds))
+	}
+	// Half of those lost unhappy more than an hour before the last tick
+	// asked, give or take the accumulator's half.
+	var due int64
+	for tick, u := range unhappyAt {
+		if tick+3600 < g.Tick() {
+			due += u
+		}
+	}
+	if d := 2*requested - due; d < -1 || d > 1 {
+		t.Errorf("%d refunds for %d customers lost unhappy an hour ago; want half", requested, due)
+	}
+}
+
+// Customers lost for other reasons bring no refund, and a segment under
+// signals none none at all.
+//
+// @test-link [[rule_refund_requests]]
+func TestNoRefundsWithoutUnhappyLeavers(t *testing.T) {
+	calm := refundSpec()
+	calm.events = ""
+	calm.churn = "{model: linear_hazard, base_per_month: 0.5}"
+	none := refundSpec()
+	none.signals = ""
+	for name, s := range map[string]spec{"other reasons": calm, "signals none": none} {
+		g := newGame(t, s, Options{})
+		stepTo(t, g, signalsCrashTick+6*3600)
+		if got := noticesOf(g.TakeNotices(), NoticeRefundRequested); len(got) != 0 {
+			t.Errorf("%s: refunds %+v", name, got)
+		}
+		if name == "other reasons" && g.segments[0].LostOther == 0 {
+			t.Errorf("%s: nobody left", name)
+		}
+	}
+}
+
+// A refund that takes the balance below minus the overdraft ends the game,
+// bankrupt, at its tick.
+//
+// @test-link [[rule_refund_requests]]
+// @test-link [[rule_bankruptcy_below_overdraft]]
+func TestRefundBankrupts(t *testing.T) {
+	s := refundSpec()
+	s.cash = "100.00"
+	g := newGame(t, s, Options{})
+	for !g.Ended() && g.Tick() < signalsCrashTick+6*3600 {
+		step(t, g, 60)
+	}
+	r, ok := g.Result()
+	if !ok || r.Reason != "bankrupt" {
+		t.Fatalf("result %+v, %v; want bankrupt", r, ok)
+	}
+	var last Notice
+	for _, n := range g.TakeNotices() {
+		if n.Kind == NoticeRefundRequested {
+			last = n
+		}
+	}
+	if last.Kind == "" || last.Tick != g.Tick()-1 {
+		t.Errorf("the last refund at tick %d; the game ended after tick %d", last.Tick, g.Tick()-1)
+	}
+}
+
+// An alert rule on <segment>.tickets > 0 fires at the minute the first
+// tickets arrive and resolves an hour after the last one; one on
+// <segment>.mrr below an amount fires when the segment's MRR falls under
+// it, as mrr does for the total, compared as money.
+//
+// @test-link [[rule_alert_conditions_on_signals]]
+// @test-link [[specification_signal_observables]]
+func TestAlertsOnSignalsAndSegmentMRR(t *testing.T) {
+	s := signalsSpec()
+	s.events = crashAt("outage", "app", "2027-01-06T11:00:00Z", "20m")
+	s.churn = "{model: linear_hazard, dissatisfied_per_active_day: 1, threshold: 0.95}"
+	g := newGame(t, s, Options{})
+	for rule, cond := range map[string]string{"tickets": "bakeries.tickets>0", "segment-mrr": "bakeries.mrr<4900.00", "mrr": "mrr<4900.00", "social": "social>=1"} {
+		g.QueueAlert(AlertAction{Kind: AlertSet, Rule: rule, Condition: cond})
+	}
+	var changes []AlertChange
+	var lost []Notice
+	for g.Tick() < signalsCrashTick+4*3600 {
+		step(t, g, 60)
+		changes = append(changes, g.TakeAlertChanges()...)
+		lost = append(lost, noticesOf(g.TakeNotices(), NoticeCustomersLost)...)
+	}
+	first := map[string]AlertChange{}
+	resolved := map[string]AlertChange{}
+	for _, c := range changes {
+		if _, ok := first[c.Rule]; !ok && c.Change == ChangeFired {
+			first[c.Rule] = c
+		}
+		if c.Change == ChangeResolved {
+			resolved[c.Rule] = c
+		}
+	}
+	if c := first["tickets"]; c.Tick != signalsCrashTick+30*60+59 || c.Value.Int < 1 {
+		t.Errorf("tickets alert fired %+v; want at the 11:30 minute's end", c)
+	}
+	sig := g.segments[0].signals
+	if c, ok := resolved["tickets"]; !ok || c.Tick != (sig.LastTicket+60)*60+59 {
+		t.Errorf("tickets alert resolved %+v; want an hour after the last ticket, minute %d", c, sig.LastTicket)
+	}
+	if len(lost) == 0 {
+		t.Fatal("nobody left")
+	}
+	if c := first["segment-mrr"]; c.Tick != lost[0].Tick || c.Unit != UnitMoney || c.Tick != first["mrr"].Tick {
+		t.Errorf("segment MRR alert fired %+v; want at the first loss, tick %d, as mrr's %+v", c, lost[0].Tick, first["mrr"])
+	}
+	if _, ok := first["social"]; !ok {
+		t.Error("the social alert never fired")
+	}
+}
+
+// Conditions on the signals take an integer, on a segment's MRR an amount;
+// an inactive segment's tickets are outside the player view.
+//
+// @test-link [[rule_alert_conditions_on_signals]]
+// @test-link [[specification_signal_observables]]
+func TestSignalConditionForms(t *testing.T) {
+	g := newGame(t, signalsSpec(), Options{})
+	for _, ok := range []string{"bakeries.tickets>0", "social>=5", "bakeries.mrr<500.00", "bakeries.mrr>=12", "social<=0"} {
+		if _, err := g.CheckCondition(ok); err != nil {
+			t.Errorf("%s refused: %v", ok, err)
+		}
+	}
+	for _, bad := range []string{"bakeries.tickets>0.5", "social>-1", "bakeries.mrr<1.005", "social=nodata"} {
+		if _, err := g.CheckCondition(bad); err == nil || err.(*ConditionError).Code != CodeInvalidCondition {
+			t.Errorf("%s: %v; want invalid_condition", bad, err)
+		}
+	}
+	g.segments[0].active = false
+	if _, err := g.CheckCondition("bakeries.tickets>0"); err == nil || err.(*ConditionError).Code != CodeUnknownObservable {
+		t.Errorf("an inactive segment's tickets: %v; want unknown_observable", err)
+	}
+	if _, err := g.CheckCondition("social>0"); err != nil {
+		t.Errorf("social refused with a segment inactive: %v", err)
+	}
 }
