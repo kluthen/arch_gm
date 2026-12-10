@@ -1264,7 +1264,8 @@ encoded after chunk 9's orders and before chunk 11's tickets.
 
 ### Chunk 11 — Suppliers, repair clocks and repair tickets
 
-Status: planned
+Status: merged (w3, 0a4c686)
+Record: 0a4c686, merge c4870c3. `offers` golden re-recorded (checkpoint hashes only). Calls for the gate in the wave log.
 Wave: 3
 Depends on: chunks 5, 6, chunk 9 (in-wave, W3-a)
 Architecture capture: W3-a (above), plus the suppliers derived from

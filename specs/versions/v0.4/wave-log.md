@@ -391,3 +391,23 @@ supplier covering several sites in the Suppliers drawer.
 
 **Dispatched:** 9b and 11 side by side (κ=2). Both add actions, so the
 one merging second re-records `offers` after merging the wave branch.
+
+- **11** merged (0a4c686, merge c4870c3): suppliers derived at each
+  restore (landlord, isp, vendor), the repair clock in the part's
+  site's business hours (`internal/hardware/clock.go`), `open_ticket`
+  and the `TicketAction` marker, tickets resolving at their clock's end
+  (`resolved` by restore or a vendor's new disk, `no_fault_found`,
+  `known_incident` then closing with the outage), three info notices;
+  tickets encoded after the rebuilds. `offers` golden re-recorded
+  (checkpoint hashes only). `Game.Suppliers()`, `Tickets()`,
+  `TicketTerms(part)` exported for chunk 13. Calls for the gate:
+  `part_label` ("Internet line line1 at The office", "Disk d1 of App
+  server"; passed to 9b to reuse); listing fields `supplier`,
+  `expected_by`, `cost`, `cost_note` (chunk 13 may rename the last);
+  non-`by` enum values listed as `{id}`; a known-incident ticket counts
+  as open; any working part on a site under an outage becomes a known
+  incident; an outage ending on the clock's end tick closes the ticket
+  `no_fault_found`; a ticket keeps its supplier if its line changes
+  model meanwhile (decode doesn't check). For the gate: `make quality`
+  on the new functions; `already_pending` for `swap_part` with
+  `open_ticket` on one part (asked of 9b). 1 agents, 106 tool calls, 13.3M tokens in / 69k out, max context 196k, $4.96 at API prices.
