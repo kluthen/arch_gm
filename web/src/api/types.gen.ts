@@ -2096,7 +2096,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
      */
     target?: string;
     /**
-     * One timing.
+     * One timing; with when, a delay beside it.
      */
     timing: {
       /**
@@ -2121,6 +2121,24 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
          */
         max?: number;
       };
+      when?: {
+        /**
+         * Any omniscient observable's name, hidden ones included, such as app.cpu, bakeries.customers, cash or bakeries.remembered.
+         */
+        observable: string;
+        /**
+         * How the observable compares with value.
+         */
+        op: "<" | "<=" | ">" | ">=";
+        /**
+         * The value compared with: money for a money observable (cash, mrr, unbilled, a segment's mrr), compared exactly; a count or a percent as a whole number.
+         */
+        value: number | string;
+        /**
+         * How long the condition holds, minute end after minute end, before the event is triggered.
+         */
+        for?: string;
+      };
       window?: {
         /**
          * The window's first instant.
@@ -2131,6 +2149,10 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
          */
         to: string;
       };
+      /**
+       * With when only: how long after the condition has held for its for the event fires.
+       */
+      delay?: string;
     };
     params?: {};
     /**
@@ -3257,7 +3279,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
      */
     target?: string;
     /**
-     * One timing.
+     * One timing; with when, a delay beside it.
      */
     timing: {
       /**
@@ -3282,6 +3304,24 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
          */
         max?: number;
       };
+      when?: {
+        /**
+         * Any omniscient observable's name, hidden ones included, such as app.cpu, bakeries.customers, cash or bakeries.remembered.
+         */
+        observable: string;
+        /**
+         * How the observable compares with value.
+         */
+        op: "<" | "<=" | ">" | ">=";
+        /**
+         * The value compared with: money for a money observable (cash, mrr, unbilled, a segment's mrr), compared exactly; a count or a percent as a whole number.
+         */
+        value: number | string;
+        /**
+         * How long the condition holds, minute end after minute end, before the event is triggered.
+         */
+        for?: string;
+      };
       window?: {
         /**
          * The window's first instant.
@@ -3292,6 +3332,10 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
          */
         to: string;
       };
+      /**
+       * With when only: how long after the condition has held for its for the event fires.
+       */
+      delay?: string;
     };
     params?: {};
     /**

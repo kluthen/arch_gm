@@ -167,6 +167,10 @@ type event struct {
 	background bool
 	occTicks   []int64
 	occOutcome []EventOutcome
+	// when is a conditional event's condition and progress; its tick is
+	// -1 until it is triggered, then the tick it is due
+	// (specification_conditional_event_state).
+	when *conditional
 }
 
 // ObjectiveStatus is an objective's status (MS §11.6).
@@ -353,6 +357,9 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 		return nil, err
 	}
 	g.buildObservables()
+	if err := g.buildConditionals(); err != nil {
+		return nil, err
+	}
 	g.buildOptional()
 	g.started()
 	return g, nil
@@ -529,6 +536,8 @@ func (g *Game) buildEvents(without []int) error {
 		e := event{id: ev.ID, kind: ev.Kind, impl: kind.Impl, target: target, params: ev.Params, tick: -1}
 		ticks := timing.Impl.Ticks(scenario.TimingInputOf(g.sc, ev))
 		switch ev.Timing.Kind {
+		case scenario.TimingWhen:
+			e.when = newConditional(ev)
 		case scenario.TimingBackground:
 			e.background, e.occTicks = true, ticks
 			e.occOutcome = make([]EventOutcome, len(ticks))

@@ -242,6 +242,9 @@ func (e *encoder) scenario(s *Scenario) {
 			w.close()
 		case TimingBackground:
 			t.key(TimingBackground).params(spec(e, e.reg.EventTimings, TimingBackground), ev.Timing.Params)
+		case TimingWhen:
+			t.key(TimingWhen).params(spec(e, e.reg.EventTimings, TimingWhen), ev.Timing.Params)
+			t.key(TimingDelay).value(pDelay, registry.Value{Type: registry.Duration, Duration: ev.Timing.Delay})
 		default:
 			e.fail(fmt.Errorf("scenario: canonical JSON: event %q: no timing", ev.ID))
 		}

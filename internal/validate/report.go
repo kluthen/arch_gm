@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim"
 	"github.com/kluthen/arch_gm/internal/version"
 )
 
@@ -152,6 +153,9 @@ func (o *Outcome) Report() *Report {
 	r.Events = []ReportEvent{}
 	for i, e := range o.Scenario.Events {
 		st, m := idle.Events[i], o.Events[i]
+		if e.Timing.Kind == scenario.TimingWhen && st.Outcome == sim.EventNotFired {
+			continue // nothing measured; its warning says so
+		}
 		r.Events = append(r.Events, ReportEvent{
 			ID: e.ID, Kind: e.Kind, Target: e.Target, Expect: e.Expect,
 			Windowed: e.Timing.Kind == scenario.TimingWindow, Tick: st.Tick, Time: o.at(st.Tick),

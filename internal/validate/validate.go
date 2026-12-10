@@ -152,6 +152,10 @@ type validator struct {
 
 func (v *validator) stages() {
 	o := v.o
+	if f := v.conditions(); f != nil {
+		o.Stage, o.Findings = scenario.StageSemantics, scenario.Findings{*f}
+		return
+	}
 	o.Stage = StageRuns
 	idle, f := v.record(runIdle, nil, watchIdle)
 	if f != nil {
@@ -188,16 +192,40 @@ func (v *validator) stages() {
 	}
 }
 
+// conditions finishes stage 3 for the conditional events: each names an
+// omniscient observable of the game, with a value in its unit, which only
+// a game built from the scenario knows (rule_conditional_timing). Another
+// error building the game is left to the runs.
+func (v *validator) conditions() *scenario.Finding {
+	_, err := newGame(v.s, v.set, sim.Options{})
+	var ce *sim.ConditionalError
+	if !errors.As(err, &ce) {
+		return nil
+	}
+	field := "value"
+	if ce.Err.Code == sim.CodeUnknownObservable {
+		field = "observable"
+	}
+	f := finding(scenario.StageSemantics, ce.Err.Code, fmt.Sprintf("events[%d].timing.when.%s", ce.Event, field), ce.Err.Reason)
+	return &f
+}
+
 // fired is stage 5: in the idle run, each event fired, and with effect; a
-// background event at least once, and with effect at least once
+// background event at least once, and with effect at least once; a
+// conditional event that does not fire is a warning, not a finding
 // (rule_validator_events_fire_by_timing).
 func (v *validator) fired(idle *Run) scenario.Findings {
 	var fs scenario.Findings
 	for i, e := range idle.Events {
 		path := fmt.Sprintf("events[%d]", i)
-		if v.s.Events[i].Timing.Kind == scenario.TimingBackground {
+		switch v.s.Events[i].Timing.Kind {
+		case scenario.TimingBackground:
 			fs = append(fs, v.firedBackground(idle, path, e)...)
 			continue
+		case scenario.TimingWhen:
+			if e.Outcome == sim.EventNotFired {
+				continue // a warning: it may be meant for a line of play only
+			}
 		}
 		switch e.Outcome {
 		case sim.EventNotFired:

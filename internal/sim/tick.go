@@ -430,6 +430,7 @@ func (g *Game) minutePhase(t int64) error {
 	}
 	g.sample()
 	g.recordMinute()
+	g.evaluateConditionals(t)
 	g.resetMinute()
 	return nil
 }

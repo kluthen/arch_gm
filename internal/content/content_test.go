@@ -80,7 +80,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
 		{"actions", s.Actions.Names(), "resize restart"},
 		{"event kinds", s.EventKinds.Names(), "crash"},
-		{"event timings", s.EventTimings.Names(), "at background window"},
+		{"event timings", s.EventTimings.Names(), "at background when window"},
 		{"objectives", s.Objectives.Names(), "customer_count keep_cash_above survive"},
 	} {
 		if got := strings.Join(c.names, " "); got != c.want {

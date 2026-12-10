@@ -2,6 +2,8 @@ package validate
 
 // @spec-link [[rule_validator_warnings]]
 // @spec-link [[module_validate]]
+// @spec-link [[rule_validator_customer_warnings]]
+// @spec-link [[rule_validator_events_fire_by_timing]]
 
 import (
 	"fmt"
@@ -9,6 +11,7 @@ import (
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/money"
+	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim"
 )
 
@@ -23,6 +26,7 @@ const (
 	WarnApdexT              = "apdex_t_below_five_response_times"
 	WarnRunway              = "runway_longer_than_game"
 	WarnFeltAfterBilling    = "felt_event_after_last_billing"
+	WarnConditionalNotFired = "conditional_event_not_fired"
 )
 
 const (
@@ -121,6 +125,12 @@ func (o *Outcome) Warnings() []Warning {
 		} else {
 			add(WarnFeltAfterBilling, "the felt %s %s fires at %s, and the game has no billing day: the customers it costs cost no cash within the game",
 				e.Kind, e.ID, When(s, o.Facts, tick))
+		}
+	}
+	for i, e := range s.Events {
+		if e.Timing.Kind == scenario.TimingWhen && idle.Events[i].Outcome == sim.EventNotFired {
+			add(WarnConditionalNotFired, "the conditional %s %s does not fire in the idle run: check it on the author path, in the line of play it is meant for",
+				e.Kind, e.ID)
 		}
 	}
 	return ws

@@ -276,6 +276,22 @@ The event recurs at random, a mean interval apart: timing: {background: {mean_in
 | `to` | instant |  |  |  | no | The instant before which every occurrence falls; the game's end when absent. |
 | `max` | integer |  | 1 to 1000 | 100 | no | The most occurrences drawn; a scenario draws at most 1,000 in all. |
 
+### when
+
+The event happens once, when a condition has held: timing: {when: {observable, op, value, for}, delay}. It is judged at each minute's end, after the customer model, and fires delay (0 to 30 days, 0 by default) after the minute's end at which it has held for for.
+
+- **Teaches:** Consequences follow from the player's own play: a deal comes once the service has kept its customers, a crisis once cash runs low.
+- **When to use:** When the event should answer a state of the game rather than a date. It fires at most once; if its condition never holds in the idle run the validator warns, and the author path checks it.
+- **Typical values:** bakeries.customers > 120 for 1h; cash < 5000.00 for 1d with delay 2h.
+- **A player sees:** Nothing of the condition, which may read hidden state: only the event's consequences.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `observable` | text |  |  |  | yes | Any omniscient observable's name, hidden ones included, such as app.cpu, bakeries.customers, cash or bakeries.remembered. |
+| `op` | enum |  | one of: <, <=, >, >= |  | yes | How the observable compares with value. |
+| `value` | decimal |  |  |  | yes | The value compared with: money for a money observable (cash, mrr, unbilled, a segment's mrr), compared exactly; a count or a percent as a whole number. |
+| `for` | duration | s | 1m to 30d | 1m | no | How long the condition holds, minute end after minute end, before the event is triggered. |
+
 ## Objectives
 
 ### survive

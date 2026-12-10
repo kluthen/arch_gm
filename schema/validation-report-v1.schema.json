@@ -322,7 +322,8 @@
               "healthy_settles_below_churn_threshold",
               "apdex_t_below_five_response_times",
               "runway_longer_than_game",
-              "felt_event_after_last_billing"
+              "felt_event_after_last_billing",
+              "conditional_event_not_fired"
             ]
           },
           "message": {

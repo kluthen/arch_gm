@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -306,6 +307,26 @@ func TestEventsFire(t *testing.T) {
 			"  - {id: flaky, kind: crash, target: db, timing: {background: {mean_interval: \"12h\"}}, params: {recovery: auto, recover_after: \"25m\"}, expect: felt}\n")
 		if !o.Valid() && o.Stage <= StageEvents {
 			t.Fatalf("stage %d, findings %v; want past stage 5", o.Stage, o.Findings)
+		}
+	})
+	t.Run("conditional on an unknown observable", func(t *testing.T) {
+		o := edited(t, "    expect: felt\n", "    expect: felt\n"+
+			"  - {id: rush, kind: crash, target: db, timing: {when: {observable: nowhere, op: \">\", value: 1}}, params: {recovery: manual}, expect: felt}\n")
+		refused(t, o, scenario.StageSemantics, sim.CodeUnknownObservable, "events[2].timing.when.observable")
+	})
+	t.Run("conditional value outside its unit", func(t *testing.T) {
+		o := edited(t, "    expect: felt\n", "    expect: felt\n"+
+			"  - {id: rush, kind: crash, target: db, timing: {when: {observable: customers, op: \">\", value: 1.5}}, params: {recovery: manual}, expect: felt}\n")
+		refused(t, o, scenario.StageSemantics, sim.CodeInvalidCondition, "events[2].timing.when.value")
+	})
+	t.Run("conditional not firing", func(t *testing.T) {
+		o := edited(t, "    expect: felt\n", "    expect: felt\n"+
+			"  - {id: rush, kind: crash, target: db, timing: {when: {observable: customers, op: \">\", value: 1000}}, params: {recovery: manual}, expect: felt}\n")
+		if !o.Valid() && o.Stage <= StageFelt {
+			t.Fatalf("stage %d, findings %v; want past stages 5 and 6", o.Stage, o.Findings)
+		}
+		if ws := o.Warnings(); o.Valid() && !slices.ContainsFunc(ws, func(w Warning) bool { return w.Code == WarnConditionalNotFired }) {
+			t.Errorf("warnings %v", ws)
 		}
 	})
 	t.Run("after the end", func(t *testing.T) {

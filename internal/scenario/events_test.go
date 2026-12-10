@@ -88,3 +88,37 @@ func roundTrip(t *testing.T, s *Scenario) []byte {
 	}
 	return c
 }
+
+// A when timing loads with its defaults and its delay beside it, 0 when
+// absent, writes both in the canonical JSON and loads back the same; a
+// delay without when, or out of its range, is refused.
+//
+// @test-link [[rule_conditional_timing]]
+func TestConditionalTimingLoads(t *testing.T) {
+	reg := standIns(t)
+	at := "timing: {at: \"2027-01-12T02:00:00Z\"}"
+	s, err := Load(reg, edit(t, at, "timing: {when: {observable: bakeries.customers, op: \">\", value: 12}, delay: \"2h\"}"), Input{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tm := s.Events[0].Timing
+	if tm.Kind != TimingWhen || tm.Delay.Hours() != 2 || tm.Params["for"].Duration.Minutes() != 1 || tm.Params["observable"].Text != "bakeries.customers" || tm.Params["value"].Decimal != 12 {
+		t.Errorf("timing %+v", tm)
+	}
+	c := roundTrip(t, s)
+	if !bytes.Contains(c, []byte(`"timing":{"when":{"observable":"bakeries.customers","op":">","value":"12","for":"1m"},"delay":"2h"}`)) {
+		t.Errorf("canonical JSON: %s", c)
+	}
+	s, err = Load(reg, edit(t, at, "timing: {when: {observable: cash, op: \"<\", value: \"5000.50\", for: \"1d\"}}"), Input{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Events[0].Timing.Delay != 0 {
+		t.Errorf("delay %v without one", s.Events[0].Timing.Delay)
+	}
+	roundTrip(t, s)
+
+	one(t, findings(t, reg, edit(t, at, at[:len(at)-1]+", delay: \"1h\"}"), Input{}), StageSchema, CodeBadValue, "events[0].timing.delay")
+	one(t, findings(t, reg, edit(t, at, "timing: {when: {observable: cash, op: \"<\", value: 1}, delay: \"31d\"}"), Input{}), StageSchema, CodeOutOfRange, "events[0].timing.delay")
+	one(t, findings(t, reg, edit(t, at, "timing: {when: {observable: cash, op: \"<\", value: 1, for: \"30s\"}}"), Input{}), StageSchema, CodeOutOfRange, "events[0].timing.when.for")
+}

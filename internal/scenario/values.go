@@ -59,6 +59,7 @@ var (
 	pAmount    = registry.Param{Name: "amount", Type: registry.Money, Min: "-1000000000", Max: "1000000000", Required: true, Doc: "The monthly amount."}
 	pDue       = registry.Param{Name: "due", Type: registry.Enum, Values: []string{DueFirstOfMonth, DueLastWorkingDay}, Default: DueFirstOfMonth, Doc: "When the expense is paid: first_of_month, on each 1st for the month starting; last_working_day, on the month's last Monday to Friday (UTC, no public holidays), for the month (payroll)."}
 	pInstant   = registry.Param{Name: "instant", Type: registry.Instant, Required: true, Doc: "An instant within the game."}
+	pDelay     = registry.Param{Name: TimingDelay, Type: registry.Duration, Unit: "s", Min: "0s", Max: "30d", Default: "0s", Doc: "With when only: how long after the condition has held for its for the event fires."}
 )
 
 // expectParam is an event's expect field: one of the values some event

@@ -311,6 +311,11 @@ func (v *validator) ablations(idle *Run) ([]EventResult, scenario.Findings) {
 		}
 		out = append(out, res)
 		status := idle.Events[i]
+		if e.Timing.Kind == scenario.TimingWhen && status.Outcome == sim.EventNotFired {
+			// not fired in the idle run: nothing to measure; its expect is
+			// checked on the author path (rule_validator_events_fire_by_timing)
+			continue
+		}
 		at := v.when(status.Tick)
 		switch {
 		case res.Measured == BarelyFelt:

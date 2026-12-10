@@ -214,6 +214,12 @@ func standIns(t testing.TB) *registry.Set {
 		{Name: "to", Type: registry.Instant, Doc: "Before."},
 		{Name: "max", Type: registry.Integer, Min: "1", Max: "1000", Default: "100", Doc: "The most."},
 	}}))
+	must(s.EventTimings.Register(registry.Entry[registry.EventTiming]{Name: TimingWhen, Impl: standIn{}, Doc: doc("Once a condition holds."), Params: registry.Spec{
+		{Name: "observable", Type: registry.Text, Required: true, Doc: "The observable."},
+		{Name: "op", Type: registry.Enum, Values: []string{"<", "<=", ">", ">="}, Required: true, Doc: "The comparison."},
+		{Name: "value", Type: registry.Decimal, Required: true, Doc: "The value."},
+		{Name: "for", Type: registry.Duration, Unit: "s", Min: "1m", Max: "30d", Default: "1m", Doc: "How long."},
+	}}))
 	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "survive", Params: registry.NoParams, Impl: standIn{}, Doc: doc("Do not go bankrupt.")}))
 	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "customer_count", Impl: standIn{}, Doc: doc("Keep enough customers."), Params: registry.Spec{
 		{Name: "at_least", Type: registry.Integer, Min: "0", Max: "100000000", Required: true, Doc: "The customers to have."},

@@ -1159,7 +1159,7 @@
             "pattern": "^[a-z][a-z0-9-]{0,39}$"
           },
           "timing": {
-            "description": "One timing.",
+            "description": "One timing; with when, a delay beside it.",
             "type": "object",
             "properties": {
               "at": {
@@ -1203,6 +1203,50 @@
                   "mean_interval"
                 ]
               },
+              "when": {
+                "type": "object",
+                "properties": {
+                  "observable": {
+                    "description": "The observable.",
+                    "type": "string"
+                  },
+                  "op": {
+                    "description": "The comparison.",
+                    "type": "string",
+                    "enum": [
+                      "<",
+                      "<=",
+                      ">",
+                      ">="
+                    ]
+                  },
+                  "value": {
+                    "description": "The value.",
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                  },
+                  "for": {
+                    "description": "How long.",
+                    "type": "string",
+                    "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                    "minLength": 2,
+                    "x-range": {
+                      "minimum": "1m",
+                      "maximum": "30d"
+                    },
+                    "default": "1m"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "observable",
+                  "op",
+                  "value"
+                ]
+              },
               "window": {
                 "type": "object",
                 "properties": {
@@ -1222,11 +1266,47 @@
                   "to"
                 ],
                 "additionalProperties": false
+              },
+              "delay": {
+                "description": "With when only: how long after the condition has held for its for the event fires.",
+                "type": "string",
+                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                "minLength": 2,
+                "x-range": {
+                  "minimum": "0s",
+                  "maximum": "30d"
+                },
+                "default": "0s"
               }
             },
             "minProperties": 1,
-            "maxProperties": 1,
-            "additionalProperties": false
+            "maxProperties": 2,
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "required": [
+                    "delay"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "when"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "minProperties": 2
+                },
+                "then": {
+                  "required": [
+                    "when",
+                    "delay"
+                  ]
+                }
+              }
+            ]
           },
           "params": {
             "type": "object"

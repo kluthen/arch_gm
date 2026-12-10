@@ -275,7 +275,7 @@ func TestUnknownNamesListWhatTheEngineKnows(t *testing.T) {
 		{"model: linear_hazard", "model: peak_end_hazard", CodeUnknownModel, "customers.segments[0].churn.model", `unknown churn model "peak_end_hazard"; this engine knows: linear_hazard`},
 		{"{kind: survive}", "{kind: thrive}", CodeUnknownKind, "objectives[0].kind", "this engine knows: customer_count, keep_cash_above, survive"},
 		{"actions: [restart, resize]", "actions: [restart, rollback]", CodeUnknownAction, "availability.actions[1]", "this engine knows: resize, restart"},
-		{"timing: {at:", "timing: {every:", CodeUnknownTiming, "events[0].timing.every", "this engine knows: at, background, window"},
+		{"timing: {at:", "timing: {every:", CodeUnknownTiming, "events[0].timing.every", "this engine knows: at, background, when, window"},
 		{"currency: USD", "currency: USD\nnotes: x", CodeUnknownField, "notes", "this engine knows: architecture, availability, briefing, catalogue, currency, customers, economy, end, events, format, gm_notes, id, objectives, seed, start, title, version"},
 		{"label: \"Bakeries\"", "label: \"Bakeries\"\n      region: eu", CodeUnknownField, "customers.segments[0].region", "this engine knows: acquisition, active, activity, billing, churn, id, initial_customers, journey, kind, label, price_per_month, satisfaction, utc_offset"},
 		{"{box: app, cpu_ms: 40}", "{box: app, cpu_ms: 40, gpu_ms: 1}", CodeUnknownField, "customers.segments[0].journey.steps[0].gpu_ms", "this engine knows: box, calls, cpu_ms"},

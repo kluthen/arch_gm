@@ -5,6 +5,8 @@ package content
 // @spec-link [[api_registry_entry_interfaces]]
 // @spec-link [[rule_background_timing]]
 // @spec-link [[specification_background_occurrences]]
+// @spec-link [[rule_conditional_timing]]
+// @spec-link [[specification_conditional_event_state]]
 
 import (
 	"math"
@@ -76,6 +78,23 @@ func (backgroundTiming) Ticks(in registry.TimingInput) []int64 {
 	return ticks
 }
 
+// whenTiming is the event timing `when` (MS v0.3 §8.3): the event fires
+// once a condition on an omniscient observable has held, which the game
+// decides minute by minute, so nothing is fixed at load
+// (specification_conditional_event_state).
+type whenTiming struct{}
+
+// Ticks is empty: a conditional event's tick is set during the game.
+func (whenTiming) Ticks(registry.TimingInput) []int64 { return nil }
+
+// The conditional timing's parameters (MS v0.3 §8.3).
+const (
+	paramObservable = "observable"
+	paramOp         = "op"
+	paramValue      = "value"
+	paramFor        = "for"
+)
+
 func timingEntries() []registry.Entry[registry.EventTiming] {
 	return []registry.Entry[registry.EventTiming]{
 		{
@@ -122,6 +141,32 @@ func timingEntries() []registry.Entry[registry.EventTiming] {
 				TypicalValues: "mean_interval 14d over a three-month game gives about six occurrences; " +
 					"the validator requires at least one in the idle run.",
 				PlayerSees: "Nothing of the timing: only each occurrence's consequences.",
+			},
+		},
+		{
+			Name: "when",
+			Params: registry.Spec{
+				{Name: paramObservable, Type: registry.Text, Required: true,
+					Doc: "Any omniscient observable's name, hidden ones included, such as app.cpu, bakeries.customers, cash or bakeries.remembered."},
+				{Name: paramOp, Type: registry.Enum, Values: []string{"<", "<=", ">", ">="}, Required: true,
+					Doc: "How the observable compares with value."},
+				{Name: paramValue, Type: registry.Decimal, Required: true,
+					Doc: "The value compared with: money for a money observable (cash, mrr, unbilled, a segment's mrr), " +
+						"compared exactly; a count or a percent as a whole number."},
+				{Name: paramFor, Type: registry.Duration, Unit: "s", Min: "1m", Max: "30d", Default: "1m",
+					Doc: "How long the condition holds, minute end after minute end, before the event is triggered."},
+			},
+			Impl: whenTiming{},
+			Doc: registry.Doc{
+				Summary: "The event happens once, when a condition has held: timing: {when: {observable, op, value, for}, delay}. " +
+					"It is judged at each minute's end, after the customer model, and fires delay (0 to 30 days, 0 by default) " +
+					"after the minute's end at which it has held for for.",
+				Teaches: "Consequences follow from the player's own play: a deal comes once the service has kept its customers, " +
+					"a crisis once cash runs low.",
+				WhenToUse: "When the event should answer a state of the game rather than a date. It fires at most once; " +
+					"if its condition never holds in the idle run the validator warns, and the author path checks it.",
+				TypicalValues: "bakeries.customers > 120 for 1h; cash < 5000.00 for 1d with delay 2h.",
+				PlayerSees:    "Nothing of the condition, which may read hidden state: only the event's consequences.",
 			},
 		},
 	}
