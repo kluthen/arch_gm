@@ -64,6 +64,7 @@ the code, expensive after the first build waves.
 | V37 | **Pushes:** the win notice names its source only in games that have pushes; their refusal codes named; their wins in the segment's total; a push that wins nobody still counts as felt, by the customers it failed to win | exempting pushes from the felt-or-unnoticed check | low | spec D242, MS §8.2, §12 |
 | V38 | **Objectives are judged only at minute ends and cash batches** (a loss inside a minute counts at its end); the view's statement of each objective's mode is built with the rest of the view | — | low | spec D243, MS §10 |
 | V39 | **The next 30 days, in detail:** calendar billing and hosting per box listed, the window from now to 30 days ahead even past the game's end, no zero rows, the rows' wording; an invoice due between midnight and a mid-day start is still owed | stopping the window at the game's end | low | spec D244, MS §9.3, §9.6 |
+| V40 | **Refunds need no daily batch** (booked at their minute); an author's money stop conditions are checked whenever cash moves; one whole-minute rule at two stages | a daily batch for scenarios with refunds only | low | spec D245, MS §9.1 |
 
 ## 1b. Build plan calls
 

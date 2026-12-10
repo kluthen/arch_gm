@@ -240,7 +240,8 @@ done):**
   next billing keeps its meaning (the next 1st); the daily batch
   (section 9.1) is a separate queue entry, encoded only when the
   scenario has day-level cash (an `anniversary` or `contract_invoice`
-  segment, a `last_working_day` expense, signals with refunds); the
+  segment, a `last_working_day` expense; refunds are booked outside
+  any batch, at their minute, and need none); the
   availability state is encoded only when the scenario has an unlock
   effect; the offers, accounts, delay lines, reputation and per-journey
   state only when the scenario has them. If a chunk finds this
@@ -602,7 +603,9 @@ Each due amount waits in a **delay line** (one slot per minute up to
 the delay, part of the game state); at its minute it adds to an
 accumulator (one per signal per segment, starting at one half), and
 whole tickets and mentions arrive. Delays are whole minutes; stage 3
-refuses any other (`not_whole_minute`).
+refuses any other (`not_whole_minute`, the one rule for a whole-minute
+duration, applied at stage 2 where the parameter's type sets it and at
+stage 3 where a kind's default or a cross-field rule does).
 
 **Defaults by segment kind:** a segment kind may supply its own
 defaults for a trait model's parameters, overriding the model's (on
@@ -864,7 +867,10 @@ settled before the game and is reflected in `starting_cash`.
 The cash checks (v0.1 §9.3) run once after the batch. Entries outside a
 batch (a refund, an offer's payment) are booked at their tick and
 checked at once. Bankruptcy can therefore happen on any day. A
-`billing` notice sums each batch that booked anything.
+`billing` notice sums each batch that booked anything. An author's
+money stop conditions (`run --until`) are judged after every cash
+check, each batch and each entry booked outside one, as objectives
+are.
 
 ### 9.2 Billing model `anniversary` (self-serve)
 
