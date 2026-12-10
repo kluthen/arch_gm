@@ -369,19 +369,9 @@ func (g *Game) decodeLocation(d *decoder) {
 	}
 	hw.playerAt, hw.trip = int(at), nil
 	if d.bool() {
-		tr := &trip{dest: int(d.int()), start: d.int(), arrive: d.int()}
-		if d.err == nil && (tr.dest < 0 || int64(tr.dest) >= sites || at != outside ||
-			tr.start > g.tick || tr.start < 0 || tr.arrive < g.tick || tr.arrive <= tr.start) {
-			d.fail("a trip to site %d from %d to %d", tr.dest, tr.start, tr.arrive)
+		tr, ok := g.decodeTrip(d, at, sites)
+		if !ok {
 			return
-		}
-		n := d.count(1)
-		for range n {
-			if a, ok := g.decodeThen(d, tr.dest); ok {
-				tr.then = append(tr.then, a)
-			} else {
-				return
-			}
 		}
 		hw.trip = tr
 	}
@@ -389,6 +379,27 @@ func (g *Game) decodeLocation(d *decoder) {
 	if d.err == nil && (hw.lastArrival < -1 || hw.lastArrival > g.tick) {
 		d.fail("the last arrival at %d", hw.lastArrival)
 	}
+}
+
+// decodeTrip reads the player's trip, with the player at at (outside on a
+// trip), and the actions waiting for its arrival. It reports false when
+// decoding stopped before its end.
+func (g *Game) decodeTrip(d *decoder, at, sites int64) (*trip, bool) {
+	tr := &trip{dest: int(d.int()), start: d.int(), arrive: d.int()}
+	if d.err == nil && (tr.dest < 0 || int64(tr.dest) >= sites || at != outside ||
+		tr.start > g.tick || tr.start < 0 || tr.arrive < g.tick || tr.arrive <= tr.start) {
+		d.fail("a trip to site %d from %d to %d", tr.dest, tr.start, tr.arrive)
+		return nil, false
+	}
+	n := d.count(1)
+	for range n {
+		a, ok := g.decodeThen(d, tr.dest)
+		if !ok {
+			return nil, false
+		}
+		tr.then = append(tr.then, a)
+	}
+	return tr, true
 }
 
 // decodeThen reads an action waiting for the player's arrival on site
