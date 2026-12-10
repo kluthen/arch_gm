@@ -201,3 +201,14 @@ the owner (new gate G14, blocking no chunk). Call W36. Chunk 8 split
 
 **Dispatch:** 5 alone (6, 7, 8a depend on it in-wave); then 6 and 7;
 then 8a; 8b when G6 clears, else it moves to wave 3.
+
+- **5** merged (1c05fb9, merge 149f5c7): hardware state section,
+  curve walk, arrays, PSUs, `part_failure`, `BoxCause`; M4 by the
+  chunk: 216–221 ns/tick with hardware vs 216–218 without (noise), 0
+  allocations. Deviation: `InstallPart(id, place, at, model)` instead
+  of the captured `InstallPart(place, model)` (a place enum can't name
+  the box or site; a new part needs an id for its stream); parts
+  installed in play encoded in a sub-list. Correct
+  `api_hardware_game_surface` at the sync, before wave 3. Added
+  `ArrayLevel.Tolerates`. Risk until chunk 14: the validator's healthy
+  run doesn't set `WithoutFailureDraws`. 1 agents, 110 tool calls, 13.9M tokens in / 76k out, max context 197k, $5.24 at API prices.
