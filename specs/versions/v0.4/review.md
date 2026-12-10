@@ -58,6 +58,7 @@ the code, expensive after the first build waves.
 | W20 | **Personas unchanged,** one tension added (a disk failing by a draw); **v0.2's access model stands** | — | low | D287, MS §3, §18 |
 | W21 | **The UI's v0.4 additions,** designed by ux-writer before any build chunk | — | low | D288, MS §16 |
 | W22 | **The independent review's fixes** (REJECT on two gaps, two rule breaks, all fixed): an internet line's failures counted in outages a year; every repair, including a resolved ticket, draws anew; a rebuild counts as running to its scheduled end, so the listing never reveals a loss; **a remote restart of a box that cannot answer says "could not reach" whatever the reason**, keeping dead and unreachable alike; the order of hardware events within a tick; on shared premises the network is the landlord's and a UPS the player's | a restart telling a dead box from an unreachable one | low | D289, MS §6.1, §7.3, §8.2–§8.4, §10 |
+| W23 | **Five points from the declared-intent ingestion:** remote hands attend their site all the time, free, and charge per swap or install; only swaps and installs need hands; a ticket on a part that has not failed closes "no fault found"; service fees skip the start's month, like recurring expenses; a call crosses only the caller's and the callee's sites | remote hands charged for attending | low | D290, MS §6.1, §8.5, §9.2, §13 |
 
 ## 3. Where the spec departs from `docs/`
 
@@ -82,4 +83,7 @@ the code, expensive after the first build waves.
 - **O26:** how much of shared premises v0.4 carries (W11).
 - **O27:** your sign-off on correcting a STABLE atom's sentence on
   canonical JSON (W17).
+- **O28:** your sign-off on 31 STABLE atom revisions v0.4 implies, and
+  whether opening the box state and upcoming kind from enums to strings
+  is a PATCH of the contract (0.1.4) or a MINOR one (W1).
 - Carried, not v0.4's: O6 (v0.6), O7 (v1.0), O12, O13, O21.

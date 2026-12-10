@@ -197,6 +197,11 @@ Site kinds are a registry; v0.4 has two:
 | `office` | the company's own switches and internet lines | the player (a swap) and the ISP (a repair ticket) |
 | `shared` | shared premises: every switch and line listed on the site is the landlord's, not in the player's asset inventory as owned | the landlord, on a repair ticket only; the player cannot swap, order or install network gear there. A UPS on shared premises is the player's own, for the player's boxes |
 
+A ticket resolves at its clock's end. If the part it names has not
+failed by then (a line working through a network outage, say), it
+closes as "no fault found": an outage is the provider's and ends on its
+own.
+
 ### 6.2 Traits
 
 | Trait | Values | Default |
@@ -490,8 +495,10 @@ Both are judged felt or unnoticed by ablation, like a crash.
   callers reach it: segments need `online(S)`; a box on the same site
   `internal(S)`; a box on another site, or in the cloud, needs every
   site on the way online.
-- **A cloud box** reaches and is reached as before; a site box calling
-  it needs its own site online.
+- **A cloud box** reaches and is reached as before; a call between a
+  cloud box and a site box needs the site box's site online (the cloud
+  is always online). A call crosses only the caller's site and the
+  callee's.
 - **The player reaches a site box** (its metrics, a remote action):
   on its site, `internal(S)`; elsewhere, `online(S)`; on another site
   T, `online(S)` and `online(T)`. A box the player cannot reach shows
@@ -508,8 +515,9 @@ action in progress; it ends on arrival. The player's time costs nothing
 
 ### 9.2 Who acts on a repair
 
-A repair needing hands (a swap, an install) is done, in the owner's
-order:
+Only a swap and an install need hands; `go_on_site`, `order_part`,
+`rebuild_array` and `open_ticket` have no doer. A repair needing hands
+is done, in the owner's order:
 
 1. by the player on site: at once;
 2. else by the site's remote hands: at once, at their cost;
@@ -521,7 +529,9 @@ order:
 The action's `by` parameter (`self`, `remote_hands`, `contractor`)
 names the doer; the listing offers the doers available for that site,
 each with its delay and cost computed by the server; the default
-follows the owner's order. "At once" means the action applies at the
+follows the owner's order. Remote hands are there all the time: the
+site they serve is attended continuously, for free; their cost is per
+intervention, a swap or an install they do. "At once" means the action applies at the
 tick it lands on; what follows (a boot, a rebuild) takes its own time.
 
 ### 9.3 Repair clocks
@@ -652,7 +662,10 @@ player reached a site), so the playtester and the CLI need not poll.
 | `service_fee` | internet lines and support contracts, monthly on the 1st for the month starting, with the recurring expenses |
 
 Site boxes are not billed hosting. The GM may still set rent or
-electricity as recurring expenses.
+electricity as recurring expenses. Service fees follow the recurring
+expenses' rule: what fell due at the start was settled before the
+game, so the start's month is not charged; a line subscribed during
+play pays from the next 1st.
 
 ## 14. Validator
 
@@ -846,7 +859,12 @@ data.
     carrier-grade NAT and the static IP add-on, contended bandwidth and
     the blocklisted shared IP;
   - the sign-off on correcting the recorded intent's sentence on
-    canonical JSON (section 5).
+    canonical JSON (section 5);
+  - the sign-off on the revisions v0.4 implies to settled (STABLE)
+    recorded intent (billing, box states, the player view, the
+    listing, notices, the validator, canonical JSON, the game image and
+    others), and whether opening the box state and upcoming kind to
+    strings is a patch or a minor change of the contract.
 - **Deferred:** cooling and heat, correlated failures, theft and fire;
   memory, RAID controllers, the machine; RAID 6/10 and changing levels;
   slower degraded arrays; data loss (v0.5); other sites and moving

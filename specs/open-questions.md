@@ -11,8 +11,7 @@ at v0.2's wave 1 and archived once v0.2 was built: O11 (by D180), O18
 `v0.3-prep` by D216 and archived once v0.3 was built: O5, in
 [archive/v0.3-built/open-questions-O5.md](archive/v0.3-built/open-questions-O5.md).
 Closed on branch `v0.4-prep` by the owner's rulings of 2026-12-10: O22
-(by D266) and O23 (by D267). O28 and O29 were reserved there and never
-used. Concept-note
+(by D266) and O23 (by D267). O29 was reserved there and never used. Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
 
@@ -72,3 +71,14 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   when at their default, so v0.1's hashes hold (D284). Proposed: the
   specification atom names those exceptions; nothing in the code
   changes. A STABLE atom's revision needs your sign-off. Owner.
+- **O28 (2026-12-10) — signing off v0.4's revisions of STABLE intent.**
+  The declared-intent ingestion of the v0.4 draft (documentalist, commit
+  ab0837d) lists 31 STABLE atoms v0.4 would revise, each with a proposed
+  rule (billed in every state → rented boxes only; box states;
+  `req_player_view`; a box that does not serve; the catalogue,
+  listing, notices, validator, canonical JSON, game image…), and
+  proposes `contract_arch_gm` 0.1.4 as a PATCH, reading the box state
+  and upcoming kind's move from enum to string as a widening; a client
+  validating strictly against the old enum could call it MINOR. Sign
+  off (with the master spec's approval), and rule PATCH or MINOR.
+  Owner, before v0.4's build plan.

@@ -926,3 +926,10 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   whatever the reason; hardware instants' order within a tick; shared
   premises' gear the landlord's, a UPS there the player's. Call W22.
   Now in: MS v0.4 §6.1, §7.3, §8.2–§8.4, §10.
+- **D290 (2026-12-10): five points the declared-intent ingestion found
+  vague:** remote hands attend their site continuously and free, paid
+  per swap or install; only swaps and installs need hands; a ticket on
+  a part that has not failed closes "no fault found" (an outage ends on
+  its own); service fees skip the start's month, as recurring expenses
+  do; a call crosses only the caller's and the callee's sites. Call
+  W23. Now in: MS v0.4 §6.1, §8.5, §9.2, §13.
