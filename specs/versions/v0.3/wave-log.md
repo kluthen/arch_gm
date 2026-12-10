@@ -513,3 +513,33 @@ Branch `v0.3-w4`, cut from `main` at d10df0f. Chunks 12 (12a, 12b), 14,
   internal/validate/warnings.go); the DRAFT rule doesn't say so.
 - No dependency changed: no security check.
 - **Merged into `main`** by the driver (spec D186).
+
+## Wave 5 (started 2026-12-10)
+
+Branch `v0.3-w5`, cut from `main` at 72ab6dc. Chunks 16, 17, 18, 19, 20
+(17–20 after 16); κ = 2. From this wave the gate adds `make e2e`
+(Chromium and Firefox), the lockfile check and M3.
+
+- **Spec D251** (49ce17f): the settle-level warning covers segments
+  active at the start only (code right).
+- **ux-writer** (01bee5a, ux D134–D136, ux-critic ALIGNED): effect
+  sentences shown as the server writes them (amounts not reformatted);
+  D249/D246 confirmed; the Watch field leaves out inactive segments'
+  observables.
+- **Spec D252** (ed1696c): an added objective's sentence worded as the
+  player view words objectives; **follow-up 8231e70** (coding-executor,
+  fa44754): `add_objective`'s sentence per kind and mode (32 cases;
+  `registry.Names.SegmentKind`); nine unworded combinations chosen by the
+  executor (defaults "at the end of the game" / "throughout the game";
+  `customers_lost_at_most` with `on` reads "by <date>").
+- **Preflight** (documentalist, c917339): 16 and 19 PROCEED; 17, 18, 20
+  PROCEED-WITH-SIGNOFF-PENDING. Captures W5-a:
+  `specification_ui_v03_store_slices`, `specification_ui_notice_wording`,
+  `specification_ui_v03_formats`; `specification_ui_connection_reads` and
+  `ui_game_screen_regions` revised. D251's atom rewording included.
+- **Plan v14 and spec D253** (c1f97fe): chunk 16–20 lines corrected
+  (17 owns GameView, NoticesStrip, speed, refusals; 20's "status" not
+  "progress"); display arithmetic on instants is presentation; the
+  preflight's five calls (signals "not yet known" before a frame; reads
+  coalesce once after an in-flight one — changed from v0.2).
+- ux-writer on the preflight's three design gaps: running.
