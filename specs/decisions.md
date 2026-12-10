@@ -1050,3 +1050,25 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   character (D291) and rule OW (D292). Every call of v0.4's review
   register is now reviewed by the owner. Owner's ruling. Now in:
   [player-character.md](player-character.md); MS v0.4 §3.
+- **D310 (2026-12-10): the design set's questions on the player view
+  (ux Q47, Q48, Q50, Q53, Q54, Q57, Q59, Q62):** parts carry their
+  model's facts; `battery_ends`; box `action` kinds `rebuild`,
+  `reinstall`, `boot` (unstarted boots only where known); a pending
+  swap on the trip's `then`; no return to "elsewhere"; a `hardware_rev`
+  counter in frames, moved only by knowable changes; where the player
+  started and segments' customers at start. Call W26. Now in: MS v0.4
+  §12.3 items 1–6, 17–19.
+- **D311 (2026-12-10): the design set's questions on actions, notices
+  and the shop (ux Q52, Q55, Q56, Q58, Q60):** a rebuild or reinstall
+  from afar needs the box reachable and powered, else fails as
+  unreachable; notice fields named (`cause`, model, supplier, part);
+  `=nodata` on hardware observables; one shop per game, models with
+  their `sites`, `more` sizes in the shop, never in the resize listing.
+  Call W27. Now in: MS v0.4 §12.3 items 7–10.
+- **D312 (2026-12-10): costs and the supplier interface (ux Q51,
+  Q61):** a site box's costs row `owned`; service fees as monthly rows;
+  four result totals; tickets cost nothing (`included`); `about` an
+  optional enum; suppliers and tickets kept all game; `known_incident`
+  set at the clock's end (`ticket_updated`), closed with
+  `ticket_resolved` when the outage ends; ticket notices' fields. Call
+  W28. Now in: MS v0.4 §12.3 items 11–16.

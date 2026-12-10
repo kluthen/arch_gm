@@ -745,6 +745,99 @@ and support plans (v0.9), a colocation's remote hands billed by time,
 third parties' status pages (v0.12), SLA credit claims (v0.11).
 
 
+### 12.3 What the view gives the design (settled with the design set)
+
+Everything below comes from the server; the UI derives none of it.
+
+**The inventory and the box**
+
+1. **A part's model facts:** each part in the inventory carries its
+   model's label, kind fields (a disk's capacity and medium, a UPS's
+   runtime, a line's class, provider and repair clock in words) and
+   price (`monthly` for lines and contracts), whatever the model's
+   shop mark.
+2. **A site on battery** gives `battery_ends`, the instant its UPS's
+   runtime runs out if the cut lasts, wherever its power is known.
+3. **Work in progress on a box:** the box's `action` (v0.2) also takes
+   the kinds `rebuild`, `reinstall` and `boot`, each with its end
+   instant (`up_at`):
+   - the player's own rebuild and reinstall always show;
+   - the boot after a swap the player made always shows;
+   - a boot the player did not start (power returning) shows only
+     where the site's state is known.
+4. **A swap waiting for the player's arrival** shows on the player's
+   trip, as `then` (the action, its target, applying at arrival), and
+   on the part as `pending` with the same instant.
+5. **The player stays on a site until they go to another.** No action
+   returns them "elsewhere": being on a site costs nothing.
+6. **A hardware change the player can know** (a status, an array state,
+   power, an order delivered, a ticket's status) raises the frame's
+   `hardware_rev`, a counter; the UI reads the state again when it
+   moves. A change the player cannot know does not move it.
+
+**Actions and notices**
+
+7. **`rebuild_array` from afar** needs the box reachable from the
+   player and powered (its console, not its system): a lost array is
+   reinstalled that way too. Otherwise the action is accepted and fails
+   with `action_failed` `unreachable`. The listing never depends on it.
+8. **Notice fields:**
+   - `rebuild_failed` carries `cause`: `unreadable_sector` or
+     `member_failed`;
+   - every notice naming a model carries `model` and `model_label`;
+   - every notice naming a supplier carries `supplier` (its id),
+     `supplier_kind` and `supplier_label`;
+   - every notice naming a part carries `part` and `part_label`.
+9. **Alert rules** may watch a hardware observable's "no data", as they
+   may a box metric's.
+
+**The shop**
+
+10. **One shop per game,** in two lists, `models` and `sizes`:
+    - each model gives the `sites` where it may be ordered or installed
+      (never network gear on shared premises);
+    - sizes marked `more` appear with their reason and are never in the
+      resize listing, which keeps only orderable sizes.
+
+**Money**
+
+11. **Costs:**
+    - a site box shows in the costs block as owned (its hosting 0,
+      labelled `owned`);
+    - each internet line and support contract is a monthly cost row (a
+      service fee).
+12. **The result's money totals:** hardware purchases, travel,
+    interventions (remote hands and contractors together), service
+    fees.
+
+**The supplier interface**
+
+13. **The listing's `open_ticket`:**
+    - it gives `cost` `0.00`, noted `included` (a ticket costs nothing:
+      the line's and the contract's fees cover them, the landlord's
+      rent too);
+    - it declares `about` as an optional enum (`down`, `slow`, `other`).
+14. **Tickets and suppliers stay in the view for the whole game;** a
+    supplier is never removed.
+15. **A known incident:** at the clock's end, a ticket on a working
+    part during a network outage takes status `known_incident`, with
+    `known_incident_at` (notice `ticket_updated`); it closes when the
+    outage ends, with `ticket_resolved`.
+16. **Ticket notices** (`ticket_opened`, `ticket_updated`,
+    `ticket_resolved`) carry `ticket` (its id), the supplier's three
+    fields, `part`, `part_label` and `status`.
+
+**The briefing and objectives**
+
+17. **The scenarios listing** names each scenario's sites (id, label,
+    kind) and where the player starts.
+18. **The game's state** names where the player started
+    (`player.started_at`).
+19. **Every segment, in the listing and the state,** carries its
+    customers at the start (accounts, for a contract segment), and a
+    customer-count objective carries `of`, that figure, so the words
+    "keep 8 of your 10" need no counting.
+
 ## 13. Money
 
 | Ledger kind | When |
