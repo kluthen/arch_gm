@@ -5,6 +5,13 @@ the total monthly cost, the hosting per box, the recurring expenses, the
 unbilled hosting and its history, and the ledger. Reasoning:
 [intent.md](intent.md).
 
+> **Changes since v0.3**
+> - *New:* a site box's hosting row ([Components and Content](#components-and-content): Hosting table: Site box row)
+> - *New:* the service fees table, when the costs block lists service fees ([Components and Content](#components-and-content): Service fees table)
+> - *Changed:* the ledger's kinds gain hardware purchase, travel, remote hands fee, contractor fee and service fee ([Components and Content](#components-and-content): Ledger table: Kind)
+> - *Changed:* the share bar gains the service fees ([Components and Content](#components-and-content): Share bar)
+> - *Removed:* nothing
+
 ## Layout Tree
 
 ```
@@ -14,9 +21,16 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
 ├─ costs-bill                    (.panel .stack)
 │  ├─ hosting table              (table .data-table, caption "Hosting")
 │  │  ├─ thead                   Box | Size | Per month
-│  │  ├─ hosting row ×box        (tr, data-selected on the selected box's row)
+│  │  ├─ hosting row ×box        (tr, data-selected on the selected box's row;
+│  │  │                           v0.4 new: a site box's row per Site box row)
 │  │  └─ tr.row-total            "Hosting total"
 │  ├─ .share-bar                 (aria-hidden)
+│  ├─ service fees table         (v0.4 new; proposed: only when the costs block
+│  │                              lists service fees; table .data-table,
+│  │                              caption "Service fees")
+│  │  ├─ thead                   Service | Per month
+│  │  ├─ service fee row ×line   (tr)
+│  │  └─ tr.row-total            "Service fees total" (when the block gives it)
 │  └─ expenses table             (table .data-table, caption "Recurring expenses")
 │     ├─ thead                   Expense | Per month
 │     ├─ expense row ×line       (tr)
@@ -62,14 +76,39 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
     map. Its first cell holds `.visually-hidden` "Selected: " before the
     label. No row is marked when no box is selected. Rows are not
     interactive.
+  - **[v0.4 new]** **Site box row.** (proposed) A box on a site is owned,
+    not billed hosting. When the costs block marks the box's entry as
+    owned (a proposed field of the costs block), its "Per month" cell
+    reads "Owned, no hosting charge" in a `span.ink-2` inside its
+    `td.num`, in place of an amount; its size cell shows the size id as
+    any row. Without that mark, the row shows the amount the block sends
+    ("$0.00"), as any row. The row stays, so every box on the map has
+    its line of the bill; selection marks it as any row.
   - **Hosting total.** `tr.row-total`: "Hosting total", the costs block's
     hosting total ("$40.00").
-- **Share bar.** `.share-bar` under the hosting table, `aria-hidden`: one
-  `i` per box in the table's order, then one for the expenses total, each
-  sized by its own costs-block amount as a flex-grow factor; the selected
+- **[v0.4 changed]** **Share bar.** `.share-bar` under the hosting table,
+  `aria-hidden`: one `i` per box in the table's order, then one for the
+  service fees total when the block gives it (proposed), then one for
+  the expenses total, each sized by its own costs-block amount as a
+  flex-grow factor (a site box's `i`, at no amount, takes no length); the selected
   box's `i` has `data-selected="true"`. The same bar as the Box tab's
   share ([screens/box-details](../box-details/handoff.md), Components and
   Content: Share).
+- **[v0.4 new]** **Service fees table.** (proposed) Shown only when the
+  costs block lists service fee lines (a proposed field of the costs
+  block); absent otherwise, with nothing in its place. Between the
+  share bar and the expenses table: `.data-table` with `caption`
+  "Service fees" ("service fee" marked as a term), header cells
+  "Service", "Per month" (`th.num`, over its figures).
+  - **Service fee row.** One per line, in the block's order: the label
+    the server gives (the internet line's or the support contract's:
+    "Office internet line", "App server support contract") and its
+    monthly amount in `td.num` ("$45.00"). No due day: service fees
+    are paid on the 1st, as the hosting.
+  - **Service fees total.** `tr.row-total`: "Service fees total", the
+    block's total for them, only when the block gives it; the UI adds
+    nothing. The total monthly cost stays the expenses table's last
+    row, the block's own figure.
 - **Expenses table.** `.data-table` with `caption` "Recurring expenses"
   ("Recurring expenses" marked as a term), header cells "Expense", "Per
   month" (`th.num`, over its figures).
@@ -108,11 +147,16 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
     [screens/game](../game/handoff.md#formats) (Formats: Row time):
     "02-01 00:00:00"; the header says UTC. The full instant (Formats:
     Game instant) is in a `.visually-hidden` span.
-  - **Kind.** In words: `subscription_revenue`
+  - **[v0.4 changed]** **Kind.** In words: `subscription_revenue`
     "Subscription revenue", `hosting_charge` "Hosting charge",
     `recurring_expense` "Recurring expense", `invoice_payment` "Invoice
-    payment", `refund` "Refund", `offer_payment` "Offer payment"; an
-    unknown kind shows its code in `.data`.
+    payment", `refund` "Refund", `offer_payment` "Offer payment",
+    `hardware_purchase` "Hardware purchase", `travel` "Travel",
+    `remote_hands_fee` "Remote hands fee", `contractor_fee` "Contractor
+    fee", `service_fee` "Service fee"; an unknown kind shows its code
+    in `.data`. A cell is a value, so it carries no term: "remote
+    hands", "contractor", "hardware purchase", "travel cost" and
+    "service fee" are in the glossary drawer.
   - **Label.** The entry's label as sent.
   - **Amount.** `td.num`, signed, per
     [screens/game](../game/handoff.md#formats) (Formats: Amount) with a

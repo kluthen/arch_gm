@@ -36,8 +36,16 @@ reworks a screen.
   player's arrival: where the player view shows each in progress, and
   its end. See screens/box-details/handoff.md, Hardware.
 - **Q51** The costs block for a site box (owned, not billed) and for
-  service fees (a monthly cost row or not). See
-  screens/costs/handoff.md.
+  service fees (a monthly cost row or not); the result's totals for
+  hardware purchases, travel, interventions (one total or two) and
+  service fees. See screens/costs/handoff.md, screens/result/handoff.md.
+- **Q59** The briefing before a game: the scenarios listing carries no
+  sites and no starting place, and the player view gives where the
+  player is, not where they started. See screens/briefing/handoff.md,
+  The Sites Part.
+- **Q60** Whether a rule may watch a hardware observable's "no data"
+  (`=nodata`), as box metrics allow. See
+  screens/alert-rules/handoff.md, Composing the Condition.
 - **Q52** `rebuild_array` from afar on a box the player cannot reach:
   refused by the listing, or accepted and failed with `action_failed`
   `unreachable`? §8.3 asks reachability, §10's availability does not.

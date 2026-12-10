@@ -12,6 +12,16 @@ Every visual value below is a token or class of
 `{braces}` are filled by the UI. Game terms marked with a `.term` follow
 [screens/glossary](../glossary/handoff.md).
 
+> **Changes since v0.3**
+> - *New:* the hardware sensor's observables, a "Hardware" group in Watch ([Composing the Condition](#composing-the-condition): Hardware observables)
+> - *New:* the values' words beside the threshold, on the now line, the observed line and in the log ([Composing the Condition](#composing-the-condition): Value words)
+> - *Changed:* the Value field's unit and hint for a hardware observable and for support tickets ([Components and Content](#components-and-content): Value field)
+> - *Changed:* the now line for a hardware observable ([Components and Content](#components-and-content): Preview)
+> - *Changed:* the observable kinds, their words, their default condition, the condition in words ([Composing the Condition](#composing-the-condition): Observable kinds; Observable words; Default condition; Condition in words)
+> - *Changed:* a segment's tickets are worded "support tickets" ([Composing the Condition](#composing-the-condition): Observable words; Condition in words)
+> - *Changed:* the observed line and the log's Observed column for a hardware observable ([Components and Content](#components-and-content): Observed line; Log table)
+> - *Removed:* nothing
+
 ## Layout Tree
 
 ```
@@ -115,18 +125,24 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   Before an observable is chosen, its first option, "Choose…" with an
   empty value, is selected, as Watch's is; that option goes once an
   observable is chosen.
-- **Value field.** `.field`, label "Value", an
+- **[v0.4 changed]** **Value field.** `.field`, label "Value", an
   `.input` (`inputmode` "decimal", `.data`) inside `.input-suffix` with
   the unit: "%" after the input for a box metric, "customers" after it
-  for a customer count, "tickets" after it for a segment's tickets,
-  "mentions" after it for social mentions, the scenario's currency
-  symbol before it for money (as the rest of the game screen formats
-  money). Hint under it, `.field-hint`:
+  for a customer count, "support tickets" after it for a segment's
+  support tickets, "mentions" after it for social mentions, the
+  scenario's currency symbol before it for money (as the rest of the
+  game screen formats money), none for a hardware observable. Hint
+  under it, `.field-hint`:
   - box metric: "A whole number of percent, as the gauges show it."
   - customers: "A whole number of customers."
-  - tickets: "A whole number of tickets in the last hour."
+  - support tickets: "A whole number of support tickets in the last
+    hour."
   - social mentions: "A whole number of mentions in the last hour."
   - money: "An amount, such as 100.00."
+  - hardware: the observable's values in words, beside the threshold
+    (Composing the Condition: Value words): "0 working, 1 failed."; "0
+    ok, 1 degraded, 2 rebuilding, 3 lost."; "0 on, 1 on battery, 2
+    off."
   The field is removed, not disabled, while "has no data" is chosen.
   Before an observable is chosen it has no unit and no hint.
 - **Condition and Value.** `condition-row` is a `.stack`: Condition
@@ -136,7 +152,7 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   prefilled from the condition (Composing the Condition: Proposed rule
   id). Hint: "Lowercase letters, digits and hyphens, starting with a
   letter. Proposed from the condition; you may change it."
-- **Preview.** Under the fields, three lines:
+- **[v0.4 changed]** **Preview.** Under the fields, three lines:
   - the sentence, `.ink-1`: "Fires when {condition in words}." (e.g.
     "Fires when App server CPU is above 80%."); until both an
     observable and a condition are chosen: "Choose what to watch and a
@@ -148,11 +164,14 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
     latest value from the stream's frames, always with its unit, a
     count worded per [screens/game](../game/handoff.md#formats)
     (Formats: Counts) (e.g. "Now: 23%", "Now: 10
-    customers", "Now: 4 tickets", "Now: 3 mentions", "Now: $512.40",
+    customers", "Now: 4 support tickets", "Now: 3 mentions", "Now: $512.40",
     "Now: ⊘ no data"); a signal no frame has carried yet reads "Now:
     not yet known", never "Now: 0"; absent until an observable is
     chosen. It reports the value; it never says whether
-    the rule would fire.
+    the rule would fire. A hardware observable's value is followed by
+    its word (Composing the Condition: Value words): "Now: 1,
+    degraded", "Now: 0, on"; while it has no data (the part, the array
+    or the site cannot be reached, or is not known): "Now: ⊘ no data".
 - **Set rule button.** `.btn .btn-primary` "Set rule", the one primary
   button of the view. It first checks only that the required fields are
   filled (Required fields, below); then it sends the rule and turns busy
@@ -203,9 +222,11 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   server CPU is above 80%"), then the raw condition in `.data .ink-2`
   (e.g. "app.cpu>80"). A condition the UI cannot word (Composing the
   Condition: Wording a listed rule) shows its raw form only.
-- **Observed line.** `.data .ink-2`: "Observed {value} · since {time}",
-  e.g. "Observed 92% · since 10:41:00 UTC". `{value}` is formatted
-  as the Value field's unit says; no data is "⊘ no data". `{time}` is
+- **[v0.4 changed]** **Observed line.** `.data .ink-2`: "Observed
+  {value} · since {time}", e.g. "Observed 92% · since 10:41:00 UTC".
+  `{value}` is formatted as the Value field's unit says, a hardware
+  observable's with its word ("Observed 1, degraded · since 10:41:00
+  UTC"); no data is "⊘ no data". `{time}` is
   the game time written per [screens/game](../game/handoff.md#formats)
   (Formats: Short time), so one on an earlier game day than the clock's
   reads "since Mon 01-11 10:41:00 UTC". "Since" is when the alert
@@ -269,7 +290,8 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
     (the solid tag belongs to a live firing alert only);
   - "Observed" (head `th.num`, cell `td.num`): the observed value as on the observed line,
     "⊘ no data" for no data, and an empty cell when the entry carries
-    no value.
+    no value; **[v0.4 changed]** a hardware observable's value with its
+    word, "1, degraded".
   Entries with the same tick keep the server's order, reversed.
 - **Log cell wrapping.** The Time cell is `.nowrap`, as is Change;
   Observed (`td.num`) is one short value. The Rule cell may wrap: an id
@@ -301,6 +323,9 @@ words; it decides nothing about the condition. The server judges it.
   - signal: `<segment>.tickets` for a segment of the game, unit
     tickets; `social`, unit mentions; both count what arrived in the
     last hour;
+  - **[v0.4 new]** hardware: `<part>.status`, `<box>.array`,
+    `<site>.power`, the hardware sensor's (Hardware observables); no
+    unit, its values in words; "has no data" not offered;
   - money: `mrr`, `cash`, `unbilled`; unit the scenario's currency;
   - a segment's money: `<segment>.mrr` for a segment of
     the game; unit the scenario's currency, worded and defaulted as
@@ -317,8 +342,15 @@ words; it decides nothing about the condition. The server judges it.
   kinds' groups, at their `hello` place. A listed rule on such an
   observable (set outside the UI) shows its raw `condition`, per
   Wording a listed rule, until then.
-- **Observable words.** Option text and condition
-  words, from the game's box and segment labels:
+- **[v0.4 new]** **Hardware observables.** Only when the stream's
+  `hello` lists them. A name is the hardware kind when its suffix is
+  `.status` and its prefix is a part of the asset inventory, `.array`
+  and a box of the architecture, or `.power` and a site of the game's
+  state; any other such name is "Other". Labels come from the state:
+  the part's label and the label of the box it sits in, or of its site
+  when it sits in none; the box's label; the site's label.
+- **[v0.4 changed]** **Observable words.** Option text and condition
+  words, from the game's box, part, site and segment labels:
 
   | Observable | Option and words | Group |
   |---|---|---|
@@ -326,7 +358,10 @@ words; it decides nothing about the condition. The server judges it.
   | `<box>.mem` | "{box label}: memory"; words "{box label} memory" | the box's group, after CPU |
   | `customers` | "Customers, all segments" | "Customers", first |
   | `<segment>.customers` | "Customers: {segment label}" | "Customers", in `hello` order |
-  | `<segment>.tickets` | "Tickets: {segment label}" | "Signals", after "Customers", in `hello` order |
+  | `<part>.status` | "{part label} status ({box or site label})", e.g. "Disk d1 status (App server)" | "Hardware", after the box groups, in `hello` order (v0.4 new) |
+  | `<box>.array` | "{box label} array", e.g. "App server array" | "Hardware", in `hello` order (v0.4 new) |
+  | `<site>.power` | "{site label} power", e.g. "The office power" | "Hardware", in `hello` order (v0.4 new) |
+  | `<segment>.tickets` | "Support tickets: {segment label}" (v0.4 changed) | "Signals", after "Customers", in `hello` order |
   | `social` | "Social mentions" | "Signals", after the segments' tickets |
   | `mrr` | "MRR" | "Money" |
   | `<segment>.mrr` | "MRR: {segment label}" | "Money", after "MRR", in `hello` order |
@@ -337,15 +372,30 @@ words; it decides nothing about the condition. The server judges it.
   Example, a game with two segments that both have signals, Bakeries
   and Accounting firms: App server: CPU, App server: memory, Database:
   CPU, Database: memory; Customers, all segments, Customers: Bakeries,
-  Customers: Accounting firms; Tickets: Bakeries, Tickets: Accounting
-  firms, Social mentions; MRR, MRR: Bakeries, MRR: Accounting firms,
-  Cash, Unbilled hosting. A game whose
+  Customers: Accounting firms; Support tickets: Bakeries, Support
+  tickets: Accounting firms, Social mentions; MRR, MRR: Bakeries, MRR:
+  Accounting firms, Cash, Unbilled hosting. A game whose
   `hello` lists no signal has no "Signals" group, nor one whose only
   signals are a segment's not yet active (Segments not yet active).
-- **Default condition.** When an observable is first
+  A game whose `hello` lists no hardware observable has no "Hardware"
+  group.
+- **[v0.4 new]** **Value words.** Each hardware observable's values,
+  as the hardware sensor defines them, in words:
+  - `<part>.status`: 0 "working", 1 "failed";
+  - `<box>.array`: 0 "ok", 1 "degraded", 2 "rebuilding", 3 "lost";
+  - `<site>.power`: 0 "on", 1 "on battery", 2 "off".
+  A value is written "{value}, {word}" ("1, degraded"); a value with
+  no word (outside the list, or not a whole number) is written alone.
+  In a condition, the words of the listed values the comparison takes
+  in follow the threshold in parentheses, joined by ", " and a last
+  " or ": "is at or above 1 (degraded, rebuilding or lost)", "is above
+  0 (failed)"; when it takes in none, "(no value)". The UI lists the
+  values the comparison takes in; it never judges which is worse.
+- **[v0.4 changed]** **Default condition.** When an observable is first
   chosen, Condition takes its kind's default: "is above" for a box
   metric, for unbilled hosting and for a signal, "is below" for
-  customers, MRR (a segment's included) and cash, "is above" for other.
+  customers, MRR (a segment's included) and cash, "is at or above"
+  for hardware, "is above" for other.
   Choosing another observable later keeps the player's condition, unless
   it was "has no data" and the new observable is not a box metric: then
   the kind's default.
@@ -364,10 +414,16 @@ words; it decides nothing about the condition. The server judges it.
     e.g. "there are fewer than 9 customers";
   - a segment: the same, followed by " in {segment label}", e.g. "there
     are fewer than 9 customers in Bakeries";
-  - a segment's tickets: "there are more than 5 tickets in the last
-    hour from {segment label}" (`>`), "at least 5" (`>=`), "fewer than
-    5" (`<`), "at most 5" (`<=`), e.g. "there are at least 5 tickets in
-    the last hour from Bakeries";
+  - **[v0.4 changed]** a segment's support tickets: "there are more
+    than 5 support tickets in the last hour from {segment label}"
+    (`>`), "at least 5" (`>=`), "fewer than 5" (`<`), "at most 5"
+    (`<=`), e.g. "there are at least 5 support tickets in the last
+    hour from Bakeries";
+  - **[v0.4 new]** hardware: the option text, the operator in words,
+    the threshold and its values' words (Value words): "App server
+    array is at or above 1 (degraded, rebuilding or lost)", "Disk d1
+    status (App server) is at or above 1 (failed)", "The office power
+    is above 0 (on battery or off)";
   - social mentions: the same with "social mentions" and no segment,
     e.g. "there are more than 3 social mentions in the last hour";
   - money: "{MRR | cash | unbilled hosting} is above $500.00", with the

@@ -10,6 +10,17 @@ Every visual value below is a token or class of
 [ui_common.css](../../ui_common.css). Every string is given verbatim;
 `{braces}` are filled by the UI.
 
+> **Changes since v0.3**
+> - *New:* the sites and hardware terms, and the money terms they bring ([Glossary Entries](#glossary-entries): Sites and hardware entries)
+> - *New:* their other forms ([Glossary Entries](#glossary-entries): Sites and hardware forms)
+> - *New:* where they are marked: the Site tab, the Box tab's hardware part, the repair form ([Per Screen and Region](#per-screen-and-region): Site; Box tab hardware; Repair form)
+> - *Changed:* "support ticket" says it is not a repair ticket, and "disk" that it is also a part ([Glossary Entries](#glossary-entries))
+> - *Changed:* "support ticket" loses the bare forms "ticket" and "tickets" ([Glossary Entries](#glossary-entries): Support ticket forms)
+> - *Changed:* the map: site frames and the location chip carry none ([Per Screen and Region](#per-screen-and-region): Map)
+> - *New:* the terms marked for owned hardware on the Costs tab, the briefing and the result ([Per Screen and Region](#per-screen-and-region): Costs tab owned hardware; Briefing sites; Result owned hardware)
+> - *Changed:* "support ticket" marked on "Support tickets" ([Per Screen and Region](#per-screen-and-region): Customers tab)
+> - *Removed:* nothing
+
 ## Layout Tree
 
 ```
@@ -200,7 +211,7 @@ The definitions, verbatim:
 | customers won | Customers who joined during the game: on their own (organic acquisition), from a marketing push, or through an offer. Not the same as customers not won. | |
 | database | A box that stores the service's data and answers the server's queries. A slow or stopped database makes the whole service slow or stopped. | |
 | delete | Removing an alert rule. Its alert resolves; setting the rule again is up to you. | |
-| disk | A box's storage, part of its size. This version shows its capacity, not its use. | |
+| **[v0.4 changed]** disk | A box's storage, part of its size; its capacity is shown, not its use. On a site, also a part: a drive that can fail, alone or in an array. | |
 | estimate | A figure the game projects rather than knows, such as next month's subscription revenue in the next 30 days: it changes if customers come or go. | |
 | firing | An alert whose condition holds. Firing drops the speed to x1 and holds it there until you acknowledge it, delete its rule, or it resolves. | |
 | game status | Where a game stands: waiting for its player (nobody is playing it, so its clock is stopped), being played, or ended. | yes |
@@ -256,7 +267,7 @@ The definitions, verbatim:
 | speed | How many game seconds pass per real second, from x1 to x10,000. The target speed is the one you set; the achieved speed is what the machine delivered. | |
 | subscription | A self-serve customer's paid plan, monthly or, as an annual plan, yearly. Cancelling it is churn. | |
 | subscription revenue | The ledger entry for what a segment's customers pay at a billing: on the 1st, the customers present times the monthly price; with billing dates, the customers whose day it is and those who joined since the previous billing, each paying a period up front. | |
-| support ticket | A customer's request for help, such as "I can't save my invoice". Tickets arrive some time after customers suffer: a signal you get without monitoring. | |
+| **[v0.4 changed]** support ticket | A customer's request for help, such as "I can't save my invoice". Support tickets arrive some time after customers suffer: a signal you get without monitoring. Not the same as a repair ticket, which your company opens with a supplier. | |
 | term | The length of a contract, such as 12 months, from its start to its renewal. | |
 | unbilled hosting | Hosting used this month and not billed yet. It is billed on the 1st. | |
 | user | One person using the service. A self-serve customer is one user; an account has many. | |
@@ -264,7 +275,7 @@ The definitions, verbatim:
 | vCPU | A virtual CPU: one share of a physical processor that a cloud provider rents out. A size's processing power is counted in vCPUs. | |
 | watching | Opening, read-only, a game another client is playing on this machine. | yes |
 
-- **Other forms.** The `forms` of the entries
+- **[v0.4 changed]** **Other forms.** The `forms` of the entries
   above: acknowledge: "acknowledged", "acknowledgement"; alert rule:
   "alert rules", "rule", "rules"; box: "boxes"; customer: "customers";
   customers won: "won"; firing: "fired", "fires"; game status:
@@ -282,7 +293,79 @@ The definitions, verbatim:
   "accounts receivable"; refund: "refunds"; renewal: "renewed",
   "renews"; signal: "signals"; social mentions, social spike: "social",
   "mentions", "social mentions", "social spike"; support ticket:
-  "support tickets", "ticket", "tickets"; user: "users".
+  "support tickets"; user: "users".
+- **[v0.4 changed]** **Support ticket forms.** Support ticket's forms
+  no longer hold the bare "ticket" and "tickets": the filter still
+  finds it, and the repair ticket, by "ticket" in their terms.
+- **[v0.4 new]** **Sites and hardware entries.** The terms of the
+  lexicon's "Sites and hardware" section that a screen shows, "site"
+  from its architecture words, and the money words they bring. Each
+  key matches its lexicon cell by the Lexicon test (The Glossary File):
+  "attended" matches "attended (site) **(game)**", "RAID, array" the
+  cell as written, and "service life, expected retirement date" the
+  cell as written, so a screen that marks "Expected retirement" names
+  that key. The definitions, verbatim, in the same columns:
+
+  | Key | Definition | Game |
+  |---|---|---|
+  | asset inventory | The parts your company owns, site by site, with their install dates. | |
+  | attended | A site where someone can see the hardware: you are there, or it has remote hands. Part statuses are known there; elsewhere they are not, unless a sensor reports them. | yes |
+  | business hours | A site's working hours, by default 09:00 to 18:00 local time, Monday to Friday: the clock most repairs run on. | |
+  | contractor | A technician hired for one repair and paid per intervention. In the game, they act at once, at the site's contractor cost. | |
+  | degraded | An array with a failed disk that still works, with no margin left: the next failure loses it. | |
+  | failure curve | How a part model's failure rate changes with age, in age bands: often flat for years, then rising as it wears out. | |
+  | failure rate | The annualised failure rate (AFR): the share of parts of a model that fail per year, such as 1.3% for hard drives. | |
+  | failure-rate preset | The set of failure curves a scenario uses: modern (recent fleet data, the default) or harsh (older field studies). | yes |
+  | hardware purchase | The ledger entry for parts ordered: the price times the count, booked when you place the order. | |
+  | install date | When a part was installed. | |
+  | internet line | A site's connection to the internet, rented from an internet service provider (ISP). When it fails, the site is offline: unreachable from outside, though it still works inside. | |
+  | landlord | Whoever runs shared premises and their network. | |
+  | lead time | How long an order takes to arrive. Longer in a parts shortage. | |
+  | lost array | An array that has lost more disks than it tolerates: the server is down until the disks are replaced and the system reinstalled. | |
+  | network outage | A site's internet connection not working though its own line is fine: the provider's or the landlord's network is down. | |
+  | next business day | A response by the end of the next working day; in the game, 9 business hours. | |
+  | office | A site in your company's own office: its own switch, its own internet line, its own power, and you as the technician. | |
+  | offline | A site nobody outside can reach: its internet line or its provider is down. | |
+  | on site | Physically at a site. You are on one site, travelling to one, or elsewhere. | |
+  | part | One piece of hardware actually installed: a disk, a power supply, a switch, an internet line, a UPS. | |
+  | part model | One kind of part you can buy, such as "4 TB NAS hard drive", with its price and figures. | |
+  | parts shortage, scarce parts | A period when some parts are hard to get: dearer, slower to arrive, or not for sale. | |
+  | power cut | The utility's power stopping at a site, for minutes or hours. | |
+  | power supply | The part that powers a server. A server with two keeps running when one fails. | |
+  | RAID, array | Several disks working as one, so that one can fail without losing the data. RAID 1 mirrors the disks; RAID 5 spreads the data with parity and survives one failure. One disk alone is single. | |
+  | rebuild | Copying the data onto a replacement disk to make an array whole again. It takes hours and reads every other disk. | |
+  | remote hands | A technician at the site who acts for you when you are not there, paid per intervention. A site has them or not. | |
+  | repair ticket | A request your company opens with a supplier to fix something: the ISP for a line, the landlord for their network, the vendor under a support contract. Not the same as a support ticket, which is a customer's. | |
+  | runtime | How long a UPS's battery holds the load. | |
+  | service fee | The ledger entry for a monthly service: an internet line, a support contract. Billed on the 1st for the month starting. | |
+  | service life, expected retirement date | How long a part is expected to serve, and the date it should be replaced by: its install date plus its service life. | |
+  | shared premises | A site in somebody else's building, such as an incubator or a coworking space: the network belongs to the landlord, who repairs it on their own schedule. | |
+  | shop | The part models you can buy now. More are listed under "More", with the reason they cannot be bought yet. | yes |
+  | site | Where hardware physically stands: your office, or shared premises. A box with no site is rented from a provider (the cloud). | |
+  | spare | A part kept on the shelf at a site, to swap in at once. It costs money while it waits. | |
+  | support contract | A paid service from a hardware vendor: failed parts of a covered server replaced, part and labour, within its response time, such as next business day. | |
+  | switch | The network device that connects the machines at a site. When the only one fails, every box behind it is unreachable. | |
+  | travel cost | What a trip to a site costs, booked when you set off. | |
+  | unrecoverable read error | A sector a disk cannot read back (URE). During a rebuild, one can lose the whole array. | |
+  | unreachable | A box that is running but that nobody can reach through the network. From afar it looks the same as a crashed box: no data. | |
+  | UPS | Uninterruptible power supply: a battery that keeps a site running through a power cut, for its runtime. Its battery wears out in 3 to 5 years. | |
+- **[v0.4 new]** **Sites and hardware forms.** The `forms` of the
+  entries above: contractor: "contractors"; failure rate: "AFR";
+  failure-rate preset: "preset", "modern", "harsh"; hardware purchase:
+  "hardware purchases"; install date: "installed"; internet line:
+  "internet lines", "ISP line", "line"; lead time: "lead times"; lost
+  array: "lost"; next business day: "NBD"; on site: "on-site"; part:
+  "parts"; part model: "model", "models"; parts shortage, scarce
+  parts: "shortage", "parts shortage", "scarce parts"; power cut:
+  "power cuts", "on battery", "power off"; power supply: "power
+  supplies", "PSU"; RAID, array: "array", "arrays", "RAID 1", "RAID
+  5", "single disk"; rebuild: "rebuilding", "rebuilds"; repair
+  ticket: "repair tickets"; service fee: "service fees"; service
+  life, expected retirement date: "expected retirement",
+  "retirement", "service life"; site: "sites"; spare: "spares",
+  "spare part", "on the shelf"; support contract: "support
+  contracts"; switch: "switches"; travel cost: "travel";
+  unrecoverable read error: "URE", "unreadable sector".
 
 
 ## Where Terms Are Marked
@@ -327,10 +410,16 @@ The definitions, verbatim:
   - **Alert strip.** "held" on "Holds" in the first row's "Holds speed
     at x1". Nothing else: the strip claims attention, and each trigger
     would be a tab stop between the player and Acknowledge.
-  - **Map.** Only in the map key, the line under the map's SVG
+  - **[v0.4 changed]** **Map.** Only in the map key, the line under the map's SVG
     ([screens/game](../game/handoff.md#map), Map: Map key): "no data",
     "not monitored", "firing", and "acknowledge" on "acknowledged".
-    Nothing inside the SVG.
+    Nothing inside the SVG: a site frame's head (its kind, name, local
+    time, "YOU ARE HERE", its gear and power marks) carries none. The
+    location chip carries none either: when it names a site it is a
+    button, and "You: elsewhere" is a state mark. Their words ("site",
+    "office", "shared premises", "on site", "switch", "internet line",
+    "UPS", "power cut") are marked in the Site tab and listed in the
+    drawer.
   - **Notices strip.** "notice" on the strip's heading "Notices".
   - **Rail summary.** Its four labels: "customer" on "Customers", "MRR"
     on "MRR", "cash" on "Cash", "monthly cost" on "Monthly cost"; and
@@ -345,17 +434,53 @@ The definitions, verbatim:
     rules, that line is a link and carries none); "size" on the "Size"
     heading; "vCPU" on the specs' "vCPU" label. The history charts'
     captions carry none ("utilisation" is marked above).
+  - **[v0.4 new]** **Box tab hardware.** In the Hardware part, for a
+    box on a site (the Box tab is one panel, so each term once, after
+    the v0.3 marks above): "office" or "shared premises" on the kind in
+    the site line; "RAID, array" on the array's level words ("RAID 1");
+    on the first part row of each kind, its kind word ("disk" on
+    "Disk", "power supply" on "Power supply"); on the first part row's
+    More info, "install date" on "Installed", "service life, expected
+    retirement date" on "Expected retirement", "failure curve" on
+    "Failure curve"; in the Rebuild array hint, "rebuild" on "A
+    rebuild" and "unrecoverable read error" on "unreadable sector".
+    The status chips and the array's state chip carry none ("degraded",
+    "rebuild", "lost array" are in the drawer); "Open site", "Rebuild
+    array" and "Install a part" are controls.
   - **Resize dialog.** None: its title is the action's label as the
     server words it ("resize" is in the drawer).
+- **[v0.4 new]** **Site** ([screens/site](../site/handoff.md)):
+  - **Site tab.** Each term once in the panel, on its first heading or
+    label, as the Site tab places them (Components and Content: Terms):
+    office or shared premises, attended, on site, remote hands,
+    contractor, landlord, UPS, runtime, power cut, switch, internet
+    line, RAID, array, rebuild, spare, lead time, repair ticket, install
+    date, service life, expected retirement date (on "Expected
+    retirement"), failure curve and shop; and on the first part row of
+    each kind its kind word (disk, power supply, switch, internet line,
+    UPS). The kind tag, the status, array, power and attended chips,
+    the "LANDLORD'S" and "REPAIR TICKET" tags, and the shop's model
+    names and figures carry none.
+  - **Repair form.** In the Site tab and the Box tab alike: "part" on
+    "Part" in the install form's label "Part to install". Nothing else:
+    each doer option is a radio's label, a control ("remote hands" and
+    "contractor" are marked in the Site tab's help part and on the
+    briefing), and the summary sentence is rewritten on every choice,
+    so a tip in it would vanish under the pointer.
 - **Costs** ([screens/costs](../costs/handoff.md)):
   - **Costs tab.** "monthly cost" on the heading "Monthly cost";
     "hosting" on the hosting table's caption "Hosting"; "recurring
     expense" on the expenses table's caption "Recurring expenses";
     "unbilled hosting" on its heading "Unbilled hosting"; "ledger" on
     the ledger's heading "Ledger".
+    - **[v0.4 new]** **Costs tab owned hardware.** "service fee" on the
+      service fees table's caption "Service fees", when it shows. The
+      ledger's kind cells ("Hardware purchase", "Travel", "Remote hands
+      fee", "Contractor fee", "Service fee") are values and carry none:
+      their terms are in the drawer.
 - **Customers and cash**
   ([screens/customers-and-cash](../customers-and-cash/handoff.md)):
-  - **Customers tab.** "customer" on its heading
+  - **[v0.4 changed]** **Customers tab.** "customer" on its heading
     "Customers"; "segment" on the heading "Segments"; "MRR" and "cash"
     on their headings; "overdraft" on the "Overdraft" label;
     "bankruptcy" on "Bankruptcy" in the bankruptcy sentence. From
@@ -363,7 +488,8 @@ The definitions, verbatim:
     panel's first account only, "user" on "Users", "contract value"
     on "Contract value", "term" on "Term", "invoice" on "Invoicing"
     and "payment terms" on the "net …" words; "support ticket" on
-    "Tickets" in "Tickets, last hour"; "social mentions, social spike"
+    "Support tickets" in "Support tickets, last hour"; "social
+    mentions, social spike"
     on the heading "Social mentions"; "receivable" on the heading
     "Receivables"; in the first contract segment's accounts hint,
     "outlook" on "outlook"; in the next 30 days' hint, "estimate" on
@@ -387,6 +513,11 @@ The definitions, verbatim:
     keeps its own local time."; "objective" on the "Objectives"
     heading; on the page only, "scenario" on the eyebrow "Scenario".
     The briefing's own text and the segment lines carry none.
+    - **[v0.4 new]** **Briefing sites.** With sites: "site" on the
+      "Sites" heading; "on site" in the Sites lead; on the first site's
+      facts, "remote hands" on "Remote hands" and "contractor" on
+      "Contractor". The site lines (the kind words included) carry
+      none.
 - **Home** ([screens/home](../home/handoff.md)):
   - **Games list.** "game status" on the column head "Status"; "game
     time" on the column head "Game time". The status chips and lines
@@ -407,6 +538,11 @@ The definitions, verbatim:
     the start"; "cash" on the label "Cash at the end"; "unbilled
     hosting" on the label "Unbilled hosting at the end". The outcome's
     reason sentence, the accounts lists and their chips carry none.
+    - **[v0.4 new]** **Result owned hardware.** When the result gives
+      them: "hardware purchase" on "Hardware purchases"; "travel cost"
+      on "Travel"; "remote hands" on "Remote hands" and "contractor" on
+      "contractor" in "Remote hands and contractor fees"; "service
+      fee" on "Service fees".
 - **Glossary drawer.** None: it is the definitions.
 
 ## Focus and Keyboard

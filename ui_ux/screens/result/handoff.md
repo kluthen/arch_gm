@@ -5,6 +5,12 @@ screen when the game ends, and opens from home's "Review". The reasoning
 is in [intent.md](intent.md); the flow is
 [flows/game-end](../../flows/game-end/handoff.md).
 
+> **Changes since v0.3**
+> - *New:* the totals spent on hardware purchases, travel, remote hands and contractors, and service fees, when the result gives them ([Money](#money): Owned hardware totals)
+> - *New:* where those totals are read ([What the Result Reads](#what-the-result-reads): Owned hardware totals read)
+> - *Changed:* the money's term tips in the tab order ([Focus and Keyboard](#focus-and-keyboard): Tab order)
+> - *Removed:* nothing
+
 ## Layout Tree
 
 ```
@@ -38,7 +44,8 @@ main.layout-page                              (route /games/{id}/result)
           outcome chip
   section.stack  result-money
     h2.caps.ink-3  "Money"
-    div.cluster  money stats                  (.stat.stat-lg each)
+    div.cluster  money stats                  (.stat.stat-lg each; v0.4 new: then the
+                                               owned hardware totals the result gives)
   (later sections of the post-mortem go here, before the actions)
   div.cluster  result-actions
     a.btn.btn-primary  "See the final game screen"   (href /games/{id})
@@ -199,6 +206,25 @@ main.layout-page                              (route /games/{id}/result)
     at the start" when the result gives a total for the start too. With
     one segment they repeat the table's MRR rows; the money section
     still shows them, beside the cash.
+  - **[v0.4 new]** **Owned hardware totals.** After the MRR, one stat
+    per total the result gives, in this order, each absent when the
+    result does not carry it (a game with no site carries none, and
+    the section reads as in v0.3). Each is the ledger's total for its
+    kinds over the game, as the result gives it, written as an amount
+    without a sign ("$220.00"): the label says it was spent.
+    - **Hardware purchases.** Label "Hardware purchases" (`.term`:
+      hardware purchase), the result's `hardware_purchases`
+      (proposed field name).
+    - **Travel.** Label "Travel" (`.term`: travel cost), the result's
+      `travel` (proposed field name).
+    - **Interventions.** Label "Remote hands and contractor fees"
+      (`.term`: remote hands on "Remote hands", contractor on
+      "contractor"), the result's `interventions` (proposed field
+      name): the remote hands fees and the contractor fees together,
+      as the spec's result totals give them.
+    - **Service fees.** Label "Service fees" (`.term`: service fee),
+      the result's `service_fees` (proposed field name), only if the
+      server's result gives it.
 - **Money format.** Amounts in the scenario's currency, formatted as
   everywhere in the UI ("$1,234.50").
 
@@ -260,6 +286,11 @@ screen and a short form for home's status line (the games listing's
   [Not ended](#states) state and the result is not read.
 - **No figure of its own.** Every number on the page is the result's;
   the UI formats, never computes.
+- **[v0.4 new]** **Owned hardware totals read.** The totals for
+  hardware purchases, travel, interventions and service fees come from
+  the result, under the proposed names `hardware_purchases`, `travel`,
+  `interventions` and `service_fees`; the UI never sums the ledger to
+  make one. A total the result does not carry is not shown.
 - **Omniscient figures.** What the result adds for an
   author (each segment's remembered satisfaction, the reputation, the
   hidden figures) is never shown: the player view leaves it out, and
@@ -271,12 +302,14 @@ screen and a short form for home's status line (the games listing's
   a screen reader announces "Won" or "Lost" first, then the reason, and
   a sighted keyboard user starts at the top. This holds both when the
   result replaces the game screen and when it opens from home.
-- **Tab order.** The term tips in reading order
+- **[v0.4 changed]** **Tab order.** The term tips in reading order
   (Result, Objectives), the table's scroll region while it overflows,
   the table's term tips (the column heads' "self-serve" and
   "contract", Won, acquisition, marketing pushes, offers, Not won,
   Accounts, renewed, MRR), the
-  money's (Cash, Unbilled hosting), then See the final game screen, then Back to games.
+  money's (Cash, Unbilled hosting, then, when shown, Hardware
+  purchases, Travel, Remote hands, contractor, Service fees), then See
+  the final game screen, then Back to games.
 - **Announcement on a live end.** When the result replaces a game
   screen this tab was showing, the move to the outcome heading is the
   announcement; no separate live region.

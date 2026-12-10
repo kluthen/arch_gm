@@ -6,6 +6,12 @@ non-modal drawer over the map column. The reasoning is in
 [intent.md](intent.md); the flow is
 [flows/home-to-game](../../flows/home-to-game/handoff.md).
 
+> **Changes since v0.3**
+> - *New:* the Sites part, after the Customers part, when the scenario has sites ([The Sites Part](#the-sites-part))
+> - *New:* its heading, lead, site list and start place on the page ([Page](#page): Sites heading; Sites lead; Site list; Start place)
+> - *Changed:* the drawer's content gains the Sites part ([In-game Drawer](#in-game-drawer): Content)
+> - *Removed:* nothing
+
 ## Layout Tree
 
 ```
@@ -24,6 +30,16 @@ main.layout-page                              (route /scenarios/{id})
     h2.caps.ink-3  "Customers"                (.term: customer)
     p.ink-2  customers lead                   (.term: segment; .term: local time)
     ul.stack  segment-list                    (one li per active segment)
+  section.stack  sites-section                (v0.4 new; the Sites part; only when the
+                                               scenario has sites)
+    h2.caps.ink-3  "Sites"                    (.term: site)
+    p.ink-2  sites lead                       (.term: on site)
+    ul.stack  site-list                       (one li per site)
+      li.stack
+        p  site line                          (label, kind, local time)
+        dl.facts.data  site-facts             (Travel, Remote hands, Contractor;
+                                               .term: remote hands, contractor on the first site's)
+    p  start place                            ("You start elsewhere" / "You start at The office")
   section.stack  objectives-section
     h2.caps.ink-3  "Objectives"               (.term: objective)
     ol.stack.list-numbered  objective-list    (numbered from 1, in the scenario's order)
@@ -48,6 +64,10 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
     h3.caps.ink-3  "Customers"                (.term: customer)
     p.ink-2  customers lead
     ul.stack  segment-list                    (from the game's state)
+    h3.caps.ink-3  "Sites"                    (v0.4 new; .term: site; only with sites)
+    p.ink-2  sites lead
+    ul.stack  site-list                       (from the game's state)
+    p  start place                            (only when the state gives it; proposed)
     h3.caps.ink-3  "Objectives"               (.term: objective)
     ol.stack.list-numbered  objective-list    (an offer's objectives appended)
 ```
@@ -83,6 +103,16 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
   time" as a `.term` (local time).
 - **Segment list.** A `ul.stack`, one `li` per active
   segment, each worded per [The Customers Part](#the-customers-part).
+- **[v0.4 new]** **Sites heading.** `h2.caps.ink-3` "Sites", marked as
+  a `.term` (site). Shown only when the scenario has sites
+  ([The Sites Part](#the-sites-part): No sites).
+- **[v0.4 new]** **Sites lead.** `p.ink-2` "Where your hardware
+  stands. A repair needs someone on site.", "on site" marked as a
+  `.term` (on site).
+- **[v0.4 new]** **Site list.** A `ul.stack`, one `li` per site, each
+  worded per [The Sites Part](#the-sites-part).
+- **[v0.4 new]** **Start place.** A `p` after the site list, per
+  [The Sites Part](#the-sites-part): Start place.
 - **Objectives heading.** `h2.caps.ink-3` "Objectives", marked as a
   `.term` (objective).
 - **Objective list.** An `ol.stack.list-numbered`, one `li` per
@@ -118,12 +148,15 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
   shown only while the game's status is running, whether this tab plays
   it or watches it; not while the drawer is loading (the status is not
   known yet).
-- **Content.** The title (`h3`), the dates, the
+- **[v0.4 changed]** **Content.** The title (`h3`), the dates, the
   briefing text, then "Customers" (`h3.caps.ink-3`, marked as a
-  `.term`) with its lead and the segment list, then "Objectives"
+  `.term`) with its lead and the segment list, then, when the game has
+  sites, "Sites" (`h3.caps.ink-3`, marked as a `.term`) with its lead,
+  the site list and the start place, then "Objectives"
   (`h3.caps.ink-3`, marked as a `.term`) and the objective list,
   exactly as on the page. No objective status: the rail's objectives
-  show it.
+  show it. No site's power, parts or attendance: the Site tab shows
+  them live.
 - **Source.** The briefing of the game's own
   scenario, from the player view's state, which carries the scenario's
   text (see [Briefing Text](#briefing-text)), its active segments (see
@@ -191,6 +224,62 @@ the drawer.
   heading, lead and list) is not shown.
 - **No figures.** No customer count, price or MRR: the rail shows them
   from the first minute, and the briefing text introduces the company.
+
+## The Sites Part
+
+**[v0.4 new]** Where the scenario's hardware stands, what it costs to get there and
+who can act for the player there, and where the player starts. The
+same part on the page and in the drawer, after the Customers part.
+Every figure is the server's, written as sent.
+
+- **Site line.** A `p` holding the site's label in `span.ink-1`, then
+  a `span.ink-2` with ": ", its kind and its local time: "The office:
+  office, local time UTC+01:00", "Hive Coworking: shared premises,
+  local time UTC+01:00".
+- **Kind words.** `office` reads "office", `shared` reads "shared
+  premises", as the Site tab's kind tag names them (in capitals
+  there). A kind this version does not know shows as given, in
+  `.data`. The kind is a value: its term is not marked here, and the
+  glossary drawer lists it.
+- **Offset.** As the Customers part's Offset: "local time UTC" and
+  the site's UTC offset as the server gives it. No clock.
+- **Site facts.** A `dl.facts.data` under the line, three rows:
+  - **Travel.** "Travel": the site's travel time and cost, "40 min,
+    $6.00": the time as a duration in the game screen's style ("40
+    min", "2 h 30 min", "1 d 4 h"), the cost per
+    [screens/game](../game/handoff.md#formats) (Formats: Amount).
+    From wherever the player is, as the game has one travel time per
+    site.
+  - **Remote hands.** "Remote hands": "$30.00 per intervention", or
+    "None" when the site has none.
+  - **Contractor.** "Contractor": "$120.00 per intervention", or
+    "None" when the site has none.
+- **Facts terms.** On the first site's facts only, "Remote hands"
+  marked as a `.term` (remote hands) and "Contractor" as a `.term`
+  (contractor).
+- **Order.** The order the source gives, which is the scenario's.
+- **Start place.** A `p` after the list: "You start elsewhere." when
+  the player starts on no site; "You start at The office." (the
+  site's label in `span.ink-1`) when the player starts on one.
+- **Source on the page.** (proposed) The scenarios listing's entry for
+  this scenario: its sites, each with `id`, `label`, `kind`,
+  `utc_offset`, travel time and cost, and remote hands and contractor
+  with their cost or absent; and the player's starting place
+  (`player_at`, absent for elsewhere). These are proposed fields of
+  the listing: the part shows only what the entry carries, and is not
+  shown when it carries no sites.
+- **Source in game.** The game's state: its sites as the player view
+  gives them (id, label, kind, offset, travel time and cost, remote
+  hands and contractor with their cost or none). The start place shows
+  only when the state gives the scenario's starting place (proposed
+  field); never the player's current place, which the map's location
+  chip shows.
+- **No sites.** When the source gives no site, the part (its heading,
+  lead, list and start place) is not shown, and the page reads as in
+  v0.3.
+- **No live figures.** No power, part status, attended mark or
+  current local time: the briefing has no "now", and the Site tab
+  shows them as they are.
 
 ## Objective Wording
 

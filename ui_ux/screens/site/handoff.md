@@ -302,7 +302,7 @@ part. Example: the disk `d1`.
     `installed` per [screens/game](../game/handoff.md#formats)
     (Formats: Date), then its distance from the clock in words: "Mon
     2022-03-01 · 4 years ago".
-  - **Expected retirement.** "Expected retirement" (a term): the
+  - **Expected retirement.** "Expected retirement" (a term, glossary key "service life, expected retirement date"): the
     part's `retires`, then "in 3 years" or "2 months ago"; absent when
     `retires` is null (a line). Distance in whole years, else whole
     months, else days, from the server's instant and the clock: no
@@ -375,7 +375,9 @@ figures are the listing's for that entry; the form computes nothing.
   parts:
   - **Who.** `self` "You, on site" when the player is on this site,
     "You, after travelling" otherwise; `remote_hands` "Remote hands";
-    `contractor` "Contractor" (terms); an unknown value as sent.
+    `contractor` "Contractor"; an unknown value as sent. The radios'
+    own labels carry no term (the glossary's marking rules); "Remote
+    hands" and "Contractor" are marked in Help on This Site.
   - **When.** The server's delay: 0 "now", otherwise "in 40 min" (days,
     hours and minutes, as the panel's waits write them).
   - **Cost.** The server's cost: "no cost" for 0, otherwise "$40.00".

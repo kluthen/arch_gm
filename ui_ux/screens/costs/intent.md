@@ -5,6 +5,11 @@ used and not paid yet, and every money movement so far. The buildable
 structure is in [handoff.md](handoff.md). It sits in the game screen's
 rail ([screens/game](../game/intent.md)), opened by its tab.
 
+> **Changes since v0.3**
+> - *New:* owned hardware, its one-off costs and its service fees on the bill and in the ledger ([Owned Hardware on the Bill](#owned-hardware-on-the-bill))
+> - *Changed:* nothing
+> - *Removed:* nothing
+
 ## Whose Screen It Is
 
 **U1, the Learner** first, for U1.G2 (practise trade-offs under money):
@@ -83,6 +88,22 @@ expense row says when it is paid, so the player who sees cash dip at
 the end of the month finds why on the bill. When every line is paid on
 the 1st, as in v0.2's scenarios, the rows stay as they were: a "paid on
 the 1st" under every line would be noise.
+
+## Owned Hardware on the Bill
+
+**[v0.4 new]** A box on a site is the company's own: it pays no
+hosting. Its hosting row stays, reading "Owned, no hosting charge",
+because the bill is where the player compares what each box costs, and
+a box missing from it would read as a box forgotten, not a box owned.
+What owned hardware costs instead arrives as one-off ledger entries:
+the parts bought, each trip, each intervention by remote hands or a
+contractor. The ledger names each kind in words, so a player who
+paid for a contractor to swap a disk at 3 a.m. finds that choice's
+price on the line that booked it, beside the hosting a cloud box would
+have cost. Internet lines and support contracts are monthly service
+fees; they show as their own table on the bill only when the server's
+costs block lists them, since the UI never derives a monthly figure
+from the asset inventory.
 
 ## What Was Left Out
 
