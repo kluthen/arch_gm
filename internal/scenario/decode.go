@@ -302,7 +302,49 @@ func (d *decoder) block(spec registry.Spec, at *Node, path string, fields map[st
 	}
 	b, errs := spec.Check(raw)
 	d.paramErrors(at, path, errs)
+	// An offer's effects and an effect's objective name entries of other
+	// registries: the registry checked their shape, the loader reads them.
+	for _, p := range spec {
+		v, ok := b[p.Name]
+		if !ok || fields[p.Name] == nil {
+			continue
+		}
+		switch p.Type {
+		case registry.EffectList:
+			v.Effects = d.effects(fields[p.Name])
+		case registry.ObjectiveDef:
+			o := d.objectiveDef(fields[p.Name], true)
+			v.Objective = &registry.ObjectiveValue{Kind: o.Kind, Params: o.Params}
+		default:
+			continue
+		}
+		b[p.Name] = v
+	}
 	return b
+}
+
+// effects reads an offer's effects: each a mapping of its kind, an entry of
+// the effects registry, and its fields, checked against the entry.
+func (d *decoder) effects(n *Node) []registry.EffectValue {
+	out := []registry.EffectValue{}
+	for _, item := range d.list(n) {
+		var ev registry.EffectValue
+		f := d.mapping(item)
+		if f == nil {
+			out = append(out, ev)
+			continue
+		}
+		d.require(item, f, "kind")
+		if x := f["kind"]; x != nil {
+			if e, ok := lookup(d, x, d.reg.Effects, CodeUnknownKind); ok {
+				ev.Kind = e.Name
+				delete(f, "kind")
+				ev.Params = d.block(e.Params, item, item.Path(), f)
+			}
+		}
+		out = append(out, ev)
+	}
+	return out
 }
 
 // paramErrors turns the registry's errors on the value at n, whose path is
@@ -780,7 +822,11 @@ func (d *decoder) availability(n *Node) Availability {
 	return a
 }
 
-func (d *decoder) objective(n *Node) Objective {
+func (d *decoder) objective(n *Node) Objective { return d.objectiveDef(n, false) }
+
+// objectiveDef reads an objective; relative, as an offer effect's, its on
+// and during may be offsets from the acceptance ("+30d").
+func (d *decoder) objectiveDef(n *Node, relative bool) Objective {
 	var o Objective
 	f := d.mapping(n, "kind", "params")
 	if f == nil {
@@ -790,7 +836,11 @@ func (d *decoder) objective(n *Node) Objective {
 	if x := f["kind"]; x != nil {
 		if e, ok := lookup(d, x, d.reg.Objectives, CodeUnknownKind); ok {
 			o.Kind = e.Name
-			o.Params = d.params(registry.ObjectiveParams(e), n, f["params"])
+			spec := registry.ObjectiveParams(e)
+			if relative {
+				spec = registry.RelativeObjectiveParams(e)
+			}
+			o.Params = d.params(spec, n, f["params"])
 		}
 	}
 	return o

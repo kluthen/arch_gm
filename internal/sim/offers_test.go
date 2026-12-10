@@ -10,7 +10,7 @@ import (
 // within answerWithin.
 func offerAt(id, instant, answerWithin string) string {
 	return fmt.Sprintf("  - {id: %s, kind: opportunity, timing: {at: %q}, params: {category: business, title: %q, "+
-		"offer: \"A pilot.\", answer_within: %q}, expect: offered}\n", id, instant, "Deal "+id, answerWithin)
+		"offer: \"A pilot.\", answer_within: %q, effects: [{kind: add_expense, expense: {id: deal, label: Deal, amount: \"1.00\"}}]}, expect: offered}\n", id, instant, "Deal "+id, answerWithin)
 }
 
 // offerSpec is a game whose availability lists both answers, with events.
@@ -144,7 +144,7 @@ func TestOfferStopSubsumedByAlert(t *testing.T) {
 // @test-link [[req_offers]]
 func TestBackgroundOfferIDs(t *testing.T) {
 	g := newGame(t, offerSpec("  - {id: leads, kind: opportunity, timing: {background: {mean_interval: \"5d\"}}, "+
-		"params: {category: tech, title: \"A tool\", offer: \"Cheaper.\", answer_within: \"1h\"}, expect: offered}\n"), Options{})
+		"params: {category: tech, title: \"A tool\", offer: \"Cheaper.\", answer_within: \"1h\", effects: [{kind: add_expense, expense: {id: deal, label: Deal, amount: \"1.00\"}}]}, expect: offered}\n"), Options{})
 	ticks := drawn(t, g, 0)
 	if len(ticks) < 2 {
 		t.Fatalf("the fixture draws %d occurrences; it needs two", len(ticks))

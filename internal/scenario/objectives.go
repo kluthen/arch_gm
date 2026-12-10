@@ -6,6 +6,7 @@ package scenario
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -24,40 +25,66 @@ func (c *semantics) objectives() {
 		if err != nil {
 			continue // stage 2 refused the kind
 		}
-		base := fmt.Sprintf("objectives[%d].params", i)
-		on, hasOn := o.Params[registry.ParamOn]
-		during, hasDuring := o.Params[registry.ParamDuring]
-		modes := e.Impl.Modes()
-		switch {
-		case !modes.OnOrDuring && (hasOn || hasDuring):
-			name := registry.ParamOn
-			if !hasOn {
-				name = registry.ParamDuring
-			}
-			c.add(join(base, name), CodeModeNotForKind, fmt.Sprintf("the objective %s takes neither on nor during: it is judged %s", o.Kind, fixedModeText(modes.Default)))
-		case hasOn && hasDuring:
-			c.add(join(base, registry.ParamDuring), CodeOnWithDuring, "an objective is judged at an instant (on) or over a period (during), not both")
+		c.objective(fmt.Sprintf("objectives[%d].params", i), e, o.Params, false)
+		o.Mode = ResolveMode(e.Impl.Modes(), o.Params, c.s.Start, c.s.End)
+	}
+}
+
+// objective checks one objective's parameters: on and during not both,
+// neither on a kind taking neither, its segment one of the scenario's, and
+// for a renewal objective its account: in the file, one of its segment's
+// renewing in the game; added by an offer, one of its segment's in the
+// file or added by an offer.
+func (c *semantics) objective(base string, e registry.Entry[registry.Objective], params registry.Block, added bool) {
+	o := struct {
+		Kind   string
+		Params registry.Block
+	}{e.Name, params}
+	_, hasOn := o.Params[registry.ParamOn]
+	_, hasDuring := o.Params[registry.ParamDuring]
+	modes := e.Impl.Modes()
+	switch {
+	case !modes.OnOrDuring && (hasOn || hasDuring):
+		name := registry.ParamOn
+		if !hasOn {
+			name = registry.ParamDuring
 		}
-		if id, ok := o.Params[paramSegment]; ok && !c.isSegment(id.Text) {
-			c.add(join(base, paramSegment), CodeUnknownReference, fmt.Sprintf("no segment %q", id.Text))
-		} else if acc, ok := o.Params[paramAccount]; ok && modes.Default == registry.ModeRenewal {
+		c.add(join(base, name), CodeModeNotForKind, fmt.Sprintf("the objective %s takes neither on nor during: it is judged %s", o.Kind, fixedModeText(modes.Default)))
+	case hasOn && hasDuring:
+		c.add(join(base, registry.ParamDuring), CodeOnWithDuring, "an objective is judged at an instant (on) or over a period (during), not both")
+	}
+	if id, ok := o.Params[paramSegment]; ok && !c.isSegment(id.Text) {
+		c.add(join(base, paramSegment), CodeUnknownReference, fmt.Sprintf("no segment %q", id.Text))
+	} else if acc, ok := o.Params[paramAccount]; ok && modes.Default == registry.ModeRenewal {
+		if added {
+			c.accountExists(join(base, paramAccount), id.Text, acc.Text)
+		} else {
 			c.renewalInGame(join(base, paramAccount), id.Text, acc.Text)
 		}
-		o.Mode = ObjectiveMode{Mode: modes.Default}
-		switch {
-		case !modes.OnOrDuring:
-		case hasOn && modes.OnFromStart:
-			o.Mode = ObjectiveMode{Mode: registry.ModeDuring, From: c.s.Start, To: on.Instant}
-		case hasOn:
-			o.Mode = ObjectiveMode{Mode: registry.ModeOn, On: on.Instant}
-		case hasDuring:
-			o.Mode = ObjectiveMode{Mode: registry.ModeDuring, From: during.Period.From, To: during.Period.To}
-		case modes.Default == registry.ModeOn:
-			o.Mode.On = c.s.End
-		default:
-			o.Mode.From, o.Mode.To = c.s.Start, c.s.End
-		}
 	}
+}
+
+// ResolveMode is an objective's mode from its on or during, whose offsets
+// are already resolved, and its kind's default, in a game spanning [start,
+// end) (specification_objective_mode).
+func ResolveMode(modes registry.ObjectiveModes, params registry.Block, start, end time.Time) ObjectiveMode {
+	on, hasOn := params[registry.ParamOn]
+	during, hasDuring := params[registry.ParamDuring]
+	m := ObjectiveMode{Mode: modes.Default}
+	switch {
+	case !modes.OnOrDuring:
+	case hasOn && modes.OnFromStart:
+		m = ObjectiveMode{Mode: registry.ModeDuring, From: start, To: on.Instant}
+	case hasOn:
+		m = ObjectiveMode{Mode: registry.ModeOn, On: on.Instant}
+	case hasDuring:
+		m = ObjectiveMode{Mode: registry.ModeDuring, From: during.Period.From, To: during.Period.To}
+	case modes.Default == registry.ModeOn:
+		m.On = end
+	default:
+		m.From, m.To = start, end
+	}
+	return m
 }
 
 // renewalInGame refuses an account_renews in the file whose account is not

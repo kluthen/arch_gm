@@ -16,7 +16,7 @@ var offerEdits = []string{
 	"\nevents: []\n", "\nevents:\n" + `  - id: big-deal
     kind: opportunity
     timing: {at: "2027-01-04T01:00:00Z"}
-    params: {category: business, title: "A pilot", offer: "A pilot.", answer_within: "1d"}
+    params: {category: business, title: "A pilot", offer: "A pilot.", answer_within: "1d", effects: [{kind: unlock_actions, actions: [restart]}]}
     expect: offered
 `,
 	noEvents,

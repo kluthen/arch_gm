@@ -558,32 +558,42 @@ const modelJourneyMix = "journey_mix"
 
 func (g *Game) buildObjectives() error {
 	for i, o := range g.sc.Objectives {
-		e, err := g.set.Objectives.Lookup(o.Kind)
+		ob, err := g.newObjective(o)
 		if err != nil {
 			return fmt.Errorf("sim: objective %d: %w", i, err)
-		}
-		ob := objective{kind: o.Kind, impl: e.Impl, params: o.Params, mode: o.Mode.Mode}
-		ob.counter, _ = e.Impl.(registry.ObjectiveCounter)
-		switch o.Mode.Mode {
-		case registry.ModeOn:
-			ob.due = max(g.clock.ticksTo(o.Mode.On)-1, 0)
-		case registry.ModeDuring:
-			// A period from the start to the start, judged on tick 0.
-			ob.first = g.clock.ticksTo(o.Mode.From)
-			ob.last = max(g.clock.ticksTo(o.Mode.To)-1, ob.first)
-			_, ob.cash = e.Impl.CashFloor(o.Params)
-		case registry.ModeWholeGame:
-		case registry.ModeRenewal:
-			var ok bool
-			if ob.seg, ob.acc, ok = g.accountIndex(o.Params[paramSegment].Text, o.Params[paramAccount].Text); !ok {
-				return fmt.Errorf("sim: objective %d: no account %q in segment %q", i, o.Params[paramAccount].Text, o.Params[paramSegment].Text)
-			}
-		default:
-			return fmt.Errorf("sim: objective %d: mode %v", i, o.Mode.Mode)
 		}
 		g.objectives = append(g.objectives, ob)
 	}
 	return nil
+}
+
+// newObjective is a scenario objective, or one an offer adds, as the game
+// judges it.
+func (g *Game) newObjective(o scenario.Objective) (objective, error) {
+	e, err := g.set.Objectives.Lookup(o.Kind)
+	if err != nil {
+		return objective{}, err
+	}
+	ob := objective{kind: o.Kind, impl: e.Impl, params: o.Params, mode: o.Mode.Mode}
+	ob.counter, _ = e.Impl.(registry.ObjectiveCounter)
+	switch o.Mode.Mode {
+	case registry.ModeOn:
+		ob.due = max(g.clock.ticksTo(o.Mode.On)-1, 0)
+	case registry.ModeDuring:
+		// A period from the start to the start, judged on tick 0.
+		ob.first = g.clock.ticksTo(o.Mode.From)
+		ob.last = max(g.clock.ticksTo(o.Mode.To)-1, ob.first)
+		_, ob.cash = e.Impl.CashFloor(o.Params)
+	case registry.ModeWholeGame:
+	case registry.ModeRenewal:
+		var ok bool
+		if ob.seg, ob.acc, ok = g.accountIndex(o.Params[paramSegment].Text, o.Params[paramAccount].Text); !ok {
+			return objective{}, fmt.Errorf("no account %q in segment %q", o.Params[paramAccount].Text, o.Params[paramSegment].Text)
+		}
+	default:
+		return objective{}, fmt.Errorf("mode %v", o.Mode.Mode)
+	}
+	return ob, nil
 }
 
 func (g *Game) buildLedger() {

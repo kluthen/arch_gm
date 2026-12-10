@@ -37,6 +37,9 @@ type entry struct {
 	// announce marks an event's announcement ahead (a marketing push's),
 	// applied before its occurrence fires when both fall on one tick.
 	announce bool
+	// offerPush marks a push an accepted offer starts after its delay: seq
+	// is past the events', the offer's index added; gen the effect's.
+	offerPush bool
 }
 
 func compareEntries(a, b entry) int {
@@ -89,6 +92,9 @@ func (g *Game) due(t int64) []entry {
 		}
 	}
 	q = g.dueAnnouncements(t, q)
+	if len(g.offers) > 0 {
+		q = g.dueOfferPushes(t, q)
+	}
 	for i := range g.actions {
 		q = append(q, entry{class: classAction, seq: int64(i)})
 	}

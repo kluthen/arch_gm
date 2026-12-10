@@ -124,6 +124,7 @@ func checkSemantics(reg *registry.Set, s *Scenario, root *Node, folder string) F
 	}
 	c.availability()
 	c.objectives()
+	c.effects()
 	if len(s.Objectives) == 0 {
 		c.add("objectives", CodeNoObjective, "a scenario has at least one objective; survive is the usual first")
 	}
@@ -146,6 +147,9 @@ type semantics struct {
 	s    *Scenario
 	root *Node
 	fs   Findings
+	// addedAccounts are each contract segment's accounts, in the file or
+	// added by an offer, which an added objective may name.
+	addedAccounts map[string][]string
 }
 
 // add makes a finding at path, placed at the node the path names or the
@@ -423,6 +427,7 @@ func (c *semantics) span() {
 			}
 		})
 		c.accountTerms(base, g)
+		c.accountStarted(base, g)
 		for _, tr := range g.Traits {
 			instants(join(base, tr.Trait), tr.Params, func(path, _ string, t time.Time) { within(path, t, false) })
 		}
@@ -527,7 +532,7 @@ func (c *semantics) limits() {
 		n, max     int
 	}{
 		{"events", "events", len(c.s.Events), MaxEvents},
-		{"objectives", "objectives", len(c.s.Objectives), MaxObjectives},
+		{"objectives", "objectives, those offers may add included,", len(c.s.Objectives) + c.addedObjectives(), MaxObjectives},
 	} {
 		if l.n > l.max {
 			c.add(l.path, CodeLimitExceeded, fmt.Sprintf("%d %s; a scenario has at most %d", l.n, l.what, l.max))
@@ -582,6 +587,13 @@ func (c *semantics) baseMemory() {
 				ids = append(ids, bs.Sizes...)
 			}
 		}
+		c.s.OfferEffects(func(_, _ int, ev registry.EffectValue) {
+			if ev.Kind == effectUnlockSizes && ev.Params[fieldBox].Text == b.ID {
+				for _, z := range ev.Params[fieldSizes].Items {
+					ids = append(ids, z.Text)
+				}
+			}
+		})
 		var above []string
 		seen := map[string]bool{}
 		for _, id := range ids {

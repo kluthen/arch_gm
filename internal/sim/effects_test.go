@@ -1,0 +1,197 @@
+package sim
+
+import (
+	"bytes"
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/kluthen/arch_gm/internal/ledger"
+	"github.com/kluthen/arch_gm/internal/money"
+)
+
+// effectsOffer is an opportunity opening at offerTick with these effects.
+func effectsOffer(id, effects string) string {
+	return fmt.Sprintf("  - {id: %s, kind: opportunity, timing: {at: \"2027-01-04T01:00:00Z\"}, params: {category: tech, "+
+		"title: \"Deal %s\", offer: \"A deal.\", answer_within: \"1d\", effects: [%s]}, expect: offered}\n", id, id, effects)
+}
+
+// effectsSpec is a game without resize, the server limited to vm-1, with
+// one offer carrying effects.
+func effectsSpec(effects string) spec {
+	s := defaults()
+	s.actions = "restart, accept_offer, decline_offer"
+	s.sizes = "{app: [vm-1], db: [db-1]}"
+	s.events = effectsOffer("deal", effects)
+	return s
+}
+
+const allEffects = `{kind: cash, amount: "500.00"}, {kind: unlock_actions, actions: [resize]}, ` +
+	`{kind: unlock_sizes, box: app, sizes: [vm-2]}, {kind: add_expense, expense: {id: tool, label: Tool, amount: "10.00"}}, ` +
+	`{kind: add_objective, objective: {kind: mrr_at_least, params: {amount: "1.00", on: "+30d"}}}`
+
+// An accepted offer's effects apply at the accepting tick in their order:
+// the payment booked at once, resize and vm-2 available, the expense line
+// added after the scenario's, the objective after the scenario's, judged
+// 30 days after the acceptance. Each effect carries its sentence.
+//
+// @test-link [[rule_offer_accept_decline_lapse]]
+// @test-link [[req_offer_effects]]
+// @test-link [[specification_offer_effects_registry]]
+// @test-link [[rule_availability_widened_by_offers]]
+// @test-link [[rule_objectives_added_by_offers]]
+func TestOfferEffectsApplyInOrder(t *testing.T) {
+	g := newGame(t, effectsSpec(allEffects), Options{})
+	stepTo(t, g, offerTick+1)
+	if slices.Contains(g.AvailableActions(), "resize") || len(g.AvailableSizes(0)) != 1 {
+		t.Fatalf("before: %v, %v", g.AvailableActions(), g.AvailableSizes(0))
+	}
+	g.Queue(answer("accept_offer", "deal"))
+	at := g.Tick()
+	stepTo(t, g, at+1)
+	var pay []ledger.Entry
+	for _, e := range g.LedgerEntries(at) {
+		if e.Kind == ledger.KindOfferPayment {
+			pay = append(pay, e)
+		}
+	}
+	if len(pay) != 1 || pay[0].Tick != at || pay[0].Amount != money.Amount(500*money.MicrosPerUnit) {
+		t.Fatalf("offer payments %+v", pay)
+	}
+	if !slices.Equal(g.AvailableActions(), []string{"restart", "accept_offer", "decline_offer", "resize"}) ||
+		!slices.Equal(g.AvailableSizes(0), []string{"vm-1", "vm-2"}) {
+		t.Fatalf("after: %v, %v", g.AvailableActions(), g.AvailableSizes(0))
+	}
+	if len(g.expenses) != 2 || g.expenses[1].ID != "tool" {
+		t.Fatalf("expenses %+v", g.expenses)
+	}
+	if len(g.objectives) != 2 || g.objectives[1].kind != "mrr_at_least" || g.objectives[1].due != at+30*86400-1 {
+		t.Fatalf("objectives %+v", g.objectives)
+	}
+	offers := g.Offers()
+	if len(offers[0].Effects) != 5 {
+		t.Fatalf("effects %+v", offers[0].Effects)
+	}
+	for _, e := range offers[0].Effects {
+		if e.Text == "" || !strings.HasSuffix(e.Text, ".") {
+			t.Errorf("effect %s: sentence %q", e.Kind, e.Text)
+		}
+	}
+	if offers[0].Effects[2].Text != "Lets App server be resized to vm-2." {
+		t.Errorf("unlock_sizes says %q", offers[0].Effects[2].Text)
+	}
+}
+
+// A game whose offer unlocked an action and a size and added an objective
+// restores to the same bytes and steps on the same; an availability
+// section disagreeing with the accepted offers is refused. A declined
+// offer applies nothing.
+//
+// @test-link [[specification_availability_state]]
+// @test-link [[specification_offer_state]]
+func TestOfferEffectsRestore(t *testing.T) {
+	g := newGame(t, effectsSpec(allEffects), Options{})
+	if g.optional[len(g.optional)-1] != availabilitySection {
+		t.Fatal("no availability section")
+	}
+	before := g.Encode()
+	stepTo(t, g, offerTick+1)
+	g.Queue(answer("accept_offer", "deal"))
+	stepTo(t, g, offerTick+100)
+	state := g.Encode()
+	r, err := Restore(g.sc, g.set, state, g.EncodeOutputs())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(r.Encode(), state) || !slices.Equal(r.AvailableSizes(0), g.AvailableSizes(0)) || len(r.objectives) != 2 {
+		t.Fatal("the restored game differs")
+	}
+	stepTo(t, g, offerTick+5000)
+	stepTo(t, r, offerTick+5000)
+	if g.Hash() != r.Hash() {
+		t.Fatal("diverged")
+	}
+	// The availability section ends the state: per box the sizes' count
+	// and indexes; the app's last size index, vm-2 (1), made vm-1 (0).
+	bad := bytes.Clone(state)
+	i := bytes.LastIndex(bad[:len(bad)-16], []byte{0, 0, 0, 0, 0, 0, 0, 1})
+	if i < 0 {
+		t.Fatal("no size index found")
+	}
+	bad[i+7] = 0
+	if _, err := Restore(g.sc, g.set, bad, g.EncodeOutputs()); err == nil {
+		t.Error("an availability narrower than the accepted offers': restored")
+	}
+	// Declined: nothing applies.
+	d := newGame(t, effectsSpec(allEffects), Options{})
+	if _, err := Restore(d.sc, d.set, before, d.EncodeOutputs()); err != nil {
+		t.Fatal(err)
+	}
+	stepTo(t, d, offerTick+1)
+	d.Queue(answer("decline_offer", "deal"))
+	stepTo(t, d, offerTick+10)
+	if len(d.AvailableSizes(0)) != 1 || len(d.objectives) != 1 || len(d.expenses) != 1 {
+		t.Fatal("a declined offer applied its effects")
+	}
+}
+
+// A cash effect taking the balance below the overdraft ends the game at
+// the accepting tick.
+//
+// @test-link [[specification_offer_effects_registry]]
+func TestOfferCashBankrupts(t *testing.T) {
+	g := newGame(t, effectsSpec(`{kind: cash, amount: "-5000.00"}`), Options{})
+	stepTo(t, g, offerTick+1)
+	g.Queue(answer("accept_offer", "deal"))
+	at := g.Tick()
+	if _, err := g.Step(10, false); err != nil {
+		t.Fatal(err)
+	}
+	if !g.Ended() || g.Tick() != at+1 {
+		t.Fatalf("ended %t at tick %d, accepted at %d", g.Ended(), g.Tick(), at)
+	}
+}
+
+// A start_push effect with a delay starts the push at the acceptance plus
+// the delay, announced at its start, its origin the offer; a game with it
+// running restores to the same bytes. customers_won carries its source in
+// such a scenario, which has no marketing_push event (spec D242).
+//
+// @test-link [[specification_offer_effects_registry]]
+// @test-link [[specification_marketing_push_state]]
+func TestOfferDelayedPush(t *testing.T) {
+	g := newGame(t, effectsSpec(`{kind: start_push, segment: bakeries, prospects: 100, duration: "1h", delay: "1h"}`), Options{})
+	if !g.pushNotices {
+		t.Fatal("no source on customers_won")
+	}
+	stepTo(t, g, offerTick+1)
+	g.Queue(answer("accept_offer", "deal"))
+	at := g.Tick()
+	stepTo(t, g, at+3600)
+	if len(g.pushes) != 0 {
+		t.Fatalf("a push before its delay: %+v", g.pushes)
+	}
+	g.TakeNotices()
+	stepTo(t, g, at+3601)
+	if len(g.pushes) != 1 || g.pushes[0].origin != (pushOrigin{originOffer, 0, 0}) || g.pushes[0].start != at+3600 {
+		t.Fatalf("pushes %+v", g.pushes)
+	}
+	if !slices.ContainsFunc(g.TakeNotices(), func(n Notice) bool { return n.Kind == NoticeMarketingPushStarted }) {
+		t.Fatal("no marketing_push_started")
+	}
+	stepTo(t, g, at+4000)
+	state := g.Encode()
+	r, err := Restore(g.sc, g.set, state, g.EncodeOutputs())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(r.Encode(), state) {
+		t.Fatal("the restored game differs")
+	}
+	stepTo(t, g, at+9000)
+	stepTo(t, r, at+9000)
+	if g.Hash() != r.Hash() {
+		t.Fatal("diverged")
+	}
+}

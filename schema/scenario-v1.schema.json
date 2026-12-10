@@ -391,7 +391,7 @@
                             "maximum": 36
                           },
                           "started": {
-                            "description": "When the current term started, at or before the start; its renewal falls term_months later, after the start.",
+                            "description": "When the current term started, at or before the start; its renewal falls term_months later, after the start. Required on an account of a segment active at the start, refused on one declared active: false, whose terms start at the next 00:00 UTC after its activation.",
                             "type": "string",
                             "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
                           },
@@ -418,7 +418,6 @@
                           "users",
                           "contract_value",
                           "term_months",
-                          "started",
                           "invoicing"
                         ],
                         "additionalProperties": false
@@ -2931,13 +2930,23 @@
                         "minimum": "1h",
                         "maximum": "30d"
                       }
+                    },
+                    "effects": {
+                      "description": "What accepting the offer does, applied in order at the accepting tick: each {kind, ...fields}, a kind of the offer effects.",
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/effect"
+                      },
+                      "minItems": 1,
+                      "maxItems": 16
                     }
                   },
                   "required": [
                     "category",
                     "title",
                     "offer",
-                    "answer_within"
+                    "answer_within",
+                    "effects"
                   ],
                   "additionalProperties": false
                 }
@@ -2966,5 +2975,764 @@
     "objectives",
     "events"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "effect": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "activate_segment",
+            "add_account",
+            "add_expense",
+            "add_objective",
+            "cash",
+            "start_push",
+            "unlock_actions",
+            "unlock_sizes"
+          ]
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "activate_segment"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "activate_segment"
+              },
+              "segment": {
+                "description": "A segment declared active: false, which no other offer activates.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "segment"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "add_account"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "add_account"
+              },
+              "segment": {
+                "description": "A contract segment active at the start, or activated by an earlier effect of the same offer.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              },
+              "account": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "description": "The account's id, unique in its segment.",
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                  },
+                  "label": {
+                    "description": "The customer's name, as the player reads it.",
+                    "type": "string"
+                  },
+                  "users": {
+                    "description": "The account's users, who make its traffic through the segment's journeys.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "contract_value": {
+                    "description": "What the account pays per year under its contract.",
+                    "type": "string",
+                    "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                    "x-range": {
+                      "minimum": "0",
+                      "maximum": "10000000"
+                    }
+                  },
+                  "term_months": {
+                    "description": "The contract's term; the account decides whether to renew at its end.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 36
+                  },
+                  "invoicing": {
+                    "description": "How often the account is invoiced over its term.",
+                    "type": "string",
+                    "enum": [
+                      "annual",
+                      "quarterly",
+                      "monthly"
+                    ]
+                  },
+                  "payment_terms_days": {
+                    "description": "The days the account takes to pay an invoice.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 120,
+                    "default": 30
+                  }
+                },
+                "required": [
+                  "id",
+                  "label",
+                  "users",
+                  "contract_value",
+                  "term_months",
+                  "invoicing"
+                ],
+                "additionalProperties": false,
+                "description": "The account, as a contract segment's accounts write one, without started: its term starts at the next 00:00 UTC."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "segment",
+              "account"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "add_expense"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "add_expense"
+              },
+              "expense": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "description": "The line's id, unique among the expense lines.",
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                  },
+                  "label": {
+                    "description": "The line's label, as the player reads it.",
+                    "type": "string"
+                  },
+                  "amount": {
+                    "description": "The monthly amount.",
+                    "type": "string",
+                    "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                    "x-range": {
+                      "minimum": "-1000000000",
+                      "maximum": "1000000000"
+                    }
+                  },
+                  "due": {
+                    "description": "When the expense is paid: first_of_month or last_working_day.",
+                    "type": "string",
+                    "enum": [
+                      "first_of_month",
+                      "last_working_day"
+                    ],
+                    "default": "first_of_month"
+                  }
+                },
+                "required": [
+                  "id",
+                  "label",
+                  "amount"
+                ],
+                "additionalProperties": false,
+                "description": "The recurring expense line, as economy.recurring_expenses writes one."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "expense"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "add_objective"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "add_objective"
+              },
+              "objective": {
+                "description": "An objective, as the objectives list writes one ({kind, params}); its instants may be offsets from the acceptance, written \"+30d\".",
+                "$ref": "#/$defs/offer_objective"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "objective"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "cash"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "cash"
+              },
+              "amount": {
+                "description": "What the business receives (positive) or pays (negative), at once.",
+                "type": "string",
+                "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                "x-range": {
+                  "minimum": "-1000000000.00",
+                  "maximum": "1000000000.00"
+                }
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "amount"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "start_push"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "start_push"
+              },
+              "segment": {
+                "description": "A self-serve segment.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              },
+              "delay": {
+                "description": "From the acceptance to the push's start.",
+                "type": "string",
+                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                "minLength": 2,
+                "x-range": {
+                  "minimum": "0s",
+                  "maximum": "30d"
+                },
+                "default": "0s"
+              },
+              "prospects": {
+                "description": "How many prospects come over the push.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "duration": {
+                "description": "Over how long they arrive, evenly, from the event's tick.",
+                "type": "string",
+                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                "minLength": 2,
+                "x-range": {
+                  "minimum": "10m",
+                  "maximum": "30d"
+                }
+              },
+              "visit_length": {
+                "description": "How long each trial visit lasts, at full activity whatever the hour, on the segment's journeys at its per-customer rates.",
+                "type": "string",
+                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                "minLength": 2,
+                "x-range": {
+                  "minimum": "1m",
+                  "maximum": "4h"
+                },
+                "default": "10m"
+              },
+              "conversion": {
+                "description": "The share of prospects who sign up if the service held up during their visit.",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                "minimum": 0,
+                "maximum": 1,
+                "default": "0.1"
+              },
+              "min_apdex": {
+                "description": "The Apdex at or below which nobody signs up; below the target segment's adequacy.",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                "minimum": 0,
+                "maximum": 0.95,
+                "default": "0.5"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "segment",
+              "prospects",
+              "duration"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "unlock_actions"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "unlock_actions"
+              },
+              "actions": {
+                "description": "The action kinds added to the availability.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                },
+                "minItems": 1,
+                "maxItems": 16
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "actions"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "unlock_sizes"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "unlock_sizes"
+              },
+              "box": {
+                "description": "The box whose resize list grows.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              },
+              "sizes": {
+                "description": "Catalogue sizes for the box's component, added to its resize list.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                },
+                "minItems": 1,
+                "maxItems": 16
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "box",
+              "sizes"
+            ]
+          }
+        }
+      ]
+    },
+    "offer_objective": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "account_renews",
+            "customer_count",
+            "customers_lost_at_most",
+            "keep_cash_above",
+            "mrr_at_least",
+            "survive"
+          ]
+        },
+        "params": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "account_renews"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "segment": {
+                    "description": "The contract segment the account is in, by its id.",
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                  },
+                  "account": {
+                    "description": "The account, by its id in the segment. In the scenario file its renewal falls inside the game.",
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                  }
+                },
+                "required": [
+                  "segment",
+                  "account"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "customer_count"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "at_least": {
+                    "description": "The customers to have: the segment's when segment is given (a contract segment's accounts), else all segments together.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  },
+                  "segment": {
+                    "description": "The segment whose customers count, by its id. Every segment's by default.",
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                  },
+                  "on": {
+                    "description": "When it is judged: the state after the last tick before this instant, which may be the end. Not with during. By default, on the scenario's end.",
+                    "type": "string",
+                    "pattern": "^([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z|\\+([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?)$"
+                  },
+                  "during": {
+                    "description": "The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on.",
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string",
+                        "pattern": "^([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z|\\+([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?)$"
+                      },
+                      "to": {
+                        "type": "string",
+                        "pattern": "^([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z|\\+([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?)$"
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "at_least"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "customers_lost_at_most"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "description": "The most customers that may be lost inside the period for the cause; contract accounts lost at renewal count, by their cause.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  },
+                  "segment": {
+                    "description": "The segment whose losses count, by its id. Every segment's by default.",
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                  },
+                  "cause": {
+                    "description": "Which losses count: unhappy with the service, other reasons, or any.",
+                    "type": "string",
+                    "enum": [
+                      "unhappy",
+                      "other",
+                      "any"
+                    ],
+                    "default": "unhappy"
+                  },
+                  "on": {
+                    "description": "The end of its period, which then runs from the start to this instant (it may be the end). Not with during.",
+                    "type": "string",
+                    "pattern": "^([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z|\\+([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?)$"
+                  },
+                  "during": {
+                    "description": "The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on. By default, the whole game.",
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string",
+                        "pattern": "^([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z|\\+([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?)$"
+                      },
+                      "to": {
+                        "type": "string",
+                        "pattern": "^([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z|\\+([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?)$"
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "count"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "keep_cash_above"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "description": "The floor: after any cash batch in its period, a balance below it fails the objective; at an instant on, the balance then.",
+                    "type": "string",
+                    "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                    "x-range": {
+                      "minimum": "-1000000000",
+                      "maximum": "1000000000"
+                    }
+                  },
+                  "on": {
+                    "description": "When it is judged: the state after the last tick before this instant, which may be the end. Not with during.",
+                    "type": "string",
+                    "pattern": "^([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z|\\+([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?)$"
+                  },
+                  "during": {
+                    "description": "The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on. By default, the whole game.",
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string",
+                        "pattern": "^([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z|\\+([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?)$"
+                      },
+                      "to": {
+                        "type": "string",
+                        "pattern": "^([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z|\\+([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?)$"
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "amount"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "mrr_at_least"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "description": "The monthly recurring revenue to reach: the segment's when segment is given, else all segments together.",
+                    "type": "string",
+                    "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                    "x-range": {
+                      "minimum": "0",
+                      "maximum": "1000000000"
+                    }
+                  },
+                  "segment": {
+                    "description": "The segment whose MRR counts, by its id. Every segment's by default.",
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                  },
+                  "on": {
+                    "description": "When it is judged: the state after the last tick before this instant, which may be the end. Not with during. By default, on the scenario's end.",
+                    "type": "string",
+                    "pattern": "^([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z|\\+([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?)$"
+                  },
+                  "during": {
+                    "description": "The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on.",
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string",
+                        "pattern": "^([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z|\\+([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?)$"
+                      },
+                      "to": {
+                        "type": "string",
+                        "pattern": "^([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z|\\+([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?)$"
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "amount"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "survive"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
 }

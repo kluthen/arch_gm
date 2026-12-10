@@ -70,7 +70,7 @@ type optionalSection struct {
 // keep their place.
 var optionalSections = []*optionalSection{dailyBatchSection, anniversarySection, activeSection, memoriesSection, reputationSection,
 	backgroundSection, conditionalSection, signalsSection, accountsSection, pushesSection, sinceSection, invoicesSection,
-	offersSection}
+	offersSection, availabilitySection}
 
 // buildOptional fixes the optional sections the game has, in registration
 // order, from its scenario.
@@ -200,8 +200,9 @@ func (g *Game) encode() {
 		e.byte(uint8(g.events[i].outcome))
 	}
 
-	// 8. Objectives, in file order.
-	for i := range g.objectives {
+	// 8. Objectives, in file order; those offers add are in the offers
+	// section.
+	for i := range g.sc.Objectives {
 		e.byte(uint8(g.objectives[i].status))
 	}
 

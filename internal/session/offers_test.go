@@ -16,7 +16,7 @@ var withOffer = []string{
   - id: big-deal
     kind: opportunity
     timing: {at: "2027-01-04T01:00:00Z"}
-    params: {category: business, title: "Hartley Group wants a pilot", offer: "A pilot.", answer_within: "1h"}
+    params: {category: business, title: "Hartley Group wants a pilot", offer: "A pilot.", answer_within: "1h", effects: [{kind: unlock_actions, actions: [restart]}]}
     expect: offered
 `,
 }

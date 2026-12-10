@@ -71,7 +71,7 @@ Business customers under contract: each account has many users, who make the tra
 | `accounts[].users` | integer | users | 1 to 100000 |  | yes | The account's users, who make its traffic through the segment's journeys. |
 | `accounts[].contract_value` | money |  | 0 to 10000000 |  | yes | What the account pays per year under its contract. |
 | `accounts[].term_months` | integer | months | 1 to 36 |  | yes | The contract's term; the account decides whether to renew at its end. |
-| `accounts[].started` | instant |  |  |  | yes | When the current term started, at or before the start; its renewal falls term_months later, after the start. |
+| `accounts[].started` | instant |  |  |  | no | When the current term started, at or before the start; its renewal falls term_months later, after the start. Required on an account of a segment active at the start, refused on one declared active: false, whose terms start at the next 00:00 UTC after its activation. |
 | `accounts[].invoicing` | enum |  | one of: annual, quarterly, monthly |  | yes | How often the account is invoiced over its term. |
 | `accounts[].payment_terms_days` | integer | days | 0 to 120 | 30 | no | The days the account takes to pay an invoice. |
 
@@ -422,6 +422,7 @@ An offer opens: the player accepts it, declines it, or lets it lapse at its dead
 | `offer` | text |  |  |  | yes | The offer's terms, in words. |
 | `requirements` | text |  |  |  | no | What the offer expects of the service, in words; optional. Nothing checks it: an objective the offer attaches does. |
 | `answer_within` | duration | s | 1h to 30d |  | yes | How long the player has to answer, in game time, from the opening; unanswered by then, the offer lapses. |
+| `effects` | effects |  | 1 to 16 items, each an offer effect's kind and fields |  | yes | What accepting the offer does, applied in order at the accepting tick: each {kind, ...fields}, a kind of the offer effects. |
 
 ## Event timings
 
@@ -883,3 +884,128 @@ Positive or negative, at the tick an offer is accepted: the offer's cash effect,
 - **A player sees:** A line of the ledger when an accepted offer pays or costs cash.
 
 Takes no parameter.
+
+## Offer effects
+
+### cash
+
+Books an offer_payment at once, at the accepting tick; the cash checks run then.
+
+- **Teaches:** A deal can bring money up front, or cost it: a signing bonus, a setup fee.
+- **When to use:** A one-off payment that comes with the offer.
+- **Typical values:** "5000.00" for a signing bonus; "-2000.00" for a setup fee.
+- **A player sees:** The payment in the ledger and the cash at the accepting tick.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `amount` | money |  | -1000000000.00 to 1000000000.00 |  | yes | What the business receives (positive) or pays (negative), at once. |
+
+### add_expense
+
+Adds a recurring expense line after the others; it is first paid on its next due date after the acceptance.
+
+- **Teaches:** A tool or a service is a monthly cost that stays.
+- **When to use:** A tech offer whose tool costs a subscription, or a deal that needs staff.
+- **Typical values:** amount "200.00" to "5000.00" a month.
+- **A player sees:** The line among the costs, and its payments in the ledger.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `expense` | block |  |  |  | yes | The recurring expense line, as economy.recurring_expenses writes one. |
+| `expense.id` | identifier |  |  |  | yes | The line's id, unique among the expense lines. |
+| `expense.label` | text |  |  |  | yes | The line's label, as the player reads it. |
+| `expense.amount` | money |  | -1000000000 to 1000000000 |  | yes | The monthly amount. |
+| `expense.due` | enum |  | one of: first_of_month, last_working_day | first_of_month | no | When the expense is paid: first_of_month or last_working_day. |
+
+### activate_segment
+
+The segment becomes active: a self-serve segment with its initial customers, billing as customers present at the start; a contract segment with its accounts, their terms starting at the next 00:00 UTC. Notice segment_activated.
+
+- **Teaches:** A new market brings its customers and its traffic at once.
+- **When to use:** A deal that opens a market: declare the segment active: false and let the offer bring it in.
+- **Typical values:** One per inactive segment.
+- **A player sees:** The segment_activated notice, then the segment, its customers and its figures.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `segment` | identifier |  |  |  | yes | A segment declared active: false, which no other offer activates. |
+
+### add_account
+
+The account joins its segment; its term starts at the next 00:00 UTC after the acceptance, its first invoice issued then. Refused in an offer with a background timing.
+
+- **Teaches:** A big account brings revenue and traffic, and judges the service at its renewal.
+- **When to use:** A business offer for a new customer under contract.
+- **Typical values:** users 100 to 1,000; contract_value "12000.00" to "60000.00"; term_months 12.
+- **A player sees:** The account in its segment from the acceptance; its users, MRR and invoices from its term's start.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `segment` | identifier |  |  |  | yes | A contract segment active at the start, or activated by an earlier effect of the same offer. |
+| `account` | block |  |  |  | yes | The account, as a contract segment's accounts write one, without started: its term starts at the next 00:00 UTC. |
+| `account.id` | identifier |  |  |  | yes | The account's id, unique in its segment. |
+| `account.label` | text |  |  |  | yes | The customer's name, as the player reads it. |
+| `account.users` | integer | users | 1 to 100000 |  | yes | The account's users, who make its traffic through the segment's journeys. |
+| `account.contract_value` | money |  | 0 to 10000000 |  | yes | What the account pays per year under its contract. |
+| `account.term_months` | integer | months | 1 to 36 |  | yes | The contract's term; the account decides whether to renew at its end. |
+| `account.invoicing` | enum |  | one of: annual, quarterly, monthly |  | yes | How often the account is invoiced over its term. |
+| `account.payment_terms_days` | integer | days | 0 to 120 | 30 | no | The days the account takes to pay an invoice. |
+
+### add_objective
+
+Adds the objective after the scenario's, in acceptance order, its offsets resolved against the acceptance.
+
+- **Teaches:** An offer's requirements bind through an objective: saying yes commits the business.
+- **When to use:** To hold the player to what the offer's requirements say: an account_renews, an mrr_at_least by a date.
+- **Typical values:** account_renews for an added account; on: "+90d".
+- **A player sees:** The objective among the others from the acceptance.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `objective` | objective |  |  |  | yes | An objective, as the objectives list writes one ({kind, params}); its instants may be offsets from the acceptance, written "+30d". |
+
+### unlock_actions
+
+Adds the action kinds to the availability, in order, each one not already there.
+
+- **Teaches:** A tool lets the business do what it could not.
+- **When to use:** A tech offer that brings a capability.
+- **Typical values:** resize, for a scenario that starts without it.
+- **A player sees:** The actions in the listing from the next tick.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `actions` | list of identifier |  | 1 to 16 items |  | yes | The action kinds added to the availability. |
+
+### unlock_sizes
+
+Adds sizes to the box's resize list, in order, each one not already there.
+
+- **Teaches:** A discount or a free tier is a cheaper size made available.
+- **When to use:** A tech offer of a cheaper or bigger machine.
+- **Typical values:** One or two sizes.
+- **A player sees:** resize to the sizes in the listing from the next tick.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `box` | identifier |  |  |  | yes | The box whose resize list grows. |
+| `sizes` | list of identifier |  | 1 to 16 items |  | yes | Catalogue sizes for the box's component, added to its resize list. |
+
+### start_push
+
+Starts a marketing push on the segment at the acceptance plus delay, announced at its start.
+
+- **Teaches:** A partnership brings a crowd of prospects: they sign up only if the service holds.
+- **When to use:** A business offer of a campaign or a partnership; the push's parameters are marketing_push's.
+- **Typical values:** prospects 200 to 2,000 over 1d to 7d; delay 0s to 7d.
+- **A player sees:** marketing_push_started at its start, then customers_won from the push.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `segment` | identifier |  |  |  | yes | A self-serve segment. |
+| `delay` | duration | s | 0s to 30d | 0s | no | From the acceptance to the push's start. |
+| `prospects` | integer | prospects | 1 to 100000 |  | yes | How many prospects come over the push. |
+| `duration` | duration | s | 10m to 30d |  | yes | Over how long they arrive, evenly, from the event's tick. |
+| `visit_length` | duration | s | 1m to 4h | 10m | no | How long each trial visit lasts, at full activity whatever the hour, on the segment's journeys at its per-customer rates. |
+| `conversion` | decimal |  | 0 to 1 | 0.1 | no | The share of prospects who sign up if the service held up during their visit. |
+| `min_apdex` | decimal |  | 0 to 0.95 | 0.5 | no | The Apdex at or below which nobody signs up; below the target segment's adequacy. |

@@ -218,7 +218,9 @@ func (g *Game) queuePhase(t int64) {
 		case classCompletion:
 			g.complete(int(e.seq), e.gen)
 		case classEvent:
-			if e.announce {
+			if e.offerPush {
+				g.startOfferPush(int(e.seq)-len(g.events), int(e.gen))
+			} else if e.announce {
 				g.announce(int(e.seq), int(e.gen))
 			} else {
 				g.fire(int(e.seq), int(e.gen))

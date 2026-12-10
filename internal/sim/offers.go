@@ -163,6 +163,7 @@ func (g *Game) answerOffer(k int, accept bool) {
 	}
 	o.rank = int64(g.acceptedOffers())
 	o.status = OfferAccepted
+	g.applyEffects(k, false)
 	g.notify(NoticeOfferAccepted, Info, fmt.Sprintf("Offer accepted: %s.", t), Field{"offer", id}, Field{"title", t})
 }
 
@@ -215,6 +216,7 @@ type OfferInfo struct {
 	Status       OfferStatus
 	Answered     time.Time // zero while open
 	OpenedTick   int64
+	Effects      []EffectInfo // in order, each with its sentence
 }
 
 // Offers lists every offer that has opened, in opening order.
@@ -226,7 +228,7 @@ func (g *Game) Offers() []OfferInfo {
 		out[k] = OfferInfo{
 			ID: g.offerID(o), Category: t.Category, Title: t.Title, Offer: t.Text, Requirements: t.Requirements,
 			Opened: g.clock.instant(o.opened), Deadline: g.clock.instant(g.deadline(o)), Status: o.status,
-			OpenedTick: o.opened,
+			OpenedTick: o.opened, Effects: g.effectInfos(o),
 		}
 		if o.answered >= 0 {
 			out[k].Answered = g.clock.instant(o.answered)
@@ -294,6 +296,15 @@ var offersSection = &optionalSection{
 			e.int(o.opened)
 			e.int(o.answered)
 			e.int(o.rank)
+		}
+		// The objectives the accepted offers added: each status, and a
+		// counting one's count at its period's start.
+		for i := len(g.sc.Objectives); i < len(g.objectives); i++ {
+			o := &g.objectives[i]
+			e.byte(uint8(o.status))
+			if counting(o) {
+				e.int(o.since)
+			}
 		}
 	},
 	decode: func(g *Game, d *decoder) {
@@ -369,8 +380,41 @@ var offersSection = &optionalSection{
 				return
 			}
 		}
+		if len(g.sc.Objectives)+g.addedObjectiveCount() > scenario.MaxObjectives {
+			d.fail("the accepted offers add objectives past the %d a game holds", scenario.MaxObjectives)
+			return
+		}
+		g.deriveOffers()
+		for i := len(g.sc.Objectives); i < len(g.objectives); i++ {
+			o := &g.objectives[i]
+			o.status = ObjectiveStatus(d.enum(uint8(ObjectiveUnresolved)+1, "objective status"))
+			if counting(o) {
+				if o.since = d.int(); d.err == nil && o.since < 0 {
+					d.fail("objective %d: a count of %d", i, o.since)
+				}
+			}
+		}
 	},
 }
+
+// addedObjectiveCount is how many objectives the accepted offers add.
+func (g *Game) addedObjectiveCount() int {
+	n := 0
+	for k := range g.offers {
+		if g.offers[k].status != OfferAccepted {
+			continue
+		}
+		for _, ev := range g.terms(&g.offers[k]).Effects {
+			if ev.Kind == effectAddObjective {
+				n++
+			}
+		}
+	}
+	return n
+}
+
+// effectAddObjective is the effect kind that adds an objective.
+const effectAddObjective = "add_objective"
 
 // offerFired reports whether the offer's origin fired at its opening tick.
 func (g *Game) offerFired(o *offer) bool {
@@ -380,4 +424,42 @@ func (g *Game) offerFired(o *offer) bool {
 	}
 	return o.occ >= 1 && o.occ <= int64(len(ev.occTicks)) && ev.occOutcome[o.occ-1] == EventFiredWithEffect &&
 		ev.occTicks[o.occ-1] == o.opened
+}
+
+// consistency is the final pass of decoding, after every optional section
+// (specification_offer_state): what other sections hold that the offers
+// derive is checked against the offer list. A failure names an objective
+// the game has; a push an offer started is an accepted offer's start_push,
+// on its segment, running at the game's tick.
+//
+// WIP (chunk 12b, second half): the activated segments and the accounts
+// offers added (spec D244) join this pass with activation and add_account.
+func (g *Game) consistency(d *decoder) {
+	for _, f := range g.failures {
+		if !f.Bankrupt && f.Objective >= len(g.objectives) {
+			d.fail("failure of objective %d, of %d", f.Objective, len(g.objectives))
+			return
+		}
+	}
+	relaid := false
+	for i := range g.pushes {
+		p := &g.pushes[i]
+		if p.origin.kind != originOffer {
+			continue
+		}
+		seg, params, delay, ok := g.offerPush(int(p.origin.index), int(p.origin.sub))
+		if !ok || seg != p.segment {
+			d.fail("a push from offer %d's effect %d on segment %d that it does not start", p.origin.index, p.origin.sub, p.segment)
+			return
+		}
+		p.p = params
+		if start := g.offers[p.origin.index].answered + seconds(delay); p.start != start || g.tick > p.end() {
+			d.fail("a push from an offer started at tick %d, not %d, or not running at tick %d", p.start, start, g.tick)
+			return
+		}
+		relaid = true
+	}
+	if relaid {
+		g.layoutFlow()
+	}
 }

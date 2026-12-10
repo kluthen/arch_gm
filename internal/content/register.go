@@ -30,6 +30,7 @@ func Register(s *registry.Set) error {
 		registerAll(s.Sensors, hostMetricsBasicEntry()),
 		registerAll(s.NoticeKinds, noticeKindEntries()...),
 		registerAll(s.LedgerEntryKinds, ledgerEntryKindEntries()...),
+		registerAll(s.Effects, effectEntries()...),
 	)
 }
 

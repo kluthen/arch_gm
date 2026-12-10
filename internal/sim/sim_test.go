@@ -40,6 +40,7 @@ type spec struct {
 	objectives   string // the objectives list's items
 	events       string // the events list's items, or empty
 	actions      string // availability.actions' items, or empty for restart, resize
+	sizes        string // availability.sizes, or empty for {app: [vm-1, vm-2], db: [db-1]}
 }
 
 func defaults() spec {
@@ -126,10 +127,11 @@ customers:
     - {id: tools, label: "Tools", amount: %q}
 %savailability:
   actions: [%s]
-  sizes: {app: [vm-1, vm-2], db: [db-1]}
+  sizes: %s
 objectives:
 %s%s`, s.start, s.end, params, s.customers, s.activity, s.activity, s.rate, s.cpuMS, satisfaction, s.churn, acquisition,
-		billing, s.cash, s.overdraft, s.expense, payroll, cmp.Or(s.actions, "restart, resize"), s.objectives, events)
+		billing, s.cash, s.overdraft, s.expense, payroll, cmp.Or(s.actions, "restart, resize"),
+		cmp.Or(s.sizes, "{app: [vm-1, vm-2], db: [db-1]}"), s.objectives, events)
 }
 
 func registries(t testing.TB) *registry.Set {

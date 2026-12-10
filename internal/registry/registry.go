@@ -163,7 +163,8 @@ func (r TraitRule) paramSpec(model string, spec Spec) Spec {
 	return out
 }
 
-// Set is the engine's ten registries (MS §10.5).
+// Set is the engine's eleven registries (MS §10.5; the offer effects, MS
+// v0.3 §8.1).
 type Set struct {
 	Components       *Registry[Component]
 	SegmentKinds     *Registry[SegmentKind]
@@ -175,9 +176,10 @@ type Set struct {
 	Sensors          *Registry[Sensor]
 	NoticeKinds      *Registry[NoticeKind]
 	LedgerEntryKinds *Registry[LedgerEntryKind]
+	Effects          *Registry[Effect]
 }
 
-// NewSet makes the ten registries, empty.
+// NewSet makes the eleven registries, empty.
 func NewSet() *Set {
 	return &Set{
 		Components:       New[Component]("component"),
@@ -190,6 +192,7 @@ func NewSet() *Set {
 		Sensors:          New[Sensor]("sensor"),
 		NoticeKinds:      New[NoticeKind]("notice kind"),
 		LedgerEntryKinds: New[LedgerEntryKind]("ledger entry kind"),
+		Effects:          New[Effect]("offer effect"),
 	}
 }
 
@@ -223,7 +226,7 @@ func (s *Set) TraitModel(kind, trait, model string) (Entry[TraitModel], error) {
 	return e, nil
 }
 
-// CheckComplete checks every registered entry of the ten registries: its
+// CheckComplete checks every registered entry of the eleven registries: its
 // parameter specification declared and valid, its implementation present,
 // every documentation field written; and each segment kind's trait rules
 // against the trait models, each of which implements its trait's interface.
@@ -240,6 +243,7 @@ func (s *Set) CheckComplete() error {
 	errs = append(errs, checkEntries(s.Sensors)...)
 	errs = append(errs, checkEntries(s.NoticeKinds)...)
 	errs = append(errs, checkEntries(s.LedgerEntryKinds)...)
+	errs = append(errs, checkEntries(s.Effects)...)
 	errs = append(errs, s.checkTraits()...)
 	errs = append(errs, s.checkObjectiveModes()...)
 	return errors.Join(errs...)

@@ -309,7 +309,8 @@ func (g *Game) pushStarted(segment string, ends time.Time) {
 // hasPushes reports whether a scenario can start a push: it has a
 // marketing_push event.
 func hasPushes(s *scenario.Scenario) bool {
-	return slices.ContainsFunc(s.Events, func(e scenario.Event) bool { return e.Kind == eventMarketingPush })
+	return slices.ContainsFunc(s.Events, func(e scenario.Event) bool { return e.Kind == eventMarketingPush }) ||
+		hasEffect(s, effectStartPush)
 }
 
 // pushesSection is the pushes' optional state section, present only in a
@@ -352,7 +353,7 @@ var pushesSection = &optionalSection{
 		g.pushes = g.pushes[:0]
 		for range n {
 			var p push
-			p.origin.kind = d.enum(originEvent+1, "push origin")
+			p.origin.kind = d.enum(originOffer+1, "push origin")
 			p.origin.index = d.int()
 			p.origin.sub = d.int()
 			seg := d.int()
@@ -363,13 +364,23 @@ var pushesSection = &optionalSection{
 			if d.err != nil {
 				return
 			}
-			params, target, ok := g.pushOf(p.origin)
-			if !ok || seg != int64(target) {
-				d.fail("a push from origin %v on segment %d that no event starts", p.origin, seg)
-				return
+			if p.origin.kind == originOffer {
+				// The offers are read after this section: the consistency
+				// pass checks the origin and reads the parameters.
+				if seg < 0 || seg >= int64(len(g.segments)) || p.start < 0 || p.start >= g.tick {
+					d.fail("a push from an offer on segment %d started at tick %d", seg, p.start)
+					return
+				}
+				p.segment = int(seg)
+			} else {
+				params, target, ok := g.pushOf(p.origin)
+				if !ok || seg != int64(target) {
+					d.fail("a push from origin %v on segment %d that no event starts", p.origin, seg)
+					return
+				}
+				p.segment, p.p = target, params
 			}
-			p.segment, p.p = target, params
-			if p.start < 0 || p.start >= g.tick || g.tick > p.end() {
+			if p.origin.kind == originEvent && (p.start < 0 || p.start >= g.tick || g.tick > p.end()) {
 				d.fail("a push started at tick %d is not running at tick %d", p.start, g.tick)
 				return
 			}

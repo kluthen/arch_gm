@@ -35,7 +35,7 @@ func TestCatalogSectionsEntriesAndParameters(t *testing.T) {
 	for _, sec := range sections {
 		titles = append(titles, sec.Title)
 	}
-	want := "Components, Segment kinds, Segment trait models, Actions, Event kinds, Event timings, Objectives, Sensors, Notice kinds, Ledger entry kinds"
+	want := "Components, Segment kinds, Segment trait models, Actions, Event kinds, Event timings, Objectives, Sensors, Notice kinds, Ledger entry kinds, Offer effects"
 	if got := strings.Join(titles, ", "); got != want {
 		t.Fatalf("sections %q, want %q", got, want)
 	}

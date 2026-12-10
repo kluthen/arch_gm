@@ -145,3 +145,34 @@ func TestFind(t *testing.T) {
 		}
 	}
 }
+
+// An accepted offer's unlock_sizes widens the resize list: vm-2, absent
+// from the resize enum before the acceptance, is offered after it; and its
+// unlock_actions brings resize itself into a listing that lacked it.
+//
+// @test-link [[rule_availability_widened_by_offers]]
+// @test-link [[specification_availability_state]]
+func TestUnlockedSizeOfferedByResize(t *testing.T) {
+	g, sc, set := game(t, "actions: [restart, resize]", "actions: [restart, accept_offer, decline_offer]",
+		"app: [vm-1, vm-2]", "app: [vm-1]",
+		"events:\n", "events:\n  - {id: deal, kind: opportunity, timing: {at: \"2027-01-04T01:00:00Z\"}, params: {category: tech, "+
+			"title: \"A bigger server\", offer: \"vm-2 at a discount.\", answer_within: \"1d\", effects: ["+
+			"{kind: unlock_actions, actions: [resize]}, {kind: unlock_sizes, box: app, sizes: [vm-2]}]}, expect: offered}\n")
+	if _, err := g.Step(3601, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := List(g, sc, set).Find("resize", "app"); ok {
+		t.Fatal("resize listed before the acceptance")
+	}
+	g.Queue(sim.Action{Kind: "accept_offer", Target: "deal"})
+	if _, err := g.Step(1, false); err != nil {
+		t.Fatal(err)
+	}
+	a, ok := List(g, sc, set).Find("resize", "app")
+	if !ok {
+		t.Fatal("resize not listed after the acceptance")
+	}
+	if v := a.Params["size"].Values; len(v) != 1 || v[0].ID != "vm-2" {
+		t.Errorf("size enum %+v", v)
+	}
+}

@@ -14,6 +14,7 @@ const (
 	paramOffer        = "offer"
 	paramRequirements = "requirements"
 	paramAnswerWithin = "answer_within"
+	paramEffects      = "effects"
 )
 
 // expectOffered is what the game master expects of an offer: that it is
@@ -43,6 +44,7 @@ func (opportunity) Offer(p registry.Block) registry.Offer {
 		Title:        value(p, paramTitle, registry.Text).Text,
 		Text:         value(p, paramOffer, registry.Text).Text,
 		AnswerWithin: value(p, paramAnswerWithin, registry.Duration).Duration,
+		Effects:      value(p, paramEffects, registry.EffectList).Effects,
 	}
 	if r, ok := p[paramRequirements]; ok {
 		out.Requirements = r.Text
@@ -64,6 +66,8 @@ func opportunityEntry() registry.Entry[registry.EventKind] {
 				Doc: "What the offer expects of the service, in words; optional. Nothing checks it: an objective the offer attaches does."},
 			{Name: paramAnswerWithin, Type: registry.Duration, Unit: "s", Min: "1h", Max: "30d", Required: true,
 				Doc: "How long the player has to answer, in game time, from the opening; unanswered by then, the offer lapses."},
+			{Name: paramEffects, Type: registry.EffectList, MinItems: 1, MaxItems: 16, Required: true,
+				Doc: "What accepting the offer does, applied in order at the accepting tick: each {kind, ...fields}, a kind of the offer effects."},
 		},
 		Impl: opportunity{},
 		Doc: registry.Doc{
