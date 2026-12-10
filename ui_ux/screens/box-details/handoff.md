@@ -176,12 +176,14 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
       and end: `.progress` with `.progress-fill`, `role="progressbar"`,
       its fill the view's progress as given, `aria-valuetext` "Rebuild
       ends 18:20:00 UTC"; under it `.array-summary-end` "ends 18:20:00
-      UTC · 3 h 10 min left", the end as a Short time and the time left per
-      [screens/game](../game/handoff.md#formats) (Formats: Short time;
-      Time left). Without an end in the view, no bar and no line.
+      UTC · 7 h 38 min left", the wait in the rail's form of
+      [screens/game](../game/handoff.md#formats) (Formats: Wait), as the
+      Site tab writes the same rebuild. Without an end in the view, no
+      bar and no line.
     - **Reinstall.** (proposed field) When the view gives a reinstall
       after a lost array in progress, and its end: the same bar and
-      line, "Reinstalling · ends 22:40:00 UTC · 4 h left". Without the
+      line, "Reinstalling · ends 22:40:00 UTC · 11 h 58 min left"
+      (Formats: Wait). Without the
       field, nothing: the chip stays "◆ LOST" or what the view says.
   - **Parts.** One `.part-row` per part of this box, the disks in the
     array's order, then the power supplies, each exactly as

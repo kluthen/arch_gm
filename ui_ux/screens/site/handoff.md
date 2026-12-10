@@ -36,8 +36,9 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
    │  │  │  ├─ site-title           (h2, .panel-figure)
    │  │  │  └─ site-id              (.data .ink-2)
    │  │  └─ deselect                (.btn .btn-quiet .btn-sm)
-   │  ├─ site-clock                 (p .data: local time, offset, business hours)
-   │  └─ attended                   (.chip .chip-neutral "◉ ATTENDED" + reason; only when attended)
+   │  ├─ site-clock                 (p .site-head-time: local time, offset, business hours)
+   │  └─ attended                   (.cluster: .chip .chip-neutral "◉ ATTENDED" + span .text-sm
+   │                                 .ink-2 reason; only when attended)
    ├─ site-listing-error            (.load-error; only while the listing's read has failed)
    ├─ site-where                    (.panel .stack)
    │  ├─ .panel-head h3 "Where you are"
@@ -109,16 +110,17 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
   amounts per [screens/game](../game/handoff.md#formats) (Formats:
   Amount). The panel holds no figure the server did not send, and
   computes no total, no status and no judgement of a date.
-- **Instants and waits.** An instant the player waits for (an arrival,
-  a rebuild's end, an order's arrival, a repair ticket's expected time)
-  is written per [screens/game](../game/handoff.md#formats) (Formats:
-  Short time) when it falls on the clock's game day, (Formats: Minute
-  instant) otherwise, then the time left in brackets: "(in 40 min)",
-  "(in 1 d 2 h)", "(in under a minute)": days, hours and minutes,
-  minutes rounded down, the largest unit first and zero units left out,
-  recomputed from the instant and the clock as the offers' time left is
-  (display only). Once the instant is past, the bracket goes and the
-  instant stays; "(overdue)" shows only when the server says so.
+- **Instants and waits.** An instant the player waits for (a trip's
+  arrival, a rebuild's end, an order's arrival, a repair ticket's
+  expected time, the battery's end) is written in the rail's form of
+  [screens/game](../game/handoff.md#formats) (Formats: Wait): its verb,
+  the instant (a Short time on the clock's game day, a Minute instant
+  otherwise), " · " and the time left, recomputed from the instant and
+  the clock as the offers' time left is (display only): "arrives
+  11:22:00 UTC · 40 min left". Once the instant is past, the time
+  left goes and the instant stays; "overdue" shows only when the
+  server says so. The examples below are at that format's clock, Mon
+  2027-02-08 10:42:00 UTC.
 - **Terms.** Each game term is a `.term` with its lexicon definition,
   marked once in the panel, on its first heading or label: office,
   shared premises, attended, on site, remote hands, contractor,
@@ -142,7 +144,7 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
 - **Deselect.** `.btn .btn-quiet .btn-sm` "Deselect", `aria-label`
   "Deselect The office". Clears the selection (the game screen's
   deselection).
-- **Local time.** `site-clock`, `.data`: the site's local time per
+- **Local time.** `site-clock`, `p.site-head-time`: the site's local time per
   [screens/game](../game/handoff.md#formats) (Formats: Local time), the
   word "local", the offset, then its business hours from the view:
   "10:42 local (UTC+01:00) · business hours 09:00–18:00, Mon–Fri".
@@ -157,11 +159,12 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
 
 - **Where line.** `where-line`, `.data`, from the player's location in
   the view: "You are here" (on this site; "on site" a term); "Travelling
-  here · arrives 11:22:00 UTC (in 40 min)" (travelling to this site);
-  "Travelling to The coworking space · arrives …" (travelling to
-  another); "You are at The coworking space" (on another site);
-  "You are elsewhere" (on no site). Same words and instant as the map's
-  location chip.
+  here · arrives 11:22:00 UTC · 40 min left" (travelling to this
+  site); "Travelling to The coworking space · arrives 11:22:00 UTC · 40
+  min left" (travelling to another); "You are at The coworking
+  space" (on another site); "You are elsewhere" (on no site). The
+  instant is the one the map's location chip shows as "arrives 11:22",
+  here in the rail's form of the same wait ([Components and Content](#components-and-content): Instants and waits).
 - **Go on site.** For the listing's `go_on_site` entry targeting this
   site: one `.btn` "Go on site", accessible name "Go on site: The
   office", and under it `.field-hint` (its `aria-describedby`) the
@@ -198,7 +201,9 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
   null.
 - **Battery end.** On battery, and only when the view gives the
   instant the battery runs out (proposed field): `battery-line`
-  "Battery runs out at 11:32:00 UTC (in 50 min)". Without the field,
+  "Battery runs out at 11:32:00 UTC · 50 min left"
+  ([Components and Content](#components-and-content): Instants and
+  waits). Without the field,
   nothing: the UI never derives it from the runtime.
 - **UPS.** The site's UPS as a [Part Row](#part-row). Its runtime
   ("50 min runtime") shows in the row's figures only when the view
@@ -238,8 +243,9 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
   `.chip-ok`, `degraded` "△ DEGRADED" `.chip-warn`, `rebuilding` "○
   REBUILDING" `.chip-info`, `lost` "◆ LOST" `.chip-crit`, null "? NOT
   KNOWN" `.chip-unknown`. While rebuilding, and only with the view's
-  progress and end: `.progress` with its `aria-valuenow`, and "Rebuild
-  ends 18:20:00 UTC (in 7 h 24 min)". Starting a rebuild is the Box
+  progress and end: `.progress` with its `aria-valuenow`, and under it
+  "ends 18:20:00 UTC · 7 h 38 min left" ([Components and Content](#components-and-content): Instants and waits), as the
+  Box tab writes it. Starting a rebuild is the Box
   tab's; the summary carries no control.
 - **Box parts.** The box's disks, then its power supplies, as
   [Part Row](#part-row)s, the same rows as the Box tab's.
@@ -255,7 +261,8 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
   the shelf. Parts you order arrive here."
 - **Orders in transit.** `h4` "Orders in transit", then one
   `.stock-row` per order: "2 × 4 TB NAS hard drive · arrives Thu
-  2027-02-11 10:00 UTC (in 2 d 23 h)". Empty: `.empty-state` "No order
+  2027-02-11 10:00 UTC · 2 d 23 h 18 min left" ([Components and Content](#components-and-content): Instants and waits).
+  Empty: `.empty-state` "No order
   in transit. Order parts in the shop below."
 
 ### Repair Tickets
@@ -264,8 +271,9 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
   the view, in its order: `.kind-tag` "REPAIR TICKET"; the supplier
   from the view's field, "ISP", "Landlord" or "Vendor" (an unknown
   value as sent); the part, its name and label ("Internet line line1 ·
-  Pro internet line"); "expected by Wed 2027-02-10 17:00 UTC (in 1 d
-  2 h)". The time left is clock time, never business hours.
+  Pro internet line"); "expected by Wed 2027-02-10 17:00 UTC · 2 d 6 h
+  18 min left" ([Components and Content](#components-and-content): Instants and waits). The time left is clock time,
+  never business hours.
 - **Never a bare ticket.** Every visible and accessible string says
   "repair ticket", never "ticket" alone.
 - **No repair ticket.** `.empty-state` "No repair ticket open. A
@@ -291,8 +299,9 @@ part. Example: the disk `d1`.
   never working, never blank. A failed row has no other emphasis: the
   chip says it.
 - **Repair ticket line.** When an open repair ticket names this part:
-  `.field-hint` "Repair ticket open · expected by … (in …)", as its
-  repair ticket row writes it.
+  `.field-hint` "Repair ticket open · expected by Wed 2027-02-10 17:00
+  UTC · 2 d 6 h 18 min left", the wait as its repair ticket row writes
+  it.
 - **More info.** `.part-more-toggle`, `.btn .btn-quiet .btn-sm` "More
   info", `aria-expanded`, `aria-controls` its body, accessible name
   "More info: Disk d1". Closed by default, and closed again whenever
@@ -343,7 +352,9 @@ part. Example: the disk `d1`.
   "Install a part…", which opens the [Repair Form](#repair-form) in its
   install shape. Absent when the listing offers no install there.
 - **Pending swap.** A swap waiting for the player's arrival shows on
-  its row, "Swap on arrival · 11:22:00 UTC (in 40 min)", only when the
+  its row, "Swap on arrival · arrives 11:22:00 UTC · 40 min left"
+  ([Components and Content](#components-and-content): Instants and
+  waits), only when the
   view gives it (proposed field).
 - **Row refusal.** A refused swap, install or repair ticket shows its
   words in a `.field-error` under the button, in a container with
@@ -552,8 +563,9 @@ each order control is the listing's `order_part` entry for this site.
   never a "no data" hatch. The rest of the row reads as usual.
 - **Waiting on a supplier.** An order in transit, an open repair
   ticket and a trip to the site each show what is awaited and its
-  instant with the time left (Instants and waits); past the instant,
-  the instant alone, "(overdue)" only from the server.
+  instant with the time left ([Components and Content](#components-and-content):
+  Instants and waits); past the instant, the instant alone, "overdue"
+  only from the server.
 - **Held.** Nothing changes: holding concerns the speed.
 - **Watching.** Every action and form is absent (Go on site, Swap…,
   Open repair ticket, Install a part…, Order…); the rest is complete

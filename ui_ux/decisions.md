@@ -747,3 +747,12 @@ autonomous work), for the owner's end review with v0.4's specimens.
   for tickets: sending a ticket happens in one place, where it is then
   followed. Rebuild stays one press. Delegated call. Now in:
   [screens/site/handoff.md](screens/site/handoff.md#part-row).
+
+- **D170 (2026-12-10): one wait wording** for every hardware wait (a
+  trip, a rebuild, a reinstall, an order, a repair ticket, a battery):
+  on the map the verb and clock time ("ends 18:20"), in the rail the
+  instant then the time left in minutes, without seconds ("ends
+  18:20:00 UTC · 7 h 38 min left"); the site frame's markup as one
+  tree in the handoff and the token source (ux-critic's findings).
+  Delegated call. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#formats).

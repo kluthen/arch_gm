@@ -70,7 +70,7 @@ flowchart TD
   cause --> sel --> read
   read -->|"not known, or hands needed and none at the site"| go
   go --> trip --> here --> read
-  read -->|"failed part, Swap offered"| spare
+  read -->|"Swap offered on a part's row"| spare
   spare -->|yes| form
   spare -->|"no: Order offered"| order --> transit --> deliv --> form
   spare -->|"no: Open repair ticket offered"| ticket
@@ -109,7 +109,7 @@ flowchart TD
 - **A known failure on the map.** A failed switch, line or UPS colours
   its gear chip in the site frame's head; a degraded, rebuilding or lost
   array and a site on battery or off show on the map only when known
-  ([screens/game](../../screens/game/handoff.md#map), Map: Site frame
+  ([screens/game](../../screens/game/handoff.md#map), Map: Frame
   head). Working and not known stay in the rail.
 - **Select the site.** A click, Enter or Space on the site frame's head
   (`.map-site-hit`), the location chip when it names a site, or "Open
@@ -141,7 +141,10 @@ flowchart TD
 - **Accepted.** The state and the listing are re-read; the travel cost
   is in the ledger; the location chip reads "You: travelling to The
   office · arrives 11:22" ([screens/game](../../screens/game/handoff.md#map),
-  Map: Location chip); Where You Are says the same with the time left.
+  Map: Location chip); Where You Are's line gives the same arrival in
+  the rail's form, with the time left
+  ([screens/game](../../screens/game/handoff.md#formats), Formats:
+  Wait).
   Focus moves to Where You Are's line.
 - **Travelling.** No "Go on site" is offered anywhere while the trip
   runs; the statuses stay as known before it, since the player is not
@@ -182,12 +185,13 @@ flowchart TD
 
 ## Swapping
 
-- **Open the form.** "Swap" on a failed part's row
+- **Open the form.** "Swap" on a part's row
   ([screens/site](../../screens/site/handoff.md#part-row), Part Row:
   Swap), in the Site tab or the box's Hardware part, opens the repair
   form under the row ([screens/site](../../screens/site/handoff.md#repair-form),
-  Repair Form). Swap shows only when the listing offers it: a spare of
-  the kind on the site, no swap of this part in progress.
+  Repair Form). Swap shows only when the listing offers it for that
+  part, whatever the part's status: the listing decides, the row's
+  status chip does not.
 - **Replacement.** The spares the listing names for the part, its
   first preselected (Repair Form: Replacement).
 - **Doers.** The doers the listing gives, in its order, its default
@@ -223,8 +227,10 @@ flowchart TD
   Hardware: Rebuild array). It shows only when the listing offers it;
   no hands are needed.
 - **Started.** The `rebuild_started` notice (`○ INFO`, "Open box"); the
-  array reads "○ REBUILDING" with its progress and end, and the map box
-  "Rebuilding · ends 18:20", when known.
+  array reads "○ REBUILDING" with its progress and "ends 18:20:00 UTC ·
+  7 h 38 min left", and the map box "○ Rebuilding · ends 18:20", when
+  known ([screens/game](../../screens/game/handoff.md#formats), Formats:
+  Wait).
 - **Runs to its end.** A rebuild cannot be stopped; it counts as in
   progress until its scheduled end, whatever happens to the array.
 - **Finished.** The `rebuild_finished` notice (`○ INFO`); the array

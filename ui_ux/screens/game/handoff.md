@@ -23,12 +23,14 @@
 > - *New:* the player view's sites, location, inventory and shop ([Stream to Screen](#stream-to-screen): Sites and hardware)
 > - *New:* re-reads on the hardware notices ([Stream to Screen](#stream-to-screen): Hardware re-read)
 > - *New:* a trip's arrival and a rebuild's end ([Formats](#formats): Clock time)
+> - *New:* one wording for a wait, on the map and in the rail ([Formats](#formats): Wait)
 > - *Changed:* "support tickets" in the counts ([Formats](#formats): Counts)
 > - *Changed:* "support tickets" in the notice ([Notice Wording](#notice-wording): support_tickets)
 > - *New:* the v0.4 notices ([Notice Wording](#notice-wording): Hardware notices)
 > - *Changed:* the fallback covers the v0.4 fields ([Notice Wording](#notice-wording): Fallback to the text)
 > - *New:* the location chip's keys ([Focus and Keyboard](#focus-and-keyboard): Location chip keys)
 > - *Changed:* frame heads in the map's keys ([Focus and Keyboard](#focus-and-keyboard): Map keys)
+> - *Changed:* a frame head's focus ring around its frame ([Focus and Keyboard](#focus-and-keyboard): Map focus ring)
 > - *New:* where "Open site" and "Open box" put focus ([Focus and Keyboard](#focus-and-keyboard): Open site and Open box focus)
 > - *Changed:* Escape deselects a site too ([Focus and Keyboard](#focus-and-keyboard): Escape order)
 > - *New:* frame heads at narrow ranges ([Responsive Behavior](#responsive-behavior): Gear chips that do not fit)
@@ -95,11 +97,22 @@ div.layout-game                                  (whole viewport)
       section              region "map"
         button.location-chip  (v0.4 new; a game with sites only: where the player is,
                            over the region's top left; a plain span when it names no site)
-        svg.map-canvas     (v0.4 new: first, behind everything, the frames:
-                           g.map-site[data-site] per site, holding rect.map-site, then
-                           g.map-site-hit (the head's button: shapes only), then the head's
-                           words (aria-hidden); g.map-site[data-kind="cloud"] holding
-                           rect.map-site and its words only; none in a game without sites)
+        svg.map-canvas     (v0.4 new: first, behind everything, the frames, none in a
+                           game without sites:
+                           g.map-site[data-site] per site, holding
+                             rect.map-site            the frame (takes no pointer)
+                             g.map-site-hit           the head's button (role=button,
+                                                      aria-pressed, aria-label; data-selected,
+                                                      data-stale), holding
+                               rect.map-focus         around the whole frame (no pointer)
+                               path.map-select        brackets around the whole frame (no pointer)
+                               rect.map-site-head     the head band: the hit area
+                               g aria-hidden          the head's words (pointer-events none):
+                                                      text.map-site-kind, text.map-site-here,
+                                                      text.map-site-name, text.map-site-sub,
+                                                      text.map-power, text.map-gear × n
+                           g.map-site[data-kind="cloud"] holding rect.map-site and a
+                           g aria-hidden with its text.map-site-kind only)
                            segments (g.map-segment-hit, then their words), lines,
                            boxes (g[data-box]: g.map-box-hit, then the box's words)
                            (1 to 8 segments stacked in the first column;
@@ -460,12 +473,24 @@ listing the lines.
   enclosing nothing), stacked under the last column, `--map-site-gap`
   below what stands there, in the player view's site order. It is a
   full head: everything in [Map](#map): Frame head applies.
-- **[v0.4 new]** **Frame head.** The head band of a site's frame. The
-  button first: a `g.map-site-hit`, `role="button"`, `aria-pressed`
-  for selection, holding the shapes only (`rect.map-focus`,
-  `path.map-select`, as on a box). Then the head's words, a `g` with
-  `aria-hidden="true"` and `pointer-events="none"`, in four lines, each
-  cut with an ellipsis where it does not fit:
+- **[v0.4 new]** **Frame head.** The head band of a site's frame,
+  and the frame's one pointer target. In the `g.map-site`, after
+  `rect.map-site` (the frame, which takes no pointer), the button: a
+  `g.map-site-hit`, `role="button"`, `aria-pressed` for selection, in
+  the map's roving tabindex, holding in order `rect.map-focus` and
+  `path.map-select` (the focus ring and the corner brackets, drawn
+  around the whole frame, `--map-focus-offset` and `--map-select-offset`
+  outside it, taking no pointer), `rect.map-site-head` (the head band,
+  `--map-site-head-h` high across the frame's top, transparent: the
+  hit area), then the head's words, a `g` with `aria-hidden="true"`
+  and `pointer-events="none"` over the band, so a pointer on the words
+  reaches the band under them. The words sit inside the button, so its
+  hooks reach them: hover draws the frame's stroke in `--color-ink-2`;
+  `.map-focus` shows on `:focus-visible`; `data-selected="true"` shows
+  `.map-select`; `data-stale="true"` while the data is not current
+  draws every word of the head in `--color-ink-2`, glyphs kept
+  (ui_common.css 5.4). The words, in four lines, each cut with an
+  ellipsis where it does not fit:
   - **Site kind.** Line 1, `text.map-site-kind`: the site's kind from
     the player view, `office` "OFFICE", `shared` "SHARED PREMISES"; any
     other kind shows its id, upper-cased. At the line's right end,
@@ -487,11 +512,12 @@ listing the lines.
     site's power (`null`), `data-power="unknown"` and nothing is
     written, and the " · " goes with it: the map says nothing about
     what is not known; the Site tab says "not known".
-  - **Gear chips.** Line 4: one `.map-gear` per switch, internet line
-    and UPS of the site (the landlord's included), in that order, then
-    the inventory's order. Its word is the part kind's short name,
+  - **Gear chips.** Line 4: one `text.map-gear` per switch, internet
+    line and UPS of the site (the landlord's included), in that order,
+    then the inventory's order, `--space-3` apart; a word, no box
+    around it. Its word is the part kind's short name,
     "Switch", "Line" or "UPS", followed by the part's id when the site
-    has two of that kind ("Line isp-1", "Line isp-2"). `data-status`
+    has two of that kind ("Line line1", "Line line2"). `data-status`
     from the part's status: `failed` "◆ Line" in the crit colour;
     `working` and `unknown` (status `null`) quiet and alike, the word
     alone: the map shows only a known failure, and the Site tab tells
@@ -523,13 +549,11 @@ listing the lines.
     ([Tab Switching](#tab-switching): Site opens Site). Accessible
     name "You are at The office. Opens the Site tab."
   - **Travelling.** `travelling`, a `button`, "You: travelling to The
-    office · arrives 15:40 (in 20 min)": the arrival is the player
-    view's arriving instant ([Formats](#formats): Clock time), the
-    time left the display wording of [Formats](#formats): Time left,
-    in minutes under an hour ("in 20 min", "in 1 h 5 min", "in 2 d 3
-    h"). Activating it opens that site, as above. Accessible name "You
-    are travelling to The office, arriving 15:40 UTC, in 20 minutes.
-    Opens the Site tab."
+    office · arrives 11:22": the player view's arriving instant as the
+    map writes a wait ([Formats](#formats): Wait), no time left (the
+    Site tab's where line gives it). Activating it opens that site, as
+    above. Accessible name "You are travelling to The office, arriving
+    11:22 UTC. Opens the Site tab."
   - **Location not current.** While shown data is not current, the
     chip carries `data-stale="true"` and its accessible name opens with
     "Last known: ".
@@ -578,7 +602,7 @@ listing the lines.
     view knows (`state` not `null`) and is not `ok`, the progress row
     says so, in the same `div.map-progress`: `degraded` "△ Array
     degraded"; `rebuilding` "○ Rebuilding · ends 18:20" ([Formats](#formats):
-    Clock time) with the `.progress` under it, its fill from the
+    Wait) with the `.progress` under it, its fill from the
     rebuild's start to its end as game time moves, or at the player
     view's rebuild progress where it gives no start; `lost` "◆ Array
     lost". Nothing when the array is `ok` or not known: the map shows
@@ -588,7 +612,8 @@ listing the lines.
     view's; with no end given, the row reads "○ Rebuilding" and its bar
     stands at the given progress.
   - **[v0.4 new]** **Reinstall row.** A reinstall after a lost array
-    shows as "○ Reinstalling · ends 22:00" with its bar, in place of
+    shows as "○ Reinstalling · ends 22:40" ([Formats](#formats): Wait)
+    with its bar, in place of
     "◆ Array lost", only when the player view gives the reinstall in
     progress and its end (proposed field); otherwise the row stays "◆
     Array lost" until the box is up.
@@ -615,7 +640,7 @@ listing the lines.
   the alert: "App server, server, on The office, size vm-1, 1 vCPU, 2
   GB. CPU 23%, range 18 to 31%. Array rebuilding, ends 18:20 UTC. No
   alert." / "Array degraded." / "Array lost." / "Reinstalling, ends
-  22:00 UTC." The array words open with "Last known" while not current,
+  22:40 UTC." The array words open with "Last known" while not current,
   as the gauges'.
 - **[v0.4 new]** **No hardware hint.** A box the player cannot reach
   and a box that is down both show "no data", exactly as a crashed box
@@ -1172,7 +1197,7 @@ the same formats.
   minutes, game time, no zone: "18:20"; when the instant is on another
   game day than the clock's, prefixed with weekday and month-day: "Wed
   01-13 18:20". Its accessible text adds " UTC". For a rebuild's end, a
-  reinstall's end and a trip's arrival.
+  reinstall's end and a trip's arrival, worded as a Wait below.
 - **Speed.** "x1", "x10", "x100", "x1000", "x10,000". An achieved speed
   is rounded to a whole number with thousands separators: "x612",
   "x41,200".
@@ -1190,6 +1215,26 @@ the same formats.
   the clock: as [screens/offers](../offers/handoff.md#time-left) (Time
   Left) writes it, "2 d 23 h 14 min left". It is the one figure the UI
   computes, from the deadline and the clock, as it does a local time.
+- **[v0.4 new]** **Wait.** An instant the player waits for (a trip's
+  arrival, a rebuild's or a reinstall's end, an order's arrival, a
+  repair ticket's expected time, the battery's end), always the
+  server's instant after its verb ("arrives", "ends", "expected by",
+  "runs out at"). On the map, where a box or the location chip is
+  narrow: the verb and the Clock time above alone, no time left:
+  "arrives 11:22", "ends 18:20". In the rail (the Site and Box tabs):
+  the verb, the instant as a Short time when it falls on the clock's
+  game day and as a Minute instant otherwise, then " · " and the time
+  left in the Time left form above without its seconds (a wait is
+  read in minutes; under a minute, "under 1 min left"): "arrives
+  11:22:00 UTC · 40 min left", "ends 18:20:00 UTC · 7 h 38 min left", "arrives Thu
+  2027-02-11 10:00 UTC · 2 d 23 h 18 min left". Once the instant is
+  past, the time left goes and the instant stays; "overdue" shows only
+  when the server says so. The same wait reads the same in both places;
+  the examples, here and in the documents that cite this format, are
+  at the clock Mon 2027-02-08 10:42:00 UTC: a trip arriving 11:22, a
+  rebuild ending 18:20, a reinstall ending 22:40, an order arriving Thu
+  2027-02-11 10:00, a repair ticket expected Wed 2027-02-10 17:00, a
+  battery running out at 11:32.
 - **Invoicing.** An account's invoicing and payment
   terms: `annual` "Annual", `quarterly` "Quarterly", `monthly`
   "Monthly" (an unknown period as sent), then ", net" and the payment
@@ -1310,10 +1355,14 @@ given for each kind.
   sites. Their fields are not yet in the API schema: every wording
   below is (proposed), its fields named as the master spec's prose
   names them, to be matched to the schema's names once it lists them.
-  Sites, boxes and parts are named by their labels from the state's
-  sites and asset inventory, a part model by its label from the
-  inventory or the shop; a part in a box reads "Disk 2 of App server",
-  a part of a site "Line 1 at The office". The doer, `by`: `self` "by
+  Sites and boxes are named by their labels from the state's sites,
+  a part model by its label from the inventory or the shop. A part is
+  named as its row names it
+  ([screens/site](../site/handoff.md#part-row): Name), the kind word
+  and the part's id, then its box after " of " or its site after
+  " at ": "Disk d1 of App server", "Power supply p2 of App server",
+  "Switch sw1 at The office", "Internet line line1 at The office",
+  "UPS ups1 at The office". The doer, `by`: `self` "by
   you", `remote_hands` "by remote hands", `contractor` "by the
   contractor". The supplier: `isp` "the ISP", `landlord` "the
   landlord", `vendor` "the vendor". A field a wording reads for one
@@ -1329,15 +1378,15 @@ given for each kind.
   drive." / "1 spare delivered to …" (Formats: Counts).
 - **[v0.4 new]** **part_swapped.** `part`, its box or site, `model`
   (the spare put in), `by` (info), "Open box" for a part in a box,
-  "Open site" otherwise: "Disk 2 of App server swapped by remote hands
-  (4 TB NAS hard drive)." / "Switch at The office swapped by you (8-port
-  switch)." Without `model`, the parenthesis goes.
+  "Open site" otherwise: "Disk d1 of App server swapped by remote hands
+  (4 TB NAS hard drive)." / "Switch sw1 at The office swapped by you
+  (8-port switch)." Without `model`, the parenthesis goes.
 - **[v0.4 new]** **part_installed.** `part`, its box or site, `model`,
-  `by` (info), the link as for a swap: "Power supply 2 installed in App
-  server by you (550 W power supply)." / "UPS installed at The office by
-  the contractor (1,500 VA UPS)."
+  `by` (info), the link as for a swap: "Power supply p2 of App server
+  installed by you (550 W power supply)." / "UPS ups1 at The office
+  installed by the contractor (1,500 VA UPS)."
 - **[v0.4 new]** **line_installed.** `site`, `part` (info), "Open
-  site": "The ISP installed internet line Line 2 at The office."
+  site": "The ISP installed Internet line line2 at The office."
 - **[v0.4 new]** **rebuild_started.** `box`, the rebuild's end (info),
   "Open box": "Rebuild of App server's array started; it ends at
   18:20:00 UTC." (Formats: Short time). Without the end: "Rebuild of
@@ -1353,13 +1402,15 @@ given for each kind.
   "Reinstall of App server finished."
 - **[v0.4 new]** **ticket_opened.** `part`, `supplier`, expected by
   (info), "Open site" (repair tickets live in the Site tab): "Repair
-  ticket opened with the ISP for Line 1 at The office; expected by Wed
+  ticket opened with the ISP for Internet line line1 at The office;
+  expected by Wed
   2027-01-13 11:00 UTC." (Formats: Minute instant). Without the
   expected time, the clause after the semicolon goes.
 - **[v0.4 new]** **ticket_resolved.** `part`, `supplier`, the result
-  (info), "Open site": fixed "Repair ticket for Line 1 at The office
-  resolved: the ISP fixed it."; no fault found "Repair ticket for Line
-  1 at The office closed: the ISP found no fault."
+  (info), "Open site": fixed "Repair ticket for Internet line line1 at
+  The office resolved: the ISP fixed it."; no fault found "Repair
+  ticket for Internet line line1 at The office closed: the ISP found
+  no fault."
 - **[v0.4 new]** **action_failed.** `kind`, `target`, `reason`
   (warning): `unreachable` "Could not reach App server.", "Open box",
   and nothing more, whatever the action and whatever the cause: the
@@ -1447,8 +1498,9 @@ order: top bar, banners, alert strip, map, notices strip, rail.
   and the tab bar. A pointer click on a segment moves focus to the
   segment's heading instead
   ([screens/customers-and-cash](../customers-and-cash/handoff.md#opening-at-a-segment)).
-- **Map focus ring.** `rect.map-focus` drawn outside the box (or
-  segment) on `:focus-visible`; the selection brackets and the focus
+- **[v0.4 changed]** **Map focus ring.** `rect.map-focus` drawn outside the box (or
+  segment) on `:focus-visible`; on a frame head, outside the whole
+  frame ([Map](#map): Frame head); the selection brackets and the focus
   ring can show together.
 - **[v0.4 new]** **Location chip keys.** When it is a button, the
   location chip is one Tab stop, before the map's; Enter or Space opens
@@ -1605,8 +1657,8 @@ Limit reached does not apply here (`screens/alert-rules`).
   an order in transit or an open repair ticket: they are rows in the
   Site tab (`screens/site`), and their ends arrive as notices
   (`parts_delivered`, `ticket_resolved`). A trip under way is the
-  location chip's "travelling" with its arrival and time left
-  ([Map](#map): Location chip).
+  location chip's "travelling" with its arrival
+  ([Map](#map): Location chip); its time left is the Site tab's.
 - **Action in progress:** the box's progress row and
   `data-busy="true"`; the box's details say the same
   (`screens/box-details`).

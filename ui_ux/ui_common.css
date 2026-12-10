@@ -148,8 +148,8 @@
   --stroke-select: 2px;   /* selection marks */
   --shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--color-edge);
   /* v0.4 new */
-  --stroke-unknown: 1px;  /* the dashed outline of a not-known chip */
-  --dash-unknown: 3 2;    /* the same dash on the map (5.4), drawing units */
+  --stroke-unknown: 1px;  /* the dashed outline of a not-known chip (4.23);
+                             the map draws nothing for not known (5.4) */
   --stroke-accent: 3px;   /* an inline form's info left edge (4.29, 4.33),
                              as .inline-confirm's */
   --dash-cloud: 1 5;      /* the cloud frame's dots, with round caps at
@@ -225,14 +225,12 @@
   /* v0.4 new -- from here to "end v0.4 new": sites on the map (5.4) and
      the Site tab's forms (4.25, 4.33). */
   --map-site-pad: var(--space-4);   /* a site frame's inner padding */
-  --map-chip-h: calc(var(--text-xs) * var(--leading-tight) + 2 * var(--space-1));
-                                    /* a gear or power chip in a frame's head */
-  --map-site-head-h: calc(var(--space-2) + 2 * var(--text-xs) * var(--leading-tight) + var(--text-md) * var(--leading-tight) + 3 * var(--space-1) + var(--map-chip-h) + var(--space-2));
+  --map-site-head-h: calc(var(--space-2) + 3 * var(--text-xs) * var(--leading-tight) + var(--text-md) * var(--leading-tight) + 3 * var(--space-1) + var(--space-2));
                                     /* the frame's head band, four lines
-                                       (screens/game, Map: Frame head): the
-                                       kind with the here mark, the name,
-                                       the local time and power, the gear
-                                       chips */
+                                       of text (screens/game, Map: Frame
+                                       head): the kind with the here mark,
+                                       the name, the local time and power,
+                                       the gear chips (words, no box) */
   --map-site-gap: var(--space-6);   /* between two frames */
   --map-overlay-inset: var(--space-3); /* the location chip from the map
                                           region's top and left edges */
@@ -1222,7 +1220,7 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
    outline (3.75:1 on panel, 3.4:1 on raised and on the info tint, so
    the outline meets 1.4.11 on every surface it sits on), --stroke-unknown
    wide (heavier in Projection). It never reads as working: no ok hue, no
-   "●". The same dashed outline marks a not-known chip on the map (5.4). */
+   "●". HTML only: the map writes nothing for not known (5.4).          */
 .chip-unknown {
   color: var(--color-ink-2);
   border-style: dashed;
@@ -1231,13 +1229,18 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 }
 
 /* ---- 4.24 Site head ----------------------------------------------------
-   States: default; static. The Site tab's head, in a .panel: a .spread
-   line (the site's .kind-tag "OFFICE", "SHARED PREMISES" or "CLOUD" at
-   the left; at the right the power chip and, while the player is on the
-   site, the attended chip .chip-neutral "◉ ATTENDED"), then the site's
-   name (.section-title), then .site-head-time: the site's local time and
-   its business hours, in data type, ink-2. Hardware chips here are 4.4's
-   variants or .chip-unknown, always glyph and word.                    */
+   States: default; static. The Site tab's head (screens/site, Layout
+   Tree and Head), .site-head on a .panel: a .spread line (at the left a
+   .cluster: the site's .kind-tag "OFFICE" or "SHARED PREMISES", the
+   site's name as h2.panel-figure, its id in .data .ink-2; at the right
+   the "Deselect" .btn .btn-quiet .btn-sm), then p.site-head-time
+   (site-clock: the local time, the offset and the business hours, in
+   data type, ink-2), then, only while the view says the site is
+   attended (the player on the site, or remote hands on site), a
+   .cluster: .chip .chip-neutral "◉ ATTENDED" and its reason in
+   .text-sm .ink-2 ("You are here", "Remote hands on site"). No power
+   here: the site's power is its Power part's (screens/site, Power),
+   "● Power on" as quiet text, the other states as chips.              */
 .site-head { display: flex; flex-direction: column; gap: var(--space-1); }
 .site-head-time { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: var(--text-sm); color: var(--color-ink-2); }
 
@@ -1351,8 +1354,10 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
    States: default (rule outline), hover (ink-2 outline), focus-visible
    (the focus ring around the option, drawn from its radio's focus),
    checked (the radio's dot, an ink-1 outline, panel background and
-   medium weight on the who), disabled (while sending: disabled ink,
-   not-allowed cursor).                                                 */
+   medium weight on the who), disabled (while sending, when the form
+   makes its radios aria-disabled="true", or a radio :disabled:
+   disabled ink, not-allowed cursor; the progress cursor wins while
+   the form is aria-busy).                                              */
 .repair-form {
   display: flex; flex-direction: column; gap: var(--space-3);
   padding: var(--space-3);
@@ -1377,10 +1382,13 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
 .doer-option input:focus-visible { outline: none; }   /* the option draws the ring */
 .doer-option:has(input:checked) { background: var(--color-panel); border-color: var(--color-ink-1); }
 .doer-option:has(input:checked) .doer-who { font-weight: var(--weight-medium); }
-.doer-option:has(input:disabled) { color: var(--color-ink-disabled); border-color: var(--color-rule); cursor: not-allowed; }
+.doer-option:has(input:disabled),
+.doer-option:has(input[aria-disabled="true"]) { color: var(--color-ink-disabled); border-color: var(--color-rule); cursor: not-allowed; }
+.doer-option:has(input[aria-disabled="true"]):hover { border-color: var(--color-rule); }
 .doer-when { font-family: var(--font-data); font-size: var(--text-sm); color: var(--color-ink-2); }
 .doer-cost { font-family: var(--font-data); font-variant-numeric: tabular-nums; text-align: right; }
-.doer-option:has(input:disabled) .doer-when { color: var(--color-ink-disabled); }
+.doer-option:has(input:disabled) .doer-when,
+.doer-option:has(input[aria-disabled="true"]) .doer-when { color: var(--color-ink-disabled); }
 .repair-form[aria-busy="true"] .doer-option { cursor: progress; }
 .repair-summary { max-width: var(--prose-w); font-size: var(--text-md); color: var(--color-ink-1); }
 
@@ -1533,45 +1541,55 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
    Each site box is drawn inside its site's frame; cloud boxes inside one
    "Cloud" frame; a game without sites draws no frame. Frames sit
    --map-site-gap apart and hold their boxes --map-site-pad inside.
-   .map-site-hit is the frame's group, focusable (role="button", in the
-   map's roving tabindex): it holds rect.map-site (the frame, which takes
-   no pointer), rect.map-site-head (the head band, --map-site-head-h
-   high: the hit area), the head's texts and chips, the here mark, and
-   the .map-focus and .map-select marks drawn around the whole frame
-   (--map-focus-offset and --map-select-offset outside it). The boxes
-   are drawn after it, each its own target.
+   Markup (screens/game, Layout Tree and Map: Frame head):
+     g.map-site[data-site]          the site's group
+       rect.map-site                the frame; takes no pointer
+       g.map-site-hit               the head's button (role="button",
+                                    aria-pressed, in the map's roving
+                                    tabindex; [data-selected], [data-stale])
+         rect.map-focus             around the whole frame, --map-focus-offset
+                                    outside it; no pointer
+         path.map-select            corner brackets around the whole frame,
+                                    --map-select-offset outside it; no pointer
+         rect.map-site-head         the head band, --map-site-head-h high,
+                                    transparent: the hit area
+         g (aria-hidden, pointer-events="none")   the head's words
+     g.map-site[data-kind="cloud"]  rect.map-site, then a g (aria-hidden)
+                                    holding its text.map-site-kind only
+   The boxes are drawn after the frames, each its own target.
    Head, in the drawing's units, --map-site-pad from the frame's left,
-   four lines: .map-site-kind (the site's kind, in the kind-tag colour)
-   with .map-site-here "◉ YOU ARE HERE" at the line's right end while
-   the player is on the site; .map-site-name; .map-site-sub (the local
-   time) then .map-power; the gear chips, each --map-chip-h high, one
-   .map-gear per switch, line and UPS. A gear chip is coloured only
-   when known failed ("◆"); working and not known look alike on the
-   map (the Site tab tells them apart). Stale: [data-stale="true"] on
-   .map-site-hit while the stream reconnects.
+   four lines of text: .map-site-kind (the site's kind, in the kind-tag
+   colour) with .map-site-here "◉ YOU ARE HERE" at the line's right end
+   while the player is on the site; .map-site-name; .map-site-sub (the
+   local time), then " · " and text.map-power; then the gear chips, one
+   text.map-gear per switch, line and UPS, --space-3 apart: the word
+   alone ("Switch", "Line line1", "UPS"), no box around it.
+   .map-gear [data-status="working|failed|unknown"]: coloured only when
+   known failed, "◆ Line" in the crit hue; working and unknown are the
+   same quiet ink-2 word (the Site tab tells them apart). The map draws
+   no dashed outline and no "not known" mark.
+   .map-power [data-power="on|battery|off|unknown"]: "Power on" quiet in
+   ink-2; "△ On battery" in the warn hue; "◆ Power off" in the crit hue;
+   unknown writes nothing (the element stays empty, and the " · " before
+   it goes).
    States of the frame: default (solid --color-edge stroke, 3.9:1 on its
    fill and 4.0:1 on the canvas, and the faint --color-site-fill, which
    hides the canvas grid inside the frame), cloud
    (.map-site[data-kind="cloud"]: the same stroke, dotted by
    --dash-cloud at --stroke-line with round caps: neither a site's solid
-   frame nor a segment's dashed outline), hover (frame stroke ink-2),
-   focus-visible (rect.map-focus, as 5.1), selected
-   ([data-selected="true"] on .map-site-hit: select-colour corner
-   brackets, as 5.1). No alert, busy or stale state of its own: a site's
-   hardware states are its chips'. No attention pulse, ever.
-   .map-gear [data-status="working|failed|unknown"] and .map-power
-   [data-power="on|battery|off|unknown"]: a g with a rect and a text
-   (glyph and word, as an HTML chip: "◆ SWITCH FAILED", "△ ON
-   BATTERY"). Coloured only when it says something is wrong: a failed
-   gear chip and power off in the crit hue, on battery in the warn hue;
-   working and power on in ink-2; not known in ink-2 inside a dashed
-   --color-edge outline (--dash-unknown, --stroke-unknown), as
-   .chip-unknown. Static.                                                */
-.map-site { fill: var(--color-site-fill); stroke: var(--color-edge); stroke-width: var(--stroke-hair); pointer-events: none; }
-.map-site[data-kind="cloud"] { stroke-width: var(--stroke-line); stroke-dasharray: var(--dash-cloud); stroke-linecap: round; }
-.map-site-head { fill: transparent; pointer-events: all; }
+   frame nor a segment's dashed outline), hover (on the head: the frame's
+   stroke ink-2), focus-visible (rect.map-focus, as 5.1, around the whole
+   frame), selected ([data-selected="true"] on .map-site-hit:
+   select-colour corner brackets, as 5.1), stale ([data-stale="true"] on
+   .map-site-hit while shown data is not current: every word of the head
+   in ink-2, its glyphs kept). No alert or busy state of its own: a site's
+   hardware states are its words'. No attention pulse, ever. Static.    */
+rect.map-site { fill: var(--color-site-fill); stroke: var(--color-edge); stroke-width: var(--stroke-hair); pointer-events: none; }
+g.map-site[data-kind="cloud"] > rect.map-site { stroke-width: var(--stroke-line); stroke-dasharray: var(--dash-cloud); stroke-linecap: round; }
+.map-site-head { fill: transparent; stroke: none; pointer-events: all; }
 .map-site-hit { cursor: pointer; }
-.map-site-hit:hover .map-site { stroke: var(--color-ink-2); }
+.map-site-hit .map-focus, .map-site-hit .map-select { pointer-events: none; }
+g.map-site:has(> .map-site-hit:hover) > rect.map-site { stroke: var(--color-ink-2); }
 .map-site-hit[data-selected="true"] .map-select { stroke: var(--color-select); stroke-width: var(--stroke-select); fill: none; }
 .map-site-hit:focus { outline: none; }
 .map-site-hit:focus-visible .map-focus { stroke: var(--color-focus); stroke-width: var(--focus-ring-w); fill: none; }
@@ -1579,12 +1597,15 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
 .map-site-name { fill: var(--color-ink-1); font-family: var(--font-ui); font-size: var(--text-md); font-weight: var(--weight-bold); }
 .map-site-sub { fill: var(--color-ink-2); font-family: var(--font-data); font-size: var(--text-xs); }
 .map-site-here { fill: var(--color-ink-1); font-family: var(--font-data); font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: var(--tracking-caps); }
-.map-gear, .map-power { color: var(--color-ink-2); }
-.map-gear > rect, .map-power > rect { fill: var(--color-site-fill); stroke: currentColor; stroke-width: var(--stroke-hair); }
-.map-gear > text, .map-power > text { fill: currentColor; font-family: var(--font-data); font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: var(--tracking-caps); }
-.map-gear[data-status="failed"], .map-power[data-power="off"] { color: var(--color-crit); }
-.map-power[data-power="battery"] { color: var(--color-warn); }
-.map-site-hit[data-stale="true"] .map-site-name, .map-site-hit[data-stale="true"] .map-site-sub { fill: var(--color-ink-2); }
+.map-gear, .map-power { fill: var(--color-ink-2); font-family: var(--font-data); font-size: var(--text-xs); }
+.map-gear[data-status="failed"], .map-power[data-power="off"] { fill: var(--color-crit); font-weight: var(--weight-bold); }
+.map-power[data-power="battery"] { fill: var(--color-warn); font-weight: var(--weight-bold); }
+.map-site-hit[data-stale="true"] .map-site-kind,
+.map-site-hit[data-stale="true"] .map-site-here,
+.map-site-hit[data-stale="true"] .map-site-name,
+.map-site-hit[data-stale="true"] .map-site-sub,
+.map-site-hit[data-stale="true"] .map-gear,
+.map-site-hit[data-stale="true"] .map-power { fill: var(--color-ink-2); }
 
 /* end v0.4 new */
 
