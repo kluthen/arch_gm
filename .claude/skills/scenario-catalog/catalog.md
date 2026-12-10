@@ -951,6 +951,61 @@ Positive or negative, at the tick an offer is accepted: the offer's cash effect,
 
 Takes no parameter.
 
+### hardware_purchase
+
+Negative, at the tick an order of parts is placed: the price times the count, paid in full, booked at once.
+
+- **Teaches:** Owned hardware is paid for up front: the money leaves the day it is ordered, not month by month.
+- **When to use:** The engine books it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** A line of the ledger for each order, the parts it bought.
+
+Takes no parameter.
+
+### travel
+
+Negative, at the tick a trip to a site starts: the site's travel cost, booked at once.
+
+- **Teaches:** Going on site costs money as well as time: a trip is a decision, not a reflex.
+- **When to use:** The engine books it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** A line of the ledger for each trip, the site travelled to.
+
+Takes no parameter.
+
+### remote_hands_fee
+
+Negative, at the tick a site's remote hands intervene: their cost per intervention, booked at once.
+
+- **Teaches:** Paying someone already on site is quick and costs a fee each time.
+- **When to use:** The engine books it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** A line of the ledger for each remote hands intervention, the site it was at.
+
+Takes no parameter.
+
+### contractor_fee
+
+Negative, at the tick a contractor intervenes on a site: their cost per intervention, booked at once.
+
+- **Teaches:** A contractor can do what remote hands cannot, at a higher price.
+- **When to use:** The engine books it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** A line of the ledger for each contractor's intervention, the site it was at.
+
+Takes no parameter.
+
+### service_fee
+
+Negative, one per internet line in use (none on a shared site, whose landlord's line the rent covers) then one per support contract on each 1st, for the month starting, after the recurring expenses; the start's month is not charged.
+
+- **Teaches:** Lines and support contracts are subscriptions: they cost every month, whether the part works that month or not.
+- **When to use:** The engine books it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** A line of the ledger for each internet line and support contract, the part or box it is for.
+
+Takes no parameter.
+
 ## Offer effects
 
 ### cash

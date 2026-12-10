@@ -21,10 +21,13 @@ import (
 
 // Config is what the ledger takes from a checked scenario.
 type Config struct {
-	Start          time.Time               // the scenario's start, whole seconds
-	StartingCash   money.Amount            // the balance at tick 0
-	Overdraft      money.Amount            // bankruptcy is a balance below minus this
-	Boxes          []string                // the boxes' ids, in scenario order
+	Start        time.Time    // the scenario's start, whole seconds
+	StartingCash money.Amount // the balance at tick 0
+	Overdraft    money.Amount // bankruptcy is a balance below minus this
+	Boxes        []string     // the boxes' ids, in scenario order
+	// Owned says, per box in Boxes' order, that it stands on a site: owned
+	// hardware, never metered and never billed hosting. Nil for none.
+	Owned          []bool
 	SizePrices     map[string]money.Amount // each size's price per month, by size id
 	CashObjectives []CashObjective         // the keep_cash_above objectives, in file order
 }
@@ -52,7 +55,7 @@ func New(c Config) *Ledger {
 		sizePrices: c.SizePrices,
 		objectives: c.CashObjectives,
 		journal:    NewJournal(c.StartingCash),
-		meters:     NewMeters(c.Boxes),
+		meters:     newMeters(c.Boxes, c.Owned),
 	}
 }
 

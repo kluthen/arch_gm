@@ -2,6 +2,7 @@ package sim
 
 // @spec-link [[rule_cash_timing_in_view]]
 // @spec-link [[specification_contract_invoices_state]]
+// @spec-link [[rule_hardware_ledger_entry_kinds]]
 
 import "github.com/kluthen/arch_gm/internal/ledger"
 
@@ -10,10 +11,11 @@ import "github.com/kluthen/arch_gm/internal/ledger"
 // stored nor hashed: the active segments' subscription revenue (an
 // estimate), the open invoices' payments and those of the current terms'
 // invoices not yet issued (never a next term's, whose renewal is not
-// known), the recurring expenses and payroll, and the next 1st's hosting
-// (an estimate).
+// known), the recurring expenses and payroll, the service fees of the
+// lines in use and the support contracts, and the next 1st's hosting (an
+// estimate).
 func (g *Game) Upcoming() []ledger.Upcoming {
-	c := ledger.Coming{At: g.tick, DayCash: g.dayCash, Expenses: g.expenses, Payroll: g.payroll}
+	c := ledger.Coming{At: g.tick, DayCash: g.dayCash, Expenses: g.expenses, Payroll: g.payroll, Fees: g.serviceFees()}
 	for _, b := range g.sc.Architecture.Boxes {
 		c.BoxLabels = append(c.BoxLabels, b.Label)
 	}
