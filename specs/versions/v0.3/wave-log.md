@@ -738,3 +738,15 @@ after 22 and wave 4's validator); κ = 2. No captures.
   4, 72ab6dc): the wave gates do not run the whole-game set (by hand
   only), so it went unseen. The release gate re-records it; its check
   `gainsOnlyTheAddedFields` against v0.1's hashes then decides.
+- **Fixes** merged (dc0b224; coding-leader): ISS-002 fixed (e573231;
+  both runs compared at the same tick; new fixture `ends-on-renewal`;
+  `two-time-zones`' `sydney-morning` now reports 1 customer lost, as
+  expected); an offer-locked size left out of the player view until a
+  box has it (461accb; narrow reading of `req_player_view`, broader one
+  to the owner); a contract segment's state line names accounts, not
+  "0.00 a month" (3581322); history after the game ends is the 14-day
+  retention by design. ISS-003 stopped as a spec gap (MS §12 makes the
+  overall figures null for several segments): the driver took the
+  text-only option, "none (see each segment below)", sent to an
+  executor; both calls to spec-writer to record. make lint test clean;
+  goldens byte-identical; `first-server`'s report identical.
