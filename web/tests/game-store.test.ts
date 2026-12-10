@@ -3,8 +3,12 @@
 // the store's rules: the game's status from the games listing beside each
 // state read, a lost game followed without a lease while it runs, the
 // state re-read on a firing alert, the actions re-read on an action's
-// start and completion, its progress cleared at completion.
+// start and completion, its progress cleared at completion; v0.3's slices
+// (business figures read by observable name, accounts, offers, the listing
+// by target kind), the re-reads v0.3's notices, ledger messages and 00:00
+// UTC call for, and a burst of them while a read is in flight coalesced.
 // @test-link [[entity_ui_game_store]]
+// @test-link [[specification_ui_v03_store_slices]]
 // @test-link [[specification_ui_connection_reads]]
 // @test-link [[rule_ui_rereads_journals_on_connect]]
 // @test-link [[rule_ui_holds_no_rule]]
@@ -29,7 +33,17 @@ import type {
   State,
   StreamMessage,
 } from "../src/api/types.gen";
-import { GameStore, type GameReads } from "../src/stores/game";
+import {
+  GameStore,
+  accountOf,
+  frameFigure,
+  listingEntries,
+  offeredObservables,
+  openOffers,
+  segmentMrr,
+  signalValue,
+  type GameReads,
+} from "../src/stores/game";
 
 // Vitest runs in web/ (its root), with happy-dom's page addresses.
 const goldenDir = resolve(process.cwd(), "tests/golden") + "/";
@@ -166,7 +180,7 @@ class GoldenServer implements GameReads {
         customers,
         kind: "self_serve",
         active: true,
-        mrr: "0.00",
+        mrr: String(frame === undefined ? "0.00" : (frameFigure(frame, `${id}.mrr`) ?? "0.00")),
         won: 0,
         won_acquisition: 0,
         won_push: 0,
@@ -273,6 +287,26 @@ function expectFinal(store: GameStore, messages: StreamMessage[]) {
   expect(m.alerts?.alerts.map((r) => [r.rule, r.state])).toEqual(
     rules.map((r) => [r.rule, r.state]),
   );
+  // v0.3's business figures: each a top-level key of the frame named by
+  // its observable, as hello listed it, read under that name.
+  const frame = of("frame").at(-1) as FrameMessage;
+  const hello = messages[0] as HelloMessage;
+  const figures = hello.observables
+    .map((o) => o.name)
+    .filter((name) => /\.(mrr|tickets)$/.test(name) || name === "social");
+  expect(figures.length).toBeGreaterThan(0);
+  for (const name of figures) {
+    expect(frameFigure(m.frame, name), name).toEqual(
+      (frame as unknown as Record<string, unknown>)[name],
+    );
+  }
+  for (const segment of m.state?.segments ?? []) {
+    expect(segmentMrr(m, segment.id)).toBe(frameFigure(frame, `${segment.id}.mrr`));
+    expect(signalValue(m, `${segment.id}.tickets`)).toBe(
+      frameFigure(frame, `${segment.id}.tickets`),
+    );
+  }
+  expect(signalValue(m, "social")).toBe(frameFigure(frame, "social"));
   const end = messages.at(-1);
   expect(end?.type).toBe("end");
   if (end?.type === "end") expect(m.result).toEqual(end.result);
@@ -529,8 +563,10 @@ describe("the game store's rules", () => {
     for (const m of other) server.streams[0]!.push(m);
     await settle();
     expect(calls.getGame).toBe(1);
-    for (const m of firing) server.streams[0]!.push(m);
-    await settle();
+    for (const m of firing) {
+      server.streams[0]!.push(m);
+      await settle();
+    }
     expect(calls.getGame).toBe(1 + firing.length);
   });
 
@@ -754,5 +790,239 @@ describe("money", () => {
       expect(await lint(code, "src/stores/example.ts")).toContain("no-restricted-syntax");
     }
     expect(await lint("export const f = (s: string) => Number(s);", "src/format.ts")).toEqual([]);
+  });
+});
+
+// v0.3 (specification_ui_v03_store_slices, specification_ui_connection_reads).
+describe("v0.3's re-reads", () => {
+  /** A store connected to the resize stream at tick 0, its reads counted. */
+  async function connected() {
+    const server = new GoldenServer(golden("resize"));
+    const { reads, calls } = counted(server, () => "running");
+    const store = new GameStore("g1", {
+      reads,
+      follow: { open: server.open },
+      lease: () => null,
+      forget: () => {},
+    });
+    store.start();
+    await settle();
+    expect(store.model.connection).toBe("connected");
+    expect(calls).toMatchObject({ getGame: 1, getActions: 1 });
+    return { server, store, calls };
+  }
+
+  let seq = 1000;
+  const notice = (kind: string, tick = 10): NoticeMessage =>
+    ({
+      type: "notice",
+      seq: seq++,
+      tick,
+      kind,
+      severity: "info",
+      text: kind,
+      fields: [],
+    }) as unknown as NoticeMessage;
+
+  it.each([
+    "offer_received",
+    "offer_accepted",
+    "offer_declined",
+    "offer_lapsed",
+    "segment_activated",
+    "account_renewed",
+    "account_lost",
+  ])("reads the state and the actions listing on %s", async (kind) => {
+    const { server, calls } = await connected();
+    server.streams[0]!.push(notice(kind));
+    await settle();
+    expect(calls).toMatchObject({ getGame: 2, getActions: 2 });
+  });
+
+  it.each(["renewal_upcoming", "customers_won", "customers_lost", "billing"])(
+    "reads the state alone on %s",
+    async (kind) => {
+      const { server, calls } = await connected();
+      server.streams[0]!.push(notice(kind));
+      await settle();
+      expect(calls).toMatchObject({ getGame: 2, getActions: 1 });
+    },
+  );
+
+  it("reads nothing on a signal's notice", async () => {
+    const { server, calls } = await connected();
+    for (const kind of ["support_tickets", "social_spike", "marketing_push_started"]) {
+      server.streams[0]!.push(notice(kind));
+    }
+    await settle();
+    expect(calls).toMatchObject({ getGame: 1, getActions: 1 });
+  });
+
+  it("reads the state on a ledger message: a refund or an offer's payment outside a batch", async () => {
+    const { server, calls } = await connected();
+    const entry = cases
+      .flatMap((name) => golden(name))
+      .find((m): m is LedgerMessage => m.type === "ledger");
+    expect(entry).toBeDefined();
+    server.streams[0]!.push(entry!);
+    await settle();
+    expect(calls.getGame).toBe(2);
+  });
+
+  it("reads the state when a frame's time passes 00:00 UTC, and not before", async () => {
+    const { server, calls } = await connected();
+    const frames = golden("resize").filter((m): m is FrameMessage => m.type === "frame");
+    const sameDay = frames.filter((f) => f.time.startsWith("2027-01-04"));
+    const nextDay = frames.find((f) => f.time.startsWith("2027-01-05"));
+    expect(sameDay.length).toBeGreaterThan(1);
+    expect(nextDay).toBeDefined();
+    for (const f of sameDay) server.streams[0]!.push(f);
+    await settle();
+    expect(calls.getGame).toBe(1);
+    server.streams[0]!.push(nextDay!);
+    await settle();
+    expect(calls.getGame).toBe(2);
+  });
+
+  it("coalesces: a burst while the state is read leads to exactly one more read once it lands", async () => {
+    const server = new GoldenServer(golden("resize"));
+    const answers: (() => void)[] = [];
+    let getGame = 0;
+    const reads: GameReads = {
+      getGame: () => {
+        getGame++;
+        if (getGame === 1) return server.getGame();
+        return new Promise<State>((done) => answers.push(() => void server.getGame().then(done)));
+      },
+      getAlerts: () => server.getAlerts(),
+      getActions: () => server.getActions(),
+      getNotices: (id, since) => server.getNotices(id, since),
+      getAlertLog: (id, since) => server.getAlertLog(id, since),
+      getLedger: (id, since) => server.getLedger(id, since),
+    };
+    const store = new GameStore("g1", {
+      reads,
+      follow: { open: server.open },
+      lease: () => null,
+      forget: () => {},
+    });
+    store.start();
+    await settle();
+    expect(getGame).toBe(1);
+    // customers_won comes every game minute at high speed.
+    for (let i = 0; i < 5; i++) server.streams[0]!.push(notice("customers_won", 10 + i));
+    await settle();
+    expect(getGame).toBe(2); // in flight, not restarted
+    answers[0]!();
+    await settle();
+    expect(getGame).toBe(3); // once more, however many called for it
+    expect(store.model.parts.state.status).toBe("loading");
+    answers[1]!();
+    await settle();
+    expect(getGame).toBe(3);
+    expect(store.model.parts.state.status).toBe("loaded");
+  });
+});
+
+describe("v0.3's slices", () => {
+  const account = (id: string, status: "active" | "lost") => ({
+    id,
+    label: id === "acme" ? "Acme & Co" : "Hartley Group",
+    users: 400,
+    contract_value: "36000.00",
+    term_months: 12,
+    term_start: "2027-01-01T00:00:00Z",
+    invoicing: "quarterly" as const,
+    payment_terms_days: 60,
+    status,
+  });
+  const segments = [
+    { id: "bakeries", mrr: "2940.00" },
+    {
+      id: "firms",
+      mrr: "3000.00",
+      accounts: [account("acme", "active"), account("hartley", "lost")],
+    },
+  ] as unknown as State["segments"];
+
+  it("finds an account by its segment and id, a lost one included", () => {
+    expect(accountOf({ segments }, "firms", "hartley")?.label).toBe("Hartley Group");
+    expect(accountOf({ segments }, "firms", "acme")?.status).toBe("active");
+    expect(accountOf({ segments }, "bakeries", "acme")).toBeUndefined();
+    expect(accountOf(null, "firms", "acme")).toBeUndefined();
+  });
+
+  it("reads a segment's MRR from the state until a frame carries it, a signal not yet known before", () => {
+    const state = { segments } as unknown as State;
+    expect(segmentMrr({ frame: null, state }, "firms")).toBe("3000.00");
+    expect(signalValue({ frame: null }, "firms.tickets")).toBeNull();
+    expect(signalValue({ frame: null }, "social")).toBeNull();
+    const frame = {
+      type: "frame",
+      "firms.mrr": "3100.00",
+      "firms.tickets": 0,
+      social: 4,
+    } as unknown as FrameMessage;
+    expect(segmentMrr({ frame, state }, "firms")).toBe("3100.00");
+    expect(segmentMrr({ frame, state }, "bakeries")).toBe("2940.00");
+    // 0 is a value a frame carried: known, and zero.
+    expect(signalValue({ frame }, "firms.tickets")).toBe(0);
+    expect(signalValue({ frame }, "bakeries.tickets")).toBeNull();
+    expect(signalValue({ frame }, "social")).toBe(4);
+  });
+
+  it("counts the offers open as sent", () => {
+    const offers = ["open", "accepted", "open", "lapsed", "declined"].map((status, i) => ({
+      id: `o${i}`,
+      status,
+    })) as unknown as State["offers"];
+    expect(openOffers({ offers }).map((o) => o.id)).toEqual(["o0", "o2"]);
+    expect(openOffers({ offers: [] })).toEqual([]);
+    expect(openOffers(null)).toEqual([]);
+  });
+
+  it("splits the actions listing by target kind: an offer's answers never reach the Box tab", () => {
+    const entry = (kind: string, target: string, target_kind: string) => ({
+      kind,
+      target,
+      target_kind,
+      label: kind,
+      params: {},
+    });
+    const actions: Actions = {
+      api: 1,
+      tick: 0,
+      more_locked: false,
+      actions: [
+        entry("restart", "app", "box"),
+        entry("accept", "app", "offer"),
+        entry("decline", "app", "offer"),
+        entry("tune", "x", "segment"),
+      ],
+    };
+    expect(listingEntries(actions, "box").map((a) => a.kind)).toEqual(["restart"]);
+    expect(listingEntries(actions, "offer").map((a) => a.kind)).toEqual(["accept", "decline"]);
+    expect(listingEntries(null, "box")).toEqual([]);
+  });
+
+  it("offers only the observables of boxes and segments the state holds", () => {
+    const hello = {
+      observables: [
+        "customers",
+        "social",
+        "app.cpu",
+        "bakeries.mrr",
+        "schools.mrr",
+        "schools.tickets",
+      ].map((name) => ({ name, unit: "count" })),
+    } as unknown as HelloMessage;
+    const state = { boxes: [{ id: "app" }], segments: [{ id: "bakeries" }] } as unknown as State;
+    expect(offeredObservables(hello, state)).toEqual([
+      "customers",
+      "social",
+      "app.cpu",
+      "bakeries.mrr",
+    ]);
+    expect(offeredObservables(hello, null)).toEqual([]);
   });
 });

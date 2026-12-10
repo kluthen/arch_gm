@@ -68,6 +68,7 @@ const context = computed<NoticeContext | null>(() => {
   return {
     boxes: s.boxes,
     segments: s.segments,
+    offers: s.offers,
     currency: s.scenario.currency,
     clock: clockDay.value,
     end: s.end,

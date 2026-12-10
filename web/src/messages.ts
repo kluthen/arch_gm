@@ -206,7 +206,13 @@ export const messages = {
     businessHeading: "Business",
     objectivesHeading: "Objectives",
     tabsLabel: "Details",
-    tabs: { box: "Box", costs: "Costs", customers: "Customers", alerts: "Alerts" },
+    tabs: {
+      box: "Box",
+      costs: "Costs",
+      customers: "Customers",
+      offers: "Offers",
+      alerts: "Alerts",
+    },
     badgeFiring: "▲ {n}",
     badgeAcknowledged: "△ {n}",
     tabFiring: "{tab}, {n} firing",
@@ -345,8 +351,17 @@ export const messages = {
       "{customers} in {segment} cancelled their subscription, unhappy with the service.",
     customersLostOther: "{customers} in {segment} cancelled their subscription, for other reasons.",
     customersWon: "{customers} in {segment} subscribed.",
-    billing:
-      "Billing: revenue {revenue}, hosting {charges}, expenses {expenses}; cash now {balance}.",
+    customersWonPush: "{customers} in {segment} subscribed, from the marketing push.",
+    // The billing notice's non-zero parts, in this order, then the balance.
+    billing: "Billing: {parts}; cash now {balance}.",
+    billingNothing: "Billing: nothing due; cash now {balance}.",
+    billingParts: {
+      revenue: "revenue {amount}",
+      invoice_payments: "invoice payments {amount}",
+      charges: "hosting {amount}",
+      expenses: "expenses {amount}",
+    },
+    billingJoin: ", ",
     actionStarted: "{action} of {box} started.",
     actionStartedResize: "{action} of {box} to {size} started.",
     dueUp: " It is due up at {time}.",
@@ -358,6 +373,58 @@ export const messages = {
     objectiveFailedBare: "Objective {n} failed.",
     gameEnded: "The game has ended: {outcome}. {reason}",
     outcomes: { won: "won", lost: "lost" },
+    // v0.3's kinds (screens/game, Notice Wording). An offer is named by
+    // its title in curly quotes.
+    offerReceived: "Offer: “{title}”. Answer by {deadline}.",
+    readOffer: "Read the offer",
+    offerAccepted: "You accepted the offer “{title}”.",
+    offerDeclined: "You declined the offer “{title}”.",
+    offerLapsed: "The offer “{title}” lapsed: it was not answered in time.",
+    pushAnnounced: "A marketing push for {segment} starts {starts}.",
+    pushStarted: "A marketing push for {segment} has started; it runs until {ends}.",
+    supportTickets: "{tickets} from {segment} since {since}.",
+    socialSpike: "A spike of social mentions: {mentions} in 15 minutes.",
+    refundRequested: "{refunds} requested in {segment}: {amount}.",
+    renewalOnTrack:
+      "{account} in {segment} renews on {renewal}. The account manager expects it to renew.",
+    renewalAtRisk:
+      "{account} in {segment} renews on {renewal}. The account manager thinks it is at risk.",
+    accountRenewed: "{account} in {segment} renewed its contract. Next renewal {next}.",
+    accountLostUnhappy:
+      "{account} in {segment} did not renew, unhappy with the service. It leaves; invoices already sent will still be paid.",
+    accountLostOther:
+      "{account} in {segment} did not renew, for other reasons. It leaves; invoices already sent will still be paid.",
+    segmentActivated: "{segment} is now a customer segment.",
+  },
+
+  // The Formats' words (screens/game, Formats): counts, an account's
+  // invoicing, the estimate mark and the time left before a deadline.
+  formats: {
+    counts: {
+      customer: ["customer", "customers"],
+      account: ["account", "accounts"],
+      user: ["user", "users"],
+      ticket: ["ticket", "tickets"],
+      mention: ["mention", "mentions"],
+      refund: ["refund", "refunds"],
+    },
+    invoicing: { annual: "Annual", quarterly: "Quarterly", monthly: "Monthly" },
+    invoicingTerms: "{invoicing}, net {days}",
+    estimate: "estimate",
+    timeLeftDays: "{d} d {h} h {m} min left",
+    timeLeftHours: "{h} h {m} min left",
+    timeLeftMinutes: "{m} min {s} s left",
+    timeLeftSeconds: "{s} s left",
+    deadlineReached: "deadline reached",
+  },
+
+  // The Offers tab (screens/offers): the panel's heading and its empty
+  // state; the offers themselves come with chunk 17.
+  offers: {
+    openBefore: "Open ",
+    openTerm: "offers",
+    empty:
+      "No offer yet. When the game puts an offer to you, the speed drops to x1 and the offer waits here for your answer.",
   },
 
   // The game clock (screens/game, Top Bar: Clock).
