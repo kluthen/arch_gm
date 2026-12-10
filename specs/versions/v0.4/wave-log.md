@@ -729,3 +729,22 @@ flags 17 and 22 (listed > 8, intake > 120k): both run in their halves;
 18 flagged listed > 8 only, runs whole.
 
 **Dispatched:** 17a alone (every other chunk builds on it).
+
+- **17a** merged (a2b9f90, merge 5510d31): the store's v0.4 slices
+  (`selectedSite` beside `selectedBox`, `HardwarePart` in
+  `web/src/hardware.ts`), the D389 re-read and the 13 notices' re-reads
+  (`HARDWARE_REREADS`), a `go_on_site` message re-reading the state,
+  the notices' words and row links ("Open site", "Open box", "Open in
+  Suppliers", in `NoticesStrip.vue`), 45 glossary entries, "Support
+  tickets" everywhere (D387), the Suppliers drawer and Site tab stubs,
+  `openSuppliers()`, the fixture's office remote hands at 60.00 and its
+  Go tests; `web/tests/ui-hardware.ts` a hand-copied player view for
+  17b (can drift). Design gaps, sent to ux-writer: (1) the reinstall's
+  start has no words (worded "Reinstall of App server started. It is
+  due up at …"; the server sends `action_started` with kind
+  `rebuild_array`, MS §11 says `reinstall`: for spec-writer at the
+  gate); (2) the Customers tab handoff's "Tickets in the last hour"
+  (built "Support tickets …"); (3) `rebuild_failed` with an unknown
+  cause: handoff "adds nothing" vs R17.4's fallback (built per the
+  handoff); (4) `ticket_updated` for a known incident falls back to the
+  server's text when the inventory lacks the part. 1 agents, 143 tool calls, 25.4M tokens in / 86k out, max context 282k, $8.16 at API prices.
