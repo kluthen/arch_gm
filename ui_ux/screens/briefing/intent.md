@@ -52,7 +52,7 @@ rather than pretending nothing happened.
 ## Objectives in Words
 
 Objectives arrive as a kind and parameters, and the UI words
-them: "At least 8 customers on Mon 2027-02-15", never `customer_count
+them: "Keep at least 8 customers on Mon 2027-02-15", never `customer_count
 at_least=8`. They are numbered, because the result names a failed
 objective by its number and the student should find the same number
 here. The same words are used on every screen that names an objective,

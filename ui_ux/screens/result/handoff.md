@@ -9,6 +9,7 @@ is in [intent.md](intent.md); the flow is
 > - *New:* the totals spent on hardware purchases, travel, remote hands and contractors, and service fees, when the result gives them ([Money](#money): Owned hardware totals)
 > - *New:* where those totals are read ([What the Result Reads](#what-the-result-reads): Owned hardware totals read)
 > - *Changed:* the money's term tips in the tab order ([Focus and Keyboard](#focus-and-keyboard): Tab order)
+> - *Changed:* the failed objective's example words, as the briefing now words objectives ([Outcome Wording](#outcome-wording): Objective failed)
 > - *Removed:* nothing
 
 ## Layout Tree
@@ -248,8 +249,8 @@ screen and a short form for home's status line (the games listing's
   result's end instant). Short: "Bankrupt: cash fell below the
   overdraft."
 - **Objective failed.** Reason `objective_failed:<index>`. Long:
-  "Objective 2 failed on Mon 2027-02-15 00:00 UTC: At least 8 customers
-  on Mon 2027-02-15." Short: "Objective 2 failed: At least 8 customers
+  "Objective 2 failed on Mon 2027-02-15 00:00 UTC: Keep at least 8 customers
+  on Mon 2027-02-15." Short: "Objective 2 failed: Keep at least 8 customers
   on Mon 2027-02-15." The code names the objective by its index in the
   scenario's order, from 0; the number shown is the index plus 1, as
   the objectives are numbered on every screen. When the objective's
@@ -259,7 +260,7 @@ screen and a short form for home's status line (the games listing's
     offer added has its index after the scenario's, in acceptance
     order, and is numbered on from them the same way; its words come
     from the game's state, which holds it: "Objective 4 failed on Tue
-    2027-05-04 00:00 UTC: Hartley Group in Accounting firms renews."
+    2027-05-04 00:00 UTC: Keep Hartley Group (Accounting firms) at its renewal."
 - **Lost at the end.** Reason `end`, lost (should not happen: a failure
   at the end names its objective). Long and short: "Not every objective
   was met at the end."

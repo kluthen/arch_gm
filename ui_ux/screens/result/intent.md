@@ -16,7 +16,7 @@ happened to the customers and the money. The outcome word is the
 largest type in the whole interface (`--text-hero`), the only place
 that size is used, and the reason sits directly under it in words a
 student can repeat: "Bankrupt on Wed 2027-01-27 14:05 UTC: cash fell
-below the overdraft", "Objective 2 failed: At least 8 customers on Mon
+below the overdraft", "Objective 2 failed: Keep at least 8 customers on Mon
 2027-02-15". A code such as `objective_failed:1` would be the engine
 speaking to itself.
 
