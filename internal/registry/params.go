@@ -22,28 +22,52 @@ type Type int
 
 // The parameter types.
 const (
-	Integer    Type = iota + 1 // a YAML integer, held as int64
-	Decimal                    // a number or string, read exactly from its text, held as float64
-	Money                      // a string, at most six decimals, held as micro-units
-	Duration                   // "90s", "1h30m"; whole seconds, or milliseconds for a latency
-	Instant                    // RFC 3339 in UTC, whole seconds
-	Identifier                 // [a-z][a-z0-9-]{0,39}
-	Enum                       // one of a fixed list of words
-	List                       // a list of scalars of one type, or of parameter blocks
-	UTCOffset                  // "+01:00", "-05:30": whole minutes from -12:00 to +14:00
-	Text                       // free text, as a label is (MS v0.3 §6.2)
-	Period                     // {from, to}: two instants, an objective's during (MS v0.3 §10)
+	Integer      Type = iota + 1 // a YAML integer, held as int64
+	Decimal                      // a number or string, read exactly from its text, held as float64
+	Money                        // a string, at most six decimals, held as micro-units
+	Duration                     // "90s", "1h30m"; whole seconds, or milliseconds for a latency
+	Instant                      // RFC 3339 in UTC, whole seconds
+	Identifier                   // [a-z][a-z0-9-]{0,39}
+	Enum                         // one of a fixed list of words
+	List                         // a list of scalars of one type, or of parameter blocks
+	UTCOffset                    // "+01:00", "-05:30": whole minutes from -12:00 to +14:00
+	Text                         // free text, as a label is (MS v0.3 §6.2)
+	Period                       // {from, to}: two instants, an objective's during (MS v0.3 §10)
+	Record                       // one block of named fields (Fields): an offer effect's account or expense line
+	ObjectiveDef                 // an objective as the objectives list writes it, kind and params: an offer effect's
+	EffectList                   // a list of offer effects, each its kind and its fields: an offer's (MS v0.3 §8.1)
 )
 
 var typeNames = map[Type]string{
 	Integer: "integer", Decimal: "decimal", Money: "money", Duration: "duration", Instant: "instant",
 	Identifier: "identifier", Enum: "enum", List: "list", UTCOffset: "utc_offset", Text: "text",
-	Period: "period",
+	Period: "period", Record: "block", ObjectiveDef: "objective", EffectList: "effects",
 }
 
-// PeriodValue is a period's two instants, from included, to excluded.
+// EffectValue is one offer effect (EffectList): its kind, an entry of the
+// effects registry, and its fields checked against the entry's
+// specification. The scenario loader reads it.
+type EffectValue struct {
+	Kind   string
+	Params Block
+}
+
+// PeriodValue is a period's two instants, from included, to excluded. Either
+// may be written as an offset (Param.Relative): FromRel or ToRel is then set,
+// its offset in FromOffset or ToOffset, and its instant zero until resolved.
 type PeriodValue struct {
-	From, To time.Time
+	From, To             time.Time
+	FromRel, ToRel       bool
+	FromOffset, ToOffset time.Duration
+}
+
+// ObjectiveValue is an objective an offer effect carries (ObjectiveDef): its
+// kind and its parameter block, on and during included, whose instants may
+// be offsets from the acceptance. The scenario loader reads it, the
+// registry knowing no objective kind.
+type ObjectiveValue struct {
+	Kind   string
+	Params Block
 }
 
 func (t Type) String() string {
@@ -72,8 +96,12 @@ type Param struct {
 	// are unused) or a block of parameters (Fields).
 	MinItems, MaxItems int
 	Elem               *Param
-	Fields             Spec
-	Doc                string // what the parameter means, for the catalogue
+	Fields             Spec // a list's item fields, or a record's fields
+	// Relative: an instant, or a period's instants, may also be written as
+	// an offset "+30d" from a reference the context gives, an offer's
+	// acceptance (MS v0.3 §8.1).
+	Relative bool
+	Doc      string // what the parameter means, for the catalogue
 }
 
 // Spec is a registry entry's parameter specification. An entry that takes no
@@ -125,6 +153,33 @@ type Value struct {
 	Period    PeriodValue   // period
 	Items     []Value       // list of scalars
 	Blocks    []Block       // list of blocks
+	Record    Block         // record
+	Objective *ObjectiveValue
+	Effects   []EffectValue
+	// Relative is set for an instant written as an offset, Offset its
+	// duration; Instant is zero until resolved.
+	Relative bool
+	Offset   time.Duration
+}
+
+// Resolved is the value with its offsets, if any, resolved against ref: an
+// instant or a period's instants written as offsets become ref plus their
+// offset.
+func (v Value) Resolved(ref time.Time) Value {
+	switch v.Type {
+	case Instant:
+		if v.Relative {
+			v.Instant, v.Relative, v.Offset = ref.Add(v.Offset), false, 0
+		}
+	case Period:
+		if v.Period.FromRel {
+			v.Period.From, v.Period.FromRel, v.Period.FromOffset = ref.Add(v.Period.FromOffset), false, 0
+		}
+		if v.Period.ToRel {
+			v.Period.To, v.Period.ToRel, v.Period.ToOffset = ref.Add(v.Period.ToOffset), false, 0
+		}
+	}
+	return v
 }
 
 // Block is a checked parameter block: every parameter given, and every absent
@@ -241,6 +296,23 @@ func (p Param) CheckValue(r Raw) (Value, []*ParamError) {
 }
 
 func (p Param) check(path string, r Raw) (Value, []*ParamError) {
+	if p.Type == EffectList {
+		if r.Kind != RawList {
+			return Value{}, []*ParamError{typeError(path, r, "a list of effects")}
+		}
+		if n := len(r.Items); n < p.MinItems || (p.MaxItems > 0 && n > p.MaxItems) {
+			return Value{}, []*ParamError{{Path: path, Line: r.Line, Kind: ErrRange,
+				Msg: fmt.Sprintf("%d items, outside %s", n, p.itemRange())}}
+		}
+		return Value{Type: EffectList}, nil
+	}
+	if p.Type == Record {
+		b, errs := p.Fields.check(path+".", r)
+		if errs != nil {
+			return Value{}, errs
+		}
+		return Value{Type: Record, Record: b}, nil
+	}
 	if p.Type != List {
 		v, err := p.checkScalar(path, r)
 		if err != nil {
@@ -387,6 +459,13 @@ func (p Param) parse(path string, r Raw) (Value, *big.Rat, *ParamError) {
 		if r.Kind != RawString {
 			return Value{}, nil, typeError(path, r, `an instant such as "2027-01-20T10:30:00Z"`)
 		}
+		if p.Relative && strings.HasPrefix(r.Text, "+") {
+			d, err := parseDuration(r.Text[1:], false)
+			if err != nil {
+				return Value{}, nil, syntax(fmt.Sprintf("%q is not an offset such as +30d: %v", r.Text, err))
+			}
+			return Value{Type: Instant, Relative: true, Offset: d}, nil, nil
+		}
 		t, err := time.Parse(instantLayout, r.Text)
 		if err != nil || t.Format(instantLayout) != r.Text {
 			return Value{}, nil, syntax(fmt.Sprintf("%q is not an instant in UTC to the second, such as 2027-01-20T10:30:00Z", r.Text))
@@ -427,7 +506,13 @@ func (p Param) parse(path string, r Raw) (Value, *big.Rat, *ParamError) {
 		return Value{Type: UTCOffset, UTCOffset: minutes}, nil, nil
 
 	case Period:
-		return parsePeriod(path, r)
+		return parsePeriod(path, r, p.Relative)
+
+	case ObjectiveDef:
+		if r.Kind != RawBlock {
+			return Value{}, nil, typeError(path, r, "an objective, {kind, params}")
+		}
+		return Value{Type: ObjectiveDef}, nil, nil
 
 	case Text:
 		if r.Kind != RawString {
@@ -635,8 +720,23 @@ func (p Param) validate(elem bool) []error {
 	if p.Type == Enum && len(p.Values) == 0 {
 		fail("an enum without values")
 	}
-	if p.Type != List && (p.Elem != nil || p.Fields != nil || p.MinItems != 0 || p.MaxItems != 0) {
+	if p.Type != List && (p.Elem != nil || ((p.MinItems != 0 || p.MaxItems != 0) && p.Type != EffectList)) {
 		fail("only a list has items")
+	}
+	if p.Type != List && p.Type != Record && p.Fields != nil {
+		fail("only a list or a record has fields")
+	}
+	if p.Relative && p.Type != Instant && p.Type != Period {
+		fail("only an instant or a period may be relative")
+	}
+	if p.Type == Record {
+		if p.Default != "" || p.Fields == nil {
+			fail("a record declares its fields and has no default")
+		}
+		for _, err := range p.Fields.Validate() {
+			fail("%v", err)
+		}
+		return errs
 	}
 	if p.Required && p.Default != "" {
 		fail("required, yet with a default")
@@ -701,7 +801,7 @@ var periodFields = []string{"from", "to"}
 
 // parsePeriod reads a period: a block of exactly from and to, each an
 // instant. Their order against each other and the game is stage 3's.
-func parsePeriod(path string, r Raw) (Value, *big.Rat, *ParamError) {
+func parsePeriod(path string, r Raw, relative bool) (Value, *big.Rat, *ParamError) {
 	if r.Kind != RawBlock {
 		return Value{}, nil, typeError(path, r, "a period, {from, to}")
 	}
@@ -711,17 +811,20 @@ func parsePeriod(path string, r Raw) (Value, *big.Rat, *ParamError) {
 			return Value{}, nil, &ParamError{Path: path + "." + name, Line: f.Line, Kind: ErrUnknown, Msg: u.Error(), Err: u}
 		}
 	}
-	var at [2]time.Time
+	var at [2]Value
 	for i, name := range periodFields {
 		f, ok := r.Fields[name]
 		if !ok {
 			return Value{}, nil, &ParamError{Path: path + "." + name, Line: r.Line, Kind: ErrRequired, Msg: "missing required parameter"}
 		}
-		v, _, err := Param{Name: name, Type: Instant}.parse(path+"."+name, f)
+		v, _, err := Param{Name: name, Type: Instant, Relative: relative}.parse(path+"."+name, f)
 		if err != nil {
 			return Value{}, nil, err
 		}
-		at[i] = v.Instant
+		at[i] = v
 	}
-	return Value{Type: Period, Period: PeriodValue{From: at[0], To: at[1]}}, nil, nil
+	return Value{Type: Period, Period: PeriodValue{
+		From: at[0].Instant, To: at[1].Instant, FromRel: at[0].Relative, ToRel: at[1].Relative,
+		FromOffset: at[0].Offset, ToOffset: at[1].Offset,
+	}}, nil, nil
 }

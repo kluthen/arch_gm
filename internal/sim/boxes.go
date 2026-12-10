@@ -129,6 +129,10 @@ func (g *Game) apply(i int) {
 		g.applyAlert(a)
 		return
 	}
+	if a.answer {
+		g.answerOffer(a.offer, a.impl.(registry.OfferAction).Accepts())
+		return
+	}
 	eg := &entryGame{g: g, player: true}
 	a.impl.Apply(eg, a.box, a.Params)
 	size, upAt := "", int64(-1)
@@ -143,12 +147,21 @@ func (g *Game) apply(i int) {
 
 // Queue queues a player action, already checked by its caller, for the
 // tick the game is at: it is applied in that tick's queue phase, after the
-// actions queued before it. An action of an unknown kind or on an unknown
-// box was not checked, a bug that panics.
+// actions queued before it. An answer targets an open offer, any other
+// action a box. An action of an unknown kind, on an unknown box or on an
+// offer not open was not checked, a bug that panics.
 func (g *Game) Queue(a Action) {
 	e, err := g.set.Actions.Lookup(a.Kind)
 	if err != nil {
 		panic(fmt.Sprintf("sim: Queue: %v", err))
+	}
+	if _, ok := e.Impl.(registry.OfferAction); ok {
+		k, open := g.openOfferIndex(a.Target)
+		if !open {
+			panic(fmt.Sprintf("sim: Queue: no open offer %q", a.Target))
+		}
+		g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, answer: true, offer: k})
+		return
 	}
 	i, ok := g.boxByID[a.Target]
 	if !ok {

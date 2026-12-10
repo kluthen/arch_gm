@@ -87,6 +87,9 @@ const (
 	instantPattern    = `^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$`
 	utcOffsetPattern  = `^(\+((0[0-9]|1[0-3]):[0-5][0-9]|14:00)|-(00:(0[1-9]|[1-5][0-9])|(0[1-9]|1[01]):[0-5][0-9]|12:00))$`
 	currencyPattern   = `^[A-Z]{3}$`
+	// relativePattern is an instant, or an offset from an offer's
+	// acceptance written "+30d".
+	relativePattern = `^([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z|\+([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?)$`
 )
 
 type schemaGen struct {
@@ -149,15 +152,32 @@ func param(p registry.Param) *obj {
 		}
 		o.set("type", "string").set("pattern", pattern).set("minLength", 2)
 	case registry.Instant:
-		o.set("type", "string").set("pattern", instantPattern)
+		if p.Relative {
+			o.set("type", "string").set("pattern", relativePattern)
+		} else {
+			o.set("type", "string").set("pattern", instantPattern)
+		}
 	case registry.Identifier:
 		o.set("type", "string").set("pattern", identifierPattern)
 	case registry.Enum:
 		o.set("type", "string").set("enum", p.Values)
 	case registry.UTCOffset:
 		o.set("type", "string").set("pattern", utcOffsetPattern)
+	case registry.Record:
+		return block(p.Fields).set("description", p.Doc)
+	case registry.ObjectiveDef:
+		return o.set("$ref", "#/$defs/offer_objective")
+	case registry.EffectList:
+		o.set("type", "array").set("items", newObj("$ref", "#/$defs/effect"))
+		if p.MinItems > 0 {
+			o.set("minItems", p.MinItems)
+		}
+		if p.MaxItems > 0 {
+			o.set("maxItems", p.MaxItems)
+		}
+		return o
 	case registry.Period:
-		instant := param(registry.Param{Type: registry.Instant})
+		instant := param(registry.Param{Type: registry.Instant, Relative: p.Relative})
 		return o.set("type", "object").set("properties", newObj("from", instant, "to", instant)).
 			set("required", []string{"from", "to"}).set("additionalProperties", false)
 	case registry.Text:
@@ -271,6 +291,42 @@ func (g *schemaGen) scenario() *obj {
 	)
 	for _, k := range top.keys {
 		o.set(k, top.vals[k])
+	}
+	if len(g.reg.Effects.Names()) > 0 {
+		o.set("$defs", newObj("effect", g.effect(), "offer_objective", g.offerObjective()))
+	}
+	return o
+}
+
+// effect is an offer effect: its kind and, beside it, its fields.
+func (g *schemaGen) effect() *obj {
+	o := newObj("type", "object", "properties", newObj("kind", names(g.reg.Effects)), "required", []string{"kind"})
+	if all := byName(g.reg.Effects, "kind", func(e registry.Entry[registry.Effect]) *obj {
+		props := newObj("kind", newObj("const", e.Name))
+		then := newObj("properties", props, "additionalProperties", false)
+		if required := properties(props, e.Params); len(required) > 0 {
+			then.set("required", required)
+		}
+		return then
+	}); all != nil {
+		o.set("allOf", all)
+	}
+	return o
+}
+
+// offerObjective is an objective an offer adds: as an objective, its on and
+// during instants possibly offsets from the acceptance.
+func (g *schemaGen) offerObjective() *obj {
+	o := closed([]string{"kind"}, "kind", names(g.reg.Objectives), "params", newObj("type", "object"))
+	if all := byName(g.reg.Objectives, "kind", func(e registry.Entry[registry.Objective]) *obj {
+		ps := slices.Clone(e.Params)
+		for _, m := range e.Impl.Modes().ModeParams() {
+			m.Relative = true
+			ps = append(ps, m)
+		}
+		return newObj("properties", newObj("params", block(ps)))
+	}); all != nil {
+		o.set("allOf", all)
 	}
 	return o
 }

@@ -20,7 +20,7 @@ const (
 	classBilling    class = iota + 1 // the month's billing, or the daily batch, then its cash checks
 	classCompletion                  // a restart or resize finished, an auto-recovery, an OOM restart finished
 	classEvent                       // scenario events, in file order
-	classAction                      // player actions, in the order they were queued
+	classAction                      // player actions, in the order they were queued; then the offers' lapse
 )
 
 // entry is one queue entry due at the tick being processed. Within a class,
@@ -37,6 +37,9 @@ type entry struct {
 	// announce marks an event's announcement ahead (a marketing push's),
 	// applied before its occurrence fires when both fall on one tick.
 	announce bool
+	// offerPush marks a push an accepted offer starts after its delay: seq
+	// is past the events', the offer's index added; gen the effect's.
+	offerPush bool
 }
 
 func compareEntries(a, b entry) int {
@@ -89,6 +92,9 @@ func (g *Game) due(t int64) []entry {
 		}
 	}
 	q = g.dueAnnouncements(t, q)
+	if len(g.offers) > 0 {
+		q = g.dueOfferPushes(t, q)
+	}
 	for i := range g.actions {
 		q = append(q, entry{class: classAction, seq: int64(i)})
 	}

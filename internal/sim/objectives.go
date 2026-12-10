@@ -99,14 +99,14 @@ var sinceSection = &optionalSection{
 		return false
 	},
 	encode: func(g *Game, e *encoder) {
-		for i := range g.objectives {
+		for i := range g.sc.Objectives {
 			if o := &g.objectives[i]; counting(o) {
 				e.int(o.since)
 			}
 		}
 	},
 	decode: func(g *Game, d *decoder) {
-		for i := range g.objectives {
+		for i := range g.sc.Objectives {
 			if o := &g.objectives[i]; counting(o) {
 				o.since = d.int()
 				if o.since < 0 {

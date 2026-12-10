@@ -6,6 +6,8 @@ package content
 // @spec-link [[module_content]]
 
 import (
+	"slices"
+
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/registry"
 )
@@ -69,22 +71,31 @@ func (contract) Segment(p registry.Block) registry.SegmentSpec {
 	return registry.SegmentSpec{UTCOffset: value(p, "utc_offset", registry.UTCOffset).UTCOffset}
 }
 
-// Accounts reads the accounts, in file order.
+// Accounts reads the accounts, in file order; Started is zero for an
+// account of a segment declared active: false, which has none.
 func (contract) Accounts(p registry.Block) []registry.Account {
 	var out []registry.Account
 	for _, b := range value(p, paramAccounts, registry.List).Blocks {
-		out = append(out, registry.Account{
-			ID:               value(b, "id", registry.Identifier).Text,
-			Label:            value(b, "label", registry.Text).Text,
-			Users:            value(b, "users", registry.Integer).Int,
-			ContractValue:    value(b, "contract_value", registry.Money).Money,
-			TermMonths:       value(b, paramTermMonths, registry.Integer).Int,
-			Started:          value(b, paramStarted, registry.Instant).Instant,
-			Invoicing:        value(b, "invoicing", registry.Enum).Text,
-			PaymentTermsDays: value(b, "payment_terms_days", registry.Integer).Int,
-		})
+		out = append(out, account(b))
 	}
 	return out
+}
+
+// account reads one account's block; started is optional.
+func account(b registry.Block) registry.Account {
+	a := registry.Account{
+		ID:               value(b, "id", registry.Identifier).Text,
+		Label:            value(b, "label", registry.Text).Text,
+		Users:            value(b, "users", registry.Integer).Int,
+		ContractValue:    value(b, "contract_value", registry.Money).Money,
+		TermMonths:       value(b, paramTermMonths, registry.Integer).Int,
+		Invoicing:        value(b, "invoicing", registry.Enum).Text,
+		PaymentTermsDays: value(b, "payment_terms_days", registry.Integer).Int,
+	}
+	if _, ok := b[paramStarted]; ok {
+		a.Started = value(b, paramStarted, registry.Instant).Instant
+	}
+	return a
 }
 
 func contractEntry() registry.Entry[registry.SegmentKind] {
@@ -94,23 +105,8 @@ func contractEntry() registry.Entry[registry.SegmentKind] {
 			{Name: "utc_offset", Type: registry.UTCOffset, Required: true,
 				Doc: "The segment's local time, a fixed offset from UTC (\"+01:00\"): its activity table is read at that time."},
 			{Name: paramAccounts, Type: registry.List, MinItems: 0, MaxItems: 100, Required: true,
-				Doc: "The segment's accounts at the start, each one business customer under contract; offers may add more, to 100 in all.",
-				Fields: registry.Spec{
-					{Name: "id", Type: registry.Identifier, Required: true, Doc: "The account's id, unique in its segment."},
-					{Name: "label", Type: registry.Text, Required: true, Doc: "The customer's name, as the player reads it."},
-					{Name: "users", Type: registry.Integer, Unit: "users", Min: "1", Max: "100000", Required: true,
-						Doc: "The account's users, who make its traffic through the segment's journeys."},
-					{Name: "contract_value", Type: registry.Money, Min: "0", Max: "10000000", Required: true,
-						Doc: "What the account pays per year under its contract."},
-					{Name: paramTermMonths, Type: registry.Integer, Unit: "months", Min: "1", Max: "36", Required: true,
-						Doc: "The contract's term; the account decides whether to renew at its end."},
-					{Name: paramStarted, Type: registry.Instant, Required: true,
-						Doc: "When the current term started, at or before the start; its renewal falls term_months later, after the start."},
-					{Name: "invoicing", Type: registry.Enum, Values: []string{invoicingAnnual, invoicingQuarterly, invoicingMonthly}, Required: true,
-						Doc: "How often the account is invoiced over its term."},
-					{Name: "payment_terms_days", Type: registry.Integer, Unit: "days", Min: "0", Max: "120", Default: "30",
-						Doc: "The days the account takes to pay an invoice."},
-				}},
+				Doc:    "The segment's accounts at the start, each one business customer under contract; offers may add more, to 100 in all.",
+				Fields: accountFields(true)},
 		},
 		Impl: contract{},
 		Doc: registry.Doc{
@@ -127,4 +123,31 @@ func contractEntry() registry.Entry[registry.SegmentKind] {
 				"account its renewal date and the account manager's outlook, for a lost one when it left and why.",
 		},
 	}
+}
+
+// accountFields are an account's fields, with started (a file account's)
+// or without it (an account an offer adds, whose term starts at the next
+// 00:00 UTC after the acceptance).
+func accountFields(withStarted bool) registry.Spec {
+	s := registry.Spec{
+		{Name: "id", Type: registry.Identifier, Required: true, Doc: "The account's id, unique in its segment."},
+		{Name: "label", Type: registry.Text, Required: true, Doc: "The customer's name, as the player reads it."},
+		{Name: "users", Type: registry.Integer, Unit: "users", Min: "1", Max: "100000", Required: true,
+			Doc: "The account's users, who make its traffic through the segment's journeys."},
+		{Name: "contract_value", Type: registry.Money, Min: "0", Max: "10000000", Required: true,
+			Doc: "What the account pays per year under its contract."},
+		{Name: paramTermMonths, Type: registry.Integer, Unit: "months", Min: "1", Max: "36", Required: true,
+			Doc: "The contract's term; the account decides whether to renew at its end."},
+		{Name: paramStarted, Type: registry.Instant,
+			Doc: "When the current term started, at or before the start; its renewal falls term_months later, after the start. " +
+				"Required on an account of a segment active at the start, refused on one declared active: false, whose terms start at the next 00:00 UTC after its activation."},
+		{Name: "invoicing", Type: registry.Enum, Values: []string{invoicingAnnual, invoicingQuarterly, invoicingMonthly}, Required: true,
+			Doc: "How often the account is invoiced over its term."},
+		{Name: "payment_terms_days", Type: registry.Integer, Unit: "days", Min: "0", Max: "120", Default: "30",
+			Doc: "The days the account takes to pay an invoice."},
+	}
+	if !withStarted {
+		s = slices.DeleteFunc(s, func(p registry.Param) bool { return p.Name == paramStarted })
+	}
+	return s
 }

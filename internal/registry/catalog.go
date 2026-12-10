@@ -68,6 +68,7 @@ func (s *Set) Catalog() []CatalogSection {
 		{"Sensors", CatalogOf(s.Sensors)},
 		{"Notice kinds", CatalogOf(s.NoticeKinds)},
 		{"Ledger entry kinds", CatalogOf(s.LedgerEntryKinds)},
+		{"Offer effects", CatalogOf(s.Effects)},
 	}
 }
 
@@ -134,6 +135,9 @@ func catalogParams(prefix string, spec Spec) []CatalogParam {
 		if p.Type == List && len(p.Fields) > 0 {
 			out = append(out, catalogParams(prefix+p.Name+"[].", p.Fields)...)
 		}
+		if p.Type == Record {
+			out = append(out, catalogParams(prefix+p.Name+".", p.Fields)...)
+		}
 	}
 	return out
 }
@@ -152,6 +156,8 @@ func rangeText(p Param) string {
 	switch p.Type {
 	case Enum:
 		return "one of: " + strings.Join(p.Values, ", ")
+	case EffectList:
+		return p.itemRange() + " items, each an offer effect's kind and fields"
 	case List:
 		items := p.itemRange() + " items"
 		if p.Elem != nil {

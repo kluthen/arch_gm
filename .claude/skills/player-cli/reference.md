@@ -38,6 +38,10 @@ The alert actions are always available; they are under Alert rules.
 - `resize`: Move a box to another size: it is down for its boot time, billed at the new size from now, then up at the new size.
   - Parameter `size` (identifier, required): The new size: one the scenario allows for this box, other than its current one.
   - A player sees: A Resize action on each box while no restart or resize of theirs is in progress there, listing the other sizes allowed with their vCPUs, RAM, disk and price; the action_started and action_completed notices.
+- `accept_offer`: Accept an open offer: its effects apply, in order, at the action's tick.
+  - A player sees: An Accept action on each open offer, up to its deadline; then the offer_accepted notice.
+- `decline_offer`: Decline an open offer: it closes, and nothing it offered applies.
+  - A player sees: A Decline action on each open offer, up to its deadline; then the offer_declined notice.
 
 ## Observables
 
@@ -85,6 +89,7 @@ An alert comes only from a rule the player set; a notice is not an alert. To be 
 | Reason | When |
 |---|---|
 | `alert` | an alert is firing and unacknowledged, or an alert fired since `--since`, even one that has resolved since; at once if either already holds |
+| `offer` | an offer opened since `--since`; at once if one has (an alert on the same tick gives `alert`, its notices including the offer's) |
 | `ended` | the game has ended; at once if it already has |
 | `until_reached` | a run-until bound (`archgm game speed ... --until`) was reached since `--since` |
 | `stopped` | the game is not running (nobody joined, or the player left); at once |
@@ -132,6 +137,16 @@ A notice is a message the game sends: the player does not define notices, and a 
   - A player sees: The segment the push targets and the instant it starts.
 - `marketing_push_started`: Info, when a marketing push announced at_start starts.
   - A player sees: The segment the push targets and the instant its last prospects arrive.
+- `offer_received`: Info, when an offer opens: its id, its title and its deadline. In a live game the offer's opening drops the speed to x1 once.
+  - A player sees: The offer's title and the instant it lapses unless answered.
+- `offer_accepted`: Info, when the player accepts an offer: its effects apply then, in order.
+  - A player sees: The offer's title.
+- `offer_declined`: Info, when the player declines an offer: nothing it offered applies.
+  - A player sees: The offer's title.
+- `offer_lapsed`: Warning, when an offer's deadline passes unanswered: the same as declining it.
+  - A player sees: The offer's title.
+- `segment_activated`: Info, when an accepted offer opens a segment: its customers join at once, a contract segment's accounts at the next 00:00 UTC.
+  - A player sees: The segment opened.
 
 ## The player's advice
 

@@ -162,7 +162,13 @@ func (s *Scenario) DayLevelCash() bool {
 			return true
 		}
 	}
-	return s.Anniversary() || s.billedBy(BillingContractInvoice)
+	payroll := false
+	s.OfferEffects(func(_, _ int, ev registry.EffectValue) {
+		if x, ok := ev.Params["expense"]; ok && x.Type == registry.Record && x.Record["due"].Text == DueLastWorkingDay {
+			payroll = true
+		}
+	})
+	return payroll || s.Anniversary() || s.billedBy(BillingContractInvoice)
 }
 
 // Anniversary reports whether the scenario has a segment billed by the

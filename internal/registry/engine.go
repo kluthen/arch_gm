@@ -72,6 +72,39 @@ type (
 		// whether it had an effect.
 		Fire(g Game, target int, p Block) (effect bool)
 	}
+	// OfferKind is an event kind that opens an offer (`opportunity`, MS v0.3
+	// §8.1): the simulation reads the offer's terms from it at load, and its
+	// Fire opens the offer through Game.OpenOffer.
+	OfferKind interface {
+		EventKind
+		Offer(p Block) Offer
+	}
+	// OfferAction is an action that answers an open offer (`accept_offer`,
+	// `decline_offer`) rather than acting on a box: its target is an offer
+	// and its Apply is never called (specification_offer_answer_actions).
+	OfferAction interface {
+		Action
+		// Accepts reports whether the answer accepts the offer, else it
+		// declines it.
+		Accepts() bool
+	}
+	// Effect is an offer effect (MS v0.3 §8.1), applied when its offer is
+	// accepted (specification_offer_effects_registry).
+	Effect interface {
+		// Apply applies the effect at the accepting tick, in the offer's
+		// effect order, through the game's narrow surface.
+		Apply(g EffectGame, p Block)
+		// Text is the server's English sentence describing the effect,
+		// from its checked parameters and the scenario's labels.
+		Text(p Block, names Names) string
+	}
+	// PushEffect is an effect that starts a marketing push (`start_push`):
+	// the simulation reads the push from it when it restores a push an
+	// offer started, or starts one after a delay.
+	PushEffect interface {
+		Effect
+		Push(p Block) (segment string, push Push, delay time.Duration)
+	}
 	// PushKind is an event kind that starts a marketing push on its
 	// segment (MS v0.3 §8.2): the simulation reads the push's parameters
 	// from it at load, to announce the push ahead, and when it restores a
@@ -414,6 +447,18 @@ func ObjectiveParams(e Entry[Objective]) Spec {
 		Param{Name: ParamDuring, Type: Period, Doc: "The period it is held over."})
 }
 
+// RelativeObjectiveParams are ObjectiveParams for an objective an offer
+// adds: its on and during may be offsets from the acceptance ("+30d").
+func RelativeObjectiveParams(e Entry[Objective]) Spec {
+	s := slices.Clone(ObjectiveParams(e))
+	for i := range s {
+		if s[i].Name == ParamOn || s[i].Name == ParamDuring {
+			s[i].Relative = true
+		}
+	}
+	return s
+}
+
 // ObjectiveInputs are what an objective is judged on, at one tick, on the
 // state after it.
 type ObjectiveInputs struct {
@@ -477,6 +522,22 @@ type Push struct {
 	Ahead       time.Duration // with AnnounceAhead: how long before the start
 }
 
+// Offer is an offer's terms (MS v0.3 §8.1).
+type Offer struct {
+	Category     string // OfferBusiness or OfferTech, a label
+	Title        string
+	Text         string        // the offer, in words
+	Requirements string        // in words; empty for none
+	AnswerWithin time.Duration // from its opening to its deadline
+	Effects      []EffectValue // what accepting it does, in order
+}
+
+// The values of an offer's category.
+const (
+	OfferBusiness = "business"
+	OfferTech     = "tech"
+)
+
 // The values of a push's announce.
 const (
 	AnnounceNone    = "none"
@@ -505,6 +566,55 @@ type Game interface {
 	// StartPush starts a marketing push on the segment from the current
 	// tick (MS v0.3 §8.2).
 	StartPush(segment int, p Push)
+	// OpenOffer opens the offer of the event being fired at the current
+	// tick (MS v0.3 §8.1).
+	OpenOffer()
+}
+
+// EffectGame is the only way an offer effect changes the game
+// (specification_offer_effects_registry), implemented by the simulation.
+// Segments and boxes are named by their ids, which stage 3 checked.
+type EffectGame interface {
+	// BookOfferPayment books an offer_payment at once and runs the cash
+	// checks at the accepting tick.
+	BookOfferPayment(amount money.Amount)
+	// AddExpense adds a recurring expense line after the others, first
+	// paid at its next due date.
+	AddExpense(line ExpenseLine)
+	// ActivateSegment activates a segment declared active: false.
+	ActivateSegment(segment string)
+	// AddAccount adds an account to a contract segment, its term starting
+	// at the next 00:00 UTC.
+	AddAccount(segment string, a Account)
+	// AddObjective adds an objective after the others, its offsets
+	// resolved against the acceptance.
+	AddObjective(o ObjectiveValue)
+	// UnlockActions adds action kinds to the availability.
+	UnlockActions(kinds []string)
+	// UnlockSizes adds sizes to a box's resize list.
+	UnlockSizes(box string, sizes []string)
+	// StartPush starts a marketing push on a self-serve segment at the
+	// accepting tick plus delay.
+	StartPush(segment string, p Push, delay time.Duration)
+}
+
+// Names are the scenario's labels an effect's sentence names things by.
+type Names interface {
+	// Segment is the segment's label.
+	Segment(id string) string
+	// Box is the box's label.
+	Box(id string) string
+	// Account is the label of an account of a contract segment, from the
+	// file or added by an offer, or its id when it has none.
+	Account(segment, id string) string
+}
+
+// ExpenseLine is a recurring expense line (MS v0.3 §9.4).
+type ExpenseLine struct {
+	ID     string
+	Label  string
+	Amount money.Amount
+	Due    string // first_of_month or last_working_day
 }
 
 // BoxState is a box's state (MS §7.5).

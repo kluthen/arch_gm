@@ -119,13 +119,14 @@ type Session struct {
 
 // pending is what was accepted for the tick the game is at.
 type pending struct {
-	boxes map[string]bool // boxes with an action
-	rules map[string]bool // rules with an alert action
-	sets  int             // alert_set actions
+	boxes  map[string]bool // boxes with an action
+	offers map[string]bool // offers with an answer
+	rules  map[string]bool // rules with an alert action
+	sets   int             // alert_set actions
 }
 
 func (p *pending) reset() {
-	p.boxes, p.rules, p.sets = map[string]bool{}, map[string]bool{}, 0
+	p.boxes, p.offers, p.rules, p.sets = map[string]bool{}, map[string]bool{}, map[string]bool{}, 0
 }
 
 // New gives the game at tick 0 of a scenario already read and checked by
@@ -270,6 +271,12 @@ func cloneAction(a save.Action) save.Action {
 // operation that moves the clock. It runs the simulation in strides that
 // end at every minute's end, so each history sample is taken at its tick.
 func (s *Session) Step(ticks int64, stopOnAlert bool) (sim.Stop, error) {
+	return s.StepOn(ticks, sim.StopOn{Alert: stopOnAlert})
+}
+
+// StepOn runs up to ticks ticks as Step does, and stops early on what on
+// names (sim.Game.StepOn): the live driver also stops on an offer opening.
+func (s *Session) StepOn(ticks int64, on sim.StopOn) (sim.Stop, error) {
 	if ticks < 1 {
 		return sim.Stop{}, &Error{Code: CodeInvalidParams, Path: "ticks",
 			Message: fmt.Sprintf("ticks must be at least 1, not %d", ticks)}
@@ -281,7 +288,7 @@ func (s *Session) Step(ticks int64, stopOnAlert bool) (sim.Stop, error) {
 	for run < ticks {
 		stride := min(ticks-run, 60-s.g.Tick()%60)
 		before := s.g.Tick()
-		stop, err := s.g.Step(stride, stopOnAlert)
+		stop, err := s.g.StepOn(stride, on)
 		run += stop.Ticks
 		if s.g.Tick() != before {
 			s.pending.reset()

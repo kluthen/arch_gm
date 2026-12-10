@@ -56,6 +56,10 @@ func New(c Config) *Ledger {
 	}
 }
 
+// AddCashObjective adds a keep_cash_above objective an offer added: the
+// cash checks test it from then on.
+func (l *Ledger) AddCashObjective(o CashObjective) { l.objectives = append(l.objectives, o) }
+
 // Journal is the game's journal of cash entries.
 func (l *Ledger) Journal() *Journal { return l.journal }
 

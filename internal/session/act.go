@@ -6,6 +6,8 @@ package session
 // @spec-link [[rule_action_stamped_with_current_tick]]
 // @spec-link [[rule_unavailable_actions_absent]]
 // @spec-link [[rule_denials_visible_but_blocked]]
+// @spec-link [[rule_offer_answer_actions]]
+// @spec-link [[specification_offer_answer_actions]]
 
 import (
 	"bytes"
@@ -24,15 +26,16 @@ import (
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
-// Act accepts a box action for the tick the game is at, n: it returns n
-// ("accepted, stamped tick n"), logs the action stamped n and queues it
-// to apply in tick n's queue phase. Its checks, in order: the game has
-// ended (game_ended); the action is not in the current listing
-// (action_unavailable); its parameters do not fit the listed action's
+// Act accepts a box action, or an answer to an open offer, for the tick
+// the game is at, n: it returns n ("accepted, stamped tick n"), logs the
+// action stamped n and queues it to apply in tick n's queue phase. Its
+// checks, in order: the game has ended (game_ended); the action is not in
+// the current listing (action_unavailable), as an answer to an offer not
+// open is not; its parameters do not fit the listed action's
 // (invalid_params, with the parameter's path); another action on the same
-// box was accepted for this tick (already_pending). A refused action
-// changes nothing and is not logged. params are raw JSON values, as a
-// save holds them.
+// box, or another answer to the same offer, was accepted for this tick
+// (already_pending). A refused action changes nothing and is not logged.
+// params are raw JSON values, as a save holds them.
 func (s *Session) Act(kind, target string, params map[string]json.RawMessage) (int64, error) {
 	if err := s.checkRunning(); err != nil {
 		return 0, err
@@ -50,13 +53,17 @@ func (s *Session) Act(kind, target string, params map[string]json.RawMessage) (i
 	if perr != nil {
 		return 0, perr
 	}
-	if s.pending.boxes[target] {
+	pending := s.pending.boxes
+	if listed.TargetKind == avail.TargetOffer {
+		pending = s.pending.offers
+	}
+	if pending[target] {
 		return 0, &Error{Code: CodeAlreadyPending, Path: "target",
 			Message: fmt.Sprintf("an action on %q was already accepted for tick %d", target, s.g.Tick())}
 	}
 	n := s.g.Tick()
 	s.g.Queue(sim.Action{Kind: kind, Target: target, Params: block})
-	s.pending.boxes[target] = true
+	pending[target] = true
 	logged := save.Action{Tick: n, Kind: kind, Target: target, Params: map[string]json.RawMessage{}}
 	for k, v := range params {
 		logged.Params[k] = compact(v)

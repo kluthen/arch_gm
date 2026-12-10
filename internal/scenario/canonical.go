@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/kluthen/arch_gm/internal/registry"
 )
@@ -269,6 +270,14 @@ func (e *encoder) scenario(s *Scenario) {
 	o.close()
 }
 
+// canonicalRelative is an instant, or an offset written "+30d".
+func canonicalRelative(rel bool, off time.Duration, t time.Time) string {
+	if rel {
+		return "+" + canonicalDuration(off)
+	}
+	return canonicalInstant(t)
+}
+
 // params writes a parameter block as an object of its own.
 func (e *encoder) params(s registry.Spec, b registry.Block) {
 	o := e.open()
@@ -297,16 +306,37 @@ func (e *encoder) value(p registry.Param, v registry.Value) {
 	case registry.Duration:
 		e.str(canonicalDuration(v.Duration))
 	case registry.Instant:
-		e.str(canonicalInstant(v.Instant))
+		e.str(canonicalRelative(v.Relative, v.Offset, v.Instant))
 	case registry.Identifier, registry.Enum, registry.Text:
 		e.str(v.Text)
 	case registry.UTCOffset:
 		e.str(registry.FormatUTCOffset(v.UTCOffset))
 	case registry.Period:
 		o := e.open()
-		o.key("from").str(canonicalInstant(v.Period.From))
-		o.key("to").str(canonicalInstant(v.Period.To))
+		o.key("from").str(canonicalRelative(v.Period.FromRel, v.Period.FromOffset, v.Period.From))
+		o.key("to").str(canonicalRelative(v.Period.ToRel, v.Period.ToOffset, v.Period.To))
 		o.close()
+	case registry.Record:
+		e.params(p.Fields, v.Record)
+	case registry.ObjectiveDef:
+		x := e.open()
+		x.key("kind").str(v.Objective.Kind)
+		var ps registry.Spec
+		if o, err := e.reg.Objectives.Lookup(v.Objective.Kind); err != nil {
+			e.fail(fmt.Errorf("scenario: canonical JSON: %w", err))
+		} else {
+			ps = registry.RelativeObjectiveParams(o)
+		}
+		x.key("params").params(ps, v.Objective.Params)
+		x.close()
+	case registry.EffectList:
+		e.list(len(v.Effects), func(i int) {
+			ef := v.Effects[i]
+			x := e.open()
+			x.key("kind").str(ef.Kind)
+			e.fields(x, spec(e, e.reg.Effects, ef.Kind), ef.Params)
+			x.close()
+		})
 	case registry.List:
 		if p.Fields != nil {
 			e.list(len(v.Blocks), func(i int) { e.params(p.Fields, v.Blocks[i]) })

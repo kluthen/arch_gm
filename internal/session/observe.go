@@ -66,3 +66,12 @@ func (s *Session) ActionLog(since int64) []save.Action {
 	}
 	return out
 }
+
+// Offers lists every offer that has opened, in opening order.
+func (s *Session) Offers() []sim.OfferInfo { return s.g.Offers() }
+
+// OfferOpenedSince reports whether an offer opened at or after tick since:
+// what wakes the blocking wait with reason offer.
+//
+// @spec-link [[rule_offer_wakes_the_wait]]
+func (s *Session) OfferOpenedSince(since int64) bool { return s.g.OfferOpenedSince(since) }
