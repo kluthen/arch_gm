@@ -496,7 +496,8 @@ end on omniscient observables and its queue entry. Atoms:
 
 ### Chunk 6 — Remembered satisfaction, its churn, Bass acquisition and reputation
 
-Status: planned
+Status: merged (w2, 947afee)
+Record: 6a d8fe165 (`peak_end`, `remembered_hazard`, warning `peak_end_with_simplest_models`; R recomputed, not encoded; section `segments_memories`), 6b 8e37c74 (`bass`, the company's reputation: section `reputation` present only with a signals model; recovers at the customer layer's start; chunk 9 damages it via `g.reputation.Spike()`); §7.1's table v0.3 column exact.
 Wave: 2
 Depends on: chunk 4 (in-wave, W2-a)
 Architecture capture: none beyond W2-a (the hooks it fills).

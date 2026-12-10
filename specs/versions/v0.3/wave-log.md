@@ -179,3 +179,11 @@ after 4).
   **For chunk 10:** activation sets customers to `initial_customers`,
   calls `g.layoutFlow()`, and must make the session's history list pick
   up the segment's observables (fixed at session start).
+- **Spec D236** (a6a741f): chunk 4's choices confirmed (codes, a shared
+  box's figures, the healthy run's figures null beyond one journey as
+  the final rule, `request_response` without journey observables, the
+  `text` type).
+- **Chunk 6** merged (947afee; 6a d8fe165, 6b 8e37c74): §7.1's v0.3
+  column exactly (0, 1, 2, 3, 4, 1, 4); `asymmetric_stock` scenarios
+  bit-identical; Bass's fixed vectors; golden replays, streams and
+  first-server unchanged. Bass's lost prospects counted in `not_won`.
