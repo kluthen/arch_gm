@@ -705,3 +705,8 @@ after 22 and wave 4's validator); κ = 2. No captures.
 - CLI text follow-up dispatched (coding-executor): `game state` shows
   tickets, `social` and a segment's MRR; offer terms indented; the
   catalogue's `self_serve` wording.
+- **CLI text follow-up** merged (94f845b; fc4208a): `game state` and
+  `author state` print a segment's MRR and tickets and `social` (signals
+  read from the history's last minute sample; `nodata` before the first
+  minute ends); offer terms indented; `self_serve`'s wording for v0.3.
+  Go 1081 passed; goldens and first-server unchanged.
