@@ -108,14 +108,8 @@ func checkParams(spec registry.Spec, listed map[string]avail.ParamChoice, params
 		if err != nil {
 			return nil, invalidParam(p.Name, "is not a JSON value")
 		}
-		if choice.Type == registry.Enum.String() {
-			if r.Kind != registry.RawString || !slices.ContainsFunc(choice.Values, func(z avail.Option) bool { return z.ID == r.Text }) {
-				ids := []string{}
-				for _, z := range choice.Values {
-					ids = append(ids, z.ID)
-				}
-				return nil, invalidParam(p.Name, fmt.Sprintf("must be one of %s", strings.Join(ids, ", ")))
-			}
+		if err := checkEnum(p.Name, choice, r); err != nil {
+			return nil, err
 		}
 		raw.Fields[p.Name] = r
 	}
@@ -127,6 +121,19 @@ func checkParams(spec registry.Spec, listed map[string]avail.ParamChoice, params
 		return nil, err
 	}
 	return block, nil
+}
+
+// checkEnum refuses a value of a listed enum that is not one of its ids.
+func checkEnum(name string, choice avail.ParamChoice, r registry.Raw) *Error {
+	if choice.Type != registry.Enum.String() ||
+		(r.Kind == registry.RawString && slices.ContainsFunc(choice.Values, func(z avail.Option) bool { return z.ID == r.Text })) {
+		return nil
+	}
+	ids := []string{}
+	for _, z := range choice.Values {
+		ids = append(ids, z.ID)
+	}
+	return invalidParam(name, fmt.Sprintf("must be one of %s", strings.Join(ids, ", ")))
 }
 
 // checkCount refuses a count above the chosen model's max_count.
