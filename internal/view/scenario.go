@@ -4,6 +4,7 @@ package view
 // @spec-link [[specification_v03_view_documents]]
 // @spec-link [[rule_customer_count_objective_is_a_floor]]
 // @spec-link [[specification_v04_view_documents]]
+// @spec-link [[rule_segment_customers_at_start_shown]]
 
 import (
 	"time"

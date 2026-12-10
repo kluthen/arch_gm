@@ -4,6 +4,7 @@ package validate
 // @spec-link [[rule_validator_runs_with_hardware]]
 // @spec-link [[rule_validator_report_contents]]
 // @spec-link [[module_validate]]
+// @spec-link [[entity_validation_report]]
 
 import (
 	"slices"

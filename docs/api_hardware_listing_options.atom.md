@@ -1,6 +1,6 @@
 ---
 id: api_hardware_listing_options
-status: DRAFT
+status: REVIEW
 type: API
 priority: 2
 parents:

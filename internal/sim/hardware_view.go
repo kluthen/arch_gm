@@ -6,6 +6,10 @@ package sim
 // @spec-link [[rule_pending_swap_shown]]
 // @spec-link [[rule_battery_ends_shown]]
 // @spec-link [[rule_omniscient_box_cause]]
+// @spec-link [[rule_failure_curve_disclosure]]
+// @spec-link [[rule_player_location]]
+// @spec-link [[rule_player_view_costs_block]]
+// @spec-link [[rule_hardware_work_shown_on_box]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/hardware"

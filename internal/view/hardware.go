@@ -10,6 +10,7 @@ package view
 // @spec-link [[rule_omniscient_box_cause]]
 // @spec-link [[rule_hardware_status_known_only_where_someone_looks]]
 // @spec-link [[req_supplier_interface]]
+// @spec-link [[rule_failure_curve_disclosure]]
 
 import (
 	"fmt"

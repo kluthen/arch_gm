@@ -1,6 +1,6 @@
 ---
 id: specification_suppliers_and_tickets_state
-status: DRAFT
+status: REVIEW
 tags: [v0.4, architecture, hardware, suppliers, state-encoding]
 dependents: []
 parents:
@@ -21,7 +21,7 @@ human_name: Suppliers derived
 Who the company's suppliers are follows from the scenario alone, and every ticket's course is state, so a ticket resolves at the same instant in play, in replay and after a restore.
 
 ## THE RULE / LOGIC
-- The suppliers are derived by sim.New from the scenario's hardware block, never encoded, in this order: one landlord per shared site (sites in file order), one isp per line model in use (models in the block's order), one vendor per support contract model in use (the block's order). Each holds its kind (a supplier kind registry entry's name), its id (its kind, a colon, then its shared site's id or its model's id), its label (the landlord's label, or the model's provider, its label by default), what it covers (the shared site and its switches and lines; the lines of the model; every part of the boxes the contract covers) and its clock ({clock, hours}). A line model is in use when a line of it is in the part list: one first installed in play adds its isp after the others, in installation order. A supplier is never removed; the list is derived again from the part list at restore.
+- The suppliers are derived by sim.New from the scenario's hardware block, never encoded, in this order: one landlord per shared site (sites in file order), one isp per line model in use (models in the block's order), one vendor per support contract model in use (the block's order). Each holds its kind (a supplier kind registry entry's name), its id (its kind, a colon, then its shared site's id or its model's id), its label (the landlord's label, or the model's provider, its label by default), its model (an isp's line model or a vendor's support contract model; none for a landlord), what it covers (the shared site and its switches and lines; the lines of the model; every part of the boxes the contract covers) and its clock ({clock, hours}). A line model is in use when a line of it is in the part list: one first installed in play adds its isp after the others, in installation order. A supplier is never removed; the list is derived again from the part list at restore.
 - A part's label for the player (a notice's part_label): its kind's noun and its id, then " at " and its site's label or " of " and its box's label ("Internet line line1 at The office", "Disk d1 of App server").
 - A part's supplier: the landlord for a shared site's switch or line, else the isp for a line, else the vendor of a contract covering the part's box; none otherwise (open_ticket not offered).
 - A clock's end: internal/hardware/clock.go adds a {clock, hours} wait to an instant: always adds the hours; business counts only the business hours of the part's site, Monday to Friday, in that site's local time (its UTC offset), no public holidays. The listing's expected_by and a ticket's are that end from the tick the ticket is opened.

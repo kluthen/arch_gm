@@ -643,6 +643,7 @@ func TestNoticeKindsAreTheEngines(t *testing.T) {
 //
 // @test-link [[rule_customer_count_objective_is_a_floor]]
 // @test-link [[rule_objective_push_prospects_lost_at_most]]
+// @test-link [[rule_segment_customers_at_start_shown]]
 func TestCountsAndPushMode(t *testing.T) {
 	set := registries(t)
 	sc := load(t, set,

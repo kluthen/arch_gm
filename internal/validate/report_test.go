@@ -55,6 +55,7 @@ var alsoWarned = map[string][]string{
 // @test-link [[rule_validator_warnings]]
 // @test-link [[entity_validation_report]]
 // @test-link [[module_validate]]
+// @test-link [[rule_validator_hardware_warnings]]
 func TestValidFixtureReports(t *testing.T) {
 	dirs, err := filepath.Glob(filepath.Join(validDir, "*", "scenario.yaml"))
 	if err != nil {

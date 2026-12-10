@@ -4,6 +4,7 @@ package sim
 // @spec-link [[rule_hardware_rev_moves_on_known_change]]
 // @spec-link [[rule_hardware_status_known_only_where_someone_looks]]
 // @spec-link [[rule_hardware_health_sensor]]
+// @spec-link [[rule_hardware_work_shown_on_box]]
 // @spec-link [[req_hardware_player_view]]
 // @spec-link [[rule_player_reaches_site_box]]
 // @spec-link [[rule_absent_data_is_data]]

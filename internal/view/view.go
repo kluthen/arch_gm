@@ -16,6 +16,9 @@ package view
 // @spec-link [[specification_v03_view_documents]]
 // @spec-link [[rule_objective_on_or_during]]
 // @spec-link [[rule_cash_timing_in_view]]
+// @spec-link [[rule_player_view_costs_block]]
+// @spec-link [[rule_hardware_work_shown_on_box]]
+// @spec-link [[rule_segment_customers_at_start_shown]]
 
 import (
 	"bytes"
