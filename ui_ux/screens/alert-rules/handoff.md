@@ -15,6 +15,7 @@ Every visual value below is a token or class of
 > **Changes since v0.3**
 > - *New:* the hardware sensor's observables, a "Hardware" group in Watch ([Composing the Condition](#composing-the-condition): Hardware observables)
 > - *New:* the values' words beside the threshold, on the now line, the observed line and in the log ([Composing the Condition](#composing-the-condition): Value words)
+> - *Changed:* "has no data" offered on a hardware observable as on a box metric ([Components and Content](#components-and-content): Condition field)
 > - *Changed:* the Value field's unit and hint for a hardware observable and for support tickets ([Components and Content](#components-and-content): Value field)
 > - *Changed:* the now line for a hardware observable ([Components and Content](#components-and-content): Preview)
 > - *Changed:* the observable kinds, their words, their default condition, the condition in words ([Composing the Condition](#composing-the-condition): Observable kinds; Observable words; Default condition; Condition in words)
@@ -118,9 +119,9 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   in [Composing the Condition](#composing-the-condition): Observable
   words. First option, selected when the form opens empty: "Choose…"
   with an empty value.
-- **Condition field.** `.field`, label "Condition", a `.select` with
+- **[v0.4 changed]** **Condition field.** `.field`, label "Condition", a `.select` with
   "is above", "is at or above", "is below", "is at or below", and, for
-  a box metric only, "has no data". Its default when an observable is
+  a box metric or a hardware observable only, "has no data". Its default when an observable is
   first chosen is given in Composing the Condition: Default condition.
   Before an observable is chosen, its first option, "Choose…" with an
   empty value, is selected, as Watch's is; that option goes once an
@@ -325,7 +326,9 @@ words; it decides nothing about the condition. The server judges it.
     last hour;
   - **[v0.4 new]** hardware: `<part>.status`, `<box>.array`,
     `<site>.power`, the hardware sensor's (Hardware observables); no
-    unit, its values in words; "has no data" not offered;
+    unit, its values in words; "has no data" allowed, as on a box
+    metric (the part, the array or the site cannot be reached, or is
+    not known);
   - money: `mrr`, `cash`, `unbilled`; unit the scenario's currency;
   - a segment's money: `<segment>.mrr` for a segment of
     the game; unit the scenario's currency, worded and defaulted as
@@ -401,8 +404,8 @@ words; it decides nothing about the condition. The server judges it.
   customers, MRR (a segment's included) and cash, "is at or above"
   for hardware, "is above" for other.
   Choosing another observable later keeps the player's condition, unless
-  it was "has no data" and the new observable is not a box metric: then
-  the kind's default.
+  it was "has no data" and the new observable is neither a box metric
+  nor hardware: then the kind's default.
 - **Operators.** "is above" `>`, "is at or above" `>=`, "is below" `<`,
   "is at or below" `<=`, "has no data" `=nodata`.
 - **Raw condition.** `{observable}{operator}{value}`, with the value as
@@ -427,7 +430,8 @@ words; it decides nothing about the condition. The server judges it.
     the threshold and its values' words (Value words): "App server
     array is at or above 1 (degraded, rebuilding or lost)", "Disk d1
     status (App server) is at or above 1 (failed)", "The office power
-    is above 0 (on battery or off)";
+    is above 0 (on battery or off)"; "has no data" as on a box metric:
+    "App server array has no data", "The office power has no data";
   - social mentions: the same with "social mentions" and no segment,
     e.g. "there are more than 3 social mentions in the last hour";
   - money: "{MRR | cash | unbilled hosting} is above $500.00", with the

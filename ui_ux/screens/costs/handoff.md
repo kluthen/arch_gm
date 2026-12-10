@@ -7,7 +7,7 @@ unbilled hosting and its history, and the ledger. Reasoning:
 
 > **Changes since v0.3**
 > - *New:* a site box's hosting row ([Components and Content](#components-and-content): Hosting table: Site box row)
-> - *New:* the service fees table, when the costs block lists service fees ([Components and Content](#components-and-content): Service fees table)
+> - *New:* the service fees table, one monthly row per internet line and support contract ([Components and Content](#components-and-content): Service fees table)
 > - *Changed:* the ledger's kinds gain hardware purchase, travel, remote hands fee, contractor fee and service fee ([Components and Content](#components-and-content): Ledger table: Kind)
 > - *Changed:* the share bar gains the service fees ([Components and Content](#components-and-content): Share bar)
 > - *Removed:* nothing
@@ -25,12 +25,11 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
 │  │  │                           v0.4 new: a site box's row per Site box row)
 │  │  └─ tr.row-total            "Hosting total"
 │  ├─ .share-bar                 (aria-hidden)
-│  ├─ service fees table         (v0.4 new; proposed: only when the costs block
-│  │                              lists service fees; table .data-table,
+│  ├─ service fees table         (v0.4 new; only when the costs block has a
+│  │                              service fee row; table .data-table,
 │  │                              caption "Service fees")
 │  │  ├─ thead                   Service | Per month
-│  │  ├─ service fee row ×line   (tr)
-│  │  └─ tr.row-total            "Service fees total" (when the block gives it)
+│  │  └─ service fee row ×line   (tr: an internet line or a support contract)
 │  └─ expenses table             (table .data-table, caption "Recurring expenses")
 │     ├─ thead                   Expense | Per month
 │     ├─ expense row ×line       (tr)
@@ -76,39 +75,37 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
     map. Its first cell holds `.visually-hidden` "Selected: " before the
     label. No row is marked when no box is selected. Rows are not
     interactive.
-  - **[v0.4 new]** **Site box row.** (proposed) A box on a site is owned,
-    not billed hosting. When the costs block marks the box's entry as
-    owned (a proposed field of the costs block), its "Per month" cell
-    reads "Owned, no hosting charge" in a `span.ink-2` inside its
-    `td.num`, in place of an amount; its size cell shows the size id as
-    any row. Without that mark, the row shows the amount the block sends
-    ("$0.00"), as any row. The row stays, so every box on the map has
-    its line of the bill; selection marks it as any row.
+  - **[v0.4 new]** **Site box row.** A box on a site is owned, not
+    billed hosting: the costs block gives its hosting as 0, labelled
+    `owned`. Its "Per month" cell reads "Owned, no hosting charge" in a
+    `span.ink-2` inside its `td.num`, in place of an amount; its size
+    cell shows the size id as any row. The row stays, so every box on
+    the map has its line of the bill; selection marks it as any row.
   - **Hosting total.** `tr.row-total`: "Hosting total", the costs block's
     hosting total ("$40.00").
 - **[v0.4 changed]** **Share bar.** `.share-bar` under the hosting table,
-  `aria-hidden`: one `i` per box in the table's order, then one for the
-  service fees total when the block gives it (proposed), then one for
-  the expenses total, each sized by its own costs-block amount as a
+  `aria-hidden`: one `i` per box in the table's order, then one per
+  service fee row in the Service fees table's order, then one for the
+  expenses total, each sized by its own costs-block amount as a
   flex-grow factor (a site box's `i`, at no amount, takes no length); the selected
   box's `i` has `data-selected="true"`. The same bar as the Box tab's
   share ([screens/box-details](../box-details/handoff.md), Components and
   Content: Share).
-- **[v0.4 new]** **Service fees table.** (proposed) Shown only when the
-  costs block lists service fee lines (a proposed field of the costs
-  block); absent otherwise, with nothing in its place. Between the
-  share bar and the expenses table: `.data-table` with `caption`
-  "Service fees" ("service fee" marked as a term), header cells
-  "Service", "Per month" (`th.num`, over its figures).
-  - **Service fee row.** One per line, in the block's order: the label
-    the server gives (the internet line's or the support contract's:
-    "Office internet line", "App server support contract") and its
-    monthly amount in `td.num` ("$45.00"). No due day: service fees
-    are paid on the 1st, as the hosting.
-  - **Service fees total.** `tr.row-total`: "Service fees total", the
-    block's total for them, only when the block gives it; the UI adds
-    nothing. The total monthly cost stays the expenses table's last
-    row, the block's own figure.
+- **[v0.4 new]** **Service fees table.** Each internet line and each
+  support contract is a monthly cost row of the costs block, a service
+  fee. The table is shown when the block has at least one; a game with
+  neither has none, with nothing in its place. Between the share bar
+  and the expenses table: `.data-table` with `caption` "Service fees"
+  ("service fee" marked as a term), header cells "Service", "Per month"
+  (`th.num`, over its figures).
+  - **Service fee row.** One per internet line or support contract, in
+    the block's order: the label the server gives (the internet line's
+    or the support contract's: "Office internet line", "App server
+    support contract") and its monthly amount in `td.num` ("$45.00").
+    No due day: service fees are paid on the 1st, as the hosting.
+  - **No service fees total.** The table has no total row: the UI adds
+    nothing up. The total monthly cost, which includes the service
+    fees, stays the expenses table's last row, the block's own figure.
 - **Expenses table.** `.data-table` with `caption` "Recurring expenses"
   ("Recurring expenses" marked as a term), header cells "Expense", "Per
   month" (`th.num`, over its figures).

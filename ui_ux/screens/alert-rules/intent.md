@@ -9,6 +9,7 @@ the sequence from setting a rule to its alert resolving is
 > **Changes since v0.3**
 > - *New:* the hardware sensor's observables, grouped and worded ([Setting a Rule Without Knowing the Syntax](#setting-a-rule-without-knowing-the-syntax): Hardware, named by what it is; Codes in words)
 > - *Changed:* a segment's tickets are support tickets ([Setting a Rule Without Knowing the Syntax](#setting-a-rule-without-knowing-the-syntax): Signals, watchable like customers)
+> - *Changed:* "has no data" offered on hardware too ([Setting a Rule Without Knowing the Syntax](#setting-a-rule-without-knowing-the-syntax): "has no data" for box metrics and hardware)
 > - *Removed:* nothing
 
 ## Whom It Serves
@@ -103,13 +104,16 @@ and never has to type it.
   degraded"), and a condition lists the states it takes in ("at or
   above 1 (degraded, rebuilding or lost)"). The UI only lists which
   codes a comparison takes in; it never ranks states as better or
-  worse, which would be a judgement of its own. "Has no data" is not
-  offered on these: the API allows it on box metrics only.
+  worse, which would be a judgement of its own. "Has no data" is
+  offered on these as on a box metric: a site that drops off the
+  sensor (its line down, its switch dead) is as worth an alert as a
+  crashed box, and the rule says nothing about which it is.
 - **Operators in words.** "is at or above" rather than `>=`: the
   difference between above and at-or-above is the kind of thing a
   student gets wrong once and remembers, if it is spelled out.
-- **"has no data" only for box metrics.** It is the condition that wins
-  the first scenario, and the API allows it only there. It is offered
+- **[v0.4 changed]** **"has no data" for box metrics and hardware.** It is the condition that wins
+  the first scenario, and the API allows it on a box metric and on a
+  hardware observable. It is offered
   plainly in the same list as the thresholds, not hidden or suggested:
   finding it is the lesson. The empty state deliberately does not
   propose a rule.

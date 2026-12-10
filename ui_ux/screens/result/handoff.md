@@ -6,7 +6,7 @@ is in [intent.md](intent.md); the flow is
 [flows/game-end](../../flows/game-end/handoff.md).
 
 > **Changes since v0.3**
-> - *New:* the totals spent on hardware purchases, travel, remote hands and contractors, and service fees, when the result gives them ([Money](#money): Owned hardware totals)
+> - *New:* the result's four totals spent on hardware purchases, travel, interventions (remote hands and contractors) and service fees, in a game with sites ([Money](#money): Owned hardware totals)
 > - *New:* where those totals are read ([What the Result Reads](#what-the-result-reads): Owned hardware totals read)
 > - *Changed:* the money's term tips in the tab order ([Focus and Keyboard](#focus-and-keyboard): Tab order)
 > - *Changed:* the failed objective's example words, as the briefing now words objectives ([Outcome Wording](#outcome-wording): Objective failed)
@@ -207,25 +207,23 @@ main.layout-page                              (route /games/{id}/result)
     at the start" when the result gives a total for the start too. With
     one segment they repeat the table's MRR rows; the money section
     still shows them, beside the cash.
-  - **[v0.4 new]** **Owned hardware totals.** After the MRR, one stat
-    per total the result gives, in this order, each absent when the
-    result does not carry it (a game with no site carries none, and
-    the section reads as in v0.3). Each is the ledger's total for its
-    kinds over the game, as the result gives it, written as an amount
-    without a sign ("$220.00"): the label says it was spent.
+  - **[v0.4 new]** **Owned hardware totals.** After the MRR, in a game
+    with at least one site (the game's state lists one), the result's
+    four money totals, one stat each, always all four and in this
+    order, a zero shown as "$0.00". A game with no site shows none of
+    them, and the section reads as in v0.3. Each is the ledger's total
+    for its kinds over the game, as the result gives it, written as an
+    amount without a sign ("$220.00"): the label says it was spent.
     - **Hardware purchases.** Label "Hardware purchases" (`.term`:
-      hardware purchase), the result's `hardware_purchases`
-      (proposed field name).
+      hardware purchase), the result's hardware purchases total.
     - **Travel.** Label "Travel" (`.term`: travel cost), the result's
-      `travel` (proposed field name).
+      travel total.
     - **Interventions.** Label "Remote hands and contractor fees"
       (`.term`: remote hands on "Remote hands", contractor on
-      "contractor"), the result's `interventions` (proposed field
-      name): the remote hands fees and the contractor fees together,
-      as the spec's result totals give them.
+      "contractor"), the result's interventions total: the remote
+      hands fees and the contractor fees together, as one total.
     - **Service fees.** Label "Service fees" (`.term`: service fee),
-      the result's `service_fees` (proposed field name), only if the
-      server's result gives it.
+      the result's service fees total.
 - **Money format.** Amounts in the scenario's currency, formatted as
   everywhere in the UI ("$1,234.50").
 
@@ -287,11 +285,12 @@ screen and a short form for home's status line (the games listing's
   [Not ended](#states) state and the result is not read.
 - **No figure of its own.** Every number on the page is the result's;
   the UI formats, never computes.
-- **[v0.4 new]** **Owned hardware totals read.** The totals for
-  hardware purchases, travel, interventions and service fees come from
-  the result, under the proposed names `hardware_purchases`, `travel`,
-  `interventions` and `service_fees`; the UI never sums the ledger to
-  make one. A total the result does not carry is not shown.
+- **[v0.4 new]** **Owned hardware totals read.** The four totals,
+  hardware purchases, travel, interventions (remote hands and
+  contractors together) and service fees, are the result's own money
+  totals, read under the names its schema gives them; the UI never
+  sums the ledger to make one. Whether to show them follows the game's
+  state: shown when it lists a site.
 - **Omniscient figures.** What the result adds for an
   author (each segment's remembered satisfaction, the reputation, the
   hidden figures) is never shown: the player view leaves it out, and

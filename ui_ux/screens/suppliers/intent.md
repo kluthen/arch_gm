@@ -94,11 +94,15 @@ one, and never the ok one either, since nothing was fixed. A learner who
 sends a ticket on a line during a network outage learns from that chip
 that the ticket was the wrong tool, without being told off in red.
 
-"Known incident" is the other honest status: a network outage is
-running at the part's site, and the ticket closes when that outage
-ends. It shows
-as a warning (proposed): something is wrong, and it is the supplier's
-to end.
+"Known incident" is the other honest status: at the end of the
+supplier's clock, a network outage is running at the part's site, and
+the ticket stays open until that outage ends. While it runs it shows as
+a warning: something is wrong, and it is the supplier's to end. The
+thread dates the moment the supplier called it a known incident, so the
+learner can set it beside the outage on the charts. Once the outage is
+over the ticket closes still saying "known incident", now on the
+neutral chip, like "no fault found": nothing was fixed at the
+company's end, and nothing is running any more.
 
 ## The Server's Clock, Shown
 
@@ -139,7 +143,13 @@ not redesigning:
 - **A count on the Suppliers button.** The Site tab's rows and the
   ticket notices already say when a ticket opens and closes; a badge
   would compete with the alert strip for no new information.
-- **Costs the view does not give.** A ticket's cost is shown only when
-  the server gives one; the drawer never says "free" or "included" on
-  its own.
+- **Costs of the drawer's own.** A repair ticket costs nothing: the
+  line's fee, the support contract's fee or the landlord's rent covers
+  it. The form shows the listing's cost and its note ("$0.00 ·
+  included") rather than saying it in words of its own, so the form
+  stays the listing's, and a later supplier that charges per ticket
+  needs no new design.
+- **A supplier leaving.** Suppliers and their repair tickets stay in
+  the view for the whole game, so the drawer has no "former supplier"
+  card: a learner's record of who was asked what is never cut short.
 - **Computed lateness.** "Overdue" shows only when the server says so.

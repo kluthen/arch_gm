@@ -101,9 +101,12 @@ contractor. The ledger names each kind in words, so a player who
 paid for a contractor to swap a disk at 3 a.m. finds that choice's
 price on the line that booked it, beside the hosting a cloud box would
 have cost. Internet lines and support contracts are monthly service
-fees; they show as their own table on the bill only when the server's
-costs block lists them, since the UI never derives a monthly figure
-from the asset inventory.
+fees: the server's costs block gives each as a monthly cost row, and
+the bill shows them as their own table, apart from the GM's recurring
+expenses, because they are what the player's own hardware choices
+cost every month. The UI reads each row as sent and never derives a
+monthly figure from the asset inventory; nor does it total them, the
+total monthly cost already counting them.
 
 ## What Was Left Out
 

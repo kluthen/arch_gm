@@ -116,7 +116,7 @@ placeholder. A student is told what the game knows, and no more.
 not: was owning the hardware worth it? The money part answers it in
 the ledger's own totals, beside the cash: what the parts cost, what
 the trips cost, what remote hands and contractors were paid, and the
-service fees when the result gives them. A player who chose a
+service fees: the result's four money totals. A player who chose a
 contractor at night for every swap sees that choice's sum next to the
 cash it drained, and a teacher can set it against the hosting a cloud
 box would have charged. Each total is the result's, never a sum the UI

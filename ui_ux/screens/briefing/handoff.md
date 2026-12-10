@@ -38,8 +38,8 @@ main.layout-page                              (route /scenarios/{id})
     p.ink-2  sites lead                       (.term: on site)
     ul.stack  site-list                       (one li per site)
       li.stack
-        p  site line                          (label, kind, local time)
-        dl.facts.data  site-facts             (Travel, Remote hands, Contractor;
+        p  site line                          (label, kind; local time in the drawer only)
+        dl.facts.data  site-facts             (drawer only: Travel, Remote hands, Contractor;
                                                .term: remote hands, contractor on the first site's)
     p  start place                            ("You start elsewhere" / "You start at The office")
   section.stack  objectives-section
@@ -69,7 +69,7 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
     h3.caps.ink-3  "Sites"                    (v0.4 new; .term: site; only with sites)
     p.ink-2  sites lead
     ul.stack  site-list                       (from the game's state)
-    p  start place                            (only when the state gives it; proposed)
+    p  start place                            (from the state's player.started_at)
     h3.caps.ink-3  "Objectives"               (.term: objective)
     ol.stack.list-numbered  objective-list    (an offer's objectives appended)
 ```
@@ -238,17 +238,21 @@ same part on the page and in the drawer, after the Customers part.
 Every figure is the server's, written as sent.
 
 - **Site line.** A `p` holding the site's label in `span.ink-1`, then
-  a `span.ink-2` with ": ", its kind and its local time: "The office:
-  office, local time UTC+01:00", "Hive Coworking: shared premises,
-  local time UTC+01:00".
+  a `span.ink-2` with ": " and its kind, then in the drawer ", " and
+  its local time: on the page "The office: office", "Hive Coworking:
+  shared premises"; in the drawer "The office: office, local time
+  UTC+01:00".
 - **Kind words.** `office` reads "office", `shared` reads "shared
   premises", as the Site tab's kind tag names them (in capitals
   there). A kind this version does not know shows as given, in
   `.data`. The kind is a value: its term is not marked here, and the
   glossary drawer lists it.
-- **Offset.** As the Customers part's Offset: "local time UTC" and
-  the site's UTC offset as the server gives it. No clock.
-- **Site facts.** A `dl.facts.data` under the line, three rows:
+- **Offset.** In the drawer only, as the Customers part's Offset:
+  "local time UTC" and the site's UTC offset as the server gives it.
+  No clock. The page has no offset to show: the listing does not give
+  one.
+- **Site facts.** In the drawer only (the page's listing does not give
+  them), a `dl.facts.data` under the line, three rows:
   - **Travel.** "Travel": the site's travel time and cost, "40 min,
     $6.00": the time as a duration in the game screen's style ("40
     min", "2 h 30 min", "1 d 4 h"), the cost per
@@ -262,23 +266,21 @@ Every figure is the server's, written as sent.
 - **Facts terms.** On the first site's facts only, "Remote hands"
   marked as a `.term` (remote hands) and "Contractor" as a `.term`
   (contractor).
+- **Page before a game.** The page names each site and its kind, and
+  where the player starts; the travel, the remote hands and the
+  contractor show in the drawer once the game has started.
 - **Order.** The order the source gives, which is the scenario's.
 - **Start place.** A `p` after the list: "You start elsewhere." when
   the player starts on no site; "You start at The office." (the
   site's label in `span.ink-1`) when the player starts on one.
-- **Source on the page.** (proposed) The scenarios listing's entry for
-  this scenario: its sites, each with `id`, `label`, `kind`,
-  `utc_offset`, travel time and cost, and remote hands and contractor
-  with their cost or absent; and the player's starting place
-  (`player_at`, absent for elsewhere). These are proposed fields of
-  the listing: the part shows only what the entry carries, and is not
-  shown when it carries no sites.
+- **Source on the page.** The scenarios listing's entry for this
+  scenario: its sites, each with `id`, `label` and `kind`, and where
+  the player starts (a site, or elsewhere).
 - **Source in game.** The game's state: its sites as the player view
   gives them (id, label, kind, offset, travel time and cost, remote
-  hands and contractor with their cost or none). The start place shows
-  only when the state gives the scenario's starting place (proposed
-  field); never the player's current place, which the map's location
-  chip shows.
+  hands and contractor with their cost or none), and the start place
+  from `player.started_at` (a site id, or null for elsewhere); never
+  the player's current place, which the map's location chip shows.
 - **No sites.** When the source gives no site, the part (its heading,
   lead, list and start place) is not shown, and the page reads as in
   v0.3.
@@ -322,10 +324,13 @@ result screen and the home list's reasons.
   "Keep at least 8 customers in Bakeries on Mon 2027-02-15"; over a
   period, "Keep at least 8 customers in Bakeries from Mon 2027-02-01
   to Mon 2027-02-15".
-  - **Of your start.** When the source gives the segment's customers
-    at the start (proposed field), the count names it: "Keep at least
-    8 of your 10 customers in Bakeries on Mon 2027-02-15". The UI
-    never counts the start itself.
+  - **Of your start.** The objective carries `of`, the figure at the
+    start it counts against (customers, or accounts for a contract
+    segment), and the count names it whenever `of` is given: "Keep at
+    least 8 of your 10 customers in Bakeries on Mon
+    2027-02-15", "Keep at least 3 of your 4 accounts in Accounting
+    firms on Mon 2027-02-15". The UI never counts the start itself;
+    an objective without `of` reads as above.
   - **Singular.** n = 1: "Keep at least 1 customer on Mon 2027-02-15".
   - **Accounts.** With a segment whose kind is contract,
     the noun is "account", since a contract segment's customers are

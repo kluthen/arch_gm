@@ -63,8 +63,8 @@ div.drawer  drawer-suppliers                  (inside .layout-game-body, over th
         li.repair-ticket                      (as above, without the wait)
       button.btn.btn-quiet.btn-sm  "Show all {n} closed repair tickets"
                                               (only past three; aria-expanded, aria-controls closed-list)
-      p.empty-state  no ticket                (only when the supplier has no repair ticket)
-    p.empty-state  no supplier                (only when the view gives no supplier)
+      p.empty-state  no ticket                (only when the supplier has no repair ticket
+                                               and no form is open in the card)
 ```
 
 - **Drawer place.** `drawer-suppliers` is a `.drawer`, anchored in
@@ -84,6 +84,12 @@ div.drawer  drawer-suppliers                  (inside .layout-game-body, over th
   asset inventory (to name a ticket's part and its site or box), and
   the action listing's `open_ticket` entries. The drawer reads them as
   the game screen holds them, and re-reads nothing of its own.
+- **Kept all game.** Every supplier and every repair ticket of the game
+  stays in the view to its end: a supplier is never removed, and a
+  closed repair ticket stays with its outcome. A supplier can be added
+  during play (an internet line subscribed, a support contract taken):
+  its card then appears in the view's order, in one step, without
+  motion.
 
 ## Components and Content
 
@@ -145,8 +151,8 @@ div.drawer  drawer-suppliers                  (inside .layout-game-body, over th
 - **Business hours.** `dl.facts` row "Business hours" ("business
   hours" a `.term` on the first card): the supplier's business hours as
   the Site tab's head writes a site's ("09:00–18:00, Mon–Fri", then "
-  (UTC+01:00)"), only when the view gives them, which it does when the
-  clock counts business hours.
+  (UTC+01:00)"), when the view gives them: it does when the supplier's
+  clock counts business hours, and gives none otherwise.
 - **New repair ticket.** `button.btn.btn-sm` "New repair ticket",
   accessible name "New repair ticket to Fibrelink", `aria-expanded`
   and `aria-controls` its form. Present only when the action listing
@@ -169,7 +175,9 @@ div.drawer  drawer-suppliers                  (inside .layout-game-body, over th
   folds again when the drawer closes.
 - **No repair ticket.** `p.empty-state` when the card has no ticket:
   "No repair ticket with Fibrelink yet. When something it repairs
-  breaks, send one here; it stays listed with its outcome."
+  breaks, send one here; it stays listed with its outcome." Not shown
+  while the card's New Repair Ticket form is open: the form already
+  says what to do, and the sentence returns if it is cancelled.
 
 ### Repair Ticket
 
@@ -191,9 +199,13 @@ expected Wed 2027-02-10 17:00.
   - **Fixed.** `resolved`: `.chip-ok` "● FIXED".
   - **No fault found.** `no_fault_found`: `.chip-neutral` "● NO FAULT
     FOUND". Never `.chip-crit`: nothing was broken.
-  - **Known incident.** `known_incident`: `.chip-warn` "△ KNOWN
-    INCIDENT" (proposed): a network outage is running at the part's
-    site, and the ticket closes when that outage ends.
+  - **Known incident.** `known_incident` on a ticket whose `closed` is
+    null: `.chip-warn` "△ KNOWN INCIDENT": a network outage is running
+    at the part's site, and the ticket closes when that outage ends.
+  - **Known incident closed.** `known_incident` on a ticket with a
+    `closed` instant (the outage over): `.chip-neutral` "● KNOWN
+    INCIDENT". Never `.chip-ok`: nothing was fixed at the company's
+    end; never warn any more: nothing is running.
   - **Other status.** Any other value: `.chip-neutral`, the status as
     sent in capitals, underscores as spaces, no glyph.
 - **Wait.** `p.repair-ticket-due`, on a ticket whose `closed` is null
@@ -214,14 +226,24 @@ expected Wed 2027-02-10 17:00.
   - **Expected by.** "Wed 2027-02-10 17:00 UTC · Expected by". Shown on
     every ticket, closed ones included, so a closed ticket says how its
     close compared with its clock.
-  - **Known incident.** On a `known_incident` ticket only: "Known
-    incident: a network outage at The office; this repair ticket
-    closes when the outage ends.", the part's site named by its label.
-    It carries no instant of its own (the view
-    gives none); it follows Expected by.
-  - **Closed.** On a ticket with a `closed` instant: "Wed 2027-02-10
-    14:31 UTC · Closed: fixed", "· Closed: no fault found", or "·
-    Closed" then the status as sent for another status.
+  - **Known incident.** On a ticket that carries `known_incident_at`,
+    open or closed: "Wed 2027-02-10 17:00 UTC · Known incident: a
+    network outage at The office; the repair ticket closes when the
+    outage ends.", the instant the ticket's `known_incident_at`, the
+    part's site named by its label. In time order, it falls at or
+    after Expected by (the status is set at the supplier's clock's
+    end).
+  - **Closed.** On a ticket with a `closed` instant, by its status:
+    - **Closed fixed.** `resolved`: "Wed 2027-02-10 14:31 UTC ·
+      Closed: fixed".
+    - **Closed no fault.** `no_fault_found`: "· Closed: no fault
+      found".
+    - **Closed known incident.** `known_incident`: "Wed 2027-02-11
+      08:15 UTC · Closed: known incident, the outage is over". The
+      instant is the ticket's `closed`, the outage's end.
+    - **Closed other.** Any other status: "· Closed: " then the status
+      as sent, underscores as spaces ("Closed: replaced under
+      warranty").
 - **Thread is the extension point.** Each event is one `li` of the same
   shape; a later version's messages, replies, escalations or severity
   changes are more events in the same list, in time order.
@@ -251,18 +273,21 @@ Fibrelink, the entry `open_ticket` on `line1`.
 - **What is wrong.** `.field`, `label` "What is wrong", `.field-hint`
   "Optional. The supplier reads it; it does not change the repair.", a
   `select.select`: "Not said" (the default; sends no `about`), then the
-  entry's `about` values in the listing's order: `down` "It is down",
-  `slow` "It is slow", `other` "Something else" (an unknown value as
-  sent). Shown only when the chosen entry offers the `about` parameter.
+  values of the entry's optional `about` enum in the listing's order:
+  `down` "Down", `slow` "Slow", `other` "Something else" (a value this
+  version does not know shows as sent, underscores as spaces). Shown
+  whenever the chosen entry declares `about`, which every `open_ticket`
+  entry does.
 - **Figures.** `dl.facts.data` for the chosen entry:
   - **Expected by.** "Expected by": the entry's expected-by instant in
     the Wait form: "Wed 2027-02-10 17:00 UTC · 2 d 6 h 18 min left".
     Absent when the entry gives none.
-  - **Cost.** "Cost": shown only when the entry gives a cost (proposed
-    field): an amount per [screens/game](../game/handoff.md#formats)
-    (Formats: Amount); a zero amount reads "No charge"; the server's
-    words when it sends words ("Included in your support contract").
-    Never written by the UI when the entry gives nothing.
+  - **Cost.** "Cost": the entry's `cost`, an amount per
+    [screens/game](../game/handoff.md#formats) (Formats: Amount), then
+    " · " and the entry's note as sent: "$0.00 · included" (a repair
+    ticket costs nothing: the line's fee, the support contract's fee or
+    the landlord's rent covers it). The UI adds no word of its own
+    beyond the note; an entry with no note shows the amount alone.
 - **Summary.** `p.repair-summary`, restating the choice: "Fibrelink
   will look at Internet line line1 at The office, expected by Wed
   2027-02-10 17:00 UTC. A notice says when the repair ticket closes."
@@ -317,16 +342,14 @@ Fibrelink, the entry `open_ticket` on `line1`.
   `open_ticket` entry) opens the drawer with the New Repair Ticket form
   open on that entry's supplier's card, the part chosen. It sends
   nothing: Send does.
-- **From a notice.** The `ticket_opened` and `ticket_resolved` notices
-  carry the link "Open in Suppliers", which opens the drawer at the
-  notice's ticket: by its id when the notice gives one (proposed
-  field), otherwise the newest ticket on the notice's part with the
-  notice's supplier.
+- **From a notice.** The `ticket_opened`, `ticket_updated` and
+  `ticket_resolved` notices carry the link "Open in Suppliers", which
+  opens the drawer at the notice's `ticket` (its id): its card scrolled
+  into view, the closed list unfolded if the ticket sits behind Show
+  all.
 - **Already open.** When the drawer is open, each opener above moves it
   to its target rather than closing it; only the Suppliers button
   closes it.
-- **Target gone.** When the target ticket or supplier is no longer in
-  the view, the drawer opens at its top.
 
 ## Focus and Keyboard
 
@@ -379,10 +402,9 @@ Fibrelink, the entry `open_ticket` on `line1`.
 ## States
 
 - **Empty.** A supplier with no repair ticket: its card's No repair
-  ticket sentence. The view giving no supplier while the drawer is open
-  (the Suppliers button then gone): `p.empty-state` "No supplier in
-  this game now. A landlord, an ISP or a support contract's vendor
-  shows here when the game has one."
+  ticket sentence. The drawer itself is never empty: the Suppliers
+  button exists only once the view gives a supplier, and a supplier is
+  never removed.
 - **Loading.** Until the game's view is first read: two `.skeleton`
   card blocks (a kind line, a name line, two text lines) in the drawer
   body, and a `p.loading-line` "Loading…" after
@@ -404,20 +426,34 @@ Fibrelink, the entry `open_ticket` on `line1`.
   no New repair ticket button and no form. The Suppliers button, the
   repair ticket rows' and the notices' openers work as in play.
 - **Ended.** As Watching: read-only, the whole record kept.
-- **Reconnecting.** The content stays as last read; New repair ticket
-  and Send are `aria-disabled`, and Send pressed says "Waiting for the
-  connection to come back." under it; both work again once the
-  connection is back.
+- **Reconnecting.** As the Site tab and the map, under the game
+  screen's Reconnecting banner ([screens/game](../game/handoff.md#states):
+  Reconnecting):
+  - **Controls.** New repair ticket and Send stay in place with
+    `aria-disabled="true"`, described by "Reconnecting…" (the game
+    screen's wording), New repair ticket through its own description
+    and Send through a `span.visually-hidden` "Reconnecting…";
+    pressing either does nothing. An open form keeps the player's
+    choices. Both work again once the connection is back. Close, Show
+    all and the openers keep working.
+  - **Time left.** Each wait's time left stops with the clock.
+  - **Not current.** After `--stale-after` without a frame, as the
+    map's frame heads: each repair ticket's status chip carries
+    `data-stale="true"` and its accessible name opens with "Last
+    known: " ("Last known: open"). The content otherwise stays as last
+    read.
 - **Server unreachable.** As Reconnecting, under the game screen's own
-  banner.
+  Unreachable banner.
 - **Game left.** As Ended: read-only, no form; an open form closes.
-- **Supplier gone.** When a supplier leaves the view, its card goes in
-  one step, without motion; an open form in it closes, and focus, if it
-  was in the card, moves to the drawer's heading, with
-  `suppliers-status` "Fibrelink is no longer one of your suppliers."
-  Its tickets, if the view keeps them, stay under a card named by the
-  supplier id as sent, with no kind tag, no covers line and no New
-  repair ticket, the card carrying `data-gone="true"` (proposed).
+- **Known incident set.** When a `ticket_updated` notice arrives
+  (`known_incident`), the re-read view moves the ticket's chip to
+  "△ KNOWN INCIDENT" and adds the Known incident line to its thread, in
+  one step, without motion; the ticket stays in the open list.
+- **Known incident closed.** When the outage ends, the
+  `ticket_resolved` notice arrives and the re-read view gives the
+  ticket its `closed` instant: it moves to the top of the closed list,
+  its chip neutral, its thread ending "Closed: known incident, the
+  outage is over".
 - **Other edge cases.** No data, Not monitored, Not yet known, Not
   known, Action in progress, Held, Limit reached, Estimate and Open
   offer do not arise here.
