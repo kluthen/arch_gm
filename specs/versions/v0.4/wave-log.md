@@ -647,3 +647,18 @@ skills; 15b `scenario-writing`), 14 whole (no split rule).
   says "section Capacity above" (now in another file; chunk 23 may
   reword); no Go test keeps the skill's YAML files validating. 1 agents, 57 tool calls, 4.3M tokens in / 41k out, max context 112k, $2.18 at API prices.
   Chunk 15 whole: 2 agents, 139 tool calls, 11.9M tokens in / 91k out, max context 143k, $5.36 at API prices.
+
+**Gate** (2026-12-10, `armenelos`, AMD Ryzen 5 PRO 8640HS, go1.27.5,
+GOAMD64=v1): passed on 4f96982. `make lint test` (517 web tests), `make
+generate` clean, the golden replays, `doc-ids lint` spec/ux and `doc-get
+lint plan` clean; every `scenarios/*/validation.json` identical; the
+skill's `template.yaml`, `example-v03.yaml`, `example-v04.yaml` valid;
+`archgm hardware check` (10 models; only `example-v04.yaml` uses the
+catalogue). `make quality` first failed: complexity 56 > 51 (15a's
+`modelsMarkdown`, 14's `hardwareWarnings`, `repairable`, `Schema`, 13a's
+`inventory`), `internal/session` coverage 86.6 < 87.3 (13a, 13b),
+errcheck 40 > 39 (14); fixed in 4137068, fa44ef2, 422242e, 37e57c4,
+8449072, 4f96982, no stated behaviour changed; then complexity 51,
+session 88.0, Go coverage 87.3, duplication 1.14 %, staticcheck 6.
+Baseline not moved. M1: a tick 213.7–217.5 ns, six-week idle run
+0.775–0.789 s (a little faster than wave 3).
