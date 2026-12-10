@@ -688,7 +688,8 @@ next failure instants, each box's `cause`.
 their fields, as in v0.2): `arrived_on_site`, `parts_delivered`,
 `part_swapped`, `part_installed`, `line_installed`, `rebuild_started`,
 `rebuild_finished`, `rebuild_failed` (the array lost to an unreadable
-sector), `reinstall_finished`, `ticket_opened`, `ticket_resolved`
+sector), `reinstall_finished`, `ticket_opened`, `ticket_updated`
+(a known incident), `ticket_resolved`
 (fixed, or no fault found), `action_failed` (`unreachable`,
 `no_replacement`, `array_ok`). A failure itself produces no notice:
 nothing that happens to a box unprompted does (v0.1).
