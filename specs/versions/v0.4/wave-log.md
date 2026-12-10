@@ -505,3 +505,25 @@ section, in chunk 14, with one lone re-record of `offers`; the
 whole-game `big-deal-solution` and big-deal's playtest saves are
 already stale (chunk 23 re-records them; checked only at the release
 gate). Call W40 (G8). Relayed to the sync: D372–D376.
+
+**Sync** (documentalist, 9a4b805): R9.1–R12.9 applied (R9.1 also
+brought to D360), D373–D376 recorded, D372 left for chunk 14's
+Revisions. STABLE forced, for G8: BUSINESS `req_scenario_values`,
+`rule_scenario_canonical_json`, `rule_absent_data_is_data`,
+`req_state_stream`; ARCHITECTURE `entity_scenario`,
+`specification_scenario_canonical_json`, `entity_scenario_finding` and
+eight as-built extensions; all additions, contract 0.2.0, format 1.
+Captures: `specification_player_location_state` and
+`specification_spares_and_orders_state` DRAFT → REVIEW; the action
+entries, listing options, suppliers and tickets, and known-hardware
+captures corrected as built and kept DRAFT until chunk 13 fixes their
+drift (D374, D375, D376, the frames' `hardware_rev`, the omniscient
+view's `OmniscientValue()`). No drift outside a planned chunk. For the
+wave 4 preflight: `rule_hardware_rev_moves_on_known_change` lists only
+deliveries and ticket statuses, while the projection moves on anything
+the player sees change (orders placed, trips, swaps, spares, lines).
+
+**Figures:** 14 agents, 1,142 tool calls, 139.1M tokens in / 747k out, max context 267k, $53.87.
+
+**Merge:** into `main` by the driver, under the owner's go for the
+full v0.4.
