@@ -871,3 +871,17 @@ autonomous work), for the owner's end review with v0.4's specimens.
   moved at its freeze (D82), not at its approval (D68): until then
   they draw with the root's stylesheet and follow the build's
   corrections. Refines D144's "once reviewed". Now in: [todo.md](todo.md).
+
+- **D186 (2026-12-10): closes ux Q66 against spec D349: the rent
+  covers the landlord's line.** On shared premises the line shows no
+  fee (its `monthly` null) and has no Costs or next-30-days row; a
+  null, missing or zero `monthly` shows nothing in its place; a word
+  for it, where needed, is "not billed". Now in:
+  [screens/site/handoff.md](screens/site/handoff.md#network).
+
+- **D187 (2026-12-10): clears gate G12 (spec D316): "Reach at least"
+  when `floor` is false,** without the start; "Keep at least" when
+  true or absent; an offer's added objective keeps the server's verb
+  (row A14). Now in:
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#objective-wording),
+  [screens/offers/handoff.md](screens/offers/handoff.md#components-and-content).

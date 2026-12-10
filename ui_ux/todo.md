@@ -23,7 +23,9 @@ Read this first. Then [open-questions.md](open-questions.md).
   root; v0.4's marked against `versions/v0.3/`. Delegated calls D144
   onward. Spec questions Q47 to Q62 answered by master spec §12.3
   (spec D310 to spec D312) and folded in (D179 to D182); Q63 to Q65 by
-  spec D313 (D183); Q66 open for spec-writer and the owner.
+  spec D313 (D183); Q66 by spec D349 (D186: the rent covers the
+  landlord's line). Gate G12, the "Reach at least" words (spec D316),
+  cleared by D187.
   **Specimens approved by the owner** (2026-12-10, D185), no change
   asked; they move to `versions/v0.4/specimens/` at v0.4's freeze.
 - **Waiting on the owner, under the delegation:**
@@ -90,8 +92,8 @@ Small follow-ups met drawing the specimens, not yet settled:
    `versions/v0.3/README.md`.
 4. v0.4: the owner's end review of the delegated calls D144 to D183
    (the specimens are approved, D185); apply any call the owner
-   changes, in the design and the specimens. Then Q66 when spec-writer
-   and the owner answer it, and the two small follow-ups above. At
+   changes, in the design and the specimens. Then the two small
+   follow-ups above. At
    v0.4's freeze, the `-v04` pages and the index's v0.4 part move to
    `versions/v0.4/specimens/` (D185).
 5. Before v0.6 / v0.8: the strategy's Growth Ahead section.

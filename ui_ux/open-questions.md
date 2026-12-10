@@ -17,13 +17,7 @@ v0.3 left no question open. v0.4's questions for spec-writer, Q47 to
 Q62, are closed (Q49 by D176, the rest by spec D310 to spec D312, ux D179)
 and archived in
 [archive/2026-12-10-v0.4-spec-answers/](archive/2026-12-10-v0.4-spec-answers/README.md),
-as are Q63 to Q65 (spec D313, ux D183).
+as are Q63 to Q65 (spec D313, ux D183) and Q66 (spec D349, ux D186).
 
-## For spec-writer and the owner (v0.4)
-
-- **Q66** On shared premises, is the landlord's internet line billed to
-  the player (a `monthly` and a Costs row), or does the rent cover it
-  (§12.3 item 13 says so only of repair tickets)? The Site tab shows
-  whatever `monthly` the server sends. See screens/site/handoff.md,
-  Network: Line fee.
+No question is open.
 

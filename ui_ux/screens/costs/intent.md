@@ -106,7 +106,10 @@ the bill shows them as their own table, apart from the GM's recurring
 expenses, because they are what the player's own hardware choices
 cost every month. The UI reads each row as sent and never derives a
 monthly figure from the asset inventory; nor does it total them, the
-total monthly cost already counting them.
+total monthly cost already counting them. The landlord's line on
+shared premises is no service fee: the rent covers it, as it covers
+its repair tickets, so the server sends no row for it and the bill
+shows none.
 
 ## What Was Left Out
 

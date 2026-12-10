@@ -28,7 +28,7 @@ change it asks for becomes a correction.
 
 **[v0.4 changed]** The root works toward v0.4, "Sites and hardware"
 ([specs/versions/v0.4/master-spec.md](../specs/versions/v0.4/master-spec.md),
-a draft for the owner's approval; section 16 for the UI), marked
+approved by the owner on 2026-12-10; section 16 for the UI), marked
 against v0.3.
 
 ## The Root
