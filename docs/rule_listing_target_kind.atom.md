@@ -11,6 +11,8 @@ parents:
   - [[req_offers]]
   - [[req_visibility_and_availability]]
 dependents:
+  - [[api_hardware_action_entries]]
+  - [[api_hardware_listing_options]]
   - [[specification_offer_answer_actions]]
 type: RULE
 ---

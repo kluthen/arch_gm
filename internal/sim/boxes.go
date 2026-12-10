@@ -9,6 +9,7 @@ package sim
 // @spec-link [[specification_box_cause]]
 // @spec-link [[api_hardware_game_surface]]
 // @spec-link [[rule_site_box_states]]
+// @spec-link [[rule_restart_on_a_site_box]]
 
 import (
 	"fmt"
@@ -38,6 +39,10 @@ type entryGame struct {
 	// there is one.
 	origin  pushOrigin
 	canPush bool
+	// kind is the player's action being applied; noticed says the action
+	// gave its own notice, in place of action_started.
+	kind    string
+	noticed bool
 }
 
 var _ registry.Game = (*entryGame)(nil)
@@ -81,6 +86,7 @@ func (e *entryGame) StartOutage(site int, d registry.DurationRange) bool {
 // a completion queued c.For later when c.For is above 0, and for a resize,
 // billed at c.Size from now and brought up at it.
 func (g *Game) change(i int, c registry.BoxChange, from int64, player bool) {
+	g.endBoot(i)
 	b := &g.boxes[i]
 	switch c.To {
 	case registry.BoxDown, registry.BoxRestarting:
@@ -113,6 +119,7 @@ func (g *Game) complete(i int, gen int64) {
 	if gen != b.gen || b.pending != g.tick {
 		return
 	}
+	g.endBoot(i)
 	if !g.runs(i) {
 		g.change(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
 		return
@@ -167,8 +174,15 @@ func (g *Game) apply(i int) {
 		g.answerOffer(a.offer, a.impl.(registry.OfferAction).Accepts())
 		return
 	}
-	eg := &entryGame{g: g, player: true}
+	if a.hardware {
+		g.applyHardwareAction(a.Kind, a.impl.(registry.HardwareAction), a.targetKind, a.box, a.Params)
+		return
+	}
+	eg := &entryGame{g: g, player: true, kind: a.Kind}
 	a.impl.Apply(eg, a.box, a.Params)
+	if eg.noticed {
+		return
+	}
 	size, upAt := "", int64(-1)
 	if eg.changed {
 		if eg.last.To == registry.BoxResizing {
@@ -181,9 +195,10 @@ func (g *Game) apply(i int) {
 
 // Queue queues a player action, already checked by its caller, for the
 // tick the game is at: it is applied in that tick's queue phase, after the
-// actions queued before it. An answer targets an open offer, any other
-// action a box. An action of an unknown kind, on an unknown box or on an
-// offer not open was not checked, a bug that panics.
+// actions queued before it. An answer targets an open offer, a hardware
+// action a box, a site or a part, any other action a box. An action of an
+// unknown kind, on an unknown target or on an offer not open was not
+// checked, a bug that panics.
 func (g *Game) Queue(a Action) {
 	e, err := g.set.Actions.Lookup(a.Kind)
 	if err != nil {
@@ -195,6 +210,14 @@ func (g *Game) Queue(a Action) {
 			panic(fmt.Sprintf("sim: Queue: no open offer %q", a.Target))
 		}
 		g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, answer: true, offer: k})
+		return
+	}
+	if h, ok := e.Impl.(registry.HardwareAction); ok {
+		kind, i, found := g.hardwareTarget(a.Target, h.Targets())
+		if !found {
+			panic(fmt.Sprintf("sim: Queue: no target %q for %s", a.Target, a.Kind))
+		}
+		g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, hardware: true, targetKind: kind, box: i})
 		return
 	}
 	i, ok := g.boxByID[a.Target]

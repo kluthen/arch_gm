@@ -20,7 +20,7 @@ dependents:
 A crash is never announced, but it is never invisible either: the metrics go blank, as they would in production. From afar, an unreachable box and a dead one look the same.
 
 ## THE RULE / LOGIC
-A box that crashed, or that the player cannot reach, shows no data from the first full minute it is down or unreachable. That is the hint the monitoring gives, and it is honest: the basic metrics agent runs on the box and dies with it, and its data cannot cross a network that is down; so from afar an unreachable box and a dead one look the same, and going on site tells them apart. A player who sets an alert rule on no data is woken by it. Customers' signals (support tickets, social mentions), in a scenario that gives a segment signals, come later and only if customers felt the outage; no notice ever names the crash or its cause.
+A box that crashed shows no data from the first full minute it is down; a box the player cannot reach shows no data for every minute that ends while the player cannot reach it. That is the hint the monitoring gives, and it is honest: the basic metrics agent runs on the box and dies with it, and its data cannot cross a network that is down; so from afar an unreachable box and a dead one look the same, and going on site tells them apart. A player who sets an alert rule on no data is woken by it. Customers' signals (support tickets, social mentions), in a scenario that gives a segment signals, come later and only if customers felt the outage; no notice ever names the crash or its cause.
 
 ## TECHNICAL INTERFACE
 Observables <box>.cpu and <box>.mem report no data; alert conditions <box>.cpu=nodata and <box>.mem=nodata.

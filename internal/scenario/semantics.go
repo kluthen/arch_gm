@@ -195,15 +195,35 @@ func (c *semantics) ids() {
 	for i, g := range s.Customers.Segments {
 		ids, paths = append(ids, g.ID), append(paths, fmt.Sprintf("customers.segments[%d].id", i))
 	}
-	// Parts share it too (MS v0.4 §6.3).
+	// Parts and sites share it too (MS v0.4 §6.3): install_part names a box
+	// or a site by its id alone.
 	c.eachPart(func(path string, p Part) {
 		ids, paths = append(ids, p.ID), append(paths, join(path, "id"))
 	})
+	if h := s.Hardware; h != nil {
+		for k, st := range h.Sites {
+			ids, paths = append(ids, st.ID), append(paths, fmt.Sprintf("hardware.sites[%d].id", k))
+		}
+	}
 	block()
 	for i, e := range s.Economy.RecurringExpenses {
 		ids, paths = append(ids, e.ID), append(paths, fmt.Sprintf("economy.recurring_expenses[%d].id", i))
 	}
 	block()
+	c.segmentIDs()
+	for i, e := range s.Events {
+		ids, paths = append(ids, e.ID), append(paths, fmt.Sprintf("events[%d].id", i))
+	}
+	block()
+	if slices.Contains(ReservedNames, s.ID) {
+		c.add("id", CodeReservedID, fmt.Sprintf("%q is reserved (an observable name); reserved: %s", s.ID, strings.Join(ReservedNames, ", ")))
+	}
+}
+
+// segmentIDs checks the ids unique within a segment: its journeys' and a
+// contract segment's accounts'.
+func (c *semantics) segmentIDs() {
+	s := c.s
 	// A segment's journeys, unique within it; their names are prefixed by
 	// the segment's, so none is reserved.
 	for i, g := range s.Customers.Segments {
@@ -236,13 +256,6 @@ func (c *semantics) ids() {
 			}
 			seen[id.Text] = path
 		}
-	}
-	for i, e := range s.Events {
-		ids, paths = append(ids, e.ID), append(paths, fmt.Sprintf("events[%d].id", i))
-	}
-	block()
-	if slices.Contains(ReservedNames, s.ID) {
-		c.add("id", CodeReservedID, fmt.Sprintf("%q is reserved (an observable name); reserved: %s", s.ID, strings.Join(ReservedNames, ", ")))
 	}
 }
 

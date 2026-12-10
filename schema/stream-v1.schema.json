@@ -488,7 +488,20 @@
             "offer_accepted",
             "offer_declined",
             "offer_lapsed",
-            "segment_activated"
+            "segment_activated",
+            "arrived_on_site",
+            "parts_delivered",
+            "part_swapped",
+            "part_installed",
+            "line_installed",
+            "rebuild_started",
+            "rebuild_finished",
+            "rebuild_failed",
+            "reinstall_finished",
+            "action_failed",
+            "ticket_opened",
+            "ticket_updated",
+            "ticket_resolved"
           ]
         },
         "severity": {
@@ -1285,6 +1298,576 @@
               "items": false,
               "minItems": 1,
               "maxItems": 1
+            }
+          }
+        },
+        {
+          "description": "arrived_on_site: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "arrived_on_site"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "site"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 1,
+              "maxItems": 1
+            }
+          }
+        },
+        {
+          "description": "parts_delivered: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "parts_delivered"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "site"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "model"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "model_label"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "count"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 4,
+              "maxItems": 4
+            }
+          }
+        },
+        {
+          "description": "part_swapped: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "part_swapped"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "part"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "part_label"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "model"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "model_label"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "by"
+                    }
+                  }
+                }
+              ],
+              "items": {
+                "properties": {
+                  "name": {
+                    "enum": [
+                      "site",
+                      "box"
+                    ]
+                  }
+                }
+              },
+              "minItems": 5,
+              "maxItems": 7
+            }
+          }
+        },
+        {
+          "description": "part_installed: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "part_installed"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "part"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "part_label"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "model"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "model_label"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "by"
+                    }
+                  }
+                }
+              ],
+              "items": {
+                "properties": {
+                  "name": {
+                    "enum": [
+                      "site",
+                      "box"
+                    ]
+                  }
+                }
+              },
+              "minItems": 5,
+              "maxItems": 7
+            }
+          }
+        },
+        {
+          "description": "line_installed: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "line_installed"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "part"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "part_label"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "model"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "model_label"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "site"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 5,
+              "maxItems": 5
+            }
+          }
+        },
+        {
+          "description": "rebuild_started: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "rebuild_started"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "box"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "ends"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        },
+        {
+          "description": "rebuild_finished: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "rebuild_finished"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "box"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 1,
+              "maxItems": 1
+            }
+          }
+        },
+        {
+          "description": "rebuild_failed: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "rebuild_failed"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "box"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "cause"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        },
+        {
+          "description": "reinstall_finished: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "reinstall_finished"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "box"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 1,
+              "maxItems": 1
+            }
+          }
+        },
+        {
+          "description": "action_failed: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "action_failed"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "kind"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "target"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "reason"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
+            }
+          }
+        },
+        {
+          "description": "ticket_opened: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "ticket_opened"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "ticket"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "supplier"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "supplier_kind"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "supplier_label"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "part"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "part_label"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "status"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "expected_by"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 8,
+              "maxItems": 8
+            }
+          }
+        },
+        {
+          "description": "ticket_updated: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "ticket_updated"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "ticket"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "supplier"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "supplier_kind"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "supplier_label"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "part"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "part_label"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "status"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 7,
+              "maxItems": 7
+            }
+          }
+        },
+        {
+          "description": "ticket_resolved: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "ticket_resolved"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "ticket"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "supplier"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "supplier_kind"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "supplier_label"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "part"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "part_label"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "status"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 7,
+              "maxItems": 7
             }
           }
         }

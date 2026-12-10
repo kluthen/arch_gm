@@ -1273,6 +1273,17 @@
                   "minimum": 0,
                   "maximum": 20
                 }
+              },
+              "sensors": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "hardware_health"
+                  ]
+                },
+                "description": "The hardware sensors that cover the site, each at most once; none by default.",
+                "uniqueItems": true
               }
             },
             "required": [
@@ -3472,8 +3483,14 @@
             "enum": [
               "accept_offer",
               "decline_offer",
+              "go_on_site",
+              "install_part",
+              "open_ticket",
+              "order_part",
+              "rebuild_array",
               "resize",
-              "restart"
+              "restart",
+              "swap_part"
             ]
           }
         },

@@ -19,7 +19,7 @@ tags: [v0.4, actions, repairs, raid]
 The player decides when to open the window of risk, which keeps the lesson visible.
 
 ## THE RULE / LOGIC
-rebuild_array targets a site box and takes no parameters. It is available when no rebuild or reinstall the player started is in progress on the box; one in progress runs to its scheduled end, whatever happens to the array. It needs no hands: it is possible from afar when the box is reachable from the player, or with the player on site. It starts a rebuild if a replaced member awaits one, or a reinstall if the array is lost and every failed member has been replaced; otherwise it does nothing, with a notice saying why. Rebuilds never start on their own after a swap.
+rebuild_array targets a site box and takes no parameters. It is available when no rebuild or reinstall the player started is in progress on the box; one in progress runs to its scheduled end, whatever happens to the array. It needs no hands: it is possible with the player on site, or from afar when the box is reachable from the player and powered (its console, not its system), a lost array's reinstall included; otherwise it is accepted and fails with action_failed, reason unreachable. The listing never depends on it. It starts a rebuild if a replaced member awaits one, or a reinstall if the array is lost and every failed member has been replaced; otherwise it does nothing, with a notice saying why. Rebuilds never start on their own after a swap.
 
 ## TECHNICAL INTERFACE
 Action kind rebuild_array, target a box id, params {}; notices rebuild_started, rebuild_finished, rebuild_failed, reinstall_finished, action_failed {reason: array_ok | no_replacement | unreachable}.

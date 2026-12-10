@@ -8,6 +8,9 @@ package session
 // @spec-link [[rule_denials_visible_but_blocked]]
 // @spec-link [[rule_offer_answer_actions]]
 // @spec-link [[specification_offer_answer_actions]]
+// @spec-link [[api_hardware_action_entries]]
+// @spec-link [[api_hardware_listing_options]]
+// @spec-link [[rule_who_acts_on_a_repair]]
 
 import (
 	"bytes"
@@ -26,16 +29,18 @@ import (
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
-// Act accepts a box action, or an answer to an open offer, for the tick
-// the game is at, n: it returns n ("accepted, stamped tick n"), logs the
-// action stamped n and queues it to apply in tick n's queue phase. Its
-// checks, in order: the game has ended (game_ended); the action is not in
-// the current listing (action_unavailable), as an answer to an offer not
-// open is not; its parameters do not fit the listed action's
-// (invalid_params, with the parameter's path); another action on the same
-// box, or another answer to the same offer, was accepted for this tick
-// (already_pending). A refused action changes nothing and is not logged.
-// params are raw JSON values, as a save holds them.
+// Act accepts an action on a box, a site or a part, or an answer to an
+// open offer, for the tick the game is at, n: it returns n ("accepted,
+// stamped tick n"), logs the action stamped n and queues it to apply in
+// tick n's queue phase. Its checks, in order: the game has ended
+// (game_ended); the action is not in the current listing
+// (action_unavailable), as an answer to an offer not open is not; its
+// parameters do not fit the listed action's (invalid_params, with the
+// parameter's path); another action on the same target (boxes, sites and
+// parts sharing one namespace), or another answer to the same offer, was
+// accepted for this tick (already_pending). A refused action changes
+// nothing and is not logged. params are raw JSON values, as a save holds
+// them; an optional parameter left out stays out of the log.
 func (s *Session) Act(kind, target string, params map[string]json.RawMessage) (int64, error) {
 	if err := s.checkRunning(); err != nil {
 		return 0, err
@@ -72,10 +77,13 @@ func (s *Session) Act(kind, target string, params map[string]json.RawMessage) (i
 	return n, nil
 }
 
-// checkParams checks a box action's parameters against the listed
-// action's: none missing, none not listed, a size one of the listed size
-// enum's ids, every other value one its registry type accepts. It gives
-// the checked block the simulation applies.
+// checkParams checks an action's parameters against the listed action's:
+// none required missing, none not listed, an enum's value one of the
+// listed enum's ids, every other value one its registry type accepts, a
+// count at most its model's max_count. by,
+// left out, takes the listed default doer, its first value; any other
+// optional parameter left out stays out. It gives the checked block the
+// simulation applies.
 func checkParams(spec registry.Spec, listed map[string]avail.ParamChoice, params map[string]json.RawMessage) (registry.Block, *Error) {
 	for _, name := range slices.Sorted(maps.Keys(params)) {
 		if _, ok := listed[name]; !ok {
@@ -86,21 +94,22 @@ func checkParams(spec registry.Spec, listed map[string]avail.ParamChoice, params
 	for _, p := range spec {
 		choice := listed[p.Name]
 		v, ok := params[p.Name]
-		if !ok {
+		switch {
+		case ok:
+		case p.Name == registry.ParamBy && !p.Required && len(choice.Values) > 0:
+			raw.Fields[p.Name] = registry.Raw{Kind: registry.RawString, Text: choice.Values[0].ID}
+			continue
+		case !p.Required:
+			continue
+		default:
 			return nil, invalidParam(p.Name, "is missing")
 		}
 		r, err := rawOf(v)
 		if err != nil {
 			return nil, invalidParam(p.Name, "is not a JSON value")
 		}
-		if choice.Type == registry.Enum.String() {
-			if r.Kind != registry.RawString || !slices.ContainsFunc(choice.Values, func(z avail.Size) bool { return z.ID == r.Text }) {
-				ids := []string{}
-				for _, z := range choice.Values {
-					ids = append(ids, z.ID)
-				}
-				return nil, invalidParam(p.Name, fmt.Sprintf("must be one of %s", strings.Join(ids, ", ")))
-			}
+		if err := checkEnum(p.Name, choice, r); err != nil {
+			return nil, err
 		}
 		raw.Fields[p.Name] = r
 	}
@@ -108,7 +117,38 @@ func checkParams(spec registry.Spec, listed map[string]avail.ParamChoice, params
 	if len(errs) > 0 {
 		return nil, invalidParam(errs[0].Path, errs[0].Msg)
 	}
+	if err := checkCount(block, listed); err != nil {
+		return nil, err
+	}
 	return block, nil
+}
+
+// checkEnum refuses a value of a listed enum that is not one of its ids.
+func checkEnum(name string, choice avail.ParamChoice, r registry.Raw) *Error {
+	if choice.Type != registry.Enum.String() ||
+		(r.Kind == registry.RawString && slices.ContainsFunc(choice.Values, func(z avail.Option) bool { return z.ID == r.Text })) {
+		return nil
+	}
+	ids := []string{}
+	for _, z := range choice.Values {
+		ids = append(ids, z.ID)
+	}
+	return invalidParam(name, fmt.Sprintf("must be one of %s", strings.Join(ids, ", ")))
+}
+
+// checkCount refuses a count above the chosen model's max_count.
+func checkCount(block registry.Block, listed map[string]avail.ParamChoice) *Error {
+	count, ok := block[registry.ParamCount]
+	if !ok {
+		return nil
+	}
+	model := block[registry.ParamModel]
+	for _, z := range listed[registry.ParamModel].Values {
+		if z.ID == model.Text && z.MaxCount != nil && count.Int > *z.MaxCount {
+			return invalidParam(registry.ParamCount, fmt.Sprintf("must be at most %d for %s", *z.MaxCount, z.ID))
+		}
+	}
+	return nil
 }
 
 func invalidParam(name, msg string) *Error {

@@ -3,7 +3,8 @@ id: rule_wait_returns_on_arrival
 status: DRAFT
 priority: 2
 human_name: The wait returns when the player arrives
-dependents: []
+dependents:
+  - [[specification_player_location_state]]
 type: RULE
 layer: BUSINESS
 tags: [v0.4, api, wait, repairs]

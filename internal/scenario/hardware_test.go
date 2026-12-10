@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 	"time"
 
@@ -186,6 +187,36 @@ func TestHardwareShape(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			one(t, findings(t, reg, editHardware(t, c.old, c.new), Input{Hardware: cat}), StageSchema, c.code, c.path)
+		})
+	}
+}
+
+// A site's sensors are read in file order; stage 3 refuses a name that is
+// not a hardware sensor (unknown, or host_metrics_basic) and a repeat,
+// each with one finding.
+//
+// @test-link [[req_sites]]
+// @test-link [[rule_hardware_health_sensor]]
+func TestSiteSensors(t *testing.T) {
+	reg := standIns(t)
+	cat := testCatalogue(t, reg)
+	const line = "        - {id: line1, model: isp-pro}\n"
+	s := mustLoad(t, reg, editHardware(t, line, line+"      sensors: [hardware_health]\n"), Input{Hardware: cat})
+	if got := s.Hardware.Sites[0].Sensors; !reflect.DeepEqual(got, []string{"hardware_health"}) {
+		t.Errorf("sensors %v, want [hardware_health]", got)
+	}
+	if s := mustLoad(t, reg, editHardware(t, line, line+"      sensors: []\n"), Input{Hardware: cat}); s.Hardware.Sites[0].Sensors != nil {
+		t.Errorf("sensors: [] read as %v, want none", s.Hardware.Sites[0].Sensors)
+	}
+	for _, c := range []struct {
+		name, list, code, path string
+	}{
+		{"unknown", "[smoke_detector]", CodeNotHardwareSensor, "hardware.sites[0].sensors[0]"},
+		{"host_metrics_basic", "[host_metrics_basic]", CodeNotHardwareSensor, "hardware.sites[0].sensors[0]"},
+		{"twice", "[hardware_health, hardware_health]", CodeSensorTwice, "hardware.sites[0].sensors[1]"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			one(t, findings(t, reg, editHardware(t, line, line+"      sensors: "+c.list+"\n"), Input{Hardware: cat}), StageSemantics, c.code, c.path)
 		})
 	}
 }

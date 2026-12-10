@@ -8,6 +8,8 @@ package registry
 // @spec-link [[specification_offer_answer_actions]]
 // @spec-link [[specification_hardware_kind_registries]]
 // @spec-link [[specification_shop_state]]
+// @spec-link [[api_hardware_action_entries]]
+// @spec-link [[rule_who_acts_on_a_repair]]
 
 import (
 	"fmt"
@@ -83,6 +85,14 @@ type (
 		EventKind
 		Offer(p Block) Offer
 	}
+	// ArrayAction is an action on a site box's disk array (`rebuild_array`):
+	// the listing offers it on site boxes only, and its Available is given
+	// whether the player's own rebuild or reinstall is in progress on the
+	// box, in place of their restart or resize.
+	ArrayAction interface {
+		Action
+		OnArray()
+	}
 	// OfferAction is an action that answers an open offer (`accept_offer`,
 	// `decline_offer`) rather than acting on a box: its target is an offer
 	// and its Apply is never called (specification_offer_answer_actions).
@@ -91,6 +101,108 @@ type (
 		// Accepts reports whether the answer accepts the offer, else it
 		// declines it.
 		Accepts() bool
+	}
+	// HardwareAction is a player action on a site or a part, or on a box
+	// with a precondition that reads the hardware (MS v0.4 §10;
+	// api_hardware_action_entries). Its Action methods, a box action's,
+	// are never called: the listing calls AvailableOn and the simulation
+	// ApplyOn. An action with a ParamBy parameter needs hands: the
+	// simulation resolves its doer, books the doer's cost and, for the
+	// player from afar, starts the trip that applies it on arrival.
+	HardwareAction interface {
+		Action
+		// Targets are the kinds of target the action takes, among
+		// TargetBox, TargetSite and TargetPart.
+		Targets() []TargetKind
+		// AvailableOn is the action's precondition on the target of that
+		// kind at index target (a box among the boxes, a site among the
+		// sites, a part in the part list), read from what the player can
+		// see.
+		AvailableOn(v HardwareView, kind TargetKind, target int) bool
+		// ApplyOn is the action's effect, at once, on its target: in the
+		// queue phase of the tick it is stamped with or, by the player
+		// from afar, at their arrival. What the parameters may be is
+		// checked when the action is submitted, not here.
+		ApplyOn(g Game, kind TargetKind, target int, p Block)
+	}
+	// TripAction is a hardware action on a site whose effect is the
+	// player's trip there (`go_on_site`): its ApplyOn starts the trip
+	// through Game.GoOnSite, and an accepted one counts as a trip under
+	// way from its acceptance.
+	TripAction interface {
+		HardwareAction
+		// Travels marks the action as the player's trip.
+		Travels()
+	}
+	// TicketAction is a hardware action on a part whose effect is a repair
+	// ticket with the part's supplier (`open_ticket`): the listing names
+	// the supplier, the expected-by instant and its cost, included.
+	TicketAction interface {
+		HardwareAction
+		// OpensTicket marks the action as opening a repair ticket.
+		OpensTicket()
+	}
+	// ModelAction is a hardware action with a ParamModel parameter whose
+	// values depend on its target (`order_part`, `swap_part`,
+	// `install_part`; api_hardware_listing_options): the listing gives
+	// them, and lists the action only when it has one. One with a ParamBy
+	// parameter takes a spare of its model from its target's site, unless
+	// HandsFree says the model needs no hands; one on a box or a site with
+	// hands installs a part of its model there.
+	ModelAction interface {
+		HardwareAction
+		// ModelChoices are the models the action may use on the target
+		// now, in the hardware block's order.
+		ModelChoices(v HardwareView, kind TargetKind, target int) []ModelChoice
+		// HandsFree tells whether the action with these parameters needs
+		// no doer, though it takes ParamBy: an internet line, which its
+		// provider installs. ApplyOn then gets its parameters without
+		// ParamBy.
+		HandsFree(v HardwareView, p Block) bool
+	}
+	// HardwareView is what a hardware action's precondition reads: only
+	// what the player can see, never a part's status.
+	HardwareView interface {
+		// PlayerSite is the site the player is on, −1 when elsewhere or
+		// travelling (an accepted trip included).
+		PlayerSite() int
+		// Trip is the site the player is travelling to, and whether they
+		// are (an accepted trip included).
+		Trip() (site int, travelling bool)
+		// Supplied tells whether the part has a supplier a repair ticket
+		// may be opened with: what the scenario says, never its status.
+		Supplied(part int) bool
+		// TicketOpen tells whether a repair ticket on the part is not
+		// closed yet.
+		TicketOpen(part int) bool
+		// SiteOf is the site of a target, its index among the sites: the
+		// site itself, a part's site or its box's, a box's; −1 for a box
+		// with no site.
+		SiteOf(kind TargetKind, target int) int
+		// Models are the scenario's hardware models, in the block's
+		// order, as the shop marks them now.
+		Models() []ModelFacts
+		// Holds tells whether the site may hold a part of the model: never
+		// network gear where the network is the landlord's.
+		Holds(site int, model string) bool
+		// PartModel is the id of the part's current model.
+		PartModel(part int) string
+		// Spares is how many spares of the model the site has for a new
+		// action: those on its shelf less those the actions accepted for
+		// this tick, or waiting for the player's arrival, will take.
+		Spares(site int, model string) int64
+		// Stock is the site's spares of the model plus those on order for
+		// it: what the order limit counts.
+		Stock(site int, model string) int64
+		// Free is how many more parts of the part kind fit at the target,
+		// a box (its power supplies) or a site (its switches, lines and
+		// UPS): the most the kind allows there, less the parts there, the
+		// lines subscribed there and not yet installed, and the installs
+		// waiting for the player's arrival.
+		Free(kind TargetKind, target int, partKind string) int
+		// Awaiting tells whether an action on the target waits for the
+		// player's arrival.
+		Awaiting(kind TargetKind, target int) bool
 	}
 	// Effect is an offer effect (MS v0.3 §8.1), applied when its offer is
 	// accepted (specification_offer_effects_registry).
@@ -151,6 +263,22 @@ type (
 		// box's sums over a minute.
 		Sample(m BoxMinute) []Reading
 	}
+	// HardwareSensor is a sensor on a game's hardware (`hardware_health`):
+	// on a box it grants nothing (its Observables are none and its Sample
+	// gives none); it grants observables on each part, site box and site
+	// of the sites it covers, read from their state at the moment.
+	HardwareSensor interface {
+		Sensor
+		// HardwareObservables are the names it grants, each on a target
+		// kind among TargetPart, TargetBox (a site box's array) and
+		// TargetSite.
+		HardwareObservables() []HardwareObservable
+		// Read is the reading of the observable named name from the state,
+		// in words, of what it watches: a part's working or failed, an
+		// array's ok, degraded, rebuilding or lost, a site's power on,
+		// battery or off.
+		Read(name, state string) Reading
+	}
 
 	// NoticeKind is a kind of notice the engine emits. It carries no
 	// behaviour: the simulation names it by a constant equal to its name.
@@ -182,6 +310,10 @@ type (
 		// Tolerates is how many of an array's disks, of the level and that
 		// many disks, may be failed with the array not lost.
 		Tolerates(disks int) int
+		// Reads is how many of an array's disks, of the level and that
+		// many disks, a rebuild reads: one for a mirror, every other disk
+		// for parity, none for a lone disk.
+		Reads(disks int) int
 	}
 
 	// SiteKind is a kind of site (`office`, `shared`; MS v0.4 §6.1).
@@ -323,6 +455,48 @@ type (
 		Anniversary(p Block, pricePerMonth money.Amount) AnniversaryPlan
 	}
 )
+
+// The parameter naming who does a repair needing hands, and its values, the
+// doers, in the owner's order (MS v0.4 §9.2): the player, the site's
+// remote hands, the site's contractor.
+const (
+	ParamBy         = "by"
+	DoerSelf        = "self"
+	DoerRemoteHands = "remote_hands"
+	DoerContractor  = "contractor"
+)
+
+// The parameters naming a hardware action's part model and its count
+// (MS v0.4 §10).
+const (
+	ParamModel = "model"
+	ParamCount = "count"
+)
+
+// ModelFacts is a hardware model as a hardware action's precondition
+// reads it: its kind, where a part of its kind goes, whether it is kept as
+// a spare or rented by the month, its shop mark now and, for a disk, its
+// capacity.
+type ModelFacts struct {
+	ID, Kind string
+	Place    PartPlace // PlaceSite, PlaceBox, PlaceArray, or PlaceNone for a support contract
+	// Spare tells whether a part of the model is kept on a site's shelf:
+	// installed somewhere, and not rented by the month.
+	Spare bool
+	// Monthly tells whether the model is rented by the month: an internet
+	// line or a support contract.
+	Monthly    bool
+	Shown      bool  // marked shown in the shop now
+	CapacityGB int64 // a disk's; 0 for any other kind
+}
+
+// ModelChoice is one model a hardware action may use on its target now:
+// MaxCount is the most the action may take of it, for an action with a
+// count (order_part), 0 otherwise.
+type ModelChoice struct {
+	Model    string
+	MaxCount int64
+}
 
 // TargetKind is what an event kind acts on (specification_event_target_kind).
 type TargetKind int
@@ -642,6 +816,13 @@ type Reading struct {
 	Data  bool
 }
 
+// HardwareObservable is one observable a hardware sensor grants: its name,
+// the suffix after its target's id, on every target of the kind.
+type HardwareObservable struct {
+	On   TargetKind
+	Name string
+}
+
 // Push is a marketing push's parameters (MS v0.3 §8.2).
 type Push struct {
 	Prospects   int64         // how many come over the push
@@ -728,6 +909,32 @@ type Game interface {
 	// whether it had an effect: a cut during a cut has one only when it
 	// ends later (specification_site_power_state).
 	CutPower(site int, d DurationRange) (effect bool)
+	// GoOnSite starts the player's trip to the site from the current tick:
+	// its travel cost booked, the player elsewhere until the arrival, its
+	// travel time later (specification_player_location_state).
+	GoOnSite(site int)
+	// OpenTicket opens a repair ticket on the part with its supplier at the
+	// current tick, about recorded ("" for none), resolved on the
+	// supplier's clock (specification_suppliers_and_tickets_state).
+	OpenTicket(part int, about string)
+	// OrderPart places an order of count parts of the model for the site
+	// (specification_spares_and_orders_state): the shop's price × count
+	// booked now, the parts on the site's shelf after the shop's lead
+	// time, both read now.
+	OrderPart(site int, model string, count int64)
+	// SwapPart replaces the part (ReplacePart) by a spare of the model
+	// taken from its site's shelf, done by the doer, with the notice
+	// part_swapped.
+	SwapPart(part int, model, by string)
+	// InstallSpare installs a spare of the model, taken from the site's
+	// shelf, at a place (InstallPart, under a new id): a box's power
+	// supply bay or a site; done by the doer, with the notice
+	// part_installed.
+	InstallSpare(place PartPlace, at int, model, by string)
+	// SubscribeLine subscribes an internet line of the model at the site:
+	// its fee, the shop's price now, and its installation by the provider
+	// after the shop's lead time, with the notice line_installed.
+	SubscribeLine(site int, model string)
 	// StartOutage starts a network outage at the site from the current
 	// tick for the duration, drawn by the simulation when it is a range,
 	// and says whether it had an effect: an outage during an outage has
@@ -738,7 +945,32 @@ type Game interface {
 	// shop's model of that id (specification_shop_state); an order already
 	// placed keeps its own price and delivery.
 	ChangeModel(model string, c ModelChange)
+
+	// The player's actions on a site box (MS v0.4 §10), each through the
+	// player's game only.
+
+	// Answers tells whether the box answers the player's restart: a box
+	// with no site always; a site box with the player on its site, by
+	// hand; from afar, when the player reaches it and it can answer,
+	// powered, with a working power supply and its array not lost.
+	Answers(box int) bool
+	// ActionFailed fails the player's action being applied on the box,
+	// with the reason (ReasonUnreachable, ...): nothing changes, and the
+	// action_failed notice takes the place of action_started.
+	ActionFailed(box int, reason string)
+	// RebuildArray starts a rebuild of the box's array if a replaced
+	// member awaits one, or its reinstall if it is lost and every failed
+	// member is replaced; otherwise, or when the player cannot reach its
+	// console, it fails with the reason.
+	RebuildArray(box int)
 }
+
+// The reasons an accepted action fails (action_failed's reason).
+const (
+	ReasonUnreachable   = "unreachable"
+	ReasonNoReplacement = "no_replacement"
+	ReasonArrayOK       = "array_ok"
+)
 
 // ModelChange is what a catalogue change sets on a model of the shop: each
 // field nil, or empty for Shop, is left as it is.

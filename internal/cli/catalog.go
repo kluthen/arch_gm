@@ -138,6 +138,17 @@ func playerReference(s *registry.Set, table []command) []refSection {
 	var metrics []string
 	for _, e := range s.Sensors.Registered() {
 		var names []string
+		if hs, ok := e.Impl.(registry.HardwareSensor); ok {
+			for _, o := range hs.HardwareObservables() {
+				names = append(names, "`<"+o.On.String()+">."+o.Name+"`")
+			}
+			observables = append(observables, refItem{
+				Name:       e.Name,
+				Summary:    "A sensor, on the sites a scenario grants it: grants " + joinList(names, "and") + ", as codes, as they are now.",
+				PlayerSees: e.Doc.PlayerSees,
+			})
+			continue
+		}
 		for _, n := range e.Impl.Observables() {
 			names = append(names, "`<box>."+n+"`")
 			metrics = append(metrics, "`<box>."+n+"`")
@@ -245,6 +256,7 @@ func waitText() []string {
 			"|---|---|\n" +
 			"| `" + live.WaitAlert + "` | an alert is firing and unacknowledged, or an alert fired since `--since`, even one that has resolved since; at once if either already holds |\n" +
 			"| `" + live.WaitOffer + "` | an offer opened since `--since`; at once if one has (an alert on the same tick gives `alert`, its notices including the offer's) |\n" +
+			"| `" + live.WaitArrived + "` | the player reached a site since `--since`; at once if they have |\n" +
 			"| `" + live.WaitEnded + "` | the game has ended; at once if it already has |\n" +
 			"| `" + live.WaitUntilReached + "` | a run-until bound (`archgm game speed ... --until`) was reached since `--since` |\n" +
 			"| `" + live.WaitStopped + "` | the game is not running (nobody joined, or the player left); at once |\n" +

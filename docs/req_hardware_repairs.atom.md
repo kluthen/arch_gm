@@ -7,6 +7,8 @@ type: REQUIREMENT
 version: 0.4
 priority: 1
 dependents:
+  - [[api_hardware_action_entries]]
+  - [[api_hardware_listing_options]]
   - [[req_supplier_interface]]
   - [[rule_go_on_site_action]]
   - [[rule_install_part_action]]

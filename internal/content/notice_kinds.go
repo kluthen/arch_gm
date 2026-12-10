@@ -2,6 +2,7 @@ package content
 
 // @spec-link [[rule_notice_kinds]]
 // @spec-link [[module_content]]
+// @spec-link [[rule_hardware_notice_kinds]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -9,7 +10,8 @@ import "github.com/kluthen/arch_gm/internal/registry"
 // simulation emits it, naming it by a constant equal to its name.
 type noticeKind struct{}
 
-// noticeKindEntries are v0.1's notice kinds, in the order of MS §11.7.
+// noticeKindEntries are the notice kinds: v0.1's, in the order of MS §11.7,
+// then v0.3's, then v0.4's (MS v0.4 §12).
 func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 	const (
 		whenToUse = "The engine emits it; a scenario never names it."
@@ -92,5 +94,53 @@ func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 			"segment's accounts at the next 00:00 UTC.",
 			"A new market brings its load with its revenue: the boxes carry its customers from then on.",
 			"The segment opened."),
+		entry("arrived_on_site", "Info, when the player's trip ends: they are on the site, and stay there until "+
+			"they go to another; any swap or install they set out to do applies then.",
+			"Going there takes time: hands on site are worth what the trip costs and how long it takes.",
+			"The site the player is now on."),
+		entry("parts_delivered", "Info, when an order arrives: its parts join the site's spares.",
+			"A part not on the shelf takes days to come: a spare bought ahead turns a failure into a short repair.",
+			"The site, the model and how many."),
+		entry("part_swapped", "Info, when a spare replaces a part, by the player, the site's remote hands or its "+
+			"contractor: a new part, which a disk's array must then rebuild onto.",
+			"A spare on the shelf and hands on site make a failure a short repair.",
+			"The part, its box or site, the model put in and who did it."),
+		entry("part_installed", "Info, when a spare is installed as a new part: a power supply into a box's free bay, "+
+			"a switch or a UPS on a site.",
+			"Protection can be bought during play: a second power supply, a UPS, a second switch.",
+			"The new part, its box or site, its model and who installed it."),
+		entry("line_installed", "Info, when the internet service provider installs a line subscribed during play, "+
+			"its lead time after; its monthly fee is paid from the next 1st.",
+			"A second internet line takes the provider's time to come, and costs every month.",
+			"The new line and its site."),
+		entry("rebuild_started", "Info, when the player's rebuild_array starts a rebuild: the box and the rebuild's scheduled end.",
+			"Making an array whole again takes hours, and the array is at risk until it ends.",
+			"The box and the instant its rebuild ends."),
+		entry("rebuild_finished", "Info, at a rebuild's scheduled end when the array came through: whole again.",
+			"A rebuild that ends well gives the array its margin back.",
+			"The box whose array is whole again."),
+		entry("rebuild_failed", "Critical, at a rebuild's scheduled end when the array was lost, with its cause: "+
+			"unreadable_sector (an unrecoverable read error) or member_failed (another disk failed during the rebuild).",
+			"A rebuild reads the other disks, and on big disks an unreadable sector or a second failure loses the array.",
+			"The box and the cause; the box is down until its array is reinstalled."),
+		entry("reinstall_finished", "Info, when a lost array's reinstall ends: the box then boots.",
+			"A lost array costs the time to swap every failed disk, reinstall the system and boot.",
+			"The box, now booting."),
+		entry("action_failed", "Warning, when an accepted action changed nothing, with its reason: unreachable (the box "+
+			"could not be reached, whatever the cause), no_replacement or array_ok (a rebuild with nothing to rebuild from or for).",
+			"From afar, a dead server and a dead switch look the same: the player cannot tell which.",
+			"The action, its target and the reason."),
+		entry("ticket_opened", "Info, when the player's open_ticket opens a repair ticket: the ticket, its supplier, "+
+			"the part and the instant it is expected by.",
+			"A supplier's repair runs on their clock, in business hours, not on the player's.",
+			"The supplier, the part and the expected-by instant."),
+		entry("ticket_updated", "Info, when a repair ticket's clock ends on a working part while a network outage runs "+
+			"at its site: status known_incident, the ticket closing when the outage ends.",
+			"An outage is the provider's own incident: it ends on its own, whoever calls.",
+			"The supplier, the part and the status, known_incident."),
+		entry("ticket_resolved", "Info, when a repair ticket closes, with its final status: resolved (the part fixed), "+
+			"no_fault_found (the part was working) or known_incident (the outage it met has ended).",
+			"A ticket says how it ended: fixed, nothing to fix, or the supplier's own incident.",
+			"The supplier, the part and how the ticket ended."),
 	}
 }

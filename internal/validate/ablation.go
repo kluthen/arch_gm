@@ -299,7 +299,7 @@ func (v *validator) record(stage int, name string, opt sim.Options, w watchKind)
 	var weighted, arrivals float64
 	h := hooks{stop: g.EndTick()}
 	h.minute = func(t int64) {
-		cash := money.Amount(g.Value(rd.cash).Int)
+		cash := money.Amount(g.OmniscientValue(rd.cash).Int)
 		if t == 0 || cash < r.LowestBalance {
 			r.LowestBalance, r.LowestBalanceTick = cash, t
 		}
@@ -313,10 +313,10 @@ func (v *validator) record(stage int, name string, opt sim.Options, w watchKind)
 		}
 		r.cash = append(r.cash, cash)
 		for k := range n {
-			r.satisfaction = append(r.satisfaction, g.Value(rd.satisfaction[k]).Float)
-			r.remembered = append(r.remembered, g.Value(rd.remembered[k]).Float)
-			r.notWon = append(r.notWon, g.Value(rd.notWon[k]).Float)
-			r.customers = append(r.customers, g.Value(rd.customers[k]).Int)
+			r.satisfaction = append(r.satisfaction, g.OmniscientValue(rd.satisfaction[k]).Float)
+			r.remembered = append(r.remembered, g.OmniscientValue(rd.remembered[k]).Float)
+			r.notWon = append(r.notWon, g.OmniscientValue(rd.notWon[k]).Float)
+			r.customers = append(r.customers, g.OmniscientValue(rd.customers[k]).Int)
 		}
 		s := v.sample(g)
 		r.state = append(r.state, s.state)
@@ -325,9 +325,9 @@ func (v *validator) record(stage int, name string, opt sim.Options, w watchKind)
 		}
 		if v.delayedSignals {
 			for _, i := range rd.tickets {
-				r.heard = append(r.heard, g.Value(i).Int)
+				r.heard = append(r.heard, g.OmniscientValue(i).Int)
 			}
-			r.heard = append(r.heard, g.Value(rd.social).Int)
+			r.heard = append(r.heard, g.OmniscientValue(rd.social).Int)
 		}
 		if t == 0 {
 			return
@@ -335,7 +335,7 @@ func (v *validator) record(stage int, name string, opt sim.Options, w watchKind)
 		switch w {
 		case watchIdle:
 			if rd.cpu >= 0 {
-				if c := g.Value(rd.cpu); c.Data && c.Int > r.ServerCPUMax {
+				if c := g.OmniscientValue(rd.cpu); c.Data && c.Int > r.ServerCPUMax {
 					r.ServerCPUMax = c.Int
 				}
 			}
@@ -350,7 +350,7 @@ func (v *validator) record(stage int, name string, opt sim.Options, w watchKind)
 			if rd.apdex < 0 {
 				break
 			}
-			if a := g.Value(rd.apdex); a.Data {
+			if a := g.OmniscientValue(rd.apdex); a.Data {
 				r.ActiveMinutes++
 				r.LowestActiveApdex = min(r.LowestActiveApdex, a.Float)
 			}
@@ -376,7 +376,7 @@ func (v *validator) record(stage int, name string, opt sim.Options, w watchKind)
 			if rd.arrivals < 0 {
 				return
 			}
-			a, rt := g.Value(rd.arrivals), g.Value(rd.resp)
+			a, rt := g.OmniscientValue(rd.arrivals), g.OmniscientValue(rd.resp)
 			if a.Data && rt.Data && a.Float > 0 {
 				weighted += rt.Float * a.Float
 				arrivals += a.Float
@@ -408,7 +408,7 @@ func (v *validator) record(stage int, name string, opt sim.Options, w watchKind)
 	r.Result, r.Events, r.End, r.Hash = res, g.Events(), g.Tick(), g.Hash()
 	r.endCustomers = make([]int64, n)
 	for k := range n {
-		r.endCustomers[k] = g.Value(rd.customers[k]).Int
+		r.endCustomers[k] = g.OmniscientValue(rd.customers[k]).Int
 	}
 	r.Renewals = g.RenewalDraws()
 	r.PushWon = make([]int64, len(v.s.Events))
@@ -542,21 +542,21 @@ func (v *validator) ablate(idle *Run, i int) (EventResult, error) {
 	last := make([]int64, n)
 	h := hooks{stop: idle.End, minute: func(t int64) {
 		for k := range n {
-			last[k] = g.Value(rd.customers[k]).Int
+			last[k] = g.OmniscientValue(rd.customers[k]).Int
 		}
 		if t%ticksPerMinute != 0 {
 			return
 		}
 		m := int(t / ticksPerMinute)
 		for k := range n {
-			r, ref := g.Value(rd.remembered[k]).Float, idle.remembered[m*n+k]
+			r, ref := g.OmniscientValue(rd.remembered[k]).Float, idle.remembered[m*n+k]
 			if math.Float64bits(r) != math.Float64bits(ref) {
 				maxDiff = max(maxDiff, math.Abs(r-ref))
 			}
 			if last[k] != idle.customers[m*n+k] {
 				custEqual = false
 			}
-			if math.Abs(g.Value(rd.notWon[k]).Float-idle.notWon[m*n+k]) >= notWonDelta {
+			if math.Abs(g.OmniscientValue(rd.notWon[k]).Float-idle.notWon[m*n+k]) >= notWonDelta {
 				notWonFelt = true
 			}
 		}
@@ -569,15 +569,15 @@ func (v *validator) ablate(idle *Run, i int) (EventResult, error) {
 		}
 		if v.delayedSignals {
 			for k, x := range rd.tickets {
-				if g.Value(x).Int != idle.heard[m*(n+1)+k] {
+				if g.OmniscientValue(x).Int != idle.heard[m*(n+1)+k] {
 					heardEqual = false
 				}
 			}
-			if g.Value(rd.social).Int != idle.heard[m*(n+1)+n] {
+			if g.OmniscientValue(rd.social).Int != idle.heard[m*(n+1)+n] {
 				heardEqual = false
 			}
 		}
-		if money.Amount(g.Value(rd.cash).Int) != idle.cash[m] {
+		if money.Amount(g.OmniscientValue(rd.cash).Int) != idle.cash[m] {
 			cashEqual = false
 		}
 	}}
@@ -636,7 +636,7 @@ func (v *validator) idleCustomersAt(idle *Run, t int64) ([]int64, error) {
 	}
 	out := make([]int64, n)
 	for k := range n {
-		out[k] = g.Value(rd.customers[k]).Int
+		out[k] = g.OmniscientValue(rd.customers[k]).Int
 	}
 	return out, nil
 }

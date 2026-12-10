@@ -10,7 +10,8 @@ tags: [v0.4, actions, repairs, hardware]
 parents:
   - [[req_hardware_repairs]]
   - [[rule_who_acts_on_a_repair]]
-dependents: []
+dependents:
+  - [[specification_spares_and_orders_state]]
 ---
 
 # Action: swap a part

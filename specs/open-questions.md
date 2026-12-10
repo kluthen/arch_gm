@@ -42,6 +42,13 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   serves no UI in v0.2 (D87). A read-only UI there would let the owner
   watch the playtester play; it must then offer nothing that changes a
   game. Owner, any later version.
+- **O45 (2026-12-10) — observables for parts installed in play.** In
+  v0.4 the observable list is fixed at the start, so a part the player
+  installs (a second line, a UPS, a PSU) has no `<part>.status` to
+  alert on (D369). Should the list grow in play (the stream's hello
+  and the alert rule form following it), or stay fixed? With v0.8's
+  architecture editing at the latest, which raises the same question
+  for boxes. Owner.
 
 ## Closed on `v0.4-prep` (O36 on `v0.4-w2`), kept here for their IDs until v0.4's archive
 

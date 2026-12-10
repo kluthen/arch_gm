@@ -10,7 +10,8 @@ parents:
 type: RULE
 layer: BUSINESS
 priority: 2
-dependents: []
+dependents:
+  - [[specification_player_location_state]]
 ---
 
 # Action: go on site

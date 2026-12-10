@@ -12,6 +12,7 @@ parents:
 dependents:
   - [[rule_go_on_site_action]]
   - [[rule_wait_returns_on_arrival]]
+  - [[specification_player_location_state]]
 ---
 
 # Where the player is
@@ -21,6 +22,7 @@ You are the remote hands: a server in the office is repaired by whoever goes the
 
 ## THE RULE / LOGIC
 The player is on one site, travelling to one, or elsewhere. At the start the player is at hardware.player_at (a site id, or elsewhere, the default). Travelling is the player's own action in progress; it ends on arrival, and the player is then on that site. The player's time costs nothing.
+The player stays on a site until they go to another; no action returns them elsewhere.
 
 ## TECHNICAL INTERFACE
 Scenario hardware.player_at; the player view's player {site or null, travelling to, arriving}.

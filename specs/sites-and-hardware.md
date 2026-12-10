@@ -73,6 +73,7 @@ Site traits, set by the game master per site:
 | `landlord` | `shared` only: `{label, repair}`, the landlord as a supplier and its repair clock (§8) | the site's label + "'s landlord", 9 business hours |
 | `parts` | the site's own gear: switches, internet lines, a UPS | none |
 | `spares` | spare parts on the shelf, by model | none |
+| `sensors` | the hardware sensors watching the site: `[hardware_health]` (spec D366) | none |
 
 One travel time per site, from anywhere, is the v0.4 simplification
 (D263): the GM sets distance through it. A matrix between sites is a
@@ -292,7 +293,8 @@ RAID level during play is deferred.
 - **A part's status** (working, failed), an array's state and a site's
   power (on, on battery, off) are known only where the site is
   **attended** (the player is there, or it has remote hands), or
-  through the `hardware_health` sensor where the GM grants it (the RAID
+  through the `hardware_health` sensor on the sites the GM grants it
+  (a site's `sensors`, spec D366; the RAID
   controller's and the UPS's own alerts): observables
   `<part>.status`, `<box>.array`, `<site>.power`, which alert rules may
   watch, with no data while unreachable. Otherwise the status is "not

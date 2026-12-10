@@ -230,39 +230,63 @@ func TestABoxOnTheSameSiteNeedsInternal(t *testing.T) {
 	}
 }
 
-// A box on another site needs both sites online: the database on the
-// annex fails when either site's line does.
+// A box on another site needs its own site online, only the callee's site
+// checked: the database on the annex fails when the annex's line does,
+// and still serves with the office's failed, the server before it then
+// unreached itself.
 //
 // @test-link [[rule_site_box_serves_when_reachable]]
 // @test-link [[specification_site_reachability]]
-func TestABoxOnAnotherSiteNeedsBothOnline(t *testing.T) {
-	for _, line := range []string{"line1", "line2"} {
+func TestABoxOnAnotherSiteNeedsItsOwnSiteOnline(t *testing.T) {
+	for _, c := range []struct {
+		line          string
+		server, store bool
+	}{{"line1", false, true}, {"line2", true, false}} {
 		g := powerGame(t, edits(withAnnex, dbOn("annex"))...)
 		if !g.serves(boxApp) || !g.serves(boxDB) {
 			t.Fatalf("both online: server %v, database %v; want both serving", g.serves(boxApp), g.serves(boxDB))
 		}
-		fail(t, g, line)
-		if g.serves(boxDB) || g.BoxCause(boxDB) != causeUnreachable {
-			t.Errorf("%s failed: database serves %v, cause %q; want no, unreachable", line, g.serves(boxDB), g.BoxCause(boxDB))
+		fail(t, g, c.line)
+		if g.serves(boxApp) != c.server || g.serves(boxDB) != c.store {
+			t.Errorf("%s failed: server serves %v, database %v; want %v, %v", c.line, g.serves(boxApp), g.serves(boxDB), c.server, c.store)
+		}
+		if !c.store && g.BoxCause(boxDB) != causeUnreachable {
+			t.Errorf("%s failed: database cause %q, want unreachable", c.line, g.BoxCause(boxDB))
 		}
 	}
 }
 
-// A cloud box is reached as before by the segments; called by a site box,
-// it needs the caller's site online, and has no cause, being no site box.
+// A cloud box serves whenever it is up: called by a site box on a site cut
+// off, it keeps serving, has no cause, being no site box, and the player
+// reaches it.
 //
 // @test-link [[rule_site_box_serves_when_reachable]]
 // @test-link [[specification_site_reachability]]
 // @test-link [[specification_box_cause]]
 func TestACloudBoxCalledFromASite(t *testing.T) {
 	g := powerGame(t)
-	if !g.serves(boxDB) {
-		t.Fatal("the office online: the cloud database does not serve")
-	}
 	fail(t, g, "line1")
-	if g.serves(boxDB) || g.BoxCause(boxDB) != "" || !g.PlayerReaches(boxDB) {
-		t.Errorf("office offline: cloud database serves %v, cause %q, player reaches %v; want no, none, yes",
+	if !g.serves(boxDB) || g.BoxCause(boxDB) != "" || !g.PlayerReaches(boxDB) {
+		t.Errorf("office offline: cloud database serves %v, cause %q, player reaches %v; want yes, none, yes",
 			g.serves(boxDB), g.BoxCause(boxDB), g.PlayerReaches(boxDB))
+	}
+}
+
+// A cloud box called by a box on a site cut off keeps serving: the flow
+// is given it serving, and its minute counts its ticks up. (The engine's
+// topology has every journey start at the server, so the database has no
+// other caller whose journeys it could keep serving.)
+//
+// @test-link [[rule_site_box_serves_when_reachable]]
+// @test-link [[specification_site_reachability]]
+// @test-link [[entity_flow_minute_integrals]]
+func TestACloudBoxKeepsServingWhenItsCallerIsCutOff(t *testing.T) {
+	g := powerGame(t)
+	fail(t, g, "line1")
+	step(t, g, 1)
+	if !g.in.Boxes[g.inBox[boxDB]].Serves || g.in.Boxes[g.inBox[boxApp]].Serves || g.boxMinute[boxDB].Up != 1 {
+		t.Errorf("office offline: database serves %v, server %v, database up ticks %d; want yes, no, 1",
+			g.in.Boxes[g.inBox[boxDB]].Serves, g.in.Boxes[g.inBox[boxApp]].Serves, g.boxMinute[boxDB].Up)
 	}
 }
 

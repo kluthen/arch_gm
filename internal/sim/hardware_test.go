@@ -228,15 +228,17 @@ func TestSingleDiskFailureLosesTheArray(t *testing.T) {
 }
 
 // A box whose only power supply failed is down with cause part; a restart
-// boots it for its boot time and it goes back down, unannounced; a
-// replaced power supply boots it, and it comes up.
+// by hand, the player on its site, boots it for its boot time and it goes
+// back down, unannounced; a replaced power supply boots it, and it comes
+// up.
 //
 // @test-link [[req_parts_and_failures]]
 // @test-link [[rule_site_box_states]]
 // @test-link [[specification_box_cause]]
 // @test-link [[api_hardware_game_surface]]
+// @test-link [[rule_restart_on_a_site_box]]
 func TestOnlyPowerSupplyFailed(t *testing.T) {
-	g := newHardwareGame(t, Options{})
+	g := newHardwareGame(t, Options{}, playerOn("office")...)
 	if _, err := g.Step(60, false); err != nil {
 		t.Fatal(err)
 	}

@@ -63,6 +63,10 @@
     {
       "code": "runway_longer_than_game",
       "message": "the runway at zero customers, 20.0 months, is longer than the game, 1.4 months: bankruptcy cannot happen"
+    },
+    {
+      "code": "customer_count_above_start",
+      "message": "the customer_count objective 1 asks at least 75 customers, above the 50 at the start, and no offer in the scenario adds customers there: growth the player has no lever for"
     }
   ]
 }

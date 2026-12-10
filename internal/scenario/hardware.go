@@ -74,6 +74,9 @@ type Site struct {
 	Landlord *Landlord
 	Parts    []Part  // the site's switches, lines and UPS; nil for none
 	Spares   []Spare // in model id order; nil for none
+	// Sensors are the hardware sensors that cover the site, their registry
+	// names in file order; nil for none.
+	Sensors []string
 }
 
 // Hours is a site's business hours, Monday to Friday, in minutes after
@@ -196,7 +199,7 @@ var hoursSyntax = regexp.MustCompile(`^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$`)
 // canonical order.
 var (
 	hardwareFields    = []string{"preset", "disclose", "player_at", "models", "sites"}
-	siteFields        = []string{"id", "kind", "label", "utc_offset", "business_hours", "travel", "remote_hands", "contractor", "landlord", "parts", "spares"}
+	siteFields        = []string{"id", "kind", "label", "utc_offset", "business_hours", "travel", "remote_hands", "contractor", "landlord", "parts", "spares", "sensors"}
 	boxHardwareFields = []string{"array", "psus", "support", "reinstall_time"}
 )
 
@@ -310,6 +313,13 @@ func (d *decoder) site(n *Node) Site {
 	} else if x := f["landlord"]; x != nil && s.Kind != "" {
 		d.addAt(x, CodeBadValue, fmt.Sprintf("a landlord goes with a site whose network is the landlord's, and a %s site's is its own", s.Kind))
 	}
+	d.siteContents(f, &s)
+	return s
+}
+
+// siteContents reads a site's parts, its spares (by model) and its
+// sensors.
+func (d *decoder) siteContents(f map[string]*Node, s *Site) {
 	if x := f["parts"]; x != nil {
 		for _, item := range d.list(x) {
 			s.Parts = append(s.Parts, d.part(item))
@@ -321,7 +331,13 @@ func (d *decoder) site(n *Node) Site {
 		}
 		slices.SortFunc(s.Spares, func(a, b Spare) int { return strings.Compare(a.Model, b.Model) })
 	}
-	return s
+	if x := f["sensors"]; x != nil {
+		for _, item := range d.list(x) {
+			if name, ok := d.text(item); ok {
+				s.Sensors = append(s.Sensors, name)
+			}
+		}
+	}
 }
 
 // businessHours reads a site's business hours, the default when absent.

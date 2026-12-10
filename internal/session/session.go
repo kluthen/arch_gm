@@ -119,7 +119,7 @@ type Session struct {
 
 // pending is what was accepted for the tick the game is at.
 type pending struct {
-	boxes  map[string]bool // boxes with an action
+	boxes  map[string]bool // boxes, sites and parts with an action, by id (one namespace)
 	offers map[string]bool // offers with an answer
 	rules  map[string]bool // rules with an alert action
 	sets   int             // alert_set actions

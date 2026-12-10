@@ -34,8 +34,9 @@ type Coming struct {
 	Expenses []ExpenseLine
 	Payroll  []ExpenseLine
 	// Fees are the service fees billed on each 1st, in their booking
-	// order: the lines in use, then the support contracts.
-	Fees []ServiceFee
+	// order: the lines in use, then those subscribed and not yet
+	// installed, then the support contracts.
+	Fees []ComingFee
 	// BoxLabels are the boxes' labels, in the ledger's box order.
 	BoxLabels []string
 }
@@ -54,6 +55,14 @@ type ComingGroups struct {
 	ID, Label string
 	Groups    *Groups
 	Price     money.Amount
+}
+
+// ComingFee is a service fee billed on each 1st after From: a line
+// subscribed in play pays from the first 1st after its installation tick;
+// any other fee has From 0, every 1st of the game being after it.
+type ComingFee struct {
+	ServiceFee
+	From int64
 }
 
 // ComingInvoice is a contract invoice to be paid: open, or of a current
@@ -121,7 +130,9 @@ func (l *Ledger) Upcoming(c Coming) []Upcoming {
 				add(b, KindRecurringExpense, e.ID, expenseLabel(e), -e.Amount, false)
 			}
 			for _, f := range c.Fees {
-				add(b, KindServiceFee, f.Subject, f.Label, -f.Amount, false)
+				if b > f.From {
+					add(b, KindServiceFee, f.Subject, f.Label, -f.Amount, false)
+				}
 			}
 		}
 		if !c.DayCash {

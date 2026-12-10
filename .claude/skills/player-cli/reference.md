@@ -36,7 +36,7 @@ An offer is a deal the game proposes: its terms, what it requires, in words, and
 The alert actions are always available; they are under Alert rules.
 
 - `restart`: Turn a box off and on again: it serves nothing for its boot time, then comes back with an empty backlog.
-  - A player sees: A Restart action on each box while no restart or resize of theirs is in progress there; the action_started and action_completed notices.
+  - A player sees: A Restart action on each box while no restart or resize of theirs is in progress there; the action_started and action_completed notices, or action_failed (unreachable) for a site box that could not be reached.
 - `resize`: Move a box to another size: it is down for its boot time, billed at the new size from now, then up at the new size.
   - Parameter `size` (identifier, required): The new size: one the scenario allows for this box, other than its current one.
   - A player sees: A Resize action on each box while no restart or resize of theirs is in progress there, listing the other sizes allowed with their vCPUs, RAM, disk and price; the action_started and action_completed notices.
@@ -44,6 +44,25 @@ The alert actions are always available; they are under Alert rules.
   - A player sees: An Accept action on each open offer, up to its deadline; then the offer_accepted notice.
 - `decline_offer`: Decline an open offer: it closes, and nothing it offered applies.
   - A player sees: A Decline action on each open offer, up to its deadline; then the offer_declined notice.
+- `go_on_site`: Go to a site: its travel cost is booked at once, and the player is on the site after its travel time, staying there until they go to another.
+  - A player sees: A Go on site action on each site while they are not travelling and not on it; the travel entry in the ledger, then the arrived_on_site notice.
+- `rebuild_array`: Rebuild a site box's disk array onto a swapped-in disk, or reinstall a lost array once every failed disk is swapped: from afar when the box's console answers, or on site.
+  - A player sees: A Rebuild array action on each site box while no rebuild or reinstall of theirs is in progress there; the rebuild_started, rebuild_finished, rebuild_failed and reinstall_finished notices, or action_failed with unreachable, no_replacement or array_ok.
+- `open_ticket`: Open a repair ticket on a part with its supplier: the internet service provider for a line, the landlord for a shared site's switch or line, the vendor for a part of a box under a support contract. At the supplier's clock's end a failed part is fixed; a working one closes as no fault found, or as a known incident while a network outage runs at its site, closing when the outage ends.
+  - Parameter `about` (enum, optional): What the player says is wrong, recorded on the ticket: down, slow or other; optional, with no effect on the outcome.
+  - A player sees: An Open ticket action on each part a supplier covers while no ticket is open on it, naming the supplier, the expected-by instant and its cost, 0.00, included; the ticket_opened notice, then ticket_resolved, or ticket_updated for a known incident.
+- `order_part`: Order parts for a site's shelf: price × count is booked at once, and the parts join the site's spares after the model's lead time, both the shop's when the order is placed.
+  - Parameter `model` (identifier, required): The model ordered: a part kept as a spare, shown in the shop, that the site may hold.
+  - Parameter `count` (integer, required): How many: 1 to 10, and at most the room left under 20 of the model at the site, spares and orders in transit counted.
+  - A player sees: An Order part action on each site with a model they may order, each model with its price, lead time and the most they may take; the hardware_purchase entry in the ledger, then the parts_delivered notice.
+- `swap_part`: Replace a part by a spare from its site's shelf: a new part, installed now, by the player on site, the site's remote hands or contractor at their cost, or the player from afar on arrival.
+  - Parameter `model` (identifier, required): The spare put in: a model on the part's site's shelf, of the part's kind; for a disk, at least as large.
+  - Parameter `by` (enum, optional): Who does it: self (the player, on site or travelling there), remote_hands or contractor (the site's, at once, at their cost). Left out, the listing's default doer.
+  - A player sees: A Swap part action on each part with a spare for it, each doer with its delay and cost; the part_swapped notice, and the doer's fee or the travel in the ledger.
+- `install_part`: Add a part: a spare power supply into a box's free bay, or a spare switch or UPS on a site, by a doer as a swap is; or subscribe an internet line, which its provider installs after its lead time and which pays its monthly fee from the first 1st after that, at the shop's price on the day it was subscribed.
+  - Parameter `model` (identifier, required): The model installed: a spare on the site's shelf with a free place for it (a box's second power supply, a site's second switch, its UPS), or an internet line shown in the shop with a free place for it.
+  - Parameter `by` (enum, optional): Who does it: self (the player, on site or travelling there), remote_hands or contractor (the site's, at once, at their cost). Left out, the listing's default doer.
+  - A player sees: An Install part action on each site box with a free power supply bay and on each site with a free place, each model with its price and lead time and each doer with its delay and cost; the part_installed or line_installed notice.
 
 ## Observables
 
@@ -63,6 +82,8 @@ A segment's own observables are in the player's view while the segment is active
 - `social` (count): The company's mentions on social media, every segment's, in the last 60 minutes.
 - `host_metrics_basic`: A sensor, on each box: grants `<box>.cpu` and `<box>.mem`, in percent, each minute.
   - A player sees: cpu (the mean busy share over the minute's ticks the box was up) and mem (the mean memory over RAM, capped at 100) each minute, or no data for a minute the box was never up.
+- `hardware_health`: A sensor, on the sites a scenario grants it: grants `<part>.status`, `<box>.array` and `<site>.power`, as codes, as they are now.
+  - A player sees: <part>.status (0 working, 1 failed), <box>.array (0 ok, 1 degraded, 2 rebuilding, 3 lost) and <site>.power (0 on, 1 on battery, 2 off), as they are now, or no data while the player cannot reach the site; alert rules may watch them and their no data.
 
 ## Alert rules
 
@@ -98,6 +119,7 @@ An alert comes only from a rule the player set; a notice is not an alert. To be 
 |---|---|
 | `alert` | an alert is firing and unacknowledged, or an alert fired since `--since`, even one that has resolved since; at once if either already holds |
 | `offer` | an offer opened since `--since`; at once if one has (an alert on the same tick gives `alert`, its notices including the offer's) |
+| `arrived` | the player reached a site since `--since`; at once if they have |
 | `ended` | the game has ended; at once if it already has |
 | `until_reached` | a run-until bound (`archgm game speed ... --until`) was reached since `--since` |
 | `stopped` | the game is not running (nobody joined, or the player left); at once |
@@ -155,6 +177,32 @@ A notice is a message the game sends: the player does not define notices, and a 
   - A player sees: The offer's title.
 - `segment_activated`: Info, when an accepted offer opens a segment: its customers join at once, a contract segment's accounts at the next 00:00 UTC.
   - A player sees: The segment opened.
+- `arrived_on_site`: Info, when the player's trip ends: they are on the site, and stay there until they go to another; any swap or install they set out to do applies then.
+  - A player sees: The site the player is now on.
+- `parts_delivered`: Info, when an order arrives: its parts join the site's spares.
+  - A player sees: The site, the model and how many.
+- `part_swapped`: Info, when a spare replaces a part, by the player, the site's remote hands or its contractor: a new part, which a disk's array must then rebuild onto.
+  - A player sees: The part, its box or site, the model put in and who did it.
+- `part_installed`: Info, when a spare is installed as a new part: a power supply into a box's free bay, a switch or a UPS on a site.
+  - A player sees: The new part, its box or site, its model and who installed it.
+- `line_installed`: Info, when the internet service provider installs a line subscribed during play, its lead time after; its monthly fee is paid from the next 1st.
+  - A player sees: The new line and its site.
+- `rebuild_started`: Info, when the player's rebuild_array starts a rebuild: the box and the rebuild's scheduled end.
+  - A player sees: The box and the instant its rebuild ends.
+- `rebuild_finished`: Info, at a rebuild's scheduled end when the array came through: whole again.
+  - A player sees: The box whose array is whole again.
+- `rebuild_failed`: Critical, at a rebuild's scheduled end when the array was lost, with its cause: unreadable_sector (an unrecoverable read error) or member_failed (another disk failed during the rebuild).
+  - A player sees: The box and the cause; the box is down until its array is reinstalled.
+- `reinstall_finished`: Info, when a lost array's reinstall ends: the box then boots.
+  - A player sees: The box, now booting.
+- `action_failed`: Warning, when an accepted action changed nothing, with its reason: unreachable (the box could not be reached, whatever the cause), no_replacement or array_ok (a rebuild with nothing to rebuild from or for).
+  - A player sees: The action, its target and the reason.
+- `ticket_opened`: Info, when the player's open_ticket opens a repair ticket: the ticket, its supplier, the part and the instant it is expected by.
+  - A player sees: The supplier, the part and the expected-by instant.
+- `ticket_updated`: Info, when a repair ticket's clock ends on a working part while a network outage runs at its site: status known_incident, the ticket closing when the outage ends.
+  - A player sees: The supplier, the part and the status, known_incident.
+- `ticket_resolved`: Info, when a repair ticket closes, with its final status: resolved (the part fixed), no_fault_found (the part was working) or known_incident (the outage it met has ended).
+  - A player sees: The supplier, the part and how the ticket ended.
 
 ## The player's advice
 

@@ -7,6 +7,8 @@ package sim
 // @spec-link [[rule_alert_evaluation_points]]
 // @spec-link [[rule_alert_actions_are_player_actions]]
 // @spec-link [[rule_notices_are_not_alerts]]
+// @spec-link [[rule_absent_data_is_data]]
+// @spec-link [[rule_hardware_health_sensor]]
 
 import "fmt"
 
@@ -158,14 +160,14 @@ func (g *Game) applyAlert(q *queuedAction) {
 		}
 		r := g.rules[i]
 		g.rules = append(g.rules[:i], g.rules[i+1:]...)
-		g.alertChanged(&r, ChangeDeleted, g.value(r.cond.Observable, g.tick))
+		g.alertChanged(&r, ChangeDeleted, g.playerValue(r.cond.Observable, g.tick))
 	case AlertAck:
 		if i < 0 || g.rules[i].state != AlertFiring {
 			panic(fmt.Sprintf("sim: alert_ack: rule %s has no firing alert", a.Rule))
 		}
 		r := &g.rules[i]
 		r.state = AlertAcknowledged
-		g.alertChanged(r, ChangeAcknowledged, g.value(r.cond.Observable, g.tick))
+		g.alertChanged(r, ChangeAcknowledged, g.playerValue(r.cond.Observable, g.tick))
 	}
 }
 
@@ -178,7 +180,8 @@ func (g *Game) alertChanged(r *alertRule, c ChangeKind, v Value) {
 // alertStep is tick t's last step, run only while the game is still
 // running: on a tick that ends a minute or ran a cash batch it evaluates
 // every rule, on any other only the rules set in this tick, in rule order,
-// each on its observable's value once tick t has run. Resolved and true
+// each on its observable's value in the player view once tick t has run
+// (no data where the player cannot reach it). Resolved and true
 // fires; firing or acknowledged and false resolves; anything else is
 // unchanged. A =nodata condition is false until the game's first minute
 // has ended (MS §14.3). It reports whether an alert fired. The layer hook
@@ -198,7 +201,7 @@ func (g *Game) alertStep(t int64, cash bool) (fired bool) {
 		if !all && !r.fresh {
 			continue
 		}
-		v := g.value(r.cond.Observable, t+1)
+		v := g.playerValue(r.cond.Observable, t+1)
 		holds := r.cond.Holds(v) && (r.cond.Op != OpNoData || t+1 >= secondsPerMinute)
 		switch {
 		case holds && r.state == AlertResolved:

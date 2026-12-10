@@ -658,6 +658,352 @@ export type StreamNotice =
           name?: "segment";
         },
       ];
+    }
+  | {
+      kind?: "arrived_on_site";
+      /**
+       * @minItems 1
+       * @maxItems 1
+       */
+      fields?: [
+        {
+          name?: "site";
+        },
+      ];
+    }
+  | {
+      kind?: "parts_delivered";
+      /**
+       * @minItems 4
+       * @maxItems 4
+       */
+      fields?: [
+        {
+          name?: "site";
+        },
+        {
+          name?: "model";
+        },
+        {
+          name?: "model_label";
+        },
+        {
+          name?: "count";
+        },
+      ];
+    }
+  | {
+      kind?: "part_swapped";
+      /**
+       * @minItems 5
+       * @maxItems 7
+       */
+      fields?:
+        | [
+            {
+              name?: "part";
+            },
+            {
+              name?: "part_label";
+            },
+            {
+              name?: "model";
+            },
+            {
+              name?: "model_label";
+            },
+            {
+              name?: "by";
+            },
+          ]
+        | [
+            {
+              name?: "part";
+            },
+            {
+              name?: "part_label";
+            },
+            {
+              name?: "model";
+            },
+            {
+              name?: "model_label";
+            },
+            {
+              name?: "by";
+            },
+            unknown,
+          ]
+        | [
+            {
+              name?: "part";
+            },
+            {
+              name?: "part_label";
+            },
+            {
+              name?: "model";
+            },
+            {
+              name?: "model_label";
+            },
+            {
+              name?: "by";
+            },
+            unknown,
+            unknown,
+          ];
+    }
+  | {
+      kind?: "part_installed";
+      /**
+       * @minItems 5
+       * @maxItems 7
+       */
+      fields?:
+        | [
+            {
+              name?: "part";
+            },
+            {
+              name?: "part_label";
+            },
+            {
+              name?: "model";
+            },
+            {
+              name?: "model_label";
+            },
+            {
+              name?: "by";
+            },
+          ]
+        | [
+            {
+              name?: "part";
+            },
+            {
+              name?: "part_label";
+            },
+            {
+              name?: "model";
+            },
+            {
+              name?: "model_label";
+            },
+            {
+              name?: "by";
+            },
+            unknown,
+          ]
+        | [
+            {
+              name?: "part";
+            },
+            {
+              name?: "part_label";
+            },
+            {
+              name?: "model";
+            },
+            {
+              name?: "model_label";
+            },
+            {
+              name?: "by";
+            },
+            unknown,
+            unknown,
+          ];
+    }
+  | {
+      kind?: "line_installed";
+      /**
+       * @minItems 5
+       * @maxItems 5
+       */
+      fields?: [
+        {
+          name?: "part";
+        },
+        {
+          name?: "part_label";
+        },
+        {
+          name?: "model";
+        },
+        {
+          name?: "model_label";
+        },
+        {
+          name?: "site";
+        },
+      ];
+    }
+  | {
+      kind?: "rebuild_started";
+      /**
+       * @minItems 2
+       * @maxItems 2
+       */
+      fields?: [
+        {
+          name?: "box";
+        },
+        {
+          name?: "ends";
+        },
+      ];
+    }
+  | {
+      kind?: "rebuild_finished";
+      /**
+       * @minItems 1
+       * @maxItems 1
+       */
+      fields?: [
+        {
+          name?: "box";
+        },
+      ];
+    }
+  | {
+      kind?: "rebuild_failed";
+      /**
+       * @minItems 2
+       * @maxItems 2
+       */
+      fields?: [
+        {
+          name?: "box";
+        },
+        {
+          name?: "cause";
+        },
+      ];
+    }
+  | {
+      kind?: "reinstall_finished";
+      /**
+       * @minItems 1
+       * @maxItems 1
+       */
+      fields?: [
+        {
+          name?: "box";
+        },
+      ];
+    }
+  | {
+      kind?: "action_failed";
+      /**
+       * @minItems 3
+       * @maxItems 3
+       */
+      fields?: [
+        {
+          name?: "kind";
+        },
+        {
+          name?: "target";
+        },
+        {
+          name?: "reason";
+        },
+      ];
+    }
+  | {
+      kind?: "ticket_opened";
+      /**
+       * @minItems 8
+       * @maxItems 8
+       */
+      fields?: [
+        {
+          name?: "ticket";
+        },
+        {
+          name?: "supplier";
+        },
+        {
+          name?: "supplier_kind";
+        },
+        {
+          name?: "supplier_label";
+        },
+        {
+          name?: "part";
+        },
+        {
+          name?: "part_label";
+        },
+        {
+          name?: "status";
+        },
+        {
+          name?: "expected_by";
+        },
+      ];
+    }
+  | {
+      kind?: "ticket_updated";
+      /**
+       * @minItems 7
+       * @maxItems 7
+       */
+      fields?: [
+        {
+          name?: "ticket";
+        },
+        {
+          name?: "supplier";
+        },
+        {
+          name?: "supplier_kind";
+        },
+        {
+          name?: "supplier_label";
+        },
+        {
+          name?: "part";
+        },
+        {
+          name?: "part_label";
+        },
+        {
+          name?: "status";
+        },
+      ];
+    }
+  | {
+      kind?: "ticket_resolved";
+      /**
+       * @minItems 7
+       * @maxItems 7
+       */
+      fields?: [
+        {
+          name?: "ticket";
+        },
+        {
+          name?: "supplier";
+        },
+        {
+          name?: "supplier_kind";
+        },
+        {
+          name?: "supplier_label";
+        },
+        {
+          name?: "part";
+        },
+        {
+          name?: "part_label";
+        },
+        {
+          name?: "status";
+        },
+      ];
     };
 /**
  * POST /v1/games's body: exactly one of scenario, scenario_document and save, or, on a playtest server only, none: the server's own scenario.
@@ -1714,7 +2060,7 @@ export interface Wait {
   /**
    * Why the wait returned.
    */
-  reason: "alert" | "offer" | "ended" | "until_reached" | "stopped" | "timeout";
+  reason: "alert" | "offer" | "arrived" | "ended" | "until_reached" | "stopped" | "timeout";
   /**
    * The tick the wait looked from: the alert changes and notices are those at or after it.
    */
@@ -2197,6 +2543,352 @@ export interface Wait {
           },
         ];
       }
+    | {
+        kind?: "arrived_on_site";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "site";
+          },
+        ];
+      }
+    | {
+        kind?: "parts_delivered";
+        /**
+         * @minItems 4
+         * @maxItems 4
+         */
+        fields?: [
+          {
+            name?: "site";
+          },
+          {
+            name?: "model";
+          },
+          {
+            name?: "model_label";
+          },
+          {
+            name?: "count";
+          },
+        ];
+      }
+    | {
+        kind?: "part_swapped";
+        /**
+         * @minItems 5
+         * @maxItems 7
+         */
+        fields?:
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+            ]
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+              unknown,
+            ]
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+              unknown,
+              unknown,
+            ];
+      }
+    | {
+        kind?: "part_installed";
+        /**
+         * @minItems 5
+         * @maxItems 7
+         */
+        fields?:
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+            ]
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+              unknown,
+            ]
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+              unknown,
+              unknown,
+            ];
+      }
+    | {
+        kind?: "line_installed";
+        /**
+         * @minItems 5
+         * @maxItems 5
+         */
+        fields?: [
+          {
+            name?: "part";
+          },
+          {
+            name?: "part_label";
+          },
+          {
+            name?: "model";
+          },
+          {
+            name?: "model_label";
+          },
+          {
+            name?: "site";
+          },
+        ];
+      }
+    | {
+        kind?: "rebuild_started";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "ends";
+          },
+        ];
+      }
+    | {
+        kind?: "rebuild_finished";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+        ];
+      }
+    | {
+        kind?: "rebuild_failed";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "cause";
+          },
+        ];
+      }
+    | {
+        kind?: "reinstall_finished";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+        ];
+      }
+    | {
+        kind?: "action_failed";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "kind";
+          },
+          {
+            name?: "target";
+          },
+          {
+            name?: "reason";
+          },
+        ];
+      }
+    | {
+        kind?: "ticket_opened";
+        /**
+         * @minItems 8
+         * @maxItems 8
+         */
+        fields?: [
+          {
+            name?: "ticket";
+          },
+          {
+            name?: "supplier";
+          },
+          {
+            name?: "supplier_kind";
+          },
+          {
+            name?: "supplier_label";
+          },
+          {
+            name?: "part";
+          },
+          {
+            name?: "part_label";
+          },
+          {
+            name?: "status";
+          },
+          {
+            name?: "expected_by";
+          },
+        ];
+      }
+    | {
+        kind?: "ticket_updated";
+        /**
+         * @minItems 7
+         * @maxItems 7
+         */
+        fields?: [
+          {
+            name?: "ticket";
+          },
+          {
+            name?: "supplier";
+          },
+          {
+            name?: "supplier_kind";
+          },
+          {
+            name?: "supplier_label";
+          },
+          {
+            name?: "part";
+          },
+          {
+            name?: "part_label";
+          },
+          {
+            name?: "status";
+          },
+        ];
+      }
+    | {
+        kind?: "ticket_resolved";
+        /**
+         * @minItems 7
+         * @maxItems 7
+         */
+        fields?: [
+          {
+            name?: "ticket";
+          },
+          {
+            name?: "supplier";
+          },
+          {
+            name?: "supplier_kind";
+          },
+          {
+            name?: "supplier_label";
+          },
+          {
+            name?: "part";
+          },
+          {
+            name?: "part_label";
+          },
+          {
+            name?: "status";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -2235,7 +2927,20 @@ export interface Wait {
       | "offer_accepted"
       | "offer_declined"
       | "offer_lapsed"
-      | "segment_activated";
+      | "segment_activated"
+      | "arrived_on_site"
+      | "parts_delivered"
+      | "part_swapped"
+      | "part_installed"
+      | "line_installed"
+      | "rebuild_started"
+      | "rebuild_finished"
+      | "rebuild_failed"
+      | "reinstall_finished"
+      | "action_failed"
+      | "ticket_opened"
+      | "ticket_updated"
+      | "ticket_resolved";
     /**
      * Its severity.
      */
@@ -2275,7 +2980,7 @@ export interface Actions {
    */
   tick: number;
   /**
-   * The actions the player may take now: boxes in scenario order, kinds in the scenario's availability order on each. Empty once the game has ended.
+   * The actions the player may take now: boxes in scenario order, then sites in file order, then parts in the part list's order, then open offers, kinds in the scenario's availability order on each. Empty once the game has ended.
    */
   actions: {
     /**
@@ -2283,11 +2988,11 @@ export interface Actions {
      */
     kind: string;
     /**
-     * The box it acts on, or the offer it answers, by its id.
+     * The box, site or part it acts on, or the offer it answers, by its id.
      */
     target: string;
     /**
-     * What target names: box or offer.
+     * What target names: box, offer, site or part.
      */
     target_kind: string;
     /**
@@ -2313,32 +3018,89 @@ export interface Actions {
           | "list"
           | "utc_offset";
         /**
-         * An enum's values, a size enum's being size objects; left out for any other type.
+         * An enum's values, each an object with its id first: a size with its figures, a doer (by) with its delay and cost, any other value with its id alone; left out for any other type.
          */
         values?: {
           /**
-           * The size's id.
+           * The value's id: a size's, a part model's, a doer's (self, remote_hands, contractor), or an enum's value (open_ticket's about: down, slow, other).
            */
           id: string;
           /**
-           * Its virtual CPUs.
+           * A size's virtual CPUs.
            */
-          vcpu: number;
+          vcpu?: number;
           /**
-           * Its memory, in MB.
+           * A size's memory, in MB.
            */
-          ram_mb: number;
+          ram_mb?: number;
           /**
-           * Its disk, in GB.
+           * A size's disk, in GB.
            */
-          disk_gb: number;
+          disk_gb?: number;
           /**
-           * Its monthly price.
+           * A size's monthly price.
            */
-          price_per_month: string;
+          price_per_month?: string;
+          /**
+           * A part model's label.
+           */
+          label?: string;
+          /**
+           * A part model's price in the shop now: per part, or per month for an internet line.
+           */
+          price?: string;
+          /**
+           * A part model's lead time in the shop now, in whole seconds: order to delivery, or a line's subscription to its installation.
+           */
+          lead_time?: number;
+          /**
+           * order_part's: the most parts of the model the order may take now, 10 or what is left under 20 at the site; count must not exceed it.
+           */
+          max_count?: number;
+          /**
+           * A doer's whole seconds until the action applies: 0 at once, the travel time (or what is left of it) for the player from afar.
+           */
+          delay?: number;
+          /**
+           * A doer's cost: the intervention's, the trip's for the player from afar, 0.00 for the player on site or on their way there.
+           */
+          cost?: string;
         }[];
+        /**
+         * The parameter may be left out: by then takes its first value, the default doer; any other is then not given. Left out when the parameter is required.
+         */
+        optional?: boolean;
       };
     };
+    /**
+     * open_ticket's: the part's supplier, who the repair ticket goes to. Left out for any other action.
+     */
+    supplier?: {
+      /**
+       * The supplier's id: its kind, a colon, then its shared site's or its model's id (landlord:office, isp:isp-pro, vendor:support-nbd).
+       */
+      id: string;
+      /**
+       * The supplier's kind: landlord, isp or vendor; an open string.
+       */
+      kind: string;
+      /**
+       * The supplier's name, for people.
+       */
+      label: string;
+    };
+    /**
+     * open_ticket's: the instant the repair ticket would be expected by, opened now, from the supplier's clock. Left out for any other action.
+     */
+    expected_by?: string;
+    /**
+     * open_ticket's: what the repair ticket costs, 0.00. Left out for any other action.
+     */
+    cost?: string;
+    /**
+     * open_ticket's: why the cost is what it is, included (the line's and the contract's fees, and the landlord's rent, cover it). Left out for any other action.
+     */
+    cost_note?: string;
   }[];
   /**
    * Some action of the build is locked by the scenario.
@@ -2775,6 +3537,352 @@ export interface Notices {
           },
         ];
       }
+    | {
+        kind?: "arrived_on_site";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "site";
+          },
+        ];
+      }
+    | {
+        kind?: "parts_delivered";
+        /**
+         * @minItems 4
+         * @maxItems 4
+         */
+        fields?: [
+          {
+            name?: "site";
+          },
+          {
+            name?: "model";
+          },
+          {
+            name?: "model_label";
+          },
+          {
+            name?: "count";
+          },
+        ];
+      }
+    | {
+        kind?: "part_swapped";
+        /**
+         * @minItems 5
+         * @maxItems 7
+         */
+        fields?:
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+            ]
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+              unknown,
+            ]
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+              unknown,
+              unknown,
+            ];
+      }
+    | {
+        kind?: "part_installed";
+        /**
+         * @minItems 5
+         * @maxItems 7
+         */
+        fields?:
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+            ]
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+              unknown,
+            ]
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+              unknown,
+              unknown,
+            ];
+      }
+    | {
+        kind?: "line_installed";
+        /**
+         * @minItems 5
+         * @maxItems 5
+         */
+        fields?: [
+          {
+            name?: "part";
+          },
+          {
+            name?: "part_label";
+          },
+          {
+            name?: "model";
+          },
+          {
+            name?: "model_label";
+          },
+          {
+            name?: "site";
+          },
+        ];
+      }
+    | {
+        kind?: "rebuild_started";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "ends";
+          },
+        ];
+      }
+    | {
+        kind?: "rebuild_finished";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+        ];
+      }
+    | {
+        kind?: "rebuild_failed";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "cause";
+          },
+        ];
+      }
+    | {
+        kind?: "reinstall_finished";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+        ];
+      }
+    | {
+        kind?: "action_failed";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "kind";
+          },
+          {
+            name?: "target";
+          },
+          {
+            name?: "reason";
+          },
+        ];
+      }
+    | {
+        kind?: "ticket_opened";
+        /**
+         * @minItems 8
+         * @maxItems 8
+         */
+        fields?: [
+          {
+            name?: "ticket";
+          },
+          {
+            name?: "supplier";
+          },
+          {
+            name?: "supplier_kind";
+          },
+          {
+            name?: "supplier_label";
+          },
+          {
+            name?: "part";
+          },
+          {
+            name?: "part_label";
+          },
+          {
+            name?: "status";
+          },
+          {
+            name?: "expected_by";
+          },
+        ];
+      }
+    | {
+        kind?: "ticket_updated";
+        /**
+         * @minItems 7
+         * @maxItems 7
+         */
+        fields?: [
+          {
+            name?: "ticket";
+          },
+          {
+            name?: "supplier";
+          },
+          {
+            name?: "supplier_kind";
+          },
+          {
+            name?: "supplier_label";
+          },
+          {
+            name?: "part";
+          },
+          {
+            name?: "part_label";
+          },
+          {
+            name?: "status";
+          },
+        ];
+      }
+    | {
+        kind?: "ticket_resolved";
+        /**
+         * @minItems 7
+         * @maxItems 7
+         */
+        fields?: [
+          {
+            name?: "ticket";
+          },
+          {
+            name?: "supplier";
+          },
+          {
+            name?: "supplier_kind";
+          },
+          {
+            name?: "supplier_label";
+          },
+          {
+            name?: "part";
+          },
+          {
+            name?: "part_label";
+          },
+          {
+            name?: "status";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -2813,7 +3921,20 @@ export interface Notices {
       | "offer_accepted"
       | "offer_declined"
       | "offer_lapsed"
-      | "segment_activated";
+      | "segment_activated"
+      | "arrived_on_site"
+      | "parts_delivered"
+      | "part_swapped"
+      | "part_installed"
+      | "line_installed"
+      | "rebuild_started"
+      | "rebuild_finished"
+      | "rebuild_failed"
+      | "reinstall_finished"
+      | "action_failed"
+      | "ticket_opened"
+      | "ticket_updated"
+      | "ticket_resolved";
     /**
      * Its severity.
      */
@@ -3323,6 +4444,10 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
          */
         [k: string]: number;
       };
+      /**
+       * The hardware sensors that cover the site, each at most once; none by default.
+       */
+      sensors?: "hardware_health"[];
     }[];
   };
   architecture: {
@@ -4013,7 +5138,18 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
     }[];
   };
   availability: {
-    actions: ("accept_offer" | "decline_offer" | "resize" | "restart")[];
+    actions: (
+      | "accept_offer"
+      | "decline_offer"
+      | "go_on_site"
+      | "install_part"
+      | "open_ticket"
+      | "order_part"
+      | "rebuild_array"
+      | "resize"
+      | "restart"
+      | "swap_part"
+    )[];
     /**
      * The sizes each box may be resized to.
      */
@@ -4942,7 +6078,20 @@ export interface StreamNotice1 {
     | "offer_accepted"
     | "offer_declined"
     | "offer_lapsed"
-    | "segment_activated";
+    | "segment_activated"
+    | "arrived_on_site"
+    | "parts_delivered"
+    | "part_swapped"
+    | "part_installed"
+    | "line_installed"
+    | "rebuild_started"
+    | "rebuild_finished"
+    | "rebuild_failed"
+    | "reinstall_finished"
+    | "action_failed"
+    | "ticket_opened"
+    | "ticket_updated"
+    | "ticket_resolved";
   /**
    * Its severity.
    */
@@ -5678,6 +6827,10 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
          */
         [k: string]: number;
       };
+      /**
+       * The hardware sensors that cover the site, each at most once; none by default.
+       */
+      sensors?: "hardware_health"[];
     }[];
   };
   architecture: {
@@ -6368,7 +7521,18 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
     }[];
   };
   availability: {
-    actions: ("accept_offer" | "decline_offer" | "resize" | "restart")[];
+    actions: (
+      | "accept_offer"
+      | "decline_offer"
+      | "go_on_site"
+      | "install_part"
+      | "open_ticket"
+      | "order_part"
+      | "rebuild_array"
+      | "resize"
+      | "restart"
+      | "swap_part"
+    )[];
     /**
      * The sizes each box may be resized to.
      */

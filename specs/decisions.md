@@ -1344,3 +1344,98 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   the shop only once in a box's list (chunk 13); the validation report
   drops "on" for a targetless event (chunk 14). Call W37. Now in: MS
   §11, §12.3 item 10; build plan chunks 13, 14.
+- **D360 (2026-12-10): a line subscribed in play pays from the first
+  1st after the ISP installs it** (wave 3 preflight S1), at the price
+  of the day subscribed (D357); the upcoming 30 days show it from that
+  1st. ISPs bill from activation, and chunk 8 already bills the lines
+  in the part list. Rejected: paying from the next 1st after
+  subscribing, for a line not yet working. Call W38. Now in: MS §10,
+  §13; build plan chunk 9.
+- **D361 (2026-12-10): `by: self` while travelling** (S2) is offered
+  only for a part at the trip's destination, joining its `then`, delay
+  the travel left, cost 0.00; never for a part elsewhere (a trip is not
+  redirected). A swap or install with no doer available is not offered.
+  Call W38. Now in: MS §9.2; build plan chunk 9.
+- **D362 (2026-12-10): a ticket's clock counts its part's site's
+  business hours;** a supplier's view gives the hours of each site it
+  covers when its clock counts them (S3), not one figure for a
+  supplier spanning sites. Call W38. Now in: MS §9.3, §12.2; build
+  plan chunks 11, 13.
+- **D363 (2026-12-10): MS §12.2's notice list names `ticket_updated`**
+  (S4), as §12 and §12.3 items 15–16 already did. Wording only. Now
+  in: MS §12.2.
+- **D364 (2026-12-10): wave 3's capture choices ratified (W3-a, W3-b,
+  42aa5cc), none corrected:** supplier ids `<kind>:<id>`, tickets
+  `ticket-<n>` (neither a target, so outside the shared namespace);
+  `by` optional, defaulting to the listing's first doer; the listing's
+  order boxes, sites, parts, offers; `max_count` per model for
+  `order_part`; `hardware_rev` kept in the state (a count of history,
+  not derivable); an order's price and lead time read when placed.
+  Call W38. Now in: MS §9.2, §10, §12.2, §12.3 item 6.
+- **D365 (2026-12-10): wave 3's preflight corrections written into
+  chunks 9–12** (R9.1–R12.3). R9.3, R9.5, R12.1 and R12.3 revise
+  STABLE atoms; they are forced at the wave sync under the owner's go
+  for the full v0.4, as D348/D350 did, and listed for the end review
+  (G8); R12.1 only words D356. Contract stays 0.2.0. Call W38. Now in:
+  build plan chunks 9–13.
+- **D366 (2026-12-10): `hardware_health` is granted site by site,**
+  by a site's optional `sensors` trait (`sensors: [hardware_health]`,
+  none by default; canonical JSON after `spares`, left out when empty,
+  so no hash moves); stage 3 refuses a non-hardware sensor and a
+  repeat. An addition to format 1; the Contract does not move. Reason:
+  coverage is per site in the spec and the code, and one scenario can
+  teach a watched office beside an unwatched rack. Rejected: one
+  block-wide `hardware.sensors`. Call W39. Now in: MS §6.2, §7.4, §12;
+  scenario-format.md §5, §9; build plan chunks 12, 13, 15.
+- **D367 (2026-12-10): the validator reads the real values** (chunk
+  12: `ablation.go` on `OmniscientValue()`); it measures the scenario,
+  not the player's sight. The omniscient view and stream switch too
+  (chunk 13). Call W39. Now in: build plan chunks 12–14.
+- **D368 (2026-12-10): the boot after the player's swap shows whoever
+  swaps** (a contractor too): a per-site-box flag in the hardware
+  state, set by the swap, cleared when the boot ends or power is lost
+  (chunk 12; saves disposable before v1.0). Rejected: showing it only
+  where the site is known, against MS §12.3 item 3. Call W39. Now in:
+  MS §12.3 item 3; build plan chunk 12 (R12.8, R12.9).
+- **D369 (2026-12-10): no hardware observable for a part installed in
+  play, in v0.4:** the list stays fixed at the start; such a part's
+  status still shows in the inventory where known, its box's array and
+  its site's power stay watched. Growing the list in play is O45.
+  Call W39. Now in: MS §12; build plan chunk 12 (R12.4).
+- **D371 (2026-12-10): wave 3's chunk owners' calls confirmed as
+  built (chunks 9a, 9b, 10, 11, 12),** but for D374–D376: a trip under
+  way once accepted; an arrival stops a batch, not the speed; a
+  rebuild reads the first in-sync members and lasts the longest sync;
+  a reinstall announced by `action_started`, a rebuild by
+  `rebuild_started` (`box`, `ends`); spares and places held; `cost_note`
+  kept; `about`'s values `{id}`; a known incident counts as open; a
+  ticket keeps its supplier (no line changes model in v0.4); an
+  uncovered site has no hardware observable, even omniscient. Call W40.
+  Now in: MS §5, §8.3, §9.1, §10, §12, §12.2, §12.3, §13; build plan
+  chunks 13, 17.
+- **D372 (2026-12-10): the availability section encodes an action by
+  its name,** as the state encodes every other kind; a size keeps its
+  index in the scenario's catalogue. The registry index moved the
+  `offers` golden's hashes with every new action (three re-records in
+  wave 3). Rejected: a fixed id per action (a second numbering to
+  keep). Chunk 14, re-recording `offers` alone, hashes only. Call W40.
+  Now in: MS §5; build plan chunk 14.
+- **D373 (2026-12-10): `rebuild_failed` on a known site: the array
+  shows lost at once, the notice comes at the scheduled end** (chunk
+  12's reading, confirmed): the notice always ends the player's work,
+  and the listing never moves early. Call W40. Now in: MS §8.3.
+- **D374 (2026-12-10): `by` with a line's model is refused
+  `invalid_params` on any site;** chunk 9b dropped it where another
+  model listed `by` and refused it where none did, so one request had
+  two answers. The design sends a line `{model}` only. Fix in chunk 13.
+  Call W40. Now in: MS §10; build plan chunk 13.
+- **D375 (2026-12-10): only the ISP's and the landlord's tickets become
+  known incidents;** a vendor's ticket on a working part closes
+  `no_fault_found`, outage or not (chunk 11 took any part, reading MS
+  §10 literally): a disk's vendor knows nothing of a network outage.
+  Fix in chunk 13. Call W40. Now in: MS §10, §12.3 item 15; build plan
+  chunk 13.
+- **D376 (2026-12-10): a part's listing entries carry the part's
+  label** ("Swap_part Disk d1 of App server"), not its id (chunk 9a),
+  as its notices do. Fix in chunk 13. Call W40. Now in: MS §10; build
+  plan chunk 13.

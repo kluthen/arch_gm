@@ -1,6 +1,6 @@
 # Scenario format and registries
 
-Status: draft v4 (2026-12-09: v0.3's additions, §8, spec D201–D211); v3 (2026-12-08: input limits, D64). Feeds the master
+Status: draft v5 (2026-12-10: a site's `sensors`, §9, spec D366); v4 (2026-12-09: v0.3's additions, §8, spec D201–D211); v3 (2026-12-08: input limits, D64). Feeds the master
 spec §10; the master spec is authoritative.
 
 The scenario file is the only contract between the game master and the
@@ -177,7 +177,7 @@ registries and their entries are in [catalogue.md](catalogue.md):
 | event kinds | `crash` | event `kind` |
 | event timings | `at` (fixed), `window` (windowed) | the key under `timing` |
 | objectives | `survive`, `customer_count`, `keep_cash_above` | objective `kind` |
-| sensors | `host_metrics_basic` | implicit on every box in v0.1 |
+| sensors | `host_metrics_basic`; `hardware_health` (v0.4) | `host_metrics_basic` implicit on every box; a hardware sensor by a site's `sensors` (v0.4) |
 | notice kinds | see [catalogue.md](catalogue.md) §7 | (engine output) |
 | ledger entry kinds | `subscription_revenue`, `hosting_charge`, `recurring_expense` | (engine output) |
 
@@ -276,7 +276,15 @@ All additions: `version: 1` stays. Details in
 - **`hardware`**, an optional top-level block: `preset`, `disclose`,
   `models` (catalogue models by `use`, with overrides, or inline),
   `sites` (kind, label, UTC offset, business hours, travel, remote
-  hands, contractor, the site's parts, spares) and `player_at`.
+  hands, contractor, the site's parts, spares, `sensors`) and
+  `player_at`.
+- **A site's `sensors`** (spec D366): the hardware sensors that cover
+  it, `hardware_health` in v0.4, e.g. `sensors: [hardware_health]`;
+  none by default. Stage 3 refuses a name that is not a hardware
+  sensor (an unknown one, or `host_metrics_basic`, which is every
+  box's) and a name given twice. Canonical JSON: written after
+  `spares`, in the file's order, only when the list is not empty, so a
+  scenario without it keeps its hash.
 - **A box's optional `site`** and, with it, `hardware`: its array
   (`level`, disks), its power supplies, its `support` contract, its
   `reinstall_time`. A box with a site keeps its `size` for capacity.

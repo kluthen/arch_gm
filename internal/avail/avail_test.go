@@ -212,3 +212,272 @@ func TestMarkedSizesInTheResizeListing(t *testing.T) {
 		t.Errorf("size enum %+v, want vm-3 alone", v)
 	}
 }
+
+const hardwareScenario = "../../testdata/scenarios/valid/first-server-hardware/scenario.yaml"
+
+// handsAction stands in for a swap: an action needing hands on any part.
+type handsAction struct{}
+
+func (handsAction) Available(bool) bool { return false }
+func (handsAction) Apply(registry.Game, int, registry.Block) {
+	panic("a hardware action applied to a box")
+}
+func (handsAction) Targets() []registry.TargetKind { return []registry.TargetKind{registry.TargetPart} }
+func (handsAction) AvailableOn(registry.HardwareView, registry.TargetKind, int) bool {
+	return true
+}
+func (handsAction) ApplyOn(registry.Game, registry.TargetKind, int, registry.Block) {}
+
+// anyTicket stands in for a ticket action available on any part, whether
+// a supplier covers it or not.
+type anyTicket struct{ handsAction }
+
+func (anyTicket) OpensTicket() {}
+
+// hardwareGame builds a game of the first scenario with hardware, the
+// office with remote hands at 60.00 and a contractor at 90.00, go_on_site,
+// handsAction (as hands) and open_ticket available.
+func hardwareGame(t *testing.T) (*sim.Game, *scenario.Scenario, *registry.Set) {
+	t.Helper()
+	set := registry.NewSet()
+	if err := content.Register(set); err != nil {
+		t.Fatal(err)
+	}
+	err := set.Actions.Register(registry.Entry[registry.Action]{Name: "hands", Impl: handsAction{},
+		Params: registry.Spec{{Name: registry.ParamBy, Type: registry.Enum, Doc: "Who.",
+			Values: []string{registry.DoerSelf, registry.DoerRemoteHands, registry.DoerContractor}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat, faults, err := scenario.ReadCatalogue(set, "../../hardware")
+	if err != nil || faults != nil {
+		t.Fatalf("the catalogue: %v %v", err, faults)
+	}
+	data, err := os.ReadFile(hardwareScenario)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.Replace(string(data), "  actions: [restart]\n", "  actions: [restart, go_on_site, hands, open_ticket]\n", 1)
+	text = strings.Replace(text, "      travel: {time: 40m, cost: \"6.00\"}\n",
+		"      travel: {time: 40m, cost: \"6.00\"}\n      remote_hands: {cost: \"60.00\"}\n      contractor: {cost: \"90.00\"}\n", 1)
+	sc, err := scenario.Load(set, []byte(text), scenario.Input{Hardware: cat})
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := sim.New(sc, set, sim.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return g, sc, set
+}
+
+// The listing gives the boxes' entries, then the sites', then the parts',
+// each with its target kind; an action needing hands lists its doers, the
+// default first, each with its delay and cost, by being optional. While
+// the player travels, go_on_site is not offered and the player is offered
+// toward the trip's destination only, at 0.00.
+//
+// @test-link [[rule_listing_target_kind]]
+// @test-link [[api_hardware_listing_options]]
+// @test-link [[rule_who_acts_on_a_repair]]
+// @test-link [[rule_go_on_site_action]]
+func TestHardwareListing(t *testing.T) {
+	g, sc, set := hardwareGame(t)
+	var got []string
+	for _, a := range List(g, sc, set).Actions {
+		got = append(got, a.Kind+" "+a.Target+" "+a.TargetKind)
+	}
+	want := []string{"restart app box", "restart db box", "go_on_site office site",
+		"hands line1 part", "open_ticket line1 part", "hands d1 part", "hands d2 part", "hands p1 part"}
+	if strings.Join(got, ", ") != strings.Join(want, ", ") {
+		t.Errorf("entries %v, want %v", got, want)
+	}
+	l := List(g, sc, set)
+	d1, _ := l.Find("hands", "d1")
+	b, _ := json.Marshal(d1.Params)
+	if w := `{"by":{"type":"enum","values":[{"id":"remote_hands","delay":0,"cost":"60.00"},` +
+		`{"id":"self","delay":2400,"cost":"6.00"},{"id":"contractor","delay":0,"cost":"90.00"}],"optional":true}}`; string(b) != w {
+		t.Errorf("hands' params:\n got %s\nwant %s", b, w)
+	}
+
+	g.Queue(sim.Action{Kind: "go_on_site", Target: "office", Params: registry.Block{}})
+	l = List(g, sc, set)
+	if _, ok := l.Find("go_on_site", "office"); ok {
+		t.Error("go_on_site listed while a trip is accepted")
+	}
+	d1, _ = l.Find("hands", "d1")
+	b, _ = json.Marshal(d1.Params["by"].Values)
+	if w := `[{"id":"remote_hands","delay":0,"cost":"60.00"},{"id":"self","delay":2400,"cost":"0.00"},` +
+		`{"id":"contractor","delay":0,"cost":"90.00"}]`; string(b) != w {
+		t.Errorf("hands' doers on the way:\n got %s\nwant %s", b, w)
+	}
+}
+
+// open_ticket is listed on each part a supplier covers while no ticket is
+// open on it: the line, whose isp is next business day, and not the app
+// server's parts, under no support contract. Opened Friday 17:00 at the
+// office (+01:00, 09:00 to 18:00), it names its supplier, expects the
+// ticket on Monday 17:00 local and costs 0.00, included; about is an
+// optional enum.
+//
+// @test-link [[api_hardware_listing_options]]
+// @test-link [[rule_open_ticket_action]]
+// @test-link [[req_supplier_interface]]
+func TestOpenTicketListing(t *testing.T) {
+	g, sc, set := hardwareGame(t)
+	const fridayFive = 4*86400 + 16*3600
+	if _, err := g.Step(fridayFive, false); err != nil {
+		t.Fatal(err)
+	}
+	l := List(g, sc, set)
+	for _, p := range []string{"d1", "d2", "p1"} {
+		if _, ok := l.Find("open_ticket", p); ok {
+			t.Errorf("open_ticket listed on %s, which no supplier covers", p)
+		}
+	}
+	a, ok := l.Find("open_ticket", "line1")
+	if !ok {
+		t.Fatal("open_ticket not listed on line1")
+	}
+	b, _ := json.Marshal(a)
+	if w := `{"kind":"open_ticket","target":"line1","target_kind":"part","label":"Open_ticket line1",` +
+		`"params":{"about":{"type":"enum","values":[{"id":"down"},{"id":"slow"},{"id":"other"}],"optional":true}},` +
+		`"supplier":{"id":"isp:isp-pro","kind":"isp","label":"Pro internet line"},` +
+		`"expected_by":"2027-01-11T16:00:00Z","cost":"0.00","cost_note":"included"}`; string(b) != w {
+		t.Errorf("open_ticket's entry:\n got %s\nwant %s", b, w)
+	}
+	g.Queue(sim.Action{Kind: "open_ticket", Target: "line1", Params: registry.Block{}})
+	if _, err := g.Step(1, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := List(g, sc, set).Find("open_ticket", "line1"); ok {
+		t.Error("open_ticket listed on line1 with a ticket open")
+	}
+}
+
+// modelGame builds a game of the first scenario with hardware, order_part,
+// swap_part, install_part, rebuild_array, handsAction (as hands) and
+// anyTicket (as ticket) available, the office's shelf holding the
+// spares given (a flow mapping's body), no remote hands nor contractor,
+// and the annex, a second office an hour away.
+func modelGame(t *testing.T, spares string) (*sim.Game, *scenario.Scenario, *registry.Set) {
+	t.Helper()
+	set := registry.NewSet()
+	if err := content.Register(set); err != nil {
+		t.Fatal(err)
+	}
+	err := set.Actions.Register(registry.Entry[registry.Action]{Name: "hands", Impl: handsAction{},
+		Params: registry.Spec{{Name: registry.ParamBy, Type: registry.Enum, Doc: "Who.",
+			Values: []string{registry.DoerSelf, registry.DoerRemoteHands, registry.DoerContractor}}}})
+	if err == nil {
+		err = set.Actions.Register(registry.Entry[registry.Action]{Name: "ticket", Impl: anyTicket{}})
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat, faults, err := scenario.ReadCatalogue(set, "../../hardware")
+	if err != nil || faults != nil {
+		t.Fatalf("the catalogue: %v %v", err, faults)
+	}
+	data, err := os.ReadFile(hardwareScenario)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	for _, e := range [][2]string{
+		{"  actions: [restart]\n", "  actions: [restart, rebuild_array, go_on_site, order_part, swap_part, install_part, hands, ticket]\n"},
+		{"        - {id: line1, model: isp-pro}\n", "        - {id: line1, model: isp-pro}\n      spares: {" + spares + "}\n" +
+			"    - id: annex\n      kind: office\n      label: \"The annex\"\n      utc_offset: \"+01:00\"\n" +
+			"      travel: {time: 1h, cost: \"8.00\"}\n      parts:\n        - {id: line2, model: isp-pro}\n"},
+	} {
+		if strings.Count(text, e[0]) != 1 {
+			t.Fatalf("%q is not in the fixture once", e[0])
+		}
+		text = strings.Replace(text, e[0], e[1], 1)
+	}
+	sc, err := scenario.Load(set, []byte(text), scenario.Input{Hardware: cat})
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := sim.New(sc, set, sim.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return g, sc, set
+}
+
+// paramsJSON is the entry's parameters as JSON, or "" when it is not
+// listed.
+func paramsJSON(t *testing.T, l Listing, kind, target string) string {
+	t.Helper()
+	a, ok := l.Find(kind, target)
+	if !ok {
+		return ""
+	}
+	b, err := json.Marshal(a.Params)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// A model enum lists the models the action may use at its target, each
+// with the shop's label, price and lead time: order_part's with max_count,
+// the room left under 20 (2 for a disk with 18 on the shelf); install_part
+// of a line, which its provider installs, without by; swap_part, and
+// install_part of a power supply on the app server (a box entry), with the
+// spare and by. rebuild_array is listed on the site box. With no doer at
+// the site (the player on the way to the annex), an action needing hands
+// (a swap, an install, hands) is not listed and the line's install still
+// is.
+//
+// @test-link [[api_hardware_listing_options]]
+// @test-link [[rule_who_acts_on_a_repair]]
+func TestModelEntries(t *testing.T) {
+	g, sc, set := modelGame(t, "hdd-4tb-nas: 18, psu-550w: 1")
+	const (
+		disk  = `{"id":"hdd-4tb-nas","label":"4 TB NAS hard drive","price":"110.00","lead_time":259200`
+		line  = `{"model":{"type":"enum","values":[{"id":"isp-pro","label":"Pro internet line","price":"70.00","lead_time":864000}]}}`
+		order = `{"count":{"type":"integer"},"model":{"type":"enum","values":[` + disk + `,"max_count":2},` +
+			`{"id":"psu-550w","label":"550 W power supply","price":"80.00","lead_time":259200,"max_count":10}]}}`
+		self = `{"by":{"type":"enum","values":[{"id":"self","delay":2400,"cost":"6.00"}],"optional":true},`
+		swap = self + `"model":{"type":"enum","values":[` + disk + `}]}}`
+		psu  = self + `"model":{"type":"enum","values":[{"id":"psu-550w","label":"550 W power supply","price":"80.00","lead_time":259200}]}}`
+	)
+	l := List(g, sc, set)
+	want := map[[2]string]string{
+		{"order_part", "office"}:   order,
+		{"install_part", "office"}: line,
+		{"swap_part", "d1"}:        swap,
+		{"install_part", "app"}:    psu,
+		{"rebuild_array", "app"}:   `{}`,
+	}
+	for k, w := range want {
+		if got := paramsJSON(t, l, k[0], k[1]); got != w {
+			t.Errorf("%s %s's params:\n got %s\nwant %s", k[0], k[1], got, w)
+		}
+	}
+	if got := paramsJSON(t, l, "hands", "d1"); got == "" {
+		t.Error("hands not listed on d1 with a doer at the office")
+	}
+	if a, ok := l.Find("ticket", "line1"); !ok || a.Supplier == nil {
+		t.Errorf("a ticket action on the line: %+v %v, want listed with its supplier", a, ok)
+	}
+	if _, ok := l.Find("ticket", "d1"); ok {
+		t.Error("a ticket action listed on d1, which no supplier covers")
+	}
+
+	g.Queue(sim.Action{Kind: "go_on_site", Target: "annex", Params: registry.Block{}})
+	if _, err := g.Step(600, false); err != nil {
+		t.Fatal(err)
+	}
+	l = List(g, sc, set)
+	for _, k := range [][2]string{{"swap_part", "d1"}, {"install_part", "app"}, {"hands", "d1"}} {
+		if got := paramsJSON(t, l, k[0], k[1]); got != "" {
+			t.Errorf("%s listed on %s with no doer at the office: %s", k[0], k[1], got)
+		}
+	}
+	if got := paramsJSON(t, l, "install_part", "office"); got != line {
+		t.Errorf("install_part on the office while away:\n got %s\nwant %s", got, line)
+	}
+}

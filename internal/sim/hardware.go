@@ -17,6 +17,7 @@ import (
 	"strconv"
 
 	"github.com/kluthen/arch_gm/internal/hardware"
+	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/rng"
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -52,6 +53,9 @@ type hwPart struct {
 	installed int64 // seconds from the start, negative before it
 	failed    bool
 	pending   int64 // its drawn failure's tick, −1 for none
+	// fee is a part installed in play's monthly fee: a line's, fixed when
+	// subscribed; 0 for any other part, and unused for the scenario's.
+	fee money.Amount
 }
 
 // hwArray is a site box's disk array.
@@ -98,11 +102,34 @@ type hardwareState struct {
 	siteOf       []int
 	// callers are each box's callers, a box's index or outside for the
 	// segments; reached is each box's reach flag, set on every hardware
-	// change; playerAt is the player's site, outside for elsewhere
-	// (specification_site_reachability). Derived, not encoded.
-	callers  [][]int
-	reached  []bool
-	playerAt int
+	// change (specification_site_reachability). Derived, not encoded.
+	callers [][]int
+	reached []bool
+	// playerAt is the player's site, outside for elsewhere or travelling;
+	// trip is the player's trip under way, nil for none; lastArrival is the
+	// tick of their last arrival, −1 for none
+	// (specification_player_location_state).
+	playerAt    int
+	trip        *trip
+	lastArrival int64
+	// spares are each site's spares, per model by its index; orders are
+	// the orders in transit, in placing order; lines are the lines
+	// subscribed in play and not yet installed, in subscribing order
+	// (specification_spares_and_orders_state).
+	spares [][]int64
+	orders []order
+	lines  []subscription
+	// work is each site box's rebuild count and the player's work on its
+	// array, by its array's index (rebuild.go).
+	work []hwWork
+	// suppliers are derived from the scenario and the part list, never
+	// encoded; tickets are every repair ticket, in opening order
+	// (tickets.go).
+	suppliers []hwSupplier
+	tickets   []hwTicket
+	// known is what follows the player's knowledge of the hardware, and
+	// hardware_rev (known.go).
+	known knownState
 }
 
 // The hardware instants' kinds, by rank: the order they apply in within a
@@ -133,6 +160,10 @@ type hardwareKind struct {
 // kind's row at its rank.
 var hardwareKinds = []hardwareKind{
 	{rank: rankPower, due: duePower, apply: applyPower, next: nextPower},
+	{rank: rankTicket, due: dueTickets, apply: applyTicket, next: nextTickets},
+	{rank: rankDelivery, due: dueDeliveries, apply: applyDeliveries, next: nextDelivery},
+	{rank: rankArrival, due: dueArrival, apply: applyArrival, next: nextArrival},
+	{rank: rankRebuild, due: dueWork, apply: applyWork, next: nextWork},
 	{rank: rankFailure, due: dueFailures, apply: applyFailure, next: nextFailure},
 }
 
@@ -147,6 +178,7 @@ func (g *Game) buildHardware(noDraws bool) error {
 	hw := &hardwareState{
 		partByID: map[string]int{}, modelAt: map[string]int{}, noDraws: noDraws,
 		models: h.Models, array: make([]int, len(g.boxes)), psus: make([][]int, len(g.boxes)),
+		lastArrival: -1,
 	}
 	for i, m := range h.Models {
 		k, err := g.set.PartKinds.Lookup(m.Kind)
@@ -175,6 +207,15 @@ func (g *Game) buildHardware(noDraws bool) error {
 		}
 	}
 	hw.fixed = len(hw.parts)
+	hw.work = make([]hwWork, len(hw.arrays))
+	for _, kind := range []string{SupplierLandlord, SupplierISP, SupplierVendor} {
+		if _, err := g.set.SupplierKinds.Lookup(kind); err != nil {
+			return fmt.Errorf("sim: %w", err)
+		}
+	}
+	g.deriveSuppliers()
+	g.buildSpares()
+	g.buildKnown()
 	for i := range hw.parts {
 		g.drawFailure(i)
 	}
@@ -342,10 +383,18 @@ func (g *Game) failPart(i int) bool {
 	return true
 }
 
-// replacePart puts a new part of model in part i's slot: installed now,
-// working, its generation one more, its failure drawn from age 0; a disk
-// swapped in is not in sync.
+// replacePart puts a new part of model in part i's slot, then sets the
+// earliest pending instant again.
 func (g *Game) replacePart(i int, model string) {
+	g.replaceInSlot(i, model)
+	g.planHardware()
+}
+
+// replaceInSlot puts a new part of model in part i's slot: installed now,
+// working, its generation one more, its failure drawn from age 0; a disk
+// swapped in is not in sync. Its caller sets the earliest pending instant
+// again.
+func (g *Game) replaceInSlot(i int, model string) {
 	hw := g.hw
 	m, ok := hw.modelAt[model]
 	if !ok || hw.models[m].Kind != hw.parts[i].kind {
@@ -366,12 +415,19 @@ func (g *Game) replacePart(i int, model string) {
 	if p.place != registry.PlaceSite {
 		g.settleBox(p.at, unpowered)
 	}
+}
+
+// restorePart repairs part i in place, then sets the earliest pending
+// instant again.
+func (g *Game) restorePart(i int) {
+	g.repairInPlace(i)
 	g.planHardware()
 }
 
-// restorePart repairs part i in place: working, its generation one more,
-// its install instant kept, its failure drawn from its current age.
-func (g *Game) restorePart(i int) {
+// repairInPlace repairs part i in place: working, its generation one more,
+// its install instant kept, its failure drawn from its current age. Its
+// caller sets the earliest pending instant again.
+func (g *Game) repairInPlace(i int) {
 	p := &g.hw.parts[i]
 	unpowered := g.unpowered(p)
 	p.gen, p.failed = p.gen+1, false
@@ -379,7 +435,6 @@ func (g *Game) restorePart(i int) {
 	if p.place != registry.PlaceSite {
 		g.settleBox(p.at, unpowered)
 	}
-	g.planHardware()
 }
 
 // installPart adds a part of model at a place, a box or a site: installed
@@ -402,6 +457,9 @@ func (g *Game) installPart(id string, place registry.PartPlace, at int, model st
 		panic(fmt.Sprintf("sim: InstallPart: %v", err))
 	}
 	g.drawFailure(i)
+	if hw.parts[i].kind == kindLine {
+		g.addISP(m)
+	}
 	if place == registry.PlaceBox {
 		g.settleBox(at, unpowered)
 	}
@@ -555,12 +613,17 @@ func (g *Game) Parts() []PartStatus {
 	return out
 }
 
-// ArrayState is box i's array state, empty for a box with no site.
+// ArrayState is box i's array state, empty for a box with no site:
+// rebuilding while the player's rebuild runs on an array not lost.
 func (g *Game) ArrayState(i int) ArrayState {
 	if g.hw == nil || g.hw.array[i] < 0 {
 		return ""
 	}
-	return g.hw.arrays[g.hw.array[i]].state(g.hw)
+	s := g.hw.arrays[g.hw.array[i]].state(g.hw)
+	if s != ArrayLost && g.work(i).kind == workRebuild {
+		return ArrayRebuilding
+	}
+	return s
 }
 
 // hardwareSection is the hardware's optional state section
@@ -568,9 +631,13 @@ func (g *Game) ArrayState(i int) ArrayState {
 // list order, its model's index, its generation, its install instant,
 // whether it failed and its pending failure tick; the parts installed
 // during play, length-prefixed, each with its id, place and where, then
-// the same; then per site box, in scenario order, whether its array is
-// lost and per disk whether it is in sync; then the sites' power state
-// (encodePower); then the shop's models. Later state is appended after.
+// the same, then its fee; then per site box, in scenario order, whether
+// its array is lost and per disk whether it is in sync; then the sites'
+// power state (encodePower); then the shop's models; then the player's
+// location and trip (encodeLocation); then the shelves, the orders in
+// transit and the lines subscribed (encodeOrders); then per site box its
+// rebuild count and its work in progress (encodeWork); then the tickets
+// (encodeTickets); then hardware_rev, last (known.go).
 var hardwareSection = &optionalSection{
 	name:    "hardware",
 	present: func(s *scenario.Scenario) bool { return s.Hardware != nil },
@@ -593,6 +660,7 @@ var hardwareSection = &optionalSection{
 			e.byte(uint8(p.place))
 			e.int(int64(p.at))
 			encodePart(p)
+			e.int(int64(p.fee))
 		}
 		for k := range hw.arrays {
 			a := &hw.arrays[k]
@@ -603,13 +671,18 @@ var hardwareSection = &optionalSection{
 		}
 		g.encodePower(e)
 		hw.encodeShop(e)
+		g.encodeLocation(e)
+		g.encodeOrders(e)
+		g.encodeWork(e)
+		g.encodeTickets(e)
+		e.int(hw.known.rev)
 	},
 	decode: func(g *Game, d *decoder) { g.decodeHardware(d) },
 }
 
 // decodeHardware reads the hardware section, refusing a value out of its
-// range, then checks it against the boxes and sets the earliest pending
-// instant.
+// range, then checks it against the boxes, sets the earliest pending
+// instant and derives the projection kept for hardware_rev.
 func (g *Game) decodeHardware(d *decoder) {
 	hw := g.hw
 	for i := range hw.fixed {
@@ -621,12 +694,23 @@ func (g *Game) decodeHardware(d *decoder) {
 	g.decodeArrays(d)
 	g.decodePower(d)
 	hw.decodeShop(d)
+	g.decodeLocation(d)
+	g.decodeOrders(d)
+	g.decodeWork(d)
+	g.decodeTickets(d)
+	hw.known.rev = d.int()
+	if d.err == nil && hw.known.rev < 0 {
+		d.fail("hardware_rev %d", hw.known.rev)
+	}
 	for i := range g.boxes {
 		if d.err == nil && g.boxes[i].state == registry.BoxUp && !g.runs(i) {
 			d.fail("box %s up and unable to run", g.boxes[i].id)
 		}
 	}
 	g.planHardware()
+	if d.err == nil {
+		g.keepKnown()
+	}
 }
 
 // decodePart reads a part's fields after its model's index, m.
@@ -663,22 +747,36 @@ func (g *Game) decodeInstalledParts(d *decoder) bool {
 			d.fail("installed part %q", p.id)
 			return false
 		}
-		// An installed part's kind is its model's.
-		m := d.int()
-		if d.err == nil && (m < 0 || m >= int64(len(hw.models))) {
-			d.fail("part %s: model %d", p.id, m)
-		}
-		if d.err != nil {
+		if !g.decodeInstalledPart(d, &p) {
 			return false
 		}
-		p.kind = hw.models[m].Kind
-		g.decodePart(d, &p, m)
 		i := len(hw.parts)
 		hw.parts = append(hw.parts, p)
 		hw.partByID[p.id] = i
 		if err := hw.placePart(i, len(g.boxes), len(g.sc.Hardware.Sites)); err != nil && d.err == nil {
 			d.fail("%v", err)
 		}
+	}
+	return true
+}
+
+// decodeInstalledPart reads an installed part's model, which gives its
+// kind, its state and its fee, only a line's above zero. It reports false
+// when the model is out of range or decoding failed before it.
+func (g *Game) decodeInstalledPart(d *decoder, p *hwPart) bool {
+	hw := g.hw
+	m := d.int()
+	if d.err == nil && (m < 0 || m >= int64(len(hw.models))) {
+		d.fail("part %s: model %d", p.id, m)
+	}
+	if d.err != nil {
+		return false
+	}
+	p.kind = hw.models[m].Kind
+	g.decodePart(d, p, m)
+	p.fee = money.Amount(d.int())
+	if d.err == nil && (p.fee < 0 || (p.fee > 0 && p.kind != kindLine)) {
+		d.fail("part %s: a fee of %d", p.id, p.fee)
 	}
 	return true
 }

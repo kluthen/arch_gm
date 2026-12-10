@@ -4,6 +4,8 @@ package live
 // @spec-link [[module_live_driver]]
 // @spec-link [[rule_offer_wakes_the_wait]]
 // @spec-link [[specification_offer_speed_wait_and_strides]]
+// @spec-link [[rule_wait_returns_on_arrival]]
+// @spec-link [[specification_player_location_state]]
 
 import (
 	"context"
@@ -25,6 +27,7 @@ const (
 const (
 	WaitAlert        = "alert"
 	WaitOffer        = "offer"
+	WaitArrived      = "arrived"
 	WaitEnded        = "ended"
 	WaitUntilReached = "until_reached"
 	WaitStopped      = "stopped"
@@ -62,7 +65,7 @@ type waiter struct {
 
 // Wait blocks until the first of: an alert firing and unacknowledged, or
 // one fired since since, even resolved since; an offer opened since since;
-// the game ended; a run-until
+// the player reached a site since since; the game ended; a run-until
 // bound reached since since; the game not running; the timeout elapsed on
 // the driver's clock. It returns at once when one already holds, and never
 // holds the clock. timeout 0 is the default, 60 s, and at most 300 s; since
@@ -121,6 +124,8 @@ func (g *Game) waitReason(w *waiter, now time.Time) string {
 	switch {
 	case g.s.OfferOpenedSince(w.since):
 		return WaitOffer
+	case g.s.ArrivedSince(w.since):
+		return WaitArrived
 	case g.status == Ended:
 		return WaitEnded
 	case g.untilAt > w.since:

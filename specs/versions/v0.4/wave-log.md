@@ -311,3 +311,219 @@ max context 276k, $45.39.
 
 **Merge:** into `main` by the driver, under the owner's go for the
 full v0.4.
+
+## Wave 3 (chunks 9, 10, 11, 12)
+
+Branch `v0.4-w3`, worktree `/home/bastien/work/arch_gm-wt/v0.4-w3`, cut
+from main eada696 (wave 2's merge), 2026-12-10. In-wave edges 9 → 11,
+9 → 12.
+
+**Preflight** (documentalist, 42aa5cc): no chunk halted. 9
+PROCEED-WITH-SIGNOFF-PENDING (R9.3, R9.5 add to STABLE Contract atoms),
+10 PROCEED, 11 PROCEED, 12 PROCEED-WITH-SIGNOFF-PENDING (R12.1 words
+D356 into a STABLE rule; R12.3 adds `hardware_rev` to
+`req_state_stream`). Captures, DRAFT: W3-a
+(`specification_player_location_state`,
+`specification_spares_and_orders_state`, `api_hardware_action_entries`,
+`api_hardware_listing_options`, `specification_suppliers_and_tickets_state`),
+W3-b (`specification_known_hardware_projection`); new BUSINESS DRAFT
+`rule_hardware_rev_moves_on_known_change` (MS §12.3 item 6);
+`specification_hardware_state_section` revised with wave 3's append
+order. The full report: scratchpad `w3-preflight.md`. Sent to
+spec-writer: R9.1–R12.3 and the Atoms lines, spec gaps S1–S4, the id
+forms and the capture's unsettled choices. Driver's reading: the
+STABLE revisions (R9.3, R9.5, R12.1, R12.3) are forced at the sync under
+the owner's go for the full v0.4 (D348/D350 precedent) and listed for
+G8; contract stays 0.2.0.
+
+**Plan v9** (spec-writer, 5a804c8): R9.1–R12.3 and the Atoms lines
+written in; D360 (a line bought in play pays from the first 1st after
+it is installed, at the subscribing day's price), D361 (`by: self`
+while travelling only toward the trip's destination), D362 (a ticket's
+clock in its part's site's hours; the view gives a supplier's hours
+per site, chunk 13), D363 (wording), D364 (the captures' choices
+ratified), D365 (the driver's reading on the forced STABLE revisions);
+W38 for G8. Chunk 9 runs split: 9a (location, doers, `go_on_site`, the
+wait, target kinds), then 9b (orders, swaps, installs, fees, D339,
+D358); 11 waits on 9a, 12 on 9b. Possibly for ux-writer at chunk 13: a
+supplier covering several sites in the Suppliers drawer.
+
+**Dispatched:** 9a and 10 side by side (κ=2).
+
+- **10** merged (a4dc5cc, merge cc245ee): `rebuild_array` (URE draw on
+  `rebuild:<box>:<n>`, the loss at the rebuild's scheduled end with
+  `unreadable_sector` or `member_failed`), reinstall then boot, a site
+  box's remote restart failing `unreachable` alike for a dead PSU and a
+  dead switch; `ArrayLevel.Reads`, the `ArrayAction` marker, five
+  notice kinds in the view's list. Re-recorded the `offers` golden's
+  four checkpoint hashes only (result and stream unchanged) with the
+  single-case `-update-golden`, not `make golden`: the availability
+  section encodes an action as its index among sorted names, so every
+  new action sorting before `resize` moves them (9a will again). Calls
+  for the gate: no array action counted locked without a `hardware`
+  block (`more_locked` false in v0.1 scenarios); a reinstall announced
+  by `action_started` with `up_at`; `rebuild_started` fields `box`,
+  `ends`; a rebuild reads the first in-sync members and lasts the
+  longest member's sync; "powered" from afar is the site's power and
+  a working PSU; a reinstall ending on a box that can't run stays
+  down; an on-site restart during a reinstall boots then drops. For
+  spec-writer: encode actions by a stable order (would stop the
+  re-records); `rebuild_failed` on an attended or sensed site (chunk
+  12). `web/src/notices.ts` wording for the new kinds is chunk 13's.
+  1 agents, 93 tool calls, 11.1M tokens in / 73k out, max context 196k, $4.62 at API prices.
+
+- **9a** merged (9531fb0, merge 50df284; rebased its work onto 10's
+  merge before committing): `internal/sim/location.go` (location,
+  trip, its `then`, the last arrival; encoded after the shop and before
+  10's rebuilds), the arrivals instant and `arrived_on_site`, `Doers`
+  in the owner's order, `HardwareAction`/`TripAction`, `go_on_site`,
+  the listing's `site` and `part` target kinds and `Option` values,
+  the optional `by`, `already_pending` per target id, the wait's
+  `arrived` (with `StopOn.Arrival` so a live batch stops there).
+  `offers` golden re-recorded again (checkpoint hashes only). Swaps by
+  each doer tested with a stand-in action; the real swap is 9b's.
+  Calls for the gate: an accepted trip counts as under way at once (no
+  two trips a tick); no `action_started` for hardware actions; an
+  arrival stops the batch but not the speed; part entries labelled by
+  the part id ("Hands d1"); `target_kind` a plain string in the schema.
+  For 9b: `decodeThen` reads Integer, Identifier, Enum and Text
+  parameters only. R9.8 already true in code. 1 agents, 143 tool calls, 22.6M tokens in / 92k out, max context 253k, $7.58 at API prices.
+
+**Dispatched:** 9b and 11 side by side (κ=2). Both add actions, so the
+one merging second re-records `offers` after merging the wave branch.
+
+- **11** merged (0a4c686, merge c4870c3): suppliers derived at each
+  restore (landlord, isp, vendor), the repair clock in the part's
+  site's business hours (`internal/hardware/clock.go`), `open_ticket`
+  and the `TicketAction` marker, tickets resolving at their clock's end
+  (`resolved` by restore or a vendor's new disk, `no_fault_found`,
+  `known_incident` then closing with the outage), three info notices;
+  tickets encoded after the rebuilds. `offers` golden re-recorded
+  (checkpoint hashes only). `Game.Suppliers()`, `Tickets()`,
+  `TicketTerms(part)` exported for chunk 13. Calls for the gate:
+  `part_label` ("Internet line line1 at The office", "Disk d1 of App
+  server"; passed to 9b to reuse); listing fields `supplier`,
+  `expected_by`, `cost`, `cost_note` (chunk 13 may rename the last);
+  non-`by` enum values listed as `{id}`; a known-incident ticket counts
+  as open; any working part on a site under an outage becomes a known
+  incident; an outage ending on the clock's end tick closes the ticket
+  `no_fault_found`; a ticket keeps its supplier if its line changes
+  model meanwhile (decode doesn't check). For the gate: `make quality`
+  on the new functions; `already_pending` for `swap_part` with
+  `open_ticket` on one part (asked of 9b). 1 agents, 106 tool calls, 13.3M tokens in / 69k out, max context 196k, $4.96 at API prices.
+
+- **9b** merged (474dbe4, merge 51beaef; rebased onto 11's merge):
+  `order_part` (max 20 a model, count 1–10), deliveries after the
+  shop's lead time, `swap_part` and `install_part` by every doer, lines
+  subscribed in play installed through `InstallPart` as `part-<n>`
+  (D354) and feeding 11's ISP list, the fee fixed at subscription and
+  carried by the part (D357), first `service_fee` on the first 1st
+  after installation (D360), site ids in the shared namespace (D339,
+  fixture `duplicate-id-site.yaml`), a size's `shown` not written
+  (D358). `already_pending` for `swap_part` with `open_ticket` on one
+  part tested. `offers` golden re-recorded (checkpoint hashes only).
+  Calls for the gate: the `ModelAction` interface and the registry's
+  new view and game methods; `by` on `install_part` listed only when a
+  model needs hands, dropped for a line (a client sending it there gets
+  `invalid_params`); spares and places held by actions accepted or
+  waiting for arrival; a pending line's upcoming row has the site as
+  subject, rows ordered lines in use, lines pending, contracts; notice
+  fields for `parts_delivered`, `part_swapped`, `part_installed`,
+  `line_installed` (part labels by 11's `partLabel`, fee labels model
+  then site); one instant applies a tick's deliveries, orders then
+  lines; the limits 20 and 10 in content and sim both. 1 agents, 140 tool calls, 23.3M tokens in / 102k out, max context 267k, $7.96 at API prices.
+  Chunk 9 whole: 2 agents, 283 tool calls, $15.54.
+
+- **12** stopped (WIP 718880c on `v0.4-c12-known`, worktree kept):
+  nothing in the scenario format grants `hardware_health` (the spec
+  says "granted by the GM per scenario"; §7.4 and §6.2 have no field).
+  Built and tested meanwhile: D355 in `updateReach`, D356 in
+  `addMinute`, `Value()` now the player's reading with
+  `OmniscientValue()` the real one, the `hardware_health` sensor and
+  its observables, `internal/sim/known.go` (the projection,
+  `hardware_rev` encoded last). Routed to spec-writer: the grant's
+  shape (a block-wide `hardware.sensors` or a per-site trait), plus the
+  validator reading `Value()`, the omniscient view's switch (chunk 13),
+  a contractor's boot always showing, observables for parts installed
+  in play. Then documentalist records it and a fresh owner resumes.
+
+**Chunk 12's gap settled:** spec-writer b6054c4 (plan v10): D366 the
+sensor granted per site, an optional trait `sensors: [hardware_health]`
+(format stays 1, contract 0.2.0: Contract 1 counts a new optional field
+as an addition); D367 the validator reads the real values (12), the
+omniscient view and stream switch (13); D368 a per-site-box flag for a
+boot from the player's swap, whoever did it (12); D369 no observables
+for parts installed in play in v0.4 (O45 open); W39 for G8. Captures
+(documentalist f96621e): R12.8, R12.9, and the trait in
+`specification_scenario_hardware_resolution`; R12.4–R12.7 left for the
+sync. A fresh owner resumes chunk 12 from 718880c.
+
+- **12** merged (WIP 718880c, wave merge 0bb5892, a22c458, merge
+  51b6c2f): D355 in `updateReach`, D356 in `addMinute`; `Value()` the
+  player's reading, `OmniscientValue()` the real one (the validator
+  reads it, D367); the `hardware_health` sensor granted by a site's
+  `sensors` (D366; stage-3 codes `not_hardware_sensor`,
+  `sensor_given_twice`; canonical after `spares`, left out when empty;
+  hashes unchanged), its observables only on covered sites;
+  `internal/sim/known.go` and `hardware_rev` encoded last; the
+  player's-boot flag (D368) in `rebuild.go`'s work row. Calls for the
+  gate: the first owner's six (projection compared after the flow phase
+  on a tick with a queue entry or an OOM kill; what it holds; only
+  rebuild, reinstall and boot move the rev; hardware observables live;
+  the no-data flag rebuilt at restore; a member failing mid-rebuild
+  shows the array lost at once on a known site); an uncovered site has
+  no hardware observable even for the omniscient view (chunk 13 reads
+  the state for that view); a site part's swap (line, UPS) marks no
+  box's boot. For the gate: `scenarios/launch-week/validation.json` is
+  stale on the wave branch (regenerating adds chunk 4's
+  `customer_count_above_start` warning; not from 12). 2 agents, 195 tool calls, 20.3M tokens in / 110k out, max context 194k, $7.82 at API prices.
+
+**Gate** (2026-12-10, `armenelos`, AMD Ryzen 5 PRO 8640HS, go1.27.5,
+GOAMD64=v1): passed on dcc80db. `make lint test` (517 web tests),
+`make generate` clean, the 13 golden replays, `doc-ids lint` spec/ux
+and `doc-get lint plan` clean, the first-server validation diff
+identical, `archgm hardware check` (10 models). `make quality` first
+failed: ten functions over complexity 15 (9a, 9b, 10, 12) and
+`internal/avail` coverage 76.8 < 97.8 (9b); fixed in b3205dc, 69f7f2f,
+e717763, 2fa8010, 7981649, 9dc26bf, 58a29e9, 2f47e22, dcc80db (splits
+and `TestModelEntries`), no stated behaviour changed; then complexity
+51, avail 98.6, Go coverage 87.2, staticcheck 6, duplication 1.18.
+Baseline not moved. `launch-week`'s `validation.json` regenerated
+(4db7aea: chunk 4's `customer_count_above_start` warning only; the other
+scenarios identical). M1: a tick 230.2–230.4 ns, six-week idle run
+0.835–0.836 s (unchanged from wave 2).
+
+**Calls** (spec-writer, 6c6fabc, plan v11): D371 and D373 confirm the
+chunks' calls (9a, 9b, 10, 11, 12) into the master spec; `rebuild_failed`'s
+notice at the scheduled end everywhere, the state at once on a known
+site (MS §8.3 reworded). Corrected in chunk 13: D374 (`by` with a
+line's model refused on every site), D375 (only ISP and landlord
+tickets become `known_incident`), D376 (part entries labelled by the
+part's label); chunk 13 lists the 13 new notice kinds' fields, chunk 17
+their wording. D372: actions encoded by name in the availability
+section, in chunk 14, with one lone re-record of `offers`; the
+whole-game `big-deal-solution` and big-deal's playtest saves are
+already stale (chunk 23 re-records them; checked only at the release
+gate). Call W40 (G8). Relayed to the sync: D372–D376.
+
+**Sync** (documentalist, 9a4b805): R9.1–R12.9 applied (R9.1 also
+brought to D360), D373–D376 recorded, D372 left for chunk 14's
+Revisions. STABLE forced, for G8: BUSINESS `req_scenario_values`,
+`rule_scenario_canonical_json`, `rule_absent_data_is_data`,
+`req_state_stream`; ARCHITECTURE `entity_scenario`,
+`specification_scenario_canonical_json`, `entity_scenario_finding` and
+eight as-built extensions; all additions, contract 0.2.0, format 1.
+Captures: `specification_player_location_state` and
+`specification_spares_and_orders_state` DRAFT → REVIEW; the action
+entries, listing options, suppliers and tickets, and known-hardware
+captures corrected as built and kept DRAFT until chunk 13 fixes their
+drift (D374, D375, D376, the frames' `hardware_rev`, the omniscient
+view's `OmniscientValue()`). No drift outside a planned chunk. For the
+wave 4 preflight: `rule_hardware_rev_moves_on_known_change` lists only
+deliveries and ticket statuses, while the projection moves on anything
+the player sees change (orders placed, trips, swaps, spares, lines).
+
+**Figures:** 14 agents, 1,142 tool calls, 139.1M tokens in / 747k out, max context 267k, $53.87.
+
+**Merge:** into `main` by the driver, under the owner's go for the
+full v0.4.

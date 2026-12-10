@@ -16,11 +16,18 @@ package avail
 // @spec-link [[rule_availability_widened_by_offers]]
 // @spec-link [[specification_offer_answer_actions]]
 // @spec-link [[specification_availability_state]]
+// @spec-link [[rule_rebuild_array_action]]
+// @spec-link [[api_hardware_listing_options]]
+// @spec-link [[rule_who_acts_on_a_repair]]
+// @spec-link [[req_hardware_repairs]]
+// @spec-link [[rule_open_ticket_action]]
 
 import (
 	"slices"
 	"strings"
+	"time"
 
+	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim"
@@ -51,45 +58,91 @@ type ListedAction struct {
 	TargetKind string                 `json:"target_kind"`
 	Label      string                 `json:"label"`
 	Params     map[string]ParamChoice `json:"params"`
+	// A repair ticket's (open_ticket): the part's supplier, the instant the
+	// ticket would be expected by, opened now, and its cost with its note.
+	Supplier   *Supplier `json:"supplier,omitempty"`
+	ExpectedBy string    `json:"expected_by,omitempty"`
+	Cost       string    `json:"cost,omitempty"`
+	CostNote   string    `json:"cost_note,omitempty"`
 }
 
-// The target kinds of a listed action (MS v0.3 §11).
+// Supplier names a supplier: its id, kind and label.
+type Supplier struct {
+	ID    string `json:"id"`
+	Kind  string `json:"kind"`
+	Label string `json:"label"`
+}
+
+// costIncluded is a repair ticket's cost note: the line's and the
+// contract's fees, and the landlord's rent, cover it.
+const costIncluded = "included"
+
+// The target kinds of a listed action (MS v0.3 §11, MS v0.4 §10).
 const (
 	TargetBox   = "box"
 	TargetOffer = "offer"
+	TargetSite  = "site"
+	TargetPart  = "part"
 )
 
 // ParamChoice describes a parameter: an enum with its values, or any other
-// parameter by its registry type's name.
+// parameter by its registry type's name. An optional parameter may be left
+// out: by then takes its first value, the default doer.
 type ParamChoice struct {
-	Type   string `json:"type"`
-	Values []Size `json:"values,omitempty"`
+	Type     string   `json:"type"`
+	Values   []Option `json:"values,omitempty"`
+	Optional bool     `json:"optional,omitempty"`
 }
 
-// Size is a size object, a size enum's value.
-type Size struct {
-	ID            string `json:"id"`
-	VCPU          int64  `json:"vcpu"`
-	RAMMB         int64  `json:"ram_mb"`
-	DiskGB        int64  `json:"disk_gb"`
-	PricePerMonth string `json:"price_per_month"`
+// Option is an enum's value, an object with its id first: a size, with its
+// figures, a part model, with its label, price and lead time, or a doer,
+// with its delay and cost.
+type Option struct {
+	ID string `json:"id"`
+	// A size's.
+	VCPU          int64  `json:"vcpu,omitempty"`
+	RAMMB         int64  `json:"ram_mb,omitempty"`
+	DiskGB        int64  `json:"disk_gb,omitempty"`
+	PricePerMonth string `json:"price_per_month,omitempty"`
+	// A part model's: its label, its price in the shop now (per month for
+	// a line), its lead time in whole seconds and, for order_part, the most
+	// the order may take of it now.
+	Label    string `json:"label,omitempty"`
+	Price    string `json:"price,omitempty"`
+	LeadTime *int64 `json:"lead_time,omitempty"`
+	MaxCount *int64 `json:"max_count,omitempty"`
+	// A doer's: the whole seconds until the action applies, and what it
+	// costs.
+	Delay *int64 `json:"delay,omitempty"`
+	Cost  string `json:"cost,omitempty"`
 }
 
 // List gives the actions listing of game g, played from scenario sc with
 // the build's registry set, at the tick the game is at, from the game's
 // availability. Boxes come in scenario order and, on each, the box kinds in
-// the availability's order; then the open offers in opening order and, on
+// the availability's order; then, with a hardware block, the sites in file
+// order and the parts in the part list's order, each with its kinds in the
+// availability's order; then the open offers in opening order and, on
 // each, the answer kinds in the availability's order. It reads of the
-// state only whether the player's own action is in progress on a box, the
-// box's current size and which offers are open.
+// state only whether the player's own action is in progress on a box (an
+// array action: their own rebuild or reinstall, on site boxes only), the
+// box's current size, which offers are open and, for a hardware action,
+// what the player can see of the hardware (the location and trip, the
+// sites' doers, the parts' suppliers and open tickets).
 func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 	l := Listing{API: API, Tick: g.Tick(), Actions: []ListedAction{}}
 	kinds := g.AvailableActions()
 	// An answer to an offer never counts as locked: a scenario that can open
 	// an offer lists both answers (stage 3), and one that cannot has nothing
-	// to answer, so a v0.1 scenario's listing stays as it was.
+	// to answer, so a v0.1 scenario's listing stays as it was. Nor does an
+	// array action or a hardware action in a scenario without a hardware
+	// block, which has nothing for it to act on.
 	for _, e := range set.Actions.Entries() {
-		if !isAnswer(e.Impl) && !slices.Contains(kinds, e.Name) {
+		_, hardware := e.Impl.(registry.HardwareAction)
+		if isAnswer(e.Impl) || ((isArrayAction(e.Impl) || hardware) && sc.Hardware == nil) {
+			continue
+		}
+		if !slices.Contains(kinds, e.Name) {
 			l.MoreLocked = true
 		}
 	}
@@ -97,7 +150,20 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 		own := g.OwnActionInProgress(i)
 		for _, kind := range kinds {
 			entry, err := set.Actions.Lookup(kind)
-			if err != nil || isAnswer(entry.Impl) || !entry.Impl.Available(own) {
+			if err != nil || isAnswer(entry.Impl) {
+				continue
+			}
+			if h, ok := entry.Impl.(registry.HardwareAction); ok {
+				if a, listed := hardwareEntry(g, entry, h, registry.TargetBox, i, b.ID, b.Label); listed {
+					l.Actions = append(l.Actions, a)
+				}
+				continue
+			}
+			if isArrayAction(entry.Impl) {
+				if !g.SiteBox(i) || !entry.Impl.Available(g.OwnWorkInProgress(i)) {
+					continue
+				}
+			} else if !entry.Impl.Available(own) {
 				continue
 			}
 			a := ListedAction{Kind: kind, Target: b.ID, TargetKind: TargetBox, Label: label(kind, b.Label), Params: map[string]ParamChoice{}}
@@ -119,6 +185,7 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 			}
 		}
 	}
+	l.Actions = append(l.Actions, hardwareEntries(g, sc, set, kinds)...)
 	for _, o := range g.Offers() {
 		if o.Status != sim.OfferOpen {
 			continue
@@ -133,10 +200,180 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 	return l
 }
 
+// hardwareEntries are the site entries, then the part entries, of a game
+// with a hardware block.
+func hardwareEntries(g *sim.Game, sc *scenario.Scenario, set *registry.Set, kinds []string) []ListedAction {
+	if sc.Hardware == nil {
+		return nil
+	}
+	var out []ListedAction
+	each := func(tk registry.TargetKind, i int, id, label string) {
+		for _, kind := range kinds {
+			entry, err := set.Actions.Lookup(kind)
+			if err != nil {
+				continue
+			}
+			if h, ok := entry.Impl.(registry.HardwareAction); ok {
+				if a, listed := hardwareEntry(g, entry, h, tk, i, id, label); listed {
+					out = append(out, a)
+				}
+			}
+		}
+	}
+	for k, st := range sc.Hardware.Sites {
+		each(registry.TargetSite, k, st.ID, st.Label)
+	}
+	for i, p := range g.Parts() {
+		each(registry.TargetPart, i, p.ID, p.ID)
+	}
+	return out
+}
+
+// hardwareEntry is a hardware action's entry on a target, and whether it
+// is listed: the action takes that kind of target and its precondition
+// holds, and a doer is available when it needs one. An action with model
+// choices lists those it may use now, without those needing hands when no
+// doer is available, and is listed only with one; it takes by only when
+// one of them needs hands.
+func hardwareEntry(g *sim.Game, entry registry.Entry[registry.Action], h registry.HardwareAction,
+	tk registry.TargetKind, i int, id, targetLabel string) (ListedAction, bool) {
+	site := g.SiteOf(tk, i)
+	if !slices.Contains(h.Targets(), tk) || site < 0 || !h.AvailableOn(g, tk, i) {
+		return ListedAction{}, false
+	}
+	takesBy := slices.ContainsFunc(entry.Params, func(p registry.Param) bool { return p.Name == registry.ParamBy })
+	var doers []sim.Doer
+	if takesBy {
+		doers = g.Doers(site)
+	}
+	hands := takesBy
+	ma, modelled := h.(registry.ModelAction)
+	var choices []registry.ModelChoice
+	if modelled {
+		choices, hands = usableModels(g, ma, tk, i, takesBy, len(doers) > 0)
+		if len(choices) == 0 {
+			return ListedAction{}, false
+		}
+	}
+	a := ListedAction{Kind: entry.Name, Target: id, TargetKind: tk.String(), Label: label(entry.Name, targetLabel),
+		Params: map[string]ParamChoice{}}
+	if _, ok := h.(registry.TicketAction); ok && !ticketTerms(g, i, &a) {
+		return ListedAction{}, false
+	}
+	if !hardwareParams(g, entry.Params, &a, hands, doers, modelled, choices) {
+		return ListedAction{}, false
+	}
+	return a, true
+}
+
+// usableModels are the model choices a modelled action may use now,
+// without those needing hands when no doer is available, and whether one
+// of them needs hands (and so the action takes by).
+func usableModels(g *sim.Game, ma registry.ModelAction, tk registry.TargetKind, i int,
+	takesBy, anyDoer bool) ([]registry.ModelChoice, bool) {
+	var choices []registry.ModelChoice
+	hands := false
+	for _, c := range ma.ModelChoices(g, tk, i) {
+		needs := takesBy && !ma.HandsFree(g, registry.Block{registry.ParamModel: {Type: registry.Identifier, Text: c.Model}})
+		if needs && !anyDoer {
+			continue
+		}
+		hands = hands || needs
+		choices = append(choices, c)
+	}
+	return choices, hands
+}
+
+// ticketTerms gives a ticket action's entry its supplier, expected_by and
+// cost, 0.00 included; false when no supplier covers the part.
+func ticketTerms(g *sim.Game, i int, a *ListedAction) bool {
+	s, by, supplied := g.TicketTerms(i)
+	if !supplied {
+		return false
+	}
+	a.Supplier = &Supplier{ID: s.ID, Kind: s.Kind, Label: s.Label}
+	a.ExpectedBy = by.Format(time.RFC3339)
+	a.Cost, a.CostNote = money.Amount(0).Display(), costIncluded
+	return true
+}
+
+// hardwareParams fills a hardware entry's parameters: by when it takes
+// hands (false when it does and no doer is available), model from the
+// usable choices, an enum's values, any other by its type.
+func hardwareParams(g *sim.Game, params registry.Spec, a *ListedAction, hands bool, doers []sim.Doer,
+	modelled bool, choices []registry.ModelChoice) bool {
+	for _, p := range params {
+		switch {
+		case p.Name == registry.ParamBy:
+			if !hands {
+				continue
+			}
+			if len(doers) == 0 {
+				return false
+			}
+			a.Params[p.Name] = ParamChoice{Type: registry.Enum.String(), Values: doerOptions(doers), Optional: !p.Required}
+		case p.Name == registry.ParamModel && modelled:
+			a.Params[p.Name] = ParamChoice{Type: registry.Enum.String(), Values: modelOptions(g, choices)}
+		case p.Type == registry.Enum && len(p.Values) > 0:
+			a.Params[p.Name] = ParamChoice{Type: registry.Enum.String(), Values: enumOptions(p.Values), Optional: !p.Required}
+		default:
+			a.Params[p.Name] = ParamChoice{Type: p.Type.String(), Optional: !p.Required}
+		}
+	}
+	return true
+}
+
+// enumOptions are a registry enum's values as the listing's.
+func enumOptions(values []string) []Option {
+	out := make([]Option, len(values))
+	for k, v := range values {
+		out[k] = Option{ID: v}
+	}
+	return out
+}
+
+// modelOptions are the model choices as a model enum's values, each with
+// the shop's label, price and lead time now, and its most count when it
+// has one.
+func modelOptions(g *sim.Game, choices []registry.ModelChoice) []Option {
+	shop := g.Shop()
+	out := make([]Option, 0, len(choices))
+	for _, c := range choices {
+		for _, m := range shop {
+			if m.ID != c.Model {
+				continue
+			}
+			lead := int64(m.LeadTime.Seconds())
+			o := Option{ID: m.ID, Label: m.Label, Price: m.Price.Display(), LeadTime: &lead}
+			if c.MaxCount > 0 {
+				most := c.MaxCount
+				o.MaxCount = &most
+			}
+			out = append(out, o)
+		}
+	}
+	return out
+}
+
+// doerOptions are the doers as a by enum's values.
+func doerOptions(doers []sim.Doer) []Option {
+	out := make([]Option, len(doers))
+	for k, d := range doers {
+		out[k] = Option{ID: d.ID, Delay: &doers[k].Delay, Cost: d.Cost.Display()}
+	}
+	return out
+}
+
 // isAnswer reports whether an action answers an offer rather than acting
 // on a box.
 func isAnswer(a registry.Action) bool {
 	_, ok := a.(registry.OfferAction)
+	return ok
+}
+
+// isArrayAction reports whether an action acts on a site box's array.
+func isArrayAction(a registry.Action) bool {
+	_, ok := a.(registry.ArrayAction)
 	return ok
 }
 
@@ -158,15 +395,15 @@ func label(kind, target string) string {
 
 // sizes is the enum of the allowed sizes, in that list's order, without the
 // box's current size.
-func sizes(sc *scenario.Scenario, allowed []string, current string) []Size {
-	var out []Size
+func sizes(sc *scenario.Scenario, allowed []string, current string) []Option {
+	var out []Option
 	for _, id := range allowed {
 		if id == current {
 			continue
 		}
 		for _, z := range sc.Catalogue.Sizes {
 			if z.ID == id {
-				out = append(out, Size{ID: z.ID, VCPU: z.VCPU, RAMMB: z.RAMMB, DiskGB: z.DiskGB, PricePerMonth: z.PricePerMonth.Display()})
+				out = append(out, Option{ID: z.ID, VCPU: z.VCPU, RAMMB: z.RAMMB, DiskGB: z.DiskGB, PricePerMonth: z.PricePerMonth.Display()})
 			}
 		}
 	}

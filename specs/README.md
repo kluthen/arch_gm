@@ -20,7 +20,10 @@ its chunk owners' calls confirmed D336–D341, two fixed in chunks 7
 and 9, and wave 2's preflight D342–D348; plan v7: O36 ruled, the rent covers
 the landlord's line, D349; G14 signed off, D350; chunk 8 runs whole,
 D351; plan v8: wave 2's chunk owners' calls D353–D359, five fixed in
-chunks 9, 12, 13, 14). **A new milestone
+chunks 9, 12, 13, 14; plan v10: chunk 12's stop settled, a site's
+`sensors` trait grants the hardware sensor, D366–D369, O45 opened;
+plan v11: wave 3's chunk owners' calls D371–D376, actions encoded by
+name in the state (chunk 14), three fixes in chunk 13). **A new milestone
 joins the roadmap at v0.7,** "The world around the company" (random
 events, competitors, the news feed: D318, D328), the versions after it
 moved up by one (D319); roadmap-level only, its questions O37–O42

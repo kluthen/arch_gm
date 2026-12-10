@@ -364,7 +364,8 @@ func standIns(t testing.TB) *registry.Set {
 		}}))
 	must(s.Sensors.Register(registry.Entry[registry.Sensor]{Name: "host_metrics_basic", Params: registry.NoParams, Impl: standIn{}, Doc: doc("Basic host metrics.")}))
 	// The hardware kinds are data, with no behaviour to stand in for: the
-	// content's own, so that the catalogue under hardware/ checks.
+	// content's own, so that the catalogue under hardware/ checks; the
+	// hardware sensors too, which a site's sensors are checked against.
 	real := registry.NewSet()
 	must(content.Register(real))
 	for _, e := range real.PartKinds.Entries() {
@@ -375,6 +376,11 @@ func standIns(t testing.TB) *registry.Set {
 	}
 	for _, e := range real.ArrayLevels.Entries() {
 		must(s.ArrayLevels.Register(e))
+	}
+	for _, e := range real.Sensors.Entries() {
+		if _, ok := e.Impl.(registry.HardwareSensor); ok {
+			must(s.Sensors.Register(e))
+		}
 	}
 	if err := s.CheckComplete(); err != nil {
 		t.Fatalf("the stand-ins are incomplete: %v", err)

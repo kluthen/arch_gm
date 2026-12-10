@@ -77,8 +77,8 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"components", s.Components.Names(), "database server"},
 		{"segment kinds", s.SegmentKinds.Names(), "contract self_serve"},
 		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass contract_invoice delayed_signals journey_mix linear_hazard logistic_renewal monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
-		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
-		{"actions", s.Actions.Names(), "accept_offer decline_offer resize restart"},
+		{"sensors", s.Sensors.Names(), "hardware_health host_metrics_basic"},
+		{"actions", s.Actions.Names(), "accept_offer decline_offer go_on_site install_part open_ticket order_part rebuild_array resize restart swap_part"},
 		{"event kinds", s.EventKinds.Names(), "catalogue_change crash marketing_push network_outage opportunity part_failure power_cut"},
 		{"event timings", s.EventTimings.Names(), "at background when window"},
 		{"objectives", s.Objectives.Names(), "account_renews customer_count customers_lost_at_most keep_cash_above mrr_at_least push_prospects_lost_at_most survive"},
@@ -113,15 +113,20 @@ func TestLedgerEntryKindsAreTheLedgersConstants(t *testing.T) {
 	}
 }
 
-// The notice kinds are those of MS §11.7 and v0.3's.
+// The notice kinds are those of MS §11.7, v0.3's and v0.4's.
 //
 // @test-link [[module_content]]
 // @test-link [[rule_notice_kinds]]
+// @test-link [[rule_hardware_notice_kinds]]
 func TestNoticeKinds(t *testing.T) {
-	want := []string{"account_lost", "account_renewed", "action_completed", "action_started", "billing", "customers_lost", "customers_won",
+	want := []string{"account_lost", "account_renewed", "action_completed", "action_started", "arrived_on_site", "billing", "customers_lost", "customers_won",
 		"game_ended", "game_started", "marketing_push_announced", "marketing_push_started", "objective_failed", "objective_met",
 		"offer_accepted", "offer_declined", "offer_lapsed", "offer_received",
-		"refund_requested", "renewal_upcoming", "segment_activated", "social_spike", "support_tickets"}
+		"refund_requested", "renewal_upcoming", "segment_activated", "social_spike", "support_tickets",
+		"action_failed", "rebuild_failed", "rebuild_finished", "rebuild_started", "reinstall_finished",
+		"ticket_opened", "ticket_resolved", "ticket_updated",
+		"parts_delivered", "part_swapped", "part_installed", "line_installed"}
+	slices.Sort(want)
 	if got := set(t).NoticeKinds.Names(); !slices.Equal(got, want) {
 		t.Fatalf("notice kinds %v, want %v", got, want)
 	}
@@ -458,6 +463,8 @@ func TestDurationText(t *testing.T) {
 
 // fakeGame is a game of boxes in given states, recording the changes made.
 type fakeGame struct {
+	// hw are the orders, swaps, installs and subscriptions made, in words.
+	hw      []string
 	states  []registry.BoxState
 	changes []registry.BoxChange
 	pushes  []fakePush
@@ -473,7 +480,30 @@ type fakeGame struct {
 	cutEffect bool
 	// outages are the outages StartOutage was given, as cuts.
 	outages []fakeCut
+	// unanswered are the boxes that do not answer the player; failures the
+	// action_failed reasons given; rebuilds the boxes RebuildArray was
+	// called on.
+	unanswered map[int]bool
+	failures   []string
+	rebuilds   []int
+	// trips are the sites GoOnSite was given.
+	trips []int
+	// tickets are the parts and abouts OpenTicket was given.
+	tickets []fakeTicket
 }
+
+type fakeTicket struct {
+	part  int
+	about string
+}
+
+func (g *fakeGame) OpenTicket(part int, about string) {
+	g.tickets = append(g.tickets, fakeTicket{part, about})
+}
+
+func (g *fakeGame) Answers(box int) bool                { return !g.unanswered[box] }
+func (g *fakeGame) ActionFailed(box int, reason string) { g.failures = append(g.failures, reason) }
+func (g *fakeGame) RebuildArray(box int)                { g.rebuilds = append(g.rebuilds, box) }
 
 type fakeCut struct {
 	site int
@@ -521,25 +551,179 @@ func (g *fakeGame) StartOutage(site int, d registry.DurationRange) bool {
 	g.outages = append(g.outages, fakeCut{site, d})
 	return g.cutEffect
 }
+func (g *fakeGame) GoOnSite(site int) { g.trips = append(g.trips, site) }
+func (g *fakeGame) OrderPart(site int, model string, count int64) {
+	g.hw = append(g.hw, fmt.Sprintf("order %d %s %d", site, model, count))
+}
+func (g *fakeGame) SwapPart(part int, model, by string) {
+	g.hw = append(g.hw, fmt.Sprintf("swap %d %s %s", part, model, by))
+}
+func (g *fakeGame) InstallSpare(place registry.PartPlace, at int, model, by string) {
+	g.hw = append(g.hw, fmt.Sprintf("install %v %d %s %s", place, at, model, by))
+}
+func (g *fakeGame) SubscribeLine(site int, model string) {
+	g.hw = append(g.hw, fmt.Sprintf("subscribe %d %s", site, model))
+}
+
+// fakeView is a hardware view: the player on site at, −1 for none, and
+// travelling to dest when travelling; the models, the site's shelf and
+// stock per model, the free places per part kind, the part's model, and
+// whether network gear is held (an office) and an action awaits; part 0
+// supplied when supplied, with a ticket open when open.
+type fakeView struct {
+	at, dest       int
+	travelling     bool
+	models         []registry.ModelFacts
+	spares         map[string]int64
+	stock          map[string]int64
+	free           map[string]int
+	partModel      string
+	shared         bool
+	awaiting       bool
+	supplied, open bool
+}
+
+func (v fakeView) PlayerSite() int                                 { return v.at }
+func (v fakeView) Trip() (int, bool)                               { return v.dest, v.travelling }
+func (v fakeView) SiteOf(registry.TargetKind, int) int             { return 0 }
+func (v fakeView) Models() []registry.ModelFacts                   { return v.models }
+func (v fakeView) PartModel(int) string                            { return v.partModel }
+func (v fakeView) Spares(_ int, model string) int64                { return v.spares[model] }
+func (v fakeView) Stock(_ int, model string) int64                 { return v.stock[model] }
+func (v fakeView) Free(_ registry.TargetKind, _ int, k string) int { return v.free[k] }
+func (v fakeView) Awaiting(registry.TargetKind, int) bool          { return v.awaiting }
+func (v fakeView) Holds(_ int, model string) bool {
+	for _, m := range v.models {
+		if m.ID == model {
+			return !v.shared || (m.Kind != "switch" && m.Kind != "isp_line")
+		}
+	}
+	return false
+}
+
+func (v fakeView) Supplied(part int) bool   { return part == 0 && v.supplied }
+func (v fakeView) TicketOpen(part int) bool { return part == 0 && v.open }
+
+// open_ticket targets a part, offered on a part with a supplier and no
+// ticket open on it; its effect opens a ticket, about recorded when given.
+//
+// @test-link [[rule_open_ticket_action]]
+// @test-link [[api_hardware_action_entries]]
+// @test-link [[rule_listing_target_kind]]
+func TestOpenTicket(t *testing.T) {
+	s := set(t)
+	e, err := s.Actions.Lookup("open_ticket")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, ok := e.Impl.(registry.HardwareAction)
+	if !ok || !slices.Equal(h.Targets(), []registry.TargetKind{registry.TargetPart}) || h.Available(false) {
+		t.Fatalf("open_ticket: a hardware action %v, targets %v", ok, h.Targets())
+	}
+	for _, c := range []struct {
+		v    fakeView
+		part int
+		want bool
+	}{
+		{fakeView{at: -1, supplied: true}, 0, true},
+		{fakeView{at: 0, supplied: true, travelling: true}, 0, true},
+		{fakeView{at: -1, supplied: true, open: true}, 0, false},
+		{fakeView{at: -1}, 0, false},
+		{fakeView{at: -1, supplied: true}, 1, false},
+	} {
+		if got := h.AvailableOn(c.v, registry.TargetPart, c.part); got != c.want {
+			t.Errorf("%+v on part %d: available %v, want %v", c.v, c.part, got, c.want)
+		}
+	}
+	g := &fakeGame{}
+	h.ApplyOn(g, registry.TargetPart, 2, check(t, e.Params, block(nil)))
+	h.ApplyOn(g, registry.TargetPart, 3, check(t, e.Params, block(map[string]registry.Raw{"about": str("slow")})))
+	if want := []fakeTicket{{2, ""}, {3, "slow"}}; !slices.Equal(g.tickets, want) {
+		t.Errorf("tickets %v, want %v", g.tickets, want)
+	}
+	if _, errs := e.Params.Check(block(map[string]registry.Raw{"about": str("broken")})); len(errs) == 0 {
+		t.Error("about broken accepted")
+	}
+}
+
+// go_on_site targets a site, offered when the player is neither travelling
+// nor on it, and its effect is the trip there.
+//
+// @test-link [[rule_go_on_site_action]]
+// @test-link [[rule_listing_target_kind]]
+// @test-link [[api_hardware_action_entries]]
+func TestGoOnSite(t *testing.T) {
+	s := set(t)
+	e, err := s.Actions.Lookup("go_on_site")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, ok := e.Impl.(registry.TripAction)
+	if !ok || !slices.Equal(h.Targets(), []registry.TargetKind{registry.TargetSite}) || h.Available(false) {
+		t.Fatalf("go_on_site: a trip %v, targets %v", ok, h.Targets())
+	}
+	for _, c := range []struct {
+		v    fakeView
+		want bool
+	}{
+		{fakeView{at: -1}, true},
+		{fakeView{at: 1}, true},
+		{fakeView{at: 0}, false},
+		{fakeView{at: -1, dest: 1, travelling: true}, false},
+		{fakeView{at: -1, dest: 0, travelling: true}, false},
+	} {
+		if got := h.AvailableOn(c.v, registry.TargetSite, 0); got != c.want {
+			t.Errorf("%+v: available %v, want %v", c.v, got, c.want)
+		}
+	}
+	g := &fakeGame{}
+	h.ApplyOn(g, registry.TargetSite, 1, check(t, e.Params, block(nil)))
+	if !slices.Equal(g.trips, []int{1}) {
+		t.Errorf("trips %v", g.trips)
+	}
+}
 
 var allStates = []registry.BoxState{registry.BoxUp, registry.BoxDown, registry.BoxRestarting, registry.BoxResizing}
 
 // Each action's precondition depends only on the player's own action in
-// progress: by its signature it reads nothing else, so a box up, down or
-// restarting after running out of memory gets the same answer. Its effect
-// changes the box for its boot time, a resize to the new size.
+// progress (an array action's: their rebuild or reinstall): by its
+// signature it reads nothing else, so a box up, down or restarting after
+// running out of memory gets the same answer. Its effect changes the box
+// for its boot time, a resize to the new size; a restart of a box that
+// does not answer changes nothing and fails as unreachable; rebuild_array
+// hands the box to the game's rebuild.
 //
 // @test-link [[rule_restart_action]]
+// @test-link [[rule_restart_on_a_site_box]]
+// @test-link [[rule_rebuild_array_action]]
 // @test-link [[rule_resize_action]]
 // @test-link [[api_registry_entry_interfaces]]
 // @test-link [[api_entry_state_access]]
 func TestActions(t *testing.T) {
 	s := set(t)
-	if got := strings.Join(s.Actions.Names(), " "); got != "accept_offer decline_offer resize restart" {
+	if got := strings.Join(s.Actions.Names(), " "); got != "accept_offer decline_offer go_on_site install_part open_ticket order_part rebuild_array resize restart swap_part" {
 		t.Fatalf("actions %q", got)
+	}
+	r, _ := s.Actions.Lookup("restart")
+	g := &fakeGame{states: []registry.BoxState{registry.BoxDown}, unanswered: map[int]bool{0: true}}
+	r.Impl.Apply(g, 0, check(t, r.Params, block(nil)))
+	if len(g.changes) != 0 || !slices.Equal(g.failures, []string{registry.ReasonUnreachable}) {
+		t.Errorf("restart of a box that does not answer: changes %+v, failures %v; want none, unreachable", g.changes, g.failures)
+	}
+	rb, _ := s.Actions.Lookup("rebuild_array")
+	if _, ok := rb.Impl.(registry.ArrayAction); !ok {
+		t.Error("rebuild_array is not an array action")
+	}
+	g = &fakeGame{states: []registry.BoxState{registry.BoxUp, registry.BoxUp}}
+	rb.Impl.Apply(g, 1, check(t, rb.Params, block(nil)))
+	if len(g.changes) != 0 || !slices.Equal(g.rebuilds, []int{1}) {
+		t.Errorf("rebuild_array: changes %+v, rebuilds %v; want none, box 1", g.changes, g.rebuilds)
 	}
 	for _, name := range s.Actions.Names() {
 		a, _ := s.Actions.Lookup(name)
+		if _, ok := a.Impl.(registry.HardwareAction); ok {
+			continue // TestGoOnSite
+		}
 		if answer, ok := a.Impl.(registry.OfferAction); ok {
 			// An answer's precondition is its offer's being open, read by
 			// the listing; it answers whatever the boxes do.

@@ -34,10 +34,11 @@ type StopReason int
 
 // The reasons Step stops.
 const (
-	StopDone  StopReason = iota + 1 // the ticks asked for have run
-	StopEnded                       // the game has ended
-	StopAlert                       // an alert fired, and the caller asked to stop on it
-	StopOffer                       // an offer opened, no alert fired, and the caller asked to stop on offers
+	StopDone    StopReason = iota + 1 // the ticks asked for have run
+	StopEnded                         // the game has ended
+	StopAlert                         // an alert fired, and the caller asked to stop on it
+	StopOffer                         // an offer opened, no alert fired, and the caller asked to stop on offers
+	StopArrived                       // the player arrived on a site, nothing else stopped, and the caller asked to stop on arrivals
 )
 
 func (r StopReason) String() string {
@@ -50,6 +51,8 @@ func (r StopReason) String() string {
 		return "alert"
 	case StopOffer:
 		return "offer"
+	case StopArrived:
+		return "arrived"
 	}
 	return fmt.Sprintf("StopReason(%d)", int(r))
 }
@@ -98,6 +101,9 @@ func compareCashFailures(a, b ledger.Failure) int {
 type StopOn struct {
 	Alert bool // an alert fired
 	Offer bool // an offer opened: the live driver's drop to x1 (MS v0.3 §8.1)
+	// Arrival: the player arrived on a site, so the live driver's wait
+	// returns at the arrival tick (rule_wait_returns_on_arrival).
+	Arrival bool
 }
 
 // Step runs up to n ticks as StepOn does, stopping on alerts with
@@ -110,7 +116,9 @@ func (g *Game) Step(n int64, stopOnAlert bool) (Stop, error) {
 // ends; with on.Alert, when an alert fired in it (StopAlert, also when that
 // tick is the n-th); with on.Offer, when an offer opened in it and no
 // alert fired (StopOffer): an alert firing on the tick an offer opens
-// subsumes the offer's stop. Otherwise it runs on whatever fires or opens.
+// subsumes the offer's stop; with on.Arrival, when the player arrived on a
+// site in it and nothing else stopped it (StopArrived). Otherwise it runs
+// on whatever fires, opens or arrives.
 // The game cannot end on a tick an alert fires. An error is a NaN or an
 // infinity in game state, a *detmath.NonFiniteError naming the tick, the
 // layer and the quantity, or an invalid flow input, which is a bug: the
@@ -136,6 +144,9 @@ func (g *Game) StepOn(n int64, on StopOn) (Stop, error) {
 		if g.offerOpened && !fired && on.Offer && g.status == running {
 			return Stop{Reason: StopOffer, Ticks: ran}, nil
 		}
+		if on.Arrival && g.status == running && g.LastArrival() == g.tick-1 {
+			return Stop{Reason: StopArrived, Ticks: ran}, nil
+		}
 	}
 	if g.status == ended {
 		return Stop{Reason: StopEnded, Ticks: ran}, nil
@@ -144,7 +155,8 @@ func (g *Game) StepOn(n int64, on StopOn) (Stop, error) {
 }
 
 // step runs one tick, t, in the order of MS §6.3, and reports whether an
-// alert fired in it.
+// alert fired in it. After its flow, a tick that applied an entry or
+// killed a box follows the known-state projection (followKnown).
 // Tick 0's queue entries but the player's actions ran at the game's
 // creation (opening), and what they left for the tick's checks is kept.
 func (g *Game) step() (fired bool, err error) {
@@ -165,6 +177,7 @@ func (g *Game) step() (fired bool, err error) {
 		return false, err
 	}
 	g.end(LayerFlow)
+	g.followKnown()
 
 	if endsMinute(t) {
 		g.begin(LayerMinute)
@@ -232,6 +245,7 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 		if actionsOnly && e.class != classAction {
 			continue
 		}
+		g.touchKnown()
 		switch e.class {
 		case classBilling:
 			if e.seq == seqContract {
@@ -350,15 +364,30 @@ func (g *Game) monthlyBills() []ledger.SegmentBill {
 // each line in use in the part list's order (a line installed during play
 // included, a failed one too), but none on a site whose network is the
 // landlord's, the rent covering it; then each site box's support contract,
-// in the boxes' order. Each pays its model's monthly price. Nil without
-// hardware.
+// in the boxes' order. Nil without hardware.
 func (g *Game) serviceFees() []ledger.ServiceFee {
+	var fees []ledger.ServiceFee
+	for _, f := range g.comingFees(false) {
+		fees = append(fees, f.ServiceFee)
+	}
+	return fees
+}
+
+// comingFees are the service fees, each from the tick after which its 1sts
+// pay it: those serviceFees gives, from 0, and, with subscribed, the lines
+// subscribed and not yet installed, from their installation tick, in that
+// order, after the lines in use. Each pays the price fixed when subscribed
+// (specification_spares_and_orders_state): the scenario's model's for a
+// line or a contract there at the start, the shop's on its day for a line
+// subscribed in play. A line's fee is labelled with its model's label and
+// its site's, a contract's with its model's and its box's.
+func (g *Game) comingFees(subscribed bool) []ledger.ComingFee {
 	hw := g.hw
 	if hw == nil {
 		return nil
 	}
-	var fees []ledger.ServiceFee
-	for _, p := range hw.parts {
+	var fees []ledger.ComingFee
+	for i, p := range hw.parts {
 		k, err := g.set.PartKinds.Lookup(p.kind)
 		if err != nil {
 			panic(fmt.Sprintf("sim: part %s: %v", p.id, err))
@@ -377,14 +406,29 @@ func (g *Game) serviceFees() []ledger.ServiceFee {
 			}
 		}
 		m := &hw.models[p.model]
-		fees = append(fees, ledger.ServiceFee{Subject: p.id, Label: m.Label, Amount: m.Price})
+		fee := m.Price
+		if i >= hw.fixed {
+			fee = p.fee
+		}
+		fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: p.id,
+			Label: m.Label + ", " + g.sc.Hardware.Sites[p.at].Label, Amount: fee}})
+	}
+	if subscribed {
+		lines := slices.Clone(hw.lines)
+		slices.SortStableFunc(lines, func(a, b subscription) int { return cmp.Compare(a.at, b.at) })
+		for _, l := range lines {
+			// Its part has no id until the provider installs it: the row's
+			// subject is its site.
+			fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: g.sc.Hardware.Sites[l.site].ID,
+				Label: hw.models[l.model].Label + ", " + g.sc.Hardware.Sites[l.site].Label, Amount: l.fee}, From: l.at})
+		}
 	}
 	for _, b := range g.sc.Architecture.Boxes {
 		if b.Hardware == nil || b.Hardware.Support == "" {
 			continue
 		}
 		m := &hw.models[hw.modelAt[b.Hardware.Support]]
-		fees = append(fees, ledger.ServiceFee{Subject: b.ID, Label: m.Label + ", " + b.Label, Amount: m.Price})
+		fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: b.ID, Label: m.Label + ", " + b.Label, Amount: m.Price}})
 	}
 	return fees
 }
@@ -454,6 +498,7 @@ func (g *Game) flowPhase(t int64) error {
 			g.boxes[b].backlog = o.Backlog
 			if o.OOM {
 				g.oom(b, t)
+				g.touchKnown()
 			}
 		}
 	}
@@ -474,9 +519,9 @@ func (g *Game) flowPhase(t int64) error {
 // addMinute adds the tick to the minute integrals: per journey its
 // arrivals, Apdex and error sums over the ticks it had arrivals; per
 // active segment its own activity; per box, in metering order, its busy
-// and memory shares while it was up, a box no journey reaches giving idle
-// readings (cpu 0, memory at its base). A NaN or an infinity is an error
-// naming the tick.
+// and memory shares while it was up, serving or not: a box no journey
+// reaches, and an up box that does not serve, giving idle readings (cpu 0,
+// memory at its base). A NaN or an infinity is an error naming the tick.
 //
 // @spec-link [[entity_flow_minute_integrals]]
 func (g *Game) addMinute(t int64) error {
@@ -510,14 +555,12 @@ func (g *Game) addMinute(t int64) error {
 	for _, b := range g.meterOrder {
 		bm := &g.boxMinute[b]
 		if ref := g.boxAt[b]; ref.out >= 0 {
-			o := &g.outs[ref.out].Boxes[ref.step]
-			if !o.Serves {
+			if o := &g.outs[ref.out].Boxes[ref.step]; o.Serves {
+				bm.Up++
+				bm.BusySum += o.Busy
+				bm.MemShareSum += o.Mem / o.RAM
 				continue
 			}
-			bm.Up++
-			bm.BusySum += o.Busy
-			bm.MemShareSum += o.Mem / o.RAM
-			continue
 		}
 		bx := &g.boxes[b]
 		if bx.state != registry.BoxUp {
@@ -547,6 +590,7 @@ func (g *Game) minutePhase(t int64) error {
 		return err
 	}
 	g.sample()
+	g.markUnseen()
 	g.recordMinute()
 	g.evaluateConditionals(t)
 	g.resetMinute()

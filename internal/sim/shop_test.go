@@ -165,12 +165,13 @@ func TestCatalogueChangeShortage(t *testing.T) {
 			t.Errorf("event %d %s: %s, want fired with effect", i, ev.ID, ev.Outcome)
 		}
 	}
-	// A mark byte out of range is refused: the shop is the hardware
-	// section's last, and the last model's mark is followed by its empty
-	// reason's length.
+	// A mark byte out of range is refused: the last model's mark is
+	// followed by its empty reason's length, then by the player's location
+	// (their site, no trip, the last arrival: 17 bytes), then by the one
+	// site box's rebuild count and its work's kind, none.
 	state, outputs := g.Encode(), g.EncodeOutputs()
 	bad := slices.Clone(state)
-	bad[len(bad)-9] = 3
+	bad[len(bad)-35] = 3
 	if _, err := Restore(g.sc, g.set, bad, outputs); err == nil {
 		t.Error("a shop mark out of range was restored")
 	}
