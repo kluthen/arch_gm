@@ -457,3 +457,23 @@ for parts installed in play in v0.4 (O45 open); W39 for G8. Captures
 (documentalist f96621e): R12.8, R12.9, and the trait in
 `specification_scenario_hardware_resolution`; R12.4–R12.7 left for the
 sync. A fresh owner resumes chunk 12 from 718880c.
+
+- **12** merged (WIP 718880c, wave merge 0bb5892, a22c458, merge
+  51b6c2f): D355 in `updateReach`, D356 in `addMinute`; `Value()` the
+  player's reading, `OmniscientValue()` the real one (the validator
+  reads it, D367); the `hardware_health` sensor granted by a site's
+  `sensors` (D366; stage-3 codes `not_hardware_sensor`,
+  `sensor_given_twice`; canonical after `spares`, left out when empty;
+  hashes unchanged), its observables only on covered sites;
+  `internal/sim/known.go` and `hardware_rev` encoded last; the
+  player's-boot flag (D368) in `rebuild.go`'s work row. Calls for the
+  gate: the first owner's six (projection compared after the flow phase
+  on a tick with a queue entry or an OOM kill; what it holds; only
+  rebuild, reinstall and boot move the rev; hardware observables live;
+  the no-data flag rebuilt at restore; a member failing mid-rebuild
+  shows the array lost at once on a known site); an uncovered site has
+  no hardware observable even for the omniscient view (chunk 13 reads
+  the state for that view); a site part's swap (line, UPS) marks no
+  box's boot. For the gate: `scenarios/launch-week/validation.json` is
+  stale on the wave branch (regenerating adds chunk 4's
+  `customer_count_above_start` warning; not from 12). 2 agents, 195 tool calls, 20.3M tokens in / 110k out, max context 194k, $7.82 at API prices.
