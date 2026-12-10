@@ -32,12 +32,9 @@ type Meters struct {
 	boxes []boxMeter
 }
 
-// NewMeters makes empty meters for the boxes, in scenario order; a box is
-// named by its index in that order.
-func NewMeters(boxIDs []string) *Meters { return newMeters(boxIDs, nil) }
-
-// newMeters makes empty meters for the boxes, owned[i] saying box i stands
-// on a site; nil owned means none does.
+// newMeters makes empty meters for the boxes, in scenario order; a box is
+// named by its index in that order. owned[i] says box i stands on a site;
+// nil owned means none does.
 func newMeters(boxIDs []string, owned []bool) *Meters {
 	if owned != nil && len(owned) != len(boxIDs) {
 		panic(fmt.Sprintf("ledger: %d boxes, %d owned flags", len(boxIDs), len(owned)))
