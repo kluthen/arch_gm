@@ -2,6 +2,8 @@ package scenario
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -200,6 +202,51 @@ func TestBusinessHours(t *testing.T) {
 	}
 	reversed := editHardware(t, "      parts:\n", "      business_hours: {from: \"18:00\", to: \"09:00\"}\n      parts:\n")
 	one(t, findings(t, reg, reversed, Input{Hardware: cat}), StageSemantics, CodeWindowReversed, "hardware.sites[0].business_hours")
+}
+
+// ReadCatalogue: no directory named, or one that does not exist, is no
+// catalogue and no error; the game's directory is read whole; an invalid
+// model file is left out, its faults returned beside the catalogue; a
+// directory that cannot be read otherwise is an error.
+//
+// @test-link [[specification_hardware_directory]]
+func TestReadCatalogue(t *testing.T) {
+	reg := standIns(t)
+	for _, dir := range []string{"", filepath.Join(t.TempDir(), "none")} {
+		if cat, faults, err := ReadCatalogue(reg, dir); cat != nil || faults != nil || err != nil {
+			t.Errorf("ReadCatalogue(%q) = %v, %v, %v; want no catalogue and no error", dir, cat, faults, err)
+		}
+	}
+	want := len(testCatalogue(t, reg).Models())
+	cat, faults, err := ReadCatalogue(reg, catalogueDir)
+	if err != nil || faults != nil || cat == nil || len(cat.Models()) != want {
+		t.Fatalf("the game's catalogue: %v, faults %v, error %v; want its %d models", cat, faults, err, want)
+	}
+
+	dir := t.TempDir()
+	files, err := filepath.Glob(filepath.Join(catalogueDir, "*"+hardware.Ext))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no catalogue file: %v", err)
+	}
+	for _, f := range files {
+		if err := os.WriteFile(filepath.Join(dir, filepath.Base(f)), readFile(t, f), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(dir, "broken"+hardware.Ext), []byte("id: broken\nkind: disk\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cat, faults, err = ReadCatalogue(reg, dir)
+	if err != nil || len(faults) == 0 || cat == nil || len(cat.Models()) != want {
+		t.Errorf("a catalogue with an invalid file: %v, faults %v, error %v; want its %d valid models and the file's faults", cat, faults, err, want)
+	}
+	if _, ok := cat.Lookup("broken"); ok {
+		t.Error("the invalid model is in the catalogue")
+	}
+
+	if cat, faults, err := ReadCatalogue(reg, hardwareMinimal); cat != nil || faults != nil || err == nil {
+		t.Errorf("ReadCatalogue on a file = %v, %v, %v; want an error and no catalogue", cat, faults, err)
+	}
 }
 
 // An override of a model's price applies to that scenario only: the

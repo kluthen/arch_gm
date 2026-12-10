@@ -106,3 +106,33 @@ func TestPushObjectiveChecks(t *testing.T) {
 		}
 	}
 }
+
+// A segment's customers at the start: a self-serve segment's
+// initial_customers, a contract segment's accounts, every segment's
+// together for no id, and none for a segment declared inactive.
+//
+// @test-link [[rule_customer_count_objective_is_a_floor]]
+func TestStartingCustomers(t *testing.T) {
+	reg := standIns(t)
+	data := readFile(t, validDir+"/v03-reference/scenario.yaml")
+	s := mustLoad(t, reg, data, Input{})
+	for _, c := range []struct {
+		segment string
+		want    int64
+	}{{"bakeries", 60}, {"firms", 10}, {"cafes", 30}, {"", 100}, {"nobody", 0}} {
+		if got := s.StartingCustomers(c.segment); got != c.want {
+			t.Errorf("StartingCustomers(%q) = %d, want %d", c.segment, got, c.want)
+		}
+	}
+	const cafes = "      label: \"Cafes\"\n"
+	if strings.Count(string(data), cafes) != 1 {
+		t.Fatalf("%q is not in v03-reference exactly once", cafes)
+	}
+	inactive := mustLoad(t, reg, []byte(strings.Replace(string(data), cafes, cafes+"      active: false\n", 1)), Input{})
+	if got := inactive.StartingCustomers("cafes"); got != 0 {
+		t.Errorf("an inactive segment's StartingCustomers = %d, want 0", got)
+	}
+	if got := inactive.StartingCustomers(""); got != 70 {
+		t.Errorf("every segment's StartingCustomers with cafes inactive = %d, want 70", got)
+	}
+}

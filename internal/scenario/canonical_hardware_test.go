@@ -97,6 +97,36 @@ func TestCanonicalHardwareDefaultsLeftOut(t *testing.T) {
 	}
 }
 
+// A site's business hours, contractor and given landlord are written when
+// they depart from their defaults, and load back to the same value; a
+// shared site's default landlord is not written.
+//
+// @test-link [[rule_scenario_canonical_json]]
+// @test-link [[specification_scenario_hardware_resolution]]
+// @test-link [[req_sites]]
+func TestCanonicalSiteDeparts(t *testing.T) {
+	reg := standIns(t)
+	cat := testCatalogue(t, reg)
+	shared := mustLoad(t, reg, editHardware(t, "kind: office", "kind: shared"), Input{Hardware: cat})
+	if c := string(canonical(t, reg, shared)); strings.Contains(c, `"landlord"`) {
+		t.Errorf("the canonical JSON writes a shared site's default landlord:\n%s", c)
+	}
+	departs := editHardware(t, "kind: office", "kind: shared\n      landlord: {label: \"Station F\", repair: {clock: always, hours: 4}}\n"+
+		"      business_hours: {from: \"08:30\", to: \"24:00\"}\n      contractor: {cost: \"90.00\"}")
+	s := mustLoad(t, reg, departs, Input{Hardware: cat})
+	d := string(canonical(t, reg, s))
+	for _, want := range []string{`"business_hours":{"from":"08:30","to":"24:00"}`, `"contractor":{"cost":"90.00"}`,
+		`"landlord":{"label":"Station F","repair":{"clock":"always","hours":4}}`} {
+		if !strings.Contains(d, want) {
+			t.Errorf("the canonical JSON lacks %s:\n%s", want, d)
+		}
+	}
+	back := mustLoad(t, reg, []byte(d), Input{JSON: true})
+	if !reflect.DeepEqual(back, s) {
+		t.Fatalf("load(canonical(s)) differs from s:\n%+v\n%+v", back, s)
+	}
+}
+
 // A scenario's hash moves with a change to a catalogue model it uses, and
 // only then: a model it does not use may change freely.
 //
