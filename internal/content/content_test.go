@@ -76,7 +76,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 	}{
 		{"components", s.Components.Names(), "database server"},
 		{"segment kinds", s.SegmentKinds.Names(), "contract self_serve"},
-		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass delayed_signals journey_mix linear_hazard logistic_renewal monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
+		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass contract_invoice delayed_signals journey_mix linear_hazard logistic_renewal monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
 		{"actions", s.Actions.Names(), "resize restart"},
 		{"event kinds", s.EventKinds.Names(), "crash"},
@@ -708,5 +708,30 @@ func TestAnniversaryPlan(t *testing.T) {
 		if got := (anniversary{}).Anniversary(c.p, price); got != c.want {
 			t.Errorf("Anniversary(%v) = %+v, want %+v", c.p, got, c.want)
 		}
+	}
+}
+
+// contract_invoice is the contract kind's one billing model, taken by
+// default, and the one scenario.DayLevelCash names; the invoicing periods
+// the kind accepts are the ones the ledger cuts a term into.
+//
+// @test-link [[rule_contract_invoicing]]
+func TestContractInvoiceModel(t *testing.T) {
+	if modelContractInvoice != scenario.BillingContractInvoice {
+		t.Fatalf("the model is %q, the scenario's day-level cash names %q", modelContractInvoice, scenario.BillingContractInvoice)
+	}
+	i := slices.IndexFunc(contract{}.Traits(), func(r registry.TraitRule) bool { return r.Trait == registry.TraitBilling })
+	if i < 0 {
+		t.Fatal("the contract kind has no billing trait")
+	}
+	if r := (contract{}).Traits()[i]; r.Required || r.Default != modelContractInvoice || !slices.Equal(r.Models, []string{modelContractInvoice}) {
+		t.Errorf("the contract kind's billing rule %+v", r)
+	}
+	if _, err := set(t).TraitModel("self_serve", registry.TraitBilling, modelContractInvoice); err == nil {
+		t.Error("a self_serve segment may be billed by contract_invoice")
+	}
+	got := []string{invoicingAnnual, invoicingQuarterly, invoicingMonthly}
+	if !slices.Equal(got, []string{ledger.InvoicingAnnual, ledger.InvoicingQuarterly, ledger.InvoicingMonthly}) {
+		t.Errorf("invoicing %v, the ledger's differ", got)
 	}
 }

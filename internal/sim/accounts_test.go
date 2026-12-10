@@ -145,10 +145,12 @@ func TestContractSegmentFigures(t *testing.T) {
 	if v := g.value(g.obsByName["customers"], 0); v.Int != 12 {
 		t.Errorf("customers %d, want 2 accounts and 10 customers", v.Int)
 	}
-	// peak_end by default keeps its memories, delayed_signals by default the
-	// reputation and its delay lines, then the accounts.
-	if !slices.Equal(g.optional, []*optionalSection{memoriesSection, reputationSection, signalsSection, accountsSection}) {
-		t.Errorf("sections %v, want the memories', the reputation's, the signals' and the accounts'", g.optional)
+	// contract_invoice by default gives it day-level cash, so a daily
+	// batch; peak_end by default keeps its memories, delayed_signals by
+	// default the reputation and its delay lines; then the accounts and
+	// the open invoices.
+	if !slices.Equal(g.optional, []*optionalSection{dailyBatchSection, memoriesSection, reputationSection, signalsSection, accountsSection, invoicesSection}) {
+		t.Errorf("sections %v, want the daily batch's, the memories', the reputation's, the signals', the accounts' and the open invoices'", g.optional)
 	}
 	if firms.signals == nil || len(firms.signals.Tickets) != 10 {
 		t.Errorf("firms' signals %+v, want delayed_signals with the contract kind's 10-minute ticket delay line", firms.signals)
@@ -232,7 +234,7 @@ func TestRTermAccumulatesOverMinutesWithTraffic(t *testing.T) {
 // @test-link [[specification_contract_account_state]]
 // @test-link [[rule_state_encoded_only_when_present]]
 func TestAccountsRestore(t *testing.T) {
-	if i := slices.Index(optionalSections, accountsSection); i != len(optionalSections)-1 {
+	if i := slices.Index(optionalSections, accountsSection); i != len(optionalSections)-2 {
 		t.Errorf("the accounts' section at %d of %d", i, len(optionalSections))
 	}
 	sc, g := loadContract(t, contractDefaults())

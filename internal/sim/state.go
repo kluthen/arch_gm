@@ -306,6 +306,9 @@ type Game struct {
 	// nextContract is the tick the contract step is next due at, −1 for
 	// none: derived from the accounts (planContract), never encoded.
 	nextContract int64
+	// invoices are the contract invoices issued and not yet paid, the
+	// receivables (specification_contract_invoices_state).
+	invoices ledger.Open
 
 	events     []event
 	objectives []objective
@@ -370,6 +373,7 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 		return nil, err
 	}
 	g.buildLedger()
+	g.buildInvoices()
 	if err := g.buildEvents(opt.Without); err != nil {
 		return nil, err
 	}

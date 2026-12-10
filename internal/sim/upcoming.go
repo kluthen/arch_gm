@@ -1,0 +1,51 @@
+package sim
+
+// @spec-link [[rule_cash_timing_in_view]]
+// @spec-link [[specification_contract_invoices_state]]
+
+import "github.com/kluthen/arch_gm/internal/ledger"
+
+// Upcoming is the cash movements due in the next 30 days that the company
+// knows of (MS v0.3 §9.6), computed from the state as the game is at, never
+// stored nor hashed: the active segments' subscription revenue (an
+// estimate), the open invoices' payments and those of the current terms'
+// invoices not yet issued (never a next term's, whose renewal is not
+// known), the recurring expenses and payroll, and the next 1st's hosting
+// (an estimate).
+func (g *Game) Upcoming() []ledger.Upcoming {
+	c := ledger.Coming{At: g.tick, DayCash: g.dayCash, Expenses: g.expenses, Payroll: g.payroll}
+	for _, b := range g.sc.Architecture.Boxes {
+		c.BoxLabels = append(c.BoxLabels, b.Label)
+	}
+	var unissued ledger.Open
+	for i := range g.segments {
+		s := &g.segments[i]
+		if !s.active {
+			continue
+		}
+		label := g.sc.Customers.Segments[i].Label
+		switch {
+		case s.groups != nil:
+			c.Anniversary = append(c.Anniversary, ledger.ComingGroups{ID: s.ID, Label: label, Groups: s.groups, Price: s.plan.Price})
+		case s.contract != nil:
+			for k := range s.contract.accounts {
+				a := &s.contract.accounts[k]
+				if a.status != accountActive {
+					continue
+				}
+				for n := a.invoices; n < g.term(a).Invoices(); n++ {
+					unissued.Add(g.invoice(i, k, a, n))
+				}
+			}
+		default:
+			c.Monthly = append(c.Monthly, ledger.ComingSegment{ID: s.ID, Label: label, Customers: s.Customers, PricePerMonth: s.spec.PricePerMonth})
+		}
+	}
+	for _, list := range [][]ledger.Invoice{g.invoices.List(), unissued.List()} {
+		for _, inv := range list {
+			p := g.paid(inv)
+			c.Invoices = append(c.Invoices, ledger.ComingInvoice{Account: p.Account, Label: p.Label, Amount: inv.Amount, Due: inv.Due})
+		}
+	}
+	return g.ledger.Upcoming(c)
+}

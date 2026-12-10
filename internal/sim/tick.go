@@ -223,8 +223,9 @@ func (g *Game) bill(t int64) {
 // batch books the daily batch (MS v0.3 §9.1), then runs its cash checks
 // once when it booked anything, and queues the next day's: on a 1st, the
 // month's billing first, as bill books it, then each anniversary segment's
-// customers due that day and its sign-ups, then the last_working_day lines
-// on their day. A batch that booked anything gives one billing notice.
+// customers due that day and its sign-ups, then the open invoices due at or
+// before it, in the open list's order, then the last_working_day lines on
+// their day. A batch that booked anything gives one billing notice.
 func (g *Game) batch(t int64) {
 	b := ledger.Batch{First: g.nextBilling == t}
 	if b.First {
@@ -241,6 +242,9 @@ func (g *Game) batch(t int64) {
 		if n := s.groups.Settle(at); n > 0 {
 			b.Anniversary = append(b.Anniversary, ledger.AnniversaryBill{ID: s.ID, Customers: n, Price: s.plan.Price, Yearly: s.plan.Yearly})
 		}
+	}
+	for _, inv := range g.invoices.Take(t) {
+		b.Invoices = append(b.Invoices, g.paid(inv))
 	}
 	if g.ledger.LastWorkingDay(t) {
 		b.Payroll = g.payroll
