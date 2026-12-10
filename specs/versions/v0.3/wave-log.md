@@ -196,3 +196,26 @@ after 4).
   `sim.New` and reported as a stage-3 finding; the 1,000-occurrence limit
   counts occurrences drawn; a conditional that didn't fire is left out
   of the report's `events` list.
+- **Spec D237** (206b019): chunk 5's choices confirmed.
+
+### Wave 2 gate (2026-12-10, armenelos)
+
+- `make lint test`: pass (Go 904 tests after the fix; web 396).
+- `make generate` then `git diff --exit-code`: clean.
+- Golden replays in check mode: pass, checkpoints unchanged.
+- `doc-ids lint spec`: 0 errors; `doc-get lint plan`: 0 unresolved.
+- First-server's validation report: identical.
+- **M1 regressed** at first run: 547.9 ns/tick, 8 allocations per tick
+  (wave 1: 240.0, 0). Cause: chunk 4's per-tick finiteness checks built
+  their error names by string joins before checking. **Fix**
+  (coding-executor, 292a72e): `detmath.IsFinite` first, the name only on
+  failure; `TestTickAllocs` pins 0 allocations per tick on first-server.
+- **M1 after the fix** (AMD Ryzen 5 PRO 8640HS, Go 1.27.5): 233.4 ns per
+  tick (≤ 2 µs), flow layer 217.8; BenchmarkTick 240.0 ns/op, 0 allocs;
+  the six-week run ~0.85 s (≤ 10 s). One allocation per box per minute
+  remains in the `host_metrics_basic` sensor (as in wave 1).
+- Chunk figures: chunk 4 — 1 agent, 132 tool calls, 26.9M tokens in /
+  111k out, **max context 304k** (over 300k: the chunk's two halves were
+  run in one session; the split rule produced two commits but not two
+  owners), $9.02; chunk 5 — 159 tool calls, 28.7M / 103k, max 268k,
+  $9.00; chunk 6 — 117 tool calls, 19.5M / 83k, max 242k, $6.63.
