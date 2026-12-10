@@ -477,6 +477,26 @@ type OmniscientSegment struct {
 	Remembered                float64 `json:"remembered"`
 }
 
+// lockedSizes are the sizes an offer's unlock_sizes would add that no box
+// has now, as its size or in its resize list: not yet available, so not in
+// the player's catalogue (req_player_view, rule_unavailable_actions_absent).
+func lockedSizes(g *sim.Game, sc *scenario.Scenario) []string {
+	var locked []string
+	for _, id := range sc.OfferSizes() {
+		have := false
+		for i := range sc.Architecture.Boxes {
+			if g.BoxSize(i) == id || slices.Contains(g.AvailableSizes(i), id) {
+				have = true
+				break
+			}
+		}
+		if !have {
+			locked = append(locked, id)
+		}
+	}
+	return locked
+}
+
 const instantLayout = "2006-01-02T15:04:05Z"
 
 func instant(t time.Time) string { return t.UTC().Format(instantLayout) }
@@ -569,7 +589,11 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 		}
 		d.Segments = append(d.Segments, segment(s, sc.Customers.Segments[i]))
 	}
+	locked := lockedSizes(g, sc)
 	for _, z := range sc.Catalogue.Sizes {
+		if v == Player && slices.Contains(locked, z.ID) {
+			continue // out of the player view until an offer unlocks it
+		}
 		d.Catalogue.Sizes = append(d.Catalogue.Sizes, SizeOf(z))
 	}
 	for _, e := range g.ExpenseLines() {
