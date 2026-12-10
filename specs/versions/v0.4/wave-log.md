@@ -556,3 +556,24 @@ listing, suppliers and tickets, notices, frames; 15a references and
 skills; 15b `scenario-writing`), 14 whole (no split rule).
 
 **Dispatched:** 13a and 14 side by side (κ=2).
+
+- **14** merged (4f8e402, merge c5740c2): five hardware warnings
+  (`hw_unrepairable`, `hw_priced_size`, `hw_past_retirement`,
+  `hw_hidden_model`, `hw_cuts_no_ups`) with their fixtures, the healthy
+  run without drawn failures, the report's `hardware.failures` (time,
+  part, effect) from the idle run, the UPS cases by ablation, bench and
+  launcher with `--hardware`, actions encoded by name (D372; `offers`
+  re-recorded once, checkpoint hashes only). `Game.DrawnFailures()`
+  added in sim (never encoded). Calls for the gate: the warning codes
+  and effect values; `hardware` after `renewals` in the report, absent
+  without hardware; what counts as unrepairable (spare, shop model,
+  ticket; actions' availability not checked); past retirement strictly
+  before the start; a hidden model unlocked by an offer or a
+  `catalogue_change`; cuts with no UPS on a background `power_cut`;
+  `catalogue_change` measured unnoticed without ablation; the launcher
+  leaves out a faulty model file as `serve` does. Risk: `RunwayMonths`
+  still counts a site box's size price (`hw-priced-size` flags it, the
+  runway isn't adjusted). `specification_run_without_drawn_failures`
+  ready for REVIEW at the sync. 1 agents, 113 tool calls, 15.9M tokens in / 62k out, max context 215k, $5.45 at API prices.
+
+**Dispatched:** 15a beside 13a.

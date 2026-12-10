@@ -1681,7 +1681,8 @@ preflight as `specification_v04_view_documents` (ATD e46bb88).
 
 ### Chunk 14 — The validator for v0.4
 
-Status: planned
+Status: merged (w4, 4f8e402)
+Record: 4f8e402, merge c5740c2. Actions encoded by name (D372); `offers` golden re-recorded once (checkpoint hashes only). Calls for the gate in the wave log.
 Wave: 4
 Depends on: chunks 4, 5–11
 Architecture capture: none beyond W2-a (the healthy run's switch).
