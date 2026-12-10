@@ -243,10 +243,14 @@ func standIns(t testing.TB) *registry.Set {
 		{Name: "delayed_signals", Impl: standInModel{registry.TraitSignals}, Params: registry.Spec{
 			{Name: "ticket_delay", Type: registry.Duration, Unit: "s", Min: "1m", Max: "24h", Default: "30m", Doc: "The tickets' delay."},
 			{Name: "social_delay", Type: registry.Duration, Unit: "s", Min: "1m", Max: "6h", Default: "5m", Doc: "The mentions' delay."},
+			{Name: "tickets_per_hour", Type: registry.Decimal, Min: "0", Max: "10", Default: "0.5", Doc: "Tickets per customer per bad hour."},
+			{Name: "mentions_per_hour", Type: registry.Decimal, Min: "0", Max: "10", Default: "0.1", Doc: "Mentions per customer per bad hour."},
+			{Name: "baseline_mentions_per_hour", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.002", Doc: "Mentions per customer per hour."},
 			{Name: "refund_share", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.5", Doc: "The leavers asking for a refund."},
 		}},
 		{Name: "logistic_renewal", Impl: standInModel{registry.TraitRenewal}, Params: registry.Spec{
 			{Name: "threshold", Type: registry.Decimal, Min: "0.05", Max: "0.95", Default: "0.7", Doc: "The renewal's threshold."},
+			{Name: "renew_base", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.95", Doc: "The chance of renewing after perfect service."},
 		}},
 	}
 	for _, m := range models {
@@ -262,7 +266,9 @@ func standIns(t testing.TB) *registry.Set {
 	}
 	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
 		Name: "opportunity", Impl: standInOffer{}, Doc: doc("An offer."), Params: registry.Spec{
+			{Name: "category", Type: registry.Text, Doc: "business or tech."},
 			{Name: "title", Type: registry.Text, Required: true, Doc: "The title."},
+			{Name: "offer", Type: registry.Text, Doc: "The terms."},
 			{Name: "answer_within", Type: registry.Duration, Unit: "s", Min: "1h", Max: "30d", Required: true, Doc: "The time to answer."},
 			{Name: "effects", Type: registry.EffectList, MinItems: 1, MaxItems: 16, Required: true, Doc: "What accepting does."},
 		},

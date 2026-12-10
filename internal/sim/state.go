@@ -379,6 +379,10 @@ type Game struct {
 	// has, in registration order, fixed by its scenario at New.
 	optional []*optionalSection
 
+	// reads are what the validator reads of a run and the state does not
+	// hold (validator_reads.go): never encoded, never restored.
+	reads validatorReads
+
 	err error // the error that made the game unusable
 }
 

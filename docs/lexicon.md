@@ -255,5 +255,6 @@ term of the engine's code and its API, not shown to the player;
 | warning | Something the validation report points out without making the scenario invalid, for the GM to judge, e.g. "the idle run is already won". Not a finding. | |
 | validation report | What the validator gives back, as text or JSON (`--json`), stored with `--write` as the scenario's `validation.json`: the runs' summaries, each event's drawn tick and felt measurement, the warnings. | |
 | ablation run | The idle run without one given event, compared with the idle run to measure that event's effect. The word comes from ablation studies: remove one part, see what changes. | control run |
+| accept run | The idle run with one offer accepted at the tick it opens (every occurrence, for a background offer), which the validator runs for each event declared `offered` to show what accepting it does, beside the idle run. | yes run, what-if run |
 | fixture (test fixture) | A file a test reads as input, e.g. the valid and invalid scenarios under `testdata/scenarios/`, one invalid fixture per rule of the validator. | sample, example file |
 | golden file | A committed expected output a test compares against byte for byte, regenerated on purpose and reviewed, never edited by hand: the generated schema, the golden replays. | snapshot test (a snapshot here is a copy of a game's state) |

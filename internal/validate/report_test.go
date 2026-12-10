@@ -27,6 +27,14 @@ var warningFolders = []string{
 	"healthy-apdex-below-adequacy", "healthy-settles-below-churn-threshold",
 	"apdex-t-below-five-response-times", "runway-longer-than-game",
 	"felt-event-after-last-billing", "peak-end-with-simplest-models", "conditional-event-not-fired",
+	"felt-event-unheard", "account-not-renewed-in-healthy-run", "push-converts-nobody", "segment-never-active",
+	"offer-accept-run-lost",
+}
+
+// alsoWarned are the warnings a warning fixture cannot help raising beside
+// its own: an accept run lost needs an idle run that is not, so won.
+var alsoWarned = map[string][]string{
+	"offer-accept-run-lost": {WarnIdleRunWon},
 }
 
 // Every valid fixture's report is its expected validation.json, and
@@ -76,15 +84,14 @@ func TestValidFixtureReports(t *testing.T) {
 				}
 			case slices.Contains(warningFolders, folder):
 				want := strings.ReplaceAll(folder, "-", "_")
-				if !slices.Equal(codes, []string{want}) {
-					t.Errorf("warnings %v; want [%s]", codes, want)
+				if all := append(slices.Clone(alsoWarned[folder]), want); !slices.Equal(codes, all) {
+					t.Errorf("warnings %v; want %v", codes, all)
 				}
 				raised[want] = true
 			}
 		})
 	}
-	for _, code := range []string{WarnIdleRunWon, WarnObjectiveMetAtStart, WarnResizePointless, WarnHealthyApdex,
-		WarnHealthySettles, WarnApdexT, WarnRunway, WarnFeltAfterBilling, WarnPeakEndSimplest, WarnConditionalNotFired} {
+	for _, code := range warningCodes {
 		if !raised[code] {
 			t.Errorf("no fixture raises %s", code)
 		}

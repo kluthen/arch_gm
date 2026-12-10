@@ -118,6 +118,9 @@ var invalidFixtures = map[string][]fixture{
 	"segment-activated-twice.yaml":                       {{3, CodeActivatedTwice, 94, "events[1].params.effects[0].segment"}},
 	"add-account-segment-not-active.yaml":                {{3, CodeAddAccountSegment, 83, "events[0].params.effects[0].segment"}},
 	"add-account-in-background-offer.yaml":               {{3, CodeAddAccountBackground, 81, "events[0].params.effects[0]"}},
+	"add-expense-in-background-offer.yaml":               {{3, CodeAddExpenseBackground, 81, "events[0].params.effects[0]"}},
+	"target-refused.yaml":                                {{3, CodeTargetRefused, 76, "events[2].target"}},
+	"expect-not-for-kind.yaml":                           {{3, CodeExpectNotForKind, 73, "events[1].expect"}},
 	"unknown-reference-added-objective-account.yaml":     {{3, CodeUnknownReference, 81, "events[0].params.effects[0].objective.params.account"}},
 	"unknown-reference-added-objective-other-offer.yaml": {{3, CodeUnknownReference, 94, "events[1].params.effects[0].objective.params.account"}},
 	"duplicate-id-offer-expense.yaml":                    {{3, CodeDuplicateID, 82, "events[0].params.effects[0].expense.id"}},
@@ -228,6 +231,7 @@ func TestInvalidFixtures(t *testing.T) {
 		CodeCurrency, CodeSizeNotAvailable, CodeNoObjective, CodeTopology, CodeIDNotFolderName,
 		CodeBaseMemAboveRAM, CodeRecoverAfter, CodeMarketSize,
 		CodeStartedInactive, CodeActivateNotInactive, CodeActivatedTwice, CodeAddAccountSegment, CodeAddAccountBackground,
+		CodeAddExpenseBackground, CodeTargetRefused, CodeExpectNotForKind,
 	} {
 		if !codes[code] {
 			t.Errorf("no fixture is refused with %s", code)

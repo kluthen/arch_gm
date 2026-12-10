@@ -1,0 +1,88 @@
+{
+  "format": "archgm/validation-report",
+  "version": 1,
+  "engine": "0.1.0",
+  "scenario": {
+    "id": "offer-accept-run-lost",
+    "sha256": "c94bb3966bb0b046c31f791999e5d89f44919652cc1164d1bead56828638ab29"
+  },
+  "valid": true,
+  "stage": 7,
+  "findings": [],
+  "idle": {
+    "outcome": "won",
+    "reason": "end",
+    "end": "2027-02-02T00:00:00Z",
+    "cash": "350.55",
+    "lowest_balance": "5.00",
+    "lowest_balance_at": "2027-01-27T00:00:00Z",
+    "customers": 7,
+    "bad_service_customer_minutes": 13009.999999999924
+  },
+  "runway_months": 0.0625,
+  "healthy": {
+    "outcome": "won",
+    "reason": "end",
+    "customers": 11,
+    "lowest_active_apdex": 0.999794447306203,
+    "mean_response_time": 0.06237854744543693,
+    "settle_level": 0.9626330983022814
+  },
+  "events": [
+    {
+      "id": "night-crash",
+      "kind": "crash",
+      "target": "app",
+      "expect": "unnoticed",
+      "windowed": false,
+      "tick": 93600,
+      "time": "2027-01-28T02:00:00Z",
+      "outcome": "fired_with_effect",
+      "measured": "unnoticed",
+      "max_satisfaction_difference": 0,
+      "customers_lost": 0
+    },
+    {
+      "id": "day-crash",
+      "kind": "crash",
+      "target": "app",
+      "expect": "felt",
+      "windowed": true,
+      "tick": 126827,
+      "time": "2027-01-28T11:13:47Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.9702706168199712,
+      "customers_lost": 4
+    },
+    {
+      "id": "big-promise",
+      "kind": "opportunity",
+      "target": "",
+      "expect": "offered",
+      "windowed": false,
+      "tick": 115200,
+      "time": "2027-01-28T08:00:00Z",
+      "outcome": "fired_with_effect",
+      "measured": "unnoticed",
+      "max_satisfaction_difference": 0,
+      "customers_lost": 0,
+      "accept": {
+        "outcome": "lost",
+        "reason": "objective_failed:2",
+        "end": "2027-02-02T00:00:00Z",
+        "customers": 7
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "idle_run_won",
+      "message": "the idle run is won: the scenario may need no player action"
+    },
+    {
+      "code": "offer_accept_run_lost",
+      "message": "accepting the offer big-promise loses the game (objective_failed:2 at 2027-02-02T00:00:00Z (Tue 01:00 local)), and the idle run does not: the offer is a trap"
+    }
+  ]
+}

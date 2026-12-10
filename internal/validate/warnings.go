@@ -31,7 +31,19 @@ const (
 	// v0.3's (MS v0.3 §7.1, §12).
 	WarnPeakEndSimplest     = "peak_end_with_simplest_models"
 	WarnConditionalNotFired = "conditional_event_not_fired"
+	WarnFeltUnheard         = "felt_event_unheard"
+	WarnAccountNotRenewed   = "account_not_renewed_in_healthy_run"
+	WarnPushConvertsNobody  = "push_converts_nobody"
+	WarnSegmentNeverActive  = "segment_never_active"
+	WarnOfferAcceptLost     = "offer_accept_run_lost"
 )
+
+// warningCodes are every warning code, in the order Warnings gives them.
+var warningCodes = []string{
+	WarnIdleRunWon, WarnObjectiveMetAtStart, WarnResizePointless, WarnHealthyApdex,
+	WarnHealthySettles, WarnApdexT, WarnRunway, WarnFeltAfterBilling, WarnPeakEndSimplest, WarnConditionalNotFired,
+	WarnFeltUnheard, WarnAccountNotRenewed, WarnPushConvertsNobody, WarnSegmentNeverActive, WarnOfferAcceptLost,
+}
 
 const (
 	// daysPerMonth is the mean Gregorian month, the runway's month.
@@ -96,17 +108,25 @@ func (o *Outcome) Warnings() []Warning {
 		}
 	}
 	for k, f := range o.Facts {
-		if healthy.ActiveMinutes > 0 && healthy.LowestActiveApdex < f.Adequacy {
+		sg := healthy.Segments[k]
+		if sg.ActiveMinutes > 0 && sg.LowestActiveApdex < f.Adequacy {
 			add(WarnHealthyApdex, "the healthy run has an active minute whose Apdex, %s, is below %s's adequacy, %s: customers suffer with no incident at all",
-				measure(healthy.LowestActiveApdex, fractionOfOne), f.ID, measure(f.Adequacy, fractionOfOne))
+				measure(sg.LowestActiveApdex, fractionOfOne), f.ID, measure(f.Adequacy, fractionOfOne))
 		}
-		if settle := healthy.SettleLevel(k); settle < f.ChurnThreshold {
+		// The settle level of the remembered satisfaction, which is the
+		// stock for v0.1's models (MS v0.3 §12).
+		switch settle := healthy.RememberedSettleLevel(k); {
+		case !f.Active:
+		case settle < f.ChurnThreshold:
 			add(WarnHealthySettles, "%s's satisfaction settles at %s in the healthy run, below its churn threshold, %s: customers leave with no incident at all",
 				f.ID, measure(settle, fractionOfOne), measure(f.ChurnThreshold, fractionOfOne))
+		case settle < f.RenewalThreshold:
+			add(WarnHealthySettles, "%s's remembered satisfaction settles at %s in the healthy run, below its renewal threshold, %s: accounts leave unhappy with no incident at all",
+				f.ID, measure(settle, fractionOfOne), measure(f.RenewalThreshold, fractionOfOne))
 		}
-		if healthy.Traffic && f.ApdexT.Seconds() < 5*healthy.MeanResponseTime {
+		if sg.Traffic && f.ApdexT.Seconds() < 5*sg.MeanResponseTime {
 			add(WarnApdexT, "%s's apdex_t, %s, is less than five times the healthy run's mean response time, %s s: a healthy service already loses score",
-				f.ID, f.ApdexT, measure(healthy.MeanResponseTime, inSeconds))
+				f.ID, f.ApdexT, measure(sg.MeanResponseTime, inSeconds))
 		}
 	}
 	game := s.End.Sub(s.Start).Hours() / 24 / daysPerMonth
@@ -143,7 +163,52 @@ func (o *Outcome) Warnings() []Warning {
 				e.Kind, e.ID)
 		}
 	}
+	if hasDelayedSignals(s) {
+		for i, e := range s.Events {
+			if r := o.Events[i]; r.Measured == Felt && !r.Heard && e.Expect != expectOffered {
+				add(WarnFeltUnheard, "the felt %s %s raises no support ticket and no social mention in the idle run: the player hears nothing of it",
+					e.Kind, e.ID)
+			}
+		}
+	}
+	warned := map[string]bool{}
+	for _, d := range healthy.Renewals {
+		if key := d.Segment + "/" + d.Account; !d.Renewed && !warned[key] {
+			warned[key] = true
+			add(WarnAccountNotRenewed, "the account %s of %s does not renew at %s in the healthy run, with no incident at all (drawn %s against a probability of %s)",
+				d.Account, d.Segment, When(s, o.Facts, d.Tick), measure(d.Drawn, fractionOfOne), measure(d.Probability, fractionOfOne))
+		}
+	}
+	for i, e := range s.Events {
+		if o.pushes[i] && idle.Events[i].Outcome != sim.EventNotFired && idle.PushWon[i] == 0 {
+			add(WarnPushConvertsNobody, "the marketing push %s converts nobody in the idle run: every prospect turns away", e.ID)
+		}
+	}
+	for k, f := range o.Facts {
+		if f.Active || slices.ContainsFunc(o.Events, func(r EventResult) bool { return r.Accept != nil && r.Accept.ActiveEver[k] }) {
+			continue
+		}
+		add(WarnSegmentNeverActive, "the segment %s is declared active: false, and no offer's accept run activates it: it is never active during the game", f.ID)
+	}
+	for i, e := range s.Events {
+		if a := o.Events[i].Accept; a != nil && a.Result.Outcome == sim.OutcomeLost && idle.Result.Outcome != sim.OutcomeLost {
+			add(WarnOfferAcceptLost, "accepting the offer %s loses the game (%s at %s), and the idle run does not: the offer is a trap",
+				e.ID, a.Result.Reason, When(s, o.Facts, a.End))
+		}
+	}
 	return ws
+}
+
+// hasDelayedSignals reports whether some segment raises delayed signals.
+func hasDelayedSignals(s *scenario.Scenario) bool {
+	for _, g := range s.Customers.Segments {
+		for _, t := range g.Traits {
+			if t.Trait == registry.TraitSignals && t.Model == customers.ModelDelayedSignals {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // peakEndWithSimplest reports whether a segment's satisfaction model is

@@ -722,6 +722,7 @@ func (g *Game) renew(s *segment, a *account, t int64) {
 	rBar, p := s.rBarAndP(a)
 	u := a.stream.Float64()
 	a.renewals++
+	g.reads.renewals = append(g.reads.renewals, RenewalDraw{Segment: s.ID, Account: a.spec.ID, Tick: t, Drawn: u, Probability: p, Renewed: u < p})
 	if u < p {
 		a.termStart, a.term, a.invoices, a.outlook = a.renewal, customers.Term{}, 0, outlookNone
 		a.renewal = g.renewalTick(a)

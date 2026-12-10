@@ -216,6 +216,7 @@ func conversionStage(g *Game, s *segment, t int64, _ customers.MinuteInputs) {
 		s.Customers += won
 		s.Won += won
 		s.wonPush += won
+		g.recordPushWon(p.origin, won)
 		if s.groups != nil {
 			s.groups.Join(won)
 		}

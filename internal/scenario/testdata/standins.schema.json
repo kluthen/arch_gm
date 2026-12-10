@@ -855,6 +855,17 @@
                                 "minimum": 0.05,
                                 "maximum": 0.95,
                                 "default": "0.7"
+                              },
+                              "renew_base": {
+                                "description": "The chance of renewing after perfect service.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.95"
                               }
                             }
                           }
@@ -908,6 +919,39 @@
                                   "maximum": "6h"
                                 },
                                 "default": "5m"
+                              },
+                              "tickets_per_hour": {
+                                "description": "Tickets per customer per bad hour.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 10,
+                                "default": "0.5"
+                              },
+                              "mentions_per_hour": {
+                                "description": "Mentions per customer per bad hour.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 10,
+                                "default": "0.1"
+                              },
+                              "baseline_mentions_per_hour": {
+                                "description": "Mentions per customer per hour.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.002"
                               },
                               "refund_share": {
                                 "description": "The leavers asking for a refund.",
@@ -1574,6 +1618,39 @@
                                   "maximum": "6h"
                                 },
                                 "default": "5m"
+                              },
+                              "tickets_per_hour": {
+                                "description": "Tickets per customer per bad hour.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 10,
+                                "default": "0.5"
+                              },
+                              "mentions_per_hour": {
+                                "description": "Mentions per customer per bad hour.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 10,
+                                "default": "0.1"
+                              },
+                              "baseline_mentions_per_hour": {
+                                "description": "Mentions per customer per hour.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.002"
                               },
                               "refund_share": {
                                 "description": "The leavers asking for a refund.",
@@ -2331,8 +2408,16 @@
                 "params": {
                   "type": "object",
                   "properties": {
+                    "category": {
+                      "description": "business or tech.",
+                      "type": "string"
+                    },
                     "title": {
                       "description": "The title.",
+                      "type": "string"
+                    },
+                    "offer": {
+                      "description": "The terms.",
                       "type": "string"
                     },
                     "answer_within": {
