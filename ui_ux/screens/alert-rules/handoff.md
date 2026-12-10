@@ -356,7 +356,7 @@ words; it decides nothing about the condition. The server judges it.
   |---|---|---|
   | `<box>.cpu` | "{box label}: CPU"; words "{box label} CPU" | one group per box, labelled "{box label}", in the map's left-to-right order |
   | `<box>.mem` | "{box label}: memory"; words "{box label} memory" | the box's group, after CPU |
-  | `customers` | "Customers, all segments" | "Customers", first |
+  | `customers` | "Customers, all segments" | "Customers", the group's first option |
   | `<segment>.customers` | "Customers: {segment label}" | "Customers", in `hello` order |
   | `<part>.status` | "{part label} status ({box or site label})", e.g. "Disk d1 status (App server)" | "Hardware", after the box groups, in `hello` order (v0.4 new) |
   | `<box>.array` | "{box label} array", e.g. "App server array" | "Hardware", in `hello` order (v0.4 new) |
@@ -369,9 +369,13 @@ words; it decides nothing about the condition. The server judges it.
   | `unbilled` | "Unbilled hosting" | "Money" |
   | other | the raw name | "Other", last |
 
+  The groups stand in this order: the box groups, "Hardware",
+  "Customers", "Signals", "Money", "Other".
   Example, a game with two segments that both have signals, Bakeries
-  and Accounting firms: App server: CPU, App server: memory, Database:
-  CPU, Database: memory; Customers, all segments, Customers: Bakeries,
+  and Accounting firms, and a site, The office, holding App server:
+  App server: CPU, App server: memory, Database: CPU, Database:
+  memory; Disk d1 status (App server), App server array, The office
+  power; Customers, all segments, Customers: Bakeries,
   Customers: Accounting firms; Support tickets: Bakeries, Support
   tickets: Accounting firms, Social mentions; MRR, MRR: Bakeries, MRR:
   Accounting firms, Cash, Unbilled hosting. A game whose

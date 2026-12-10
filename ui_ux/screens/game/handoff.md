@@ -16,6 +16,7 @@
 > - *Changed:* the View menu gains a Suppliers item ([Top Bar](#top-bar): View menu; Suppliers item)
 > - *Changed:* the Suppliers button in the bar's order, folding into the View menu ([Top Bar](#top-bar): Order and fit; Folded)
 > - *Changed:* the Suppliers drawer, one drawer of three ([Layout Tree](#layout-tree): Drawers)
+> - *Changed:* a hardware observable's value with its word on an alert row ([Alert Strip](#alert-strip): Alert row; Observed)
 > - *New:* "Open site" and "Open box" on a notice row ([Notices Strip](#notices-strip): Notice row)
 > - *New:* "Open in Suppliers" on a repair ticket's notice row ([Notices Strip](#notices-strip): Suppliers link)
 > - *Changed:* the first tab's label follows the selection ([Rail](#rail): Tab bar)
@@ -385,8 +386,11 @@ strip at once.
     The wording is
     the rules list's (`screens/alert-rules`, Composing the Condition:
     Wording a listed rule).
-  - **Observed.** In `.alert-row-meta`: "observed 92%", "observed 7",
-    "observed $84.20", or "observed ⊘ no data".
+  - **[v0.4 changed]** **Observed.** In `.alert-row-meta`: "observed 92%", "observed 7",
+    "observed $84.20", or "observed ⊘ no data". A hardware observable's
+    value is followed by its word, as the rules list writes it
+    (`screens/alert-rules`, Composing the Condition: Value words):
+    "observed 1, degraded".
   - **Fired.** In `.alert-row-meta`: "fired 14:12:00 UTC", or "fired
     Mon 01-11 14:12:00 UTC" when it fired on an earlier game day
     ([Formats](#formats): Short time).
@@ -483,10 +487,14 @@ listing the lines.
   stand in. The topology keeps at most one server and one database, so
   a frame's boxes are always next to each other: both boxes on one site
   make one frame across two columns, two sites make two adjacent
-  frames. Where a frame's edge falls between two columns, the gap
-  between them gains that frame's `--map-site-pad`, and two adjacent
-  frames stand `--map-site-gap` apart, so a line and its tag stay clear
-  of every frame. All frames share one top edge, so their boxes stay
+  frames. Where a frame's edge falls between two columns, that frame's
+  `--map-site-pad` is added outside the column, on top of the gap
+  between the columns: two adjacent frames stand the full
+  `--map-col-gap` apart, edge to edge, and the segment column stands
+  `--map-col-gap` (`--map-col-gap-fan` with a fan-in) from the first
+  frame's edge, so a line's stretch outside every frame holds its tag.
+  `--map-site-gap` is only the space between stacked frames ([Map](#map):
+  Site with no box). All frames share one top edge, so their boxes stay
   level with each other. Segments are never inside a frame. A game has
   at most four sites. Frames are drawn first, behind the lines and the
   nodes. The layout still depends only on the architecture and the
@@ -640,13 +648,25 @@ listing the lines.
     its row takes the place; when that action is the rebuild, the row
     is the rebuilding one above. The rebuild's end is the player
     view's; with no end given, the row reads "○ Rebuilding" and its bar
-    stands at the given progress.
+    stands at the given progress. Unlike an action's word, this row
+    never cuts its end: its `.map-progress-label` carries
+    `data-row="array"` and holds the words, then the end in a
+    `span.map-progress-end` ("ends 18:20") that never breaks inside. In
+    Projection mode the words before the end shorten first, "○ Rebuild
+    · ends 18:20"; where the line still does not fit (in Projection
+    mode or at compact), the end wraps to a second line inside the
+    progress row. A site box always keeps room for that second line
+    (`--text-xs` at `--leading-tight`), whether it is used or not, so
+    the map's layout still depends only on the architecture and never
+    moves with a state. The accessible name keeps the full words.
   - **[v0.4 new]** **Reinstall row.** A reinstall after a lost array
     shows as "○ Reinstalling · ends 22:40" ([Formats](#formats): Wait)
     with its bar, in place of
     "◆ Array lost", only when the player view gives the reinstall in
     progress and its end (proposed field); otherwise the row stays "◆
-    Array lost" until the box is up.
+    Array lost" until the box is up. Its end never cuts, as the array
+    row's: "○ Reinstall · ends 22:40" in Projection mode, the end
+    wrapping where it still does not fit.
 - **Box attributes.** On the `g.map-box-hit`, where the CSS hooks of
   ui_common.css 5.1 read them: `data-selected="true"` when selected;
   `data-alert="firing"` or `"acknowledged"` as for the alert glyph;
@@ -669,7 +689,8 @@ listing the lines.
   "in the cloud"), and, when the array row shows, its sentence before
   the alert: "App server, server, on The office, size vm-1, 1 vCPU, 2
   GB. CPU 23%, range 18 to 31%. Array rebuilding, ends 18:20 UTC. No
-  alert." / "Array degraded." / "Array lost." / "Reinstalling, ends
+  alert." / "Array rebuilding, end not known." (no end given) / "Array
+  degraded." / "Array lost." / "Reinstalling, ends
   22:40 UTC." The array words open with "Last known" while not current,
   as the gauges'.
 - **[v0.4 new]** **No hardware hint.** A box the player cannot reach
@@ -733,6 +754,10 @@ listing the lines.
   every frame into the frame of the box it calls, through its edge, to
   the box; a line between boxes in two frames crosses both edges. The
   fan-in's trunk stands in the gap before the first frame, outside it.
+  A line's "⊘ not monitored" tag is centred on the stretch of the line
+  outside every frame, not on the whole line's midpoint, which can fall
+  on a frame's edge or its pad; with a fan-in, on the last stretch's
+  part outside the frame. It keeps `--map-tag-lift` above the line.
   No line is drawn to a frame head or a gear chip: the gear is part of
   the site, not a step of the journey.
 - **Fan-in.** With two or more segments, each segment's
@@ -1425,8 +1450,8 @@ given for each kind.
   drive." / "1 spare delivered to …" (Formats: Counts).
 - **[v0.4 new]** **part_swapped.** `part`, its box or site, `model`
   (the spare put in), `by` (info), "Open box" for a part in a box,
-  "Open site" otherwise: "Disk d1 of App server swapped by remote hands
-  (4 TB NAS hard drive)." / "Switch sw1 at The office swapped by you
+  "Open site" otherwise: "Disk d1 of App server swapped by the
+  contractor (4 TB NAS hard drive)." / "Switch sw1 at The office swapped by you
   (8-port switch)." Without `model`, the parenthesis goes.
 - **[v0.4 new]** **part_installed.** `part`, its box or site, `model`,
   `by` (info), the link as for a swap: "Power supply p2 of App server
@@ -1473,7 +1498,10 @@ given for each kind.
 - **[v0.4 new]** **action_failed.** `kind`, `target`, `reason`
   (warning): `unreachable` "Could not reach App server.", "Open box",
   and nothing more, whatever the action and whatever the cause: the
-  row never says why. `no_replacement` "Rebuild of App server's array
+  row never says why. "Could not reach" is a `.term` (the glossary's
+  "unreachable"), the notice's only one: it is the place the player
+  meets the word, while a box's "no data" carries none, so nothing
+  there hints whether a box is unreachable or down. `no_replacement` "Rebuild of App server's array
   did not start: no replacement disk is in place yet.", "Open box".
   `array_ok` "Rebuild of App server's array did not start: the array
   is ok.", "Open box". A reason not listed here falls back to the

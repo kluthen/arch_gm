@@ -792,3 +792,11 @@ autonomous work), for the owner's end review with v0.4's specimens.
   supplier's card `data-gone`. Delegated call. Now in:
   [screens/site/handoff.md](screens/site/handoff.md#repair-tickets),
   [ui_common.css](ui_common.css).
+
+- **D175 (2026-12-10): the map as the specimens found it:** side-by-side
+  frames stand a column gap apart, a line's tag on its stretch outside
+  every frame; an array row never cuts its end, wrapping it to a
+  second line every site box keeps room for, so the layout still never
+  moves with a state; "unreachable" is marked on the words "Could not
+  reach" in its notice, never beside a box's "no data". Delegated
+  call. Now in: [screens/game/handoff.md](screens/game/handoff.md#map).

@@ -17,6 +17,7 @@ Every visual value below is a token or class of
 > - *Changed:* "support ticket" says it is not a repair ticket, and "disk" that it is also a part ([Glossary Entries](#glossary-entries))
 > - *Changed:* "support ticket" loses the bare forms "ticket" and "tickets" ([Glossary Entries](#glossary-entries): Support ticket forms)
 > - *Changed:* the map: site frames and the location chip carry none ([Per Screen and Region](#per-screen-and-region): Map)
+> - *Changed:* "unreachable" on an action's failure notice ([Per Screen and Region](#per-screen-and-region): Notices strip)
 > - *New:* the terms marked for owned hardware on the Costs tab, the briefing and the result ([Per Screen and Region](#per-screen-and-region): Costs tab owned hardware; Briefing sites; Result owned hardware)
 > - *Changed:* "support ticket" marked on "Support tickets" ([Per Screen and Region](#per-screen-and-region): Customers tab)
 > - *New:* the supplier interface's terms: supplier, supplier interface, no fault found, known incident; repair ticket's definition says where it is followed and its outcomes ([Glossary Entries](#glossary-entries): Sites and hardware entries; Sites and hardware forms)
@@ -433,7 +434,14 @@ The definitions, verbatim:
     "office", "shared premises", "on site", "switch", "internet line",
     "UPS", "power cut") are marked in the Site tab and listed in the
     drawer.
-  - **Notices strip.** "notice" on the strip's heading "Notices".
+  - **[v0.4 changed]** **Notices strip.** "notice" on the strip's
+    heading "Notices"; "unreachable" on "Could not reach" in an
+    action's failure notice, "Could not reach App server."
+    ([screens/game](../game/handoff.md#notice-wording),
+    Notice Wording: action_failed), on each such row, since rows come
+    and go. Never next to a box's "no data": a box the player cannot
+    reach and a box that is down read the same, and a term there would
+    hint at which.
   - **Rail summary.** Its four labels: "customer" on "Customers", "MRR"
     on "MRR", "cash" on "Cash", "monthly cost" on "Monthly cost"; and
     "overdraft" on the word "overdraft" in the cash stat's sub-line.

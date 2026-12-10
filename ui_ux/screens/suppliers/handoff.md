@@ -105,8 +105,12 @@ div.drawer  drawer-suppliers                  (inside .layout-game-body, over th
 - **Terms.** Marked once in the drawer, on the first place each
   appears: supplier (heading), repair ticket (lead), support contract
   (the first vendor card's covers line), business hours (the first
-  card's Business hours label). The kind words are values: not marked
-  here; the glossary drawer lists landlord and ISP.
+  card's Business hours label), no fault found (on "no fault found" in
+  the first thread line "Closed: no fault found"), known incident (on
+  "Known incident" in the first Known incident thread line). The
+  status chips carry none: the thread lines and the drawer define
+  their words. The kind words are values: not marked here; the
+  glossary drawer lists landlord and ISP.
 
 ### Supplier Card
 
@@ -200,7 +204,9 @@ expected Wed 2027-02-10 17:00.
   when the server says so.
 - **Thread.** `ol.ticket-thread`, the ticket's dated events in time
   order, each an `li` with a `time` (`datetime` the instant) in `.data`
-  and its words; instants per [screens/game](../game/handoff.md#formats)
+  and its words, carrying `data-event` (`opened`, `expected`,
+  `known_incident`, `closed`), and `data-future="true"` on an Expected
+  by still ahead of the clock (ui_common.css 4.39); instants per [screens/game](../game/handoff.md#formats)
   (Formats: Minute instant):
   - **Opened.** "Mon 2027-02-08 10:02 UTC · Opened". When the ticket
     carries an `about`: " · reported down", " · reported slow", "
@@ -410,7 +416,7 @@ Fibrelink, the entry `open_ticket` on `line1`.
   `suppliers-status` "Fibrelink is no longer one of your suppliers."
   Its tickets, if the view keeps them, stay under a card named by the
   supplier id as sent, with no kind tag, no covers line and no New
-  repair ticket (proposed).
+  repair ticket, the card carrying `data-gone="true"` (proposed).
 - **Other edge cases.** No data, Not monitored, Not yet known, Not
   known, Action in progress, Held, Limit reached, Estimate and Open
   offer do not arise here.
