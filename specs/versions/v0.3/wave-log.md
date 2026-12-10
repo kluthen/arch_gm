@@ -666,3 +666,18 @@ Branch `v0.3-w5`, cut from `main` at 72ab6dc. Chunks 16, 17, 18, 19, 20
   Chromium and Firefox 37 passed. Noted: an observable for a box the
   game lacks would be offered under "Other" (none exists today).
 - **Merged into `main`** by the driver (spec D186).
+
+## Wave 6 (started 2026-12-10)
+
+Branch `v0.3-w6`, cut from `main` at 59be526. Chunks 21, 22, 23 (23
+after 22 and wave 4's validator); κ = 2. No captures.
+
+- **Preflight** (documentalist, 96daba6): 21 PROCEED; 22 and 23
+  PROCEED-WITH-SIGNOFF-PENDING (STABLE user stories off the Contract).
+  New DRAFT `rule_playtester_answers_offers` (MS §13, missed at
+  ingestion). Plan corrections and DC-W6-1 (the playtest skill's step 5
+  gains the `offer` reason), DC-W6-2 (tuning notes by billing model) sent
+  to spec-writer.
+- **Plan v15 and spec D255** (706bba8): chunks 21–23's Files, Atoms,
+  Revisions and chunk 23's recording command; DC-W6-1, DC-W6-2 and the
+  generated reference's growth confirmed.
