@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // contractExample is a valid scenario with a contract segment: the
@@ -27,9 +28,10 @@ func editContract(t *testing.T, old, new string) []byte {
 }
 
 // A contract segment loads with its accounts, a term started before the
-// start included, its satisfaction peak_end and its renewal
-// logistic_renewal by default. Refused: an account without started, 101
-// accounts in a segment, a churn or an acquisition block.
+// start included, its satisfaction peak_end, its renewal logistic_renewal
+// and its signals delayed_signals by default, the last with the kind's own
+// defaults in place of the model's. Refused: an account without started,
+// 101 accounts in a segment, a churn or an acquisition block.
 //
 // @test-link [[req_contract_segments]]
 // @test-link [[rule_traits_renewal_and_signals]]
@@ -50,13 +52,18 @@ func TestContractSegmentLoads(t *testing.T) {
 	for _, tr := range g.Traits {
 		models = append(models, tr.Trait+":"+tr.Model)
 	}
-	if got := strings.Join(models, " "); got != "activity:weekly_table journey:request_response satisfaction:peak_end renewal:logistic_renewal" {
+	if got := strings.Join(models, " "); got != "activity:weekly_table journey:request_response satisfaction:peak_end renewal:logistic_renewal signals:delayed_signals" {
 		t.Errorf("traits %s", got)
+	}
+	if p := g.Traits[len(g.Traits)-1].Params; p["ticket_delay"].Duration != 10*time.Minute || p["social_delay"].Duration != 5*time.Minute || p["refund_share"].Decimal != 0 {
+		t.Errorf("signals %+v, want ticket_delay 10m and refund_share 0 (the kind's), social_delay 5m (the model's)", p)
 	}
 
 	one(t, findings(t, reg, editContract(t, `term_months: 12,
            started: "2026-09-01T00:00:00Z", `, `term_months: 12, `), Input{}),
 		StageSchema, CodeMissingField, "customers.segments[0].accounts[0].started")
+	one(t, findings(t, reg, editContract(t, "      activity:", "      signals: {model: delayed_signals, refund_share: 0.2}\n      activity:"), Input{}),
+		StageSemantics, CodeRefundOnContract, "customers.segments[0].signals.refund_share")
 
 	var many strings.Builder
 	for i := range 101 {

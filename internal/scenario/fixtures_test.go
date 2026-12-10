@@ -99,6 +99,7 @@ var invalidFixtures = map[string][]fixture{
 	"duplicate-account-id.yaml":                 {{3, CodeDuplicateID, 39, "customers.segments[0].accounts[1].id"}},
 	"account-not-in-term-started.yaml":          {{3, CodeAccountNotInTerm, 40, "customers.segments[0].accounts[1].started"}},
 	"account-not-in-term-renewal.yaml":          {{3, CodeAccountNotInTerm, 40, "customers.segments[0].accounts[1].started"}},
+	"refund-share-on-contract.yaml":             {{3, CodeRefundOnContract, 45, "customers.segments[0].signals.refund_share"}},
 }
 
 func checkFindings(t *testing.T, got Findings, want []fixture) {

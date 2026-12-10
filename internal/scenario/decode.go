@@ -665,7 +665,7 @@ func (d *decoder) segment(n *Node) Segment {
 		case rule.Required:
 			d.add(join(n.Path(), trait), n.Line, n.Column, CodeMissingField, fmt.Sprintf("missing required trait %q", trait))
 		case rule.Default != "":
-			m, err := d.reg.TraitModels.Lookup(rule.Default)
+			m, err := d.reg.TraitModel(kind.Name, trait, rule.Default)
 			if err != nil {
 				d.add(join(n.Path(), trait), n.Line, n.Column, CodeUnknownModel, err.Error())
 				continue

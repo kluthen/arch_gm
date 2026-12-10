@@ -27,7 +27,9 @@ type (
 	}
 
 	// SegmentKind is a kind of customer segment (`self_serve`). It lists the
-	// traits a segment of its kind has and the models it accepts for each.
+	// traits a segment of its kind has, the models it accepts for each, and
+	// its own defaults for some of those models' parameters, which Set's
+	// TraitModel puts in place of the models' (MS v0.3 §7.5).
 	SegmentKind interface {
 		Traits() []TraitRule
 		// Segment reads the segment's own parameters.

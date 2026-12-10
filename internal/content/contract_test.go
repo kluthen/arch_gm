@@ -1,6 +1,7 @@
 package content
 
 import (
+	"maps"
 	"slices"
 	"testing"
 	"time"
@@ -36,13 +37,56 @@ func TestContractTraits(t *testing.T) {
 	if r := rules[registry.TraitRenewal]; r.Required || r.Default != "logistic_renewal" || !slices.Equal(r.Models, []string{"logistic_renewal"}) {
 		t.Errorf("renewal: %+v, want optional, logistic_renewal by default", r)
 	}
-	if _, ok := rules[registry.TraitSignals]; !ok {
-		t.Error("contract takes no signals trait")
+	if r := rules[registry.TraitSignals]; r.Required || r.Default != "delayed_signals" || !slices.Equal(r.Models, []string{"none", "delayed_signals"}) {
+		t.Errorf("signals: %+v, want optional, none or delayed_signals, delayed_signals by default", r)
 	}
 	for _, tr := range []string{registry.TraitChurn, registry.TraitAcquisition} {
 		if _, ok := rules[tr]; ok {
 			t.Errorf("contract takes a %s trait", tr)
 		}
+	}
+}
+
+// A contract segment's delayed_signals takes the kind's own defaults, MS
+// v0.3 §7.5's second column, where they differ from the model's: tickets
+// sooner and per user, no mentions, no refunds; the delays of mentions and
+// refunds are the model's.
+//
+// @test-link [[req_signals_without_monitoring]]
+// @test-link [[rule_refund_requests]]
+func TestContractSignalsDefaults(t *testing.T) {
+	s := set(t)
+	m, err := s.TraitModel("contract", registry.TraitSignals, "delayed_signals")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, p := range m.Params {
+		got[p.Name] = p.Default
+	}
+	want := map[string]string{
+		"ticket_delay": "10m", "tickets_per_hour": "0.05", "social_delay": "5m", "mentions_per_hour": "0",
+		"baseline_mentions_per_hour": "0", "refund_share": "0", "refund_delay": "3d",
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("contract's delayed_signals defaults %v, want %v", got, want)
+	}
+	b, errs := m.Params.Check(block(nil))
+	if len(errs) > 0 {
+		t.Fatal(errs)
+	}
+	p := delayedSignals{}.DelayedSignals(b)
+	if p.TicketDelay != 10*time.Minute || p.TicketsPerHour != 0.05 || p.SocialDelay != 5*time.Minute || p.MentionsPerHour != 0 ||
+		p.BaselineMentionsPerHour != 0 || p.RefundShare != 0 || p.RefundDelay != 72*time.Hour {
+		t.Errorf("contract's delayed_signals parameters %+v", p)
+	}
+	// self_serve keeps the model's own.
+	ss, err := s.TraitModel("self_serve", registry.TraitSignals, "delayed_signals")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := ss.Params.Check(block(nil)); (delayedSignals{}).DelayedSignals(b) != customers.DefaultSignalsParams() {
+		t.Errorf("self_serve's delayed_signals parameters differ from the model's defaults")
 	}
 }
 

@@ -300,7 +300,7 @@ func (g *schemaGen) segment() *obj {
 				if r.Trait != trait {
 					continue
 				}
-				props.set(trait, g.trait(r))
+				props.set(trait, g.trait(e.Name, r))
 				if r.Required {
 					required = append(required, trait)
 				}
@@ -318,8 +318,8 @@ func (g *schemaGen) segment() *obj {
 }
 
 // trait is a segment trait: a model the kind accepts, and its parameters
-// inline.
-func (g *schemaGen) trait(r registry.TraitRule) *obj {
+// inline, with the kind's own defaults.
+func (g *schemaGen) trait(kind string, r registry.TraitRule) *obj {
 	models := slices.Clone(r.Models)
 	slices.Sort(models)
 	o := newObj("type", "object", "properties", newObj("model", newObj("type", "string", "enum", models)), "required", []string{"model"})
@@ -328,7 +328,7 @@ func (g *schemaGen) trait(r registry.TraitRule) *obj {
 	}
 	var all []any
 	for _, name := range models {
-		m, err := g.reg.TraitModels.Lookup(name)
+		m, err := g.reg.TraitModel(kind, r.Trait, name)
 		if err != nil {
 			continue
 		}

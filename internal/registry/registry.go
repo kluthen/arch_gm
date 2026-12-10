@@ -129,12 +129,38 @@ const (
 var Traits = []string{TraitActivity, TraitJourney, TraitSatisfaction, TraitChurn, TraitAcquisition, TraitBilling, TraitRenewal, TraitSignals}
 
 // TraitRule is what a segment kind says of one trait: whether a segment must
-// name its model, the models it accepts, and the model an omitted trait gets.
+// name its model, the models it accepts, the model an omitted trait gets, and
+// the kind's own defaults for some of those models' parameters.
 type TraitRule struct {
-	Trait    string
-	Required bool
-	Models   []string
-	Default  string // an optional trait's model when omitted; empty for none
+	Trait         string
+	Required      bool
+	Models        []string
+	Default       string         // an optional trait's model when omitted; empty for none
+	ParamDefaults []ParamDefault // the kind's defaults, overriding the models' (MS v0.3 §7.5)
+}
+
+// ParamDefault is a segment kind's own default for one parameter of a trait
+// model it accepts: it overrides the model's default in a segment of that
+// kind, at load, before the range checks (MS v0.3 §7.5).
+type ParamDefault struct {
+	Model   string
+	Param   string
+	Default string // written as a Param's Default
+}
+
+// paramSpec is a model's parameter specification as a segment of the rule's
+// kind sees it: the kind's defaults in place of the model's.
+func (r TraitRule) paramSpec(model string, spec Spec) Spec {
+	if !slices.ContainsFunc(r.ParamDefaults, func(d ParamDefault) bool { return d.Model == model }) {
+		return spec
+	}
+	out := slices.Clone(spec)
+	for _, d := range r.ParamDefaults {
+		if i := slices.IndexFunc(out, func(p Param) bool { return p.Name == d.Param }); d.Model == model && i >= 0 {
+			out[i].Default = d.Default // an unknown parameter is reported by the completeness check
+		}
+	}
+	return out
 }
 
 // Set is the engine's ten registries (MS §10.5).
@@ -168,8 +194,9 @@ func NewSet() *Set {
 }
 
 // TraitModel returns the model a segment of that kind names for that trait,
-// refusing a kind, a trait or a model the kind does not accept with the list
-// of what it does.
+// its parameter specification carrying the kind's own defaults, refusing a
+// kind, a trait or a model the kind does not accept with the list of what it
+// does.
 func (s *Set) TraitModel(kind, trait, model string) (Entry[TraitModel], error) {
 	k, err := s.SegmentKinds.Lookup(kind)
 	if err != nil {
@@ -188,7 +215,12 @@ func (s *Set) TraitModel(kind, trait, model string) (Entry[TraitModel], error) {
 	if !slices.Contains(rules[i].Models, model) {
 		return Entry[TraitModel]{}, &UnknownError{What: trait + " model", Name: model, Known: sorted(rules[i].Models)}
 	}
-	return s.TraitModels.Lookup(model)
+	e, err := s.TraitModels.Lookup(model)
+	if err != nil {
+		return Entry[TraitModel]{}, err
+	}
+	e.Params = rules[i].paramSpec(model, e.Params)
+	return e, nil
 }
 
 // CheckComplete checks every registered entry of the ten registries: its
@@ -283,6 +315,48 @@ func (s *Set) checkTraits() []error {
 			if r.Default != "" && !slices.Contains(r.Models, r.Default) {
 				fail("trait %q: default model %q not among those accepted", r.Trait, r.Default)
 			}
+			errs = append(errs, s.checkParamDefaults(k.Name, r)...)
+		}
+	}
+	return errs
+}
+
+// checkParamDefaults checks a kind's defaults for one trait's models: each
+// for a model the trait accepts and a parameter it has, given once, and
+// valid for that parameter, in its range.
+func (s *Set) checkParamDefaults(kind string, r TraitRule) []error {
+	var errs []error
+	fail := func(format string, args ...any) {
+		errs = append(errs, fmt.Errorf("segment kind %q: trait %q: "+format, append([]any{kind, r.Trait}, args...)...))
+	}
+	seen := map[[2]string]bool{}
+	for _, d := range r.ParamDefaults {
+		key := [2]string{d.Model, d.Param}
+		if seen[key] {
+			fail("default for %s.%s given twice", d.Model, d.Param)
+		}
+		seen[key] = true
+		if !slices.Contains(r.Models, d.Model) {
+			fail("default for %s.%s: model %q not among those accepted", d.Model, d.Param, d.Model)
+			continue
+		}
+		m, err := s.TraitModels.Lookup(d.Model)
+		if err != nil {
+			continue // reported with the models
+		}
+		i := slices.IndexFunc(m.Params, func(p Param) bool { return p.Name == d.Param })
+		if i < 0 {
+			fail("default for %s.%s: %v", d.Model, d.Param, &UnknownError{What: "parameter", Name: d.Param, Known: m.Params.names()})
+			continue
+		}
+		if d.Default == "" {
+			fail("default for %s.%s: empty", d.Model, d.Param)
+			continue
+		}
+		p := m.Params[i]
+		p.Default = d.Default
+		for _, err := range p.validate(false) {
+			fail("default for %s.%s: %v", d.Model, d.Param, err)
 		}
 	}
 	return errs

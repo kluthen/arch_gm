@@ -58,7 +58,7 @@ Small customers who sign up and cancel on their own, paying a monthly subscripti
 Business customers under contract: each account has many users, who make the traffic, and decides only at the end of its term whether to renew.
 
 - **Teaches:** Contracts defer the bill: an account does not cancel during an outage; it decides months later, at renewal, on how the whole term went and how it ended.
-- **When to use:** A segment of business accounts, each worth a yearly contract: name its activity and journey and list its accounts; satisfaction is peak_end and renewal logistic_renewal unless set.
+- **When to use:** A segment of business accounts, each worth a yearly contract: name its activity and journey and list its accounts; satisfaction is peak_end, renewal logistic_renewal and signals delayed_signals (with the kind's own defaults: tickets per user, no mentions, no refunds) unless set.
 - **Typical values:** 1 to 20 accounts; users 20 to 2,000; contract_value "12000.00" a year; term_months 12; invoicing quarterly; payment_terms_days 30 to 60; utc_offset the customers' own.
 - **A player sees:** Each account's label, users, contract value, term, invoicing, payment terms and status; for an active account its renewal date and the account manager's outlook, for a lost one when it left and why.
 
@@ -74,6 +74,16 @@ Business customers under contract: each account has many users, who make the tra
 | `accounts[].started` | instant |  |  |  | yes | When the current term started, at or before the start; its renewal falls term_months later, after the start. |
 | `accounts[].invoicing` | enum |  | one of: annual, quarterly, monthly |  | yes | How often the account is invoiced over its term. |
 | `accounts[].payment_terms_days` | integer | days | 0 to 120 | 30 | no | The days the account takes to pay an invoice. |
+
+The kind's own defaults for its trait models' parameters, in place of the model's:
+
+| Trait | Model | Parameter | Default | Model's default |
+|---|---|---|---|---|
+| `signals` | `delayed_signals` | `ticket_delay` | 10m | 30m |
+| `signals` | `delayed_signals` | `tickets_per_hour` | 0.05 | 0.5 |
+| `signals` | `delayed_signals` | `mentions_per_hour` | 0 | 0.1 |
+| `signals` | `delayed_signals` | `baseline_mentions_per_hour` | 0 | 0.002 |
+| `signals` | `delayed_signals` | `refund_share` | 0 | 0.5 |
 
 ## Segment trait models
 
@@ -272,18 +282,18 @@ Growth by word of mouth and reputation: happy customers bring others, unhappy on
 The segment's customers make bad service heard, late: support tickets, social media mentions and, from those who leave unhappy, refund requests, each after a fixed delay.
 
 - **Teaches:** A business hears of an outage before, or without, monitoring, and late: tickets half an hour after, mentions minutes after, refunds days after; a burst of mentions is a social spike that dents the company's reputation.
-- **When to use:** A segment whose complaints the player should hear; with no sensor, the tickets and mentions are all the player has to go on. Refunds are self_serve only.
+- **When to use:** A segment whose complaints the player should hear; with no sensor, the tickets and mentions are all the player has to go on. Refunds are self_serve only. A contract segment has it by default, with the contract kind's own defaults.
 - **Typical values:** ticket_delay 30m, tickets_per_hour 0.5, social_delay 5m, mentions_per_hour 0.1, baseline_mentions_per_hour 0.002, refund_share 0.5, refund_delay 3d.
 - **A player sees:** The business observables <segment>.tickets and social, the notices support_tickets, social_spike and refund_requested, and refund entries in the ledger.
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
 | `ticket_delay` | duration | s | 1m to 24h | 30m | no | How long after a bad minute its support tickets arrive, in whole minutes. |
-| `tickets_per_hour` | decimal | tickets per customer per hour | 0 to 10 | 0.5 | no | Tickets a customer writes in an hour of fully bad service while fully active. |
+| `tickets_per_hour` | decimal | tickets per customer per hour | 0 to 10 | 0.5 | no | Tickets a customer (a user, in a contract segment) writes in an hour of fully bad service while fully active. |
 | `social_delay` | duration | s | 1m to 6h | 5m | no | How long after a bad minute its social media mentions appear, in whole minutes. |
-| `mentions_per_hour` | decimal | mentions per customer per hour | 0 to 10 | 0.1 | no | Mentions a customer posts in an hour of fully bad service while fully active. |
-| `baseline_mentions_per_hour` | decimal | mentions per customer per hour | 0 to 1 | 0.002 | no | Mentions a customer posts in an hour whatever the service: the company's baseline. |
-| `refund_share` | decimal |  | 0 to 1 | 0.5 | no | The share of the customers lost unhappy with the service who ask for a refund of a month's price. |
+| `mentions_per_hour` | decimal | mentions per customer per hour | 0 to 10 | 0.1 | no | Mentions a customer (a user, in a contract segment) posts in an hour of fully bad service while fully active. |
+| `baseline_mentions_per_hour` | decimal | mentions per customer per hour | 0 to 1 | 0.002 | no | Mentions a customer (a user, in a contract segment) posts in an hour whatever the service: the company's baseline. |
+| `refund_share` | decimal |  | 0 to 1 | 0.5 | no | The share of the customers lost unhappy with the service who ask for a refund of a month's price; 0 in a contract segment, whose accounts leave at renewal. |
 | `refund_delay` | duration | s | 1h to 30d | 3d | no | How long after leaving a customer's refund request arrives. |
 
 ### logistic_renewal

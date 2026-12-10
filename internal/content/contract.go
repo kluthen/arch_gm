@@ -28,17 +28,37 @@ const (
 // contract is the segment kind `contract` (MS v0.3 §7.3).
 type contract struct{}
 
-// Traits: activity and journey named by the scenario; satisfaction peak_end
-// and renewal logistic_renewal by default. No churn and no acquisition:
-// accounts leave only at renewal and join only through offers.
+// Traits: activity and journey named by the scenario; satisfaction peak_end,
+// renewal logistic_renewal and signals delayed_signals by default, the last
+// with the kind's own defaults (MS v0.3 §7.5: tickets per user, no mentions
+// and no refunds). No churn and no acquisition: accounts leave only at
+// renewal and join only through offers.
 func (contract) Traits() []registry.TraitRule {
 	return []registry.TraitRule{
 		{Trait: registry.TraitActivity, Required: true, Models: []string{customers.ModelWeeklyTable}},
 		{Trait: registry.TraitJourney, Required: true, Models: []string{modelRequestResponse, modelJourneyMix}},
 		{Trait: registry.TraitSatisfaction, Models: []string{customers.ModelAsymmetricStock, customers.ModelPeakEnd}, Default: customers.ModelPeakEnd},
 		{Trait: registry.TraitRenewal, Models: []string{customers.ModelLogisticRenewal}, Default: customers.ModelLogisticRenewal},
-		{Trait: registry.TraitSignals, Models: []string{modelNoSignals}, Default: modelNoSignals},
+		{Trait: registry.TraitSignals, Models: []string{modelNoSignals, customers.ModelDelayedSignals}, Default: customers.ModelDelayedSignals,
+			ParamDefaults: contractSignalsDefaults()},
 	}
+}
+
+// contractSignalsDefaults are the contract kind's defaults for
+// delayed_signals, MS v0.3 §7.5's second column; social_delay and
+// refund_delay keep the model's.
+func contractSignalsDefaults() []registry.ParamDefault {
+	var out []registry.ParamDefault
+	for _, d := range []struct{ param, value string }{
+		{paramTicketDelay, "10m"},
+		{paramTicketsPerHour, "0.05"},
+		{paramMentionsPerHour, "0"},
+		{paramBaselineMentions, "0"},
+		{paramRefundShare, "0"},
+	} {
+		out = append(out, registry.ParamDefault{Model: customers.ModelDelayedSignals, Param: d.param, Default: d.value})
+	}
+	return out
 }
 
 // Segment reads the segment's own parameters: its accounts make its
@@ -97,7 +117,8 @@ func contractEntry() registry.Entry[registry.SegmentKind] {
 			Teaches: "Contracts defer the bill: an account does not cancel during an outage; it decides months later, " +
 				"at renewal, on how the whole term went and how it ended.",
 			WhenToUse: "A segment of business accounts, each worth a yearly contract: name its activity and journey and list " +
-				"its accounts; satisfaction is peak_end and renewal logistic_renewal unless set.",
+				"its accounts; satisfaction is peak_end, renewal logistic_renewal and signals delayed_signals (with the " +
+				"kind's own defaults: tickets per user, no mentions, no refunds) unless set.",
 			TypicalValues: "1 to 20 accounts; users 20 to 2,000; contract_value \"12000.00\" a year; term_months 12; " +
 				"invoicing quarterly; payment_terms_days 30 to 60; utc_offset the customers' own.",
 			PlayerSees: "Each account's label, users, contract value, term, invoicing, payment terms and status; for an active " +
