@@ -2,8 +2,10 @@
 
 > **Changes since v0.3**
 > - *New:* a site selected in place of a box ([Selecting a Box](#selecting-a-box): A site instead; [Routing Rules](#routing-rules): Site head activated)
-> - *New:* a restart from afar that could not reach the box ([Restarting](#restarting): Could not reach; [Routing Rules](#routing-rules): Restart could not reach)
+> - *New:* a restart from afar that could not reach the box, as a rebuild from afar ([Restarting](#restarting): Could not reach; [Routing Rules](#routing-rules): Restart could not reach)
 > - *New:* no resize for a site box ([Resizing](#resizing): Not for a site box)
+> - *New:* a rebuild, a reinstall and a boot as the box's action ([Progress and Completion](#progress-and-completion): Hardware work)
+
 > - *Changed:* selecting opens the first tab, labelled "Box" ([Selecting a Box](#selecting-a-box): What selecting does)
 > - *Changed:* selecting a box replaces a site's selection too ([Selecting a Box](#selecting-a-box): Another box; [Routing Rules](#routing-rules): Box clicked or activated)
 > - *Removed:* nothing
@@ -105,7 +107,10 @@ flowchart TD
   lost). Nothing on screen says which. The progress, if shown, leaves;
   the state and the listing are re-read; the box stays as it was. On
   its site, the player restarts it by hand: a box down for a failed
-  part boots and goes back down.
+  part boots and goes back down. A rebuild sent from afar fails the
+  same way when the box cannot be reached or has no power
+  ([flows/repair-hardware](../repair-hardware/handoff.md#rebuilding),
+  Rebuilding: From afar).
 
 ## Resizing
 
@@ -151,6 +156,21 @@ flowchart TD
   re-reads the state (size, price and costs) and the listing; the
   actions return as listed. Gauges show
   values again from the first minute with a sample.
+- **[v0.4 new]** **Hardware work.** On a site box the state's `action`
+  also takes the kinds `rebuild`, `reinstall` and `boot`, each with its
+  `up_at`: the map box reads "○ Rebuilding · ends 18:20", "○
+  Reinstalling · ends 22:40" or "Booting", and the Box tab as
+  [screens/box-details](../../screens/box-details/handoff.md#components-and-content)
+  says (Components and Content: Progress line; Hardware). The player's
+  own rebuild and reinstall, and the boot after the player's swap,
+  always show; a boot the player did not start (power returning) shows
+  only where the site's state is known. A rebuild leaves the box
+  serving; the listing says what can be done meanwhile. Each leaves when
+  a re-read state no longer carries it (on its notice,
+  `rebuild_finished`, `rebuild_failed` or `reinstall_finished`, or when
+  the frame's `hardware_rev` moves); their steps are
+  [flows/repair-hardware](../repair-hardware/handoff.md#rebuilding)'s
+  (Rebuilding).
 - **Unselected box.** An action in progress shows on its map box whether
   or not the box is selected; selecting it later shows the progress in
   the Box tab.

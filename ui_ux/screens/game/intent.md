@@ -271,7 +271,9 @@ them.
 
 **Why the location is always on screen.** Where the player is decides
 what a repair costs and how long it takes: on site, a swap is at once;
-elsewhere, it waits for a trip, remote hands or a contractor. At
+anywhere else, it waits for a trip, remote hands or a contractor. Once
+on a site, the player stays there until they go to another, so the
+chip names a place for the rest of the game. At
 x1,000 a forty-minute trip passes in seconds, so the chip at the map's
 top left says where the player is, or where they are going and when
 they arrive, without a click, and the "you are here" mark on the frame

@@ -128,6 +128,11 @@ player learns that a spare not bought last month may not be buyable
 today. Hidden models are never hinted, not even counted, so the shop
 never spoils an offer that will unlock them.
 
+The game has one shop, and each model says where it may go; the tab
+lists the models meant for this site. So a shared premises' shop holds
+no switch and no line because the server says so, not because the
+interface reads the site's kind and draws a conclusion of its own.
+
 An order states "2 × $110.00 each" and its lead time, and no total: the
 interface multiplies nothing, and the ledger shows what was charged.
 Prices show as they are now, with no trace of the old one: a shortage
@@ -152,8 +157,10 @@ rows.
   part is installed.
 - **Why a box does not serve.** Unreachable and down look the same
   from afar, and nothing in this tab hints at which.
-- **The battery's end, an installed model's figures, a repair ticket's
-  promise before it is opened.** Each shows only when the server gives
-  it; the tab never derives them.
+- **Working out the battery's end, a model's figures or a repair
+  ticket's promise.** The server gives each (the battery's end, every
+  installed part's model facts, the expected-by instant on the offer to
+  open a repair ticket, or else the supplier's clock in words); the tab
+  never derives them from the runtime, the shop or the clock.
 - **Distances between sites.** The site's one travel time and cost is
   all the view gives.

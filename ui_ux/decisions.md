@@ -826,3 +826,21 @@ autonomous work), for the owner's end review with v0.4's specimens.
   [screens/site/handoff.md](screens/site/handoff.md),
   [screens/suppliers/handoff.md](screens/suppliers/handoff.md),
   [archive/2026-12-10-v0.4-spec-answers/](archive/2026-12-10-v0.4-spec-answers/README.md).
+
+- **D180 (2026-12-10): each hardware element has one source** in the
+  view: the array chip and degraded or lost come from the inventory's
+  `state`; a rebuild's or reinstall's bar and end from the box's
+  `action` and its `up_at`. A known loss outranks a running rebuild's
+  end; the Box tab shows a reinstall in its top progress line, a
+  rebuild only in Hardware; `boot` reads "Booting". Delegated call.
+  Now in: [screens/game/handoff.md](screens/game/handoff.md#map),
+  [screens/box-details/handoff.md](screens/box-details/handoff.md).
+
+- **D181 (2026-12-10): small calls folding spec §12.3 in.** On the map
+  the battery's end ("runs out 11:32") is dropped whole where line 3 is
+  short; a landlord's line shows no fee (the rent covers it); a line's
+  repair clock goes in More info, and a repair ticket hint with no
+  expected-by instant reads the clock ("Fibrelink repairs it within 9
+  business hours"); "Open in Suppliers" sits last in a ticket row,
+  start-aligned, and the every-ticket button at its content width.
+  Delegated call. Now in: [screens/site/handoff.md](screens/site/handoff.md#part-row).

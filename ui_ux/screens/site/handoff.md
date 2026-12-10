@@ -52,7 +52,7 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
    │  └─ landlord-line              (p .text-sm; shared premises only)
    ├─ site-power                    (.panel .stack)
    │  ├─ .panel-head               (div: h3 "Power", then .panel-head-state: quiet text or a chip)
-   │  ├─ battery-line               (p .data; on battery, and only when the view gives its end)
+   │  ├─ battery-line               (p .data; on battery: battery_ends)
    │  ├─ .part-row                  (the UPS; see Part Row) | no-ups (p .text-sm)
    │  └─ free place row             (.part-row; when the listing offers only UPS models to install)
    ├─ site-network                  (.panel .stack)
@@ -77,13 +77,16 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
    │  │  ├─ .repair-ticket-head     (.kind-tag "REPAIR TICKET", .repair-ticket-title: part + span.ink-2
    │  │  │                           supplier, span.chip.ticket-status)
    │  │  ├─ p.repair-ticket-due     (the wait)
-   │  │  └─ .btn .btn-quiet .btn-sm "Open in Suppliers" (opens the Suppliers drawer at this ticket)
-   │  └─ tickets-open-all           (.btn .btn-quiet .btn-sm "Open in Suppliers": the drawer's top;
-   │                                 only when the view gives a supplier)
+   │  │  └─ .btn .btn-quiet .btn-sm "Open in Suppliers" (last in the row, start-aligned;
+   │  │                              opens the Suppliers drawer at this ticket)
+   │  └─ tickets-open-all           (.btn .btn-quiet .btn-sm .tickets-open-all "Open in Suppliers":
+   │                                 the drawer's top; start-aligned, content-width;
+   │                                 only when the view lists a supplier)
    ├─ action-locked                 (.panel holding p .ink-2; only when more_locked)
    └─ site-shop                     (.panel .stack-lg; see Shop)
       ├─ .panel-head h3 "Buy parts for The office"
-      ├─ section.stack ×kind        (h4.group-head: Disks | Power supplies | Switches | UPS | Internet lines)
+      ├─ section.stack ×kind        (h4.group-head: Disks | Power supplies | Switches | UPS | Internet lines;
+      │                              the shop's models whose sites include this site)
       │  └─ .shop-item ×model       (label, .shop-item-figures, price, lead time, .failure-curve, Order…)
       │     └─ .order-form          (only while ordering, under Order…)
       ├─ .shop-more-toggle          (aria-expanded; absent when no model is marked more)
@@ -177,7 +180,9 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
   here · arrives 11:22:00 UTC · 40 min left" (travelling to this
   site); "Travelling to The coworking space · arrives 11:22:00 UTC · 40
   min left" (travelling to another); "You are at The coworking
-  space" (on another site); "You are elsewhere" (on no site). The
+  space" (on another site); "You are elsewhere" (on no site, only
+  before the first trip of a game that starts the player on none: once
+  on a site, the player stays there until going to another). The
   instant is the one the map's location chip shows as "arrives 11:22",
   here in the rail's form of the same wait ([Components and Content](#components-and-content): Instants and waits).
 - **Go on site.** For the listing's `go_on_site` entry targeting this
@@ -216,15 +221,13 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
   `.chip .chip-warn` "△ ON BATTERY"; `off` `.chip .chip-crit` "◆ POWER
   OFF"; null `.chip .chip-unknown` "? NOT KNOWN". Never "Power on" for
   null.
-- **Battery end.** On battery, and only when the view gives the
-  instant the battery runs out (proposed field): `battery-line`
-  "Battery runs out at 11:32:00 UTC · 50 min left"
+- **Battery end.** On battery: `battery-line` from the site's
+  `battery_ends`, "Battery runs out at 11:32:00 UTC · 50 min left"
   ([Components and Content](#components-and-content): Instants and
-  waits). Without the field,
-  nothing: the UI never derives it from the runtime.
-- **UPS.** The site's UPS as a [Part Row](#part-row). Its runtime
-  ("50 min runtime") shows in the row's figures only when the view
-  gives the installed model's figures (proposed field).
+  waits). The UI never derives it from the runtime.
+- **UPS.** The site's UPS as a [Part Row](#part-row), its model's
+  runtime in the row's figures ("50 min runtime",
+  [Part Row](#part-row): Model).
 - **No UPS.** When the site lists no UPS: `p .text-sm` "No UPS: a power
   cut stops the site at once." ("UPS" and "power cut" terms).
 - **UPS place.** When the listing offers an install on this site whose
@@ -239,8 +242,10 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
   a second `.kind-tag` "LANDLORD'S" (a term, landlord) after its name;
   its actions are exactly the listing's, in practice "Open repair
   ticket" only.
-- **Line fee.** A line's row shows its monthly fee, "$70.00 a month",
-  only when the view gives it (proposed field).
+- **Line fee.** A line's row shows its model's monthly fee, from the
+  part's `monthly`, "$70.00 a month", in its figures
+  ([Part Row](#part-row): Model). A line tagged "LANDLORD'S" shows no
+  fee: the landlord's rent covers it, and the player pays none.
 - **Free place.** When the listing offers an install on this site with
   any switch or line model: the free place row ([Part Row](#part-row):
   Install a part) after the rows.
@@ -259,11 +264,21 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
   the disk count ("2 disks"), and the state chip: `ok` "● OK"
   `.chip-ok`, `degraded` "△ DEGRADED" `.chip-warn`, `rebuilding` "○
   REBUILDING" `.chip-info`, `lost` "◆ LOST" `.chip-crit`, null "? NOT
-  KNOWN" `.chip-unknown`. While rebuilding, and only with the view's
-  progress and end: `.progress` with its `aria-valuenow`, and under it
-  "ends 18:20:00 UTC · 7 h 38 min left" ([Components and Content](#components-and-content): Instants and waits), as the
-  Box tab writes it. Starting a rebuild is the Box
-  tab's; the summary carries no control.
+  KNOWN" `.chip-unknown`. The chip reads the inventory's array `state`
+  alone.
+- **Array work.** Under the chip, the work on the box, read from the
+  box's `action`: for `rebuild`, `.progress` (its `aria-valuenow` from
+  the action's start to its `up_at`) and under it "Rebuilding · ends
+  18:20:00 UTC · 7 h 38 min left"; for `reinstall`, the same with
+  "Reinstalling · ends 22:40:00 UTC · 11 h 58 min left"
+  ([Components and Content](#components-and-content): Instants and
+  waits), as the Box tab writes them. The player's own rebuild shows
+  even when the chip says "? NOT KNOWN". With no such action and a
+  `rebuilding` state, the array's own progress and end when the
+  inventory gives them, "Rebuilding · ends …". When the chip says "◆ LOST"
+  the rebuild line goes: a known loss outranks the rebuild's scheduled
+  end. Starting a rebuild is the Box tab's; the summary carries no
+  control.
 - **Box parts.** The box's disks, then its power supplies, as
   [Part Row](#part-row)s, the same rows as the Box tab's.
 - **PSU bay.** When the listing offers an install targeting this box:
@@ -305,19 +320,22 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
   Status): `open` `.chip-info` "○ OPEN", `known_incident` `.chip-warn`
   "△ KNOWN INCIDENT", any other open status `.chip-neutral` as sent in
   capitals. The glyph is `aria-hidden`; the word carries the state.
-- **Open in Suppliers.** Last in each row, `.btn .btn-quiet .btn-sm`
-  "Open in Suppliers", accessible name "Open in Suppliers: repair
+- **Open in Suppliers.** Last in each row, after the wait,
+  start-aligned at its content's width (ui_common.css 4.31), `.btn
+  .btn-quiet .btn-sm` "Open in Suppliers", accessible name "Open in Suppliers: repair
   ticket on Internet line line1": it opens the Suppliers drawer at
   that repair ticket
   ([screens/suppliers](../suppliers/handoff.md#opening-the-drawer):
   From a repair ticket row).
 - **Open all in Suppliers.** `tickets-open-all`, after the list (or
-  the empty sentence), `.btn .btn-quiet .btn-sm` "Open in Suppliers",
+  the empty sentence), `.btn .btn-quiet .btn-sm .tickets-open-all`
+  "Open in Suppliers", start-aligned at its content's width, never
+  stretched across the panel (ui_common.css 4.31),
   accessible name "Open in Suppliers: every repair ticket": it opens
   the Suppliers drawer at its top, as the top bar's Suppliers button
   does ([screens/suppliers](../suppliers/handoff.md#opening-the-drawer):
-  Suppliers button). Present only when the view gives at least one
-  supplier.
+  Suppliers button). Present only when the view's `suppliers` lists at
+  least one supplier.
 - **Never a bare ticket.** Every visible and accessible string says
   "repair ticket", never "ticket" alone.
 - **No repair ticket.** `.empty-state` "No repair ticket open on this
@@ -330,7 +348,7 @@ part. Example: the disk `d1`, a 4 TB NAS hard drive with a five-year
 service life, installed on Tue 2022-03-01. In order: `.part-row-head`
 (`.part-row-title`, holding the name, the model and a "LANDLORD'S" tag
 when there is one, then the status chip at the row's end), the repair
-ticket line, `.part-row-actions` and the refusal under them, the More
+ticket line, the pending swap line, `.part-row-actions` and the refusal under them, the More
 info toggle and its body, then the repair form when it is open.
 
 - **Name.** `.part-row-name`, `tabindex="-1"`, first in
@@ -342,10 +360,14 @@ info toggle and its body, then the repair form when it is open.
   shows its id. The kind word is the row's kind; it is a term on the
   panel's first row of each kind.
 - **Model.** `.part-row-model`, after the name in `.part-row-title`:
-  the model's label ("4 TB NAS hard
-  drive"). Then, only when the view gives the installed model's figures
-  (proposed field), `.text-sm .ink-2` "4,000 GB · HDD", "50 min
-  runtime".
+  the part's model label from its model facts ("4 TB NAS hard
+  drive"), whatever the model's shop mark. Then `.text-sm .ink-2` its
+  figures from the same facts, by kind: a disk its capacity and medium,
+  "4,000 GB · HDD"; a UPS its runtime, "50 min runtime"; an internet
+  line its class, its provider and its monthly fee (`monthly`), "Pro ·
+  Fibrelink · $70.00 a month", the fee left out on the landlord's
+  ([Network](#network): Line fee); a power supply and a switch none. A
+  line's repair clock is in its More info (Repair clock).
 - **Status.** The status chip in `.part-row-head`, from the part's
   `status`: `working` `.chip .chip-ok` "● WORKING"; `failed` `.chip
   .chip-crit` "◆ FAILED"; null `.chip .chip-unknown` "? NOT KNOWN",
@@ -368,6 +390,9 @@ info toggle and its body, then the repair form when it is open.
     (Formats: Date), then its distance from the clock in words: "Tue
     2022-03-01 · 4 years ago"; on the clock's game day, "Mon
     2027-02-08 · today".
+  - **Repair clock.** An internet line only: "Repair clock", the
+    model's repair clock in the server's words, "within 9 business
+    hours".
   - **Expected retirement.** "Expected retirement" (a term, glossary key "service life, expected retirement date"): the
     part's `retires`, then its distance: "Mon 2027-03-01 · in 21 days"
     for `d1`, "in 3 years", "2 months ago", "today"; absent when
@@ -401,7 +426,13 @@ info toggle and its body, then the repair form when it is open.
   expected-by instant in the rail's wait form ([Components and
   Content](#components-and-content): Instants and waits): "Fibrelink
   repairs it · expected by Wed 2027-02-10 17:00 UTC · 2 d 6 h 18 min
-  left". The UI computes no expected-by instant of its own.
+  left". The UI computes no expected-by instant of its own. The
+  entry's cost, `0.00` noted `included`, is not repeated here: a
+  repair ticket costs nothing.
+  - **No expected-by.** When the entry gives no expected-by instant,
+    the hint is the supplier's label and its clock in the server's
+    words from the view's `suppliers`: "Fibrelink repairs it within 9
+    business hours".
   - **Opens the form.** Pressing it sends nothing: it opens the
     Suppliers drawer with its New Repair Ticket form open on the
     entry's supplier's card, this part chosen
@@ -419,11 +450,13 @@ info toggle and its body, then the repair form when it is open.
   opens the [Repair Form](#repair-form) in its install shape, as the
   row's last part. The Box tab shows the same row for its box. Absent
   when the listing offers no install there.
-- **Pending swap.** A swap waiting for the player's arrival shows on
-  its row, "Swap on arrival · arrives 11:22:00 UTC · 40 min left"
+- **Pending swap.** A swap waiting for the player's arrival, the
+  part's `pending` instant (the same instant as the trip's arrival,
+  whose `then` names this swap): `.field-hint` under the row's head,
+  "Swap on arrival · arrives 11:22:00 UTC · 40 min left"
   ([Components and Content](#components-and-content): Instants and
-  waits), only when the
-  view gives it (proposed field).
+  waits). The listing then offers no second swap of this part, so the
+  row shows no "Swap…".
 - **Row refusal.** A refused swap or install shows its
   words in a `.field-error` under the row's `.part-row-actions` (the
   refused button's `aria-describedby`), in a container with
@@ -445,12 +478,14 @@ figures are the listing's for that entry; the form computes nothing.
   "Install a part in App server" (a box's free bay).
 - **Replacement.** A `.field` with a `select`, labelled "Replacement"
   for a swap and "Part to install" for an install, its options the
-  entry's `model` values in the listing's order, each "4 TB NAS hard
-  drive · 1 spare" ("· 2 spares", "· no spare"; the count from the
-  view's spares, per [screens/game](../game/handoff.md#formats),
-  Formats: Counts; for a
-  line, its monthly fee from the listing: "Pro internet line ·
-  $70.00 a month"). The select takes the form's full width. The first
+  entry's `model` values in the listing's order, each the model's
+  label and figures from its model facts (the shop's `models` entry),
+  then its spares: "4 TB NAS hard drive · 4,000 GB · 1 spare" ("· 2
+  spares", "· no spare"; the count from the view's spares, per
+  [screens/game](../game/handoff.md#formats), Formats: Counts); a UPS
+  "1,500 VA UPS · 50 min runtime · 1 spare"; a line its monthly fee
+  from the listing, "Pro internet line · $70.00 a month". The select
+  takes the form's full width. The first
   is chosen by default. With one option,
   the select shows it all the same.
 - **Doers.** `.doer-list`, a `fieldset` with `legend` "Who does it",
@@ -514,7 +549,12 @@ each order control is the listing's `order_part` entry for this site.
 
 - **Heading.** `.panel-head h3` "Buy parts for The office", "parts" not
   a term, "shop" marked in its accessible description.
-- **Shown models.** The view's `shown` models, grouped by kind in this
+- **This site's models.** The game has one shop; the panel lists the
+  shop's `models` whose `sites` include this site, and no other. The
+  panel never reads the site's kind to leave a model out: network gear
+  is absent on shared premises because the server does not list those
+  sites for it.
+- **Shown models.** Of those, the `shown` models, grouped by kind in this
   order under `h4`: Disks, Power supplies, Switches, UPS, Internet
   lines; a group with no model is absent. Support contracts are never
   listed. Each `.shop-item`:
@@ -549,7 +589,7 @@ each order control is the listing's `order_part` entry for this site.
     as the row's refusal; the form stays open; a count out of the
     bounds is `invalid_params` (On an action's settings), worded the
     same way, with no mark on the field.
-- **More.** When the view lists `more` models: `.shop-more-toggle`
+- **More.** When this site's models include `more` ones: `.shop-more-toggle`
   "More: 2 not available now", its words and its "▸"/"▾" as More info's
   ([Part Row](#part-row): More info),
   `aria-expanded`, closed by default and on every selection change.
@@ -562,11 +602,7 @@ each order control is the listing's `order_part` entry for this site.
   only, never the old ones, a strike-through or a trend. A shortage
   reads through the GM's reason on a `more` model and through the new
   price where it shows; orders in transit keep theirs and show none.
-- **Shared premises.** On shared premises the Switches and Internet
-  lines groups are absent: the network there is the landlord's
-  (proposed: the view's shop may be the game's, and this is then the
-  one place the panel reads the site's kind to leave something out).
-- **Shop empty.** No `shown` and no `more` model: `.empty-state` "Nothing
+- **Shop empty.** No `shown` and no `more` model for this site: `.empty-state` "Nothing
   to buy here now. Offers can open the shop."
 
 ## Focus and Keyboard

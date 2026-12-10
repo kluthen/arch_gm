@@ -132,5 +132,6 @@ going there is how the player finds out, as a sysadmin would.
   read; a separate place would part the cause from the fix.
 - **Showing a swap waiting for the player's arrival, or a reinstall in
   progress, from the UI's own reckoning.** Rejected: the UI holds no
-  rule. Each shows only when the player view gives it; until then the
-  location chip and the notices carry the story.
+  rule. The player view gives both, the swap as the trip's `then` and
+  the part's `pending`, the reinstall as the box's `action`, and the
+  screens show exactly what it gives.

@@ -5,8 +5,10 @@
 > - *New:* the cloud's frame ([Map](#map): Cloud frame)
 > - *New:* a site with no box ([Map](#map): Site with no box)
 > - *New:* a site's head: kind, local time, power, "you are here", gear chips ([Map](#map): Frame head)
+> - *New:* a battery's end on the frame head ([Map](#map): Battery end)
+> - *Changed:* the progress row follows the box's action, a boot included ([Map](#map): Progress row)
 > - *New:* where the player is, on the map ([Map](#map): Location chip)
-> - *New:* an array's state on a site box ([Map](#map): Box)
+> - *New:* an array's state, a rebuild and a reinstall on a site box ([Map](#map): Array row; Reinstall row)
 > - *New:* a site box's site and array in its name ([Map](#map): Site box accessible name)
 > - *New:* no hardware hint on a box with no data ([Map](#map): No hardware hint)
 > - *New:* lines and frames ([Map](#map): Lines across frames)
@@ -27,13 +29,13 @@
 > - *Changed:* watching keeps site selection ([Controls by Mode](#controls-by-mode): Watching)
 > - *Changed:* the listing's site and part entries ([Stream to Screen](#stream-to-screen): Listing entries)
 > - *New:* the player view's sites, location, inventory and shop ([Stream to Screen](#stream-to-screen): Sites and hardware)
-> - *New:* re-reads on the hardware notices ([Stream to Screen](#stream-to-screen): Hardware re-read)
+> - *New:* re-reads on the hardware notices and when the frame's hardware counter moves ([Stream to Screen](#stream-to-screen): Hardware re-read)
 > - *New:* a trip's arrival and a rebuild's end ([Formats](#formats): Clock time)
 > - *New:* one wording for a wait, on the map and in the rail ([Formats](#formats): Wait)
 > - *Changed:* "support tickets" in the counts ([Formats](#formats): Counts)
 > - *Changed:* "support tickets" in the notice ([Notice Wording](#notice-wording): support_tickets)
 > - *New:* the v0.4 notices, suppliers named by their label ([Notice Wording](#notice-wording): Hardware notices)
-> - *New:* a repair ticket's notices link "Open in Suppliers", and each status worded ([Notice Wording](#notice-wording): ticket_opened; ticket_resolved)
+> - *New:* a repair ticket's notices link "Open in Suppliers", and each status worded ([Notice Wording](#notice-wording): Repair ticket notices; ticket_opened; ticket_updated; ticket_resolved)
 > - *Changed:* the fallback covers the v0.4 fields ([Notice Wording](#notice-wording): Fallback to the text)
 > - *New:* the location chip's keys ([Focus and Keyboard](#focus-and-keyboard): Location chip keys)
 > - *Changed:* frame heads in the map's keys ([Focus and Keyboard](#focus-and-keyboard): Map keys)
@@ -552,6 +554,11 @@ listing the lines.
     site's power (`null`), `data-power="unknown"` and nothing is
     written, and the " · " goes with it: the map says nothing about
     what is not known; the Site tab says "not known".
+  - **Battery end.** On battery, after "△ On battery", " · " and the
+    site's `battery_ends` in the map's wait form ([Formats](#formats):
+    Wait), "runs out 11:32", in the same `text.map-power`. Where line 3
+    does not fit, this end is left out whole, never cut, before the
+    local time is cut: the Site tab's Power gives it in full.
   - **Gear chips.** Line 4: one `text.map-gear` per switch, internet
     line and UPS of the site (the landlord's included), in that order,
     then the inventory's order, `--space-3` apart; a word, no box
@@ -570,7 +577,8 @@ listing the lines.
     selected site's head deselects it.
   - **Head accessible name.** Its `aria-label`, rebuilt as values
     change (not a live region): the label, the kind in words, the local
-    time, the power when known ("power on", "on battery", "power off"),
+    time, the power when known ("power on", "on battery, runs out at
+    11:32 UTC", "power off"),
     "you are here" when it applies, then each gear chip by its short
     name and status word ("working", "failed", "not known"), then what
     it does: "The office, office, 15:20 local, power on, you are here,
@@ -583,7 +591,9 @@ listing the lines.
   is, from the player view; the fit leaves the drawing clear of it.
   Absent in a game without sites. `data-where`:
   - **Elsewhere.** `elsewhere`, a plain `span`, "You: elsewhere"; not
-    focusable.
+    focusable. Only before the player's first trip, in a game that
+    starts them on no site: once on a site, the player stays there
+    until going to another, and no action returns them elsewhere.
   - **At a site.** `site`, a `button`, "You: at The office";
     activating it selects that site and shows the Site tab on it
     ([Tab Switching](#tab-switching): Site opens Site). Accessible
@@ -629,52 +639,68 @@ listing the lines.
     the track with `.gauge-fill` from 0 to the last value and
     `.gauge-whisker` from the span's minimum to its maximum;
     `.gauge-value` "23%". Values and marks: [Gauge Values](#gauge-values).
-  - **Progress row.** While the player's own action runs on the box
-    (`data-busy="true"`): a `div.map-progress` after the gauges, in
-    the same `.stack`, holding the action's word in
-    `.map-progress-label`, "Restarting" or "Resizing to vm-2" (one line,
-    cut with an ellipsis), and a `.progress` under it whose fill runs
-    from the action's start to its "up at" instant as game time moves.
-    The "up at" time is not on the map: a box is too narrow for it at
-    compact and in Projection mode. It is in the box's accessible name
-    and in the Box tab (`screens/box-details`).
-  - **[v0.4 new]** **Array row.** On a site box whose array the player
-    view knows (`state` not `null`) and is not `ok`, the progress row
-    says so, in the same `div.map-progress`: `degraded` "△ Array
-    degraded"; `rebuilding` "○ Rebuilding · ends 18:20" ([Formats](#formats):
-    Wait) with the `.progress` under it, its fill from the
-    rebuild's start to its end as game time moves, or at the player
-    view's rebuild progress where it gives no start; `lost` "◆ Array
-    lost". Nothing when the array is `ok` or not known: the map shows
-    only a known trouble. While the player's own action runs on the box,
-    its row takes the place; when that action is the rebuild, the row
-    is the rebuilding one above. The rebuild's end is the player
-    view's; with no end given, the row reads "○ Rebuilding" and its bar
-    stands at the given progress. Unlike an action's word, this row
-    never cuts its end: its `.map-progress-label` carries
-    `data-row="array"` and holds the words, then the end in a
-    `span.map-progress-end` ("ends 18:20") that never breaks inside. In
-    Projection mode the words before the end shorten first, "○ Rebuild
-    · ends 18:20"; where the line still does not fit (in Projection
-    mode or at compact), the end wraps to a second line inside the
-    progress row. A site box always keeps room for that second line
-    (`--text-xs` at `--leading-tight`), whether it is used or not, so
-    the map's layout still depends only on the architecture and never
-    moves with a state. The accessible name keeps the full words.
-  - **[v0.4 new]** **Reinstall row.** A reinstall after a lost array
-    shows as "○ Reinstalling · ends 22:40" ([Formats](#formats): Wait)
-    with its bar, in place of
-    "◆ Array lost", only when the player view gives the reinstall in
-    progress and its end (proposed field); otherwise the row stays "◆
-    Array lost" until the box is up. Its end never cuts, as the array
-    row's: "○ Reinstall · ends 22:40" in Projection mode, the end
-    wrapping where it still does not fit.
+  - **[v0.4 changed]** **Progress row.** While the box has an action
+    in the state (its `action`, `data-busy="true"`): a
+    `div.map-progress` after the gauges, in the same `.stack`, holding
+    the action's word in `.map-progress-label` (one line, cut with an
+    ellipsis), and a `.progress` under it whose fill runs from the
+    action's start to its `up_at` instant as game time moves. The
+    words by the action's kind: `restart` "Restarting", `resize`
+    "Resizing to vm-2", `boot` "Booting"; `rebuild` and `reinstall`
+    are the array and reinstall rows below. The "up at" time is not on
+    the map for these: a box is too narrow for it at compact and in
+    Projection mode. It is in the box's accessible name and in the Box
+    tab (`screens/box-details`). The row shows what the `action` gives,
+    nothing more: the player's own actions and the boot after the
+    player's swap always come with it; a boot the player did not start
+    (power returning) comes only where the site's state is known, and
+    otherwise the box simply shows its data again once up.
+  - **[v0.4 new]** **Array row.** On a site box, the progress row also
+    says an array's trouble, in the same `div.map-progress`, from two
+    sources, each read for one thing:
+    - **Rebuilding.** The box's `action` of kind `rebuild`: "○
+      Rebuilding · ends 18:20" ([Formats](#formats): Wait), its end the
+      action's `up_at`, with the `.progress` under it, its fill from
+      the action's start to `up_at` as game time moves. It shows
+      whether or not the inventory knows the array's state: the
+      player's own rebuild always shows, and runs to its scheduled
+      end.
+    - **Array state.** With no `rebuild` or `reinstall` action, the
+      inventory's array `state`: `degraded` "△ Array degraded";
+      `lost` "◆ Array lost"; nothing when `ok` or not known (`null`):
+      the map shows only a known trouble. A `rebuilding` state with no
+      `rebuild` action shows "○ Rebuilding" with the array's own
+      progress and end when the inventory gives them.
+    - **Known loss.** When the inventory knows the array `lost` while
+      the `rebuild` action still runs, the row reads "◆ Array lost":
+      a known loss outranks a scheduled end, as the Site and Box tabs'
+      chips say.
+    - **Other action.** Another action on the box (a restart, a boot)
+      takes the row's place while it runs.
+    - **End never cut.** Unlike an action's word, this row
+      never cuts its end: its `.map-progress-label` carries
+      `data-row="array"` and holds the words, then the end in a
+      `span.map-progress-end` ("ends 18:20") that never breaks inside. In
+      Projection mode the words before the end shorten first, "○ Rebuild
+      · ends 18:20"; where the line still does not fit (in Projection
+      mode or at compact), the end wraps to a second line inside the
+      progress row. A site box always keeps room for that second line
+      (`--text-xs` at `--leading-tight`), whether it is used or not, so
+      the map's layout still depends only on the architecture and never
+      moves with a state. The accessible name keeps the full words.
+  - **[v0.4 new]** **Reinstall row.** The box's `action` of kind
+    `reinstall`, after a lost array: "○ Reinstalling · ends 22:40"
+    ([Formats](#formats): Wait), its end the action's `up_at`, with
+    its bar from the action's start, in place of "◆ Array lost". Its
+    end never cuts, as the array row's: "○ Reinstall · ends 22:40" in
+    Projection mode, the end wrapping where it still does not fit. The
+    boot that follows is the progress row's "Booting".
 - **Box attributes.** On the `g.map-box-hit`, where the CSS hooks of
   ui_common.css 5.1 read them: `data-selected="true"` when selected;
   `data-alert="firing"` or `"acknowledged"` as for the alert glyph;
   `data-new="true"` for the attention pulse, set only by a live `alert`
   message and only for `--attention-cycles` cycles, in step with the
-  strip's row; `data-busy="true"` during the player's action;
+  strip's row; `data-busy="true"` while the box has an action;
   `data-stale="true"` while the data is not current.
 - **Box accessible name.** Its `aria-label`, rebuilt as values change
   (it is not a live region): label, kind, size, each gauge, then the
@@ -693,7 +719,8 @@ listing the lines.
   GB. CPU 23%, range 18 to 31%. Array rebuilding, ends 18:20 UTC. No
   alert." / "Array rebuilding, end not known." (no end given) / "Array
   degraded." / "Array lost." / "Reinstalling, ends
-  22:40 UTC." The array words open with "Last known" while not current,
+  22:40 UTC." A boot is the action sentence: "Booting, up at 22:44:00
+  UTC." The array words open with "Last known" while not current,
   as the gauges'.
 - **[v0.4 new]** **No hardware hint.** A box the player cannot reach
   and a box that is down both show "no data", exactly as a crashed box
@@ -849,14 +876,15 @@ region.
     Site opens Site; Notice opens Box). It reads only, so it is present
     in every mode. When the site or box it names is not in the state,
     there is no link.
-  - **[v0.4 new]** **Suppliers link.** A `ticket_opened` or
-    `ticket_resolved` row adds, after its words, a `.link` button "Open
-    in Suppliers", whose accessible name adds the repair ticket's part
-    ("Open in Suppliers: repair ticket on Internet line line1"). It
-    opens `drawer-suppliers` at that repair ticket
+  - **[v0.4 new]** **Suppliers link.** A `ticket_opened`,
+    `ticket_updated` or `ticket_resolved` row adds, after its words, a
+    `.link` button "Open in Suppliers", whose accessible name adds the
+    repair ticket's part ("Open in Suppliers: repair ticket on Internet
+    line line1"). It opens `drawer-suppliers` at the notice's `ticket`
     ([screens/suppliers](../suppliers/handoff.md#opening-the-drawer):
-    From a notice). It reads only, so it is present in every mode.
-    When the view gives no supplier, there is no link.
+    From a notice): repair tickets and suppliers stay in the view for
+    the whole game, so the link always has its repair ticket. It reads
+    only, so it is present in every mode.
 - **New notices.** A new notice is added at the top without motion.
   When the list is scrolled away from its top, new rows get
   `data-new="true"` and a `.btn .btn-sm .notices-new` "↑ 3 new notices"
@@ -1189,10 +1217,15 @@ are applied (`flows/connection`, Connecting).
 - **[v0.4 new]** **Sites and hardware.** In a game with sites, the
   player view's sites (label, kind, local offset, business hours,
   travel, remote hands, contractor, attended), the player's location
-  (on a site, travelling to one with the arriving instant, or
-  elsewhere), the asset inventory (parts and their statuses, each site
-  box's array, each site's power, spares, orders, repair tickets), the
-  shop, and the `suppliers` and `tickets` the Suppliers drawer reads
+  (on a site, or travelling to one with the arriving instant and, for
+  a swap waiting for the arrival, its `then`; elsewhere only before
+  the first trip), the asset inventory (parts with their model facts,
+  statuses and a pending swap's `pending` instant, each site box's
+  array, each site's power and, on battery, its `battery_ends`,
+  spares, orders), the boxes' `action` (now also `rebuild`,
+  `reinstall` and `boot`), the game's one shop (`models`, each with the
+  `sites` it may be ordered for, and `sizes`), and the `suppliers` and
+  `tickets` the Suppliers drawer reads
   and the Suppliers button's presence follows, come from the state,
   its opening read and its re-reads.
   They feed the frames, the frame heads, the location chip, the array
@@ -1205,12 +1238,14 @@ are applied (`flows/connection`, Connecting).
 - **[v0.4 new]** **Hardware re-read.** The actions listing and the
   state are re-read on every v0.4 hardware notice
   ([Notice Wording](#notice-wording): Hardware notices): each changes
-  the inventory or the player's place, and with them what the listing
-  offers. A part's status, an array's state and a site's power can
-  also change with no notice (a failure produces none); they reach
-  the screen with the next state read, and (proposed) on a stream
-  message that says the inventory changed, which the stream does not
-  carry yet.
+  the inventory, the player's place or a repair ticket, and with them
+  what the listing offers. A part's status, an array's state, a site's
+  power, an order delivered or a repair ticket's status can also change
+  with no notice (a failure produces none): every frame carries the
+  counter `hardware_rev`, and when it differs from the one the last
+  state read carried, the state and the listing are re-read. A change
+  the player cannot know does not move the counter, so the re-read
+  reveals nothing the player could not see.
 - **Listing re-read.** The actions listing is re-read,
   with the state, on the notices `offer_received`, `offer_accepted`,
   `offer_declined`, `offer_lapsed`, `segment_activated`,
@@ -1268,7 +1303,8 @@ the same formats.
   minutes, game time, no zone: "18:20"; when the instant is on another
   game day than the clock's, prefixed with weekday and month-day: "Wed
   01-13 18:20". Its accessible text adds " UTC". For a rebuild's end, a
-  reinstall's end and a trip's arrival, worded as a Wait below.
+  reinstall's end, a trip's arrival and a battery's end, worded as a
+  Wait below.
 - **Speed.** "x1", "x10", "x100", "x1000", "x10,000". An achieved speed
   is rounded to a whole number with thousands separators: "x612",
   "x41,200".
@@ -1292,7 +1328,8 @@ the same formats.
   server's instant after its verb ("arrives", "ends", "expected by",
   "runs out at"). On the map, where a box or the location chip is
   narrow: the verb and the Clock time above alone, no time left:
-  "arrives 11:22", "ends 18:20". In the rail (the Site and Box tabs):
+  "arrives 11:22", "ends 18:20", "runs out 11:32" (the map drops the
+  battery's "at"). In the rail (the Site and Box tabs):
   the verb, the instant as a Short time when it falls on the clock's
   game day and as a Minute instant otherwise, then " · " and the time
   left in the Time left form above without its seconds (a wait is
@@ -1421,25 +1458,24 @@ given for each kind.
   "The game has ended: lost.", then the reason's short form from the
   result's [Outcome Wording](../result/handoff.md#outcome-wording):
   "The game has ended: lost. Bankrupt: cash fell below the overdraft."
-- **[v0.4 new]** **Hardware notices.** The eleven kinds that follow,
+- **[v0.4 new]** **Hardware notices.** The thirteen kinds that follow,
   `arrived_on_site` to `action_failed`, come with v0.4, in a game with
-  sites. Their fields are not yet in the API schema: every wording
-  below is (proposed), its fields named as the master spec's prose
-  names them, to be matched to the schema's names once it lists them.
-  Sites and boxes are named by their labels from the state's sites,
-  a part model by its label from the inventory or the shop. A part is
-  named as its row names it
+  sites, their fields as the master spec names them. Sites and boxes
+  are named by their labels from the state's sites. A part model is
+  named by the notice's `model_label` ("4 TB NAS hard drive"), never
+  looked up. A part (`part`) is named as its row names it
   ([screens/site](../site/handoff.md#part-row): Name), the kind word
   and the part's id, then its box after " of " or its site after
-  " at ": "Disk d1 of App server", "Power supply p2 of App server",
-  "Switch sw1 at The office", "Internet line line1 at The office",
-  "UPS ups1 at The office". The doer, `by`: `self` "by
-  you", `remote_hands` "by remote hands", `contractor` "by the
-  contractor". The supplier, `supplier`, by its `label` from the
-  player view's `suppliers` ("Fibrelink", "Hartley Properties",
-  "Serverline"), as the Suppliers drawer names it
+  " at ", from the inventory: "Disk d1 of App server", "Power supply
+  p2 of App server", "Switch sw1 at The office", "Internet line line1
+  at The office", "UPS ups1 at The office"; a part the inventory no
+  longer holds by the notice's `part_label` as sent. The doer, `by`:
+  `self` "by you", `remote_hands` "by remote hands", `contractor` "by
+  the contractor". The supplier by the notice's `supplier_label`
+  ("Fibrelink", "Hartley Properties", "Serverline"), as the Suppliers
+  drawer names it
   ([screens/suppliers](../suppliers/handoff.md#supplier-card): Name),
-  never by its kind. A field a wording reads for one
+  never by `supplier_kind`. A field a wording reads for one
   clause only, when absent, drops that clause and its punctuation: the
   row never fills in a value the notice does not give. Each row
   carries the link its kind names ([Notices Strip](#notices-strip):
@@ -1447,15 +1483,15 @@ given for each kind.
   reports a part failing, a power cut or a network outage.
 - **[v0.4 new]** **arrived_on_site.** `site` (info), "Open site":
   "You are on site at The office."
-- **[v0.4 new]** **parts_delivered.** `site`, `model`, `count` (info),
+- **[v0.4 new]** **parts_delivered.** `site`, `model_label`, `count` (info),
   "Open site": "2 spares delivered to The office: 4 TB NAS hard
   drive." / "1 spare delivered to …" (Formats: Counts).
-- **[v0.4 new]** **part_swapped.** `part`, its box or site, `model`
-  (the spare put in), `by` (info), "Open box" for a part in a box,
-  "Open site" otherwise: "Disk d1 of App server swapped by the
-  contractor (4 TB NAS hard drive)." / "Switch sw1 at The office swapped by you
-  (8-port switch)." Without `model`, the parenthesis goes.
-- **[v0.4 new]** **part_installed.** `part`, its box or site, `model`,
+- **[v0.4 new]** **part_swapped.** `part`, its box or site,
+  `model_label` (the spare put in), `by` (info), "Open box" for a part
+  in a box, "Open site" otherwise: "Disk d1 of App server swapped by
+  the contractor (4 TB NAS hard drive)." / "Switch sw1 at The office
+  swapped by you (8-port switch)."
+- **[v0.4 new]** **part_installed.** `part`, its box or site, `model_label`,
   `by` (info), the link as for a swap: "Power supply p2 of App server
   installed by you (550 W power supply)." / "UPS ups1 at The office
   installed by the contractor (1,500 VA UPS)."
@@ -1467,21 +1503,38 @@ given for each kind.
   App server's array started."
 - **[v0.4 new]** **rebuild_finished.** `box` (info), "Open box":
   "Rebuild of App server's array finished."
-- **[v0.4 new]** **rebuild_failed.** `box` (critical, so announced),
-  "Open box": "Rebuild of App server's array failed: the array is
-  lost." When the notice gives the cause as an unreadable sector
-  (proposed field), it adds: " A disk could not read a sector back (an
-  unrecoverable read error)."; any other cause, or none, adds nothing.
+- **[v0.4 new]** **rebuild_failed.** `box`, `cause` (critical, so
+  announced), "Open box": "Rebuild of App server's array failed: the
+  array is lost." Then, by `cause`:
+  - **Unreadable sector.** `unreadable_sector` adds " A disk could not
+    read a sector back (an unrecoverable read error)."
+  - **Member failed.** `member_failed` adds " Another disk of the
+    array failed during the rebuild."
+  - **Other cause.** Any other cause adds nothing.
 - **[v0.4 new]** **reinstall_finished.** `box` (info), "Open box":
   "Reinstall of App server finished."
-- **[v0.4 new]** **ticket_opened.** `part`, `supplier`, expected by
-  (info), "Open in Suppliers" (repair tickets are sent and followed in
-  the Suppliers drawer): "Repair
-  ticket opened with Fibrelink for Internet line line1 at The office;
-  expected by Wed
-  2027-01-13 11:00 UTC." (Formats: Minute instant). Without the
-  expected time, the clause after the semicolon goes.
-- **[v0.4 new]** **ticket_resolved.** `part`, `supplier`, `status`
+- **[v0.4 new]** **Repair ticket notices.** `ticket_opened`,
+  `ticket_updated` and `ticket_resolved` carry `ticket`, the
+  supplier's `supplier`, `supplier_kind` and `supplier_label`, `part`,
+  `part_label` and `status`. Their row's "Open in Suppliers" opens the
+  Suppliers drawer at the notice's `ticket`
+  ([Notices Strip](#notices-strip): Suppliers link); repair tickets
+  are sent and followed in the Suppliers drawer.
+- **[v0.4 new]** **ticket_opened.** `part`, `supplier_label`, and the
+  expected-by instant of the view's `tickets` entry `ticket` (info),
+  "Open in Suppliers": "Repair ticket opened with Fibrelink for
+  Internet line line1 at The office; expected by Wed 2027-01-13 11:00
+  UTC." (Formats: Minute instant). Until the state read the notice
+  starts holds that entry, the clause after the semicolon goes.
+- **[v0.4 new]** **ticket_updated.** `part`, `supplier_label`,
+  `status` (info), "Open in Suppliers", worded by status:
+  - **Known incident update.** `known_incident`: "Repair ticket for
+    Internet line line1 at The office: known incident, a network
+    outage at The office. It closes when the outage ends."
+  - **Any other update.** "Repair ticket for Internet line line1 at
+    The office: " then the status as sent, underscores as spaces, then
+    ".".
+- **[v0.4 new]** **ticket_resolved.** `part`, `supplier_label`, `status`
   (info), "Open in Suppliers", worded by status, the same four the
   Suppliers drawer shows
   ([screens/suppliers](../suppliers/handoff.md#repair-ticket): Status):
@@ -1490,10 +1543,10 @@ given for each kind.
   - **No fault found status.** `no_fault_found`: "Repair ticket for
     Internet line line1 at The office closed: no fault found. Fibrelink
     found it working."
-  - **Known incident status.** `known_incident`: "Repair ticket for
-    Internet line line1 at The office: known incident, a network
-    outage at The office. Nothing to fix at your end." The repair
-    ticket's close, when the outage ends, is the server's to say.
+  - **Known incident status.** `known_incident`, the close when the
+    outage ends: "Repair ticket for Internet line line1 at The office
+    closed: known incident, the network outage at The office has
+    ended."
   - **Any other status.** "Repair ticket for Internet line line1 at
     The office closed: " then the status as sent, underscores as
     spaces, then ".": "closed: replaced under warranty."
@@ -1511,9 +1564,9 @@ given for each kind.
 - **Action kinds.** `restart` reads "Restart", `resize` "Resize".
 - **[v0.4 changed]** **Fallback to the text.** A kind not in this list, or a notice whose
   fields the wording cannot use (a field it needs is missing, a field
-  it does not know is present, a box, segment, account, offer, site or
-  part id the state does not have, a supplier the player view's
-  `suppliers` do not list, a doer or a failed action's reason not
+  it does not know is present, a box, segment, account, offer or site
+  id the state does not have, a part neither the inventory nor the
+  notice's `part_label` names, a doer or a failed action's reason not
   listed above, an action kind not listed above, an outlook, a
   customers-won source or a lost account's cause not listed above, an
   outcome or end reason the
@@ -1747,7 +1800,8 @@ Limit reached does not apply here (`screens/alert-rules`).
   tag; on a fan-in, the one tag on its last stretch.
 - **[v0.4 new]** **Not known:** on the map, a gear chip whose part's
   status is not known is quiet, like a working one; a site's power not
-  known writes nothing; an array not known shows no array row
+  known writes nothing; an array not known shows no array row, except
+  the box's own `rebuild` or `reinstall` action, which always shows
   ([Map](#map): Frame head; Box). The head's accessible name says "not
   known" for each such chip. "? NOT KNOWN" itself is the Site and Box
   tabs' (`screens/site`, `screens/box-details`). Never "working",

@@ -10,6 +10,7 @@
 > - *Changed:* the layout tree gains the Hardware part, between the gauges and the actions ([Layout Tree](#layout-tree): Order)
 > - *Changed:* the data read: the site, the array, the parts and the listing's entries on this box's parts ([Components and Content](#components-and-content): Data sources)
 > - *Changed:* restart on a site box ([Components and Content](#components-and-content): Restart)
+> - *Changed:* the progress line and bar say a boot and a reinstall ([Components and Content](#components-and-content): Progress line; Progress bar)
 > - *Changed:* a site box's price and share ([Components and Content](#components-and-content): Size and price; Share)
 > - *Changed:* the Hardware part in Loading, Error, Watching and Reconnecting ([States](#states): Loading; Error; Watching; Reconnecting)
 > - *Removed:* nothing
@@ -46,7 +47,7 @@ tabpanel "Box"                    (rail-tabs; scrolls in .layout-rail-scroll)
    ├─ box-hardware                (.panel .stack-lg; v0.4 new; only for a box with a site; see Hardware)
    │  ├─ .panel-head "Hardware"
    │  ├─ site-line                (.cluster: p "Site: The office · office" + Open site .btn .btn-quiet .btn-sm)
-   │  ├─ .array-summary           (level, disk count, state chip; rebuild .progress and its end when the view gives them)
+   │  ├─ .array-summary           (level, disk count, state chip; a rebuild's .progress and end from the box's action)
    │  ├─ part rows                (.part-row each: the disks, then the power supplies; screens/site Part Row)
    │  ├─ free bay row             (.part-row of its own, after the power supplies; only when the listing offers install_part on this box)
    │  └─ rebuild                  (.stack: .btn + .field-hint; only when the listing offers rebuild_array on this box)
@@ -105,10 +106,12 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   did not send.
   - **Hardware data.** For a box with a `site`: the site's label and
     kind from the player view's sites; from the asset inventory, this
-    box's array (`level`, its disks, `state` or null, the rebuild's
+    box's array (`level`, its disks, `state` or null, and the rebuild's
     progress and end when given) and the parts whose `box` is this
-    box's id (id, model, label, kind, `installed`, `retires`, `status`
-    or null); the listing's entries whose `target_kind` is `part` and
+    box's id (id, model, label, kind, the model's facts, `installed`,
+    `retires`, `status` or null, and `pending` for a swap waiting for
+    the player's arrival); the box's `action` for a rebuild or a
+    reinstall; the listing's entries whose `target_kind` is `part` and
     whose `target` is one of those parts (each on its part row), and
     its `rebuild_array` and `install_part` entries on this box, shown
     in the Hardware part, not under "Actions".
@@ -124,17 +127,26 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
 - **Deselect.** `.btn .btn-quiet .btn-sm` "Deselect", `aria-label`
   "Deselect App server". Deselects the box (the game screen's
   deselection), which shows `box-none`.
-- **Progress line.** `progress-text`, `.data`, from the box's action in
+- **[v0.4 changed]** **Progress line.** `progress-text`, `.data`, from the box's action in
   progress (`kind`, `started_tick`, `done_tick`, and `size` for a
   resize; in the state and the `action` message): restart "Restarting ·
-  up at 10:42:30 UTC"; resize "Resizing to vm-2 · up at 10:44:00 UTC",
-  the up-at time being `done_tick`'s instant. The up-at time is written per
+  up at 10:42:30 UTC"; resize "Resizing to vm-2 · up at 10:44:00 UTC";
+  `boot` "Booting · up at 22:44:00 UTC"; `reinstall` (the box is down
+  while it runs) "Reinstalling · ends 22:40:00 UTC · 11 h 58 min left",
+  in the rail's wait form of
+  [screens/game](../game/handoff.md#formats) (Formats: Wait), as the
+  Site tab writes it. A `rebuild` has no progress line: the box serves
+  during it, and its bar is the Hardware part's (Rebuild progress).
+  A boot the player did not start (power returning) shows only when
+  the state gives it, which it does where the site's state is known.
+  The up-at time is `done_tick`'s instant, written per
   [screens/game](../game/handoff.md#formats) (Formats: Short time),
   which also gives it its weekday and month-day when it falls on another
   game day than the clock's: "up at Wed 01-13 00:12:00 UTC". Same words
   as the box on the map.
-- **Progress bar.** `.progress` with `.progress-fill`, `role="progressbar"`,
-  `aria-valuetext` "Up at 10:42:30 UTC". Its fill is the share of game time
+- **[v0.4 changed]** **Progress bar.** `.progress` with `.progress-fill`, `role="progressbar"`,
+  `aria-valuetext` "Up at 10:42:30 UTC" ("Reinstall ends 22:40:00 UTC"
+  for a reinstall). Its fill is the share of game time
   elapsed between `started_tick` and `done_tick`, drawn from those two
   server ticks (presentation); it moves only as game time moves.
 - **Gauges.** `gauge-cpu` labelled "CPU" and `gauge-mem` labelled "MEM",
@@ -172,19 +184,26 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
     `lost` "◆ LOST" `.chip-crit`, null "? NOT KNOWN" `.chip-unknown`.
     The words "degraded", "rebuilding" and "lost" are the lexicon's;
     the chip carries no term (a status, not a label).
-    - **Rebuild progress.** When the view gives a rebuild's progress
-      and end: `.progress` with `.progress-fill`, `role="progressbar"`,
-      its fill the view's progress as given, `aria-valuetext` "Rebuild
-      ends 18:20:00 UTC"; under it `.array-summary-end` "ends 18:20:00
-      UTC · 7 h 38 min left", the wait in the rail's form of
+    - **Chip source.** The chip reads the inventory's array `state`
+      alone; the work on the array reads the box's `action`, so the
+      map, the Site tab and this tab never disagree on an end.
+    - **Rebuild progress.** For the box's `action` of kind `rebuild`:
+      `.progress` with `.progress-fill`, `role="progressbar"`, its fill
+      the game time elapsed from the action's start to its `up_at`,
+      `aria-valuetext` "Rebuild ends 18:20:00 UTC"; under it
+      `.array-summary-end` "Rebuilding · ends 18:20:00 UTC · 7 h 38 min
+      left", the wait in the rail's form of
       [screens/game](../game/handoff.md#formats) (Formats: Wait), as the
-      Site tab writes the same rebuild. Without an end in the view, no
-      bar and no line.
-    - **Reinstall.** (proposed field) When the view gives a reinstall
-      after a lost array in progress, and its end: the same bar and
-      line, "Reinstalling · ends 22:40:00 UTC · 11 h 58 min left"
-      (Formats: Wait). Without the
-      field, nothing: the chip stays "◆ LOST" or what the view says.
+      Site tab writes the same rebuild. The player's own rebuild shows
+      even when the chip says "? NOT KNOWN". With no `rebuild` action
+      and a `rebuilding` state, the array's own progress and end when
+      the inventory gives them. When the chip says "◆ LOST" the bar
+      and line go: a known loss outranks the rebuild's scheduled end.
+    - **Reinstall.** For the box's `action` of kind `reinstall`: the
+      chip stays what the state says ("◆ LOST", or "? NOT KNOWN"), and
+      the reinstall's bar and end are the Progress line's at the
+      panel's top, the box being down; the array summary repeats
+      neither.
   - **Parts.** One `.part-row` per part of this box, the disks in the
     array's order, then the power supplies, each exactly as
     [screens/site](../site/handoff.md#part-row) (Part Row: Status; More
@@ -211,7 +230,11 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
     the answer. Its outcome comes as a notice in the notices feed
     ([screens/game](../game/handoff.md#notice-wording)):
     `rebuild_started`, or `action_failed` with its reason (`array_ok`,
-    `no_replacement`); this panel words neither. A refusal is worded
+    `no_replacement`, or `unreachable` when, from afar, the box cannot
+    be reached or has no power: "Could not reach App server."); this
+    panel words none of them. The button shows whenever the listing
+    offers the entry, which never depends on whether the box can be
+    reached, so it never hints at it. A refusal is worded
     under the button (Action refusal). Without the entry, no button and
     no hint.
 - **Actions heading.** `.panel-head` "Actions", "Actions" marked as a term
@@ -239,8 +262,8 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   box." and no button.
   - **Site box.** The listing never offers resize for a box on a site,
     so a site box shows no resize control: nothing to draw.
-  - **More sizes.** For a cloud box, only when the player view's shop
-    gives `more` sizes (proposed field): under the select, a
+  - **More sizes.** For a cloud box, when the game's shop lists, in
+    its `sizes`, sizes marked `more`: under the select, a
     `.shop-more-toggle` "More: 2 sizes not available now"
     (`aria-expanded`, closed by default) opening a `.shop-more-list`
     under the select, in this panel, never in the
@@ -248,8 +271,9 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
     one `.shop-item[data-mark="more"]` per size, "vm-4 · 4 vCPU · 8 GB
     · $60.00/mo", and its `.shop-reason` (the server's reason, as
     sent). Text only: not an option of the select, no control, no
-    order. This item stands alone, so a shop without the marks drops
-    it and nothing else.
+    order; the resize listing never holds a `more` size, so the two
+    never overlap. This item stands alone, so a shop without the marks
+    drops it and nothing else.
 - **Other action.** A listing entry targeting a box, of a kind this version does not know
   (none in v0.2; in v0.3 only an action kind an offer unlocks could
   be one): with empty `params`, a `.btn` with its `label` that
@@ -307,11 +331,10 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
 - **[v0.4 changed]** **Size and price.** `.panel-head` "Size" (marked as a term), with the
   box's monthly price from the costs block in `.panel-figure`:
   "$15.00/mo".
-  - **Owned hardware.** (proposed) A box on a site is owned, not billed
-    hosting: when the costs block marks its entry as owned (a proposed
-    field), the `.panel-figure` reads "Owned, no hosting charge" in
-    place of a monthly price; without the mark, the price as the block
-    sends it ("$0.00/mo"). The specs keep the box's size.
+  - **Owned hardware.** A box on a site is owned, not billed hosting:
+    the costs block gives its entry hosting `0` labelled `owned`, and
+    the `.panel-figure` reads "Owned, no hosting charge" in place of a
+    monthly price. The specs keep the box's size.
 - **Specs.** `dl.facts.data`, two columns: "Size" vm-1, "vCPU" 1, "Memory"
   2 GB, "Disk" 40 GB; the "vCPU" label is marked as a `.term` (vCPU).
   Memory is `ram_mb` written per
@@ -326,8 +349,8 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   `data-selected="true"`. The bar is the Costs tab's
   ([screens/costs](../costs/handoff.md), Components and Content: Share
   bar).
-  - **Owned box.** (proposed) For a box the costs block marks as
-    owned, `share-text` reads "No hosting charge, of $80.00 a month";
+  - **Owned box.** For a box whose costs block entry is labelled
+    `owned`, `share-text` reads "No hosting charge, of $80.00 a month";
     its `i` takes no length, as the Costs tab's.
 - **History charts.** Two history charts ([History Chart](#history-chart)):
   "CPU utilisation" (`<box>.cpu`) and "Memory utilisation" (`<box>.mem`),
@@ -657,12 +680,14 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
 - **[v0.4 new]** **Not known.** A part's status or the array's state the
   player cannot see reads "? NOT KNOWN" in `.chip-unknown`: never
   "working", never "ok", never blank, never the gauges' "no data"
-  hatch. A rebuild's bar and end show only when the view gives them.
+  hatch. A rebuild's bar and end follow the box's `action`, the
+  player's own rebuild included, whatever the chip says.
 - **[v0.4 new]** **Waiting on a supplier.** A repair ticket open on one
   of this box's parts, or a part awaited, shows on its part row as
   [screens/site](../site/handoff.md#part-row) says; the repair ticket
   rows themselves are the Site tab's. A swap waiting for the player's
-  arrival shows only if the view gives it (proposed field).
+  arrival shows on its part row from the part's `pending`
+  ([screens/site](../site/handoff.md#part-row): Pending swap).
 - **[v0.4 new]** **No data on a site box.** The gauges' "no data" is the
   same whether the box is down or cannot be reached; the Hardware part
   shows what the view knows, and nothing in the panel says which.

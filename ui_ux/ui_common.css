@@ -1450,8 +1450,13 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
    title when the line is too narrow); .repair-ticket-due, the wait
    (data type, ink-2; open repair tickets only; breaks before its
    .wait-left); in the Suppliers drawer the .ticket-thread (4.39); in
-   the Site tab the "Open in Suppliers" .btn .btn-quiet .btn-sm, at the
-   row's start.
+   the Site tab the "Open in Suppliers" .btn .btn-quiet .btn-sm, last in
+   the row (after .repair-ticket-due), start-aligned, at its content's
+   width.
+   .tickets-open-all: the Site tab's every-ticket "Open in Suppliers"
+   (.btn .btn-quiet .btn-sm), after the list of repair tickets or its
+   empty sentence; start-aligned, at its content's width, never
+   stretched across the panel. States: the button's own.
    .repair-ticket-title: text-md, medium, ink-1. States: default;
    focused (tabindex="-1": a focus target only, never a tab stop; the
    openers that point at a repair ticket move focus here):
@@ -1473,7 +1478,7 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
 .repair-ticket-head > .kind-tag { flex-shrink: 0; }
 .repair-ticket-title { flex: 1 1 auto; min-width: 0; font-size: var(--text-md); font-weight: var(--weight-medium); color: var(--color-ink-1); border-radius: var(--radius-sm); }
 .repair-ticket-title:focus-visible { outline: var(--focus-ring-w) solid var(--color-focus); outline-offset: var(--focus-ring-offset); }
-.repair-ticket > .btn { align-self: flex-start; }
+.repair-ticket > .btn, .tickets-open-all { align-self: flex-start; width: auto; }
 .stock-row-figures, .repair-ticket-due { min-width: 0; font-family: var(--font-data); font-variant-numeric: tabular-nums; color: var(--color-ink-2); }
 
 /* ---- 4.32 Shop item ----------------------------------------------------
@@ -1552,11 +1557,10 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
 .wait-left { white-space: nowrap; }
 
 /* ---- 4.37 Supplier card ------------------------------------------------
-   States: default; former ([data-gone="true"]: a supplier the view no
-   longer lists whose repair tickets it keeps; its name, the supplier id
-   as sent, in ink-2; no kind tag, no covers line, no "New repair
-   ticket"); static: a section, not interactive (its buttons carry their
-   own states). One per supplier in the Suppliers drawer
+   States: default; static: a section, not interactive (its buttons
+   carry their own states). The view keeps every supplier for the whole
+   game, so there is no former-supplier state. One per supplier in the
+   Suppliers drawer
    (screens/suppliers, Supplier Card), in the drawer body's .stack-lg:
    a header.stack (.kind-tag, h3.section-title, the covers line in
    p.ink-2, dl.facts), the "New repair ticket" .btn .btn-sm, the
@@ -1570,7 +1574,6 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
 .supplier-card > .btn { align-self: flex-start; }
 .supplier-card .repair-ticket { padding-left: 0; padding-right: 0; }
 .supplier-card .repair-ticket:last-child { border-bottom: 0; }
-.supplier-card[data-gone="true"] .section-title { color: var(--color-ink-2); }
 
 /* ---- 4.38 Repair ticket status -----------------------------------------
    States: one per status; static, not interactive. A modifier on .chip
@@ -1580,10 +1583,14 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
    resolved        .chip-ok       "● FIXED"
    no_fault_found  .chip-neutral  "● NO FAULT FOUND" (never crit: nothing
                                   was broken)
-   known_incident  .chip-warn     "△ KNOWN INCIDENT" (still open)
+   known_incident  .chip-warn     "△ KNOWN INCIDENT" while open;
+                   .chip-neutral  "● KNOWN INCIDENT" once closed
    any other       .chip-neutral  the status as sent, in capitals,
-                                  underscores as spaces, no glyph.      */
+                                  underscores as spaces, no glyph.
+   Stale ([data-stale="true"], while the stream reconnects): the chip's
+   word in ink-2 behind "Last known: ", as the location chip (4.25). */
 .ticket-status { white-space: nowrap; flex-shrink: 0; }
+.ticket-status[data-stale="true"] { color: var(--color-ink-2); }
 
 /* ---- 4.39 Repair ticket thread -----------------------------------------
    States: default; static, not interactive. ol.ticket-thread: a repair
@@ -1595,8 +1602,7 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
    Variants by li[data-event]: an Expected by still ahead of the clock
    ([data-future="true"], display only, from the server's instant) in
    ink-2, never ink-3 (it holds a value); the closing event
-   ([data-event="closed"]) in ink-1, medium weight: the outcome. An
-   event without an instant (the known incident) has no time.         */
+   ([data-event="closed"]) in ink-1, medium weight: the outcome.       */
 .ticket-thread {
   display: flex; flex-direction: column; gap: var(--space-1);
   margin: 0; padding: 0 0 0 var(--space-3); list-style: none;
