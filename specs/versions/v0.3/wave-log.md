@@ -293,3 +293,11 @@ Branch `v0.3-w3`, cut from `main` at c6e3376. Chunks 7, 8, 9, 10, 11
   precedence; `account_not_in_term`; invoices-issued encoded at 0; an
   inactive contract segment not stepped) and a prose slip in §7.3
   (p ≈ 0.475 at 0.70, not 0.45).
+- **Spec D241** (d37cf21): chunk 7's five choices confirmed; §7.3's
+  figure corrected (p = 0.475 at R̄ 0.70).
+- **Follow-up 9c** merged (461a9e4; coding-executor, 1b27818): a segment
+  kind's per-trait parameter defaults (`Set.TraitModel`, checked for
+  completeness, shown in the catalogue and the schema); contract's
+  signals default to `delayed_signals` with §7.5's contract column;
+  stage-3 code `refund_on_contract` (named by the executor, the spec
+  names none). Goldens and first-server unchanged.
