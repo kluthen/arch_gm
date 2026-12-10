@@ -245,6 +245,7 @@ func waitText() []string {
 			"|---|---|\n" +
 			"| `" + live.WaitAlert + "` | an alert is firing and unacknowledged, or an alert fired since `--since`, even one that has resolved since; at once if either already holds |\n" +
 			"| `" + live.WaitOffer + "` | an offer opened since `--since`; at once if one has (an alert on the same tick gives `alert`, its notices including the offer's) |\n" +
+			"| `" + live.WaitArrived + "` | the player reached a site since `--since`; at once if they have |\n" +
 			"| `" + live.WaitEnded + "` | the game has ended; at once if it already has |\n" +
 			"| `" + live.WaitUntilReached + "` | a run-until bound (`archgm game speed ... --until`) was reached since `--since` |\n" +
 			"| `" + live.WaitStopped + "` | the game is not running (nobody joined, or the player left); at once |\n" +

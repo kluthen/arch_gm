@@ -98,11 +98,16 @@ type hardwareState struct {
 	siteOf       []int
 	// callers are each box's callers, a box's index or outside for the
 	// segments; reached is each box's reach flag, set on every hardware
-	// change; playerAt is the player's site, outside for elsewhere
-	// (specification_site_reachability). Derived, not encoded.
-	callers  [][]int
-	reached  []bool
-	playerAt int
+	// change (specification_site_reachability). Derived, not encoded.
+	callers [][]int
+	reached []bool
+	// playerAt is the player's site, outside for elsewhere or travelling;
+	// trip is the player's trip under way, nil for none; lastArrival is the
+	// tick of their last arrival, −1 for none
+	// (specification_player_location_state).
+	playerAt    int
+	trip        *trip
+	lastArrival int64
 	// work is each site box's rebuild count and the player's work on its
 	// array, by its array's index (rebuild.go).
 	work []hwWork
@@ -136,6 +141,7 @@ type hardwareKind struct {
 // kind's row at its rank.
 var hardwareKinds = []hardwareKind{
 	{rank: rankPower, due: duePower, apply: applyPower, next: nextPower},
+	{rank: rankArrival, due: dueArrival, apply: applyArrival, next: nextArrival},
 	{rank: rankRebuild, due: dueWork, apply: applyWork, next: nextWork},
 	{rank: rankFailure, due: dueFailures, apply: applyFailure, next: nextFailure},
 }
@@ -151,6 +157,7 @@ func (g *Game) buildHardware(noDraws bool) error {
 	hw := &hardwareState{
 		partByID: map[string]int{}, modelAt: map[string]int{}, noDraws: noDraws,
 		models: h.Models, array: make([]int, len(g.boxes)), psus: make([][]int, len(g.boxes)),
+		lastArrival: -1,
 	}
 	for i, m := range h.Models {
 		k, err := g.set.PartKinds.Lookup(m.Kind)
@@ -580,9 +587,9 @@ func (g *Game) ArrayState(i int) ArrayState {
 // during play, length-prefixed, each with its id, place and where, then
 // the same; then per site box, in scenario order, whether its array is
 // lost and per disk whether it is in sync; then the sites' power state
-// (encodePower); then the shop's models; then per site box its rebuild
-// count and its work in progress (encodeWork). Later state is appended
-// after.
+// (encodePower); then the shop's models; then the player's location and
+// trip (encodeLocation); then per site box its rebuild count and its work
+// in progress (encodeWork). Later state is appended after.
 var hardwareSection = &optionalSection{
 	name:    "hardware",
 	present: func(s *scenario.Scenario) bool { return s.Hardware != nil },
@@ -615,6 +622,7 @@ var hardwareSection = &optionalSection{
 		}
 		g.encodePower(e)
 		hw.encodeShop(e)
+		g.encodeLocation(e)
 		g.encodeWork(e)
 	},
 	decode: func(g *Game, d *decoder) { g.decodeHardware(d) },
@@ -634,6 +642,7 @@ func (g *Game) decodeHardware(d *decoder) {
 	g.decodeArrays(d)
 	g.decodePower(d)
 	hw.decodeShop(d)
+	g.decodeLocation(d)
 	g.decodeWork(d)
 	for i := range g.boxes {
 		if d.err == nil && g.boxes[i].state == registry.BoxUp && !g.runs(i) {

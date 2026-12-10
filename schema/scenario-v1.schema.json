@@ -3472,6 +3472,7 @@
             "enum": [
               "accept_offer",
               "decline_offer",
+              "go_on_site",
               "rebuild_array",
               "resize",
               "restart"

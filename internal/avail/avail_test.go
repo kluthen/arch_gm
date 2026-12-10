@@ -212,3 +212,97 @@ func TestMarkedSizesInTheResizeListing(t *testing.T) {
 		t.Errorf("size enum %+v, want vm-3 alone", v)
 	}
 }
+
+const hardwareScenario = "../../testdata/scenarios/valid/first-server-hardware/scenario.yaml"
+
+// handsAction stands in for a swap: an action needing hands on any part.
+type handsAction struct{}
+
+func (handsAction) Available(bool) bool { return false }
+func (handsAction) Apply(registry.Game, int, registry.Block) {
+	panic("a hardware action applied to a box")
+}
+func (handsAction) Targets() []registry.TargetKind { return []registry.TargetKind{registry.TargetPart} }
+func (handsAction) AvailableOn(registry.HardwareView, registry.TargetKind, int) bool {
+	return true
+}
+func (handsAction) ApplyOn(registry.Game, registry.TargetKind, int, registry.Block) {}
+
+// hardwareGame builds a game of the first scenario with hardware, the
+// office with remote hands at 60.00 and a contractor at 90.00, go_on_site
+// and handsAction (as hands) available.
+func hardwareGame(t *testing.T) (*sim.Game, *scenario.Scenario, *registry.Set) {
+	t.Helper()
+	set := registry.NewSet()
+	if err := content.Register(set); err != nil {
+		t.Fatal(err)
+	}
+	err := set.Actions.Register(registry.Entry[registry.Action]{Name: "hands", Impl: handsAction{},
+		Params: registry.Spec{{Name: registry.ParamBy, Type: registry.Enum, Doc: "Who.",
+			Values: []string{registry.DoerSelf, registry.DoerRemoteHands, registry.DoerContractor}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat, faults, err := scenario.ReadCatalogue(set, "../../hardware")
+	if err != nil || faults != nil {
+		t.Fatalf("the catalogue: %v %v", err, faults)
+	}
+	data, err := os.ReadFile(hardwareScenario)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.Replace(string(data), "  actions: [restart]\n", "  actions: [restart, go_on_site, hands]\n", 1)
+	text = strings.Replace(text, "      travel: {time: 40m, cost: \"6.00\"}\n",
+		"      travel: {time: 40m, cost: \"6.00\"}\n      remote_hands: {cost: \"60.00\"}\n      contractor: {cost: \"90.00\"}\n", 1)
+	sc, err := scenario.Load(set, []byte(text), scenario.Input{Hardware: cat})
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := sim.New(sc, set, sim.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return g, sc, set
+}
+
+// The listing gives the boxes' entries, then the sites', then the parts',
+// each with its target kind; an action needing hands lists its doers, the
+// default first, each with its delay and cost, by being optional. While
+// the player travels, go_on_site is not offered and the player is offered
+// toward the trip's destination only, at 0.00.
+//
+// @test-link [[rule_listing_target_kind]]
+// @test-link [[api_hardware_listing_options]]
+// @test-link [[rule_who_acts_on_a_repair]]
+// @test-link [[rule_go_on_site_action]]
+func TestHardwareListing(t *testing.T) {
+	g, sc, set := hardwareGame(t)
+	var got []string
+	for _, a := range List(g, sc, set).Actions {
+		got = append(got, a.Kind+" "+a.Target+" "+a.TargetKind)
+	}
+	want := []string{"restart app box", "restart db box", "go_on_site office site",
+		"hands line1 part", "hands d1 part", "hands d2 part", "hands p1 part"}
+	if strings.Join(got, ", ") != strings.Join(want, ", ") {
+		t.Errorf("entries %v, want %v", got, want)
+	}
+	l := List(g, sc, set)
+	d1, _ := l.Find("hands", "d1")
+	b, _ := json.Marshal(d1.Params)
+	if w := `{"by":{"type":"enum","values":[{"id":"remote_hands","delay":0,"cost":"60.00"},` +
+		`{"id":"self","delay":2400,"cost":"6.00"},{"id":"contractor","delay":0,"cost":"90.00"}],"optional":true}}`; string(b) != w {
+		t.Errorf("hands' params:\n got %s\nwant %s", b, w)
+	}
+
+	g.Queue(sim.Action{Kind: "go_on_site", Target: "office", Params: registry.Block{}})
+	l = List(g, sc, set)
+	if _, ok := l.Find("go_on_site", "office"); ok {
+		t.Error("go_on_site listed while a trip is accepted")
+	}
+	d1, _ = l.Find("hands", "d1")
+	b, _ = json.Marshal(d1.Params["by"].Values)
+	if w := `[{"id":"remote_hands","delay":0,"cost":"60.00"},{"id":"self","delay":2400,"cost":"0.00"},` +
+		`{"id":"contractor","delay":0,"cost":"90.00"}]`; string(b) != w {
+		t.Errorf("hands' doers on the way:\n got %s\nwant %s", b, w)
+	}
+}

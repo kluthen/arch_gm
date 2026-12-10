@@ -23,6 +23,19 @@ export type ActionEntry = Actions["actions"][number];
 /** A size as the listing's size enum and the state give it. */
 export type Size = State["boxes"][number]["size"];
 
+/** An enum's value in the listing: a size, or a doer. */
+type Option = NonNullable<ActionEntry["params"][string]["values"]>[number];
+
+/** Whether an enum's value is a size, with its figures. */
+function isSize(v: Option): v is Option & Size {
+  return (
+    v.vcpu !== undefined &&
+    v.ram_mb !== undefined &&
+    v.disk_gb !== undefined &&
+    v.price_per_month !== undefined
+  );
+}
+
 /** A box's action in progress, as the state carries it. */
 export type ActionInProgress = NonNullable<State["boxes"][number]["action"]>;
 
@@ -51,7 +64,7 @@ export function actionsFor(listing: Actions | null, box: string): ActionEntry[] 
 /** The control an entry gets, by its kind and parameters. */
 export function controlOf(entry: ActionEntry): ActionControl {
   if (entry.kind === "resize") {
-    return { kind: "resize", entry, sizes: entry.params.size?.values ?? [] };
+    return { kind: "resize", entry, sizes: (entry.params.size?.values ?? []).filter(isSize) };
   }
   if (entry.kind === "restart" || Object.keys(entry.params).length === 0) {
     return { kind: "send", entry, restart: entry.kind === "restart" };

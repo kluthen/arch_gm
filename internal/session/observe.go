@@ -85,3 +85,9 @@ func (s *Session) Offers() []sim.OfferInfo { return s.g.Offers() }
 //
 // @spec-link [[rule_offer_wakes_the_wait]]
 func (s *Session) OfferOpenedSince(since int64) bool { return s.g.OfferOpenedSince(since) }
+
+// ArrivedSince reports whether the player reached a site at or after tick
+// since: what wakes the blocking wait with reason arrived.
+//
+// @spec-link [[rule_wait_returns_on_arrival]]
+func (s *Session) ArrivedSince(since int64) bool { return s.g.ArrivedSince(since) }

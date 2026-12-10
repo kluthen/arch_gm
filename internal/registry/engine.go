@@ -8,6 +8,8 @@ package registry
 // @spec-link [[specification_offer_answer_actions]]
 // @spec-link [[specification_hardware_kind_registries]]
 // @spec-link [[specification_shop_state]]
+// @spec-link [[api_hardware_action_entries]]
+// @spec-link [[rule_who_acts_on_a_repair]]
 
 import (
 	"fmt"
@@ -99,6 +101,48 @@ type (
 		// Accepts reports whether the answer accepts the offer, else it
 		// declines it.
 		Accepts() bool
+	}
+	// HardwareAction is a player action on a site or a part, or on a box
+	// with a precondition that reads the hardware (MS v0.4 §10;
+	// api_hardware_action_entries). Its Action methods, a box action's,
+	// are never called: the listing calls AvailableOn and the simulation
+	// ApplyOn. An action with a ParamBy parameter needs hands: the
+	// simulation resolves its doer, books the doer's cost and, for the
+	// player from afar, starts the trip that applies it on arrival.
+	HardwareAction interface {
+		Action
+		// Targets are the kinds of target the action takes, among
+		// TargetBox, TargetSite and TargetPart.
+		Targets() []TargetKind
+		// AvailableOn is the action's precondition on the target of that
+		// kind at index target (a box among the boxes, a site among the
+		// sites, a part in the part list), read from what the player can
+		// see.
+		AvailableOn(v HardwareView, kind TargetKind, target int) bool
+		// ApplyOn is the action's effect, at once, on its target: in the
+		// queue phase of the tick it is stamped with or, by the player
+		// from afar, at their arrival. What the parameters may be is
+		// checked when the action is submitted, not here.
+		ApplyOn(g Game, kind TargetKind, target int, p Block)
+	}
+	// TripAction is a hardware action on a site whose effect is the
+	// player's trip there (`go_on_site`): its ApplyOn starts the trip
+	// through Game.GoOnSite, and an accepted one counts as a trip under
+	// way from its acceptance.
+	TripAction interface {
+		HardwareAction
+		// Travels marks the action as the player's trip.
+		Travels()
+	}
+	// HardwareView is what a hardware action's precondition reads: only
+	// what the player can see, never a part's status.
+	HardwareView interface {
+		// PlayerSite is the site the player is on, −1 when elsewhere or
+		// travelling (an accepted trip included).
+		PlayerSite() int
+		// Trip is the site the player is travelling to, and whether they
+		// are (an accepted trip included).
+		Trip() (site int, travelling bool)
 	}
 	// Effect is an offer effect (MS v0.3 §8.1), applied when its offer is
 	// accepted (specification_offer_effects_registry).
@@ -334,6 +378,16 @@ type (
 		BillingModel
 		Anniversary(p Block, pricePerMonth money.Amount) AnniversaryPlan
 	}
+)
+
+// The parameter naming who does a repair needing hands, and its values, the
+// doers, in the owner's order (MS v0.4 §9.2): the player, the site's
+// remote hands, the site's contractor.
+const (
+	ParamBy         = "by"
+	DoerSelf        = "self"
+	DoerRemoteHands = "remote_hands"
+	DoerContractor  = "contractor"
 )
 
 // TargetKind is what an event kind acts on (specification_event_target_kind).
@@ -740,6 +794,10 @@ type Game interface {
 	// whether it had an effect: a cut during a cut has one only when it
 	// ends later (specification_site_power_state).
 	CutPower(site int, d DurationRange) (effect bool)
+	// GoOnSite starts the player's trip to the site from the current tick:
+	// its travel cost booked, the player elsewhere until the arrival, its
+	// travel time later (specification_player_location_state).
+	GoOnSite(site int)
 	// StartOutage starts a network outage at the site from the current
 	// tick for the duration, drawn by the simulation when it is a range,
 	// and says whether it had an effect: an outage during an outage has

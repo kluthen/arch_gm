@@ -34,10 +34,11 @@ type StopReason int
 
 // The reasons Step stops.
 const (
-	StopDone  StopReason = iota + 1 // the ticks asked for have run
-	StopEnded                       // the game has ended
-	StopAlert                       // an alert fired, and the caller asked to stop on it
-	StopOffer                       // an offer opened, no alert fired, and the caller asked to stop on offers
+	StopDone    StopReason = iota + 1 // the ticks asked for have run
+	StopEnded                         // the game has ended
+	StopAlert                         // an alert fired, and the caller asked to stop on it
+	StopOffer                         // an offer opened, no alert fired, and the caller asked to stop on offers
+	StopArrived                       // the player arrived on a site, nothing else stopped, and the caller asked to stop on arrivals
 )
 
 func (r StopReason) String() string {
@@ -50,6 +51,8 @@ func (r StopReason) String() string {
 		return "alert"
 	case StopOffer:
 		return "offer"
+	case StopArrived:
+		return "arrived"
 	}
 	return fmt.Sprintf("StopReason(%d)", int(r))
 }
@@ -98,6 +101,9 @@ func compareCashFailures(a, b ledger.Failure) int {
 type StopOn struct {
 	Alert bool // an alert fired
 	Offer bool // an offer opened: the live driver's drop to x1 (MS v0.3 §8.1)
+	// Arrival: the player arrived on a site, so the live driver's wait
+	// returns at the arrival tick (rule_wait_returns_on_arrival).
+	Arrival bool
 }
 
 // Step runs up to n ticks as StepOn does, stopping on alerts with
@@ -110,7 +116,9 @@ func (g *Game) Step(n int64, stopOnAlert bool) (Stop, error) {
 // ends; with on.Alert, when an alert fired in it (StopAlert, also when that
 // tick is the n-th); with on.Offer, when an offer opened in it and no
 // alert fired (StopOffer): an alert firing on the tick an offer opens
-// subsumes the offer's stop. Otherwise it runs on whatever fires or opens.
+// subsumes the offer's stop; with on.Arrival, when the player arrived on a
+// site in it and nothing else stopped it (StopArrived). Otherwise it runs
+// on whatever fires, opens or arrives.
 // The game cannot end on a tick an alert fires. An error is a NaN or an
 // infinity in game state, a *detmath.NonFiniteError naming the tick, the
 // layer and the quantity, or an invalid flow input, which is a bug: the
@@ -135,6 +143,9 @@ func (g *Game) StepOn(n int64, on StopOn) (Stop, error) {
 		}
 		if g.offerOpened && !fired && on.Offer && g.status == running {
 			return Stop{Reason: StopOffer, Ticks: ran}, nil
+		}
+		if on.Arrival && g.status == running && g.LastArrival() == g.tick-1 {
+			return Stop{Reason: StopArrived, Ticks: ran}, nil
 		}
 	}
 	if g.status == ended {

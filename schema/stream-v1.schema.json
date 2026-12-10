@@ -489,6 +489,7 @@
             "offer_declined",
             "offer_lapsed",
             "segment_activated",
+            "arrived_on_site",
             "rebuild_started",
             "rebuild_finished",
             "rebuild_failed",
@@ -1283,6 +1284,28 @@
                   "properties": {
                     "name": {
                       "const": "segment"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 1,
+              "maxItems": 1
+            }
+          }
+        },
+        {
+          "description": "arrived_on_site: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "arrived_on_site"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "site"
                     }
                   }
                 }
