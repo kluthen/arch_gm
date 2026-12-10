@@ -243,3 +243,15 @@ and the README's stale line.
   battery's tick set at every cut's start; boxes boot on power's return
   only if the site was off; a UPS replaced during a cut acts at power's
   return; equal ends written as a plain duration. 1 agents, 113 tool calls, 14.4M tokens in / 69k out, max context 197k, $5.18 at API prices.
+
+- **8** merged (9ee6a3d, merge b9fe9e5): the five ledger kinds, booking
+  functions for chunk 9 (`Purchase`, `Travel`, `Intervention`, each
+  running the cash checks), service fees after the recurring expenses
+  (a shared site's lines exempt), site boxes never metered (`Config.Owned`),
+  the result's `hardware_costs` (absent without hardware). Calls for
+  the gate: a fee's amount is the scenario's resolved price, not the
+  shop's (a `catalogue_change` doesn't reprice a running line); fee
+  labels; a mid-month start bills the first 1st as expenses do. To
+  check at the gate: `TestSchemaScenarioIsTheCommittedFile` (cli)
+  reported failing on the branch before 6a's merge, which says it
+  fixed it. 1 agents, 81 tool calls, 7.8M tokens in / 49k out, max context 142k, $3.19 at API prices.
