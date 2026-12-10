@@ -357,7 +357,17 @@ prepared.
   - Large-scale network events (an internet exchange point losing
     capacity) are news only here: the engine gains no network delay in
     v0.7; networking comes with going global and the eras (spec D327).
-- Every question raised with it is settled (spec D327–D333); the rest
+  - **Flavour news,** one item a day: the world going on, with no
+    effect on the game whatsoever (spec D334). Text-only entries of
+    their own kind in the same library, so no effect is possible;
+    their own seeded stream, so they never shift another draw; the
+    scenario may switch them off; quiet periods drop them too (spec
+    D335).
+  - The feed's volume: about 7 flavour items and 2 to 3 random-event
+    items a week, plus the game master's own news. For the design
+    (ux-writer): whether, and how, the feed tells flavour from news
+    that matters.
+- Every question raised with it is settled (spec D327–D335); the rest
   is for its master spec.
 
 

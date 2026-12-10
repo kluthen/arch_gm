@@ -1176,3 +1176,16 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   entry's text, and a replay reproduces the words. Rejected: one whole
   text per variant (the library multiplies). Call in the owner's stead
   (W32). Now in: [roadmap](../docs/roadmap.md) v0.7.
+- **D334 (2026-12-10): v0.7 adds flavour news:** one news item a day,
+  the world going on, with no effect on the game whatsoever. Owner's
+  ruling. Now in: [roadmap](../docs/roadmap.md) v0.7; [lexicon](../docs/lexicon.md).
+- **D335 (2026-12-10): flavour news's shape:** text-only entries of
+  their own kind in the shared library (D320), so no effect is
+  possible by construction; one a day at a random moment, from their
+  own seeded stream, so they never shift another draw; the scenario's
+  opt-in may switch them off; D332's quiet periods drop them too (the
+  stream untouched); worded by the player character's rules, never
+  about the player's company, placeholders from D333's list. The feed
+  then carries about 10 items a week; telling flavour from news that
+  matters is left to ux-writer's v0.7 design. Call in the owner's
+  stead (W33). Now in: [roadmap](../docs/roadmap.md) v0.7.

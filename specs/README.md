@@ -96,7 +96,7 @@ master spec (and to its draft, while the drafts are kept).
 | [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v7, feeds master §17 |
 | [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design; the roadmap's numbers from 2026-12-10 (D319) | draft v6, feeds master §19 |
 | [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O36 open; v0.7's O37–O42 closed by D327–D333; O24–O28 closed by D296–D300; O31–O35 by D303–D307; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
-| [decisions.md](decisions.md) | Decisions log (live: v0.4's D260–D322 (D318–D320, D322 the roadmap's v0.7; D327–D333 too), the owner's rulings and the calls for the owner's review; v0.3's D200–D259, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
+| [decisions.md](decisions.md) | Decisions log (live: v0.4's D260–D322 (D318–D320, D322 the roadmap's v0.7; D327–D335 too), the owner's rulings and the calls for the owner's review; v0.3's D200–D259, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
 | [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md) and [v0.3-built](archive/v0.3-built/README.md), partial passes | v0.1 and v0.2-built archived 2026-12-09; v0.3-built 2026-12-10 |
 
 ## Status snapshot — v0.4 (sites and hardware), master spec and build plan approved
@@ -159,6 +159,10 @@ no master spec yet; no question open.
   (D329): about one on the player every 15 days. Calls (W32): a competitor's incident news only
   (D331); no random event within 48 h of a felt GM event or in a quiet
   window, the roll dropped; gaps lengthened, never shortened (D332); placeholders from a closed list, filled on landing (D333).
+- Flavour news, one item a day, no effect (D334); text-only entries
+  on their own stream, switchable, quiet periods drop them (D335,
+  W33). Telling flavour from news that matters: for ux-writer's v0.7
+  design.
 - Data the game master shares across scenarios: a folder, a check, a
   generated reference, a skill each (D320); hardware the first.
 - Working terms in the lexicon (D322, call W31). No network delay in
