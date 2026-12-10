@@ -446,3 +446,14 @@ one merging second re-records `offers` after merging the wave branch.
   validator reading `Value()`, the omniscient view's switch (chunk 13),
   a contractor's boot always showing, observables for parts installed
   in play. Then documentalist records it and a fresh owner resumes.
+
+**Chunk 12's gap settled:** spec-writer b6054c4 (plan v10): D366 the
+sensor granted per site, an optional trait `sensors: [hardware_health]`
+(format stays 1, contract 0.2.0: Contract 1 counts a new optional field
+as an addition); D367 the validator reads the real values (12), the
+omniscient view and stream switch (13); D368 a per-site-box flag for a
+boot from the player's swap, whoever did it (12); D369 no observables
+for parts installed in play in v0.4 (O45 open); W39 for G8. Captures
+(documentalist f96621e): R12.8, R12.9, and the trait in
+`specification_scenario_hardware_resolution`; R12.4–R12.7 left for the
+sync. A fresh owner resumes chunk 12 from 718880c.
