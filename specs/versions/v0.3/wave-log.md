@@ -219,3 +219,28 @@ after 4).
   run in one session; the split rule produced two commits but not two
   owners), $9.02; chunk 5 — 159 tool calls, 28.7M / 103k, max 268k,
   $9.00; chunk 6 — 117 tool calls, 19.5M / 83k, max 242k, $6.63.
+
+### Wave 2 sync and report
+
+- **Sync** (documentalist, 947b7c0; follow-up 0693083): seven STABLE
+  ARCHITECTURE revisions named by the plan applied (`module_simulation`,
+  `module_customer_segment`, `entity_customer_minute_inputs`,
+  `specification_observable_names`, `api_registry_entry_interfaces`,
+  `entity_parameter_specification` for the `text` type,
+  `specification_state_encoding`); `specification_flow_call_single_class`
+  narrowed to one segment with one journey; captures completed with
+  D235–D237; twelve atoms DRAFT → REVIEW. **Driver's calls** (delegated):
+  nine unexpected-drift STABLE ARCHITECTURE/API atoms revised
+  (`module_content`, `module_validate`, `entity_flow_minute_integrals`,
+  `entity_scenario`, `entity_validation_report`, `api_game_reads`,
+  `module_view`, `module_rng`, `api_session`), kept STABLE for G11; six
+  missing link tags placed by documentalist (comment lines only).
+- **For G11:** ten STABLE BUSINESS revisions proposed (chunk 4: five;
+  chunk 5: five; chunk 6 repeats two), five of them on the Contract's
+  surface, so a PATCH bump of `contract_arch_gm` with them.
+- **Leftover for the release gate:** `flow.Minute` in
+  `internal/flow/integrals.go` has no caller in the simulation since
+  chunk 4 (only `flow.BoxMinute` is used): remove it or keep it, a code
+  decision.
+- No dependency changed: no security check.
+- **Merged into `main`** by the driver (spec D186).
