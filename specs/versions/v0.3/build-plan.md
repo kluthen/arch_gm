@@ -1275,7 +1275,8 @@ Architecture capture: none (tooling, spec D83).
 
 ### Chunk 23 — The three v0.3 scenarios
 
-Status: planned
+Status: merged (w6, 6c334e8)
+Record: bc9de6e (23a: `two-time-zones`, `launch-week`), e0a496b (23b: `big-deal`, the three `<id>-solution` whole-game cases). Each validates; each playtest won in game 1 (costs USD 0.74, 0.57, 0.86).
 Wave: 6
 Depends on: chunks 14, 22 (in-wave)
 Architecture capture: none.

@@ -710,3 +710,20 @@ after 22 and wave 4's validator); κ = 2. No captures.
   read from the history's last minute sample; `nodata` before the first
   minute ends); offer terms indented; `self_serve`'s wording for v0.3.
   Go 1081 passed; goldens and first-server unchanged.
+- **Chunk 23** merged (6c334e8; 23a bc9de6e, 23b e0a496b): the three
+  scenarios validate (`two-time-zones`, `launch-week`: one warning each,
+  `runway_longer_than_game`, explained; `big-deal`: none); each
+  playtest viable, won blind in game 1 (USD 0.74, 0.57, 0.86); three
+  whole-game references recorded by the new-cases-only command. G10
+  figures in its report (to the release gate's calibration record):
+  a contract outage costs nothing in the game and lands on the renewal
+  draw (0.895 at +2 min to 0.328 idle); launch week's idle line −60
+  customers and GBP 1,646.53; the big deal's saturation bankrupts before
+  the net-60 invoice pays. Found: ISS-002 (validator compares counts at
+  the wrong instant when a game ends on a renewal tick, Medium),
+  ISS-003 (healthy run's overall Apdex "none" with several segments,
+  Low); `first-server`'s two whole-game cases fail in check mode on the
+  wave branch before this chunk (the release gate re-records them for
+  v0.3's fields; to be shown to be only those). Teaching notes:
+  `two-time-zones` crash seen first as `app.cpu` no data, not tickets;
+  `launch-week`'s flash crowd unfelt by a player who resizes at once.
