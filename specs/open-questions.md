@@ -43,6 +43,18 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   watch the playtester play; it must then offer nothing that changes a
   game. Owner, any later version.
 
+- **O36 (2026-12-10) — is the landlord's internet line billed on shared
+  premises?** (ux Q66.) MS v0.4 §13 bills every internet line a monthly
+  `service_fee`, and §12.3 item 1 gives every part's `monthly`; but on
+  shared premises the line is the landlord's, outside the player's
+  inventory as owned (§6.1), and §12.3 item 13 says only that the rent
+  covers repair tickets. Proposed: the rent covers the line too: no
+  `service_fee`, no Costs row, the part's `monthly` null; a GM who wants
+  the player to pay for it sets a recurring expense. The alternative:
+  the line bills like an office line. Blocks v0.4 build plan chunk 8
+  (the service fees) and the view's `monthly` (chunk 13), gate G6.
+  Owner.
+
 ## Closed on `v0.4-prep`, kept here for their IDs until v0.4's archive
 
 - **O24 (2026-12-10) — the shop's three marks.** Closed by D296.

@@ -10,22 +10,26 @@ rulings (spec D260–D267) and calls taken in the owner's stead
 (D268–D290).
 
 Status: **master spec approved by the owner on 2026-12-10** (D300;
-rulings D296–D302). The build plan waits for ux-writer's design set
-(master spec §16). Every owner's question on v0.4 is ruled (O24–O28,
-O31–O35: D296–D300, D303–D307); every call of the review register is
-reviewed, W24–W25 ratified (D309).
+rulings D296–D302). The design set for master spec §16 is validated
+and its specimens approved by the owner (ux D185). **The build plan
+v1 is written and awaits the owner's approval** (its gate G1): 24
+chunks in six waves. Every owner's question on the master spec is
+ruled (O24–O28, O31–O35: D296–D300, D303–D307); every call of the
+review register up to W25 is reviewed (D309); W26–W29 (D310–D313)
+wait for the owner's end review with ux D144–D183 (the plan's G8).
+One new owner's question, O36 (ux Q66, the landlord's internet line
+billed or not), gates chunk 8.
 
-**For the build plan** (prerequisites, before any chunk is written):
-ux-writer's design set for master spec §16; the player character
-document ingested as declared intent (atoms) before any rewording is
-built (D308); the game master's brief for the audit's rewordings
-(player character §7), launch-week's with the new objective kind
-(D307).
+**The build plan's prerequisites are gates now:** the player
+character document ingested as atoms before any rewording is built
+(D308) is G2, gating chunks 4, 22 and 23; the game master's brief for
+the audit's rewordings (D307) is G7, gating chunk 23.
 
 | Document | What |
 |---|---|
-| [master-spec.md](master-spec.md) | The v0.4 master spec, draft (adds to v0.1's, v0.2's and v0.3's) |
+| [master-spec.md](master-spec.md) | The v0.4 master spec, approved (adds to v0.1's, v0.2's and v0.3's) |
 | [review.md](review.md) | Every call made in the owner's stead, and the owner's questions |
+| [build-plan.md](build-plan.md) | The build plan: chunks, waves, gates; v1, awaiting the owner's approval |
 
 **Topic drafts** feeding it: [../../sites-and-hardware.md](../../sites-and-hardware.md),
 [../../hardware-catalogue.md](../../hardware-catalogue.md); v0.4

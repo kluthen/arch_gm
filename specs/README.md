@@ -12,8 +12,11 @@ its [master spec](versions/v0.4/master-spec.md) is approved by the
 owner (2026-12-10)** (owner's rulings D260–D267, D293, D295–D300,
 D302; calls in the owner's stead D268–D292, D301, in its
 [review register](versions/v0.4/review.md), all agreed, W24–W25 ratified (D309);
-owner's rulings D303–D308; no owner's question left on v0.4). The build plan waits for ux-writer's
-design set. **v0.3 built; its release gate passed on `v0.3-rg` on
+owner's rulings D303–D308). The design set is validated and its
+specimens approved by the owner (ux D185); the
+[build plan](versions/v0.4/build-plan.md) v1 is written and awaits
+the owner's approval (its G1); one owner's question, O36 (ux Q66),
+gates its chunk 8. **v0.3 built; its release gate passed on `v0.3-rg` on
 2026-12-10 under the owner's delegation** (spec D258,
 [release notes](versions/v0.3/release-notes.md)); not released until
 the owner's items close: G6 (the end review of every delegated call in
@@ -89,16 +92,22 @@ master spec (and to its draft, while the drafts are kept).
 | [agents.md](agents.md) | The game master and the playtester, their skills, the live playtest and its launcher, generated references | draft v6, feeds master §16 |
 | [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v7, feeds master §17 |
 | [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design | draft v3, feeds master §19 |
-| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21 open; O24–O28 closed by D296–D300; O31–O35 by D303–D307; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
+| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O36 open; O24–O28 closed by D296–D300; O31–O35 by D303–D307; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
 | [decisions.md](decisions.md) | Decisions log (live: v0.4's D260–D294, the owner's rulings and the calls for the owner's review; v0.3's D200–D259, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
 | [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md) and [v0.3-built](archive/v0.3-built/README.md), partial passes | v0.1 and v0.2-built archived 2026-12-09; v0.3-built 2026-12-10 |
 
-## Status snapshot — v0.4 (sites and hardware), master spec approved
+## Status snapshot — v0.4 (sites and hardware), master spec approved, build plan written
 
 Prepared on `v0.4-prep` (2026-12-10); every call in
 [versions/v0.4/review.md](versions/v0.4/review.md); approved by the
-owner the same day (D300). Open: the design set, then the
-build plan.
+owner the same day (D300). The design set validated and its
+specimens approved (ux D185). The
+[build plan](versions/v0.4/build-plan.md) v1: 24 chunks in six
+waves, awaiting the owner's approval (G1). Open: O36 (the landlord's
+line billed or not, ux Q66; gates chunk 8); the player character's
+atoms (G2, D308) and the GM brief for the audit's rewordings (G7,
+D307), each gating only its chunks; the owner's end review of ux
+D144–D183 and W26–W29 (G8, the release gate only).
 
 - Saves owe nothing to earlier versions until v1.0 (D302).
 - The shop's marks (D296); `install_part` (D297); a supplier interface
