@@ -255,3 +255,12 @@ and the README's stale line.
   check at the gate: `TestSchemaScenarioIsTheCommittedFile` (cli)
   reported failing on the branch before 6a's merge, which says it
   fixed it. 1 agents, 81 tool calls, 7.8M tokens in / 49k out, max context 142k, $3.19 at API prices.
+
+- **6b** merged (6e8f3ee, merge 8e10884): `network_outage`,
+  `StartOutage`, `reach.go` (`internal`, `online`, reach flags per box,
+  `PlayerReaches`), `Serves` from the reach flags, `BoxCause`
+  `unreachable`; flow untouched. Calls for the gate: a cloud box called
+  from an offline site stops serving with no cause; an unreachable up
+  box no longer counts as up in its minute meters (chunk 12's "no data"
+  to confirm); a site with no switch counts as `internal` even
+  unpowered; a box serves only if every caller reaches it. 1 agents, 47 tool calls, 3.4M tokens in / 39k out, max context 106k, $1.94 at API prices.
