@@ -750,3 +750,7 @@ after 22 and wave 4's validator); κ = 2. No captures.
   text-only option, "none (see each segment below)", sent to an
   executor; both calls to spec-writer to record. make lint test clean;
   goldens byte-identical; `first-server`'s report identical.
+- **Spec D257** (69ca5db): ISS-003's text-only wording and the narrow
+  reading of offer-locked sizes; the broader reading is open question
+  O23. **ISS-003** fixed (27f3661; 0b990e5), its file removed.
+- **Gate**: started by the driver.
