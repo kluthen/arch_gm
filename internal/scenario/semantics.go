@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 )
@@ -44,6 +45,7 @@ const (
 	CodeTargetRequired   = "target_required"                     // no target on an event whose kind acts on a box or a segment
 	CodeTargetRefused    = "target_refused"                      // a target on an event whose kind acts on nothing
 	CodeExpectNotForKind = "expect_not_for_kind"                 // an expect value the event's kind does not accept
+	CodeAccountNotInTerm = "account_not_in_term"                 // a file account started after start, or renewing at or before it (MS v0.3 §7.3)
 )
 
 // The parameters stage 3 relates to one another (MS §12.1) wherever a
@@ -71,8 +73,12 @@ const (
 	paramInitialCust  = "initial_customers"
 	paramJourneys     = "journeys" // journey_mix's list of journeys, each with a journey's parameters
 	paramJourneyID    = "id"
-	paramFrom         = "from" // a background timing's first bound
-	paramTo           = "to"   // and its last
+	paramFrom         = "from"     // a background timing's first bound
+	paramTo           = "to"       // and its last
+	paramAccounts     = "accounts" // a contract segment's accounts, each with an id, started and term_months
+	paramAccountID    = "id"
+	paramStarted      = "started" // an account's current term's start, which may be before start
+	paramTermMonths   = "term_months"
 )
 
 // The components the topology rule names (MS v0.3 §6.1).
@@ -173,6 +179,22 @@ func (c *semantics) ids() {
 			path := join(j.path, paramJourneyID)
 			if first, dup := seen[id.Text]; dup {
 				c.add(path, CodeDuplicateID, fmt.Sprintf("the journey id %q is already given at %s", id.Text, first))
+				continue
+			}
+			seen[id.Text] = path
+		}
+	}
+	// A contract segment's accounts, unique within it.
+	for i, g := range s.Customers.Segments {
+		seen := map[string]string{}
+		for k, a := range g.Params[paramAccounts].Blocks {
+			id, ok := a[paramAccountID]
+			if !ok {
+				continue
+			}
+			path := fmt.Sprintf("customers.segments[%d].%s[%d].%s", i, paramAccounts, k, paramAccountID)
+			if first, dup := seen[id.Text]; dup {
+				c.add(path, CodeDuplicateID, fmt.Sprintf("the account id %q is already given at %s", id.Text, first))
 				continue
 			}
 			seen[id.Text] = path
@@ -366,7 +388,12 @@ func (c *semantics) span() {
 	}
 	for i, g := range s.Customers.Segments {
 		base := fmt.Sprintf("customers.segments[%d]", i)
-		instants(base, g.Params, func(path, _ string, t time.Time) { within(path, t, false) })
+		instants(base, g.Params, func(path, name string, t time.Time) {
+			if name != paramStarted { // a term's start, checked by accountTerms
+				within(path, t, false)
+			}
+		})
+		c.accountTerms(base, g)
 		for _, tr := range g.Traits {
 			instants(join(base, tr.Trait), tr.Params, func(path, _ string, t time.Time) { within(path, t, false) })
 		}
@@ -622,6 +649,30 @@ func (c *semantics) topology() {
 			if !slices.Equal(steps, []string{app}) && !slices.Equal(steps, []string{app, db}) {
 				refuse(join(jn.path, paramSteps), fmt.Sprintf("a journey's steps are to be the server %s, then optionally the database %s", app, db))
 			}
+		}
+	}
+}
+
+// accountTerms refuses a file account that is not in its current term at
+// the start: its started after start, or its renewal (started plus
+// term_months calendar months) at or before start (MS v0.3 §7.3), so no
+// renewal falls at the start itself.
+func (c *semantics) accountTerms(base string, g Segment) {
+	for k, a := range g.Params[paramAccounts].Blocks {
+		started, ok := a[paramStarted]
+		months, ok2 := a[paramTermMonths]
+		if !ok || !ok2 {
+			continue
+		}
+		path := fmt.Sprintf("%s.%s[%d].%s", base, paramAccounts, k, paramStarted)
+		if started.Instant.After(c.s.Start) {
+			c.add(path, CodeAccountNotInTerm, fmt.Sprintf("the account's term started at %s, after start %s: a file account is in its term at the start",
+				canonicalInstant(started.Instant), canonicalInstant(c.s.Start)))
+			continue
+		}
+		if r := customers.RenewalInstant(started.Instant, months.Int); !r.After(c.s.Start) {
+			c.add(path, CodeAccountNotInTerm, fmt.Sprintf("the account's term started at %s renews at %s, not after start %s: a file account renews after the start",
+				canonicalInstant(started.Instant), canonicalInstant(r), canonicalInstant(c.s.Start)))
 		}
 	}
 }

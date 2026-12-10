@@ -119,6 +119,8 @@ type segment struct {
 	// signals is a delayed_signals segment's delay lines and their state,
 	// nil under signals none.
 	signals *customers.Signals
+	// contract holds a contract segment's accounts; nil for any other kind.
+	contract *contract
 }
 
 // monthlyValue is what one of the segment's customers counts in the MRR:
@@ -301,6 +303,9 @@ type Game struct {
 	nextBatch int64
 	// cash is what the cash checks found in the tick being processed.
 	cash tickCash
+	// nextContract is the tick the contract step is next due at, −1 for
+	// none: derived from the accounts (planContract), never encoded.
+	nextContract int64
 
 	events     []event
 	objectives []objective
@@ -358,6 +363,7 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 		return nil, err
 	}
 	g.buildReputation()
+	g.planContract()
 	g.buildMeterOrder()
 	g.layoutFlow()
 	if err := g.buildObjectives(); err != nil {
@@ -429,6 +435,12 @@ func (g *Game) buildSegments() error {
 		var m customers.Models
 		var journeys []registry.Journey
 		var anniversary bool
+		var renewal customers.Renewal
+		accounts, isContract := kind.Impl.(registry.AccountKind)
+		if isContract {
+			// Accounts leave only at renewal and join only through offers.
+			m.Churn, m.Acquisition = customers.NoChurn{}, customers.NoAcquisition{}
+		}
 		for _, tr := range sg.Traits {
 			e, err := g.set.TraitModel(sg.Kind, tr.Trait, tr.Model)
 			if err != nil {
@@ -455,13 +467,16 @@ func (g *Game) buildSegments() error {
 				if g.social == nil {
 					g.social = customers.NewSocial()
 				}
+			case registry.RenewalModel:
+				renewal = impl.Renewal(tr.Params)
 			case registry.SignalsModel:
 				// none raises nothing
 			default:
 				return fmt.Errorf("sim: segment %s: trait model %q implements no trait interface", sg.ID, tr.Model)
 			}
 		}
-		if m.Activity == nil || m.Satisfaction == nil || m.Churn == nil || m.Acquisition == nil || journeys == nil {
+		if m.Activity == nil || m.Satisfaction == nil || m.Churn == nil || m.Acquisition == nil || journeys == nil ||
+			isContract != (renewal != nil) {
 			return fmt.Errorf("sim: segment %s: a trait without a model", sg.ID)
 		}
 		if err := g.buildJourneys(&seg, sg.ID, journeys); err != nil {
@@ -474,6 +489,11 @@ func (g *Game) buildSegments() error {
 		seg.Segment = customers.New(sg.ID, initial, seg.spec.UTCOffset, m)
 		if anniversary {
 			seg.groups = ledger.NewGroups(seg.plan.Yearly, g.sc.Start, initial)
+		}
+		if isContract {
+			g.buildContract(&seg, sg.ID, accounts, sg.Params, renewal)
+			seg.figures()
+			seg.contract.startCustomers, seg.contract.startMRR = seg.Customers, seg.contract.mrr
 		}
 		g.segments = append(g.segments, seg)
 	}

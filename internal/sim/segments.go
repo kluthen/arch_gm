@@ -72,8 +72,11 @@ var segmentPipeline = [...]segmentStage{
 
 func noStage(*Game, *segment, int64, customers.MinuteInputs) {}
 
+// satisfactionStage runs the satisfaction model, then a contract segment's
+// accounts take the minute's R into their R_term.
 func satisfactionStage(_ *Game, s *segment, _ int64, in customers.MinuteInputs) {
 	s.SatisfactionMinute(in)
+	s.accumulateTerms(in)
 }
 
 // churnStage takes the customers churn lost, then emits customers_lost;

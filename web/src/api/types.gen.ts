@@ -375,6 +375,63 @@ export type StreamNotice =
           name?: "amount";
         },
       ];
+    }
+  | {
+      kind?: "renewal_upcoming";
+      /**
+       * @minItems 4
+       * @maxItems 4
+       */
+      fields?: [
+        {
+          name?: "segment";
+        },
+        {
+          name?: "account";
+        },
+        {
+          name?: "renewal";
+        },
+        {
+          name?: "outlook";
+        },
+      ];
+    }
+  | {
+      kind?: "account_renewed";
+      /**
+       * @minItems 3
+       * @maxItems 3
+       */
+      fields?: [
+        {
+          name?: "segment";
+        },
+        {
+          name?: "account";
+        },
+        {
+          name?: "next_renewal";
+        },
+      ];
+    }
+  | {
+      kind?: "account_lost";
+      /**
+       * @minItems 3
+       * @maxItems 3
+       */
+      fields?: [
+        {
+          name?: "segment";
+        },
+        {
+          name?: "account";
+        },
+        {
+          name?: "cause";
+        },
+      ];
     };
 /**
  * POST /v1/games's body: exactly one of scenario, scenario_document and save, or, on a playtest server only, none: the server's own scenario.
@@ -1359,6 +1416,63 @@ export interface Wait {
           },
         ];
       }
+    | {
+        kind?: "renewal_upcoming";
+        /**
+         * @minItems 4
+         * @maxItems 4
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "account";
+          },
+          {
+            name?: "renewal";
+          },
+          {
+            name?: "outlook";
+          },
+        ];
+      }
+    | {
+        kind?: "account_renewed";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "account";
+          },
+          {
+            name?: "next_renewal";
+          },
+        ];
+      }
+    | {
+        kind?: "account_lost";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "account";
+          },
+          {
+            name?: "cause";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -1387,7 +1501,10 @@ export interface Wait {
       | "game_ended"
       | "support_tickets"
       | "social_spike"
-      | "refund_requested";
+      | "refund_requested"
+      | "renewal_upcoming"
+      | "account_renewed"
+      | "account_lost";
     /**
      * Its severity.
      */
@@ -1737,6 +1854,63 @@ export interface Notices {
           },
         ];
       }
+    | {
+        kind?: "renewal_upcoming";
+        /**
+         * @minItems 4
+         * @maxItems 4
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "account";
+          },
+          {
+            name?: "renewal";
+          },
+          {
+            name?: "outlook";
+          },
+        ];
+      }
+    | {
+        kind?: "account_renewed";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "account";
+          },
+          {
+            name?: "next_renewal";
+          },
+        ];
+      }
+    | {
+        kind?: "account_lost";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "account";
+          },
+          {
+            name?: "cause";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -1765,7 +1939,10 @@ export interface Notices {
       | "game_ended"
       | "support_tickets"
       | "social_spike"
-      | "refund_requested";
+      | "refund_requested"
+      | "renewal_upcoming"
+      | "account_renewed"
+      | "account_lost";
     /**
      * Its severity.
      */
@@ -2165,7 +2342,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
        * The id, unique in its block; boxes and segments share one namespace.
        */
       id: string;
-      kind: "self_serve";
+      kind: "contract" | "self_serve";
       /**
        * The segment's name.
        */
@@ -2818,7 +2995,10 @@ export interface StreamNotice1 {
     | "game_ended"
     | "support_tickets"
     | "social_spike"
-    | "refund_requested";
+    | "refund_requested"
+    | "renewal_upcoming"
+    | "account_renewed"
+    | "account_lost";
   /**
    * Its severity.
    */
@@ -3365,7 +3545,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
        * The id, unique in its block; boxes and segments share one namespace.
        */
       id: string;
-      kind: "self_serve";
+      kind: "contract" | "self_serve";
       /**
        * The segment's name.
        */

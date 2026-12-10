@@ -73,7 +73,7 @@ func (standInModel) Satisfaction(registry.Block) (customers.Satisfaction, float6
 func (standInModel) Churn(registry.Block) customers.Churn             { return nil }
 func (standInModel) Acquisition(registry.Block) customers.Acquisition { return nil }
 func (standInModel) Billing()                                         {}
-func (standInModel) Renewal()                                         {}
+func (standInModel) Renewal(registry.Block) customers.Renewal         { return nil }
 func (standInModel) Signals()                                         {}
 
 func doc(summary string) registry.Doc {
@@ -130,6 +130,29 @@ func standIns(t testing.TB) *registry.Set {
 			{Trait: registry.TraitSignals, Models: []string{"delayed_signals"}},
 		}},
 		Doc: doc("Customers who sign up on their own."),
+	}))
+	must(s.SegmentKinds.Register(registry.Entry[registry.SegmentKind]{
+		Name: "contract",
+		Params: registry.Spec{
+			{Name: "utc_offset", Type: registry.UTCOffset, Required: true, Doc: "The segment's local time."},
+			{Name: "accounts", Type: registry.List, MaxItems: 100, Required: true, Doc: "The accounts.", Fields: registry.Spec{
+				{Name: "id", Type: registry.Identifier, Required: true, Doc: "The account's id."},
+				{Name: "label", Type: registry.Text, Required: true, Doc: "The customer's name."},
+				{Name: "users", Type: registry.Integer, Min: "1", Max: "100000", Required: true, Doc: "Its users."},
+				{Name: "contract_value", Type: registry.Money, Min: "0", Max: "10000000", Required: true, Doc: "Per year."},
+				{Name: "term_months", Type: registry.Integer, Min: "1", Max: "36", Required: true, Doc: "The term."},
+				{Name: "started", Type: registry.Instant, Required: true, Doc: "The term's start."},
+				{Name: "invoicing", Type: registry.Enum, Values: []string{"annual", "quarterly", "monthly"}, Required: true, Doc: "How often."},
+				{Name: "payment_terms_days", Type: registry.Integer, Min: "0", Max: "120", Default: "30", Doc: "Days to pay."},
+			}},
+		},
+		Impl: standInKind{traits: []registry.TraitRule{
+			{Trait: registry.TraitActivity, Required: true, Models: []string{"weekly_table"}},
+			{Trait: registry.TraitJourney, Required: true, Models: []string{"request_response", "journey_mix"}},
+			{Trait: registry.TraitSatisfaction, Models: []string{"asymmetric_stock", "peak_end"}, Default: "peak_end"},
+			{Trait: registry.TraitRenewal, Models: []string{"logistic_renewal"}, Default: "logistic_renewal"},
+		}},
+		Doc: doc("Business customers under contract."),
 	}))
 
 	models := []registry.Entry[registry.TraitModel]{
@@ -188,6 +211,9 @@ func standIns(t testing.TB) *registry.Set {
 			{Name: "ticket_delay", Type: registry.Duration, Unit: "s", Min: "1m", Max: "24h", Default: "30m", Doc: "The tickets' delay."},
 			{Name: "social_delay", Type: registry.Duration, Unit: "s", Min: "1m", Max: "6h", Default: "5m", Doc: "The mentions' delay."},
 			{Name: "refund_share", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.5", Doc: "The leavers asking for a refund."},
+		}},
+		{Name: "logistic_renewal", Impl: standInModel{registry.TraitRenewal}, Params: registry.Spec{
+			{Name: "threshold", Type: registry.Decimal, Min: "0.05", Max: "0.95", Default: "0.7", Doc: "The renewal's threshold."},
 		}},
 	}
 	for _, m := range models {

@@ -29,4 +29,7 @@ var NoticeKinds = []NoticeKind{
 	{Kind: "support_tickets", Fields: []string{"segment", "count", "since"}},
 	{Kind: "social_spike", Fields: []string{"mentions"}},
 	{Kind: "refund_requested", Fields: []string{"segment", "count", "amount"}},
+	{Kind: "renewal_upcoming", Fields: []string{"segment", "account", "renewal", "outlook"}},
+	{Kind: "account_renewed", Fields: []string{"segment", "account", "next_renewal"}},
+	{Kind: "account_lost", Fields: []string{"segment", "account", "cause"}},
 }

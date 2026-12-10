@@ -58,5 +58,15 @@ func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 		entry("refund_requested", "Warning, when customers who left unhappy ask for their money back, refund_delay after leaving: granted and booked at once.",
 			"An outage keeps costing cash days after it is over.",
 			"The segment, how many customers asked, and the amount refunded."),
+		entry("renewal_upcoming", "Before a contract account's renewal, at notice_ahead or at the start: the account manager's "+
+			"outlook, info when on track, warning at risk.",
+			"A contract's bill comes at renewal; the account manager's read is the one hint of how it will go.",
+			"The segment, the account, the renewal's date and the outlook, on_track or at_risk."),
+		entry("account_renewed", "Info, when a contract account renews: its new term starts.",
+			"An account served well over its term, and at its end, is likely to sign again.",
+			"The segment, the account and its next renewal's date."),
+		entry("account_lost", "Critical, when a contract account does not renew: it leaves, with its revenue.",
+			"An account decides on how the whole term went: an outage months ago can cost a contract today.",
+			"The segment, the account and the cause: unhappy with the service, or other reasons."),
 	}
 }

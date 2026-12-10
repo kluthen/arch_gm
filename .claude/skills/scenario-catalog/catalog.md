@@ -53,6 +53,28 @@ Small customers who sign up and cancel on their own, paying a monthly subscripti
 | `price_per_month` | money |  | 0 to 100000 |  | yes | The monthly subscription each customer pays, billed on the 1st. |
 | `utc_offset` | utc_offset |  |  |  | yes | The segment's local time, a fixed offset from UTC ("+01:00"): its activity table is read at that time. |
 
+### contract
+
+Business customers under contract: each account has many users, who make the traffic, and decides only at the end of its term whether to renew.
+
+- **Teaches:** Contracts defer the bill: an account does not cancel during an outage; it decides months later, at renewal, on how the whole term went and how it ended.
+- **When to use:** A segment of business accounts, each worth a yearly contract: name its activity and journey and list its accounts; satisfaction is peak_end and renewal logistic_renewal unless set.
+- **Typical values:** 1 to 20 accounts; users 20 to 2,000; contract_value "12000.00" a year; term_months 12; invoicing quarterly; payment_terms_days 30 to 60; utc_offset the customers' own.
+- **A player sees:** Each account's label, users, contract value, term, invoicing, payment terms and status; for an active account its renewal date and the account manager's outlook, for a lost one when it left and why.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `utc_offset` | utc_offset |  |  |  | yes | The segment's local time, a fixed offset from UTC ("+01:00"): its activity table is read at that time. |
+| `accounts` | list of blocks |  | 0 to 100 items |  | yes | The segment's accounts at the start, each one business customer under contract; offers may add more, to 100 in all. |
+| `accounts[].id` | identifier |  |  |  | yes | The account's id, unique in its segment. |
+| `accounts[].label` | text |  |  |  | yes | The customer's name, as the player reads it. |
+| `accounts[].users` | integer | users | 1 to 100000 |  | yes | The account's users, who make its traffic through the segment's journeys. |
+| `accounts[].contract_value` | money |  | 0 to 10000000 |  | yes | What the account pays per year under its contract. |
+| `accounts[].term_months` | integer | months | 1 to 36 |  | yes | The contract's term; the account decides whether to renew at its end. |
+| `accounts[].started` | instant |  |  |  | yes | When the current term started, at or before the start; its renewal falls term_months later, after the start. |
+| `accounts[].invoicing` | enum |  | one of: annual, quarterly, monthly |  | yes | How often the account is invoiced over its term. |
+| `accounts[].payment_terms_days` | integer | days | 0 to 120 | 30 | no | The days the account takes to pay an invoice. |
+
 ## Segment trait models
 
 ### weekly_table
@@ -263,6 +285,22 @@ The segment's customers make bad service heard, late: support tickets, social me
 | `baseline_mentions_per_hour` | decimal | mentions per customer per hour | 0 to 1 | 0.002 | no | Mentions a customer posts in an hour whatever the service: the company's baseline. |
 | `refund_share` | decimal |  | 0 to 1 | 0.5 | no | The share of the customers lost unhappy with the service who ask for a refund of a month's price. |
 | `refund_delay` | duration | s | 1h to 30d | 3d | no | How long after leaving a customer's refund request arrives. |
+
+### logistic_renewal
+
+Each account renews at the end of its term with a probability that rises with how the whole term went and how it ends, drawn from the account's own random stream.
+
+- **Teaches:** A renewal stays uncertain: the player's service changes the odds, not the draw, so the player hedges rather than computes, and the account manager's read is the one hint ahead of it.
+- **When to use:** The contract default and its only renewal model; lower renew_base for a market where accounts move for budgets and mergers, raise threshold for demanding customers.
+- **Typical values:** renew_base 0.95, steepness 15, threshold 0.70, notice_ahead 30d: about 0.86 at a remembered satisfaction of 0.85, 0.45 at 0.70, 0.05 at 0.50.
+- **A player sees:** The renewal_upcoming notice with the account manager's outlook, on track or at risk, then account_renewed or account_lost; never the probability.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `renew_base` | decimal |  | 0 to 1 | 0.95 | no | The chance of renewing after a term of perfect service: some accounts leave anyway. |
+| `steepness` | decimal |  | 1 to 50 | 15 | no | How sharply the chance of renewing falls as the remembered satisfaction drops past threshold. |
+| `threshold` | decimal |  | 0.05 to 0.95 | 0.7 | no | The remembered satisfaction at which the chance of renewing is half renew_base; an account lost below it left unhappy with the service. |
+| `notice_ahead` | duration | s | 0s to 90d | 30d | no | How long before a renewal the account manager gives the outlook, or at the start if that is later. |
 
 ## Actions
 
@@ -546,6 +584,39 @@ Warning, when customers who left unhappy ask for their money back, refund_delay 
 - **When to use:** The engine emits it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
 - **A player sees:** The segment, how many customers asked, and the amount refunded.
+
+Takes no parameter.
+
+### renewal_upcoming
+
+Before a contract account's renewal, at notice_ahead or at the start: the account manager's outlook, info when on track, warning at risk.
+
+- **Teaches:** A contract's bill comes at renewal; the account manager's read is the one hint of how it will go.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The segment, the account, the renewal's date and the outlook, on_track or at_risk.
+
+Takes no parameter.
+
+### account_renewed
+
+Info, when a contract account renews: its new term starts.
+
+- **Teaches:** An account served well over its term, and at its end, is likely to sign again.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The segment, the account and its next renewal's date.
+
+Takes no parameter.
+
+### account_lost
+
+Critical, when a contract account does not renew: it leaves, with its revenue.
+
+- **Teaches:** An account decides on how the whole term went: an outage months ago can cost a contract today.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The segment, the account and the cause: unhappy with the service, or other reasons.
 
 Takes no parameter.
 

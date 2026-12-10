@@ -96,6 +96,9 @@ var invalidFixtures = map[string][]fixture{
 	"window-reversed-background.yaml":           {{3, CodeWindowReversed, 71, "events[1].timing.background"}},
 	"limit-exceeded-background.yaml":            {{3, CodeLimitExceeded, 62, "events"}},
 	"signal-delay-not-whole-minute.yaml":        {{3, CodeNotWholeMin, 46, "customers.segments[0].signals.ticket_delay"}},
+	"duplicate-account-id.yaml":                 {{3, CodeDuplicateID, 39, "customers.segments[0].accounts[1].id"}},
+	"account-not-in-term-started.yaml":          {{3, CodeAccountNotInTerm, 40, "customers.segments[0].accounts[1].started"}},
+	"account-not-in-term-renewal.yaml":          {{3, CodeAccountNotInTerm, 40, "customers.segments[0].accounts[1].started"}},
 }
 
 func checkFindings(t *testing.T, got Findings, want []fixture) {
@@ -130,6 +133,7 @@ func checkFindings(t *testing.T, got Findings, want []fixture) {
 // @test-link [[rule_scenario_yaml_strict_subset]]
 // @test-link [[rule_scenario_input_bounded]]
 // @test-link [[rule_scenario_folder_layout]]
+// @test-link [[req_contract_segments]]
 func TestInvalidFixtures(t *testing.T) {
 	reg := standIns(t)
 	files, err := filepath.Glob(filepath.Join(invalidDir, "*.*"))

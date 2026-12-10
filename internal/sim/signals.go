@@ -59,8 +59,9 @@ func signalsStage(g *Game, s *segment, t int64, in customers.MinuteInputs) {
 	}
 }
 
-// signalPopulation is n, who raises the segment's signals: its customers.
-func (s *segment) signalPopulation() float64 { return float64(s.Customers) }
+// signalPopulation is n, who raises the segment's signals: its customers,
+// a contract segment's active accounts' users (MS v0.3 §7.5).
+func (s *segment) signalPopulation() float64 { return float64(s.people()) }
 
 // baseline15 is the company's baseline of mentions for 15 minutes: every
 // active delayed_signals segment's n · baseline_mentions_per_hour / 4, at

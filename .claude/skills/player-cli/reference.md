@@ -122,6 +122,12 @@ A notice is a message the game sends: the player does not define notices, and a 
   - A player sees: The company's mentions of the last 15 minutes.
 - `refund_requested`: Warning, when customers who left unhappy ask for their money back, refund_delay after leaving: granted and booked at once.
   - A player sees: The segment, how many customers asked, and the amount refunded.
+- `renewal_upcoming`: Before a contract account's renewal, at notice_ahead or at the start: the account manager's outlook, info when on track, warning at risk.
+  - A player sees: The segment, the account, the renewal's date and the outlook, on_track or at_risk.
+- `account_renewed`: Info, when a contract account renews: its new term starts.
+  - A player sees: The segment, the account and its next renewal's date.
+- `account_lost`: Critical, when a contract account does not renew: it leaves, with its revenue.
+  - A player sees: The segment, the account and the cause: unhappy with the service, or other reasons.
 
 ## The player's advice
 
