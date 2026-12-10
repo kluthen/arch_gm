@@ -318,8 +318,10 @@ Each persona's context of use, and what it forces on the design:
   on the part's row with the doers, their delays and costs, the
   default first, and one confirm. Rejected: a modal, which would hide
   the map while the game runs; a second confirmation, since the form
-  itself is the review. Rebuild, a repair ticket and going on site are
-  one press, as restart, with what they cost or risk under the button.
+  itself is the review. Rebuild and going on site are one press, as
+  restart, with what they cost or risk under the button; a repair
+  ticket is sent from the Suppliers drawer's short form, with one
+  confirm.
 - **[v0.4 new]** **A quiet map for hardware.** The map shows a part or
   array only when it is known and not well (failed, degraded,
   rebuilding, lost, on battery, power off); working and not known stay

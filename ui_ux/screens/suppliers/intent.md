@@ -8,7 +8,7 @@ internet line, a hardware vendor under a support contract. The player
 sends them repair tickets and follows each one until it closes. The
 buildable structure is in [handoff.md](handoff.md); the behaviour it
 shows is the v0.4 master spec's supplier interface
-([specs/versions/v0.4/master-spec.md](../../specs/versions/v0.4/master-spec.md),
+([specs/versions/v0.4/master-spec.md](../../../specs/versions/v0.4/master-spec.md),
 section 12.2) and its `open_ticket` action (section 10).
 
 ## Whose Screen
@@ -26,7 +26,7 @@ showing a game to a class (U2.G3), reads the same record afterwards.
 
 The player character is the company's technical co-founder, who holds
 the purse for what the platform costs, support contracts and
-interventions included ([specs/player-character.md](../../specs/player-character.md),
+interventions included ([specs/player-character.md](../../../specs/player-character.md),
 sections 1 and 2). A supplier, in that character's terms, is someone
 the company buys a service from. The drawer is the co-founder's desk for
 those services: not an IT helpdesk, not a customer queue, but the
@@ -94,8 +94,9 @@ one, and never the ok one either, since nothing was fixed. A learner who
 sends a ticket on a line during a network outage learns from that chip
 that the ticket was the wrong tool, without being told off in red.
 
-"Known incident" is the other honest status: the supplier knows its own
-network is down, and the ticket closes when that outage ends. It shows
+"Known incident" is the other honest status: a network outage is
+running at the part's site, and the ticket closes when that outage
+ends. It shows
 as a warning (proposed): something is wrong, and it is the supplier's
 to end.
 

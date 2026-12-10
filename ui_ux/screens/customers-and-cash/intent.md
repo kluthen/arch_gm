@@ -155,8 +155,9 @@ repair ticket, the company's own request to a supplier (the ISP, the
 landlord, a vendor under a support contract). The two never meet. The
 customers' signal reads "Support tickets" in every game, scenarios
 without sites included, so a word learnt in one game means the same in
-the next; repair tickets live only in the Site tab, as rows naming the
-supplier, the part and the expected time. A player who sees a ticket
+the next; repair tickets live in the Suppliers drawer, and a site's
+open ones in its Site tab, as rows naming the supplier, the part and
+the expected time. A player who sees a ticket
 count rising beside a failed disk must never wonder which kind it is.
 
 ## Cash Timing Beside Cash

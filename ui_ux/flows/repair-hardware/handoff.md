@@ -308,8 +308,8 @@ followed there to its outcome.
   ([screens/suppliers](../../screens/suppliers/handoff.md#repair-ticket),
   Repair Ticket: Status). The part's row follows the state. A disk the
   vendor replaced leaves its array degraded until Rebuild array.
-- **Known incident.** When the supplier's own network is down at the
-  clock's end, the repair ticket reads "△ KNOWN INCIDENT" and stays
+- **Known incident.** When a network outage is running at the part's
+  site at the clock's end, the repair ticket reads "△ KNOWN INCIDENT" and stays
   among the open ones; it closes when the outage ends, with nothing to
   fix at the company's end (Repair Ticket: Status; Thread).
 

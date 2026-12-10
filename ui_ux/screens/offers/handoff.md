@@ -118,7 +118,7 @@ tabpanel "Offers"                  (rail-tabs; scrolls in .layout-rail-scroll)
   "Requirements", then `p.offer-text` with the requirements text, line
   breaks kept: "They expect the service to stay up during UK office
   hours." Absent when the offer has no requirements text.
-- **Effects.** `offer-effects`: `p.text-sm.ink-2` "If you accept:",
+- **[v0.4 changed]** **Effects.** `offer-effects`: `p.text-sm.ink-2` "If you accept:",
   then `ul.effect-list`, one `li` per effect in the server's order: a
   `span` "→" (`aria-hidden="true"`) and the effect's `text`, exactly as
   the server gives it. With the example's two effects:

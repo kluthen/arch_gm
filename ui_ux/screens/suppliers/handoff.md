@@ -9,7 +9,7 @@ premises, the ISP of an internet line model, a hardware vendor under a
 support contract; later kinds (a cloud provider's support desk) are one
 more card. The reasoning is in [intent.md](intent.md); the behaviour is
 the v0.4 master spec's supplier interface
-([specs/versions/v0.4/master-spec.md](../../specs/versions/v0.4/master-spec.md),
+([specs/versions/v0.4/master-spec.md](../../../specs/versions/v0.4/master-spec.md),
 sections 10 and 12.2). The flow around it is
 [flows/repair-hardware](../../flows/repair-hardware/handoff.md).
 
@@ -192,8 +192,8 @@ expected Wed 2027-02-10 17:00.
   - **No fault found.** `no_fault_found`: `.chip-neutral` "● NO FAULT
     FOUND". Never `.chip-crit`: nothing was broken.
   - **Known incident.** `known_incident`: `.chip-warn` "△ KNOWN
-    INCIDENT" (proposed): the supplier's own network is down, and the
-    ticket closes when that outage ends.
+    INCIDENT" (proposed): a network outage is running at the part's
+    site, and the ticket closes when that outage ends.
   - **Other status.** Any other value: `.chip-neutral`, the status as
     sent in capitals, underscores as spaces, no glyph.
 - **Wait.** `p.repair-ticket-due`, on a ticket whose `closed` is null
@@ -215,8 +215,8 @@ expected Wed 2027-02-10 17:00.
     every ticket, closed ones included, so a closed ticket says how its
     close compared with its clock.
   - **Known incident.** On a `known_incident` ticket only: "Known
-    incident: Fibrelink's network is down; this repair ticket closes
-    when the outage ends." It carries no instant of its own (the view
+    incident: a network outage at The office; this repair ticket
+    closes when the outage ends." (the part's site by its label) It carries no instant of its own (the view
     gives none); it follows Expected by.
   - **Closed.** On a ticket with a `closed` instant: "Wed 2027-02-10
     14:31 UTC · Closed: fixed", "· Closed: no fault found", or "·

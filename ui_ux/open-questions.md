@@ -29,9 +29,7 @@ reworks a screen.
 - **Q48** A site on battery: no instant when the battery runs out (a
   real UPS reports its remaining runtime). See screens/site/handoff.md,
   Power.
-- **Q49** An `open_ticket` listing entry names no supplier and no
-  expected time before it is opened. See screens/site/handoff.md,
-  Part Row.
+
 - **Q50** A reinstall after a lost array, and a swap waiting for the
   player's arrival: where the player view shows each in progress, and
   its end. See screens/box-details/handoff.md, Hardware.
@@ -80,7 +78,7 @@ reworks a screen.
   (at the clock's end or when the outage ends); the ticket notices'
   fields (the supplier as an id).
   See screens/suppliers/handoff.md.
-- **** A customer count objective's "of your M": whether the
+- **Q62** A customer count objective's "of your M": whether the
   scenarios listing and the game's state give a segment's customers at
   the start, so the words can say "keep 8 of your 10" without the UI
   counting. See screens/briefing/handoff.md, Objective Wording.

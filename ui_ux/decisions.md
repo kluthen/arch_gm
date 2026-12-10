@@ -800,3 +800,13 @@ autonomous work), for the owner's end review with v0.4's specimens.
   moves with a state; "unreachable" is marked on the words "Could not
   reach" in its notice, never beside a box's "no data". Delegated
   call. Now in: [screens/game/handoff.md](screens/game/handoff.md#map).
+
+- **D176 (2026-12-10): closes ux Q49 against spec §12.2** (the listing's
+  `open_ticket` names the supplier and the expected-by instant), and
+  records that D168, D169 and D174 supersede D151's one press for a
+  repair ticket and D152's "only in the Site tab": a repair ticket is
+  sent and followed in the Suppliers drawer, a site's open ones also
+  listed in its Site tab. A known incident is worded as a network
+  outage at the part's site, never as the supplier's network (spec
+  §10). Now in: [screens/suppliers/handoff.md](screens/suppliers/handoff.md),
+  [strategy.md](strategy.md#trade-off-analysis).

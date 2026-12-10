@@ -236,8 +236,9 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
   `<segment>.tickets`; after the accounts (contract) or the facts
   (self-serve). Always worded "support tickets", in every game, never a
   bare "tickets": a repair ticket is the company's request to a
-  supplier and lives only in the Site tab
-  ([screens/site](../site/handoff.md)).
+  supplier, sent and followed in the Suppliers drawer
+  ([screens/suppliers](../suppliers/handoff.md)), its site's open ones
+  also listed in the Site tab.
   - **[v0.4 changed]** **Tickets figure.** A `.spread`: `span.text-sm`
     "Support tickets, last hour", "Support tickets" marked as a term
     (support ticket), and `.panel-figure` the latest value ("4"),

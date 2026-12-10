@@ -1489,8 +1489,8 @@ given for each kind.
     Internet line line1 at The office closed: no fault found. Fibrelink
     found it working."
   - **Known incident status.** `known_incident`: "Repair ticket for
-    Internet line line1 at The office: known incident, an outage on
-    Fibrelink's network. Nothing to fix at your end." The repair
+    Internet line line1 at The office: known incident, a network
+    outage at The office. Nothing to fix at your end." The repair
     ticket's close, when the outage ends, is the server's to say.
   - **Any other status.** "Repair ticket for Internet line line1 at
     The office closed: " then the status as sent, underscores as

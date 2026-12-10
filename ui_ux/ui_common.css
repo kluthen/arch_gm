@@ -54,7 +54,7 @@
    - v0.4 new: repair ticket statuses (.ticket-status, 4.38). ○ open
      (info); ● fixed (ok hue); ● no fault found in neutral ink: closed,
      nothing was broken, so ● here means "closed" and never the ok hue;
-     △ known incident (warn: the supplier's own network is down, the
+     △ known incident (warn: a network outage at the part's site, the
      repair ticket still open). Always with its word ("● NO FAULT
      FOUND"), so the neutral ● never stands for working.
    - v0.4 new: on --color-site-fill (a site's frame on the map): ink-1
