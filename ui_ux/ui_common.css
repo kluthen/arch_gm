@@ -707,7 +707,9 @@ a.btn-danger:hover { color: var(--color-crit); }
 .kind-tag { font-family: var(--font-data); font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-info); }
 
 /* ---- 4.5 Panel ---------------------------------------------------------
-   States: default; .panel-head may hold a figure (.panel-figure).      */
+   States: default; .panel-head may hold a figure (.panel-figure), whose
+   states are default, stale ([data-stale="true"], with 4.6) and, v0.3
+   new, not yet known ([data-unknown="true"]).                         */
 .panel { padding: var(--space-3) var(--space-4); border-bottom: var(--stroke-hair) solid var(--color-rule); }
 .panel-head {
   display: flex; justify-content: space-between; align-items: baseline;
@@ -717,6 +719,12 @@ a.btn-danger:hover { color: var(--color-crit); }
   color: var(--color-ink-3);
 }
 .panel-figure { font-family: var(--font-data); font-size: var(--text-lg); color: var(--color-ink-1); letter-spacing: 0; text-transform: none; font-weight: var(--weight-medium); }
+/* v0.3 new: not yet known ([data-unknown="true"]): a figure the stream
+   carries but has not sent yet (a signal before the first frame that
+   carries it). It holds the words "not yet known", smaller and in ink-2,
+   so it never reads as 0; it is not a skeleton, since in a stopped game
+   no frame may come until the game runs. Never also stale.            */
+.panel-figure[data-unknown="true"] { font-family: var(--font-ui); font-size: var(--text-sm); font-weight: var(--weight-regular); color: var(--color-ink-2); }
 
 /* ---- 4.6 Stat (a labelled figure) --------------------------------------
    States: default; stale ([data-stale="true"]: ink-2 value and the

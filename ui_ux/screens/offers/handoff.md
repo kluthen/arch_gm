@@ -122,8 +122,7 @@ tabpanel "Offers"                  (rail-tabs; scrolls in .layout-rail-scroll)
   the server gives it. With the example's two effects:
   - "Adds the account Hartley Group to Accounting firms, 400 users,
     36000.00 a year for 12 months, invoiced quarterly at net 60."
-  - "Adds the objective account_renews: account Hartley Group, segment
-    Accounting firms."
+  - "A new objective: Hartley Group in Accounting firms renews."
   The UI writes no effect itself.
 - **Effect amounts.** An amount in an effect's `text` reads as the
   server writes it, as the notices' own sentences do ("36000.00"): no

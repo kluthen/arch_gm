@@ -159,8 +159,9 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   - the now line, `.data .ink-2`: "Now: {value}" with the observable's
     latest value from the stream's frames (e.g. "Now: 23%", "Now: 10
     customers", "Now: 4 tickets", "Now: 3 mentions", "Now: $512.40",
-    "Now: ⊘ no data"); absent until an
-    observable is chosen. It reports the value; it never says whether
+    "Now: ⊘ no data"); a signal no frame has carried yet reads "Now:
+    not yet known", never "Now: 0"; absent until an observable is
+    chosen. It reports the value; it never says whether
     the rule would fire.
 - **Set rule button.** `.btn .btn-primary` "Set rule", the one primary
   button of the view. It first checks only that the required fields are

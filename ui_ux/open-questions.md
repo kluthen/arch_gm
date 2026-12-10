@@ -10,12 +10,7 @@ Q19 to Q22 in
 [archive/2026-12-08-specimen-review/](archive/2026-12-08-specimen-review/README.md),
 Q18 in [archive/v0.2/](archive/v0.2/open-questions-Q18.md).
 
-- **Q45** The `add_objective` effect's sentence names the objective by
-  its kind's id and raw parameters ("Adds the objective account_renews:
-  account Hartley Group, segment Accounting firms."), which the Offers
-  tab shows as given (ux D134), where the briefing words objectives for
-  people. Not blocking: the server's wording is spec-writer's to
-  settle. See screens/offers/handoff.md, Open Offers: Effects.
+No question is open.
 
 ## Closed Against the Spec (v0.3)
 
@@ -25,6 +20,8 @@ Q18 in [archive/v0.2/](archive/v0.2/open-questions-Q18.md).
   by ux D127 (spec D225).
 - **Q44** A lost account left the player view, so receivables and
   objectives naming it had no label. Closed by ux D131 (spec D233).
+- **Q45** The `add_objective` effect's sentence named the objective by
+  its kind's id. Closed by ux D139 (spec D252).
 
 ## Closed by Delegation (v0.3)
 

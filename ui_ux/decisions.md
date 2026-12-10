@@ -483,3 +483,29 @@ refunds are self-serve only).
   The offers, next 30 days and receivables empty states already key on
   an empty list. Now in:
   [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#components-and-content).
+
+- **D137 (2026-12-10): a signal no frame has carried yet reads "not
+  yet known"** (`.panel-figure[data-unknown="true"]`, ink-2, small), on
+  the Customers tab and the alert form's now line; never 0, never a
+  skeleton (a stopped game sends no frame). MRR and customers fall back
+  to the state, so the map has no such state. From the wave 5 preflight.
+  Delegated call (owner unavailable), for the owner's end review. Now
+  in: [strategy.md](strategy.md#edge-case-mapping),
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#states),
+  [ui_common.css](ui_common.css) 4.5.
+
+- **D138 (2026-12-10): a re-read called for while one of the same part
+  is in flight coalesces:** no restart, one more read once it lands,
+  at most one in flight and one waiting per part, abandoned on a
+  stream drop. Rejected: restarting (at x10,000 `customers_won` comes
+  every game minute, so a read would never land). From the wave 5
+  preflight. Delegated call (owner unavailable), for the owner's end
+  review. Now in:
+  [flows/connection/handoff.md](flows/connection/handoff.md#connecting).
+
+- **D139 (2026-12-10): the frame's `segments` carries counts only;**
+  a contract segment's accounts come from the state (game handoff's
+  Frame item corrected; the map's count falls back to the state). The
+  added objective's effect sentence follows spec D252 (closes ux Q45).
+  Now in: [screens/game/handoff.md](screens/game/handoff.md#stream-to-screen),
+  [screens/offers/handoff.md](screens/offers/handoff.md#open-offers).

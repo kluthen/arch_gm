@@ -32,7 +32,9 @@ Read this first. Then [open-questions.md](open-questions.md).
   build): an effect's amounts read as the server writes them (spec
   D247; D134); the Watch field leaves out a segment not yet active
   (spec D246; D135); spec D249's shapes confirmed, two wordings made
-  explicit (D136). Q45 (the `add_objective` sentence) is spec-writer's.
+  explicit (D136). Wave 5 preflight: a signal not yet known (D137),
+  re-reads coalesced (D138), the frame's `segments` counts only and
+  spec D252's objective sentence (D139; Q45 closed).
 
 ## Complete
 
@@ -68,3 +70,4 @@ v0.2's units are as frozen; v0.3's rows say where each unit stands.
 | **v0.3, G4:** field alignment with MS §11.1 (customers-and-cash, game, offers, result, briefing, glossary, costs, alert-rules, flows/offers, flows/control-speed) | written, validated (ALIGNED, round 3) |
 | **v0.3, wave 1:** lost accounts kept (spec D233): customers-and-cash (Lost part), briefing (Names), ui_common.css 4.20, specimen case | written, validated (ALIGNED) |
 | **v0.3, before wave 5:** offers (effect amounts; specimens offers, rail-v03), alert-rules (segments not yet active), customers-and-cash (upcoming date, segment MRR) | written, validated (ALIGNED) |
+| **v0.3, wave 5 preflight:** strategy (Not yet known), ui_common.css 4.5, customers-and-cash (Not yet known), alert-rules (now line), game (Frame; Segment count), flows/connection (Re-reads), offers (objective sentence; specimens) | written; ux-critic DRIFT, both findings fixed (a specimen case for not yet known, the re-read citation widened), not re-run |

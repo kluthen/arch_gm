@@ -467,7 +467,11 @@ listing the lines.
   - **Segment label.** `text.map-name` "Bakeries".
   - **Segment count.** `text.map-sub`, the segment's customers: "10
     customers" for a self-serve segment, its accounts for a contract
-    segment, "3 accounts" ([Formats](#formats): Counts).
+    segment, "3 accounts" ([Formats](#formats): Counts). From the latest
+    frame's `segments` entry, the state's `customers` until a frame
+    carries the segment (one just activated has none until the next
+    frame), so the count is never unknown. The map shows no signal and
+    no MRR, so it has no Not yet known state.
   - **Segment local time.** `text.map-sub` "15:20 local (UTC+01:00)",
     as in v0.2.
   - **Segment activation.** Activating it opens the
@@ -824,13 +828,18 @@ Which stream message updates which part, once the connection's reads
 are applied (`flows/connection`, Connecting).
 
 - **[v0.3 changed]** **Frame.** Clock, status, speed readout (`speed.target`,
-  `speed.achieved`), gauges, summary figures, each segment's customers,
-  its accounts for a contract segment
-  (`segments`: the map segments and the Customers tab's segment heads),
-  each segment's MRR (the business figure `<segment>.mrr`), the signals
-  (`<segment>.tickets` and `social`, for the Customers tab's figures and
-  charts), the objectives' statuses, the clock's progress line, the action
-  progress rows. No tween: each value is replaced.
+  `speed.achieved`), gauges, summary figures, each segment's customer
+  count, the count of accounts for a contract segment (`segments`,
+  counts only: the map segments and the Customers tab's segment heads;
+  the accounts themselves, their fields and outlook, come from the
+  state, State re-read), each segment's MRR (the business figure
+  `<segment>.mrr`), the signals (`<segment>.tickets` and `social`, for
+  the Customers tab's figures and charts), the objectives' statuses,
+  the clock's progress line, the action progress rows. A business
+  figure is a top-level key of the frame named by its observable; one
+  no frame has carried yet is as
+  [screens/customers-and-cash](../customers-and-cash/handoff.md#states)
+  (States: Not yet known) says. No tween: each value is replaced.
 - **Notice message.** A new row at the top of the notices strip; a
   critical one is announced.
 - **Alert message.** Firing: a strip row with attention, the box mark,

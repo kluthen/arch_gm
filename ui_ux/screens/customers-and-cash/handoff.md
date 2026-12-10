@@ -10,6 +10,7 @@
 > - *New:* what the panel needs read again ([Components and Content](#components-and-content): Re-read)
 > - *New:* the accounts' button keys ([Focus and Keyboard](#focus-and-keyboard): Show all accounts)
 > - *New:* the estimate state ([States](#states): Estimate)
+> - *New:* a signal not yet known ([States](#states): Not yet known)
 > - *Changed:* the panel's parts and their order ([Layout Tree](#layout-tree): Order)
 > - *Changed:* where each figure comes from ([Components and Content](#components-and-content): Data sources)
 > - *Changed:* a segment's head, facts and chart: kind, MRR, the annual plan's price, won from pushes ([Components and Content](#components-and-content): Segment)
@@ -106,7 +107,9 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     `lost_at` and `cause` for a lost one), from the state's segment,
     which lists every account the game has had, lost ones included.
   - **Signals.** The latest value of `<segment>.tickets` and of
-    `social` from the frames, which carry them as business figures.
+    `social` from the frames, which carry them as business figures,
+    top-level keys named by the observable. The state does not carry
+    them: until a frame does, each is Not yet known (States).
   - **Cash timing.** The next 30 days from the state's `upcoming`, the
     receivables from its `receivables` (`total` and `invoices`).
   - **Costs block.** The overdraft, from the state's costs block.
@@ -417,6 +420,18 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 - **[v0.3 changed]** **Error.** Each chart per its Error, the tickets
   and social charts included; the figures, the accounts and the cash
   timing are not read separately and cannot fail here.
+- **[v0.3 new]** **Not yet known.** A segment's tickets or the social
+  mentions before any frame has carried them (a stopped game, joined or
+  reloaded, sends none until it runs; a segment just activated has
+  none until the next frame): the `.panel-figure` holds "not yet known"
+  with `data-unknown="true"`, its `aria-label` "Tickets in the last
+  hour: not yet known" or "Social mentions in the last hour: not yet
+  known". Never "0". It takes the value from the first frame that
+  carries the key, without motion. It gets neither `data-stale` nor
+  " · last known" while Reconnecting: nothing was known. The chart
+  beside it follows its own states. A segment's MRR and customers
+  never show this state: they read the state's values until a frame
+  carries theirs.
 - **[v0.3 new]** **Estimate.** A movement whose `estimate` is true
   carries its estimate mark; nothing else on the panel is shown as an
   estimate, and the UI marks none by itself.
