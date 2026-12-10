@@ -1,15 +1,26 @@
 # The player character
 
-Status: draft v1 (2026-12-10), calls in the owner's stead (spec D291,
-D292), for the owner's review; owner's questions O30–O34.
+Status: **v0.4** (2026-12-10). Part of v0.4's scope by the owner's
+ruling (D293); its content is calls in the owner's stead (D291, D292),
+for the owner's review; owner's questions O31–O34.
 
 Who the player *plays*: the character inside the fiction, as opposed to
 who plays (the personas, [personas.md](personas.md)). A student (U1), a
 teacher (U2) or a curious player (U3) all play the same character. This
 page says what that character owns and decides, what is someone else's,
 and what they are judged on, so that briefings, offers and objectives
-put to the player only what is theirs. Standing document, never
-archived; every change is a decision in the log.
+put to the player only what is theirs.
+
+**A versioned document.** It lives outside the version folders and is
+never archived, but each version that changes it says so in the change
+record below, and the version's master spec includes it in its scope.
+The spec tree and the UI/UX design set both cite it as the source for
+who the player is, as they cite the personas. Every change is a
+decision in the log.
+
+| Version | What changed |
+|---|---|
+| v0.4 | First written: who the player character is (§1), what they own and decide (§2), what is not theirs (§3), decision rights by what reaches them (§4), what they are judged on (§5), the objective wording rule OW (§6) and the audit of the game against it (§7) |
 
 The term is *player character*, not *persona* (a real user of the game)
 nor *player role* (the access model's roles are its actors, `player`
@@ -48,7 +59,12 @@ They are *responsible* and *accountable* (see RACI in the lexicon) for:
   peak that monitoring shows), never on a feeling. No action carries
   the claim yet (O34).
 
-## 3. What is not theirs
+## 3. What is not theirs (yet)
+
+A later *board meeting* milestone, a candidate on the
+[roadmap](../docs/roadmap.md) and not scheduled, would seat the player
+at the table where pricing, growth targets, hiring and campaigns are
+decided. Until then:
 
 - **Sales.** Someone else (a co-founder, a salesperson, or the customer
   itself) finds and negotiates deals; the player meets them as offers.

@@ -11,7 +11,8 @@ at v0.2's wave 1 and archived once v0.2 was built: O11 (by D180), O18
 `v0.3-prep` by D216 and archived once v0.3 was built: O5, in
 [archive/v0.3-built/open-questions-O5.md](archive/v0.3-built/open-questions-O5.md).
 Closed on branch `v0.4-prep` by the owner's rulings of 2026-12-10: O22
-(by D266) and O23 (by D267). O29 was reserved there and never used. Concept-note
+(by D266) and O23 (by D267). O29 was reserved there and never used.
+O30 closed there by the owner's ruling D293. Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
 
@@ -83,17 +84,12 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   off (with the master spec's approval), and rule PATCH or MINOR.
   Owner, before v0.4's build plan.
 
-- **O30 (2026-12-10) — where the player character lives.** Proposed
-  (D291): a standing document,
-  [player-character.md](player-character.md), outside versions like the
-  personas, cited by one line in each master spec's §3 from the next
-  consolidation; v0.4's draft is left as it is. Alternative: a section
-  of the v0.4 master spec, consolidated per version. Owner.
 - **O31 (2026-12-10) — is pricing the player character's?** Proposed:
   no; the price per month is the company's, and a change could reach
   the player only as an offer (approve or decline). Alternative: a
   pricing action, which makes revenue a lever and growth objectives
-  fair game. Owner, any later version.
+  fair game. Owner, any later version; a candidate board meeting
+  milestone may answer it (D294).
 - **O32 (2026-12-10) — should some offers only consult the player?**
   Today every offer binds (the player is the approver, a founder's
   agreement). A *consulted* category (the player's answer is advice; a
@@ -101,7 +97,7 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   say) would teach living with a decision you advised against, and
   warning upward in terms the business reads. A new mechanic: which
   category (business deals, campaign requests), and in which version?
-  Owner.
+  A candidate board meeting milestone may answer it (D294). Owner.
 - **O33 (2026-12-10) — launch-week's growth objective.** It asks 75
   customers from 50, reachable only through marketing's push: growth
   the player does not own (rule OW3). Options: (1) a new objective kind
@@ -129,4 +125,5 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   or later offers). Teaches capacity planning as a promise to the
   business, made from measured utilization at peak, not gut feeling: no
   monitoring, no promise; over-promising costs customers not won.
-  Whether, and in which version (it leans on v0.6's monitoring). Owner.
+  Whether, and in which version (it leans on v0.6's monitoring); a
+  candidate board meeting milestone may answer it (D294). Owner.

@@ -6,7 +6,8 @@ for everything they leave open, from calls taken in the owner's stead
 on the owner's instruction to work autonomously; every such call is
 listed in the [review register](review.md) for the owner's review, and
 the questions that remain the owner's are named in section 21.
-Companions: the standing [personas document](../../personas.md);
+Companions: the standing [personas document](../../personas.md); the
+[player character](../../player-character.md), as of v0.4 (section 3);
 v0.2's [access model](../v0.2/access-model.md), which v0.4 keeps
 (section 18); the UI/UX design set in [`ui_ux/`](../../../ui_ux/README.md),
 which ux-writer extends for v0.4 from section 16. The build plan waits
@@ -82,6 +83,18 @@ What the player learns:
 - **Carry-overs:** v0.3's reference model set (the richest customer
   models in a reference scenario), the removal of dead flow code, and a
   correction to the recorded intent on canonical JSON (section 5).
+- **The player character** (section 3): who the player plays, written
+  down for the first time, and the rule objectives are worded by. The
+  game is brought in line with it: the UI's objective words, the
+  catalogue's guidance to the game master on objectives, offers and
+  marketing pushes, a validator warning for a customer count asked
+  above the start, and the briefings and offer texts of the existing
+  scenarios and the game master's template (the player character
+  document's audit). Launch-week's growth objective waits for the
+  owner (section 21). Rewording a committed scenario's briefing
+  changes the scenario its saves carry: the build checks its golden
+  replays and reference solutions against the rule for reference
+  solutions following a change.
 
 **Not in v0.4:**
 
@@ -116,6 +129,19 @@ Player).
 | U2.G1 a scenario by describing it | a game master writes sites and hardware from the catalogue, and adds models to it by a dedicated skill, without engine code |
 | U2.G2 trust a scenario | the validator lists every hardware failure the idle run draws and warns of failures nobody can repair |
 | U3.G1 stakes that explain themselves | every new term on screen, from the lexicon |
+
+**The player character.** Whoever plays, they play the same character,
+described in the [player character document](../../player-character.md),
+part of v0.4: the technical co-founder of a small software company.
+They run the platform and pay for it; a deal that binds the company
+needs their agreement as a founder and shareholder, so they approve or
+decline every offer, and their answer binds. Sales, marketing,
+pricing and customers' choices are not theirs: deals and campaigns
+reach them as offers, campaigns otherwise as announcements. They are
+judged on staying in business, customers kept, accounts renewed and
+revenue kept; growth only when it comes from a deal they approved.
+Objectives say only what is theirs, a customer count is a floor
+("keep N of your M"), and others' targets are named as theirs.
 
 One tension, added to the personas document: a disk failing by a draw
 against randomness that feels unfair. Resolution: failures are fixed
@@ -847,6 +873,11 @@ data.
    within budget, with the richest customer models.
 10. The canonical-JSON intent corrected (on the owner's sign-off); the
     dead minute type removed with its links moved.
+11. The player character document's audit applied: the UI's objective
+    words, the catalogue's guidance and the validator's warning in the
+    build; the four scenarios' briefings and offers and the game
+    master's template and skill by the game master, each scenario
+    validated again (launch-week as the owner rules).
 
 ## 21. Known limits, deferred items and open questions
 
@@ -870,6 +901,13 @@ data.
   slower degraded arrays; data loss (v0.5); other sites and moving
   between them (v0.9); a travel matrix; night and weekend travel; the
   player's time cost; depreciation and a P&L.
+- **The owner's, on the player character:** launch-week's growth
+  objective (a new objective kind on the push's prospects not won, the
+  count attributed to marketing as an exception, or a floor); whether
+  pricing is ever the player's; whether some offers should only consult
+  the player; the player's capacity claim to the business, resting on
+  monitoring, as a later mechanic. The last three may be answered
+  together by a later board meeting milestone (roadmap, unscheduled).
 - **Carried, not v0.4's:** newcomer cohorts and a churned-customer pool;
   free basic alerts in v0.6; keeping scenarios from students (v1.0);
   the omniscient view in the UI; watching a playtest live.

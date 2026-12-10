@@ -312,3 +312,4 @@ term of the engine's code and its API, not shown to the player;
 | next business day (NBD) | A response by the end of the next working day; in the game, 9 business hours. | |
 | business hours | A site's working hours, by default 09:00 to 18:00 local, Monday to Friday: the clock most repairs run on. | office hours |
 | player time cost **(later)** | What the player's own time costs the company; nothing in v0.4. | |
+| board meeting **(later)** | The company's recurring meeting of its founders and investors, where pricing, growth targets, hiring and campaigns are decided; a candidate milestone would seat the player character there. | |

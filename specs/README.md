@@ -11,7 +11,8 @@ Phase: **v0.4 ("Sites and hardware") prepared on branch `v0.4-prep`:
 its [master spec](versions/v0.4/master-spec.md) is a draft for the
 owner's approval** (owner's rulings D260–D267; calls in the owner's
 stead D268–D292, in its [review register](versions/v0.4/review.md);
-owner's questions O24–O28, O30–O34). The build plan waits for the approval and
+owner's ruling D293 includes the player character; owner's questions
+O24–O28, O31–O34). The build plan waits for the approval and
 for ux-writer's design set. **v0.3 built; its release gate passed on `v0.3-rg` on
 2026-12-10 under the owner's delegation** (spec D258,
 [release notes](versions/v0.3/release-notes.md)); not released until
@@ -70,7 +71,7 @@ master spec (and to its draft, while the drafts are kept).
 |---|---|---|
 | [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [release notes](versions/v0.1/release-notes.md), [build plan](versions/v0.1/build-plan.md) and [wave log](versions/v0.1/wave-log.md); v0.2's [master spec](versions/v0.2/master-spec.md), [access model](versions/v0.2/access-model.md), [review register](versions/v0.2/review.md), [build plan](versions/v0.2/build-plan.md), [wave log](versions/v0.2/wave-log.md) and [release notes](versions/v0.2/release-notes.md); v0.3's [master spec](versions/v0.3/master-spec.md), [review register](versions/v0.3/review.md), [build plan](versions/v0.3/build-plan.md), [wave log](versions/v0.3/wave-log.md) and [release notes](versions/v0.3/release-notes.md) | v0.3 built, release gate passed under delegation 2026-12-10; not released: owner items G6–G9, H2 open; build plan v16. v0.1 released 2026-12-09 (gate passed, G6 cleared: D171–D174); build plan v26, closed. v0.2 built and merged, release gate's automated items passed; not released: owner items G9, G10, G11, G13, H1, H2 open; build plan v17 |
 | [personas.md](personas.md) | Who arch_gm is for: U1 Learner, U2 Teacher-Author, U3 Curious Player | settled v2 (O1, D94) |
-| [player-character.md](player-character.md) | Who the player plays: the technical co-founder; what they own, approve, are informed of; the objective wording rule OW and its audit | draft v1 (D291, D292; O30–O34), standing |
+| [player-character.md](player-character.md) | Who the player plays: the technical co-founder; what they own, approve, are informed of; the objective wording rule OW and its audit | v0.4 (D291–D293; O31–O34); versioned, change record per version, never archived |
 | [ui.md](ui.md) | v0.2: the browser UI's behaviour and the server additions it needs | draft v1, feeds the v0.2 master spec |
 | [sites-and-hardware.md](sites-and-hardware.md) | v0.4: sites, parts, failures, arrays, power, reachability, the player's location and who acts, actions, what the player sees | draft v1, feeds the v0.4 master spec §6–§13 |
 | [hardware-catalogue.md](hardware-catalogue.md) | v0.4: the GM-owned hardware catalogue, its files, models in scenarios, the shop's marks, the GM skill, the starting models | draft v1, feeds the v0.4 master spec §7, §11, §15 |
@@ -88,15 +89,15 @@ master spec (and to its draft, while the drafts are kept).
 | [agents.md](agents.md) | The game master and the playtester, their skills, the live playtest and its launcher, generated references | draft v6, feeds master §16 |
 | [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v7, feeds master §17 |
 | [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design | draft v3, feeds master §19 |
-| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O24–O28, O30–O34 open; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
-| [decisions.md](decisions.md) | Decisions log (live: v0.4's D260–D292, the owner's rulings and the calls for the owner's review; v0.3's D200–D259, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
+| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O24–O28, O31–O34 open; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
+| [decisions.md](decisions.md) | Decisions log (live: v0.4's D260–D294, the owner's rulings and the calls for the owner's review; v0.3's D200–D259, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
 | [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md) and [v0.3-built](archive/v0.3-built/README.md), partial passes | v0.1 and v0.2-built archived 2026-12-09; v0.3-built 2026-12-10 |
 
 ## Status snapshot — v0.4 (sites and hardware), master spec drafted
 
 Prepared on `v0.4-prep` (2026-12-10); every call in
 [versions/v0.4/review.md](versions/v0.4/review.md). Open: owner's
-approval; O24–O28, O30–O34.
+approval; O24–O28, O31–O34.
 
 - Additions only: format 1, `api` 1, saves 1, golden replays unchanged;
   box state and upcoming kind become open strings (D268).
@@ -118,7 +119,9 @@ approval; O24–O28, O30–O34.
   atom corrected (D284); `flow.Minute` removed (D285).
 - The player character, a technical co-founder who approves every
   offer; objectives worded by rule OW, customer counts as floors; 13
-  mismatches for a GM brief and a build plan (D291, D292; O30–O34).
+  mismatches for a GM brief and a build plan (D291, D292; O31–O34);
+  part of v0.4 by the owner's ruling (D293). A board meeting
+  milestone on the roadmap, candidate (D294).
 
 ## Status snapshot — v0.3 (customers and business), built; not released
 

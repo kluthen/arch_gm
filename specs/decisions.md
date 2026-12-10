@@ -951,3 +951,16 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   (scenarios, template, skill) and to a build plan (catalogue guidance,
   UI words, a validator warning); launch-week waits on O33. Call W25.
   Now in: [player-character.md](player-character.md) §6–§7.
+- **D293 (2026-12-10): O30 ruled: the player character is part of
+  v0.4,** a versioned document cited from both trees: one file outside
+  the version folders, never archived, with a change record per
+  version; each master spec that changes it includes it in its scope;
+  the UI/UX design set cites it as the source for who the player is,
+  as it cites the personas. The audit's fixes join v0.4's build.
+  Owner's ruling. Now in: [player-character.md](player-character.md)
+  header; MS v0.4 §2, §3, §20, §21.
+- **D294 (2026-12-10): a board meeting milestone joins the roadmap as
+  a candidate, unscheduled:** the player at the table for pricing,
+  growth targets, hiring and campaigns; it may answer O31, O32 and O34
+  together. Owner's input. Now in:
+  [roadmap](../docs/roadmap.md); [player-character.md](player-character.md) §3.
