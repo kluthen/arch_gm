@@ -69,6 +69,10 @@ func (s *Set) Catalog() []CatalogSection {
 		{"Notice kinds", CatalogOf(s.NoticeKinds)},
 		{"Ledger entry kinds", CatalogOf(s.LedgerEntryKinds)},
 		{"Offer effects", CatalogOf(s.Effects)},
+		{"Part kinds", CatalogOf(s.PartKinds)},
+		{"Array levels", CatalogOf(s.ArrayLevels)},
+		{"Site kinds", CatalogOf(s.SiteKinds)},
+		{"Supplier kinds", CatalogOf(s.SupplierKinds)},
 	}
 }
 
@@ -119,6 +123,13 @@ func catalogObjectives(r *Registry[Objective]) []CatalogEntry {
 		out[i].Params = append(out[i].Params, catalogParams("", e.Impl.Modes().ModeParams())...)
 	}
 	return out
+}
+
+// CatalogParams gives a specification's rows as the catalogue's parameter
+// tables do: the hardware references' kinds read a part kind's whole model
+// specification through it.
+func CatalogParams(spec Spec) []CatalogParam {
+	return catalogParams("", spec)
 }
 
 func catalogParams(prefix string, spec Spec) []CatalogParam {
