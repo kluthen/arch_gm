@@ -1965,8 +1965,8 @@ Architecture capture: none.
 
 ### Chunk 17 — The UI's data layer, notices and glossary for v0.4
 
-Status: in progress (17a merged, 17b running)
-Record: 17a a2b9f90, merge 5510d31.
+Status: merged (w5, a2b9f90 + db52ff8)
+Record: 17a a2b9f90, merge 5510d31; 17b db52ff8, merge 3e36650. Calls for the gate in the wave log.
 Wave: 5
 Depends on: chunk 13, G3, G4
 Architecture capture: W5-a (captured in the wave 5 preflight, ATD

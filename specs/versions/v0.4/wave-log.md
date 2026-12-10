@@ -760,3 +760,22 @@ flags 17 and 22 (listed > 8, intake > 120k): both run in their halves;
   end review.
 
 **Dispatched:** 17b and 18 side by side.
+
+- **17b** merged (db52ff8, merge 3e36650): `PartRow.vue` and
+  `RepairForm.vue` (not yet placed: 19, 20 place them), their words in
+  `web/src/partRow.ts`, formatters `span`, `leadTime`, `wait`,
+  `distance`; unit-tested on `ui-hardware`'s state (doers in the
+  listing's order with the server's delay and cost; not known never
+  working). Calls for the gate: the panel holds the open form
+  (`v-model:form`), `markKind`/`markMore` props, `sent(words)`; the
+  form also emits `refused(words)` (W5-a lists sent and cancelled);
+  `FreePlace = {site, box?}`; only `failure_curve` rendered from
+  `disclose`; a one-band curve shows its rate alone; date distances in
+  game days; a disk's option shows capacity only; "an" before 8, 11,
+  18; a line's data line "$70.00 a month · installed in 10 days";
+  unknown statuses, kinds and doers shown as sent. Risk: the test
+  listing is hand-copied from `author actions --json` on an edited
+  scratch `ui-hardware`. 1 agents, 93 tool calls, 9.2M tokens in / 72k out, max context 170k, $4.06 at API prices.
+  Chunk 17 whole: 2 agents, 236 tool calls, 34.6M tokens in / 158k out, max context 282k, $12.22 at API prices.
+
+**Dispatched:** 19 beside 18.
