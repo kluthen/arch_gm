@@ -1,6 +1,12 @@
 # v0.4 — Build plan
 
-Status: v10 (2026-12-10): chunk 12's stop settled (spec D366–D369): a
+Status: v11 (2026-12-10): wave 3's chunk owners' calls confirmed or
+corrected (spec D371–D376): the availability section encodes actions
+by name (chunk 14, `offers` re-recorded once); chunk 13 labels a
+part's entries by the part's label, refuses `by` with a line's model
+on every site, makes only the ISP's and the landlord's tickets known
+incidents, and lists every new notice's fields; chunk 17 words every
+new notice kind. v10: chunk 12's stop settled (spec D366–D369): a
 site's `sensors` trait grants `hardware_health` (chunk 12, R12.4–R12.7;
 chunk 13's fixture, chunk 15's skill), the validator reads the real
 values (chunk 12) and the omniscient view and stream too (chunk 13),
@@ -135,7 +141,7 @@ machine `armenelos`).
 | G5 | **`v0.4-prep` merged into `main`** (the spec, the design set, this plan), after G1; wave 1 is cut from that `main`. | wave driver | wave 1 | done (2026-12-10, 493a054) |
 | G6 | **O36 (ux Q66): is the landlord's internet line billed on shared premises?** Ruled no: the rent covers it; no `service_fee`, no Costs row, its `monthly` null (spec D349). | owner | chunk 8; chunk 13 (a line's `monthly`) | done (2026-12-10, spec D349, the owner: "i'll bow to your recomendations for now, if needed we will alter these revisions afterward") |
 | G7 | **The game master's brief for the audit's rewordings** ([player-character.md §7](../../player-character.md), rows A8–A13; launch-week with `push_prospects_lost_at_most`, spec D307): the four scenarios' briefings, offers and objectives, the template and `scenario-writing`'s step 4, written for the `game-master` agent. | spec-writer | chunk 23 | open |
-| G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W36 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. Also W37–W38, wave 3's forced STABLE revisions (R9.3, R9.5, R12.1, R12.3, spec D365) among them. | owner | the release gate (recorded) | open |
+| G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W36 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. Also W37–W40, wave 3's forced STABLE revisions (R9.3, R9.5, R12.1, R12.3, spec D365) among them. | owner | the release gate (recorded) | open |
 | G9 | **Earlier versions' owner items:** v0.3's G6–G9 and H2, v0.2's G9–G13, H1 and H2. Not v0.4's to clear; the release gate records their state. | owner | nothing in v0.4's waves | open |
 | G10 | **CI on GitHub** for v0.4's merges, once the owner pushes `main`. | owner | the release gate (recorded) | open |
 | G12 | **The objectives' "reach" words** (spec D316): ux-writer adds to the design's customer-count words (briefing, rail, result) the case `floor` false, "Reach at least 8 customers in Bakeries…", and an offer's added objective as the server words it (row A14). | ux-writer | chunk 22 | done (2026-12-10, ux D187, 53b1fd6) |
@@ -1551,7 +1557,27 @@ the names the UI and the golden streams use.
   10; spec D357, D359); **the omniscient view and the omniscient
   stream read `OmniscientValue()`** wherever they read `Value()`
   (`internal/view/view.go`, the stream's frames), since chunk 12 made
-  `Value()` the player's reading (spec D367). Out: the UI (wave 5).
+  `Value()` the player's reading (spec D367); **the omniscient view
+  gives every site's part statuses, arrays and power from the hardware
+  state, never from the observables**: a site the sensor does not
+  cover has no hardware observable in either view nor in either
+  stream (spec D371). The listing's `open_ticket` keeps chunk 11's
+  `cost_note` (`included`) and `about`'s values as `{id}` (D371). Wave
+  3's corrections: **a part's listing entries carry its label**
+  (`label` from 11's `partLabel`, exported: "Swap_part Disk d1 of App
+  server"), not its id (spec D376); **`install_part` naming a line's
+  model with a `by` is refused `invalid_params` on every site**, where
+  9b dropped it on a site whose other models list `by` (spec D374);
+  **only the ISP's and the landlord's tickets become known
+  incidents**, a vendor's ticket on a working part closing
+  `no_fault_found` during an outage too (`internal/sim/tickets.go`,
+  spec D375). Every new notice kind's fields in the schema:
+  `arrived_on_site`, `parts_delivered`, `part_swapped`,
+  `part_installed`, `line_installed`, `rebuild_started`,
+  `rebuild_finished`, `rebuild_failed`, `reinstall_finished`,
+  `action_failed`, `ticket_opened`, `ticket_updated`,
+  `ticket_resolved`, and `action_started`'s action `reinstall` with
+  `up_at`. Out: the UI (wave 5).
 - Creates: `internal/view/hardware.go`, `internal/view/v04_test.go`,
   `internal/stream/hardware_test.go`;
   `testdata/scenarios/ui/ui-hardware/scenario.yaml` (an office and a
@@ -1563,11 +1589,14 @@ the names the UI and the golden streams use.
   `internal/view/notices.go`, `internal/httpapi/scenarios.go`,
   `internal/stream/messages.go`, `internal/stream/frames.go`,
   `internal/stream/schema.go`, `internal/cli/game.go`,
-  `internal/cli/author_state.go`; `schema/api-v1.schema.json`,
+  `internal/cli/author_state.go`, `internal/sim/tickets.go` and its
+  test (D375), `internal/session/act.go` and
+  `internal/content/install_part.go` (D374); `schema/api-v1.schema.json`,
   `schema/stream-v1.schema.json`, `web/src/api/types.gen.ts`,
   `.claude/skills/player-cli/reference.md` (generated).
-- Shared: `internal/httpapi/schema.go`, `internal/avail/avail.go`,
-  `internal/content/effects.go` (`unlock_models`' text).
+- Shared: `internal/httpapi/schema.go`, `internal/avail/avail.go`
+  (D376's labels), `internal/content/effects.go` (`unlock_models`'
+  text).
 - Interfaces: every chunk of waves 2 and 3's state; `State()` —
   `internal/view/view.go`; `Frame` — `internal/stream/messages.go`.
 - Spec sections: [12](master-spec.md#12-the-player-view-observables-and-the-api),
@@ -1590,18 +1619,32 @@ the names the UI and the golden streams use.
   `req_player_view` (STABLE, Contract 5: "Hidden: whether a box is up
   or down unless the player's own action is in progress"). A
   supplier's business hours come per site it covers (MS §12.2; spec
-  D362).
+  D362). From wave 3's calls (spec D374–D376, DRAFT atoms, revised at
+  wave 3's sync): `rule_repair_ticket_statuses` (a known incident only
+  for the ISP's and the landlord's tickets), `api_hardware_listing_options`
+  (`by` refused with a line's model; a part entry's label),
+  `api_hardware_action_entries` (the same refusal).
 - Done when: `ui-hardware`'s view carries every field of §12.3 items
   1–19, a `shared` site's line with `monthly` null and no cost row;
   a hardware-free scenario's view, listing and frames are
   unchanged byte for byte (the golden streams); the omniscient view
   shows a dead box's `cause`, the player view nothing; with the player
   away and a site offline, the omniscient view and stream keep a site
-  box's readings where the player view has no data.
+  box's readings where the player view has no data; `ui-hardware`'s
+  shared site has no `hardware_health` observable in the omniscient
+  frames, its parts' statuses still in the omniscient view; a part's
+  `swap_part` entry is labelled with its part label; `install_part` of
+  a line with `by: self` is refused `invalid_params` on a site with
+  lines only and on one with a spare too, and accepted without `by` on
+  both; during a network outage at its site, an ISP's ticket on a
+  working line turns `known_incident` at the clock's end and a
+  vendor's ticket on a working disk closes `no_fault_found`; each of
+  the 13 new notice kinds has its fields in the schema.
 - Verification: chunk checks.
 - Split rule: 13a the player and omniscient views, costs, result and
-  the CLI; 13b the listing, the scenarios listing, suppliers and
-  tickets, notices' fields and `hardware_rev` in frames.
+  the CLI; 13b the listing (its labels and `install_part`'s `by`
+  check), the scenarios listing, suppliers and tickets (the known
+  incident's fix), notices' fields and `hardware_rev` in frames.
 
 ### Chunk 14 — The validator for v0.4
 
@@ -1625,7 +1668,12 @@ Architecture capture: none beyond W2-a (the healthy run's switch).
   scenario with the catalogue and starts `archgm serve` with
   `--hardware`, as it passes `--scenarios`. The report's line for a
   targetless event (`catalogue_change`, opportunities) without "on"
-  (spec D359). Out: chunk 4's warnings (already there).
+  (spec D359). **The availability section encodes each action by its
+  name** (the encoder's `string`), not its index among the action
+  registry's sorted names; sizes keep their index in the scenario's
+  catalogue; decoding refuses a name the registry lacks and, as now,
+  an availability other than the one the offers rebuilt (spec D372,
+  MS §5). Out: chunk 4's warnings (already there).
 - Creates: `internal/validate/hardware.go`,
   `internal/validate/hardware_test.go`; one fixture per warning under
   `testdata/scenarios/valid/` (`hw-unrepairable`, `hw-priced-size`,
@@ -1637,7 +1685,9 @@ Architecture capture: none beyond W2-a (the healthy run's switch).
   `internal/cli/bench.go`, `internal/cli/bench_test.go`,
   `tools/playtest/launch.go`, `tools/playtest/main.go` (the hardware
   directory beside `o.Scenarios`, from the repository root),
-  `tools/playtest/launch_test.go`.
+  `tools/playtest/launch_test.go`; `internal/sim/effects.go`
+  (`availabilitySection`), `internal/sim/effects_test.go`,
+  `testdata/golden/offers/game.save.json` (re-recorded, D372).
 - Shared: `internal/validate/warnings.go`.
 - Interfaces: `sim.Options` (the healthy run's switch) — chunk 5;
   `ablations`, `ablate` — `internal/validate/ablation.go`, reading
@@ -1650,11 +1700,26 @@ Architecture capture: none beyond W2-a (the healthy run's switch).
 - Revisions: `module_validate` (from wave 2's preflight): the healthy
   run sets `Options.WithoutFailureDraws`; the idle run's report lists
   the drawn failures; the wave 4 preflight words it.
+  `specification_availability_state` (REVIEW): its encoding line, each
+  action by name (spec D372).
+- Recording (D372): the `offers` case alone, never `make golden`:
+  `go test ./internal/save -run '^TestGolden$/^offers$' -update-golden`;
+  `git diff` then shows only `testdata/golden/offers/game.save.json`'s
+  checkpoint `state` hashes moved (its `result.json` and
+  `stream.ndjson` unchanged) and every other case under
+  `testdata/golden/` byte-identical; the commit message says it is
+  D372's re-encoding. The whole-game set's `big-deal-solution` and
+  big-deal's playtest saves (stale since wave 3's new actions) are
+  re-recorded by chunk 23, which rewords big-deal anyway.
 - Done when: each fixture gives its one warning; a scenario's idle run
   lists its drawn failures; a power cut covered by a UPS is unnoticed
   and one beyond its runtime felt; first-server's report unchanged;
   `archgm bench` runs `hardware-minimal` and the launcher's test
-  starts a server on a hardware scenario.
+  starts a server on a hardware scenario; a game with the availability
+  section encodes the same bytes against the registry and against the
+  registry with one stand-in action added (the test that stops the
+  re-records), and `offers` replays in check mode after its one
+  re-record.
 - Verification: chunk checks.
 
 ### Chunk 15 — The game master's and the playtester's skills, and the generated references
@@ -1801,7 +1866,15 @@ them), which chunks 19 and 20 place.
   builds the Part Row and the Repair Form the Site tab and the Box tab
   share, and gives the screen chunks their slots.
 - Scope: in: the store's slices and the re-read; every new notice
-  worded from its fields; the new ledger kinds' words; the glossary's
+  worded from its fields in `web/src/notices.ts` (chunks 9–11 left it
+  for here): `arrived_on_site`, `parts_delivered`, `part_swapped`,
+  `part_installed`, `line_installed`, `rebuild_started`,
+  `rebuild_finished`, `rebuild_failed` (both causes),
+  `reinstall_finished`, `action_failed` (`unreachable`,
+  `no_replacement`, `array_ok`), `ticket_opened`, `ticket_updated`,
+  `ticket_resolved` (each final status), and `action_started` for the
+  action `reinstall` with its `up_at` (spec D371); the new ledger
+  kinds' words; the glossary's
   sites and hardware entries and forms, from the lexicon; the Site tab
   stub in the rail; the Suppliers drawer stub opened from the top bar
   and the View menu; hardware parts named apart from the store's read
@@ -1838,7 +1911,9 @@ them), which chunks 19 and 20 place.
   `req_browser_ui`.
 - Revisions: none known.
 - Done when: a moved `hardware_rev` triggers one state read and a
-  still one none; every new notice kind has words and a test; the
+  still one none; each of the 13 new notice kinds, the three
+  `action_failed` reasons and `action_started`'s `reinstall` has words
+  and a test; the
   glossary's lexicon test passes with the new terms.
 - Verification: chunk checks.
 - Split rule: 17a the store, the re-read, notices, glossary, the

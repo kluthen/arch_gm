@@ -1402,3 +1402,40 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   status still shows in the inventory where known, its box's array and
   its site's power stay watched. Growing the list in play is O45.
   Call W39. Now in: MS §12; build plan chunk 12 (R12.4).
+- **D371 (2026-12-10): wave 3's chunk owners' calls confirmed as
+  built (chunks 9a, 9b, 10, 11, 12),** but for D374–D376: a trip under
+  way once accepted; an arrival stops a batch, not the speed; a
+  rebuild reads the first in-sync members and lasts the longest sync;
+  a reinstall announced by `action_started`, a rebuild by
+  `rebuild_started` (`box`, `ends`); spares and places held; `cost_note`
+  kept; `about`'s values `{id}`; a known incident counts as open; a
+  ticket keeps its supplier (no line changes model in v0.4); an
+  uncovered site has no hardware observable, even omniscient. Call W40.
+  Now in: MS §5, §8.3, §9.1, §10, §12, §12.2, §12.3, §13; build plan
+  chunks 13, 17.
+- **D372 (2026-12-10): the availability section encodes an action by
+  its name,** as the state encodes every other kind; a size keeps its
+  index in the scenario's catalogue. The registry index moved the
+  `offers` golden's hashes with every new action (three re-records in
+  wave 3). Rejected: a fixed id per action (a second numbering to
+  keep). Chunk 14, re-recording `offers` alone, hashes only. Call W40.
+  Now in: MS §5; build plan chunk 14.
+- **D373 (2026-12-10): `rebuild_failed` on a known site: the array
+  shows lost at once, the notice comes at the scheduled end** (chunk
+  12's reading, confirmed): the notice always ends the player's work,
+  and the listing never moves early. Call W40. Now in: MS §8.3.
+- **D374 (2026-12-10): `by` with a line's model is refused
+  `invalid_params` on any site;** chunk 9b dropped it where another
+  model listed `by` and refused it where none did, so one request had
+  two answers. The design sends a line `{model}` only. Fix in chunk 13.
+  Call W40. Now in: MS §10; build plan chunk 13.
+- **D375 (2026-12-10): only the ISP's and the landlord's tickets become
+  known incidents;** a vendor's ticket on a working part closes
+  `no_fault_found`, outage or not (chunk 11 took any part, reading MS
+  §10 literally): a disk's vendor knows nothing of a network outage.
+  Fix in chunk 13. Call W40. Now in: MS §10, §12.3 item 15; build plan
+  chunk 13.
+- **D376 (2026-12-10): a part's listing entries carry the part's
+  label** ("Swap_part Disk d1 of App server"), not its id (chunk 9a),
+  as its notices do. Fix in chunk 13. Call W40. Now in: MS §10; build
+  plan chunk 13.

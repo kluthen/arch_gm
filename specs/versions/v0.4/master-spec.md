@@ -211,6 +211,13 @@ The [lexicon](../../../docs/lexicon.md) is authoritative; its section
   nothing for a game without hardware, not as a constraint; a chunk
   that finds it costly re-records them and says why. The engine reports
   version 0.4.0 from the release gate.
+- **A kind in the state is encoded by its name,** never by its place
+  in a registry: the availability section's actions too (v0.3 wrote
+  each as its index among the action registry's sorted names), so a
+  new action kind moves no game's hash. A size stays encoded by its
+  index in the scenario's own catalogue, which a game never changes.
+  The change moves, once, the checkpoint hashes of the games whose
+  scenario can unlock actions or sizes; each is re-recorded and logged.
 - **Two enumerations open up** (the extension points' warning against
   a closed set of box states): the box `state` in the API, the stream
   and the UI's types becomes a string whose known values are listed in
@@ -551,18 +558,28 @@ tickets are in the supplier interface (section 12.2).
 - At a rebuild's start, one draw on `rebuild:<box>:<n>`: an
   unrecoverable read error hits with `p = 1 − exp(−bits · 10^−k)`,
   `bits` the bits read (8 × 10⁹ per GB, over the disks the level
-  reads), `k` the lowest URE class among them. A hit loses the array at
-  the rebuild's end. A further member failing during the rebuild beyond
-  tolerance loses it at once (from the members' own draws), but the
-  player hears of it, by `rebuild_failed`, only at the rebuild's
-  scheduled end (unless the site is attended or sensed); the rebuild
-  counts as in progress until then. (4 TB at class 14 read once:
-  p ≈ 27%; a 4-disk RAID 5 of them: p ≈ 62%.)
+  reads), `k` the lowest URE class among them. The disks read are the
+  first in-sync members in the part list's order (one for `raid1`,
+  every one for `raid5`); with several replaced members awaiting it,
+  the rebuild syncs them together and lasts the longest one's sync. A
+  hit loses the array at the rebuild's end. A further member failing
+  during the rebuild beyond tolerance loses it at once (from the
+  members' own draws): the box goes down then, and where the site is
+  known (attended or sensed) the inventory shows the array `lost` at
+  once. The `rebuild_failed` notice comes at the rebuild's scheduled
+  end wherever the site is, and the rebuild counts as the player's
+  work in progress until then, so the listing never moves early.
+  (4 TB at class 14 read once: p ≈ 27%; a 4-disk RAID 5 of them:
+  p ≈ 62%.)
 - **A lost array is an outage only** (owner's ruling): no data-loss
   cost. It needs every failed member swapped, then `rebuild_array`
   reinstalls: the box's `reinstall_time` (the box `down`, cause
   `array_lost`), then its boot time (`restarting`), then up. A `single`
-  disk that fails is a lost array.
+  disk that fails is a lost array. A reinstall ending on a box that
+  cannot run (unpowered, a dead PSU) leaves it down with that cause. A
+  restart by hand during a reinstall boots the box, which drops again
+  (a restart clears a crash, not its cause); the reinstall runs on to
+  its end.
 
 ### 8.4 Power cuts and network outages
 
@@ -635,7 +652,10 @@ Both are judged felt or unnoticed by ablation, like a crash.
 The player is on one site, travelling to one, or elsewhere; at the
 start, `player_at` (default elsewhere). Travelling is the player's own
 action in progress; it ends on arrival. The player's time costs nothing
-(owner's ruling; an extension point).
+(owner's ruling; an extension point). An accepted `go_on_site` is
+under way at once, so a second one the same tick is refused
+(`already_pending`). An arrival stops a batch of ticks (the wait's
+`arrived`), never the speed.
 
 ### 9.2 Who acts on a repair
 
@@ -692,7 +712,7 @@ the sites', then the parts', then the offers'.
 | `swap_part` | a part the player owns | `model` (a spare at the site of the same kind; a disk at least as large), `by` | such a spare exists; no swap of this part in progress | the spare replaces the part: new generation, installed now, a new draw; a PSU swap boots a box that was down for want of one; a disk swap leaves the array degraded (or lost) until a rebuild |
 | `install_part` | a box (a PSU into a free bay) or a site (a switch, a UPS, a line) | `model`, `by` (none for a line) | a free place; a spare of the model (a line: shown in the shop) | adds the part, with the id `part-<n>`, `n` the smallest from 1 no box, segment, part or site has; a line is a subscription, installed by the ISP after its lead time: `service_fee` from the first 1st after it is installed, at the shop's price on the day it was subscribed |
 | `rebuild_array` | a site box | — | no rebuild or reinstall of the player's in progress (it runs to its scheduled end, whatever happens to the array) | starts a rebuild (8.3) if a replaced member awaits it, or a reinstall if the array is lost and every failed member replaced; otherwise nothing, with a notice saying why |
-| `open_ticket` | a line, a part of the landlord's, or a part of a box under a support contract | `about` (optional: `down`, `slow`, `other`; recorded on the ticket, no effect in v0.4) | no ticket open on it | a repair ticket with the part's supplier (section 12.2), resolved on its clock: the ISP restores the line, the landlord their gear, the vendor replaces the part (part and labour included); at the clock's end, a part found working closes "no fault found", or "known incident" if a network outage is running at its site, the ticket then closing when the outage ends |
+| `open_ticket` | a line, a part of the landlord's, or a part of a box under a support contract | `about` (optional: `down`, `slow`, `other`; recorded on the ticket, no effect in v0.4) | no ticket open on it | a repair ticket with the part's supplier (section 12.2), resolved on its clock: the ISP restores the line, the landlord their gear, the vendor replaces the part (part and labour included); at the clock's end, a part found working closes "no fault found", or, for the ISP's or the landlord's ticket, "known incident" if a network outage is running at its site, the ticket then closing when the outage ends (a vendor's ticket on a working part closes "no fault found", outage or not) |
 
 - `restart` on a site box, from afar, needs the box reachable from the
   player **and able to answer**: powered, with a working PSU, its array
@@ -704,6 +724,20 @@ the sites', then the parts', then the offers'.
   cause). Remote hands do not restart boxes in v0.4.
 - `resize` is never offered for a site box.
 - One action per target per tick, as before; v0.1's refusal codes.
+- **A spare or a free place is held** by a swap or an install accepted,
+  or waiting for the player's arrival: the listing no longer offers it
+  to another action. A tick's deliveries apply in one instant, the
+  orders first, then the lines.
+- **`install_part` takes `by` only for a model that needs hands:** the
+  listing gives `by` when one of its models does, and an action naming
+  a line's model with a `by` is refused `invalid_params`, on any site
+  (a line has no doer: its ISP installs it).
+- A part's entries in the listing carry the part's label ("Disk d1 of
+  App server"), as its notices do (§12.3 item 8).
+- A ticket that became a known incident still counts as open: no
+  second ticket on its part until it closes. An outage ending at the
+  very tick a clock ends leaves the part working with no outage
+  running: `no_fault_found`.
 
 ## 11. The shop: what the player may buy
 
@@ -771,6 +805,9 @@ unreachable; alert rules may watch them. They cover the scenario's own
 parts, site boxes and sites: a part installed in play has no
 `<part>.status` in v0.4 (its status still shows in the inventory where
 the site is known; its box's array and its site's power stay watched).
+A site the sensor does not cover has no hardware observable at all,
+in the omniscient view and stream too: the omniscient view gives every
+site's parts, arrays and power from the hardware state itself.
 
 **Disclosure** (`disclose`): `failure_curve` adds each model's curve
 for the preset to the shop and the inventory; the set of disclosure
@@ -788,7 +825,12 @@ sector), `reinstall_finished`, `ticket_opened`, `ticket_updated`
 (a known incident), `ticket_resolved`
 (fixed, or no fault found), `action_failed` (`unreachable`,
 `no_replacement`, `array_ok`). A failure itself produces no notice:
-nothing that happens to a box unprompted does (v0.1).
+nothing that happens to a box unprompted does (v0.1). Of the work
+`rebuild_array` starts, a rebuild is announced by `rebuild_started`
+(`box`, `ends`), a reinstall by v0.2's `action_started` (action
+`reinstall`, with `up_at`); no other hardware action is announced by
+`action_started`, each having its own notices or none (a trip shows on
+the player).
 
 **The wait** returns, beside its earlier reasons, on `arrived` (the
 player reached a site), so the playtester and the CLI need not poll.
@@ -835,6 +877,10 @@ open string. Opening one is the `open_ticket` action; the listing
 offers it on each part a supplier covers, naming the supplier and the
 expected-by instant. Notices `ticket_opened`, `ticket_updated` (a
 known incident) and `ticket_resolved` (with the status).
+
+A ticket keeps the supplier it was opened with until it closes (in
+v0.4 a line or a contract never changes model in play: neither is a
+spare, so neither is swapped).
 
 A supplier's id is its kind and what it is one per, `<kind>:<id>`
 (`landlord:office`, `isp:isp-pro`, `vendor:support-nbd`); a
@@ -927,14 +973,17 @@ Everything below comes from the server; the UI derives none of it.
 **The supplier interface**
 
 13. **The listing's `open_ticket`:**
-    - it gives `cost` `0.00`, noted `included` (a ticket costs nothing:
-      the line's and the contract's fees cover them, the landlord's
-      rent too);
-    - it declares `about` as an optional enum (`down`, `slow`, `other`).
+    - it gives `cost` `0.00` and `cost_note` `included` (a ticket costs
+      nothing: the line's and the contract's fees cover them, the
+      landlord's rent too);
+    - it declares `about` as an optional enum (`down`, `slow`, `other`),
+      each value an object `{id}` as every enum's (the UI words them).
 14. **Tickets and suppliers stay in the view for the whole game;** a
     supplier is never removed.
-15. **A known incident:** at the clock's end, a ticket on a working
-    part during a network outage takes status `known_incident`, with
+15. **A known incident:** at the clock's end, the ISP's or the
+    landlord's ticket on a working part during a network outage at its
+    site takes status `known_incident` (a vendor's closes
+    `no_fault_found`), with
     `known_incident_at` (notice `ticket_updated`); it closes when the
     outage ends, with `ticket_resolved`.
 16. **Ticket notices** (`ticket_opened`, `ticket_updated`,
@@ -980,7 +1029,9 @@ play pays from the first 1st after the ISP installs it, and the
 upcoming 30 days show its fee from that 1st. They are booked after the recurring
 expenses, one per line in use, then one per support contract, whether
 the part works or not; the subject is the line, or the box a contract
-covers. The billing notice counts them in its `expenses`. A fee is
+covers. The upcoming 30 days list them in the same order, a line
+subscribed and not yet installed between the lines in use and the
+contracts, its subject its site (it has no part yet). The billing notice counts them in its `expenses`. A fee is
 the price when subscribed: the scenario's for a line or contract
 there at the start, the shop's on the day for a line installed in
 play; a `catalogue_change` never reprices a running one. A line's fee
