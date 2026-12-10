@@ -68,6 +68,7 @@ the code, expensive after the first build waves.
 | V41 | **Offers in detail:** answerable through their deadline; what they add counts from its term's start; their wins in the segment's total; **alerts on cash still look at each minute's end**, so an offer's payment shows there (yours to change at v0.2's G11: alerts judged at every cash movement) | alerts judged at every cash check now (reverses a STABLE owner intent) | low | spec D246, MS §8.1, §9.1, §11.1 |
 | V42 | **Offer effects' details:** no expense id reused; an added renewal objective names a known account; an objective added mid-period counts from the acceptance; a push from an offer is announced at its start; amounts in effect sentences as in notices | — | low | spec D247, D248, MS §8.1 |
 | V43 | **The v0.3 documents' shapes** the UI reads (frame keys, effects, dates, objectives' modes in the listing, the omniscient additions, the billing notice's order) | — | low | spec D249, MS §11.1 |
+| V44 | **The validator in detail:** old reports unchanged byte for byte; offers judged by their accept run only; the warnings' codes and readings; cash compared at minute ends; an account felt by its outcome | comparing the ledger entry by entry | low | spec D250, MS §12 |
 
 ## 1b. Build plan calls
 

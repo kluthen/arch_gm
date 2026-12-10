@@ -1188,31 +1188,45 @@ beside the decimal string); instants are RFC 3339.
   *Unnoticed*: at every minute, every segment's state is bit for bit
   the same in both runs (satisfaction stock and memories, accumulators,
   customers, accounts and their term means, delay lines), reputation
-  too, and the ledger is the same. *Felt*: some segment's remembered
+  too, and cash is the same at every minute's end (the ledger compared
+  through cash, as v0.1). *Felt*: some segment's remembered
   satisfaction differs by at least 0.01 at some minute, or a customer
-  count, the customers not won (by at least one), an account or a
-  ledger entry differs; so a push whose prospects all turn away is
-  felt, by what it failed to win. In between: refused, as
-  v0.1. For v0.1's models the remembered satisfaction is the stock, so
+  count, the customers not won (by at least one), an account's outcome
+  (renewed, lost, its cause) or cash at a minute's end differs; so a
+  push whose prospects all turn away is felt, by what it failed to
+  win. A difference in an account's term mean alone is in between.
+  In between: refused (`barely_felt`), as v0.1. For v0.1's models the remembered satisfaction is the stock, so
   v0.1's verdicts do not change.
 - **`expect: offered`:** the offer opens in the idle run, and an
   **accept run** (the idle run with the offer accepted at the tick it
   opens, every occurrence for a background offer) runs to its end
   without an engine error; the report gives its outcome and customers
-  beside the idle run's.
+  beside the idle run's. An offered event still gets its ablation run,
+  reported as measured but never judged (the accept run decides): the
+  report's `measured` gains `barely_felt` for offered events only, and
+  `expect` gains `offered`.
 - **New warnings:** a felt event that raises no ticket and no mention
-  in the idle run while some segment has `delayed_signals`; a contract
-  account that does not renew in the healthy run; a push that converts
-  nobody in the idle run; a segment whose healthy settle level of
+  while some segment has `delayed_signals` (`felt_event_unheard`: the
+  tickets and mentions series are identical with and without the
+  event); a contract account that does not renew in the healthy run
+  (`account_not_renewed_in_healthy_run`); a push event that converts
+  nobody in the idle run (`push_converts_nobody`; pushes from offers
+  are not judged); a segment whose healthy settle level of
   remembered satisfaction is below its churn or renewal threshold; a
-  segment never active during the game; an offer whose accept run ends
-  lost while the idle run does not.
+  segment declared inactive that no accept run activates
+  (`segment_never_active`); an offer whose accept run ends lost while
+  the idle run does not (`offer_accept_run_lost`).
 - **Report:** per segment where v0.1 gave one figure (the healthy
   run's top-level `lowest_active_apdex` and `mean_response_time` keep
   v0.1's meaning for one segment with one journey and are null
   otherwise; the per-segment figures carry them for every shape); for each renewal,
   the drawn value and the probability in the healthy and idle runs (in
-  the JSON, for the game master).
+  the JSON, for the game master). The per-segment blocks
+  (`idle.segments`, `healthy.segments`) appear only for a scenario not
+  shaped as v0.1's (more than one segment, a journey model other than
+  `request_response`, `peak_end`, or a renewal trait), and `renewals`
+  and `accept` are left out when empty, so v0.1's and v0.2's reports
+  stay byte-identical at format 1.
 - **Cost:** one more run per offer. Runs are independent and may run in
   parallel, each in its own goroutine; nothing is shared between runs,
   so determinism holds (a tick still runs on one goroutine).
