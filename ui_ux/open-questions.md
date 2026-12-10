@@ -37,3 +37,13 @@ reworks a screen.
 - **Q51** The costs block for a site box (owned, not billed) and for
   service fees (a monthly cost row or not). See
   screens/costs/handoff.md.
+- **Q52** `rebuild_array` from afar on a box the player cannot reach:
+  refused by the listing, or accepted and failed with `action_failed`
+  `unreachable`? §8.3 asks reachability, §10's availability does not.
+  See flows/repair-hardware/handoff.md, Rebuilding.
+- **Q53** No action takes the player off a site back to "elsewhere":
+  the design says the player stays on a site until going to another.
+  See flows/repair-hardware/handoff.md, Going on Site.
+- **Q54** A boot the player did not start (after a power supply swap,
+  a reinstall, power returning): whether the view shows it as progress
+  on the box, like a restart. See flows/repair-hardware/handoff.md.
