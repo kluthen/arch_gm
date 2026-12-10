@@ -44,7 +44,9 @@ They are *responsible* and *accountable* (see RACI in the lexicon) for:
   the platform has headroom for more customers; marketing then decides
   whether, when and how to run a push. The claim and its consequences
   are theirs: a push run on an over-claim brings prospects to a service
-  that fails them. No action carries the claim yet (O34).
+  that fails them. A claim rests on measurement (the utilization at
+  peak that monitoring shows), never on a feeling. No action carries
+  the claim yet (O34).
 
 ## 3. What is not theirs
 

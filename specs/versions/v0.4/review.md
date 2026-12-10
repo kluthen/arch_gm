@@ -96,5 +96,5 @@ the code, expensive after the first build waves.
 - **O33:** launch-week's growth objective: a new objective kind on the
   push's prospects not won, an attributed exception, or a floor (W25).
 - **O34:** the player's capacity claim ("declare headroom") as a later
-  mechanic (W24).
+  mechanic, resting on monitoring and stating a measured figure (W24).
 - Carried, not v0.4's: O6 (v0.6), O7 (v1.0), O12, O13, O21.

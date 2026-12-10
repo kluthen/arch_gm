@@ -117,6 +117,16 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   terms and timing. Sketch: a player action "declare headroom", or an
   answer to a periodic "can we grow?" from marketing, that makes a push
   offer likely; over-claiming brings prospects to a failing service.
-  Teaches capacity planning as a promise to the business, and that
-  over-promising costs customers not won. Whether, and in which
-  version. Owner.
+  The claim rests on evidence the player can see (owner, 2026-12-10:
+  "without concrete numbers, how do we truly say we're strong enough?"):
+  it is available, or credible, only with monitoring in place (today
+  the free basic host metrics, `<box>.cpu` and `.mem`; v0.6 sells
+  more), and it states a figure, such as the peak CPU of the last week
+  and the headroom it leaves, in percent or in customers. Open in the
+  sketch: whether an unmeasured claim is refused or only discounted by
+  marketing (a smaller push, or none), and what an over-stated claim
+  costs beyond the push's prospects not won (marketing's trust: fewer
+  or later offers). Teaches capacity planning as a promise to the
+  business, made from measured utilization at peak, not gut feeling: no
+  monitoring, no promise; over-promising costs customers not won.
+  Whether, and in which version (it leans on v0.6's monitoring). Owner.
