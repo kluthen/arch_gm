@@ -11,8 +11,8 @@ rulings (spec D260–D267) and calls taken in the owner's stead
 
 Status: **master spec approved by the owner on 2026-12-10** (D300;
 rulings D296–D302). The build plan waits for ux-writer's design set
-(master spec §16). Owner's questions open: O31–O34 (the player
-character).
+(master spec §16). Owner's question open: O33 (launch-week's growth
+objective); O31, O32, O34 ruled (D303–D305).
 
 | Document | What |
 |---|---|

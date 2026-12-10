@@ -1012,3 +1012,20 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   unused feature); "a model never changes meaning" changed: a model's
   numbers may be corrected in place. Owner's ruling. Now in: MS v0.4
   §5, §7.2, §17.1, §20; [saves-and-replay.md](saves-and-replay.md) §6.
+- **D303 (2026-12-10): O31 ruled: pricing is not the player
+  character's in v0.4,** and the player is not consulted on it; the
+  board meeting milestone (D294) is where the player may later take
+  part in such questions. Owner's ruling. Now in:
+  [player-character.md](player-character.md) §3; MS v0.4 §3; roadmap.
+- **D304 (2026-12-10): O32 ruled: no consulted-only offers now:**
+  every offer expects the player's approval or refusal, and it binds;
+  consultation, and the chance of being overruled, arrive with the
+  board meeting milestone. Owner's ruling. Now in:
+  [player-character.md](player-character.md) §4; MS v0.4 §3; roadmap.
+- **D305 (2026-12-10): O34 ruled: the capacity claim arrives with
+  monitoring (v0.6), not v0.4,** probably as a slider: the player's
+  **capacity estimate** (how many customers the platform can hold,
+  whether it has headroom), on which the company proposes marketing
+  pushes. Owner's ruling. Now in: [extension-points.md](extension-points.md)
+  v0.6 row; roadmap v0.6; [player-character.md](player-character.md)
+  §2; lexicon.

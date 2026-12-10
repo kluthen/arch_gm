@@ -191,6 +191,7 @@ term of the engine's code and its API, not shown to the player;
 | customers won | Customers who joined during the game: by acquisition, from a marketing push, or through an offer. Not the same as *customers not won*. | new customers (fine in conversation) |
 | marketing push | A campaign, a conference talk, a forum post: a burst of prospects who try the service; they sign up according to how it held up while they tried it. Marketing's, never started by the player: the player is informed of it, or asked as an offer whether the platform is ready. | ad event; "the player's campaign" |
 | capacity headroom | How much more load the platform can carry before it saturates. Telling the business there is headroom invites growth, such as a push; the claim is the player's to make and to keep. | spare room |
+| capacity estimate **(later)** | The figure the technical side gives the business: how many customers (or how much load) the platform can hold, so how much headroom is left; the core of *capacity planning*. In the game from v0.6, set by the player, resting on what monitoring measures at peak. | capacity claim, "declare we're strong enough" |
 | retention | Keeping the customers you have; in the game, an objective that is a floor on customers or a bound on customers lost. | |
 | prospect | Someone who might become a customer: reached by a push or by word of mouth, not yet signed up. | lead (a lead is a prospect a sales team tracks) |
 | conversion rate | The share of prospects who become customers. | |

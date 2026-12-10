@@ -2,7 +2,8 @@
 
 Status: **v0.4** (2026-12-10). Part of v0.4's scope by the owner's
 ruling (D293); its content is calls in the owner's stead (D291, D292),
-for the owner's review; owner's questions O31–O34.
+for the owner's review; the owner ruled O31, O32 and O34 on 2026-12-10
+(D303–D305); O33 stays open. Change record: §8.
 
 Who the player *plays*: the character inside the fiction, as opposed to
 who plays (the personas, [personas.md](personas.md)). A student (U1), a
@@ -57,7 +58,10 @@ They are *responsible* and *accountable* (see RACI in the lexicon) for:
   are theirs: a push run on an over-claim brings prospects to a service
   that fails them. A claim rests on measurement (the utilization at
   peak that monitoring shows), never on a feeling. No action carries
-  the claim yet (O34).
+  the claim in v0.4: it arrives with monitoring, v0.6 (owner's ruling
+  D305), probably as a **capacity estimate** the player sets (a slider:
+  how many customers the platform can hold, whether it has headroom),
+  on which the company would propose marketing pushes.
 
 ## 3. What is not theirs (yet)
 
@@ -75,9 +79,10 @@ decided. Until then:
   campaign on Tuesday: can the platform take it?"), where they decide
   readiness only. The other way, they may tell marketing the platform
   has room (§2); what marketing does with it is marketing's.
-- **Pricing and the product** (proposed, O31): the price per month and
-  what the service does are set by the company, never by a player
-  action. A change could come only as an offer.
+- **Pricing and the product** (owner's ruling D303): the price per
+  month and what the service does are the company's, not the player's,
+  in v0.4; the player is not consulted on them. A board meeting
+  milestone is where the player may later take part in such questions.
 - **Customers' choices:** who signs up, renews or leaves. The player
   changes the odds, by how the service holds; never the choice.
 
@@ -85,8 +90,10 @@ decided. Until then:
 
 In RACI terms. In the current engine every offer is decisive:
 `accept_offer` and `decline_offer` bind, so on every offer the player
-is the approver (*accountable*). Whether some offers should instead
-only *consult* them is the owner's question (O32).
+is the approver (*accountable*). There are no consulted-only offers
+(owner's ruling D304): every offer expects the player's approval or
+refusal, and it binds. Consultation, and with it the chance of being
+overruled, arrives with the board meeting milestone.
 
 | What reaches the player | Who brings it (*responsible*) | The player |
 |---|---|---|
@@ -97,7 +104,7 @@ only *consult* them is the owner's question (O32).
 | A marketing push not announced | Marketing | Not informed: they meet it as load and sign-ups |
 | An event (a crash, a power cut, an outage) | Nobody: it happens | Responsible for the response |
 | The platform's actions (restart, resize, alerts, repairs) | The player | Responsible and accountable |
-| The capacity claim to the business (no action yet, O34) | The player | Responsible; marketing is informed and stays accountable for any push it brings |
+| The capacity estimate to the business (from v0.6, D305) | The player | Responsible; marketing is informed and stays accountable for any push it brings |
 
 ## 5. What they are judged on
 
@@ -164,3 +171,10 @@ Consistent already: `survive`, `keep_cash_above`, `customers_lost_at_most`
 and their UI words; `two-time-zones` ("keep Harbourside Facilities");
 the game master's v0.3 example ("keep Ledger Lane"). Big-deal's
 `customer_count` (66 of 70) is a floor; only its wording is off (A10).
+
+## 8. Change record
+
+| Version | Date | Change | Decisions |
+|---|---|---|---|
+| v0.4 | 2026-12-10 | Written down: who they are, what they own, decision rights, what they are judged on, rule OW, the audit | D291, D292, D293 |
+| v0.4 | 2026-12-10 | Owner's rulings: pricing not theirs and not consulted on; every offer binds, no consulted-only offers; the capacity estimate arrives with v0.6's monitoring; consultation and pricing wait for the board meeting milestone. O33 still open | D303, D304, D305 |

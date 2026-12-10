@@ -141,9 +141,13 @@ described in the [player character document](../../player-character.md),
 part of v0.4: the technical co-founder of a small software company.
 They run the platform and pay for it; a deal that binds the company
 needs their agreement as a founder and shareholder, so they approve or
-decline every offer, and their answer binds. Sales, marketing,
-pricing and customers' choices are not theirs: deals and campaigns
-reach them as offers, campaigns otherwise as announcements. They are
+decline every offer, and their answer binds: no offer only consults
+them (owner's ruling). Sales, marketing, pricing and customers'
+choices are not theirs, and they are not consulted on pricing (owner's
+ruling); deals and campaigns reach them as offers, campaigns otherwise
+as announcements. Telling the company how many customers the platform
+can hold (a capacity estimate) arrives with monitoring, in v0.6;
+pricing and consultation wait for a board meeting milestone. They are
 judged on staying in business, customers kept, accounts renewed and
 revenue kept; growth only when it comes from a deal they approved.
 Objectives say only what is theirs, a customer count is a floor
@@ -966,11 +970,10 @@ data.
   player's time cost; depreciation and a P&L.
 - **The owner's, on the player character:** launch-week's growth
   objective (a new objective kind on the push's prospects not won, the
-  count attributed to marketing as an exception, or a floor); whether
-  pricing is ever the player's; whether some offers should only consult
-  the player; the player's capacity claim to the business, resting on
-  monitoring, as a later mechanic. The last three may be answered
-  together by a later board meeting milestone (roadmap, unscheduled).
+  count attributed to marketing as an exception, or a floor). Ruled:
+  pricing not the player's nor consulted on; every offer binds; the
+  capacity estimate in v0.6; the board meeting milestone (roadmap,
+  unscheduled) for pricing and consultation.
 - **Carried, not v0.4's:** newcomer cohorts and a churned-customer pool;
   free basic alerts in v0.6; keeping scenarios from students (v1.0);
   the omniscient view in the UI; watching a playtest live.

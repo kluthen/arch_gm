@@ -275,6 +275,11 @@ P19).
   (P3).
 - **Where monitoring runs matters:** monitoring on the same box can fail
   with it.
+- **The capacity estimate** (owner's ruling, spec D305): the player
+  tells the company how many customers the platform can hold, whether
+  it has headroom, probably with a slider, resting on what monitoring
+  measures at peak; the company proposes marketing pushes on it, and an
+  over-estimate brings prospects to a failing service.
 - Incident material: AWS S3 2017 (status page down), Facebook 2021.
 
 
@@ -407,13 +412,13 @@ order above.
   approving offers: a recurring board meeting where pricing, growth
   targets, hiring and campaigns are decided with the player at the
   table ([player character](../specs/player-character.md) §3).
-- **It may answer, together, questions left open piecemeal:** whether
-  pricing is ever the player's (spec O31), whether some offers only
-  consult the player (O32), and the player's capacity claim to the
-  business, resting on monitoring (O34).
-- To decide when it is specified: its place in the order (it leans on
-  v0.6's monitoring for capacity claims), how often the board meets,
-  and what the player's vote weighs.
+- **Where the player may take part in pricing** (not theirs, nor
+  consulted on, until then: spec D303) **and where consultation
+  arrives:** offers on which the player's answer is advice, with the
+  chance of being overruled (until then every offer binds: D304).
+- It builds on v0.6's capacity estimate (D305).
+- To decide when it is specified: its place in the order, how often
+  the board meets, and what the player's vote weighs.
 
 ### v1.x: product evolution and open-ended play (after v1.0)
 

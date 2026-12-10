@@ -3,8 +3,8 @@
 Status: opened 2026-12-10 on branch `v0.4-prep` with the
 [master spec](master-spec.md) draft. **Answered by the owner on
 2026-12-10:** every call W1–W23 agreed, O24–O28 ruled (D296–D300),
-saves owe nothing to the past until v1.0 (D302). Still open: O31–O34
-(the player character) and the calls W24–W25.
+saves owe nothing to the past until v1.0 (D302); O31, O32, O34 ruled
+(D303–D305). Still open: O33 and the calls W24–W25.
 
 You gave eight rulings on 2026-12-10 (spec D260–D267) and asked for the
 rest to be decided autonomously: "take the recommended option on
@@ -41,6 +41,7 @@ the code, expensive after the first build waves.
 | O27: the canonical-JSON atom's corrected wording; the code stays | D299 | §5 |
 | O28: the 31 STABLE revisions, contract 0.1.4 a PATCH; every proposal W1–W23 agreed | D300 | header, §5 |
 | Saves owe nothing to the past until v1.0 (W1 and W17 kept on merit; a model's numbers may be corrected in place) | D302 | §5, §7.2, §17.1, §20 |
+| O31, O32, O34: pricing not the player's nor consulted on; every offer binds; the capacity estimate (a slider) with v0.6's monitoring; the board meeting for consultation | D303–D305 | §3, §21 |
 
 ## 2. Calls made in your stead, ranked
 
@@ -90,14 +91,10 @@ the code, expensive after the first build waves.
 ## 4. Questions that stay yours
 
 - O24–O28: ruled on 2026-12-10 (D296–D300).
-- **O31:** whether pricing is ever the player's (W24); the board
-  meeting milestone may answer it.
-- **O32:** whether some offers should only consult the player, and
-  what that would teach (W24); the board meeting milestone may answer
-  it.
+- O31, O32, O34: ruled on 2026-12-10 (D303–D305): pricing not the
+  player's nor consulted on; every offer binds; the capacity estimate
+  with v0.6's monitoring.
 - **O33:** launch-week's growth objective: a new objective kind on the
   push's prospects not won, an attributed exception, or a floor (W25).
-- **O34:** the player's capacity claim ("declare headroom") as a later
-  mechanic, resting on monitoring and stating a measured figure (W24);
-  the board meeting milestone may answer it.
+
 - Carried, not v0.4's: O6 (v0.6), O7 (v1.0), O12, O13, O21.
