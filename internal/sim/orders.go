@@ -3,6 +3,7 @@ package sim
 // @spec-link [[specification_spares_and_orders_state]]
 // @spec-link [[rule_order_part_action]]
 // @spec-link [[rule_swap_part_action]]
+// @spec-link [[specification_known_hardware_projection]]
 // @spec-link [[rule_install_part_action]]
 // @spec-link [[rule_hardware_notice_kinds]]
 // @spec-link [[rule_hardware_ledger_entry_kinds]]
@@ -238,8 +239,15 @@ func (e *entryGame) OrderPart(k int, model string, count int64) {
 func (e *entryGame) SwapPart(i int, model, by string) {
 	g := e.g
 	g.takeSpare(g.targetSite(registry.TargetPart, i), model)
-	g.replacePart(i, model)
 	p := &g.hw.parts[i]
+	box, gen := -1, int64(0)
+	if p.place != registry.PlaceSite {
+		box, gen = p.at, g.boxes[p.at].gen
+	}
+	g.replacePart(i, model)
+	if box >= 0 {
+		g.markPlayerBoot(box, gen)
+	}
 	label := g.partLabel(i)
 	m := &g.hw.models[p.model]
 	g.notify(NoticePartSwapped, Info, label+" swapped "+doerWords(by)+" ("+m.Label+").",

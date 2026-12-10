@@ -59,18 +59,19 @@ func TestCanonicalHardwareResolved(t *testing.T) {
 
 // Every v0.4 field is written only when the scenario departs from its
 // default: hardware-minimal's canonical JSON has no preset, disclose,
-// player_at, business hours, landlord, spares, support or reinstall time,
-// and a part installed at the start has no installed; what departs is
-// written.
+// player_at, business hours, landlord, spares, sensors, support or
+// reinstall time, and a part installed at the start has no installed; what
+// departs is written, a site's sensors after its spares.
 //
 // @test-link [[rule_scenario_canonical_json]]
+// @test-link [[specification_scenario_canonical_json]]
 // @test-link [[specification_scenario_hardware_resolution]]
 func TestCanonicalHardwareDefaultsLeftOut(t *testing.T) {
 	reg := standIns(t)
 	cat := testCatalogue(t, reg)
 	c := string(canonical(t, reg, mustLoad(t, reg, readFile(t, hardwareMinimal), Input{Hardware: cat})))
 	for _, key := range []string{"preset", "disclose", "player_at", "business_hours", "landlord", "spares", "support", "reinstall_time",
-		"remote_hands", "contractor", "shop", "reason"} {
+		"remote_hands", "contractor", "shop", "reason", "sensors"} {
 		if strings.Contains(c, `"`+key+`"`) {
 			t.Errorf("the canonical JSON writes %s at its default:\n%s", key, c)
 		}
@@ -82,11 +83,12 @@ func TestCanonicalHardwareDefaultsLeftOut(t *testing.T) {
 	departs = bytes.Replace(departs, []byte("    - {use: switch-8p}"), []byte("    - {use: switch-8p, shop: more, reason: \"Out of stock\"}"), 1)
 	departs = bytes.Replace(departs, []byte("psus: [{id: p1, model: psu-550w}]"), []byte("psus: [{id: p1, model: psu-550w}]\n        reinstall_time: 6h"), 1)
 	departs = bytes.Replace(departs, []byte(`price_per_month: "0.00"}`), []byte(`price_per_month: "0.00", shop: hidden}`), 1)
-	departs = bytes.Replace(departs, []byte("      parts:\n"), []byte("      remote_hands: {cost: \"0.00\"}\n      spares: {psu-550w: 1}\n      parts:\n"), 1)
+	departs = bytes.Replace(departs, []byte("      parts:\n"), []byte("      sensors: [hardware_health]\n      remote_hands: {cost: \"0.00\"}\n      spares: {psu-550w: 1}\n      parts:\n"), 1)
 	s := mustLoad(t, reg, departs, Input{Hardware: cat})
 	d := string(canonical(t, reg, s))
 	for _, want := range []string{`"preset":"harsh"`, `"disclose":["failure_curve"]`, `"player_at":"office"`, `"shop":"more","reason":"Out of stock"}`,
-		`"reinstall_time":"6h"`, `"price_per_month":"0.00","shop":"hidden"}`, `"remote_hands":{"cost":"0.00"}`, `"spares":{"psu-550w":1}`} {
+		`"reinstall_time":"6h"`, `"price_per_month":"0.00","shop":"hidden"}`, `"remote_hands":{"cost":"0.00"}`,
+		`"spares":{"psu-550w":1},"sensors":["hardware_health"]}`} {
 		if !strings.Contains(d, want) {
 			t.Errorf("the canonical JSON lacks %s:\n%s", want, d)
 		}

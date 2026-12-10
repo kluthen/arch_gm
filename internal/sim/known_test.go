@@ -3,14 +3,14 @@ package sim
 import (
 	"math"
 	"testing"
+	"time"
+
+	"github.com/kluthen/arch_gm/internal/registry"
 )
 
-// sensed grants g the hardware sensor on site k, its observables there
-// granted with it.
-func sensed(g *Game, k int) {
-	g.hw.known.sensed[k] = true
-	g.observables = nil
-	g.buildObservables()
+// sensorOnOffice is the edit granting hardware_health on the office.
+func sensorOnOffice() []string {
+	return []string{officeParts, officeParts + "      sensors: [hardware_health]\n"}
 }
 
 // failIn schedules part id's failure d ticks from now, a hardware instant.
@@ -55,10 +55,11 @@ func TestHardwareRevMovesOnlyOnAKnownChange(t *testing.T) {
 		{"sensed and reached", nil, true, 1},
 		{"attended", playerOn("office"), false, 1},
 	} {
-		g := powerGame(t, c.edits...)
+		e := c.edits
 		if c.sensor {
-			sensed(g, 0)
+			e = edits(e, sensorOnOffice())
 		}
+		g := powerGame(t, e...)
 		rev, _ := g.HardwareRev()
 		before := g.project(nil)
 		failIn(t, g, "d1", 10)
@@ -134,8 +135,7 @@ func TestHardwareRevRestoresExactly(t *testing.T) {
 // @test-link [[rule_observables_granted_by_sensors]]
 // @test-link [[rule_absent_data_is_data]]
 func TestTheHardwareSensor(t *testing.T) {
-	g := powerGame(t)
-	sensed(g, 0)
+	g := powerGame(t, sensorOnOffice()...)
 	for _, name := range []string{"d1.status", "app.array", "office.power", "line1.status"} {
 		i, ok := g.Lookup(name)
 		if !ok || !g.InPlayerView(i) || g.Observables()[i].Grant != "hardware_health" {
@@ -168,15 +168,32 @@ func TestTheHardwareSensor(t *testing.T) {
 	}
 }
 
-// Without the sensor, the hardware observables are the omniscient view's
-// only.
+// The sensor on one site gives the hardware observables on that site's
+// parts, boxes and power, and none on a site it does not cover.
+//
+// @test-link [[rule_observables_granted_by_sensors]]
+// @test-link [[rule_hardware_health_sensor]]
+func TestTheSensorCoversItsSitesOnly(t *testing.T) {
+	g := powerGame(t, edits(sensorOnOffice(), withAnnex, dbOn("annex"))...)
+	for _, name := range []string{"d1.status", "p1.status", "line1.status", "app.array", "office.power"} {
+		if i, ok := g.Lookup(name); !ok || !g.InPlayerView(i) {
+			t.Errorf("%s: present %v, want granted", name, ok)
+		}
+	}
+	for _, name := range []string{"d3.status", "p2.status", "line2.status", "db.array", "annex.power"} {
+		if _, ok := g.Lookup(name); ok {
+			t.Errorf("%s: present on a site the sensor does not cover", name)
+		}
+	}
+}
+
+// Without the sensor, no hardware observable.
 //
 // @test-link [[rule_observables_granted_by_sensors]]
 func TestNoHardwareObservableWithoutTheSensor(t *testing.T) {
 	g := powerGame(t)
-	i, ok := g.Lookup("app.array")
-	if !ok || g.InPlayerView(i) {
-		t.Errorf("app.array: present %v, in the player view %v; want present, not in it", ok, ok && g.InPlayerView(i))
+	if _, ok := g.Lookup("app.array"); ok {
+		t.Error("app.array is present without the sensor")
 	}
 }
 
@@ -215,5 +232,83 @@ func TestNoDataFromThePlayersReach(t *testing.T) {
 		if db.Data == !c.onSite || !omniDB.Data {
 			t.Errorf("%s: db cpu %+v, omniscient %+v; want data %v, and data", c.name, db, omniDB, c.onSite)
 		}
+	}
+}
+
+// withContractor gives the office a contractor at 90.00 and nobody on
+// hand.
+var withContractor = []string{
+	"      travel: {time: 40m, cost: \"6.00\"}\n",
+	"      travel: {time: 40m, cost: \"6.00\"}\n      contractor: {cost: \"90.00\"}\n",
+}
+
+// A contractor's swap of the failed power supply, on a site unattended
+// and unsensed, shows the box's boot until its up_at, wherever the site,
+// and moves hardware_rev at the boot's start and at its end; a power loss
+// cuts the boot, and the boot when power returns is not shown there.
+//
+// @test-link [[specification_known_hardware_projection]]
+// @test-link [[rule_hardware_rev_moves_on_known_change]]
+// @test-link [[specification_hardware_state_section]]
+func TestThePlayersBootShowsWhereverTheSite(t *testing.T) {
+	g := newHardwareGame(t, Options{WithoutFailureDraws: true}, edits(withSpares, withContractor)...)
+	step(t, g, 60)
+	fail(t, g, "p1")
+	step(t, g, 1)
+	if g.KnownSite(0) || g.BoxState(boxApp) != registry.BoxDown {
+		t.Fatalf("site known %v, app %v; want unknown, down", g.KnownSite(0), g.BoxState(boxApp))
+	}
+	rev, _ := g.HardwareRev()
+	g.Queue(swapPart("p1", "psu-550w", registry.DoerContractor))
+	step(t, g, 1)
+	a, ok := g.ShownAction(boxApp)
+	upAt := g.boxes[boxApp].pending
+	if !ok || a.Kind != actionBoot || a.UpAt != upAt || g.BoxState(boxApp) != registry.BoxRestarting {
+		t.Fatalf("after the swap: shown %+v %v, app %v; want its boot to %d", a, ok, g.BoxState(boxApp), upAt)
+	}
+	if got, _ := g.HardwareRev(); got != rev+1 {
+		t.Errorf("at the boot's start: hardware_rev %d, want %d", got, rev+1)
+	}
+	step(t, g, upAt-g.tick)
+	if a, ok := g.ShownAction(boxApp); !ok || a.Kind != actionBoot {
+		t.Errorf("up to up_at: shown %+v %v, want the boot", a, ok)
+	}
+	if got, _ := g.HardwareRev(); got != rev+1 {
+		t.Errorf("during the boot: hardware_rev %d, want %d", got, rev+1)
+	}
+	step(t, g, 1)
+	if _, ok := g.ShownAction(boxApp); ok || g.BoxState(boxApp) != registry.BoxUp {
+		t.Errorf("at up_at: shown %v, app %v; want nothing, up", ok, g.BoxState(boxApp))
+	}
+	if got, _ := g.HardwareRev(); got != rev+2 {
+		t.Errorf("at the boot's end: hardware_rev %d, want %d", got, rev+2)
+	}
+
+	// A power loss during the player's boot: the boot after power returns
+	// is not the player's, and is not shown on the site unknown.
+	g = newHardwareGame(t, Options{WithoutFailureDraws: true}, edits(withSpares, withContractor)...)
+	step(t, g, 60)
+	fail(t, g, "p1")
+	g.Queue(swapPart("p1", "psu-550w", registry.DoerContractor))
+	step(t, g, 1)
+	if !g.work(boxApp).playerBoot {
+		t.Fatal("the swap's boot is not the player's")
+	}
+	if !cut(g, 10*time.Second) {
+		t.Fatal("no power cut")
+	}
+	step(t, g, 1)
+	if g.work(boxApp).playerBoot {
+		t.Error("the power loss left the boot the player's")
+	}
+	step(t, g, 20)
+	if g.BoxState(boxApp) != registry.BoxRestarting {
+		t.Fatalf("power returned: app %v, want restarting", g.BoxState(boxApp))
+	}
+	if a, ok := g.ShownAction(boxApp); ok {
+		t.Errorf("power returned on a site unknown: shown %+v", a)
+	}
+	if r := roundTrip(t, g); r.work(boxApp).playerBoot {
+		t.Error("restored: the boot the player's")
 	}
 }

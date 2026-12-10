@@ -30,6 +30,8 @@ const (
 	CodeNetworkGearShared   = "network_gear_on_shared_site" // the player's own network gear on a site whose network is the landlord's
 	CodeSiteBoxResized      = "site_box_resized"            // availability.sizes listing another size for a site box
 	CodeSiteWithoutLine     = "site_without_line"           // a segment reaching a box through a site with no internet line
+	CodeNotHardwareSensor   = "not_hardware_sensor"         // a site's sensor that is not a hardware sensor
+	CodeSensorTwice         = "sensor_given_twice"          // a site naming one sensor twice
 )
 
 // The v0.4 limits on a scenario's hardware (MS v0.4 §17.2); a box's disks
@@ -291,10 +293,40 @@ func (c *semantics) sites(sites map[string]Site) {
 			c.add(join(path, "business_hours"), CodeWindowReversed,
 				fmt.Sprintf("business hours from %s to %s: from is before to", clockText(bh.From), clockText(bh.To)))
 		}
+		c.sensors(path, st)
 	}
 	if h.PlayerAt != PlayerElsewhere {
 		resolve(c, "hardware.player_at", "site", h.PlayerAt, sites)
 	}
+}
+
+// sensors checks a site's sensors: each a hardware sensor of the registry,
+// each at most once.
+func (c *semantics) sensors(path string, st Site) {
+	seen := map[string]bool{}
+	for j, name := range st.Sensors {
+		p := fmt.Sprintf("%s.sensors[%d]", path, j)
+		if seen[name] {
+			c.add(p, CodeSensorTwice, fmt.Sprintf("the sensor %s is given twice on the site %q", name, st.ID))
+			continue
+		}
+		seen[name] = true
+		if !slices.Contains(HardwareSensors(c.reg), name) {
+			c.add(p, CodeNotHardwareSensor, fmt.Sprintf("%q is not a hardware sensor: a site takes %s",
+				name, strings.Join(HardwareSensors(c.reg), " or ")))
+		}
+	}
+}
+
+// HardwareSensors are the registry's hardware sensors' names, in name order.
+func HardwareSensors(reg *registry.Set) []string {
+	out := []string{}
+	for _, e := range reg.Sensors.Entries() {
+		if _, ok := e.Impl.(registry.HardwareSensor); ok {
+			out = append(out, e.Name)
+		}
+	}
+	return out
 }
 
 // siteParts checks a site's parts and spares: kinds that go on a site, as

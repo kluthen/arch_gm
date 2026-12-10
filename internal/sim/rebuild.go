@@ -67,6 +67,10 @@ type hwWork struct {
 	// hit is a rebuild's unrecoverable-read-error draw: the array is lost
 	// at the rebuild's end.
 	hit bool
+	// playerBoot tells that the box's boot in progress is the player's:
+	// started by the player's swap, whoever did it, until the boot ends or
+	// a power loss cuts it.
+	playerBoot bool
 }
 
 // ureProbability is the chance that an unrecoverable read error hits a
@@ -94,12 +98,27 @@ func (g *Game) booting(i int) bool {
 		b.state == registry.BoxRestarting && !b.own
 }
 
-// endBoot ends the boot after a reinstall on box i, about to change or
-// complete: whatever comes next, the work is over.
+// endBoot ends the boot after a reinstall or the player's swap on box i,
+// about to change or complete: whatever comes next, the work is over and
+// the boot no longer the player's.
 func (g *Game) endBoot(i int) {
+	if !g.SiteBox(i) {
+		return
+	}
+	w := g.work(i)
 	if g.booting(i) {
-		w := g.work(i)
 		w.kind, w.end = workNone, 0
+	}
+	w.playerBoot = false
+}
+
+// markPlayerBoot marks box i's boot as the player's when the player's swap
+// started it: the box restarting, not for the player's own restart, and
+// changed since gen.
+func (g *Game) markPlayerBoot(i int, gen int64) {
+	b := &g.boxes[i]
+	if g.SiteBox(i) && b.gen != gen && b.state == registry.BoxRestarting && !b.own {
+		g.work(i).playerBoot = true
 	}
 }
 
@@ -338,23 +357,25 @@ func (g *Game) endReinstall(i int) {
 
 // encodeWork writes, per site box in scenario order, its rebuild count and
 // its work in progress: none, rebuild or reinstall; when one is, its end
-// and, for a rebuild, its draw.
+// and, for a rebuild, its draw; then whether its boot in progress is the
+// player's.
 func (g *Game) encodeWork(e *encoder) {
 	for _, w := range g.hw.work {
 		e.int(w.rebuilds)
 		e.byte(uint8(w.kind))
-		if w.kind == workNone {
-			continue
+		if w.kind != workNone {
+			e.int(w.end)
 		}
-		e.int(w.end)
 		if w.kind == workRebuild {
 			e.bool(w.hit)
 		}
+		e.bool(w.playerBoot)
 	}
 }
 
 // decodeWork reads what encodeWork writes, refusing a count, a kind or an
-// end out of range, and a reinstall on an array not lost unless booting.
+// end out of range, a reinstall on an array not lost unless booting, and
+// the player's boot on a box not booting.
 func (g *Game) decodeWork(d *decoder) {
 	hw := g.hw
 	for i := range g.boxes {
@@ -370,6 +391,8 @@ func (g *Game) decodeWork(d *decoder) {
 		if w.kind == workRebuild {
 			w.hit = d.bool()
 		}
+		w.playerBoot = d.bool()
+		b := &g.boxes[i]
 		switch {
 		case d.err != nil:
 		case w.rebuilds < 0:
@@ -380,6 +403,8 @@ func (g *Game) decodeWork(d *decoder) {
 			d.fail("box %s: work ending at %d", g.boxes[i].id, w.end)
 		case w.kind == workReinstall && !g.booting(i) && !hw.arrays[hw.array[i]].lost:
 			d.fail("box %s: a reinstall of an array not lost", g.boxes[i].id)
+		case w.playerBoot && (b.state != registry.BoxRestarting || b.own):
+			d.fail("box %s: the player's boot on a box not booting", g.boxes[i].id)
 		}
 	}
 }

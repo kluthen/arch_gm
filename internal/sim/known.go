@@ -76,14 +76,16 @@ func (g *Game) KnownSite(k int) bool {
 }
 
 // ShownAction is the box action the player view shows on box i: the
-// player's own (OwnAction); else, on a site box whose site is known, the
-// boot the player did not start.
+// player's own (OwnAction); else, on a site box, the boot after the
+// player's swap wherever the site, and any other boot where the site is
+// known.
 func (g *Game) ShownAction(i int) (OwnAction, bool) {
 	if a, ok := g.OwnAction(i); ok {
 		return a, true
 	}
 	b := &g.boxes[i]
-	if g.SiteBox(i) && b.state == registry.BoxRestarting && !b.own && g.KnownSite(g.hw.siteOf[i]) {
+	if g.SiteBox(i) && b.state == registry.BoxRestarting && !b.own &&
+		(g.work(i).playerBoot || g.KnownSite(g.hw.siteOf[i])) {
 		return OwnAction{Kind: actionBoot, UpAt: b.pending}, true
 	}
 	return OwnAction{}, false
@@ -124,12 +126,15 @@ func (g *Game) hardwareWord(on registry.TargetKind, target int) string {
 	return powerWords[g.hw.sites[target].power]
 }
 
-// buildKnown sets which sites the hardware sensor covers, and the boxes'
-// reach at the minute's end. The scenario format names no grant of the
-// sensor yet: until it does, the sensor covers no site.
+// buildKnown sets which sites a hardware sensor covers, from each site's
+// sensors (stage 3 admits only hardware sensors there), and the boxes'
+// reach at the minute's end.
 func (g *Game) buildKnown() {
 	hw := g.hw
 	hw.known.sensed = make([]bool, len(g.sc.Hardware.Sites))
+	for k, s := range g.sc.Hardware.Sites {
+		hw.known.sensed[k] = len(s.Sensors) > 0
+	}
 	hw.known.unseen = make([]bool, len(g.boxes))
 }
 

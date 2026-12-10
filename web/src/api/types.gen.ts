@@ -4444,6 +4444,10 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
          */
         [k: string]: number;
       };
+      /**
+       * The hardware sensors that cover the site, each at most once; none by default.
+       */
+      sensors?: "hardware_health"[];
     }[];
   };
   architecture: {
@@ -6823,6 +6827,10 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
          */
         [k: string]: number;
       };
+      /**
+       * The hardware sensors that cover the site, each at most once; none by default.
+       */
+      sensors?: "hardware_health"[];
     }[];
   };
   architecture: {

@@ -13,6 +13,7 @@ package sim
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -250,9 +251,9 @@ func (g *Game) buildObservables() {
 
 // addHardwareObservables adds, in a game with hardware, each hardware
 // sensor's observables, in the sensor's order, on every target of their
-// kind: the parts the scenario lists, the site boxes, the sites, each in
-// its list's order. One on a site the sensor covers is granted by the
-// sensor, any other is the omniscient view's only.
+// kind on the sites the sensor covers: the parts the scenario lists, the
+// site boxes, the sites, each in its list's order. A part installed in
+// play has none (spec D369).
 func (g *Game) addHardwareObservables(add func(name string, unit Unit, grant string, kind obsKind, idx, at int)) {
 	hw := g.hw
 	if hw == nil {
@@ -278,11 +279,9 @@ func (g *Game) addHardwareObservables(add func(name string, unit Unit, grant str
 		}
 		for _, id := range ids {
 			idx := g.hardwareIndex(o.on, id)
-			grant := ""
-			if hw.known.sensed[g.targetSite(o.on, idx)] {
-				grant = o.grant
+			if slices.Contains(g.sc.Hardware.Sites[g.targetSite(o.on, idx)].Sensors, o.grant) {
+				add(id+"."+o.name, UnitCount, o.grant, obsHardware, idx, at)
 			}
-			add(id+"."+o.name, UnitCount, grant, obsHardware, idx, at)
 		}
 	}
 }
