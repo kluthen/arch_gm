@@ -115,5 +115,17 @@ func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 			"could not be reached, whatever the cause), no_replacement or array_ok (a rebuild with nothing to rebuild from or for).",
 			"From afar, a dead server and a dead switch look the same: the player cannot tell which.",
 			"The action, its target and the reason."),
+		entry("ticket_opened", "Info, when the player's open_ticket opens a repair ticket: the ticket, its supplier, "+
+			"the part and the instant it is expected by.",
+			"A supplier's repair runs on their clock, in business hours, not on the player's.",
+			"The supplier, the part and the expected-by instant."),
+		entry("ticket_updated", "Info, when a repair ticket's clock ends on a working part while a network outage runs "+
+			"at its site: status known_incident, the ticket closing when the outage ends.",
+			"An outage is the provider's own incident: it ends on its own, whoever calls.",
+			"The supplier, the part and the status, known_incident."),
+		entry("ticket_resolved", "Info, when a repair ticket closes, with its final status: resolved (the part fixed), "+
+			"no_fault_found (the part was working) or known_incident (the outage it met has ended).",
+			"A ticket says how it ended: fixed, nothing to fix, or the supplier's own incident.",
+			"The supplier, the part and how the ticket ended."),
 	}
 }

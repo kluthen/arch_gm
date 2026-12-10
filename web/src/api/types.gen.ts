@@ -742,6 +742,99 @@ export type StreamNotice =
           name?: "reason";
         },
       ];
+    }
+  | {
+      kind?: "ticket_opened";
+      /**
+       * @minItems 8
+       * @maxItems 8
+       */
+      fields?: [
+        {
+          name?: "ticket";
+        },
+        {
+          name?: "supplier";
+        },
+        {
+          name?: "supplier_kind";
+        },
+        {
+          name?: "supplier_label";
+        },
+        {
+          name?: "part";
+        },
+        {
+          name?: "part_label";
+        },
+        {
+          name?: "status";
+        },
+        {
+          name?: "expected_by";
+        },
+      ];
+    }
+  | {
+      kind?: "ticket_updated";
+      /**
+       * @minItems 7
+       * @maxItems 7
+       */
+      fields?: [
+        {
+          name?: "ticket";
+        },
+        {
+          name?: "supplier";
+        },
+        {
+          name?: "supplier_kind";
+        },
+        {
+          name?: "supplier_label";
+        },
+        {
+          name?: "part";
+        },
+        {
+          name?: "part_label";
+        },
+        {
+          name?: "status";
+        },
+      ];
+    }
+  | {
+      kind?: "ticket_resolved";
+      /**
+       * @minItems 7
+       * @maxItems 7
+       */
+      fields?: [
+        {
+          name?: "ticket";
+        },
+        {
+          name?: "supplier";
+        },
+        {
+          name?: "supplier_kind";
+        },
+        {
+          name?: "supplier_label";
+        },
+        {
+          name?: "part";
+        },
+        {
+          name?: "part_label";
+        },
+        {
+          name?: "status";
+        },
+      ];
     };
 /**
  * POST /v1/games's body: exactly one of scenario, scenario_document and save, or, on a playtest server only, none: the server's own scenario.
@@ -2365,6 +2458,99 @@ export interface Wait {
           },
         ];
       }
+    | {
+        kind?: "ticket_opened";
+        /**
+         * @minItems 8
+         * @maxItems 8
+         */
+        fields?: [
+          {
+            name?: "ticket";
+          },
+          {
+            name?: "supplier";
+          },
+          {
+            name?: "supplier_kind";
+          },
+          {
+            name?: "supplier_label";
+          },
+          {
+            name?: "part";
+          },
+          {
+            name?: "part_label";
+          },
+          {
+            name?: "status";
+          },
+          {
+            name?: "expected_by";
+          },
+        ];
+      }
+    | {
+        kind?: "ticket_updated";
+        /**
+         * @minItems 7
+         * @maxItems 7
+         */
+        fields?: [
+          {
+            name?: "ticket";
+          },
+          {
+            name?: "supplier";
+          },
+          {
+            name?: "supplier_kind";
+          },
+          {
+            name?: "supplier_label";
+          },
+          {
+            name?: "part";
+          },
+          {
+            name?: "part_label";
+          },
+          {
+            name?: "status";
+          },
+        ];
+      }
+    | {
+        kind?: "ticket_resolved";
+        /**
+         * @minItems 7
+         * @maxItems 7
+         */
+        fields?: [
+          {
+            name?: "ticket";
+          },
+          {
+            name?: "supplier";
+          },
+          {
+            name?: "supplier_kind";
+          },
+          {
+            name?: "supplier_label";
+          },
+          {
+            name?: "part";
+          },
+          {
+            name?: "part_label";
+          },
+          {
+            name?: "status";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -2409,7 +2595,10 @@ export interface Wait {
       | "rebuild_finished"
       | "rebuild_failed"
       | "reinstall_finished"
-      | "action_failed";
+      | "action_failed"
+      | "ticket_opened"
+      | "ticket_updated"
+      | "ticket_resolved";
     /**
      * Its severity.
      */
@@ -2487,11 +2676,11 @@ export interface Actions {
           | "list"
           | "utc_offset";
         /**
-         * An enum's values, each an object with its id first: a size with its figures, a doer (by) with its delay and cost; left out for any other type.
+         * An enum's values, each an object with its id first: a size with its figures, a doer (by) with its delay and cost, any other value with its id alone; left out for any other type.
          */
         values?: {
           /**
-           * The value's id: a size's, or a doer's (self, remote_hands, contractor).
+           * The value's id: a size's, a doer's (self, remote_hands, contractor), or an enum's value (open_ticket's about: down, slow, other).
            */
           id: string;
           /**
@@ -2520,11 +2709,40 @@ export interface Actions {
           cost?: string;
         }[];
         /**
-         * The parameter may be left out: by then takes its first value, the default doer. Left out when the parameter is required.
+         * The parameter may be left out: by then takes its first value, the default doer; any other is then not given. Left out when the parameter is required.
          */
         optional?: boolean;
       };
     };
+    /**
+     * open_ticket's: the part's supplier, who the repair ticket goes to. Left out for any other action.
+     */
+    supplier?: {
+      /**
+       * The supplier's id: its kind, a colon, then its shared site's or its model's id (landlord:office, isp:isp-pro, vendor:support-nbd).
+       */
+      id: string;
+      /**
+       * The supplier's kind: landlord, isp or vendor; an open string.
+       */
+      kind: string;
+      /**
+       * The supplier's name, for people.
+       */
+      label: string;
+    };
+    /**
+     * open_ticket's: the instant the repair ticket would be expected by, opened now, from the supplier's clock. Left out for any other action.
+     */
+    expected_by?: string;
+    /**
+     * open_ticket's: what the repair ticket costs, 0.00. Left out for any other action.
+     */
+    cost?: string;
+    /**
+     * open_ticket's: why the cost is what it is, included (the line's and the contract's fees, and the landlord's rent, cover it). Left out for any other action.
+     */
+    cost_note?: string;
   }[];
   /**
    * Some action of the build is locked by the scenario.
@@ -3045,6 +3263,99 @@ export interface Notices {
           },
         ];
       }
+    | {
+        kind?: "ticket_opened";
+        /**
+         * @minItems 8
+         * @maxItems 8
+         */
+        fields?: [
+          {
+            name?: "ticket";
+          },
+          {
+            name?: "supplier";
+          },
+          {
+            name?: "supplier_kind";
+          },
+          {
+            name?: "supplier_label";
+          },
+          {
+            name?: "part";
+          },
+          {
+            name?: "part_label";
+          },
+          {
+            name?: "status";
+          },
+          {
+            name?: "expected_by";
+          },
+        ];
+      }
+    | {
+        kind?: "ticket_updated";
+        /**
+         * @minItems 7
+         * @maxItems 7
+         */
+        fields?: [
+          {
+            name?: "ticket";
+          },
+          {
+            name?: "supplier";
+          },
+          {
+            name?: "supplier_kind";
+          },
+          {
+            name?: "supplier_label";
+          },
+          {
+            name?: "part";
+          },
+          {
+            name?: "part_label";
+          },
+          {
+            name?: "status";
+          },
+        ];
+      }
+    | {
+        kind?: "ticket_resolved";
+        /**
+         * @minItems 7
+         * @maxItems 7
+         */
+        fields?: [
+          {
+            name?: "ticket";
+          },
+          {
+            name?: "supplier";
+          },
+          {
+            name?: "supplier_kind";
+          },
+          {
+            name?: "supplier_label";
+          },
+          {
+            name?: "part";
+          },
+          {
+            name?: "part_label";
+          },
+          {
+            name?: "status";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -3089,7 +3400,10 @@ export interface Notices {
       | "rebuild_finished"
       | "rebuild_failed"
       | "reinstall_finished"
-      | "action_failed";
+      | "action_failed"
+      | "ticket_opened"
+      | "ticket_updated"
+      | "ticket_resolved";
     /**
      * Its severity.
      */
@@ -4290,7 +4604,13 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
   };
   availability: {
     actions: (
-      "accept_offer" | "decline_offer" | "go_on_site" | "rebuild_array" | "resize" | "restart"
+      | "accept_offer"
+      | "decline_offer"
+      | "go_on_site"
+      | "open_ticket"
+      | "rebuild_array"
+      | "resize"
+      | "restart"
     )[];
     /**
      * The sizes each box may be resized to.
@@ -5226,7 +5546,10 @@ export interface StreamNotice1 {
     | "rebuild_finished"
     | "rebuild_failed"
     | "reinstall_finished"
-    | "action_failed";
+    | "action_failed"
+    | "ticket_opened"
+    | "ticket_updated"
+    | "ticket_resolved";
   /**
    * Its severity.
    */
@@ -6653,7 +6976,13 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
   };
   availability: {
     actions: (
-      "accept_offer" | "decline_offer" | "go_on_site" | "rebuild_array" | "resize" | "restart"
+      | "accept_offer"
+      | "decline_offer"
+      | "go_on_site"
+      | "open_ticket"
+      | "rebuild_array"
+      | "resize"
+      | "restart"
     )[];
     /**
      * The sizes each box may be resized to.

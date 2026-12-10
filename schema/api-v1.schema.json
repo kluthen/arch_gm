@@ -1963,7 +1963,10 @@
                   "rebuild_finished",
                   "rebuild_failed",
                   "reinstall_finished",
-                  "action_failed"
+                  "action_failed",
+                  "ticket_opened",
+                  "ticket_updated",
+                  "ticket_resolved"
                 ]
               },
               "severity": {
@@ -2922,6 +2925,205 @@
                     "maxItems": 3
                   }
                 }
+              },
+              {
+                "description": "ticket_opened: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "ticket_opened"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "ticket"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "supplier"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "supplier_kind"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "supplier_label"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "part"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "part_label"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "status"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "expected_by"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 8,
+                    "maxItems": 8
+                  }
+                }
+              },
+              {
+                "description": "ticket_updated: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "ticket_updated"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "ticket"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "supplier"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "supplier_kind"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "supplier_label"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "part"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "part_label"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "status"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 7,
+                    "maxItems": 7
+                  }
+                }
+              },
+              {
+                "description": "ticket_resolved: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "ticket_resolved"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "ticket"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "supplier"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "supplier_kind"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "supplier_label"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "part"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "part_label"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "status"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 7,
+                    "maxItems": 7
+                  }
+                }
               }
             ]
           }
@@ -2999,13 +3201,13 @@
                       ]
                     },
                     "values": {
-                      "description": "An enum's values, each an object with its id first: a size with its figures, a doer (by) with its delay and cost; left out for any other type.",
+                      "description": "An enum's values, each an object with its id first: a size with its figures, a doer (by) with its delay and cost, any other value with its id alone; left out for any other type.",
                       "type": "array",
                       "items": {
                         "type": "object",
                         "properties": {
                           "id": {
-                            "description": "The value's id: a size's, or a doer's (self, remote_hands, contractor).",
+                            "description": "The value's id: a size's, a doer's (self, remote_hands, contractor), or an enum's value (open_ticket's about: down, slow, other).",
                             "type": "string"
                           },
                           "vcpu": {
@@ -3043,7 +3245,7 @@
                       }
                     },
                     "optional": {
-                      "description": "The parameter may be left out: by then takes its first value, the default doer. Left out when the parameter is required.",
+                      "description": "The parameter may be left out: by then takes its first value, the default doer; any other is then not given. Left out when the parameter is required.",
                       "type": "boolean"
                     }
                   },
@@ -3052,6 +3254,44 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "supplier": {
+                "description": "open_ticket's: the part's supplier, who the repair ticket goes to. Left out for any other action.",
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "description": "The supplier's id: its kind, a colon, then its shared site's or its model's id (landlord:office, isp:isp-pro, vendor:support-nbd).",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "description": "The supplier's kind: landlord, isp or vendor; an open string.",
+                    "type": "string"
+                  },
+                  "label": {
+                    "description": "The supplier's name, for people.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "label"
+                ],
+                "additionalProperties": false
+              },
+              "expected_by": {
+                "description": "open_ticket's: the instant the repair ticket would be expected by, opened now, from the supplier's clock. Left out for any other action.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "cost": {
+                "description": "open_ticket's: what the repair ticket costs, 0.00. Left out for any other action.",
+                "type": "string",
+                "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+              },
+              "cost_note": {
+                "description": "open_ticket's: why the cost is what it is, included (the line's and the contract's fees, and the landlord's rent, cover it). Left out for any other action.",
+                "type": "string"
               }
             },
             "required": [
@@ -3164,7 +3404,10 @@
                   "rebuild_finished",
                   "rebuild_failed",
                   "reinstall_finished",
-                  "action_failed"
+                  "action_failed",
+                  "ticket_opened",
+                  "ticket_updated",
+                  "ticket_resolved"
                 ]
               },
               "severity": {
@@ -4121,6 +4364,205 @@
                     "items": false,
                     "minItems": 3,
                     "maxItems": 3
+                  }
+                }
+              },
+              {
+                "description": "ticket_opened: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "ticket_opened"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "ticket"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "supplier"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "supplier_kind"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "supplier_label"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "part"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "part_label"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "status"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "expected_by"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 8,
+                    "maxItems": 8
+                  }
+                }
+              },
+              {
+                "description": "ticket_updated: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "ticket_updated"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "ticket"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "supplier"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "supplier_kind"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "supplier_label"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "part"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "part_label"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "status"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 7,
+                    "maxItems": 7
+                  }
+                }
+              },
+              {
+                "description": "ticket_resolved: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "ticket_resolved"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "ticket"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "supplier"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "supplier_kind"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "supplier_label"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "part"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "part_label"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "status"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 7,
+                    "maxItems": 7
                   }
                 }
               }

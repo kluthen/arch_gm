@@ -48,6 +48,9 @@ The alert actions are always available; they are under Alert rules.
   - A player sees: A Go on site action on each site while they are not travelling and not on it; the travel entry in the ledger, then the arrived_on_site notice.
 - `rebuild_array`: Rebuild a site box's disk array onto a swapped-in disk, or reinstall a lost array once every failed disk is swapped: from afar when the box's console answers, or on site.
   - A player sees: A Rebuild array action on each site box while no rebuild or reinstall of theirs is in progress there; the rebuild_started, rebuild_finished, rebuild_failed and reinstall_finished notices, or action_failed with unreachable, no_replacement or array_ok.
+- `open_ticket`: Open a repair ticket on a part with its supplier: the internet service provider for a line, the landlord for a shared site's switch or line, the vendor for a part of a box under a support contract. At the supplier's clock's end a failed part is fixed; a working one closes as no fault found, or as a known incident while a network outage runs at its site, closing when the outage ends.
+  - Parameter `about` (enum, optional): What the player says is wrong, recorded on the ticket: down, slow or other; optional, with no effect on the outcome.
+  - A player sees: An Open ticket action on each part a supplier covers while no ticket is open on it, naming the supplier, the expected-by instant and its cost, 0.00, included; the ticket_opened notice, then ticket_resolved, or ticket_updated for a known incident.
 
 ## Observables
 
@@ -172,6 +175,12 @@ A notice is a message the game sends: the player does not define notices, and a 
   - A player sees: The box, now booting.
 - `action_failed`: Warning, when an accepted action changed nothing, with its reason: unreachable (the box could not be reached, whatever the cause), no_replacement or array_ok (a rebuild with nothing to rebuild from or for).
   - A player sees: The action, its target and the reason.
+- `ticket_opened`: Info, when the player's open_ticket opens a repair ticket: the ticket, its supplier, the part and the instant it is expected by.
+  - A player sees: The supplier, the part and the expected-by instant.
+- `ticket_updated`: Info, when a repair ticket's clock ends on a working part while a network outage runs at its site: status known_incident, the ticket closing when the outage ends.
+  - A player sees: The supplier, the part and the status, known_incident.
+- `ticket_resolved`: Info, when a repair ticket closes, with its final status: resolved (the part fixed), no_fault_found (the part was working) or known_incident (the outage it met has ended).
+  - A player sees: The supplier, the part and how the ticket ended.
 
 ## The player's advice
 

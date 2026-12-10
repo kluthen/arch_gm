@@ -3473,6 +3473,7 @@
               "accept_offer",
               "decline_offer",
               "go_on_site",
+              "open_ticket",
               "rebuild_array",
               "resize",
               "restart"

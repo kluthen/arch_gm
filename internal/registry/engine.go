@@ -134,6 +134,14 @@ type (
 		// Travels marks the action as the player's trip.
 		Travels()
 	}
+	// TicketAction is a hardware action on a part whose effect is a repair
+	// ticket with the part's supplier (`open_ticket`): the listing names
+	// the supplier, the expected-by instant and its cost, included.
+	TicketAction interface {
+		HardwareAction
+		// OpensTicket marks the action as opening a repair ticket.
+		OpensTicket()
+	}
 	// HardwareView is what a hardware action's precondition reads: only
 	// what the player can see, never a part's status.
 	HardwareView interface {
@@ -143,6 +151,12 @@ type (
 		// Trip is the site the player is travelling to, and whether they
 		// are (an accepted trip included).
 		Trip() (site int, travelling bool)
+		// Supplied tells whether the part has a supplier a repair ticket
+		// may be opened with: what the scenario says, never its status.
+		Supplied(part int) bool
+		// TicketOpen tells whether a repair ticket on the part is not
+		// closed yet.
+		TicketOpen(part int) bool
 	}
 	// Effect is an offer effect (MS v0.3 §8.1), applied when its offer is
 	// accepted (specification_offer_effects_registry).
@@ -798,6 +812,10 @@ type Game interface {
 	// its travel cost booked, the player elsewhere until the arrival, its
 	// travel time later (specification_player_location_state).
 	GoOnSite(site int)
+	// OpenTicket opens a repair ticket on the part with its supplier at the
+	// current tick, about recorded ("" for none), resolved on the
+	// supplier's clock (specification_suppliers_and_tickets_state).
+	OpenTicket(part int, about string)
 	// StartOutage starts a network outage at the site from the current
 	// tick for the duration, drawn by the simulation when it is a range,
 	// and says whether it had an effect: an outage during an outage has
