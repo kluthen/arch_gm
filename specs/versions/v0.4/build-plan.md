@@ -121,7 +121,7 @@ machine `armenelos`).
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3, 4 | G1, G5; chunk 4: G2 | in progress |
+| 1 | 1, 2, 3, 4 | G1, G5; chunk 4: G2 | merged |
 | 2 | 5, 6, 7, 8 | wave 1; chunk 8: G6 | planned |
 | 3 | 9, 10, 11, 12 | wave 2 | planned |
 | 4 | 13, 14, 15 | wave 3, G3; chunk 13: G6 | planned |
@@ -288,7 +288,8 @@ release gate.
 
 ### Chunk 1 — The hardware catalogue: kinds, models and their check
 
-Status: planned
+Status: merged (w1, 93f57c3 + 9b7cda0)
+Record: 1a 93f57c3, merge 3b312b2; 1b 9b7cda0, merge 11a9fe9; gate fix 9a4b23c. Calls confirmed by spec D336; the reader passed in (module_hardware_catalogue, 766a95e).
 Wave: 1
 Depends on: G1, G5
 Architecture capture: W1-a: the part model (`internal/hardware`'s
@@ -382,7 +383,8 @@ image. Atoms: `rule_hardware_models_resolved_into_scenario`,
 
 ### Chunk 2 — A scenario's hardware block, resolved into its canonical JSON
 
-Status: planned
+Status: merged (w1, c44c2c4)
+Record: c44c2c4, merge 754954f; gate fixes 5be44e7, 3a5deee, e290e8a. Calls confirmed by spec D338; two corrected: site ids join the shared namespace (D339, chunk 9), a model's `shop: shown` left out of canonical JSON (D340, chunk 7).
 Wave: 1
 Depends on: G1, G5, chunk 1 (in-wave, W1-a)
 Architecture capture: W1-a (above): the resolution of `use` and its
@@ -466,7 +468,8 @@ v0.4 field written only when it departs from its default. Captured
 
 ### Chunk 3 — Carry-overs: the dead minute type, the fuzz on the real registry, two open strings
 
-Status: planned
+Status: merged (w1, cef0adf)
+Record: cef0adf, merge 6f675c6. No deviation.
 Wave: 1
 Depends on: G1, G5
 Architecture capture: none (the link moves are named in MS §5).
@@ -518,7 +521,8 @@ Architecture capture: none (the link moves are named in MS §5).
 
 ### Chunk 4 — The launch's objective kind and the audit's engine rows
 
-Status: planned
+Status: merged (w1, d84edba)
+Record: d84edba, merge 53be92a; gate fix e290e8a (tests). Calls confirmed by spec D337.
 Wave: 1
 Depends on: G1, G2, G5
 Architecture capture: W1-b: a push's prospects not won, counted per

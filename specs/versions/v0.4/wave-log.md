@@ -130,3 +130,40 @@ W34).
   catalogue (chunks 23–24 need it); generated schemas grew by ~1,300
   (scenario) and ~1,500 (`types.gen.ts`) lines, each model repeating
   every part kind's fields (bundle from wave 5). 1 agents, 109 tool calls, 18.7M tokens in / 100k out, max context 252k, $6.92 at API prices.
+
+**Gate** (2026-12-10, `armenelos`, AMD Ryzen 5 PRO 8640HS, go1.27.5,
+GOAMD64=v1): passed on e290e8a. `make quality` first failed on chunk
+2's complexity (5 functions), two unchecked errors (1b, 2) and
+`internal/scenario` coverage 90.5 < 91.1; fixed in 9a4b23c, 5be44e7,
+3a5deee, e290e8a, no stated behaviour changed. Then every figure at or
+better than the baseline (duplication 1.28 %, staticcheck 6, Go
+coverage 86.7); within the margin: `internal/registry` 81.7 (82.0),
+`internal/sim` 87.9 (88.2); two new clones from 1b. Baseline not moved.
+M1: a tick 0.21 µs (≤ 2), six-week idle run 0.77 s (≤ 10).
+
+**Calls** (spec-writer, 894e121, plan v5): D336–D338 confirm the
+chunks' calls into the master spec; D339 (site ids share the
+namespace; fix in chunk 9) and D340 (`shop: shown` left out of
+canonical JSON; fix in chunk 7) correct two; D341 puts the bench and
+playtest launcher's catalogue in chunk 14; M3 notes the generated
+growth. Call W35 (G8).
+
+**Sync** (documentalist, 7c934d9): P1–P13 applied (four STABLE
+business atoms forced on G13's sign-off; contract left 0.2.0: a new
+`serve` option widens no guarantee, the owner may say otherwise);
+three captures to REVIEW; tags for the hardware directory and the
+push count. Expected gap (D325): chunk 4's view fields await G3.
+Pending the owner's sign-off, not blocking: `api_strict_yaml_reader`
+listing `ReadRaw`; the stage-3 codes in `entity_scenario_finding`, the
+warning codes in `module_validate`, the kind interfaces and push
+inputs in `api_registry_entry_interfaces`, `Names.StartingCustomers`
+in `specification_offer_effects_registry` (STABLE/REVIEW enumerations
+the code has outgrown). `specification_game_image`'s size figures wait
+for a hand-run `make image-check`.
+
+**Figures:** 16 agents, 946 tool calls, 112.4M tokens in / 670k out,
+max context 255k (chunks 2 and 4, each near the split threshold),
+$48.14.
+
+**Merge:** into `main` by the driver, under the owner's go for the
+full v0.4.
