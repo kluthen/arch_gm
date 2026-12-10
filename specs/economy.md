@@ -7,7 +7,7 @@ specs are authoritative.
 
 Cash decides the game: it is lost when the money runs out. v0.1 keeps the
 booking rules minimal (everything settles on the 1st of the month) but
-gives the ledger the shape the realistic rules of v0.3 and v0.9 need:
+gives the ledger the shape the realistic rules of v0.3 and v0.10 need:
 usage meters, rate lines, dated cash entries of registered kinds.
 
 ## 1. Money — D34
@@ -111,10 +111,10 @@ are all in the player view (D111).
 |---|---|---|
 | Self-serve billed at signup and each monthly anniversary, annual plans upfront | calendar-month billing on the 1st | v0.3 (billing models are a segment trait) |
 | Enterprise invoices at net 30/60 | — | v0.3 |
-| Cloud usage charged on day 3 of the next month | charged on the 1st | v0.3 or v0.9 (rate cards per provider) |
+| Cloud usage charged on day 3 of the next month | charged on the 1st | v0.3 or v0.10 (rate cards per provider) |
 | Payroll on the last working day | recurring expenses on the 1st | v0.3 |
-| Hardware paid at order, depreciated in a P&L view | — | v0.4 / v0.9 |
-| Refunds, SLA credits | — | v0.3, v0.11 |
+| Hardware paid at order, depreciated in a P&L view | — | v0.4 / v0.10 |
+| Refunds, SLA credits | — | v0.3, v0.12 |
 | Egress, storage, per-request pricing | — | with the components that need them |
 
 ## 5. v0.3: cash at realistic times (D212)
@@ -192,7 +192,7 @@ month. Payroll is a line with `due: last_working_day`; its ledger kind
 stays `recurring_expense`, its label saying what it is.
 
 **Hosting stays on the 1st** for every scenario; the time model's
-"day 3 of the next month" waits for the providers' rate cards (v0.9).
+"day 3 of the next month" waits for the providers' rate cards (v0.10).
 
 ### 5.5 New ledger entry kinds
 
@@ -220,10 +220,10 @@ description names the billing day).
 
 | Rule | Comes with |
 |---|---|
-| Cloud usage charged on day 3 of the next month | v0.9 (rate cards) |
+| Cloud usage charged on day 3 of the next month | v0.10 (rate cards) |
 | Late payers, bad debt | later, if a lesson needs it |
-| SLA credits | v0.11 |
-| Hardware paid at order, depreciation | v0.4, v0.9 |
+| SLA credits | v0.12 |
+| Hardware paid at order, depreciation | v0.4, v0.10 |
 
 ## 6. v0.4: hardware money (D279)
 

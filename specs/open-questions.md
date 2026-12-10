@@ -12,7 +12,7 @@ at v0.2's wave 1 and archived once v0.2 was built: O11 (by D180), O18
 [archive/v0.3-built/open-questions-O5.md](archive/v0.3-built/open-questions-O5.md).
 Closed on branch `v0.4-prep` by the owner's rulings of 2026-12-10: O22
 (by D266) and O23 (by D267). O29 was reserved there and never used.
-O30 closed there by the owner's ruling D293; O24–O28 by the owner's rulings D296–D300; O31, O32 and O34 by D303–D305; O33 and O35 by D307 and D306. Concept-note
+O30 closed there by the owner's ruling D293; O24–O28 by the owner's rulings D296–D300; O31, O32 and O34 by D303–D305; O33 and O35 by D307 and D306; O37–O41 by D328–D333; O42 by D327. Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
 
@@ -67,3 +67,9 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 - **O34 (2026-12-10) — the capacity claim.** Closed by D305.
 - **O33 (2026-12-10) — launch-week's growth objective.** Closed by D307.
 - **O35 (2026-12-10) — the contract's save guarantee.** Closed by D306.
+- **O37 (2026-12-10) — v0.7's name.** Closed by D328.
+- **O38 (2026-12-10) — how a roll picks its target.** Closed by D329.
+- **O39 (2026-12-10) — a competitor's incident and the player.** Closed by D331.
+- **O40 (2026-12-10) — the frequency budget and quiet periods.** Closed by D330, D332.
+- **O41 (2026-12-10) — placeholders in an entry's wording.** Closed by D333.
+- **O42 (2026-12-10) — a network delay for internet-wide events.** Closed by D327.

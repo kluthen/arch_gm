@@ -3,6 +3,7 @@
 > **Changes since v0.3**
 > - *New:* why a site box's restart from afar may fail without saying why, and why it has no resize ([A Site Box From Afar](#a-site-box-from-afar))
 > - *New:* a site selected in place of a box ([Selection Opens the Box Tab](#selection-opens-the-box-tab))
+> - *Changed:* architecture editing is now v0.8's, after the roadmap inserted a version at v0.7 ([Branches Considered](#branches-considered): Actions on the map box itself)
 > - *Removed:* nothing
 
 The player selects a box, reads its details and history, restarts it or
@@ -109,8 +110,8 @@ because the listing offers none.
 - **A confirmation for restart too.** Rejected: at x1 during an incident
   each second of reading is a game second of outage, and the restart's
   cost fits in one sentence under the button.
-- **Actions on the map box itself.** Rejected for v0.2: the map box is
-  small, already holds two gauges, and v0.7's editing will need that
+- **[v0.4 changed]** **Actions on the map box itself.** Rejected for v0.2: the map box is
+  small, already holds two gauges, and v0.8's editing will need that
   space; the rail is where actions live.
 - **Focus moving into the rail on selection.** Rejected: it breaks
   moving through the boxes by keyboard, and screen-reader users hear the

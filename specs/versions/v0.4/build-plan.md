@@ -1,9 +1,10 @@
 # v0.4 — Build plan
 
-Status: v2 (2026-12-10): approved by the owner (spec D314); writes in
-D315–D317 (chunk 4 gains audit row A14 and the objective's `floor`;
-chunk 22 waits on the design's "reach" words, G12). No wave has
-started.
+Status: v3 (2026-12-10): approved by the owner as v1 (spec D314);
+writes in D315–D317 (chunk 4 gains audit row A14 and the objective's
+`floor`; chunk 22 waits on the design's "reach" words, G12) and D321
+(chunk 15 splits `scenario-writing`'s tuning notes by topic; agreed
+by the owner, no re-approval asked). No wave has started.
 
 Written from: [master-spec.md](master-spec.md) as approved by the owner
 (spec D300) and settled with the design set (spec D310–D313), the
@@ -100,7 +101,7 @@ machine `armenelos`).
 | G5 | **`v0.4-prep` merged into `main`** (the spec, the design set, this plan), after G1; wave 1 is cut from that `main`. | wave driver | wave 1 | open |
 | G6 | **O36 (ux Q66): is the landlord's internet line billed on shared premises?** Proposed: no, the rent covers it. | owner | chunk 8; chunk 13 (a line's `monthly`) | open |
 | G7 | **The game master's brief for the audit's rewordings** ([player-character.md §7](../../player-character.md), rows A8–A13; launch-week with `push_prospects_lost_at_most`, spec D307): the four scenarios' briefings, offers and objectives, the template and `scenario-writing`'s step 4, written for the `game-master` agent. | spec-writer | chunk 23 | open |
-| G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W29 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. | owner | the release gate (recorded) | open |
+| G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W33 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. | owner | the release gate (recorded) | open |
 | G9 | **Earlier versions' owner items:** v0.3's G6–G9 and H2, v0.2's G9–G13, H1 and H2. Not v0.4's to clear; the release gate records their state. | owner | nothing in v0.4's waves | open |
 | G10 | **CI on GitHub** for v0.4's merges, once the owner pushes `main`. | owner | the release gate (recorded) | open |
 | G12 | **The objectives' "reach" words** (spec D316): ux-writer adds to the design's customer-count words (briefing, rail, result) the case `floor` false, "Reach at least 8 customers in Bakeries…", and an offer's added objective as the server words it (row A14). | ux-writer | chunk 22 | open |
@@ -1051,7 +1052,8 @@ Depends on: chunks 1, 2, 9–12
 Architecture capture: none (tooling, spec D83).
 
 - Goal: the game master can grow the catalogue and write hardware
-  scenarios, and the playtester knows "no data" may mean unreachable.
+  scenarios, and the playtester knows "no data" may mean unreachable;
+  `scenario-writing`'s tuning notes are read one topic at a time.
 - Scope: in: `archgm catalog --audience hardware` writing `models.md`
   (every model by kind, its numbers) and `kinds.md` (every kind's
   fields, units, ranges); the skill `hardware-catalogue` (`SKILL.md`,
@@ -1061,17 +1063,36 @@ Architecture capture: none (tooling, spec D83).
   player reference's actions, observables and notices; the playtest
   skill and the playtester's note; the game master allowed to write
   `hardware/`; `make generate` and CLAUDE.md's list of generated
-  files. Out: the audit's A13 change to `scenario-writing` (chunk 23,
-  by the game master).
+  files; **the tuning notes split by topic** (spec D321), the notes'
+  text moved as it is: `tuning-capacity.md` (Capacity, The Apdex
+  threshold, Segments and time zones, A heavy journey),
+  `tuning-money.md` (The reference P&L, Ending after a 1st, Cash
+  timing), `tuning-customers.md` (What outages cost; Memory, word of
+  mouth and reputation; Signals; Contracts and the renewal draw;
+  Marketing pushes; Offers) and `tuning-hardware.md` (v0.4's presets,
+  travel and repair delays, written there); `tuning.md` keeps its
+  opening and "Tuning on the author path" and becomes the index naming
+  each section's file, so the pointers in `scenarios/` still resolve;
+  the skill's and the game master's own pointers name the topic file.
+  Out: the audit's A13 change to `scenario-writing` (chunk 23, by the
+  game master); the pointers inside `scenarios/` (they resolve through
+  the index).
 - Creates: `.claude/skills/hardware-catalogue/SKILL.md`,
   `.claude/skills/hardware-catalogue/template.yaml`,
   `.claude/skills/hardware-catalogue/models.md`,
   `.claude/skills/hardware-catalogue/kinds.md` (generated),
-  `.claude/skills/scenario-writing/example-v04.yaml`.
+  `.claude/skills/scenario-writing/example-v04.yaml`,
+  `.claude/skills/scenario-writing/tuning-capacity.md`,
+  `.claude/skills/scenario-writing/tuning-money.md`,
+  `.claude/skills/scenario-writing/tuning-customers.md`,
+  `.claude/skills/scenario-writing/tuning-hardware.md`.
 - Changes: `internal/cli/catalog.go`, `internal/registry/catalog.go`
   if the hardware audience reads from it, `internal/cli/cli_test.go`;
   `.claude/skills/scenario-writing/SKILL.md`,
-  `.claude/skills/scenario-writing/tuning.md`,
+  `.claude/skills/scenario-writing/tuning.md` (the index),
+  `.claude/skills/scenario-writing/template.yaml` and
+  `.claude/skills/scenario-writing/example-v03.yaml` (their tuning
+  pointers only; chunk 23 rewords the template later),
   `.claude/skills/player-cli/SKILL.md`, `.claude/skills/playtest/SKILL.md`,
   `.claude/agents/game-master.md`, `.claude/agents/playtester.md`,
   `CLAUDE.md` (the generated files' list), `Dockerfile` (the build
@@ -1089,8 +1110,18 @@ Architecture capture: none (tooling, spec D83).
   writing `hardware/` (MS §15.2 allows it).
 - Done when: `make generate` writes the two new files and `git diff
   --exit-code` holds; the skill's procedure walks a new model from a
-  need to `archgm hardware check`; the template validates.
+  need to `archgm hardware check`; the template validates; every
+  section of the old `tuning.md` is in exactly one topic file, word for
+  word, and the index names it.
 - Verification: chunk checks.
+- Split rule: 15a the hardware audience, the `hardware-catalogue`
+  skill, `scenario-catalog` and the player reference regenerated, the
+  player's and the playtester's skills, `make generate` and CLAUDE.md;
+  15b `scenario-writing`: the tuning split, `tuning-hardware.md`, the
+  hardware block, `example-v04.yaml`, the pointers, the game master's
+  note. The four tuning files are moved text, not new writing; the
+  projection (about 260k with the split, spec D321) is just over the
+  threshold.
 
 ### Chunk 16 — Golden cases, the v0.4 reference scenario and the budget
 
