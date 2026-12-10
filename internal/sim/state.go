@@ -201,14 +201,20 @@ func (s ObjectiveStatus) String() string {
 	return fmt.Sprintf("ObjectiveStatus(%d)", int(s))
 }
 
-// objective is one scenario objective.
+// objective is one scenario objective, its mode resolved to ticks
+// (specification_objective_mode).
 type objective struct {
 	kind   string
 	impl   registry.Objective
 	params registry.Block
-	due    int64 // the tick it is judged on by date, when dated
-	dated  bool
-	status ObjectiveStatus
+	mode   registry.ObjectiveMode
+	// due is an on objective's tick: the last tick before its instant, or
+	// tick 0. A during objective's period is the ticks from first to last,
+	// last being the last tick before its to.
+	due         int64
+	first, last int64
+	cash        bool // held during a period on the cash checks' result
+	status      ObjectiveStatus
 }
 
 // sensor is one sensor on every box.
@@ -510,8 +516,18 @@ func (g *Game) buildObjectives() error {
 		if err != nil {
 			return fmt.Errorf("sim: objective %d: %w", i, err)
 		}
-		due, dated := e.Impl.Due(g.sc.Start, g.sc.End, o.Params)
-		g.objectives = append(g.objectives, objective{kind: o.Kind, impl: e.Impl, params: o.Params, due: due, dated: dated})
+		ob := objective{kind: o.Kind, impl: e.Impl, params: o.Params, mode: o.Mode.Mode}
+		switch o.Mode.Mode {
+		case registry.ModeOn:
+			ob.due = max(g.clock.ticksTo(o.Mode.On)-1, 0)
+		case registry.ModeDuring:
+			ob.first, ob.last = g.clock.ticksTo(o.Mode.From), g.clock.ticksTo(o.Mode.To)-1
+			_, ob.cash = e.Impl.CashFloor(o.Params)
+		case registry.ModeWholeGame:
+		default:
+			return fmt.Errorf("sim: objective %d: mode %v", i, o.Mode.Mode)
+		}
+		g.objectives = append(g.objectives, ob)
 	}
 	return nil
 }
@@ -527,7 +543,7 @@ func (g *Game) buildLedger() {
 	}
 	var floors []ledger.CashObjective
 	for i, o := range g.objectives {
-		if amount, ok := o.impl.CashFloor(o.params); ok {
+		if amount, ok := o.impl.CashFloor(o.params); ok && o.cash {
 			floors = append(floors, ledger.CashObjective{Index: i, Amount: amount})
 		}
 	}

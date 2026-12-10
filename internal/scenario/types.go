@@ -189,10 +189,21 @@ type BoxSizes struct {
 }
 
 // Objective is a condition the game is won or lost on. Params is its kind's
-// parameter block.
+// parameter block, on and during included as written; Mode is resolved
+// from them and the kind's default by stage 3.
 type Objective struct {
 	Kind   string
 	Params registry.Block
+	Mode   ObjectiveMode
+}
+
+// ObjectiveMode is an objective's resolved mode
+// (specification_objective_mode): judged at On, or held over [From, To),
+// the whole game being [start, end); or the kind's fixed mode.
+type ObjectiveMode struct {
+	Mode     registry.ObjectiveMode
+	On       time.Time // ModeOn
+	From, To time.Time // ModeDuring
 }
 
 // Event is a scripted event. Its kind says what its target is and which

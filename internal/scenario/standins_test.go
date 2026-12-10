@@ -2,7 +2,6 @@ package scenario
 
 import (
 	"testing"
-	"time"
 
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/money"
@@ -44,15 +43,15 @@ type standInEvent struct {
 func (standInEvent) Fire(registry.Game, int, registry.Block) bool { return false }
 func (k standInEvent) Target() registry.TargetKind                { return k.target }
 func (k standInEvent) Expects() []string                          { return k.expects }
-func (standIn) Due(_, _ time.Time, _ registry.Block) (int64, bool) {
-	return 0, false
-}
-func (standIn) CashFloor(registry.Block) (money.Amount, bool) { return 0, false }
-func (standIn) Judge(registry.ObjectiveCheck, registry.Block) registry.Judgment {
-	return registry.Pending
-}
-func (standIn) Observables() []string                        { return nil }
-func (standIn) Sample(registry.BoxMinute) []registry.Reading { return nil }
+
+// standInObjective is a stand-in objective kind with its modes.
+type standInObjective struct{ modes registry.ObjectiveModes }
+
+func (o standInObjective) Modes() registry.ObjectiveModes                    { return o.modes }
+func (standInObjective) CashFloor(registry.Block) (money.Amount, bool)       { return 0, false }
+func (standInObjective) Holds(registry.ObjectiveInputs, registry.Block) bool { return true }
+func (standIn) Observables() []string                                        { return nil }
+func (standIn) Sample(registry.BoxMinute) []registry.Reading                 { return nil }
 
 type standInKind struct{ traits []registry.TraitRule }
 
@@ -256,14 +255,17 @@ func standIns(t testing.TB) *registry.Set {
 		{Name: "value", Type: registry.Decimal, Required: true, Doc: "The value."},
 		{Name: "for", Type: registry.Duration, Unit: "s", Min: "1m", Max: "30d", Default: "1m", Doc: "How long."},
 	}}))
-	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "survive", Params: registry.NoParams, Impl: standIn{}, Doc: doc("Do not go bankrupt.")}))
-	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "customer_count", Impl: standIn{}, Doc: doc("Keep enough customers."), Params: registry.Spec{
-		{Name: "at_least", Type: registry.Integer, Min: "0", Max: "100000000", Required: true, Doc: "The customers to have."},
-		{Name: "on", Type: registry.Instant, Doc: "When; the end by default."},
-	}}))
-	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "keep_cash_above", Impl: standIn{}, Doc: doc("Never let cash fall below an amount."), Params: registry.Spec{
-		{Name: "amount", Type: registry.Money, Min: "-1000000000", Max: "1000000000", Required: true, Doc: "The floor."},
-	}}))
+	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "survive", Params: registry.NoParams,
+		Impl: standInObjective{registry.ObjectiveModes{Default: registry.ModeWholeGame}}, Doc: doc("Do not go bankrupt.")}))
+	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "customer_count",
+		Impl: standInObjective{registry.ObjectiveModes{OnOrDuring: true, Default: registry.ModeOn}}, Doc: doc("Keep enough customers."), Params: registry.Spec{
+			{Name: "at_least", Type: registry.Integer, Min: "0", Max: "100000000", Required: true, Doc: "The customers to have."},
+			{Name: "segment", Type: registry.Identifier, Doc: "The segment; all by default."},
+		}}))
+	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "keep_cash_above",
+		Impl: standInObjective{registry.ObjectiveModes{OnOrDuring: true, Default: registry.ModeDuring}}, Doc: doc("Never let cash fall below an amount."), Params: registry.Spec{
+			{Name: "amount", Type: registry.Money, Min: "-1000000000", Max: "1000000000", Required: true, Doc: "The floor."},
+		}}))
 	must(s.Sensors.Register(registry.Entry[registry.Sensor]{Name: "host_metrics_basic", Params: registry.NoParams, Impl: standIn{}, Doc: doc("Basic host metrics.")}))
 	if err := s.CheckComplete(); err != nil {
 		t.Fatalf("the stand-ins are incomplete: %v", err)

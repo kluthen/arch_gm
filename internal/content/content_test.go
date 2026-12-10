@@ -611,33 +611,23 @@ func TestObjectives(t *testing.T) {
 		}
 		return e.Impl, check(t, e.Params, block(raw))
 	}
-	start, end := time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC), time.Date(2027, 2, 15, 0, 0, 0, 0, time.UTC)
-	last := int64(end.Sub(start)/time.Second) - 1
-
 	survive, sp := lookup("survive", nil)
 	count, cp := lookup("customer_count", map[string]registry.Raw{"at_least": num("8")})
-	dated, dp := lookup("customer_count", map[string]registry.Raw{"at_least": num("8"), "on": str("2027-01-05T00:00:00Z")})
+	firms, fp := lookup("customer_count", map[string]registry.Raw{"at_least": num("2"), "segment": str("firms")})
 	cash, kp := lookup("keep_cash_above", map[string]registry.Raw{"amount": str("100.00")})
 
 	for _, c := range []struct {
-		what  string
-		o     registry.Objective
-		p     registry.Block
-		tick  int64
-		dated bool
+		what string
+		o    registry.Objective
+		want registry.ObjectiveModes
 	}{
-		{"survive", survive, sp, 0, false},
-		{"customer_count at the end", count, cp, last, true},
-		{"customer_count on a date", dated, dp, 86400 - 1, true},
-		{"keep_cash_above", cash, kp, 0, false},
+		{"survive", survive, registry.ObjectiveModes{Default: registry.ModeWholeGame}},
+		{"customer_count", count, registry.ObjectiveModes{OnOrDuring: true, Default: registry.ModeOn}},
+		{"keep_cash_above", cash, registry.ObjectiveModes{OnOrDuring: true, Default: registry.ModeDuring}},
 	} {
-		if tick, d := c.o.Due(start, end, c.p); tick != c.tick || d != c.dated {
-			t.Errorf("%s: due %d, %v; want %d, %v", c.what, tick, d, c.tick, c.dated)
+		if got := c.o.Modes(); got != c.want {
+			t.Errorf("%s: modes %+v, want %+v", c.what, got, c.want)
 		}
-	}
-	atStart, ap := lookup("customer_count", map[string]registry.Raw{"at_least": num("8"), "on": str("2027-01-04T00:00:00Z")})
-	if tick, _ := atStart.Due(start, end, ap); tick != 0 {
-		t.Errorf("customer_count on the start: due %d, want 0", tick)
 	}
 
 	for _, c := range []struct {
@@ -656,28 +646,26 @@ func TestObjectives(t *testing.T) {
 		}
 	}
 
-	type check = registry.ObjectiveCheck
+	type in = registry.ObjectiveInputs
+	two := []registry.ObjectiveSegment{{ID: "shops", Customers: 9}, {ID: "firms", Customers: 1}}
 	for _, c := range []struct {
 		what string
 		o    registry.Objective
 		p    registry.Block
-		c    check
-		want registry.Judgment
+		in   in
+		want bool
 	}{
-		{"survive, a tick", survive, sp, check{Tick: 5}, registry.Pending},
-		{"survive, bankrupt", survive, sp, check{Bankrupt: true}, registry.Failed},
-		{"survive, bankrupt on the end tick", survive, sp, check{Bankrupt: true, End: true}, registry.Failed},
-		{"survive, the end", survive, sp, check{End: true}, registry.Met},
-		{"customer_count, not due", count, cp, check{Customers: 0}, registry.Pending},
-		{"customer_count, the end before its date", dated, dp, check{End: true, Customers: 10}, registry.Pending},
-		{"customer_count, due with at_least", count, cp, check{Due: true, Customers: 8}, registry.Met},
-		{"customer_count, due with one fewer", count, cp, check{Due: true, Customers: 7}, registry.Failed},
-		{"keep_cash_above, a tick", cash, kp, check{Bankrupt: true}, registry.Pending},
-		{"keep_cash_above, listed by the cash check", cash, kp, check{CashFailed: true}, registry.Failed},
-		{"keep_cash_above, the end", cash, kp, check{End: true}, registry.Met},
+		{"survive", survive, sp, in{}, true},
+		{"survive, bankrupt", survive, sp, in{Bankrupt: true}, false},
+		{"customer_count with at_least", count, cp, in{Customers: 8}, true},
+		{"customer_count with one fewer", count, cp, in{Customers: 7}, false},
+		{"customer_count on a segment, its own too few", firms, fp, in{Customers: 10, Segments: two}, false},
+		{"customer_count on a segment, its own enough", firms, fp, in{Customers: 3, Segments: []registry.ObjectiveSegment{{ID: "shops"}, {ID: "firms", Customers: 2}}}, true},
+		{"keep_cash_above at the floor", cash, kp, in{Balance: 100 * money.MicrosPerUnit}, true},
+		{"keep_cash_above below it", cash, kp, in{Balance: 100*money.MicrosPerUnit - 1}, false},
 	} {
-		if got := c.o.Judge(c.c, c.p); got != c.want {
-			t.Errorf("%s: %v, want %v", c.what, got, c.want)
+		if got := c.o.Holds(c.in, c.p); got != c.want {
+			t.Errorf("%s: holds %v, want %v", c.what, got, c.want)
 		}
 	}
 }

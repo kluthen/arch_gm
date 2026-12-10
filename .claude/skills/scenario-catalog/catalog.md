@@ -404,7 +404,7 @@ The event happens once, when a condition has held: timing: {when: {observable, o
 
 ### survive
 
-Stay in business until the end: met at the end if the game was not lost, failed at bankruptcy.
+Stay in business until the end: met at the end if the game was not lost, failed at bankruptcy. It takes neither on nor during.
 
 - **Teaches:** A business that runs out of cash is over, however good its service: every choice is paid for.
 - **When to use:** The usual first objective of every scenario.
@@ -415,21 +415,23 @@ Takes no parameter.
 
 ### customer_count
 
-Keep enough customers: met if the customers at the instant on are at least at_least, failed if fewer.
+Keep enough customers: met if the customers at the instant on are at least at_least, failed if fewer; held during a period, failed at the first minute's end in it with fewer.
 
 - **Teaches:** Customers lost to bad service are the real cost of an outage, and they do not come back on their own.
 - **When to use:** When the lesson is what failures cost in customers: set at_least a little below the starting customers, so that one badly handled outage loses the game.
-- **Typical values:** at_least 8 for 10 starting customers; on left out, to count at the end.
+- **Typical values:** at_least 8 for 10 starting customers; on and during left out, to count at the end.
 - **A player sees:** The objective in the briefing and the result; the objective_met or objective_failed notice when it is judged.
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
-| `at_least` | integer | customers | 0 to 100000000 |  | yes | The customers to have, all segments together. |
-| `on` | instant |  |  |  | no | When the customers are counted: the state after the last tick before this instant. The scenario's end by default, which it may equal. |
+| `at_least` | integer | customers | 0 to 100000000 |  | yes | The customers to have: the segment's when segment is given (a contract segment's accounts), else all segments together. |
+| `segment` | identifier |  |  |  | no | The segment whose customers count, by its id. Every segment's by default. |
+| `on` | instant |  |  |  | no | When it is judged: the state after the last tick before this instant, which may be the end. Not with during. By default, on the scenario's end. |
+| `during` | period |  |  |  | no | The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on. |
 
 ### keep_cash_above
 
-Keep a cash cushion: failed after any cash batch that leaves the balance below amount, met at the end if it never failed.
+Keep a cash cushion: failed after any cash batch in its period (the whole game by default) that leaves the balance below amount, met at the period's end if it never failed; with on, judged on the balance at that instant.
 
 - **Teaches:** Runway: a business needs cash in reserve for the bad month, not just a positive balance at the end.
 - **When to use:** When the lesson is cost: over-provisioned hosting or a costly fix that the business cannot afford.
@@ -438,7 +440,9 @@ Keep a cash cushion: failed after any cash batch that leaves the balance below a
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
-| `amount` | money |  | -1000000000 to 1000000000 |  | yes | The floor: after any cash batch, a balance below it fails the objective. |
+| `amount` | money |  | -1000000000 to 1000000000 |  | yes | The floor: after any cash batch in its period, a balance below it fails the objective; at an instant on, the balance then. |
+| `on` | instant |  |  |  | no | When it is judged: the state after the last tick before this instant, which may be the end. Not with during. |
+| `during` | period |  |  |  | no | The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on. By default, the whole game. |
 
 ## Sensors
 

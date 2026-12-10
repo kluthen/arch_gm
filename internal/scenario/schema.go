@@ -156,6 +156,10 @@ func param(p registry.Param) *obj {
 		o.set("type", "string").set("enum", p.Values)
 	case registry.UTCOffset:
 		o.set("type", "string").set("pattern", utcOffsetPattern)
+	case registry.Period:
+		instant := param(registry.Param{Type: registry.Instant})
+		return o.set("type", "object").set("properties", newObj("from", instant, "to", instant)).
+			set("required", []string{"from", "to"}).set("additionalProperties", false)
 	case registry.Text:
 		o.set("type", "string")
 	case registry.List:
@@ -262,12 +266,24 @@ func (g *schemaGen) scenario() *obj {
 			"actions", array(names(g.reg.Actions)),
 			"sizes", newObj("description", "The sizes each box may be resized to.", "type", "object",
 				"propertyNames", newObj("pattern", identifierPattern), "additionalProperties", array(param(pRef)))),
-		"objectives", array(withParams(g.reg.Objectives, closed([]string{"kind"},
-			"kind", names(g.reg.Objectives), "params", newObj("type", "object")))).set("minItems", 1),
+		"objectives", array(g.objective()).set("minItems", 1),
 		"events", array(g.event()),
 	)
 	for _, k := range top.keys {
 		o.set(k, top.vals[k])
+	}
+	return o
+}
+
+// objective is an objective: its kind's parameters under params:, with on
+// and during for a kind taking them (stage 3 refuses both together).
+func (g *schemaGen) objective() *obj {
+	o := closed([]string{"kind"}, "kind", names(g.reg.Objectives), "params", newObj("type", "object"))
+	if all := byName(g.reg.Objectives, "kind", func(e registry.Entry[registry.Objective]) *obj {
+		ps := append(slices.Clip(e.Params), e.Impl.Modes().ModeParams()...)
+		return newObj("properties", newObj("params", block(ps)))
+	}); all != nil {
+		o.set("allOf", all)
 	}
 	return o
 }
