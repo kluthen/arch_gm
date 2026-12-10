@@ -597,3 +597,20 @@ skills; 15b `scenario-writing`), 14 whole (no split rule).
   `rebuild_array` action message carries no `up_at` (frames match by
   kind, `rebuild_array` ≠ `rebuild`); `ui-hardware`'s colo has a
   contractor, not remote hands (keeps it unwatched). 1 agents, 125 tool calls, 23.0M tokens in / 95k out, max context 285k, $7.87 at API prices.
+
+- **15a** merged (28f8a12, merge e8884e8): `archgm catalog --audience
+  hardware --out <dir>` writing `models.md` and `kinds.md` into
+  `.claude/skills/hardware-catalogue/` (with `SKILL.md` and a valid
+  `template.yaml`), the GM catalogue's four kind sections, the player
+  reference's actions on a box, site or part, no data meaning possibly
+  unreachable, and the "hardware code" alert condition; the player's
+  and playtester's skills; `make generate`, the Dockerfile and
+  `CLAUDE.md`. Also changed: `tools/image-check.sh` compares the two
+  files from the image (not run: hand-run, Docker). Calls for the gate:
+  `--out <dir>` for the two-file audience; one table per kind in
+  `models.md` (sources in JSON only); an "Installed" line per kind; the
+  player reference's new fixed text is the owner's wording to review.
+  For the sync: `specification_generated_references_layout` gains the
+  four GM sections, the sixth alert form and the new wording. Until 15b
+  merges, `.claude/agents/game-master.md` says "scenario files only"
+  while the skill has it write `hardware/`. 1 agents, 82 tool calls, 7.6M tokens in / 50k out, max context 143k, $3.18 at API prices.
