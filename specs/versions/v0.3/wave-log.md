@@ -658,3 +658,11 @@ Branch `v0.3-w5`, cut from `main` at 72ab6dc. Chunks 16, 17, 18, 19, 20
   next 30 days, objectives' periods, unlocks; the result's per-segment
   figures and accounts).
 - No dependency changed (`npm ci`, 0 vulnerabilities): no security check.
+- **UI follow-up e0e6e93** (coding-executor, bd3e522): the clock's "+n"
+  read once (no description); the rule form's now line with its count
+  noun ("Now: 10 customers"; "Now: 1 account" for a contract segment's
+  customers observable, as the map and Customers tab count them);
+  unused `offeredObservables` removed. Web 505; alerts and map e2e on
+  Chromium and Firefox 37 passed. Noted: an observable for a box the
+  game lacks would be offered under "Other" (none exists today).
+- **Merged into `main`** by the driver (spec D186).
