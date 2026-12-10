@@ -729,6 +729,17 @@ The basic host metrics a hosting provider shows: each minute, the box's cpu and 
 
 Takes no parameter.
 
+### hardware_health
+
+The RAID controller's and the UPS's own alerts: each part's status, each site box's array and each site's power, on the sites the scenario grants it.
+
+- **Teaches:** Nobody hears a disk fail unless something watches it: without the sensor, the first failure of a mirror is silent, and the second is the outage.
+- **When to use:** On a scenario with sites, when the lesson is what monitoring the hardware buys; leave it out to teach that an unwatched array fails in silence.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** <part>.status (0 working, 1 failed), <box>.array (0 ok, 1 degraded, 2 rebuilding, 3 lost) and <site>.power (0 on, 1 on battery, 2 off), as they are now, or no data while the player cannot reach the site; alert rules may watch them and their no data.
+
+Takes no parameter.
+
 ## Notice kinds
 
 ### game_started

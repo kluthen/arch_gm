@@ -29,7 +29,7 @@ func Register(s *registry.Set) error {
 		registerAll(s.EventTimings, timingEntries()...),
 		registerAll(s.Objectives, surviveEntry(), customerCountEntry(), keepCashAboveEntry(),
 			mrrAtLeastEntry(), customersLostAtMostEntry(), accountRenewsEntry(), pushProspectsLostAtMostEntry()),
-		registerAll(s.Sensors, hostMetricsBasicEntry()),
+		registerAll(s.Sensors, hostMetricsBasicEntry(), hardwareHealthEntry()),
 		registerAll(s.NoticeKinds, noticeKindEntries()...),
 		registerAll(s.LedgerEntryKinds, ledgerEntryKindEntries()...),
 		registerAll(s.Effects, effectEntries()...),

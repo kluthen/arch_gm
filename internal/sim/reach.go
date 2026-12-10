@@ -60,7 +60,10 @@ func appendNew(s []int, v int) []int {
 }
 
 // updateReach sets each box's reach flag from the hardware state: whether
-// every one of its callers reaches it. It runs on every hardware change.
+// every one of its callers reaches it, only the callee's site checked. A
+// cloud box is always reached: a caller on a site cut off never takes it
+// down. A site box on S needs internal(S) from a caller on S and online(S)
+// from any other. It runs on every hardware change.
 func (g *Game) updateReach() {
 	hw := g.hw
 	if hw.callers == nil {
@@ -70,13 +73,17 @@ func (g *Game) updateReach() {
 		hw.reached = make([]bool, len(g.boxes))
 	}
 	for i := range g.boxes {
+		to := hw.siteOf[i]
 		hw.reached[i] = true
+		if to == outside {
+			continue
+		}
 		for _, c := range hw.callers[i] {
-			from := outside
-			if c != outside {
-				from = hw.siteOf[c]
+			ok := g.online(to)
+			if c != outside && hw.siteOf[c] == to {
+				ok = g.internal(to)
 			}
-			if !g.reaches(from, hw.siteOf[i]) {
+			if !ok {
 				hw.reached[i] = false
 				break
 			}

@@ -333,8 +333,8 @@ func TestWorkRoundTrips(t *testing.T) {
 	w.kind = workRebuild
 	state := g.Encode()
 	// The rebuild's kind is followed by its end and its draw, then the
-	// tickets' count, 0, on 8 bytes.
-	state[len(state)-18] = 3
+	// tickets' count, 0, and hardware_rev, on 8 bytes each.
+	state[len(state)-26] = 3
 	if _, err := Restore(g.sc, g.set, state, g.EncodeOutputs()); err == nil {
 		t.Error("a work kind out of range was restored")
 	}

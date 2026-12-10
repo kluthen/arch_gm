@@ -82,6 +82,8 @@ A segment's own observables are in the player's view while the segment is active
 - `social` (count): The company's mentions on social media, every segment's, in the last 60 minutes.
 - `host_metrics_basic`: A sensor, on each box: grants `<box>.cpu` and `<box>.mem`, in percent, each minute.
   - A player sees: cpu (the mean busy share over the minute's ticks the box was up) and mem (the mean memory over RAM, capped at 100) each minute, or no data for a minute the box was never up.
+- `hardware_health`: A sensor, on the sites a scenario grants it: grants `<part>.status`, `<box>.array` and `<site>.power`, as codes, as they are now.
+  - A player sees: <part>.status (0 working, 1 failed), <box>.array (0 ok, 1 degraded, 2 rebuilding, 3 lost) and <site>.power (0 on, 1 on battery, 2 off), as they are now, or no data while the player cannot reach the site; alert rules may watch them and their no data.
 
 ## Alert rules
 

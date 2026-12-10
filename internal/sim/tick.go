@@ -155,7 +155,8 @@ func (g *Game) StepOn(n int64, on StopOn) (Stop, error) {
 }
 
 // step runs one tick, t, in the order of MS §6.3, and reports whether an
-// alert fired in it.
+// alert fired in it. After its flow, a tick that applied an entry or
+// killed a box follows the known-state projection (followKnown).
 // Tick 0's queue entries but the player's actions ran at the game's
 // creation (opening), and what they left for the tick's checks is kept.
 func (g *Game) step() (fired bool, err error) {
@@ -176,6 +177,7 @@ func (g *Game) step() (fired bool, err error) {
 		return false, err
 	}
 	g.end(LayerFlow)
+	g.followKnown()
 
 	if endsMinute(t) {
 		g.begin(LayerMinute)
@@ -243,6 +245,7 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 		if actionsOnly && e.class != classAction {
 			continue
 		}
+		g.touchKnown()
 		switch e.class {
 		case classBilling:
 			if e.seq == seqContract {
@@ -495,6 +498,7 @@ func (g *Game) flowPhase(t int64) error {
 			g.boxes[b].backlog = o.Backlog
 			if o.OOM {
 				g.oom(b, t)
+				g.touchKnown()
 			}
 		}
 	}
@@ -515,9 +519,9 @@ func (g *Game) flowPhase(t int64) error {
 // addMinute adds the tick to the minute integrals: per journey its
 // arrivals, Apdex and error sums over the ticks it had arrivals; per
 // active segment its own activity; per box, in metering order, its busy
-// and memory shares while it was up, a box no journey reaches giving idle
-// readings (cpu 0, memory at its base). A NaN or an infinity is an error
-// naming the tick.
+// and memory shares while it was up, serving or not: a box no journey
+// reaches, and an up box that does not serve, giving idle readings (cpu 0,
+// memory at its base). A NaN or an infinity is an error naming the tick.
 //
 // @spec-link [[entity_flow_minute_integrals]]
 func (g *Game) addMinute(t int64) error {
@@ -551,14 +555,12 @@ func (g *Game) addMinute(t int64) error {
 	for _, b := range g.meterOrder {
 		bm := &g.boxMinute[b]
 		if ref := g.boxAt[b]; ref.out >= 0 {
-			o := &g.outs[ref.out].Boxes[ref.step]
-			if !o.Serves {
+			if o := &g.outs[ref.out].Boxes[ref.step]; o.Serves {
+				bm.Up++
+				bm.BusySum += o.Busy
+				bm.MemShareSum += o.Mem / o.RAM
 				continue
 			}
-			bm.Up++
-			bm.BusySum += o.Busy
-			bm.MemShareSum += o.Mem / o.RAM
-			continue
 		}
 		bx := &g.boxes[b]
 		if bx.state != registry.BoxUp {
@@ -588,6 +590,7 @@ func (g *Game) minutePhase(t int64) error {
 		return err
 	}
 	g.sample()
+	g.markUnseen()
 	g.recordMinute()
 	g.evaluateConditionals(t)
 	g.resetMinute()
