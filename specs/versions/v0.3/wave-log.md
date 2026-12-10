@@ -420,3 +420,15 @@ Branch `v0.3-w4`, cut from `main` at d10df0f. Chunks 12 (12a, 12b), 14,
   to the API's wait enum, `live.Reasons` and the player reference. Paused
   on context (287k); 12b resumed by a fresh owner with the effects, the
   availability section, `NextCashCheck()`, activation.
+- **Chunk 12b, second owner** (WIP 5711341, paused on context 286k):
+  the effects registry and eight effects, scenario decoding and stage 3
+  (five codes), unlocks and the `availability` section, offer payments,
+  added expenses and objectives, pushes from offers, the consistency
+  pass. A third owner finishes activation, `add_account`, the
+  issued-invoice check, history and `NextCashCheck()`.
+- **Spec D247** (8482f63): the driver's calls on 12b's risks ratified
+  (`add_expense` ids unique; an added `account_renews` names a file
+  account or one added earlier by the same offer; baselines at
+  acceptance; availability in name order); `start_push` from an offer
+  is announced at its start; effect sentences write amounts as notices
+  do ("36000.00").
