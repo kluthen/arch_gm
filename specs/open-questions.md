@@ -9,7 +9,10 @@ at v0.2's wave 1 and archived once v0.2 was built: O11 (by D180), O18
 (by D179) and O19 (by D177), one file each in
 [archive/v0.2-built/](archive/v0.2-built/README.md). Closed on branch
 `v0.3-prep` by D216 and archived once v0.3 was built: O5, in
-[archive/v0.3-built/open-questions-O5.md](archive/v0.3-built/open-questions-O5.md). Concept-note
+[archive/v0.3-built/open-questions-O5.md](archive/v0.3-built/open-questions-O5.md).
+Closed on branch `v0.4-prep` by the owner's rulings of 2026-12-10: O22
+(by D266) and O23 (by D267). O29 was reserved there and never used.
+O30 closed there by the owner's ruling D293; O24–O28 by the owner's rulings D296–D300; O31, O32 and O34 by D303–D305; O33 and O35 by D307 and D306. Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
 
@@ -35,22 +38,32 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   (D209): converts join the segment's stock. Revisit if v0.3's
   playtests show pushes teaching the wrong lesson. Owner, any later
   version.
-- **O22 (2026-12-10) — the v0.3 reference scenario's model set.** The
-  reference uses `peak_end`, `linear_hazard`, `steady_rate`, monthly
-  billing and `delayed_signals`, not `bass`, `remembered_hazard`,
-  anniversary billing or offer `requirements`, because every valid
-  fixture also seeds `FuzzCanonicalRoundTrip` against the scenario
-  package's stand-in registry, which lacks them (D256). Decide whether
-  the stand-in registry grows (or the fuzz seeding stops depending on
-  it) and the reference takes the richest models. Spec-writer, v0.4.
-- **O23 (2026-12-10) — which sizes the player view's catalogue lists.**
-  v0.3 reads `req_player_view`'s "the catalogue entries the scenario
-  makes available" narrowly (D257): a size an offer unlocks appears only
-  once accepted, but a size no box may ever use (`resize` unavailable)
-  stays listed. The broader reading lists only sizes some box can
-  reach now. Owner, at v0.2's G11 or v0.4.
 - **O13 (2026-12-08) — watching a playtest live.** The playtest server
   serves no UI in v0.2 (D87). A read-only UI there would let the owner
   watch the playtester play; it must then offer nothing that changes a
   game. Owner, any later version.
 
+- **O36 (2026-12-10) — is the landlord's internet line billed on shared
+  premises?** (ux Q66.) MS v0.4 §13 bills every internet line a monthly
+  `service_fee`, and §12.3 item 1 gives every part's `monthly`; but on
+  shared premises the line is the landlord's, outside the player's
+  inventory as owned (§6.1), and §12.3 item 13 says only that the rent
+  covers repair tickets. Proposed: the rent covers the line too: no
+  `service_fee`, no Costs row, the part's `monthly` null; a GM who wants
+  the player to pay for it sets a recurring expense. The alternative:
+  the line bills like an office line. Blocks v0.4 build plan chunk 8
+  (the service fees) and the view's `monthly` (chunk 13), gate G6.
+  Owner.
+
+## Closed on `v0.4-prep`, kept here for their IDs until v0.4's archive
+
+- **O24 (2026-12-10) — the shop's three marks.** Closed by D296.
+- **O25 (2026-12-10) — `install_part` during play.** Closed by D297.
+- **O26 (2026-12-10) — shared premises' scope.** Closed by D298.
+- **O27 (2026-12-10) — the canonical-JSON atom's wording.** Closed by D299.
+- **O28 (2026-12-10) — v0.4's STABLE revisions.** Closed by D300.
+- **O31 (2026-12-10) — pricing.** Closed by D303.
+- **O32 (2026-12-10) — consulted-only offers.** Closed by D304.
+- **O34 (2026-12-10) — the capacity claim.** Closed by D305.
+- **O33 (2026-12-10) — launch-week's growth objective.** Closed by D307.
+- **O35 (2026-12-10) — the contract's save guarantee.** Closed by D306.

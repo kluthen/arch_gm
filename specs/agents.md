@@ -271,3 +271,16 @@ leading ones (metrics) as well as the customer count.
   briefing and the player's commands; an offer is a decision it makes.
 - New scenarios, written by the game master from briefs, validated and
   playtested (master spec v0.3 §12).
+
+## 7. v0.4: the hardware catalogue skill (D281)
+
+The game master gains a third skill, `hardware-catalogue`, for adding
+part models to the catalogue under `hardware/`, with generated
+references (`models.md`, `kinds.md`) and a template; it may write
+`hardware/`, still never engine code
+([hardware-catalogue.md](hardware-catalogue.md) §6). `scenario-writing`
+gains the hardware block, the tuning of failure presets, travel and
+repair delays, and an example scenario; `scenario-catalog` gains the
+new registries through generation. The playtester's player reference
+gains the hardware actions and observables; the playtester learns to
+read "no data" as possibly unreachable and to go on site.

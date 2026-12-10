@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: Map (v0.4)</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+<style>
+/* SPECIMEN LAYOUT ONLY (v0.4). Nothing here restyles a component of
+   ui_common.css: these rules size the frames the components sit in,
+   and mirror a few v0.4 state rules under forcing classes. */
+.x-map { display: block; }
+/* A map region: the location chip's containing block. screens/game
+   (Map: Location chip) and ui_common.css 4.25 say the region is
+   positioned; no rule of ui_common.css positions it (reported). */
+.x-map-region { position: relative; }
+.x-chip-stage { position: relative; width: 560px; height: var(--space-12); background: var(--color-canvas); }
+/* Mirror of ui_common.css 5.4's hover on a frame head, forced. */
+g.map-site:has(> .map-site-hit.spec-hover) > rect.map-site { stroke: var(--color-ink-2); }
+/* Mirror of 5.4's focus-visible on a frame head, forced. */
+.map-site-hit.spec-focus { outline: none; }
+.map-site-hit.spec-focus .map-focus { stroke: var(--color-focus); stroke-width: var(--focus-ring-w); fill: none; }
+/* Mirrors of ui_common.css 4.25 (location chip hover and focus-visible),
+   forced; specimens.css has none for this v0.4 component. */
+button.location-chip.spec-hover { background: var(--color-raised); border-color: var(--color-ink-2); }
+button.location-chip.spec-focus { outline: var(--focus-ring-w) solid var(--color-focus); outline-offset: var(--focus-ring-offset); }
+/* Rail frames pinned to the compact range, whatever the window (as the
+   v0.3 rail page): --rail-w as ui_common.css 1.12 and 1.13, and 4.3's
+   compact tab padding. */
+.x-rail-compact { --rail-w: 360px; }
+:root[data-display="projection"] .x-rail-compact { --rail-w: 400px; }
+.x-rail-compact .tabs > .tab { padding-left: var(--space-1); padding-right: var(--space-1); }
+/* The whole screen, framed at 1280x720, shown at 75%. */
+.x-frame-wrap { position: relative; overflow: hidden; border: var(--stroke-hair) solid var(--color-edge); width: calc(1280px * 0.75); height: calc(720px * 0.75); }
+.x-frame-wrap > iframe { position: absolute; top: 0; left: 0; border: 0; transform: scale(0.75); transform-origin: top left; }
+/* Frame mode (this page inside its own 1280x720 frame). */
+.x-region { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; position: relative; }
+.x-region > p { padding: var(--space-1) var(--space-4); }
+.x-fit { flex: 1; min-height: 0; overflow: auto; display: flex; }
+.x-fit > svg { margin: auto; flex: none; }
+.x-standin { padding: var(--space-3) var(--space-4); }
+</style>
+</head>
+<body class="spec-body">
+
+<header class="spec-header">
+  <h1>Map (v0.4)</h1>
+  <nav><a href="index.html" data-spec-carry>All specimens</a></nav>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+<p class="spec-lead">The map's v0.4 changes: where the player is (the location chip), sites drawn as frames around their boxes with the cloud's own dotted frame, a site's head (kind, name, local time, power, "you are here", its network gear and UPS as chips), an array's trouble on a site box, and the first rail tab that reads "Box" or "Site". The game is the master spec's §7.4 example: the site "The office" (office, UTC+01:00, travel 40 min and $6.00, a contractor at $180.00, no remote hands) holding the App server (RAID 1 of the disks d1 and d2, "4 TB NAS hard drive", installed 2022-03-01; power supply p1), its switch sw1 and its internet line line1 ("Pro internet line"); "Hartley incubator" (shared premises, UTC+01:00, the landlord's switch and line, remote hands at $40.00); the segment Bakeries. The clock reads Tue 2027-02-09 · 14:20:00 UTC (15:20 at both sites).</p>
+<p class="spec-note">The drawings are made by a small script from the tokens (<code>--map-box-w</code>, <code>--map-col-gap</code>, <code>--map-col-gap-fan</code>, <code>--map-pad</code>, the node geometry of ui_common.css 1.9 and 5.1, and v0.4's <code>--map-site-pad</code>, <code>--map-site-head-h</code>, <code>--map-chip-h</code>, <code>--map-site-gap</code>), so Projection mode redraws them at its own sizes. The App server's size line, "tower-1 · 4 vCPU · 16 GB", is illustrative: the spec names the size, not its figures. A cloud Database is "db-1 · 1 vCPU · 2 GB" as in v0.2.</p>
+
+<section class="spec-component" id="location">
+  <h2>The location chip</h2>
+  <p class="spec-source"><b>screens/game/handoff.md</b> › Map › Location chip (Elsewhere, At a site, Travelling, Location not current) · Formats › Wait, Clock time · <b>ui_common.css</b> 4.25</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="x-chip-stage"><span class="location-chip" data-where="elsewhere">You: elsewhere</span></div><figcaption><b>Elsewhere, before the first trip only.</b> A plain <code>span</code> in ink-2, not focusable: it names no site to open. It shows only before the player's first trip, in a game that starts them on no site: once on a site, the player stays there until going to another, and no action returns them elsewhere. <span class="spec-ref">§ Map › Location chip › Elsewhere</span></figcaption></figure>
+<figure class="spec-case"><div class="x-chip-stage"><button type="button" class="location-chip" data-where="site" aria-label="You are at The office. Opens the Site tab.">You: at The office</button></div><figcaption><b>At a site.</b> A <code>button</code> in ink-1; activating it selects The office and shows the first rail tab as "Site". Accessible name "You are at The office. Opens the Site tab." <span class="spec-ref">§ Map › Location chip › At a site · Tab Switching › Site opens Site</span></figcaption></figure>
+<figure class="spec-case"><div class="x-chip-stage"><button type="button" class="location-chip" data-where="travelling" aria-label="You are travelling to The office, arriving 14:40 UTC. Opens the Site tab.">You: travelling to The office · arrives 14:40</button></div><figcaption><b>Travelling.</b> The arrival is the player view's instant as the map writes a wait: the verb and a Clock time, "arrives 14:40", no time left (the Site tab's where line gives it). Accessible name "You are travelling to The office, arriving 14:40 UTC. Opens the Site tab." <span class="spec-ref">§ Map › Location chip › Travelling · Formats › Wait, Clock time</span></figcaption></figure>
+<figure class="spec-case"><div class="x-chip-stage"><button type="button" class="location-chip spec-hover" data-where="site" aria-label="You are at The office. Opens the Site tab.">You: at The office</button></div><figcaption><b>Hover.</b> Raised background, ink-2 edge. <span class="spec-ref">ui_common.css 4.25 hover</span></figcaption></figure>
+<figure class="spec-case"><div class="x-chip-stage"><button type="button" class="location-chip spec-focus" data-where="site" aria-label="You are at The office. Opens the Site tab.">You: at The office</button></div><figcaption><b>Focus-visible.</b> The focus ring. The chip is its own Tab stop before the map. <span class="spec-ref">ui_common.css 4.25 focus-visible · § Focus and Keyboard › Location chip keys</span></figcaption></figure>
+<figure class="spec-case"><div class="x-chip-stage"><button type="button" class="location-chip" data-where="site" data-stale="true" aria-label="Last known: You are at The office. Opens the Site tab.">You: at The office</button></div><figcaption><b>Not current.</b> Reconnecting past <code>--stale-after</code>: <code>data-stale="true"</code>, words in ink-2; the accessible name opens with "Last known: ". <span class="spec-ref">§ Map › Location chip › Location not current · States › Reconnecting</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="frames">
+  <h2>Site frames</h2>
+  <p class="spec-source"><b>screens/game/handoff.md</b> › Map › Site frames, Cloud frame, Site with no box, Lines across frames, Fan-in · <b>ui_common.css</b> 5.4, tokens --map-site-pad, --map-site-head-h, --map-site-gap, --dash-cloud</p>
+  <p class="spec-note"><b>How the gaps are drawn.</b> Where a frame's edge falls between two columns, the gap gains that frame's <code>--map-site-pad</code>; between two frames, each frame's pad, so the two frames stand <code>--map-col-gap</code> apart and the line's tag fits between them. <code>--map-site-gap</code> is only the space between stacked frames (a site with no box). A line's "⊘ not monitored" tag is centred on the stretch of the line outside every frame, never on the whole line's midpoint, which would put it across a frame's edge or its pad.</p>
+  <div class="spec-grid">
+<figure class="spec-case spec-case-wide"><div class="spec-stage x-map-region" data-spec-map="oneSite"></div><figcaption><b>One office frame holding the App server and the Database.</b> Both boxes stand on The office, so one frame encloses both columns, <code>--map-site-pad</code> inside, the head band across its top. The segment is never inside a frame; its line crosses the frame's edge into the App server. The player is elsewhere and the office has no remote hands, so its power and gear are not known: the head writes no power, and its chips are quiet. <i>Both boxes on The office is a variant of §7.4 (where only the App server is listed).</i> <span class="spec-ref">§ Map › Site frames, Lines across frames, Frame head</span><span class="spec-ref">Head's name: “<span data-spec-aname="oneSite:office"></span>”</span></figcaption></figure>
+<figure class="spec-case spec-case-wide"><div class="spec-stage x-map-region" data-spec-map="twoSites"></div><figcaption><b>App server in the office, Database in shared premises.</b> Two adjacent frames sharing one top edge, so the boxes stay level. Hartley incubator's head lists the landlord's switch and line like any gear ("Switch", "Line"): the map does not say whose they are (the Site tab's "LANDLORD'S" tag does). Hartley has remote hands, so it is attended: its power is known, "Power on". <span class="spec-ref">§ Map › Site frames, Frame head › Gear chips, Power</span><span class="spec-ref">Head's name: “<span data-spec-aname="twoSites:hartley"></span>”</span><span class="spec-ref">Box's name: “<span data-spec-aname="twoSites:db"></span>”</span></figcaption></figure>
+<figure class="spec-case spec-case-wide"><div class="spec-stage x-map-region" data-spec-map="cloud"></div><figcaption><b>App server on a site, Database in the cloud.</b> The cloud frame is drawn as a site's, dotted (<code>--dash-cloud</code> at <code>--stroke-line</code>, round caps: neither a site's solid edge nor a segment's dashes); its head holds only "CLOUD": no gear, no power, no local time, no "you are here". It is not a button and is never selected; its words are hidden, and the Database's name says "in the cloud". <span class="spec-ref">§ Map › Cloud frame · Site box accessible name · ui_common.css 5.4 cloud</span><span class="spec-ref">Box's name: “<span data-spec-aname="cloud:db"></span>”</span></figcaption></figure>
+<figure class="spec-case spec-case-wide"><div class="spec-stage x-map-region" data-spec-map="noBox"></div><figcaption><b>A site with no box.</b> Hartley incubator holds no box here: a head-only frame (its head band and its pad, enclosing nothing), stacked under the last column, <code>--map-site-gap</code> below the cloud frame. It is a full head: selectable, opening the Site tab. <i>Hartley without a box is a variant for this case.</i> <span class="spec-ref">§ Map › Site with no box</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="heads">
+  <h2>Frame heads</h2>
+  <p class="spec-source"><b>screens/game/handoff.md</b> › Map › Frame head (Site kind, You are here, Site name, Site time, Power, Gear chips, Head activation, Head accessible name) · Selection · Responsive Behavior › Gear chips that do not fit · States › Not known · <b>ui_common.css</b> 5.4</p>
+  <p class="spec-note">Each head is drawn on a head-only frame one column wide, the narrowest a head gets. Power is a word on line 3 after the local time ("Power on" quiet, "△ On battery", with " · runs out 14:50" where it fits, "◆ Power off"); the gear is words on line 4, <code>--space-3</code> apart, no box around them. On battery needs a UPS, so those heads carry one (illustrative: §7.4's office has none).</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="spec-stage" data-spec-head="on-here"></div><figcaption><b>Power on, you are here.</b> "◉ YOU ARE HERE" at line 1's right end, never cut (the kind is cut first). "Power on" quiet in ink-2. The player on site makes the office attended, so statuses are known: "Switch" and "Line" working, quiet. <span class="spec-ref">§ Frame head › You are here, Power, Gear chips</span><span class="spec-ref">Name: “<span data-spec-aname="head:on-here"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-head="battery"></div><figcaption><b>On battery, with its end.</b> "△ On battery · runs out 14:50" in the warn hue, glyph and word: the site's <code>battery_ends</code> in the map's wait form (the verb without "at", a Clock time), in the same <code>text.map-power</code>. Drawn on a two-column frame, where line 3 has room. <span class="spec-ref">§ Frame head › Power, Battery end · Formats › Wait</span><span class="spec-ref">Name: “<span data-spec-aname="head:battery"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-head="battery-short"></div><figcaption><b>On battery, line 3 too short.</b> On a one-column frame line 3 does not fit the end: " · runs out 14:50" is left out whole, never cut, before the local time would be cut. The Site tab's Power gives the end in full; the name keeps it. <span class="spec-ref">§ Frame head › Battery end</span><span class="spec-ref">Name: “<span data-spec-aname="head:battery-short"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-head="off"></div><figcaption><b>Power off.</b> "◆ Power off" in the crit hue. <span class="spec-ref">§ Frame head › Power</span><span class="spec-ref">Name: “<span data-spec-aname="head:off"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-head="unknown"></div><figcaption><b>Power not known: nothing.</b> The player view gives the site's power as <code>null</code>: nothing is written and the " · " goes with it. Its gear not known either: quiet, exactly like working. The map says nothing about what is not known; the Site tab says "? NOT KNOWN". <span class="spec-ref">§ Frame head › Power, Gear chips · States › Not known</span><span class="spec-ref">Name: “<span data-spec-aname="head:unknown"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-head="failed"></div><figcaption><b>A gear chip failed.</b> A known failure only: "◆ Line" in the crit hue. The switch is working, the UPS not known: both quiet, alike. <span class="spec-ref">§ Frame head › Gear chips</span><span class="spec-ref">Name: “<span data-spec-aname="head:failed"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-head="overflow"></div><figcaption><b>Gear that does not fit: "+n".</b> A switch, two lines (each then named by its id) and a UPS do not fit a one-column head. The known failed one first ("◆ Line line2"), then as many others as fit, then "+n" for the rest; a failed chip is never behind "+n". The name lists every chip. <i>Two lines are illustrative.</i> At compact, or in Projection mode below wide, a two-gear head can overflow too. <span class="spec-ref">§ Responsive Behavior › Gear chips that do not fit</span><span class="spec-ref">Name: “<span data-spec-aname="head:overflow"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-head="selected"></div><figcaption><b>Selected.</b> Select-colour corner brackets drawn round the head (<code>aria-pressed="true"</code>); the first rail tab then reads "Site". Selecting a site deselects any box. The brackets go round the whole frame, though only the head is the target. <span class="spec-ref">§ Map › Selection · Frame head › Head activation</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-head="focus"></div><figcaption><b>Focus-visible.</b> <code>rect.map-focus</code> <code>--map-focus-offset</code> outside the whole frame. Frame heads join the map's roving tabindex. <span class="spec-ref">§ Focus and Keyboard › Map keys · ui_common.css 5.4 focus-visible</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-head="hover"></div><figcaption><b>Hover.</b> On the head, the frame's edge turns ink-2 (forced here by a mirror rule). <span class="spec-ref">ui_common.css 5.4 hover</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-head="stale"></div><figcaption><b>Not current.</b> Reconnecting past <code>--stale-after</code>: <code>data-stale="true"</code> on the head's button, every word of the head in ink-2, glyphs kept; the name opens with "Last known: ". <span class="spec-ref">States › Reconnecting · ui_common.css 5.4 stale</span><span class="spec-ref">Name: “<span data-spec-aname="head:stale"></span>”</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="array">
+  <h2>A site box's array, rebuild, reinstall and boot</h2>
+  <p class="spec-source"><b>screens/game/handoff.md</b> › Map › Box › Progress row, Array row (Rebuilding, Array state, Known loss, Other action, End never cut), Reinstall row · Site box accessible name · Formats › Wait, Clock time · <b>ui_common.css</b> 5.1 (.map-progress)</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="spec-stage" data-spec-box="degraded"></div><figcaption><b>Degraded.</b> "△ Array degraded" in the progress row's place; no bar. The map shows only a known trouble: an array ok, or not known, shows no row. <span class="spec-ref">§ Box › Array row</span><span class="spec-ref">Name: “<span data-spec-aname="box:degraded"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-box="rebuilding"></div><figcaption><b>Rebuilding, with its end.</b> The box's <code>action</code> of kind <code>rebuild</code>: "○ Rebuilding · ends 18:20" (a wait: the verb and the action's <code>up_at</code> as a Clock time) and the bar. The end ("ends 18:20", <code>span.map-progress-end</code> in a label with <code>data-row="array"</code>) is never cut: in Projection mode the words shorten first, "○ Rebuild · ends 18:20"; where the line still does not fit, the end wraps whole to a second line, room the site box always keeps. The bar is filled from the action's start (12:10) to its <code>up_at</code> as game time moves: 35% at 14:20. <span class="spec-ref">§ Box › Array row › Rebuilding, End never cut · Formats › Wait, Clock time</span><span class="spec-ref">Name: “<span data-spec-aname="box:rebuilding"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-box="rebuilding-noend"></div><figcaption><b>Rebuilding state, no rebuild action, no end given.</b> The inventory's array state <code>rebuilding</code> with no <code>rebuild</code> action on the box: "○ Rebuilding", its bar at the array's own progress, with its end only when the inventory gives one. Name: "Array rebuilding, end not known." <span class="spec-ref">§ Box › Array row › Array state · Site box accessible name</span><span class="spec-ref">Name: “<span data-spec-aname="box:rebuilding-noend"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-box="ok"></div><figcaption><b>Array ok: no row, its room kept.</b> The map shows only a known trouble, so an ok array (or one not known) writes nothing; the site box still keeps the row's room, its second line included, so every site box is the same height whatever its array does and the map never moves with a state. <span class="spec-ref">§ Box › Array row</span><span class="spec-ref">Name: “<span data-spec-aname="box:ok"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-box="lost"></div><figcaption><b>Lost.</b> "◆ Array lost", from the inventory's array state with no rebuild or reinstall action; the box is down, so its gauges have no data. <span class="spec-ref">§ Box › Array row › Array state</span><span class="spec-ref">Name: “<span data-spec-aname="box:lost"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-box="rebuilding-unknown"></div><figcaption><b>Rebuilding, array state not known.</b> The player started the rebuild from afar and nobody is on site: the inventory's array state is <code>null</code> ("? NOT KNOWN" in the Site and Box tabs), and the box gives no data. The row still shows the box's own <code>rebuild</code> action, "○ Rebuilding · ends 18:20" with its bar: the player's own rebuild always shows, and runs to its scheduled end. <span class="spec-ref">§ Box › Array row › Rebuilding · States › Not known</span><span class="spec-ref">Name: “<span data-spec-aname="box:rebuilding-unknown"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-box="lost-over-rebuild"></div><figcaption><b>Known loss over a running rebuild.</b> The <code>rebuild</code> action still runs, but the inventory now knows the array <code>lost</code>: the row reads "◆ Array lost", no bar, no end. A known loss outranks a scheduled end, as the Site and Box tabs' chips say. <span class="spec-ref">§ Box › Array row › Known loss</span><span class="spec-ref">Name: “<span data-spec-aname="box:lost-over-rebuild"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-box="reinstalling"></div><figcaption><b>Reinstalling.</b> The box's <code>action</code> of kind <code>reinstall</code>, after a lost array: "○ Reinstalling · ends 22:40" ("○ Reinstall · ends 22:40" in Projection mode, its end never cut), its end the action's <code>up_at</code>, with its bar from the action's start, in place of "◆ Array lost". <span class="spec-ref">§ Box › Reinstall row</span><span class="spec-ref">Name: “<span data-spec-aname="box:reinstalling"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-box="booting"></div><figcaption><b>Booting.</b> The box's <code>action</code> of kind <code>boot</code> (after a reinstall, the player's swap, or power returning where the site's state is known): the progress row's word "Booting", one line, and a bar from the action's start to its <code>up_at</code>. The "up at" time is not on the map (the Box tab gives it); the name says "Booting, up at 14:24:00 UTC." The box is down while it boots: no data. <span class="spec-ref">§ Box › Progress row, Other action · Site box accessible name</span><span class="spec-ref">Name: “<span data-spec-aname="box:booting"></span>”</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="no-data">
+  <h2>No data: unreachable or down, the same</h2>
+  <p class="spec-source"><b>screens/game/handoff.md</b> › Map › No hardware hint · Gauge Values › No data · States › Not known</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="spec-stage x-map-region" data-spec-map="unreachable"></div><figcaption><b>Unreachable.</b> The App server runs, but The office's line is down and nobody is there: nothing can reach it. Its gauges "⊘ no data". <span class="spec-ref">§ Map › No hardware hint</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage x-map-region" data-spec-map="down"></div><figcaption><b>Down.</b> The App server's array is lost and the player view does not know it yet (nobody on site, no sensor): the box is down. Its gauges "⊘ no data". <span class="spec-ref">§ Map › No hardware hint</span></figcaption></figure>
+  </div>
+  <p class="spec-note"><b>These two must look exactly the same.</b> A box nobody can reach and a box that is down both show "no data", as a crashed box does: no frame mark, no gear colour, no word says which. The map shows a hardware cause only where the player view states one (a known failed gear chip, a known power state, a known array state). Telling them apart is the player's work: going on site, a sensor, a repair ticket.</p>
+</section>
+
+<section class="spec-component" id="first-tab">
+  <h2>The first rail tab: "Box" or "Site"</h2>
+  <p class="spec-source"><b>screens/game/handoff.md</b> › Rail › Tab bar · Tab Switching › Box opens Box, Site opens Site · <b>ui_common.css</b> 4.3</p>
+  <p class="spec-note">Compact rail, 360 px (400 px in Projection mode). One tab, one panel: only its label changes with the map's selection, so the tab bar's keys and the stored tab are unchanged.</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-compact"><div class="spec-rail-frame"><div class="tabs" role="tablist" aria-label="Details"><button type="button" class="tab" role="tab" aria-selected="true" tabindex="0">Box</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Costs</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Customers</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Offers<span class="tab-badge tab-badge-offer">◇ 1</span></button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1" aria-label="Alerts, 1 firing">Alerts<span class="tab-badge tab-badge-alert">▲ 1</span></button></div></div></div></div><figcaption><b>A box selected, or nothing.</b> "Box". Both badges, to check the width still holds. <span class="spec-ref">§ Rail › Tab bar · Tab Switching › Box opens Box</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-compact"><div class="spec-rail-frame"><div class="tabs" role="tablist" aria-label="Details"><button type="button" class="tab" role="tab" aria-selected="true" tabindex="0">Site</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Costs</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Customers</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Offers<span class="tab-badge tab-badge-offer">◇ 1</span></button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1" aria-label="Alerts, 1 firing">Alerts<span class="tab-badge tab-badge-alert">▲ 1</span></button></div></div></div></div><figcaption><b>A site selected.</b> The same first tab reads "Site"; its panel is the Site tab (<a href="site-v04.html" data-spec-carry>site-v04.html</a>). Deselecting leaves it labelled "Box" with its empty state. <span class="spec-ref">§ Rail › Tab bar · Tab Switching › Site opens Site</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-compact"><div class="spec-rail-frame"><div class="tabs" role="tablist" aria-label="Details"><button type="button" class="tab spec-focus" role="tab" aria-selected="true" tabindex="0">Site</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Costs</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Customers</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Offers</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Alerts</button></div></div></div></div><figcaption><b>"Site", focus-visible, no badge.</b> <span class="spec-ref">ui_common.css 4.3 focus-visible</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="whole-screen">
+  <h2>The whole screen, 1280 × 720, two sites</h2>
+  <p class="spec-source"><b>screens/game/handoff.md</b> › Layout Tree · Map › Fit, Location chip, Site frames · Notices Strip › Site and box links · Rail › Tab bar · <b>screens/site/handoff.md</b> › Head, Where You Are</p>
+  <div class="spec-grid">
+<figure class="spec-case spec-case-wide"><div class="x-frame-wrap"><iframe data-spec-frame="map-v04.html" width="1280" height="720" title="Game screen at 1280 by 720 with two sites, The office selected"></iframe></div><figcaption><b>A 1280×720 window (shown at 75%), the smallest supported: compact tokens apply.</b> The player is at The office ("You: at The office", "◉ YOU ARE HERE" on its head), where the App server's array is rebuilding after the player swapped the disk d2; The office is selected, so the first tab reads "Site" and shows its head. The drawing scales down to fit (the scale is written under the map). The notices show v0.4's rows with "Open site" and "Open box". The alert strip holds the array alert that fired at 11:05 when disk d2 failed: "observed 1, degraded", the value with its word, as the rules list writes it; the App server carries its firing mark (amber edge, "▲" in its head) while the rebuild keeps the condition true. The Site tab's other parts are on <a href="site-v04.html" data-spec-carry>site-v04.html</a>; the topbar's title is illustrative. <span class="spec-ref">§ Map › Fit · Responsive Behavior · Alert Strip › Alert row › Observed</span></figcaption></figure>
+  </div>
+</section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var SVG = "http://www.w3.org/2000/svg";
+
+  /* ---------- Fixture: master spec §7.4, Tue 2027-02-09 14:20 UTC -------- */
+  function copy(base, more) { var o = {}, k; for (k in base) o[k] = base[k]; for (k in more || {}) o[k] = more[k]; return o; }
+  function gg(label, last, min, max) { return { label: label, last: last, min: min, max: max }; }
+  var G_APP = [gg("CPU", 23, 18, 31), gg("MEM", 41, 41, 41)];
+  var G_DB = [gg("CPU", 6, 4, 9), gg("MEM", 38, 38, 38)];
+  var G_NONE = [{ label: "CPU", last: null }, { label: "MEM", last: null }];
+  var SEG = { type: "segment", id: "bakeries", label: "Bakeries", kindTag: "SELF-SERVE", kindWord: "self-serve", count: "10 customers", local: "15:20", offset: "UTC+01:00" };
+  var APP = { type: "box", id: "app", kindTag: "SERVER", kindWord: "server", label: "App server", size: "tower-1", vcpu: "4 vCPU", ram: "16 GB", gauges: G_APP, where: "on The office" };
+  var DB_OFFICE = { type: "box", id: "db", kindTag: "DATABASE", kindWord: "database", label: "Database", size: "tower-1", vcpu: "4 vCPU", ram: "16 GB", gauges: G_DB, where: "on The office" };
+  var DB_HARTLEY = copy(DB_OFFICE, { where: "on Hartley incubator" });
+  var DB_CLOUD = copy(DB_OFFICE, { size: "db-1", vcpu: "1 vCPU", ram: "2 GB", where: "in the cloud" });
+  var SW = { word: "Switch", status: "working" }, LINE = { word: "Line", status: "working" }, UPS = { word: "UPS", status: "working" };
+  function gear(base, status) { return copy(base, { status: status }); }
+  var OFFICE_AWAY = { id: "office", kindTag: "OFFICE", kindWord: "office", label: "The office", local: "15:20", power: null, here: false, gear: [gear(SW, "unknown"), gear(LINE, "unknown")] };
+  var OFFICE_HERE = copy(OFFICE_AWAY, { power: "on", here: true, gear: [SW, LINE] });
+  var HARTLEY = { id: "hartley", kindTag: "SHARED PREMISES", kindWord: "shared premises", label: "Hartley incubator", local: "15:20", power: "on", here: false, gear: [SW, LINE] };
+  /* An array row: its words, their Projection form, and its end, which is never cut (screens/game, Map: Array row). */
+  var REBUILD = { words: "○ Rebuilding", short: "○ Rebuild", end: "ends 18:20", sentence: "Array rebuilding, ends 18:20 UTC.", pct: 35, arrayRow: true };
+
+  var BOXES = {
+    "degraded": copy(APP, { array: { words: "△ Array degraded", sentence: "Array degraded." } }),
+    "rebuilding": copy(APP, { array: REBUILD }),
+    "rebuilding-unknown": copy(APP, { gauges: G_NONE, array: REBUILD }),
+    "rebuilding-noend": copy(APP, { array: { words: "○ Rebuilding", sentence: "Array rebuilding, end not known.", pct: 60, arrayRow: true } }),
+    "lost": copy(APP, { gauges: G_NONE, array: { words: "◆ Array lost", sentence: "Array lost.", arrayRow: true } }),
+    "lost-over-rebuild": copy(APP, { gauges: G_NONE, array: { words: "◆ Array lost", sentence: "Array lost.", arrayRow: true } }),
+    "reinstalling": copy(APP, { gauges: G_NONE, array: { words: "○ Reinstalling", short: "○ Reinstall", end: "ends 22:40", sentence: "Reinstalling, ends 22:40 UTC.", pct: 20, arrayRow: true } }),
+    "booting": copy(APP, { gauges: G_NONE, array: { words: "Booting", sentence: "Booting, up at 14:24:00 UTC.", pct: 33 } }),
+    "ok": APP
+  };
+  var HEADS = {
+    "on-here": OFFICE_HERE,
+    "battery": copy(OFFICE_HERE, { power: "battery", batteryEnd: "14:50", gear: [SW, LINE, UPS], cols: 2 }),
+    "battery-short": copy(OFFICE_HERE, { power: "battery", batteryEnd: "14:50", gear: [SW, LINE, UPS] }),
+    "off": copy(OFFICE_HERE, { power: "off", gear: [SW, LINE, UPS] }),
+    "unknown": OFFICE_AWAY,
+    "failed": copy(OFFICE_HERE, { here: false, gear: [SW, gear(LINE, "failed"), gear(UPS, "unknown")] }),
+    "overflow": copy(OFFICE_HERE, { gear: [SW, { word: "Line line1", status: "working" }, { word: "Line line2", status: "failed" }, UPS] }),
+    "selected": copy(OFFICE_HERE, { selected: true }),
+    "focus": copy(OFFICE_HERE, { force: "spec-focus" }),
+    "hover": copy(OFFICE_HERE, { force: "spec-hover" }),
+    "stale": copy(OFFICE_HERE, { stale: true })
+  };
+  var MAPS = {
+    oneSite: { segments: [SEG], cols: [{ box: APP, frame: "office" }, { box: DB_OFFICE, frame: "office" }], sites: [OFFICE_AWAY], lines: [["bakeries", "app"], ["app", "db"]], status: "running",
+      chip: '<span class="location-chip" data-where="elsewhere">You: elsewhere</span>' },
+    twoSites: { segments: [SEG], cols: [{ box: APP, frame: "office" }, { box: DB_HARTLEY, frame: "hartley" }], sites: [OFFICE_AWAY, HARTLEY], lines: [["bakeries", "app"], ["app", "db"]], status: "running",
+      chip: '<span class="location-chip" data-where="elsewhere">You: elsewhere</span>' },
+    cloud: { segments: [SEG], cols: [{ box: APP, frame: "office" }, { box: DB_CLOUD, frame: "cloud" }], sites: [OFFICE_AWAY], lines: [["bakeries", "app"], ["app", "db"]], status: "running",
+      chip: '<button type="button" class="location-chip" data-where="travelling" aria-label="You are travelling to The office, arriving 14:40 UTC. Opens the Site tab.">You: travelling to The office · arrives 14:40</button>' },
+    noBox: { segments: [SEG], cols: [{ box: APP, frame: "office" }, { box: DB_CLOUD, frame: "cloud" }], sites: [OFFICE_AWAY, copy(HARTLEY, { here: true })], lines: [["bakeries", "app"], ["app", "db"]], status: "running",
+      chip: '<button type="button" class="location-chip" data-where="site" aria-label="You are at Hartley incubator. Opens the Site tab.">You: at Hartley incubator</button>' },
+    unreachable: { segments: [SEG], cols: [{ box: copy(APP, { gauges: G_NONE }), frame: "office" }], sites: [OFFICE_AWAY], lines: [["bakeries", "app"]], status: "running",
+      chip: '<span class="location-chip" data-where="elsewhere">You: elsewhere</span>' },
+    down: { segments: [SEG], cols: [{ box: copy(APP, { gauges: G_NONE }), frame: "office" }], sites: [OFFICE_AWAY], lines: [["bakeries", "app"]], status: "running",
+      chip: '<span class="location-chip" data-where="elsewhere">You: elsewhere</span>' },
+    screen: { segments: [SEG], cols: [{ box: copy(APP, { array: REBUILD, alert: "app-array-at-or-above-1" }), frame: "office" }, { box: DB_HARTLEY, frame: "hartley" }], sites: [copy(OFFICE_HERE, { selected: true }), HARTLEY], lines: [["bakeries", "app"], ["app", "db"]], status: "running" }
+  };
+
+  /* ---------- Tokens ----------------------------------------------------- */
+  function tok(n) { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(n)); }
+  function len(n) {
+    var p = document.createElement("div");
+    p.style.cssText = "position:absolute;visibility:hidden;width:0;height:var(" + n + ")";
+    document.body.appendChild(p);
+    var v = p.getBoundingClientRect().height;
+    p.remove();
+    return v;
+  }
+  var T;
+  function readTokens() {
+    T = { w: len("--map-box-w"), col: len("--map-col-gap"), colFan: len("--map-col-gap-fan"), row: len("--map-row-gap"), pad: len("--map-pad"),
+      head: len("--map-head-h"), npad: len("--map-node-pad"), focusOff: len("--map-focus-offset"),
+      attOff: len("--map-attention-offset"), selOff: len("--map-select-offset"), selArm: len("--map-select-arm"),
+      lift: len("--map-tag-lift"), fanX: len("--map-fan-x"),
+      sitePad: len("--map-site-pad"), siteHead: len("--map-site-head-h"), siteGap: len("--map-site-gap"),
+      s1: tok("--space-1"), s2: tok("--space-2"), s3: tok("--space-3"), s6: tok("--space-6"),
+      xs: tok("--text-xs"), md: tok("--text-md"), lead: tok("--leading-tight"), rsm: tok("--radius-sm"), rmd: tok("--radius-md"),
+      dotGap: tok("--flow-dot-gap"), dotR: tok("--flow-dot-r"), speed: tok("--flow-dot-speed"), minScale: tok("--map-scale-min") };
+  }
+
+  /* ---------- Helpers ---------------------------------------------------- */
+  function el(name, attrs, parent, text) {
+    var e = document.createElementNS(SVG, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function h(tag, cls, parent, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function brackets(x0, y0, x1, y1) {
+    var L = T.selArm;
+    return "M" + x0 + " " + (y0 + L) + "V" + y0 + "H" + (x0 + L) + "M" + (x1 - L) + " " + y0 + "H" + x1 + "V" + (y0 + L) +
+      "M" + x1 + " " + (y1 - L) + "V" + y1 + "H" + (x1 - L) + "M" + (x0 + L) + " " + y1 + "H" + x0 + "V" + (y1 - L);
+  }
+
+  /* ---------- Names (screens/game, Map) ---------------------------------- */
+  var POWER_NAME = { on: "power on", battery: "on battery", off: "power off" };
+  var STATUS_NAME = { working: "working", failed: "failed", unknown: "not known" };
+  function headName(s) {
+    var n = (s.stale ? "Last known: " : "") + s.label + ", " + s.kindWord + ", " + s.local + " local";
+    if (s.power) n += ", " + POWER_NAME[s.power] + (s.power === "battery" && s.batteryEnd ? ", runs out at " + s.batteryEnd + " UTC" : "");
+    if (s.here) n += ", you are here";
+    s.gear.forEach(function (gr) { n += ", " + (gr.word === "UPS" ? "UPS" : gr.word.charAt(0).toLowerCase() + gr.word.slice(1)) + " " + STATUS_NAME[gr.status]; });
+    return n + ". Opens the Site tab.";
+  }
+  function boxName(n) {
+    if (n.type === "segment") return n.label + ", " + n.kindWord + " segment, " + n.count + ", local time " + n.local + ". Opens the Customers tab.";
+    var s = n.label + ", " + n.kindWord + ", " + n.where + ", size " + n.size + ", " + n.vcpu + ", " + n.ram + ".";
+    n.gauges.forEach(function (g) {
+      s += g.last == null ? " " + g.label + " no data." : " " + g.label + " " + g.last + "%, range " + g.min + " to " + g.max + "%.";
+    });
+    if (n.array) s += " " + n.array.sentence;
+    return s + (n.alert ? " Alert firing: " + n.alert + "." : " No alert.");
+  }
+
+  /* ---------- A node: box or segment (ui_common.css 5.1, 5.2) ------------ */
+  function gaugeEl(g) {
+    var d = h("div", "gauge"), nodata = g.last == null;
+    if (nodata) d.setAttribute("data-state", "nodata");
+    h("span", "gauge-label", d, g.label);
+    var tr = h("div", "gauge-track", d), f = h("div", "gauge-fill", tr), wk = h("div", "gauge-whisker", tr);
+    if (!nodata) { f.style.width = g.last + "%"; wk.style.left = g.min + "%"; wk.style.width = Math.max(1, g.max - g.min) + "%"; }
+    h("span", "gauge-value", d, nodata ? "⊘ no data" : g.last + "%");
+    return d;
+  }
+  function drawNode(parent, n) {
+    var w = T.w, isBox = n.type === "box", P = T.npad, y;
+    var outer = el("g", isBox ? { "data-box": n.id } : {}, parent);
+    var grp = el("g", { "class": isBox ? "map-box-hit" : "map-segment-hit", role: "button", tabindex: "-1", "aria-label": boxName(n) }, outer);
+    if (isBox) grp.setAttribute("aria-pressed", "false");
+    if (isBox && n.alert) grp.setAttribute("data-alert", "firing");
+    var att = isBox ? el("rect", { "class": "map-attention", rx: T.rsm }, grp) : null;
+    var foc = el("rect", { "class": "map-focus", rx: T.rmd }, grp);
+    var sel = isBox ? el("path", { "class": "map-select" }, grp) : null;
+    var body = el("rect", { "class": isBox ? "map-box" : "map-segment", width: w, rx: T.rsm }, grp);
+    var words = el("g", { "aria-hidden": "true", "pointer-events": "none" }, outer);
+    if (isBox) {
+      el("rect", { "class": "map-box-head", x: 1, y: 1, width: w - 2, height: T.head - 1 }, grp);
+      el("text", { "class": "map-kind", x: P, y: T.head / 2, "dominant-baseline": "central" }, words, n.kindTag);
+      if (n.alert) el("text", { "class": "map-glyph-alert", x: w - P, y: T.head / 2, "dominant-baseline": "central", "text-anchor": "end" }, words, "▲");
+      y = T.head + T.s2;
+      el("text", { "class": "map-name", x: P, y: y + T.md * 0.85 }, words, n.label);
+      y += T.md * T.lead + T.s1;
+      el("text", { "class": "map-sub", x: P, y: y + T.xs * 0.85 }, words, n.size + " · " + n.vcpu + " · " + n.ram);
+      y += T.xs * T.lead + T.s2;
+      var fo = el("foreignObject", { x: P, y: y, width: w - 2 * P, height: 1000 }, words);
+      var st = h("div", "stack"); fo.appendChild(st);
+      n.gauges.forEach(function (g) { st.appendChild(gaugeEl(g)); });
+      if (n.where && n.where.indexOf("on ") === 0) {
+        /* A site box keeps room for the array row and its second line,
+           used or not, so the layout never moves with a state (screens/game,
+           Map: Array row). Without an array row the room stays empty. */
+        var pr = h("div", "map-progress", st), a = n.array;
+        var lab = h("div", "map-progress-label", pr);
+        /* the array and reinstall rows never cut their end (data-row="array");
+           an action's word (Restarting, Booting) is one line cut with an ellipsis */
+        if (!a || a.arrayRow) lab.setAttribute("data-row", "array");
+        lab.style.minHeight = "calc(2 * var(--text-xs) * var(--leading-tight))";
+        if (a) {
+          var proj = document.documentElement.getAttribute("data-display") === "projection";
+          lab.textContent = (proj && a.short ? a.short : a.words) + (a.end ? " · " : "");
+          if (a.end) h("span", "map-progress-end", lab, a.end);
+        }
+        var bar = h("div", "progress", pr);
+        if (a && a.pct != null) h("div", "progress-fill", bar).style.width = a.pct + "%";
+        else bar.style.visibility = "hidden";
+      }
+      var fh = st.getBoundingClientRect().height;
+      fo.setAttribute("height", fh);
+      y += fh + P;
+    } else {
+      y = P;
+      el("text", { "class": "map-kind", x: P, y: y + T.xs * 0.85 }, words, n.kindTag);
+      y += T.xs * T.lead + T.s1;
+      el("text", { "class": "map-name", x: P, y: y + T.md * 0.85 }, words, n.label);
+      y += T.md * T.lead + T.s1;
+      el("text", { "class": "map-sub", x: P, y: y + T.xs * 0.85 }, words, n.count);
+      y += T.xs * T.lead + T.s1;
+      el("text", { "class": "map-sub", x: P, y: y + T.xs * 0.85 }, words, n.local + " local (" + n.offset + ")");
+      y += T.xs * T.lead + P;
+    }
+    var hh = Math.round(y), f = T.focusOff;
+    body.setAttribute("height", hh);
+    foc.setAttribute("x", -f); foc.setAttribute("y", -f); foc.setAttribute("width", w + 2 * f); foc.setAttribute("height", hh + 2 * f);
+    if (att) { var a = T.attOff; att.setAttribute("x", -a); att.setAttribute("y", -a); att.setAttribute("width", w + 2 * a); att.setAttribute("height", hh + 2 * a); }
+    if (sel) sel.setAttribute("d", brackets(-T.selOff, -T.selOff, w + T.selOff, hh + T.selOff));
+    return { g: outer, hit: grp, w: w, h: hh, node: n };
+  }
+  function place(d, x, y) { d.x = x; d.y = y; d.g.setAttribute("transform", "translate(" + x + " " + y + ")"); }
+
+  /* ---------- A site's frame (screens/game, Map: Frame head; 5.4) -------- */
+  function drawFrame(parent, s, x, y, w, hgt) {
+    var isCloud = s === "cloud";
+    var grp = el("g", isCloud ? { "class": "map-site", "data-kind": "cloud" } : { "class": "map-site", "data-site": s.id }, parent);
+    el("rect", { "class": "map-site", x: x, y: y, width: w, height: hgt, rx: T.rsm }, grp);
+    var P = T.sitePad, H = T.siteHead, f = T.focusOff, hit = null;
+    if (!isCloud) {
+      hit = el("g", { "class": "map-site-hit", role: "button", tabindex: "-1", "aria-pressed": s.selected ? "true" : "false", "aria-label": headName(s), "data-site-hit": s.id }, grp);
+      if (s.selected) hit.setAttribute("data-selected", "true");
+      if (s.stale) hit.setAttribute("data-stale", "true");
+      if (s.force) hit.classList.add(s.force);
+      /* focus ring and brackets around the whole frame (screens/game, Map: Frame head) */
+      el("rect", { "class": "map-focus", x: x - f, y: y - f, width: w + 2 * f, height: hgt + 2 * f, rx: T.rmd }, hit);
+      el("path", { "class": "map-select", d: brackets(x - T.selOff, y - T.selOff, x + w + T.selOff, y + hgt + T.selOff) }, hit);
+      el("rect", { "class": "map-site-head", x: x, y: y, width: w, height: H }, hit);
+    }
+    var words = el("g", { "aria-hidden": "true", "pointer-events": "none" }, hit || grp);
+    var ty = y + T.s2;
+    var kind = el("text", { "class": "map-site-kind", x: x + P, y: ty + T.xs * 0.85 }, words, isCloud ? "CLOUD" : s.kindTag);
+    if (isCloud) return grp;
+    if (s.here) {
+      /* "◉ YOU ARE HERE" never cut; the kind is cut first, with an ellipsis */
+      var here = el("text", { "class": "map-site-here", x: x + w - P, y: ty + T.xs * 0.85, "text-anchor": "end" }, words, "◉ YOU ARE HERE");
+      var room = w - 2 * P - here.getComputedTextLength() - T.s2, full = s.kindTag;
+      while (kind.getComputedTextLength() > room && full.length > 1) { full = full.slice(0, -1); kind.textContent = full.replace(/\s+$/, "") + "…"; }
+    }
+    ty += T.xs * T.lead + T.s1;
+    el("text", { "class": "map-site-name", x: x + P, y: ty + T.md * 0.85 }, words, s.label);
+    ty += T.md * T.lead + T.s1;
+    var sub = el("text", { "class": "map-site-sub", x: x + P, y: ty + T.xs * 0.85 }, words, s.local + " local" + (s.power ? " ·" : ""));
+    /* power: text.map-power after " · "; not known writes nothing, and the " · " goes */
+    var pw = el("text", { "class": "map-power", "data-power": s.power || "unknown", x: x + P + sub.getComputedTextLength() + T.s1, y: ty + T.xs * 0.85 }, words,
+      s.power ? { on: "Power on", battery: "△ On battery", off: "◆ Power off" }[s.power] : "");
+    /* Battery end: " · runs out 14:50" in the same text.map-power; where line 3
+       does not fit, it is left out whole, never cut (screens/game, Map: Battery end) */
+    if (s.power === "battery" && s.batteryEnd) {
+      pw.textContent = "△ On battery · runs out " + s.batteryEnd;
+      if (sub.getComputedTextLength() + T.s1 + pw.getComputedTextLength() > w - 2 * P) pw.textContent = "△ On battery";
+    }
+    ty += T.xs * T.lead + T.s1;
+    /* gear, line 4: one text.map-gear per part, --space-3 apart, no box;
+       "+n" when they do not fit (Responsive Behavior) */
+    var gap = T.s3, avail = w - 2 * P, chips = s.gear.map(function (gr) {
+      var t = el("text", { "class": "map-gear", "data-status": gr.status, y: ty + T.xs * 0.85 }, words, (gr.status === "failed" ? "◆ " : "") + gr.word);
+      return { t: t, w: t.getComputedTextLength(), failed: gr.status === "failed" };
+    });
+    var total = chips.reduce(function (a, c) { return a + c.w; }, 0) + (chips.length - 1) * gap, shown = chips;
+    if (total > avail) {
+      var plusT = el("text", { "class": "map-site-sub", y: ty + T.xs * 0.85 }, words, "+" + chips.length);
+      var plusW = plusT.getComputedTextLength(), order = chips.filter(function (c) { return c.failed; }).concat(chips.filter(function (c) { return !c.failed; })), used = 0;
+      shown = [];
+      order.forEach(function (c) { if (used + c.w + gap + plusW <= avail || (c.failed && !shown.length)) { shown.push(c); used += c.w + gap; } });
+      chips.forEach(function (c) { if (shown.indexOf(c) < 0) c.t.remove(); });
+      plusT.textContent = "+" + (chips.length - shown.length);
+      plusT.setAttribute("x", x + P + used);
+    }
+    var cx = x + P;
+    shown.forEach(function (c) { c.t.setAttribute("x", cx); cx += c.w + gap; });
+    return grp;
+  }
+
+  /* ---------- Lines and dots (5.3) -------------------------------------- */
+  var lines = [], raf = null;
+  function reduced() { return window.archgmSpec ? archgmSpec.reduced() : matchMedia("(prefers-reduced-motion: reduce)").matches; }
+  function moving(L) { return L.status === "running" && !document.hidden && !reduced(); }
+  function drawPath(parent, pts, opts) {
+    var grp = el("g", { "aria-hidden": "true" }, parent);
+    var P = pts[pts.length - 1], Q = pts[pts.length - 2], dx = P[0] - Q[0], dy = P[1] - Q[1], l = Math.sqrt(dx * dx + dy * dy), ux = dx / l, uy = dy / l;
+    var B = [P[0] - ux * T.s2, P[1] - uy * T.s2], body = pts.slice(0, -1).concat([B]);
+    var p = el("path", { "class": "map-line", d: "M" + body.map(function (q) { return q[0] + " " + q[1]; }).join("L") }, grp);
+    if (opts.fan) p.setAttribute("data-fan", "true");
+    if (opts.arrow) el("path", { "class": "map-line-arrow", d: "M" + P[0] + " " + P[1] + "L" + (B[0] - uy * T.s1) + " " + (B[1] + ux * T.s1) + "L" + (B[0] + uy * T.s1) + " " + (B[1] - ux * T.s1) + "Z" }, grp);
+    if (opts.tag) {
+      var bg = el("rect", { "class": "map-line-tag-bg" }, grp);
+      var tx = el("text", { "class": "map-line-tag", x: opts.tag[0], y: opts.tag[1], "text-anchor": "middle", "dominant-baseline": "central" }, grp, "⊘ not monitored");
+      var bb = tx.getBBox(), bh = bb.height + 2, bottom = opts.tag[1] - T.lift;
+      tx.setAttribute("y", bottom - bh / 2);
+      bg.setAttribute("x", bb.x - T.s1); bg.setAttribute("y", bottom - bh); bg.setAttribute("width", bb.width + 2 * T.s1); bg.setAttribute("height", bh);
+    }
+    var segs = [], total = 0;
+    for (var i = 1; i < body.length; i++) { var sl = Math.hypot(body[i][0] - body[i - 1][0], body[i][1] - body[i - 1][1]); segs.push({ a: body[i - 1], b: body[i], l: sl, s: total }); total += sl; }
+    var n = Math.floor(total / T.dotGap) + 1, circles = [];
+    for (var k = 0; k < n; k++) circles.push(el("circle", { "class": "map-dot", r: T.dotR }, grp));
+    var L = { segs: segs, len: total, circles: circles, status: opts.status };
+    lines.push(L); placeDots(L, 0);
+  }
+  function at(L, d) {
+    for (var i = 0; i < L.segs.length; i++) { var s = L.segs[i]; if (d <= s.s + s.l || i === L.segs.length - 1) { var t = s.l ? (d - s.s) / s.l : 0; return [s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t]; } }
+  }
+  function placeDots(L, phase) {
+    L.circles.forEach(function (c, k) {
+      var d = phase + k * T.dotGap;
+      if (d > L.len) { c.setAttribute("visibility", "hidden"); return; }
+      c.removeAttribute("visibility"); var q = at(L, d); c.setAttribute("cx", q[0]); c.setAttribute("cy", q[1]);
+    });
+  }
+  function frame(ts) {
+    var any = false, phase = (ts / 1000 * T.speed) % T.dotGap;
+    lines.forEach(function (L) { if (moving(L)) { any = true; placeDots(L, phase); } });
+    raf = any ? requestAnimationFrame(frame) : null;
+  }
+  function startDots() { if (!raf && lines.some(moving)) raf = requestAnimationFrame(frame); }
+  document.addEventListener("visibilitychange", startDots);
+
+  /* ---------- A whole map ----------------------------------------------- */
+  function drawMap(host, def) {
+    host.innerHTML = "";
+    if (def.chip) host.insertAdjacentHTML("beforeend", def.chip);
+    var svg = el("svg", { "class": "map-canvas x-map", role: "group", "aria-label": "Map" }, null);
+    var desc = el("desc", {}, svg);
+    desc.id = "mapdesc-" + Math.random().toString(36).slice(2);
+    svg.setAttribute("aria-describedby", desc.id);
+    host.appendChild(svg);
+    var gridG = el("g", { "aria-hidden": "true" }, svg), frameG = el("g", {}, svg), segG = el("g", {}, svg), lineG = el("g", {}, svg), boxG = el("g", {}, svg);
+    var byId = {}, sites = {}, segs = def.segments.map(function (n) { var d = drawNode(segG, n); byId[n.id] = d; return d; });
+    def.sites.forEach(function (s) { sites[s.id] = s; });
+    var cols = def.cols.map(function (c) { var d = drawNode(boxG, c.box); d.frame = c.frame; byId[c.box.id] = d; return d; });
+    var w = T.w, pad = T.pad, SP = T.sitePad, fan = segs.length > 1;
+    /* columns, left to right: a frame edge in a gap adds that frame's pad */
+    var x = pad, xs = [];
+    cols.forEach(function (d, i) {
+      var prev = i ? cols[i - 1].frame : null, gap = i === 0 ? (fan ? T.colFan : T.col) : T.col;
+      if (d.frame !== prev) { gap += SP; if (prev) gap += SP; }
+      x += w + gap; xs.push(x);
+    });
+    var maxBoxH = Math.max.apply(null, cols.map(function (d) { return d.h; }));
+    var Yb = pad + T.siteHead + SP, segH = segs.reduce(function (a, d) { return a + d.h; }, 0) + (segs.length - 1) * T.row;
+    var segTop = Yb + maxBoxH / 2 - segH / 2;
+    if (segTop < pad) { Yb += pad - segTop; segTop = pad; }
+    var y = segTop;
+    segs.forEach(function (d) { place(d, pad, y); y += d.h + T.row; });
+    cols.forEach(function (d, i) { place(d, xs[i], Yb + (maxBoxH - d.h) / 2); });
+    /* frames: one per run of columns on the same site or the cloud */
+    var fTop = Yb - SP - T.siteHead, fBot = Yb + maxBoxH + SP, runs = [];
+    cols.forEach(function (d, i) { var r = runs[runs.length - 1]; if (r && r.frame === d.frame) r.last = i; else runs.push({ frame: d.frame, first: i, last: i }); });
+    var bottom = fBot, drawn = {};
+    runs.forEach(function (r) {
+      var fx = xs[r.first] - SP, fw = xs[r.last] + w + SP - fx;
+      drawFrame(frameG, r.frame === "cloud" ? "cloud" : sites[r.frame], fx, fTop, fw, fBot - fTop);
+      r.left = fx; r.right = fx + fw; drawn[r.frame] = true;
+    });
+    /* sites holding no box: head-only frames under the last column */
+    var hy = fBot + T.siteGap, lastX = xs[xs.length - 1] - SP;
+    def.sites.forEach(function (s) {
+      if (drawn[s.id]) return;
+      drawFrame(frameG, s, lastX, hy, w + 2 * SP, T.siteHead + SP);
+      bottom = hy + T.siteHead + SP; hy = bottom + T.siteGap;
+    });
+    var W = xs[xs.length - 1] + w + SP + pad, H = Math.max(bottom, y - T.row) + pad;
+    for (var gx = T.s6; gx < W; gx += T.s6) for (var gy = T.s6; gy < H; gy += T.s6) el("circle", { "class": "map-grid-dot", cx: gx, cy: gy, r: 1 }, gridG);
+    /* lines: tag centred on the stretch outside every frame */
+    var words = [];
+    var server = cols[0], sMid = server.y + server.h / 2, frameLeft = runs[0].left;
+    segs.forEach(function (d, i) {
+      var sx = d.x + w, sy = d.y + d.h / 2, pts = fan ? [[sx, sy], [sx + T.fanX, sy], [sx + T.fanX, sMid], [server.x, sMid]] : [[sx, sy], [server.x, sMid]];
+      var start = fan ? sx + T.fanX : sx;
+      drawPath(lineG, pts, { fan: fan, arrow: i === 0, tag: i === 0 ? [(start + frameLeft) / 2, sMid] : null, status: def.status });
+      words.push(d.node.label + " to " + server.node.label + ", not monitored.");
+    });
+    def.lines.forEach(function (p) {
+      if (p[0] === "bakeries") return;
+      var a = byId[p[0]], b = byId[p[1]], ay = a.y + a.h / 2, by = b.y + b.h / 2, x0 = a.x + w, x1 = b.x;
+      var ra = runs.filter(function (r) { return r.frame === a.frame; })[0], rb = runs.filter(function (r) { return r.frame === b.frame; })[0];
+      var t0 = ra === rb ? x0 : ra.right, t1 = ra === rb ? x1 - T.s2 : rb.left;
+      drawPath(lineG, [[x0, ay], [x1, by]], { arrow: true, tag: [(t0 + t1) / 2, ay], status: def.status });
+      words.push(a.node.label + " to " + b.node.label + ", not monitored.");
+    });
+    desc.textContent = "Lines, in the direction of requests: " + words.join(" ");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("width", W); svg.setAttribute("height", H);
+    /* names for the captions */
+    def.sites.forEach(function (s) { setName(host, s.id, headName(s)); });
+    cols.forEach(function (d) { setName(host, d.node.id, boxName(d.node)); });
+    /* roving tabindex over heads, segments and boxes, in reading order */
+    var order = [].slice.call(svg.querySelectorAll(".map-site-hit, .map-segment-hit, .map-box-hit"));
+    if (order.length) order[0].setAttribute("tabindex", "0");
+    wire(order);
+    return { svg: svg, W: W, H: H };
+  }
+  function setName(host, id, text) {
+    var key = host.getAttribute("data-spec-map");
+    var cap = document.querySelector('[data-spec-aname="' + key + ":" + id + '"]');
+    if (cap) cap.textContent = text;
+  }
+  /* Selection: one thing at a time, a box or a site (screens/game, Map: Selection). */
+  function wire(order) {
+    function select(g) {
+      var was = g.getAttribute("data-selected") === "true";
+      order.forEach(function (o) { if (o.getAttribute("aria-pressed") != null) { o.removeAttribute("data-selected"); o.setAttribute("aria-pressed", "false"); } });
+      if (!was && g.getAttribute("aria-pressed") != null) { g.setAttribute("data-selected", "true"); g.setAttribute("aria-pressed", "true"); }
+    }
+    function go(i) { order.forEach(function (o) { o.setAttribute("tabindex", "-1"); }); order[i].setAttribute("tabindex", "0"); order[i].focus(); }
+    order.forEach(function (g, i) {
+      g.addEventListener("click", function () { select(g); });
+      g.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") { if (i + 1 < order.length) go(i + 1); e.preventDefault(); }
+        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { if (i > 0) go(i - 1); e.preventDefault(); }
+        else if (e.key === "Home") { go(0); e.preventDefault(); }
+        else if (e.key === "End") { go(order.length - 1); e.preventDefault(); }
+        else if (e.key === "Enter" || e.key === " ") { select(g); e.preventDefault(); }
+        else if (e.key === "Escape") { order.forEach(function (o) { if (o.getAttribute("data-selected") === "true") select(o); }); }
+      });
+    });
+  }
+
+  /* ---------- Single heads and boxes ------------------------------------ */
+  function drawHead(host) {
+    host.innerHTML = "";
+    var key = host.getAttribute("data-spec-head"), s = HEADS[key], m = T.s6, fw = (s.cols || 1) * T.w + ((s.cols || 1) - 1) * T.col + 2 * T.sitePad, fh = T.siteHead + T.sitePad;
+    var svg = el("svg", { "class": "map-canvas x-map", width: fw + 2 * m, height: fh + 2 * m }, null);
+    host.appendChild(svg);
+    drawFrame(svg, s, m, m, fw, fh);
+    var cap = document.querySelector('[data-spec-aname="head:' + key + '"]');
+    if (cap) cap.textContent = headName(s);
+  }
+  function drawBox(host) {
+    host.innerHTML = "";
+    var key = host.getAttribute("data-spec-box"), n = BOXES[key], m = T.s2 + T.s3;
+    var svg = el("svg", { "class": "map-canvas x-map" }, null);
+    host.appendChild(svg);
+    var d = drawNode(svg, n);
+    place(d, m, m);
+    svg.setAttribute("width", d.w + 2 * m); svg.setAttribute("height", d.h + 2 * m);
+    var cap = document.querySelector('[data-spec-aname="box:' + key + '"]');
+    if (cap) cap.textContent = boxName(n);
+  }
+
+  /* ---------- Frame mode: the whole screen at 1280x720 ------------------- */
+  var framed = window.self !== window.top;
+  function term(w) { return '<button type="button" class="term" aria-expanded="false">' + w + '</button>'; }
+  if (framed) {
+    document.body.className = "";
+    document.body.innerHTML =
+      '<div class="layout-game">' +
+      '<header class="layout-game-topbar topbar" data-region="topbar">' +
+        '<a class="brand topbar-unfolded" href="#">arch_gm</a>' +
+        '<h1><button type="button" class="topbar-title" aria-expanded="false"><b>The office and the incubator</b><span class="data ink-2 text-sm topbar-detail">two-sites-1</span></button></h1>' +
+        '<div class="clock" role="group" aria-label="Game clock"><span class="clock-main">Tue 2027-02-09 · 14:20:00 UTC</span><span class="clock-sub">Bakeries 15:20 (UTC+01:00)</span>' +
+        '<span class="clock-sub"><span class="data">Mon 2027-02-01 <span aria-hidden="true">&#8594;</span><span class="visually-hidden"> to </span> Mon 2027-03-01</span></span><div class="progress progress-neutral"><div class="progress-fill" style="width:30%"></div></div></div>' +
+        '<div class="topbar-speed"><div class="seg-control" role="group" aria-label="Speed"><button type="button" class="seg-option" aria-pressed="true">x1</button><button type="button" class="seg-option" aria-pressed="false">x10</button><button type="button" class="seg-option" aria-pressed="false">x100</button><button type="button" class="seg-option" aria-pressed="false">x1000</button><button type="button" class="seg-option" aria-pressed="false">x10,000</button><button type="button" class="seg-option" aria-pressed="false">Run until</button></div>' +
+        '<div><div class="speed-readout"><div>target x1</div><div class="speed-achieved">' + term("achieved") + ' x1</div></div></div></div>' +
+        '<div class="topbar-actions"><button type="button" class="btn btn-quiet topbar-unfolded">Terms</button><button type="button" class="btn btn-sm topbar-unfolded" aria-pressed="false">Projection</button><button type="button" class="btn btn-sm topbar-folded" aria-haspopup="menu" aria-expanded="false">View</button><button type="button" class="btn">Leave game</button></div>' +
+      '</header>' +
+      '<div class="layout-game-banners" data-region="banners"></div>' +
+      '<section class="layout-game-alerts alert-strip" aria-label="Firing alerts"><div class="alert-row"><span class="chip chip-alert">▲ ALERT</span><b class="data">app-array-at-or-above-1</b><span class="alert-row-condition">App server array is at or above 1 (degraded, rebuilding or lost) <span class="alert-row-meta">(app.array&gt;=1)</span></span><span class="alert-row-meta">observed 1, degraded</span><span class="alert-row-meta">fired 11:05:00 UTC</span><span class="alert-row-meta">‖ ' + term("Holds") + ' speed at x1</span><span class="alert-row-actions"><button type="button" class="btn btn-alert btn-sm" aria-label="Acknowledge app-array-at-or-above-1">Acknowledge</button><button type="button" class="btn btn-quiet btn-sm" aria-label="Rules for app-array-at-or-above-1">Rules</button></span></div></section>' +
+      '<div class="layout-game-body">' +
+      '<main class="layout-stage" data-region="stage">' +
+        '<section class="x-region" data-region="map" aria-labelledby="map-h"><h2 id="map-h" class="visually-hidden">Map</h2>' +
+        '<button type="button" class="location-chip" data-where="site" aria-label="You are at The office. Opens the Site tab.">You: at The office</button>' +
+        '<div class="x-fit"></div>' +
+        '<p class="text-sm ink-2 nowrap">⊘ ' + term("no data") + ' · ⊘ ' + term("not monitored") + ' · ▲ ' + term("firing") + ' · △ ' + term("acknowledged") + ' <button type="button" class="btn btn-quiet btn-sm" aria-pressed="true">Moving dots</button> <span class="spec-window-label">map scale <b id="x-scale"></b></span></p></section>' +
+        '<section class="notices" data-region="notices-strip"><div class="notices-head"><h2 class="caps">' + term("Notices") + '</h2><span class="text-sm ink-2">Game time, UTC</span><button type="button" class="btn btn-quiet btn-sm" aria-expanded="true">Collapse</button></div>' +
+        '<div class="notices-body"><ol class="notices-list">' +
+          '<li class="notice-row"><span class="notice-time">02-09 12:10:00<span class="visually-hidden"> Tue 2027-02-09 · 12:10:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span><span class="notice-text">Rebuild of App server’s array started; it ends at 18:20:00 UTC.</span> <button type="button" class="link" aria-label="Open box: App server">Open box</button></span></li>' +
+          '<li class="notice-row"><span class="notice-time">02-09 12:09:30<span class="visually-hidden"> Tue 2027-02-09 · 12:09:30 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span><span class="notice-text">Disk d2 of App server swapped by you (4 TB NAS hard drive).</span> <button type="button" class="link" aria-label="Open box: App server">Open box</button></span></li>' +
+          '<li class="notice-row"><span class="notice-time">02-09 12:00:00<span class="visually-hidden"> Tue 2027-02-09 · 12:00:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span><span class="notice-text">You are on site at The office.</span> <button type="button" class="link" aria-label="Open site: The office">Open site</button></span></li>' +
+          '<li class="notice-row"><span class="notice-time">02-01 00:00:00<span class="visually-hidden"> Mon 2027-02-01 · 00:00:00 UTC</span></span><span><span class="chip chip-info">○ INFO</span></span><span><span class="notice-text">The game has started.</span> <button type="button" class="link">Read the briefing</button></span></li>' +
+        '</ol></div></section>' +
+      '</main>' +
+      '<aside class="layout-rail" data-region="rail" aria-label="Business and details">' +
+        '<section class="panel" data-region="rail-summary"><h2 class="visually-hidden">Business</h2><div class="stat-grid">' +
+          '<div class="stat"><span class="stat-label">' + term("Customers") + '</span><span class="stat-value">10</span></div>' +
+          '<div class="stat"><span class="stat-label">' + term("MRR") + '</span><span class="stat-value">$490.00</span></div>' +
+          '<div class="stat"><span class="stat-label">' + term("Cash") + '</span><span class="stat-value">$2,794.00</span><span class="stat-sub">' + term("overdraft") + ' $0.00</span></div>' +
+          '<div class="stat"><span class="stat-label">' + term("Monthly cost") + '</span><span class="stat-value">$110.00</span></div></div></section>' +
+        '<section class="panel" data-region="rail-objectives"><h2 class="panel-head">' + term("Objectives") + '</h2><ol class="stack list-numbered rail-objectives-list">' +
+          '<li><div class="spread"><span class="text-sm ink-1">Survive to the end without going bankrupt</span><span class="chip chip-neutral">○ PENDING</span></div></li>' +
+          '<li><div class="spread"><span class="text-sm ink-1">Keep at least 8 customers on Mon 2027-03-01</span><span class="chip chip-neutral">○ PENDING</span></div></li></ol></section>' +
+        '<div class="tabs" role="tablist" aria-label="Details" data-region="rail-tabs"><button type="button" class="tab" role="tab" aria-selected="true">Site</button><button type="button" class="tab" role="tab" aria-selected="false">Costs</button><button type="button" class="tab" role="tab" aria-selected="false">Customers</button><button type="button" class="tab" role="tab" aria-selected="false">Offers</button><button type="button" class="tab" role="tab" aria-selected="false">Alerts</button></div>' +
+        '<div class="layout-rail-scroll" role="tabpanel" aria-label="Site"><section aria-labelledby="x-site-title">' +
+          '<div class="site-head panel"><div class="spread"><div class="cluster"><span class="kind-tag">office</span><h2 class="panel-figure" id="x-site-title">The office</h2><span class="data ink-2">office</span></div><button type="button" class="btn btn-quiet btn-sm" aria-label="Deselect The office">Deselect</button></div>' +
+          '<p class="site-head-time">15:20 local (UTC+01:00) · ' + term("business hours") + ' 09:00–18:00, Mon–Fri</p>' +
+          '<div class="cluster"><span class="chip chip-neutral">◉ ATTENDED</span><span class="text-sm ink-2">You are here</span></div></div>' +
+          '<div class="panel stack"><h3 class="panel-head">Where you are</h3><p class="data">You are here</p></div>' +
+          '<p class="x-standin text-sm ink-2">Help on this site, Power, Network, Boxes on this site, Spares and orders, Repair tickets, Buy parts: drawn on site-v04.html.</p>' +
+        '</section></div>' +
+      '</aside>' +
+      '</div></div>';
+  }
+
+  function renderAll() {
+    if (raf) { cancelAnimationFrame(raf); raf = null; }
+    lines = [];
+    readTokens();
+    if (framed) {
+      var fit = document.querySelector(".x-fit");
+      var m = drawMap(fit, MAPS.screen);
+      var s = Math.min(1, fit.clientWidth / m.W, fit.clientHeight / m.H);
+      if (s < T.minScale) s = T.minScale;
+      m.svg.setAttribute("width", Math.floor(m.W * s)); m.svg.setAttribute("height", Math.floor(m.H * s));
+      document.getElementById("x-scale").textContent = s.toFixed(2) + (s === 1 ? " (fits)" : s === T.minScale ? " (floor: the region scrolls)" : " (scaled to fit)");
+    } else {
+      document.querySelectorAll("[data-spec-map]").forEach(function (host) { drawMap(host, MAPS[host.getAttribute("data-spec-map")]); });
+      document.querySelectorAll("[data-spec-head]").forEach(drawHead);
+      document.querySelectorAll("[data-spec-box]").forEach(drawBox);
+    }
+    startDots();
+  }
+  document.addEventListener("spec-change", renderAll);
+  window.addEventListener("resize", function () { if (framed) renderAll(); });
+})();
+</script>
+</body>
+</html>

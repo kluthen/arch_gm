@@ -1,7 +1,8 @@
 # Personas
 
 Status: settled v2 (2026-12-08); checked for v0.3 on 2026-12-09 (spec
-D217): who it is for and their goals unchanged, one tension added. The order of the personas was settled by
+D217) and for v0.4 on 2026-12-10 (spec D287): who it is for and their
+goals unchanged, one tension added each time. The order of the personas was settled by
 the owner on 2026-12-08 (O1); their contexts of use were settled for v0.2
 under the owner's delegation of v0.2's preparation (D94), listed for the
 owner's end review in [versions/v0.2/review.md](versions/v0.2/review.md).
@@ -127,6 +128,11 @@ explain itself on screen.
 
 ## 5. Actor mapping
 
+Whoever plays, they play the same character in the fiction, the
+*player character* (a technical co-founder), described apart in
+[player-character.md](player-character.md): a persona is who plays,
+the player character who they play.
+
 U1 and U3 act as `player`. U2 acts as `author` (writes and validates
 scenarios, uses the omniscient view, runs playtests) and as `player` when
 trying or projecting a scenario. The playtester and the game master are
@@ -141,6 +147,7 @@ not personas; they are actors
 | A terminal-first foundation | U2 (comfortable) vs U1, U3 (not necessarily) | v0.1 is headless and serves U2; from v0.2 everything a player does is in the UI |
 | A dark console look vs a lit classroom's projector | The owner's choice (direction A) vs U2.G3 and U1 in a class | The owner chose the dark direction; the design keeps it and makes it legible when projected, rather than reopening the choice (D94) |
 | A contract renewal decided by a draw vs randomness that feels unfair | U1.G2 (practise under uncertainty) vs U1's boundary (unfair randomness) | v0.3: the draw is fixed by the scenario's seed, so the player changes only the odds, by how the account was served; the account manager's outlook warns 30 days before; the game master's validator report shows the odds (D205, D217) |
+| A disk failing by a draw vs randomness that feels unfair | U1.G2 (practise under uncertainty) vs U1's boundary (unfair randomness) | v0.4: failures are fixed by the scenario's seed and rise with age; every part shows its install date and expected retirement on demand, so old hardware is a risk the player can read; the GM chooses the preset and sees every drawn failure in the validator's report (D262, D264, D287) |
 | Fast play vs a class's interruptions | U1.G2 (time pressure) vs U1's context (attention elsewhere at x1) | No pause, by the owner's rule; the drop to x1 on a firing alert is the safety net, and closing the browser leaves the game |
 
 ## 7. Goal coverage

@@ -11,6 +11,7 @@ parents:
   - [[req_run_an_online_service]]
 dependents:
   - [[module_simulation]]
+  - [[req_objective_wording]]
   - [[rule_end_of_game_result]]
   - [[rule_failures_on_one_tick_ordered]]
   - [[rule_objective_account_renews]]
@@ -20,6 +21,7 @@ dependents:
   - [[rule_objective_keep_cash_above]]
   - [[rule_objective_mrr_at_least]]
   - [[rule_objective_on_or_during]]
+  - [[rule_objective_push_prospects_lost_at_most]]
   - [[rule_objective_status]]
   - [[rule_objective_survive]]
   - [[rule_objectives_added_by_offers]]

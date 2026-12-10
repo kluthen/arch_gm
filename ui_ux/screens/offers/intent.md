@@ -1,7 +1,5 @@
 # Offers: intent
 
-> **New in v0.3.**
-
 Why the Offers tab is shaped as it is. The layout and the states are in
 [handoff.md](handoff.md); the steps around it are in
 [flows/offers](../../flows/offers/intent.md).

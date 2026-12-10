@@ -25,10 +25,12 @@ term of the engine's code and its API, not shown to the player;
 | game master (GM) **(game)** | The LLM agent that writes scenarios. It takes no part once the game is running. | |
 | playtester **(game)** | The LLM agent that plays a scenario as a player would, to check that it can be won. | test agent |
 | author **(game)** | Whoever writes and checks scenarios: the owner or the game master. Only an author may see the omniscient view or a save. | |
+| player character **(game)** | Who the player plays in the fiction: the technical co-founder of a small software company, who runs its platform, pays for it and approves the deals it must carry; the briefing's "you". Described in [specs/player-character.md](../specs/player-character.md). | persona (a real person who plays: a student, a teacher, see [specs/personas.md](../specs/personas.md)), player role (the access model's roles are its actors, `player` and `author`) |
+| RACI | Who does what about a decision: **R**esponsible does the work, **A**ccountable (the approver) decides and answers for it, **C**onsulted gives an opinion before, **I**nformed is told after. On every offer the player is accountable: their accept or decline binds. | "owns", "in charge of" (say which of the four) |
 | validator **(game)** | The deterministic program that checks a scenario is well formed, runs, and that its events have the effect they declare. | |
 | reference solution **(game)** | The playtest's won game kept as the baseline: anyone can replay it. The first win in which no event was dodged; if every win dodged one, the first win, flagged as such. | |
 | dodged event **(game)** | An event that fired without effect because the player, knowing it was coming from an earlier game, acted just before it. Playtests flag it. | |
-| objective | A condition the scenario sets for winning, e.g. "at least 8 customers on 2027-03-01". Judged at an instant (`on`) or held over a period (`during`). | goal, win condition (fine in conversation) |
+| objective | A condition the scenario sets for winning, e.g. "keep at least 8 of your 10 customers, judged on 2027-03-01". Judged at an instant (`on`) or held over a period (`during`). Worded by the player character's rule: only what is theirs, customer counts as floors ([specs/player-character.md](../specs/player-character.md) §6). | goal, win condition (fine in conversation); target (a target is someone's aim, often marketing's or the investors') |
 | offer **(game)** | A deal or a proposal put to the player, with its terms, its requirements and a deadline to answer: accept or decline. Accepting can bring an account, a segment, a push, an objective, or unlock actions and sizes. Unanswered, it lapses. | opportunity (on screen; *opportunity* is the event kind's name in a scenario, and in sales a deal still being negotiated) |
 | opportunity **(engine)** | The event kind that puts an offer to the player. Business opportunities bring customers and deals; tech opportunities bring tools, discounts or free tiers. | |
 | objective status | Where an objective stands: *pending* during play, then *met* or *failed*, or *unresolved* when the game ended before it could be judged. | |
@@ -79,7 +81,7 @@ term of the engine's code and its API, not shown to the player;
 | database | A box that stores the service's data and answers the server's queries. A slow or stopped database makes the whole service slow or stopped. | DB (fine in conversation) |
 | CPU | A box's processor, counted in vCPUs. "CPU" on a gauge or in an alert rule is its CPU utilisation: the share of its vCPUs in use. | processor (fine in conversation) |
 | memory / RAM | A box's working memory, which holds the requests in flight; part of its size. Its utilisation shows as MEM on the map; a box that runs out restarts by itself (OOM). | |
-| disk | A box's storage, part of its size. v0.2 shows its capacity, not its use. | |
+| disk | A box's storage, part of its size. v0.2 shows its capacity, not its use. From v0.4, on a site, also a part: a drive that can fail, alone or in an array. | |
 | restart | The action that turns a box off and on again: it serves nothing while it boots, the requests in flight are lost, and it comes back with an empty backlog. It clears a crashed or stuck box, not the cause. | reboot (fine in conversation) |
 | line **(game)** | A connection on the map, between a customer segment and a box or between two boxes; requests flow along it. In the scenario file, the `lines` block. | link, pipe |
 | instance | One running copy of a server. "Two instances" means two copies doing the same job. | |
@@ -92,7 +94,7 @@ term of the engine's code and its API, not shown to the player;
 | backup **(later)** | A copy of the data taken at a point in time, kept to restore after loss. Off-site when stored away from the main site. | |
 | region / availability zone **(later)** | A region is a geographic area of a provider (e.g. Frankfurt); an availability zone is an independent data centre within it. | "global customers" → customers in several regions |
 | CDN **(later)** | Content delivery network: servers close to customers that serve cached content. | |
-| site **(later)** | Where hardware physically stands: the office, a shared data centre (colocation), a cloud region. | |
+| site | Where hardware physically stands. From v0.4: the office, or shared premises; later a colocation facility or a provider's data centre. A box with no site is rented from a provider (the cloud). | location (the player's location is where the player is) |
 | third party **(later)** | A service run by someone else that the architecture depends on: a payment provider, an email sender, a DNS provider. | |
 
 ## Load and performance
@@ -187,7 +189,10 @@ term of the engine's code and its API, not shown to the player;
 | base churn | Customers who leave for reasons unrelated to the service's quality (budget, moved on). In the game, a small steady rate. | |
 | acquisition | New customers arriving on their own: by word of mouth and the market, as the company's reputation allows (the trade's *organic* acquisition). In the game, customers brought by a marketing push or through an offer are counted apart, never as acquisition: the API's `won_acquisition` and `source: acquisition` mean this organic arrival only. | inorganic acquisition (in the game, say *from a marketing push*) |
 | customers won | Customers who joined during the game: by acquisition, from a marketing push, or through an offer. Not the same as *customers not won*. | new customers (fine in conversation) |
-| marketing push | A campaign, a conference talk, a forum post: a burst of prospects who try the service; they sign up according to how it held up while they tried it. | ad event |
+| marketing push | A campaign, a conference talk, a forum post: a burst of prospects who try the service; they sign up according to how it held up while they tried it. Marketing's, never started by the player: the player is informed of it, or asked as an offer whether the platform is ready. | ad event; "the player's campaign" |
+| capacity headroom | How much more load the platform can carry before it saturates. Telling the business there is headroom invites growth, such as a push; the claim is the player's to make and to keep. | spare room |
+| capacity estimate **(later)** | The figure the technical side gives the business: how many customers (or how much load) the platform can hold, so how much headroom is left; the core of *capacity planning*. In the game from v0.6, set by the player, resting on what monitoring measures at peak. | capacity claim, "declare we're strong enough" |
+| retention | Keeping the customers you have; in the game, an objective that is a floor on customers or a bound on customers lost. | |
 | prospect | Someone who might become a customer: reached by a push or by word of mouth, not yet signed up. | lead (a lead is a prospect a sales team tracks) |
 | conversion rate | The share of prospects who become customers. | |
 | market size | How many could ever become customers of a segment. | |
@@ -213,7 +218,7 @@ term of the engine's code and its API, not shown to the player;
 | committed-use discount | A cloud provider's lower price for a size in exchange for committing to it, for a term, sometimes with a fee up front. In the game, a tech offer that unlocks a discounted size; the commitment exists only in the offer's words (the engine bills no committed size after a resize away from it). | reserved instance (AWS's name for one form) |
 | payroll | Salaries; in the game a recurring expense paid on the last working day of the month. | |
 | refund | Money paid back to a customer, here one month's price to a customer who left unhappy. | |
-| support ticket | A customer's request for help, e.g. "I can't save my invoice". Tickets arrive some time after customers suffer: a signal without monitoring. | complaint |
+| support ticket | A customer's request for help, e.g. "I can't save my invoice". Tickets arrive some time after customers suffer: a signal without monitoring. Not the same as a *repair ticket*, which the company opens with a supplier. | complaint |
 | social mentions, social spike | What people post publicly about the company; a spike is a burst well above the usual level, minutes after an outage people notice. | buzz |
 | signal **(game)** | What a business hears of its service without monitoring: support tickets, social mentions, refund requests. Each arrives with a delay. | |
 | MRR | Monthly recurring revenue: what all customers pay per month. | |
@@ -230,7 +235,10 @@ term of the engine's code and its API, not shown to the player;
 | cash flow | Money in minus money out over a period. The game is lost on cash flow, not on profit. | |
 | runway | How long the cash lasts at the current rate of spending, e.g. "10 months of runway at zero customers". | |
 | P&L | Profit and loss: revenue minus costs over a period, line by line. | |
-| upfront cost **(later)** | A one-off payment, e.g. buying hardware, as opposed to a monthly price. | |
+| upfront cost | A one-off payment, e.g. buying hardware, as opposed to a monthly price. In the game, a hardware purchase is paid in full when ordered. | |
+| hardware purchase | The ledger entry for parts ordered: the price times the count, booked when the order is placed. | |
+| service fee | The ledger entry for a monthly service: an internet line, a support contract. Billed on the 1st for the month starting. | |
+| travel cost | What a trip to a site costs, booked when the player sets off. | |
 | bare metal **(later)** | Physical servers the company owns or rents whole. | |
 | cloud **(later)** | Servers rented by the hour or month from a provider, usually virtual. | |
 | egress **(later)** | Data leaving a provider's network, often billed per GB. | outbound traffic (fine) |
@@ -259,3 +267,55 @@ term of the engine's code and its API, not shown to the player;
 | accept run | The idle run with one offer accepted at the tick it opens (every occurrence, for a background offer), which the validator runs for each event declared `offered` to show what accepting it does, beside the idle run. | yes run, what-if run |
 | fixture (test fixture) | A file a test reads as input, e.g. the valid and invalid scenarios under `testdata/scenarios/`, one invalid fixture per rule of the validator. | sample, example file |
 | golden file | A committed expected output a test compares against byte for byte, regenerated on purpose and reviewed, never edited by hand: the generated schema, the golden replays. | snapshot test (a snapshot here is a copy of a game's state) |
+
+## Sites and hardware (v0.4)
+
+| Term | Meaning | Instead of |
+|---|---|---|
+| office | A site in the company's own office: its own switch, its own internet line, its own power, and the player as the technician. | |
+| shared premises | A site in somebody else's building, an incubator or a coworking space: the network belongs to the landlord, who repairs it on their own schedule. | coworking (one kind of it) |
+| landlord | Whoever runs shared premises and their network. | owner (the owner is someone else here) |
+| on site | Physically at a site. The player is on one site, travelling to one, or elsewhere. | onsite, in place |
+| attended (site) **(game)** | A site where someone can see the hardware: the player is there, or it has remote hands. Part statuses are known there. | |
+| remote hands | A technician at the site who acts for you when you are not there; in a colocation facility, a paid service. In the game, a site has them or not, at a cost per intervention, as the scenario says. | operative |
+| contractor (break-fix) | A technician hired for one repair and paid per intervention. In the game, at once, at the site's contractor cost. | "employ somebody to do it" |
+| hardware catalogue | The list of every part model the game knows, with its data: price, lead time, service life, failure rates by age. The game master owns it; a scenario picks from it and may change prices. | parts list (fine in conversation) |
+| part model | One entry of the hardware catalogue, e.g. "4 TB NAS hard drive": a kind and its numbers. | reference, SKU (fine in conversation) |
+| part | One piece of hardware actually installed: a disk, a power supply, a switch, an internet line, a UPS. | component (a *component* is a box's kind) |
+| part kind **(engine)** | What a part does in the game (disk, power supply, switch, internet line, UPS): a registry entry, with its effect. | |
+| asset inventory | The parts a company has, site by site, with their install dates: what the player owns. | parts list |
+| shop **(game)** | The part models and sizes the player can buy now; more are listed under "more", with the reason they cannot be bought yet. | catalogue (the hardware catalogue is the game master's) |
+| spare (spare part) | A part kept on the shelf at a site, to swap in at once. Costs money while it waits. | |
+| lead time | How long an order takes to arrive. Longer in a parts shortage. | delivery time (fine in conversation) |
+| parts shortage, scarce parts | A period when some parts are hard to get: dearer, slower to arrive, or out of stock. | low availability (in this game, *availability* is the service's) |
+| install date | When a part was installed. | |
+| service life, expected retirement date | How long a part is expected to serve, and the date it should be replaced by: its install date plus its service life. | end of life (fine in conversation) |
+| failure rate (AFR) | The annualised failure rate: the share of parts of a model that fail per year, e.g. 1.3% for hard drives in 2025. | |
+| failure curve | How a model's failure rate changes with age, in age bands: often flat for years, then rising as it wears out (the right side of the *bathtub curve*). | wear curve |
+| failure-rate preset **(game)** | The set of failure curves a scenario uses: *modern* (2025 fleet data, the default) or *harsh* (the 2007 field studies). | |
+| tuning assumption | A number the game uses without a source, chosen to play well; marked as such. | |
+| power supply (PSU) | The part that powers a server. A server with two keeps running when one fails. | power block |
+| switch | The network device that connects the machines at a site. When the only one fails, every box behind it is unreachable. | hub (an older, different device) |
+| internet line (ISP line) | The connection from a site to the internet, rented from an internet service provider (ISP). When it fails, the site is offline: unreachable from outside, though it still works inside. | box, router (the router is one end of it) |
+| UPS | Uninterruptible power supply: a battery that keeps a site running through a power cut, for its runtime. Its battery wears out in 3 to 5 years. | inverter, battery backup (fine) |
+| runtime (UPS) | How long a UPS's battery holds the load. | autonomy |
+| power cut | The utility's power stopping at a site, for minutes or hours. | blackout (a wide one), power outage (fine) |
+| network outage | A site's internet connection not working though its own line is fine: the provider's or the landlord's network is down. | |
+| offline (site) | A site nobody outside can reach: its internet line or its provider is down. | |
+| unreachable | A box that is running but that nobody can reach through the network. From afar it looks the same as a crashed box: no data. | down (a down box is not running) |
+| RAID, array | Several disks working as one (a redundant array of independent disks), so that one can fail without losing the data. *RAID 1* mirrors the disks; *RAID 5* spreads the data with parity and survives one failure. One disk alone is *single*. | |
+| degraded (array) | An array with a failed disk still working, with no margin left: the next failure loses it. | |
+| rebuild | Copying the data onto a replacement disk to make the array whole again. It takes hours and reads every other disk. | resync (fine) |
+| unrecoverable read error (URE) | A sector a disk cannot read back; during a rebuild, it can lose the whole array. Disks are rated one per 10^14 or 10^15 bits read. | bad sector (close) |
+| lost array | An array that has lost more disks than it tolerates: the server is down until the disks are replaced and the system reinstalled (from v0.5, restored from a backup). | |
+| repair ticket | A request the company opens with a supplier to fix something: the ISP for a line, the landlord for their network, the vendor under a support contract. In the game, opened and followed in the supplier interface: open, resolved, no fault found, or known incident. | support ticket (that is a customer's) |
+| supplier | Someone the company buys a service from and can open a repair ticket with: the landlord, an ISP, a hardware vendor; later a cloud provider or a third party. | provider (fine for an ISP or a cloud), vendor (one kind of supplier) |
+| support case | A cloud provider's or a vendor's name for a repair ticket, often with a severity and a response time set by a support plan. **(later)** in the game beyond v0.4's repair tickets. | |
+| no fault found | A repair ticket's outcome when the supplier finds its part working. | |
+| known incident | A repair ticket's outcome when the supplier has an incident on its side (a network outage): nothing to fix at the company's end; the ticket closes when the incident ends. | |
+| supplier interface **(game)** | Where the player opens repair tickets with the company's suppliers and follows them. | landlord portal (one supplier's) |
+| support contract | A paid service from a hardware vendor: failed parts of a covered server replaced, part and labour, within its response time (e.g. next business day). | warranty (a warranty is included and narrower) |
+| next business day (NBD) | A response by the end of the next working day; in the game, 9 business hours. | |
+| business hours | A site's working hours, by default 09:00 to 18:00 local, Monday to Friday: the clock most repairs run on. | office hours |
+| player time cost **(later)** | What the player's own time costs the company; nothing in v0.4. | |
+| board meeting **(later)** | The company's recurring meeting of its founders and investors, where pricing, growth targets, hiring and campaigns are decided; a candidate milestone would seat the player character there. | |

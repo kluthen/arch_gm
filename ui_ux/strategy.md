@@ -1,14 +1,13 @@
 # Strategy: arch_gm's interface
 
-> **Changes since v0.2**
-> - *New:* what v0.3 must make visible ([Problem Alignment](#problem-alignment): v0.3, customers and business)
-> - *New:* deadlines in game time ([Context of Use](#context-of-use): Offers at speed)
-> - *New:* offers are the game's and wait for an answer ([Mental Models](#mental-models): An offer asks)
-> - *New:* the v0.3 trade-offs ([Trade-off Analysis](#trade-off-analysis): Offers in a tab; Cash timing beside cash; Several segments fan in)
-> - *New:* the Estimate, Not yet known and Open offer states ([Edge-case Mapping](#edge-case-mapping): Estimate; Not yet known; Open offer)
-> - *New:* the Offers flow and screen ([Flow Index](#flow-index))
-> - *Changed:* the interface serves the v0.3 master spec too (the introduction); the Customers tab's scope ([Flow Index](#flow-index))
-> - *Changed:* five tabs ([Trade-off Analysis](#trade-off-analysis): A side rail with tabs, against panels all visible at once)
+> **Changes since v0.3**
+> - *New:* the player character as the screens' "you", and what v0.4 must make visible ([Problem Alignment](#problem-alignment): v0.4, sites and hardware)
+> - *New:* a repair at speed ([Context of Use](#context-of-use): Repairs at speed)
+> - *New:* the map holds places ([Mental Models](#mental-models): The map has places; Not known is not working)
+> - *New:* the v0.4 trade-offs ([Trade-off Analysis](#trade-off-analysis): Suppliers in a drawer; The first tab follows the selection; The inventory in the Site tab; Repairs inline; A quiet map for hardware)
+> - *New:* the Not known and Waiting on a supplier states ([Edge-case Mapping](#edge-case-mapping): Not known; Waiting on a supplier)
+> - *New:* the Repair hardware flow, the Site screen and the Suppliers drawer ([Flow Index](#flow-index))
+> - *Changed:* the Box tab's scope, a site box's hardware ([Flow Index](#flow-index))
 > - *Removed:* nothing
 
 The reasoning behind the browser UI that v0.2 adds to the game. The
@@ -20,11 +19,19 @@ this design serves is the v0.2 master spec
 section 7 above all; the words are the
 [lexicon](../docs/lexicon.md)'s.
 
-**[v0.3 changed]** v0.3 adds the customers and business in depth
+v0.3 adds the customers and business in depth
 ([specs/versions/v0.3/master-spec.md](../specs/versions/v0.3/master-spec.md),
 section 14 for the UI): several segments, contract accounts, signals,
 offers, marketing pushes, cash at realistic times. The UI still holds
 no rule: every figure, estimate and outlook is the server's.
+
+**[v0.4 new]** v0.4 puts boxes on sites, made of parts that wear out
+and fail
+([specs/versions/v0.4/master-spec.md](../specs/versions/v0.4/master-spec.md),
+section 16 for the UI): the office and shared premises, the asset
+inventory, the player's location, repairs and who does them, the shop,
+arrays and their rebuilds, power cuts. Every date, delay, cost and
+status is still the server's.
 
 ## Problem Alignment
 
@@ -34,6 +41,12 @@ and the lesson is invisible in one.** A crash shows up in v0.1 as a
 `null` in a JSON frame; in the UI it has to show up as a gauge that went
 blank on a box, an alert the player set firing over it, and a notice
 that two customers left "unhappy with the service" an hour later.
+
+**[v0.4 new]** Who the player *plays*, whoever plays, is the player
+character ([specs/player-character.md](../specs/player-character.md)):
+the technical co-founder of a small software company, who owns the
+platform and its hardware, its spending and its repairs, and decides
+who carries them out. The screens' "you" is that character.
 
 Designed for, in the order of the personas document
 ([specs/personas.md](../specs/personas.md)):
@@ -65,7 +78,7 @@ What the interface must make visible, because it is the lesson:
   number into a warning.
 - **Speed is a decision with a safety net.** The speed control says what
   the player asked for, what the machine delivered, and what holds it.
-- **[v0.3 new]** **v0.3, customers and business.** For U1.G1, U1.G2
+- **v0.3, customers and business.** For U1.G1, U1.G2
   and U1.G3 more fully, and U3.G1 (master spec v0.3 §3):
   - **Segments differ.** Each segment's kind, local time, customers or
     accounts, MRR and signals are a click from the map, so an outage at
@@ -83,6 +96,22 @@ What the interface must make visible, because it is the lesson:
   - **An offer is a trade-off under a deadline.** Its terms, effects in
     words and game-time deadline are on one card with Accept and
     Decline.
+- **[v0.4 new]** **v0.4, sites and hardware.** For U1.G1 and U1.G2
+  above all, and U3.G1 (master spec v0.4 §3):
+  - **The cause is a place.** Boxes stand inside their site on the
+    map, with the site's switches, internet lines and UPS beside them,
+    so a dead switch reads as the failure domain it is: every box in
+    that frame.
+  - **Unreachable looks like dead.** From afar both show "no data",
+    and nothing on screen tells them apart; going there, or a hardware
+    sensor, does. The design never hints at which.
+  - **Not known is not working.** A part's status the player cannot
+    see reads "not known", never "working".
+  - **Who goes, how long, how much.** Every repair needing hands shows
+    who can do it, when and at what cost, before the player commits.
+  - **Age is on demand.** Each part's install date and expected
+    retirement are one "More info" away, not on display (owner's
+    ruling).
 
 ## Context of Use
 
@@ -119,12 +148,20 @@ Each persona's context of use, and what it forces on the design:
 - **The teacher talks over the game, sometimes away from the keyboard
   (U2).** Consequence: nothing important animates for attention beyond a
   few seconds, and the screen stays readable when nobody touches it.
-- **[v0.3 new]** **Offers at speed.** For U1, an offer's deadline is
+- **Offers at speed.** For U1, an offer's deadline is
   game time: three days pass in 26 seconds at x10,000. Consequence: the
   offer's arrival drops the speed to x1 once (the server's rule) and
   the Offers tab keeps a badge while an offer is open; the deadline is
   shown as an instant and as the time left, both following the clock.
   A student returning to a game with an offer open lands on it.
+- **[v0.4 new]** **Repairs at speed.** At x1,000, a 40-minute trip
+  passes in under three seconds and a rebuild in half a minute; at x1
+  a next-business-day repair ticket takes a real day. Consequence:
+  every wait shows its end as a game-time instant beside the time
+  left (a trip, an order, a rebuild, a repair ticket), the location
+  chip on the map says where the player is at every moment, and the
+  speed stays the player's: no hardware event changes it except
+  through the player's own alert rules.
 - **Alone, no teacher, leaves when lost (U3).** Consequence: every game
   term the UI shows is a term the player can open for its definition, in
   one hover, focus or tap, and a glossary lists them all.
@@ -159,13 +196,23 @@ Each persona's context of use, and what it forces on the design:
   owner's rule. The interface never pretends otherwise: there is no
   pause button and no speed below x1, and "Leave game" says that it
   stops the clock and that the game resumes from the games list.
-- **[v0.3 new]** **An offer asks.** An offer is the game's, like a
+- **An offer asks.** An offer is the game's, like a
   notice, so it never looks like a firing alert (no amber fill, no
   pulse); but unlike a notice it waits for an answer, so it lives on a
   card with its own place, the Offers tab, until answered or lapsed,
   and then stays there as a record. Both answers are final and
   accepting has consequences (money, accounts, objectives), so either
   answer asks once more, inline, as deleting a rule does.
+- **[v0.4 new]** **The map has places.** A real architecture diagram
+  draws a building or a rack as a frame around its machines; the
+  learner who has seen one office server room finds it here. The
+  journey still reads left to right; the frames only group it. The
+  network gear is part of the frame, as the switch is part of the
+  room, never a box of its own.
+- **[v0.4 new]** **Not known is not working.** A sysadmin who has not
+  looked at a server does not know its disks are fine. Three words,
+  three glyphs: working, failed, not known; the third never borrows
+  the first's colour.
 - **A number, its range, and nothing more.** A gauge shows the last value
   and, under it, the lowest-to-highest range since the last update, so a
   spike between two updates at x10,000 is still seen. It does not judge
@@ -193,7 +240,7 @@ Each persona's context of use, and what it forces on the design:
   detail panels share the tabbed area.
   Favours U1 on a laptop; U2 projecting loses nothing, since a teacher
   shows one panel at a time anyway.
-  - **[v0.3 changed]** **The tabs.** Box, Costs, Customers, Offers,
+  - **The tabs.** Box, Costs, Customers, Offers,
     Alerts: v0.3 adds Offers, and the tabs take their words' width so
     five fit the rail at compact.
 - **Notices in a fixed strip under the map, against a tab.** A notice of
@@ -234,22 +281,52 @@ Each persona's context of use, and what it forces on the design:
 - **No single-key shortcuts in v0.2.** They would help a teacher, but
   WCAG 2.1.4 requires a way to turn them off, and the class laptop's
   student types into the alert rule form. Deferred.
-- **[v0.3 new]** **Offers in a tab.** The Offers tab joins the rail,
+- **Offers in a tab.** The Offers tab joins the rail,
   with a badge while an offer is open. Rejected: an offer strip under
   the alert strip, which would compete with the alert's one loud
   treatment and cost map height at 1280×720; a modal on arrival, which
   would block a game that keeps running. The tab never switches by
   itself, as for alerts: the player's choice of tab stays.
-- **[v0.3 new]** **Cash timing beside cash.** Receivables and the next
+- **Cash timing beside cash.** Receivables and the next
   30 days follow the Cash panel in the Customers tab, where the
   overdraft and the bankruptcy sentence are. Rejected: a sixth tab,
   which the rail cannot hold at compact width, and the Costs tab,
   which says what the service costs rather than when cash moves.
-- **[v0.3 new]** **Several segments fan in.** Up to eight segments
+- **Several segments fan in.** Up to eight segments
   stack in the map's first column and their lines join one trunk into
   the server, with one "not monitored" tag. Straight lines from eight
   nodes into one point would be steep and their tags would collide.
   Tickets and MRR stay off the map: the map is the architecture.
+- **[v0.4 new]** **Suppliers in a drawer.** Repair tickets are sent
+  and followed in a Suppliers drawer, one card per supplier, never in
+  the Customers tab where support tickets live. A drawer, as the
+  briefing and the glossary, because the rail has no room for a sixth
+  tab and a supplier need not belong to a site (a cloud provider's
+  support desk, later). The Site tab keeps its site's repair tickets
+  as rows that open the drawer.
+- **[v0.4 new]** **The first tab follows the selection.** The first
+  rail tab shows what is selected on the map, a box or a site, and is
+  labelled "Box" or "Site" accordingly. Rejected: a sixth tab (five
+  tabs and two badges already fill the compact rail), and a site's
+  parts repeated in every box's tab (a site may have no box).
+- **[v0.4 new]** **The inventory in the Site tab.** The asset inventory
+  is read per site, grouped by where each part is installed; a site
+  box's Box tab repeats its own parts with the same rows and actions,
+  so a repair starts from either. Rejected: a table of every part in
+  the game (the rail cannot hold its columns).
+- **[v0.4 new]** **Repairs inline.** A swap or an install opens a form
+  on the part's row with the doers, their delays and costs, the
+  default first, and one confirm. Rejected: a modal, which would hide
+  the map while the game runs; a second confirmation, since the form
+  itself is the review. Rebuild and going on site are one press, as
+  restart, with what they cost or risk under the button; a repair
+  ticket is sent from the Suppliers drawer's short form, with one
+  confirm.
+- **[v0.4 new]** **A quiet map for hardware.** The map shows a part or
+  array only when it is known and not well (failed, degraded,
+  rebuilding, lost, on battery, power off); working and not known stay
+  in the rail. Favours U1.G1 (the map points at the cause) over
+  completeness, which the Site tab gives.
 - **No bundled web font.** The system sans and monospace stacks keep the
   UI inside its size budget, need no font loading under the strict
   content security policy, and give tabular numbers on every desktop
@@ -278,7 +355,7 @@ states below that it can be in, with the same names.
   drawn as a gap, with the hatch.
 - **Not monitored.** Something no sensor gives the player (every line in
   v0.2) is tagged "not monitored" with the ⊘ glyph.
-- **[v0.3 new]** **Not yet known.** A figure only the stream carries
+- **Not yet known.** A figure only the stream carries
   (a signal), before any frame has carried it, reads "not yet known"
   in the secondary ink: never 0, which would be a value, and never a
   skeleton, since in a stopped game no frame comes until it runs. A
@@ -306,14 +383,25 @@ states below that it can be in, with the same names.
   seconds), the screen says so and offers to join again.
 - **Limit reached.** When the server's limit is reached (32 alert
   rules), the control that would exceed it says why it is unavailable.
-- **[v0.3 new]** **Estimate.** A figure the server marks as an
+- **Estimate.** A figure the server marks as an
   estimate (in the next 30 days: subscription revenue and the next
   hosting charge) carries "≈ estimate"; it is never
   shown as a fact.
-- **[v0.3 new]** **Open offer.** While an offer is open its card shows
+- **Open offer.** While an offer is open its card shows
   the deadline and the answer buttons; in Watching and Ended the card
   shows without them. An answer refused (the offer closed meanwhile)
   is worded under the buttons, and the card follows the server's state.
+- **[v0.4 new]** **Not known.** A part's status, an array's state or a
+  site's power the player cannot see (the site unattended and no
+  hardware sensor reaching it) reads "? NOT KNOWN" in a dashed neutral
+  chip: never "working", never blank, and never a "no data" hatch,
+  which stays a metric's.
+- **[v0.4 new]** **Waiting on a supplier.** An order in transit, a
+  repair ticket open and a trip under way each show what is awaited
+  and its expected end as an instant with the time left, from the
+  server; when that end passes with no news, the row says "expected
+  by … (overdue)" only if the server says so, and otherwise keeps its
+  instant.
 
 ## Flow Index
 
@@ -326,18 +414,21 @@ states below that it can be in, with the same names.
 | Leave and watch | Leave a game; what closing the browser does; watch a game played elsewhere, then join it | [flows/leave-and-watch/](flows/leave-and-watch/intent.md) |
 | Game end | See the result, then the final screen | [flows/game-end/](flows/game-end/intent.md) |
 | Connection | Lose the connection, reconnect, find the server unreachable or the game left; refusals in words | [flows/connection/](flows/connection/intent.md) |
-| **[v0.3 new]** Offers | An offer arrives, is read, accepted or declined, or lapses; an offer still open on return | [flows/offers/](flows/offers/intent.md) |
+| Offers | An offer arrives, is read, accepted or declined, or lapses; an offer still open on return | [flows/offers/](flows/offers/intent.md) |
+| **[v0.4 new]** Repair hardware | Go on site, order parts, swap or install a part with a chosen doer, rebuild an array, open a repair ticket, and read each outcome | [flows/repair-hardware/](flows/repair-hardware/intent.md) |
 
 | Screen | What | Documents |
 |---|---|---|
 | Home | The games list and the scenarios | [screens/home/](screens/home/intent.md) |
 | Briefing | A scenario's briefing and objectives, and the start; also the in-game briefing drawer | [screens/briefing/](screens/briefing/intent.md) |
 | Game | The game screen: top bar, clock, speed control, alert strip, banners, map, notices, the rail | [screens/game/](screens/game/intent.md) |
-| Box details | The rail's Box tab: specs, price, gauges, history, actions, the resize confirmation | [screens/box-details/](screens/box-details/intent.md) |
+| **[v0.4 changed]** Box details | The rail's Box tab: specs, price, gauges, history, actions, the resize confirmation; a site box's hardware (array, parts, rebuild) | [screens/box-details/](screens/box-details/intent.md) |
+| **[v0.4 new]** Suppliers | The Suppliers drawer: each supplier, its repair tickets open and resolved, and a new repair ticket | [screens/suppliers/](screens/suppliers/intent.md) |
+| **[v0.4 new]** Site | The rail's first tab when a site is selected: where the player is, power, network gear, the asset inventory, spares, orders, repair tickets, the shop | [screens/site/](screens/site/intent.md) |
 | Costs | The rail's Costs tab: monthly cost, hosting, expenses, unbilled hosting, ledger | [screens/costs/](screens/costs/intent.md) |
-| **[v0.3 changed]** Customers and cash | The rail's Customers tab: customers, segments and accounts, signals, MRR, cash, overdraft, the next 30 days, receivables, their history | [screens/customers-and-cash/](screens/customers-and-cash/intent.md) |
+| Customers and cash | The rail's Customers tab: customers, segments and accounts, signals, MRR, cash, overdraft, the next 30 days, receivables, their history | [screens/customers-and-cash/](screens/customers-and-cash/intent.md) |
 | Alert rules | The rail's Alerts tab: the rules, the new-rule form, the alert log | [screens/alert-rules/](screens/alert-rules/intent.md) |
-| **[v0.3 new]** Offers | The rail's Offers tab: open offers with their terms, effects, deadline and answer; the answered and lapsed ones | [screens/offers/](screens/offers/intent.md) |
+| Offers | The rail's Offers tab: open offers with their terms, effects, deadline and answer; the answered and lapsed ones | [screens/offers/](screens/offers/intent.md) |
 | Result | The end-of-game result | [screens/result/](screens/result/intent.md) |
 | Glossary | The term tip on every game term, and the glossary drawer | [screens/glossary/](screens/glossary/intent.md) |
 

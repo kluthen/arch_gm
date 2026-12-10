@@ -2,7 +2,7 @@
 id: specification_scenario_canonical_json
 status: STABLE
 type: SPECIFICATION
-version: 0.1
+version: 0.4
 priority: 2
 human_name: The scenario canonical JSON text and hash
 parents:
@@ -20,7 +20,7 @@ A scenario has exactly one canonical byte sequence, so its SHA-256 identifies it
 ## THE RULE / LOGIC
 - The canonical text is the scenario Go value (entity_scenario) encoded as compact JSON: UTF-8, no whitespace between tokens, no trailing newline; strings escaped as Go's encoding/json escapes them with HTML escaping turned off.
 - Keys come in schema order: the Go type's field order, which is the file structure's order; in a typed entry, its fixed fields (id, kind or model, label and the like) first, then its parameters in the order its registry entry's specification declares them, a segment trait's with its segment kind's own defaults in place of the model's; an objective's own parameters are followed by on and during, written only when the file gives them. The generated schema lists properties in the same order. availability.sizes lists its box keys in byte order.
-- Defaults are filled in: every optional parameter with a default is written with it, and every omitted optional segment trait is written with its default model. An optional field without a default that the file omits is left out; null is never written.
+- Defaults are filled in: every optional parameter with a default is written with it, and every omitted optional segment trait is written with its default model, except a field the format gained after scenarios could be written without it, which is left out at its default so that an earlier scenario keeps its canonical form and its hash: a segment's active when true, its signals trait when its model is none, a recurring expense's due when first_of_month, and the customers' reputation block when the file does not give it (as an objective's on and during are written only when given). An optional field without a default that the file omits is left out; null is never written.
 - Integers (version, the seed, counts, sizes' vCPUs and memory) are JSON integers, exact since every integer of the format is below 2^53. Every other number is a decimal string: a decimal is the shortest text without exponent that reads back to the same float64; money is its exact amount with at least two decimals and no trailing zero beyond them (49.00, 0.0125, -3.50).
 - Other values are their canonical strings: a duration as its parts in d, h, m, s and ms, largest first, zero parts left out (0s for zero; 90s is written 1m30s); an instant as RFC 3339 in UTC with whole seconds and Z, or, where an offset from the acceptance is allowed (an added objective's on and during) and written, as + and its canonical duration (+30d); a period as an object of from then to, each such an instant or offset; a UTC offset as +HH:MM or -HH:MM (+00:00 for zero); identifiers, enum words and text as written.
 - An offer's effects are a list, each an object of kind then its fields in its effect entry's specification order; an effect's record (an account, an expense line) is an object of its fields in their specification's order; an added objective is an object of kind then params, its parameters in its objective kind's order with on and during after them.

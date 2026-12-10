@@ -1,16 +1,16 @@
 # Costs: handoff
 
-> **Changes since v0.2**
-> - *New:* an expense line's due day ([Components and Content](#components-and-content): Expenses table)
-> - *Changed:* the ledger's kinds in words ([Components and Content](#components-and-content): Ledger table)
-> - *Changed:* where the costs block's due rules come from ([Components and Content](#components-and-content): Data sources)
-> - *Changed:* the empty ledger's words ([States](#states): Empty)
-> - *Removed:* nothing
-
 The rail's "Costs" tab panel in `rail-tabs` ([screens/game](../game/handoff.md)):
 the total monthly cost, the hosting per box, the recurring expenses, the
 unbilled hosting and its history, and the ledger. Reasoning:
 [intent.md](intent.md).
+
+> **Changes since v0.3**
+> - *New:* a site box's hosting row ([Components and Content](#components-and-content): Hosting table: Site box row)
+> - *New:* the service fees table, one monthly row per internet line and support contract ([Components and Content](#components-and-content): Service fees table)
+> - *Changed:* the ledger's kinds gain hardware purchase, travel, remote hands fee, contractor fee and service fee ([Components and Content](#components-and-content): Ledger table: Kind)
+> - *Changed:* the share bar gains the service fees ([Components and Content](#components-and-content): Share bar)
+> - *Removed:* nothing
 
 ## Layout Tree
 
@@ -21,9 +21,15 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
 ├─ costs-bill                    (.panel .stack)
 │  ├─ hosting table              (table .data-table, caption "Hosting")
 │  │  ├─ thead                   Box | Size | Per month
-│  │  ├─ hosting row ×box        (tr, data-selected on the selected box's row)
+│  │  ├─ hosting row ×box        (tr, data-selected on the selected box's row;
+│  │  │                           v0.4 new: a site box's row per Site box row)
 │  │  └─ tr.row-total            "Hosting total"
 │  ├─ .share-bar                 (aria-hidden)
+│  ├─ service fees table         (v0.4 new; only when the costs block has a
+│  │                              service fee row; table .data-table,
+│  │                              caption "Service fees")
+│  │  ├─ thead                   Service | Per month
+│  │  └─ service fee row ×line   (tr: an internet line or a support contract)
 │  └─ expenses table             (table .data-table, caption "Recurring expenses")
 │     ├─ thead                   Expense | Per month
 │     ├─ expense row ×line       (tr)
@@ -53,7 +59,7 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
   ([flows/connection](../../flows/connection/handoff.md#connecting),
   Connecting), and the stream's `ledger` messages.
   The panel adds nothing up.
-  - **[v0.3 new]** **Due rules.** Each line of the costs block's
+  - **Due rules.** Each line of the costs block's
     `recurring_expenses` carries its `due`: `first_of_month` or
     `last_working_day`.
 - **Monthly cost.** `.panel-head` "Monthly cost", "Monthly cost" marked
@@ -69,21 +75,44 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
     map. Its first cell holds `.visually-hidden` "Selected: " before the
     label. No row is marked when no box is selected. Rows are not
     interactive.
+  - **[v0.4 new]** **Site box row.** A box on a site is owned, not
+    billed hosting: the costs block gives its hosting as 0, labelled
+    `owned`. Its "Per month" cell reads "Owned, no hosting charge" in a
+    `span.ink-2` inside its `td.num`, in place of an amount; its size
+    cell shows the size id as any row. The row stays, so every box on
+    the map has its line of the bill; selection marks it as any row.
   - **Hosting total.** `tr.row-total`: "Hosting total", the costs block's
     hosting total ("$40.00").
-- **Share bar.** `.share-bar` under the hosting table, `aria-hidden`: one
-  `i` per box in the table's order, then one for the expenses total, each
-  sized by its own costs-block amount as a flex-grow factor; the selected
+- **[v0.4 changed]** **Share bar.** `.share-bar` under the hosting table,
+  `aria-hidden`: one `i` per box in the table's order, then one per
+  service fee row in the Service fees table's order, then one for the
+  expenses total, each sized by its own costs-block amount as a
+  flex-grow factor (a site box's `i`, at no amount, takes no length); the selected
   box's `i` has `data-selected="true"`. The same bar as the Box tab's
   share ([screens/box-details](../box-details/handoff.md), Components and
   Content: Share).
+- **[v0.4 new]** **Service fees table.** Each internet line and each
+  support contract is a monthly cost row of the costs block, a service
+  fee. The table is shown when the block has at least one; a game with
+  neither has none, with nothing in its place. Between the share bar
+  and the expenses table: `.data-table` with `caption` "Service fees"
+  ("service fee" marked as a term), header cells "Service", "Per month"
+  (`th.num`, over its figures).
+  - **Service fee row.** One per internet line or support contract, in
+    the block's order: the label the server gives (the internet line's
+    or the support contract's: "Office internet line", "App server
+    support contract") and its monthly amount in `td.num` ("$45.00").
+    No due day: service fees are paid on the 1st, as the hosting.
+  - **No service fees total.** The table has no total row: the UI adds
+    nothing up. The total monthly cost, which includes the service
+    fees, stays the expenses table's last row, the block's own figure.
 - **Expenses table.** `.data-table` with `caption` "Recurring expenses"
   ("Recurring expenses" marked as a term), header cells "Expense", "Per
   month" (`th.num`, over its figures).
   - **Expense row.** One per recurring expense line, in the costs block's
     order: its label and its monthly amount in `td.num` ("Software
     subscriptions", "$40.00").
-  - **[v0.3 new]** **Due day.** When at least one line's `due` is not
+  - **Due day.** When at least one line's `due` is not
     `first_of_month`, each line's
     label cell shows under the label, `span.text-sm.ink-2`, when it is
     paid: `first_of_month` "paid on the 1st", `last_working_day` "paid
@@ -115,11 +144,16 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
     [screens/game](../game/handoff.md#formats) (Formats: Row time):
     "02-01 00:00:00"; the header says UTC. The full instant (Formats:
     Game instant) is in a `.visually-hidden` span.
-  - **[v0.3 changed]** **Kind.** In words: `subscription_revenue`
+  - **[v0.4 changed]** **Kind.** In words: `subscription_revenue`
     "Subscription revenue", `hosting_charge` "Hosting charge",
     `recurring_expense` "Recurring expense", `invoice_payment` "Invoice
-    payment", `refund` "Refund", `offer_payment` "Offer payment"; an
-    unknown kind shows its code in `.data`.
+    payment", `refund` "Refund", `offer_payment` "Offer payment",
+    `hardware_purchase` "Hardware purchase", `travel` "Travel",
+    `remote_hands_fee` "Remote hands fee", `contractor_fee` "Contractor
+    fee", `service_fee` "Service fee"; an unknown kind shows its code
+    in `.data`. A cell is a value, so it carries no term: "remote
+    hands", "contractor", "hardware purchase", "travel cost" and
+    "service fee" are in the glossary drawer.
   - **Label.** The entry's label as sent.
   - **Amount.** `td.num`, signed, per
     [screens/game](../game/handoff.md#formats) (Formats: Amount) with a
@@ -151,7 +185,7 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
 
 ## States
 
-- **[v0.3 changed]** **Empty.** No recurring expense: the expenses table's body holds one
+- **Empty.** No recurring expense: the expenses table's body holds one
   row "No recurring expenses.", and its totals still show. No ledger
   entry: `.empty-state` "No money has moved yet. Revenue, invoices,
   hosting and expenses are entered as they fall due." The unbilled

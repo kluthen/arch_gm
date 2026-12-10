@@ -16,8 +16,16 @@ Read this first. Then [open-questions.md](open-questions.md).
   not a tab stop) are the design's. Its working record (Q26 to Q45, the
   status record and Tier 3 progress) is in
   [archive/v0.3/](archive/v0.3/README.md).
-- **The root still carries v0.3's marks** against v0.2. Clear them in
-  one pass when design work on v0.4 starts, before its first edit.
+- **v0.4, "Sites and hardware": designed** (branch `v0.4-prep`, from
+  the master spec, approved by the owner on 2026-12-10, section 16),
+  with the owner's supplier interface (spec §12.2) and the player
+  character (specs/player-character.md). v0.3's marks cleared at the
+  root; v0.4's marked against `versions/v0.3/`. Delegated calls D144
+  onward. Spec questions Q47 to Q62 answered by master spec §12.3
+  (spec D310 to spec D312) and folded in (D179 to D182); Q63 to Q65 by
+  spec D313 (D183); Q66 open for spec-writer and the owner.
+  **Specimens approved by the owner** (2026-12-10, D185), no change
+  asked; they move to `versions/v0.4/specimens/` at v0.4's freeze.
 - **Waiting on the owner, under the delegation:**
   - **G11**, v0.2's end review: D83 to D108
     ([specs/versions/v0.2/review.md](../specs/versions/v0.2/review.md),
@@ -28,6 +36,9 @@ Read this first. Then [open-questions.md](open-questions.md).
     carried (D137; [strategy.md](strategy.md#edge-case-mapping)).
   - **G7**, the review of v0.3's specimens in
     [specimens/](specimens/index.html).
+  - **v0.4's delegated calls**, D144 to D183: the owner's end review
+    is still to come; approving the specimens (D185) did not cover
+    them.
 
 ## Complete
 
@@ -38,6 +49,32 @@ Read this first. Then [open-questions.md](open-questions.md).
   Tier 3 unit written and validated (ALIGNED), the specimens drawn,
   the build's corrections, the freeze. Record in
   [archive/v0.3/todo.md](archive/v0.3/todo.md).
+
+## v0.4 Units
+
+| Unit | Documents | State |
+|---|---|---|
+| Strategy | strategy.md | written |
+| Design system | ui_common.css, motion.md | written |
+| Game screen: map, tabs, notices, Suppliers button | screens/game | written |
+| Site tab (new) | screens/site | written |
+| Suppliers drawer (new) | screens/suppliers | written |
+| Box tab: hardware | screens/box-details | written |
+| Repair hardware flow (new); act on a box | flows/repair-hardware, flows/act-on-a-box | written |
+| Business screens; objective words | costs, customers-and-cash, result, briefing, alert-rules, glossary, offers | written |
+| Spec §12.3 fold-in | all of the above | written; specimens in line |
+| Specimens | specimens/*-v04.html, index | drawn (six pages), touched up after the corrections |
+| ux-critic validation | all of the above | three passes before §12.3; after the fold-in, DRIFT twice (fixed), then ALIGNED |
+| Owner's review | specimens, delegated calls | specimens approved (D185), no change asked; delegated calls D144 to D183 waiting |
+
+Small follow-ups met drawing the specimens, not yet settled:
+
+- The View menu and the run-until popover draw under a firing alert's
+  strip (`--z-topbar` below `--z-alert-strip`), hiding their items: a
+  v0.2 layering to revisit with "overlays never cover the alert strip".
+
+- The map specimen's whole-screen frame draws boxes at the origin when
+  scaled in Chromium (review page only).
 
 ## Next Unit of Work
 
@@ -51,6 +88,10 @@ Read this first. Then [open-questions.md](open-questions.md).
    the design and the build; then move `specimens/` into
    `versions/v0.3/specimens/`, as v0.2's were, recorded in
    `versions/v0.3/README.md`.
-4. When v0.4's design starts: clear v0.3's change marks at the root,
-   then mark v0.4's.
+4. v0.4: the owner's end review of the delegated calls D144 to D183
+   (the specimens are approved, D185); apply any call the owner
+   changes, in the design and the specimens. Then Q66 when spec-writer
+   and the owner answer it, and the two small follow-ups above. At
+   v0.4's freeze, the `-v04` pages and the index's v0.4 part move to
+   `versions/v0.4/specimens/` (D185).
 5. Before v0.6 / v0.7: the strategy's Growth Ahead section.

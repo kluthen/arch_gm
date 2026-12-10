@@ -10,12 +10,14 @@ layer: BUSINESS
 human_name: Offers
 dependents:
   - [[req_offer_effects]]
+  - [[rule_every_offer_binds_the_player]]
   - [[rule_listing_target_kind]]
   - [[rule_offer_accept_decline_lapse]]
   - [[rule_offer_answer_actions]]
   - [[rule_offer_drops_speed_to_x1]]
   - [[rule_offer_requirements_are_words]]
   - [[rule_offer_wakes_the_wait]]
+  - [[rule_offers_name_who_brings_them]]
   - [[rule_playtester_answers_offers]]
   - [[rule_validator_accept_run]]
   - [[specification_offer_state]]

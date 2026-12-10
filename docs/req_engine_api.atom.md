@@ -20,6 +20,7 @@ dependents:
   - [[rule_api_errors_have_stable_codes]]
   - [[rule_api_grows_by_addition]]
   - [[rule_one_engine_one_binary]]
+  - [[rule_open_box_state_and_upcoming_kind]]
   - [[rule_step_is_the_only_way_time_moves]]
   - [[specification_package_dependencies]]
 type: REQUIREMENT

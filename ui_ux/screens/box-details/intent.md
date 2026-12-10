@@ -1,7 +1,8 @@
 # Box details: intent
 
-> **Changes since v0.2**
-> - *New:* why what an offer unlocks appears unmarked ([Exactly the Listing's Actions](#exactly-the-listings-actions))
+> **Changes since v0.3**
+> - *New:* why a site box's hardware is here, why rebuild is one press, why the box never hints at unreachable or down ([A Site Box's Hardware](#a-site-boxs-hardware))
+> - *Changed:* a site box's Hardware part comes before the actions ([The Focal Point](#the-focal-point))
 > - *Removed:* nothing
 
 The rail's "Box" tab: everything about the one box the player selected on
@@ -44,6 +45,69 @@ scrolling, even at 1280×720 where the rail's tab area is short. The
 history charts are the tallest part of the tab and the least urgent in
 that moment, so they go last.
 
+**[v0.4 changed]** A box on a site adds its hardware between the gauges
+and the actions. On a site box the cause of "no data" is often a part
+(a failed power supply, a lost array), and a restart clears a crash, not
+its cause: the part rows, the array and the rebuild are what the player
+needs to read before pressing restart. The price is that restart may sit
+below the fold at 1280×720 for a site box (proposed); a cloud box keeps
+v0.3's order and its restart above the fold.
+
+## A Site Box's Hardware
+
+**[v0.4 new]** A box on a site is made of parts: an array of disks and
+one or two power supplies. This section says why the Box tab shows them
+and how.
+
+**Its own parts, here and in the Site tab.** The asset inventory is
+read per site, in the Site tab, because a site has parts no box owns
+(its switch, its line, its UPS) and may have no box at all. But U1,
+the Learner, arrives at a failing box from the map (U1.G1, see why a
+service fails): the box shows no data, the player selects it, and the
+reason is one of its own disks or power supplies. Sending them to
+another tab to find it would break the path from symptom to cause. So
+the Box tab repeats the box's own parts with the Site tab's very rows
+and actions, specified once there, and a repair starts from either.
+"Open site" is there for the rest: the spares, the orders, the repair
+tickets and the shop.
+
+**Rebuild is one press.** Rebuilding an array books no money and is the
+incident response, as restart is: a confirmation would only cost real
+seconds at x1. What it risks is written under the button instead, as
+the lexicon and the spec put it: a rebuild takes hours, reads every
+other disk, and a failure or an unreadable sector during it can lose
+the array. That sentence is the lesson about mirrored disks U1.G2
+(practise trade-offs under incomplete information) is meant to meet,
+so it is said before the press, not discovered after. Whether the
+rebuild started, or why not, comes back as a notice, since only the
+server knows whether a replaced disk awaits it.
+
+**Never a hint at unreachable or down.** A box the player cannot reach
+shows no data, exactly as a box that has crashed, and a remote restart
+that fails says only that it could not reach the box. The tab adds
+nothing that would tell them apart: no different hint under restart, no
+reachability badge, no greyed hardware. Telling a dead server from a
+dead switch is the diagnosis the game teaches, by going on site, by the
+hardware sensor or by the site's other boxes, and a hint in the UI
+would give the answer away.
+
+**Not known is not working.** A part's status or the array's state the
+player cannot see reads "? NOT KNOWN", in a chip that borrows nothing
+from "● WORKING" or "● OK": a sysadmin who has not looked does not know
+the disks are fine.
+
+**No resize on a site box.** An owned server cannot be resized by a
+click; the listing never offers it, and the tab draws nothing in its
+place. A site box's size line keeps its size; its price says it is
+owned and not billed hosting, rather than a "$0.00" that would read as
+a free cloud box.
+
+**Sizes not available now.** On a cloud box, the sizes the shop lists
+under "more" are named under the resize select with their reason, as
+the shop names its models: the player learns that a bigger machine
+exists and why it cannot be had now. They are text, never options, so
+nothing invites a choice the server would refuse.
+
 ## Restart Is One Click, Resize Is Confirmed
 
 Restart has no confirmation. It is the incident response: the box shows
@@ -79,7 +143,7 @@ have to know. The single inert "More actions locked" entry tells U1 and
 U3 that the game has more than this scenario lets them do, and its term
 tip says what a locked action is, without listing what they are.
 
-**[v0.3 new]** In v0.3 the listing can grow during a game: a tech offer
+In v0.3 the listing can grow during a game: a tech offer
 the player accepts may unlock an action or a cheaper size. What it
 unlocks appears in place, as one more control or one more size in the
 select, with no "new" mark: the offer's effects already said in words

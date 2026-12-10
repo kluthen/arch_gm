@@ -7,6 +7,7 @@ human_name: Performance budget, measured
 tags: [v0.1, quality, performance]
 dependents:
   - [[req_performance_budget_customers_in_depth]]
+  - [[req_performance_budget_sites_and_hardware]]
 type: REQUIREMENT
 layer: BUSINESS
 parents:

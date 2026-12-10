@@ -8,6 +8,7 @@ priority: 2
 human_name: Objective: customer count
 tags: [v0.1, winning-losing, objectives]
 dependents:
+  - [[rule_customer_count_objective_is_a_floor]]
   - [[rule_objective_customer_count_per_segment]]
 parents:
   - [[req_winning_and_losing]]

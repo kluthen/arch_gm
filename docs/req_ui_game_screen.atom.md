@@ -17,6 +17,8 @@ dependents:
   - [[rule_map_laid_out_from_architecture]]
   - [[rule_no_data_never_looks_like_zero]]
   - [[rule_resize_price_shown_first]]
+  - [[rule_ui_account_renews_words]]
+  - [[rule_ui_customer_count_words]]
   - [[specification_game_screen_modes]]
   - [[ui_game_screen_regions]]
 ---

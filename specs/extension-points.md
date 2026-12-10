@@ -1,6 +1,7 @@
 # Extension points: where each later version plugs in
 
-Status: draft v4 (2026-12-09: how v0.3 used its row, below the table);
+Status: draft v5 (2026-12-10: how v0.4 uses its row, and the player's
+time cost, below the table); v4 (2026-12-09: how v0.3 used its row);
 v3 (2026-12-08: v0.2's Origin check noted).
 Feeds the master spec §19; the master spec is authoritative.
 
@@ -16,7 +17,7 @@ breaks a row here is a scope event to raise with the owner.
 | v0.3 | Customers in depth | new segment kinds (`contract`) and trait models (peak-end satisfaction, Bass acquisition, anniversary and invoice billing) chosen per segment ([scenario-format.md](scenario-format.md) §5); several journeys per segment (the journey is already a step list), each weighted, so a chatty journey does not drown out a critical one; signals as new notice kinds fed by delay lines in the minute layer; opportunities as an event kind plus a player decision action, unlocking entries by changing the availability state; marketing pushes as event kinds that modulate the segment's arrivals, with newcomers keeping their own satisfaction for a while (a group per arrival wave) and churned customers going to a pool rather than straight back to the market; per-customer billing dates, with customers held as groups by billing day; background and conditional timings beside `at` and `window`, each on its own PRNG stream; more objectives, and a shared `during {from, to}` parameter giving every objective both judging modes (at an instant, over a period); realistic cash timing as new ledger kinds and dated queue entries; the felt/unnoticed check generalised from one satisfaction number to each segment's whole customer state | hard-code one segment, one journey or one billing day outside the trait models; assume one customer count per segment in the ledger code; tie notices to monitoring; draw randomness from a shared stream |
 | v0.4 | Sites and hardware | sites as a property of boxes (a new optional block and field: an addition, so no format version change); hardware components as registry entries with failure draws on their own streams, drawn at install, repair or environment change (a queue entry, so a tick costs one comparison); failures reuse box states (`down`) and the crash mechanics; repair actions with durations reuse the restart/resize completion mechanism; hardware paid at order as a ledger kind | assume every box is a cloud VM in the engine core (the "billed while crashed" rule belongs to the cloud rate card); make box states a closed set in the API |
 | v0.5 | Data durability | database data size as new state on the `database` component; backup policies as registry entries attached to boxes, with their resource and money costs as ordinary flow load and ledger lines; restore as an action with a duration; data loss as a customer-model shock (a satisfaction-model input) | let satisfaction depend only on Apdex (keep the minute inputs a struct that can grow) |
-| v0.6 | Observability and alerting | new sensors granting more observables at finer resolution, bought as catalogue entries with costs ([visibility-and-availability.md](visibility-and-availability.md) §2), which the v0.1 alert rules ([api.md](api.md) §3) can then watch; alert policies (what firing does, keeping the speed for instance), timed silences and forecasts as features of the bought tools; error and latency SLIs from the minute integrals (the error-weighted sum is already there); sensor health tied to where the sensor runs; whether basic alerts stay free (O6) | expose any observable without a granting sensor; evaluate an alert rule on hidden state; hard-wire the drop to x1 outside the alert step |
+| v0.6 | Observability and alerting | new sensors granting more observables at finer resolution, bought as catalogue entries with costs ([visibility-and-availability.md](visibility-and-availability.md) §2), which the v0.1 alert rules ([api.md](api.md) §3) can then watch; alert policies (what firing does, keeping the speed for instance), timed silences and forecasts as features of the bought tools; error and latency SLIs from the minute integrals (the error-weighted sum is already there); sensor health tied to where the sensor runs; whether basic alerts stay free (O6); the player's **capacity estimate** (D305): a player-set figure (how many customers the platform can hold, a slider), engine state the company's push offers read (a conditional timing or an offer generator on it), resting on the monitoring the player has | expose any observable without a granting sensor; evaluate an alert rule on hidden state; hard-wire the drop to x1 outside the alert step |
 | v0.7 | Scaling out | more boxes and lines (the topology rule widens, the format does not change); load balancer as a component routing rates over lines; per-instance queues; cache hit ratio and warmth as box state; connection pools as `max_queue`-like limits; USL contention on shared components; retries and wasted work as next-tick load in the flow layer | assume a two-step path in the flow code (it is written for k steps); key state by "the server" or "the database" instead of box id |
 | v0.8 | Change management | deploys and config pushes as event kinds (fixed, windowed, background) with outcome draws on their streams; rollout policies as registry entries; maintenance windows as an action scheduling a queue entry; announced maintenance as a notice | assume actions take effect instantly and completely (actions already have durations and completions) |
 | v0.9 | Hosting models | providers as rate cards (billing shapes: per second, monthly, upfront plus depreciation), lead times as delayed completions, commitments as ledger obligations; the usage meters already record seconds per size, priced at billing | bake one price formula into the ledger (charges are computed per meter line by the rate card) |
@@ -38,6 +39,55 @@ segment's remembered satisfaction and whole state (D213). v0.3 also
 widens the topology rule to several segments on one server and one
 database, and lets several call classes share a box's queue
 ([flow-model.md](flow-model.md) §6). Format version 1 holds.
+
+## How v0.4 uses its row (spec D268–D279)
+
+As foreseen, with these choices: a site is a new optional block and a
+box's optional `site`; a box without one stays provider-hosted, so the
+hosting rule "billed in every state" stays the cloud's
+([sites-and-hardware.md](sites-and-hardware.md) §2). Part kinds and
+array levels are registries; part *models* are data in the GM's
+hardware catalogue ([hardware-catalogue.md](hardware-catalogue.md)).
+Failures reuse `down` and the completions; an unreachable box is one
+that does not serve, so the flow is unchanged. No priority queue: each
+part keeps its drawn instant and the tick compares the earliest. The
+box-state and upcoming-kind enums of the API become open strings. What
+v0.4 leaves room for:
+
+- **New part kinds** (memory, RAID controller, the machine, air
+  conditioning) and **array levels** (`raid6`, `raid10`): registry
+  entries; heat as an environment change that redraws hazards.
+- **Correlated failures:** a temporary multiplier on the array's other
+  members after a failure, redrawing them.
+- **Other sites** (colocation, rented dedicated, v0.9): site kinds,
+  with their repair routes (remote hands billed by time, the provider's
+  ticket).
+- **Travel between sites** as a matrix instead of one time per site.
+- **The player's time cost** (owner's ruling D263): v0.4's player works
+  for free; a later version may charge the company for it (an hourly
+  cost per action or trip, a salary), as a ledger kind and a site or
+  scenario trait; travel and repair actions already know their
+  duration.
+- **Data loss** (v0.5): a lost array becomes a restore from backup.
+- **The supplier interface** (owner's ruling D298): v0.4's repair
+  tickets to the landlord, the ISP and the vendor are its first form: a
+  supplier kind registry, tickets with an open set of statuses, clocks
+  `{business|always, hours}`. It grows into a cloud provider's support
+  cases and support plans (response times by severity, paid tiers) and
+  v0.9's providers and rate cards; a colocation's remote hands billed
+  by time; third parties' status pages and support (v0.12); SLA credit
+  claims (v0.11). Must not: tie tickets to hardware parts only (a case
+  may later name a service, a box or a bill), or close the status set.
+
+## Saves until v1.0 (owner's ruling D302)
+
+Saves owe nothing to earlier versions until v1.0: a version may
+re-record, replace or drop earlier saves when a change needs it
+([saves-and-replay.md](saves-and-replay.md) §6). The rows above that
+keep golden replays unchanged do so on their merits (a cheap proof a
+change left other games alone), not as a constraint. Scenario files
+keep their format version: that guarantee is about scenarios and
+clients, not saves.
 
 ## Format versions
 

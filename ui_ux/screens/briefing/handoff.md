@@ -1,18 +1,18 @@
 # Briefing: handoff
 
-> **Changes since v0.2**
-> - *New:* the Customers part, the active segments with their kind and local time ([Layout Tree](#layout-tree); [Page](#page): Customers heading; Customers lead; Segment list; [The Customers Part](#the-customers-part))
-> - *New:* the new objective kinds ([Objective Wording](#objective-wording): MRR at least; Customers lost at most; Account renews; Names)
-> - *New:* every objective says when it is judged ([Objective Wording](#objective-wording): Instant or period)
-> - *Changed:* a customer count may name its segment ([Objective Wording](#objective-wording): Customer count); keep cash above says its period ([Objective Wording](#objective-wording): Keep cash above); unreadable parameters fall back as an unknown kind ([Objective Wording](#objective-wording): Unknown kind)
-> - *Changed:* the drawer shows the Customers part, from the game's state ([In-game Drawer](#in-game-drawer): Content; Source); the loading skeletons ([States](#states): Loading); the drawer while the server cannot be reached ([States](#states): Server unreachable)
-> - *Removed:* the customer count's own instant rules, now every kind's ([v0.2's Customer count: On the end; Time of day](../../versions/v0.2/screens/briefing/handoff.md#objective-wording))
-
 Route `/scenarios/{id}`: a scenario's briefing and objectives, and the
 start of a game. The same content opens in game as `drawer-briefing`, a
 non-modal drawer over the map column. The reasoning is in
 [intent.md](intent.md); the flow is
 [flows/home-to-game](../../flows/home-to-game/handoff.md).
+
+> **Changes since v0.3**
+> - *New:* the Sites part, after the Customers part, when the scenario has sites ([The Sites Part](#the-sites-part))
+> - *New:* its heading, lead, site list and start place on the page ([Page](#page): Sites heading; Sites lead; Site list; Start place)
+> - *Changed:* the drawer's content gains the Sites part ([In-game Drawer](#in-game-drawer): Content)
+> - *Changed:* a customer count and an account's renewal are worded as the player character's to keep ([Objective Wording](#objective-wording): Customer count; Account renews)
+> - *Changed:* the Suppliers drawer among the drawers one at a time ([In-game Drawer](#in-game-drawer): One drawer at a time)
+> - *Removed:* nothing
 
 ## Layout Tree
 
@@ -28,10 +28,20 @@ main.layout-page                              (route /scenarios/{id})
   section.stack  briefing-section
     h2.caps.ink-3  "Briefing"                 (.term: briefing)
     div.prose  briefing-text                  (one p per paragraph)
-  section.stack  customers-section            (v0.3 new; the Customers part)
+  section.stack  customers-section            (the Customers part)
     h2.caps.ink-3  "Customers"                (.term: customer)
     p.ink-2  customers lead                   (.term: segment; .term: local time)
     ul.stack  segment-list                    (one li per active segment)
+  section.stack  sites-section                (v0.4 new; the Sites part; only when the
+                                               scenario has sites)
+    h2.caps.ink-3  "Sites"                    (.term: site)
+    p.ink-2  sites lead                       (.term: on site)
+    ul.stack  site-list                       (one li per site)
+      li.stack
+        p  site line                          (label, kind; local time in the drawer only)
+        dl.facts.data  site-facts             (Travel, Remote hands, Contractor;
+                                               .term: remote hands, contractor on the first site's)
+    p  start place                            ("You start elsewhere" / "You start at The office")
   section.stack  objectives-section
     h2.caps.ink-3  "Objectives"               (.term: objective)
     ol.stack.list-numbered  objective-list    (numbered from 1, in the scenario's order)
@@ -53,9 +63,13 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
       h3.section-title  title
       p.ink-2  dates
     div.prose  briefing-text
-    h3.caps.ink-3  "Customers"                (v0.3 new; .term: customer)
-    p.ink-2  customers lead                   (v0.3 new)
-    ul.stack  segment-list                    (v0.3 new; from the game's state)
+    h3.caps.ink-3  "Customers"                (.term: customer)
+    p.ink-2  customers lead
+    ul.stack  segment-list                    (from the game's state)
+    h3.caps.ink-3  "Sites"                    (v0.4 new; .term: site; only with sites)
+    p.ink-2  sites lead
+    ul.stack  site-list                       (from the game's state)
+    p  start place                            (from the state's player.started_at)
     h3.caps.ink-3  "Objectives"               (.term: objective)
     ol.stack.list-numbered  objective-list    (an offer's objectives appended)
 ```
@@ -84,13 +98,23 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
 - **Briefing heading.** `h2.caps.ink-3` "Briefing", marked as a `.term`.
 - **Briefing body.** The scenario's `briefing`, per
   [Briefing Text](#briefing-text).
-- **[v0.3 new]** **Customers heading.** `h2.caps.ink-3` "Customers",
+- **Customers heading.** `h2.caps.ink-3` "Customers",
   marked as a `.term` (customer).
-- **[v0.3 new]** **Customers lead.** `p.ink-2` "Each segment keeps its
+- **Customers lead.** `p.ink-2` "Each segment keeps its
   own local time.", "segment" marked as a `.term` (segment) and "local
   time" as a `.term` (local time).
-- **[v0.3 new]** **Segment list.** A `ul.stack`, one `li` per active
+- **Segment list.** A `ul.stack`, one `li` per active
   segment, each worded per [The Customers Part](#the-customers-part).
+- **[v0.4 new]** **Sites heading.** `h2.caps.ink-3` "Sites", marked as
+  a `.term` (site). Shown only when the scenario has sites
+  ([The Sites Part](#the-sites-part): No sites).
+- **[v0.4 new]** **Sites lead.** `p.ink-2` "Where your hardware
+  stands. A repair needs someone on site.", "on site" marked as a
+  `.term` (on site).
+- **[v0.4 new]** **Site list.** A `ul.stack`, one `li` per site, each
+  worded per [The Sites Part](#the-sites-part).
+- **[v0.4 new]** **Start place.** A `p` after the site list, per
+  [The Sites Part](#the-sites-part): Start place.
 - **Objectives heading.** `h2.caps.ink-3` "Objectives", marked as a
   `.term` (objective).
 - **Objective list.** An `ol.stack.list-numbered`, one `li` per
@@ -126,24 +150,30 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
   shown only while the game's status is running, whether this tab plays
   it or watches it; not while the drawer is loading (the status is not
   known yet).
-- **[v0.3 changed]** **Content.** The title (`h3`), the dates, the
+- **[v0.4 changed]** **Content.** The title (`h3`), the dates, the
   briefing text, then "Customers" (`h3.caps.ink-3`, marked as a
-  `.term`) with its lead and the segment list, then "Objectives"
+  `.term`) with its lead and the segment list, then, when the game has
+  sites, "Sites" (`h3.caps.ink-3`, marked as a `.term`) with its lead,
+  the site list and the start place, then "Objectives"
   (`h3.caps.ink-3`, marked as a `.term`) and the objective list,
   exactly as on the page. No objective status: the rail's objectives
-  show it.
-- **[v0.3 changed]** **Source.** The briefing of the game's own
+  show it. No site's power, parts or attendance: the Site tab shows
+  them live.
+- **Source.** The briefing of the game's own
   scenario, from the player view's state, which carries the scenario's
   text (see [Briefing Text](#briefing-text)), its active segments (see
   [The Customers Part](#the-customers-part): Source in game) and its
   objectives, those an accepted offer added included, after the
   scenario's own and numbered on from them.
-- **[v0.3 new]** **Content follows the state.** The segment list and
+- **Content follows the state.** The segment list and
   the objective list follow the game's state while the drawer is open:
   a segment an offer activates, or an objective an offer adds, appears
   at the end of its list in one step, without motion.
-- **One drawer at a time.** Opening the glossary drawer closes this one,
-  and the reverse; the opener of the one that closed gets no focus.
+- **[v0.4 changed]** **One drawer at a time.** Opening the glossary
+  drawer or the Suppliers drawer (`drawer-suppliers`,
+  [screens/suppliers](../suppliers/handoff.md#layout-tree): One drawer
+  at a time) closes this one, and opening this one closes either; the
+  opener of the one that closed gets no focus.
 
 ## Briefing Text
 
@@ -166,7 +196,7 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
 
 ## The Customers Part
 
-**[v0.3 new]** Who the scenario's customers are: its active segments,
+Who the scenario's customers are: its active segments,
 each with its kind and its local time. The same part on the page and in
 the drawer.
 
@@ -200,6 +230,65 @@ the drawer.
 - **No figures.** No customer count, price or MRR: the rail shows them
   from the first minute, and the briefing text introduces the company.
 
+## The Sites Part
+
+**[v0.4 new]** Where the scenario's hardware stands, what it costs to get there and
+who can act for the player there, and where the player starts. The
+same part on the page and in the drawer, after the Customers part.
+Every figure is the server's, written as sent.
+
+- **Site line.** A `p` holding the site's label in `span.ink-1`, then
+  a `span.ink-2` with ": " and its kind, then in the drawer ", " and
+  its local time: on the page "The office: office", "Hive Coworking:
+  shared premises"; in the drawer "The office: office, local time
+  UTC+01:00".
+- **Kind words.** `office` reads "office", `shared` reads "shared
+  premises", as the Site tab's kind tag names them (in capitals
+  there). A kind this version does not know shows as given, in
+  `.data`. The kind is a value: its term is not marked here, and the
+  glossary drawer lists it.
+- **Offset.** In the drawer only, as the Customers part's Offset:
+  "local time UTC" and the site's UTC offset as the server gives it.
+  No clock. The page has no offset to show: the listing does not give
+  one.
+- **Site facts.** On the page and in the drawer, a `dl.facts.data`
+  under the line, three rows:
+  - **Travel.** "Travel": the site's travel time and cost, "40 min,
+    $6.00": the time as a duration in the game screen's style ("40
+    min", "2 h 30 min", "1 d 4 h"), the cost per
+    [screens/game](../game/handoff.md#formats) (Formats: Amount).
+    From wherever the player is, as the game has one travel time per
+    site.
+  - **Remote hands.** "Remote hands": "$30.00 per intervention", or
+    "None" when its cost is null.
+  - **Contractor.** "Contractor": "$120.00 per intervention", or
+    "None" when its cost is null.
+- **Facts terms.** On the first site's facts only, "Remote hands"
+  marked as a `.term` (remote hands) and "Contractor" as a `.term`
+  (contractor).
+- **Page before a game.** The page shows each site's line (without
+  its local time) and its three facts, and where the player starts, so
+  a repair's cost is known before the game begins.
+- **Order.** The order the source gives, which is the scenario's.
+- **Start place.** A `p` after the list: "You start elsewhere." when
+  the player starts on no site; "You start at The office." (the
+  site's label in `span.ink-1`) when the player starts on one.
+- **Source on the page.** The scenarios listing's entry for this
+  scenario: its sites, each with `id`, `label`, `kind`, travel time
+  and cost, and remote hands' and contractor's costs (null when the
+  site has none), and where the player starts (a site, or elsewhere).
+- **Source in game.** The game's state: its sites as the player view
+  gives them (id, label, kind, offset, travel time and cost, remote
+  hands and contractor with their cost or none), and the start place
+  from `player.started_at` (a site id, or null for elsewhere); never
+  the player's current place, which the map's location chip shows.
+- **No sites.** When the source gives no site, the part (its heading,
+  lead, list and start place) is not shown, and the page reads as in
+  v0.3.
+- **No live figures.** No power, part status, attended mark or
+  current local time: the briefing has no "now", and the Site tab
+  shows them as they are.
+
 ## Objective Wording
 
 The UI words each objective from its kind and parameters, as the
@@ -207,7 +296,7 @@ scenarios listing and the game's state give it. The same words are
 used wherever an objective is named: this screen, the drawer, the
 result screen and the home list's reasons.
 
-- **[v0.3 new]** **Instant or period.** Every objective but `survive`
+- **Instant or period.** Every objective but `survive`
   and `account_renews` ends with when it is judged, from its `on` (an
   instant) or its `during` (a period, `from` and `to`), as the source
   gives them, the kind's default already filled in by the server.
@@ -228,24 +317,34 @@ result screen and the home list's reasons.
     in the scenario arrives as an instant), and is worded as any
     other.
 - **Survive.** `survive`: "Survive to the end without going bankrupt"
-- **[v0.3 changed]** **Customer count.** `customer_count`, `at_least`
-  n, `segment` optional: "At least 8 customers on Mon 2027-02-15";
-  with a segment, "At least 8 customers in Bakeries on Mon
-  2027-02-15"; over a period, "At least 8 customers in Bakeries from
-  Mon 2027-02-01 to Mon 2027-02-15".
-  - **Singular.** n = 1: "At least 1 customer on Mon 2027-02-15".
-  - **[v0.3 new]** **Accounts.** With a segment whose kind is contract,
+- **[v0.4 changed]** **Customer count.** `customer_count`, `at_least`
+  n, `segment` optional, worded as a floor the player keeps (the
+  player character's rule on objectives,
+  [specs/player-character.md](../../../specs/player-character.md)
+  §6): "Keep at least 8 customers on Mon 2027-02-15"; with a segment,
+  "Keep at least 8 customers in Bakeries on Mon 2027-02-15"; over a
+  period, "Keep at least 8 customers in Bakeries from Mon 2027-02-01
+  to Mon 2027-02-15".
+  - **Of your start.** The objective carries `of`, the figure at the
+    start it counts against (customers, or accounts for a contract
+    segment), and the count names it whenever `of` is given: "Keep at
+    least 8 of your 10 customers in Bakeries on Mon
+    2027-02-15", "Keep at least 3 of your 4 accounts in Accounting
+    firms on Mon 2027-02-15". The UI never counts the start itself;
+    an objective without `of` reads as above.
+  - **Singular.** n = 1: "Keep at least 1 customer on Mon 2027-02-15".
+  - **Accounts.** With a segment whose kind is contract,
     the noun is "account", since a contract segment's customers are
-    its accounts: "At least 3 accounts in Accounting firms on Mon
+    its accounts: "Keep at least 3 accounts in Accounting firms on Mon
     2027-02-15".
-- **[v0.3 changed]** **Keep cash above.** `keep_cash_above`, `amount`:
+- **Keep cash above.** `keep_cash_above`, `amount`:
   "Keep cash above $100.00 throughout the game" (its default); with an
   `on`, "Keep cash above $100.00 on Mon 2027-02-01". The amount in the
   scenario's currency, formatted as money is everywhere in the UI.
-- **[v0.3 new]** **MRR at least.** `mrr_at_least`, `amount`, `segment`
+- **MRR at least.** `mrr_at_least`, `amount`, `segment`
   optional: "MRR of at least $1,000.00 on Mon 2027-02-15"; with a
   segment, "MRR of at least $1,000.00 in Bakeries on Mon 2027-02-15".
-- **[v0.3 new]** **Customers lost at most.** `customers_lost_at_most`,
+- **Customers lost at most.** `customers_lost_at_most`,
   `count`, `segment` optional, `cause`: "At most 2 customers lost,
   unhappy with the service, throughout the game".
   - **Segment.** After "lost": "At most 2 customers lost in Bakeries,
@@ -261,11 +360,12 @@ result screen and the home list's reasons.
     throughout the game".
   - **By an instant.** With an `on`, " by Mon 2027-02-15" takes the
     place of " on …": the losses counted up to that instant.
-- **[v0.3 new]** **Account renews.** `account_renews`, `segment`,
-  `account`: "Hartley Group in Accounting firms renews". It is judged
+- **[v0.4 changed]** **Account renews.** `account_renews`, `segment`,
+  `account`: "Keep Hartley Group (Accounting firms) at its renewal",
+  as the briefings say it. It is judged
   at the account's renewal, which the words do not date: the
   Customers tab's account list shows it.
-- **[v0.3 new]** **Names.** A segment or an account is named by its
+- **Names.** A segment or an account is named by its
   `label`: on the page, from the scenarios listing's `segments` and
   `accounts`; in game, from the game's state, whose segments keep
   every account the game has had, lost ones included; on the result,
@@ -273,8 +373,8 @@ result screen and the home list's reasons.
   The noun "account" follows the segment's `kind` from the same
   source. An account the source does not hold (on the page, one an
   offer adds later) is named by its id in `.data` ("Objective 4:
-  `hartley` in Accounting firms renews").
-- **[v0.3 changed]** **Unknown kind.** A kind this version does not
+  `hartley` (Accounting firms) at its renewal").
+- **Unknown kind.** A kind this version does not
   know, or a known kind whose parameters the words cannot use (an
   amount missing, a period without its end): "Objective: " followed by
   the kind in `.data` ("Objective: `uptime_above`").
@@ -355,7 +455,7 @@ result screen and the home list's reasons.
 
 ## States
 
-- **[v0.3 changed]** **Loading:** Page: the header with a `.skeleton`
+- **Loading:** Page: the header with a `.skeleton`
   title line, three `.skeleton` paragraph blocks, two `.skeleton`
   segment lines and two `.skeleton` objective lines;
   a `p.loading-line` "Loading…" after `--skeleton-label-after`; the start section is not
@@ -377,7 +477,7 @@ result screen and the home list's reasons.
   [Starting a Game](#starting-a-game).
 - **Starting:** Start the game busy, Back `aria-disabled`, per
   [Starting a Game](#starting-a-game).
-- **[v0.3 changed]** **Server unreachable:** Page: the connection flow's banner above the
+- **Server unreachable:** Page: the connection flow's banner above the
   column; the briefing stays if it was loaded; Start the game is
   `aria-disabled` and, when activated, says "The server cannot be
   reached right now." in the start error. Attempts follow the connection

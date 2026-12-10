@@ -1,11 +1,5 @@
 # Connection: handoff
 
-> **Changes since v0.2**
-> - *New:* the refusals of an answer to an offer ([Refusals in Words](#refusals-in-words): action_unavailable; already_pending)
-> - *Changed:* action_unavailable and already_pending are worded by what was sent ([Refusals in Words](#refusals-in-words): action_unavailable; already_pending)
-> - *New:* a part read again on a message, and such reads coalesced ([Connecting](#connecting): Re-reads; Re-reads coalesced)
-> - *Removed:* nothing
-
 How the game screen connects to a game and stays connected: what it
 reads on every connection, what it shows when the stream drops, when
 the server cannot be reached, and when the game was left without the
@@ -112,7 +106,7 @@ is missed whatever the stream itself resumes.
   none to come (Game left, Ended), it reads the
   part once, with no stream to buffer against
   (`screens/game`, A Failed Part's Try Again).
-- **[v0.3 new]** **Re-reads.** A part read again because a message
+- **Re-reads.** A part read again because a message
   calls for it, wherever the message is named (among others
   [screens/game](../../screens/game/handoff.md#stream-to-screen),
   Stream to Screen: Action message; Listing re-read; State re-read;
@@ -122,7 +116,7 @@ is missed whatever the stream itself resumes.
   read is in flight, then it replaces as Apply does and sets the
   part's cut-off. Meanwhile the data on screen stays as it is, with no
   mark.
-- **[v0.3 new]** **Re-reads coalesced.** A message that calls for a
+- **Re-reads coalesced.** A message that calls for a
   part while a read of that part is in flight neither restarts nor
   abandons it: once it lands, the part is read once more, however many
   messages called for it meanwhile. So each part has at most one read
@@ -213,12 +207,12 @@ refused operation. `{rule}`, `{box}`, `{message}` and the like are
 filled from the request or the error document, by interpolation, never
 as markup.
 
-- **[v0.3 changed]** **action_unavailable:** two wordings, by what was
+- **action_unavailable:** two wordings, by what was
   sent; the actions listing is then re-read, which is a read, not a
   retry:
   - **On a box action.** "This action is not available now." Under the
     action's button in the Box tab (`screens/box-details`).
-  - **[v0.3 new]** **On an offer's answer.** `accept_offer` or
+  - **On an offer's answer.** `accept_offer` or
     `decline_offer` on an offer that is no longer open: "This offer is
     closed: it was answered or it lapsed." Under the offer card's
     buttons, then with the card in Answered offers once the state is
@@ -239,7 +233,7 @@ as markup.
   - **On an action's settings.** Any other `path`: "The server did not
     accept these settings: {message}" Under the action's button or in
     the resize dialog (`screens/box-details`).
-- **[v0.3 changed]** **already_pending:** one wording per kind of
+- **already_pending:** one wording per kind of
   request sent:
   - **On a box action.** "Another action on {box label} was accepted in
     this same game second. Wait for it to show, then try again if you
@@ -248,7 +242,7 @@ as markup.
     in this same game second. Wait for it to show, then try again if
     you still need to." Under the rule's Acknowledge or Delete
     (`screens/alert-rules`), or in the alert strip's row.
-  - **[v0.3 new]** **On an offer's answer.** "Another answer to this
+  - **On an offer's answer.** "Another answer to this
     offer was accepted in this same game second. Wait for it to show."
     Under the offer card's buttons (`screens/offers`, Open Offers:
     Answer refused).

@@ -1,14 +1,11 @@
 # Result: intent
 
-> **Changes since v0.2**
-> - *New:* two kinds of segment in one table, the scroll, the accounts lists ([Two Kinds of Segment](#two-kinds-of-segment))
-> - *New:* an offer's objectives on the result ([Objectives an Offer Added](#objectives-an-offer-added))
-> - *New:* the hidden figures left out ([What Was Left Out](#what-was-left-out): Remembered satisfaction and reputation)
-> - *Changed:* nothing
-> - *Removed:* nothing
-
 Why the result is shaped as it is. The buildable structure is in
 [handoff.md](handoff.md).
+
+> **Changes since v0.3**
+> - *New:* what owned hardware cost, in the money part ([What Owned Hardware Cost](#what-owned-hardware-cost))
+> - *Removed:* nothing
 
 ## The Focal Point
 
@@ -19,7 +16,7 @@ happened to the customers and the money. The outcome word is the
 largest type in the whole interface (`--text-hero`), the only place
 that size is used, and the reason sits directly under it in words a
 student can repeat: "Bankrupt on Wed 2027-01-27 14:05 UTC: cash fell
-below the overdraft", "Objective 2 failed: At least 8 customers on Mon
+below the overdraft", "Objective 2 failed: Keep at least 8 customers on Mon
 2027-02-15". A code such as `objective_failed:1` would be the engine
 speaking to itself.
 
@@ -56,7 +53,7 @@ ends before the next bill.
 
 ## Two Kinds of Segment
 
-**[v0.3 new]** v0.3 puts self-serve customers and contract accounts in
+v0.3 puts self-serve customers and contract accounts in
 one game, and the result has to show both without the UI deciding
 anything about either. The table keeps v0.2's shape (one column per
 segment, one row per figure) and grows by rows: customers won by
@@ -95,7 +92,7 @@ renewal due at all, and says so rather than vanishing from the list.
 
 ## Objectives an Offer Added
 
-**[v0.3 new]** An accepted offer may add an objective, and a game can
+An accepted offer may add an objective, and a game can
 be lost by it. Such objectives follow the scenario's on the result in
 the order they were accepted, numbered on from them, exactly as the
 rail numbers them during play, so "Objective 4 failed" points at the
@@ -112,6 +109,19 @@ later section (a timeline, the causes, the hidden states revealed) can
 be inserted before the actions without moving anything. Nothing on
 screen promises it: no greyed-out "post-mortem coming" panel, no
 placeholder. A student is told what the game knows, and no more.
+
+## What Owned Hardware Cost
+
+**[v0.4 new]** A game with sites asks a question a cloud game does
+not: was owning the hardware worth it? The money part answers it in
+the ledger's own totals, beside the cash: what the parts cost, what
+the trips cost, what remote hands and contractors were paid, and the
+service fees: the result's four money totals. A player who chose a
+contractor at night for every swap sees that choice's sum next to the
+cash it drained, and a teacher can set it against the hosting a cloud
+box would have charged. Each total is the result's, never a sum the UI
+made from the ledger, and a game with no site shows none of them, so a
+v0.3 scenario's result reads as before.
 
 ## Watchers and Teachers
 
@@ -130,6 +140,6 @@ type scales in Projection mode with the rest of the interface.
   the post-mortem's.
 - **Play again.** Not asked for in v0.2; a student finds the scenario
   on home.
-- **[v0.3 new]** **Remembered satisfaction and reputation.** The
+- **Remembered satisfaction and reputation.** The
   result gives them to an author; showing them to a player is
   revealing hidden states, which is the post-mortem's job.

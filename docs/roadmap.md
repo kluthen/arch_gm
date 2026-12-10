@@ -47,6 +47,7 @@ where they first fit, as material for that version's events.
 | v1.0 | First release: a campaign | A sequence of GM-generated scenarios from the office server to a global service |
 | v1.x | Product evolution | New features and requirements, new customer profiles, opportunities that change the product, open-ended scenarios |
 | v1.x | Online | Accounts, a public scenario library, saved games, observers, then a paid online GM |
+| (candidate, unscheduled) | Board meeting | That the platform is one voice among the company's: pricing, growth targets, hiring and campaigns decided with the player at the table, and the platform's capacity as a promise made to the board |
 
 **What moved, and why** (reorder of 2026-12-07):
 
@@ -274,6 +275,11 @@ P19).
   (P3).
 - **Where monitoring runs matters:** monitoring on the same box can fail
   with it.
+- **The capacity estimate** (owner's ruling, spec D305): the player
+  tells the company how many customers the platform can hold, whether
+  it has headroom, probably with a slider, resting on what monitoring
+  measures at peak; the company proposes marketing pushes on it, and an
+  over-estimate brings prospects to a failing service.
 - Incident material: AWS S3 2017 (status page down), Facebook 2021.
 
 
@@ -396,6 +402,23 @@ P19).
   too.
 - A demonstration-ready local build: one command starts the server and
   the UI.
+
+### Candidate, unscheduled: the board meeting
+
+Added 2026-12-10 on the owner's input (spec D294); not placed in the
+order above.
+
+- **The player takes part in the company's decisions,** beyond
+  approving offers: a recurring board meeting where pricing, growth
+  targets, hiring and campaigns are decided with the player at the
+  table ([player character](../specs/player-character.md) §3).
+- **Where the player may take part in pricing** (not theirs, nor
+  consulted on, until then: spec D303) **and where consultation
+  arrives:** offers on which the player's answer is advice, with the
+  chance of being overruled (until then every offer binds: D304).
+- It builds on v0.6's capacity estimate (D305).
+- To decide when it is specified: its place in the order, how often
+  the board meets, and what the player's vote weighs.
 
 ### v1.x: product evolution and open-ended play (after v1.0)
 

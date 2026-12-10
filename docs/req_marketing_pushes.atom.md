@@ -10,6 +10,7 @@ parents:
   - [[req_full_customer_model]]
   - [[req_run_an_online_service]]
 dependents:
+  - [[rule_marketing_owns_its_pushes]]
   - [[rule_push_announcement]]
   - [[rule_push_conversion_by_service_quality]]
   - [[rule_push_visitors_are_not_customers]]

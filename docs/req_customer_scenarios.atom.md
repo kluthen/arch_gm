@@ -8,7 +8,8 @@ tags: [v0.3, scenarios, playtest]
 parents:
   - [[req_full_customer_model]]
   - [[req_scenario_authoring]]
-dependents: []
+dependents:
+  - [[rule_scenarios_worded_for_the_player_character]]
 type: REQUIREMENT
 version: 0.3
 ---

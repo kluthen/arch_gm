@@ -1,34 +1,19 @@
 # Customers and cash: handoff
 
-> **Changes since v0.2**
-> - *New:* a contract segment's accounts, the lost ones listed apart ([Components and Content](#components-and-content): Accounts)
-> - *New:* a segment's tickets ([Components and Content](#components-and-content): Tickets)
-> - *New:* an activated segment ([Components and Content](#components-and-content): An activated segment)
-> - *New:* social mentions ([Components and Content](#components-and-content): Social mentions)
-> - *New:* the next 30 days ([Components and Content](#components-and-content): Next 30 days)
-> - *New:* receivables ([Components and Content](#components-and-content): Receivables)
-> - *New:* what the panel needs read again ([Components and Content](#components-and-content): Re-read)
-> - *New:* the accounts' button keys ([Focus and Keyboard](#focus-and-keyboard): Show all accounts)
-> - *New:* the estimate state ([States](#states): Estimate)
-> - *New:* a signal not yet known ([States](#states): Not yet known)
-> - *Changed:* the panel's parts and their order ([Layout Tree](#layout-tree): Order)
-> - *Changed:* where each figure comes from ([Components and Content](#components-and-content): Data sources)
-> - *Changed:* a segment's head, facts and chart: kind, MRR, the annual plan's price, won from pushes ([Components and Content](#components-and-content): Segment)
-> - *Changed:* figures in accounts ([Components and Content](#components-and-content): Figures)
-> - *Changed:* the tab stops and updates ([Focus and Keyboard](#focus-and-keyboard): Tab stops; Updates)
-> - *Changed:* long lists ([Responsive Behavior](#responsive-behavior): Compact; Short)
-> - *Changed:* the new parts' states ([States](#states): Empty; Loading; Error; Watching; Ended; Reconnecting)
-> - *Removed:* nothing
-
 The rail's "Customers" tab panel in `rail-tabs`
 ([screens/game](../game/handoff.md)): customers in total and per
 segment, MRR, cash and the overdraft, each with its history chart.
 Satisfaction is hidden and has no place here. Reasoning:
 [intent.md](intent.md).
 
-**[v0.3 new]** Each segment also shows its kind, its MRR and its
+Each segment also shows its kind, its MRR and its
 tickets; a contract segment lists its accounts; social mentions follow
 the segments; the next 30 days and the receivables follow the cash.
+
+> **Changes since v0.3**
+> - *Changed:* the segment's tickets read "Support tickets" in every game ([Components and Content](#components-and-content): Tickets)
+> - *New:* the next 30 days list service fees ([Components and Content](#components-and-content): Next 30 days: Service fee movement)
+> - *Removed:* nothing
 
 ## Layout Tree
 
@@ -41,10 +26,10 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 │  ├─ .panel-head "Segments"
 │  └─ segment ×n                 (section id "segment-<id>", aria-labelledby its h3)
 │     ├─ segment-head            (.spread)
-│     │  ├─ segment-name         (v0.3 changed; div: h3.section-title, tabindex -1, then .kind-tag)
-│     │  └─ .panel-figure        (the segment's customers; v0.3 changed: "3 accounts" for contract)
-│     ├─ segment-facts           (v0.3 changed; dl.facts.data: Price, MRR, Local time, Won from marketing pushes)
-│     ├─ segment-accounts        (v0.3 new; contract only; .stack)
+│     │  ├─ segment-name         (div: h3.section-title, tabindex -1, then .kind-tag)
+│     │  └─ .panel-figure        (the segment's customers; "3 accounts" for contract)
+│     ├─ segment-facts           (dl.facts.data: Price, MRR, Local time, Won from marketing pushes)
+│     ├─ segment-accounts        (contract only; .stack)
 │     │  ├─ h4.bold "Accounts"
 │     │  ├─ hint                 (p .field-hint)
 │     │  ├─ .account-list        (ul, id "accounts-<segment id>"; the active accounts)
@@ -57,11 +42,11 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 │     │     ├─ .account-list     (ul, id "lost-accounts-<segment id>")
 │     │     │  └─ .account-item .account-lost ×j  (li: .account-name, p.account-loss)
 │     │     └─ show-all-lost     (.btn .btn-quiet .btn-sm; only past --account-list-initial)
-│     ├─ segment-tickets         (v0.3 new; only when hello lists <segment>.tickets; .stack)
-│     │  ├─ .spread: "Tickets, last hour" + .panel-figure
+│     ├─ segment-tickets         (only when hello lists <segment>.tickets; .stack)
+│     │  ├─ .spread: "Support tickets, last hour" + .panel-figure  (v0.4 changed)
 │     │  └─ history chart: <segment>.tickets
 │     └─ history chart: <segment>.customers
-├─ cc-social                     (v0.3 new; only when hello lists social; .panel .stack)
+├─ cc-social                     (only when hello lists social; .panel .stack)
 │  ├─ .panel-head "Social mentions" + .panel-figure
 │  ├─ hint                       (p .field-hint)
 │  └─ history chart: social
@@ -73,16 +58,16 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 │  ├─ overdraft                  (dl.facts.data: Overdraft)
 │  ├─ bankruptcy sentence        (p .field-hint)
 │  └─ history chart: cash
-├─ cc-upcoming                   (v0.3 new; .panel .stack)
+├─ cc-upcoming                   (.panel .stack)
 │  ├─ .panel-head "Next 30 days"
 │  ├─ hint                       (p .field-hint)
 │  └─ upcoming table             (table .data-table: Date | Movement | Amount)
-└─ cc-receivables                (v0.3 new; .panel .stack; when it shows: Receivables)
+└─ cc-receivables                (.panel .stack; when it shows: Receivables)
    ├─ .panel-head "Receivables" + .panel-figure (the total)
    └─ receivables table          (table .data-table: Account | Amount | Issued | Due)
 ```
 
-- **[v0.3 changed]** **Order.** Fixed as above; segments in the player
+- **Order.** Fixed as above; segments in the player
   view's order, which is the map's top-to-bottom order. Within a
   segment: its head, its facts, its accounts, its tickets, its
   customers chart. A part the game does not have (accounts, tickets,
@@ -90,7 +75,7 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 
 ## Components and Content
 
-- **[v0.3 changed]** **Data sources.** The panel computes no figure.
+- **Data sources.** The panel computes no figure.
   - **Business figures.** Customers in total, MRR and cash from the
     stream's frames (business figures) and the state.
   - **Segments.** Each segment's `label`, `kind`, `price_per_month`,
@@ -114,7 +99,7 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     receivables from its `receivables` (`total` and `invoices`).
   - **Costs block.** The overdraft, from the state's costs block.
   - **Histories.** From `GET /v1/games/{id}/history/{observable}`.
-- **[v0.3 new]** **Re-read.** The accounts and the cash timing change
+- **Re-read.** The accounts and the cash timing change
   only when the state is read again
   ([screens/game](../game/handoff.md#stream-to-screen), Stream to
   Screen: State re-read). This panel needs that re-read on a `ledger`
@@ -130,7 +115,7 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 - **Segments heading.** `.panel-head` "Segments", "Segments" marked as a
   term (segment).
 - **Segment.** One `section` per segment, `id` "segment-" + its id:
-  - **[v0.3 changed]** **Segment head.** `h3.section-title` the
+  - **Segment head.** `h3.section-title` the
     segment's label ("Bakeries"), then on the line under it the
     segment's kind in `.kind-tag`: "SELF-SERVE" for `self_serve`,
     "CONTRACT" for `contract`, an unknown kind as sent (upper case by
@@ -142,7 +127,7 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     The count is the latest frame's `segments` entry, as the map
     segment's is ([screens/game](../game/handoff.md#stream-to-screen),
     Stream to Screen: Frame), so it agrees with the map and the total.
-  - **[v0.3 changed]** **Price.** Self-serve only: `dl` row "Price",
+  - **Price.** Self-serve only: `dl` row "Price",
     by the segment's `billing_period`:
     - **Monthly.** `month`, or none: `price_per_month` and " a month
       per customer": "$49.00 a month per customer".
@@ -151,7 +136,7 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
       gives the monthly figure; the UI divides nothing.
     A contract segment has no price row: each account has its own
     value.
-  - **[v0.3 new]** **Segment MRR.** `dl` row "MRR", the segment's MRR:
+  - **Segment MRR.** `dl` row "MRR", the segment's MRR:
     "$490.00" for Bakeries; "$1,000.00" for Accounting firms with Acme
     & Co alone. The word is not marked as a term here: the MRR panel
     marks it.
@@ -159,14 +144,14 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     time shifted by the segment's `utc_offset`, written per
     [screens/game](../game/handoff.md#formats) (Formats: Local time). It
     follows the game clock.
-  - **[v0.3 new]** **Won from marketing pushes.** Self-serve only: `dl`
+  - **Won from marketing pushes.** Self-serve only: `dl`
     row "Won from marketing pushes", the segment's `won_push` since the
     start: "12"; "0" before any push.
   - **Segment chart.** History chart, caption "Customers in
     Bakeries", observable `<segment>.customers`, count.
-  - **[v0.3 new]** **Contract segment chart.** For a contract segment
+  - **Contract segment chart.** For a contract segment
     the same chart's caption is "Accounts in Accounting firms".
-- **[v0.3 new]** **Accounts.** A contract segment only, after its
+- **Accounts.** A contract segment only, after its
   facts: `segment-accounts`, a `.stack`.
   - **Accounts heading.** `h4.bold` "Accounts", "Accounts" marked as a
     term (account).
@@ -247,19 +232,24 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     without motion; the `account_lost` notice says it. An account an
     accepted offer adds takes its place in the active list's order the
     same way.
-- **[v0.3 new]** **Tickets.** Only when the stream's `hello` lists
+- **[v0.4 changed]** **Tickets.** Only when the stream's `hello` lists
   `<segment>.tickets`; after the accounts (contract) or the facts
-  (self-serve):
-  - **Tickets figure.** A `.spread`: `span.text-sm` "Tickets, last
-    hour", "Tickets" marked as a term (support ticket), and
-    `.panel-figure` the latest value ("4"), `aria-label` "4 tickets in
-    the last hour".
-  - **Tickets chart.** History chart, caption "Tickets from Bakeries,
-    last hour", observable `<segment>.tickets`, count.
-- **[v0.3 new]** **An activated segment.** A segment an accepted offer
+  (self-serve). Always worded "support tickets", in every game, never a
+  bare "tickets": a repair ticket is the company's request to a
+  supplier, sent and followed in the Suppliers drawer
+  ([screens/suppliers](../suppliers/handoff.md)), its site's open ones
+  also listed in the Site tab.
+  - **[v0.4 changed]** **Tickets figure.** A `.spread`: `span.text-sm`
+    "Support tickets, last hour", "Support tickets" marked as a term
+    (support ticket), and `.panel-figure` the latest value ("4"),
+    `aria-label` "4 support tickets in the last hour".
+  - **[v0.4 changed]** **Tickets chart.** History chart, caption
+    "Support tickets from Bakeries, last hour", observable
+    `<segment>.tickets`, count.
+- **An activated segment.** A segment an accepted offer
   activates appears in its place in the player view's order at the
   next read, without motion; the `segment_activated` notice says it.
-- **[v0.3 new]** **Social mentions.** Only when the stream's `hello`
+- **Social mentions.** Only when the stream's `hello`
   lists `social`; after the segments:
   - **Social head.** `.panel-head` "Social mentions" ("Social
     mentions" marked as a term), `.panel-figure` the latest value
@@ -281,7 +271,7 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
   "0.00": "Bankruptcy if cash falls below $0.00: the game is lost."
 - **Cash chart.** History chart, caption "Cash", observable `cash`,
   money: its zero line shows when cash in the range goes below $0.
-- **[v0.3 new]** **Next 30 days.** After the cash, `cc-upcoming`:
+- **Next 30 days.** After the cash, `cc-upcoming`:
   - **Upcoming head.** `.panel-head` "Next 30 days"; no figure (a total
     would be a sum the UI computed).
   - **Upcoming hint.** `.field-hint` "Money the company knows will move
@@ -305,6 +295,11 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     Acme & Co", "Recurring expense: Salaries". The kind says which way
     and why; the label says whose. An unknown kind shows its code in
     `.data`.
+  - **[v0.4 new]** **Service fee movement.** A `service_fee` row, an
+    internet line's or a support contract's monthly fee on the 1st,
+    reads as any movement: "Service fee", a colon, the label the
+    server gives ("Service fee: Office internet line", "Service fee:
+    App server support contract"), its amount signed ("−$45.00").
   - **Upcoming amount.** `td.num`, the row's `amount`, signed as the
     ledger's amounts are: "+$490.00", "−$40.00".
   - **Estimate mark.** A row whose `estimate` is true has, after its
@@ -318,7 +313,7 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     becomes "Show fewer"; focus stays on the button. Anniversary
     billing can list a movement for most days of the month per
     segment.
-- **[v0.3 new]** **Receivables.** After the next 30 days,
+- **Receivables.** After the next 30 days,
   `cc-receivables`. It shows when the game has a contract segment or
   the player view lists a receivable; otherwise it is absent.
   - **Receivables head.** `.panel-head` "Receivables" ("Receivables"
@@ -339,7 +334,7 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
   - **Receivable dates.** `issued` and `due` per
     [screens/game](../game/handoff.md#formats) (Formats: Date), each in
     a `.nowrap` cell: "Fri 2027-01-01", "Tue 2027-03-02".
-- **[v0.3 changed]** **Figures.** Per
+- **Figures.** Per
   [screens/game](../game/handoff.md#formats) (Formats: Amount; Counts):
   money "−$120.00", counts as whole numbers, accounts as "1 account",
   "3 accounts".
@@ -363,27 +358,27 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 
 - **Segment heading.** Focusable by script only (`tabindex -1`), so
   "Opening at a Segment" can place focus; never a tab stop.
-- **[v0.3 changed]** **Tab stops.** In document order: the terms (the
+- **Tab stops.** In document order: the terms (the
   first account's included), each contract segment's "Show all"
   buttons (the active list's, then the Lost part's), and each chart's
   range toolbar and plot (two per chart, the
   tickets and social charts included). The tables, their rows and the
   account items are not tab stops.
-- **[v0.3 new]** **Show all accounts.** Enter or Space presses it;
+- **Show all accounts.** Enter or Space presses it;
   focus stays on the button as its words change. After "Show fewer",
   the button is scrolled into view if the shorter list left it outside
   the scroll area. If the button disappears while focused (an account
   left and the segment is back to `--account-list-initial` accounts or
   fewer), focus goes to the segment's `h3`. The Lost part's button
   behaves the same; it never disappears, since a lost account stays.
-- **[v0.3 changed]** **Updates.** A figure that changes, an account
+- **Updates.** A figure that changes, an account
   that appears or leaves, a row of the next 30 days or of the
   receivables never moves focus and is not announced; the game
   screen's summary and notices announce what they announce.
 
 ## Responsive Behavior
 
-- **[v0.3 changed]** **Compact.** `--rail-w` narrows; a long segment
+- **Compact.** `--rail-w` narrows; a long segment
   label wraps above its figure; the `dl` rows keep label and value on
   one line, except an account's Term and Invoicing values, which wrap
   within their `dd`. An account's outlook chip goes under its name when
@@ -395,7 +390,7 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
   Fri 2027-01-01".
 - **Standard.** As designed.
 - **Wide.** `--rail-w` widens; nothing reflows.
-- **[v0.3 changed]** **Short.** `--chart-h` shrinks; with several
+- **Short.** `--chart-h` shrinks; with several
   segments the panel scrolls, and the total customers stays first. A
   long account list, active or lost, stays at `--account-list-initial`
   until the player asks for all; the next 30 days list every movement,
@@ -405,7 +400,7 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 
 ## States
 
-- **[v0.3 changed]** **Empty.** A segment, or the whole service, with
+- **Empty.** A segment, or the whole service, with
   no customer shows "0", never an empty state: zero customers is a
   value, and so are zero tickets and zero mentions. A contract segment
   without accounts shows its No account line. The next 30 days with no
@@ -414,13 +409,13 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
   `.empty-state` "No invoice is waiting to be paid." in place of the
   table. Each chart per
   [History Chart](../box-details/handoff.md#history-chart): Empty.
-- **[v0.3 changed]** **Loading.** The figures, the accounts, the next
+- **Loading.** The figures, the accounts, the next
   30 days and the receivables come with the state the game screen
   already holds and show at once; each chart per its Loading.
-- **[v0.3 changed]** **Error.** Each chart per its Error, the tickets
+- **Error.** Each chart per its Error, the tickets
   and social charts included; the figures, the accounts and the cash
   timing are not read separately and cannot fail here.
-- **[v0.3 new]** **Not yet known.** A segment's tickets or the social
+- **Not yet known.** A segment's tickets or the social
   mentions before any frame has carried them (a stopped game, joined or
   reloaded, sends none until it runs; a segment just activated has
   none until the next frame): the `.panel-figure` holds "not yet known"
@@ -432,19 +427,19 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
   beside it follows its own states. A segment's MRR and customers
   never show this state: they read the state's values until a frame
   carries theirs.
-- **[v0.3 new]** **Estimate.** A movement whose `estimate` is true
+- **Estimate.** A movement whose `estimate` is true
   carries its estimate mark; nothing else on the panel is shown as an
   estimate, and the UI marks none by itself.
-- **[v0.3 changed]** **Watching.** Unchanged: the panel has no control
+- **Watching.** Unchanged: the panel has no control
   that changes the game. "Show all" stays: it changes only what the
   panel shows.
-- **[v0.3 changed]** **Ended.** The charts stop following, and the
+- **Ended.** The charts stop following, and the
   local time stops with the game clock. The accounts, the next 30 days
   and the receivables stay as last read.
 - **Game left.** Unchanged; the local time stops with the game clock.
   The charts read as in Ended
   ([screens/box-details](../box-details/handoff.md#states): Game left).
-- **[v0.3 changed]** **Reconnecting.** After `--stale-after`, every
+- **Reconnecting.** After `--stale-after`, every
   `.panel-figure` of the panel (the segments', the tickets' and the
   social mentions' included) gets `data-stale="true"`
   (`.panel-figure[data-stale="true"]`: ink-2) and its head gains " ·

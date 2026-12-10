@@ -1,13 +1,12 @@
 # Glossary: intent
 
-> **Changes since v0.2**
-> - *New:* the business vocabulary v0.3 brings ([The Business Words](#the-business-words))
-> - *Changed:* nothing
-> - *Removed:* nothing
-
 How the interface explains its own words: a tip on each game term, and a
 drawer that lists them all. The buildable structure is in
 [handoff.md](handoff.md).
+
+> **Changes since v0.3**
+> - *New:* the sites and hardware words, the supplier interface's among them ([The Hardware Words](#the-hardware-words))
+> - *Removed:* nothing
 
 ## Whom It Serves
 
@@ -94,7 +93,7 @@ into the lexicon first.
 
 ## The Business Words
 
-**[v0.3 new]** v0.3 is where the game's vocabulary turns from the
+v0.3 is where the game's vocabulary turns from the
 machine room to the business: account, contract value, renewal,
 invoice, payment terms, receivable, support ticket, social mentions,
 marketing push, prospect, offer. These are the words U1, the Learner,
@@ -108,6 +107,37 @@ of a real thing, and their tips say so.
 The rule that the lexicon comes first holds here too: a word the
 screens want to explain that the lexicon does not define yet waits
 for the lexicon, rather than being defined in the UI alone.
+
+## The Hardware Words
+
+**[v0.4 new]** v0.4 takes the game from the cloud into a room with
+hardware in it, and its vocabulary comes with it: site, office, shared
+premises, landlord, remote hands, contractor, part, spare, lead time,
+array, degraded, rebuild, unrecoverable read error, repair ticket,
+supplier, support contract, next business day, no fault found, known
+incident. These are the words of a
+technician and of the supplier on the phone, and U1, the Learner,
+meets them in the order a failure brings them: a disk's status, the
+array's state, the repair's doers and their cost. Each is defined in
+the tip where it first appears in a panel, from the lexicon's own
+meaning.
+
+Two pairs are kept apart on purpose. A support ticket is a customer's,
+a repair ticket is the company's request to a supplier, and each
+definition says which it is not; neither is ever a bare "ticket" on
+screen, and the filter no longer lists "ticket" as a form of either.
+Unreachable is not down: the definition says a running box nobody can
+reach looks the same as a crashed one from afar, which is all the
+player is told, since the screen never hints at which it is.
+
+Some words sit only on chips and controls (degraded, lost array, the
+doers on the repair form's radios), where a tip cannot go. The drawer
+lists them, which is what it is for. A repair ticket's outcomes are
+the exception made visible: "no fault found" and "known incident" are
+chips, but the Suppliers drawer's thread also writes them as lines, and
+the tip sits there, because an outcome the player does not understand
+("no fault found" after a day's wait) is exactly the moment to explain
+that the cause lies elsewhere.
 
 ## What Was Left Out
 

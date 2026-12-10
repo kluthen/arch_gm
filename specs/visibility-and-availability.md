@@ -177,3 +177,25 @@ changes it during play; v0.3's events and accepted opportunities will
 initialised from the file and widened by accepted offers' unlock
 effects. The listing's entries gain `target_kind` (`box` or `offer`);
 `accept_offer` and `decline_offer` are listed per open offer.
+
+## 5. v0.4: sites and hardware (D276, D277)
+
+- **Player view gains:** the sites; the player's location; the asset
+  inventory (parts with install and expected retirement dates, spares,
+  orders, tickets); part statuses, arrays and power where known; the
+  shop. See [sites-and-hardware.md](sites-and-hardware.md) §10.
+- **A status is known** only on an attended site (the player there, or
+  remote hands) or through sensor `hardware_health`; otherwise it is
+  "not known", never "working".
+- **No data** from a box the player cannot reach, as from a crashed box.
+- **Preconditions** still depend only on what the player can see: any
+  part may be swapped or ticketed whatever its hidden status; outcomes
+  come back as notices.
+- **Hidden** (added): failure instants, URE draws; the omniscient view
+  shows them, and why each site box does not serve.
+- **The shop's marks** replace the listing's single size enum for site
+  hardware: `shown`, `more` with a reason, `hidden` (owner's ruling
+  D296).
+- **Suppliers and repair tickets** (D298): the company's suppliers and
+  every repair ticket with its status, in the player view (master spec
+  §12.2).

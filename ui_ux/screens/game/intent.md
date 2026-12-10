@@ -1,10 +1,10 @@
 # Game screen: intent
 
-> **Changes since v0.2**
-> - *New:* why several segments fan in, and why one that appears does not move ([Several Segments](#several-segments))
-> - *New:* why an offer arrives quietly, and why it has a tab of its own ([Offers Arrive Quietly](#offers-arrive-quietly))
-> - *Changed:* the detail panels are five ([What Was Demoted](#what-was-demoted): The detail panels)
-> - *Changed:* the first tab shown is Offers while an offer is open ([Progressive Disclosure](#progressive-disclosure))
+> **Changes since v0.3**
+> - *New:* why sites are frames, why gear is not a node, why the map stays quiet about hardware, why the player's place is always on screen, why the first tab follows the selection ([Sites and Hardware](#sites-and-hardware))
+> - *New:* why the suppliers are a drawer, not a tab ([Sites and Hardware](#sites-and-hardware))
+> - *Changed:* the map's restraint admits a known hardware trouble ([The Focal Point](#the-focal-point))
+> - *Changed:* "support tickets", never a bare "tickets" ([Several Segments](#several-segments))
 > - *Removed:* nothing
 
 The screen a game is played on, and the one a teacher projects. The
@@ -32,10 +32,14 @@ notices that say why customers left.
 
 The map is the focal point: it takes the screen's largest area, on the
 left where reading starts, because the architecture is what the player
-acts on. Its boxes are neutral by default (dark panels, grey gauges);
-nothing on the map is coloured unless the player made it so with an
-alert rule or selected it. That restraint is what lets the one loud
-thing work.
+acts on.
+
+**[v0.4 changed]** Its boxes are neutral by default (dark panels, grey
+gauges); nothing on the map is coloured unless the player made it so
+with an alert rule or selected it, or, in a game with sites, the
+server reports a known hardware trouble there (a failed switch, line
+or UPS, a degraded or lost array, a site on battery or without power).
+That restraint is what lets the one loud thing work.
 
 The one loud thing is a firing alert. It takes a solid amber row
 across the full width under the top bar, pulses three times with its
@@ -84,7 +88,7 @@ wrong" before "what does it look like":
 - **The dots** on the lines are decoration, and say so: a neutral
   colour, a fixed tempo, a "not monitored" tag on every line. A student
   must not read health into them.
-- **[v0.3 changed]** **The detail panels** (box, costs, customers,
+- **The detail panels** (box, costs, customers,
   offers, alerts) share one tabbed area. A box selected on the map
   opens its details; the tabs just under the summary are the way into
   each panel, so the summary's figures stay plain figures. The
@@ -116,7 +120,7 @@ the rail asks. Once a rule exists, the Customers tab is the default,
 since customers are what the rules protect. The nudge names no
 scenario's answer: it only opens a tab.
 
-**[v0.3 changed]** Before either, a game entered while an offer is open
+Before either, a game entered while an offer is open
 opens on the Offers tab. An offer has a deadline in game time, which
 runs out in seconds at x10,000; a student who comes back to a game
 must meet the open question first, not find it later behind a badge.
@@ -124,7 +128,7 @@ A reload in the same browser tab keeps the tab the player chose.
 
 ## Several Segments
 
-**[v0.3 new]** v0.3 brings up to eight segments, self-serve and
+v0.3 brings up to eight segments, self-serve and
 contract, onto one map. They stack in the first column in the player
 view's order, and their lines join one trunk into the server, with one
 arrow and one "not monitored" tag. Straight lines from eight nodes
@@ -138,7 +142,9 @@ Each segment node says its kind ("SELF-SERVE", "CONTRACT") and what
 it counts ("10 customers", "3 accounts"), because the two kinds are
 different businesses: a bakery leaves at any time, an accounting firm
 only at its renewal, and a student (U1.G1) reading why customers left
-needs to know which. Tickets and MRR stay off the map, in the
+needs to know which.
+
+**[v0.4 changed]** Support tickets and MRR stay off the map, in the
 Customers tab: the map is the architecture, and a figure on it would
 compete with the gauges the player acts on.
 
@@ -149,7 +155,7 @@ for news the player chose by accepting the offer.
 
 ## Offers Arrive Quietly
 
-**[v0.3 new]** An offer is the game's, not the player's: it is news
+An offer is the game's, not the player's: it is news
 with a deadline, not a problem the player asked to be told about. So
 it claims no more than the drop to x1 the server makes: a reason line
 under the speed ("Dropped to x1: an offer arrived."), a notice with a
@@ -228,3 +234,68 @@ into a tip on the readout, where a screen reader still reads it; it
 keeps time, speed and the buttons. The toggle is remembered per
 browser, because a classroom laptop is a classroom laptop for every
 game.
+
+## Sites and Hardware
+
+**[v0.4 new]** v0.4 puts boxes on sites, made of parts that fail, and
+asks U1, the Learner, to find the cause of an outage that is now
+physical as often as it is load (U1.G1), and to choose between paying
+for hands, travelling and waiting (U1.G2).
+
+**Why frames.** A site is a failure domain: one switch, one line, one
+power feed under everything in it. Drawing each site as a frame round
+its boxes lets the learner read that at a glance: when the office's
+line goes, everything inside the office frame goes with it, and the
+cloud frame beside it does not. A real architecture diagram draws a
+building or a rack the same way, so the shape is one the learner will
+meet again. The journey still reads left to right; the frames only
+group it, and a game without sites keeps v0.3's map untouched.
+
+**Why gear is not a node.** A switch, an internet line and a UPS are
+not steps a request takes: they are what the site stands on. Drawn as
+boxes with lines, they would make the journey longer than it is and
+invite the learner to read them as services. As chips in the frame's
+head they belong to the site, as the switch belongs to the room, and
+no line runs to them.
+
+**Why the map stays quiet about hardware.** The map shows a part, an
+array or the power only when the server knows it is in trouble:
+failed, degraded, rebuilding, lost, on battery, off. Working and not
+known look alike there, and the Site tab tells them apart. A map that
+showed every part's status would drown the one red chip that points
+at the cause, and a map that coloured "not known" would teach that
+looking is the same as knowing. Above all, the map never hints at what
+the player cannot see: a box nobody can reach and a box that is down
+both say "no data", as a sysadmin far from the building would see
+them.
+
+**Why the location is always on screen.** Where the player is decides
+what a repair costs and how long it takes: on site, a swap is at once;
+anywhere else, it waits for a trip, remote hands or a contractor. Once
+on a site, the player stays there until they go to another, so the
+chip names a place for the rest of the game. At
+x1,000 a forty-minute trip passes in seconds, so the chip at the map's
+top left says where the player is, or where they are going and when
+they arrive, without a click, and the "you are here" mark on the frame
+ties it to the place.
+
+**Why the first tab follows the selection.** The rail already holds
+five tabs and two badges at compact width; a sixth "Site" tab would
+not fit, and a site may have no box to hang its parts on. So the
+first tab shows whatever is selected on the map, and its label says
+which: "Box" or "Site". One thing selected at a time keeps the rail's
+answer to "what am I looking at" single.
+
+**Why the suppliers are a drawer.** Repair tickets go to the
+company's suppliers (the landlord, the ISP, a vendor under a support
+contract), and the Suppliers drawer is the one place the player sends
+them and follows them to their outcome. It is a drawer, opened from
+the top bar, a part row's "Open repair ticket", a repair ticket row
+and the repair ticket notices, rather than a sixth rail tab: the rail
+has no room for one, and a supplier is not a thing on the map to
+select, so a tab that follows the selection cannot hold it. Kept only
+in the Site tab, repair tickets would be split by site and would have
+nowhere to go once a supplier has no site, as a cloud provider's
+support desk will not. As the briefing and the glossary do, the drawer
+leaves the game running beside it, so a player waiting on the ISP
+still sees the alert strip and the clock.

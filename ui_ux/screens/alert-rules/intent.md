@@ -1,17 +1,16 @@
 # Alert rules: intent
 
-> **Changes since v0.2**
-> - *New:* why signals are watchable and grouped after customers ([Setting a Rule Without Knowing the Syntax](#setting-a-rule-without-knowing-the-syntax): Signals, watchable like customers)
-> - *Changed:* where signals sit among the groups ([Setting a Rule Without Knowing the Syntax](#setting-a-rule-without-knowing-the-syntax): Grouped by box, then customers, then money)
-> - *New:* why a segment not yet active offers no observable ([Setting a Rule Without Knowing the Syntax](#setting-a-rule-without-knowing-the-syntax): A segment not yet active is not offered)
-> - *Changed:* the log's switch, now that the rail has five tabs ([The Log Behind a Switch](#the-log-behind-a-switch))
-> - *Removed:* nothing
-
 The rail's "Alerts" tab: where the player writes the conditions that will
 wake them, sees which of them hold now, and reads what happened while
 they were away. The buildable structure is in [handoff.md](handoff.md);
 the sequence from setting a rule to its alert resolving is
 [flows/alerts](../../flows/alerts/intent.md).
+
+> **Changes since v0.3**
+> - *New:* the hardware sensor's observables, grouped and worded ([Setting a Rule Without Knowing the Syntax](#setting-a-rule-without-knowing-the-syntax): Hardware, named by what it is; Codes in words)
+> - *Changed:* a segment's tickets are support tickets ([Setting a Rule Without Knowing the Syntax](#setting-a-rule-without-knowing-the-syntax): Signals, watchable like customers)
+> - *Changed:* "has no data" offered on hardware too ([Setting a Rule Without Knowing the Syntax](#setting-a-rule-without-knowing-the-syntax): "has no data" for box metrics and hardware)
+> - *Removed:* nothing
 
 ## Whom It Serves
 
@@ -65,32 +64,56 @@ and never has to type it.
   UI can never offer something the player cannot see, and a later
   version's sensors appear without a UI change ("Other", raw, until the
   UI learns to word them).
-- **[v0.3 new]** **A segment not yet active is not offered.** The
+- **A segment not yet active is not offered.** The
   stream names a dormant segment's observables from the start, but the
   game has not shown that segment: it has no label in the state, and
   offering "hartley.customers" would announce the offer that opens it,
   as the briefing's segment list avoids doing. Once the segment is
   active, its figures are watchable like any other's; before then they
   have no data.
-- **[v0.3 changed]** **Grouped by box, then customers, then money.**
+- **Grouped by box, then customers, then money.**
   The groups follow the game screen's mental model: the map is the
   architecture, the rail is the business. Boxes come in the map's
   left-to-right order, so "App server" is where the player's eye
   already puts it. Signals sit between customers and money (below).
-- **[v0.3 new]** **Signals, watchable like customers.** Tickets and
-  social mentions are business figures, not monitoring: the game hears
+- **[v0.4 changed]** **Signals, watchable like customers.** Support
+  tickets and social mentions are business figures, not monitoring: the game hears
   them without any sensor, and a business with no monitoring at all is
   woken by them. So the form offers them as it offers customers, in
   their own "Signals" group right after "Customers", worded as counts
   "in the last hour" so the player knows the figure is a window, not a
   total. A rule on a segment's tickets is the realistic first alert of
   a company that has bought nothing, and the lesson is in its lag:
-  set beside a rule on a box's CPU, it fires half an hour later.
+  set beside a rule on a box's CPU, it fires half an hour later. They
+  read "support tickets" in every game, never a bare "tickets", so a
+  rule on them is never mistaken for one on a repair ticket.
+- **[v0.4 new]** **Hardware, named by what it is.** When the scenario
+  grants the hardware sensor, the RAID controller's and the UPS's own
+  alerts become watchable: each part's status, each box's array, each
+  site's power. They get their own "Hardware" group after the boxes,
+  each named by the part, box or site it watches ("Disk d1 status (App
+  server)", "App server array", "The office power"), because the
+  player thinks "the App server's disk", not `d1.status`. A rule on an
+  array going degraded is the alert that turns a failed disk into a
+  calm swap instead of a lost array on the second failure, which is
+  the lesson of a v0.4 scenario.
+- **[v0.4 new]** **Codes in words.** The sensor reports codes (0 ok, 1
+  degraded, 2 rebuilding, 3 lost), and a threshold on a code means
+  nothing without its scale. So the scale sits beside the threshold as
+  the hint, the now line says the word with the number ("Now: 1,
+  degraded"), and a condition lists the states it takes in ("at or
+  above 1 (degraded, rebuilding or lost)"). The UI only lists which
+  codes a comparison takes in; it never ranks states as better or
+  worse, which would be a judgement of its own. "Has no data" is
+  offered on these as on a box metric: a site that drops off the
+  sensor (its line down, its switch dead) is as worth an alert as a
+  crashed box, and the rule says nothing about which it is.
 - **Operators in words.** "is at or above" rather than `>=`: the
   difference between above and at-or-above is the kind of thing a
   student gets wrong once and remembers, if it is spelled out.
-- **"has no data" only for box metrics.** It is the condition that wins
-  the first scenario, and the API allows it only there. It is offered
+- **[v0.4 changed]** **"has no data" for box metrics and hardware.** It is the condition that wins
+  the first scenario, and the API allows it on a box metric and on a
+  hardware observable. It is offered
   plainly in the same list as the thresholds, not hidden or suggested:
   finding it is the lesson. The empty state deliberately does not
   propose a rule.
@@ -145,7 +168,7 @@ matters to a student back from an interruption, but less often than the
 rules. It shares the tab behind a "Rules | Log" switch rather than
 taking a tab of its own, which the rail at 1280×720 cannot afford.
 
-**[v0.3 changed]** The rail now holds five tabs (Box, Costs, Customers,
+The rail now holds five tabs (Box, Costs, Customers,
 Offers, Alerts) and has no room for a sixth, so the switch stays.
 
 Its entries are plain glyph-and-word rows, not chips: the solid alert

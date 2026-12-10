@@ -9,7 +9,8 @@ parents:
 dependents:
   - [[module_alert_engine]]
   - [[module_simulation]]
-version: 0.3
+  - [[rule_hardware_instants_order_in_a_tick]]
+version: 0.4
 priority: 2
 tags: [v0.1, determinism, clock]
 ---
@@ -21,7 +22,7 @@ Everything that happens in a tick happens in one fixed order, so simultaneous th
 
 ## THE RULE / LOGIC
 For tick t, in this order:
-1. Queue: every entry due at t, by class: billing (the contract step: renewal notices, renewals decided, invoices issued; then the billing of the 1st, or, in a scenario with day-level cash, the daily batch at 00:00 UTC with the 1st's billing inside it), then the cash checks once if it booked anything; internal completions (a restart or resize finished, auto-recovery, recovery from running out of memory); scenario events, in scenario file order (each occurrence of a background event and a triggered conditional event a firing of its own; a marketing push's announcement before its firing); player actions, in log order, an accepted offer's effects applying with its answer and its payment followed at once by the cash checks. Offers still open at their deadline then lapse.
+1. Queue: every entry due at t, by class: billing (the contract step: renewal notices, renewals decided, invoices issued; then the billing of the 1st, or, in a scenario with day-level cash, the daily batch at 00:00 UTC with the 1st's billing inside it), then the cash checks once if it booked anything; internal completions (a restart or resize finished, auto-recovery, recovery from running out of memory, and the hardware instants, in the order rule_hardware_instants_order_in_a_tick states); scenario events, in scenario file order (each occurrence of a background event and a triggered conditional event a firing of its own; a marketing push's announcement before its firing); player actions, in log order, an accepted offer's effects applying with its answer and its payment followed at once by the cash checks. Offers still open at their deadline then lapse.
 2. Flow for tick t, over every active segment's journeys and each running marketing push's visitors.
 3. Minute layer, if t ends a minute ((t + 1) mod 60 = 0): the customer model of each segment on the minute's integrals, refunds requested that minute booked with their cash checks, sensor samples, the conditional events' conditions, minute notices.
 4. Day layer, if t ends a UTC day: it marks t as the tick whose end records the day's checkpoint; nothing is hashed at this step.

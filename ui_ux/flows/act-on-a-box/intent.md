@@ -1,5 +1,10 @@
 # Act on a box: intent
 
+> **Changes since v0.3**
+> - *New:* why a site box's restart from afar may fail without saying why, and why it has no resize ([A Site Box From Afar](#a-site-box-from-afar))
+> - *New:* a site selected in place of a box ([Selection Opens the Box Tab](#selection-opens-the-box-tab))
+> - *Removed:* nothing
+
 The player selects a box, reads its details and history, restarts it or
 resizes it, watches the action run to completion, and deselects it. The
 steps and routing are in [handoff.md](handoff.md); the screens it
@@ -39,6 +44,13 @@ box's row in the cost panel, so the map and the bill agree on "this
 box". The game opens with no box selected, so the rail's first view is
 the business and not an arbitrary box.
 
+**[v0.4 new]** The selection holds a box or a site, one at a time: the
+first tab follows it and is labelled "Box" or "Site", so selecting a
+site frame's head on the map gives the site's parts and repairs
+([flows/repair-hardware](../repair-hardware/intent.md)) without a sixth
+tab. Two selections at once would leave the player asking which one the
+tab shows.
+
 Focus stays on the map after a selection. A keyboard player moving
 through the boxes with the map's keys can select one, glance at the
 rail, and move to the next box without being pulled into the rail; the
@@ -77,6 +89,20 @@ the control that sent it, and never retried. The UI never decides on
 its own that an action is available: it shows the listing, and when the
 server says no, it says why, then re-reads the listing so what is shown
 is again what the server allows.
+
+## A Site Box From Afar
+
+**[v0.4 new]** A box on a site is reached through its site's power,
+switch and internet line. Restarted from afar, it may not answer, and
+the notice then says only "Could not reach App server.": the same words
+whether the box is unreachable, without power, without a working power
+supply or with its array lost. This is the lesson of unreachable versus
+down: from afar the two look the same, on the gauges as on a restart,
+and going on site is how the player tells them apart. On site, a
+restart is done by hand, and a box down for a failed part boots and
+goes back down: a restart clears a crash, not its cause. A site box is
+the company's own machine, so it has no resize: the UI offers none
+because the listing offers none.
 
 ## Branches Considered
 

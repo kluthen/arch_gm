@@ -12,6 +12,7 @@ dependents:
   - [[req_ui_browsers_and_screens]]
   - [[req_ui_game_screen]]
   - [[req_ui_performance_targets]]
+  - [[req_ui_sites_and_hardware]]
   - [[rule_closing_the_browser_leaves_the_game]]
   - [[rule_game_created_only_on_start]]
   - [[rule_on_screen_definitions_from_lexicon]]

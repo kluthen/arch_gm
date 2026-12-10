@@ -203,3 +203,18 @@ a save, so v0.1 keeps a **snapshot** beside each save and loads from it.
   contract renewal both ways, an offer accepted and one lapsed, a push,
   a background event, anniversary billing and invoices with a
   bankruptcy between two 1sts.
+
+## 6. Until v1.0, saves owe nothing to the past (D302, D295)
+
+Owner's ruling, 2026-12-10: "saved games can be lost for now (up until
+v1.0)". Until v1.0, no version owes compatibility to earlier saves:
+players' saved games, committed whole-game and playtest saves,
+reference solutions and the golden replays' recordings may be
+re-recorded, replaced or dropped when a change needs it, each time
+with a logged reason; §5's "regenerating is a ruling" no longer holds.
+What is kept is kept on its merits: the save format stays 1 while
+nothing calls for another; state sections encoded only when present
+keep a game without a feature free of its bytes, and golden replays
+that still pass are a cheap proof a change did not touch them. From
+v1.0, save compatibility is decided anew. The contract says so from
+0.2.0 (D306): a save replays under the version that recorded it.

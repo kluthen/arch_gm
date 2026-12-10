@@ -7,7 +7,15 @@ roadmap, concept notes, research, the [lexicon](../docs/lexicon.md)) is
 [../docs/](../docs/overview.md); it is not rewritten (D1), except the
 lexicon, which every spec change keeps current.
 
-Phase: **v0.3 built; its release gate passed on `v0.3-rg` on
+Phase: **v0.4 ("Sites and hardware") prepared on branch `v0.4-prep`:
+its [master spec](versions/v0.4/master-spec.md) is approved by the
+owner (2026-12-10)** (owner's rulings D260–D267, D293, D295–D300,
+D302; calls in the owner's stead D268–D292, D301, in its
+[review register](versions/v0.4/review.md), all agreed, W24–W25 ratified (D309);
+owner's rulings D303–D308). The design set is validated and its
+specimens approved by the owner (ux D185); the
+[build plan](versions/v0.4/build-plan.md) is approved by the owner
+(D314); one owner's question, O36 (ux Q66), gates its chunk 8. **v0.3 built; its release gate passed on `v0.3-rg` on
 2026-12-10 under the owner's delegation** (spec D258,
 [release notes](versions/v0.3/release-notes.md)); not released until
 the owner's items close: G6 (the end review of every delegated call in
@@ -65,7 +73,10 @@ master spec (and to its draft, while the drafts are kept).
 |---|---|---|
 | [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [release notes](versions/v0.1/release-notes.md), [build plan](versions/v0.1/build-plan.md) and [wave log](versions/v0.1/wave-log.md); v0.2's [master spec](versions/v0.2/master-spec.md), [access model](versions/v0.2/access-model.md), [review register](versions/v0.2/review.md), [build plan](versions/v0.2/build-plan.md), [wave log](versions/v0.2/wave-log.md) and [release notes](versions/v0.2/release-notes.md); v0.3's [master spec](versions/v0.3/master-spec.md), [review register](versions/v0.3/review.md), [build plan](versions/v0.3/build-plan.md), [wave log](versions/v0.3/wave-log.md) and [release notes](versions/v0.3/release-notes.md) | v0.3 built, release gate passed under delegation 2026-12-10; not released: owner items G6–G9, H2 open; build plan v16. v0.1 released 2026-12-09 (gate passed, G6 cleared: D171–D174); build plan v26, closed. v0.2 built and merged, release gate's automated items passed; not released: owner items G9, G10, G11, G13, H1, H2 open; build plan v17 |
 | [personas.md](personas.md) | Who arch_gm is for: U1 Learner, U2 Teacher-Author, U3 Curious Player | settled v2 (O1, D94) |
+| [player-character.md](player-character.md) | Who the player plays: the technical co-founder; what they own, approve, are informed of; the objective wording rule OW and its audit | v0.4 (D291–D293, D303–D305, D307, D308); versioned, change record per version, never archived |
 | [ui.md](ui.md) | v0.2: the browser UI's behaviour and the server additions it needs | draft v1, feeds the v0.2 master spec |
+| [sites-and-hardware.md](sites-and-hardware.md) | v0.4: sites, parts, failures, arrays, power, reachability, the player's location and who acts, actions, what the player sees | draft v1, feeds the v0.4 master spec §6–§13 |
+| [hardware-catalogue.md](hardware-catalogue.md) | v0.4: the GM-owned hardware catalogue, its files, models in scenarios, the shop's marks, the GM skill, the starting models | draft v1, feeds the v0.4 master spec §7, §11, §15 |
 | [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image | draft v4, feeds master §5 |
 | [engine.md](engine.md) | Clock, layers and their order, the alert step, randomness, arithmetic rules for determinism on one platform, state hash, speed | draft v5, feeds master §6 |
 | [flow-model.md](flow-model.md) | Requests as rates: the v0.1 equations, OOM, box states | draft v2, feeds master §7 |
@@ -80,9 +91,54 @@ master spec (and to its draft, while the drafts are kept).
 | [agents.md](agents.md) | The game master and the playtester, their skills, the live playtest and its launcher, generated references | draft v6, feeds master §16 |
 | [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v7, feeds master §17 |
 | [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design | draft v3, feeds master §19 |
-| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O22, O23 open; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
-| [decisions.md](decisions.md) | Decisions log (live: v0.3's D200–D259, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
+| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O36 open; O24–O28 closed by D296–D300; O31–O35 by D303–D307; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
+| [decisions.md](decisions.md) | Decisions log (live: v0.4's D260–D294, the owner's rulings and the calls for the owner's review; v0.3's D200–D259, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
 | [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md) and [v0.3-built](archive/v0.3-built/README.md), partial passes | v0.1 and v0.2-built archived 2026-12-09; v0.3-built 2026-12-10 |
+
+## Status snapshot — v0.4 (sites and hardware), master spec and build plan approved
+
+Prepared on `v0.4-prep` (2026-12-10); every call in
+[versions/v0.4/review.md](versions/v0.4/review.md); approved by the
+owner the same day (D300). The design set validated and its
+specimens approved (ux D185). The
+[build plan](versions/v0.4/build-plan.md) v2: 24 chunks in six
+waves, approved by the owner (D314); OW2/OW3 reconciled and audit row
+A14 added (D315–D317, W30). Open: O36 (the landlord's
+line billed or not, ux Q66; gates chunk 8); the player character's
+atoms (G2, D308) and the GM brief for the audit's rewordings (G7,
+D307), each gating only its chunks; the owner's end review of ux
+D144–D183 and W26–W29 (G8, the release gate only).
+
+- Saves owe nothing to earlier versions until v1.0 (D302).
+- The shop's marks (D296); `install_part` (D297); a supplier interface
+  for repair tickets, first form of the cloud's support cases (D298).
+
+- Additions only: format 1, `api` 1, saves 1, golden replays unchanged;
+  box state and upcoming kind become open strings (D268).
+- Sites `office` and `shared`; a box with no site stays a rented cloud
+  box; site boxes owned, not billed hosting, not resized (D269, D278).
+- GM-owned hardware catalogue: one file per model under `hardware/`,
+  read at load, written resolved into canonical JSON; part kinds and
+  array levels are registries (D264, D270, D271).
+- One failure draw per part at install over AFR age bands, preset
+  `modern`/`harsh` (D262, D272); RAID 1/5, player-started rebuilds with
+  a URE draw; a lost array an outage only (D261, D273).
+- Power cuts and outages as site events, a UPS's runtime (D274);
+  unreachable boxes do not serve and show no data (D271).
+- The player's location; who acts: on site, remote hands, travel, a
+  contractor (D263); six actions, repair clocks (D275); statuses known
+  only where attended or sensed (D276); the shop's marks (D267, D277).
+- GM skill `hardware-catalogue` (D281); ten starting models (D282);
+  O22's fuzz on the real registry (D283); canonical drift: code right,
+  atom corrected (D284); `flow.Minute` removed (D285).
+- The player character, a technical co-founder who approves every
+  offer; objectives worded by rule OW, customer counts as floors; 13
+  mismatches for a GM brief and a build plan (D291, D292); a launch
+  judged by the prospects its service lost (D307); contract 0.2.0 (D306);
+  pricing not theirs, every offer binds, a capacity estimate in v0.6
+  (D303–D305);
+  part of v0.4 by the owner's ruling (D293). A board meeting
+  milestone on the roadmap, candidate (D294).
 
 ## Status snapshot — v0.3 (customers and business), built; not released
 

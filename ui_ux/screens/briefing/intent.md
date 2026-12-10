@@ -1,14 +1,11 @@
 # Briefing: intent
 
-> **Changes since v0.2**
-> - *New:* why the briefing names the segments ([Who the Customers Are](#who-the-customers-are))
-> - *New:* objectives say when they are judged, and the new kinds ([Objectives in Words](#objectives-in-words))
-> - *New:* no customer figures in the Customers part ([What Was Left Out](#what-was-left-out))
-> - *Changed:* nothing
-> - *Removed:* nothing
-
 Why the briefing is shaped as it is, on its page and in its in-game
 drawer. The buildable structure is in [handoff.md](handoff.md).
+
+> **Changes since v0.3**
+> - *New:* the scenario's sites, before the objectives ([Where the Hardware Stands](#where-the-hardware-stands))
+> - *Removed:* nothing
 
 ## The Focal Point
 
@@ -55,14 +52,14 @@ rather than pretending nothing happened.
 ## Objectives in Words
 
 Objectives arrive as a kind and parameters, and the UI words
-them: "At least 8 customers on Mon 2027-02-15", never `customer_count
+them: "Keep at least 8 customers on Mon 2027-02-15", never `customer_count
 at_least=8`. They are numbered, because the result names a failed
 objective by its number and the student should find the same number
 here. The same words are used on every screen that names an objective,
 so a student reading "Objective 2 failed" on the result recognises the
 line they read before starting.
 
-**[v0.3 new]** From v0.3 an objective is judged either at an instant
+From v0.3 an objective is judged either at an instant
 or over a period, and the difference is the lesson: "MRR of at least
 $1,000.00 on Mon 2027-02-15" is met by a strong finish, while "At most
 2 customers lost, unhappy with the service, throughout the game" is
@@ -79,7 +76,7 @@ gives none, and the UI computes no figure of its own.
 
 ## Who the Customers Are
 
-**[v0.3 new]** A v0.3 scenario may have several segments: self-serve
+A v0.3 scenario may have several segments: self-serve
 customers in one country, businesses under contract in another. Who
 they are shapes every decision the student will make (when the busy
 hours fall, what a bad hour costs, who decides only at renewal), so
@@ -96,6 +93,25 @@ A segment the scenario keeps inactive is left out: it arrives with an
 offer, and listing it would give the offer away. In game, the drawer
 reads the game's state, so a segment activated by an accepted offer
 joins the list there.
+
+## Where the Hardware Stands
+
+**[v0.4 new]** A v0.4 scenario may put boxes on sites: the company's
+office, or shared premises run by a landlord. Before the first failure
+the student needs three things the map will not tell them at a glance:
+how far each site is (travel time and cost), who can act there when
+they are not (remote hands, a contractor, or nobody), and where they
+start. Those set the cost of every repair they will choose: a disk
+failing at night at a site with no remote hands means a trip or a
+contractor. So the briefing names the sites after the customers and
+before the objectives, on the page before a game and in the game's
+briefing drawer alike: one line and three facts per site, and where
+the player starts, so the cost of a repair is known before the game
+begins. The two terms a student is least likely to know, remote hands and
+contractor, one hover away. Nothing live is shown (power, part statuses, the
+local clock): the briefing has no "now", and the Site tab shows those
+as they are. A scenario with no site shows no part, so a v0.3
+scenario's briefing reads as before.
 
 ## Plain Text, Read Safely
 
@@ -129,7 +145,7 @@ without leaving the game screen.
   it starts; describing it is the briefing's job.
 - **Difficulty or duration estimates.** The scenario gives none, and the
   UI computes no figure of its own.
-- **[v0.3 new]** **Customer figures per segment.** Counts, prices and
+- **Customer figures per segment.** Counts, prices and
   MRR in the Customers part would repeat the rail, which shows them
   from the first minute; the part says who the customers are, and the
   briefing text says what they mean to the company.

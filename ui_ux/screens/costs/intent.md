@@ -1,15 +1,14 @@
 # Costs: intent
 
-> **Changes since v0.2**
-> - *New:* money moving on any day, and where what will move is shown ([The Ledger](#the-ledger))
-> - *New:* payroll's due day ([Payroll Is Paid Later](#payroll-is-paid-later))
-> - *Changed:* nothing
-> - *Removed:* nothing
-
 The rail's "Costs" tab: what the company pays each month, what it has
 used and not paid yet, and every money movement so far. The buildable
 structure is in [handoff.md](handoff.md). It sits in the game screen's
 rail ([screens/game](../game/intent.md)), opened by its tab.
+
+> **Changes since v0.3**
+> - *New:* owned hardware, its one-off costs and its service fees on the bill and in the ledger ([Owned Hardware on the Bill](#owned-hardware-on-the-bill))
+> - *Changed:* nothing
+> - *Removed:* nothing
 
 ## Whose Screen It Is
 
@@ -70,7 +69,7 @@ signed, so money in and money out read apart without colour. No
 running balance is shown: it would be a figure the UI computed; the
 cash and its history are in the Customers tab.
 
-**[v0.3 new]** In v0.3 money moves on any day, not only on the 1st:
+In v0.3 money moves on any day, not only on the 1st:
 subscription revenue on each customer's billing day, an account's
 invoice when it is paid, a refund when an unhappy customer asks for
 one, an offer's payment when the player accepts it. The ledger takes
@@ -83,12 +82,31 @@ service cost".
 
 ## Payroll Is Paid Later
 
-**[v0.3 new]** Payroll is a recurring expense paid on the last working
+Payroll is a recurring expense paid on the last working
 day of the month, not on the 1st. When a scenario has such a line, each
 expense row says when it is paid, so the player who sees cash dip at
 the end of the month finds why on the bill. When every line is paid on
 the 1st, as in v0.2's scenarios, the rows stay as they were: a "paid on
 the 1st" under every line would be noise.
+
+## Owned Hardware on the Bill
+
+**[v0.4 new]** A box on a site is the company's own: it pays no
+hosting. Its hosting row stays, reading "Owned, no hosting charge",
+because the bill is where the player compares what each box costs, and
+a box missing from it would read as a box forgotten, not a box owned.
+What owned hardware costs instead arrives as one-off ledger entries:
+the parts bought, each trip, each intervention by remote hands or a
+contractor. The ledger names each kind in words, so a player who
+paid for a contractor to swap a disk at 3 a.m. finds that choice's
+price on the line that booked it, beside the hosting a cloud box would
+have cost. Internet lines and support contracts are monthly service
+fees: the server's costs block gives each as a monthly cost row, and
+the bill shows them as their own table, apart from the GM's recurring
+expenses, because they are what the player's own hardware choices
+cost every month. The UI reads each row as sent and never derives a
+monthly figure from the asset inventory; nor does it total them, the
+total monthly cost already counting them.
 
 ## What Was Left Out
 
