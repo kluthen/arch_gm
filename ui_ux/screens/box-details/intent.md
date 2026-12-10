@@ -3,6 +3,7 @@
 > **Changes since v0.3**
 > - *New:* why a site box's hardware is here, why rebuild is one press, why the box never hints at unreachable or down ([A Site Box's Hardware](#a-site-boxs-hardware))
 > - *Changed:* a site box's Hardware part comes before the actions ([The Focal Point](#the-focal-point))
+> - *Changed:* architecture editing is now v0.8's, after the roadmap inserted a version at v0.7 ([What Was Left Out](#what-was-left-out): No configuration)
 > - *Removed:* nothing
 
 The rail's "Box" tab: everything about the one box the player selected on
@@ -207,5 +208,5 @@ tabs use the same chart for the business figures. Its choices:
 - **No action history per box** in this tab: the notices feed carries
   the action started and completed notices, and v1.0's post-mortem will
   carry the rest.
-- **No configuration** of the box: v0.7's architecture editing will grow
+- **[v0.4 changed]** **No configuration** of the box: v0.8's architecture editing will grow
   here.
