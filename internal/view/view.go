@@ -911,6 +911,11 @@ func paramValue(v registry.Value) any {
 		return v.Text
 	case registry.UTCOffset:
 		return registry.FormatUTCOffset(v.UTCOffset)
+	case registry.DurationOrRange:
+		if v.Range.From == v.Range.To {
+			return duration(v.Range.From)
+		}
+		return map[string]any{"from": duration(v.Range.From), "to": duration(v.Range.To)}
 	case registry.Period:
 		from, to := instant(v.Period.From), instant(v.Period.To)
 		if v.Period.FromRel {

@@ -147,6 +147,8 @@ var invalidFixtures = map[string][]fixture{
 	"site-without-line.yaml":                   {{3, CodeSiteWithoutLine, 28, "hardware.sites[0]"}},
 	"unknown-reference-event-target-part.yaml": {{3, CodeUnknownReference, 87, "events[0].target"}},
 	"catalogue-change-sets-nothing.yaml":       {{3, CodeMissingField, 88, "events[0].params"}},
+	"unknown-reference-event-target-site.yaml": {{3, CodeUnknownReference, 87, "events[0].target"}},
+	"window-reversed-duration.yaml":            {{3, CodeWindowReversed, 96, "events[1].params.duration"}},
 }
 
 func checkFindings(t *testing.T, got Findings, want []fixture) {

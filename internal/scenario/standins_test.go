@@ -317,6 +317,12 @@ func standIns(t testing.TB) *registry.Set {
 		Impl: standInEvent{target: registry.TargetNone, expects: []string{"unnoticed"}}, Doc: doc("The shop changes."),
 	}))
 	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
+		Name: "power_cut", Params: registry.Spec{
+			{Name: "duration", Type: registry.DurationOrRange, Unit: "s", Min: "1m", Max: "7d", Required: true, Doc: "How long."},
+		},
+		Impl: standInEvent{target: registry.TargetSite, expects: []string{"felt", "unnoticed"}}, Doc: doc("A site's power goes out."),
+	}))
+	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
 		Name: "none_standin", Params: registry.NoParams,
 		Impl: standInEvent{target: registry.TargetNone, expects: []string{"offered"}}, Doc: doc("Acts on nothing."),
 	}))

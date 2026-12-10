@@ -757,7 +757,7 @@ func (g *Game) buildEvents(without, accept []int) error {
 
 // eventTarget is the index of an event's target within its kind's list: a
 // box's among the boxes, a segment's among the segments, a part's in the
-// part list, -1 for a kind acting on nothing.
+// part list, a site's among the sites, -1 for a kind acting on nothing.
 func (g *Game) eventTarget(k registry.TargetKind, ev scenario.Event) (int, error) {
 	switch k {
 	case registry.TargetBox:
@@ -775,6 +775,10 @@ func (g *Game) eventTarget(k registry.TargetKind, ev scenario.Event) (int, error
 			if i, ok := g.hw.partByID[ev.Target]; ok {
 				return i, nil
 			}
+		}
+	case registry.TargetSite:
+		if k, ok := g.siteIndex(ev.Target); ok {
+			return k, nil
 		}
 	case registry.TargetNone:
 		return -1, nil

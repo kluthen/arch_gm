@@ -22,27 +22,38 @@ type Type int
 
 // The parameter types.
 const (
-	Integer      Type = iota + 1 // a YAML integer, held as int64
-	Decimal                      // a number or string, read exactly from its text, held as float64
-	Money                        // a string, at most six decimals, held as micro-units
-	Duration                     // "90s", "1h30m"; whole seconds, or milliseconds for a latency
-	Instant                      // RFC 3339 in UTC, whole seconds
-	Identifier                   // [a-z][a-z0-9-]{0,39}
-	Enum                         // one of a fixed list of words
-	List                         // a list of scalars of one type, or of parameter blocks
-	UTCOffset                    // "+01:00", "-05:30": whole minutes from -12:00 to +14:00
-	Text                         // free text, as a label is (MS v0.3 §6.2)
-	Period                       // {from, to}: two instants, an objective's during (MS v0.3 §10)
-	Record                       // one block of named fields (Fields): an offer effect's account or expense line
-	ObjectiveDef                 // an objective as the objectives list writes it, kind and params: an offer effect's
-	EffectList                   // a list of offer effects, each its kind and its fields: an offer's (MS v0.3 §8.1)
+	Integer         Type = iota + 1 // a YAML integer, held as int64
+	Decimal                         // a number or string, read exactly from its text, held as float64
+	Money                           // a string, at most six decimals, held as micro-units
+	Duration                        // "90s", "1h30m"; whole seconds, or milliseconds for a latency
+	Instant                         // RFC 3339 in UTC, whole seconds
+	Identifier                      // [a-z][a-z0-9-]{0,39}
+	Enum                            // one of a fixed list of words
+	List                            // a list of scalars of one type, or of parameter blocks
+	UTCOffset                       // "+01:00", "-05:30": whole minutes from -12:00 to +14:00
+	Text                            // free text, as a label is (MS v0.3 §6.2)
+	Period                          // {from, to}: two instants, an objective's during (MS v0.3 §10)
+	Record                          // one block of named fields (Fields): an offer effect's account or expense line
+	ObjectiveDef                    // an objective as the objectives list writes it, kind and params: an offer effect's
+	EffectList                      // a list of offer effects, each its kind and its fields: an offer's (MS v0.3 §8.1)
+	DurationOrRange                 // a duration, or {from, to} drawn per occurrence: a power cut's (MS v0.4 §8.4)
 )
 
 var typeNames = map[Type]string{
 	Integer: "integer", Decimal: "decimal", Money: "money", Duration: "duration", Instant: "instant",
 	Identifier: "identifier", Enum: "enum", List: "list", UTCOffset: "utc_offset", Text: "text",
 	Period: "period", Record: "block", ObjectiveDef: "objective", EffectList: "effects",
+	DurationOrRange: "duration_range",
 }
+
+// DurationRange is a duration or the range one is drawn from
+// (DurationOrRange): a fixed duration has both ends equal.
+type DurationRange struct {
+	From, To time.Duration
+}
+
+// Drawn tells whether the duration is drawn: from before to.
+func (d DurationRange) Drawn() bool { return d.From < d.To }
 
 // EffectValue is one offer effect (EffectList): its kind, an entry of the
 // effects registry, and its fields checked against the entry's
@@ -151,6 +162,7 @@ type Value struct {
 	Text      string        // identifier, enum, text
 	UTCOffset int           // utc_offset, in whole minutes east of UTC
 	Period    PeriodValue   // period
+	Range     DurationRange // duration_range
 	Items     []Value       // list of scalars
 	Blocks    []Block       // list of blocks
 	Record    Block         // record
@@ -508,6 +520,9 @@ func (p Param) parse(path string, r Raw) (Value, *big.Rat, *ParamError) {
 	case Period:
 		return parsePeriod(path, r, p.Relative)
 
+	case DurationOrRange:
+		return p.parseRange(path, r)
+
 	case ObjectiveDef:
 		if r.Kind != RawBlock {
 			return Value{}, nil, typeError(path, r, "an objective, {kind, params}")
@@ -707,12 +722,15 @@ func (p Param) validate(elem bool) []error {
 		fail("no type")
 		return errs
 	}
-	ranged := p.Type == Integer || p.Type == Decimal || p.Type == Money || p.Type == Duration
+	ranged := p.Type == Integer || p.Type == Decimal || p.Type == Money || p.Type == Duration || p.Type == DurationOrRange
 	if !ranged && (p.Min != "" || p.Max != "") {
 		fail("a %v has no range", p.Type)
 	}
 	if p.Type == Duration && p.Unit != "s" && p.Unit != "ms" {
 		fail(`a duration's unit is "s" or "ms", not %q`, p.Unit)
+	}
+	if p.Type == DurationOrRange && p.Unit != "s" {
+		fail(`a duration range's unit is "s", not %q`, p.Unit)
 	}
 	if p.Type != Enum && p.Values != nil {
 		fail("only an enum has values")
@@ -827,4 +845,41 @@ func parsePeriod(path string, r Raw, relative bool) (Value, *big.Rat, *ParamErro
 		From: at[0].Instant, To: at[1].Instant, FromRel: at[0].Relative, ToRel: at[1].Relative,
 		FromOffset: at[0].Offset, ToOffset: at[1].Offset,
 	}}, nil, nil
+}
+
+// parseRange reads a duration range: a duration, both ends at once, ordered
+// against the bounds; or a block of exactly from and to, each a duration
+// within the bounds. Their order against each other is stage 3's.
+func (p Param) parseRange(path string, r Raw) (Value, *big.Rat, *ParamError) {
+	end := Param{Name: p.Name, Type: Duration, Unit: p.Unit, Min: p.Min, Max: p.Max}
+	switch r.Kind {
+	case RawString:
+		v, ord, err := end.parse(path, r)
+		if err != nil {
+			return Value{}, nil, err
+		}
+		return Value{Type: DurationOrRange, Range: DurationRange{From: v.Duration, To: v.Duration}}, ord, nil
+	case RawBlock:
+	default:
+		return Value{}, nil, typeError(path, r, `a duration such as "30m", or {from, to}`)
+	}
+	for name, f := range r.Fields {
+		if !slices.Contains(periodFields, name) {
+			u := &UnknownError{What: "duration range field", Name: name, Known: periodFields}
+			return Value{}, nil, &ParamError{Path: path + "." + name, Line: f.Line, Kind: ErrUnknown, Msg: u.Error(), Err: u}
+		}
+	}
+	var at [2]time.Duration
+	for i, name := range periodFields {
+		f, ok := r.Fields[name]
+		if !ok {
+			return Value{}, nil, &ParamError{Path: path + "." + name, Line: r.Line, Kind: ErrRequired, Msg: "missing required parameter"}
+		}
+		v, err := end.checkScalar(path+"."+name, f)
+		if err != nil {
+			return Value{}, nil, err
+		}
+		at[i] = v.Duration
+	}
+	return Value{Type: DurationOrRange, Range: DurationRange{From: at[0], To: at[1]}}, nil, nil
 }

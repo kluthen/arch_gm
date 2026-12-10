@@ -333,9 +333,12 @@ const (
 	TargetSegment                       // a segment, among the segments
 	TargetNone                          // nothing: the event has no target
 	TargetPart                          // a part, among the game's parts (its part list's order)
+	TargetSite                          // a site, among the hardware block's sites
 )
 
-var targetKindNames = map[TargetKind]string{TargetBox: "box", TargetSegment: "segment", TargetNone: "none", TargetPart: "part"}
+var targetKindNames = map[TargetKind]string{
+	TargetBox: "box", TargetSegment: "segment", TargetNone: "none", TargetPart: "part", TargetSite: "site",
+}
 
 func (k TargetKind) String() string {
 	if n, ok := targetKindNames[k]; ok {
@@ -720,6 +723,11 @@ type Game interface {
 	// its index among the sites); installed now, generation 0, its failure
 	// drawn from age 0. It returns the new part's index.
 	InstallPart(id string, place PartPlace, at int, model string) (part int)
+	// CutPower cuts the site's power from the current tick for the
+	// duration, drawn by the simulation when it is a range, and says
+	// whether it had an effect: a cut during a cut has one only when it
+	// ends later (specification_site_power_state).
+	CutPower(site int, d DurationRange) (effect bool)
 
 	// ChangeModel sets, from the current tick, each field c gives on the
 	// shop's model of that id (specification_shop_state); an order already

@@ -337,6 +337,15 @@ func (e *encoder) value(p registry.Param, v registry.Value) {
 		e.str(v.Text)
 	case registry.UTCOffset:
 		e.str(registry.FormatUTCOffset(v.UTCOffset))
+	case registry.DurationOrRange:
+		if v.Range.From == v.Range.To {
+			e.str(canonicalDuration(v.Range.From))
+			break
+		}
+		o := e.open()
+		o.key("from").str(canonicalDuration(v.Range.From))
+		o.key("to").str(canonicalDuration(v.Range.To))
+		o.close()
 	case registry.Period:
 		o := e.open()
 		o.key("from").str(canonicalRelative(v.Period.FromRel, v.Period.FromOffset, v.Period.From))

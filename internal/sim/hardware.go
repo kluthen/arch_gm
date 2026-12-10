@@ -88,6 +88,13 @@ type hardwareState struct {
 	// shop is each model's price, lead time, mark and reason now, by its
 	// index among the scenario's (specification_shop_state).
 	shop []shopModel
+	// sites are the sites' power and network state, in site order;
+	// upsFeedsGear tells, per site, whether its UPS feeds its switches and
+	// lines (an office's) or the player's boxes only; siteOf is each box's
+	// site, −1 for a box with no site.
+	sites        []sitePower
+	upsFeedsGear []bool
+	siteOf       []int
 }
 
 // The hardware instants' kinds, by rank: the order they apply in within a
@@ -117,6 +124,7 @@ type hardwareKind struct {
 // hardwareKinds is the kinds table, in rank order: each change adds its
 // kind's row at its rank.
 var hardwareKinds = []hardwareKind{
+	{rank: rankPower, due: duePower, apply: applyPower, next: nextPower},
 	{rank: rankFailure, due: dueFailures, apply: applyFailure, next: nextFailure},
 }
 
@@ -143,6 +151,9 @@ func (g *Game) buildHardware(noDraws bool) error {
 	}
 	hw.buildShop()
 	g.hw = hw
+	if err := g.buildPower(); err != nil {
+		return err
+	}
 	add := func(p scenario.Part, place registry.PartPlace, at int) (int, error) {
 		m, ok := hw.modelAt[p.Model]
 		if !ok {
@@ -298,8 +309,11 @@ func (g *Game) failPart(i int) bool {
 			a.lost = true
 		}
 	}
-	if p.place != registry.PlaceSite {
+	switch {
+	case p.place != registry.PlaceSite:
 		g.settleBox(p.at, false)
+	case p.kind == kindUPS:
+		g.upsFailed(p.at)
 	}
 	return true
 }
@@ -431,12 +445,13 @@ func (g *Game) powered(i int) bool {
 }
 
 // runs tells whether box i can run: a box with no site always can; a site
-// box with a working power supply and its array not lost.
+// box with its site powering its boxes, a working power supply and its
+// array not lost.
 func (g *Game) runs(i int) bool {
 	if g.hw == nil || g.hw.array[i] < 0 {
 		return true
 	}
-	return !g.hw.arrays[g.hw.array[i]].lost && g.powered(i)
+	return g.sitePowered(i) && !g.hw.arrays[g.hw.array[i]].lost && g.powered(i)
 }
 
 // settleBox brings site box i in line with its hardware: down, with no
@@ -460,11 +475,13 @@ const (
 	causeCrash     = "crash"
 	causePart      = "part"
 	causeArrayLost = "array_lost"
+	causePower     = "power"
 )
 
 // BoxCause is why box i is down, read by the omniscient view: array_lost
 // when its array is lost, else part when every one of its power supplies
-// has failed, else crash; empty when it is not down.
+// has failed, else power when its site is off, else crash; empty when it
+// is not down.
 func (g *Game) BoxCause(i int) string {
 	if g.boxes[i].state != registry.BoxDown {
 		return ""
@@ -477,6 +494,8 @@ func (g *Game) BoxCause(i int) string {
 		return causeArrayLost
 	case !g.powered(i):
 		return causePart
+	case !g.sitePowered(i):
+		return causePower
 	}
 	return causeCrash
 }
@@ -522,8 +541,8 @@ func (g *Game) ArrayState(i int) ArrayState {
 // whether it failed and its pending failure tick; the parts installed
 // during play, length-prefixed, each with its id, place and where, then
 // the same; then per site box, in scenario order, whether its array is
-// lost and per disk whether it is in sync; then the shop's models. Later
-// state is appended after.
+// lost and per disk whether it is in sync; then the sites' power state
+// (encodePower); then the shop's models. Later state is appended after.
 var hardwareSection = &optionalSection{
 	name:    "hardware",
 	present: func(s *scenario.Scenario) bool { return s.Hardware != nil },
@@ -554,6 +573,7 @@ var hardwareSection = &optionalSection{
 				e.bool(s)
 			}
 		}
+		g.encodePower(e)
 		hw.encodeShop(e)
 	},
 	decode: func(g *Game, d *decoder) { g.decodeHardware(d) },
@@ -621,6 +641,7 @@ func (g *Game) decodeHardware(d *decoder) {
 			d.fail("an array beyond its tolerance and not lost")
 		}
 	}
+	g.decodePower(d)
 	hw.decodeShop(d)
 	for i := range g.boxes {
 		if d.err == nil && g.boxes[i].state == registry.BoxUp && !g.runs(i) {

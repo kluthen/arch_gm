@@ -3377,11 +3377,12 @@
               "none_standin",
               "opportunity",
               "part_failure",
+              "power_cut",
               "segment_standin"
             ]
           },
           "target": {
-            "description": "What the event acts on, by its kind: a box for a crash, a part for a part_failure; absent for a kind without target.",
+            "description": "What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut; absent for a kind without target.",
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]{0,39}$"
           },
@@ -3850,6 +3851,73 @@
                 "params": {
                   "type": "object",
                   "properties": {},
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "power_cut"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "duration": {
+                      "description": "How long.",
+                      "oneOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                          "minLength": 2,
+                          "x-range": {
+                            "minimum": "1m",
+                            "maximum": "7d"
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                              "minLength": 2,
+                              "x-range": {
+                                "minimum": "1m",
+                                "maximum": "7d"
+                              }
+                            },
+                            "to": {
+                              "type": "string",
+                              "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                              "minLength": 2,
+                              "x-range": {
+                                "minimum": "1m",
+                                "maximum": "7d"
+                              }
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "duration"
+                  ],
                   "additionalProperties": false
                 }
               }
