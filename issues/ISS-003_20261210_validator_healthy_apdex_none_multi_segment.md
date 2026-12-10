@@ -4,7 +4,7 @@
 **Ref:** `ISS-003`
 **Date:** 2026-12-10
 **Severity:** Low
-**Status:** Open
+**Status:** Resolved
 **Component:** `internal/validate/ablation.go`
 **Affects:** the validation report's healthy-run summary lines ("lowest active Apdex", "mean response time"); `.claude/skills/scenario-writing/example-v03.yaml`'s report
 **Seen on:** v0.3 wave 6, chunk 23: `scenarios/two-time-zones/` (two segments), `scenarios/launch-week/` (one `journey_mix` segment)
@@ -103,6 +103,16 @@ observable, keeping v0.1 scenarios' output byte-identical.
 **Test:** a validator test on a two-segment fixture checks the summary
 carries a figure; `first-server`'s report unchanged.
 
+**Fix (done), option (a)**, ruled by the v0.3 wave 6 driver under the
+owner's delegation: the text report prints the healthy run's top-level
+null as "none (see each segment below)" when the scenario is not one
+segment with one journey (`Run.Journey` false: no `journey.*`
+observable); for one segment with one journey it keeps "none (no active
+minute)" / "none (no traffic)". The JSON and every committed
+`validation.json` are unchanged. Covered by
+`TestReportTextHealthyNoneBySegment` (the `two-segments` fixture, and
+`few-days` with no active minute).
+
 ---
 
 ## References
@@ -118,3 +128,6 @@ carries a figure; `first-server`'s report unchanged.
   top-level figures as null beyond one segment with one journey, so the
   JSON is right; the text wording needs a spec decision (options a and b
   under Spec and intent). Verdict changed to spec gap.
+- **2026-12-10**: resolved on branch v0.3-w6-iss003 (commit "v0.3 wave 6:
+  ISS-003, the healthy run's none by segment in the text report"),
+  option (a).

@@ -385,15 +385,21 @@ func (o *Outcome) WriteText(w io.Writer) error {
 	line("healthy run (no event, no player action)")
 	line("  outcome          %s (%s) at %s", r.Healthy.Outcome, r.Healthy.Reason, when(healthy.End))
 	line("  customers        %d", r.Healthy.Customers)
+	// Beyond one segment with one journey the top-level figures are null
+	// by definition (MS v0.3 §12): each segment's line carries them.
+	noApdex, noTraffic := "none (no active minute)", "none (no traffic)"
+	if !healthy.Journey {
+		noApdex, noTraffic = "none (see each segment below)", "none (see each segment below)"
+	}
 	if r.Healthy.LowestActiveApdex != nil {
 		line("  lowest active Apdex  %s", measure(*r.Healthy.LowestActiveApdex, fractionOfOne))
 	} else {
-		line("  lowest active Apdex  none (no active minute)")
+		line("  lowest active Apdex  %s", noApdex)
 	}
 	if r.Healthy.MeanResponseTime != nil {
 		line("  mean response time   %s s", measure(*r.Healthy.MeanResponseTime, inSeconds))
 	} else {
-		line("  mean response time   none (no traffic)")
+		line("  mean response time   %s", noTraffic)
 	}
 	line("  settle level     %s", measure(r.Healthy.SettleLevel, fractionOfOne))
 	for _, sg := range r.Healthy.Segments {

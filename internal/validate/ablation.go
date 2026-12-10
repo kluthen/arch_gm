@@ -75,6 +75,9 @@ type Run struct {
 	// ObjectiveMetAtStart reports an objective met by the first tick.
 	ObjectiveMetAtStart bool
 
+	// Journey reports one segment with one journey, the shape whose
+	// journey figures below exist (v0.1's figures).
+	Journey bool
 	// ActiveMinutes counts the minutes with traffic, and LowestActiveApdex
 	// is the lowest journey Apdex among them, for one segment with one
 	// journey (v0.1's figures).
@@ -286,7 +289,7 @@ func (v *validator) record(stage int, name string, opt sim.Options, w watchKind)
 		return fail(err)
 	}
 	n := len(rd.satisfaction)
-	r := &Run{segments: n, ServerCPUMax: -1, LowestActiveApdex: math.Inf(1), Segments: make([]SegmentRun, n)}
+	r := &Run{segments: n, ServerCPUMax: -1, LowestActiveApdex: math.Inf(1), Segments: make([]SegmentRun, n), Journey: rd.apdex >= 0}
 	for k := range r.Segments {
 		r.Segments[k].LowestActiveApdex = math.Inf(1)
 	}

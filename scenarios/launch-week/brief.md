@@ -152,3 +152,5 @@ take the reputation to 0.8; a longer game would show it more.
   Apdex none (no active minute)" and "mean response time none (no
   traffic)" while the per-segment line gives 0.9992 and 0.074 s; reported
   to the owner as a likely reporting gap for `journey_mix` segments.
+  Since settled (ISS-003): the text report prints "none (see each
+  segment below)" there; the JSON keeps the nulls.

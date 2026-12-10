@@ -183,4 +183,6 @@ the idle run.
 - The healthy run's top-level "lowest active Apdex" and "mean response
   time" print "none (no active minute)" / "none (no traffic)" in a
   scenario with two segments, while the per-segment lines have values;
-  `example-v03.yaml` shows the same.
+  `example-v03.yaml` shows the same. Since settled (ISS-003): the text
+  report prints "none (see each segment below)" there; the JSON keeps
+  the nulls.
