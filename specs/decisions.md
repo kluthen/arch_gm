@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V40, B1–B2; D231, D240 unused). "MS v0.3" is the
+V1–V41, B1–B2; D231, D240 unused). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -641,3 +641,17 @@ V1–V40, B1–B2; D231, D240 unused). "MS v0.3" is the
   `not_whole_minute` is one rule given at stage 2 and stage 3.
   Spec-writer's call under the owner's delegation (owner unavailable).
   Call V40. Now in: MS v0.3 §5, §7.5, §9.1.
+- **D246 (2026-12-10): wave 4's preflight calls confirmed:** an offer
+  answerable through its deadline tick; added or activated accounts
+  listed from acceptance, counting from their term's start;
+  `won_offer` (in `won`) counts added accounts and activated
+  customers, the latter without a `customers_won` notice; an inactive
+  segment's start customers 0, its pipeline from the minute after
+  activation; empty `offers`, `receivables`, `upcoming` always present;
+  a written mode shown as written; the omniscient state's additions;
+  `hello` naming inactive segments' observables; an offer's payment
+  ending an author's money stride; alerts keeping their evaluation
+  points (STABLE `rule_alert_evaluation_points`; judging at every cash
+  check is an option for v0.2's G11). Spec-writer's call under the
+  owner's delegation (owner unavailable). Call V41. Now in: MS v0.3
+  §8.1, §9.1, §11.1 item 5; plan v12 chunks 12, 14, 15.

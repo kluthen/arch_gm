@@ -729,8 +729,18 @@ version reuses it to bring its theme in.
   notice `offer_accepted`. **Declining** closes the offer; notice
   `offer_declined`. **Unanswered at the deadline** (the opening tick
   plus `answer_within`), it lapses: notice `offer_lapsed` (warning),
-  the same as declining. An answer to a closed offer is
-  `action_unavailable`.
+  the same as declining. An offer is answerable up to and including
+  its deadline tick; it lapses after that tick's actions. An answer to
+  a closed offer is `action_unavailable`.
+- **What an offer brings is counted from when it takes effect:** an
+  account added (or one an activation brings) is listed from the
+  acceptance but counts nothing (customers, MRR, traffic) before its
+  term starts at the next 00:00 UTC. A segment inactive at `start` has
+  0 customers at start; once activated, its pipeline runs from the
+  first minute's end after the activation. Accounts added and the
+  customers an activation brings count in the segment's `won_offer`
+  and so in `won`; activated self-serve customers come with
+  `segment_activated`, no `customers_won` notice.
 - **Requirements are words.** What is checked is what the effects
   attach, an objective; preconditions to accept (have a bigger server
   first) were rejected: they make the offer a puzzle about the listing,
@@ -870,7 +880,10 @@ checked at once. Bankruptcy can therefore happen on any day. A
 `billing` notice sums each batch that booked anything. An author's
 money stop conditions (`run --until`) are judged after every cash
 check, each batch and each entry booked outside one, as objectives
-are.
+are (an accepted offer's `cash` payment included: an author's money
+stride ends right after it). **Alert rules keep v0.1's evaluation
+points** (each minute's end): an alert on cash sees an offer's payment
+at that minute's end.
 
 ### 9.2 Billing model `anniversary` (self-serve)
 
@@ -1103,9 +1116,17 @@ beside the decimal string); instants are RFC 3339.
    revenue and hosting). `costs.recurring_expenses` lines gain `due`
    (`first_of_month`, `last_working_day`).
 5. **Objectives in the state** carry their mode explicitly: `on`
-   (instant) or `during` (`from`, `to`), defaults filled in; never
+   (instant) or `during` (`from`, `to`), defaults filled in, a mode
+   written in the file shown as written (`customers_lost_at_most` with
+   `on` stays `on`); never
    neither, except `survive` and `account_renews`, which carry `judged`
-   (`whole_game`, `renewal`) instead.
+   (`whole_game`, `renewal`) instead. `offers`, `receivables` and
+   `upcoming` are always present, empty when there are none.
+   **The omniscient state** adds per segment the remembered
+   satisfaction, the worst episode, the grievances and the customers
+   not won, and the company's reputation. The stream's `hello` lists
+   every observable name the view may hold, inactive segments'
+   included, without data until activation.
 6. **Notices' fields** (beside `text`; ids, labels come from the state):
 
    | Kind | Fields |
