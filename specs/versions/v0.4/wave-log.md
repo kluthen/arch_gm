@@ -57,3 +57,13 @@ the owner's sign-off before the wave sync applies them.
 Sent to spec-writer before any chunk: the Revisions lines of chunks
 1–4, chunk 4's and chunk 1's Atoms lines, the registry completeness
 reading, and chunk 4's view fields ahead of G3.
+
+**Plan v3** (spec-writer, 530a235), before any chunk: D323 puts P1–P13
+in the chunks' Revisions lines, all but P7 waiting for the owner's
+sign-off (new gate G13; the sync applies only what is signed off);
+D324 gives each new registry entry a minimal static implementation so
+`module_registry`'s check stands; D325 builds chunk 4's view fields
+ahead of G3, an expected gap at the sync, not drift; D326 confirms the
+captures' two readings (inline resolved models; the image's `CMD`
+passes `--hardware /game/hardware`). D324–D326 are call W31 (G8).
+Chunk 1 projects ~286k: its split rule (1a, 1b) applies.
