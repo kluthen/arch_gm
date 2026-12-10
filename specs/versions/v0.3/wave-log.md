@@ -583,3 +583,12 @@ Branch `v0.3-w5`, cut from `main` at 72ab6dc. Chunks 16, 17, 18, 19, 20
   gzipped). Two details the design leaves open: the listing-error line
   only when an offer is open; answered-terms toggles kept per game
   screen.
+- **Chunk 19** merged (1bcb7db; e76dd26, and a50113e fixing chunk 17's
+  test fixture): the e2e shows an account's outlook turning at risk, the
+  next 30 days (10 then "Show all 15"), receivables, both due days on
+  the costs tab; axe clean; web 489 tests. **Three defects found in
+  merged code** (sent to spec-writer): a `renewal_upcoming` at tick 0 is
+  journaled after `game_started` and dropped by the UI's cut-off (the
+  e2e moved its notice to 00:05); zero-amount hosting rows in
+  `upcoming` (MS §9.6: no row for 0); the invoice payment row's label
+  (server "Brightbooks", §9.6 "<account>, invoice of <date>").

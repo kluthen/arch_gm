@@ -1097,7 +1097,8 @@ Architecture capture: none beyond W5-a.
 
 ### Chunk 19 — Customers and cash
 
-Status: planned
+Status: merged (w5, 1bcb7db)
+Record: e76dd26 (the Customers tab's segments, accounts with outlook, lost accounts, signals, next 30 days, receivables; the costs tab's due days and new ledger kinds; `invoicingParts`; fixture `testdata/scenarios/ui/ui-accounts`); a50113e fixed chunk 17's test fixture (D246's always-present lists).
 Wave: 5
 Depends on: chunk 16 (in-wave, W5-a)
 Architecture capture: none beyond W5-a.
