@@ -1269,7 +1269,7 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
   border: var(--stroke-hair) solid var(--color-edge); border-radius: var(--radius-sm);
 }
 .location-chip[data-where="elsewhere"] { color: var(--color-ink-2); }
-.location-chip[data-stale="true"] { color: var(--color-ink-2); font-style: italic; } /* not current while reconnecting */
+.location-chip[data-stale="true"] { color: var(--color-ink-2); } /* not current while reconnecting */
 button.location-chip { cursor: pointer; transition: background-color var(--ease-out-fast), border-color var(--ease-out-fast); }
 button.location-chip:hover { background: var(--color-raised); border-color: var(--color-ink-2); }
 button.location-chip:active { background: var(--color-track); }
@@ -1584,7 +1584,7 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
 .map-gear > text, .map-power > text { fill: currentColor; font-family: var(--font-data); font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: var(--tracking-caps); }
 .map-gear[data-status="failed"], .map-power[data-power="off"] { color: var(--color-crit); }
 .map-power[data-power="battery"] { color: var(--color-warn); }
-.map-site-hit[data-stale="true"] .map-site-name, .map-site-hit[data-stale="true"] .map-site-sub { fill: var(--color-ink-2); font-style: italic; }
+.map-site-hit[data-stale="true"] .map-site-name, .map-site-hit[data-stale="true"] .map-site-sub { fill: var(--color-ink-2); }
 
 /* end v0.4 new */
 
