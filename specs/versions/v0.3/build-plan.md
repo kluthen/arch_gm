@@ -1233,7 +1233,8 @@ Architecture capture: none.
 
 ### Chunk 22 — The skills and the generated references
 
-Status: planned
+Status: merged (w6, c33e4a3)
+Record: b2f55be (the player reference's v0.3 observables, alert forms, offers and wait reason; `TestPlayerReferenceNamesEveryPlayerEntry`; scenario-writing SKILL, tuning.md by billing model with v0.3's sections, `example-v03.yaml`; player-cli's Offers, Signals, Cash; playtest step 5's `offer`).
 Wave: 6
 Depends on: chunk 15
 Architecture capture: none (tooling, spec D83).

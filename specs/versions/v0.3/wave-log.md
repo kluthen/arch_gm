@@ -681,3 +681,11 @@ after 22 and wave 4's validator); κ = 2. No captures.
 - **Plan v15 and spec D255** (706bba8): chunks 21–23's Files, Atoms,
   Revisions and chunk 23's recording command; DC-W6-1, DC-W6-2 and the
   generated reference's growth confirmed.
+- **Chunk 22** merged (c33e4a3; b2f55be): the v0.3 example validates
+  with no warning (idle lost, healthy won; lines played on the author
+  path); generated files match; the player reference names every v0.3
+  action, observable and notice (new test). Noticed outside its files,
+  for a follow-up: `archgm game state`'s short text shows no tickets,
+  `social` or segment MRR; an offer's multi-line terms print unindented;
+  the catalogue's `self_serve` still says "the one segment of a v0.1
+  scenario".
