@@ -716,3 +716,16 @@ missing the tests D384 breaks; the "Support tickets" rewording in no
 chunk; D384 making the office always known (attended); how the
 `hardware_rev` re-read starts (the state document carries none). The
 full report: scratchpad `w5-preflight.md`.
+
+**Plan v14** (spec-writer, a92b560): R17.1–R22.4, the Atoms and capture
+lines written in; D386 (corrections), D387 ("Support tickets" wholly in
+chunk 17), D388 (the office kept always known: remote hands attend it;
+the colo stays unknown; `TestOfflineSiteInBothViews` loads the fixture
+without remote hands), D389 (the first frame of a connection after the
+opening read always calls for a re-read); W43 for G8. ux-writer bcb1655
+(ux D188: the handoff's "Hardware re-read" wording), documentalist
+2be2960 (`specification_ui_v04_store_slices` gains D389). `chunk-cost`
+flags 17 and 22 (listed > 8, intake > 120k): both run in their halves;
+18 flagged listed > 8 only, runs whole.
+
+**Dispatched:** 17a alone (every other chunk builds on it).
