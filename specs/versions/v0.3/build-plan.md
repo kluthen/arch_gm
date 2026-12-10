@@ -95,7 +95,7 @@ machine `armenelos`).
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
 | 1 | 1, 2, 3 | G1, G2, G5 | merged (2026-12-10) |
-| 2 | 4, 5, 6 | wave 1 | planned |
+| 2 | 4, 5, 6 | wave 1 | gate |
 | 3 | 7, 8, 9, 10, 11 | wave 2 | planned |
 | 4 | 12, 14, 15 | wave 3 | planned |
 | 5 | 16, 17, 18, 19, 20 | wave 4, G3, G4 | planned |
@@ -444,7 +444,8 @@ acquisition (chunk 6), conversion (chunk 10). Atoms:
 
 ### Chunk 5 — Event targets, background and conditional timings
 
-Status: planned
+Status: merged (w2, 09ebf95)
+Record: 5a 0f879da (event kinds declare `Target()` and `Expects()`; `Fire(g, target int, p)`; `EventTiming.Ticks`; stage-3 codes `target_required`, `target_refused`, `expect_not_for_kind`; `background` per W2-b, section `background_occurrences`), 5b 6bb0c33 (`when` judged at each minute's end via the alert conditions' checker, section `conditional_events`; warning `conditional_event_not_fired`).
 Wave: 2
 Depends on: chunk 4 (in-wave, W2-a)
 Architecture capture: W2-b: an event kind's target kind (box, segment,

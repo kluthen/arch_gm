@@ -187,3 +187,12 @@ after 4).
   column exactly (0, 1, 2, 3, 4, 1, 4); `asymmetric_stock` scenarios
   bit-identical; Bass's fixed vectors; golden replays, streams and
   first-server unchanged. Bass's lost prospects counted in `not_won`.
+- **Chunk 5** merged (09ebf95; 5a 0f879da, 5b 6bb0c33; shared-list
+  conflicts with chunk 6 resolved, generated files regenerated): fixed
+  vectors pin a background schedule, a second event leaves the first's
+  draws alone, a conditional fires once at minute plus delay; crash
+  scenarios validate as before (every fixture report unchanged).
+  Choices sent to spec-writer: a conditional's observable checked at
+  `sim.New` and reported as a stage-3 finding; the 1,000-occurrence limit
+  counts occurrences drawn; a conditional that didn't fire is left out
+  of the report's `events` list.
