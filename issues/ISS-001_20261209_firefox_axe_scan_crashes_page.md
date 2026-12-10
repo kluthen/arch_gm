@@ -67,6 +67,15 @@ Any spec that queries by role with a name, or polls a role, before calling
 `expectAccessible` on a page with `aria-labelledby` (every
 `<section aria-labelledby>` on home and the briefing).
 
+It also crashes without axe: a page-world evaluation (`evaluateAll`,
+`allTextContents`) on a locator built with `getByLabel` or a named
+`getByRole` runs that selector engine in the page's world, so the
+element references are read there as well as in Playwright's utility
+world. Found at v0.3 wave 5's gate in `web/tests/e2e/alerts.spec.ts`
+("a rule on a signal", the rule form's `aria-labelledby`); the test now
+reads the option groups through a CSS locator. The harness workaround
+does not cover this case: a spec's page-world read goes through CSS.
+
 ---
 
 ## Spec and intent

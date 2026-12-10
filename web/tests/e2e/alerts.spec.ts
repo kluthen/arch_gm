@@ -95,7 +95,12 @@ test.describe("a rule on a signal", () => {
     await start(page, "ui-renewal");
     await page.getByRole("button", { name: "New rule", exact: true }).click();
     const watch = page.getByLabel("Watch");
-    const groups = await watch
+    await expect(watch).toBeVisible();
+    // Read in the page's world through CSS, not the label engine: Firefox
+    // crashes when both worlds read element references (ISS-001).
+    const groups = await page
+      .locator('[data-part="rule-form"] select')
+      .first()
       .locator("optgroup")
       .evaluateAll((els) =>
         els.map((g) => [
