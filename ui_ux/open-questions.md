@@ -27,3 +27,17 @@ and archived in
   starting; the in-game drawer shows them. Should the listing carry
   them? See screens/briefing/handoff.md, The Sites Part.
 
+- **Q64** Two ticket notice details master spec §12.3 leaves open: does
+  `ticket_opened` carry the expected-by instant (the design reads it
+  from the view's `tickets` entry, and drops the clause until that
+  state read arrives), and which status does a known-incident ticket
+  carry when `ticket_resolved` closes it (the design keeps
+  `known_incident` and words it "closed: … has ended")? See
+  screens/game/handoff.md, Notice Wording.
+
+- **Q65** No notice ends a `boot` action (§12's notice list): the
+  design drops the "Booting" row on the next state read without the
+  action, which `hardware_rev` triggers. Is that read guaranteed when
+  the box comes up, or should a notice mark it? See
+  flows/act-on-a-box/handoff.md, Progress and Completion.
+

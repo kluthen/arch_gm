@@ -21,7 +21,9 @@ Read this first. Then [open-questions.md](open-questions.md).
   with the owner's supplier interface (spec §12.2) and the player
   character (specs/player-character.md). v0.3's marks cleared at the
   root; v0.4's marked against `versions/v0.3/`. Delegated calls D144
-  onward; spec questions Q47 to Q62 for spec-writer.
+  onward. Spec questions Q47 to Q62 answered by master spec §12.3
+  (spec D310 to D312) and folded in (D179 to D181); Q63 to Q65 open
+  for spec-writer.
 - **Waiting on the owner, under the delegation:**
   - **G11**, v0.2's end review: D83 to D108
     ([specs/versions/v0.2/review.md](../specs/versions/v0.2/review.md),
@@ -55,8 +57,9 @@ Read this first. Then [open-questions.md](open-questions.md).
 | Box tab: hardware | screens/box-details | written |
 | Repair hardware flow (new); act on a box | flows/repair-hardware, flows/act-on-a-box | written |
 | Business screens; objective words | costs, customers-and-cash, result, briefing, alert-rules, glossary, offers | written |
+| Spec §12.3 fold-in | all of the above | written; specimens being brought in line |
 | Specimens | specimens/*-v04.html, index | drawn (six pages), touched up after the corrections |
-| ux-critic validation | all of the above | three passes; the last found the design documents clean and two specimen captions stale, since fixed |
+| ux-critic validation | all of the above | three passes before §12.3; a fourth due after the fold-in |
 | Owner's review | specimens, delegated calls | waiting |
 
 Small follow-ups met drawing the specimens, not yet settled:
@@ -64,14 +67,7 @@ Small follow-ups met drawing the specimens, not yet settled:
 - The View menu and the run-until popover draw under a firing alert's
   strip (`--z-topbar` below `--z-alert-strip`), hiding their items: a
   v0.2 layering to revisit with "overlays never cover the alert strip".
-- The Suppliers drawer: how a closed ticket's line reads for another
-  status and for a closed known incident; whether Reconnecting marks
-  the drawer "last known" like the map and the Site tab; the empty
-  sentence under an open form.
-- The Site tab: where "Open in Suppliers" sits in a repair ticket row
-  (the handoff says last, 4.31 says at the start) and the
-  every-ticket button's alignment; "Open repair ticket"'s hint when the
-  listing gives no expected-by instant.
+
 - The map specimen's whole-screen frame draws boxes at the origin when
   scaled in Chromium (review page only).
 
