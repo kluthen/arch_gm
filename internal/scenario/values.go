@@ -61,6 +61,28 @@ var (
 	pExpect    = registry.Param{Name: "expect", Type: registry.Enum, Values: []string{"felt", "unnoticed"}, Required: true, Doc: "Whether customers are meant to feel the event; the validator checks it."}
 )
 
+// ReputationSpec is the block customers.reputation (MS v0.3 §7.4): the
+// company's reputation at the start, what each social spike takes off it,
+// and how fast it recovers towards its start.
+var ReputationSpec = registry.Spec{
+	{Name: "initial", Type: registry.Decimal, Min: "0", Max: "1", Default: "1",
+		Doc: "The company's reputation at the start, from 0 to 1: it scales the acquisition of every bass segment."},
+	{Name: "spike_damage", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.1",
+		Doc: "What each social spike takes off the reputation, floored at 0."},
+	{Name: "recovery_half_life", Type: registry.Duration, Unit: "s", Min: "1d", Max: "365d", Default: "30d",
+		Doc: "How fast the reputation recovers towards its initial value, in calendar time: the gap halves every recovery_half_life."},
+}
+
+// ReputationDefaults is the block customers.reputation of a scenario that
+// has none: every default.
+func ReputationDefaults() registry.Block {
+	b, errs := ReputationSpec.Check(registry.Raw{Kind: registry.RawBlock, Fields: map[string]registry.Raw{}})
+	if len(errs) > 0 {
+		panic(fmt.Sprintf("scenario: the reputation's defaults do not check: %v", errs[0]))
+	}
+	return b
+}
+
 // The canonical texts (specification_scenario_canonical_json).
 
 const instantLayout = "2006-01-02T15:04:05Z"

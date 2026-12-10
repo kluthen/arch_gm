@@ -7,9 +7,11 @@ package sim
 // @spec-link [[rule_segment_feels_weighted_journeys]]
 // @spec-link [[rule_inactive_segment]]
 // @spec-link [[req_segments_and_journeys]]
+// @spec-link [[rule_reputation]]
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/detmath"
@@ -86,9 +88,11 @@ func churnStage(g *Game, s *segment, _ int64, in customers.MinuteInputs) {
 	}
 }
 
-// acquisitionStage adds the customers won, then emits customers_won; an
-// anniversary segment's sign-ups join its groups.
+// acquisitionStage adds the customers won, at the company's reputation as
+// it is now, then emits customers_won; an anniversary segment's sign-ups
+// join its groups.
 func acquisitionStage(g *Game, s *segment, _ int64, in customers.MinuteInputs) {
+	in.Reputation = g.reputation.Level
 	won := s.AcquisitionMinute(in)
 	if s.groups != nil {
 		s.groups.Join(won)
@@ -111,10 +115,16 @@ func (s *segment) minuteInputs() customers.MinuteInputs {
 	return in
 }
 
-// segmentsMinute runs every active segment's minute, segment by segment in
-// scenario order, each its whole minute: its customer-minutes of bad
-// service from its own felt Apdex, then the pipeline's stages in order.
+// segmentsMinute recovers the company's reputation by a minute, then runs
+// every active segment's minute, segment by segment in scenario order, each
+// its whole minute: its customer-minutes of bad service from its own felt
+// Apdex, then the pipeline's stages in order. What one segment's stage does
+// to the reputation reaches the segments after it the same minute.
 func (g *Game) segmentsMinute(t int64) error {
+	g.reputation.Minute()
+	if err := detmath.CheckFinite(t, "minute", "reputation", g.reputation.Level); err != nil {
+		return err
+	}
 	for i := range g.segments {
 		s := &g.segments[i]
 		if !s.active {
@@ -327,5 +337,89 @@ var activeSection = &optionalSection{
 		if d.err == nil && changed {
 			g.layoutFlow()
 		}
+	},
+}
+
+// memoriesSection is every segment's peak_end memories, in scenario order:
+// its worst episode, its grievances and whether an incident is in progress
+// (zero under asymmetric_stock). Present only in a scenario with a peak_end
+// segment. The remembered satisfaction is not encoded: restoring gives it
+// back from the state.
+var memoriesSection = &optionalSection{
+	name: "segments_memories",
+	present: func(s *scenario.Scenario) bool {
+		for _, g := range s.Customers.Segments {
+			for _, t := range g.Traits {
+				if t.Trait == registry.TraitSatisfaction && t.Model == customers.ModelPeakEnd {
+					return true
+				}
+			}
+		}
+		return false
+	},
+	encode: func(g *Game, e *encoder) {
+		for i := range g.segments {
+			s := &g.segments[i]
+			e.float(s.Worst)
+			e.float(s.Grievances)
+			e.bool(s.Incident)
+		}
+	},
+	decode: func(g *Game, d *decoder) {
+		for i := range g.segments {
+			s := &g.segments[i]
+			s.Worst = d.float()
+			s.Grievances = d.float()
+			s.Incident = d.bool()
+			if d.err != nil {
+				return
+			}
+			if !(s.Worst >= 0 && s.Worst <= 1) || !(s.Grievances >= 0 && !math.IsInf(s.Grievances, 1)) {
+				d.fail("segment %s: worst episode %v or grievances %v out of range", s.ID, s.Worst, s.Grievances)
+				return
+			}
+		}
+	},
+}
+
+// buildReputation starts the company's reputation from the block
+// customers.reputation, its defaults when the scenario has none.
+func (g *Game) buildReputation() {
+	b := g.sc.Customers.Reputation
+	if b == nil {
+		b = scenario.ReputationDefaults()
+	}
+	g.reputation = customers.NewReputation(customers.ReputationParams{
+		Initial:          b["initial"].Decimal,
+		SpikeDamage:      b["spike_damage"].Decimal,
+		RecoveryHalfLife: b["recovery_half_life"].Duration,
+	})
+}
+
+// reputationSection is the company's reputation. Only a social spike moves
+// it off its initial value, and only a segment whose signals model is not
+// none raises spikes: present only in a scenario with such a segment.
+// Without one the reputation stays at its initial value, which the
+// scenario gives back.
+var reputationSection = &optionalSection{
+	name: "reputation",
+	present: func(s *scenario.Scenario) bool {
+		for _, g := range s.Customers.Segments {
+			for _, t := range g.Traits {
+				if t.Trait == registry.TraitSignals && t.Model != scenario.ModelNoSignals {
+					return true
+				}
+			}
+		}
+		return false
+	},
+	encode: func(g *Game, e *encoder) { e.float(g.reputation.Level) },
+	decode: func(g *Game, d *decoder) {
+		r := d.float()
+		if d.err == nil && !(r >= 0 && r <= 1) {
+			d.fail("reputation %v is outside 0 to 1", r)
+			return
+		}
+		g.reputation.Level = r
 	},
 }

@@ -76,9 +76,13 @@ type Line struct {
 	To   string
 }
 
-// Customers holds the customer segments.
+// Customers holds the customer segments and the company's reputation.
 type Customers struct {
 	Segments []Segment
+	// Reputation is the block customers.reputation (MS v0.3 §7.4), every
+	// default filled in; nil when the file has none, which plays as
+	// ReputationDefaults.
+	Reputation registry.Block
 }
 
 // Segment is a customer segment: its kind's parameters (initial_customers,

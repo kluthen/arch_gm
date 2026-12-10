@@ -659,7 +659,8 @@
                         "model": {
                           "type": "string",
                           "enum": [
-                            "asymmetric_stock"
+                            "asymmetric_stock",
+                            "peak_end"
                           ]
                         }
                       },
@@ -721,6 +722,41 @@
                                   "maximum": "90d"
                                 },
                                 "default": "7d"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "peak_end"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "initial": {
+                                "description": "Satisfaction at the start.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.8"
+                              },
+                              "worst_weight": {
+                                "description": "The worst episode's weight.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 0.9,
+                                "default": "0.3"
                               }
                             }
                           }
@@ -906,6 +942,45 @@
             ],
             "unevaluatedProperties": false
           }
+        },
+        "reputation": {
+          "type": "object",
+          "properties": {
+            "initial": {
+              "description": "The company's reputation at the start, from 0 to 1: it scales the acquisition of every bass segment.",
+              "type": [
+                "number",
+                "string"
+              ],
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+              "minimum": 0,
+              "maximum": 1,
+              "default": "1"
+            },
+            "spike_damage": {
+              "description": "What each social spike takes off the reputation, floored at 0.",
+              "type": [
+                "number",
+                "string"
+              ],
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+              "minimum": 0,
+              "maximum": 1,
+              "default": "0.1"
+            },
+            "recovery_half_life": {
+              "description": "How fast the reputation recovers towards its initial value, in calendar time: the gap halves every recovery_half_life.",
+              "type": "string",
+              "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+              "minLength": 2,
+              "x-range": {
+                "minimum": "1d",
+                "maximum": "365d"
+              },
+              "default": "30d"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [

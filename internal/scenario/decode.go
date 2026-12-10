@@ -580,7 +580,7 @@ func (d *decoder) params(spec registry.Spec, entry, n *Node) registry.Block {
 
 func (d *decoder) customers(n *Node) Customers {
 	c := Customers{}
-	f := d.mapping(n, "segments")
+	f := d.mapping(n, "segments", "reputation")
 	if f == nil {
 		return c
 	}
@@ -589,6 +589,11 @@ func (d *decoder) customers(n *Node) Customers {
 		c.Segments = []Segment{}
 		for _, item := range d.list(f["segments"]) {
 			c.Segments = append(c.Segments, d.segment(item))
+		}
+	}
+	if x := f["reputation"]; x != nil {
+		if g := d.mapping(x); g != nil {
+			c.Reputation = d.block(ReputationSpec, x, x.Path(), g)
 		}
 	}
 	return c

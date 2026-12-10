@@ -103,7 +103,7 @@ func standIns(t testing.TB) *registry.Set {
 		Impl: standInKind{traits: []registry.TraitRule{
 			{Trait: registry.TraitActivity, Required: true, Models: []string{"weekly_table"}},
 			{Trait: registry.TraitJourney, Required: true, Models: []string{"request_response", "journey_mix"}},
-			{Trait: registry.TraitSatisfaction, Models: []string{"asymmetric_stock"}, Default: "asymmetric_stock"},
+			{Trait: registry.TraitSatisfaction, Models: []string{"asymmetric_stock", "peak_end"}, Default: "asymmetric_stock"},
 			{Trait: registry.TraitChurn, Models: []string{"linear_hazard"}, Default: "linear_hazard"},
 			{Trait: registry.TraitAcquisition, Models: []string{"steady_rate"}, Default: "steady_rate"},
 			{Trait: registry.TraitBilling, Models: []string{"monthly_calendar"}, Default: "monthly_calendar"},
@@ -146,6 +146,10 @@ func standIns(t testing.TB) *registry.Set {
 			{Name: "adequacy", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.85", Doc: "The Apdex customers accept."},
 			{Name: "fall_time", Type: registry.Duration, Unit: "s", Min: "1m", Max: "30d", Default: "2h", Doc: "How fast satisfaction falls."},
 			{Name: "rise_time", Type: registry.Duration, Unit: "s", Min: "1m", Max: "90d", Default: "7d", Doc: "How fast satisfaction rises."},
+		}},
+		{Name: "peak_end", Impl: standInModel{registry.TraitSatisfaction}, Params: registry.Spec{
+			{Name: "initial", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.8", Doc: "Satisfaction at the start."},
+			{Name: "worst_weight", Type: registry.Decimal, Min: "0", Max: "0.9", Default: "0.3", Doc: "The worst episode's weight."},
 		}},
 		{Name: "linear_hazard", Impl: standInModel{registry.TraitChurn}, Params: registry.Spec{
 			{Name: "threshold", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.5", Doc: "Satisfaction below which customers leave faster."},

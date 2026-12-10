@@ -245,6 +245,9 @@ type Game struct {
 	sensors []sensor
 
 	segments []segment
+	// reputation is the company's reputation (MS v0.3 §7.4), kept in every
+	// game; only bass segments read it.
+	reputation *customers.Reputation
 
 	// The flow's input, laid out from the active segments' journeys
 	// (layoutFlow), and its outputs, one per journey of in. meterOrder is
@@ -334,6 +337,7 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 	if err := g.buildSegments(); err != nil {
 		return nil, err
 	}
+	g.buildReputation()
 	g.buildMeterOrder()
 	g.layoutFlow()
 	if err := g.buildObjectives(); err != nil {
