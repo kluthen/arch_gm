@@ -5,7 +5,8 @@ layer: BUSINESS
 version: 0.4
 priority: 1
 tags: [v0.1, authoring, game-master]
-dependents: []
+dependents:
+  - [[rule_game_master_writes_for_the_player_character]]
 type: USER_STORY
 human_name: The game master writes a scenario from a brief
 parents:

@@ -11,6 +11,7 @@ parents:
   - [[req_run_an_online_service]]
 dependents:
   - [[module_simulation]]
+  - [[req_objective_wording]]
   - [[rule_end_of_game_result]]
   - [[rule_failures_on_one_tick_ordered]]
   - [[rule_objective_account_renews]]

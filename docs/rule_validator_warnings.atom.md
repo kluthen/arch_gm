@@ -9,6 +9,7 @@ parents:
 dependents:
   - [[module_validate]]
   - [[rule_validator_customer_warnings]]
+  - [[rule_validator_warns_customer_count_above_start]]
 version: 0.4
 priority: 2
 human_name: Validator warnings

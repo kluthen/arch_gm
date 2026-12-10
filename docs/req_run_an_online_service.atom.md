@@ -12,6 +12,7 @@ dependents:
   - [[req_flow_model]]
   - [[req_marketing_pushes]]
   - [[req_offers]]
+  - [[req_player_character]]
   - [[req_segments_and_journeys]]
   - [[req_simplest_catalogue]]
   - [[req_sites_and_hardware]]
