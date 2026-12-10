@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V36, B1–B2; D231, D240 unused). "MS v0.3" is the
+V1–V37, B1–B2; D231, D240 unused). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -607,3 +607,13 @@ V1–V36, B1–B2; D231, D240 unused). "MS v0.3" is the
   §7.3's `p` at 0.70 corrected to 0.475. Spec-writer's call under the
   owner's delegation (owner unavailable). Call V36. Now in: MS v0.3
   §7.3, §11.1 item 8.
+- **D242 (2026-12-10): chunks 10 and 9c's choices confirmed:**
+  `customers_won` carries `source` only when the scenario has a push
+  (an event or a `start_push` effect), else exactly v0.1's notice; the
+  stage-3 codes of pushes and contract refunds named; push wins in
+  `won` with `won_push` their part, not-won prospects leaving `bass`'s
+  remaining market; for chunk 14, customers not won differing by at
+  least one counts as felt, so a push that wins nobody is felt
+  (rejected: exempting pushes). Spec-writer's call under the owner's
+  delegation (owner unavailable). Call V37. Now in: MS v0.3 §7.5,
+  §8.2, §11.1 item 6, §12.

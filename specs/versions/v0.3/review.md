@@ -61,6 +61,7 @@ the code, expensive after the first build waves.
 | V34 | **Wave 3's preflight rulings:** an unresolved objective never costs the win; a result account is pending once its renewal was announced; a background offer may not add an account; thirteen detail rules (file accounts, renewals, refunds, delays, pushes, activation) confirmed | an unresolved objective counting as failed; suffixing a repeated offer's account ids | low | spec D238, MS §7.3–§11.1 |
 | V35 | **A segment kind may set its own defaults for a trait's parameters** (contract segments' quieter signals and no refunds); tickets notices count every ticket once | one default per parameter whatever the kind | low | spec D239, MS §7.5 |
 | V36 | **Chunk 7's choices confirmed:** a short term's renewal notice at its start; an account's result outcome by precedence (lost, renewed, pending, in term); one refusal code for a file account out of term; an inactive contract segment holds nobody | — | low | spec D241, MS §7.3, §11.1 |
+| V37 | **Pushes:** the win notice names its source only in games that have pushes; their refusal codes named; their wins in the segment's total; a push that wins nobody still counts as felt, by the customers it failed to win | exempting pushes from the felt-or-unnoticed check | low | spec D242, MS §8.2, §12 |
 
 ## 1b. Build plan calls
 

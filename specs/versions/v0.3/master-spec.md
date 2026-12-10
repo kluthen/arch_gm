@@ -645,7 +645,7 @@ v0.3 has these traits, so no hash moves). `contract` overrides
   `annual_price` / 12 rounded down to the micro-unit), booked as a
   `refund` entry with a `refund_requested` notice (section 9.5),
   granted automatically. **Self-serve only:** stage 3 refuses
-  `refund_share` above 0 on a `contract` segment (accounts leave at
+  `refund_share` above 0 on a `contract` segment (`refund_on_contract`) (accounts leave at
   renewal; SLA credits are v0.11).
 - **Delays are fixed parameters, not draws:** the lesson is the lag,
   and a fixed lag reads the same in every game.
@@ -789,7 +789,9 @@ who try the service, and sign up by how it held up while they tried.
   half) and whole customers join the segment at the minute's end
   (notice `customers_won`, reason *from the marketing push*);
   `arrivals · conversion · (1 − q)` adds to the segment's customers not
-  won. Under anniversary billing they pay at the next daily batch.
+  won (under `bass`, they leave the remaining market like its lost
+  prospects). Push wins count in the segment's `won`, `won_push` being
+  their part. Under anniversary billing they pay at the next daily batch.
 - **Notices:** `marketing_push_announced` (info) `ahead` before the
   start, or `marketing_push_started` (info) at the start; nothing with
   `none`: the push still comes, and the player meets it through load
@@ -797,9 +799,13 @@ who try the service, and sign up by how it held up while they tried.
 - New customers join the segment's stock (no satisfaction of their
   own); customers who leave go back to the market (`bass`) or simply
   leave (`steady_rate`).
-- A push may not target a `contract` segment. Stage 3 also refuses a
-  push targeting an `active: false` segment, `announce: ahead` with a
-  `when` timing, and `min_apdex` at or above the target's adequacy.
+- A push may not target a `contract` segment
+  (`push_target_not_self_serve`). Stage 3 also refuses a push
+  targeting an `active: false` segment (`push_target_inactive`),
+  `announce: ahead` with a `when` timing (`announce_ahead_with_when`),
+  `ahead` given without `announce: ahead` or missing with it
+  (`ahead_with_announce_ahead_only`), and `min_apdex` at or above the
+  target's adequacy (`min_apdex_not_below_adequacy`).
 - Visitors ramp at the push's edges (a partial first and last
   minute); `q = 0` when `E_p < 1e-9`. An `ahead` announcement that
   would fall before `start` is given at tick 0.
@@ -1086,7 +1092,7 @@ beside the decimal string); instants are RFC 3339.
    | Kind | Fields |
    |---|---|
    | `billing` | v0.1's parts and names kept: `revenue` (subscription revenue, monthly and anniversary), `charges` (hosting), `expenses` (recurring expenses, payroll included), `balance`; plus `invoice_payments` when the scenario has day-level cash (present in each of its batch notices, zero when nothing), absent otherwise, so a v0.1-shaped game's notice is v0.1's exactly |
-   | `customers_won` | v0.1's, plus `source` (`acquisition`, `push`) |
+   | `customers_won` | v0.1's; plus `source` (`acquisition`, `push`) only in a scenario with a `marketing_push` event or a `start_push` effect, so every other game's notice is exactly v0.1's |
    | `offer_received` | `offer`, `title`, `deadline` |
    | `offer_accepted`, `offer_declined`, `offer_lapsed` | `offer`, `title` |
    | `marketing_push_announced` | `segment`, `starts` |
@@ -1135,7 +1141,9 @@ beside the decimal string); instants are RFC 3339.
   customers, accounts and their term means, delay lines), reputation
   too, and the ledger is the same. *Felt*: some segment's remembered
   satisfaction differs by at least 0.01 at some minute, or a customer
-  count, an account or a ledger entry differs. In between: refused, as
+  count, the customers not won (by at least one), an account or a
+  ledger entry differs; so a push whose prospects all turn away is
+  felt, by what it failed to win. In between: refused, as
   v0.1. For v0.1's models the remembered satisfaction is the stock, so
   v0.1's verdicts do not change.
 - **`expect: offered`:** the offer opens in the idle run, and an
