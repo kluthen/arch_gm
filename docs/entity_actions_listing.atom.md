@@ -21,8 +21,8 @@ A client learns what the player may do now, with every choice an action takes, f
 
 ## THE RULE / LOGIC
 - The listing's fields, in this order: api, 1; tick, the tick the game is at; actions; more_locked.
-- Each action: kind; target, a box id or an offer id; target_kind, box or offer, as the kind's registry entry says (specification_offer_answer_actions); label; params, an object keyed by parameter name ({} for none): an enum is {type: "enum", values: [...]}, the values of a size enum being size objects (id, vcpu, ram_mb, disk_gb, price_per_month as a money string); any other parameter is {type: <its registry type's name>}.
-- The box entries come first, then the answers on each open offer (accept_offer and decline_offer, params {}, label the kind then the offer's title).
+- Each action: kind; target, a box id, a site id, a part id or an offer id; target_kind, box, site, part or offer, as the kind's registry entry says (specification_offer_answer_actions, api_hardware_action_entries); label; params, an object keyed by parameter name ({} for none): an enum is {type: "enum", values: [...]}, its values objects with their id first (a size's: id, vcpu, ram_mb, disk_gb, price_per_month as a money string; a part model's and a doer's as api_hardware_listing_options gives them; otherwise {id}); any other parameter is {type: <its registry type's name>}; a parameter that may be left out adds optional: true. An open_ticket entry adds supplier, expected_by, cost and cost_note; every other entry leaves them out.
+- The box entries come first, then, with a hardware block, the site entries and the part entries, then the answers on each open offer (accept_offer and decline_offer, params {}, label the kind then the offer's title).
 - The listing never holds an alert action.
 - Once the game has ended, the listing is empty: actions [], more_locked false.
 

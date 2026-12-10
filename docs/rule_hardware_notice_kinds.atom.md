@@ -19,12 +19,12 @@ parents:
 The player hears the outcome of what they did, never of what happened to the hardware unprompted.
 
 ## THE RULE / LOGIC
-New notice kinds, outcomes of the player's actions, each with the fields it is worded from: arrived_on_site; parts_delivered; part_swapped; part_installed; line_installed (an internet line the provider installed after its lead time); rebuild_started; rebuild_finished; rebuild_failed (the array lost to an unreadable sector); reinstall_finished; ticket_opened; ticket_resolved, with the ticket's status (resolved, no fault found, known incident); action_failed, with its reason (unreachable, no_replacement, array_ok). A failure itself produces no notice.
+New notice kinds, outcomes of the player's actions, each with the fields it is worded from: arrived_on_site; parts_delivered; part_swapped; part_installed; line_installed (an internet line the provider installed after its lead time); rebuild_started; rebuild_finished; rebuild_failed, with its cause: unreadable_sector or member_failed; reinstall_finished; ticket_opened; ticket_updated (a known incident); ticket_resolved, with the ticket's status (resolved, no fault found, known incident); action_failed, with its reason (unreachable, no_replacement, array_ok). A failure itself produces no notice. rebuild_failed comes at the rebuild's scheduled end, wherever the site, though the state shows the array lost at once where its site is known. A reinstall's start is announced by action_started, with up_at. Every notice naming a model carries model and model_label; one naming a part, part and part_label; one naming a supplier, supplier, supplier_kind and supplier_label. The ticket notices (ticket_opened, ticket_updated, ticket_resolved) carry ticket, the supplier's three fields, part, part_label and status; ticket_opened also carries expected_by. A known incident's ticket_resolved keeps status known_incident.
 
 ## TECHNICAL INTERFACE
 The notices journal and the stream; every new notice's fields listed in the API schema.
 
 ## EXPECTATION
 - A disk failure produces no notice; the swap that replaces it produces part_swapped.
-- A rebuild hit by a URE ends with rebuild_failed.
+- A rebuild hit by a URE ends with rebuild_failed, cause unreadable_sector; one during which another member failed ends with rebuild_failed, cause member_failed.
 - A power supply installed from a spare produces part_installed; a line subscribed during play produces line_installed when the provider installs it.

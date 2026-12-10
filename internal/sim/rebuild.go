@@ -1,6 +1,7 @@
 package sim
 
 // @spec-link [[rule_rebuild_array_action]]
+// @spec-link [[specification_known_hardware_projection]]
 // @spec-link [[rule_rebuild_window]]
 // @spec-link [[rule_lost_array_is_an_outage_only]]
 // @spec-link [[rule_restart_on_a_site_box]]

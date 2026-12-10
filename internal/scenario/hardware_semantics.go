@@ -1,6 +1,7 @@
 package scenario
 
 // @spec-link [[rule_validator_hardware_checks]]
+// @spec-link [[entity_scenario_finding]]
 // @spec-link [[specification_scenario_hardware_resolution]]
 // @spec-link [[rule_scenario_hardware_models]]
 // @spec-link [[rule_boxes_on_sites]]
