@@ -542,67 +542,92 @@ func modelsMarkdown(kinds []hwKindModels) string {
 			continue
 		}
 		terms := k.entry.Impl.Terms()
-		price := "price (at order)"
-		if terms.Monthly {
-			price = "price (per month)"
-		}
-		head := []string{"id", "label", price}
-		if terms.LeadTime {
-			head = append(head, "lead_time")
-		}
-		if terms.Life {
-			head = append(head, "life")
-		}
-		if terms.Provider {
-			head = append(head, "provider")
-		}
-		for _, p := range k.entry.Params {
-			head = append(head, p.Name)
-		}
-		if terms.Curve != registry.CurveNone {
-			unit := "percent a year"
-			if terms.Curve == registry.CurvePerYear {
-				unit = "outages a year"
-			}
-			head = append(head, "modern (age: "+unit+")", "harsh (age: "+unit+")")
-		}
+		head := modelsHead(k, terms)
 		fmt.Fprintf(&b, "| %s |\n|%s\n", strings.Join(head, " | "), strings.Repeat("---|", len(head)))
 		for _, m := range k.Models {
-			row := []string{"`" + m.ID + "`", mdCell(m.Label), m.Price}
-			if terms.LeadTime {
-				row = append(row, m.LeadTime)
-			}
-			if terms.Life {
-				row = append(row, m.Life)
-			}
-			if terms.Provider {
-				row = append(row, mdCell(m.Provider))
-			}
-			for _, p := range k.entry.Params {
-				v := ""
-				for _, f := range m.Fields {
-					if f.Name == p.Name {
-						v = f.Value
-					}
-				}
-				row = append(row, mdCell(v))
-			}
-			if terms.Curve != registry.CurveNone {
-				row = append(row, bandsText(m.Modern), bandsText(m.Harsh))
-			}
-			fmt.Fprintf(&b, "| %s |\n", strings.Join(row, " | "))
+			fmt.Fprintf(&b, "| %s |\n", strings.Join(modelRow(k, terms, m), " | "))
 		}
-		var notes []string
-		for _, m := range k.Models {
-			if m.Notes != "" {
-				notes = append(notes, "- `"+m.ID+"`: "+strings.Join(strings.Fields(m.Notes), " "))
-			}
-		}
-		if len(notes) > 0 {
-			b.WriteString("\n" + strings.Join(notes, "\n") + "\n")
-		}
+		b.WriteString(modelNotes(k.Models))
 	}
 	return b.String()
+}
+
+// modelsHead is the header of a kind's models table: the columns its
+// terms and its parameters call for.
+func modelsHead(k hwKindModels, terms registry.PartTerms) []string {
+	price := "price (at order)"
+	if terms.Monthly {
+		price = "price (per month)"
+	}
+	head := []string{"id", "label", price}
+	if terms.LeadTime {
+		head = append(head, "lead_time")
+	}
+	if terms.Life {
+		head = append(head, "life")
+	}
+	if terms.Provider {
+		head = append(head, "provider")
+	}
+	for _, p := range k.entry.Params {
+		head = append(head, p.Name)
+	}
+	if terms.Curve != registry.CurveNone {
+		unit := "percent a year"
+		if terms.Curve == registry.CurvePerYear {
+			unit = "outages a year"
+		}
+		head = append(head, "modern (age: "+unit+")", "harsh (age: "+unit+")")
+	}
+	return head
+}
+
+// modelRow is one model's row in its kind's table, in modelsHead's columns.
+func modelRow(k hwKindModels, terms registry.PartTerms, m hwModel) []string {
+	row := []string{"`" + m.ID + "`", mdCell(m.Label), m.Price}
+	if terms.LeadTime {
+		row = append(row, m.LeadTime)
+	}
+	if terms.Life {
+		row = append(row, m.Life)
+	}
+	if terms.Provider {
+		row = append(row, mdCell(m.Provider))
+	}
+	for _, p := range k.entry.Params {
+		row = append(row, mdCell(modelField(m, p.Name)))
+	}
+	if terms.Curve != registry.CurveNone {
+		row = append(row, bandsText(m.Modern), bandsText(m.Harsh))
+	}
+	return row
+}
+
+// modelField is the value of a model's field by name, empty when absent;
+// the last of several with the name wins.
+func modelField(m hwModel, name string) string {
+	v := ""
+	for _, f := range m.Fields {
+		if f.Name == name {
+			v = f.Value
+		}
+	}
+	return v
+}
+
+// modelNotes lists the models' notes, one line each, after a blank line;
+// empty when no model has any.
+func modelNotes(models []hwModel) string {
+	var notes []string
+	for _, m := range models {
+		if m.Notes != "" {
+			notes = append(notes, "- `"+m.ID+"`: "+strings.Join(strings.Fields(m.Notes), " "))
+		}
+	}
+	if len(notes) == 0 {
+		return ""
+	}
+	return "\n" + strings.Join(notes, "\n") + "\n"
 }
 
 // kindsMarkdown renders the kinds: a level-2 section per kind with its
