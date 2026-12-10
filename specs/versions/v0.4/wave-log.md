@@ -1,0 +1,169 @@
+# v0.4 — Wave log
+
+The wave driver's record of v0.4's build: one entry per wave (start,
+preflight verdicts, chunks and their figures, the gate, the sync, the
+merge). Plan: [build-plan.md](build-plan.md). Authoritative for what
+happened; the plan holds what is to be built.
+
+Unlike v0.3, the owner did not renew the per-wave merge delegation
+(spec D186; spec D314): each gated wave merges into `main` on the
+owner's word. Nothing is pushed.
+
+## Preparation (2026-12-10)
+
+- **Design set:** the owner approved v0.4's specimens, no change asked
+  (ux D185, 032be88); the pages move into `ui_ux/versions/v0.4/` at the
+  freeze. The delegated calls ux D144–D183 still wait for the owner's
+  end review (G8).
+- **Build plan** (spec-writer): v1 afcbc92; the owner approved it
+  ("it's approved", spec D314, G1); v2 1bdd2fa settles the player
+  character's OW2/OW3 tension (D315: OW3 is OW2's exception), adds
+  audit row A14 with an objective's `floor` field (D316, chunks 4 and
+  22, new gate G12 for ux-writer) and rewords `mrr_at_least`'s intent
+  (D317); call W30 for the owner's end review. Open owner question:
+  O36 (ux Q66, G6), blocking chunk 8 and chunk 13's line `monthly`.
+- **Intent** (documentalist): the player character ingested as 21
+  DRAFT business atoms (f45139e), clearing G2; no STABLE revision
+  needed.
+- **G5:** `v0.4-prep` merged into `main` (493a054); `v0.4-w1` cut from
+  it in `/home/bastien/work/arch_gm-wt/v0.4-w1`.
+
+Left for others: ux-writer's G12 (before wave 5) and the stale
+"draft" line about the master spec in `ui_ux/README.md`.
+
+## Wave 1 (chunks 1, 2, 3, 4)
+
+Started 2026-12-10 from `main` 493a054.
+
+**Preflight** (documentalist, 0b283d7): no halt. Chunks 1, 2, 3, 4:
+PROCEED WITH NOTES. Captures (DRAFT, ARCHITECTURE): W1-a
+`module_hardware_catalogue`, `specification_hardware_kind_registries`,
+`specification_hardware_directory`,
+`specification_scenario_hardware_resolution`; W1-b
+`specification_push_prospects_lost_count`. D315–D317 applied to the
+DRAFT atoms; A14 is `rule_offer_added_objective_words` (new).
+
+Readings in the captures, for the chunk owners to confirm: resolved
+models written inline without `use`; the image's default command
+passes `--hardware /game/hardware`; documentation-only registry
+entries against `module_registry`'s completeness check.
+
+Proposed revisions P1–P13 of STABLE and REVIEW atoms (registry count,
+game image, canonical JSON, scenario and state entities, serve and
+author flags, `flow.Minute`, objective modes, validator warnings):
+only P7 is already an approved Revision (chunk 3); the rest wait for
+the owner's sign-off before the wave sync applies them.
+
+Sent to spec-writer before any chunk: the Revisions lines of chunks
+1–4, chunk 4's and chunk 1's Atoms lines, the registry completeness
+reading, and chunk 4's view fields ahead of G3.
+
+**Plan v3** (spec-writer, 530a235), before any chunk: D323 puts P1–P13
+in the chunks' Revisions lines, all but P7 waiting for the owner's
+sign-off (new gate G13; the sync applies only what is signed off);
+D324 gives each new registry entry a minimal static implementation so
+`module_registry`'s check stands; D325 builds chunk 4's view fields
+ahead of G3, an expected gap at the sync, not drift; D326 confirms the
+captures' two readings (inline resolved models; the image's `CMD`
+passes `--hardware /game/hardware`). D324–D326 are call W34 (G8; numbered W31 on the wave branch, renumbered when main's W31–W33 merged in).
+Chunk 1 projects ~286k: its split rule (1a, 1b) applies.
+
+**The owner's go** (2026-12-10): "i've added some work for v0.7, but
+otherwise i agree with current plan, you may proceed for the full
+v0.4". Read as: G13 signed off (P1–P6, P8–P13 apply at the wave sync),
+and the whole of v0.4 to be run through the release gate, each gated
+wave merged into `main` by the driver (as D186 did for v0.3). Nothing
+is pushed. The owner's v0.7 work (`v0.4-prep`, D318–D322, D327–D335,
+W31–W33, plan D321 splitting chunk 15) merged into `main` (9ab4615)
+and into `v0.4-w1` (9e44e03, plan v4, the wave's call renumbered
+W34).
+
+**Dispatch** (κ = 2): 1a and 3 first; then 1b, 4; then 2.
+
+- **1a** merged (93f57c3, merge 3b312b2): the four kind registries,
+  static entries, `CheckComplete` covers them. Calls where the spec is
+  silent, for spec-writer at the gate: a part kind's own fields are
+  the entry's `Params`; a repair clock's `hours` a whole number 1–720;
+  `ure_class` 14–15; `runtime` 1 min–24 h; a support contract
+  `PlaceNone`. 1 agent, 36 tool calls, 2.5M tokens in / 29k out, max
+  context 103k, $1.59.
+
+- **3** merged (cef0adf, merge 6f675c6): `flow.Minute` removed, links
+  moved, the fuzz on the real registry (`FuzzCanonicalRoundTripRegistered`),
+  box state and upcoming kind open strings. For the gate: `make
+  quality`'s duplication 1.30 → 1.31 % only because dead code left the
+  denominator (clones unchanged); M2a's flow-step benchmark no longer
+  includes the minute sum. To check at the gate: the UI's fallback on
+  an unknown box state or upcoming kind. 1 agents, 67 tool calls, 4.2M tokens in / 30k out, max context 97k, $1.92 at API prices.
+
+- **1b** merged (9b7cda0, merge 11a9fe9): `internal/hardware`, the ten
+  models, `archgm hardware check`, the image's `/game/hardware`. The
+  image's server cannot start until chunk 2 gives `serve` its
+  `--hardware` (no image check before then). Uncaptured detail settled
+  by the driver and sent to documentalist: `hardware` takes the reader
+  as an argument (`scenario.ReadRaw`, passed by `cli`'s
+  `loadCatalogue`), so `scenario` may import `hardware`. Calls for
+  spec-writer at the gate: presets each optional (one required), lives
+  in days (1 y = 365d, 1 month = 30d), "source or assumption" per model,
+  a missing `hardware/` an I/O error. 1 agents, 56 tool calls, 5.1M tokens in / 54k out, max context 139k, $2.74 at API prices.
+
+- **4** merged (d84edba, merge 53be92a): `push_prospects_lost_at_most`
+  with its own state section `push_prospects_lost`, A3–A6 guidance,
+  A7 warning `customer_count_above_start`, A14's keep/reach verb, the
+  idle-run warning `push_objective_met_in_idle_run`, view fields `of`,
+  `floor`, `customers_start`, `judged: "push"` with `over`.
+  `launch-week` gains one A7 warning until chunk 23 (report left).
+  Two test fixtures' reports re-recorded for A7. `mrr_at_least`'s
+  typical value now below the start (A4). Calls for spec-writer at the
+  gate: the push's end = start + duration; a push left out of a run is
+  met at its planned end; when the period is "announced"; added-objective
+  words for a push; an offer may add a push objective. Fragile test:
+  `TestPushObjectiveRestores` assumes the push section is last. 1 agents, 144 tool calls, 22.0M tokens in / 90k out, max context 248k, $7.37 at API prices.
+
+- **2** merged (c44c2c4, merge 754954f; one conflict in the shared
+  `fixtures_test.go`, both sides kept): the `hardware` block, its
+  stage-2 and stage-3 rules (18 invalid fixtures), models resolved in
+  stage 3 and written inline in canonical JSON, `--hardware` on
+  `serve`, `validate`, `author new`; every existing hash unchanged.
+  A missing `hardware/` reads as no catalogue (`scenario.ReadCatalogue`).
+  Risks: `tools/playtest/launch.go` and `archgm bench` load with no
+  catalogue (chunks 23–24 need it); generated schemas grew by ~1,300
+  (scenario) and ~1,500 (`types.gen.ts`) lines, each model repeating
+  every part kind's fields (bundle from wave 5). 1 agents, 109 tool calls, 18.7M tokens in / 100k out, max context 252k, $6.92 at API prices.
+
+**Gate** (2026-12-10, `armenelos`, AMD Ryzen 5 PRO 8640HS, go1.27.5,
+GOAMD64=v1): passed on e290e8a. `make quality` first failed on chunk
+2's complexity (5 functions), two unchecked errors (1b, 2) and
+`internal/scenario` coverage 90.5 < 91.1; fixed in 9a4b23c, 5be44e7,
+3a5deee, e290e8a, no stated behaviour changed. Then every figure at or
+better than the baseline (duplication 1.28 %, staticcheck 6, Go
+coverage 86.7); within the margin: `internal/registry` 81.7 (82.0),
+`internal/sim` 87.9 (88.2); two new clones from 1b. Baseline not moved.
+M1: a tick 0.21 µs (≤ 2), six-week idle run 0.77 s (≤ 10).
+
+**Calls** (spec-writer, 894e121, plan v5): D336–D338 confirm the
+chunks' calls into the master spec; D339 (site ids share the
+namespace; fix in chunk 9) and D340 (`shop: shown` left out of
+canonical JSON; fix in chunk 7) correct two; D341 puts the bench and
+playtest launcher's catalogue in chunk 14; M3 notes the generated
+growth. Call W35 (G8).
+
+**Sync** (documentalist, 7c934d9): P1–P13 applied (four STABLE
+business atoms forced on G13's sign-off; contract left 0.2.0: a new
+`serve` option widens no guarantee, the owner may say otherwise);
+three captures to REVIEW; tags for the hardware directory and the
+push count. Expected gap (D325): chunk 4's view fields await G3.
+Pending the owner's sign-off, not blocking: `api_strict_yaml_reader`
+listing `ReadRaw`; the stage-3 codes in `entity_scenario_finding`, the
+warning codes in `module_validate`, the kind interfaces and push
+inputs in `api_registry_entry_interfaces`, `Names.StartingCustomers`
+in `specification_offer_effects_registry` (STABLE/REVIEW enumerations
+the code has outgrown). `specification_game_image`'s size figures wait
+for a hand-run `make image-check`.
+
+**Figures:** 16 agents, 946 tool calls, 112.4M tokens in / 670k out,
+max context 255k (chunks 2 and 4, each near the split threshold),
+$48.14.
+
+**Merge:** into `main` by the driver, under the owner's go for the
+full v0.4.

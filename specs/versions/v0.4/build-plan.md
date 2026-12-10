@@ -1,10 +1,18 @@
 # v0.4 — Build plan
 
-Status: v3 (2026-12-10): approved by the owner as v1 (spec D314);
+Status: v5 (2026-12-10): wave 1's calls confirmed (D336–D338); D339
+(chunk 9: site ids join the shared namespace), D340 (chunk 7: a
+model's `shown` mark not written), D341 (chunk 14: the bench and the
+playtest launcher load the catalogue; the generated files' growth
+watched at M3). v4: approved by the owner as v1 (spec D314);
 writes in D315–D317 (chunk 4 gains audit row A14 and the objective's
-`floor`; chunk 22 waits on the design's "reach" words, G12) and D321
+`floor`; chunk 22 waits on the design's "reach" words, G12), D321
 (chunk 15 splits `scenario-writing`'s tuning notes by topic; agreed
-by the owner, no re-approval asked). No wave has started.
+by the owner, no re-approval asked) and wave 1's preflight
+corrections, D323–D326 (chunks 1–4's Revisions and Atoms, the four
+hardware registries' static implementations, chunk 4's view fields
+ahead of G3, gate G13). Wave 1's preflight has run; no chunk has
+started.
 
 Written from: [master-spec.md](master-spec.md) as approved by the owner
 (spec D300) and settled with the design set (spec D310–D313), the
@@ -36,8 +44,9 @@ machine `armenelos`).
   scenario format 1, `api` 1, save format 1. Every v0.4 state lives in
   optional state sections (v0.3's `optionalSections` in
   `internal/sim/encode.go`), present only when the scenario has a
-  `hardware` block (or, for chunk 4's, a `push_prospects_lost_at_most`
-  objective; for chunk 7's, a shop mark on a size); **the box section
+  `hardware` block (or, for chunk 4's, an objective judged over a
+  push, the scenario's or one its offers may add; for chunk 7's, a
+  shop mark on a size); **the box section
   and its closed state code stay as they are** (v0.4 adds no box state;
   the why is a separate `cause`). So **v0.1's to v0.3's golden replays
   are expected to keep their checkpoints, `result.json` and
@@ -95,23 +104,24 @@ machine `armenelos`).
 | Gate | What | Cleared by | Blocks | Status |
 |---|---|---|---|---|
 | G1 | **This plan's approval.** The owner reads and approves it (recorded in `decisions.md`). | owner | wave 1 | done (2026-12-10, spec D314) |
-| G2 | **The player character as declared intent** (spec D308): `documentalist` ingests [player-character.md](../../player-character.md) as atoms, rule OW and the audit's engine rows among them, before any rewording is built. Best done before wave 1's preflight, which then reads it. | documentalist | chunks 4, 22, 23 | open |
-| G3 | **Intent refined over §12.1–§12.3** (spec D310–D313: the view's fields settled with the design set, ingested after the master spec): the player view's, the listing's, the notices' and the frames' fields as atoms. At the latest in wave 4's preflight. | documentalist | chunk 13; wave 5 | open |
+| G2 | **The player character as declared intent** (spec D308): `documentalist` ingests [player-character.md](../../player-character.md) as atoms, rule OW and the audit's engine rows among them, before any rewording is built. Best done before wave 1's preflight, which then reads it. | documentalist | chunks 4, 22, 23 | done (2026-12-10, f45139e) |
+| G3 | **Intent refined over §12.1–§12.3** (spec D310–D313: the view's fields settled with the design set, ingested after the master spec): the player view's, the listing's, the notices' and the frames' fields as atoms, chunk 4's (§12.3 item 19, the push mode; built in wave 1, spec D325) among them. At the latest in wave 4's preflight. | documentalist | chunk 13; wave 5 | open |
 | G4 | **The design set validated and its specimens approved:** ux-critic ALIGNED after the §12.3 fold-in; the owner approved v0.4's specimens with no change (ux D185, 032be88). The build cites the root documents; the freeze into `ui_ux/versions/v0.4/` is ux-writer's at the release gate. | ux-writer, ux-critic, owner | wave 5 | done (2026-12-10, ux D185) |
-| G5 | **`v0.4-prep` merged into `main`** (the spec, the design set, this plan), after G1; wave 1 is cut from that `main`. | wave driver | wave 1 | open |
+| G5 | **`v0.4-prep` merged into `main`** (the spec, the design set, this plan), after G1; wave 1 is cut from that `main`. | wave driver | wave 1 | done (2026-12-10, 493a054) |
 | G6 | **O36 (ux Q66): is the landlord's internet line billed on shared premises?** Proposed: no, the rent covers it. | owner | chunk 8; chunk 13 (a line's `monthly`) | open |
 | G7 | **The game master's brief for the audit's rewordings** ([player-character.md §7](../../player-character.md), rows A8–A13; launch-week with `push_prospects_lost_at_most`, spec D307): the four scenarios' briefings, offers and objectives, the template and `scenario-writing`'s step 4, written for the `game-master` agent. | spec-writer | chunk 23 | open |
-| G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W33 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. | owner | the release gate (recorded) | open |
+| G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W34 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. | owner | the release gate (recorded) | open |
 | G9 | **Earlier versions' owner items:** v0.3's G6–G9 and H2, v0.2's G9–G13, H1 and H2. Not v0.4's to clear; the release gate records their state. | owner | nothing in v0.4's waves | open |
 | G10 | **CI on GitHub** for v0.4's merges, once the owner pushes `main`. | owner | the release gate (recorded) | open |
 | G12 | **The objectives' "reach" words** (spec D316): ux-writer adds to the design's customer-count words (briefing, rail, result) the case `floor` false, "Reach at least 8 customers in Bakeries…", and an offer's added objective as the server words it (row A14). | ux-writer | chunk 22 | open |
+| G13 | **The owner's sign-off on wave 1's revisions** (spec D323): the wave 1 preflight's P1–P6 and P8–P13, written into chunks 1–4's Revisions lines after the plan's approval. P7 needs none (approved with D300). No chunk waits; the wave 1 sync applies only those signed off and reports the rest as pending. | owner | wave 1's sync (those revisions) | done (2026-12-10, the owner: "i agree with current plan, you may proceed for the full v0.4") |
 | G11 | **The design set's two small follow-ups** ([ui_ux/todo.md](../../../ui_ux/todo.md)): the View menu and run-until popover under a firing alert's strip (a v0.2 layering), and the map specimen's scaling (review page only). Neither is v0.4's design; a change to the layering becomes a correction. | ux-writer | nothing in v0.4's waves | open |
 
 ## Waves
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3, 4 | G1, G5; chunk 4: G2 | planned |
+| 1 | 1, 2, 3, 4 | G1, G5; chunk 4: G2 | merged |
 | 2 | 5, 6, 7, 8 | wave 1; chunk 8: G6 | planned |
 | 3 | 9, 10, 11, 12 | wave 2 | planned |
 | 4 | 13, 14, 15 | wave 3, G3; chunk 13: G6 | planned |
@@ -269,7 +279,7 @@ release gate.
 |---|---|---|
 | M1. `first-server`: a tick's mean (≤ 2 µs, ceiling 10 µs) and a six-week idle run (≤ 10 s), `archgm bench` | every wave gate | figures, machine |
 | M2. The v0.4 reference scenario: a tick's mean (≤ 5 µs, ceiling 20 µs), an eight-week idle run (≤ 30 s), its full validation (≤ 3 min) | chunk 16, at wave 6's gate; again at the release gate | figures, machine |
-| M3. The UI's bundle size, compressed, against v0.3's figure and the 1 MiB ceiling | every wave gate from wave 5 | bytes |
+| M3. The UI's bundle size, compressed, against v0.3's figure and the 1 MiB ceiling. Watch: chunk 2 grew the generated `schema/scenario-v1.schema.json` by about 1,300 lines and `web/src/api/types.gen.ts` by about 1,500 (each model entry repeats every part kind's fields in an `allOf`); types compile away, but a schema bundled or a type pulled into runtime code would show here (spec D341) | every wave gate from wave 5 | bytes |
 | M4. A quiet tick's cost with hardware: the v0.4 reference's tick with no hardware instant due against the same scenario without its `hardware` block (MS §17.3: one comparison) | chunk 5 (a benchmark), at wave 2's gate | figures, machine |
 | H1. A keyboard-only pass of v0.4's new screens and states (the Site tab, the repair form, the Suppliers drawer, the shop's order form) | the release gate's driver | pass or fail per screen |
 | H2. Unreachable and down alike: on one site box made unreachable (a switch failed) and one dead (its PSU failed), the map, the Box tab and the gauges show the same "no data" and the same controls | chunk 20 (an E2E assertion), again by hand at the release gate | pass or fail |
@@ -278,7 +288,8 @@ release gate.
 
 ### Chunk 1 — The hardware catalogue: kinds, models and their check
 
-Status: planned
+Status: merged (w1, 93f57c3 + 9b7cda0)
+Record: 1a 93f57c3, merge 3b312b2; 1b 9b7cda0, merge 11a9fe9; gate fix 9a4b23c. Calls confirmed by spec D336; the reader passed in (module_hardware_catalogue, 766a95e).
 Wave: 1
 Depends on: G1, G5
 Architecture capture: W1-a: the part model (`internal/hardware`'s
@@ -288,15 +299,27 @@ entry provides, and where `hardware/` is found: a `--hardware <dir>`
 option on `serve`, `validate` and `author new`, default `hardware`
 (as `--scenarios` defaults to `scenarios`), `/game/hardware` in the
 image. Atoms: `rule_hardware_models_resolved_into_scenario`,
-`req_hardware_catalogue`.
+`req_hardware_catalogue`. Captured (0b283d7):
+`module_hardware_catalogue`, `specification_hardware_kind_registries`,
+`specification_hardware_directory`.
 
 - Goal: the GM-owned catalogue exists and is checked: the kinds as
   registries, the ten starting models as files, a loader and
   `archgm hardware check`.
 - Scope: in: registries `PartKinds`, `ArrayLevels`, `SiteKinds`,
-  `SupplierKinds` (entries' documentation only, their behaviour comes
-  with chunks 5–11); the package `internal/hardware` (the model type,
-  reading `hardware/` with the limits of MS §7.2, checking a model
+  `SupplierKinds`, their entries' documentation and data; their
+  behaviour comes with chunks 5–11. **Each entry's implementation is a
+  static value of its kind's own type, never nil** (spec D324), so
+  `module_registry`'s completeness check holds as written: its
+  registry's interface starts with the data the master spec states
+  for the kind and chunks 1–2 read (a part kind's fields, units,
+  ranges and where it is installed, §7.3, §8.1; an array level's disk
+  counts, §6.3; a site kind's network ownership, §6.1), and a kind
+  with nothing read yet (the supplier kinds) gets a value of its type
+  behind an interface its later chunk fills; `CheckComplete` checks the
+  four registries like the others, no clause relaxed. The package
+  `internal/hardware` (the model type, reading `hardware/` with the
+  limits of MS §7.2, checking a model
   against its kind's fields and ranges of MS §7.3, the curve's bands);
   the ten models of MS §7.6 with their sources and assumptions;
   `archgm hardware check` (every file valid; for each model, the
@@ -317,8 +340,11 @@ image. Atoms: `rule_hardware_models_resolved_into_scenario`,
   `hardware/support-nbd.yaml`; `internal/hardware/testdata/` (invalid
   model files, one per check).
 - Changes: `internal/cli/commands.go`, `Dockerfile` (`COPY hardware/
-  /game/hardware/`), `tools/image-check.sh` (the hardware folder beside
-  a bind-mounted scenarios folder), `.dockerignore` if it needs it.
+  /game/hardware/`, and its `CMD` gains `--hardware /game/hardware` as
+  it names `--scenarios /game/scenarios`: the image runs with no
+  working directory holding `hardware/`, spec D326),
+  `tools/image-check.sh` (the hardware folder beside a bind-mounted
+  scenarios folder), `.dockerignore` if it needs it.
 - Shared: `internal/registry/registry.go`, `internal/registry/engine.go`,
   `internal/content/register.go`, `Makefile`, `docs/lexicon.md`.
 - Interfaces: `registry.Set`, `NewSet` — `internal/registry/registry.go`;
@@ -332,28 +358,40 @@ image. Atoms: `rule_hardware_models_resolved_into_scenario`,
   [8.1](master-spec.md#81-part-kinds-and-the-asset-inventory),
   [19](master-spec.md#19-architectural-decisions-and-their-reasoning);
   item 3.
-- Atoms: `req_hardware_catalogue`, `req_starting_hardware_catalogue`,
+- Atoms: `req_hardware_catalogue`, `req_sites` (the parent of
+  `SiteKinds`), `req_starting_hardware_catalogue`,
   `rule_published_model_never_changes_meaning`,
   `rule_failure_rate_presets`, `rule_supplier_kinds`,
   `rule_array_levels_and_states`,
   `user_story_game_master_adds_a_hardware_model`.
-- Revisions: none known.
-- Done when: the ten files load and pass the check; each invalid
-  fixture fails with its own message; `archgm hardware check` lists,
+- Revisions (added after the plan's approval; the sync applies them
+  once the owner signs off, G13, spec D323): `module_registry`:
+  "Eleven registries" becomes fifteen, with `PartKinds`, `ArrayLevels`,
+  `SiteKinds`, `SupplierKinds` (P1; its objective-mode clause is
+  chunk 4's); `specification_game_image`: `/game/hardware/` in the
+  layout, the default command's `--hardware /game/hardware`, the image
+  check's hardware folder, its size figures (P2).
+- Done when: every entry of the four registries passes `CheckComplete`
+  with a non-nil implementation; the ten files load and pass the
+  check; each invalid fixture fails with its own message; `archgm hardware check` lists,
   per model, the scenarios using it (none yet); `make build` then a
-  local image build carries `/game/hardware/`.
+  local image build carries `/game/hardware/` and its default command
+  names it.
 - Verification: chunk checks.
 - Split rule: 1a the registries and their entries; 1b the package
   `internal/hardware`, the model files, the check and the image.
 
 ### Chunk 2 — A scenario's hardware block, resolved into its canonical JSON
 
-Status: planned
+Status: merged (w1, c44c2c4)
+Record: c44c2c4, merge 754954f; gate fixes 5be44e7, 3a5deee, e290e8a. Calls confirmed by spec D338; two corrected: site ids join the shared namespace (D339, chunk 9), a model's `shop: shown` left out of canonical JSON (D340, chunk 7).
 Wave: 1
 Depends on: G1, G5, chunk 1 (in-wave, W1-a)
 Architecture capture: W1-a (above): the resolution of `use` and its
 overrides into the full model written in canonical JSON, and every
-v0.4 field written only when it departs from its default.
+v0.4 field written only when it departs from its default. Captured
+(0b283d7): `specification_scenario_hardware_resolution`,
+`specification_hardware_directory`.
 
 - Goal: a scenario can declare its preset, disclosure, the player's
   start, its models, sites and site boxes, and its canonical JSON
@@ -366,8 +404,10 @@ v0.4 field written only when it departs from its default.
   sizes' optional `shop` and `reason` (the field, its behaviour in
   chunk 7); reading the catalogue through the `--hardware` option on
   `serve`, `validate`, `author new` and the live driver's scenario
-  listing; canonical JSON with the resolved models (a test that a
-  scenario's hash moves only with a model it uses); stage 3's
+  listing; canonical JSON with each resolved model written in full as
+  an inline model, with no `use`, so the canonical text loads with no
+  catalogue (MS §7.2; spec D326) (a test that a scenario's hash moves
+  only with a model it uses); stage 3's
   additions of MS §14 (models resolved and covering the preset;
   references; unique part ids; kinds in their places; counts and
   levels; no network gear on a `shared` site's player side; a site
@@ -406,10 +446,19 @@ v0.4 field written only when it departs from its default.
   `rule_shared_premises_network_is_the_landlords`,
   `rule_site_box_never_resized`, `rule_scenario_size_limits`,
   `rule_validator_hardware_checks`, `rule_old_scenarios_play_unchanged`.
-- Revisions: none known.
+- Revisions (added after the plan's approval; the sync applies them
+  once the owner signs off, G13, spec D323):
+  `specification_scenario_canonical_json`: v0.4's hardware fields join
+  the omitted-at-default list, and resolved models are written whole
+  and inline (P3); `entity_scenario`: the `hardware` block, a box's
+  `site` and `hardware`, a size's `shop` and `reason` (P4; its push
+  mode is chunk 4's); `api_http_server`: `serve`'s `--hardware`, and
+  `req_http_api`'s `serve` synopsis if it lists the options (P5);
+  `api_author_commands`: `author new … [--hardware <dir>]` (P6).
 - Done when: `hardware-minimal` loads; its canonical JSON holds its
-  models resolved; changing a model it does not use leaves its hash
-  unchanged and one it uses moves it; every invalid fixture fails with
+  models resolved, inline with no `use`, and loads back to the same
+  value with no catalogue; changing a model it does not use leaves its
+  hash unchanged and one it uses moves it; every invalid fixture fails with
   its own finding; every existing scenario's canonical JSON and hash
   are unchanged.
 - Verification: chunk checks.
@@ -419,7 +468,8 @@ v0.4 field written only when it departs from its default.
 
 ### Chunk 3 — Carry-overs: the dead minute type, the fuzz on the real registry, two open strings
 
-Status: planned
+Status: merged (w1, cef0adf)
+Record: cef0adf, merge 6f675c6. No deviation.
 Wave: 1
 Depends on: G1, G5
 Architecture capture: none (the link moves are named in MS §5).
@@ -456,7 +506,10 @@ Architecture capture: none (the link moves are named in MS §5).
   `entity_flow_minute_integrals`,
   `rule_slow_layers_read_minute_integrals`,
   `rule_scenario_canonical_json`.
-- Revisions: `entity_flow_minute_integrals`: its code link moves from
+- Revisions: `entity_state_document`: a box's `state` an open string
+  (P8's chunk 3 part; added after the plan's approval, applied once
+  the owner signs off, G13, spec D323). `entity_flow_minute_integrals`
+  (P7): its code link moves from
   `internal/flow/integrals.go` to the simulation's minute sums (MS §5,
   signed off with D300's revisions).
 - Done when: `deadcode` (in `make quality`) no longer reports the
@@ -468,7 +521,8 @@ Architecture capture: none (the link moves are named in MS §5).
 
 ### Chunk 4 — The launch's objective kind and the audit's engine rows
 
-Status: planned
+Status: merged (w1, d84edba)
+Record: d84edba, merge 53be92a; gate fix e290e8a (tests). Calls confirmed by spec D337.
 Wave: 1
 Depends on: G1, G2, G5
 Architecture capture: W1-b: a push's prospects not won, counted per
@@ -476,7 +530,14 @@ push, in its own optional state section present only when a scenario
 has a `push_prospects_lost_at_most` objective (so `pushesSection` and
 every existing save stay as they are); the counting objective's
 `since` generalised from its hard-coded kind. Atom:
-`rule_objective_push_prospects_lost_at_most`.
+`rule_objective_push_prospects_lost_at_most`. Captured (0b283d7):
+`specification_push_prospects_lost_count`.
+**The view fields it adds come before G3's atoms** (spec D325): `of`,
+`floor`, each segment's starting customers and the push mode with its
+start and end are built here, in wave 1, while G3 ingests the view's
+fields by wave 4. The wave 1 sync reports them as code with no
+ARCHITECTURE atom yet, an expected gap that G3 closes, not drift; the
+state document's side is revision P8 below.
 
 - Goal: the objective kind of MS §15.1 and the player character
   audit's engine rows: the catalogue's guidance (A3–A6) and the
@@ -513,7 +574,9 @@ every existing save stay as they are); the counting objective's
   `web/src/api/types.gen.ts` (generated).
 - Shared: `internal/content/register.go`, `internal/scenario/semantics.go`,
   `internal/sim/encode.go`, `internal/sim/result.go`,
-  `internal/validate/warnings.go`, `internal/httpapi/schema.go`.
+  `internal/validate/warnings.go`, `internal/httpapi/schema.go`,
+  `internal/registry/engine.go` (`ObjectiveModes`' fixed push mode),
+  `internal/registry/registry.go` (`checkObjectiveModes`).
 - Interfaces: `registry.ObjectiveCounter`, `ObjectiveInputs` —
   `internal/registry/engine.go`; `push` (acc, e, xe), `conversionStage`
   — `internal/sim/push.go`; `customers_lost_at_most` as the model of a
@@ -523,10 +586,30 @@ every existing save stay as they are); the counting objective's
   [3](master-spec.md#3-personas-and-goals-served); items 11, 12, 13.
 - Atoms: `rule_objective_push_prospects_lost_at_most`,
   `rule_customer_count_objective_is_a_floor`,
-  `rule_objective_mrr_at_least`, `rule_objectives_added_by_offers`,
-  and the player character's other atoms from G2 (rule OW, the audit's
-  rows A3–A7, A14).
-- Revisions: none known.
+  `rule_objective_mrr_at_least`, `rule_objectives_added_by_offers`;
+  from G2: `req_objective_wording` (rule OW),
+  `rule_guidance_customer_count_is_a_floor` (A3),
+  `rule_guidance_mrr_at_least_floor_unless_offer` (A4),
+  `rule_guidance_offers_say_who_brings_them` (A5),
+  `rule_guidance_pushes_are_marketings` (A6),
+  `rule_validator_warns_customer_count_above_start` (A7),
+  `rule_offer_added_objective_words` (A14).
+- Revisions (added after the plan's approval; the sync applies them
+  once the owner signs off, G13, spec D323): `module_registry`: its
+  completeness check's objective-mode clause accepts the fixed push
+  mode (P1's chunk 4 part); `entity_scenario`: the fixed push mode
+  (P4's chunk 4 part); `entity_state_document`: each segment's
+  starting customers, an objective's `of` and `floor`, the push mode
+  with its start and end (P8); `req_winning_and_losing`: "survive and
+  account_renews take neither" adds `push_prospects_lost_at_most` (P9);
+  `rule_validator_warnings`: its last sentence extends to the warnings
+  an objective kind's own rules state (A7, MS §15.1's idle-run
+  warning) (P10); `specification_objective_mode`: the new fixed mode,
+  and the counts-since section's presence read from counting kinds
+  (P11); `rule_objective_status`: the push objective among the
+  unresolved examples (P12, optional);
+  `api_registry_entry_interfaces`: `ObjectiveModes` gains the fixed
+  push mode (P13).
 - Done when: a unit test counts a fixed push's prospects not won by
   hand and judges each outcome; a background push refuses; the four
   `WhenToUse` texts say what rows A3–A6 propose; an offer's added
@@ -675,12 +758,15 @@ or a marked size.
   placed keep their price and delivery); each model's `sites` where it
   may be ordered or installed (never network gear on shared premises);
   the resize listing keeping only orderable sizes, an unmarked size
-  behaving as v0.3's. Out: ordering (chunk 9); the shop's view
-  (chunk 13).
+  behaving as v0.3's; a model's explicit `shop: shown` left out of
+  canonical JSON, like an unmarked model (MS §5; spec D340: chunk 2
+  writes it when given), a size's mark still written when given. Out:
+  ordering (chunk 9); the shop's view (chunk 13).
 - Creates: `internal/sim/shop.go`, `internal/sim/shop_test.go`,
   `internal/content/unlock_models.go`,
   `internal/content/catalogue_change.go`.
-- Changes: `internal/sim/effects.go` (the effect's application),
+- Changes: `internal/scenario/canonical.go` (a model's `shown` mark),
+  `internal/sim/effects.go` (the effect's application),
   `internal/sim/state.go` (`AvailableSizes` through the marks).
 - Shared: `internal/sim/encode.go`, `internal/avail/avail.go`,
   `internal/registry/engine.go`, `internal/content/register.go`,
@@ -696,7 +782,9 @@ or a marked size.
   `rule_unlock_models_offer_effect`, `rule_catalogue_change_event`,
   `req_offer_effects`.
 - Revisions: none known.
-- Done when: a hidden model unlocked by an accepted offer is `shown`;
+- Done when: a model given `shop: shown` has the same canonical JSON
+  and hash as one with no mark;
+  a hidden model unlocked by an accepted offer is `shown`;
   a `catalogue_change` raises a price and marks a model `more` at its
   timing and a later one ends the shortage; a `more` size never
   appears in the resize listing; v0.3's offers golden case unchanged.
@@ -774,7 +862,10 @@ the player's arrival as the trip's `then`). Atoms:
   `parts_delivered`, `part_swapped`, `part_installed`,
   `line_installed`, with the model and part fields of MS §12.3 item 8.
   Out: rebuilds (chunk 10); tickets (chunk 11); what the player knows
-  (chunk 12).
+  (chunk 12). Site ids join the namespace of boxes, segments and parts
+  (MS §6.3; spec D339): stage 3's `duplicate_id` on a clash, with one
+  invalid fixture (`testdata/scenarios/invalid/`), since
+  `install_part` names a box or a site by id alone.
 - Creates: `internal/sim/location.go`, `internal/sim/orders.go`,
   `internal/sim/location_test.go`, `internal/sim/orders_test.go`,
   `internal/content/go_on_site.go`, `internal/content/order_part.go`,
@@ -784,7 +875,9 @@ the player's arrival as the trip's `then`). Atoms:
 - Shared: `internal/avail/avail.go`, `internal/sim/hardware.go`,
   `internal/sim/notices.go`, `internal/content/notice_kinds.go`,
   `internal/registry/engine.go`, `internal/content/register.go`,
-  `internal/sim/encode.go`.
+  `internal/sim/encode.go`, `internal/scenario/semantics.go` (`ids()`),
+  `internal/scenario/hardware_semantics.go` (`sites`),
+  `testdata/scenarios/invalid/`.
 - Interfaces: the hardware state, a part's replacement — chunk 5;
   reachability — chunk 6; the shop — chunk 7; the booking functions —
   chunk 8; `List`, `ParamChoice` — `internal/avail/avail.go`.
@@ -802,7 +895,8 @@ the player's arrival as the trip's `then`). Atoms:
   and books its cost; a swap from afar with no remote hands applies on
   arrival and leaves the player on site; an order beyond 20 is not
   offered; a line installed in play appears after its lead time; the
-  wait returns on arrival.
+  wait returns on arrival; a site whose id a box, segment or part also
+  has is refused, `duplicate_id`.
 - Verification: chunk checks.
 - Split rule: 9a location, travel, doers, `go_on_site`, the wait and
   the listing's target kinds; 9b orders, deliveries, `swap_part` and
@@ -1022,7 +1116,13 @@ Architecture capture: none beyond W2-a (the healthy run's switch).
   judged only to fire; the warnings: an unrepairable failure in the
   idle run, a site box's charged size price, a part past retirement at
   the start, a `hidden` model nothing unlocks, background cuts with no
-  UPS; the report's schema. Out: chunk 4's warnings (already there).
+  UPS; the report's schema. **The two loaders chunk 2 left without a
+  catalogue** (spec D341; chunks 16, 23 and 24 need them): `archgm
+  bench` gains `--hardware` (default `hardware`) and loads with it;
+  the playtest launcher (`tools/playtest`) reads the briefing's
+  scenario with the catalogue and starts `archgm serve` with
+  `--hardware`, as it passes `--scenarios`. Out: chunk 4's warnings
+  (already there).
 - Creates: `internal/validate/hardware.go`,
   `internal/validate/hardware_test.go`; one fixture per warning under
   `testdata/scenarios/valid/` (`hw-unrepairable`, `hw-priced-size`,
@@ -1030,7 +1130,11 @@ Architecture capture: none beyond W2-a (the healthy run's switch).
   its `validation.json`.
 - Changes: `internal/validate/validate.go`, `internal/validate/ablation.go`,
   `internal/validate/report.go`, `internal/validate/schema.go`;
-  `schema/validation-report-v1.schema.json` (generated).
+  `schema/validation-report-v1.schema.json` (generated);
+  `internal/cli/bench.go`, `internal/cli/bench_test.go`,
+  `tools/playtest/launch.go`, `tools/playtest/main.go` (the hardware
+  directory beside `o.Scenarios`, from the repository root),
+  `tools/playtest/launch_test.go`.
 - Shared: `internal/validate/warnings.go`.
 - Interfaces: `sim.Options` (the healthy run's switch) — chunk 5;
   `ablations`, `ablate` — `internal/validate/ablation.go`.
@@ -1041,7 +1145,9 @@ Architecture capture: none beyond W2-a (the healthy run's switch).
 - Revisions: none known.
 - Done when: each fixture gives its one warning; a scenario's idle run
   lists its drawn failures; a power cut covered by a UPS is unnoticed
-  and one beyond its runtime felt; first-server's report unchanged.
+  and one beyond its runtime felt; first-server's report unchanged;
+  `archgm bench` runs `hardware-minimal` and the launcher's test
+  starts a server on a hardware scenario.
 - Verification: chunk checks.
 
 ### Chunk 15 — The game master's and the playtester's skills, and the generated references

@@ -56,6 +56,7 @@ const (
 	CodeModeNotForKind   = "mode_not_for_kind"                   // on or during on an objective kind taking neither (MS v0.3 §10)
 	CodeRenewalOutside   = "renewal_outside_game"                // an account_renews whose account does not renew in [start, end) (MS v0.3 §10)
 	CodeOfferAnswers     = "offer_answers_not_available"         // an opportunity event, and availability.actions lacks an answer to it (MS v0.3 §8.1)
+	CodePushObjective    = "push_objective_timing"               // an objective judged over a push naming one whose timing is background or conditional (MS §15.1)
 )
 
 // The parameters stage 3 relates to one another (MS §12.1) wherever a
@@ -110,13 +111,16 @@ const (
 )
 
 // checkSemantics is stage 3, on a scenario stage 2 accepted: ids,
-// references, the game's span and instants, the parameters' relations, the
-// currency, the sizes available, an objective, the v0.1 topology and, for
-// a folder's scenario.yaml, the id against the folder's name.
-func checkSemantics(reg *registry.Set, s *Scenario, root *Node, folder string) Findings {
+// references, the hardware (its models resolved against in's catalogue),
+// the game's span and instants, the parameters' relations, the currency,
+// the sizes available, an objective, the v0.1 topology and, for a folder's
+// scenario.yaml, the id against the folder's name.
+func checkSemantics(reg *registry.Set, s *Scenario, root *Node, in Input) Findings {
+	folder := in.Folder
 	c := &semantics{reg: reg, s: s, root: root}
 	c.ids()
 	c.references()
+	c.hardware(in.Hardware)
 	c.span()
 	c.parameters()
 	if !money.TwoDecimalCurrency(s.Currency) {
@@ -189,6 +193,10 @@ func (c *semantics) ids() {
 	for i, g := range s.Customers.Segments {
 		ids, paths = append(ids, g.ID), append(paths, fmt.Sprintf("customers.segments[%d].id", i))
 	}
+	// Parts share it too (MS v0.4 §6.3).
+	c.eachPart(func(path string, p Part) {
+		ids, paths = append(ids, p.ID), append(paths, join(path, "id"))
+	})
 	block()
 	for i, e := range s.Economy.RecurringExpenses {
 		ids, paths = append(ids, e.ID), append(paths, fmt.Sprintf("economy.recurring_expenses[%d].id", i))

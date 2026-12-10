@@ -6,6 +6,7 @@ layer: BUSINESS
 human_name: The hardware catalogue
 tags: [v0.4, hardware, catalogue, game-master]
 dependents:
+  - [[module_hardware_catalogue]]
   - [[req_starting_hardware_catalogue]]
   - [[rule_catalogue_change_event]]
   - [[rule_failure_rate_presets]]
@@ -14,6 +15,8 @@ dependents:
   - [[rule_scenario_hardware_models]]
   - [[rule_shop_lists_what_can_be_bought_now]]
   - [[rule_unlock_models_offer_effect]]
+  - [[specification_hardware_directory]]
+  - [[specification_hardware_kind_registries]]
   - [[user_story_game_master_adds_a_hardware_model]]
 version: 0.4
 priority: 1

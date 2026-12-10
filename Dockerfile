@@ -1,6 +1,7 @@
 # check=skip=FromPlatformFlagConstDisallowed
 # @spec-link [[req_game_image]]
 # @spec-link [[specification_game_image]]
+# @spec-link [[specification_hardware_directory]]
 # The game image (MS §5.7): the whole game, built locally and served with
 # one command. Never pushed to any registry.
 #
@@ -61,6 +62,8 @@ FROM --platform=linux/amd64 gcr.io/distroless/static-debian13:nonroot@sha256:89e
 
 COPY --from=build /src/bin/archgm /usr/local/bin/archgm
 COPY scenarios/ /game/scenarios/
+# The hardware catalogue, read at load beside the scenarios (MS v0.4 §7.2).
+COPY hardware/ /game/hardware/
 COPY --from=build /out/reference/ /game/reference/
 # The server's data directory, owned by the image's user (nonroot).
 COPY --from=build --chown=65532:65532 /out/data /data
@@ -71,4 +74,4 @@ EXPOSE 8765
 # The address clients reach the server at, behind the published port
 # (MS §14.6); another host port needs it set to that port.
 ENV ARCHGM_PUBLIC_ADDR=127.0.0.1:8765
-CMD ["/usr/local/bin/archgm", "serve", "--addr", "0.0.0.0:8765", "--data", "/data", "--scenarios", "/game/scenarios"]
+CMD ["/usr/local/bin/archgm", "serve", "--addr", "0.0.0.0:8765", "--data", "/data", "--scenarios", "/game/scenarios", "--hardware", "/game/hardware"]

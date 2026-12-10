@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/hardware"
+	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 )
 
@@ -129,30 +131,17 @@ func (e *encoder) scenario(s *Scenario) {
 	o.key("gm_notes").str(s.GMNotes)
 
 	c := o.key("catalogue").open()
-	c.key("sizes").list(len(s.Catalogue.Sizes), func(i int) {
-		z := s.Catalogue.Sizes[i]
-		x := e.open()
-		x.key("id").str(z.ID)
-		x.key("for").str(z.For)
-		x.key("vcpu").int(z.VCPU)
-		x.key("ram_mb").int(z.RAMMB)
-		x.key("disk_gb").int(z.DiskGB)
-		x.key("price_per_month").str(canonicalMoney(z.PricePerMonth))
-		x.close()
-	})
+	c.key("sizes").list(len(s.Catalogue.Sizes), func(i int) { e.size(s.Catalogue.Sizes[i]) })
 	c.close()
 
+	// Written only when the file has it, so that a scenario without one
+	// keeps its canonical form and its hash (MS v0.4 §5).
+	if s.Hardware != nil {
+		o.key("hardware").hardware(s)
+	}
+
 	a := o.key("architecture").open()
-	a.key("boxes").list(len(s.Architecture.Boxes), func(i int) {
-		b := s.Architecture.Boxes[i]
-		x := e.open()
-		x.key("id").str(b.ID)
-		x.key("kind").str(b.Kind)
-		x.key("label").str(b.Label)
-		x.key("size").str(b.Size)
-		x.key("params").params(spec(e, e.reg.Components, b.Kind), b.Params)
-		x.close()
-	})
+	a.key("boxes").list(len(s.Architecture.Boxes), func(i int) { e.box(s, s.Architecture.Boxes[i]) })
 	a.key("lines").list(len(s.Architecture.Lines), func(i int) {
 		l := s.Architecture.Lines[i]
 		x := e.open()
@@ -270,6 +259,43 @@ func (e *encoder) scenario(s *Scenario) {
 	o.close()
 }
 
+// size writes a size of the catalogue.
+func (e *encoder) size(z Size) {
+	x := e.open()
+	x.key("id").str(z.ID)
+	x.key("for").str(z.For)
+	x.key("vcpu").int(z.VCPU)
+	x.key("ram_mb").int(z.RAMMB)
+	x.key("disk_gb").int(z.DiskGB)
+	x.key("price_per_month").str(canonicalMoney(z.PricePerMonth))
+	// The shop's mark and reason, written only when given (MS v0.4 §5).
+	if z.Shop != "" {
+		x.key("shop").str(z.Shop)
+	}
+	if z.Reason != "" {
+		x.key("reason").str(z.Reason)
+	}
+	x.close()
+}
+
+// box writes a box of the architecture.
+func (e *encoder) box(s *Scenario, b Box) {
+	x := e.open()
+	x.key("id").str(b.ID)
+	x.key("kind").str(b.Kind)
+	x.key("label").str(b.Label)
+	x.key("size").str(b.Size)
+	// A box's site and hardware, written only when given (MS v0.4 §5).
+	if b.Site != "" {
+		x.key("site").str(b.Site)
+	}
+	if b.Hardware != nil {
+		x.key("hardware").boxHardware(s, b.Hardware)
+	}
+	x.key("params").params(spec(e, e.reg.Components, b.Kind), b.Params)
+	x.close()
+}
+
 // canonicalRelative is an instant, or an offset written "+30d".
 func canonicalRelative(rel bool, off time.Duration, t time.Time) string {
 	if rel {
@@ -347,3 +373,123 @@ func (e *encoder) value(p registry.Param, v registry.Value) {
 		e.fail(fmt.Errorf("scenario: canonical JSON: parameter %q: type %v", p.Name, p.Type))
 	}
 }
+
+// hardware writes the hardware block (MS v0.4 §7.4). Each of its fields is
+// written only when it departs from its default; models and sites always.
+// Every model is written resolved, in full, as an inline model with no use,
+// so that the text loads with no catalogue (MS v0.4 §7.2).
+//
+// @spec-link [[specification_scenario_hardware_resolution]]
+// @spec-link [[rule_hardware_models_resolved_into_scenario]]
+func (e *encoder) hardware(s *Scenario) {
+	h := s.Hardware
+	o := e.open()
+	if h.Preset != pPreset.Default {
+		o.key("preset").str(h.Preset)
+	}
+	if len(h.Disclose) > 0 {
+		o.key("disclose").strings(h.Disclose)
+	}
+	if h.PlayerAt != pPlayerAt.Default {
+		o.key("player_at").str(h.PlayerAt)
+	}
+	o.key("models").list(len(h.Models), func(i int) { e.model(h.Models[i]) })
+	o.key("sites").list(len(h.Sites), func(i int) { e.site(s, h.Sites[i]) })
+	o.close()
+}
+
+// model writes a resolved model: its kind's fields in the order of
+// hardware.Spec, then the shop's mark and reason when given.
+func (e *encoder) model(m PartModel) {
+	o := e.open()
+	if kind, err := e.reg.PartKinds.Lookup(m.Kind); err != nil {
+		e.fail(fmt.Errorf("scenario: canonical JSON: model %q: %w", m.ID, err))
+	} else {
+		e.fields(o, hardware.Spec(kind), modelBlock(m.Model))
+	}
+	if m.Shop != "" {
+		o.key("shop").str(m.Shop)
+	}
+	if m.Reason != "" {
+		o.key("reason").str(m.Reason)
+	}
+	o.close()
+}
+
+func (e *encoder) site(s *Scenario, st Site) {
+	o := e.open()
+	o.key("id").str(st.ID)
+	o.key("kind").str(st.Kind)
+	o.key("label").str(st.Label)
+	o.key("utc_offset").str(registry.FormatUTCOffset(st.UTCOffset))
+	if st.BusinessHours != DefaultBusinessHours {
+		x := o.key("business_hours").open()
+		x.key("from").str(clockText(st.BusinessHours.From))
+		x.key("to").str(clockText(st.BusinessHours.To))
+		x.close()
+	}
+	t := o.key("travel").open()
+	t.key("time").str(canonicalDuration(st.Travel.Time))
+	t.key("cost").str(canonicalMoney(st.Travel.Cost))
+	t.close()
+	for _, c := range []struct {
+		key  string
+		cost *money.Amount
+	}{{"remote_hands", st.RemoteHands}, {"contractor", st.Contractor}} {
+		if c.cost != nil {
+			x := o.key(c.key).open()
+			x.key("cost").str(canonicalMoney(*c.cost))
+			x.close()
+		}
+	}
+	if l := st.Landlord; l != nil && *l != defaultLandlord(st.Label) {
+		x := o.key("landlord").open()
+		x.key("label").str(l.Label)
+		r := x.key("repair").open()
+		r.key("clock").str(l.Repair.Clock)
+		r.key("hours").int(l.Repair.Hours)
+		r.close()
+		x.close()
+	}
+	if len(st.Parts) > 0 {
+		o.key("parts").list(len(st.Parts), func(i int) { e.part(s, st.Parts[i]) })
+	}
+	if len(st.Spares) > 0 {
+		x := o.key("spares").open()
+		for _, sp := range st.Spares {
+			x.key(sp.Model).int(sp.Count)
+		}
+		x.close()
+	}
+	o.close()
+}
+
+// part writes a part, its install date only when before the start.
+func (e *encoder) part(s *Scenario, p Part) {
+	o := e.open()
+	o.key("id").str(p.ID)
+	o.key("model").str(p.Model)
+	if !p.Installed.Equal(s.Start) {
+		o.key("installed").str(canonicalInstant(p.Installed))
+	}
+	o.close()
+}
+
+func (e *encoder) boxHardware(s *Scenario, h *BoxHardware) {
+	o := e.open()
+	a := o.key("array").open()
+	a.key("level").str(h.Array.Level)
+	a.key("disks").list(len(h.Array.Disks), func(i int) { e.part(s, h.Array.Disks[i]) })
+	a.close()
+	o.key("psus").list(len(h.PSUs), func(i int) { e.part(s, h.PSUs[i]) })
+	if h.Support != "" {
+		o.key("support").str(h.Support)
+	}
+	if def, _ := registry.ParseDuration(pReinstall.Default); h.ReinstallTime != def {
+		o.key("reinstall_time").str(canonicalDuration(h.ReinstallTime))
+	}
+	o.close()
+}
+
+// clockText writes minutes after midnight as HH:MM.
+func clockText(minutes int) string { return fmt.Sprintf("%02d:%02d", minutes/60, minutes%60) }

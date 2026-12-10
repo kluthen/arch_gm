@@ -24,6 +24,11 @@ const firstServer = "first-server"
 // eight weeks, measured as M2 like first-server, never validated in a test.
 const v03Reference = "v03-reference"
 
+// hardwareMinimal is the smallest scenario with hardware (MS v0.4 §7.4), a
+// loader fixture: its validator runs, with the hardware in play, come with
+// the hardware's behaviour (v0.4 chunk 14), and its report with them.
+const hardwareMinimal = "hardware-minimal"
+
 // warningFolders are the valid fixtures that each raise one warning, named
 // for it; no-warnings raises none.
 var warningFolders = []string{
@@ -32,13 +37,17 @@ var warningFolders = []string{
 	"apdex-t-below-five-response-times", "runway-longer-than-game",
 	"felt-event-after-last-billing", "peak-end-with-simplest-models", "conditional-event-not-fired",
 	"felt-event-unheard", "account-not-renewed-in-healthy-run", "push-converts-nobody", "segment-never-active",
-	"offer-accept-run-lost",
+	"offer-accept-run-lost", "customer-count-above-start", "push-objective-met-in-idle-run",
 }
 
 // alsoWarned are the warnings a warning fixture cannot help raising beside
-// its own: an accept run lost needs an idle run that is not, so won.
+// its own, in the order Warnings gives them: an accept run lost needs an
+// idle run that is not, so won, and its trap asks more customers than the
+// start with no offer bringing them; the felt event after the last billing
+// asks 11 customers of 10 so that the idle run still loses.
 var alsoWarned = map[string][]string{
-	"offer-accept-run-lost": {WarnIdleRunWon},
+	"offer-accept-run-lost":         {WarnIdleRunWon, WarnOfferAcceptLost, WarnCustomerCountAboveStart},
+	"felt-event-after-last-billing": {WarnFeltAfterBilling, WarnCustomerCountAboveStart},
 }
 
 // Every valid fixture's report is its expected validation.json, and
@@ -58,11 +67,11 @@ func TestValidFixtureReports(t *testing.T) {
 	raised := map[string]bool{}
 	for _, path := range dirs {
 		folder := filepath.Base(filepath.Dir(path))
-		if folder == firstServer || folder == v03Reference {
+		if folder == firstServer || folder == v03Reference || folder == hardwareMinimal {
 			continue
 		}
 		t.Run(folder, func(t *testing.T) {
-			o, err := File(entries(t), path)
+			o, err := File(entries(t), nil, path)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -88,7 +97,11 @@ func TestValidFixtureReports(t *testing.T) {
 				}
 			case slices.Contains(warningFolders, folder):
 				want := strings.ReplaceAll(folder, "-", "_")
-				if all := append(slices.Clone(alsoWarned[folder]), want); !slices.Equal(codes, all) {
+				all := alsoWarned[folder]
+				if all == nil {
+					all = []string{want}
+				}
+				if !slices.Equal(codes, all) || !slices.Contains(all, want) {
 					t.Errorf("warnings %v; want %v", codes, all)
 				}
 				raised[want] = true
@@ -108,7 +121,7 @@ func TestValidFixtureReports(t *testing.T) {
 // @test-link [[entity_validation_report]]
 func TestInvalidReports(t *testing.T) {
 	t.Run("stage 3", func(t *testing.T) {
-		o, err := File(entries(t), filepath.Join(invalidDir, "no-objective.yaml"))
+		o, err := File(entries(t), nil, filepath.Join(invalidDir, "no-objective.yaml"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -152,7 +165,7 @@ func TestInvalidReports(t *testing.T) {
 // @test-link [[rule_validator_report_contents]]
 // @test-link [[entity_validation_report]]
 func TestReportText(t *testing.T) {
-	o, err := File(entries(t), fewDays)
+	o, err := File(entries(t), nil, fewDays)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,7 +199,7 @@ func TestReportText(t *testing.T) {
 // @test-link [[entity_validation_report]]
 // @test-link [[rule_validator_report_contents]]
 func TestReportTextRounds(t *testing.T) {
-	o, err := File(entries(t), fewDays)
+	o, err := File(entries(t), nil, fewDays)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -228,7 +241,7 @@ func TestReportTextRounds(t *testing.T) {
 // @test-link [[rule_validator_report_contents]]
 // @test-link [[entity_validation_report]]
 func TestReportTextHealthyNoneBySegment(t *testing.T) {
-	o, err := File(entries(t), validDir+"/two-segments/scenario.yaml")
+	o, err := File(entries(t), nil, validDir+"/two-segments/scenario.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -253,7 +266,7 @@ func TestReportTextHealthyNoneBySegment(t *testing.T) {
 		t.Errorf("the JSON lacks the top-level nulls:\n%s", data)
 	}
 
-	one, err := File(entries(t), fewDays)
+	one, err := File(entries(t), nil, fewDays)
 	if err != nil {
 		t.Fatal(err)
 	}

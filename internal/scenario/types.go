@@ -30,7 +30,10 @@ type Scenario struct {
 	Briefing string    // shown to the player at start
 	GMNotes  string    // never shown to the player
 
-	Catalogue    Catalogue
+	Catalogue Catalogue
+	// Hardware is the hardware block (MS v0.4 §7.4), nil when the file has
+	// none.
+	Hardware     *Hardware
 	Architecture Architecture
 	Customers    Customers
 	Economy      Economy
@@ -52,6 +55,10 @@ type Size struct {
 	RAMMB         int64
 	DiskGB        int64
 	PricePerMonth money.Amount
+	// Shop and Reason are the shop's mark and its reason (MS v0.4 §11),
+	// empty when not given: a size without a mark keeps v0.3's behaviour.
+	Shop   string
+	Reason string
 }
 
 // Architecture is the map: boxes and the lines between them.
@@ -63,11 +70,15 @@ type Architecture struct {
 // Box is a component in the architecture. Params is its component's
 // parameter block, defaults filled in.
 type Box struct {
-	ID     string
-	Kind   string // a component
-	Label  string
-	Size   string // a catalogue size
-	Params registry.Block
+	ID    string
+	Kind  string // a component
+	Label string
+	Size  string // a catalogue size
+	// Site is the site the box stands on, empty for a box rented in the
+	// cloud; Hardware is then its hardware, nil otherwise (MS v0.4 §6.3).
+	Site     string
+	Hardware *BoxHardware
+	Params   registry.Block
 }
 
 // Line connects a segment to a box, or two boxes; requests flow along it.
@@ -204,11 +215,13 @@ type BoxSizes struct {
 
 // Objective is a condition the game is won or lost on. Params is its kind's
 // parameter block, on and during included as written; Mode is resolved
-// from them and the kind's default by stage 3.
+// from them and the kind's default by stage 3, as is Counts: whether its
+// kind counts over its period (a registry.ObjectiveCounter).
 type Objective struct {
 	Kind   string
 	Params registry.Block
 	Mode   ObjectiveMode
+	Counts bool
 }
 
 // ObjectiveMode is an objective's resolved mode

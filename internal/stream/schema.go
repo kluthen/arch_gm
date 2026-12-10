@@ -3,6 +3,7 @@ package stream
 // @spec-link [[specification_state_stream]]
 // @spec-link [[req_state_stream]]
 // @spec-link [[specification_v03_stream_additions]]
+// @spec-link [[rule_open_box_state_and_upcoming_kind]]
 
 import (
 	"bytes"
@@ -67,7 +68,7 @@ var docs = map[string]string{
 		"aggregated per tick over the span, samples counting the ticks.",
 	"stream.FrameOmniscient.boxes": "Each box's whole state at the span's end.",
 	"view.BoxStatus.id":            "The box's id.",
-	"view.BoxStatus.state":         "Its state.",
+	"view.BoxStatus.state":         "Its state. Known values: up, down, restarting, resizing; a later version may add others.",
 	"view.BoxStatus.size":          "The size it runs at.",
 	"view.BoxStatus.billed_size":   "The size it is billed at: the new one from a resize's start.",
 	"view.BoxStatus.own_action":    "The player's own restart or resize is in progress.",
@@ -178,7 +179,7 @@ var overrides = map[string][]any{
 	"view.Size.price_per_month":          {"type", "string", "pattern", moneySyntax},
 	"stream.Speed.until":                 {"type", []string{"string", "null"}, "pattern", instantSyntax},
 	"stream.Speed.reason":                {"type", "string", "enum", speedReasons()},
-	"view.BoxStatus.state":               {"type", "string", "enum", []string{"up", "down", "restarting", "resizing"}},
+	"view.BoxStatus.state":               {"type", "string"},
 	"stream.Notice.severity":             {"type", "string", "enum", []string{"info", "warning", "critical"}},
 	"stream.Alert.state":                 {"type", "string", "enum", []string{"firing", "resolved", "acknowledged", "deleted"}},
 	"stream.Alert.unit":                  {"type", "string", "enum", []string{"percent", "count", "money", "number"}},

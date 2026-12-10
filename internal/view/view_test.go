@@ -190,9 +190,13 @@ func TestFirstScenarioPlayerDocumentAtTickZero(t *testing.T) {
 	  "alerts": [],
 	  "result": null
 	}`
-	// v0.3's additions (MS v0.3 §11.1), which a v0.1-shaped game's document
-	// gains and nothing else: removed, the document is v0.1's.
+	// v0.3's additions (MS v0.3 §11.1) and v0.4's (MS §12.3 item 19), which
+	// a v0.1-shaped game's document gains and nothing else: removed, the
+	// document is v0.1's.
 	added := map[string]string{
+		"objectives.1.of":                `10`,
+		"objectives.1.floor":             `true`,
+		"segments.0.customers_start":     `10`,
 		"objectives.0.judged":            `"whole_game"`,
 		"objectives.1.on":                `"2027-02-15T00:00:00Z"`,
 		"segments.0.kind":                `"self_serve"`,
@@ -607,4 +611,60 @@ func TestNoticeKindsAreTheEngines(t *testing.T) {
 	if !slices.Equal(kinds, sim.NoticeKinds) {
 		t.Errorf("notice kinds %v, the engine's %v", kinds, sim.NoticeKinds)
 	}
+}
+
+// A customer-count objective carries of, its segment's customers at the
+// start, and floor, whether it asks at most that; every segment carries its
+// customers at the start, in the listing and the state. An objective judged
+// over a push states its mode as push, with the push's start and the
+// instant its last prospects arrive once the push is announced (in the
+// omniscient view from the start), never in the listing.
+//
+// @test-link [[rule_customer_count_objective_is_a_floor]]
+// @test-link [[rule_objective_push_prospects_lost_at_most]]
+func TestCountsAndPushMode(t *testing.T) {
+	set := registries(t)
+	sc := load(t, set,
+		"  - {kind: customer_count, params: {at_least: 8}}\n",
+		"  - {kind: customer_count, params: {at_least: 8}}\n  - {kind: customer_count, params: {at_least: 12, segment: bakeries}}\n"+
+			"  - {kind: push_prospects_lost_at_most, params: {push: launch, at_most: 30}}\n",
+		"\nevents:\n",
+		"\nevents:\n  - {id: launch, kind: marketing_push, target: bakeries, timing: {at: \"2027-01-05T10:00:00Z\"}, "+
+			"params: {prospects: 600, duration: \"2h\", announce: ahead, ahead: \"12h\"}, expect: felt}\n")
+	ten, yes, no := int64(10), true, false
+	wantCounts := []Count{{}, {Of: &ten, Floor: &yes}, {Of: &ten, Floor: &no}, {}}
+	listed := ScenarioObjectives(sc)
+	for i, o := range listed {
+		if !reflect.DeepEqual(o.Count, wantCounts[i]) {
+			t.Errorf("listed objective %d: count %+v, want %+v", i, o.Count, wantCounts[i])
+		}
+	}
+	if m := listed[3].Mode; m.Judged != "push" || m.Over != nil {
+		t.Errorf("listed push objective: mode %+v, want judged push without its period", m)
+	}
+	if segs, _ := ScenarioSegments(sc); segs[0].CustomersStart != 10 {
+		t.Errorf("listed segment: %d customers at the start, want 10", segs[0].CustomersStart)
+	}
+
+	g := newGame(t, sc, set, sim.Options{})
+	over := &Period{From: "2027-01-05T10:00:00Z", To: "2027-01-05T12:00:00Z"}
+	check := func(when string, v View, want *Period) {
+		t.Helper()
+		d := State(g, sc, v)
+		for i, o := range d.Objectives {
+			if !reflect.DeepEqual(o.Count, wantCounts[i]) {
+				t.Errorf("%s: objective %d: count %+v, want %+v", when, i, o.Count, wantCounts[i])
+			}
+		}
+		if m := d.Objectives[3].Mode; m.Judged != "push" || !reflect.DeepEqual(m.Over, want) {
+			t.Errorf("%s, %s: push objective's mode %+v over %+v, want over %+v", when, v, m, m.Over, want)
+		}
+		if d.Segments[0].CustomersStart != 10 {
+			t.Errorf("%s: segment's customers at the start %d, want 10", when, d.Segments[0].CustomersStart)
+		}
+	}
+	check("at the start", Player, nil)
+	check("at the start", Omniscient, over)
+	step(t, g, 22*3600+1) // past the announcement, 12 hours ahead
+	check("once announced", Player, over)
 }

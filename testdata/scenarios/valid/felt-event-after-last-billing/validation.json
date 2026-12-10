@@ -60,6 +60,10 @@
     {
       "code": "felt_event_after_last_billing",
       "message": "the felt crash day-crash fires at 2027-02-01T11:13:47Z (Mon 12:13 local), after the game's last billing day, 2027-02-01T00:00:00Z (Mon 01:00 local): the customers it costs cost no cash within the game"
+    },
+    {
+      "code": "customer_count_above_start",
+      "message": "the customer_count objective 1 asks at least 11 customers, above the 10 at the start, and no offer in the scenario adds customers there: growth the player has no lever for"
     }
   ]
 }

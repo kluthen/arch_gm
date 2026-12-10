@@ -1,6 +1,7 @@
 package content
 
 // @spec-link [[req_offers]]
+// @spec-link [[rule_guidance_offers_say_who_brings_them]]
 // @spec-link [[rule_offer_requirements_are_words]]
 // @spec-link [[specification_offer_state]]
 // @spec-link [[rule_event_target_and_expect_by_kind]]
@@ -77,7 +78,8 @@ func opportunityEntry() registry.Entry[registry.EventKind] {
 				"Saying yes is a decision about what the service can carry.",
 			WhenToUse: "To put a business or tech decision to the player at a time of the scenario's choosing. List accept_offer and " +
 				"decline_offer in availability.actions; expect offered. Write the requirements as words, and attach what holds the " +
-				"player to them as an objective.",
+				"player to them as an objective. Say in the offer's text who brings it (sales, the customer, a vendor, marketing): " +
+				"the player approves, they never negotiate.",
 			TypicalValues: "answer_within 1d to 3d: game time passes in seconds at x10,000, so the speed drop is what lets a player meet it.",
 			PlayerSees: "The offer_received notice and the open offer with its terms and deadline; accept_offer and decline_offer on it " +
 				"in the actions listing; then offer_accepted, offer_declined or offer_lapsed.",

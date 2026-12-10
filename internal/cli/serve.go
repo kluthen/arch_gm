@@ -8,6 +8,7 @@ package cli
 // @spec-link [[specification_server_data_directory]]
 // @spec-link [[req_browser_ui]]
 // @spec-link [[rule_no_ui_on_playtest_server]]
+// @spec-link [[specification_hardware_directory]]
 
 import (
 	"context"
@@ -31,7 +32,7 @@ import (
 var serveCommand = command{
 	name: "serve",
 	usage: "[--addr <host:port>] [--public-addr <host:port>] [--data <dir>] [--scenarios <dir>] " +
-		"[--author] [--playtest <scenario-id> --max-games <n>]",
+		"[--hardware <dir>] [--author] [--playtest <scenario-id> --max-games <n>]",
 	summary: "serve the live games over the local HTTP API, and the browser UI",
 	run:     runServe,
 }
@@ -45,6 +46,7 @@ const shutdownGrace = 30 * time.Second
 // serveOptions are serve's flags, checked.
 type serveOptions struct {
 	addr, public, data, scenarios string
+	hardware                      string // the hardware catalogue directory
 	author                        bool
 	playtest                      string
 	maxGames                      int
@@ -74,6 +76,7 @@ func serveFlags(c command, args []string, e *env) (serveOptions, int, bool) {
 	fs.StringVar(&o.public, "public-addr", "", "the address clients reach the server at (default $"+PublicAddrEnv+", else the bound address)")
 	fs.StringVar(&o.data, "data", ".archgm", "the server data directory")
 	fs.StringVar(&o.scenarios, "scenarios", "scenarios", "the scenarios root")
+	fs.StringVar(&o.hardware, "hardware", "hardware", "the hardware catalogue directory, read at every scenario load")
 	fs.BoolVar(&o.author, "author", false, "serve what only an author may do: the omniscient view, saves, games from documents")
 	fs.StringVar(&o.playtest, "playtest", "", "serve one scenario to a playtester, player access only")
 	fs.IntVar(&o.maxGames, "max-games", 0, "with --playtest, the games it may create")
@@ -110,7 +113,7 @@ func serveFlags(c command, args []string, e *env) (serveOptions, int, bool) {
 // in flight finished. ready, when set, is told the bound address.
 func serve(ctx context.Context, o serveOptions, e *env, ready func(addr string)) int {
 	logger := log.New(e.stderr, "archgm serve: ", log.LstdFlags)
-	d, err := live.Open(live.Options{Set: registries(), Scenarios: o.scenarios, Data: o.data, Logf: logger.Printf})
+	d, err := live.Open(live.Options{Set: registries(), Scenarios: o.scenarios, Hardware: o.hardware, Data: o.data, Logf: logger.Printf})
 	if err != nil {
 		fmt.Fprintf(e.stderr, "archgm serve: %v\n", err)
 		return exitUsage

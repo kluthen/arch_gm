@@ -8,6 +8,7 @@ parents:
   - [[req_offer_effects]]
   - [[req_winning_and_losing]]
 dependents:
+  - [[rule_offer_added_objective_words]]
   - [[specification_offer_effects_registry]]
   - [[specification_offer_state]]
 type: RULE

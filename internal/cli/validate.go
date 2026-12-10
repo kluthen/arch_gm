@@ -4,6 +4,7 @@ package cli
 // @spec-link [[req_headless_tools]]
 // @spec-link [[module_validate]]
 // @spec-link [[rule_validator_report_contents]]
+// @spec-link [[specification_hardware_directory]]
 
 import (
 	"errors"
@@ -17,7 +18,7 @@ import (
 
 var validateCommand = command{
 	name:    "validate",
-	usage:   "<scenario.yaml> [--json] [--write]",
+	usage:   "<scenario.yaml> [--json] [--write] [--hardware <dir>]",
 	summary: "validate a scenario: well-formed, runs, every event felt or unnoticed as declared",
 	run:     runValidate,
 }
@@ -30,6 +31,7 @@ func runValidate(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	asJSON := fs.Bool("json", false, "print the report as its JSON document")
 	write := fs.Bool("write", false, "also write the JSON report as validation.json beside the folder's scenario.yaml")
+	dir := fs.String("hardware", "hardware", "the hardware catalogue directory")
 	pos, err := parseBenchArgs(fs, args)
 	if err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -47,7 +49,12 @@ func runValidate(c command, args []string, e *env) int {
 		return exitUsage
 	}
 
-	o, err := validate.File(registries(), path)
+	set := registries()
+	cat, ok := scenarioCatalogue(c, set, *dir, e)
+	if !ok {
+		return exitUsage
+	}
+	o, err := validate.File(set, cat, path)
 	if err != nil {
 		fmt.Fprintf(e.stderr, "archgm validate: %s: %v\n", path, err)
 		return exitUsage

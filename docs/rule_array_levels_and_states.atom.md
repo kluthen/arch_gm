@@ -7,6 +7,7 @@ parents:
 dependents:
   - [[rule_lost_array_is_an_outage_only]]
   - [[rule_rebuild_window]]
+  - [[specification_hardware_kind_registries]]
 type: RULE
 version: 0.4
 layer: BUSINESS

@@ -15,7 +15,9 @@ D302; calls in the owner's stead D268–D292, D301, in its
 owner's rulings D303–D308). The design set is validated and its
 specimens approved by the owner (ux D185); the
 [build plan](versions/v0.4/build-plan.md) is approved by the owner
-(D314; v3 with D315–D317 and D321); one owner's question, O36 (ux Q66), gates its chunk 8. **A new milestone
+(D314; v5 with D315–D317, D321, wave 1's corrections D323–D326, and
+its chunk owners' calls confirmed D336–D341, two fixed in chunks 7
+and 9); one owner's question, O36 (ux Q66), gates its chunk 8. **A new milestone
 joins the roadmap at v0.7,** "The world around the company" (random
 events, competitors, the news feed: D318, D328), the versions after it
 moved up by one (D319); roadmap-level only, its questions O37–O42
@@ -105,14 +107,16 @@ Prepared on `v0.4-prep` (2026-12-10); every call in
 [versions/v0.4/review.md](versions/v0.4/review.md); approved by the
 owner the same day (D300). The design set validated and its
 specimens approved (ux D185). The
-[build plan](versions/v0.4/build-plan.md) v2: 24 chunks in six
+[build plan](versions/v0.4/build-plan.md) v4: 24 chunks in six
 waves, approved by the owner (D314); OW2/OW3 reconciled and audit row
-A14 added (D315–D317, W30); v3: chunk 15 splits `scenario-writing`'s
-tuning notes by topic (D321). Open: O36 (the landlord's
+A14 added (D315–D317, W30); chunk 15 splits `scenario-writing`'s
+tuning notes by topic (D321). Wave 1's preflight corrections
+(D323–D326, W34); its revisions P1–P6, P8–P13 wait for the owner's
+sign-off (G13). Open: O36 (the landlord's
 line billed or not, ux Q66; gates chunk 8); the player character's
 atoms (G2, D308) and the GM brief for the audit's rewordings (G7,
 D307), each gating only its chunks; the owner's end review of ux
-D144–D183 and W26–W29 (G8, the release gate only).
+D144–D183 and W26–W34 (G8, the release gate only).
 
 - Saves owe nothing to earlier versions until v1.0 (D302).
 - The shop's marks (D296); `install_part` (D297); a supplier interface

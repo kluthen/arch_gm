@@ -4,6 +4,8 @@ package validate
 // @spec-link [[module_validate]]
 // @spec-link [[rule_validator_customer_warnings]]
 // @spec-link [[rule_validator_events_fire_by_timing]]
+// @spec-link [[rule_validator_warns_customer_count_above_start]]
+// @spec-link [[rule_objective_push_prospects_lost_at_most]]
 
 import (
 	"fmt"
@@ -36,6 +38,9 @@ const (
 	WarnPushConvertsNobody  = "push_converts_nobody"
 	WarnSegmentNeverActive  = "segment_never_active"
 	WarnOfferAcceptLost     = "offer_accept_run_lost"
+	// v0.4's (MS §15.1, the player character's audit row A7).
+	WarnCustomerCountAboveStart = "customer_count_above_start"
+	WarnPushObjectiveIdleMet    = "push_objective_met_in_idle_run"
 )
 
 // warningCodes are every warning code, in the order Warnings gives them.
@@ -43,7 +48,18 @@ var warningCodes = []string{
 	WarnIdleRunWon, WarnObjectiveMetAtStart, WarnResizePointless, WarnHealthyApdex,
 	WarnHealthySettles, WarnApdexT, WarnRunway, WarnFeltAfterBilling, WarnPeakEndSimplest, WarnConditionalNotFired,
 	WarnFeltUnheard, WarnAccountNotRenewed, WarnPushConvertsNobody, WarnSegmentNeverActive, WarnOfferAcceptLost,
+	WarnCustomerCountAboveStart, WarnPushObjectiveIdleMet,
 }
+
+// The objective kind and the offer effects the customer-count warning reads.
+const (
+	kindCustomerCount     = "customer_count"
+	paramAtLeast          = "at_least"
+	paramSegment          = "segment"
+	effectActivateSegment = "activate_segment"
+	effectAddAccount      = "add_account"
+	effectStartPush       = "start_push"
+)
 
 const (
 	// daysPerMonth is the mean Gregorian month, the runway's month.
@@ -196,7 +212,61 @@ func (o *Outcome) Warnings() []Warning {
 				e.ID, a.Result.Reason, When(s, o.Facts, a.End))
 		}
 	}
+	countAboveStart(s, func(where string, n, start int64) {
+		add(WarnCustomerCountAboveStart, "%s asks at least %d customers, above the %d at the start, and no offer in the scenario adds customers there: growth the player has no lever for",
+			where, n, start)
+	})
+	for _, r := range idle.Result.Objectives {
+		if r.Index < len(s.Objectives) && s.Objectives[r.Index].Mode.Mode == registry.ModePush && r.Status == sim.ObjectiveMet {
+			add(WarnPushObjectiveIdleMet, "the objective %d, over the marketing push %s, is met in the idle run: it asks nothing of the player",
+				r.Index, s.Objectives[r.Index].Params["push"].Text)
+		}
+	}
 	return ws
+}
+
+// countAboveStart calls f for each customer_count, the scenario's and those
+// its offers add, whose at_least is above its segment's customers at the
+// start (every segment's, without a segment) when no offer in the scenario
+// can add customers to that segment: f gets where the objective is, its
+// at_least and the start.
+func countAboveStart(s *scenario.Scenario, f func(where string, n, start int64)) {
+	check := func(where string, params registry.Block) {
+		seg := params[paramSegment].Text
+		n, start := params[paramAtLeast].Int, s.StartingCustomers(seg)
+		if n > start && !offerAddsCustomers(s, seg) {
+			if seg != "" {
+				where += " in " + seg
+			}
+			f(where, n, start)
+		}
+	}
+	for i, ob := range s.Objectives {
+		if ob.Kind == kindCustomerCount {
+			check(fmt.Sprintf("the customer_count objective %d", i), ob.Params)
+		}
+	}
+	s.OfferEffects(func(i, _ int, ev registry.EffectValue) {
+		if v, ok := ev.Params["objective"]; ok && v.Objective != nil && v.Objective.Kind == kindCustomerCount {
+			check(fmt.Sprintf("the customer_count the offer %s adds", s.Events[i].ID), v.Objective.Params)
+		}
+	})
+}
+
+// offerAddsCustomers reports whether an offer in the scenario can add
+// customers to the segment (to any segment, for an empty id): it activates
+// it, adds an account to it or starts a push on it.
+func offerAddsCustomers(s *scenario.Scenario, segment string) bool {
+	adds := false
+	s.OfferEffects(func(_, _ int, ev registry.EffectValue) {
+		switch ev.Kind {
+		case effectActivateSegment, effectAddAccount, effectStartPush:
+			if segment == "" || ev.Params[paramSegment].Text == segment {
+				adds = true
+			}
+		}
+	})
+	return adds
 }
 
 // hasDelayedSignals reports whether some segment raises delayed signals.

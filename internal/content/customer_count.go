@@ -1,6 +1,7 @@
 package content
 
 // @spec-link [[rule_objective_customer_count]]
+// @spec-link [[rule_guidance_customer_count_is_a_floor]]
 // @spec-link [[rule_objective_customer_count_per_segment]]
 // @spec-link [[rule_objective_on_or_during]]
 // @spec-link [[api_registry_entry_interfaces]]
@@ -48,7 +49,9 @@ func customerCountEntry() registry.Entry[registry.Objective] {
 				"held during a period, failed at the first minute's end in it with fewer.",
 			Teaches: "Customers lost to bad service are the real cost of an outage, and they do not come back on their own.",
 			WhenToUse: "When the lesson is what failures cost in customers: set at_least a little below the starting " +
-				"customers, so that one badly handled outage loses the game.",
+				"customers, so that one badly handled outage loses the game. Never above the starting customers, unless an " +
+				"offer in the scenario can bring them (an objective the offer adds, or a deal the briefing names): a count above " +
+				"the start is otherwise growth the player has no lever for.",
 			TypicalValues: "at_least 8 for 10 starting customers; on and during left out, to count at the end.",
 			PlayerSees:    "The objective in the briefing and the result; the objective_met or objective_failed notice when it is judged.",
 		},

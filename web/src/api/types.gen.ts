@@ -832,9 +832,30 @@ export interface State {
       to: string;
     };
     /**
-     * How a kind taking neither on nor during is judged: whole_game (survive) or renewal (account_renews); left out otherwise.
+     * How a kind taking neither on nor during is judged: whole_game (survive), renewal (account_renews) or push (push_prospects_lost_at_most, over its push); left out otherwise.
      */
-    judged?: "whole_game" | "renewal";
+    judged?: "whole_game" | "renewal" | "push";
+    /**
+     * Judged over a push: the push's period, from its start to the instant its last prospects arrive, once the push is announced; left out before, and for any other mode.
+     */
+    over?: {
+      /**
+       * The period's first instant.
+       */
+      from: string;
+      /**
+       * The instant it ends at, excluded.
+       */
+      to: string;
+    };
+    /**
+     * A customer_count's customers at the start it counts against: its segment's (accounts, for a contract segment), every segment's without one; left out for any other kind.
+     */
+    of?: number;
+    /**
+     * A customer_count's: true when its at_least is at most of, a floor to keep; false when it asks more than the start, growth to reach. Left out for any other kind.
+     */
+    floor?: boolean;
   }[];
   /**
    * The boxes, in scenario order.
@@ -1068,6 +1089,10 @@ export interface State {
        */
       cause?: "unhappy" | "other";
     }[];
+    /**
+     * Its customers at the start: its accounts, for a contract segment; 0 for a segment an offer activated.
+     */
+    customers_start: number;
   }[];
   /**
    * What can be bought.
@@ -1356,9 +1381,9 @@ export interface State {
        */
       id: string;
       /**
-       * Its state.
+       * Its state. Known values: up, down, restarting, resizing; a later version may add others.
        */
-      state: "up" | "down" | "restarting" | "resizing";
+      state: string;
       /**
        * The size it runs at.
        */
@@ -1566,9 +1591,9 @@ export interface State {
      */
     date: string;
     /**
-     * The movement's kind.
+     * The movement's kind. Known values: subscription_revenue, invoice_payment, recurring_expense, hosting_charge; a later version may add others.
      */
-    kind: "subscription_revenue" | "invoice_payment" | "recurring_expense" | "hosting_charge";
+    kind: string;
     /**
      * Its subject: a segment, account, expense line or box, by its id.
      */
@@ -3109,6 +3134,152 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
        * The size's monthly price.
        */
       price_per_month: string;
+      /**
+       * The shop's mark: shown (orderable), more (under more, with the reason, not orderable) or hidden (until unlocked).
+       */
+      shop?: "shown" | "more" | "hidden";
+      /**
+       * Why it cannot be bought, shown under more.
+       */
+      reason?: string;
+    }[];
+  };
+  hardware?: {
+    /**
+     * Which failure curve of every model the game draws from.
+     */
+    preset?: "modern" | "harsh";
+    /**
+     * What the player is shown beyond the default: failure_curve shows each model's curve for the preset.
+     */
+    disclose?: "failure_curve"[];
+    /**
+     * Where the player is at the start: a site's id, or elsewhere.
+     */
+    player_at?: string;
+    /**
+     * Items: A catalogue model named by use, any field beside it overriding the catalogue's; or, without use, a model in full, checked as a catalogue file is.
+     */
+    models: {
+      /**
+       * A catalogue model's id: the model, with any field given beside use overriding the catalogue's for this scenario.
+       */
+      use?: string;
+      /**
+       * The shop's mark: shown (orderable), more (under more, with the reason, not orderable) or hidden (until unlocked).
+       */
+      shop?: "shown" | "more" | "hidden";
+      /**
+       * Why it cannot be bought, shown under more.
+       */
+      reason?: string;
+    }[];
+    sites: {
+      /**
+       * The id, unique in its block; boxes and segments share one namespace.
+       */
+      id: string;
+      kind: "office" | "shared";
+      /**
+       * The site's name.
+       */
+      label: string;
+      /**
+       * The site's local time.
+       */
+      utc_offset: string;
+      /**
+       * Monday to Friday, local HH:MM; 09:00 to 18:00 by default.
+       */
+      business_hours?: {
+        /**
+         * Local HH:MM.
+         */
+        from: string;
+        /**
+         * Local HH:MM, after from.
+         */
+        to: string;
+      };
+      /**
+       * Going to the site, from anywhere.
+       */
+      travel: {
+        /**
+         * From wherever the player is to the site.
+         */
+        time: string;
+        /**
+         * The trip's cost.
+         */
+        cost: string;
+      };
+      /**
+       * Remote hands at the site, per intervention; absent for none.
+       */
+      remote_hands?: {
+        /**
+         * Per intervention.
+         */
+        cost: string;
+      };
+      /**
+       * A contractor at the site, per intervention; absent for none.
+       */
+      contractor?: {
+        /**
+         * Per intervention.
+         */
+        cost: string;
+      };
+      /**
+       * A shared site's landlord, as a supplier; refused on a site whose network is its own.
+       */
+      landlord?: {
+        /**
+         * The landlord's name; "<site label>'s landlord" by default.
+         */
+        label?: string;
+        /**
+         * The landlord's repair clock; {business, 9} by default.
+         */
+        repair?: {
+          /**
+           * business counts the site's business hours, Monday to Friday; always counts every hour.
+           */
+          clock: "business" | "always";
+          /**
+           * The hours the clock counts.
+           */
+          hours: number;
+        };
+      };
+      /**
+       * The site's switches (0 to 2), internet lines (0 to 2) and UPS (0 or 1).
+       */
+      parts?: {
+        /**
+         * The part's id, unique beside box and segment ids.
+         */
+        id: string;
+        /**
+         * A model listed in hardware.models.
+         */
+        model: string;
+        /**
+         * When it was installed, at or before the start; the start (new) by default.
+         */
+        installed?: string;
+      }[];
+      /**
+       * Spares kept at the site: model id to count.
+       */
+      spares?: {
+        /**
+         * Spares of the model at the site.
+         */
+        [k: string]: number;
+      };
     }[];
   };
   architecture: {
@@ -3126,6 +3297,606 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
        * The id of what it refers to.
        */
       size: string;
+      /**
+       * The site the box stands on; absent for a box rented in the cloud.
+       */
+      site?: string;
+      /**
+       * A site box's hardware: required with site, refused without.
+       */
+      hardware?: {
+        array: {
+          level: "raid1" | "raid5" | "single";
+          /**
+           * The array's disks, as many as its level holds.
+           *
+           * @minItems 1
+           * @maxItems 8
+           */
+          disks:
+            | [
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+              ]
+            | [
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+              ]
+            | [
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+              ]
+            | [
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+              ]
+            | [
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+              ]
+            | [
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+              ]
+            | [
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+              ]
+            | [
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+              ];
+        };
+        /**
+         * The box's power supplies, 1 or 2.
+         *
+         * @minItems 1
+         * @maxItems 2
+         */
+        psus:
+          | [
+              {
+                /**
+                 * The part's id, unique beside box and segment ids.
+                 */
+                id: string;
+                /**
+                 * A model listed in hardware.models.
+                 */
+                model: string;
+                /**
+                 * When it was installed, at or before the start; the start (new) by default.
+                 */
+                installed?: string;
+              },
+            ]
+          | [
+              {
+                /**
+                 * The part's id, unique beside box and segment ids.
+                 */
+                id: string;
+                /**
+                 * A model listed in hardware.models.
+                 */
+                model: string;
+                /**
+                 * When it was installed, at or before the start; the start (new) by default.
+                 */
+                installed?: string;
+              },
+              {
+                /**
+                 * The part's id, unique beside box and segment ids.
+                 */
+                id: string;
+                /**
+                 * A model listed in hardware.models.
+                 */
+                model: string;
+                /**
+                 * When it was installed, at or before the start; the start (new) by default.
+                 */
+                installed?: string;
+              },
+            ];
+        /**
+         * A support_contract model listed in hardware.models, or absent.
+         */
+        support?: string;
+        /**
+         * How long reinstalling takes after a lost array.
+         */
+        reinstall_time?: string;
+      };
       params?: {};
     }[];
     lines: {
@@ -3221,6 +3992,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
         | "customers_lost_at_most"
         | "keep_cash_above"
         | "mrr_at_least"
+        | "push_prospects_lost_at_most"
         | "survive";
       params?: {};
     } & {
@@ -3230,6 +4002,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
         | "customers_lost_at_most"
         | "keep_cash_above"
         | "mrr_at_least"
+        | "push_prospects_lost_at_most"
         | "survive";
       params?: {};
     },
@@ -3240,6 +4013,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
         | "customers_lost_at_most"
         | "keep_cash_above"
         | "mrr_at_least"
+        | "push_prospects_lost_at_most"
         | "survive";
       params?: {};
     } & {
@@ -3249,6 +4023,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
         | "customers_lost_at_most"
         | "keep_cash_above"
         | "mrr_at_least"
+        | "push_prospects_lost_at_most"
         | "survive";
       params?: {};
     })[],
@@ -3402,9 +4177,30 @@ export interface Scenarios {
         to: string;
       };
       /**
-       * How a kind taking neither on nor during is judged: whole_game (survive) or renewal (account_renews); left out otherwise.
+       * How a kind taking neither on nor during is judged: whole_game (survive), renewal (account_renews) or push (push_prospects_lost_at_most, over its push); left out otherwise.
        */
-      judged?: "whole_game" | "renewal";
+      judged?: "whole_game" | "renewal" | "push";
+      /**
+       * Judged over a push: the push's period, from its start to the instant its last prospects arrive, once the push is announced; left out before, and for any other mode.
+       */
+      over?: {
+        /**
+         * The period's first instant.
+         */
+        from: string;
+        /**
+         * The instant it ends at, excluded.
+         */
+        to: string;
+      };
+      /**
+       * A customer_count's customers at the start it counts against: its segment's (accounts, for a contract segment), every segment's without one; left out for any other kind.
+       */
+      of?: number;
+      /**
+       * A customer_count's: true when its at_least is at most of, a floor to keep; false when it asks more than the start, growth to reach. Left out for any other kind.
+       */
+      floor?: boolean;
     }[];
     /**
      * Its segments active at the start, in file order.
@@ -3426,6 +4222,10 @@ export interface Scenarios {
        * Its customers' fixed UTC offset, as the scenario writes it.
        */
       utc_offset: string;
+      /**
+       * Its customers at the start: its accounts, for a contract segment.
+       */
+      customers_start: number;
     }[];
     /**
      * The accounts present at the start, its segments' in file order.
@@ -3888,9 +4688,9 @@ export interface FrameMessage {
        */
       id: string;
       /**
-       * Its state.
+       * Its state. Known values: up, down, restarting, resizing; a later version may add others.
        */
-      state: "up" | "down" | "restarting" | "resizing";
+      state: string;
       /**
        * The size it runs at.
        */
@@ -4010,9 +4810,9 @@ export interface FrameMessage {
            */
           id: string;
           /**
-           * Its state.
+           * Its state. Known values: up, down, restarting, resizing; a later version may add others.
            */
-          state: "up" | "down" | "restarting" | "resizing";
+          state: string;
           /**
            * The size it runs at.
            */
@@ -4640,6 +5440,152 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
        * The size's monthly price.
        */
       price_per_month: string;
+      /**
+       * The shop's mark: shown (orderable), more (under more, with the reason, not orderable) or hidden (until unlocked).
+       */
+      shop?: "shown" | "more" | "hidden";
+      /**
+       * Why it cannot be bought, shown under more.
+       */
+      reason?: string;
+    }[];
+  };
+  hardware?: {
+    /**
+     * Which failure curve of every model the game draws from.
+     */
+    preset?: "modern" | "harsh";
+    /**
+     * What the player is shown beyond the default: failure_curve shows each model's curve for the preset.
+     */
+    disclose?: "failure_curve"[];
+    /**
+     * Where the player is at the start: a site's id, or elsewhere.
+     */
+    player_at?: string;
+    /**
+     * Items: A catalogue model named by use, any field beside it overriding the catalogue's; or, without use, a model in full, checked as a catalogue file is.
+     */
+    models: {
+      /**
+       * A catalogue model's id: the model, with any field given beside use overriding the catalogue's for this scenario.
+       */
+      use?: string;
+      /**
+       * The shop's mark: shown (orderable), more (under more, with the reason, not orderable) or hidden (until unlocked).
+       */
+      shop?: "shown" | "more" | "hidden";
+      /**
+       * Why it cannot be bought, shown under more.
+       */
+      reason?: string;
+    }[];
+    sites: {
+      /**
+       * The id, unique in its block; boxes and segments share one namespace.
+       */
+      id: string;
+      kind: "office" | "shared";
+      /**
+       * The site's name.
+       */
+      label: string;
+      /**
+       * The site's local time.
+       */
+      utc_offset: string;
+      /**
+       * Monday to Friday, local HH:MM; 09:00 to 18:00 by default.
+       */
+      business_hours?: {
+        /**
+         * Local HH:MM.
+         */
+        from: string;
+        /**
+         * Local HH:MM, after from.
+         */
+        to: string;
+      };
+      /**
+       * Going to the site, from anywhere.
+       */
+      travel: {
+        /**
+         * From wherever the player is to the site.
+         */
+        time: string;
+        /**
+         * The trip's cost.
+         */
+        cost: string;
+      };
+      /**
+       * Remote hands at the site, per intervention; absent for none.
+       */
+      remote_hands?: {
+        /**
+         * Per intervention.
+         */
+        cost: string;
+      };
+      /**
+       * A contractor at the site, per intervention; absent for none.
+       */
+      contractor?: {
+        /**
+         * Per intervention.
+         */
+        cost: string;
+      };
+      /**
+       * A shared site's landlord, as a supplier; refused on a site whose network is its own.
+       */
+      landlord?: {
+        /**
+         * The landlord's name; "<site label>'s landlord" by default.
+         */
+        label?: string;
+        /**
+         * The landlord's repair clock; {business, 9} by default.
+         */
+        repair?: {
+          /**
+           * business counts the site's business hours, Monday to Friday; always counts every hour.
+           */
+          clock: "business" | "always";
+          /**
+           * The hours the clock counts.
+           */
+          hours: number;
+        };
+      };
+      /**
+       * The site's switches (0 to 2), internet lines (0 to 2) and UPS (0 or 1).
+       */
+      parts?: {
+        /**
+         * The part's id, unique beside box and segment ids.
+         */
+        id: string;
+        /**
+         * A model listed in hardware.models.
+         */
+        model: string;
+        /**
+         * When it was installed, at or before the start; the start (new) by default.
+         */
+        installed?: string;
+      }[];
+      /**
+       * Spares kept at the site: model id to count.
+       */
+      spares?: {
+        /**
+         * Spares of the model at the site.
+         */
+        [k: string]: number;
+      };
     }[];
   };
   architecture: {
@@ -4657,6 +5603,606 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
        * The id of what it refers to.
        */
       size: string;
+      /**
+       * The site the box stands on; absent for a box rented in the cloud.
+       */
+      site?: string;
+      /**
+       * A site box's hardware: required with site, refused without.
+       */
+      hardware?: {
+        array: {
+          level: "raid1" | "raid5" | "single";
+          /**
+           * The array's disks, as many as its level holds.
+           *
+           * @minItems 1
+           * @maxItems 8
+           */
+          disks:
+            | [
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+              ]
+            | [
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+              ]
+            | [
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+              ]
+            | [
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+              ]
+            | [
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+              ]
+            | [
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+              ]
+            | [
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+              ]
+            | [
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+                {
+                  /**
+                   * The part's id, unique beside box and segment ids.
+                   */
+                  id: string;
+                  /**
+                   * A model listed in hardware.models.
+                   */
+                  model: string;
+                  /**
+                   * When it was installed, at or before the start; the start (new) by default.
+                   */
+                  installed?: string;
+                },
+              ];
+        };
+        /**
+         * The box's power supplies, 1 or 2.
+         *
+         * @minItems 1
+         * @maxItems 2
+         */
+        psus:
+          | [
+              {
+                /**
+                 * The part's id, unique beside box and segment ids.
+                 */
+                id: string;
+                /**
+                 * A model listed in hardware.models.
+                 */
+                model: string;
+                /**
+                 * When it was installed, at or before the start; the start (new) by default.
+                 */
+                installed?: string;
+              },
+            ]
+          | [
+              {
+                /**
+                 * The part's id, unique beside box and segment ids.
+                 */
+                id: string;
+                /**
+                 * A model listed in hardware.models.
+                 */
+                model: string;
+                /**
+                 * When it was installed, at or before the start; the start (new) by default.
+                 */
+                installed?: string;
+              },
+              {
+                /**
+                 * The part's id, unique beside box and segment ids.
+                 */
+                id: string;
+                /**
+                 * A model listed in hardware.models.
+                 */
+                model: string;
+                /**
+                 * When it was installed, at or before the start; the start (new) by default.
+                 */
+                installed?: string;
+              },
+            ];
+        /**
+         * A support_contract model listed in hardware.models, or absent.
+         */
+        support?: string;
+        /**
+         * How long reinstalling takes after a lost array.
+         */
+        reinstall_time?: string;
+      };
       params?: {};
     }[];
     lines: {
@@ -4752,6 +6298,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
         | "customers_lost_at_most"
         | "keep_cash_above"
         | "mrr_at_least"
+        | "push_prospects_lost_at_most"
         | "survive";
       params?: {};
     } & {
@@ -4761,6 +6308,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
         | "customers_lost_at_most"
         | "keep_cash_above"
         | "mrr_at_least"
+        | "push_prospects_lost_at_most"
         | "survive";
       params?: {};
     },
@@ -4771,6 +6319,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
         | "customers_lost_at_most"
         | "keep_cash_above"
         | "mrr_at_least"
+        | "push_prospects_lost_at_most"
         | "survive";
       params?: {};
     } & {
@@ -4780,6 +6329,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
         | "customers_lost_at_most"
         | "keep_cash_above"
         | "mrr_at_least"
+        | "push_prospects_lost_at_most"
         | "survive";
       params?: {};
     })[],

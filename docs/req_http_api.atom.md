@@ -2,7 +2,7 @@
 id: req_http_api
 status: STABLE
 type: REQUIREMENT
-version: 0.1
+version: 0.4
 priority: 1
 human_name: The local HTTP API
 dependents:
@@ -44,7 +44,7 @@ The lists are documents like the others, never bare arrays: {api, tick, <name>: 
 The server has no accounts: one local player.
 
 ## TECHNICAL INTERFACE
-archgm serve [--addr 127.0.0.1:8765] [--data .archgm] [--scenarios scenarios] [--author] [--playtest <scenario-id> --max-games <n>].
+archgm serve [--addr 127.0.0.1:8765] [--data .archgm] [--scenarios scenarios] [--hardware hardware] [--author] [--playtest <scenario-id> --max-games <n>].
 
 ## EXPECTATION
 End-to-end on a two-day synthetic scenario, every route answers with the documents the session returns. The games listing gives each game's id, scenario, status, tick, time, created, leased, outcome and reason, outcome and reason null until it ends; the list routes give {api, tick, <name>} documents, and a journal read since tick t gives the entries stamped t or later, each with its n; DELETE gives {api, id}.

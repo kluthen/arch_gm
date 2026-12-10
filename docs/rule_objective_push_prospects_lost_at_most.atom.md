@@ -9,7 +9,8 @@ parents:
   - [[req_winning_and_losing]]
 layer: BUSINESS
 priority: 2
-dependents: []
+dependents:
+  - [[specification_push_prospects_lost_count]]
 ---
 
 # Objective: a push's prospects lost at most

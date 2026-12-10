@@ -12,6 +12,7 @@ dependents:
   - [[rule_growth_objectives_need_a_held_lever]]
   - [[rule_objectives_judge_only_what_is_theirs]]
   - [[rule_objectives_use_the_players_verbs]]
+  - [[rule_offer_added_objective_words]]
   - [[rule_offers_name_who_brings_them]]
   - [[rule_others_targets_attributed]]
   - [[rule_scenarios_worded_for_the_player_character]]

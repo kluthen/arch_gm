@@ -7,6 +7,7 @@ package scenario
 // @spec-link [[rule_unknown_rejected_with_known_list]]
 // @spec-link [[rule_scenario_input_bounded]]
 // @spec-link [[rule_segment_traits_are_models]]
+// @spec-link [[specification_hardware_directory]]
 
 import (
 	"errors"
@@ -20,6 +21,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/hardware"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/version"
@@ -33,6 +35,10 @@ type Input struct {
 	// empty when the file is not read as a folder's scenario.yaml. Stage 3
 	// checks the scenario's id against it (MS §10.7).
 	Folder string
+	// Hardware is the hardware catalogue the scenario's models with use are
+	// resolved against; nil for none, as for a canonical document, whose
+	// models are written in full.
+	Hardware *hardware.Catalogue
 }
 
 // FolderFile is the name of a scenario folder's scenario file (MS §10.7).
@@ -67,7 +73,8 @@ func Load(reg *registry.Set, data []byte, in Input) (*Scenario, error) {
 		sortFindings(d.fs)
 		return nil, d.fs
 	}
-	if fs := checkSemantics(reg, s, root, in.Folder); fs != nil {
+	s.fillInstalled()
+	if fs := checkSemantics(reg, s, root, in); fs != nil {
 		return nil, fs
 	}
 	return s, nil
@@ -75,8 +82,9 @@ func Load(reg *registry.Set, data []byte, in Input) (*Scenario, error) {
 
 // LoadFile reads the scenario file at path: as JSON when its name ends in
 // .json, as YAML otherwise, and as a folder's scenario when it is named
-// scenario.yaml. An I/O error is returned as it is, not as Findings.
-func LoadFile(reg *registry.Set, path string) (*Scenario, error) {
+// scenario.yaml, its models resolved against cat (nil for none). An I/O
+// error is returned as it is, not as Findings.
+func LoadFile(reg *registry.Set, cat *hardware.Catalogue, path string) (*Scenario, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -86,7 +94,7 @@ func LoadFile(reg *registry.Set, path string) (*Scenario, error) {
 	if err != nil {
 		return nil, err
 	}
-	in := Input{JSON: strings.EqualFold(filepath.Ext(path), ".json")}
+	in := Input{JSON: strings.EqualFold(filepath.Ext(path), ".json"), Hardware: cat}
 	if filepath.Base(path) == FolderFile {
 		abs, err := filepath.Abs(path)
 		if err != nil {
@@ -453,7 +461,7 @@ func sortedCopy(s []string) []string {
 
 var topFields = []string{
 	"format", "version", "id", "title", "seed", "start", "end", "currency", "briefing", "gm_notes",
-	"catalogue", "architecture", "customers", "economy", "availability", "objectives", "events",
+	"catalogue", "hardware", "architecture", "customers", "economy", "availability", "objectives", "events",
 }
 
 func (d *decoder) scenario(root *Node) *Scenario {
@@ -490,6 +498,9 @@ func (d *decoder) scenario(root *Node) *Scenario {
 	d.textField(f["gm_notes"], &s.GMNotes)
 	if n := f["catalogue"]; n != nil {
 		s.Catalogue = d.catalogue(n)
+	}
+	if n := f["hardware"]; n != nil {
+		s.Hardware = d.hardware(n)
 	}
 	if n := f["architecture"]; n != nil {
 		s.Architecture = d.architecture(n)
@@ -531,7 +542,7 @@ func (d *decoder) catalogue(n *Node) Catalogue {
 	c.Sizes = []Size{}
 	for _, item := range d.list(f["sizes"]) {
 		var z Size
-		g := d.mapping(item, "id", "for", "vcpu", "ram_mb", "disk_gb", "price_per_month")
+		g := d.mapping(item, "id", "for", "vcpu", "ram_mb", "disk_gb", "price_per_month", "shop", "reason")
 		if g != nil {
 			d.require(item, g, "id", "for", "vcpu", "ram_mb", "disk_gb", "price_per_month")
 			if x := g["id"]; x != nil {
@@ -553,6 +564,10 @@ func (d *decoder) catalogue(n *Node) Catalogue {
 			if x := g["price_per_month"]; x != nil {
 				z.PricePerMonth = d.value(x, pSizePPM).Money
 			}
+			if x := g["shop"]; x != nil {
+				z.Shop = d.value(x, pShop).Text
+			}
+			d.textField(g["reason"], &z.Reason)
 		}
 		c.Sizes = append(c.Sizes, z)
 	}
@@ -588,7 +603,7 @@ func (d *decoder) architecture(n *Node) Architecture {
 
 func (d *decoder) box(n *Node) Box {
 	var b Box
-	f := d.mapping(n, "id", "kind", "label", "size", "params")
+	f := d.mapping(n, "id", "kind", "label", "size", "site", "hardware", "params")
 	if f == nil {
 		return b
 	}
@@ -598,6 +613,15 @@ func (d *decoder) box(n *Node) Box {
 	}
 	d.textField(f["label"], &b.Label)
 	b.Size = d.ref(f["size"])
+	b.Site = d.ref(f["site"])
+	switch x := f["hardware"]; {
+	case x != nil && f["site"] == nil:
+		d.addAt(x, CodeBadValue, "hardware goes with a site only: a box without one is rented in the cloud")
+	case x != nil:
+		b.Hardware = d.boxHardware(x)
+	case f["site"] != nil:
+		d.add(join(n.Path(), "hardware"), n.Line, n.Column, CodeMissingField, `missing required field "hardware": a box on a site has its array and power supplies`)
+	}
 	if x := f["kind"]; x != nil {
 		if e, ok := lookup(d, x, d.reg.Components, CodeUnknownKind); ok {
 			b.Kind = e.Name

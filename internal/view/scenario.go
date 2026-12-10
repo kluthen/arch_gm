@@ -2,6 +2,7 @@ package view
 
 // @spec-link [[rule_scenarios_listing]]
 // @spec-link [[specification_v03_view_documents]]
+// @spec-link [[rule_customer_count_objective_is_a_floor]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -15,6 +16,7 @@ type ObjectiveSpec struct {
 	Kind   string         `json:"kind"`
 	Params map[string]any `json:"params"`
 	Mode
+	Count
 }
 
 // ScenarioObjectives are scenario sc's objectives in file order, indexed
@@ -23,7 +25,8 @@ type ObjectiveSpec struct {
 func ScenarioObjectives(sc *scenario.Scenario) []ObjectiveSpec {
 	out := make([]ObjectiveSpec, 0, len(sc.Objectives))
 	for i, o := range sc.Objectives {
-		out = append(out, ObjectiveSpec{Index: i, Kind: o.Kind, Params: params(o.Params), Mode: scenarioMode(o)})
+		out = append(out, ObjectiveSpec{Index: i, Kind: o.Kind, Params: params(o.Params), Mode: scenarioMode(o),
+			Count: countOf(o.Kind, o.Params, sc)})
 	}
 	return out
 }
@@ -51,6 +54,9 @@ type ListedSegment struct {
 	Label     string `json:"label"`
 	Kind      string `json:"kind"`
 	UTCOffset string `json:"utc_offset"`
+	// CustomersStart is its customers at the start, its accounts for a
+	// contract segment (MS §12.3 item 19).
+	CustomersStart int64 `json:"customers_start"`
 }
 
 // ListedAccount is an account present at the start, as the scenarios
@@ -72,6 +78,7 @@ func ScenarioSegments(sc *scenario.Scenario) ([]ListedSegment, []ListedAccount) 
 		}
 		segments = append(segments, ListedSegment{
 			ID: s.ID, Label: s.Label, Kind: s.Kind, UTCOffset: registry.FormatUTCOffset(s.Params["utc_offset"].UTCOffset),
+			CustomersStart: sc.StartingCustomers(s.ID),
 		})
 		for _, a := range s.Params["accounts"].Blocks {
 			accounts = append(accounts, ListedAccount{Segment: s.ID, ID: a["id"].Text, Label: a["label"].Text})

@@ -8,7 +8,9 @@ saves owe nothing to the past until v1.0 (D302); O31, O32, O34 ruled
 (D309). W26–W29 (the design set's spec questions, D310–D313) were
 answered afterwards under the same delegation, for your review; none
 changes the game. W31 (the roadmap's renumbering after the new v0.7,
-and its working terms) W32 (v0.7's points you left to me) and W33 (flavour news's shape) are calls made in your stead on the same day.
+and its working terms) W32 (v0.7's points you left to me) and W33 (flavour news's shape) are calls made in your stead on the same day,
+as is W34 (three points from wave 1's preflight, D324–D326), and W35
+(wave 1's chunk owners' calls where the spec was silent, D336–D340).
 
 You gave eight rulings on 2026-12-10 (spec D260–D267) and asked for the
 rest to be decided autonomously: "take the recommended option on
@@ -85,6 +87,8 @@ the code, expensive after the first build waves.
 | W31 | **The roadmap after the new v0.7** (random events, competitors, the news feed: your ruling D318): the versions after v0.6 move up by one, scaling out v0.8 to security v0.14; older records keep their numbers, read through the roadmap's table. Working terms: *random event*, *minor incident* (the trade's word for your *mishap*), *minor offer* (not *business opportunity*), *competitor*, *news feed*, *publicity* and *press coverage* | a fractional number (v0.6.5); *mishap* as the term | low | D319, D322; [roadmap](../../../docs/roadmap.md) "Inserted at v0.7"; [lexicon](../../../docs/lexicon.md) |
 | W32 | **v0.7's three delegated points** (your rulings D328–D330: the name, the d6, a roll every 2 to 3 days): a competitor's incident is **news only**, its customers looking elsewhere a later lever; **quiet periods:** no random event within 48 h of an event the GM declares felt, nor in a quiet window the scenario sets, the roll dropped whole (news included), not moved; a scenario may lengthen the gaps, never shorten them; **placeholders** from a closed list (competitor, part, amount, site, segment), filled when the event lands | competitors' customers moving to you in v0.7; moving a dropped roll; one whole text per variant | low | D331–D333; [roadmap](../../../docs/roadmap.md) v0.7 |
 | W33 | **Flavour news's shape** (your ruling D334: one a day, no effect): text-only entries of their own kind in the shared library, so no effect is possible; their own seeded stream, never shifting another draw; switchable per scenario; dropped in quiet periods like random events; never about the player's company; whether the feed marks them apart is left to the v0.7 design | flavour news running through quiet periods | low | D335; [roadmap](../../../docs/roadmap.md) v0.7 |
+| W34 | **Three points from wave 1's preflight:** the four hardware registries' entries get a static implementation from the start (the data the spec states for each kind), so the registry's completeness rule stays as it is; the launch objective's view fields (`of`, `floor`, starting customers, the push mode) are built in wave 1, before their view atoms (G3), the sync reporting that gap as expected; resolved models written inline in canonical JSON, and the game image's command naming `/game/hardware` | relaxing the completeness rule; ingesting the view's item 19 alone ahead of G3 | low | D324–D326; [build-plan.md](build-plan.md) chunks 1, 2, 4 |
+| W35 | **Wave 1's chunk owners' calls where the spec was silent**, confirmed into the spec: a model file's fields (every kind field required, whole numbers where counted, clocks of 1–720 hours, durations in days, either preset alone, "source or assumption" per model), best effort read as three business days; a missing `hardware/` an empty catalogue, a bad model file left out with a warning, an override replacing a field whole; the launch objective's end, when its period is "announced" (never, for a push not announced: "over the launch"), an offer may add one, the A7 warning silent when an offer can add customers. **Two corrected:** site ids share one namespace with boxes, segments and parts (chunk 9), since an action names its target by id alone; a model's default `shop: shown` is not written into canonical JSON (chunk 7) | a site namespace of its own; a target kind in the action body | low | D336–D340; MS §5, §6.3, §7.2–§7.4, §9.3, §14, §15.1; [build-plan.md](build-plan.md) chunks 7, 9 |
 | W23 | **Five points from the declared-intent ingestion:** remote hands attend their site all the time, free, and charge per swap or install; only swaps and installs need hands; a ticket on a part that has not failed closes "no fault found"; service fees skip the start's month, like recurring expenses; a call crosses only the caller's and the callee's sites | remote hands charged for attending | low | D290, MS §6.1, §8.5, §9.2, §13 |
 | W24 | **The player character** (your request after the big-deal playtest): the technical co-founder of a small software company; runs the platform, pays for it, **approves every offer** (a founder-shareholder's agreement, as the engine's binding accept/decline already is), may tell the business the platform has headroom; sales, marketing and pricing are not theirs. Term *player character*, not *persona* or *player role* | a hired CTO (no say on deals); the term *player role* | low | D291, MS §3, [player-character.md](../../player-character.md) §1–§5 (O31, O32, O34) |
 | W25 | **Objectives worded by rule OW:** only what is the player's; a customer count is a floor ("keep N of your M"); growth only through an offer they approve; others' targets attributed. Audit: 13 mismatches (UI words, catalogue guidance, a validator warning, three scenarios' briefings, the GM's template and skill), proposed rewordings, nothing edited yet | — | low | D292, MS §2, §20, [player-character.md](../../player-character.md) §6–§7 (O33) |
@@ -113,5 +117,12 @@ the code, expensive after the first build waves.
 - O35: ruled (D306): contract 0.2.0.
 - O33: ruled (D307): objective kind `push_prospects_lost_at_most`.
 - The player character's atoms with the build plan (D308).
+- **Your sign-off on wave 1's intent revisions** (D323, gate G13):
+  twelve changes to settled atoms the wave 1 preflight proposed after
+  the plan's approval (P1–P6, P8–P13: the registry count, the game
+  image, the canonical JSON, the scenario and state entities, the
+  `--hardware` options, the launch objective's mode, warnings and
+  status), listed in the plan's chunks 1–4 Revisions lines. The chunks
+  go ahead; the sync applies only what you sign off.
 
 - Carried, not v0.4's: O6 (v0.6), O7 (v1.0), O12, O13, O21.

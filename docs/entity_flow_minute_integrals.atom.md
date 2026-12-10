@@ -2,7 +2,7 @@
 id: entity_flow_minute_integrals
 status: STABLE
 type: ENTITY
-version: 0.1
+version: 0.4
 priority: 2
 tags: [v0.1, architecture, flow-model]
 parents:
@@ -25,7 +25,7 @@ What runs once a minute reads sums over the whole minute of the flow's outputs, 
 - Readers: the customer model (each segment's weighted E and XE and its Asum, entity_customer_minute_inputs), the basic host metrics sensor (the per-box sums, as flow.BoxMinute), and the omniscient view's minute Apdex and error rate per journey (XE_j / E_j, ErrE_j / E_j).
 
 ## TECHNICAL INTERFACE
-internal/sim/tick.go (addMinute) and internal/sim/segments.go: the integrals per journey, per segment and per box, the boxes' sums as flow.BoxMinute (internal/flow/integrals.go: up ticks, busy sum and memory share sum). internal/flow/integrals.go also defines flow.Minute, the single-journey integrals with Add and Reset, which the simulation no longer calls.
+internal/sim/tick.go (addMinute) and internal/sim/segments.go (journeyMinute, a journey's minute): the integrals per journey, per segment and per box, the boxes' sums as flow.BoxMinute (internal/flow/integrals.go: up ticks, busy sum and memory share sum).
 
 ## EXPECTATION
 - A 20-second outage inside a minute lowers that minute's XE / E, and the down box's tick count for the minute is 40.

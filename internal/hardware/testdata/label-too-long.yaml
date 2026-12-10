@@ -1,0 +1,8 @@
+id: label-too-long
+kind: psu
+label: "A 550 W power supply whose label runs on far past the eighty characters a label may hold"
+price: "80.00"
+lead_time: 3d
+life: 2555d
+assumption: "A test model."
+failure: {modern: [{from: 0d, afr: 1}]}

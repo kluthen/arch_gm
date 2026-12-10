@@ -318,6 +318,10 @@ func (n gameNames) Box(id string) string {
 	return id
 }
 
+func (n gameNames) StartingCustomers(segment string) int64 {
+	return n.g.sc.StartingCustomers(segment)
+}
+
 func (n gameNames) Account(segment, id string) string {
 	if s, a, ok := n.g.accountIndex(segment, id); ok {
 		return n.g.segments[s].contract.accounts[a].spec.Label

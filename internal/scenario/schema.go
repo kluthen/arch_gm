@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/kluthen/arch_gm/internal/hardware"
 	"github.com/kluthen/arch_gm/internal/registry"
 )
 
@@ -274,6 +275,7 @@ func (g *schemaGen) scenario() *obj {
 		"briefing", text("Shown to the player at the start."),
 		"gm_notes", text("Never shown to the player."),
 		"catalogue", closed([]string{"sizes"}, "sizes", array(g.size())),
+		"hardware", g.hardware(),
 		"architecture", closed([]string{"boxes", "lines"},
 			"boxes", array(g.box()),
 			"lines", array(closed([]string{"from", "to"}, "from", param(pRef), "to", param(pRef)))),
@@ -347,13 +349,59 @@ func (g *schemaGen) objective() *obj {
 func (g *schemaGen) size() *obj {
 	return closed([]string{"id", "for", "vcpu", "ram_mb", "disk_gb", "price_per_month"},
 		"id", param(pID), "for", names(g.reg.Components),
-		"vcpu", param(pVCPU), "ram_mb", param(pRAM), "disk_gb", param(pDisk), "price_per_month", param(pSizePPM))
+		"vcpu", param(pVCPU), "ram_mb", param(pRAM), "disk_gb", param(pDisk), "price_per_month", param(pSizePPM),
+		"shop", param(pShop), "reason", param(pReason))
 }
 
 func (g *schemaGen) box() *obj {
 	return withParams(g.reg.Components, closed([]string{"id", "kind", "label", "size"},
 		"id", param(pID), "kind", names(g.reg.Components), "label", text("The box's name on the map."),
-		"size", param(pRef), "params", newObj("type", "object")))
+		"size", param(pRef),
+		"site", param(registry.Param{Type: registry.Identifier, Doc: "The site the box stands on; absent for a box rented in the cloud."}),
+		"hardware", closed([]string{"array", "psus"},
+			"array", closed([]string{"level", "disks"}, "level", names(g.reg.ArrayLevels), "disks", param(pDisks)),
+			"psus", param(pPSUs), "support", param(pSupport), "reinstall_time", param(pReinstall)).
+			set("description", "A site box's hardware: required with site, refused without."),
+		"params", newObj("type", "object")))
+}
+
+// hardware is the hardware block (MS v0.4 §7.4).
+func (g *schemaGen) hardware() *obj {
+	return closed([]string{"models", "sites"},
+		"preset", param(pPreset), "disclose", param(pDisclose), "player_at", param(pPlayerAt),
+		"models", array(g.model()), "sites", array(g.site()))
+}
+
+// model is an entry of hardware.models: a catalogue model by use, with
+// overrides beside it, or a model in full, its kind's fields as a model
+// file's.
+func (g *schemaGen) model() *obj {
+	o := newObj("description", "A catalogue model named by use, any field beside it overriding the catalogue's; or, without use, a model in full, checked as a catalogue file is.",
+		"type", "object", "properties", newObj("use", param(pUse), "shop", param(pShop), "reason", param(pReason)))
+	if all := byName(g.reg.PartKinds, "kind", func(e registry.Entry[registry.PartKind]) *obj {
+		props := newObj()
+		properties(props, hardware.Spec(e))
+		return newObj("properties", props)
+	}); all != nil {
+		o.set("allOf", all)
+	}
+	return o
+}
+
+// site is a site (MS v0.4 §6.2).
+func (g *schemaGen) site() *obj {
+	cost := func(doc string) *obj { return block(costSpec).set("description", doc) }
+	return closed([]string{"id", "kind", "label", "utc_offset", "travel"},
+		"id", param(pID), "kind", names(g.reg.SiteKinds), "label", text("The site's name."),
+		"utc_offset", param(pUTCOffset),
+		"business_hours", block(hoursSpec).set("description", "Monday to Friday, local HH:MM; 09:00 to 18:00 by default."),
+		"travel", block(travelSpec).set("description", "Going to the site, from anywhere."),
+		"remote_hands", cost("Remote hands at the site, per intervention; absent for none."),
+		"contractor", cost("A contractor at the site, per intervention; absent for none."),
+		"landlord", block(landlordSpec).set("description", "A shared site's landlord, as a supplier; refused on a site whose network is its own."),
+		"parts", array(block(partSpec)).set("description", "The site's switches (0 to 2), internet lines (0 to 2) and UPS (0 or 1)."),
+		"spares", newObj("description", "Spares kept at the site: model id to count.", "type", "object",
+			"additionalProperties", param(pSpare)))
 }
 
 // segment is open to its kind's parameters and traits, which each kind's

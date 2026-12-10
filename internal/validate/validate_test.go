@@ -96,7 +96,7 @@ func refused(t testing.TB, o *Outcome, stage int, code, path string) scenario.Fi
 // @test-link [[rule_event_declares_felt_or_unnoticed]]
 // @test-link [[module_validate]]
 func TestFewDaysIsValid(t *testing.T) {
-	o, err := File(entries(t), fewDays)
+	o, err := File(entries(t), nil, fewDays)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,7 +239,7 @@ func TestAblationThresholds(t *testing.T) {
 // @test-link [[rule_felt_on_whole_customer_state]]
 // @test-link [[rule_felt_or_unnoticed_by_ablation]]
 func TestAblationAtARenewalEnd(t *testing.T) {
-	o, err := File(entries(t), validDir+"/ends-on-renewal/scenario.yaml")
+	o, err := File(entries(t), nil, validDir+"/ends-on-renewal/scenario.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -271,7 +271,7 @@ func TestAblationAtARenewalEnd(t *testing.T) {
 // @test-link [[module_validate]]
 func TestRunFailures(t *testing.T) {
 	reg := entries(t)
-	s, err := scenario.LoadFile(reg, fewDays)
+	s, err := scenario.LoadFile(reg, nil, fewDays)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -483,7 +483,7 @@ func TestAcceptRun(t *testing.T) {
 	const offerLost = validDir + "/offer-accept-run-lost/scenario.yaml"
 	reg := entries(t)
 	t.Run("lost where the idle run is won", func(t *testing.T) {
-		o, err := File(reg, offerLost)
+		o, err := File(reg, nil, offerLost)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -515,7 +515,7 @@ func TestAcceptRun(t *testing.T) {
 			}
 			return failing{g}, nil
 		}
-		o, err := File(reg, offerLost)
+		o, err := File(reg, nil, offerLost)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -538,7 +538,7 @@ func TestRunsInParallel(t *testing.T) {
 			report := func(seq bool) ([]byte, string) {
 				t.Cleanup(func() { sequential = false })
 				sequential = seq
-				o, err := File(reg, path)
+				o, err := File(reg, nil, path)
 				if err != nil {
 					t.Fatal(err)
 				}

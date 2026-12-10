@@ -43,6 +43,9 @@ type journey struct {
 
 // journeyMinute is a journey's last minute: whether it had traffic, and
 // then its Apdex and error rate. An output, not state.
+//
+// @spec-link [[entity_flow_minute_integrals]]
+// @spec-link [[rule_slow_layers_read_minute_integrals]]
 type journeyMinute struct {
 	traffic   bool
 	apdex     float64

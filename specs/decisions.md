@@ -1132,6 +1132,31 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   *business opportunity*, *competitor*, *news feed*, *publicity* and
   *press coverage*. Call in the owner's stead (W31). Now in:
   [lexicon](../docs/lexicon.md), "The market around the company".
+- **D323 (2026-12-10): wave 1's preflight revisions P1–P13 written
+  into chunks 1–4's Revisions lines;** added after the plan's
+  approval, so all but P7 (approved with D300) wait for the owner's
+  sign-off before the wave sync applies them. No chunk waits. Plan
+  correction at the driver's request. Now in:
+  [build plan](versions/v0.4/build-plan.md) chunks 1–4, gate G13.
+- **D324 (2026-12-10): the four hardware registries' entries get a
+  static implementation from chunk 1,** a value of the kind's type
+  giving the data the master spec states for it, so `module_registry`'s
+  completeness check holds unchanged. Rejected: relaxing its
+  "implementation" clause for entries whose behaviour comes later (a
+  STABLE rule weakened for one chunk, and nil entries later chunks
+  could miss). Call W34. Now in: build plan chunk 1.
+- **D325 (2026-12-10): chunk 4's view fields are built before G3's
+  atoms;** the wave 1 sync reports them as code with no ARCHITECTURE
+  atom yet, an expected gap G3 closes. Rejected: ingesting §12.3
+  item 19 alone ahead of G3, which would cut the view's atoms
+  piecemeal; the state side is P8. Call W34. Now in: build plan
+  chunk 4, G3.
+- **D326 (2026-12-10): two capture readings confirmed:** resolved
+  models are written inline with no `use`, so canonical text loads
+  with no catalogue (MS §7.2); the image's `CMD` passes `--hardware
+  /game/hardware` as it passes `--scenarios`, the image having no
+  working directory holding `hardware/`. Call W34. Now in: build plan
+  chunks 1, 2.
 - **D327 (2026-12-10): O42 ruled: no network delay in v0.7;**
   large-scale network events are news only there. Networking is worked
   on later, with the eras (v1.x) and going global's latency (v0.11);
@@ -1189,3 +1214,37 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   then carries about 10 items a week; telling flavour from news that
   matters is left to ux-writer's v0.7 design. Call in the owner's
   stead (W33). Now in: [roadmap](../docs/roadmap.md) v0.7.
+- **D336 (2026-12-10): wave 1's catalogue calls confirmed (chunks 1a,
+  1b):** kind fields required and whole where counted, clocks' hours
+  1–720, presets each optional (one at least), durations in days,
+  `sources` or `assumption` per model, `id` the file name; best effort
+  `{business, 27}`. Chunk 1b's "missing `hardware/` an I/O error" is
+  superseded by D338. Call W35. Now in: MS §6.3, §7.3, §9.3.
+- **D337 (2026-12-10): wave 1's launch objective calls confirmed
+  (chunk 4):** the push's end, its "announced" moments, its run left
+  out, the view's names, its own state section, an offer adding it,
+  and the A7 and idle-run warnings as built. Call W35. Now in: MS §5,
+  §12.3 item 19, §15.1.
+- **D338 (2026-12-10): wave 1's loading and resolution calls confirmed
+  (chunk 2):** a missing `hardware/` an empty catalogue, an invalid
+  file left out with a warning, the live server re-reading it, an
+  override replacing a field whole, the omitted-at-default list, the
+  stage-3 codes. Call W35. Now in: MS §5, §7.2, §7.4, §14.
+- **D339 (2026-12-10): site ids join the namespace of boxes, segments
+  and parts,** not one of their own as chunk 2 built: an action names
+  its target by id alone and `install_part` takes a box or a site, so
+  a shared id would be ambiguous. Fix in chunk 9 (stage 3's
+  `duplicate_id`, one fixture). Rejected: a target kind in the action
+  body (an API change for nothing). Call W35. Now in: MS §6.3; build
+  plan chunk 9.
+- **D340 (2026-12-10): a model's `shop: shown` is not written in
+  canonical JSON,** being its default (MS §5's rule); chunk 2 writes
+  it when given, so the same scenario could hash two ways. A size's
+  mark stays written when given (an unmarked size is not `shown`).
+  Fix in chunk 7. Call W35. Now in: MS §5; build plan chunk 7.
+- **D341 (2026-12-10): plan v5:** `archgm bench` and the playtest
+  launcher load the catalogue (chunk 2 left them with none, so chunks
+  16, 23, 24 could not run a hardware scenario), in chunk 14, the
+  earliest chunk before them that loads scenarios; the generated
+  schema's and UI types' growth (~1,300 and ~1,500 lines) watched at
+  M3. Wave driver's request. Now in: build plan chunk 14, M3.

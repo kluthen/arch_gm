@@ -9,7 +9,8 @@ parents:
 priority: 2
 human_name: A scenario carries the hardware it plays, resolved
 tags: [v0.4, hardware, catalogue, scenario-format]
-dependents: []
+dependents:
+  - [[specification_scenario_hardware_resolution]]
 type: RULE
 ---
 

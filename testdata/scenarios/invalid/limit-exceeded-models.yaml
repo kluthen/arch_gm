@@ -1,0 +1,145 @@
+# Refused: 65 models.
+format: archgm/scenario
+version: 1
+id: hardware-minimal              # not a folder's scenario.yaml
+title: "A server in the office"
+seed: 4242
+start: "2027-01-04T00:00:00Z"
+end:   "2027-02-15T00:00:00Z"
+currency: USD
+
+briefing: |
+  Ledgerly's app server stands in the office.
+gm_notes: |
+  The smallest hardware block: every model from the catalogue, one overridden.
+
+catalogue:
+  sizes:
+    - {id: tower-1, for: server,   vcpu: 4, ram_mb: 16384, disk_gb: 4000, price_per_month: "0.00"}
+    - {id: db-1,    for: database, vcpu: 1, ram_mb: 2048,  disk_gb: 20,   price_per_month: "25.00"}
+
+hardware:
+  models:
+    - {use: hdd-4tb-nas, price: "120.00"}
+    - {use: psu-550w}
+    - {use: switch-8p}
+    - {use: isp-pro}
+    - {id: support-0, kind: support_contract, label: "Support 0", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-1, kind: support_contract, label: "Support 1", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-2, kind: support_contract, label: "Support 2", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-3, kind: support_contract, label: "Support 3", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-4, kind: support_contract, label: "Support 4", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-5, kind: support_contract, label: "Support 5", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-6, kind: support_contract, label: "Support 6", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-7, kind: support_contract, label: "Support 7", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-8, kind: support_contract, label: "Support 8", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-9, kind: support_contract, label: "Support 9", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-10, kind: support_contract, label: "Support 10", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-11, kind: support_contract, label: "Support 11", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-12, kind: support_contract, label: "Support 12", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-13, kind: support_contract, label: "Support 13", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-14, kind: support_contract, label: "Support 14", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-15, kind: support_contract, label: "Support 15", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-16, kind: support_contract, label: "Support 16", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-17, kind: support_contract, label: "Support 17", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-18, kind: support_contract, label: "Support 18", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-19, kind: support_contract, label: "Support 19", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-20, kind: support_contract, label: "Support 20", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-21, kind: support_contract, label: "Support 21", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-22, kind: support_contract, label: "Support 22", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-23, kind: support_contract, label: "Support 23", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-24, kind: support_contract, label: "Support 24", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-25, kind: support_contract, label: "Support 25", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-26, kind: support_contract, label: "Support 26", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-27, kind: support_contract, label: "Support 27", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-28, kind: support_contract, label: "Support 28", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-29, kind: support_contract, label: "Support 29", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-30, kind: support_contract, label: "Support 30", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-31, kind: support_contract, label: "Support 31", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-32, kind: support_contract, label: "Support 32", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-33, kind: support_contract, label: "Support 33", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-34, kind: support_contract, label: "Support 34", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-35, kind: support_contract, label: "Support 35", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-36, kind: support_contract, label: "Support 36", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-37, kind: support_contract, label: "Support 37", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-38, kind: support_contract, label: "Support 38", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-39, kind: support_contract, label: "Support 39", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-40, kind: support_contract, label: "Support 40", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-41, kind: support_contract, label: "Support 41", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-42, kind: support_contract, label: "Support 42", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-43, kind: support_contract, label: "Support 43", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-44, kind: support_contract, label: "Support 44", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-45, kind: support_contract, label: "Support 45", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-46, kind: support_contract, label: "Support 46", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-47, kind: support_contract, label: "Support 47", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-48, kind: support_contract, label: "Support 48", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-49, kind: support_contract, label: "Support 49", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-50, kind: support_contract, label: "Support 50", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-51, kind: support_contract, label: "Support 51", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-52, kind: support_contract, label: "Support 52", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-53, kind: support_contract, label: "Support 53", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-54, kind: support_contract, label: "Support 54", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-55, kind: support_contract, label: "Support 55", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-56, kind: support_contract, label: "Support 56", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-57, kind: support_contract, label: "Support 57", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-58, kind: support_contract, label: "Support 58", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-59, kind: support_contract, label: "Support 59", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+    - {id: support-60, kind: support_contract, label: "Support 60", price: "1.00", response: {clock: business, hours: 9}, assumption: "a test model"}
+  sites:
+    - id: office
+      kind: office
+      label: "The office"
+      utc_offset: "+01:00"
+      travel: {time: 40m, cost: "6.00"}
+      parts:
+        - {id: sw1, model: switch-8p, installed: "2025-09-01T00:00:00Z"}
+        - {id: line1, model: isp-pro}
+
+architecture:
+  boxes:
+    - id: app
+      kind: server
+      label: "App server"
+      size: tower-1
+      site: office
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: d1, model: hdd-4tb-nas, installed: "2025-03-01T00:00:00Z"}
+            - {id: d2, model: hdd-4tb-nas, installed: "2025-03-01T00:00:00Z"}
+        psus: [{id: p1, model: psu-550w}]
+    - {id: db,  kind: database, label: "Database",   size: db-1}
+  lines:
+    - {from: bakeries, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: bakeries
+      kind: self_serve
+      label: "Bakeries"
+      initial_customers: 10
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.5,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}]}
+      churn:         {model: linear_hazard}
+      acquisition:   {model: steady_rate, per_month: 4}
+
+economy:
+  starting_cash: "800.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "40.00"}
+
+availability:
+  actions: [restart]
+  sizes: {app: [tower-1], db: [db-1]}
+
+objectives:
+  - {kind: survive}
+
+events: []

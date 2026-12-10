@@ -27,6 +27,52 @@ func (testNames) Account(_, id string) string {
 	return map[string]string{"hartley": "Hartley Group"}[id]
 }
 
+// StartingCustomers: Bakeries starts with 10 customers, Accounting firms
+// with 4 accounts.
+func (testNames) StartingCustomers(segment string) int64 {
+	if segment == "" {
+		return 14
+	}
+	return map[string]int64{"bakeries": 10, "firms": 4}[segment]
+}
+
+// startNames are testNames whose segments start with start customers each.
+type startNames struct {
+	testNames
+	start int64
+}
+
+func (n startNames) StartingCustomers(string) int64 { return n.start }
+
+// An added customer count says "keep at least" at or below its segment's
+// starting customers, "reach at least" above them, a deal's growth.
+//
+// @test-link [[rule_offer_added_objective_words]]
+func TestAddObjectiveVerb(t *testing.T) {
+	e, err := set(t).Effects.Lookup("add_objective")
+	if err != nil {
+		t.Fatal(err)
+	}
+	onOffset := registry.Value{Type: registry.Instant, Relative: true, Offset: 30 * 24 * time.Hour}
+	for _, c := range []struct {
+		start int64
+		want  string
+	}{
+		{0, "A new objective: reach at least 8 customers in Bakeries by 30 days after accepting."},
+		{7, "A new objective: reach at least 8 customers in Bakeries by 30 days after accepting."},
+		{8, "A new objective: keep at least 8 customers in Bakeries by 30 days after accepting."},
+		{10, "A new objective: keep at least 8 customers in Bakeries by 30 days after accepting."},
+	} {
+		p := registry.Block{paramObjective: {Type: registry.ObjectiveDef, Objective: &registry.ObjectiveValue{
+			Kind: "customer_count", Params: registry.Block{
+				"at_least": {Type: registry.Integer, Int: 8}, "segment": {Type: registry.Identifier, Text: "bakeries"}, "on": onOffset,
+			}}}}
+		if got := e.Impl.Text(p, startNames{start: c.start}); got != c.want {
+			t.Errorf("starting with %d: Text = %q,\n want %q", c.start, got, c.want)
+		}
+	}
+}
+
 // TestAddObjectiveText words an added objective of every kind, in every
 // mode: its default, an instant and a period, absolute or an offset from
 // the acceptance (MS v0.3 §11.1 item 3).
@@ -66,21 +112,21 @@ func TestAddObjectiveText(t *testing.T) {
 			"A new objective: Hartley Group in Accounting firms renews."},
 
 		{"customer_count default", "customer_count", registry.Block{"at_least": integer(8), "segment": id("bakeries")},
-			"A new objective: at least 8 customers in Bakeries at the end of the game."},
+			"A new objective: keep at least 8 customers in Bakeries at the end of the game."},
 		{"customer_count all segments", "customer_count", registry.Block{"at_least": integer(8)},
-			"A new objective: at least 8 customers at the end of the game."},
+			"A new objective: keep at least 8 customers at the end of the game."},
 		{"customer_count one", "customer_count", registry.Block{"at_least": integer(1), "on": on},
-			"A new objective: at least 1 customer on 2027-02-15."},
+			"A new objective: keep at least 1 customer on 2027-02-15."},
 		{"customer_count contract", "customer_count", registry.Block{"at_least": integer(3), "segment": id("firms"), "on": on},
-			"A new objective: at least 3 accounts in Accounting firms on 2027-02-15."},
+			"A new objective: keep at least 3 accounts in Accounting firms on 2027-02-15."},
 		{"customer_count on time", "customer_count", registry.Block{"at_least": integer(8), "segment": id("bakeries"), "on": onNoon},
-			"A new objective: at least 8 customers in Bakeries on 2027-01-20 12:00 UTC."},
+			"A new objective: keep at least 8 customers in Bakeries on 2027-01-20 12:00 UTC."},
 		{"customer_count on offset", "customer_count", registry.Block{"at_least": integer(8), "segment": id("bakeries"), "on": onOffset},
-			"A new objective: at least 8 customers in Bakeries by 30 days after accepting."},
+			"A new objective: keep at least 8 customers in Bakeries by 30 days after accepting."},
 		{"customer_count during", "customer_count", registry.Block{"at_least": integer(8), "segment": id("bakeries"), "during": during},
-			"A new objective: at least 8 customers in Bakeries from 2027-02-01 to 2027-02-15."},
+			"A new objective: keep at least 8 customers in Bakeries from 2027-02-01 to 2027-02-15."},
 		{"customer_count during offset", "customer_count", registry.Block{"at_least": integer(8), "segment": id("bakeries"), "during": duringOffset},
-			"A new objective: at least 8 customers in Bakeries from accepting to 30 days after."},
+			"A new objective: keep at least 8 customers in Bakeries from accepting to 30 days after."},
 
 		{"keep_cash_above default", "keep_cash_above", registry.Block{"amount": amount(100)},
 			"A new objective: keep cash above 100.00 throughout the game."},
@@ -128,6 +174,9 @@ func TestAddObjectiveText(t *testing.T) {
 		{"customers_lost_at_most none contract", "customers_lost_at_most",
 			registry.Block{"count": integer(0), "segment": id("firms"), "cause": cause("any")},
 			"A new objective: no account lost in Accounting firms throughout the game."},
+		{"push_prospects_lost_at_most", "push_prospects_lost_at_most",
+			registry.Block{"push": id("launch"), "at_most": integer(60)},
+			"A new objective: lose at most 60 of launch's prospects to poor service."},
 		{"customers_lost_at_most on", "customers_lost_at_most",
 			registry.Block{"count": integer(2), "segment": id("bakeries"), "cause": cause("unhappy"), "on": on},
 			"A new objective: at most 2 customers lost in Bakeries, unhappy with the service, by 2027-02-15."},

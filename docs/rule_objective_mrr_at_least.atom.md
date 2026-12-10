@@ -3,7 +3,7 @@ id: rule_objective_mrr_at_least
 status: DRAFT
 type: RULE
 layer: BUSINESS
-version: 0.3
+version: 0.4
 priority: 2
 human_name: Objective: MRR at least
 tags: [v0.3, winning-losing, objectives]
@@ -16,7 +16,7 @@ dependents:
 # Objective: MRR at least
 
 ## INTENT
-Reach a level of recurring revenue.
+Keep a level of recurring revenue, or reach one through a deal.
 
 ## THE RULE / LOGIC
 mrr_at_least takes amount (money) and an optional segment (default: all). Met when the monthly recurring revenue is at least amount at its instant (on the end by default), or throughout its period; failed otherwise, when seen.

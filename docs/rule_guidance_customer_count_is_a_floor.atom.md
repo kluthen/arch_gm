@@ -19,10 +19,10 @@ layer: BUSINESS
 The game master's guidance for customer_count keeps a count a floor.
 
 ## THE RULE / LOGIC
-The catalogue's guidance on when to use customer_count tells the game master to set at_least a little below the segment's starting customers, and never above them: a count above the start is growth the player has no lever for. For a deal's growth it points to mrr_at_least with the offer that brings the deal.
+The catalogue's guidance on when to use customer_count tells the game master to set at_least a little below the segment's starting customers, and never above them unless an offer in the scenario can bring them (an objective the offer adds, or a deal the briefing names): a count above the start is otherwise growth the player has no lever for.
 
 ## TECHNICAL INTERFACE
 customer_count's registry entry guidance, generated into the game master's catalogue.
 
 ## EXPECTATION
-The game master's catalogue entry for customer_count says the count is never above the starting customers and names mrr_at_least with an offer for a deal's growth.
+The game master's catalogue entry for customer_count says the count is never above the starting customers unless an offer in the scenario can bring them, an objective the offer adds or a deal the briefing names.

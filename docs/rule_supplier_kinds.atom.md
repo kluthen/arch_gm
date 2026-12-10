@@ -6,7 +6,8 @@ parents:
   - [[req_supplier_interface]]
   - [[rule_repair_clocks]]
 type: RULE
-dependents: []
+dependents:
+  - [[specification_hardware_kind_registries]]
 layer: BUSINESS
 version: 0.4
 priority: 2

@@ -3,6 +3,7 @@ package sim
 // @spec-link [[specification_objective_mode]]
 // @spec-link [[rule_objective_customers_lost_at_most]]
 // @spec-link [[rule_objective_account_renews]]
+// @spec-link [[specification_push_prospects_lost_count]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -80,19 +81,15 @@ func counting(o *objective) bool {
 	return o.counter != nil && o.mode == registry.ModeDuring && o.first > 0
 }
 
-// kindCustomersLostAtMost is the counting objective kind, which the
-// section's presence reads from the scenario alone.
-const kindCustomersLostAtMost = "customers_lost_at_most"
-
 // sinceSection is the counts the counting objectives took at their
 // period's start (specification_objective_mode), in index order: present
-// when the scenario has a customers_lost_at_most whose period starts after
-// the start.
+// when the scenario has an objective of a counting kind (its Counts, read
+// from the registry at load) whose period starts after the start.
 var sinceSection = &optionalSection{
 	name: "objective counts",
 	present: func(s *scenario.Scenario) bool {
 		for _, o := range s.Objectives {
-			if o.Kind == kindCustomersLostAtMost && o.Mode.Mode == registry.ModeDuring && o.Mode.From.After(s.Start) {
+			if o.Counts && o.Mode.Mode == registry.ModeDuring && o.Mode.From.After(s.Start) {
 				return true
 			}
 		}

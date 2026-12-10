@@ -322,7 +322,7 @@ func scenarioWith(t *testing.T, path string, edits ...string) string {
 func firstMinuteEnd(t *testing.T, scenarioPath string, from int64, v view.View, name string, holds func(f float64, data bool) bool) int64 {
 	t.Helper()
 	set := registries()
-	sc, err := scenario.LoadFile(set, scenarioPath)
+	sc, err := scenario.LoadFile(set, nil, scenarioPath)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -6,6 +6,7 @@ package registry
 // @spec-link [[rule_registry_entry_contract]]
 // @spec-link [[specification_offer_effects_registry]]
 // @spec-link [[specification_offer_answer_actions]]
+// @spec-link [[specification_hardware_kind_registries]]
 
 import (
 	"fmt"
@@ -158,7 +159,100 @@ type (
 	// carries no behaviour: the ledger names it by a constant equal to its
 	// name.
 	LedgerEntryKind interface{}
+
+	// PartKind is a kind of part (`disk`, `psu`, `switch`, `isp_line`,
+	// `ups`, `support_contract`; MS v0.4 §7.3, §8.1). Its entry's
+	// parameter specification is the kind's own fields, with their units
+	// and ranges, against which a part model is checked. What failing
+	// does is added by the change that builds it.
+	PartKind interface {
+		// Installed is where a part of the kind is installed, and how many.
+		Installed() Installation
+		// Terms is which of a part model's common fields the kind takes.
+		Terms() PartTerms
+	}
+
+	// ArrayLevel is a level of a box's disk array (`single`, `raid1`,
+	// `raid5`; MS v0.4 §6.3, §8.3). Its tolerance and rebuild are added by
+	// the change that builds them.
+	ArrayLevel interface {
+		// Disks is the number of disks an array of the level holds.
+		Disks() Count
+	}
+
+	// SiteKind is a kind of site (`office`, `shared`; MS v0.4 §6.1).
+	SiteKind interface {
+		// OwnsNetwork tells whether the site's switches and internet lines
+		// are the company's own, or the landlord's.
+		OwnsNetwork() bool
+	}
+
+	// SupplierKind is a kind of supplier (`landlord`, `isp`, `vendor`; MS
+	// v0.4 §12.2). Its coverage and clock are added by the change that
+	// builds the supplier interface.
+	SupplierKind interface{}
 )
+
+// Count is an inclusive range of a number of things.
+type Count struct{ Min, Max int }
+
+// PartPlace is where a part of a kind is installed (MS v0.4 §8.1).
+type PartPlace int
+
+// The places.
+const (
+	PlaceArray PartPlace = iota + 1 // a box's array, as many as its level holds
+	PlaceBox                        // a box
+	PlaceSite                       // a site
+	PlaceNone                       // not installed: a support contract a box names
+)
+
+var partPlaceNames = map[PartPlace]string{PlaceArray: "array", PlaceBox: "box", PlaceSite: "site", PlaceNone: "none"}
+
+func (p PartPlace) String() string {
+	if n, ok := partPlaceNames[p]; ok {
+		return n
+	}
+	return fmt.Sprintf("PartPlace(%d)", int(p))
+}
+
+// Installation is where a part of a kind is installed, and how many of the
+// kind one box or one site holds. Count is zero for PlaceArray, whose
+// count is the array level's, and for PlaceNone.
+type Installation struct {
+	Place PartPlace
+	Count Count
+}
+
+// CurveUnit is what a kind's failure curve counts (MS v0.4 §7.3).
+type CurveUnit int
+
+// The curve units.
+const (
+	CurveNone    CurveUnit = iota + 1 // no curve: a support contract
+	CurveAFR                          // bands of {from, afr}, percent per year
+	CurvePerYear                      // bands of {from, per_year}, outages a year
+)
+
+var curveUnitNames = map[CurveUnit]string{CurveNone: "none", CurveAFR: "afr", CurvePerYear: "per_year"}
+
+func (c CurveUnit) String() string {
+	if n, ok := curveUnitNames[c]; ok {
+		return n
+	}
+	return fmt.Sprintf("CurveUnit(%d)", int(c))
+}
+
+// PartTerms is which of a part model's common fields a kind takes (MS v0.4
+// §7.3): the price at order or per month, a lead time, a service life, a
+// failure curve and its unit, a provider.
+type PartTerms struct {
+	Monthly  bool // the price is per month, not at order
+	LeadTime bool
+	Life     bool
+	Curve    CurveUnit
+	Provider bool
+}
 
 // The trait interfaces: each trait model implements its trait's. The
 // customers interfaces are customers' own; the registry defines no other.
@@ -372,17 +466,24 @@ type JourneyStep struct {
 // ObjectiveMode is how an objective is judged (MS v0.3 §10).
 type ObjectiveMode int
 
-// The modes. On and During are written in the file (on, during); WholeGame
-// and Renewal are a kind's fixed mode, which takes neither.
+// The modes. On and During are written in the file (on, during); WholeGame,
+// Renewal and Push are a kind's fixed mode, which takes neither.
 const (
 	ModeOn        ObjectiveMode = iota + 1 // at an instant
 	ModeDuring                             // held over a period
 	ModeWholeGame                          // over the whole game, as survive
 	ModeRenewal                            // at an account's renewal
+	ModePush                               // over the marketing push it names, from its start to its end
 )
 
 var objectiveModeNames = map[ObjectiveMode]string{
-	ModeOn: "on", ModeDuring: "during", ModeWholeGame: "whole_game", ModeRenewal: "renewal",
+	ModeOn: "on", ModeDuring: "during", ModeWholeGame: "whole_game", ModeRenewal: "renewal", ModePush: "push",
+}
+
+// Fixed reports whether the mode is a kind's fixed mode, which takes
+// neither on nor during.
+func (m ObjectiveMode) Fixed() bool {
+	return m == ModeWholeGame || m == ModeRenewal || m == ModePush
 }
 
 func (m ObjectiveMode) String() string {
@@ -402,7 +503,7 @@ const (
 
 // ObjectiveModes are the modes an objective kind takes: on and during, with
 // Default ModeOn (on: end) or ModeDuring (during the whole game); or a fixed
-// mode taking neither, Default ModeWholeGame or ModeRenewal.
+// mode taking neither, Default ModeWholeGame, ModeRenewal or ModePush.
 type ObjectiveModes struct {
 	OnOrDuring bool
 	Default    ObjectiveMode
@@ -473,6 +574,26 @@ type ObjectiveInputs struct {
 	// Since is, for an ObjectiveCounter, its count at its period's first
 	// tick, taken before that tick ran: 0 for a period from the start.
 	Since int64
+	// Pushes are, for each marketing push an objective judged over a push
+	// names, its prospects not won so far, in event file order.
+	Pushes []ObjectivePush
+}
+
+// ObjectivePush is a marketing push's prospects not won, rounded down: the
+// sum over its minutes of arrivals × conversion × (1 − q).
+type ObjectivePush struct {
+	Event  string // the marketing_push event's id
+	NotWon int64
+}
+
+// Push is the push event's figures, and whether an objective names it.
+func (in ObjectiveInputs) Push(event string) (ObjectivePush, bool) {
+	for _, p := range in.Pushes {
+		if p.Event == event {
+			return p, true
+		}
+	}
+	return ObjectivePush{}, false
 }
 
 // ObjectiveSegment is one segment's figures in a judgment's inputs.
@@ -611,6 +732,10 @@ type Names interface {
 	// Account is the label of an account of a contract segment, from the
 	// file or added by an offer, or its id when it has none.
 	Account(segment, id string) string
+	// StartingCustomers are the segment's customers at the start (its
+	// accounts, for a contract segment; none for a segment declared
+	// inactive), every segment's together for an empty id.
+	StartingCustomers(segment string) int64
 }
 
 // ExpenseLine is a recurring expense line (MS v0.3 §9.4).

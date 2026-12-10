@@ -124,16 +124,40 @@ type Objective struct {
 	Params map[string]any `json:"params"`
 	Status string         `json:"status"`
 	Mode
+	Count
 }
 
 // Mode is how an objective is judged, its kind's default filled in and a
 // mode written in the file shown as written: on an instant, during a
-// period, or, for a kind taking neither, judged over the whole game or at
-// its account's renewal.
+// period, or, for a kind taking neither, judged over the whole game, at
+// its account's renewal or over its push. Over is the push's start and
+// end, with judged push, once the push is announced.
 type Mode struct {
 	On     string  `json:"on,omitempty"`
 	During *Period `json:"during,omitempty"`
 	Judged string  `json:"judged,omitempty"`
+	Over   *Period `json:"over,omitempty"`
+}
+
+// Count is what a customer-count objective counts against: Of, its
+// segment's customers at the start (every segment's, without a segment),
+// and Floor, whether its at_least is at most Of. Neither for another kind.
+type Count struct {
+	Of    *int64 `json:"of,omitempty"`
+	Floor *bool  `json:"floor,omitempty"`
+}
+
+// kindCustomerCount is the objective kind a Count is given for.
+const kindCustomerCount = "customer_count"
+
+// countOf is an objective's Count, from its scenario's start.
+func countOf(kind string, p registry.Block, sc *scenario.Scenario) Count {
+	if kind != kindCustomerCount {
+		return Count{}
+	}
+	of := sc.StartingCustomers(p["segment"].Text)
+	floor := p["at_least"].Int <= of
+	return Count{Of: &of, Floor: &floor}
 }
 
 // Period is a span of game time, from its from to its to.
@@ -211,6 +235,9 @@ type Segment struct {
 	LostUnhappy    int64      `json:"lost_unhappy"`
 	LostOther      int64      `json:"lost_other"`
 	Accounts       *[]Account `json:"accounts,omitempty"`
+	// v0.4's (MS §12.3 item 19): its customers at the start, its accounts
+	// for a contract segment, none for one an offer activated.
+	CustomersStart int64 `json:"customers_start"`
 }
 
 // Account is a contract account as the player sees it: an active one with
@@ -546,10 +573,14 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 	terms := g.ObjectiveTerms()
 	for _, o := range g.Objectives() {
 		t := terms[o.Index]
-		d.Objectives = append(d.Objectives, Objective{
+		ob := Objective{
 			Index: o.Index, Kind: o.Kind, Params: params(t.Params), Status: o.Status.String(),
-			Mode: modeOf(t.Modes, t.Params, sc),
-		})
+			Mode: modeOf(t.Modes, t.Params, sc), Count: countOf(o.Kind, t.Params, sc),
+		}
+		if p, ok := g.ObjectivePush(o.Index); ok && (p.Announced || v == Omniscient) {
+			ob.Over = &Period{From: instant(p.Start), To: instant(p.End)}
+		}
+		d.Objectives = append(d.Objectives, ob)
 	}
 	sensors := g.SensorObservables()
 	var hosting, expenses money.Amount
@@ -587,7 +618,7 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 		if v == Player && !s.Active {
 			continue // out of the player view until activated
 		}
-		d.Segments = append(d.Segments, segment(s, sc.Customers.Segments[i]))
+		d.Segments = append(d.Segments, segment(s, sc.Customers.Segments[i], sc))
 	}
 	locked := lockedSizes(g, sc)
 	for _, z := range sc.Catalogue.Sizes {
@@ -637,14 +668,15 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 	return d
 }
 
-// segment is segment s as the state shows it, spec its scenario entry.
-func segment(s sim.SegmentStatus, spec scenario.Segment) Segment {
+// segment is segment s as the state shows it, spec its scenario entry in
+// scenario sc.
+func segment(s sim.SegmentStatus, spec scenario.Segment, sc *scenario.Scenario) Segment {
 	out := Segment{
 		ID: s.ID, Label: spec.Label, PricePerMonth: s.PricePerMonth.Display(),
 		UTCOffset: registry.FormatUTCOffset(spec.Params["utc_offset"].UTCOffset), Customers: s.Customers,
 		Kind: spec.Kind, Active: s.Active, MRR: s.MRR.Display(),
 		Won: s.Won, WonAcquisition: s.Won - s.WonPush - s.WonOffer, WonPush: s.WonPush, WonOffer: s.WonOffer,
-		LostUnhappy: s.LostUnhappy, LostOther: s.LostOther,
+		LostUnhappy: s.LostUnhappy, LostOther: s.LostOther, CustomersStart: sc.StartingCustomers(spec.ID),
 	}
 	if s.Anniversary {
 		out.BillingPeriod = "month"

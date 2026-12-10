@@ -1,0 +1,18 @@
+id: too-many-bands
+kind: psu
+label: "550 W power supply"
+price: "80.00"
+lead_time: 3d
+life: 2555d
+assumption: "A test model."
+failure:
+  modern:
+    - {from: 0d, afr: 1}
+    - {from: 100d, afr: 1}
+    - {from: 200d, afr: 1}
+    - {from: 300d, afr: 1}
+    - {from: 400d, afr: 1}
+    - {from: 500d, afr: 1}
+    - {from: 600d, afr: 1}
+    - {from: 700d, afr: 1}
+    - {from: 800d, afr: 1}

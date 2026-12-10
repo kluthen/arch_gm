@@ -325,12 +325,43 @@
                 "additionalProperties": false
               },
               "judged": {
-                "description": "How a kind taking neither on nor during is judged: whole_game (survive) or renewal (account_renews); left out otherwise.",
+                "description": "How a kind taking neither on nor during is judged: whole_game (survive), renewal (account_renews) or push (push_prospects_lost_at_most, over its push); left out otherwise.",
                 "type": "string",
                 "enum": [
                   "whole_game",
-                  "renewal"
+                  "renewal",
+                  "push"
                 ]
+              },
+              "over": {
+                "description": "Judged over a push: the push's period, from its start to the instant its last prospects arrive, once the push is announced; left out before, and for any other mode.",
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "description": "The period's first instant.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
+                  "to": {
+                    "description": "The instant it ends at, excluded.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              },
+              "of": {
+                "description": "A customer_count's customers at the start it counts against: its segment's (accounts, for a contract segment), every segment's without one; left out for any other kind.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "floor": {
+                "description": "A customer_count's: true when its at_least is at most of, a floor to keep; false when it asks more than the start, growth to reach. Left out for any other kind.",
+                "type": "boolean"
               }
             },
             "required": [
@@ -687,6 +718,11 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "customers_start": {
+                "description": "Its customers at the start: its accounts, for a contract segment; 0 for a segment an offer activated.",
+                "type": "integer",
+                "minimum": 0
               }
             },
             "required": [
@@ -703,7 +739,8 @@
               "won_push",
               "won_offer",
               "lost_unhappy",
-              "lost_other"
+              "lost_other",
+              "customers_start"
             ],
             "additionalProperties": false
           }
@@ -1173,14 +1210,8 @@
                     "type": "string"
                   },
                   "state": {
-                    "description": "Its state.",
-                    "type": "string",
-                    "enum": [
-                      "up",
-                      "down",
-                      "restarting",
-                      "resizing"
-                    ]
+                    "description": "Its state. Known values: up, down, restarting, resizing; a later version may add others.",
+                    "type": "string"
                   },
                   "size": {
                     "description": "The size it runs at.",
@@ -1534,14 +1565,8 @@
                 "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
               },
               "kind": {
-                "description": "The movement's kind.",
-                "type": "string",
-                "enum": [
-                  "subscription_revenue",
-                  "invoice_payment",
-                  "recurring_expense",
-                  "hosting_charge"
-                ]
+                "description": "The movement's kind. Known values: subscription_revenue, invoice_payment, recurring_expense, hosting_charge; a later version may add others.",
+                "type": "string"
               },
               "subject": {
                 "description": "Its subject: a segment, account, expense line or box, by its id.",
@@ -4449,12 +4474,43 @@
                       "additionalProperties": false
                     },
                     "judged": {
-                      "description": "How a kind taking neither on nor during is judged: whole_game (survive) or renewal (account_renews); left out otherwise.",
+                      "description": "How a kind taking neither on nor during is judged: whole_game (survive), renewal (account_renews) or push (push_prospects_lost_at_most, over its push); left out otherwise.",
                       "type": "string",
                       "enum": [
                         "whole_game",
-                        "renewal"
+                        "renewal",
+                        "push"
                       ]
+                    },
+                    "over": {
+                      "description": "Judged over a push: the push's period, from its start to the instant its last prospects arrive, once the push is announced; left out before, and for any other mode.",
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "description": "The period's first instant.",
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                        },
+                        "to": {
+                          "description": "The instant it ends at, excluded.",
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "of": {
+                      "description": "A customer_count's customers at the start it counts against: its segment's (accounts, for a contract segment), every segment's without one; left out for any other kind.",
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "floor": {
+                      "description": "A customer_count's: true when its at_least is at most of, a floor to keep; false when it asks more than the start, growth to reach. Left out for any other kind.",
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -4487,13 +4543,19 @@
                       "description": "Its customers' fixed UTC offset, as the scenario writes it.",
                       "type": "string",
                       "pattern": "^[+-][0-9]{2}:[0-9]{2}$"
+                    },
+                    "customers_start": {
+                      "description": "Its customers at the start: its accounts, for a contract segment.",
+                      "type": "integer",
+                      "minimum": 0
                     }
                   },
                   "required": [
                     "id",
                     "label",
                     "kind",
-                    "utc_offset"
+                    "utc_offset",
+                    "customers_start"
                   ],
                   "additionalProperties": false
                 }

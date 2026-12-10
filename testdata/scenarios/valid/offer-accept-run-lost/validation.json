@@ -83,6 +83,10 @@
     {
       "code": "offer_accept_run_lost",
       "message": "accepting the offer big-promise loses the game (objective_failed:2 at 2027-02-02T00:00:00Z (Tue 01:00 local)), and the idle run does not: the offer is a trap"
+    },
+    {
+      "code": "customer_count_above_start",
+      "message": "the customer_count the offer big-promise adds asks at least 20 customers, above the 10 at the start, and no offer in the scenario adds customers there: growth the player has no lever for"
     }
   ]
 }

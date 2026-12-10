@@ -542,7 +542,9 @@
               "account_not_renewed_in_healthy_run",
               "push_converts_nobody",
               "segment_never_active",
-              "offer_accept_run_lost"
+              "offer_accept_run_lost",
+              "customer_count_above_start",
+              "push_objective_met_in_idle_run"
             ]
           },
           "message": {

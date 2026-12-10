@@ -16,6 +16,7 @@ dependents:
   - [[specification_daily_batch_queue_entry]]
   - [[specification_marketing_push_state]]
   - [[specification_offer_state]]
+  - [[specification_push_prospects_lost_count]]
   - [[specification_signal_delay_lines]]
   - [[specification_state_optional_sections]]
 layer: BUSINESS

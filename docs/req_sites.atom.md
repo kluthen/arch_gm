@@ -16,6 +16,7 @@ dependents:
   - [[rule_site_box_not_billed_hosting]]
   - [[rule_site_box_serves_when_reachable]]
   - [[rule_site_power_and_ups]]
+  - [[specification_hardware_kind_registries]]
 type: REQUIREMENT
 priority: 1
 human_name: Sites

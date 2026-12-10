@@ -14,9 +14,10 @@ rulings D296–D302). The design set for master spec §16 is validated
 and its specimens approved by the owner (ux D185). **The build plan is
 approved by the owner** (D314): 24 chunks in six waves. Every owner's question on the master spec is
 ruled (O24–O28, O31–O35: D296–D300, D303–D307); every call of the
-review register up to W25 is reviewed (D309); W26–W29 (D310–D313)
-and W30 (D315–D317) wait for the owner's end review with ux
-D144–D183 (the plan's G8).
+review register up to W25 is reviewed (D309); W26–W29 (D310–D313),
+W30 (D315–D317), W31–W33 (the roadmap's v0.7, D319, D322,
+D331–D335) and W34 (wave 1's preflight, D324–D326) wait for the
+owner's end review with ux D144–D183 (the plan's G8).
 One new owner's question, O36 (ux Q66, the landlord's internet line
 billed or not), gates chunk 8.
 

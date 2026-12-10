@@ -11,6 +11,7 @@ package live
 // @spec-link [[req_live_play]]
 // @spec-link [[rule_new_game_waits_for_its_player]]
 // @spec-link [[specification_package_dependencies]]
+// @spec-link [[specification_hardware_directory]]
 
 import (
 	"errors"
@@ -22,6 +23,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/kluthen/arch_gm/internal/hardware"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/save"
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -36,6 +38,10 @@ type Options struct {
 	// Scenarios is the scenarios root: Create reads
 	// <Scenarios>/<id>/scenario.yaml.
 	Scenarios string
+	// Hardware is the hardware catalogue directory, read again at every
+	// scenario load so that a model added there is usable without a
+	// restart; empty, or a directory that does not exist, is no catalogue.
+	Hardware string
 	// Data is the server data directory (its games in <Data>/games); empty
 	// keeps nothing on disk.
 	Data string
@@ -93,6 +99,16 @@ func Open(opt Options) (*Driver, error) {
 	return d, nil
 }
 
+// catalogue reads the hardware catalogue for a scenario load; an invalid
+// model file is reported and left out.
+func (d *Driver) catalogue() (*hardware.Catalogue, error) {
+	cat, faults, err := scenario.ReadCatalogue(d.opt.Set, d.opt.Hardware)
+	for _, f := range faults {
+		d.opt.Logf("live: hardware catalogue: %s", f)
+	}
+	return cat, err
+}
+
 // Create creates a game of the scenario id names, read from the scenarios
 // root: stopped at tick 0, waiting for its player.
 func (d *Driver) Create(id string) (*Game, error) {
@@ -100,7 +116,11 @@ func (d *Driver) Create(id string) (*Game, error) {
 		return nil, fmt.Errorf("%w: %q is not a scenario id", ErrNoScenario, id)
 	}
 	path := filepath.Join(d.opt.Scenarios, id, "scenario.yaml")
-	sc, err := scenario.LoadFile(d.opt.Set, path)
+	cat, err := d.catalogue()
+	if err != nil {
+		return nil, err
+	}
+	sc, err := scenario.LoadFile(d.opt.Set, cat, path)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			return nil, fmt.Errorf("%w: %s", ErrNoScenario, id)
@@ -134,13 +154,17 @@ func (d *Driver) Scenarios(ids ...string) ([]*scenario.Scenario, []BrokenScenari
 			}
 		}
 	}
+	cat, err := d.catalogue()
+	if err != nil {
+		return nil, nil, err
+	}
 	var loaded []*scenario.Scenario
 	var broken []BrokenScenario
 	for _, id := range ids {
 		if !scenarioID.MatchString(id) {
 			continue
 		}
-		sc, err := scenario.LoadFile(d.opt.Set, filepath.Join(d.opt.Scenarios, id, scenario.FolderFile))
+		sc, err := scenario.LoadFile(d.opt.Set, cat, filepath.Join(d.opt.Scenarios, id, scenario.FolderFile))
 		switch {
 		case errors.Is(err, fs.ErrNotExist):
 			continue // not a scenario folder

@@ -1,0 +1,18 @@
+# A part model of the game master's catalogue (MS v0.4 §7.6). What it is
+# (its kind and class) never changes; its numbers may be corrected in
+# place.
+id: isp-pro
+kind: isp_line
+label: "Pro internet line"
+price: "70.00"
+lead_time: 10d
+class: pro
+repair: {clock: business, hours: 9}
+failure:
+  modern:
+    - {from: 0d, per_year: 1}
+  harsh:
+    - {from: 0d, per_year: 2}
+sources:
+  - "HW-17: Arcep, Guide numérique des entreprises 2026, fiche 23 (guaranteed intervention time)"
+assumption: "Next business day is 9 business hours; the outage rates and the monthly price are tuning assumptions."

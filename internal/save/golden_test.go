@@ -207,7 +207,7 @@ func hasSources(t *testing.T, dir string) bool {
 // stepped to its end.
 func build(t *testing.T, set *registry.Set, dir string) *session.Session {
 	t.Helper()
-	sc, err := scenario.LoadFile(set, filepath.Join(dir, scenarioFile))
+	sc, err := scenario.LoadFile(set, nil, filepath.Join(dir, scenarioFile))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -69,7 +69,14 @@ func TestEngineValueNames(t *testing.T) {
 	for _, m := range []ObjectiveMode{ModeOn, ModeDuring, ModeWholeGame, ModeRenewal, 0} {
 		got = append(got, m.String())
 	}
-	if want := "up down restarting resizing BoxState(0) on during whole_game renewal ObjectiveMode(0)"; strings.Join(got, " ") != want {
+	for _, p := range []PartPlace{PlaceArray, PlaceBox, PlaceSite, PlaceNone, 0} {
+		got = append(got, p.String())
+	}
+	for _, c := range []CurveUnit{CurveNone, CurveAFR, CurvePerYear, 0} {
+		got = append(got, c.String())
+	}
+	if want := "up down restarting resizing BoxState(0) on during whole_game renewal ObjectiveMode(0)" +
+		" array box site none PartPlace(0) none afr per_year CurveUnit(0)"; strings.Join(got, " ") != want {
 		t.Fatalf("names %q, want %q", strings.Join(got, " "), want)
 	}
 }

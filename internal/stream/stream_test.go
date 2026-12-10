@@ -758,3 +758,52 @@ func TestSlowSubscriberDropped(t *testing.T) {
 	racing.Close()
 	wg.Wait()
 }
+
+// A box's state is a string whose known values the description lists, not
+// an enum.
+//
+// @test-link [[rule_open_box_state_and_upcoming_kind]]
+func TestBoxStateIsAnOpenString(t *testing.T) {
+	generated, err := Schema()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sch any
+	if err := json.Unmarshal(generated, &sch); err != nil {
+		t.Fatal(err)
+	}
+	var found []map[string]any
+	var walk func(node any)
+	walk = func(node any) {
+		switch n := node.(type) {
+		case map[string]any:
+			if props, ok := n["properties"].(map[string]any); ok && props["billed_size"] != nil {
+				if p, ok := props["state"].(map[string]any); ok {
+					found = append(found, p)
+				}
+			}
+			for _, v := range n {
+				walk(v)
+			}
+		case []any:
+			for _, v := range n {
+				walk(v)
+			}
+		}
+	}
+	walk(sch)
+	if len(found) == 0 {
+		t.Fatal("no box state in the schema")
+	}
+	for _, p := range found {
+		if p["type"] != "string" || p["enum"] != nil {
+			t.Errorf("box state: type %v, enum %v; want a string without an enum", p["type"], p["enum"])
+		}
+		desc, _ := p["description"].(string)
+		for _, v := range []string{"up", "down", "restarting", "resizing"} {
+			if !strings.Contains(desc, v) {
+				t.Errorf("box state: the description %q does not list %s", desc, v)
+			}
+		}
+	}
+}

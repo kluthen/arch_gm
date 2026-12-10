@@ -3,6 +3,7 @@ package scenario
 import (
 	"testing"
 
+	"github.com/kluthen/arch_gm/internal/content"
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -332,11 +333,29 @@ func standIns(t testing.TB) *registry.Set {
 			{Name: "segment", Type: registry.Identifier, Required: true, Doc: "The contract segment."},
 			{Name: "account", Type: registry.Identifier, Required: true, Doc: "The account."},
 		}}))
+	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "push_prospects_lost_at_most",
+		Impl: standInObjective{registry.ObjectiveModes{Default: registry.ModePush}}, Doc: doc("Lose few of a push's prospects."), Params: registry.Spec{
+			{Name: "push", Type: registry.Identifier, Required: true, Doc: "The marketing push."},
+			{Name: "at_most", Type: registry.Integer, Min: "0", Max: "1000000", Required: true, Doc: "The most prospects not won."},
+		}}))
 	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "keep_cash_above",
 		Impl: standInObjective{registry.ObjectiveModes{OnOrDuring: true, Default: registry.ModeDuring}}, Doc: doc("Never let cash fall below an amount."), Params: registry.Spec{
 			{Name: "amount", Type: registry.Money, Min: "-1000000000", Max: "1000000000", Required: true, Doc: "The floor."},
 		}}))
 	must(s.Sensors.Register(registry.Entry[registry.Sensor]{Name: "host_metrics_basic", Params: registry.NoParams, Impl: standIn{}, Doc: doc("Basic host metrics.")}))
+	// The hardware kinds are data, with no behaviour to stand in for: the
+	// content's own, so that the catalogue under hardware/ checks.
+	real := registry.NewSet()
+	must(content.Register(real))
+	for _, e := range real.PartKinds.Entries() {
+		must(s.PartKinds.Register(e))
+	}
+	for _, e := range real.SiteKinds.Entries() {
+		must(s.SiteKinds.Register(e))
+	}
+	for _, e := range real.ArrayLevels.Entries() {
+		must(s.ArrayLevels.Register(e))
+	}
 	if err := s.CheckComplete(); err != nil {
 		t.Fatalf("the stand-ins are incomplete: %v", err)
 	}
