@@ -106,3 +106,16 @@ W34).
   spec-writer at the gate: presets each optional (one required), lives
   in days (1 y = 365d, 1 month = 30d), "source or assumption" per model,
   a missing `hardware/` an I/O error. 1 agents, 56 tool calls, 5.1M tokens in / 54k out, max context 139k, $2.74 at API prices.
+
+- **4** merged (d84edba, merge 53be92a): `push_prospects_lost_at_most`
+  with its own state section `push_prospects_lost`, A3–A6 guidance,
+  A7 warning `customer_count_above_start`, A14's keep/reach verb, the
+  idle-run warning `push_objective_met_in_idle_run`, view fields `of`,
+  `floor`, `customers_start`, `judged: "push"` with `over`.
+  `launch-week` gains one A7 warning until chunk 23 (report left).
+  Two test fixtures' reports re-recorded for A7. `mrr_at_least`'s
+  typical value now below the start (A4). Calls for spec-writer at the
+  gate: the push's end = start + duration; a push left out of a run is
+  met at its planned end; when the period is "announced"; added-objective
+  words for a push; an offer may add a push objective. Fragile test:
+  `TestPushObjectiveRestores` assumes the push section is last. 1 agents, 144 tool calls, 22.0M tokens in / 90k out, max context 248k, $7.37 at API prices.
