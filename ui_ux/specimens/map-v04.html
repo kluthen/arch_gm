@@ -57,7 +57,7 @@ button.location-chip.spec-focus { outline: var(--focus-ring-w) solid var(--color
   <h2>The location chip</h2>
   <p class="spec-source"><b>screens/game/handoff.md</b> › Map › Location chip (Elsewhere, At a site, Travelling, Location not current) · Formats › Wait, Clock time · <b>ui_common.css</b> 4.25</p>
   <div class="spec-grid">
-<figure class="spec-case"><div class="x-chip-stage"><span class="location-chip" data-where="elsewhere">You: elsewhere</span></div><figcaption><b>Elsewhere.</b> A plain <code>span</code> in ink-2, not focusable: it names no site to open. <span class="spec-ref">§ Map › Location chip › Elsewhere</span></figcaption></figure>
+<figure class="spec-case"><div class="x-chip-stage"><span class="location-chip" data-where="elsewhere">You: elsewhere</span></div><figcaption><b>Elsewhere, before the first trip only.</b> A plain <code>span</code> in ink-2, not focusable: it names no site to open. It shows only before the player's first trip, in a game that starts them on no site: once on a site, the player stays there until going to another, and no action returns them elsewhere. <span class="spec-ref">§ Map › Location chip › Elsewhere</span></figcaption></figure>
 <figure class="spec-case"><div class="x-chip-stage"><button type="button" class="location-chip" data-where="site" aria-label="You are at The office. Opens the Site tab.">You: at The office</button></div><figcaption><b>At a site.</b> A <code>button</code> in ink-1; activating it selects The office and shows the first rail tab as "Site". Accessible name "You are at The office. Opens the Site tab." <span class="spec-ref">§ Map › Location chip › At a site · Tab Switching › Site opens Site</span></figcaption></figure>
 <figure class="spec-case"><div class="x-chip-stage"><button type="button" class="location-chip" data-where="travelling" aria-label="You are travelling to The office, arriving 14:40 UTC. Opens the Site tab.">You: travelling to The office · arrives 14:40</button></div><figcaption><b>Travelling.</b> The arrival is the player view's instant as the map writes a wait: the verb and a Clock time, "arrives 14:40", no time left (the Site tab's where line gives it). Accessible name "You are travelling to The office, arriving 14:40 UTC. Opens the Site tab." <span class="spec-ref">§ Map › Location chip › Travelling · Formats › Wait, Clock time</span></figcaption></figure>
 <figure class="spec-case"><div class="x-chip-stage"><button type="button" class="location-chip spec-hover" data-where="site" aria-label="You are at The office. Opens the Site tab.">You: at The office</button></div><figcaption><b>Hover.</b> Raised background, ink-2 edge. <span class="spec-ref">ui_common.css 4.25 hover</span></figcaption></figure>
@@ -81,10 +81,11 @@ button.location-chip.spec-focus { outline: var(--focus-ring-w) solid var(--color
 <section class="spec-component" id="heads">
   <h2>Frame heads</h2>
   <p class="spec-source"><b>screens/game/handoff.md</b> › Map › Frame head (Site kind, You are here, Site name, Site time, Power, Gear chips, Head activation, Head accessible name) · Selection · Responsive Behavior › Gear chips that do not fit · States › Not known · <b>ui_common.css</b> 5.4</p>
-  <p class="spec-note">Each head is drawn on a head-only frame one column wide, the narrowest a head gets. Power is a word on line 3 after the local time ("Power on" quiet, "△ On battery", "◆ Power off"); the gear is words on line 4, <code>--space-3</code> apart, no box around them. On battery needs a UPS, so those heads carry one (illustrative: §7.4's office has none).</p>
+  <p class="spec-note">Each head is drawn on a head-only frame one column wide, the narrowest a head gets. Power is a word on line 3 after the local time ("Power on" quiet, "△ On battery", with " · runs out 14:50" where it fits, "◆ Power off"); the gear is words on line 4, <code>--space-3</code> apart, no box around them. On battery needs a UPS, so those heads carry one (illustrative: §7.4's office has none).</p>
   <div class="spec-grid">
 <figure class="spec-case"><div class="spec-stage" data-spec-head="on-here"></div><figcaption><b>Power on, you are here.</b> "◉ YOU ARE HERE" at line 1's right end, never cut (the kind is cut first). "Power on" quiet in ink-2. The player on site makes the office attended, so statuses are known: "Switch" and "Line" working, quiet. <span class="spec-ref">§ Frame head › You are here, Power, Gear chips</span><span class="spec-ref">Name: “<span data-spec-aname="head:on-here"></span>”</span></figcaption></figure>
-<figure class="spec-case"><div class="spec-stage" data-spec-head="battery"></div><figcaption><b>On battery.</b> "△ On battery" in the warn hue, glyph and word. <span class="spec-ref">§ Frame head › Power</span><span class="spec-ref">Name: “<span data-spec-aname="head:battery"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-head="battery"></div><figcaption><b>On battery, with its end.</b> "△ On battery · runs out 14:50" in the warn hue, glyph and word: the site's <code>battery_ends</code> in the map's wait form (the verb without "at", a Clock time), in the same <code>text.map-power</code>. Drawn on a two-column frame, where line 3 has room. <span class="spec-ref">§ Frame head › Power, Battery end · Formats › Wait</span><span class="spec-ref">Name: “<span data-spec-aname="head:battery"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-head="battery-short"></div><figcaption><b>On battery, line 3 too short.</b> On a one-column frame line 3 does not fit the end: " · runs out 14:50" is left out whole, never cut, before the local time would be cut. The Site tab's Power gives the end in full; the name keeps it. <span class="spec-ref">§ Frame head › Battery end</span><span class="spec-ref">Name: “<span data-spec-aname="head:battery-short"></span>”</span></figcaption></figure>
 <figure class="spec-case"><div class="spec-stage" data-spec-head="off"></div><figcaption><b>Power off.</b> "◆ Power off" in the crit hue. <span class="spec-ref">§ Frame head › Power</span><span class="spec-ref">Name: “<span data-spec-aname="head:off"></span>”</span></figcaption></figure>
 <figure class="spec-case"><div class="spec-stage" data-spec-head="unknown"></div><figcaption><b>Power not known: nothing.</b> The player view gives the site's power as <code>null</code>: nothing is written and the " · " goes with it. Its gear not known either: quiet, exactly like working. The map says nothing about what is not known; the Site tab says "? NOT KNOWN". <span class="spec-ref">§ Frame head › Power, Gear chips · States › Not known</span><span class="spec-ref">Name: “<span data-spec-aname="head:unknown"></span>”</span></figcaption></figure>
 <figure class="spec-case"><div class="spec-stage" data-spec-head="failed"></div><figcaption><b>A gear chip failed.</b> A known failure only: "◆ Line" in the crit hue. The switch is working, the UPS not known: both quiet, alike. <span class="spec-ref">§ Frame head › Gear chips</span><span class="spec-ref">Name: “<span data-spec-aname="head:failed"></span>”</span></figcaption></figure>
@@ -97,15 +98,18 @@ button.location-chip.spec-focus { outline: var(--focus-ring-w) solid var(--color
 </section>
 
 <section class="spec-component" id="array">
-  <h2>A site box's array</h2>
-  <p class="spec-source"><b>screens/game/handoff.md</b> › Map › Box › Array row, Reinstall row · Site box accessible name · Formats › Wait, Clock time · <b>ui_common.css</b> 5.1 (.map-progress)</p>
+  <h2>A site box's array, rebuild, reinstall and boot</h2>
+  <p class="spec-source"><b>screens/game/handoff.md</b> › Map › Box › Progress row, Array row (Rebuilding, Array state, Known loss, Other action, End never cut), Reinstall row · Site box accessible name · Formats › Wait, Clock time · <b>ui_common.css</b> 5.1 (.map-progress)</p>
   <div class="spec-grid">
 <figure class="spec-case"><div class="spec-stage" data-spec-box="degraded"></div><figcaption><b>Degraded.</b> "△ Array degraded" in the progress row's place; no bar. The map shows only a known trouble: an array ok, or not known, shows no row. <span class="spec-ref">§ Box › Array row</span><span class="spec-ref">Name: “<span data-spec-aname="box:degraded"></span>”</span></figcaption></figure>
-<figure class="spec-case"><div class="spec-stage" data-spec-box="rebuilding"></div><figcaption><b>Rebuilding, with its end.</b> "○ Rebuilding · ends 18:20" (a wait: the verb and a Clock time) and the bar. The end ("ends 18:20", <code>span.map-progress-end</code> in a label with <code>data-row="array"</code>) is never cut: in Projection mode the words shorten first, "○ Rebuild · ends 18:20"; where the line still does not fit, the end wraps whole to a second line, room the site box always keeps. The bar is filled from the rebuild's start (12:10) to its end as game time moves: 35% at 14:20. <span class="spec-ref">§ Box › Array row · Formats › Wait, Clock time</span><span class="spec-ref">Name: “<span data-spec-aname="box:rebuilding"></span>”</span></figcaption></figure>
-<figure class="spec-case"><div class="spec-stage" data-spec-box="rebuilding-noend"></div><figcaption><b>Rebuilding, no end given.</b> "○ Rebuilding", its bar at the player view's progress. <i>The handoff gives no name sentence for this case; drawn as "Array rebuilding." (reported).</i> <span class="spec-ref">§ Box › Array row</span><span class="spec-ref">Name: “<span data-spec-aname="box:rebuilding-noend"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-box="rebuilding"></div><figcaption><b>Rebuilding, with its end.</b> The box's <code>action</code> of kind <code>rebuild</code>: "○ Rebuilding · ends 18:20" (a wait: the verb and the action's <code>up_at</code> as a Clock time) and the bar. The end ("ends 18:20", <code>span.map-progress-end</code> in a label with <code>data-row="array"</code>) is never cut: in Projection mode the words shorten first, "○ Rebuild · ends 18:20"; where the line still does not fit, the end wraps whole to a second line, room the site box always keeps. The bar is filled from the action's start (12:10) to its <code>up_at</code> as game time moves: 35% at 14:20. <span class="spec-ref">§ Box › Array row › Rebuilding, End never cut · Formats › Wait, Clock time</span><span class="spec-ref">Name: “<span data-spec-aname="box:rebuilding"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-box="rebuilding-noend"></div><figcaption><b>Rebuilding state, no rebuild action, no end given.</b> The inventory's array state <code>rebuilding</code> with no <code>rebuild</code> action on the box: "○ Rebuilding", its bar at the array's own progress, with its end only when the inventory gives one. Name: "Array rebuilding, end not known." <span class="spec-ref">§ Box › Array row › Array state · Site box accessible name</span><span class="spec-ref">Name: “<span data-spec-aname="box:rebuilding-noend"></span>”</span></figcaption></figure>
 <figure class="spec-case"><div class="spec-stage" data-spec-box="ok"></div><figcaption><b>Array ok: no row, its room kept.</b> The map shows only a known trouble, so an ok array (or one not known) writes nothing; the site box still keeps the row's room, its second line included, so every site box is the same height whatever its array does and the map never moves with a state. <span class="spec-ref">§ Box › Array row</span><span class="spec-ref">Name: “<span data-spec-aname="box:ok"></span>”</span></figcaption></figure>
-<figure class="spec-case"><div class="spec-stage" data-spec-box="lost"></div><figcaption><b>Lost.</b> "◆ Array lost"; the box is down, so its gauges have no data. <span class="spec-ref">§ Box › Array row</span><span class="spec-ref">Name: “<span data-spec-aname="box:lost"></span>”</span></figcaption></figure>
-<figure class="spec-case"><div class="spec-stage" data-spec-box="reinstalling"></div><figcaption><b>Reinstalling (proposed field).</b> "○ Reinstalling · ends 22:40" ("○ Reinstall · ends 22:40" in Projection mode, its end never cut) with its bar, only when the player view gives the reinstall and its end; otherwise "◆ Array lost" stays until the box is up. <span class="spec-ref">§ Box › Reinstall row</span><span class="spec-ref">Name: “<span data-spec-aname="box:reinstalling"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-box="lost"></div><figcaption><b>Lost.</b> "◆ Array lost", from the inventory's array state with no rebuild or reinstall action; the box is down, so its gauges have no data. <span class="spec-ref">§ Box › Array row › Array state</span><span class="spec-ref">Name: “<span data-spec-aname="box:lost"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-box="rebuilding-unknown"></div><figcaption><b>Rebuilding, array state not known.</b> The player started the rebuild from afar and nobody is on site: the inventory's array state is <code>null</code> ("? NOT KNOWN" in the Site and Box tabs), and the box gives no data. The row still shows the box's own <code>rebuild</code> action, "○ Rebuilding · ends 18:20" with its bar: the player's own rebuild always shows, and runs to its scheduled end. <span class="spec-ref">§ Box › Array row › Rebuilding · States › Not known</span><span class="spec-ref">Name: “<span data-spec-aname="box:rebuilding-unknown"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-box="lost-over-rebuild"></div><figcaption><b>Known loss over a running rebuild.</b> The <code>rebuild</code> action still runs, but the inventory now knows the array <code>lost</code>: the row reads "◆ Array lost", no bar, no end. A known loss outranks a scheduled end, as the Site and Box tabs' chips say. <span class="spec-ref">§ Box › Array row › Known loss</span><span class="spec-ref">Name: “<span data-spec-aname="box:lost-over-rebuild"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-box="reinstalling"></div><figcaption><b>Reinstalling.</b> The box's <code>action</code> of kind <code>reinstall</code>, after a lost array: "○ Reinstalling · ends 22:40" ("○ Reinstall · ends 22:40" in Projection mode, its end never cut), its end the action's <code>up_at</code>, with its bar from the action's start, in place of "◆ Array lost". <span class="spec-ref">§ Box › Reinstall row</span><span class="spec-ref">Name: “<span data-spec-aname="box:reinstalling"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-box="booting"></div><figcaption><b>Booting.</b> The box's <code>action</code> of kind <code>boot</code> (after a reinstall, the player's swap, or power returning where the site's state is known): the progress row's word "Booting", one line, and a bar from the action's start to its <code>up_at</code>. The "up at" time is not on the map (the Box tab gives it); the name says "Booting, up at 14:24:00 UTC." The box is down while it boots: no data. <span class="spec-ref">§ Box › Progress row, Other action · Site box accessible name</span><span class="spec-ref">Name: “<span data-spec-aname="box:booting"></span>”</span></figcaption></figure>
   </div>
 </section>
 
@@ -161,19 +165,23 @@ button.location-chip.spec-focus { outline: var(--focus-ring-w) solid var(--color
   var OFFICE_HERE = copy(OFFICE_AWAY, { power: "on", here: true, gear: [SW, LINE] });
   var HARTLEY = { id: "hartley", kindTag: "SHARED PREMISES", kindWord: "shared premises", label: "Hartley incubator", local: "15:20", power: "on", here: false, gear: [SW, LINE] };
   /* An array row: its words, their Projection form, and its end, which is never cut (screens/game, Map: Array row). */
-  var REBUILD = { words: "○ Rebuilding", short: "○ Rebuild", end: "ends 18:20", sentence: "Array rebuilding, ends 18:20 UTC.", pct: 35 };
+  var REBUILD = { words: "○ Rebuilding", short: "○ Rebuild", end: "ends 18:20", sentence: "Array rebuilding, ends 18:20 UTC.", pct: 35, arrayRow: true };
 
   var BOXES = {
     "degraded": copy(APP, { array: { words: "△ Array degraded", sentence: "Array degraded." } }),
     "rebuilding": copy(APP, { array: REBUILD }),
-    "rebuilding-noend": copy(APP, { array: { words: "○ Rebuilding", sentence: "Array rebuilding.", pct: 60 } }),
-    "lost": copy(APP, { gauges: G_NONE, array: { words: "◆ Array lost", sentence: "Array lost." } }),
-    "reinstalling": copy(APP, { gauges: G_NONE, array: { words: "○ Reinstalling", short: "○ Reinstall", end: "ends 22:40", sentence: "Reinstalling, ends 22:40 UTC.", pct: 20 } }),
+    "rebuilding-unknown": copy(APP, { gauges: G_NONE, array: REBUILD }),
+    "rebuilding-noend": copy(APP, { array: { words: "○ Rebuilding", sentence: "Array rebuilding, end not known.", pct: 60, arrayRow: true } }),
+    "lost": copy(APP, { gauges: G_NONE, array: { words: "◆ Array lost", sentence: "Array lost.", arrayRow: true } }),
+    "lost-over-rebuild": copy(APP, { gauges: G_NONE, array: { words: "◆ Array lost", sentence: "Array lost.", arrayRow: true } }),
+    "reinstalling": copy(APP, { gauges: G_NONE, array: { words: "○ Reinstalling", short: "○ Reinstall", end: "ends 22:40", sentence: "Reinstalling, ends 22:40 UTC.", pct: 20, arrayRow: true } }),
+    "booting": copy(APP, { gauges: G_NONE, array: { words: "Booting", sentence: "Booting, up at 14:24:00 UTC.", pct: 33 } }),
     "ok": APP
   };
   var HEADS = {
     "on-here": OFFICE_HERE,
-    "battery": copy(OFFICE_HERE, { power: "battery", gear: [SW, LINE, UPS] }),
+    "battery": copy(OFFICE_HERE, { power: "battery", batteryEnd: "14:50", gear: [SW, LINE, UPS], cols: 2 }),
+    "battery-short": copy(OFFICE_HERE, { power: "battery", batteryEnd: "14:50", gear: [SW, LINE, UPS] }),
     "off": copy(OFFICE_HERE, { power: "off", gear: [SW, LINE, UPS] }),
     "unknown": OFFICE_AWAY,
     "failed": copy(OFFICE_HERE, { here: false, gear: [SW, gear(LINE, "failed"), gear(UPS, "unknown")] }),
@@ -247,7 +255,7 @@ button.location-chip.spec-focus { outline: var(--focus-ring-w) solid var(--color
   var STATUS_NAME = { working: "working", failed: "failed", unknown: "not known" };
   function headName(s) {
     var n = (s.stale ? "Last known: " : "") + s.label + ", " + s.kindWord + ", " + s.local + " local";
-    if (s.power) n += ", " + POWER_NAME[s.power];
+    if (s.power) n += ", " + POWER_NAME[s.power] + (s.power === "battery" && s.batteryEnd ? ", runs out at " + s.batteryEnd + " UTC" : "");
     if (s.here) n += ", you are here";
     s.gear.forEach(function (gr) { n += ", " + (gr.word === "UPS" ? "UPS" : gr.word.charAt(0).toLowerCase() + gr.word.slice(1)) + " " + STATUS_NAME[gr.status]; });
     return n + ". Opens the Site tab.";
@@ -301,7 +309,9 @@ button.location-chip.spec-focus { outline: var(--focus-ring-w) solid var(--color
            Map: Array row). Without an array row the room stays empty. */
         var pr = h("div", "map-progress", st), a = n.array;
         var lab = h("div", "map-progress-label", pr);
-        lab.setAttribute("data-row", "array");
+        /* the array and reinstall rows never cut their end (data-row="array");
+           an action's word (Restarting, Booting) is one line cut with an ellipsis */
+        if (!a || a.arrayRow) lab.setAttribute("data-row", "array");
         lab.style.minHeight = "calc(2 * var(--text-xs) * var(--leading-tight))";
         if (a) {
           var proj = document.documentElement.getAttribute("data-display") === "projection";
@@ -366,8 +376,14 @@ button.location-chip.spec-focus { outline: var(--focus-ring-w) solid var(--color
     ty += T.md * T.lead + T.s1;
     var sub = el("text", { "class": "map-site-sub", x: x + P, y: ty + T.xs * 0.85 }, words, s.local + " local" + (s.power ? " ·" : ""));
     /* power: text.map-power after " · "; not known writes nothing, and the " · " goes */
-    el("text", { "class": "map-power", "data-power": s.power || "unknown", x: x + P + sub.getComputedTextLength() + T.s1, y: ty + T.xs * 0.85 }, words,
+    var pw = el("text", { "class": "map-power", "data-power": s.power || "unknown", x: x + P + sub.getComputedTextLength() + T.s1, y: ty + T.xs * 0.85 }, words,
       s.power ? { on: "Power on", battery: "△ On battery", off: "◆ Power off" }[s.power] : "");
+    /* Battery end: " · runs out 14:50" in the same text.map-power; where line 3
+       does not fit, it is left out whole, never cut (screens/game, Map: Battery end) */
+    if (s.power === "battery" && s.batteryEnd) {
+      pw.textContent = "△ On battery · runs out " + s.batteryEnd;
+      if (sub.getComputedTextLength() + T.s1 + pw.getComputedTextLength() > w - 2 * P) pw.textContent = "△ On battery";
+    }
     ty += T.xs * T.lead + T.s1;
     /* gear, line 4: one text.map-gear per part, --space-3 apart, no box;
        "+n" when they do not fit (Responsive Behavior) */
@@ -537,7 +553,7 @@ button.location-chip.spec-focus { outline: var(--focus-ring-w) solid var(--color
   /* ---------- Single heads and boxes ------------------------------------ */
   function drawHead(host) {
     host.innerHTML = "";
-    var key = host.getAttribute("data-spec-head"), s = HEADS[key], m = T.s6, fw = T.w + 2 * T.sitePad, fh = T.siteHead + T.sitePad;
+    var key = host.getAttribute("data-spec-head"), s = HEADS[key], m = T.s6, fw = (s.cols || 1) * T.w + ((s.cols || 1) - 1) * T.col + 2 * T.sitePad, fh = T.siteHead + T.sitePad;
     var svg = el("svg", { "class": "map-canvas x-map", width: fw + 2 * m, height: fh + 2 * m }, null);
     host.appendChild(svg);
     drawFrame(svg, s, m, m, fw, fh);

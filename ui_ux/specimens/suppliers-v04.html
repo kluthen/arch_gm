@@ -84,11 +84,12 @@
   <div class="spec-grid">
 <figure class="spec-case"><div class="spec-stage-panel" data-x="t-open"></div><figcaption><b>○ OPEN, expected ahead.</b> "expected by Wed 2027-02-10 17:00 UTC · 2 d 6 h 18 min left": clock time, never business hours; the " · … left" never breaks inside. Thread: "Opened · reported down" (the ticket carries <code>about</code>: down), "Expected by" in ink-2, still ahead. <span class="spec-ref">§ Repair Ticket › Status › Open, Wait, Thread › Opened, Expected by</span></figcaption></figure>
 <figure class="spec-case"><div class="spec-stage-panel" data-x="t-past"></div><figcaption><b>○ OPEN, its expected time past.</b> The time left goes and the instant stays: "expected by 10:00:00 UTC" (on the clock's game day, a Short time). No "overdue": the server has not said so. The thread's "Expected by" is now ink-1. <span class="spec-ref">§ Repair Ticket › Wait · States › Waiting on a supplier</span></figcaption></figure>
-<figure class="spec-case"><div class="spec-stage-panel" data-x="t-ki"></div><figcaption><b>△ KNOWN INCIDENT (proposed).</b> Still open, so it keeps its wait. The thread adds, after "Expected by", "Known incident: Fibrelink's network is down; this repair ticket closes when the outage ends." with no instant of its own (the view gives none); "Known incident" a term, the first in the drawer. <span class="spec-ref">§ Repair Ticket › Status › Known incident · Thread › Known incident</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel" data-x="t-ki"></div><figcaption><b>△ KNOWN INCIDENT, still open.</b> Its <code>closed</code> is null, so the warn chip, and it keeps its wait, past here ("expected by 09:40:00 UTC"). The thread adds, at or after "Expected by" (the status is set at the supplier's clock's end), "Mon 2027-02-08 09:40 UTC · Known incident: a network outage at The office; the repair ticket closes when the outage ends.", its instant the ticket's <code>known_incident_at</code>, the part's site by its label; "Known incident" a term, the first in the drawer. Set by the <code>ticket_updated</code> notice's re-read, in one step, without motion; the ticket stays in the open list. <span class="spec-ref">§ Repair Ticket › Status › Known incident · Thread › Known incident · States › Known incident set</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel" data-x="t-ki-closed"></div><figcaption><b>● KNOWN INCIDENT, closed.</b> The outage ended: the ticket has its <code>closed</code> instant and moves to the top of the closed list. The chip turns neutral, "● KNOWN INCIDENT": never the ok hue (nothing was fixed at the company's end), never warn any more (nothing is running). The thread keeps its Known incident line with its time, then "Fri 2027-02-05 08:15 UTC · Closed: known incident, the outage is over", the instant the outage's end. <span class="spec-ref">§ Repair Ticket › Status › Known incident closed · Thread › Known incident, Closed known incident · States › Known incident closed</span></figcaption></figure>
 <figure class="spec-case"><div class="spec-stage-panel" data-x="t-other-open"></div><figcaption><b>A status this version does not know, still open.</b> <code>awaiting_parts</code>: neutral chip "AWAITING PARTS", no glyph; listed with the open repair tickets since its <code>closed</code> is null; its wait on the clock's game day, "expected by 17:30:00 UTC · 6 h 48 min left". <span class="spec-ref">§ Repair Ticket › Status › Other status · Supplier Card › Open repair tickets</span></figcaption></figure>
 <figure class="spec-case"><div class="spec-stage-panel" data-x="t-fixed"></div><figcaption><b>● FIXED.</b> Closed: no wait. The thread keeps "Expected by" (so the close compares with its clock: here before it), then "Closed: fixed" in medium weight. Opened without <code>about</code>: "Opened" alone. <span class="spec-ref">§ Repair Ticket › Status › Fixed · Thread › Expected by, Closed</span></figcaption></figure>
 <figure class="spec-case"><div class="spec-stage-panel" data-x="t-nff"></div><figcaption><b>● NO FAULT FOUND.</b> Neutral ink, never the ok hue and never crit: nothing was broken. Closed before its expected time, which is still ahead of the clock (ink-2). "no fault found" a term on its first thread line. <span class="spec-ref">§ Repair Ticket › Status › No fault found · Thread › Closed · Terms</span></figcaption></figure>
-<figure class="spec-case"><div class="spec-stage-panel" data-x="t-other-closed"></div><figcaption><b>A status this version does not know, closed.</b> <code>replaced_under_warranty</code>: "REPLACED UNDER WARRANTY", neutral. The long chip wraps under the title, never shrunk. Its closing line "Closed: replaced under warranty". <i>The handoff says "Closed" then the status as sent; drawn after a colon, underscores as spaces, as the <code>ticket_resolved</code> notice words it (reported).</i> <span class="spec-ref">§ Repair Ticket › Head, Status › Other status · Thread › Closed</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel" data-x="t-other-closed"></div><figcaption><b>A status this version does not know, closed.</b> <code>replaced_under_warranty</code>: "REPLACED UNDER WARRANTY", neutral. The long chip wraps under the title, never shrunk. Its closing line "Closed: replaced under warranty": "Closed: " then the status as sent, underscores as spaces. <span class="spec-ref">§ Repair Ticket › Head, Status › Other status · Thread › Closed other</span></figcaption></figure>
 <figure class="spec-case"><div class="spec-stage-panel" data-x="t-focus"></div><figcaption><b>Focus on a repair ticket's title.</b> The target of the openers that point at a ticket ("Open in Suppliers" on a Site tab row or a notice): <code>tabindex="-1"</code>, never a tab stop, not clickable; the focus ring when focus lands. <span class="spec-ref">§ Repair Ticket › Part · Focus and Keyboard › Opened at a ticket · ui_common.css 4.31</span></figcaption></figure>
   </div>
 </section>
@@ -107,12 +108,13 @@
   <p class="spec-source"><b>screens/suppliers/handoff.md</b> › New Repair Ticket (Form frame, Part, What is wrong, Figures, Summary, Send, Cancel, Accepted, Refused, Part gone, One form at a time) · Focus and Keyboard › New repair ticket, After sending, After refusal, After cancel · States › Sending, Refused, Error, Reconnecting · <b>flows/connection/handoff.md</b> › Refusals in Words · <b>ui_common.css</b> 4.40, 4.29</p>
   <p class="spec-note">Inline in the card under its button, which stays (<code>aria-expanded="true"</code>). The form is the review: one confirm, no second confirmation. Its figures are the listing's; it computes nothing but the time left. Fibrelink's form is drawn before line1's repair ticket was sent (so its card has no open repair ticket yet).</p>
   <div class="spec-grid">
-<figure class="spec-case"><div class="spec-stage-panel" data-x="f-default"></div><figcaption><b>Open, the ISP's.</b> Part: one entry, still a select, chosen ("Internet line line1 · The office"). What is wrong: "Not said" by default (sends no <code>about</code>), then "It is down", "It is slow", "Something else", with its hint. Expected by: the entry's instant in the wait form. No Cost: the entry gives none, and the UI never writes one. The summary restates the choice: "Fibrelink will look at Internet line line1 at The office, expected by Wed 2027-02-10 17:00 UTC. A notice says when the repair ticket closes." Focus moved to the Part select. Send sends <code>{kind: "open_ticket", target: "line1", params: {}}</code>, or <code>params: {about: "down"}</code>. <span class="spec-ref">§ New Repair Ticket › Part, What is wrong, Figures, Summary, Send · Focus › New repair ticket</span></figcaption></figure>
-<figure class="spec-case"><div class="spec-stage-panel" data-x="f-vendor"></div><figcaption><b>The vendor's, with a cost (proposed field) and no "What is wrong".</b> Two parts offered, in the listing's order; the first chosen. The entry offers no <code>about</code>, so that field is absent. "Cost: Included in your support contract", the server's words; a zero amount would read "No charge"; shown only when the entry gives a cost. <span class="spec-ref">§ New Repair Ticket › Part, What is wrong, Figures › Cost</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel" data-x="f-default"></div><figcaption><b>Open, the ISP's.</b> Part: one entry, still a select, chosen ("Internet line line1 · The office"). What is wrong: "Not said" by default (sends no <code>about</code>), then "Down", "Slow", "Something else", the values of the entry's optional <code>about</code> enum, with its hint. Expected by: the entry's instant in the wait form. Cost: the entry's <code>cost</code> then its note as sent, "$0.00 · included": a repair ticket costs nothing (the line's fee covers it). The summary restates the choice: "Fibrelink will look at Internet line line1 at The office, expected by Wed 2027-02-10 17:00 UTC. A notice says when the repair ticket closes." Focus moved to the Part select. Send sends <code>{kind: "open_ticket", target: "line1", params: {}}</code>, or <code>params: {about: "down"}</code>. <span class="spec-ref">§ New Repair Ticket › Part, What is wrong, Figures, Summary, Send · Focus › New repair ticket</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel" data-x="f-vendor"></div><figcaption><b>The vendor's.</b> Two parts offered, in the listing's order; the first chosen. What is wrong shows here too: every <code>open_ticket</code> entry declares <code>about</code>. "Cost: $0.00 · included", the amount then the entry's note as sent (the support contract's fee covers it); the UI adds no word of its own. <span class="spec-ref">§ New Repair Ticket › Part, What is wrong, Figures › Cost</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel" data-x="f-empty"></div><figcaption><b>A card with no repair ticket, its form open.</b> Serverline before anything broke, "New repair ticket" pressed: the card's "No repair ticket with Serverline yet…" sentence is not shown while the form is open (the form already says what to do); it returns if the form is cancelled. <span class="spec-ref">§ Supplier Card › No repair ticket</span></figcaption></figure>
 <figure class="spec-case"><div class="spec-stage-panel" data-x="f-sending"></div><figcaption><b>Sending.</b> The form <code>aria-busy="true"</code> (progress cursor), its controls and Send <code>aria-disabled</code>; nothing else changes until the answer. <span class="spec-ref">§ New Repair Ticket › Send · States › Sending · ui_common.css 4.40 sending</span></figcaption></figure>
-<figure class="spec-case"><div class="spec-stage-panel" data-x="f-refused"></div><figcaption><b>Refused.</b> The refusal's words under the buttons, in the live container, with the part's name for the box label: "Another action on Internet line line1 was accepted in this same game second. Wait for it to show, then try again if you still need to." The form stays with the player's choices ("It is down" kept); focus stays on Send. Never retried. <span class="spec-ref">§ New Repair Ticket › Refused · Focus › After refusal · flows/connection › already_pending</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel" data-x="f-refused"></div><figcaption><b>Refused.</b> The refusal's words under the buttons, in the live container, with the part's name for the box label: "Another action on Internet line line1 was accepted in this same game second. Wait for it to show, then try again if you still need to." The form stays with the player's choices ("Down" kept); focus stays on Send. Never retried. <span class="spec-ref">§ New Repair Ticket › Refused · Focus › After refusal · flows/connection › already_pending</span></figcaption></figure>
 <figure class="spec-case"><div class="spec-stage-panel" data-x="f-noanswer"></div><figcaption><b>No answer from the server.</b> "The server cannot be reached right now." in the form's <code>.field-error</code>; the form stays with the player's choices. The drawer has no error state of its own. <span class="spec-ref">§ States › Error</span></figcaption></figure>
-<figure class="spec-case"><div class="spec-stage-panel" data-x="f-waiting"></div><figcaption><b>Reconnecting, Send pressed.</b> "New repair ticket" and Send <code>aria-disabled</code>; pressed, Send says "Waiting for the connection to come back." in ink-2 under it, not as an error: nothing was refused. Both work again once the connection is back. The same under the game screen's "server unreachable" banner. <span class="spec-ref">§ States › Reconnecting, Server unreachable · ui_common.css 4.40 waiting for the connection</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel" data-x="f-waiting"></div><figcaption><b>Reconnecting, the form open.</b> "New repair ticket" and Send stay in place, <code>aria-disabled="true"</code>, each described by "Reconnecting…" (the game screen's wording; Send through a <code>span.visually-hidden</code>); pressing either does nothing. The form keeps the player's choices ("Down"). Both work again once the connection is back. The same under the game screen's Unreachable banner. <span class="spec-ref">§ States › Reconnecting › Controls · Server unreachable</span></figcaption></figure>
 <figure class="spec-case"><div class="spec-stage-panel" data-x="f-accepted"></div><figcaption><b>Accepted.</b> The form closes; <code>suppliers-status</code> says "Repair ticket sent to Fibrelink for Internet line line1."; the re-read view adds the repair ticket at the top of the open list, in one step, without motion, and focus moves to its title. The re-read listing drops line1, Fibrelink's only part, so the "New repair ticket" button goes. The <code>ticket_opened</code> notice arrives in the notices strip. <span class="spec-ref">§ New Repair Ticket › Accepted · Focus › After sending</span></figcaption></figure>
   </div>
   <p class="spec-note"><b>Not drawn, in words.</b> Cancel closes the form, nothing sent, focus back on "New repair ticket" (or the card's name when the form was opened from a part row and the card has no button). Escape in the form is Cancel; the next Escape closes the drawer. Opening a second card's form closes the first, its choices dropped. When the re-read listing no longer offers the chosen part, the select drops it and chooses the first remaining; with none left the form closes and <code>suppliers-status</code> says "Fibrelink has no part to take a repair ticket on now." Opened from a part row's "Open repair ticket" (Site tab), the drawer opens with this form on the entry's supplier's card, the part chosen, focus on the Part select.</p>
@@ -120,13 +122,14 @@
 
 <section class="spec-component" id="states">
   <h2>The drawer's states</h2>
-  <p class="spec-source"><b>screens/suppliers/handoff.md</b> › States (Empty, Loading, Watching, Ended, Reconnecting, Game left, Supplier gone) · Focus and Keyboard · <b>ui_common.css</b> 4.17, 4.37 former</p>
+  <p class="spec-source"><b>screens/suppliers/handoff.md</b> › States (Empty, Loading, Watching, Ended, Reconnecting, Game left) · Drawer › Kept all game · Focus and Keyboard · <b>ui_common.css</b> 4.17, 4.38</p>
   <div class="spec-grid">
 <figure class="spec-case"><div class="spec-stage-panel" data-x="s-loading"></div><figcaption><b>Loading.</b> Until the game's view is first read: two skeleton card blocks (a kind line, a name line, two text lines) and "Loading…" after <code>--skeleton-label-after</code>. A re-read keeps what is shown. <span class="spec-ref">§ States › Loading</span></figcaption></figure>
-<figure class="spec-case"><div class="spec-stage-panel" data-x="s-none"></div><figcaption><b>No supplier.</b> The view stops giving a supplier while the drawer is open (the Suppliers button then gone): "No supplier in this game now. A landlord, an ISP or a support contract's vendor shows here when the game has one." <span class="spec-ref">§ States › Empty</span></figcaption></figure>
+
 <figure class="spec-case"><div class="spec-stage-panel" data-x="s-watching"></div><figcaption><b>Watching (and Ended, and Game left).</b> Read-only: the cards, repair tickets and threads as in play; no "New repair ticket" and no form (an open form closes). The Suppliers button, the Site tab's and the notices' "Open in Suppliers" work as in play. <span class="spec-ref">§ States › Watching, Ended, Game left</span></figcaption></figure>
-<figure class="spec-case"><div class="spec-stage-panel" data-x="s-reconnecting"></div><figcaption><b>Reconnecting.</b> The content stays as last read; "New repair ticket" is <code>aria-disabled</code> (its form, open, as drawn under New repair ticket: Reconnecting). <i>The handoff gives no "Last known" marking for the drawer's content, as the map and the Site tab have; drawn without one (reported).</i> <span class="spec-ref">§ States › Reconnecting</span></figcaption></figure>
-<figure class="spec-case"><div class="spec-stage-panel" data-x="s-gone"></div><figcaption><b>A supplier gone (proposed).</b> Fibrelink left the view: its card went in one step, without motion; focus, if it was in the card, moved to the drawer's heading (drawn with the focus ring); <code>suppliers-status</code> said "Fibrelink is no longer one of your suppliers." Its repair tickets, which the view keeps, stay under a card named by the supplier id as sent, "fibrelink", in ink-2 (<code>data-gone="true"</code>): no kind tag, no covers line, no "New repair ticket". <span class="spec-ref">§ States › Supplier gone · ui_common.css 4.37 former</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel" data-x="s-reconnecting"></div><figcaption><b>Reconnecting.</b> The content stays as last read; "New repair ticket" is <code>aria-disabled</code>, described by "Reconnecting…" (its form, open, as drawn under New repair ticket). Each wait's time left stops with the clock. Close, Show all and the openers keep working. <span class="spec-ref">§ States › Reconnecting › Controls, Time left</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel" data-x="s-stale"></div><figcaption><b>Reconnecting, not current.</b> After <code>--stale-after</code> without a frame, as the map's frame heads: each repair ticket's status chip carries <code>data-stale="true"</code>, its word in ink-2, and its accessible name opens with "Last known: " ("Last known: open"). The content otherwise stays as last read. <span class="spec-ref">§ States › Reconnecting › Not current · ui_common.css 4.38 stale</span></figcaption></figure>
+
   </div>
 </section>
 
@@ -187,39 +190,49 @@
       closed: I("2027-02-03T09:50Z", "Wed 2027-02-03 09:50 UTC") }
   };
   function copy(b, m) { var o = {}, k; for (k in b) o[k] = b[k]; for (k in m || {}) o[k] = m[k]; return o; }
-  T.ki = copy(T.line1, { status: "known_incident" });
+  /* A known incident: set at the supplier's clock's end, so at or after Expected by. */
+  T.ki = copy(T.line1, { status: "known_incident", opened: I("2027-02-05T15:40Z", "Fri 2027-02-05 15:40 UTC"),
+    expected: I("2027-02-08T09:40Z", "Mon 2027-02-08 09:40 UTC"), future: false, wait: "expected by 09:40:00 UTC", left: "",
+    kiAt: I("2027-02-08T09:40Z", "Mon 2027-02-08 09:40 UTC") });
+  T.kiClosed = { part: "Internet line line1", where: "The office", status: "known_incident", about: "down",
+    opened: I("2027-02-04T09:05Z", "Thu 2027-02-04 09:05 UTC"), expected: I("2027-02-04T18:00Z", "Thu 2027-02-04 18:00 UTC"),
+    kiAt: I("2027-02-04T18:00Z", "Thu 2027-02-04 18:00 UTC"), closed: I("2027-02-05T08:15Z", "Fri 2027-02-05 08:15 UTC") };
   T.line1New = copy(T.line1, { opened: I("2027-02-08T10:42Z", "Mon 2027-02-08 10:42 UTC") });
   var FIB_CLOSED = [T.nff, T.fixed, T.fixedLate, T.nffOld];
 
   /* ---------- Builders (screens/suppliers, Components and Content) -------- */
-  var CHIP = { open: ["chip-info", "○", "OPEN"], resolved: ["chip-ok", "●", "FIXED"], no_fault_found: ["chip-neutral", "●", "NO FAULT FOUND"], known_incident: ["chip-warn", "△", "KNOWN INCIDENT"] };
+  var CHIP = { open: ["chip-info", "○", "OPEN"], resolved: ["chip-ok", "●", "FIXED"], no_fault_found: ["chip-neutral", "●", "NO FAULT FOUND"], known_incident: ["chip-warn", "△", "KNOWN INCIDENT"],
+    known_incident_closed: ["chip-neutral", "●", "KNOWN INCIDENT"] };
   var ABOUT = { down: " · reported down", slow: " · reported slow", other: " · reported as something else" };
   function asSent(s) { return s.replace(/_/g, " "); }
-  function chip(st) {
-    var c = CHIP[st];
-    if (!c) return '<span class="chip chip-neutral ticket-status">' + asSent(st).toUpperCase() + "</span>";
-    return '<span class="chip ' + c[0] + ' ticket-status"><span aria-hidden="true">' + c[1] + " </span>" + c[2] + "</span>";
+  /* stale: Reconnecting past --stale-after: data-stale="true", the word in ink-2,
+     the accessible name opening with "Last known: " (screens/suppliers, States: Not current). */
+  function chip(st, closed, stale) {
+    var c = CHIP[st === "known_incident" && closed ? "known_incident_closed" : st];
+    var open = '<span class="chip ' + (c ? c[0] : "chip-neutral") + ' ticket-status"' + (stale ? ' data-stale="true"' : "") + ">" + (stale ? '<span class="visually-hidden">Last known: </span>' : "");
+    if (!c) return open + asSent(st).toUpperCase() + "</span>";
+    return open + '<span aria-hidden="true">' + c[1] + " </span>" + c[2] + "</span>";
   }
   function when(i) { return '<time datetime="' + i.iso + '">' + i.words + "</time>"; }
   function ticket(tk, sup, ctx, o) {
     o = o || {};
     var open = !tk.closed, h = '<li class="repair-ticket">';
     h += '<div class="repair-ticket-head"><span class="kind-tag">REPAIR TICKET</span>' +
-      '<span class="repair-ticket-title' + (o.focus ? " spec-focus" : "") + '" tabindex="-1">' + tk.part + '<span class="ink-2"> · ' + tk.where + "</span></span>" + chip(tk.status) + "</div>";
+      '<span class="repair-ticket-title' + (o.focus ? " spec-focus" : "") + '" tabindex="-1">' + tk.part + '<span class="ink-2"> · ' + tk.where + "</span></span>" + chip(tk.status, !!tk.closed, ctx.stale) + "</div>";
     if (open) h += '<p class="repair-ticket-due">' + tk.wait + (tk.left ? ' <span class="wait-left">' + tk.left.replace(/^ /, "") + "</span>" : "") + "</p>";
     h += '<ol class="ticket-thread">';
     h += '<li data-event="opened">' + when(tk.opened) + " · Opened" + (tk.about ? ABOUT[tk.about] : "") + "</li>";
     h += '<li data-event="expected"' + (tk.future ? ' data-future="true"' : "") + ">" + when(tk.expected) + " · Expected by</li>";
-    if (tk.status === "known_incident") h += '<li data-event="known_incident">' + ctx.t("Known incident") + ": " + sup.label + "'s network is down; this repair ticket closes when the outage ends.</li>";
+    if (tk.kiAt) h += '<li data-event="known_incident">' + when(tk.kiAt) + " · " + ctx.t("Known incident") + ": a network outage at " + tk.where + "; the repair ticket closes when the outage ends.</li>";
     if (tk.closed) {
-      var out = tk.status === "resolved" ? "fixed" : tk.status === "no_fault_found" ? ctx.t("no fault found") : asSent(tk.status);
+      var out = tk.status === "resolved" ? "fixed" : tk.status === "no_fault_found" ? ctx.t("no fault found") : tk.status === "known_incident" ? "known incident, the outage is over" : asSent(tk.status);
       h += '<li data-event="closed">' + when(tk.closed) + " · Closed: " + out + "</li>";
     }
     return h + "</ol></li>";
   }
   /* A New Repair Ticket form (4.40). e: the listing's entry; st: its state. */
   function form(sup, e, st, fid) {
-    var busy = st === "sending", dis = busy || st === "waiting" ? ' aria-disabled="true"' : "", h = "";
+    var busy = st === "sending", dis = busy || st === "waiting" ? ' aria-disabled="true"' : "", h = "", rc = st === "waiting" ? nid("rc") : null;
     h += '<form class="ticket-form" id="' + fid + '" aria-label="New repair ticket to ' + sup.label + '" novalidate' + (busy ? ' aria-busy="true"' : "") + ">";
     var p = nid("p");
     h += '<div class="field"><label class="field-label" for="' + p + '">Part</label><select class="select' + (e.focusPart ? " spec-focus" : "") + '" id="' + p + '"' + dis + ">" +
@@ -227,41 +240,42 @@
     if (e.about) {
       var a = nid("a"), ah = nid("ah");
       h += '<div class="field"><label class="field-label" for="' + a + '">What is wrong</label><select class="select" id="' + a + '" aria-describedby="' + ah + '"' + dis + ">" +
-        ["Not said", "It is down", "It is slow", "Something else"].map(function (x) { return "<option" + (x === (e.aboutChosen || "Not said") ? " selected" : "") + ">" + x + "</option>"; }).join("") +
+        ["Not said", "Down", "Slow", "Something else"].map(function (x) { return "<option" + (x === (e.aboutChosen || "Not said") ? " selected" : "") + ">" + x + "</option>"; }).join("") +
         '</select><span class="field-hint" id="' + ah + '">Optional. The supplier reads it; it does not change the repair.</span></div>';
     }
     h += '<dl class="facts data"><dt>Expected by</dt><dd>' + e.expected + ' <span class="wait-left">' + e.left.replace(/^ /, "") + "</span></dd>" + (e.cost ? "<dt>Cost</dt><dd>" + e.cost + "</dd>" : "") + "</dl>";
     h += '<p class="repair-summary">' + e.summary + "</p>";
     var sendDis = busy || st === "waiting" ? ' aria-disabled="true"' : "";
-    h += '<div class="cluster"><button type="button" class="btn btn-primary" aria-label="Send repair ticket to ' + sup.label + '"' + sendDis + (busy ? ' aria-busy="true"' : "") + ">Send repair ticket</button>" +
+    /* Reconnecting: Send described by a visually hidden "Reconnecting…"; pressing does nothing */
+    h += '<div class="cluster"><button type="button" class="btn btn-primary" aria-label="Send repair ticket to ' + sup.label + '"' + sendDis + (busy ? ' aria-busy="true"' : "") + (rc ? ' aria-describedby="' + rc + '"' : "") + ">Send repair ticket</button>" +
+      (rc ? '<span class="visually-hidden" id="' + rc + '">Reconnecting…</span>' : "") +
       '<button type="button" class="btn" data-x-cancel' + dis + ">Cancel</button></div>";
     h += '<div aria-live="polite">';
     if (st === "refused") h += '<p class="field-error">Another action on Internet line line1 was accepted in this same game second. Wait for it to show, then try again if you still need to.</p>';
     if (st === "noanswer") h += '<p class="field-error">The server cannot be reached right now.</p>';
-    if (st === "waiting") h += '<p class="text-sm ink-2">Waiting for the connection to come back.</p>';
     return h + "</div></form>";
   }
   var ENTRY = {
-    fibrelink: { parts: ["Internet line line1 · The office"], about: true, expected: "Wed 2027-02-10 17:00 UTC", left: " · 2 d 6 h 18 min left",
+    fibrelink: { parts: ["Internet line line1 · The office"], about: true, expected: "Wed 2027-02-10 17:00 UTC", left: " · 2 d 6 h 18 min left", cost: "$0.00 · included",
       summary: "Fibrelink will look at Internet line line1 at The office, expected by Wed 2027-02-10 17:00 UTC. A notice says when the repair ticket closes." },
-    hartley: { parts: ["Internet line hline1 · Hartley incubator"], about: true, expected: "Thu 2027-02-11 17:00 UTC", left: " · 3 d 6 h 18 min left",
+    hartley: { parts: ["Internet line hline1 · Hartley incubator"], about: true, expected: "Thu 2027-02-11 17:00 UTC", left: " · 3 d 6 h 18 min left", cost: "$0.00 · included",
       summary: "Hartley Properties will look at Internet line hline1 at Hartley incubator, expected by Thu 2027-02-11 17:00 UTC. A notice says when the repair ticket closes." },
-    serverline: { parts: ["Disk d1 · App server", "Power supply p1 · App server"], about: false, expected: "Tue 2027-02-09 12:00 UTC", left: " · 1 d 1 h 18 min left", cost: "Included in your support contract",
+    serverline: { parts: ["Disk d1 · App server", "Power supply p1 · App server"], about: true, expected: "Tue 2027-02-09 12:00 UTC", left: " · 1 d 1 h 18 min left", cost: "$0.00 · included",
       summary: "Serverline will look at Disk d1 at App server, expected by Tue 2027-02-09 12:00 UTC. A notice says when the repair ticket closes." }
   };
-  /* A supplier card (4.37). o: button, form, open, closed, unfold, gone, focus. */
+  /* A supplier card (4.37). o: button, form, open, closed, unfold, focus.
+     The view keeps every supplier all game: no former-supplier card. */
   function card(key, ctx, o) {
     o = o || {};
-    var s = SUP[key], hid = nid("h"), h = '<section class="supplier-card"' + (o.gone ? ' data-gone="true"' : "") + ' aria-labelledby="' + hid + '">';
-    h += '<header class="stack">' + (o.gone ? "" : '<span class="kind-tag">' + s.kind + "</span>") +
-      '<h3 class="section-title" id="' + hid + '" tabindex="-1">' + (o.gone ? s.id : s.label) + "</h3>";
-    if (!o.gone) {
-      h += '<p class="ink-2">' + s.covers(ctx) + "</p>";
-      h += '<dl class="facts"><dt>Response</dt><dd>' + s.response + "</dd>" + (s.hours ? "<dt>" + ctx.t("Business hours") + "</dt><dd>" + s.hours + "</dd>" : "") + "</dl>";
-    }
+    var s = SUP[key], hid = nid("h"), h = '<section class="supplier-card" aria-labelledby="' + hid + '">';
+    h += '<header class="stack"><span class="kind-tag">' + s.kind + "</span>" +
+      '<h3 class="section-title" id="' + hid + '" tabindex="-1">' + s.label + "</h3>";
+    h += '<p class="ink-2">' + s.covers(ctx) + "</p>";
+    h += '<dl class="facts"><dt>Response</dt><dd>' + s.response + "</dd>" + (s.hours ? "<dt>" + ctx.t("Business hours") + "</dt><dd>" + s.hours + "</dd>" : "") + "</dl>";
     h += "</header>";
-    var fid = nid("f");
-    if (o.button) h += '<button type="button" class="btn btn-sm" data-x-new="' + key + '" aria-expanded="' + (o.form ? "true" : "false") + '" aria-controls="' + fid + '" aria-label="New repair ticket to ' + s.label + '"' + (o.button === "disabled" ? ' aria-disabled="true"' : "") + ">New repair ticket</button>";
+    var fid = nid("f"), rcb = o.button === "disabled" ? nid("rcb") : null;
+    if (o.button) h += '<button type="button" class="btn btn-sm" data-x-new="' + key + '" aria-expanded="' + (o.form ? "true" : "false") + '" aria-controls="' + fid + '" aria-label="New repair ticket to ' + s.label + '"' + (rcb ? ' aria-disabled="true" aria-describedby="' + rcb + '"' : "") + ">New repair ticket</button>" +
+      (rcb ? '<span class="visually-hidden" id="' + rcb + '">Reconnecting…</span>' : "");
     if (o.form) h += form(s, o.formEntry || ENTRY[key], o.form, fid);
     var open = o.open || [], closed = o.closed || [];
     if (open.length) h += '<h4 class="caps ink-3">Open repair tickets</h4><ul class="stack">' + open.map(function (tk, i) { return ticket(tk, s, ctx, { focus: o.focus === i }); }).join("") + "</ul>";
@@ -273,12 +287,14 @@
       }).join("") + "</ul>";
       if (many) h += '<button type="button" class="btn btn-quiet btn-sm" data-x-all="' + closed.length + '" aria-expanded="' + (o.unfold ? "true" : "false") + '" aria-controls="' + lid + '">' + (o.unfold ? "Show fewer" : "Show all " + closed.length + " closed repair tickets") + "</button>";
     }
-    if (!open.length && !closed.length && !o.gone) h += '<p class="empty-state">No repair ticket with ' + s.label + " yet. When something it repairs breaks, send one here; it stays listed with its outcome.</p>";
+    /* the empty sentence is not shown while the card's form is open */
+    if (!open.length && !closed.length && !o.form) h += '<p class="empty-state">No repair ticket with ' + s.label + " yet. When something it repairs breaks, send one here; it stays listed with its outcome.</p>";
     return h + "</section>";
   }
   /* The drawer (4.15): o.size c|s, o.inplace, o.focusHead, o.status, o.cards(ctx), o.body. */
   function drawer(o) {
     var ctx = new Ctx(), hid = nid("d"), h = "";
+    ctx.stale = !!o.stale;
     h += '<div class="drawer' + (o.inplace ? " spec-inplace" : "") + (o.size === "s" ? " x-drawer-s" : o.inplace ? " x-drawer-c" : "") + (o.short ? " x-drawer-short" : "") + '" id="' + (o.inplace ? nid("drawer") : "drawer-suppliers") + '" role="dialog" aria-modal="false" aria-labelledby="' + hid + '">';
     h += '<div class="drawer-head"><h2 class="section-title' + (o.focusHead ? " spec-focus" : "") + '" id="' + hid + '" tabindex="-1">' + ctx.t("Suppliers") + '</h2><button type="button" class="btn btn-quiet btn-sm" aria-label="Close suppliers">Close</button></div>';
     h += '<div class="stack-lg drawer-body">';
@@ -307,6 +323,7 @@
     "t-open": function () { return drawer({ inplace: true, cards: function (c) { return card("fibrelink", c, { open: [T.line1] }); } }); },
     "t-past": function () { return drawer({ inplace: true, cards: function (c) { return card("hartley", c, { open: [T.hsw1] }); } }); },
     "t-ki": function () { return drawer({ inplace: true, cards: function (c) { return card("fibrelink", c, { open: [T.ki] }); } }); },
+    "t-ki-closed": function () { return drawer({ inplace: true, cards: function (c) { return card("fibrelink", c, { closed: [T.kiClosed] }); } }); },
     "t-other-open": function () { return drawer({ inplace: true, cards: function (c) { return card("serverline", c, { open: [T.d2] }); } }); },
     "t-fixed": function () { return drawer({ inplace: true, cards: function (c) { return card("fibrelink", c, { closed: [T.fixed] }); } }); },
     "t-nff": function () { return drawer({ inplace: true, cards: function (c) { return card("fibrelink", c, { closed: [T.nff] }); } }); },
@@ -316,16 +333,17 @@
     "sa-open": function () { return drawer({ inplace: true, cards: function (c) { return card("fibrelink", c, { closed: FIB_CLOSED, unfold: true }); } }); },
     "f-default": function () { return drawer({ inplace: true, cards: function (c) { return card("fibrelink", c, { button: true, form: "default", formEntry: copy(ENTRY.fibrelink, { focusPart: true }), closed: [T.nff] }); } }); },
     "f-vendor": function () { return drawer({ inplace: true, cards: function (c) { return card("serverline", c, { button: true, form: "default", open: [T.d2] }); } }); },
-    "f-sending": function () { return drawer({ inplace: true, cards: function (c) { return card("fibrelink", c, { button: true, form: "sending", formEntry: copy(ENTRY.fibrelink, { aboutChosen: "It is down" }), closed: [T.nff] }); } }); },
-    "f-refused": function () { return drawer({ inplace: true, cards: function (c) { return card("fibrelink", c, { button: true, form: "refused", formEntry: copy(ENTRY.fibrelink, { aboutChosen: "It is down" }), closed: [T.nff] }); } }); },
-    "f-noanswer": function () { return drawer({ inplace: true, cards: function (c) { return card("fibrelink", c, { button: true, form: "noanswer", formEntry: copy(ENTRY.fibrelink, { aboutChosen: "It is down" }), closed: [T.nff] }); } }); },
-    "f-waiting": function () { return drawer({ inplace: true, cards: function (c) { return card("fibrelink", c, { button: "disabled", form: "waiting", formEntry: copy(ENTRY.fibrelink, { aboutChosen: "It is down" }), closed: [T.nff] }); } }); },
+    "f-empty": function () { return drawer({ inplace: true, cards: function (c) { return card("serverline", c, { button: true, form: "default" }); } }); },
+    "f-sending": function () { return drawer({ inplace: true, cards: function (c) { return card("fibrelink", c, { button: true, form: "sending", formEntry: copy(ENTRY.fibrelink, { aboutChosen: "Down" }), closed: [T.nff] }); } }); },
+    "f-refused": function () { return drawer({ inplace: true, cards: function (c) { return card("fibrelink", c, { button: true, form: "refused", formEntry: copy(ENTRY.fibrelink, { aboutChosen: "Down" }), closed: [T.nff] }); } }); },
+    "f-noanswer": function () { return drawer({ inplace: true, cards: function (c) { return card("fibrelink", c, { button: true, form: "noanswer", formEntry: copy(ENTRY.fibrelink, { aboutChosen: "Down" }), closed: [T.nff] }); } }); },
+    "f-waiting": function () { return drawer({ inplace: true, cards: function (c) { return card("fibrelink", c, { button: "disabled", form: "waiting", formEntry: copy(ENTRY.fibrelink, { aboutChosen: "Down" }), closed: [T.nff] }); } }); },
     "f-accepted": function () { return drawer({ inplace: true, status: "Repair ticket sent to Fibrelink for Internet line line1.", cards: function (c) { return card("fibrelink", c, { open: [T.line1New], closed: [T.nff], focus: 0 }); } }); },
     "s-loading": function () { return drawer({ inplace: true, body: LOADING }); },
-    "s-none": function () { return drawer({ inplace: true, body: '<p class="ink-2">The companies you buy a service from. When something of theirs breaks, send them a ' + term("repair ticket") + '; a notice says when it closes.</p><div role="status" class="visually-hidden"></div><p class="empty-state">No supplier in this game now. A landlord, an ISP or a support contract\'s vendor shows here when the game has one.</p>' }); },
+
     "s-watching": function () { return drawer({ inplace: true, short: true, cards: function (c) { return MAIN_CARDS(c, { readonly: true }); } }); },
     "s-reconnecting": function () { return drawer({ inplace: true, short: true, cards: function (c) { return MAIN_CARDS(c, { disabled: true }); } }); },
-    "s-gone": function () { return drawer({ inplace: true, focusHead: true, status: "Fibrelink is no longer one of your suppliers.", cards: function (c) { return card("hartley", c, { button: true, open: [T.hsw1] }) + card("fibrelink", c, { gone: true, open: [T.line1], closed: [T.nff] }); } }); },
+    "s-stale": function () { return drawer({ inplace: true, short: true, stale: true, cards: function (c) { return MAIN_CARDS(c, { disabled: true }); } }); },
     "p-standard": function () { return drawer({ inplace: true, size: "s", cards: function (c) { return card("hartley", c, { button: true, form: "default", open: [T.hsw1] }); } }); }
   };
 

@@ -431,9 +431,8 @@ Fibrelink, the entry `open_ticket` on `line1`.
   Reconnecting):
   - **Controls.** New repair ticket and Send stay in place with
     `aria-disabled="true"`, described by "Reconnecting…" (the game
-    screen's wording), New repair ticket through its own description
-    and Send through a `span.visually-hidden` "Reconnecting…";
-    pressing either does nothing. An open form keeps the player's
+    screen's wording), each through its own `span.visually-hidden`
+    "Reconnecting…"; pressing either does nothing. An open form keeps the player's
     choices. Both work again once the connection is back. Close, Show
     all and the openers keep working.
   - **Time left.** Each wait's time left stops with the clock.

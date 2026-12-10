@@ -32,7 +32,10 @@
   followed in the Suppliers drawer, waits written "· 40 min left", the map's frames a column gap apart
   with the line's tag outside them, the array row's end never cut, each repair ticket status worded), so
   the points they reported earlier are fixed where the handoffs changed, and only the ones still open are
-  marked "(reported)".</p>
+  marked "(reported)". They now also follow the fields master spec §12.3 settled (a battery's end, a
+  boot, rebuild and reinstall from the box's action, a pending swap, the parts' model facts, the shop's
+  per-model sites, the known incident's update and close), with "(proposed)" left only where a handoff
+  still says it.</p>
   <p class="spec-lead">Every page opens from disk with no network; the toolbar's <b>Projection mode</b> and
   <b>Reduced motion</b> follow you from page to page, v0.3's included.</p>
 </section>
@@ -44,14 +47,18 @@
       travelling), site frames (one office holding both boxes; an office and shared premises side by side;
       a site and the cloud's dotted frame; a site with no box), frame heads (power on, on battery, power off,
       power not known; "you are here"; a failed gear chip and the "+n" overflow; selected, focus, hover, not
-      current), a site box's array (degraded, rebuilding, lost, reinstalling), a box with no data that looks
+      current; on battery with its end, and without room for it), a site box's array (degraded,
+      rebuilding, rebuilding with its state not known, a known loss over a rebuild, lost, reinstalling)
+      and a boot, a box with no data that looks
       the same whether unreachable or down, the first rail tab reading "Box" or "Site", and the whole screen at
       1280 × 720 with two sites.</li>
     <li><a href="site-v04.html" data-spec-carry><b>Site tab</b></a>: the head, where you are and Go on site,
-      power and UPS, network gear, boxes with their arrays, part rows with More info, the repair form with its
+      power and UPS, network gear, boxes with their arrays (a rebuild, a reinstall), part rows with their
+      model figures and More info, a pending swap, the repair form with its
       doers, spares, orders, repair tickets, the shop with "More", the order form, the panel's states.</li>
     <li><a href="box-hardware-v04.html" data-spec-carry><b>Box tab: a site box's hardware</b></a>: the
-      hardware part of a box on a site, the rebuild, installing a part, the owned price, and resize's "More
+      hardware part of a box on a site, the top progress line for a boot and a reinstall, the rebuild,
+      installing a part, the owned price, and resize's "More
       sizes".</li>
     <li><a href="notices-and-money-v04.html" data-spec-carry><b>Notices and money</b></a>: every hardware
       notice with "Open site" or "Open box", the Costs tab's owned box row, service fees and the five new
@@ -61,9 +68,9 @@
     <li><a href="suppliers-v04.html" data-spec-carry><b>Suppliers drawer</b></a>: the drawer over the map at
       1280 × 720 (non-modal, the alert strip visible), the top bar's "Suppliers" button and its place in the
       View menu, the landlord's, the ISP's and the vendor's cards, a repair ticket in each status with its
-      wait and its thread, "Show all", the New repair ticket form (sending, refused, no answer, waiting for
-      the connection, accepted), and the drawer's states (loading, no supplier, watching, reconnecting, a
-      supplier gone).</li>
+      wait and its thread (a known incident open and closed), "Show all", the New repair ticket form
+      (sending, refused, no answer, reconnecting, accepted), and the drawer's states (loading, watching,
+      reconnecting, not current).</li>
   </ul>
 </section>
 

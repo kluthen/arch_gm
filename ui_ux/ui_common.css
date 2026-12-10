@@ -1588,7 +1588,8 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
    any other       .chip-neutral  the status as sent, in capitals,
                                   underscores as spaces, no glyph.
    Stale ([data-stale="true"], while the stream reconnects): the chip's
-   word in ink-2 behind "Last known: ", as the location chip (4.25). */
+   word in ink-2, its accessible name opening with a visually hidden
+   "Last known: ", as the location chip (4.25).                       */
 .ticket-status { white-space: nowrap; flex-shrink: 0; }
 .ticket-status[data-stale="true"] { color: var(--color-ink-2); }
 
@@ -1626,9 +1627,9 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
    controls aria-disabled, Send's own [aria-busy], progress cursor);
    refused (a .field-error under the buttons, the form kept as it was);
    waiting for the connection (reconnecting or unreachable: Send and its
-   controls aria-disabled; Send pressed puts "Waiting for the connection
-   to come back." in the live container as p.text-sm.ink-2, not a
-   .field-error: nothing was refused). No client-side field error.
+   controls aria-disabled, described by a visually hidden
+   "Reconnecting…"; pressing does nothing, nothing was refused). No
+   client-side field error.
    Focus-visible and disabled: those of 4.1 and 4.9.                   */
 .ticket-form {
   display: flex; flex-direction: column; gap: var(--space-3);
