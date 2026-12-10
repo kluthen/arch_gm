@@ -101,7 +101,7 @@ func ReadFile(path string, kinds *registry.Registry[registry.PartKind], parse Pa
 	if err != nil {
 		return Model{}, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	data, err := io.ReadAll(io.LimitReader(f, MaxFileSize+1))
 	if err != nil {
 		return Model{}, err
