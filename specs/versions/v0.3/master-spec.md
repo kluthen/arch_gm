@@ -972,10 +972,13 @@ change every existing scenario's hash); loading fills it back.
   box, for the next 1st only. The window holds the batches from the
   current tick (a batch due now and not yet applied counts) to 30 days
   after, both ends included, and does not stop at `end`. A movement of
-  0 gets no row. Labels: monthly anniversary groups "<segment>, billing
-  day 14", yearly ones "<segment>, billing date 3 February"; an invoice
-  payment "<account>, invoice of 2027-03-01", its subject the account
-  id.
+  0 gets no row, nor one whose amount rounds to 0.00 (a box's hosting
+  of under half a cent). Row labels: monthly anniversary groups
+  "<segment>, billing day 14", yearly ones "<segment>, billing date 3
+  February"; an invoice payment the account's label alone
+  ("Brightbooks"; the UI shows the kind beside it), its subject the
+  account id. The ledger entry booked when it is paid is described
+  "<account>, invoice of 2027-03-01".
 - **Open invoices due at one batch** are paid in issue order, ties by
   segment then account (the file's order).
 - The ledger with the new kinds; the overdraft and the expense lines in
@@ -1050,6 +1053,13 @@ may watch `<segment>.tickets`, `social` and `<segment>.mrr` (a business
 figure with history, as `mrr` and `cash`); the `speed` message and the
 wait gain the reason `offer`. The player's CLI acts on an offer as on a
 box (`archgm game act accept_offer big-deal`). Refusal codes unchanged.
+
+**Notices due at the start** (a `renewal_upcoming` at `start`, an
+early announcement given at tick 0) are journaled when the game is
+created, together with `game_started`, before anyone can connect: all
+of tick 0's entries arrive together, as the UI's connection reads
+assume. This must leave the golden replays' saves, checkpoints and
+streams byte-identical; if it cannot, the builder stops and asks.
 
 **New notice kinds:** `offer_received`, `offer_accepted`,
 `offer_declined` (info); `offer_lapsed` (warning);
