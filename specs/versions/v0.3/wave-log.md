@@ -543,3 +543,10 @@ Branch `v0.3-w5`, cut from `main` at 72ab6dc. Chunks 16, 17, 18, 19, 20
   preflight's five calls (signals "not yet known" before a frame; reads
   coalesce once after an in-flight one — changed from v0.2).
 - ux-writer on the preflight's three design gaps: running.
+- **ux-writer** (ae786c0, ux D137–D139): "not yet known" for a signal no
+  frame has carried (Customers tab, the rule form's preview; MRR and
+  counts fall back to the state); re-reads coalesce in the connection
+  flow; the frame wording fixed; D252's sentence in the specimens.
+  ux-critic DRIFT (two findings), both fixed; recheck asked. New state
+  for the owner's specimen review: "not yet known"
+  (`specimens/customers-v03.html`).
