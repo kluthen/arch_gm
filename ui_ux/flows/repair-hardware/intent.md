@@ -11,7 +11,9 @@ in [handoff.md](handoff.md); the screens it crosses are
 [screens/game](../../screens/game/intent.md) (the map's site frames and
 the location chip), [screens/site](../../screens/site/intent.md) (the
 Site tab), [screens/box-details](../../screens/box-details/intent.md) (a
-site box's Hardware part) and
+site box's Hardware part),
+[screens/suppliers](../../screens/suppliers/intent.md) (the Suppliers
+drawer, where repair tickets are sent and followed) and
 [screens/alert-rules](../../screens/alert-rules/intent.md) (the hardware
 observables). Restart and resize stay in
 [flows/act-on-a-box](../act-on-a-box/intent.md).
@@ -91,6 +93,20 @@ is how the player learns why the spare on the shelf was worth its price.
 The UI never computes an end: a row with no end from the server shows
 none, and "overdue" appears only when the server says so.
 
+## A Repair Ticket Goes to a Supplier
+
+"Open repair ticket" on a part's row does not send anything: it opens
+the Suppliers drawer with the form on that part's supplier, because a
+repair ticket is a conversation with someone outside the company, and
+the player sends it and follows it in one place, the supplier's card,
+to its outcome: fixed, no fault found, or a known incident on the
+supplier's side. "No fault found" is not a failure of the player's: it
+is the supplier saying the part works, and the cause is elsewhere. This
+supplier interface is the first form of what later versions build on,
+a cloud provider's support cases and support plans among them, so the
+flow already treats a repair ticket as a request to a supplier with a
+thread of dated events rather than as a button on a part.
+
 ## Not Known Is Not Working
 
 Without someone on site or a hardware sensor, the player does not know
@@ -104,9 +120,11 @@ going there is how the player finds out, as a sysadmin would.
 - **A modal repair form.** Rejected: the game runs while the player
   decides, and the alert strip, the notices and the map must stay in
   view.
-- **A confirmation for a repair ticket or a rebuild.** Rejected: neither
-  books money, both are the incident response, and the hint under the
-  button says what they do.
+- **A confirmation for a rebuild.** Rejected: it books no money, it is
+  the incident response, and the hint under the button says what it
+  does.
+- **A second confirmation for a repair ticket.** Rejected: the drawer's
+  short form is the review, its Send the one confirm.
 - **A default doer applied without a form.** Rejected: the doer's cost
   and delay are the lesson; hiding them behind a default teaches nothing.
 - **A dedicated "repairs" screen.** Rejected: repairs start from the

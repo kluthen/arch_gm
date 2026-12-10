@@ -12,7 +12,12 @@
 > - *New:* lines and frames ([Map](#map): Lines across frames)
 > - *Changed:* one thing selected, a box or a site ([Map](#map): Selection)
 > - *Changed:* "Support tickets", never a bare "tickets", on the segment's name ([Map](#map): Segment accessible name)
+> - *New:* the Suppliers button, in a game with a supplier ([Top Bar](#top-bar): Suppliers button)
+> - *Changed:* the View menu gains a Suppliers item ([Top Bar](#top-bar): View menu; Suppliers item)
+> - *Changed:* the Suppliers button in the bar's order, folding into the View menu ([Top Bar](#top-bar): Order and fit; Folded)
+> - *Changed:* the Suppliers drawer, one drawer of three ([Layout Tree](#layout-tree): Drawers)
 > - *New:* "Open site" and "Open box" on a notice row ([Notices Strip](#notices-strip): Notice row)
+> - *New:* "Open in Suppliers" on a repair ticket's notice row ([Notices Strip](#notices-strip): Suppliers link)
 > - *Changed:* the first tab's label follows the selection ([Rail](#rail): Tab bar)
 > - *Changed:* deselecting leaves the first tab labelled "Box" ([Tab Switching](#tab-switching): Box opens Box)
 > - *New:* a site opens the Site tab ([Tab Switching](#tab-switching): Site opens Site)
@@ -26,13 +31,17 @@
 > - *New:* one wording for a wait, on the map and in the rail ([Formats](#formats): Wait)
 > - *Changed:* "support tickets" in the counts ([Formats](#formats): Counts)
 > - *Changed:* "support tickets" in the notice ([Notice Wording](#notice-wording): support_tickets)
-> - *New:* the v0.4 notices ([Notice Wording](#notice-wording): Hardware notices)
+> - *New:* the v0.4 notices, suppliers named by their label ([Notice Wording](#notice-wording): Hardware notices)
+> - *New:* a repair ticket's notices link "Open in Suppliers", and each status worded ([Notice Wording](#notice-wording): ticket_opened; ticket_resolved)
 > - *Changed:* the fallback covers the v0.4 fields ([Notice Wording](#notice-wording): Fallback to the text)
 > - *New:* the location chip's keys ([Focus and Keyboard](#focus-and-keyboard): Location chip keys)
 > - *Changed:* frame heads in the map's keys ([Focus and Keyboard](#focus-and-keyboard): Map keys)
 > - *Changed:* a frame head's focus ring around its frame ([Focus and Keyboard](#focus-and-keyboard): Map focus ring)
 > - *New:* where "Open site" and "Open box" put focus ([Focus and Keyboard](#focus-and-keyboard): Open site and Open box focus)
 > - *Changed:* Escape deselects a site too ([Focus and Keyboard](#focus-and-keyboard): Escape order)
+> - *Changed:* focus on opening and closing the Suppliers drawer ([Focus and Keyboard](#focus-and-keyboard): Drawers)
+> - *Changed:* the Suppliers button folds at compact ([Responsive Behavior](#responsive-behavior): Compact)
+> - *Changed:* the Suppliers button and "Open in Suppliers" in Watching ([Controls by Mode](#controls-by-mode): Watching)
 > - *New:* frame heads at narrow ranges ([Responsive Behavior](#responsive-behavior): Gear chips that do not fit)
 > - *Changed:* sites in Watching, Ended and Reconnecting ([States](#states): Watching; Ended; Reconnecting)
 > - *New:* not known and waiting on a supplier ([States](#states): Not known; Waiting on a supplier)
@@ -46,7 +55,8 @@ tab panels are specified in their own screens: `screens/box-details`
 (Box), `screens/site` (Site, the first tab while a site is selected),
 `screens/costs` (Costs), `screens/customers-and-cash`
 (Customers), `screens/offers` (Offers), `screens/alert-rules` (Alerts). The drawers are specified
-in `screens/briefing` ("In game" variant) and `screens/glossary`. The
+in `screens/briefing` ("In game" variant), `screens/glossary` and, in a
+game with a supplier, `screens/suppliers`. The
 flows that drive this screen are `flows/control-speed`,
 `flows/leave-and-watch`, `flows/connection`, `flows/act-on-a-box`,
 `flows/alerts`, `flows/offers`, `flows/game-end` and, in a game with
@@ -84,15 +94,17 @@ div.layout-game                                  (whole viewport)
     div.clock              clock-main / clock-sub (local times) / clock-sub (dates) + .progress.progress-neutral
     div.topbar-speed       speed group: .seg-control (x1 … x10,000, Run until) + readout column
       div                  .speed-readout (two lines: target / achieved) / .speed-reason.topbar-detail
-    div.topbar-actions     Terms, Projection (.topbar-unfolded) · View (.topbar-folded) · Leave game
+    div.topbar-actions     Suppliers (v0.4 new; with a supplier only), Terms, Projection (.topbar-unfolded)
+                           · View (.topbar-folded) · Leave game
   div.layout-game-banners                         region "banners" (0 to 2 .banner)
   section.layout-game-alerts.alert-strip          region "alert-strip" (absent when no row)
     div.alert-row × up to --alert-rows-max
     div.alert-more         holds the "+n more firing" button
     div.visually-hidden    polite live region (firing alerts)
   div.layout-game-body
-    div.drawer             first child: drawer-briefing or drawer-glossary (one at a time,
-                           over the stage; role=dialog, aria-modal=false, aria-labelledby its heading)
+    div.drawer             first child: drawer-briefing, drawer-glossary or drawer-suppliers
+                           (v0.4 changed: drawer-suppliers added; one at a time, over the stage;
+                           role=dialog, aria-modal=false, aria-labelledby its heading)
     main.layout-stage                             region "stage"
       section              region "map"
         button.location-chip  (v0.4 new; a game with sites only: where the player is,
@@ -148,14 +160,17 @@ div.layout-game                                  (whole viewport)
 - **Scrolling.** The page never scrolls at or above `bp-min`. Only the
   notices list, the rail's tab panel (`.layout-rail-scroll`) and, when
   it cannot fit at `--map-scale-min`, the map region scroll.
-- **Drawers.** A drawer opens inside `.layout-game-body`, over the stage
+- **[v0.4 changed]** **Drawers.** A drawer opens inside `.layout-game-body`, over the stage
   and never over the top bar or the alert strip (`--z-drawer` is below
-  both). Only one drawer is open at a time: opening one closes the other.
-  Both follow one pattern: a `div.drawer` with `role="dialog"`,
+  both). There are three: `drawer-briefing`, `drawer-glossary` and, in
+  a game with a supplier, `drawer-suppliers`. Only one drawer is open
+  at a time: opening one closes the one that was open. All follow one
+  pattern: a `div.drawer` with `role="dialog"`,
   `aria-modal="false"` and `aria-labelledby` its heading; non-modal, so
   the rest of the screen stays usable while it is open
   (`screens/briefing`, In-game Drawer; `screens/glossary`, Glossary
-  Drawer).
+  Drawer; [screens/suppliers](../suppliers/handoff.md#layout-tree),
+  Layout Tree: One drawer at a time).
 
 ## Components and Content
 
@@ -233,6 +248,14 @@ div.layout-game                                  (whole viewport)
   ([Responsive Behavior](#responsive-behavior): Projection mode), but a
   refusal still is: the `.field-error` line takes the reason line's
   place until the next speed change.
+- **[v0.4 new]** **Suppliers button.** `.btn .btn-sm .topbar-unfolded`
+  "Suppliers", with `aria-expanded` reflecting the drawer and
+  `aria-controls="drawer-suppliers"`; toggles `drawer-suppliers`
+  ([screens/suppliers](../suppliers/handoff.md#opening-the-drawer):
+  Suppliers button). Present only while the player view gives at least
+  one supplier; absent, never disabled, otherwise, and absent in every
+  game without one. It reads only, so it is present in every mode.
+  Replaced by the View menu while the bar is folded.
 - **Terms button.** `.btn .btn-quiet .topbar-unfolded` "Terms",
   `aria-expanded` and `aria-controls` the glossary drawer; toggles
   `drawer-glossary`. Replaced by the View menu while the bar is folded.
@@ -243,11 +266,16 @@ div.layout-game                                  (whole viewport)
   app applies the stored value on every page at load, before the first
   paint; the toggle itself is only on this top bar. Replaced by the
   View menu while the bar is folded.
-- **View menu.** While the bar is folded, "Terms" and "Projection" fold
+- **[v0.4 changed]** **View menu.** While the bar is folded, "Suppliers"
+  (when present), "Terms" and "Projection" fold
   into one `.btn .btn-sm .topbar-folded` "View", with
   `aria-haspopup="menu"` and `aria-expanded`. It opens a `.popover` with
-  `role="menu"`, anchored under the button, holding two `.menu-item`s
+  `role="menu"`, anchored under the button, holding two `.menu-item`s,
+  three in a game with a supplier, in the bar's order
   (their labels aligned on the same mark slot):
+  - **[v0.4 new]** **Suppliers item.** `role="menuitem"` "Suppliers",
+    present only while the Suppliers button would be: closes the menu
+    and opens `drawer-suppliers` (or closes it when open).
   - **Terms item.** `role="menuitem"` "Terms": closes the menu and
     opens `drawer-glossary` (or closes it when open).
   - **Projection item.** `role="menuitemcheckbox"` "Projection display",
@@ -257,16 +285,18 @@ div.layout-game                                  (whole viewport)
   "Stops the clock. The game resumes from the games list." shown in a
   `.tip` on hover or focus. No confirmation. What it sends:
   `flows/leave-and-watch`, Leaving.
-- **Order and fit.** Left to right: product mark, title button, clock,
+- **[v0.4 changed]** **Order and fit.** Left to right: product mark, title button, clock,
   `div.topbar-speed` (speed control, readout column), then
-  `div.topbar-actions` pushed to the right edge: "Terms", "Projection"
+  `div.topbar-actions` pushed to the right edge: "Suppliers" (in a game
+  with a supplier), "Terms", "Projection"
   and "Leave game" ("View" and "Leave game" while folded). The bar
   never wraps and fits by folding, never by type smaller than this
   section states: the title gives way first (down to
   `--topbar-title-min`), and the speed reason is cut at
   `--speed-reason-w`.
-  - **Folded.** At compact, and in Projection mode below wide: the
-    product mark is hidden and "Terms" and "Projection" become "View"
+  - **[v0.4 changed]** **Folded.** At compact, and in Projection mode below wide: the
+    product mark is hidden and "Suppliers", "Terms" and "Projection"
+    become "View"
     (`.topbar-unfolded` / `.topbar-folded`, ui_common.css 4.18). The
     rules per range are in [Responsive Behavior](#responsive-behavior).
   - **Leave game stays.** "Leave game" is visible at every width and in
@@ -792,6 +822,14 @@ region.
     Site opens Site; Notice opens Box). It reads only, so it is present
     in every mode. When the site or box it names is not in the state,
     there is no link.
+  - **[v0.4 new]** **Suppliers link.** A `ticket_opened` or
+    `ticket_resolved` row adds, after its words, a `.link` button "Open
+    in Suppliers", whose accessible name adds the repair ticket's part
+    ("Open in Suppliers: repair ticket on Internet line line1"). It
+    opens `drawer-suppliers` at that repair ticket
+    ([screens/suppliers](../suppliers/handoff.md#opening-the-drawer):
+    From a notice). It reads only, so it is present in every mode.
+    When the view gives no supplier, there is no link.
 - **New notices.** A new notice is added at the top without motion.
   When the list is scrolled away from its top, new rows get
   `data-new="true"` and a `.btn .btn-sm .notices-new` "↑ 3 new notices"
@@ -946,19 +984,23 @@ inline confirmations).
 **[v0.4 new]** In a game with sites they also include the Site tab's
 and the Box tab's hardware actions (`screens/site`,
 `screens/box-details`): Go on site, ordering parts, a swap's or an
-install's repair form and its confirm, Rebuild, and Open a repair
-ticket. Selecting a box or a site, the location chip and the notice
-rows' "Open site" and "Open box" only read, so they are not among them.
+install's repair form and its confirm, Rebuild, and the Suppliers
+drawer's New repair ticket form and its Send (`screens/suppliers`).
+Selecting a box or a site, the location chip, the notice
+rows' "Open site", "Open box" and "Open in Suppliers", the Suppliers
+button and a part row's "Open repair ticket" (which only opens the
+form) only read, so they are not among them.
 
 - **Playing.** This tab holds the game's lease: every control is
   present and enabled.
 - **[v0.4 changed]** **Watching.** Another client plays the game. Every control that
   changes the game is absent from the DOM, not disabled. The speed
   readout and reason line stay; the alert strip shows its rows with
-  "Rules" and without "Acknowledge". The title button, Terms,
-  Projection (the View menu while the bar is folded), the map key's dots toggle, the
+  "Rules" and without "Acknowledge". The title button, Suppliers,
+  Terms, Projection (the View menu while the bar is folded), the map
+  key's dots toggle, the
   tabs, box and site selection (the frame heads, the location chip,
-  "Open site" and "Open box") and every read stay.
+  "Open site" and "Open box"), "Open in Suppliers" and every read stay.
 - **Waiting for its player.** The game has no player (and this tab
   holds no lease): as Watching, with the Waiting banner and its Join
   game.
@@ -1122,8 +1164,10 @@ are applied (`flows/connection`, Connecting).
   travel, remote hands, contractor, attended), the player's location
   (on a site, travelling to one with the arriving instant, or
   elsewhere), the asset inventory (parts and their statuses, each site
-  box's array, each site's power, spares, orders, repair tickets) and
-  the shop come from the state, its opening read and its re-reads.
+  box's array, each site's power, spares, orders, repair tickets), the
+  shop, and the `suppliers` and `tickets` the Suppliers drawer reads
+  and the Suppliers button's presence follows, come from the state,
+  its opening read and its re-reads.
   They feed the frames, the frame heads, the location chip, the array
   rows, and the Site and Box tabs. Frames carry what they carried
   before: gauges keep coming from them, and the hardware sensor's
@@ -1364,8 +1408,11 @@ given for each kind.
   "Switch sw1 at The office", "Internet line line1 at The office",
   "UPS ups1 at The office". The doer, `by`: `self` "by
   you", `remote_hands` "by remote hands", `contractor` "by the
-  contractor". The supplier: `isp` "the ISP", `landlord` "the
-  landlord", `vendor` "the vendor". A field a wording reads for one
+  contractor". The supplier, `supplier`, by its `label` from the
+  player view's `suppliers` ("Fibrelink", "Hartley Properties",
+  "Serverline"), as the Suppliers drawer names it
+  ([screens/suppliers](../suppliers/handoff.md#supplier-card): Name),
+  never by its kind. A field a wording reads for one
   clause only, when absent, drops that clause and its punctuation: the
   row never fills in a value the notice does not give. Each row
   carries the link its kind names ([Notices Strip](#notices-strip):
@@ -1401,16 +1448,28 @@ given for each kind.
 - **[v0.4 new]** **reinstall_finished.** `box` (info), "Open box":
   "Reinstall of App server finished."
 - **[v0.4 new]** **ticket_opened.** `part`, `supplier`, expected by
-  (info), "Open site" (repair tickets live in the Site tab): "Repair
-  ticket opened with the ISP for Internet line line1 at The office;
+  (info), "Open in Suppliers" (repair tickets are sent and followed in
+  the Suppliers drawer): "Repair
+  ticket opened with Fibrelink for Internet line line1 at The office;
   expected by Wed
   2027-01-13 11:00 UTC." (Formats: Minute instant). Without the
   expected time, the clause after the semicolon goes.
-- **[v0.4 new]** **ticket_resolved.** `part`, `supplier`, the result
-  (info), "Open site": fixed "Repair ticket for Internet line line1 at
-  The office resolved: the ISP fixed it."; no fault found "Repair
-  ticket for Internet line line1 at The office closed: the ISP found
-  no fault."
+- **[v0.4 new]** **ticket_resolved.** `part`, `supplier`, `status`
+  (info), "Open in Suppliers", worded by status, the same four the
+  Suppliers drawer shows
+  ([screens/suppliers](../suppliers/handoff.md#repair-ticket): Status):
+  - **Resolved.** `resolved`: "Repair ticket for Internet line line1
+    at The office closed: fixed by Fibrelink."
+  - **No fault found status.** `no_fault_found`: "Repair ticket for
+    Internet line line1 at The office closed: no fault found. Fibrelink
+    found it working."
+  - **Known incident status.** `known_incident`: "Repair ticket for
+    Internet line line1 at The office: known incident, an outage on
+    Fibrelink's network. Nothing to fix at your end." The repair
+    ticket's close, when the outage ends, is the server's to say.
+  - **Any other status.** "Repair ticket for Internet line line1 at
+    The office closed: " then the status as sent, underscores as
+    spaces, then ".": "closed: replaced under warranty."
 - **[v0.4 new]** **action_failed.** `kind`, `target`, `reason`
   (warning): `unreachable` "Could not reach App server.", "Open box",
   and nothing more, whatever the action and whatever the cause: the
@@ -1423,8 +1482,9 @@ given for each kind.
 - **[v0.4 changed]** **Fallback to the text.** A kind not in this list, or a notice whose
   fields the wording cannot use (a field it needs is missing, a field
   it does not know is present, a box, segment, account, offer, site or
-  part id the state does not have, a doer, a supplier, a repair ticket's
-  result or a failed action's reason not listed above, an action kind not listed above, an outlook, a
+  part id the state does not have, a supplier the player view's
+  `suppliers` do not list, a doer or a failed action's reason not
+  listed above, an action kind not listed above, an outlook, a
   customers-won source or a lost account's cause not listed above, an
   outcome or end reason the
   result's Outcome Wording does not know), shows the notice's `text` as
@@ -1534,12 +1594,21 @@ order: top bar, banners, alert strip, map, notices strip, rail.
   Acknowledge, focus moves to the next row's Acknowledge; when the strip
   is gone, to the speed control's pressed option (x1), since choosing a
   speed is what the player does next.
-- **Drawers.** The title button moves focus to the briefing drawer's
+- **[v0.4 changed]** **Drawers.** The title button moves focus to the briefing drawer's
   heading; Terms moves focus to the glossary drawer's filter input (it
-  is a text filter, `screens/glossary`); Escape closes either and returns focus to the control that
-  opened it: the title button, "Terms", or "View" when the drawer was
+  is a text filter, `screens/glossary`); Suppliers moves focus to the
+  suppliers drawer's heading, and its other openers to the repair
+  ticket or the form they open it at
+  ([screens/suppliers](../suppliers/handoff.md#focus-and-keyboard):
+  Opened plainly; Opened at a ticket; Opened at the form). Escape
+  closes any of them and returns focus to the control that
+  opened it: the title button, "Terms", "Suppliers", or "View" when the drawer was
   opened from the View menu. Opening the briefing from a notice row
-  returns focus to that row's link.
+  returns focus to that row's link, and "Open in Suppliers" to its
+  own. When the opener of the suppliers drawer is gone (a notice row
+  scrolled out of the strip, a part row no longer offering its
+  action), focus goes to the Suppliers button, or to "View" while the
+  bar is folded.
 - **View menu keys.** "View" opens the menu with Enter, Space or Down,
   focus on its first item; Up and Down move between the items, Enter or
   Space activates one, Escape or Tab closes the menu. On closing without
@@ -1564,9 +1633,9 @@ The page needs at least `bp-min` wide; below it, it scrolls sideways.
 Ranges are those of [ui_common.css](../../ui_common.css) (1.10); the
 token overrides of 1.12 apply on their own.
 
-- **Compact.** Rail at its compact `--rail-w`; map nodes at the compact
+- **[v0.4 changed]** **Compact.** Rail at its compact `--rail-w`; map nodes at the compact
   `--map-box-w`. Top bar folded ([Top Bar](#top-bar): Order and fit):
-  the product mark is hidden; "Terms" and "Projection" fold into the
+  the product mark is hidden; "Suppliers", "Terms" and "Projection" fold into the
   View menu; "Leave game" stays visible, as `.btn-sm`; the clock's main
   line is at `--text-lg`; the title gives way first.
 - **Standard.** As specified above: the design size. The clock's main
@@ -1655,7 +1724,8 @@ Limit reached does not apply here (`screens/alert-rules`).
   never a "no data" hatch.
 - **[v0.4 new]** **Waiting on a supplier:** nothing on the map marks
   an order in transit or an open repair ticket: they are rows in the
-  Site tab (`screens/site`), and their ends arrive as notices
+  Site tab (`screens/site`), a repair ticket also in the Suppliers
+  drawer (`screens/suppliers`), and their ends arrive as notices
   (`parts_delivered`, `ticket_resolved`). A trip under way is the
   location chip's "travelling" with its arrival
   ([Map](#map): Location chip); its time left is the Site tab's.

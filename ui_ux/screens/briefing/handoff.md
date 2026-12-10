@@ -11,6 +11,7 @@ non-modal drawer over the map column. The reasoning is in
 > - *New:* its heading, lead, site list and start place on the page ([Page](#page): Sites heading; Sites lead; Site list; Start place)
 > - *Changed:* the drawer's content gains the Sites part ([In-game Drawer](#in-game-drawer): Content)
 > - *Changed:* a customer count and an account's renewal are worded as the player character's to keep ([Objective Wording](#objective-wording): Customer count; Account renews)
+> - *Changed:* the Suppliers drawer among the drawers one at a time ([In-game Drawer](#in-game-drawer): One drawer at a time)
 > - *Removed:* nothing
 
 ## Layout Tree
@@ -168,8 +169,11 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
   the objective list follow the game's state while the drawer is open:
   a segment an offer activates, or an objective an offer adds, appears
   at the end of its list in one step, without motion.
-- **One drawer at a time.** Opening the glossary drawer closes this one,
-  and the reverse; the opener of the one that closed gets no focus.
+- **[v0.4 changed]** **One drawer at a time.** Opening the glossary
+  drawer or the Suppliers drawer (`drawer-suppliers`,
+  [screens/suppliers](../suppliers/handoff.md#layout-tree): One drawer
+  at a time) closes this one, and opening this one closes either; the
+  opener of the one that closed gets no focus.
 
 ## Briefing Text
 

@@ -11,7 +11,9 @@ location chip, the rail's first tab, the notices strip),
 [screens/site](../../screens/site/handoff.md) (the Site tab: where you
 are, the parts, the repair form, spares and orders, repair tickets, the
 shop), [screens/box-details](../../screens/box-details/handoff.md) (a
-site box's Hardware part) and
+site box's Hardware part),
+[screens/suppliers](../../screens/suppliers/handoff.md) (the Suppliers
+drawer: repair tickets sent and followed) and
 [screens/alert-rules](../../screens/alert-rules/handoff.md) (the
 hardware observables). Restart and resize stay in
 [flows/act-on-a-box](../act-on-a-box/handoff.md). Reasoning:
@@ -21,13 +23,15 @@ The API: the player view's sites (travel time and cost, remote hands
 and contractor with their cost, attended), the player's location
 (`site` or null, travelling to whom and arriving when), the asset
 inventory per site (parts with `status` `working`, `failed` or null;
-each site box's array; the site's `power`; spares; orders; tickets) and
-the shop; the listing's entries with `target_kind` `site`, `part` and
+each site box's array; the site's `power`; spares; orders) and
+the shop; the player view's `suppliers` (kind, label, what each covers,
+its clock in words, its business hours) and `tickets` (supplier, part,
+`about`, opened, status, expected by, closed); the listing's entries with `target_kind` `site`, `part` and
 `box` for `go_on_site`, `order_part`, `swap_part`, `install_part`,
 `rebuild_array` and `open_ticket`, each option carrying, per `by`
 value, the server's `delay` and `cost`, and per `model` its price and
 lead time; actions sent as `POST /v1/games/{id}/actions` `{kind,
-target, params}` (`model`, `count`, `by` as the action takes them), as
+target, params}` (`model`, `count`, `by`, `about` as the action takes them), as
 a box action is ([flows/act-on-a-box](../act-on-a-box/handoff.md#restarting),
 Restarting: Send); the notices `arrived_on_site`, `parts_delivered`,
 `part_swapped`, `part_installed`, `line_installed`, `rebuild_started`,
@@ -49,9 +53,12 @@ flowchart TD
   order["site: Shop: Order form (count, lead time)"]
   transit["site: order in transit · arriving …"]
   deliv["parts_delivered notice; spare on the shelf"]
-  ticket["site: Open repair ticket (one press)"]
-  topen["ticket_opened; repair ticket row · expected by …"]
-  tres["ticket_resolved: fixed / no fault found"]
+  ticket["site: part row 'Open repair ticket'<br/>(opens the Suppliers drawer, sends nothing)"]
+  tform["suppliers: New Repair Ticket form on the part's supplier's card,<br/>the part chosen; optional 'What is wrong'"]
+  tsend["suppliers: Send repair ticket (one confirm)"]
+  topen["the repair ticket ○ OPEN in its supplier's card<br/>· expected by …; ticket_opened notice"]
+  tres["ticket_resolved: ● FIXED / ● NO FAULT FOUND / △ KNOWN INCIDENT"]
+  tcancel["Cancel or Escape: the form closes, nothing sent"]
   form["site: Repair Form<br/>(replacement, doers, summary, confirm)"]
   now["part_swapped (at once: on site, remote hands, contractor)"]
   wait["you, after travelling: trip, then the swap on arrival"]
@@ -75,7 +82,8 @@ flowchart TD
   spare -->|"no: Order offered"| order --> transit --> deliv --> form
   spare -->|"no: Open repair ticket offered"| ticket
   read -->|"line, landlord's gear, part under a support contract"| ticket
-  ticket --> topen --> tres --> read
+  ticket --> tform --> tsend --> topen --> tres --> read
+  tform --> tcancel
   form -->|"doer on site, remote hands or contractor"| now --> kind
   form -->|"you, after travelling"| wait --> here
   wait -->|"on arrival"| now
@@ -89,7 +97,7 @@ flowchart TD
   form --> refused
   go --> refused
   rebuild --> refused
-  ticket --> refused
+  tsend --> refused
 ```
 
 ## Seeing the Cause
@@ -249,24 +257,61 @@ flowchart TD
 
 ## Repair Tickets
 
+A repair ticket goes through the Suppliers drawer
+([screens/suppliers](../../screens/suppliers/handoff.md)): sent there,
+followed there to its outcome.
+
 - **Open repair ticket.** On a line, a part of the landlord's, or a
   part of a box under a support contract, "Open repair ticket"
   ([screens/site](../../screens/site/handoff.md#part-row), Part Row:
-  Open repair ticket) sends `open_ticket` at once, with no confirmation;
-  the hint under it names the supplier and its expected time only when
-  the listing gives them (proposed field). It shows only while no
-  repair ticket is open on the part.
-- **Opened.** The `ticket_opened` notice (`○ INFO`, "Open site"); a
-  row in the Site tab's Repair Tickets group
-  ([screens/site](../../screens/site/handoff.md#components-and-content),
-  Components and Content: Repair Tickets): "REPAIR TICKET", the
-  supplier, the part, and the expected instant with the time left.
-- **Waiting.** The row keeps its instant; it reads overdue only if the
-  server says so.
-- **Resolved.** The `ticket_resolved` notice (`○ INFO`), fixed or no
-  fault found; the row leaves and the part's row follows the state. A
-  disk the vendor replaced leaves its array degraded until Rebuild
-  array.
+  Open repair ticket) opens the Suppliers drawer with the New Repair
+  Ticket form open on the card of the part's supplier, the part chosen
+  ([screens/suppliers](../../screens/suppliers/handoff.md#opening-the-drawer),
+  Opening the Drawer: From a part row). It sends nothing. It shows only
+  while the listing offers `open_ticket` on the part, so never while a
+  repair ticket is open on it. The drawer's own "New repair ticket"
+  button on a supplier's card opens the same form, its first part
+  chosen ([screens/suppliers](../../screens/suppliers/handoff.md#supplier-card),
+  Supplier Card: New repair ticket).
+- **The form.** The part, from the listing's `open_ticket` entries
+  naming that supplier; "What is wrong", optional, only when the entry
+  offers `about` ("Not said" by default, sending none); the expected-by
+  instant and a cost only as the entry gives them; one sentence
+  restating the choice
+  ([screens/suppliers](../../screens/suppliers/handoff.md#new-repair-ticket),
+  New Repair Ticket: Part; What is wrong; Figures; Summary). No second
+  confirmation: the form is the review.
+- **Send.** "Send repair ticket" sends `open_ticket` on the part, with
+  `about` when one is chosen, once; busy until the answer (New Repair
+  Ticket: Send). Cancel or Escape closes the form and sends nothing
+  (New Repair Ticket: Cancel).
+- **Opened.** On acceptance the form closes and the re-read view puts
+  the repair ticket, "○ OPEN", at the top of its supplier's card's
+  open repair tickets, with the expected instant and the time left
+  ([screens/suppliers](../../screens/suppliers/handoff.md#new-repair-ticket),
+  New Repair Ticket: Accepted); focus moves to it. The
+  `ticket_opened` notice (`○ INFO`, "Open in Suppliers") follows, and
+  the Site tab's Repair Tickets group shows the same repair ticket
+  ([screens/site](../../screens/site/handoff.md#repair-tickets),
+  Repair Tickets: Repair ticket row).
+- **Waiting.** The repair ticket keeps its instant; once it is past,
+  the time left goes; it reads overdue only if the server says so
+  ([screens/suppliers](../../screens/suppliers/handoff.md#repair-ticket),
+  Repair Ticket: Wait).
+- **Closed.** The `ticket_resolved` notice (`○ INFO`, "Open in
+  Suppliers"), worded by status
+  ([screens/game](../../screens/game/handoff.md#notice-wording),
+  Notice Wording: ticket_resolved); on the re-read, the repair ticket
+  moves to its card's closed repair tickets with its status: "● FIXED",
+  "● NO FAULT FOUND" (the supplier found the part working; nothing was
+  broken), or another status as sent
+  ([screens/suppliers](../../screens/suppliers/handoff.md#repair-ticket),
+  Repair Ticket: Status). The part's row follows the state. A disk the
+  vendor replaced leaves its array degraded until Rebuild array.
+- **Known incident.** When the supplier's own network is down at the
+  clock's end, the repair ticket reads "△ KNOWN INCIDENT" and stays
+  among the open ones; it closes when the outage ends, with nothing to
+  fix at the company's end (Repair Ticket: Status; Thread).
 
 ## Installing
 
@@ -319,8 +364,19 @@ controls alone.
   focus to the array's state.
 - **Rebuild failed.** On `rebuild_failed`, re-read: the array is lost;
   the way back is a swap of every failed member, then "Rebuild array".
+- **Open repair ticket pressed.** Open the Suppliers drawer (closing
+  the briefing or glossary drawer) with the New Repair Ticket form on
+  the part's supplier's card, the part chosen; focus to the form's
+  Part select. Nothing is sent.
+- **Repair ticket sent.** Send `open_ticket` with the form's part and
+  `about`; on acceptance, close the form, re-read the state and the
+  listing; focus to the new repair ticket; on refusal, the form stays
+  open with its words (New Repair Ticket: Refused).
 - **Repair ticket opened or resolved.** On `ticket_opened` or
-  `ticket_resolved`, re-read the state and the listing.
+  `ticket_resolved`, re-read the state and the listing; the drawer, if
+  open, follows the view.
+- **Open in Suppliers.** On a repair ticket's notice or row, open the
+  Suppliers drawer at that repair ticket; switch no tab.
 - **Order placed or delivered.** On acceptance and on
   `parts_delivered`, re-read the state and the listing.
 - **Action failed.** On `action_failed`, re-read the state and the
@@ -335,10 +391,12 @@ controls alone.
   KNOWN" on the re-read, and the progress shows only while known; the
   outcome notices arrive as scheduled.
 - **Watching or ended.** No Go on site, Swap, Order, Rebuild array,
-  Open repair ticket, Install a part or repair form; the location, the
-  parts, the spares, the orders and the repair tickets read as for the
-  player.
+  Open repair ticket, Install a part, repair form, New repair ticket or
+  its form; the location, the
+  parts, the spares, the orders, the suppliers and the repair tickets
+  read as for the player, "Open in Suppliers" included.
 - **Reconnecting or server unreachable.** Every control that changes
   the game is `aria-disabled` with "Reconnecting…"; reading works on
   the last data.
-- **Game ends.** An open repair or order form closes without sending.
+- **Game ends.** An open repair, order or repair ticket form closes
+  without sending.

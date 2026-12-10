@@ -19,6 +19,10 @@ Every visual value below is a token or class of
 > - *Changed:* the map: site frames and the location chip carry none ([Per Screen and Region](#per-screen-and-region): Map)
 > - *New:* the terms marked for owned hardware on the Costs tab, the briefing and the result ([Per Screen and Region](#per-screen-and-region): Costs tab owned hardware; Briefing sites; Result owned hardware)
 > - *Changed:* "support ticket" marked on "Support tickets" ([Per Screen and Region](#per-screen-and-region): Customers tab)
+> - *New:* the supplier interface's terms: supplier, supplier interface, no fault found, known incident; repair ticket's definition says where it is followed and its outcomes ([Glossary Entries](#glossary-entries): Sites and hardware entries; Sites and hardware forms)
+> - *Changed:* the Suppliers drawer among the drawers one at a time ([Glossary Drawer](#glossary-drawer): Only one drawer)
+> - *Changed:* the top bar's Suppliers button carries none ([Per Screen and Region](#per-screen-and-region): Top bar)
+> - *New:* the terms marked in the Suppliers drawer ([Per Screen and Region](#per-screen-and-region): Suppliers drawer)
 > - *Removed:* nothing
 
 ## Layout Tree
@@ -137,9 +141,11 @@ drawer-glossary (div.drawer; role=dialog, aria-modal=false, aria-labelledby its 
   `.term` triggers inside the drawer: it is the definitions already.
 - **Filter empty text.** `.empty-state`: "No term matches
   “{filter}”."
-- **Only one drawer.** Opening the briefing drawer (`drawer-briefing`,
-  [screens/briefing](../briefing/handoff.md)) closes this one, and
-  opening this one closes the briefing drawer.
+- **[v0.4 changed]** **Only one drawer.** Opening the briefing drawer (`drawer-briefing`,
+  [screens/briefing](../briefing/handoff.md)) or the Suppliers drawer
+  (`drawer-suppliers`,
+  [screens/suppliers](../suppliers/handoff.md#layout-tree): One drawer
+  at a time) closes this one, and opening this one closes either.
 - **Filter not kept.** Closing the drawer clears the filter; it reopens
   on the full list, scrolled to the top.
 
@@ -319,11 +325,13 @@ The definitions, verbatim:
   | hardware purchase | The ledger entry for parts ordered: the price times the count, booked when you place the order. | |
   | install date | When a part was installed. | |
   | internet line | A site's connection to the internet, rented from an internet service provider (ISP). When it fails, the site is offline: unreachable from outside, though it still works inside. | |
+  | known incident | A repair ticket's outcome when the supplier has an incident on its side, such as a network outage: nothing to fix at your end. The repair ticket closes when the incident ends. | |
   | landlord | Whoever runs shared premises and their network. | |
   | lead time | How long an order takes to arrive. Longer in a parts shortage. | |
   | lost array | An array that has lost more disks than it tolerates: the server is down until the disks are replaced and the system reinstalled. | |
   | network outage | A site's internet connection not working though its own line is fine: the provider's or the landlord's network is down. | |
   | next business day | A response by the end of the next working day; in the game, 9 business hours. | |
+  | no fault found | A repair ticket's outcome when the supplier finds its part working. | |
   | office | A site in your company's own office: its own switch, its own internet line, its own power, and you as the technician. | |
   | offline | A site nobody outside can reach: its internet line or its provider is down. | |
   | on site | Physically at a site. You are on one site, travelling to one, or elsewhere. | |
@@ -335,7 +343,7 @@ The definitions, verbatim:
   | RAID, array | Several disks working as one, so that one can fail without losing the data. RAID 1 mirrors the disks; RAID 5 spreads the data with parity and survives one failure. One disk alone is single. | |
   | rebuild | Copying the data onto a replacement disk to make an array whole again. It takes hours and reads every other disk. | |
   | remote hands | A technician at the site who acts for you when you are not there, paid per intervention. A site has them or not. | |
-  | repair ticket | A request your company opens with a supplier to fix something: the ISP for a line, the landlord for their network, the vendor under a support contract. Not the same as a support ticket, which is a customer's. | |
+  | repair ticket | A request your company opens with a supplier to fix something: the ISP for a line, the landlord for their network, the vendor under a support contract. You open and follow it in the supplier interface: open, then fixed, no fault found, or known incident. Not the same as a support ticket, which is a customer's. | |
   | runtime | How long a UPS's battery holds the load. | |
   | service fee | The ledger entry for a monthly service: an internet line, a support contract. Billed on the 1st for the month starting. | |
   | service life, expected retirement date | How long a part is expected to serve, and the date it should be replaced by: its install date plus its service life. | |
@@ -343,6 +351,8 @@ The definitions, verbatim:
   | shop | The part models you can buy now. More are listed under "More", with the reason they cannot be bought yet. | yes |
   | site | Where hardware physically stands: your office, or shared premises. A box with no site is rented from a provider (the cloud). | |
   | spare | A part kept on the shelf at a site, to swap in at once. It costs money while it waits. | |
+  | supplier | Someone your company buys a service from and can open a repair ticket with: the landlord, an ISP, a hardware vendor. | |
+  | supplier interface | Where you open repair tickets with your company's suppliers and follow them: the Suppliers drawer. | yes |
   | support contract | A paid service from a hardware vendor: failed parts of a covered server replaced, part and labour, within its response time, such as next business day. | |
   | switch | The network device that connects the machines at a site. When the only one fails, every box behind it is unreachable. | |
   | travel cost | What a trip to a site costs, booked when you set off. | |
@@ -360,7 +370,9 @@ The definitions, verbatim:
   "power cuts", "on battery", "power off"; power supply: "power
   supplies", "PSU"; RAID, array: "array", "arrays", "RAID 1", "RAID
   5", "single disk"; rebuild: "rebuilding", "rebuilds"; repair
-  ticket: "repair tickets"; service fee: "service fees"; service
+  ticket: "repair tickets"; known incident: "known incidents";
+  supplier: "suppliers"; supplier interface: "Suppliers drawer";
+  service fee: "service fees"; service
   life, expected retirement date: "expected retirement",
   "retirement", "service life"; site: "sites"; spare: "spares",
   "spare part", "on the shelf"; support contract: "support
@@ -396,10 +408,11 @@ The definitions, verbatim:
 ### Per Screen and Region
 
 - **Game screen** ([screens/game](../game/handoff.md)):
-  - **Top bar.** "speed" on "achieved" in the speed readout; "held" on
+  - **[v0.4 changed]** **Top bar.** "speed" on "achieved" in the speed readout; "held" on
     "Held" in the held reason line. The speed control's options carry
     none (controls), and its group label "Speed" is not shown. The
-    clock, the title button (which opens the briefing), "Terms",
+    clock, the title button (which opens the briefing), "Suppliers"
+    ("supplier" is marked in its drawer), "Terms",
     "Projection", the View menu (while the bar is folded) and its items, and "Leave
     game" carry none ("leaving the game" is in the drawer).
   - **Speed popovers.** Each popover is its own panel: "run until" on
@@ -543,6 +556,19 @@ The definitions, verbatim:
       on "Travel"; "remote hands" on "Remote hands" and "contractor" on
       "contractor" in "Remote hands and contractor fees"; "service
       fee" on "Service fees".
+- **[v0.4 new]** **Suppliers** ([screens/suppliers](../suppliers/handoff.md)):
+  - **Suppliers drawer.** The drawer is one panel: each term once, on
+    its first place in reading order. "supplier" on the heading
+    "Suppliers"; "repair ticket" on "repair ticket" in the lead;
+    "business hours" on the first card's "Business hours" label;
+    "support contract" on "support contract" in the first vendor
+    card's covers line; "no fault found" on "no fault found" in the
+    first thread line "Closed: no fault found"; "known incident" on
+    "Known incident" in the first known incident thread line. The kind
+    tags, the "REPAIR TICKET" tags, the status chips (their words are
+    defined by the thread lines and the drawer), the supplier names,
+    the server's clock words, and the controls ("New repair ticket",
+    "Send repair ticket", "Show all …") carry none.
 - **Glossary drawer.** None: it is the definitions.
 
 ## Focus and Keyboard

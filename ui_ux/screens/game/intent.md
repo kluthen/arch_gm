@@ -2,6 +2,7 @@
 
 > **Changes since v0.3**
 > - *New:* why sites are frames, why gear is not a node, why the map stays quiet about hardware, why the player's place is always on screen, why the first tab follows the selection ([Sites and Hardware](#sites-and-hardware))
+> - *New:* why the suppliers are a drawer, not a tab ([Sites and Hardware](#sites-and-hardware))
 > - *Changed:* the map's restraint admits a known hardware trouble ([The Focal Point](#the-focal-point))
 > - *Changed:* "support tickets", never a bare "tickets" ([Several Segments](#several-segments))
 > - *Removed:* nothing
@@ -282,3 +283,17 @@ not fit, and a site may have no box to hang its parts on. So the
 first tab shows whatever is selected on the map, and its label says
 which: "Box" or "Site". One thing selected at a time keeps the rail's
 answer to "what am I looking at" single.
+
+**Why the suppliers are a drawer.** Repair tickets go to the
+company's suppliers (the landlord, the ISP, a vendor under a support
+contract), and the Suppliers drawer is the one place the player sends
+them and follows them to their outcome. It is a drawer, opened from
+the top bar, a part row's "Open repair ticket", a repair ticket row
+and the repair ticket notices, rather than a sixth rail tab: the rail
+has no room for one, and a supplier is not a thing on the map to
+select, so a tab that follows the selection cannot hold it. Kept only
+in the Site tab, repair tickets would be split by site and would have
+nowhere to go once a supplier has no site, as a cloud provider's
+support desk will not. As the briefing and the glossary do, the drawer
+leaves the game running beside it, so a player waiting on the ISP
+still sees the alert strip and the clock.

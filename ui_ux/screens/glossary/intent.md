@@ -5,7 +5,7 @@ drawer that lists them all. The buildable structure is in
 [handoff.md](handoff.md).
 
 > **Changes since v0.3**
-> - *New:* the sites and hardware words ([The Hardware Words](#the-hardware-words))
+> - *New:* the sites and hardware words, the supplier interface's among them ([The Hardware Words](#the-hardware-words))
 > - *Removed:* nothing
 
 ## Whom It Serves
@@ -114,7 +114,8 @@ for the lexicon, rather than being defined in the UI alone.
 hardware in it, and its vocabulary comes with it: site, office, shared
 premises, landlord, remote hands, contractor, part, spare, lead time,
 array, degraded, rebuild, unrecoverable read error, repair ticket,
-support contract, next business day. These are the words of a
+supplier, support contract, next business day, no fault found, known
+incident. These are the words of a
 technician and of the supplier on the phone, and U1, the Learner,
 meets them in the order a failure brings them: a disk's status, the
 array's state, the repair's doers and their cost. Each is defined in
@@ -131,7 +132,12 @@ player is told, since the screen never hints at which it is.
 
 Some words sit only on chips and controls (degraded, lost array, the
 doers on the repair form's radios), where a tip cannot go. The drawer
-lists them, which is what it is for.
+lists them, which is what it is for. A repair ticket's outcomes are
+the exception made visible: "no fault found" and "known incident" are
+chips, but the Suppliers drawer's thread also writes them as lines, and
+the tip sits there, because an outcome the player does not understand
+("no fault found" after a day's wait) is exactly the moment to explain
+that the cause lies elsewhere.
 
 ## What Was Left Out
 
