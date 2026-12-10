@@ -16,11 +16,12 @@ Read this first. Then [open-questions.md](open-questions.md).
   not a tab stop) are the design's. Its working record (Q26 to Q45, the
   status record and Tier 3 progress) is in
   [archive/v0.3/](archive/v0.3/README.md).
-- **v0.4, "Sites and hardware": design in progress** (branch
-  `v0.4-prep`, from the master spec draft, section 16). v0.3's marks
-  cleared at the root; v0.4's marked against `versions/v0.3/`.
-  Delegated calls D144 to D163; spec questions Q47 to Q51 for
-  spec-writer.
+- **v0.4, "Sites and hardware": designed** (branch `v0.4-prep`, from
+  the master spec, approved by the owner on 2026-12-10, section 16),
+  with the owner's supplier interface (spec §12.2) and the player
+  character (specs/player-character.md). v0.3's marks cleared at the
+  root; v0.4's marked against `versions/v0.3/`. Delegated calls D144
+  onward; spec questions Q47 to Q62 for spec-writer.
 - **Waiting on the owner, under the delegation:**
   - **G11**, v0.2's end review: D83 to D108
     ([specs/versions/v0.2/review.md](../specs/versions/v0.2/review.md),
@@ -47,14 +48,16 @@ Read this first. Then [open-questions.md](open-questions.md).
 | Unit | Documents | State |
 |---|---|---|
 | Strategy | strategy.md | written |
-| Design system | ui_common.css, motion.md | in progress |
-| Game screen: map, tabs, notices | screens/game | in progress |
-| Site tab (new) | screens/site | in progress |
-| Box tab: hardware | screens/box-details | in progress |
-| Repair hardware flow (new); act on a box | flows/repair-hardware, flows/act-on-a-box | in progress |
-| Business screens | costs, customers-and-cash, result, briefing, alert-rules, glossary | in progress |
-| Specimens | specimens/*-v04.html | to do |
-| ux-critic validation | all of the above | to do |
+| Design system | ui_common.css, motion.md | written |
+| Game screen: map, tabs, notices, Suppliers button | screens/game | written |
+| Site tab (new) | screens/site | written |
+| Suppliers drawer (new) | screens/suppliers | written |
+| Box tab: hardware | screens/box-details | written |
+| Repair hardware flow (new); act on a box | flows/repair-hardware, flows/act-on-a-box | written |
+| Business screens; objective words | costs, customers-and-cash, result, briefing, alert-rules, glossary, offers | written |
+| Specimens | specimens/*-v04.html, index | drawn; suppliers page and touch-ups in progress |
+| ux-critic validation | all of the above | first pass DRIFT (fixed); second pass in progress |
+| Owner's review | specimens, delegated calls | waiting |
 
 ## Next Unit of Work
 

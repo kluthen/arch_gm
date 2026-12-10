@@ -54,8 +54,11 @@ What the root holds, and how its changes are found.
 - **[v0.4 new]** **v0.4 in progress.** Sites as frames on the map
   with their network gear, the player's location, the Site tab (the
   asset inventory, power, spares, orders, repair tickets, the shop), a
-  site box's hardware in the Box tab, the Repair hardware flow, and the
-  new notices, ledger kinds, observables and terms. Every call taken
+  site box's hardware in the Box tab, the Suppliers drawer (repair
+  tickets to the landlord, the ISP and the vendor), the Repair
+  hardware flow, and the new notices, ledger kinds, observables and
+  terms. The screens' "you" is the player character
+  ([specs/player-character.md](../specs/player-character.md)). Every call taken
   in the owner's stead is logged as a delegated call for the owner's
   review.
 - **[v0.4 new]** **v0.4's specimens.** Drawn beside v0.3's in
