@@ -291,3 +291,23 @@ subscription, its label names the site; chunks 9, 13), D358 (a size's
 text names models by label, a hidden size out of the shop, the
 report's targetless "on"; chunks 13, 14). Call W37 (G8). Relayed to
 the sync: D355, D356 and the `InstallPart` correction.
+
+**Sync** (documentalist, 576ce88): R5.1–R8.8 applied (six STABLE
+business rules forced under D348 and G14), wave 1's pending
+enumerations applied under the same go, the captures corrected as
+built (`InstallPart`, the sub-list, `Tolerates`, D343, D353), seven
+captures DRAFT → REVIEW; D355 and D356 recorded now, the code drift
+(`reach.go` `updateReach`, `tick.go`'s minute `Up`) carried by chunk
+12, whose Revisions line the wave 3 preflight words by pointing at
+those atoms. Left DRAFT: `specification_site_reachability` (until 12),
+`specification_run_without_drawn_failures` (until 14 sets
+`Options.WithoutFailureDraws`). D354 and D357 recorded with chunk 9.
+For the owner's end review (G8): the six forced rules; the contract
+left 0.2.0 (a MINOR bump to 0.3.0 for `hardware_costs` and the
+narrowed resize is the owner's call).
+
+**Figures:** 13 agents, 923 tool calls, 115.7M tokens in / 610k out,
+max context 276k, $45.39.
+
+**Merge:** into `main` by the driver, under the owner's go for the
+full v0.4.
