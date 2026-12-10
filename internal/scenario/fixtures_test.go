@@ -125,6 +125,26 @@ var invalidFixtures = map[string][]fixture{
 	"unknown-reference-added-objective-other-offer.yaml": {{3, CodeUnknownReference, 94, "events[1].params.effects[0].objective.params.account"}},
 	"duplicate-id-offer-expense.yaml":                    {{3, CodeDuplicateID, 82, "events[0].params.effects[0].expense.id"}},
 	"push-objective-timing/scenario.yaml":                {{3, CodePushObjective, 61, "objectives[2].params.push"}},
+
+	// Stage 3's hardware checks (MS v0.4 §14), against the game's catalogue.
+	"model-not-in-catalogue.yaml":       {{3, CodeModelNotInCatalogue, 25, "hardware.models[2].use"}},
+	"invalid-model.yaml":                {{3, CodeInvalidModel, 24, "hardware.models[1].lead_time"}},
+	"preset-not-covered.yaml":           {{3, CodePresetNotCovered, 25, "hardware.models[1]"}},
+	"duplicate-model-id.yaml":           {{3, CodeDuplicateID, 27, "hardware.models[4].use"}},
+	"limit-exceeded-models.yaml":        {{3, CodeLimitExceeded, 23, "hardware.models"}},
+	"limit-exceeded-sites.yaml":         {{3, CodeLimitExceeded, 28, "hardware.sites"}},
+	"limit-exceeded-site-parts.yaml":    {{3, CodeLimitExceeded, 34, "hardware.sites[0].parts"}},
+	"reserved-id-site.yaml":             {{3, CodeReservedID, 28, "hardware.sites[0].id"}},
+	"unknown-reference-player-at.yaml":  {{3, CodeUnknownReference, 22, "hardware.player_at"}},
+	"unknown-reference-box-site.yaml":   {{3, CodeUnknownReference, 43, "architecture.boxes[0].site"}},
+	"unknown-reference-part-model.yaml": {{3, CodeUnknownReference, 49, "architecture.boxes[0].hardware.array.disks[1].model"}},
+	"duplicate-part-id.yaml":            {{3, CodeDuplicateID, 49, "architecture.boxes[0].hardware.array.disks[1].id"}},
+	"part-kind-misplaced.yaml":          {{3, CodePartMisplaced, 50, "architecture.boxes[0].hardware.psus[0].model"}},
+	"array-disks-for-level.yaml":        {{3, CodeArrayDisks, 48, "architecture.boxes[0].hardware.array.disks"}},
+	"installed-after-start.yaml":        {{3, CodeInstalledAfterStart, 34, "hardware.sites[0].parts[0].installed"}},
+	"network-gear-on-shared-site.yaml":  {{3, CodeNetworkGearShared, 33, "hardware.sites[0].spares.switch-8p"}},
+	"site-box-resized.yaml":             {{3, CodeSiteBoxResized, 80, "availability.sizes.app[1]"}},
+	"site-without-line.yaml":            {{3, CodeSiteWithoutLine, 28, "hardware.sites[0]"}},
 }
 
 func checkFindings(t *testing.T, got Findings, want []fixture) {
@@ -162,8 +182,15 @@ func checkFindings(t *testing.T, got Findings, want []fixture) {
 // @test-link [[req_contract_segments]]
 // @test-link [[req_offer_effects]]
 // @test-link [[specification_offer_effects_registry]]
+// @test-link [[rule_validator_hardware_checks]]
+// @test-link [[rule_boxes_on_sites]]
+// @test-link [[req_sites]]
+// @test-link [[rule_shared_premises_network_is_the_landlords]]
+// @test-link [[rule_site_box_never_resized]]
+// @test-link [[rule_scenario_hardware_models]]
 func TestInvalidFixtures(t *testing.T) {
 	reg := standIns(t)
+	cat := testCatalogue(t, reg)
 	files, err := filepath.Glob(filepath.Join(invalidDir, "*.*"))
 	if err != nil {
 		t.Fatal(err)
@@ -189,7 +216,7 @@ func TestInvalidFixtures(t *testing.T) {
 			if !ok {
 				t.Fatalf("fixture %s has no expected finding in this test", name)
 			}
-			_, err := LoadFile(reg, filepath.Join(invalidDir, name))
+			_, err := LoadFile(reg, cat, filepath.Join(invalidDir, name))
 			fs, ok := err.(Findings)
 			if !ok {
 				t.Fatalf("LoadFile: %v (%T), want Findings", err, err)
@@ -215,7 +242,7 @@ func TestInvalidFixtures(t *testing.T) {
 	if err := os.WriteFile(path, big, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, err = LoadFile(reg, path)
+	_, err = LoadFile(reg, nil, path)
 	fs, _ := err.(Findings)
 	checkFindings(t, fs, []fixture{{1, CodeTooLarge, 0, ""}})
 	codes[CodeTooLarge] = true
@@ -236,6 +263,8 @@ func TestInvalidFixtures(t *testing.T) {
 		CodeAccountNotInTerm, CodeAheadOnly, CodeAheadWithWhen, CodeLimitExceeded, CodeMinApdex,
 		CodeModeNotForKind, CodeNoActiveSegment, CodeOfferAnswers, CodeOnWithDuring, CodePushInactive,
 		CodePushTargetKind, CodeRefundOnContract, CodeRenewalOutside, CodeTargetRequired, CodePushObjective,
+		CodeModelNotInCatalogue, CodeInvalidModel, CodePresetNotCovered, CodePartMisplaced, CodeArrayDisks,
+		CodeInstalledAfterStart, CodeNetworkGearShared, CodeSiteBoxResized, CodeSiteWithoutLine,
 	} {
 		if !codes[code] {
 			t.Errorf("no fixture is refused with %s", code)
@@ -255,7 +284,7 @@ func TestIDIsTheFolderName(t *testing.T) {
 	if err := os.WriteFile(other, data, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := LoadFile(reg, other); err != nil {
+	if _, err := LoadFile(reg, nil, other); err != nil {
 		t.Fatalf("the same content under another name: %v", err)
 	}
 	if _, err := Load(reg, data, Input{}); err != nil {
@@ -364,7 +393,7 @@ func TestRealEntries(t *testing.T) {
 		"base-mem-above-ram.yaml", "recover-after-missing.yaml", "market-size-below-initial-customers.yaml",
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := LoadFile(reg, filepath.Join(invalidDir, name))
+			_, err := LoadFile(reg, nil, filepath.Join(invalidDir, name))
 			fs, ok := err.(Findings)
 			if !ok {
 				t.Fatalf("LoadFile: %v (%T), want Findings", err, err)
@@ -372,7 +401,7 @@ func TestRealEntries(t *testing.T) {
 			checkFindings(t, fs, invalidFixtures[name])
 		})
 	}
-	if _, err := LoadFile(reg, example); err != nil {
+	if _, err := LoadFile(reg, nil, example); err != nil {
 		t.Fatalf("the MS §10.4 example: %v", err)
 	}
 	onEnd := edit(t, `params: {at_least: 8}}`, `params: {at_least: 8, on: "2027-02-15T00:00:00Z"}}`)

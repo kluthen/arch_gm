@@ -326,7 +326,7 @@ func TestPlayerReferenceNamesEveryPlayerEntry(t *testing.T) {
 	}
 
 	set := registries()
-	sc, err := scenario.LoadFile(set, "../../testdata/scenarios/ui/ui-segments/scenario.yaml")
+	sc, err := scenario.LoadFile(set, nil, "../../testdata/scenarios/ui/ui-segments/scenario.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -185,7 +185,7 @@ func briefing(scenarios, id string) (string, error) {
 		return "", err
 	}
 	path := filepath.Join(scenarios, id, "scenario.yaml")
-	sc, err := scenario.LoadFile(set, path)
+	sc, err := scenario.LoadFile(set, nil, path)
 	var pathErr *fs.PathError
 	if err != nil && !errors.As(err, &pathErr) {
 		err = fmt.Errorf("%s: %w", path, err)

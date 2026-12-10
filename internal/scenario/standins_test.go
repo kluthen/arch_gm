@@ -3,6 +3,7 @@ package scenario
 import (
 	"testing"
 
+	"github.com/kluthen/arch_gm/internal/content"
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -342,6 +343,19 @@ func standIns(t testing.TB) *registry.Set {
 			{Name: "amount", Type: registry.Money, Min: "-1000000000", Max: "1000000000", Required: true, Doc: "The floor."},
 		}}))
 	must(s.Sensors.Register(registry.Entry[registry.Sensor]{Name: "host_metrics_basic", Params: registry.NoParams, Impl: standIn{}, Doc: doc("Basic host metrics.")}))
+	// The hardware kinds are data, with no behaviour to stand in for: the
+	// content's own, so that the catalogue under hardware/ checks.
+	real := registry.NewSet()
+	must(content.Register(real))
+	for _, e := range real.PartKinds.Entries() {
+		must(s.PartKinds.Register(e))
+	}
+	for _, e := range real.SiteKinds.Entries() {
+		must(s.SiteKinds.Register(e))
+	}
+	for _, e := range real.ArrayLevels.Entries() {
+		must(s.ArrayLevels.Register(e))
+	}
 	if err := s.CheckComplete(); err != nil {
 		t.Fatalf("the stand-ins are incomplete: %v", err)
 	}

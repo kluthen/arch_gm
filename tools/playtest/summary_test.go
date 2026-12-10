@@ -53,7 +53,7 @@ func play(t *testing.T, restarts []int64, until int64) *save.Document {
 		return d
 	}
 	set := registries(t)
-	sc, err := scenario.LoadFile(set, fixtureScenario)
+	sc, err := scenario.LoadFile(set, nil, fixtureScenario)
 	if err != nil {
 		t.Fatal(err)
 	}

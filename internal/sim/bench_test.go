@@ -28,7 +28,7 @@ func loadFixture(b testing.TB, path string) (*scenario.Scenario, *registry.Set) 
 	if err := content.Register(set); err != nil {
 		b.Fatal(err)
 	}
-	s, err := scenario.LoadFile(set, path)
+	s, err := scenario.LoadFile(set, nil, path)
 	if err != nil {
 		b.Fatal(err)
 	}

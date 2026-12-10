@@ -157,3 +157,21 @@ func field(n *scenario.Node, key string) *scenario.Node {
 	}
 	return nil
 }
+
+// scenarioCatalogue reads the catalogue for a command that loads a
+// scenario file (validate, author new): a missing directory is no
+// catalogue, an invalid model file is reported on stderr and left out,
+// and any other error is reported and stops the command.
+//
+// @spec-link [[specification_hardware_directory]]
+func scenarioCatalogue(c command, set *registry.Set, dir string, e *env) (*hardware.Catalogue, bool) {
+	cat, faults, err := scenario.ReadCatalogue(set, dir)
+	if err != nil {
+		fmt.Fprintf(e.stderr, "archgm %s: %v\n", c.fullName(), err)
+		return nil, false
+	}
+	for _, f := range faults {
+		fmt.Fprintf(e.stderr, "archgm %s: warning: hardware catalogue: %s\n", c.fullName(), f)
+	}
+	return cat, true
+}

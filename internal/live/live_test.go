@@ -810,7 +810,7 @@ func TestLiveSaveReplaysIdentically(t *testing.T) {
 		t.Fatal("the loaded save differs from the live one")
 	}
 
-	sc, err := scenario.LoadFile(st.set, filepath.Join(st.root, "few-days", "scenario.yaml"))
+	sc, err := scenario.LoadFile(st.set, nil, filepath.Join(st.root, "few-days", "scenario.yaml"))
 	ok(t, err)
 	author, err := session.New(st.set, sc)
 	ok(t, err)
