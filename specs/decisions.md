@@ -690,3 +690,8 @@ V1–V44, B1–B2; D231, D240 unused). "MS v0.3" is the
   compared by outcome, a term-mean difference alone barely felt.
   Spec-writer's call under the owner's delegation (owner unavailable).
   Call V44. Now in: MS v0.3 §12.
+- **D251 (2026-12-10): the settle-level warning covers segments active
+  at `start` only;** a segment an offer activates is judged by the
+  accept run, not the healthy run (the code is right; no change).
+  Spec-writer's call under the owner's delegation (owner unavailable).
+  Call V44. Now in: MS v0.3 §12.

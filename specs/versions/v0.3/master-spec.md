@@ -1211,8 +1211,10 @@ beside the decimal string); instants are RFC 3339.
   event); a contract account that does not renew in the healthy run
   (`account_not_renewed_in_healthy_run`); a push event that converts
   nobody in the idle run (`push_converts_nobody`; pushes from offers
-  are not judged); a segment whose healthy settle level of
-  remembered satisfaction is below its churn or renewal threshold; a
+  are not judged); a segment active at `start` whose healthy settle
+  level of remembered satisfaction is below its churn or renewal
+  threshold (a segment an offer activates is judged by the accept
+  run, not the healthy run); a
   segment declared inactive that no accept run activates
   (`segment_never_active`); an offer whose accept run ends lost while
   the idle run does not (`offer_accept_run_lost`).
