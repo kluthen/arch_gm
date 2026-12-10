@@ -156,6 +156,12 @@ test.describe("a rule on a signal", () => {
     await page.getByLabel("Value").fill("500.00");
     await expect(form(page)).toContainText("Fires when MRR in Accounting firms is below $500.00.");
     await expect(form(page).locator('[data-part="preview"]')).toContainText(/Now: \$[\d,]+\.\d{2}/);
+
+    // ux D143: a count's now line carries its noun, accounts in a contract segment.
+    await page.getByLabel("Watch").selectOption({ label: "Customers, all segments" });
+    await expect(form(page).locator('[data-part="preview"]')).toContainText(/Now: \d+ customers?/);
+    await page.getByLabel("Watch").selectOption({ label: "Customers: Accounting firms" });
+    await expect(form(page).locator('[data-part="preview"]')).toContainText(/Now: \d+ accounts?/);
   });
 });
 

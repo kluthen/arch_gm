@@ -68,17 +68,10 @@ const progress = computed(() => {
         >{{ shown.join(" · ")
         }}<template v-if="hidden.length > 0">
           ·
-          <ControlTip :text="hiddenLabel" :lines="hidden">
-            <template #default="{ describedBy }">
-              <button
-                type="button"
-                class="btn btn-quiet clock-more data"
-                :aria-label="hiddenLabel"
-                :aria-describedby="describedBy"
-              >
-                {{ fill(c.more, { n: hidden.length }) }}
-              </button>
-            </template>
+          <ControlTip :text="hiddenLabel" :lines="hidden" :describe="false">
+            <button type="button" class="btn btn-quiet clock-more data" :aria-label="hiddenLabel">
+              {{ fill(c.more, { n: hidden.length }) }}
+            </button>
           </ControlTip>
         </template></span
       >

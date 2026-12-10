@@ -861,22 +861,3 @@ export function listingEntries(
 ): ActionEntry[] {
   return (actions?.actions ?? []).filter((a) => a.target_kind === targetKind);
 }
-
-/**
- * The observable names hello listed that a screen may offer: hello names
- * an inactive segment's too, so only those of the boxes and segments the
- * state holds, and the company's own figures (a name without a dot).
- */
-export function offeredObservables(
-  hello: Pick<HelloMessage, "observables"> | null,
-  state: Pick<State, "boxes" | "segments"> | null,
-): string[] {
-  if (hello === null || state === null) return [];
-  const held = new Set([...state.boxes.map((b) => b.id), ...state.segments.map((s) => s.id)]);
-  return hello.observables
-    .map((o) => o.name)
-    .filter((name) => {
-      const dot = name.indexOf(".");
-      return dot < 0 || held.has(name.slice(0, dot));
-    });
-}
