@@ -271,17 +271,16 @@ func (c *semantics) placed(path, place, id string, resolved map[string]hardware.
 	}
 }
 
-// sites checks the sites: their count, ids, business hours and the
-// player's place at the start; it fills sites by id.
+// sites checks the sites: their count, ids (unique with the boxes',
+// segments' and parts' in ids), business hours and the player's place at
+// the start; it fills sites by id.
 func (c *semantics) sites(sites map[string]Site) {
 	h := c.s.Hardware
 	if len(h.Sites) > MaxSites {
 		c.add("hardware.sites", CodeLimitExceeded, fmt.Sprintf("%d sites; a scenario has at most %d", len(h.Sites), MaxSites))
 	}
-	var ids, paths []string
 	for k, st := range h.Sites {
 		path := fmt.Sprintf("hardware.sites[%d]", k)
-		ids, paths = append(ids, st.ID), append(paths, join(path, "id"))
 		if st.ID == PlayerElsewhere {
 			c.add(join(path, "id"), CodeReservedID, fmt.Sprintf("%q is reserved: player_at names it for no site", st.ID))
 		}
@@ -293,7 +292,6 @@ func (c *semantics) sites(sites map[string]Site) {
 				fmt.Sprintf("business hours from %s to %s: from is before to", clockText(bh.From), clockText(bh.To)))
 		}
 	}
-	c.idBlock(map[string]string{}, ids, paths)
 	if h.PlayerAt != PlayerElsewhere {
 		resolve(c, "hardware.player_at", "site", h.PlayerAt, sites)
 	}

@@ -564,8 +564,11 @@ func (d *decoder) catalogue(n *Node) Catalogue {
 			if x := g["price_per_month"]; x != nil {
 				z.PricePerMonth = d.value(x, pSizePPM).Money
 			}
+			// A size marked shown reads as one left unmarked (MS v0.4 §5).
 			if x := g["shop"]; x != nil {
-				z.Shop = d.value(x, pShop).Text
+				if z.Shop = d.value(x, pShop).Text; z.Shop == ShopShown {
+					z.Shop = ""
+				}
 			}
 			d.textField(g["reason"], &z.Reason)
 		}

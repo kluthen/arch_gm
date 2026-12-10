@@ -56,7 +56,9 @@ type Size struct {
 	DiskGB        int64
 	PricePerMonth money.Amount
 	// Shop and Reason are the shop's mark and its reason (MS v0.4 §11),
-	// empty when not given: a size without a mark keeps v0.3's behaviour.
+	// the mark empty when not given or given as shown (read as no mark),
+	// the reason when not given: a size without a mark keeps v0.3's
+	// behaviour.
 	Shop   string
 	Reason string
 }

@@ -10,6 +10,7 @@ package sim
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 
@@ -144,8 +145,8 @@ func (g *Game) startsTrip(a *queuedAction) (int, bool) {
 	if _, ok := a.impl.(registry.TripAction); ok {
 		return a.box, true
 	}
-	by, ok := a.Params[registry.ParamBy]
-	if !ok || by.Text != registry.DoerSelf {
+	by, ok := g.handsBy(a.impl, a.Params)
+	if !ok || by != registry.DoerSelf {
 		return 0, false
 	}
 	k := g.targetSite(a.targetKind, a.box)
@@ -204,14 +205,18 @@ func (g *Game) hardwareTarget(id string, kinds []registry.TargetKind) (registry.
 // their cost; the player from afar joins the trip under way there, or
 // starts one, and it applies on arrival.
 func (g *Game) applyHardwareAction(kind string, h registry.HardwareAction, tk registry.TargetKind, target int, p registry.Block) {
-	by, needsHands := p[registry.ParamBy]
+	by, needsHands := g.handsBy(h, p)
 	if !needsHands {
+		if _, given := p[registry.ParamBy]; given {
+			p = maps.Clone(p)
+			delete(p, registry.ParamBy)
+		}
 		h.ApplyOn(&entryGame{g: g, player: true, kind: kind}, tk, target, p)
 		return
 	}
 	k := g.targetSite(tk, target)
 	st := &g.sc.Hardware.Sites[k]
-	switch by.Text {
+	switch by {
 	case registry.DoerRemoteHands:
 		g.intervention(ledger.KindRemoteHandsFee, k, st.RemoteHands)
 	case registry.DoerContractor:
@@ -229,7 +234,7 @@ func (g *Game) applyHardwareAction(kind string, h registry.HardwareAction, tk re
 		g.hw.trip.then = append(g.hw.trip.then, thenAction{kind: kind, targetKind: tk, target: target, params: p})
 		return
 	default:
-		panic(fmt.Sprintf("sim: %s by %q", kind, by.Text))
+		panic(fmt.Sprintf("sim: %s by %q", kind, by))
 	}
 	h.ApplyOn(&entryGame{g: g, player: true, kind: kind}, tk, target, p)
 }

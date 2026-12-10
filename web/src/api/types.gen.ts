@@ -672,6 +672,175 @@ export type StreamNotice =
       ];
     }
   | {
+      kind?: "parts_delivered";
+      /**
+       * @minItems 4
+       * @maxItems 4
+       */
+      fields?: [
+        {
+          name?: "site";
+        },
+        {
+          name?: "model";
+        },
+        {
+          name?: "model_label";
+        },
+        {
+          name?: "count";
+        },
+      ];
+    }
+  | {
+      kind?: "part_swapped";
+      /**
+       * @minItems 5
+       * @maxItems 7
+       */
+      fields?:
+        | [
+            {
+              name?: "part";
+            },
+            {
+              name?: "part_label";
+            },
+            {
+              name?: "model";
+            },
+            {
+              name?: "model_label";
+            },
+            {
+              name?: "by";
+            },
+          ]
+        | [
+            {
+              name?: "part";
+            },
+            {
+              name?: "part_label";
+            },
+            {
+              name?: "model";
+            },
+            {
+              name?: "model_label";
+            },
+            {
+              name?: "by";
+            },
+            unknown,
+          ]
+        | [
+            {
+              name?: "part";
+            },
+            {
+              name?: "part_label";
+            },
+            {
+              name?: "model";
+            },
+            {
+              name?: "model_label";
+            },
+            {
+              name?: "by";
+            },
+            unknown,
+            unknown,
+          ];
+    }
+  | {
+      kind?: "part_installed";
+      /**
+       * @minItems 5
+       * @maxItems 7
+       */
+      fields?:
+        | [
+            {
+              name?: "part";
+            },
+            {
+              name?: "part_label";
+            },
+            {
+              name?: "model";
+            },
+            {
+              name?: "model_label";
+            },
+            {
+              name?: "by";
+            },
+          ]
+        | [
+            {
+              name?: "part";
+            },
+            {
+              name?: "part_label";
+            },
+            {
+              name?: "model";
+            },
+            {
+              name?: "model_label";
+            },
+            {
+              name?: "by";
+            },
+            unknown,
+          ]
+        | [
+            {
+              name?: "part";
+            },
+            {
+              name?: "part_label";
+            },
+            {
+              name?: "model";
+            },
+            {
+              name?: "model_label";
+            },
+            {
+              name?: "by";
+            },
+            unknown,
+            unknown,
+          ];
+    }
+  | {
+      kind?: "line_installed";
+      /**
+       * @minItems 5
+       * @maxItems 5
+       */
+      fields?: [
+        {
+          name?: "part";
+        },
+        {
+          name?: "part_label";
+        },
+        {
+          name?: "model";
+        },
+        {
+          name?: "model_label";
+        },
+        {
+          name?: "site";
+        },
+      ];
+    }
+  | {
       kind?: "rebuild_started";
       /**
        * @minItems 2
@@ -2387,6 +2556,175 @@ export interface Wait {
         ];
       }
     | {
+        kind?: "parts_delivered";
+        /**
+         * @minItems 4
+         * @maxItems 4
+         */
+        fields?: [
+          {
+            name?: "site";
+          },
+          {
+            name?: "model";
+          },
+          {
+            name?: "model_label";
+          },
+          {
+            name?: "count";
+          },
+        ];
+      }
+    | {
+        kind?: "part_swapped";
+        /**
+         * @minItems 5
+         * @maxItems 7
+         */
+        fields?:
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+            ]
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+              unknown,
+            ]
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+              unknown,
+              unknown,
+            ];
+      }
+    | {
+        kind?: "part_installed";
+        /**
+         * @minItems 5
+         * @maxItems 7
+         */
+        fields?:
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+            ]
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+              unknown,
+            ]
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+              unknown,
+              unknown,
+            ];
+      }
+    | {
+        kind?: "line_installed";
+        /**
+         * @minItems 5
+         * @maxItems 5
+         */
+        fields?: [
+          {
+            name?: "part";
+          },
+          {
+            name?: "part_label";
+          },
+          {
+            name?: "model";
+          },
+          {
+            name?: "model_label";
+          },
+          {
+            name?: "site";
+          },
+        ];
+      }
+    | {
         kind?: "rebuild_started";
         /**
          * @minItems 2
@@ -2591,6 +2929,10 @@ export interface Wait {
       | "offer_lapsed"
       | "segment_activated"
       | "arrived_on_site"
+      | "parts_delivered"
+      | "part_swapped"
+      | "part_installed"
+      | "line_installed"
       | "rebuild_started"
       | "rebuild_finished"
       | "rebuild_failed"
@@ -2680,7 +3022,7 @@ export interface Actions {
          */
         values?: {
           /**
-           * The value's id: a size's, a doer's (self, remote_hands, contractor), or an enum's value (open_ticket's about: down, slow, other).
+           * The value's id: a size's, a part model's, a doer's (self, remote_hands, contractor), or an enum's value (open_ticket's about: down, slow, other).
            */
           id: string;
           /**
@@ -2699,6 +3041,22 @@ export interface Actions {
            * A size's monthly price.
            */
           price_per_month?: string;
+          /**
+           * A part model's label.
+           */
+          label?: string;
+          /**
+           * A part model's price in the shop now: per part, or per month for an internet line.
+           */
+          price?: string;
+          /**
+           * A part model's lead time in the shop now, in whole seconds: order to delivery, or a line's subscription to its installation.
+           */
+          lead_time?: number;
+          /**
+           * order_part's: the most parts of the model the order may take now, 10 or what is left under 20 at the site; count must not exceed it.
+           */
+          max_count?: number;
           /**
            * A doer's whole seconds until the action applies: 0 at once, the travel time (or what is left of it) for the player from afar.
            */
@@ -3192,6 +3550,175 @@ export interface Notices {
         ];
       }
     | {
+        kind?: "parts_delivered";
+        /**
+         * @minItems 4
+         * @maxItems 4
+         */
+        fields?: [
+          {
+            name?: "site";
+          },
+          {
+            name?: "model";
+          },
+          {
+            name?: "model_label";
+          },
+          {
+            name?: "count";
+          },
+        ];
+      }
+    | {
+        kind?: "part_swapped";
+        /**
+         * @minItems 5
+         * @maxItems 7
+         */
+        fields?:
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+            ]
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+              unknown,
+            ]
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+              unknown,
+              unknown,
+            ];
+      }
+    | {
+        kind?: "part_installed";
+        /**
+         * @minItems 5
+         * @maxItems 7
+         */
+        fields?:
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+            ]
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+              unknown,
+            ]
+          | [
+              {
+                name?: "part";
+              },
+              {
+                name?: "part_label";
+              },
+              {
+                name?: "model";
+              },
+              {
+                name?: "model_label";
+              },
+              {
+                name?: "by";
+              },
+              unknown,
+              unknown,
+            ];
+      }
+    | {
+        kind?: "line_installed";
+        /**
+         * @minItems 5
+         * @maxItems 5
+         */
+        fields?: [
+          {
+            name?: "part";
+          },
+          {
+            name?: "part_label";
+          },
+          {
+            name?: "model";
+          },
+          {
+            name?: "model_label";
+          },
+          {
+            name?: "site";
+          },
+        ];
+      }
+    | {
         kind?: "rebuild_started";
         /**
          * @minItems 2
@@ -3396,6 +3923,10 @@ export interface Notices {
       | "offer_lapsed"
       | "segment_activated"
       | "arrived_on_site"
+      | "parts_delivered"
+      | "part_swapped"
+      | "part_installed"
+      | "line_installed"
       | "rebuild_started"
       | "rebuild_finished"
       | "rebuild_failed"
@@ -4607,10 +5138,13 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
       | "accept_offer"
       | "decline_offer"
       | "go_on_site"
+      | "install_part"
       | "open_ticket"
+      | "order_part"
       | "rebuild_array"
       | "resize"
       | "restart"
+      | "swap_part"
     )[];
     /**
      * The sizes each box may be resized to.
@@ -5542,6 +6076,10 @@ export interface StreamNotice1 {
     | "offer_lapsed"
     | "segment_activated"
     | "arrived_on_site"
+    | "parts_delivered"
+    | "part_swapped"
+    | "part_installed"
+    | "line_installed"
     | "rebuild_started"
     | "rebuild_finished"
     | "rebuild_failed"
@@ -6979,10 +7517,13 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
       | "accept_offer"
       | "decline_offer"
       | "go_on_site"
+      | "install_part"
       | "open_ticket"
+      | "order_part"
       | "rebuild_array"
       | "resize"
       | "restart"
+      | "swap_part"
     )[];
     /**
      * The sizes each box may be resized to.

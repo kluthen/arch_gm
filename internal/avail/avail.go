@@ -95,7 +95,8 @@ type ParamChoice struct {
 }
 
 // Option is an enum's value, an object with its id first: a size, with its
-// figures, or a doer, with its delay and cost.
+// figures, a part model, with its label, price and lead time, or a doer,
+// with its delay and cost.
 type Option struct {
 	ID string `json:"id"`
 	// A size's.
@@ -103,6 +104,13 @@ type Option struct {
 	RAMMB         int64  `json:"ram_mb,omitempty"`
 	DiskGB        int64  `json:"disk_gb,omitempty"`
 	PricePerMonth string `json:"price_per_month,omitempty"`
+	// A part model's: its label, its price in the shop now (per month for
+	// a line), its lead time in whole seconds and, for order_part, the most
+	// the order may take of it now.
+	Label    string `json:"label,omitempty"`
+	Price    string `json:"price,omitempty"`
+	LeadTime *int64 `json:"lead_time,omitempty"`
+	MaxCount *int64 `json:"max_count,omitempty"`
 	// A doer's: the whole seconds until the action applies, and what it
 	// costs.
 	Delay *int64 `json:"delay,omitempty"`
@@ -223,11 +231,37 @@ func hardwareEntries(g *sim.Game, sc *scenario.Scenario, set *registry.Set, kind
 
 // hardwareEntry is a hardware action's entry on a target, and whether it
 // is listed: the action takes that kind of target and its precondition
-// holds, and a doer is available when it needs one.
+// holds, and a doer is available when it needs one. An action with model
+// choices lists those it may use now, without those needing hands when no
+// doer is available, and is listed only with one; it takes by only when
+// one of them needs hands.
 func hardwareEntry(g *sim.Game, entry registry.Entry[registry.Action], h registry.HardwareAction,
 	tk registry.TargetKind, i int, id, targetLabel string) (ListedAction, bool) {
-	if !slices.Contains(h.Targets(), tk) || g.SiteOf(tk, i) < 0 || !h.AvailableOn(g, tk, i) {
+	site := g.SiteOf(tk, i)
+	if !slices.Contains(h.Targets(), tk) || site < 0 || !h.AvailableOn(g, tk, i) {
 		return ListedAction{}, false
+	}
+	takesBy := slices.ContainsFunc(entry.Params, func(p registry.Param) bool { return p.Name == registry.ParamBy })
+	var doers []sim.Doer
+	if takesBy {
+		doers = g.Doers(site)
+	}
+	hands := takesBy
+	ma, modelled := h.(registry.ModelAction)
+	var choices []registry.ModelChoice
+	if modelled {
+		hands = false
+		for _, c := range ma.ModelChoices(g, tk, i) {
+			needs := takesBy && !ma.HandsFree(g, registry.Block{registry.ParamModel: {Type: registry.Identifier, Text: c.Model}})
+			if needs && len(doers) == 0 {
+				continue
+			}
+			hands = hands || needs
+			choices = append(choices, c)
+		}
+		if len(choices) == 0 {
+			return ListedAction{}, false
+		}
 	}
 	a := ListedAction{Kind: entry.Name, Target: id, TargetKind: tk.String(), Label: label(entry.Name, targetLabel),
 		Params: map[string]ParamChoice{}}
@@ -243,11 +277,15 @@ func hardwareEntry(g *sim.Game, entry registry.Entry[registry.Action], h registr
 	for _, p := range entry.Params {
 		switch {
 		case p.Name == registry.ParamBy:
-			doers := g.Doers(g.SiteOf(tk, i))
+			if !hands {
+				continue
+			}
 			if len(doers) == 0 {
 				return ListedAction{}, false
 			}
 			a.Params[p.Name] = ParamChoice{Type: registry.Enum.String(), Values: doerOptions(doers), Optional: !p.Required}
+		case p.Name == registry.ParamModel && modelled:
+			a.Params[p.Name] = ParamChoice{Type: registry.Enum.String(), Values: modelOptions(g, choices)}
 		case p.Type == registry.Enum && len(p.Values) > 0:
 			a.Params[p.Name] = ParamChoice{Type: registry.Enum.String(), Values: enumOptions(p.Values), Optional: !p.Required}
 		default:
@@ -262,6 +300,29 @@ func enumOptions(values []string) []Option {
 	out := make([]Option, len(values))
 	for k, v := range values {
 		out[k] = Option{ID: v}
+	}
+	return out
+}
+
+// modelOptions are the model choices as a model enum's values, each with
+// the shop's label, price and lead time now, and its most count when it
+// has one.
+func modelOptions(g *sim.Game, choices []registry.ModelChoice) []Option {
+	shop := g.Shop()
+	out := make([]Option, 0, len(choices))
+	for _, c := range choices {
+		for _, m := range shop {
+			if m.ID != c.Model {
+				continue
+			}
+			lead := int64(m.LeadTime.Seconds())
+			o := Option{ID: m.ID, Label: m.Label, Price: m.Price.Display(), LeadTime: &lead}
+			if c.MaxCount > 0 {
+				most := c.MaxCount
+				o.MaxCount = &most
+			}
+			out = append(out, o)
+		}
 	}
 	return out
 }

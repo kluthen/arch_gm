@@ -3473,10 +3473,13 @@
               "accept_offer",
               "decline_offer",
               "go_on_site",
+              "install_part",
               "open_ticket",
+              "order_part",
               "rebuild_array",
               "resize",
-              "restart"
+              "restart",
+              "swap_part"
             ]
           }
         },

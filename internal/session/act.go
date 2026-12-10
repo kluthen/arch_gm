@@ -79,7 +79,8 @@ func (s *Session) Act(kind, target string, params map[string]json.RawMessage) (i
 
 // checkParams checks an action's parameters against the listed action's:
 // none required missing, none not listed, an enum's value one of the
-// listed enum's ids, every other value one its registry type accepts. by,
+// listed enum's ids, every other value one its registry type accepts, a
+// count at most its model's max_count. by,
 // left out, takes the listed default doer, its first value; any other
 // optional parameter left out stays out. It gives the checked block the
 // simulation applies.
@@ -122,7 +123,25 @@ func checkParams(spec registry.Spec, listed map[string]avail.ParamChoice, params
 	if len(errs) > 0 {
 		return nil, invalidParam(errs[0].Path, errs[0].Msg)
 	}
+	if err := checkCount(block, listed); err != nil {
+		return nil, err
+	}
 	return block, nil
+}
+
+// checkCount refuses a count above the chosen model's max_count.
+func checkCount(block registry.Block, listed map[string]avail.ParamChoice) *Error {
+	count, ok := block[registry.ParamCount]
+	if !ok {
+		return nil
+	}
+	model := block[registry.ParamModel]
+	for _, z := range listed[registry.ParamModel].Values {
+		if z.ID == model.Text && z.MaxCount != nil && count.Int > *z.MaxCount {
+			return invalidParam(registry.ParamCount, fmt.Sprintf("must be at most %d for %s", *z.MaxCount, z.ID))
+		}
+	}
+	return nil
 }
 
 func invalidParam(name, msg string) *Error {

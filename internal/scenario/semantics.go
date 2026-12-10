@@ -195,10 +195,16 @@ func (c *semantics) ids() {
 	for i, g := range s.Customers.Segments {
 		ids, paths = append(ids, g.ID), append(paths, fmt.Sprintf("customers.segments[%d].id", i))
 	}
-	// Parts share it too (MS v0.4 §6.3).
+	// Parts and sites share it too (MS v0.4 §6.3): install_part names a box
+	// or a site by its id alone.
 	c.eachPart(func(path string, p Part) {
 		ids, paths = append(ids, p.ID), append(paths, join(path, "id"))
 	})
+	if h := s.Hardware; h != nil {
+		for k, st := range h.Sites {
+			ids, paths = append(ids, st.ID), append(paths, fmt.Sprintf("hardware.sites[%d].id", k))
+		}
+	}
 	block()
 	for i, e := range s.Economy.RecurringExpenses {
 		ids, paths = append(ids, e.ID), append(paths, fmt.Sprintf("economy.recurring_expenses[%d].id", i))

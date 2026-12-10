@@ -406,6 +406,48 @@ Open a repair ticket on a part with its supplier: the internet service provider 
 |---|---|---|---|---|---|---|
 | `about` | enum |  | one of: down, slow, other |  | no | What the player says is wrong, recorded on the ticket: down, slow or other; optional, with no effect on the outcome. |
 
+### order_part
+
+Order parts for a site's shelf: price × count is booked at once, and the parts join the site's spares after the model's lead time, both the shop's when the order is placed.
+
+- **Teaches:** A part not on the shelf takes days to come: a spare bought ahead turns a failure into a short repair.
+- **When to use:** List it in availability.actions in a scenario with sites, whenever the player may buy spares; the shop's marks say which models they may order.
+- **Typical values:** A model shown in the shop and a count from 1 to 10; a site holds at most 20 of a model, its spares and orders in transit counted.
+- **A player sees:** An Order part action on each site with a model they may order, each model with its price, lead time and the most they may take; the hardware_purchase entry in the ledger, then the parts_delivered notice.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `model` | identifier |  |  |  | yes | The model ordered: a part kept as a spare, shown in the shop, that the site may hold. |
+| `count` | integer |  | 1 to 10 |  | yes | How many: 1 to 10, and at most the room left under 20 of the model at the site, spares and orders in transit counted. |
+
+### swap_part
+
+Replace a part by a spare from its site's shelf: a new part, installed now, by the player on site, the site's remote hands or contractor at their cost, or the player from afar on arrival.
+
+- **Teaches:** A spare on the shelf turns a failure into a short repair; a swapped disk leaves its array degraded until a rebuild.
+- **When to use:** List it in availability.actions in a scenario with sites, whenever the player may repair parts: give the sites spares, or let them order some.
+- **Typical values:** A spare's model and a doer; a power supply swap boots a box down for want of one, a disk swap needs rebuild_array after it.
+- **A player sees:** A Swap part action on each part with a spare for it, each doer with its delay and cost; the part_swapped notice, and the doer's fee or the travel in the ledger.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `model` | identifier |  |  |  | yes | The spare put in: a model on the part's site's shelf, of the part's kind; for a disk, at least as large. |
+| `by` | enum |  | one of: self, remote_hands, contractor |  | no | Who does it: self (the player, on site or travelling there), remote_hands or contractor (the site's, at once, at their cost). Left out, the listing's default doer. |
+
+### install_part
+
+Add a part: a spare power supply into a box's free bay, or a spare switch or UPS on a site, by a doer as a swap is; or subscribe an internet line, which its provider installs after its lead time and which pays its monthly fee from the first 1st after that, at the shop's price on the day it was subscribed.
+
+- **Teaches:** Protection can be bought during play: a second power supply, a UPS, a second switch or internet line.
+- **When to use:** List it in availability.actions in a scenario with sites, whenever the player may add redundancy; an array's level is the game master's and never changes, so no disk is ever installed.
+- **Typical values:** A spare's model and a doer, or a line's model (no doer). The new part takes the id part-<n>.
+- **A player sees:** An Install part action on each site box with a free power supply bay and on each site with a free place, each model with its price and lead time and each doer with its delay and cost; the part_installed or line_installed notice.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `model` | identifier |  |  |  | yes | The model installed: a spare on the site's shelf with a free place for it (a box's second power supply, a site's second switch, its UPS), or an internet line shown in the shop with a free place for it. |
+| `by` | enum |  | one of: self, remote_hands, contractor |  | no | Who does it: self (the player, on site or travelling there), remote_hands or contractor (the site's, at once, at their cost). Left out, the listing's default doer. |
+
 ## Event kinds
 
 ### crash
@@ -939,6 +981,50 @@ Info, when the player's trip ends: they are on the site, and stay there until th
 - **When to use:** The engine emits it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
 - **A player sees:** The site the player is now on.
+
+Takes no parameter.
+
+### parts_delivered
+
+Info, when an order arrives: its parts join the site's spares.
+
+- **Teaches:** A part not on the shelf takes days to come: a spare bought ahead turns a failure into a short repair.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The site, the model and how many.
+
+Takes no parameter.
+
+### part_swapped
+
+Info, when a spare replaces a part, by the player, the site's remote hands or its contractor: a new part, which a disk's array must then rebuild onto.
+
+- **Teaches:** A spare on the shelf and hands on site make a failure a short repair.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The part, its box or site, the model put in and who did it.
+
+Takes no parameter.
+
+### part_installed
+
+Info, when a spare is installed as a new part: a power supply into a box's free bay, a switch or a UPS on a site.
+
+- **Teaches:** Protection can be bought during play: a second power supply, a UPS, a second switch.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The new part, its box or site, its model and who installed it.
+
+Takes no parameter.
+
+### line_installed
+
+Info, when the internet service provider installs a line subscribed during play, its lead time after; its monthly fee is paid from the next 1st.
+
+- **Teaches:** A second internet line takes the provider's time to come, and costs every month.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The new line and its site.
 
 Takes no parameter.
 

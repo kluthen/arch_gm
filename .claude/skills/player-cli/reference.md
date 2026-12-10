@@ -51,6 +51,18 @@ The alert actions are always available; they are under Alert rules.
 - `open_ticket`: Open a repair ticket on a part with its supplier: the internet service provider for a line, the landlord for a shared site's switch or line, the vendor for a part of a box under a support contract. At the supplier's clock's end a failed part is fixed; a working one closes as no fault found, or as a known incident while a network outage runs at its site, closing when the outage ends.
   - Parameter `about` (enum, optional): What the player says is wrong, recorded on the ticket: down, slow or other; optional, with no effect on the outcome.
   - A player sees: An Open ticket action on each part a supplier covers while no ticket is open on it, naming the supplier, the expected-by instant and its cost, 0.00, included; the ticket_opened notice, then ticket_resolved, or ticket_updated for a known incident.
+- `order_part`: Order parts for a site's shelf: price × count is booked at once, and the parts join the site's spares after the model's lead time, both the shop's when the order is placed.
+  - Parameter `model` (identifier, required): The model ordered: a part kept as a spare, shown in the shop, that the site may hold.
+  - Parameter `count` (integer, required): How many: 1 to 10, and at most the room left under 20 of the model at the site, spares and orders in transit counted.
+  - A player sees: An Order part action on each site with a model they may order, each model with its price, lead time and the most they may take; the hardware_purchase entry in the ledger, then the parts_delivered notice.
+- `swap_part`: Replace a part by a spare from its site's shelf: a new part, installed now, by the player on site, the site's remote hands or contractor at their cost, or the player from afar on arrival.
+  - Parameter `model` (identifier, required): The spare put in: a model on the part's site's shelf, of the part's kind; for a disk, at least as large.
+  - Parameter `by` (enum, optional): Who does it: self (the player, on site or travelling there), remote_hands or contractor (the site's, at once, at their cost). Left out, the listing's default doer.
+  - A player sees: A Swap part action on each part with a spare for it, each doer with its delay and cost; the part_swapped notice, and the doer's fee or the travel in the ledger.
+- `install_part`: Add a part: a spare power supply into a box's free bay, or a spare switch or UPS on a site, by a doer as a swap is; or subscribe an internet line, which its provider installs after its lead time and which pays its monthly fee from the first 1st after that, at the shop's price on the day it was subscribed.
+  - Parameter `model` (identifier, required): The model installed: a spare on the site's shelf with a free place for it (a box's second power supply, a site's second switch, its UPS), or an internet line shown in the shop with a free place for it.
+  - Parameter `by` (enum, optional): Who does it: self (the player, on site or travelling there), remote_hands or contractor (the site's, at once, at their cost). Left out, the listing's default doer.
+  - A player sees: An Install part action on each site box with a free power supply bay and on each site with a free place, each model with its price and lead time and each doer with its delay and cost; the part_installed or line_installed notice.
 
 ## Observables
 
@@ -165,6 +177,14 @@ A notice is a message the game sends: the player does not define notices, and a 
   - A player sees: The segment opened.
 - `arrived_on_site`: Info, when the player's trip ends: they are on the site, and stay there until they go to another; any swap or install they set out to do applies then.
   - A player sees: The site the player is now on.
+- `parts_delivered`: Info, when an order arrives: its parts join the site's spares.
+  - A player sees: The site, the model and how many.
+- `part_swapped`: Info, when a spare replaces a part, by the player, the site's remote hands or its contractor: a new part, which a disk's array must then rebuild onto.
+  - A player sees: The part, its box or site, the model put in and who did it.
+- `part_installed`: Info, when a spare is installed as a new part: a power supply into a box's free bay, a switch or a UPS on a site.
+  - A player sees: The new part, its box or site, its model and who installed it.
+- `line_installed`: Info, when the internet service provider installs a line subscribed during play, its lead time after; its monthly fee is paid from the next 1st.
+  - A player sees: The new line and its site.
 - `rebuild_started`: Info, when the player's rebuild_array starts a rebuild: the box and the rebuild's scheduled end.
   - A player sees: The box and the instant its rebuild ends.
 - `rebuild_finished`: Info, at a rebuild's scheduled end when the array came through: whole again.

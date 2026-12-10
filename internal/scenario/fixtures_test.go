@@ -139,6 +139,7 @@ var invalidFixtures = map[string][]fixture{
 	"unknown-reference-box-site.yaml":          {{3, CodeUnknownReference, 43, "architecture.boxes[0].site"}},
 	"unknown-reference-part-model.yaml":        {{3, CodeUnknownReference, 49, "architecture.boxes[0].hardware.array.disks[1].model"}},
 	"duplicate-part-id.yaml":                   {{3, CodeDuplicateID, 49, "architecture.boxes[0].hardware.array.disks[1].id"}},
+	"duplicate-id-site.yaml":                   {{3, CodeDuplicateID, 28, "hardware.sites[0].id"}},
 	"part-kind-misplaced.yaml":                 {{3, CodePartMisplaced, 50, "architecture.boxes[0].hardware.psus[0].model"}},
 	"array-disks-for-level.yaml":               {{3, CodeArrayDisks, 48, "architecture.boxes[0].hardware.array.disks"}},
 	"installed-after-start.yaml":               {{3, CodeInstalledAfterStart, 34, "hardware.sites[0].parts[0].installed"}},
