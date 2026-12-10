@@ -88,6 +88,9 @@ button.topbar-title.spec-hover { background: var(--color-raised); }             
 a.spec-hover, .link.spec-hover { color: var(--color-ink-1); }                          /* §2 */
 .list-row.spec-hover { background: var(--color-raised); }
 .input.spec-hover, .select.spec-hover { border-color: var(--color-ink-2); }
+/* v0.4: hover of the hardware components (§4.26, §4.29) */
+.part-more-toggle.spec-hover, .shop-more-toggle.spec-hover { color: var(--color-ink-1); background: var(--color-raised); }
+.doer-option.spec-hover { border-color: var(--color-ink-2); }
 /* :active (§4.1) */
 .btn.spec-active { background: var(--color-track); }
 
