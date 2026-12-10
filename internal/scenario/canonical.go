@@ -337,15 +337,17 @@ func (e *encoder) value(p registry.Param, v registry.Value) {
 		e.str(v.Text)
 	case registry.UTCOffset:
 		e.str(registry.FormatUTCOffset(v.UTCOffset))
+	default:
+		e.composite(p, v)
+	}
+}
+
+// composite writes a value whose JSON is an object or a list (or, for a
+// range whose ends are equal, a single duration).
+func (e *encoder) composite(p registry.Param, v registry.Value) {
+	switch p.Type {
 	case registry.DurationOrRange:
-		if v.Range.From == v.Range.To {
-			e.str(canonicalDuration(v.Range.From))
-			break
-		}
-		o := e.open()
-		o.key("from").str(canonicalDuration(v.Range.From))
-		o.key("to").str(canonicalDuration(v.Range.To))
-		o.close()
+		e.durationOrRange(v.Range)
 	case registry.Period:
 		o := e.open()
 		o.key("from").str(canonicalRelative(v.Period.FromRel, v.Period.FromOffset, v.Period.From))
@@ -354,16 +356,7 @@ func (e *encoder) value(p registry.Param, v registry.Value) {
 	case registry.Record:
 		e.params(p.Fields, v.Record)
 	case registry.ObjectiveDef:
-		x := e.open()
-		x.key("kind").str(v.Objective.Kind)
-		var ps registry.Spec
-		if o, err := e.reg.Objectives.Lookup(v.Objective.Kind); err != nil {
-			e.fail(fmt.Errorf("scenario: canonical JSON: %w", err))
-		} else {
-			ps = registry.RelativeObjectiveParams(o)
-		}
-		x.key("params").params(ps, v.Objective.Params)
-		x.close()
+		e.objective(v.Objective)
 	case registry.EffectList:
 		e.list(len(v.Effects), func(i int) {
 			ef := v.Effects[i]
@@ -381,6 +374,34 @@ func (e *encoder) value(p registry.Param, v registry.Value) {
 	default:
 		e.fail(fmt.Errorf("scenario: canonical JSON: parameter %q: type %v", p.Name, p.Type))
 	}
+}
+
+// durationOrRange writes a duration range: a single duration when its ends
+// are equal, else an object with its two ends.
+func (e *encoder) durationOrRange(r registry.DurationRange) {
+	if r.From == r.To {
+		e.str(canonicalDuration(r.From))
+		return
+	}
+	o := e.open()
+	o.key("from").str(canonicalDuration(r.From))
+	o.key("to").str(canonicalDuration(r.To))
+	o.close()
+}
+
+// objective writes an objective: its kind, then its parameters in the
+// objective's specification order.
+func (e *encoder) objective(ov *registry.ObjectiveValue) {
+	x := e.open()
+	x.key("kind").str(ov.Kind)
+	var ps registry.Spec
+	if o, err := e.reg.Objectives.Lookup(ov.Kind); err != nil {
+		e.fail(fmt.Errorf("scenario: canonical JSON: %w", err))
+	} else {
+		ps = registry.RelativeObjectiveParams(o)
+	}
+	x.key("params").params(ps, ov.Params)
+	x.close()
 }
 
 // hardware writes the hardware block (MS v0.4 §7.4). Each of its fields is
