@@ -95,6 +95,13 @@ type hardwareState struct {
 	sites        []sitePower
 	upsFeedsGear []bool
 	siteOf       []int
+	// callers are each box's callers, a box's index or outside for the
+	// segments; reached is each box's reach flag, set on every hardware
+	// change; playerAt is the player's site, outside for elsewhere
+	// (specification_site_reachability). Derived, not encoded.
+	callers  [][]int
+	reached  []bool
+	playerAt int
 }
 
 // The hardware instants' kinds, by rank: the order they apply in within a
@@ -228,12 +235,14 @@ func (g *Game) drawFailure(i int) {
 	}
 }
 
-// planHardware sets the earliest pending hardware instant from every kind's.
+// planHardware follows a hardware change: the boxes' reach flags, then the
+// earliest pending hardware instant from every kind's.
 func (g *Game) planHardware() {
 	g.hwNext = -1
 	if g.hw == nil {
 		return
 	}
+	g.updateReach()
 	for _, k := range hardwareKinds {
 		if n := k.next(g); n >= 0 && (g.hwNext < 0 || n < g.hwNext) {
 			g.hwNext = n
@@ -472,17 +481,21 @@ func (g *Game) settleBox(i int, wasUnpowered bool) {
 
 // The box causes (specification_box_cause) this change gives.
 const (
-	causeCrash     = "crash"
-	causePart      = "part"
-	causeArrayLost = "array_lost"
-	causePower     = "power"
+	causeCrash       = "crash"
+	causePart        = "part"
+	causeArrayLost   = "array_lost"
+	causePower       = "power"
+	causeUnreachable = "unreachable"
 )
 
-// BoxCause is why box i is down, read by the omniscient view: array_lost
-// when its array is lost, else part when every one of its power supplies
-// has failed, else power when its site is off, else crash; empty when it
-// is not down.
+// BoxCause is why box i is down or does not serve, read by the omniscient
+// view: array_lost when its array is lost, else part when every one of its
+// power supplies has failed, else power when its site is off, else crash;
+// unreachable for an up site box a caller cannot reach; empty otherwise.
 func (g *Game) BoxCause(i int) string {
+	if g.boxes[i].state == registry.BoxUp && g.hw != nil && g.hw.siteOf[i] != outside && !g.serves(i) {
+		return causeUnreachable
+	}
 	if g.boxes[i].state != registry.BoxDown {
 		return ""
 	}

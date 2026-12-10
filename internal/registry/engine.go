@@ -728,6 +728,11 @@ type Game interface {
 	// whether it had an effect: a cut during a cut has one only when it
 	// ends later (specification_site_power_state).
 	CutPower(site int, d DurationRange) (effect bool)
+	// StartOutage starts a network outage at the site from the current
+	// tick for the duration, drawn by the simulation when it is a range,
+	// and says whether it had an effect: an outage during an outage has
+	// one only when it ends later (specification_site_power_state).
+	StartOutage(site int, d DurationRange) (effect bool)
 
 	// ChangeModel sets, from the current tick, each field c gives on the
 	// shop's model of that id (specification_shop_state); an order already
