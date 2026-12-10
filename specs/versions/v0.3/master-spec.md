@@ -1043,7 +1043,11 @@ journey. `social` joins the reserved identifiers.
 **Availability:** the scenario layer is game state, widened by accepted
 offers. The listing's entries gain `target_kind` (`box` or `offer`);
 `accept_offer` and `decline_offer` appear once per open offer. The rule
-holds: a precondition depends only on what the player sees.
+holds: a precondition depends only on what the player sees. The player
+view's catalogue lists the sizes the scenario makes available now: a
+size an offer's `unlock_sizes` adds appears once accepted, not before
+(sizes the scenario lists but no box may use, where `resize` is not
+available, stay listed, as v0.2; O23).
 
 **API:** all additive, `api` stays 1: the state document gains the
 above; the listing gains `target_kind` and the offer actions; notices
@@ -1249,7 +1253,9 @@ beside the decimal string); instants are RFC 3339.
 - **Report:** per segment where v0.1 gave one figure (the healthy
   run's top-level `lowest_active_apdex` and `mean_response_time` keep
   v0.1's meaning for one segment with one journey and are null
-  otherwise; the per-segment figures carry them for every shape); for each renewal,
+  otherwise; the per-segment figures carry them for every shape; the
+  text report prints that null as "none (see each segment below)", and
+  v0.3 defines no overall figure); for each renewal,
   the drawn value and the probability in the healthy and idle runs (in
   the JSON, for the game master). The per-segment blocks
   (`idle.segments`, `healthy.segments`) appear only for a scenario not

@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V49, B1–B2; D231, D240 unused). "MS v0.3" is the
+V1–V50, B1–B2; D231, D240 unused). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -741,3 +741,12 @@ V1–V49, B1–B2; D231, D240 unused). "MS v0.3" is the
   coupling is carried as O22 for v0.4. Spec-writer's call under the
   owner's delegation (owner unavailable). Call V49. Now in: MS v0.3
   §15.3.
+- **D257 (2026-12-10): two wave 6 calls.** (1) ISS-003: the text
+  report prints the healthy run's null overall Apdex and response as
+  "none (see each segment below)" for several segments or journeys;
+  JSON unchanged; v0.3 defines no overall figure. (2) The player
+  view's catalogue hides a size an offer unlocks until accepted (fix
+  461accb), and keeps sizes no box may use, the narrow reading of
+  `req_player_view`; the broader one is O23 for the owner.
+  Spec-writer's call under the owner's delegation (owner unavailable).
+  Call V50. Now in: MS v0.3 §11, §12.

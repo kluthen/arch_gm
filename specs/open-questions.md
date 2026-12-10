@@ -48,6 +48,12 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   package's stand-in registry, which lacks them (D256). Decide whether
   the stand-in registry grows (or the fuzz seeding stops depending on
   it) and the reference takes the richest models. Spec-writer, v0.4.
+- **O23 (2026-12-10) — which sizes the player view's catalogue lists.**
+  v0.3 reads `req_player_view`'s "the catalogue entries the scenario
+  makes available" narrowly (D257): a size an offer unlocks appears only
+  once accepted, but a size no box may ever use (`resize` unavailable)
+  stays listed. The broader reading lists only sizes some box can
+  reach now. Owner, at v0.2's G11 or v0.4.
 - **O13 (2026-12-08) — watching a playtest live.** The playtest server
   serves no UI in v0.2 (D87). A read-only UI there would let the owner
   watch the playtester play; it must then offer nothing that changes a
