@@ -6,6 +6,7 @@ tags: [v0.1, availability]
 dependents:
   - [[api_game_reads]]
   - [[module_availability]]
+  - [[specification_offer_answer_actions]]
 layer: BUSINESS
 parents:
   - [[req_visibility_and_availability]]

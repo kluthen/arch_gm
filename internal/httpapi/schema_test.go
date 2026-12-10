@@ -108,6 +108,8 @@ func TestPlayerStateCarriesNoOmniscientOnlyField(t *testing.T) {
 		switch name {
 		case "omniscient", "id", "size", "kind", "state", "tick", "time", "boxes", "segments", "result", "observables", "outcome":
 			continue // names both parts use, for what each part holds
+		case "not_won":
+			continue // the result's once the game has ended, the omniscient part's during play
 		}
 		if names[name] {
 			t.Errorf("the player state has a field named %s, as the omniscient part's %s", name, path)

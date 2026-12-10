@@ -4,6 +4,7 @@ status: DRAFT
 version: 0.3
 dependents:
   - [[specification_contract_invoices_state]]
+  - [[specification_v03_view_documents]]
 type: RULE
 layer: BUSINESS
 priority: 2

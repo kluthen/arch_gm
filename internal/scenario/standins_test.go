@@ -47,6 +47,24 @@ func (standInPush) Target() registry.TargetKind       { return registry.TargetSe
 func (standInPush) Expects() []string                 { return []string{"felt"} }
 func (standInPush) Push(registry.Block) registry.Push { return registry.Push{} }
 
+// standInOffer stands in for opportunity, the kind that opens an offer.
+type standInOffer struct{ standInEvent }
+
+func (standInOffer) Target() registry.TargetKind         { return registry.TargetNone }
+func (standInOffer) Expects() []string                   { return []string{"offered"} }
+func (standInOffer) Offer(registry.Block) registry.Offer { return registry.Offer{} }
+
+// standInEffect stands in for an offer effect, with no behaviour.
+type standInEffect struct{}
+
+func (standInEffect) Apply(registry.EffectGame, registry.Block)  {}
+func (standInEffect) Text(registry.Block, registry.Names) string { return "" }
+
+// standInAnswer stands in for accept_offer and decline_offer.
+type standInAnswer struct{ standIn }
+
+func (standInAnswer) Accepts() bool { return true }
+
 func (standInEvent) Fire(registry.Game, int, registry.Block) bool { return false }
 func (k standInEvent) Target() registry.TargetKind                { return k.target }
 func (k standInEvent) Expects() []string                          { return k.expects }
@@ -152,7 +170,7 @@ func standIns(t testing.TB) *registry.Set {
 				{Name: "users", Type: registry.Integer, Min: "1", Max: "100000", Required: true, Doc: "Its users."},
 				{Name: "contract_value", Type: registry.Money, Min: "0", Max: "10000000", Required: true, Doc: "Per year."},
 				{Name: "term_months", Type: registry.Integer, Min: "1", Max: "36", Required: true, Doc: "The term."},
-				{Name: "started", Type: registry.Instant, Required: true, Doc: "The term's start."},
+				{Name: "started", Type: registry.Instant, Doc: "The term's start; required on an active segment's account, refused on an inactive one's."},
 				{Name: "invoicing", Type: registry.Enum, Values: []string{"annual", "quarterly", "monthly"}, Required: true, Doc: "How often."},
 				{Name: "payment_terms_days", Type: registry.Integer, Min: "0", Max: "120", Default: "30", Doc: "Days to pay."},
 			}},
@@ -225,10 +243,14 @@ func standIns(t testing.TB) *registry.Set {
 		{Name: "delayed_signals", Impl: standInModel{registry.TraitSignals}, Params: registry.Spec{
 			{Name: "ticket_delay", Type: registry.Duration, Unit: "s", Min: "1m", Max: "24h", Default: "30m", Doc: "The tickets' delay."},
 			{Name: "social_delay", Type: registry.Duration, Unit: "s", Min: "1m", Max: "6h", Default: "5m", Doc: "The mentions' delay."},
+			{Name: "tickets_per_hour", Type: registry.Decimal, Min: "0", Max: "10", Default: "0.5", Doc: "Tickets per customer per bad hour."},
+			{Name: "mentions_per_hour", Type: registry.Decimal, Min: "0", Max: "10", Default: "0.1", Doc: "Mentions per customer per bad hour."},
+			{Name: "baseline_mentions_per_hour", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.002", Doc: "Mentions per customer per hour."},
 			{Name: "refund_share", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.5", Doc: "The leavers asking for a refund."},
 		}},
 		{Name: "logistic_renewal", Impl: standInModel{registry.TraitRenewal}, Params: registry.Spec{
 			{Name: "threshold", Type: registry.Decimal, Min: "0.05", Max: "0.95", Default: "0.7", Doc: "The renewal's threshold."},
+			{Name: "renew_base", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.95", Doc: "The chance of renewing after perfect service."},
 		}},
 	}
 	for _, m := range models {
@@ -238,6 +260,22 @@ func standIns(t testing.TB) *registry.Set {
 
 	for _, name := range []string{"restart", "resize"} {
 		must(s.Actions.Register(registry.Entry[registry.Action]{Name: name, Params: registry.NoParams, Impl: standIn{}, Doc: doc("The " + name + " action.")}))
+	}
+	for _, name := range []string{"accept_offer", "decline_offer"} {
+		must(s.Actions.Register(registry.Entry[registry.Action]{Name: name, Params: registry.NoParams, Impl: standInAnswer{}, Doc: doc("The " + name + " action.")}))
+	}
+	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
+		Name: "opportunity", Impl: standInOffer{}, Doc: doc("An offer."), Params: registry.Spec{
+			{Name: "category", Type: registry.Text, Doc: "business or tech."},
+			{Name: "title", Type: registry.Text, Required: true, Doc: "The title."},
+			{Name: "offer", Type: registry.Text, Doc: "The terms."},
+			{Name: "answer_within", Type: registry.Duration, Unit: "s", Min: "1h", Max: "30d", Required: true, Doc: "The time to answer."},
+			{Name: "effects", Type: registry.EffectList, MinItems: 1, MaxItems: 16, Required: true, Doc: "What accepting does."},
+		},
+	}))
+	for _, e := range standInEffects() {
+		e.Impl, e.Doc = standInEffect{}, doc("The "+e.Name+" effect.")
+		must(s.Effects.Register(e))
 	}
 	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
 		Name: "crash",
@@ -303,4 +341,56 @@ func standIns(t testing.TB) *registry.Set {
 		t.Fatalf("the stand-ins are incomplete: %v", err)
 	}
 	return s
+}
+
+// standInEffects are the offer effects' stand-ins, their parameters those
+// of MS v0.3 §8.1 the stage 3 checks read.
+func standInEffects() []registry.Entry[registry.Effect] {
+	segment := registry.Param{Name: "segment", Type: registry.Identifier, Required: true, Doc: "The segment."}
+	identifiers := func(name, doc string) registry.Param {
+		return registry.Param{Name: name, Type: registry.List, MinItems: 1, MaxItems: 16, Elem: &registry.Param{Type: registry.Identifier}, Required: true, Doc: doc}
+	}
+	return []registry.Entry[registry.Effect]{
+		{Name: "cash", Params: registry.Spec{
+			{Name: "amount", Type: registry.Money, Min: "-1000000000.00", Max: "1000000000.00", Required: true, Doc: "Received or paid."},
+		}},
+		{Name: "add_expense", Params: registry.Spec{
+			{Name: "expense", Type: registry.Record, Required: true, Doc: "The expense line.", Fields: registry.Spec{
+				{Name: "id", Type: registry.Identifier, Required: true, Doc: "The line's id."},
+				{Name: "label", Type: registry.Text, Required: true, Doc: "The line's label."},
+				{Name: "amount", Type: registry.Money, Min: "-1000000000", Max: "1000000000", Required: true, Doc: "Monthly."},
+				{Name: "due", Type: registry.Enum, Values: []string{"first_of_month", "last_working_day"}, Default: "first_of_month", Doc: "When."},
+			}},
+		}},
+		{Name: "activate_segment", Params: registry.Spec{segment}},
+		{Name: "add_account", Params: registry.Spec{
+			segment,
+			{Name: "account", Type: registry.Record, Required: true, Doc: "The account, without started.", Fields: registry.Spec{
+				{Name: "id", Type: registry.Identifier, Required: true, Doc: "The account's id."},
+				{Name: "label", Type: registry.Text, Required: true, Doc: "The customer's name."},
+				{Name: "users", Type: registry.Integer, Min: "1", Max: "100000", Required: true, Doc: "Its users."},
+				{Name: "contract_value", Type: registry.Money, Min: "0", Max: "10000000", Required: true, Doc: "Per year."},
+				{Name: "term_months", Type: registry.Integer, Min: "1", Max: "36", Required: true, Doc: "The term."},
+				{Name: "invoicing", Type: registry.Enum, Values: []string{"annual", "quarterly", "monthly"}, Required: true, Doc: "How often."},
+				{Name: "payment_terms_days", Type: registry.Integer, Min: "0", Max: "120", Default: "30", Doc: "Days to pay."},
+			}},
+		}},
+		{Name: "add_objective", Params: registry.Spec{
+			{Name: "objective", Type: registry.ObjectiveDef, Required: true, Doc: "The objective."},
+		}},
+		{Name: "unlock_actions", Params: registry.Spec{identifiers("actions", "The action kinds.")}},
+		{Name: "unlock_sizes", Params: registry.Spec{
+			{Name: "box", Type: registry.Identifier, Required: true, Doc: "The box."},
+			identifiers("sizes", "The sizes."),
+		}},
+		{Name: "start_push", Params: registry.Spec{
+			segment,
+			{Name: "delay", Type: registry.Duration, Unit: "s", Min: "0s", Max: "30d", Default: "0s", Doc: "From the acceptance."},
+			{Name: "prospects", Type: registry.Integer, Min: "1", Max: "100000", Required: true, Doc: "How many."},
+			{Name: "duration", Type: registry.Duration, Unit: "s", Min: "10m", Max: "30d", Required: true, Doc: "Over how long."},
+			{Name: "visit_length", Type: registry.Duration, Unit: "s", Min: "1m", Max: "4h", Default: "10m", Doc: "Each visit."},
+			{Name: "conversion", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.1", Doc: "The share who sign up."},
+			{Name: "min_apdex", Type: registry.Decimal, Min: "0", Max: "0.95", Default: "0.5", Doc: "Nobody signs up at or below it."},
+		}},
+	}
 }

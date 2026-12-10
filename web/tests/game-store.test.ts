@@ -164,6 +164,15 @@ class GoldenServer implements GameReads {
         price_per_month: "0.00",
         utc_offset: "+00:00",
         customers,
+        kind: "self_serve",
+        active: true,
+        mrr: "0.00",
+        won: 0,
+        won_acquisition: 0,
+        won_push: 0,
+        won_offer: 0,
+        lost_unhappy: 0,
+        lost_other: 0,
       })),
       catalogue: { sizes: [] },
       customers: frame?.customers ?? 0,
@@ -181,6 +190,9 @@ class GoldenServer implements GameReads {
       },
       alerts: [],
       result: null,
+      offers: [],
+      receivables: { total: "0.00", invoices: [] },
+      upcoming: [],
     };
   }
 

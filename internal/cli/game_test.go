@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -301,5 +302,46 @@ func TestGameCommandsPlayAGame(t *testing.T) {
 	entries, err := os.ReadDir(".")
 	if err != nil || len(entries) != 0 {
 		t.Fatalf("the commands wrote %v (%v)", entries, err)
+	}
+}
+
+// archgm game act answers an offer as it acts on a box, its id the
+// target; game state prints the offers, their effects in the server's
+// words, and the cash coming.
+//
+// @test-link [[req_player_cli]]
+// @test-link [[specification_v03_view_documents]]
+func TestGameActAnswersAnOffer(t *testing.T) {
+	path := scenarioWith(t, fewDaysYAML,
+		"actions: [restart, resize]", "actions: [restart, resize, accept_offer, decline_offer]",
+		"events:\n", `events:
+  - id: deal
+    kind: opportunity
+    timing: {at: "2027-01-04T01:00:00Z"}
+    params: {category: business, title: "A grant", offer: "Money.", answer_within: "1h", effects: [{kind: cash, amount: "5000.00"}]}
+    expect: offered
+`)
+	ts := newTestServer(t, filepath.Dir(filepath.Dir(path)), false, nil)
+	t.Setenv(ServerEnv, ts.base)
+	t.Setenv(GameEnv, "")
+	t.Setenv(PlayerOnlyEnv, "")
+	id, _ := game(t, 0, "new", "few-days")
+	t.Setenv(GameEnv, strings.TrimSpace(id))
+	game(t, 0, "join")
+	game(t, 0, "speed", "max")
+	waitFor(t, "offer")
+	out, _ := game(t, 0, "state")
+	if !strings.Contains(out, "offer deal (business): A grant, open, answer by 2027-01-04T02:00:00Z") ||
+		!strings.Contains(out, "  if accepted: ") || !strings.Contains(out, "upcoming:\n") {
+		t.Fatalf("the state before the answer:\n%s", out)
+	}
+	game(t, 0, "act", "accept_offer", "deal")
+	eventually(t, "the offer accepted", func() bool {
+		out, _ := game(t, 0, "state")
+		return strings.Contains(out, "offer deal (business): A grant, accepted at ")
+	})
+	out, _ = game(t, 0, "state", "--json")
+	if !strings.Contains(out, `"status": "accepted"`) || !strings.Contains(out, `"kind": "cash"`) {
+		t.Fatalf("the state's offers: %s", out)
 	}
 }

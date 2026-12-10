@@ -3,6 +3,8 @@ package validate
 // @spec-link [[entity_validation_report]]
 // @spec-link [[rule_validator_report_contents]]
 // @spec-link [[module_validate]]
+// @spec-link [[rule_validator_report_per_segment]]
+// @spec-link [[rule_validator_accept_run]]
 
 import (
 	"bytes"
@@ -43,7 +45,10 @@ type Report struct {
 	RunwayMonths *float64        `json:"runway_months"`
 	Healthy      *HealthySummary `json:"healthy"`
 	Events       []ReportEvent   `json:"events"`
-	Warnings     []Warning       `json:"warnings"`
+	// Renewals are every contract renewal decided in the healthy or the
+	// idle run; absent without one (MS v0.3 §12).
+	Renewals []ReportRenewal `json:"renewals,omitempty"`
+	Warnings []Warning       `json:"warnings"`
 }
 
 // ReportScenario is the scenario validated, once stages 1 to 3 passed.
@@ -73,6 +78,16 @@ type IdleSummary struct {
 	LowestBalanceAt           string  `json:"lowest_balance_at"`
 	Customers                 int64   `json:"customers"`
 	BadServiceCustomerMinutes float64 `json:"bad_service_customer_minutes"`
+	// Segments are the same figures per segment, when the report is per
+	// segment (Outcome.PerSegment).
+	Segments []IdleSegment `json:"segments,omitempty"`
+}
+
+// IdleSegment is a segment's part of the idle run's summary.
+type IdleSegment struct {
+	ID                        string  `json:"id"`
+	Customers                 int64   `json:"customers"`
+	BadServiceCustomerMinutes float64 `json:"bad_service_customer_minutes"`
 }
 
 // HealthySummary is the healthy run's summary.
@@ -85,6 +100,47 @@ type HealthySummary struct {
 	LowestActiveApdex *float64 `json:"lowest_active_apdex"`
 	MeanResponseTime  *float64 `json:"mean_response_time"`
 	SettleLevel       float64  `json:"settle_level"`
+	// Segments are the figures per segment, for every shape, when the
+	// report is per segment; the top-level Apdex and response time are then
+	// null beyond one segment with one journey.
+	Segments []HealthySegment `json:"segments,omitempty"`
+}
+
+// HealthySegment is a segment's part of the healthy run's summary.
+type HealthySegment struct {
+	ID                string   `json:"id"`
+	Customers         int64    `json:"customers"`
+	LowestActiveApdex *float64 `json:"lowest_active_apdex"`
+	MeanResponseTime  *float64 `json:"mean_response_time"`
+	// SettleLevel is the settle level of its remembered satisfaction.
+	SettleLevel float64 `json:"settle_level"`
+}
+
+// ReportAccept is an offer's accept run, beside the idle run.
+type ReportAccept struct {
+	Outcome   string `json:"outcome"`
+	Reason    string `json:"reason"`
+	End       string `json:"end"`
+	Customers int64  `json:"customers"`
+}
+
+// ReportRenewal is a contract account's n-th renewal, in the healthy and
+// the idle runs: the value drawn and the probability of renewing, for the
+// game master.
+type ReportRenewal struct {
+	Segment string       `json:"segment"`
+	Account string       `json:"account"`
+	Renewal int          `json:"renewal"`
+	Healthy *RenewalDraw `json:"healthy"`
+	Idle    *RenewalDraw `json:"idle"`
+}
+
+// RenewalDraw is a renewal as one run decided it.
+type RenewalDraw struct {
+	Time        string  `json:"time"`
+	Drawn       float64 `json:"drawn"`
+	Probability float64 `json:"probability"`
+	Renewed     bool    `json:"renewed"`
 }
 
 // ReportEvent is an event's drawn tick, its fired status in the idle run
@@ -101,6 +157,8 @@ type ReportEvent struct {
 	Measured                  string  `json:"measured"`
 	MaxSatisfactionDifference float64 `json:"max_satisfaction_difference"`
 	CustomersLost             int64   `json:"customers_lost"`
+	// Accept is an offered event's accept run.
+	Accept *ReportAccept `json:"accept,omitempty"`
 }
 
 // instant writes t in RFC 3339 UTC, whole seconds.
@@ -132,8 +190,12 @@ func (o *Outcome) Report() *Report {
 		Cash: idle.Result.Cash.Display(), LowestBalance: idle.LowestBalance.Display(),
 		LowestBalanceAt: o.at(idle.LowestBalanceTick), Customers: customersEnd(idle),
 	}
-	for _, sg := range idle.Result.Omniscient.Segments {
+	for k, sg := range idle.Result.Omniscient.Segments {
 		r.Idle.BadServiceCustomerMinutes += sg.BadServiceCustomerMinutes
+		if o.PerSegment {
+			r.Idle.Segments = append(r.Idle.Segments, IdleSegment{ID: sg.ID,
+				Customers: idle.Result.Segments[k].CustomersEnd, BadServiceCustomerMinutes: sg.BadServiceCustomerMinutes})
+		}
 	}
 	if months, ok := o.RunwayMonths(); ok {
 		r.RunwayMonths = &months
@@ -150,20 +212,76 @@ func (o *Outcome) Report() *Report {
 		rt := healthy.MeanResponseTime
 		r.Healthy.MeanResponseTime = &rt
 	}
+	for k, sg := range healthy.Segments {
+		if !o.PerSegment {
+			break
+		}
+		hs := HealthySegment{ID: healthy.Result.Segments[k].ID, Customers: healthy.Result.Segments[k].CustomersEnd,
+			SettleLevel: healthy.RememberedSettleLevel(k)}
+		if sg.ActiveMinutes > 0 {
+			apdex := sg.LowestActiveApdex
+			hs.LowestActiveApdex = &apdex
+		}
+		if sg.Traffic {
+			rt := sg.MeanResponseTime
+			hs.MeanResponseTime = &rt
+		}
+		r.Healthy.Segments = append(r.Healthy.Segments, hs)
+	}
 	r.Events = []ReportEvent{}
 	for i, e := range o.Scenario.Events {
 		st, m := idle.Events[i], o.Events[i]
 		if e.Timing.Kind == scenario.TimingWhen && st.Outcome == sim.EventNotFired {
 			continue // nothing measured; its warning says so
 		}
-		r.Events = append(r.Events, ReportEvent{
+		re := ReportEvent{
 			ID: e.ID, Kind: e.Kind, Target: e.Target, Expect: e.Expect,
 			Windowed: e.Timing.Kind == scenario.TimingWindow, Tick: st.Tick, Time: o.at(st.Tick),
 			Outcome: st.Outcome.String(), Measured: m.Measured.String(),
 			MaxSatisfactionDifference: m.MaxSatisfactionDifference, CustomersLost: m.CustomersLost,
-		})
+		}
+		if a := m.Accept; a != nil {
+			re.Accept = &ReportAccept{Outcome: a.Result.Outcome, Reason: a.Result.Reason, End: instant(a.Result.End), Customers: customersEnd(a)}
+		}
+		r.Events = append(r.Events, re)
 	}
+	r.Renewals = o.renewals()
 	return r
+}
+
+// renewals pairs the healthy and the idle runs' renewals by account and
+// rank: the healthy run's in the order decided, then those only the idle
+// run decided.
+func (o *Outcome) renewals() []ReportRenewal {
+	var out []ReportRenewal
+	at := map[string]int{}
+	add := func(d sim.RenewalDraw, rank int, healthy bool) {
+		key := fmt.Sprintf("%s/%s/%d", d.Segment, d.Account, rank)
+		i, ok := at[key]
+		if !ok {
+			i = len(out)
+			at[key] = i
+			out = append(out, ReportRenewal{Segment: d.Segment, Account: d.Account, Renewal: rank})
+		}
+		draw := &RenewalDraw{Time: o.at(d.Tick), Drawn: d.Drawn, Probability: d.Probability, Renewed: d.Renewed}
+		if healthy {
+			out[i].Healthy = draw
+		} else {
+			out[i].Idle = draw
+		}
+	}
+	for _, run := range []struct {
+		r       *Run
+		healthy bool
+	}{{o.Healthy, true}, {o.Idle, false}} {
+		rank := map[string]int{}
+		for _, d := range run.r.Renewals {
+			k := d.Segment + "/" + d.Account
+			rank[k]++
+			add(d, rank[k], run.healthy)
+		}
+	}
+	return out
 }
 
 // customersEnd is a run's customers at its end, every segment.
@@ -255,6 +373,9 @@ func (o *Outcome) WriteText(w io.Writer) error {
 	line("  lowest balance   %s %s at %s", r.Idle.LowestBalance, o.Scenario.Currency, when(idle.LowestBalanceTick))
 	line("  customers        %d", r.Idle.Customers)
 	line("  bad-service customer-minutes  %s", measure(r.Idle.BadServiceCustomerMinutes, inCustomerMinutes))
+	for _, sg := range r.Idle.Segments {
+		line("  %s: %d customers, %s bad-service customer-minutes", sg.ID, sg.Customers, measure(sg.BadServiceCustomerMinutes, inCustomerMinutes))
+	}
 	if r.RunwayMonths != nil {
 		line("runway at zero customers: %s months", measure(*r.RunwayMonths, inMonths))
 	} else {
@@ -275,6 +396,17 @@ func (o *Outcome) WriteText(w io.Writer) error {
 		line("  mean response time   none (no traffic)")
 	}
 	line("  settle level     %s", measure(r.Healthy.SettleLevel, fractionOfOne))
+	for _, sg := range r.Healthy.Segments {
+		apdex, rt := "none (no active minute)", "none (no traffic)"
+		if sg.LowestActiveApdex != nil {
+			apdex = measure(*sg.LowestActiveApdex, fractionOfOne)
+		}
+		if sg.MeanResponseTime != nil {
+			rt = measure(*sg.MeanResponseTime, inSeconds) + " s"
+		}
+		line("  %s: %d customers, lowest active Apdex %s, mean response time %s, settle level %s",
+			sg.ID, sg.Customers, apdex, rt, measure(sg.SettleLevel, fractionOfOne))
+	}
 	line("")
 	if len(r.Events) == 0 {
 		line("events: none")
@@ -287,6 +419,11 @@ func (o *Outcome) WriteText(w io.Writer) error {
 			drawn = "drawn at"
 		}
 		line("  %s: %s on %s, %s tick %d, %s; %s", e.ID, e.Kind, e.Target, drawn, e.Tick, when(e.Tick), e.Outcome)
+		if e.Accept != nil {
+			line("    offered: accepted at once, %s (%s) with %d customer(s); the idle run %s (%s) with %d",
+				e.Accept.Outcome, e.Accept.Reason, e.Accept.Customers, r.Idle.Outcome, r.Idle.Reason, r.Idle.Customers)
+			continue
+		}
 		line("    %s, as declared: largest satisfaction difference %s, %d customer(s) lost",
 			e.Measured, measure(e.MaxSatisfactionDifference, fractionOfOne), e.CustomersLost)
 	}

@@ -24,23 +24,33 @@ type Observable struct {
 	// figure, a sensor's registry name for a box's reading sampled each
 	// minute, empty for an omniscient-only quantity.
 	Grant string
-	// NotStreamed marks a name v0.3 adds that the stream leaves out until
-	// chunk 15 (spec D229).
-	NotStreamed bool
-	index       int // its index in the game's observables
+	index int // its index in the game's observables
 }
 
 // Observables lists the observables view v holds, in the game's order
 // (view.Observables).
 func (s *Session) Observables(v view.View) []Observable {
-	infos := view.Observables(s.g, v)
+	return s.observables(view.Observables(s.g, v))
+}
+
+// Streamed lists the observables a stream in view v names, in the game's
+// order (view.Streamed): a segment's not yet active included.
+func (s *Session) Streamed(v view.View) []Observable {
+	return s.observables(view.Streamed(s.g, v))
+}
+
+func (s *Session) observables(infos []sim.ObservableInfo) []Observable {
 	out := make([]Observable, 0, len(infos))
 	for _, o := range infos {
 		i, _ := s.g.Lookup(o.Name)
-		out = append(out, Observable{Name: o.Name, Unit: o.Unit.String(), Grant: o.Grant, NotStreamed: o.NotStreamed, index: i})
+		out = append(out, Observable{Name: o.Name, Unit: o.Unit.String(), Grant: o.Grant, index: i})
 	}
 	return out
 }
+
+// Active reports whether business observable o is in the player view now:
+// false for a segment's not yet active.
+func (s *Session) Active(o Observable) bool { return s.g.InPlayerView(o.index) }
 
 // Read is observable o's value now, between two ticks, as a number in its
 // unit (money in micro-units), and false for no data.
@@ -66,3 +76,12 @@ func (s *Session) ActionLog(since int64) []save.Action {
 	}
 	return out
 }
+
+// Offers lists every offer that has opened, in opening order.
+func (s *Session) Offers() []sim.OfferInfo { return s.g.Offers() }
+
+// OfferOpenedSince reports whether an offer opened at or after tick since:
+// what wakes the blocking wait with reason offer.
+//
+// @spec-link [[rule_offer_wakes_the_wait]]
+func (s *Session) OfferOpenedSince(since int64) bool { return s.g.OfferOpenedSince(since) }

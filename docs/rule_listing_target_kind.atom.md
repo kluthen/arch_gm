@@ -9,7 +9,8 @@ priority: 2
 parents:
   - [[req_offers]]
   - [[req_visibility_and_availability]]
-dependents: []
+dependents:
+  - [[specification_offer_answer_actions]]
 type: RULE
 ---
 

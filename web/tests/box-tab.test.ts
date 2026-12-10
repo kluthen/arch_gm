@@ -78,24 +78,28 @@ const state = {
 const restartApp: ActionEntry = {
   kind: "restart",
   target: "app",
+  target_kind: "box",
   label: "Restart App server",
   params: {},
 };
 const resizeApp: ActionEntry = {
   kind: "resize",
   target: "app",
+  target_kind: "box",
   label: "Resize App server",
   params: { size: { type: "enum", values: [vm2] } },
 };
 const restartDb: ActionEntry = {
   kind: "restart",
   target: "db",
+  target_kind: "box",
   label: "Restart Database",
   params: {},
 };
 const resizeDb: ActionEntry = {
   kind: "resize",
   target: "db",
+  target_kind: "box",
   label: "Resize Database",
   params: { size: { type: "enum", values: [db2] } },
 };
@@ -195,7 +199,13 @@ describe("the actions module", () => {
   it("gives each entry its control by kind and parameters", () => {
     expect(controlOf(restartApp)).toMatchObject({ kind: "send", restart: true });
     expect(controlOf(resizeApp)).toMatchObject({ kind: "resize", sizes: [vm2] });
-    const bare = { kind: "flush", target: "app", label: "Flush caches", params: {} };
+    const bare = {
+      kind: "flush",
+      target: "app",
+      target_kind: "box",
+      label: "Flush caches",
+      params: {},
+    };
     expect(controlOf(bare)).toMatchObject({ kind: "send", restart: false });
     const withParams: ActionEntry = { ...bare, params: { ttl: { type: "duration" } } };
     expect(controlOf(withParams).kind).toBe("unsettable");

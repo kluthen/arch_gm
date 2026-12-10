@@ -729,8 +729,18 @@ version reuses it to bring its theme in.
   notice `offer_accepted`. **Declining** closes the offer; notice
   `offer_declined`. **Unanswered at the deadline** (the opening tick
   plus `answer_within`), it lapses: notice `offer_lapsed` (warning),
-  the same as declining. An answer to a closed offer is
-  `action_unavailable`.
+  the same as declining. An offer is answerable up to and including
+  its deadline tick; it lapses after that tick's actions. An answer to
+  a closed offer is `action_unavailable`.
+- **What an offer brings is counted from when it takes effect:** an
+  account added (or one an activation brings) is listed from the
+  acceptance but counts nothing (customers, MRR, traffic) before its
+  term starts at the next 00:00 UTC. A segment inactive at `start` has
+  0 customers at start; once activated, its pipeline runs from the
+  first minute's end after the activation. Accounts added and the
+  customers an activation brings count in the segment's `won_offer`
+  and so in `won`; activated self-serve customers come with
+  `segment_activated`, no `customers_won` notice.
 - **Requirements are words.** What is checked is what the effects
   attach, an objective; preconditions to accept (have a bigger server
   first) were rejected: they make the offer a puzzle about the listing,
@@ -741,13 +751,13 @@ version reuses it to bring its theme in.
 | Effect | Fields | What accepting does |
 |---|---|---|
 | `cash` | `amount` (signed money, at most 1,000,000,000.00 in absolute value) | books an `offer_payment` at once; the cash checks run |
-| `add_expense` | `expense` (a recurring expense line, `due` included) | adds the line; first paid on its next due date |
+| `add_expense` | `expense` (a recurring expense line, `due` included; stage 3 refuses an id a scenario expense line or another offer's `add_expense` already uses, and the effect in an offer with a `background` timing, `add_expense_in_background_offer`: each occurrence would add the same line) | adds the line; first paid on its next due date |
 | `activate_segment` | `segment` | a segment declared `active: false` becomes active with its `initial_customers` (billing as customers present at `start` do, section 9.2) or accounts (their terms starting at the next 00:00 UTC; stage 3 refuses `started` on an inactive segment's accounts); notice `segment_activated`. Its observables are in the history from the game's start, without data while it was inactive |
 | `add_account` | `segment` (a `contract` segment active at `start`, or activated by an earlier effect of the same offer; stage 3 refuses any other), `account` (without `started`) | the account joins; its term starts at the next 00:00 UTC, its first invoice issued then. Stage 3 refuses it in an offer with a `background` timing (each occurrence would add the same account) |
-| `add_objective` | `objective` | adds it after the scenario's objectives, in acceptance order; its instants may be offsets from the acceptance, written `"+30d"` |
+| `add_objective` | `objective` (an `account_renews` must name a file account or one an earlier `add_account` of the same offer adds; else `unknown_reference`) | adds it after the scenario's objectives, in acceptance order; its instants may be offsets from the acceptance, written `"+30d"`; a counting objective whose period starts at or before the acceptance takes its baseline at the acceptance |
 | `unlock_actions` | `actions` (action kinds) | adds them to the availability state |
 | `unlock_sizes` | `box`, `sizes` | adds sizes to the box's resize list (a discount or a free tier is a cheaper size made available) |
-| `start_push` | `segment` and the `marketing_push` parameters, optional `delay` (0–30d) | starts a push (section 8.2) at the acceptance tick plus `delay`, announced at its start |
+| `start_push` | `segment` and the `marketing_push` parameters but `announce` and `ahead`, optional `delay` (0–30d) | starts a push (section 8.2) at the acceptance tick plus `delay`, announced at its start |
 
 - **Business offers** bring customers and deals; **tech offers** bring
   tools, discounts or free tiers. Providers and monitoring arrive with
@@ -870,7 +880,10 @@ checked at once. Bankruptcy can therefore happen on any day. A
 `billing` notice sums each batch that booked anything. An author's
 money stop conditions (`run --until`) are judged after every cash
 check, each batch and each entry booked outside one, as objectives
-are.
+are (an accepted offer's `cash` payment included: an author's money
+stride ends right after it). **Alert rules keep v0.1's evaluation
+points** (each minute's end): an alert on cash sees an offer's payment
+at that minute's end.
 
 ### 9.2 Billing model `anniversary` (self-serve)
 
@@ -1084,18 +1097,26 @@ beside the decimal string); instants are RFC 3339.
    objectives naming a lost account find its `label` there; a lost
    account counts in neither `customers` nor `mrr` and has no `outlook`
    or `renewal`. Segments not yet active are absent. Per-segment MRR is also a business observable,
-   `<segment>.mrr`, with history, in frames like `mrr`.
+   `<segment>.mrr`, with history, in frames like `mrr`. In a frame,
+   v0.3's business figures are top-level keys named by the observable
+   (`"bakeries.mrr": "2940.00"`, `"bakeries.tickets": 0`, `"social":
+   0`), after the frame's other members; an inactive segment's are left
+   out until it is activated. A segment's `kind` is a plain string in
+   the schemas (the kinds are a registry), not an enum.
 3. **Offers in the state:** `offers`, every offer that has opened, in
    opening order: `id`, `category`, `title`, `offer` (text),
    `requirements` (text or absent), `opened`, `deadline`, `status`
    (`open`, `accepted`, `declined`, `lapsed`), `answered` (instant, or
-   absent while open), `effects`: each with its `kind`, its fields, and
+   absent while open), `effects`: each one object with its `kind`, its
+   fields inline as the scenario writes them (no `params` key), and
    `text`, the server's English sentence describing it ("Adds the
-   account Hartley Group, 400 users, $36,000.00 a year, invoiced
-   quarterly at net 60"). The UI shows `text`; it words no effect.
+   account Hartley Group, 400 users, 36000.00 a year, invoiced
+   quarterly at net 60": amounts written as the notices write them).
+   The UI shows `text`; it words no effect.
 4. **Cash timing in the state:** `receivables`: `total` and `invoices`
    (each `segment`, `account`, `amount`, `issued`, `due`); `upcoming`:
-   rows in date order, each `date`, `kind` (`subscription_revenue`,
+   rows in date order, each `date` (the batch's 00:00 UTC instant, RFC
+   3339), `kind` (`subscription_revenue`,
    `invoice_payment`, `recurring_expense`, `hosting_charge`),
    `subject` (segment, account, expense line or box id), `label` (the
    server's English words: "Bakeries, billing day 14", "Salaries"),
@@ -1103,14 +1124,23 @@ beside the decimal string); instants are RFC 3339.
    revenue and hosting). `costs.recurring_expenses` lines gain `due`
    (`first_of_month`, `last_working_day`).
 5. **Objectives in the state** carry their mode explicitly: `on`
-   (instant) or `during` (`from`, `to`), defaults filled in; never
+   (instant) or `during` (`from`, `to`), defaults filled in, a mode
+   written in the file shown as written (`customers_lost_at_most` with
+   `on` stays `on`); never
    neither, except `survive` and `account_renews`, which carry `judged`
-   (`whole_game`, `renewal`) instead.
+   (`whole_game`, `renewal`) instead. `offers`, `receivables` and
+   `upcoming` are always present, empty when there are none.
+   The scenarios listing's objectives carry their mode the same way.
+   **The omniscient state** adds, in `omniscient.segments`, each
+   segment's `remembered`, `worst`, `grievances` and `not_won`, and
+   `omniscient.reputation`. The stream's `hello` lists
+   every observable name the view may hold, inactive segments'
+   included, without data until activation.
 6. **Notices' fields** (beside `text`; ids, labels come from the state):
 
    | Kind | Fields |
    |---|---|
-   | `billing` | v0.1's parts and names kept: `revenue` (subscription revenue, monthly and anniversary), `charges` (hosting), `expenses` (recurring expenses, payroll included), `balance`; plus `invoice_payments` when the scenario has day-level cash (present in each of its batch notices, zero when nothing), absent otherwise, so a v0.1-shaped game's notice is v0.1's exactly |
+   | `billing` | v0.1's parts and names kept: `revenue` (subscription revenue, monthly and anniversary), `charges` (hosting), `expenses` (recurring expenses, payroll included), `balance`; plus `invoice_payments`, placed right after `revenue`, when the scenario has day-level cash (present in each of its batch notices, zero when nothing), absent otherwise, so a v0.1-shaped game's notice is v0.1's exactly |
    | `customers_won` | v0.1's; plus `source` (`acquisition`, `push`) only in a scenario with a `marketing_push` event or a `start_push` effect, so every other game's notice is exactly v0.1's |
    | `offer_received` | `offer`, `title`, `deadline` |
    | `offer_accepted`, `offer_declined`, `offer_lapsed` | `offer`, `title` |
@@ -1158,31 +1188,45 @@ beside the decimal string); instants are RFC 3339.
   *Unnoticed*: at every minute, every segment's state is bit for bit
   the same in both runs (satisfaction stock and memories, accumulators,
   customers, accounts and their term means, delay lines), reputation
-  too, and the ledger is the same. *Felt*: some segment's remembered
+  too, and cash is the same at every minute's end (the ledger compared
+  through cash, as v0.1). *Felt*: some segment's remembered
   satisfaction differs by at least 0.01 at some minute, or a customer
-  count, the customers not won (by at least one), an account or a
-  ledger entry differs; so a push whose prospects all turn away is
-  felt, by what it failed to win. In between: refused, as
-  v0.1. For v0.1's models the remembered satisfaction is the stock, so
+  count, the customers not won (by at least one), an account's outcome
+  (renewed, lost, its cause) or cash at a minute's end differs; so a
+  push whose prospects all turn away is felt, by what it failed to
+  win. A difference in an account's term mean alone is in between.
+  In between: refused (`barely_felt`), as v0.1. For v0.1's models the remembered satisfaction is the stock, so
   v0.1's verdicts do not change.
 - **`expect: offered`:** the offer opens in the idle run, and an
   **accept run** (the idle run with the offer accepted at the tick it
   opens, every occurrence for a background offer) runs to its end
   without an engine error; the report gives its outcome and customers
-  beside the idle run's.
+  beside the idle run's. An offered event still gets its ablation run,
+  reported as measured but never judged (the accept run decides): the
+  report's `measured` gains `barely_felt` for offered events only, and
+  `expect` gains `offered`.
 - **New warnings:** a felt event that raises no ticket and no mention
-  in the idle run while some segment has `delayed_signals`; a contract
-  account that does not renew in the healthy run; a push that converts
-  nobody in the idle run; a segment whose healthy settle level of
+  while some segment has `delayed_signals` (`felt_event_unheard`: the
+  tickets and mentions series are identical with and without the
+  event); a contract account that does not renew in the healthy run
+  (`account_not_renewed_in_healthy_run`); a push event that converts
+  nobody in the idle run (`push_converts_nobody`; pushes from offers
+  are not judged); a segment whose healthy settle level of
   remembered satisfaction is below its churn or renewal threshold; a
-  segment never active during the game; an offer whose accept run ends
-  lost while the idle run does not.
+  segment declared inactive that no accept run activates
+  (`segment_never_active`); an offer whose accept run ends lost while
+  the idle run does not (`offer_accept_run_lost`).
 - **Report:** per segment where v0.1 gave one figure (the healthy
   run's top-level `lowest_active_apdex` and `mean_response_time` keep
   v0.1's meaning for one segment with one journey and are null
   otherwise; the per-segment figures carry them for every shape); for each renewal,
   the drawn value and the probability in the healthy and idle runs (in
-  the JSON, for the game master).
+  the JSON, for the game master). The per-segment blocks
+  (`idle.segments`, `healthy.segments`) appear only for a scenario not
+  shaped as v0.1's (more than one segment, a journey model other than
+  `request_response`, `peak_end`, or a renewal trait), and `renewals`
+  and `accept` are left out when empty, so v0.1's and v0.2's reports
+  stay byte-identical at format 1.
 - **Cost:** one more run per offer. Runs are independent and may run in
   parallel, each in its own goroutine; nothing is shared between runs,
   so determinism holds (a tick still runs on one goroutine).

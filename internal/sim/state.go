@@ -4,6 +4,8 @@ package sim
 // @spec-link [[specification_event_target_kind]]
 // @spec-link [[req_deterministic_simulation]]
 // @spec-link [[api_entry_state_access]]
+// @spec-link [[specification_accept_run_entry_point]]
+// @spec-link [[specification_offer_speed_wait_and_strides]]
 
 import (
 	"cmp"
@@ -55,6 +57,11 @@ type Options struct {
 	// keep their ticks. The validator's healthy run leaves out every event,
 	// an ablation run one.
 	Without []int
+	// Accept lists the indexes, in the scenario's events, of the
+	// opportunity events whose offers the game accepts as they open, every
+	// occurrence of a background one: the validator's accept run
+	// (specification_accept_run_entry_point). It is not encoded.
+	Accept []int
 	// LayerHook, when set, is called at each layer's begin and end, so a
 	// caller can time the layers (archgm bench). The simulation itself
 	// never reads the clock.
@@ -64,7 +71,7 @@ type Options struct {
 // Action is a player action, already checked by its caller.
 type Action struct {
 	Kind   string         // an action's registry name
-	Target string         // a box id
+	Target string         // a box id, or an offer id for an action answering an offer
 	Params registry.Block // its checked parameter block
 }
 
@@ -100,6 +107,8 @@ type segment struct {
 	// active is false for a segment declared active: false until it is
 	// activated: it has no customers, no call class and no minute.
 	active bool
+	// activeAtStart is the scenario's active flag.
+	activeAtStart bool
 	// mix is a journey_mix segment's: its journeys have their own
 	// observables.
 	mix      bool
@@ -123,6 +132,11 @@ type segment struct {
 	contract *contract
 	// wonPush is the customers won from marketing pushes, a part of Won.
 	wonPush int64
+	// wonOffer is the customers offers brought, a part of Won: an activated
+	// segment's initial customers, an account an offer brought once its
+	// term has started. Derived from the offers and the accounts, never
+	// encoded.
+	wonOffer int64
 }
 
 // monthlyValue is what one of the segment's customers counts in the MRR:
@@ -181,6 +195,10 @@ type event struct {
 	when *conditional
 	// push is a marketing push's parameters, nil for another kind.
 	push *registry.Push
+	// offer is an opportunity's terms, nil for another kind; accept says
+	// the game accepts its offers as they open (Options.Accept).
+	offer  *registry.Offer
+	accept bool
 }
 
 // ObjectiveStatus is an objective's status (MS §11.6).
@@ -292,6 +310,14 @@ type Game struct {
 	// can start one, so customers_won gives its source.
 	pushes      []push
 	pushNotices bool
+	// offers are the offers that have opened, in opening order
+	// (specification_offer_state); offerOpened says one opened in the tick
+	// being processed, which is not state.
+	offers      []offer
+	offerOpened bool
+	// avail is the scenario layer of availability, game state
+	// (specification_availability_state).
+	avail availability
 
 	// The flow's input, laid out from the active segments' journeys
 	// (layoutFlow), and its outputs, one per journey of in. meterOrder is
@@ -319,6 +345,10 @@ type Game struct {
 	nextBilling int64
 	expenses    []ledger.ExpenseLine // the first_of_month lines, in file order
 	payroll     []ledger.ExpenseLine // the last_working_day lines, in file order
+	// addedExpenses are the lines offers added, in acceptance order: the
+	// view lists them after the scenario's. Derived from the offers, never
+	// encoded.
+	addedExpenses []scenario.Expense
 	// dayCash says the scenario has day-level cash, so the game has a daily
 	// batch, due at nextBatch (specification_daily_batch_queue_entry).
 	dayCash   bool
@@ -351,6 +381,10 @@ type Game struct {
 	// has, in registration order, fixed by its scenario at New.
 	optional []*optionalSection
 
+	// reads are what the validator reads of a run and the state does not
+	// hold (validator_reads.go): never encoded, never restored.
+	reads validatorReads
+
 	err error // the error that made the game unusable
 }
 
@@ -360,6 +394,10 @@ type queuedAction struct {
 	Action
 	impl registry.Action
 	box  int
+	// offer is the index of the offer an answer targets, with answer
+	// set; box is then unused.
+	answer bool
+	offer  int
 
 	alert       bool
 	alertAction AlertAction
@@ -387,6 +425,7 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 	if err := g.buildBoxes(); err != nil {
 		return nil, err
 	}
+	g.buildAvailability()
 	if err := g.buildSegments(); err != nil {
 		return nil, err
 	}
@@ -399,7 +438,7 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 	}
 	g.buildLedger()
 	g.buildInvoices()
-	if err := g.buildEvents(opt.Without); err != nil {
+	if err := g.buildEvents(opt.Without, opt.Accept); err != nil {
 		return nil, err
 	}
 	g.buildObservables()
@@ -517,6 +556,7 @@ func (g *Game) buildSegments() error {
 			initial = 0
 		}
 		seg.Segment = customers.New(sg.ID, initial, seg.spec.UTCOffset, m)
+		seg.activeAtStart = seg.active
 		if anniversary {
 			seg.groups = ledger.NewGroups(seg.plan.Yearly, g.sc.Start, initial)
 		}
@@ -536,32 +576,42 @@ const modelJourneyMix = "journey_mix"
 
 func (g *Game) buildObjectives() error {
 	for i, o := range g.sc.Objectives {
-		e, err := g.set.Objectives.Lookup(o.Kind)
+		ob, err := g.newObjective(o)
 		if err != nil {
 			return fmt.Errorf("sim: objective %d: %w", i, err)
-		}
-		ob := objective{kind: o.Kind, impl: e.Impl, params: o.Params, mode: o.Mode.Mode}
-		ob.counter, _ = e.Impl.(registry.ObjectiveCounter)
-		switch o.Mode.Mode {
-		case registry.ModeOn:
-			ob.due = max(g.clock.ticksTo(o.Mode.On)-1, 0)
-		case registry.ModeDuring:
-			// A period from the start to the start, judged on tick 0.
-			ob.first = g.clock.ticksTo(o.Mode.From)
-			ob.last = max(g.clock.ticksTo(o.Mode.To)-1, ob.first)
-			_, ob.cash = e.Impl.CashFloor(o.Params)
-		case registry.ModeWholeGame:
-		case registry.ModeRenewal:
-			var ok bool
-			if ob.seg, ob.acc, ok = g.accountIndex(o.Params[paramSegment].Text, o.Params[paramAccount].Text); !ok {
-				return fmt.Errorf("sim: objective %d: no account %q in segment %q", i, o.Params[paramAccount].Text, o.Params[paramSegment].Text)
-			}
-		default:
-			return fmt.Errorf("sim: objective %d: mode %v", i, o.Mode.Mode)
 		}
 		g.objectives = append(g.objectives, ob)
 	}
 	return nil
+}
+
+// newObjective is a scenario objective, or one an offer adds, as the game
+// judges it.
+func (g *Game) newObjective(o scenario.Objective) (objective, error) {
+	e, err := g.set.Objectives.Lookup(o.Kind)
+	if err != nil {
+		return objective{}, err
+	}
+	ob := objective{kind: o.Kind, impl: e.Impl, params: o.Params, mode: o.Mode.Mode}
+	ob.counter, _ = e.Impl.(registry.ObjectiveCounter)
+	switch o.Mode.Mode {
+	case registry.ModeOn:
+		ob.due = max(g.clock.ticksTo(o.Mode.On)-1, 0)
+	case registry.ModeDuring:
+		// A period from the start to the start, judged on tick 0.
+		ob.first = g.clock.ticksTo(o.Mode.From)
+		ob.last = max(g.clock.ticksTo(o.Mode.To)-1, ob.first)
+		_, ob.cash = e.Impl.CashFloor(o.Params)
+	case registry.ModeWholeGame:
+	case registry.ModeRenewal:
+		var ok bool
+		if ob.seg, ob.acc, ok = g.accountIndex(o.Params[paramSegment].Text, o.Params[paramAccount].Text); !ok {
+			return objective{}, fmt.Errorf("no account %q in segment %q", o.Params[paramAccount].Text, o.Params[paramSegment].Text)
+		}
+	default:
+		return objective{}, fmt.Errorf("mode %v", o.Mode.Mode)
+	}
+	return ob, nil
 }
 
 func (g *Game) buildLedger() {
@@ -603,7 +653,7 @@ func (g *Game) buildLedger() {
 // from its own stream, left-out events included, so leaving one out shifts
 // no other, and resolves its target by its kind
 // (specification_event_target_kind).
-func (g *Game) buildEvents(without []int) error {
+func (g *Game) buildEvents(without, accept []int) error {
 	for _, ev := range g.sc.Events {
 		kind, err := g.set.EventKinds.Lookup(ev.Kind)
 		if err != nil {
@@ -621,6 +671,10 @@ func (g *Game) buildEvents(without []int) error {
 		if pk, ok := kind.Impl.(registry.PushKind); ok {
 			p := pk.Push(ev.Params)
 			e.push = &p
+		}
+		if ok, isOffer := kind.Impl.(registry.OfferKind); isOffer {
+			o := ok.Offer(ev.Params)
+			e.offer = &o
 		}
 		ticks := timing.Impl.Ticks(scenario.TimingInputOf(g.sc, ev))
 		switch ev.Timing.Kind {
@@ -649,6 +703,12 @@ func (g *Game) buildEvents(without []int) error {
 		for n := range e.occOutcome {
 			e.occOutcome[n] = EventLeftOut
 		}
+	}
+	for _, i := range accept {
+		if i < 0 || i >= len(g.events) || g.events[i].offer == nil {
+			return fmt.Errorf("sim: Accept: no opportunity event at index %d", i)
+		}
+		g.events[i].accept = true
 	}
 	return nil
 }
@@ -740,6 +800,25 @@ func (g *Game) NextCashBatch() int64 {
 		return g.nextBatch
 	}
 	return g.nextBilling
+}
+
+// NextCashCheck is the tick the cash checks next run at, as far as the
+// state and the queued answers tell: the earlier of the next cash batch and
+// the tick the queued answers apply at, when one of them accepts an offer
+// with a cash effect, whose payment runs them then (spec D245).
+func (g *Game) NextCashCheck() int64 {
+	next := g.NextCashBatch()
+	for _, a := range g.actions {
+		if a.answer && a.impl.(registry.OfferAction).Accepts() && g.hasCashEffect(a.offer) {
+			return min(next, g.tick)
+		}
+	}
+	return next
+}
+
+// hasCashEffect reports whether offer k has a cash effect.
+func (g *Game) hasCashEffect(k int) bool {
+	return slices.ContainsFunc(g.terms(&g.offers[k]).Effects, func(ev registry.EffectValue) bool { return ev.Kind == effectCash })
 }
 
 // Checkpoints lists the daily checkpoints recorded so far, in order.

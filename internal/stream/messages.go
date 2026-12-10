@@ -9,8 +9,10 @@ package stream
 // @spec-link [[specification_state_stream]]
 // @spec-link [[req_state_stream]]
 // @spec-link [[rule_frames_carry_span_aggregates]]
+// @spec-link [[specification_v03_stream_additions]]
 
 import (
+	"bytes"
 	"encoding/json"
 
 	"github.com/kluthen/arch_gm/internal/session"
@@ -101,6 +103,56 @@ type Frame struct {
 	Speed *FrameSpeed `json:"speed,omitempty"`
 	// Omniscient is what the omniscient view adds.
 	Omniscient *FrameOmniscient `json:"omniscient,omitempty"`
+	// Business are v0.3's business observables (each segment's MRR and
+	// tickets, the social mentions) at the span's end, carried as mrr is,
+	// each under its name after the frame's other members (MS v0.3 §11.1
+	// item 2); a segment's not yet active are left out.
+	Business []Figure `json:"-"`
+}
+
+// Figure is a business observable's value at a frame's end: money as a
+// decimal string, a count as an integer.
+type Figure struct {
+	Name  string
+	Value any
+}
+
+// MarshalJSON writes the frame's members in order, then each business
+// figure under its name.
+func (f Frame) MarshalJSON() ([]byte, error) {
+	type plain Frame // the frame's members, without this method
+	b, err := encode(plain(f))
+	if err != nil || len(f.Business) == 0 {
+		return b, err
+	}
+	out := bytes.NewBuffer(bytes.TrimSuffix(b, []byte("}")))
+	for _, fig := range f.Business {
+		name, err := encode(fig.Name)
+		if err != nil {
+			return nil, err
+		}
+		value, err := encode(fig.Value)
+		if err != nil {
+			return nil, err
+		}
+		out.WriteByte(',')
+		out.Write(name)
+		out.WriteByte(':')
+		out.Write(value)
+	}
+	out.WriteByte('}')
+	return out.Bytes(), nil
+}
+
+// encode is v's JSON, HTML escaping off, no final newline.
+func encode(v any) ([]byte, error) {
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		return nil, err
+	}
+	return bytes.TrimSuffix(b.Bytes(), []byte("\n")), nil
 }
 
 // Aggregate is one observable over a span: the minimum, maximum and mean

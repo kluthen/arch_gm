@@ -3,7 +3,8 @@ id: rule_offer_answer_actions
 status: DRAFT
 type: RULE
 human_name: Accepting or declining an offer
-dependents: []
+dependents:
+  - [[specification_offer_answer_actions]]
 layer: BUSINESS
 version: 0.3
 priority: 2

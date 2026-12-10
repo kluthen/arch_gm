@@ -4,6 +4,7 @@ package cli
 // @spec-link [[rule_run_stop_conditions]]
 // @spec-link [[rule_stepping_runs_past_alerts]]
 // @spec-link [[api_author_commands]]
+// @spec-link [[specification_offer_speed_wait_and_strides]]
 
 import (
 	"errors"
@@ -188,7 +189,8 @@ func runAuthorRun(c command, args []string, e *env) int {
 // at a time with a notice condition, else to the earliest fixed tick, the
 // next minute's end with a condition on an observable, or the next daily
 // checkpoint, stopping on an alert only with alert; with a money condition,
-// also right after the game's next cash batch.
+// also right after the tick the game's cash checks next run at: its next
+// cash batch, or an accepted offer's payment (spec D245).
 func (a *authorGame) run(stops []stopCondition) (stepReport, error) {
 	from := a.s.Tick()
 	before := len(a.s.Notices(from))
@@ -212,7 +214,7 @@ func (a *authorGame) run(stops []stopCondition) (stepReport, error) {
 		} else if perMinute {
 			target = now - now%ticksPerMinute + ticksPerMinute
 		}
-		if next := a.s.NextCashBatch(); onMoney && next >= now {
+		if next := a.s.NextCashCheck(); onMoney && next >= now {
 			target = min(target, next+1)
 		}
 		for _, sc := range stops {

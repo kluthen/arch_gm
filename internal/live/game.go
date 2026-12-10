@@ -11,6 +11,8 @@ package live
 // @spec-link [[rule_slow_machine_never_catches_up]]
 // @spec-link [[rule_requests_applied_between_batches]]
 // @spec-link [[rule_firing_alert_drops_speed_to_x1]]
+// @spec-link [[specification_offer_speed_wait_and_strides]]
+// @spec-link [[rule_offer_drops_speed_to_x1]]
 
 import (
 	"encoding/json"
@@ -222,7 +224,7 @@ func (g *Game) batch() {
 			cut = true
 			break
 		}
-		st, err := g.s.Step(n, true)
+		st, err := g.s.StepOn(n, sim.StopOn{Alert: true, Offer: true})
 		ran += st.Ticks
 		if len(g.observers) > 0 && st.Ticks > 0 {
 			g.notify(func(o Observer) { o.Tick(g.s) })
@@ -255,6 +257,13 @@ func (g *Game) batch() {
 		if g.pace.speed != (Speed{Ladder: 1}) {
 			g.pace.reset(Speed{Ladder: 1}, end)
 			g.changed(ReasonAlert, end)
+		}
+	case stop == sim.StopOffer:
+		// The offer's own drop (MS v0.3 §8.1): once, holding nothing.
+		g.pace.drop()
+		if g.pace.speed != (Speed{Ladder: 1}) {
+			g.pace.reset(Speed{Ladder: 1}, end)
+			g.changed(ReasonOffer, end)
 		}
 	case g.pace.speed.Max && g.s.Tick() >= g.pace.until:
 		g.untilAt = g.s.Tick()

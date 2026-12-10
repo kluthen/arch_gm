@@ -297,12 +297,29 @@ var addedFields = struct {
 	result []string
 	stream map[string][]string
 }{
-	result: []string{"mrr"},
+	result: append([]string{"mrr"}, v03Result...),
 	stream: map[string][]string{
 		"frame":  {"observables.*.nodata_minutes", "segments", "objectives"},
 		"action": {"size", "up_at", "started_tick", "done_tick"},
-		"end":    {"result.mrr"},
+		"end":    append([]string{"result.mrr"}, prefixed("result.", v03Result)...),
 	},
+}
+
+// v03Result are the result's fields v0.3 adds that a v0.1-shaped game's
+// result has (MS v0.3 §11.1 item 8): each segment's kind and what brought
+// its customers won; the omniscient part's remembered satisfaction and
+// reputation.
+var v03Result = []string{
+	"segments.kind", "segments.won_acquisition", "segments.won_push", "segments.won_offer",
+	"omniscient.segments.remembered", "omniscient.reputation",
+}
+
+func prefixed(prefix string, paths []string) []string {
+	out := make([]string, len(paths))
+	for i, p := range paths {
+		out[i] = prefix + p
+	}
+	return out
 }
 
 // beforeAdded are the SHA-256 of each short case's result.json and
@@ -323,6 +340,7 @@ var beforeAdded = map[string][2]string{
 //
 // @test-link [[rule_golden_replays]]
 // @test-link [[rule_api_grows_by_addition]]
+// @test-link [[specification_v03_stream_additions]]
 func TestGoldenFilesGainOnlyTheAddedFields(t *testing.T) {
 	seen := map[string]bool{}
 	for name, want := range beforeAdded {
@@ -340,6 +358,42 @@ func TestGoldenFilesGainOnlyTheAddedFields(t *testing.T) {
 			}
 		}
 	}
+	for _, s := range []string{"hello:observables[]", "frame:<business>", "frame:omniscient.observables.<added>"} {
+		if !seen[s] {
+			t.Errorf("no case's %s has an added observable as %s", streamFile, s)
+		}
+	}
+}
+
+// addedObservable reports whether name is an observable v0.3 added to the
+// stream (spec D229): each segment's MRR, tickets and memories, a mixed
+// segment's journeys' figures, the social mentions and the reputation.
+// Its added-fields check removes such a name from hello's observables,
+// from a frame's members and from its omniscient observables.
+func addedObservable(name string) bool {
+	if name == "social" || name == "reputation" {
+		return true
+	}
+	parts := strings.Split(name, ".")
+	switch {
+	case len(parts) == 2:
+		return slices.Contains([]string{"mrr", "tickets", "remembered", "worst", "grievances"}, parts[1])
+	case len(parts) == 3:
+		return slices.Contains([]string{"apdex", "rate", "error_rate"}, parts[2])
+	}
+	return false
+}
+
+// observablesAt reports whether the members (or, for hello, the elements)
+// at path at of a what message may be added observables.
+func observablesAt(what string, at []string) bool {
+	switch what {
+	case "hello":
+		return len(at) == 0 || slices.Equal(at, []string{"observables"})
+	case "frame":
+		return len(at) == 0 || slices.Equal(at, []string{"omniscient"}) || slices.Equal(at, []string{"omniscient", "observables"})
+	}
+	return false
 }
 
 // gainsOnlyTheAddedFields checks one case's result.json and stream.ndjson,
@@ -415,7 +469,7 @@ func stripFields(data []byte, paths [][]string, seen map[string]bool, what strin
 }
 
 func strip(b *bytes.Buffer, data []byte, paths [][]string, at []string, seen map[string]bool, what string) error {
-	if len(paths) == 0 || (data[0] != '{' && data[0] != '[') {
+	if (len(paths) == 0 && !observablesAt(what, at)) || (data[0] != '{' && data[0] != '[') {
 		b.Write(data)
 		return nil
 	}
@@ -426,14 +480,25 @@ func strip(b *bytes.Buffer, data []byte, paths [][]string, at []string, seen map
 	}
 	if open == json.Delim('[') {
 		b.WriteByte('[')
-		for i := 0; dec.More(); i++ {
+		for i := 0; dec.More(); {
 			var v json.RawMessage
 			if err := dec.Decode(&v); err != nil {
 				return err
 			}
+			if what == "hello" && slices.Equal(at, []string{"observables"}) {
+				var entry struct{ Name string }
+				if err := json.Unmarshal(v, &entry); err != nil {
+					return err
+				}
+				if addedObservable(entry.Name) {
+					seen["hello:observables[]"] = true
+					continue
+				}
+			}
 			if i > 0 {
 				b.WriteByte(',')
 			}
+			i++
 			if err := strip(b, v, paths, at, seen, what); err != nil {
 				return err
 			}
@@ -468,6 +533,14 @@ func strip(b *bytes.Buffer, data []byte, paths [][]string, at []string, seen map
 			if p[0] == "*" {
 				step = "*"
 			}
+		}
+		if observablesAt(what, at) && what == "frame" && addedObservable(key) {
+			if len(at) == 0 {
+				seen["frame:<business>"] = true
+			} else {
+				seen["frame:omniscient.observables.<added>"] = true
+			}
+			drop = true
 		}
 		if drop {
 			continue

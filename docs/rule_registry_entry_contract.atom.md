@@ -14,6 +14,7 @@ dependents:
   - [[entity_parameter_specification]]
   - [[module_content]]
   - [[module_registry]]
+  - [[specification_offer_effects_registry]]
 ---
 
 # What every registry entry carries

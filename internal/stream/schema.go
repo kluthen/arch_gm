@@ -2,6 +2,7 @@ package stream
 
 // @spec-link [[specification_state_stream]]
 // @spec-link [[req_state_stream]]
+// @spec-link [[specification_v03_stream_additions]]
 
 import (
 	"bytes"
@@ -104,7 +105,7 @@ var docs = map[string]string{
 	"stream.Speed.target":         "The target speed: 1, 10, 100, 1000, 10000 or max.",
 	"stream.Speed.until":          "The run-until bound in force; null when none.",
 	"stream.Speed.held_by":        "The ids of the alert rules holding the speed at x1, in the order they were set; [] when none.",
-	"stream.Speed.reason":         "Why it changed: alert is an alert that fired, alert_released the last alert holding the speed released.",
+	"stream.Speed.reason":         "Why it changed: alert is an alert that fired, alert_released the last alert holding the speed released, offer an offer that opened.",
 	"stream.End.result":           "The end-of-game result in the stream's view.",
 
 	"session.Result.omniscient":                           "What the omniscient view adds; left out of the player view.",
@@ -130,6 +131,20 @@ var docs = map[string]string{
 	"view.SegmentResult.not_won":                          "The customers not won because of the service.",
 	"view.SegmentResult.mrr_start":                        "Its monthly recurring revenue at the start.",
 	"view.SegmentResult.mrr_end":                          "Its monthly recurring revenue at the end.",
+	"view.SegmentResult.kind":                             "Its kind.",
+	"view.SegmentResult.won_acquisition":                  "Of won, those won by acquisition.",
+	"view.SegmentResult.won_push":                         "Of won, those won from marketing pushes.",
+	"view.SegmentResult.won_offer":                        "Of won, those brought by offers.",
+	"view.SegmentResult.accounts":                         "A contract segment's accounts with their outcomes, in list order; left out for any other kind.",
+	"view.SegmentResult.renewed":                          "A contract segment's accounts renewed; left out for any other kind.",
+	"view.SegmentResult.lost_accounts":                    "A contract segment's accounts lost; left out for any other kind.",
+	"view.SegmentResult.pending":                          "A contract segment's accounts pending; left out for any other kind.",
+	"view.AccountResult.id":                               "The account's id.",
+	"view.AccountResult.label":                            "Its label.",
+	"view.AccountResult.outcome":                          "renewed (in the game, not lost since), lost, pending (its renewal at or after the end, its renewal_upcoming given) or in_term.",
+	"view.AccountResult.cause":                            "A lost account's cause; left out otherwise.",
+	"view.OmniscientResult.reputation":                    "The company's reputation at the end.",
+	"view.OmniscientSegment.remembered":                   "Its remembered satisfaction at the end.",
 	"view.OmniscientResult.segments":                      "Each segment's hidden figures.",
 	"view.OmniscientSegment.id":                           "The segment's id.",
 	"view.OmniscientSegment.satisfaction":                 "Its satisfaction at the end.",
@@ -182,6 +197,14 @@ var overrides = map[string][]any{
 	"view.ObjectiveResult.index":         {"type", "integer", "minimum", 0},
 	"view.SegmentResult.customers_start": {"type", "integer", "minimum", 0},
 	"view.SegmentResult.customers_end":   {"type", "integer", "minimum", 0},
+	"view.SegmentResult.won_acquisition": {"type", "integer", "minimum", 0},
+	"view.SegmentResult.won_push":        {"type", "integer", "minimum", 0},
+	"view.SegmentResult.won_offer":       {"type", "integer", "minimum", 0},
+	"view.SegmentResult.renewed":         {"type", "integer", "minimum", 0},
+	"view.SegmentResult.lost_accounts":   {"type", "integer", "minimum", 0},
+	"view.SegmentResult.pending":         {"type", "integer", "minimum", 0},
+	"view.AccountResult.outcome":         {"type", "string", "enum", []string{"renewed", "lost", "pending", "in_term"}},
+	"view.AccountResult.cause":           {"type", "string", "enum", []string{"unhappy", "other"}},
 }
 
 // messageTypes are the message types, in the order of the schema's oneOf.
@@ -264,21 +287,30 @@ func noticeKindNames() []string {
 func noticeKinds() []any {
 	out := make([]any, 0, len(view.NoticeKinds))
 	for _, k := range view.NoticeKinds {
-		prefix := make([]any, 0, len(k.Fields))
-		for _, f := range k.Fields {
-			prefix = append(prefix, newObj("properties", newObj("name", newObj("const", f))))
+		fields := fieldList(k.Fields, k.Optional)
+		if k.Variant != nil {
+			fields = newObj("anyOf", []any{fields, fieldList(k.Variant, nil)})
 		}
-		fields := newObj("prefixItems", prefix)
-		if len(k.Optional) > 0 {
-			fields.set("items", newObj("properties", newObj("name", newObj("enum", k.Optional))))
-		} else {
-			fields.set("items", false)
-		}
-		fields.set("minItems", len(k.Fields)).set("maxItems", len(k.Fields)+len(k.Optional))
 		out = append(out, newObj("description", k.Kind+": its fields, in order.",
 			"properties", newObj("kind", newObj("const", k.Kind), "fields", fields)))
 	}
 	return out
+}
+
+// fieldList is a notice's fields' schema: names, in their order, then any
+// of optional.
+func fieldList(names, optional []string) *obj {
+	prefix := make([]any, 0, len(names))
+	for _, f := range names {
+		prefix = append(prefix, newObj("properties", newObj("name", newObj("const", f))))
+	}
+	fields := newObj("prefixItems", prefix)
+	if len(optional) > 0 {
+		fields.set("items", newObj("properties", newObj("name", newObj("enum", optional))))
+	} else {
+		fields.set("items", false)
+	}
+	return fields.set("minItems", len(names)).set("maxItems", len(names)+len(optional))
 }
 
 // speedReasons are the speed reasons, the closed list of live.Reasons.
@@ -348,13 +380,28 @@ func closedObject(t reflect.Type, used map[string]bool) (*obj, error) {
 	if err := addFields(t, properties, &required, used); err != nil {
 		return nil, err
 	}
-	return newObj("type", "object", "properties", properties, "required", required, "additionalProperties", false), nil
+	o := newObj("type", "object", "properties", properties, "required", required)
+	if t == reflect.TypeFor[Frame]() {
+		o.set("patternProperties", newObj(businessFigure, newObj(
+			"description", "A v0.3 business observable at the span's end, under its name as hello lists it: "+
+				"<segment>.mrr (money, a decimal string, as mrr), <segment>.tickets or social (a count). "+
+				"Left out for a segment not yet active.",
+			"type", []string{"string", "integer"})))
+	}
+	return o.set("additionalProperties", false), nil
 }
+
+// businessFigure is the names of the business figures a frame carries
+// under their names.
+const businessFigure = `^([a-z][a-z0-9-]{0,39}\.(mrr|tickets)|social)$`
 
 func addFields(t reflect.Type, properties *obj, required *[]string, used map[string]bool) error {
 	for i := range t.NumField() {
 		f := t.Field(i)
 		name, opts, _ := strings.Cut(f.Tag.Get("json"), ",")
+		if name == "-" {
+			continue // written by the type's own MarshalJSON
+		}
 		if f.Anonymous && name == "" {
 			if err := addFields(f.Type, properties, required, used); err != nil {
 				return err

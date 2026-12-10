@@ -75,5 +75,22 @@ func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 		entry("marketing_push_started", "Info, when a marketing push announced at_start starts.",
 			"Prospects are arriving now: the boxes carry their load on top of the customers'.",
 			"The segment the push targets and the instant its last prospects arrive."),
+		entry("offer_received", "Info, when an offer opens: its id, its title and its deadline. In a live game the offer's "+
+			"opening drops the speed to x1 once.",
+			"A deal arrives with a deadline in game time: the player decides while the clock runs.",
+			"The offer's title and the instant it lapses unless answered."),
+		entry("offer_accepted", "Info, when the player accepts an offer: its effects apply then, in order.",
+			"A deal accepted brings what it offered, obligations included.",
+			"The offer's title."),
+		entry("offer_declined", "Info, when the player declines an offer: nothing it offered applies.",
+			"A deal turned down is a decision too.",
+			"The offer's title."),
+		entry("offer_lapsed", "Warning, when an offer's deadline passes unanswered: the same as declining it.",
+			"Not deciding is deciding: an offer left too long lapses.",
+			"The offer's title."),
+		entry("segment_activated", "Info, when an accepted offer opens a segment: its customers join at once, a contract "+
+			"segment's accounts at the next 00:00 UTC.",
+			"A new market brings its load with its revenue: the boxes carry its customers from then on.",
+			"The segment opened."),
 	}
 }

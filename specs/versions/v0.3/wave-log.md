@@ -387,3 +387,129 @@ Branch `v0.3-w3`, cut from `main` at c6e3376. Chunks 7, 8, 9, 10, 11
   calls D238–D245.
 - No dependency changed: no security check.
 - **Merged into `main`** by the driver (spec D186).
+
+## Wave 4 (started 2026-12-10)
+
+Branch `v0.3-w4`, cut from `main` at d10df0f. Chunks 12 (12a, 12b), 14,
+15 (14 and 15 after 12); κ = 2.
+
+- **Preflight** (documentalist, 311fa3f): chunks 12, 14, 15
+  PROCEED-WITH-SIGNOFF-PENDING. Captures (DRAFT): W4-a
+  `specification_offer_state`, `specification_offer_answer_actions`,
+  `specification_availability_state`, `specification_offer_effects_registry`,
+  `specification_offer_speed_wait_and_strides`,
+  `specification_accept_run_entry_point`; W4-b
+  `specification_v03_view_documents`, `specification_v03_stream_additions`;
+  W4-c `specification_segment_activation` completed. The offer-payment
+  stride settled by `Game.NextCashCheck()`; the issued-invoice check moves
+  into a consistency pass after all sections are read.
+- **Plan v12 and spec D246** (spec-writer, c0ff866): Files, Revisions and
+  captures on chunks 12, 14, 15; chunk 15's three atoms DRAFT, not
+  STABLE; the contract bump is PATCH. The preflight's calls confirmed
+  (answerable through the deadline tick; added accounts count from their
+  term start; `won_offer` in `won`; lists always present; modes as
+  written; `hello` lists inactive segments' names). Alerts keep their
+  minute-end evaluation — judging them at every cash movement is listed
+  for G11 as the owner's choice.
+- **Chunk 12a** committed on its branch (d8c7b76; not merged until 12b):
+  an offer opens and drops to x1 once (an alert on the same tick wins);
+  accepted at the next tick; lapses at its deadline tick, then
+  `action_unavailable`; `<id>:2`; `Options.Accept` for chunk 14; the
+  `offers` section; stage-3 `offer_answers_not_available`. Calls:
+  `more_locked` ignores the two answer actions; the `offer` reason added
+  to the API's wait enum, `live.Reasons` and the player reference. Paused
+  on context (287k); 12b resumed by a fresh owner with the effects, the
+  availability section, `NextCashCheck()`, activation.
+- **Chunk 12b, second owner** (WIP 5711341, paused on context 286k):
+  the effects registry and eight effects, scenario decoding and stage 3
+  (five codes), unlocks and the `availability` section, offer payments,
+  added expenses and objectives, pushes from offers, the consistency
+  pass. A third owner finishes activation, `add_account`, the
+  issued-invoice check, history and `NextCashCheck()`.
+- **Spec D247** (8482f63): the driver's calls on 12b's risks ratified
+  (`add_expense` ids unique; an added `account_renews` names a file
+  account or one added earlier by the same offer; baselines at
+  acceptance; availability in name order); `start_push` from an offer
+  is announced at its start; effect sentences write amounts as notices
+  do ("36000.00").
+- **For ux-writer before wave 5:** `ui_ux/specimens/offers.html` quotes
+  effect sentences with "$36,000.00"; D247 makes the server write
+  "36000.00" (as notices do) — the specimen and the offers screen's
+  examples follow, or the UI formats the amount (a design call).
+- **Chunk 12** merged (eda0107; 12a d8c7b76, 12b 5711341 + 4dbb2d0, three
+  owners): every Done-when item met (drop to x1, effects in order, lapse
+  then `action_unavailable`, `<id>:2`, unlocked size by `resize`);
+  activation (self-serve and contract), `add_account` counting from its
+  term start, history with no data while inactive, author money stride
+  after an offer's payment (3602 vs 3660); goldens and first-server
+  unchanged. **Driver's call** (delegated, sent to spec-writer): stage 3
+  refuses `add_expense` in a background offer (as D238 does
+  `add_account`), built by chunk 14. For chunk 15: `WonOffer` and
+  never-activated segments in the view and result JSON.
+- **Chunk 15** merged (e84abc9; 15a f4cff6e, 15b 4f29b26): schemas
+  describe every §11.1 field; a v0.1-shaped game's documents differ from
+  main's only by added fields; `archgm game act accept_offer` works
+  against a server; golden checkpoints unchanged (result.json and
+  stream.ndjson re-recorded by replay, saves byte-identical). Calls sent
+  to spec-writer and ux-writer (the JSON shapes wave 5 reads): business
+  figures as top-level frame keys named by the observable; an effect's
+  fields inline; `upcoming.date` an RFC 3339 instant; listing objectives
+  carry their mode; `omniscient.segments` and `omniscient.reputation`.
+- **Chunk 14** merged (bd5f31f; 0ec6f49): first-server's report and
+  every v0.1/v0.2 fixture's byte-identical; a fixture per new warning;
+  an accept run that ends lost is warned; parallel runs give identical
+  reports and hashes (a race found and fixed under the race detector).
+  Calls sent to spec-writer: per-segment blocks only for a non-v0.1
+  shape (the report stays format 1); offered events keep a measured,
+  unjudged ablation (`barely_felt` in `measured`, `offered` in
+  `expect`); five warning codes named; three warnings' readings; the
+  ledger compared through cash at minute ends; accounts by outcome.
+  Note: a customer-state section added later must join
+  `CustomerStateHash`.
+- **Context sizes:** chunk 15's owner reached 299k (one owner, 160 tool
+  calls: the view, API, stream and CLI in one chunk); chunk 12 needed
+  three owners (284k, 286k, 237k).
+- **Spec D249** (d78ec76, 5a6b598): chunk 15's JSON shapes confirmed
+  (frame keys by observable name; effects inline with `text`;
+  `upcoming[].date` an instant; modes in the listing; omniscient
+  additions; `kind` a string; the billing variant); no conflict with
+  ux-writer's handoffs. **Spec D250** (d93aa63): chunk 14's calls
+  confirmed; §12 corrected (the ledger compared through cash at minute
+  ends). Driver's slip: d78ec76 (my log commit) carried spec-writer's
+  in-progress §11.1 edits; nothing lost.
+
+### Wave 4 gate (2026-12-10, armenelos)
+
+- `make lint test` (pipefail): pass, no failing test. `make generate`, then
+  `git diff --exit-code`: clean. Golden replays (check mode): pass.
+  `doc-ids lint spec`: 0/0. `doc-get lint plan`: 22 chunks, 0
+  unresolved. first-server's report: identical.
+- **M1** (`make bench`, AMD Ryzen 5 PRO 8640HS, Go 1.27.5): 224.9 ns/tick,
+  0 allocations (wave 3: 232.6).
+
+### Wave 4 sync and report
+
+- **Sync** (documentalist, 714fdab): the chunks' STABLE ARCHITECTURE
+  revisions applied (`entity_actions_listing`, `module_availability`,
+  `entity_validation_report`, `specification_observable_names`); unexpected
+  drift revised, kept STABLE for G11 (`api_registry_entry_interfaces`,
+  `api_entry_state_access`, `api_game_reads`, `module_registry`,
+  `entity_parameter_specification`, `entity_scenario`,
+  `entity_scenario_finding`, `specification_state_encoding`,
+  `specification_scenario_canonical_json`,
+  `specification_author_stop_conditions`, `module_simulation`,
+  `module_content`, `module_ledger`, `module_live_driver`,
+  `module_validate`, `module_view`); nine captures DRAFT → REVIEW; the
+  not-yet-streamed mark removed (D229 ends); tags placed in 20 files.
+  Five bloated atoms flagged, not split.
+- **For G11:** twelve STABLE BUSINESS proposals, nine on the Contract's
+  surface (`rule_one_action_per_box_or_rule_per_tick`, `req_validator`,
+  `rule_felt_or_unnoticed_by_ablation`, `rule_validator_report_contents`,
+  `req_blocking_wait`, `rule_unavailable_actions_absent`, `req_live_play`,
+  `rule_registry_entry_contract`, `rule_validator_reference_checks`); one
+  PATCH 0.1.2 → 0.1.3 covers waves 3 and 4. Spec calls D246–D250.
+- **Open, to spec-writer on wave 5's branch:** the settle-level warning
+  skips segments inactive at the start (`!f.Active`,
+  internal/validate/warnings.go); the DRAFT rule doesn't say so.
+- No dependency changed: no security check.
+- **Merged into `main`** by the driver (spec D186).

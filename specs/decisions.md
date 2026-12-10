@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V40, B1–B2; D231, D240 unused). "MS v0.3" is the
+V1–V44, B1–B2; D231, D240 unused). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -641,3 +641,52 @@ V1–V40, B1–B2; D231, D240 unused). "MS v0.3" is the
   `not_whole_minute` is one rule given at stage 2 and stage 3.
   Spec-writer's call under the owner's delegation (owner unavailable).
   Call V40. Now in: MS v0.3 §5, §7.5, §9.1.
+- **D246 (2026-12-10): wave 4's preflight calls confirmed:** an offer
+  answerable through its deadline tick; added or activated accounts
+  listed from acceptance, counting from their term's start;
+  `won_offer` (in `won`) counts added accounts and activated
+  customers, the latter without a `customers_won` notice; an inactive
+  segment's start customers 0, its pipeline from the minute after
+  activation; empty `offers`, `receivables`, `upcoming` always present;
+  a written mode shown as written; the omniscient state's additions;
+  `hello` naming inactive segments' observables; an offer's payment
+  ending an author's money stride; alerts keeping their evaluation
+  points (STABLE `rule_alert_evaluation_points`; judging at every cash
+  check is an option for v0.2's G11). Spec-writer's call under the
+  owner's delegation (owner unavailable). Call V41. Now in: MS v0.3
+  §8.1, §9.1, §11.1 item 5; plan v12 chunks 12, 14, 15.
+- **D247 (2026-12-10): chunk 12b's calls ratified:** stage 3 refuses
+  an `add_expense` id already used by a scenario line or another
+  offer; an added `account_renews` must name a file account or one
+  added earlier in the same offer (`unknown_reference`); a counting
+  objective added with a period already begun takes its baseline at
+  the acceptance; the availability section indexes actions in the
+  action registry's name order (an encoding detail); `start_push`
+  takes neither `announce` nor `ahead`; effect sentences write amounts
+  as notices do. Spec-writer's call under the owner's delegation
+  (owner unavailable). Call V42. Now in: MS v0.3 §8.1, §11.1 item 3.
+- **D248 (2026-12-10): stage 3 refuses `add_expense` in an offer with a
+  `background` timing** (`add_expense_in_background_offer`): each
+  occurrence would add the same expense line id, as D238 refuses
+  `add_account` there. Chunk 14 builds it. Spec-writer's call under
+  the owner's delegation (owner unavailable). Call V42. Now in: MS v0.3
+  §8.1; plan v13 chunk 14.
+- **D249 (2026-12-10): chunk 15's JSON shapes confirmed:** business
+  figures as top-level frame keys named by the observable, inactive
+  segments' left out; an effect one object with its fields inline and
+  `text`; `upcoming[].date` the batch's 00:00 UTC instant; the
+  listing's objectives with their mode; the omniscient additions in
+  `omniscient.segments` and `omniscient.reputation`; a segment's
+  `kind` a plain string; the billing notice v0.1's with
+  `invoice_payments` after `revenue` when present. Spec-writer's call
+  under the owner's delegation (owner unavailable). Call V43. Now in:
+  MS v0.3 §11.1 items 2, 3, 4, 5, 6.
+- **D250 (2026-12-10): chunk 14's validator choices confirmed:**
+  per-segment report blocks only for scenarios not shaped as v0.1's,
+  empty `renewals` and `accept` left out (old reports unchanged);
+  offered events measured, never judged (`measured: barely_felt`,
+  `expect: offered`); the five warning codes and their readings; the
+  ledger compared through cash at minute ends, as v0.1; accounts
+  compared by outcome, a term-mean difference alone barely felt.
+  Spec-writer's call under the owner's delegation (owner unavailable).
+  Call V44. Now in: MS v0.3 §12.

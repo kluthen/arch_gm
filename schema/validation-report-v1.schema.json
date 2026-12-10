@@ -147,6 +147,34 @@
         "bad_service_customer_minutes": {
           "description": "The customer-minutes of bad service, every segment.",
           "type": "number"
+        },
+        "segments": {
+          "description": "The same per segment, in scenario order; absent for one segment with one journey whose remembered satisfaction is its stock.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "The segment's id.",
+                "type": "string"
+              },
+              "customers": {
+                "description": "Its customers at the end.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "bad_service_customer_minutes": {
+                "description": "Its customer-minutes of bad service.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "id",
+              "customers",
+              "bad_service_customer_minutes"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
@@ -193,22 +221,66 @@
           "minimum": 0
         },
         "lowest_active_apdex": {
-          "description": "The lowest minute Apdex in active time; null without an active minute.",
+          "description": "The lowest minute Apdex in active time; null without an active minute, and beyond one segment with one journey.",
           "type": [
             "number",
             "null"
           ]
         },
         "mean_response_time": {
-          "description": "The mean response time, in seconds, weighted by arrivals; null without traffic.",
+          "description": "The mean response time, in seconds, weighted by arrivals; null without traffic, and beyond one segment with one journey.",
           "type": [
             "number",
             "null"
           ]
         },
         "settle_level": {
-          "description": "The settle level: the mean satisfaction over the run's last seven days.",
+          "description": "The settle level: the mean satisfaction over the run's last seven days, the first segment's.",
           "type": "number"
+        },
+        "segments": {
+          "description": "The figures per segment, in scenario order, for every shape; absent for one segment with one journey whose remembered satisfaction is its stock.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "The segment's id.",
+                "type": "string"
+              },
+              "customers": {
+                "description": "Its customers at the end.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "lowest_active_apdex": {
+                "description": "Its lowest minute Apdex, as it felt it, in its active time; null without an active minute.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "mean_response_time": {
+                "description": "Its journeys' mean response time, in seconds, weighted by arrivals; null without traffic.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "settle_level": {
+                "description": "The settle level of its remembered satisfaction: the mean over the run's last seven days.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "id",
+              "customers",
+              "lowest_active_apdex",
+              "mean_response_time",
+              "settle_level"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
@@ -247,7 +319,8 @@
             "type": "string",
             "enum": [
               "felt",
-              "unnoticed"
+              "unnoticed",
+              "offered"
             ]
           },
           "windowed": {
@@ -272,21 +345,57 @@
             ]
           },
           "measured": {
-            "description": "What the ablation measured.",
+            "description": "What the ablation measured; barely_felt only for an offered event, which its accept run judges.",
             "type": "string",
             "enum": [
               "felt",
-              "unnoticed"
+              "unnoticed",
+              "barely_felt"
             ]
           },
           "max_satisfaction_difference": {
-            "description": "The largest satisfaction difference at a minute's end, with and without the event.",
+            "description": "The largest remembered satisfaction difference at a minute's end, with and without the event.",
             "type": "number",
             "minimum": 0
           },
           "customers_lost": {
             "description": "The customers lost to it: the run without it minus the idle run, at the earlier end.",
             "type": "integer"
+          },
+          "accept": {
+            "description": "An offered event's accept run: the idle run with the offer accepted as it opens, every occurrence for a background offer.",
+            "type": "object",
+            "properties": {
+              "outcome": {
+                "description": "How the accept run ended.",
+                "type": "string",
+                "enum": [
+                  "won",
+                  "lost"
+                ]
+              },
+              "reason": {
+                "description": "Why: end, bankrupt or objective_failed:<index>.",
+                "type": "string"
+              },
+              "end": {
+                "description": "The instant it ended.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "customers": {
+                "description": "The customers at its end, every segment.",
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "outcome",
+              "reason",
+              "end",
+              "customers"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -301,6 +410,110 @@
           "measured",
           "max_satisfaction_difference",
           "customers_lost"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "renewals": {
+      "description": "Each contract renewal decided in the healthy or the idle run, paired by account and rank; absent without one.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "segment": {
+            "description": "The contract segment's id.",
+            "type": "string"
+          },
+          "account": {
+            "description": "The account's id.",
+            "type": "string"
+          },
+          "renewal": {
+            "description": "Which of its renewals, from 1.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "healthy": {
+            "description": "The renewal as one run decided it; null when that run did not decide it.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "time": {
+                "description": "The renewal's instant.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "drawn": {
+                "description": "The value drawn from the account's stream, u.",
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMaximum": 1
+              },
+              "probability": {
+                "description": "The probability of renewing, p.",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "renewed": {
+                "description": "Whether it renewed: drawn below probability.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "time",
+              "drawn",
+              "probability",
+              "renewed"
+            ],
+            "additionalProperties": false
+          },
+          "idle": {
+            "description": "The renewal as one run decided it; null when that run did not decide it.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "time": {
+                "description": "The renewal's instant.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "drawn": {
+                "description": "The value drawn from the account's stream, u.",
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMaximum": 1
+              },
+              "probability": {
+                "description": "The probability of renewing, p.",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "renewed": {
+                "description": "Whether it renewed: drawn below probability.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "time",
+              "drawn",
+              "probability",
+              "renewed"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "segment",
+          "account",
+          "renewal",
+          "healthy",
+          "idle"
         ],
         "additionalProperties": false
       }
@@ -324,7 +537,12 @@
               "runway_longer_than_game",
               "felt_event_after_last_billing",
               "peak_end_with_simplest_models",
-              "conditional_event_not_fired"
+              "conditional_event_not_fired",
+              "felt_event_unheard",
+              "account_not_renewed_in_healthy_run",
+              "push_converts_nobody",
+              "segment_never_active",
+              "offer_accept_run_lost"
             ]
           },
           "message": {

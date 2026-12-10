@@ -1,6 +1,6 @@
 # v0.3 — Build plan
 
-Status: v11 (2026-12-10): approved under the owner's delegation after
+Status: v13 (2026-12-10): approved under the owner's delegation after
 the reviewer's OKAY at G1 (spec D232); G2 and G4 done; lost accounts
 kept in the state (spec D233, chunks 7, 15, 19); wave 1's and wave 2's
 preflight corrections (captures, atoms and revisions of chunks 1–6;
@@ -8,7 +8,8 @@ spec D235) applied; chunk 5's W2-b atoms named; wave 3's preflight
 corrections (chunks 7–12; spec D238) applied; chunk 9's follow-up 9c
 (a kind's trait defaults, spec D239); the objectives' mode in the view
 owned by chunk 15 (spec D243); chunk 12's issued-invoice check (spec
-D244).
+D244); wave 4's preflight corrections (chunks 12, 14, 15; spec D246);
+chunk 14's `add_expense_in_background_offer` (spec D248).
 
 Written from: [master-spec.md](master-spec.md) as consolidated and
 amended 2026-12-09 (spec D200–D226), v0.2's
@@ -101,7 +102,7 @@ machine `armenelos`).
 | 1 | 1, 2, 3 | G1, G2, G5 | merged (2026-12-10) |
 | 2 | 4, 5, 6 | wave 1 | merged (2026-12-10) |
 | 3 | 7, 8, 9, 10, 11 | wave 2 | merged (2026-12-10) |
-| 4 | 12, 14, 15 | wave 3 | planned |
+| 4 | 12, 14, 15 | wave 3 | merged (2026-12-10) |
 | 5 | 16, 17, 18, 19, 20 | wave 4, G3, G4 | planned |
 | 6 | 21, 22, 23 | wave 5 (chunk 23: chunk 22 and wave 4's validator) | planned |
 
@@ -781,7 +782,8 @@ minute's end and every cash batch in the period). Atom:
 
 ### Chunk 12 — Offers
 
-Status: planned
+Status: merged (w4, eda0107)
+Record: 12a d8c7b76 (lifecycle, answers, listing, availability as state, `StopOffer`, `Options.Accept`, section `offers`), 12b 5711341 + 4dbb2d0 (the effects registry and eight effects, section `availability`, offer payments, added expenses and objectives, pushes from offers, activation, `add_account`, the consistency pass with the issued-invoice check, history over activation, `NextCashCheck()`; `SegmentResult.WonOffer`). Three owners (context).
 Wave: 4
 Depends on: chunks 5, 7, 8, 10, 11
 Architecture capture: W4-a: an offer's state (id, `<id>:<n>`, status,
@@ -789,7 +791,12 @@ instants, effects), the actions `accept_offer` and `decline_offer` and
 the listing's `target_kind`, availability as state (encoded when
 present), the speed reason and wait reason `offer` and `alert` over
 `offer` on one tick, the offer-effects registry's interface, the accept
-run's entry point for chunk 14.
+run's entry point for chunk 14. Atoms: `specification_offer_state`,
+`specification_offer_answer_actions`, `specification_availability_state`,
+`specification_offer_effects_registry`,
+`specification_offer_speed_wait_and_strides`,
+`specification_accept_run_entry_point`; W4-c (12b):
+`specification_segment_activation`.
 
 - Goal: the `opportunity` event kind, its answers, its lapse, its
   effects, and the drop to x1.
@@ -817,7 +824,13 @@ run's entry point for chunk 14.
   `internal/content/decline_offer.go` (new), `internal/sim/offers.go` (new), `internal/avail/avail.go`,
   `internal/session/act.go`, `internal/sim/alerts.go`,
   `internal/live/wait.go`, `internal/live/observer.go`,
-  `internal/live/livelog.go`, `internal/sim/encode.go`; 12b:
+  `internal/live/livelog.go`, `internal/sim/encode.go`,
+  `internal/sim/decode.go`, `internal/sim/state.go`,
+  `internal/sim/tick.go`, `internal/sim/notices.go`,
+  `internal/session/conditions.go`, `internal/session/observe.go`,
+  `internal/cli/author_run.go` (money strides ending after an offer's
+  payment); 12b: `internal/sim/push.go`, `internal/sim/accounts.go`,
+  `internal/sim/segments.go`,
   `internal/registry/registry.go`, `internal/registry/engine.go`,
   `internal/content/effects.go` (new), `internal/sim/offers.go`,
   `internal/session/history.go`,
@@ -834,7 +847,11 @@ run's entry point for chunk 14.
   `req_blocking_wait`.
 - Revisions: `rule_availability_three_layers` and `req_blocking_wait`
   (STABLE) gain changing availability and the `offer` reason once
-  v0.2's G11 allows (expected drift until then).
+  v0.2's G11 allows (expected drift until then); likewise
+  `rule_one_action_per_box_or_rule_per_tick` (STABLE business, on the
+  contract's surface), `entity_actions_listing`, `module_availability`
+  (STABLE architecture), `specification_marketing_push_state` (REVIEW:
+  a push's offer origin).
 - Done when: an offer opens, drops x1 once, is accepted at the next
   tick and its effects apply in order; another lapses at its deadline;
   an answer to it is `action_unavailable`; a background offer's second
@@ -845,10 +862,12 @@ run's entry point for chunk 14.
 
 ### Chunk 14 — The validator for v0.3
 
-Status: planned
+Status: merged (w4, bd5f31f)
+Record: 0ec6f49 (felt/unnoticed on the whole customer state, accept runs, runs in parallel, per-segment report blocks, `accept`, `renewals`, five warnings, stage-3 `add_expense_in_background_offer`; `internal/sim/validator_reads.go`).
 Wave: 4
 Depends on: chunks 6, 7, 9, 10, 11, 12 (in-wave, W4-a)
-Architecture capture: none beyond W4-a (the accept run's entry point).
+Architecture capture: W4-a's `specification_accept_run_entry_point`
+(the accept run's entry point).
 
 - Goal: felt or unnoticed on each segment's whole customer state, an
   accept run per offer, the teaching warnings, parallel runs.
@@ -856,7 +875,9 @@ Architecture capture: none beyond W4-a (the accept run's entry point).
   in the mechanic chunks, the whole-state comparison with `R`, `expect:
   offered` and accept runs, the new warnings, the per-segment report
   with renewals' draws and probabilities in the JSON, parallel runs);
-  the validation report's schema. Out: performance figures (chunk 21).
+  stage 3 refusing `add_expense` in an offer with a `background`
+  timing (`add_expense_in_background_offer`, spec D248); the
+  validation report's schema. Out: performance figures (chunk 21).
 - Files: `internal/validate/ablation.go`, `internal/validate/validate.go`,
   `internal/validate/warnings.go`, `internal/validate/report.go`,
   `internal/validate/schema.go`, `internal/scenario/semantics.go`;
@@ -869,9 +890,11 @@ Architecture capture: none beyond W4-a (the accept run's entry point).
   `rule_validator_references_for_offers_and_segments`,
   `rule_felt_or_unnoticed_by_ablation`, `rule_validator_warnings`,
   `rule_validator_report_contents`, `req_validator`.
-- Revisions: `rule_felt_or_unnoticed_by_ablation` and
-  `rule_validator_report_contents` (STABLE) generalised once v0.2's G11
-  allows (expected drift until then).
+- Revisions: `rule_felt_or_unnoticed_by_ablation`,
+  `rule_validator_report_contents`, `req_validator` (STABLE business,
+  all three on the contract's surface) and `entity_validation_report`
+  (STABLE architecture) generalised once v0.2's G11 allows (expected
+  drift until then).
 - Done when: `first-server`'s report is unchanged; a fixture per new
   warning raises it; an offer whose accept run goes bankrupt is warned;
   the determinism stage passes with the runs in parallel, under the
@@ -884,12 +907,14 @@ Architecture capture: none beyond W4-a (the accept run's entry point).
 
 ### Chunk 15 — The view, the API and the CLI for v0.3
 
-Status: planned
+Status: merged (w4, e84abc9)
+Record: 15a f4cff6e (state, listing and result documents and schemas: segments with accounts, offers with effects inline, receivables, upcoming, objective modes, omniscient additions), 15b 4f29b26 (notices' fields incl. the billing variant, observables in the stream as top-level frame keys, `hello` with every name, the CLI's state and result text); goldens' result.json and stream.ndjson re-recorded, saves byte-identical.
 Wave: 4
 Depends on: chunks 3, 6, 7, 8, 9, 10, 11, 12 (in-wave, W4-a)
 Architecture capture: W4-b: the player view's and the result's v0.3
 documents as MS §11.1 names them (the API's contract grows; `api`
-stays 1).
+stays 1). Atoms: `specification_v03_view_documents`,
+`specification_v03_stream_additions`.
 
 - Goal: every v0.3 figure reaches the player view, the stream, the
   journals, the result and the CLI with the names MS §11.1 fixes.
@@ -921,6 +946,7 @@ stays 1).
   `internal/sim/observables.go` (the not-yet-streamed mark removed),
   `internal/cli/game.go`,
   `internal/cli/author_state.go`, `internal/cli/author_result.go`,
+  `internal/session/observe.go`,
   `internal/save/golden_test.go` (the added-fields comparison),
   `testdata/golden/*/result.json`, `testdata/golden/*/stream.ndjson`;
   generated files by `make generate`.
@@ -933,9 +959,12 @@ stays 1).
   `req_visibility_and_availability`, `rule_objective_on_or_during`
   (the view's half; chunk 20 shows it).
 - Revisions: `req_player_view`, `rule_notice_kinds` and
-  `rule_end_of_game_result` (STABLE) gain v0.3's fields once v0.2's
-  G11 allows (expected drift until then); the documentalist bumps the
-  contract atom's MINOR version at the wave sync.
+  `rule_end_of_game_result` (DRAFT) take v0.3's fields at the wave
+  sync; `specification_observable_names` (STABLE architecture) and
+  `specification_added_observable_names` (REVIEW) lose the
+  not-yet-streamed mark; the documentalist bumps the contract's version
+  for the additions at the wave sync (an additive change: PATCH, per the
+  contract's own rule).
 - Done when: the JSON Schemas describe every field of §11.1; a
   v0.1-shaped game's documents differ from `main`'s only by added
   fields; `archgm game act accept_offer <id>` works against a server;

@@ -391,7 +391,7 @@
                             "maximum": 36
                           },
                           "started": {
-                            "description": "The term's start.",
+                            "description": "The term's start; required on an active segment's account, refused on an inactive one's.",
                             "type": "string",
                             "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
                           },
@@ -418,7 +418,6 @@
                           "users",
                           "contract_value",
                           "term_months",
-                          "started",
                           "invoicing"
                         ],
                         "additionalProperties": false
@@ -856,6 +855,17 @@
                                 "minimum": 0.05,
                                 "maximum": 0.95,
                                 "default": "0.7"
+                              },
+                              "renew_base": {
+                                "description": "The chance of renewing after perfect service.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.95"
                               }
                             }
                           }
@@ -909,6 +919,39 @@
                                   "maximum": "6h"
                                 },
                                 "default": "5m"
+                              },
+                              "tickets_per_hour": {
+                                "description": "Tickets per customer per bad hour.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 10,
+                                "default": "0.5"
+                              },
+                              "mentions_per_hour": {
+                                "description": "Mentions per customer per bad hour.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 10,
+                                "default": "0.1"
+                              },
+                              "baseline_mentions_per_hour": {
+                                "description": "Mentions per customer per hour.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.002"
                               },
                               "refund_share": {
                                 "description": "The leavers asking for a refund.",
@@ -1576,6 +1619,39 @@
                                 },
                                 "default": "5m"
                               },
+                              "tickets_per_hour": {
+                                "description": "Tickets per customer per bad hour.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 10,
+                                "default": "0.5"
+                              },
+                              "mentions_per_hour": {
+                                "description": "Mentions per customer per bad hour.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 10,
+                                "default": "0.1"
+                              },
+                              "baseline_mentions_per_hour": {
+                                "description": "Mentions per customer per hour.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.002"
+                              },
                               "refund_share": {
                                 "description": "The leavers asking for a refund.",
                                 "type": [
@@ -1730,6 +1806,8 @@
           "items": {
             "type": "string",
             "enum": [
+              "accept_offer",
+              "decline_offer",
               "resize",
               "restart"
             ]
@@ -1975,6 +2053,7 @@
               "crash",
               "marketing_push",
               "none_standin",
+              "opportunity",
               "segment_standin"
             ]
           },
@@ -2317,6 +2396,64 @@
             "if": {
               "properties": {
                 "kind": {
+                  "const": "opportunity"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "category": {
+                      "description": "business or tech.",
+                      "type": "string"
+                    },
+                    "title": {
+                      "description": "The title.",
+                      "type": "string"
+                    },
+                    "offer": {
+                      "description": "The terms.",
+                      "type": "string"
+                    },
+                    "answer_within": {
+                      "description": "The time to answer.",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "1h",
+                        "maximum": "30d"
+                      }
+                    },
+                    "effects": {
+                      "description": "What accepting does.",
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/effect"
+                      },
+                      "minItems": 1,
+                      "maxItems": 16
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "answer_within",
+                    "effects"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
                   "const": "segment_standin"
                 }
               },
@@ -2356,5 +2493,629 @@
     "objectives",
     "events"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "effect": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "activate_segment",
+            "add_account",
+            "add_expense",
+            "add_objective",
+            "cash",
+            "start_push",
+            "unlock_actions",
+            "unlock_sizes"
+          ]
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "activate_segment"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "activate_segment"
+              },
+              "segment": {
+                "description": "The segment.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "segment"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "add_account"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "add_account"
+              },
+              "segment": {
+                "description": "The segment.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              },
+              "account": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "description": "The account's id.",
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                  },
+                  "label": {
+                    "description": "The customer's name.",
+                    "type": "string"
+                  },
+                  "users": {
+                    "description": "Its users.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "contract_value": {
+                    "description": "Per year.",
+                    "type": "string",
+                    "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                    "x-range": {
+                      "minimum": "0",
+                      "maximum": "10000000"
+                    }
+                  },
+                  "term_months": {
+                    "description": "The term.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 36
+                  },
+                  "invoicing": {
+                    "description": "How often.",
+                    "type": "string",
+                    "enum": [
+                      "annual",
+                      "quarterly",
+                      "monthly"
+                    ]
+                  },
+                  "payment_terms_days": {
+                    "description": "Days to pay.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 120,
+                    "default": 30
+                  }
+                },
+                "required": [
+                  "id",
+                  "label",
+                  "users",
+                  "contract_value",
+                  "term_months",
+                  "invoicing"
+                ],
+                "additionalProperties": false,
+                "description": "The account, without started."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "segment",
+              "account"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "add_expense"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "add_expense"
+              },
+              "expense": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "description": "The line's id.",
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                  },
+                  "label": {
+                    "description": "The line's label.",
+                    "type": "string"
+                  },
+                  "amount": {
+                    "description": "Monthly.",
+                    "type": "string",
+                    "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                    "x-range": {
+                      "minimum": "-1000000000",
+                      "maximum": "1000000000"
+                    }
+                  },
+                  "due": {
+                    "description": "When.",
+                    "type": "string",
+                    "enum": [
+                      "first_of_month",
+                      "last_working_day"
+                    ],
+                    "default": "first_of_month"
+                  }
+                },
+                "required": [
+                  "id",
+                  "label",
+                  "amount"
+                ],
+                "additionalProperties": false,
+                "description": "The expense line."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "expense"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "add_objective"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "add_objective"
+              },
+              "objective": {
+                "description": "The objective.",
+                "$ref": "#/$defs/offer_objective"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "objective"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "cash"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "cash"
+              },
+              "amount": {
+                "description": "Received or paid.",
+                "type": "string",
+                "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                "x-range": {
+                  "minimum": "-1000000000.00",
+                  "maximum": "1000000000.00"
+                }
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "amount"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "start_push"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "start_push"
+              },
+              "segment": {
+                "description": "The segment.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              },
+              "delay": {
+                "description": "From the acceptance.",
+                "type": "string",
+                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                "minLength": 2,
+                "x-range": {
+                  "minimum": "0s",
+                  "maximum": "30d"
+                },
+                "default": "0s"
+              },
+              "prospects": {
+                "description": "How many.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "duration": {
+                "description": "Over how long.",
+                "type": "string",
+                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                "minLength": 2,
+                "x-range": {
+                  "minimum": "10m",
+                  "maximum": "30d"
+                }
+              },
+              "visit_length": {
+                "description": "Each visit.",
+                "type": "string",
+                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                "minLength": 2,
+                "x-range": {
+                  "minimum": "1m",
+                  "maximum": "4h"
+                },
+                "default": "10m"
+              },
+              "conversion": {
+                "description": "The share who sign up.",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                "minimum": 0,
+                "maximum": 1,
+                "default": "0.1"
+              },
+              "min_apdex": {
+                "description": "Nobody signs up at or below it.",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                "minimum": 0,
+                "maximum": 0.95,
+                "default": "0.5"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "segment",
+              "prospects",
+              "duration"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "unlock_actions"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "unlock_actions"
+              },
+              "actions": {
+                "description": "The action kinds.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                },
+                "minItems": 1,
+                "maxItems": 16
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "actions"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "unlock_sizes"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "unlock_sizes"
+              },
+              "box": {
+                "description": "The box.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              },
+              "sizes": {
+                "description": "The sizes.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                },
+                "minItems": 1,
+                "maxItems": 16
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "box",
+              "sizes"
+            ]
+          }
+        }
+      ]
+    },
+    "offer_objective": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "account_renews",
+            "customer_count",
+            "keep_cash_above",
+            "survive"
+          ]
+        },
+        "params": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "account_renews"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "segment": {
+                    "description": "The contract segment.",
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                  },
+                  "account": {
+                    "description": "The account.",
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                  }
+                },
+                "required": [
+                  "segment",
+                  "account"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "customer_count"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "at_least": {
+                    "description": "The customers to have.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  },
+                  "segment": {
+                    "description": "The segment; all by default.",
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                  },
+                  "on": {
+                    "description": "When it is judged: the state after the last tick before this instant, which may be the end. Not with during. By default, on the scenario's end.",
+                    "type": "string",
+                    "pattern": "^([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z|\\+([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?)$"
+                  },
+                  "during": {
+                    "description": "The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on.",
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string",
+                        "pattern": "^([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z|\\+([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?)$"
+                      },
+                      "to": {
+                        "type": "string",
+                        "pattern": "^([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z|\\+([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?)$"
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "at_least"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "keep_cash_above"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "description": "The floor.",
+                    "type": "string",
+                    "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                    "x-range": {
+                      "minimum": "-1000000000",
+                      "maximum": "1000000000"
+                    }
+                  },
+                  "on": {
+                    "description": "When it is judged: the state after the last tick before this instant, which may be the end. Not with during.",
+                    "type": "string",
+                    "pattern": "^([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z|\\+([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?)$"
+                  },
+                  "during": {
+                    "description": "The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on. By default, the whole game.",
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string",
+                        "pattern": "^([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z|\\+([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?)$"
+                      },
+                      "to": {
+                        "type": "string",
+                        "pattern": "^([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z|\\+([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?)$"
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "amount"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "survive"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
 }

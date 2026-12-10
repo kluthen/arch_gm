@@ -2,6 +2,7 @@ package live
 
 // @spec-link [[rule_live_log_beside_save]]
 // @spec-link [[specification_server_data_directory]]
+// @spec-link [[specification_offer_speed_wait_and_strides]]
 
 import (
 	"encoding/json"
@@ -40,6 +41,7 @@ type LogLine struct {
 	// Reason is why: join for a join; leave, shutdown or lease_expired (no
 	// stream held the join's lease for 30 seconds) for a leave; for a
 	// speed change player (the player's change), alert (the drop to x1),
+	// offer (an offer opened: the drop to x1, held by nothing),
 	// until_reached (a run-until bound, back to x1) or alert_released
 	// (the last alert holding the speed released, the speed unchanged);
 	// ended for the end.
@@ -59,7 +61,7 @@ func (g *Game) logChange(c Change) {
 		line.Event = LogJoin
 	case ReasonLeave, ReasonShutdown, ReasonLeaseExpired:
 		line.Event = LogLeave
-	case ReasonPlayer, ReasonAlert, ReasonUntil, ReasonAlertReleased:
+	case ReasonPlayer, ReasonAlert, ReasonOffer, ReasonUntil, ReasonAlertReleased:
 		line.Event = LogSpeed
 	case ReasonEnded:
 		line.Event = LogEnd

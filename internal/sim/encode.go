@@ -69,7 +69,8 @@ type optionalSection struct {
 // at the end of the list, never elsewhere, so the sections already there
 // keep their place.
 var optionalSections = []*optionalSection{dailyBatchSection, anniversarySection, activeSection, memoriesSection, reputationSection,
-	backgroundSection, conditionalSection, signalsSection, accountsSection, pushesSection, sinceSection, invoicesSection}
+	backgroundSection, conditionalSection, signalsSection, accountsSection, pushesSection, sinceSection, invoicesSection,
+	offersSection, availabilitySection}
 
 // buildOptional fixes the optional sections the game has, in registration
 // order, from its scenario.
@@ -78,6 +79,24 @@ func (g *Game) buildOptional() {
 		if sec.present(g.sc) {
 			g.optional = append(g.optional, sec)
 		}
+	}
+}
+
+// encodeSegments writes section 4: each segment's figures, in scenario
+// order.
+func (g *Game) encodeSegments(e *encoder) {
+	for i := range g.segments {
+		s := &g.segments[i]
+		e.int(s.Customers)
+		e.float(s.Satisfaction)
+		e.float(s.BaseChurnAcc)
+		e.float(s.DissatisfactionChurnAcc)
+		e.float(s.AcquisitionAcc)
+		e.float(s.NotWon)
+		e.int(s.Won)
+		e.int(s.LostUnhappy)
+		e.int(s.LostOther)
+		e.float(s.badMinutes)
 	}
 }
 
@@ -136,19 +155,7 @@ func (g *Game) encode() {
 	}
 
 	// 4. Segments, in scenario order.
-	for i := range g.segments {
-		s := &g.segments[i]
-		e.int(s.Customers)
-		e.float(s.Satisfaction)
-		e.float(s.BaseChurnAcc)
-		e.float(s.DissatisfactionChurnAcc)
-		e.float(s.AcquisitionAcc)
-		e.float(s.NotWon)
-		e.int(s.Won)
-		e.int(s.LostUnhappy)
-		e.int(s.LostOther)
-		e.float(s.badMinutes)
-	}
+	g.encodeSegments(e)
 
 	// 5. The minute integrals: per segment in scenario order, each of its
 	// journeys' E, XE and ErrE in file order, then its Asum; then per box
@@ -199,8 +206,9 @@ func (g *Game) encode() {
 		e.byte(uint8(g.events[i].outcome))
 	}
 
-	// 8. Objectives, in file order.
-	for i := range g.objectives {
+	// 8. Objectives, in file order; those offers add are in the offers
+	// section.
+	for i := range g.sc.Objectives {
 		e.byte(uint8(g.objectives[i].status))
 	}
 

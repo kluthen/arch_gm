@@ -7,6 +7,7 @@ package sim
 // @spec-link [[rule_renewal_by_draw]]
 // @spec-link [[specification_contract_invoices_state]]
 // @spec-link [[rule_contract_invoicing]]
+// @spec-link [[specification_segment_activation]]
 
 import (
 	"fmt"
@@ -78,6 +79,14 @@ type account struct {
 	// from the term's start: neither is encoded.
 	stream  *rng.Stream
 	renewal int64
+
+	// brought is set for an account an offer brought: one an add_account
+	// added, or a file account of a segment inactive at the start, whose
+	// first term starts at the next 00:00 UTC after its activation
+	// (specification_segment_activation). waiting is set for such an
+	// account until its first term has started: it counts in no figure
+	// and issues nothing. Neither is encoded.
+	brought, waiting bool
 }
 
 // contract is a contract segment's accounts and what follows from them.
@@ -98,15 +107,22 @@ type contract struct {
 func streamKey(segment, account string) string { return "renewal:" + segment + ":" + account }
 
 // buildContract builds a contract segment's accounts from the file, each
-// with its stream, in its current term at the start.
+// with its stream, in its current term at the start. A segment inactive at
+// the start has its accounts waiting, their term's start 0 until an
+// activation sets it.
 func (g *Game) buildContract(seg *segment, id string, kind registry.AccountKind, p registry.Block, renewal customers.Renewal) {
 	c := &contract{renewal: renewal}
 	for i, a := range kind.Accounts(p) {
 		ac := account{
-			originEvent: -1, originIndex: int64(i), spec: a,
-			termStart: g.clock.ticksTo(a.Started), lostTick: -1,
+			originEvent: -1, originIndex: int64(i), spec: a, lostTick: -1,
 			stream: rng.New(uint64(g.sc.Seed), streamKey(id, a.ID)),
 		}
+		if !seg.active {
+			ac.brought, ac.waiting = true, true
+			c.accounts = append(c.accounts, ac)
+			continue
+		}
+		ac.termStart = g.clock.ticksTo(a.Started)
 		ac.renewal = g.renewalTick(&ac)
 		// The current term's invoices issued at or before the start count
 		// as issued (specification_contract_invoices_state).
@@ -114,6 +130,20 @@ func (g *Game) buildContract(seg *segment, id string, kind registry.AccountKind,
 		c.accounts = append(c.accounts, ac)
 	}
 	seg.contract = c
+}
+
+// nextMidnight is the tick of the first 00:00 UTC strictly after tick t.
+func (g *Game) nextMidnight(t int64) int64 {
+	y, m, d := g.clock.instant(t).Date()
+	return g.clock.ticksTo(time.Date(y, m, d+1, 0, 0, 0, 0, time.UTC))
+}
+
+// startFirstTerm sets a brought account's first term to start at tick at:
+// listed active, waiting until then.
+func (g *Game) startFirstTerm(a *account, at int64) {
+	a.spec.Started = g.clock.instant(at)
+	a.termStart, a.waiting = at, true
+	a.renewal = g.renewalTick(a)
 }
 
 // renewalTick is the tick of an account's current term's renewal.
@@ -285,7 +315,7 @@ func (s *segment) figures() {
 	if s.active {
 		for i := range c.accounts {
 			a := &c.accounts[i]
-			if a.status == accountActive {
+			if a.status == accountActive && !a.waiting {
 				n++
 				users += a.spec.Users
 				values = append(values, a.spec.ContractValue)
@@ -321,7 +351,7 @@ func (s *segment) accumulateTerms(in customers.MinuteInputs) {
 		return
 	}
 	for i := range s.contract.accounts {
-		if a := &s.contract.accounts[i]; a.status == accountActive {
+		if a := &s.contract.accounts[i]; a.status == accountActive && !a.waiting {
 			a.term.Add(in, s.Remembered)
 		}
 	}
@@ -403,14 +433,24 @@ func (g *Game) termAfter(a *account) bool {
 }
 
 // decodeAccounts reads one contract segment's accounts over those New
-// built from the file, refusing a value out of range.
+// built from the file, then the accounts offers added, each one's fields
+// read from the add_account effect its origin names, refusing a value out
+// of range. An account an offer brought is checked in the consistency
+// pass, once the offers are read (spec D244).
 func (g *Game) decodeAccounts(s *segment, d *decoder) error {
 	c := s.contract
-	if n := d.count(67); d.err == nil && n != len(c.accounts) {
-		// Only offers add accounts (chunk 12b); until then the list is the
-		// file's.
-		return fmt.Errorf("%d accounts, not the file's %d", n, len(c.accounts))
+	file := len(c.accounts)
+	n := d.count(67)
+	if d.err != nil {
+		return nil
 	}
+	if n < file {
+		return fmt.Errorf("%d accounts, fewer than the file's %d", n, file)
+	}
+	for range n - file {
+		c.accounts = append(c.accounts, account{brought: true, lostTick: -1})
+	}
+	brought := false
 	for k := range c.accounts {
 		a := &c.accounts[k]
 		ev, idx := d.int(), d.int()
@@ -425,37 +465,68 @@ func (g *Game) decodeAccounts(s *segment, d *decoder) error {
 		if d.err != nil {
 			return nil
 		}
-		switch {
-		case ev != a.originEvent || idx != a.originIndex:
+		if k >= file {
+			spec, ok := g.addedAccount(s, ev, idx)
+			if !ok {
+				return fmt.Errorf("account %d: origin (%d, %d), no add_account on this segment", k, ev, idx)
+			}
+			a.originEvent, a.originIndex, a.spec = ev, idx, spec
+		} else if ev != a.originEvent || idx != a.originIndex {
 			return fmt.Errorf("account %d: origin (%d, %d), not the file's (-1, %d)", k, ev, idx, k)
-		case !g.termAfter(a):
-			return fmt.Errorf("account %s: %d renewals decided, and a term started at tick %d", a.spec.ID, a.renewals, a.termStart)
-		case a.term.Count < 0 || a.term.Count > g.tick/60 || !(a.term.Sum >= 0 && a.term.Sum <= float64(a.term.Count)) || math.IsNaN(a.term.Sum):
-			return fmt.Errorf("account %s: R_term's sum %v over %d minutes", a.spec.ID, a.term.Sum, a.term.Count)
-		case a.invoices != g.issuedBy(a, g.issueLimit(s, a)):
-			return fmt.Errorf("account %s: %d invoices issued", a.spec.ID, a.invoices)
-		case a.status == accountActive && (a.lostTick != -1 || a.cause != causeNone):
-			return fmt.Errorf("account %s: active, lost at tick %d for cause %d", a.spec.ID, a.lostTick, a.cause)
-		case a.status == accountLost && (a.lostTick < 0 || a.lostTick >= g.tick || a.cause == causeNone || a.outlook != outlookNone):
-			return fmt.Errorf("account %s: lost at tick %d for cause %d with outlook %d", a.spec.ID, a.lostTick, a.cause, a.outlook)
 		}
-		a.renewal = g.renewalTick(a)
-		notice := c.noticeTick(a)
-		switch {
-		case a.status == accountActive && a.renewal < g.tick:
-			return fmt.Errorf("account %s: active, its renewal at tick %d already past", a.spec.ID, a.renewal)
-		case a.status == accountActive && a.outlook == outlookNone && notice < min(g.tick, g.clock.endTick):
-			return fmt.Errorf("account %s: no outlook, and its notice was due at tick %d", a.spec.ID, notice)
-		case a.status == accountActive && a.outlook != outlookNone && notice >= g.tick:
-			return fmt.Errorf("account %s: an outlook before its notice, due at tick %d", a.spec.ID, notice)
-		case a.status == accountLost && a.lostTick != a.renewal:
-			return fmt.Errorf("account %s: lost at tick %d, and its renewal was at %d", a.spec.ID, a.lostTick, a.renewal)
+		if a.brought {
+			brought = true
+			continue
 		}
-		a.stream = rng.New(uint64(g.sc.Seed), streamKey(s.ID, a.spec.ID))
-		for range a.renewals {
-			a.stream.Float64()
+		if err := g.checkAccount(s, a, g.issueLimit(a)); err != nil {
+			return err
 		}
 	}
+	if brought {
+		return nil
+	}
+	return g.checkFigures(s)
+}
+
+// checkAccount checks an account's changing fields against its term's
+// start and the tick the game is at, its invoices issued to tick limit,
+// then rebuilds its renewal tick and its stream.
+func (g *Game) checkAccount(s *segment, a *account, limit int64) error {
+	c := s.contract
+	switch {
+	case !g.termAfter(a):
+		return fmt.Errorf("account %s: %d renewals decided, and a term started at tick %d", a.spec.ID, a.renewals, a.termStart)
+	case a.term.Count < 0 || a.term.Count > g.tick/60 || !(a.term.Sum >= 0 && a.term.Sum <= float64(a.term.Count)) || math.IsNaN(a.term.Sum):
+		return fmt.Errorf("account %s: R_term's sum %v over %d minutes", a.spec.ID, a.term.Sum, a.term.Count)
+	case a.invoices != g.issuedBy(a, limit):
+		return fmt.Errorf("account %s: %d invoices issued", a.spec.ID, a.invoices)
+	case a.status == accountActive && (a.lostTick != -1 || a.cause != causeNone):
+		return fmt.Errorf("account %s: active, lost at tick %d for cause %d", a.spec.ID, a.lostTick, a.cause)
+	case a.status == accountLost && (a.lostTick < 0 || a.lostTick >= g.tick || a.cause == causeNone || a.outlook != outlookNone):
+		return fmt.Errorf("account %s: lost at tick %d for cause %d with outlook %d", a.spec.ID, a.lostTick, a.cause, a.outlook)
+	}
+	a.renewal = g.renewalTick(a)
+	notice := c.noticeTick(a)
+	switch {
+	case a.status == accountActive && a.renewal < g.tick:
+		return fmt.Errorf("account %s: active, its renewal at tick %d already past", a.spec.ID, a.renewal)
+	case a.status == accountActive && a.outlook == outlookNone && notice < min(g.tick, g.clock.endTick):
+		return fmt.Errorf("account %s: no outlook, and its notice was due at tick %d", a.spec.ID, notice)
+	case a.status == accountActive && a.outlook != outlookNone && notice >= g.tick:
+		return fmt.Errorf("account %s: an outlook before its notice, due at tick %d", a.spec.ID, notice)
+	case a.status == accountLost && a.lostTick != a.renewal:
+		return fmt.Errorf("account %s: lost at tick %d, and its renewal was at %d", a.spec.ID, a.lostTick, a.renewal)
+	}
+	a.stream = rng.New(uint64(g.sc.Seed), streamKey(s.ID, a.spec.ID))
+	for range a.renewals {
+		a.stream.Float64()
+	}
+	return nil
+}
+
+// checkFigures recomputes a contract segment's figures from its accounts
+// and refuses customers the accounts do not give.
+func (g *Game) checkFigures(s *segment) error {
 	n := s.Customers
 	s.figures()
 	if s.Customers != n {
@@ -464,15 +535,61 @@ func (g *Game) decodeAccounts(s *segment, d *decoder) error {
 	return nil
 }
 
-// issueLimit is the last tick an account's invoices have been issued to:
-// the tick before the game's, or the start's for a segment not active,
-// whose accounts are not stepped; the tick it was lost at for a lost
-// account.
-func (g *Game) issueLimit(s *segment, a *account) int64 {
+// checkBrought checks, in the consistency pass, an account an offer
+// brought whose first term starts at tick first, −1 while its segment
+// waits for an activation: until then the account is as built, then as
+// startFirstTerm left it until the game has run its first term's start,
+// then checked as any other, its invoices issued from its first term's
+// start on (spec D244).
+func (g *Game) checkBrought(s *segment, a *account, first int64) error {
+	pristine := a.status == accountActive && a.renewals == 0 && a.term == (customers.Term{}) && a.invoices == 0 &&
+		a.outlook == outlookNone && a.lostTick == -1 && a.cause == causeNone
 	switch {
-	case !s.active:
-		return 0
-	case a.status == accountLost:
+	case first < 0:
+		if !pristine || a.termStart != 0 {
+			return fmt.Errorf("account %s: not as built, and its segment is not active", a.spec.ID)
+		}
+		return nil
+	case first >= g.tick:
+		if !pristine || a.termStart != first {
+			return fmt.Errorf("account %s: not waiting for its first term at tick %d", a.spec.ID, first)
+		}
+		g.startFirstTerm(a, first)
+		a.stream = rng.New(uint64(g.sc.Seed), streamKey(s.ID, a.spec.ID))
+		return nil
+	}
+	a.spec.Started = g.clock.instant(first)
+	a.waiting = false
+	return g.checkAccount(s, a, g.issueLimit(a))
+}
+
+// addedAccount is the account the add_account effect idx of event ev adds
+// to segment s, or false when that effect is none.
+func (g *Game) addedAccount(s *segment, ev, idx int64) (registry.Account, bool) {
+	if ev < 0 || ev >= int64(len(g.events)) || g.events[ev].offer == nil {
+		return registry.Account{}, false
+	}
+	effects := g.events[ev].offer.Effects
+	if idx < 0 || idx >= int64(len(effects)) || effects[idx].Kind != effectAddAccount {
+		return registry.Account{}, false
+	}
+	e, err := g.set.Effects.Lookup(effects[idx].Kind)
+	if err != nil {
+		return registry.Account{}, false
+	}
+	var found registry.Account
+	ok := false
+	e.Impl.Apply(&effectGame{g: g, peek: func(segment string, a registry.Account) {
+		found, ok = a, segment == s.ID
+	}}, effects[idx].Params)
+	return found, ok
+}
+
+// issueLimit is the last tick an account's invoices have been issued to:
+// the tick before the game's, or the tick it was lost at for a lost
+// account.
+func (g *Game) issueLimit(a *account) int64 {
+	if a.status == accountLost {
 		return a.lostTick
 	}
 	return max(0, g.tick-1)
@@ -512,6 +629,10 @@ func (g *Game) planContract() {
 			if a.status != accountActive {
 				continue
 			}
+			if a.waiting {
+				next(a.termStart)
+				continue
+			}
 			if a.outlook == outlookNone {
 				next(s.contract.noticeTick(a))
 			}
@@ -540,6 +661,12 @@ func (g *Game) contractStep(t int64) {
 			if a.status != accountActive {
 				continue
 			}
+			if a.waiting {
+				if a.termStart != t {
+					continue
+				}
+				g.firstTermStarts(s, a)
+			}
 			g.renewalUpcoming(s, a, t)
 			if a.renewal == t {
 				g.renew(s, a, t)
@@ -553,6 +680,16 @@ func (g *Game) contractStep(t int64) {
 		}
 	}
 	g.planContract()
+}
+
+// firstTermStarts starts a brought account's first term: it counts from
+// now, once in the segment's won and won_offer
+// (specification_offer_effects_registry).
+func (g *Game) firstTermStarts(s *segment, a *account) {
+	a.waiting = false
+	s.Won++
+	s.wonOffer++
+	s.figures()
 }
 
 // rBarAndP are what the account's renewal reads now: R̄ from its R_term and
@@ -586,6 +723,7 @@ func (g *Game) renew(s *segment, a *account, t int64) {
 	rBar, p := s.rBarAndP(a)
 	u := a.stream.Float64()
 	a.renewals++
+	g.reads.renewals = append(g.reads.renewals, RenewalDraw{Segment: s.ID, Account: a.spec.ID, Tick: t, Drawn: u, Probability: p, Renewed: u < p})
 	if u < p {
 		a.termStart, a.term, a.invoices, a.outlook = a.renewal, customers.Term{}, 0, outlookNone
 		a.renewal = g.renewalTick(a)
@@ -604,6 +742,49 @@ func (g *Game) renew(s *segment, a *account, t int64) {
 	s.figures()
 	g.accountLost(s.ID, a.spec, causeNames[a.cause])
 	g.renewalDecided(g.segmentIndex(s), g.accountIndexIn(s, a), false)
+}
+
+// AccountStatus is a contract account as the player view shows it (MS v0.3
+// §11.1 item 2): its fixed fields, its current term, and its status. An
+// active account has its renewal and its outlook (empty before its
+// renewal_upcoming of the current term); a lost one the instant it was
+// lost and its cause.
+type AccountStatus struct {
+	ID               string
+	Label            string
+	Users            int64
+	ContractValue    money.Amount
+	TermMonths       int64
+	TermStart        time.Time
+	Invoicing        string
+	PaymentTermsDays int64
+	Lost             bool
+	Renewal          time.Time // an active account's
+	Outlook          string    // an active account's: customers.OutlookOnTrack, customers.OutlookAtRisk or empty
+	LostAt           time.Time // a lost account's
+	Cause            string    // a lost account's: customers.CauseUnhappy or customers.CauseOther
+}
+
+// accountStatuses are contract segment s's accounts, in list order: an
+// account an offer added from its acceptance, one whose term has not
+// started listed active with its future term.
+func (g *Game) accountStatuses(s *segment) []AccountStatus {
+	out := make([]AccountStatus, 0, len(s.contract.accounts))
+	for k := range s.contract.accounts {
+		a := &s.contract.accounts[k]
+		st := AccountStatus{
+			ID: a.spec.ID, Label: a.spec.Label, Users: a.spec.Users, ContractValue: a.spec.ContractValue,
+			TermMonths: a.spec.TermMonths, TermStart: g.clock.instant(a.termStart), Invoicing: a.spec.Invoicing,
+			PaymentTermsDays: a.spec.PaymentTermsDays,
+		}
+		if a.status == accountLost {
+			st.Lost, st.LostAt, st.Cause = true, g.clock.instant(a.lostTick), causeNames[a.cause]
+		} else {
+			st.Renewal, st.Outlook = g.clock.instant(a.renewal), outlookNames[a.outlook]
+		}
+		out = append(out, st)
+	}
+	return out
 }
 
 // The outcomes of a contract account in the result (MS v0.3 §11.1 item 8).

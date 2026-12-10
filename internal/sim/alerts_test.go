@@ -37,8 +37,8 @@ func TestPlayerObservables(t *testing.T) {
 		}
 	}
 	want := []string{"customers", "bakeries.customers", "mrr", "cash", "unbilled", "app.cpu", "app.mem", "db.cpu", "db.mem"}
-	// v0.3's added names come after every existing one, marked not yet
-	// streamed: here the segment's MRR, then its remembered satisfaction
+	// v0.3's added names come after every existing one: here the
+	// segment's MRR, then its remembered satisfaction
 	// and memories, then the company's reputation, then the signals.
 	added := []string{"bakeries.mrr", "bakeries.remembered", "bakeries.worst", "bakeries.grievances", "reputation",
 		"bakeries.tickets", "social"}
@@ -47,9 +47,6 @@ func TestPlayerObservables(t *testing.T) {
 		t.Errorf("player observables = %v, want %v then %v", player, want, addedPlayer)
 	}
 	for _, o := range g.Observables() {
-		if o.NotStreamed != slices.Contains(added, o.Name) {
-			t.Errorf("%s: not streamed %v", o.Name, o.NotStreamed)
-		}
 		if o.Name == "bakeries.mrr" && (o.Grant != GrantGame || o.Unit != UnitMoney) {
 			t.Errorf("%s: grant %q, unit %v; want game, money", o.Name, o.Grant, o.Unit)
 		}

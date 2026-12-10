@@ -1,9 +1,9 @@
 ---
 id: rule_end_of_game_result
 status: DRAFT
-version: 0.1
+version: 0.3
 priority: 2
-tags: [v0.1, winning-losing, result]
+tags: [v0.1, v0.3, winning-losing, result]
 type: RULE
 layer: BUSINESS
 human_name: The end-of-game result
@@ -11,6 +11,7 @@ parents:
   - [[req_winning_and_losing]]
 dependents:
   - [[entity_state_document]]
+  - [[specification_v03_view_documents]]
 ---
 
 # The end-of-game result

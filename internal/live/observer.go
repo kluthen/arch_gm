@@ -2,6 +2,7 @@ package live
 
 // @spec-link [[module_live_driver]]
 // @spec-link [[req_state_stream]]
+// @spec-link [[specification_offer_speed_wait_and_strides]]
 
 import (
 	"time"
@@ -53,6 +54,7 @@ const (
 	ReasonShutdown Reason = "shutdown"      // the server left the game on a normal shutdown
 	ReasonPlayer   Reason = "player"        // the player changed the speed
 	ReasonAlert    Reason = "alert"         // an alert fired: the drop to x1
+	ReasonOffer    Reason = "offer"         // an offer opened: the drop to x1, held by nothing
 	ReasonUntil    Reason = "until_reached" // a run-until bound was reached: back to x1
 	ReasonEnded    Reason = "ended"         // the game ended
 	// ReasonLeaseExpired: no stream held the join's lease for LeaseExpiry,
@@ -67,7 +69,7 @@ const (
 // grows only by addition.
 var Reasons = []Reason{
 	ReasonJoin, ReasonLeave, ReasonPlayer, ReasonAlert, ReasonUntil, ReasonEnded, ReasonShutdown,
-	ReasonAlertReleased, ReasonLeaseExpired,
+	ReasonAlertReleased, ReasonLeaseExpired, ReasonOffer,
 }
 
 // State is where a game stands for its observers.

@@ -297,6 +297,40 @@
                   "failed",
                   "unresolved"
                 ]
+              },
+              "on": {
+                "description": "The instant it is judged at: as written, or the kind's default, the end; left out when it has another mode.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "during": {
+                "description": "The period it is held over: as written, or the kind's default, the whole game; left out when it has another mode.",
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "description": "The period's first instant.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
+                  "to": {
+                    "description": "The instant it ends at, excluded.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              },
+              "judged": {
+                "description": "How a kind taking neither on nor during is judged: whole_game (survive) or renewal (account_renews); left out otherwise.",
+                "type": "string",
+                "enum": [
+                  "whole_game",
+                  "renewal"
+                ]
               }
             },
             "required": [
@@ -500,9 +534,159 @@
                 "pattern": "^[+-][0-9]{2}:[0-9]{2}$"
               },
               "customers": {
-                "description": "Its customers.",
+                "description": "Its customers: a contract segment's active accounts whose term has started.",
                 "type": "integer",
                 "minimum": 0
+              },
+              "kind": {
+                "description": "Its kind.",
+                "type": "string"
+              },
+              "active": {
+                "description": "Whether it is active; a segment not yet active is left out of the player view.",
+                "type": "boolean"
+              },
+              "mrr": {
+                "description": "Its monthly recurring revenue, also the business observable <segment>.mrr.",
+                "type": "string",
+                "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+              },
+              "billing_period": {
+                "description": "An anniversary segment's billing period, month or year; left out for any other.",
+                "type": "string",
+                "enum": [
+                  "month",
+                  "year"
+                ]
+              },
+              "annual_price": {
+                "description": "A yearly segment's price per customer per year; left out for any other.",
+                "type": "string",
+                "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+              },
+              "won": {
+                "description": "The customers won since the start: every customer who joined, whatever brought them.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "won_acquisition": {
+                "description": "Of won, those won by acquisition.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "won_push": {
+                "description": "Of won, those won from marketing pushes.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "won_offer": {
+                "description": "Of won, those brought by offers.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "lost_unhappy": {
+                "description": "The customers lost since the start, unhappy with the service.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "lost_other": {
+                "description": "The customers lost since the start, for other reasons.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "accounts": {
+                "description": "A contract segment's accounts, every one that has been in the game, in list order (the file's, then those offers added); left out for any other kind.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "description": "The account's id in its segment.",
+                      "type": "string"
+                    },
+                    "label": {
+                      "description": "Its label.",
+                      "type": "string"
+                    },
+                    "users": {
+                      "description": "Its users, who make its traffic.",
+                      "type": "integer"
+                    },
+                    "contract_value": {
+                      "description": "Its contract value per year.",
+                      "type": "string",
+                      "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+                    },
+                    "term_months": {
+                      "description": "Its term, in months.",
+                      "type": "integer"
+                    },
+                    "term_start": {
+                      "description": "Its current term's start, which may be after now for an account an offer added.",
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                    },
+                    "renewal": {
+                      "description": "An active account's renewal: its current term's end; left out once lost.",
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                    },
+                    "invoicing": {
+                      "description": "How it is invoiced: annual, quarterly or monthly.",
+                      "type": "string",
+                      "enum": [
+                        "annual",
+                        "quarterly",
+                        "monthly"
+                      ]
+                    },
+                    "payment_terms_days": {
+                      "description": "The days it takes to pay an invoice.",
+                      "type": "integer"
+                    },
+                    "outlook": {
+                      "description": "An active account's outlook from its latest renewal_upcoming notice of the current term; left out before one, and once lost.",
+                      "type": "string",
+                      "enum": [
+                        "on_track",
+                        "at_risk"
+                      ]
+                    },
+                    "status": {
+                      "description": "active, or lost.",
+                      "type": "string",
+                      "enum": [
+                        "active",
+                        "lost"
+                      ]
+                    },
+                    "lost_at": {
+                      "description": "A lost account's instant of loss; left out while active.",
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                    },
+                    "cause": {
+                      "description": "Why a lost account left; left out while active.",
+                      "type": "string",
+                      "enum": [
+                        "unhappy",
+                        "other"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "users",
+                    "contract_value",
+                    "term_months",
+                    "term_start",
+                    "invoicing",
+                    "payment_terms_days",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
               }
             },
             "required": [
@@ -510,7 +694,16 @@
               "label",
               "price_per_month",
               "utc_offset",
-              "customers"
+              "customers",
+              "kind",
+              "active",
+              "mrr",
+              "won",
+              "won_acquisition",
+              "won_push",
+              "won_offer",
+              "lost_unhappy",
+              "lost_other"
             ],
             "additionalProperties": false
           }
@@ -605,12 +798,21 @@
                     "description": "Its monthly amount.",
                     "type": "string",
                     "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+                  },
+                  "due": {
+                    "description": "When it is paid: first_of_month or last_working_day.",
+                    "type": "string",
+                    "enum": [
+                      "first_of_month",
+                      "last_working_day"
+                    ]
                   }
                 },
                 "required": [
                   "id",
                   "label",
-                  "amount"
+                  "amount",
+                  "due"
                 ],
                 "additionalProperties": false
               }
@@ -833,6 +1035,81 @@
                     "description": "Its monthly recurring revenue at the end.",
                     "type": "string",
                     "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+                  },
+                  "kind": {
+                    "description": "Its kind.",
+                    "type": "string"
+                  },
+                  "won_acquisition": {
+                    "description": "Of won, those won by acquisition.",
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "won_push": {
+                    "description": "Of won, those won from marketing pushes.",
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "won_offer": {
+                    "description": "Of won, those brought by offers.",
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "accounts": {
+                    "description": "A contract segment's accounts with their outcomes, in list order; left out for any other kind.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "description": "The account's id.",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "Its label.",
+                          "type": "string"
+                        },
+                        "outcome": {
+                          "description": "renewed (in the game, not lost since), lost, pending (its renewal at or after the end, its renewal_upcoming given) or in_term.",
+                          "type": "string",
+                          "enum": [
+                            "renewed",
+                            "lost",
+                            "pending",
+                            "in_term"
+                          ]
+                        },
+                        "cause": {
+                          "description": "A lost account's cause; left out otherwise.",
+                          "type": "string",
+                          "enum": [
+                            "unhappy",
+                            "other"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "outcome"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "renewed": {
+                    "description": "A contract segment's accounts renewed; left out for any other kind.",
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "lost_accounts": {
+                    "description": "A contract segment's accounts lost; left out for any other kind.",
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "pending": {
+                    "description": "A contract segment's accounts pending; left out for any other kind.",
+                    "type": "integer",
+                    "minimum": 0
                   }
                 },
                 "required": [
@@ -844,7 +1121,11 @@
                   "lost_other",
                   "not_won",
                   "mrr_start",
-                  "mrr_end"
+                  "mrr_end",
+                  "kind",
+                  "won_acquisition",
+                  "won_push",
+                  "won_offer"
                 ],
                 "additionalProperties": false
               }
@@ -1021,21 +1302,72 @@
                       "bad_service_customer_minutes": {
                         "description": "Its customer-minutes of bad service over the game.",
                         "type": "number"
+                      },
+                      "remembered": {
+                        "description": "Its remembered satisfaction at the end.",
+                        "type": "number"
                       }
                     },
                     "required": [
                       "id",
                       "satisfaction",
-                      "bad_service_customer_minutes"
+                      "bad_service_customer_minutes",
+                      "remembered"
                     ],
                     "additionalProperties": false
                   }
+                },
+                "reputation": {
+                  "description": "The company's reputation at the end.",
+                  "type": "number"
                 }
               },
               "required": [
-                "segments"
+                "segments",
+                "reputation"
               ],
               "additionalProperties": false
+            },
+            "segments": {
+              "description": "Each segment's hidden figures, every segment's, in scenario order.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "description": "The segment's id.",
+                    "type": "string"
+                  },
+                  "remembered": {
+                    "description": "Its remembered satisfaction.",
+                    "type": "number"
+                  },
+                  "worst": {
+                    "description": "Its worst episode remembered.",
+                    "type": "number"
+                  },
+                  "grievances": {
+                    "description": "Its grievances.",
+                    "type": "number"
+                  },
+                  "not_won": {
+                    "description": "Its customers not won since the start.",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "id",
+                  "remembered",
+                  "worst",
+                  "grievances",
+                  "not_won"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "reputation": {
+              "description": "The company's reputation.",
+              "type": "number"
             }
           },
           "required": [
@@ -1044,9 +1376,201 @@
             "boxes",
             "events",
             "observables",
-            "result"
+            "result",
+            "segments",
+            "reputation"
           ],
           "additionalProperties": false
+        },
+        "offers": {
+          "description": "Every offer that has opened, in opening order, open or answered; empty when none.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "The offer's id: its event's.",
+                "type": "string"
+              },
+              "category": {
+                "description": "Its category.",
+                "type": "string"
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              },
+              "offer": {
+                "description": "What it offers, in words.",
+                "type": "string"
+              },
+              "requirements": {
+                "description": "What it requires, in words; left out when it says nothing.",
+                "type": "string"
+              },
+              "opened": {
+                "description": "The instant it opened.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "deadline": {
+                "description": "The instant it lapses unless answered.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "status": {
+                "description": "Its status.",
+                "type": "string",
+                "enum": [
+                  "open",
+                  "accepted",
+                  "declined",
+                  "lapsed"
+                ]
+              },
+              "answered": {
+                "description": "The instant it was accepted, declined or lapsed; left out while open.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "effects": {
+                "description": "What accepting it does, in order: each effect's kind, its fields as the scenario gives them (an added objective's offsets resolved once accepted), and text, the server's sentence describing it.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "text"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "category",
+              "title",
+              "offer",
+              "opened",
+              "deadline",
+              "status",
+              "effects"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "receivables": {
+          "description": "The open invoices.",
+          "type": "object",
+          "properties": {
+            "total": {
+              "description": "The open invoices' total.",
+              "type": "string",
+              "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+            },
+            "invoices": {
+              "description": "The open invoices, in the order they are paid.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "segment": {
+                    "description": "The contract segment's id.",
+                    "type": "string"
+                  },
+                  "account": {
+                    "description": "The account's id.",
+                    "type": "string"
+                  },
+                  "amount": {
+                    "description": "Its amount.",
+                    "type": "string",
+                    "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+                  },
+                  "issued": {
+                    "description": "The instant it was issued.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
+                  "due": {
+                    "description": "The instant it is due.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  }
+                },
+                "required": [
+                  "segment",
+                  "account",
+                  "amount",
+                  "issued",
+                  "due"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "total",
+            "invoices"
+          ],
+          "additionalProperties": false
+        },
+        "upcoming": {
+          "description": "The cash movements due in the next 30 days that the company knows of, in date order; empty when none.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "description": "The batch's instant, a 00:00 UTC.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "kind": {
+                "description": "The movement's kind.",
+                "type": "string",
+                "enum": [
+                  "subscription_revenue",
+                  "invoice_payment",
+                  "recurring_expense",
+                  "hosting_charge"
+                ]
+              },
+              "subject": {
+                "description": "Its subject: a segment, account, expense line or box, by its id.",
+                "type": "string"
+              },
+              "label": {
+                "description": "The server's words for it.",
+                "type": "string"
+              },
+              "amount": {
+                "description": "Its amount, signed: positive in, negative out.",
+                "type": "string",
+                "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+              },
+              "estimate": {
+                "description": "Whether it is an estimate: subscription revenue and hosting.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "date",
+              "kind",
+              "subject",
+              "label",
+              "amount",
+              "estimate"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
@@ -1071,7 +1595,10 @@
         "unbilled",
         "costs",
         "alerts",
-        "result"
+        "result",
+        "offers",
+        "receivables",
+        "upcoming"
       ],
       "additionalProperties": false
     },
@@ -1164,6 +1691,7 @@
           "type": "string",
           "enum": [
             "alert",
+            "offer",
             "ended",
             "until_reached",
             "stopped",
@@ -1365,7 +1893,12 @@
                   "account_renewed",
                   "account_lost",
                   "marketing_push_announced",
-                  "marketing_push_started"
+                  "marketing_push_started",
+                  "offer_received",
+                  "offer_accepted",
+                  "offer_declined",
+                  "offer_lapsed",
+                  "segment_activated"
                 ]
               },
               "severity": {
@@ -1517,39 +2050,85 @@
                     "const": "billing"
                   },
                   "fields": {
-                    "prefixItems": [
+                    "anyOf": [
                       {
-                        "properties": {
-                          "name": {
-                            "const": "revenue"
+                        "prefixItems": [
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "revenue"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "charges"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "expenses"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "balance"
+                              }
+                            }
                           }
-                        }
+                        ],
+                        "items": false,
+                        "minItems": 4,
+                        "maxItems": 4
                       },
                       {
-                        "properties": {
-                          "name": {
-                            "const": "charges"
+                        "prefixItems": [
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "revenue"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "invoice_payments"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "charges"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "expenses"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "balance"
+                              }
+                            }
                           }
-                        }
-                      },
-                      {
-                        "properties": {
-                          "name": {
-                            "const": "expenses"
-                          }
-                        }
-                      },
-                      {
-                        "properties": {
-                          "name": {
-                            "const": "balance"
-                          }
-                        }
+                        ],
+                        "items": false,
+                        "minItems": 5,
+                        "maxItems": 5
                       }
-                    ],
-                    "items": false,
-                    "minItems": 4,
-                    "maxItems": 4
+                    ]
                   }
                 }
               },
@@ -1973,6 +2552,151 @@
                     "maxItems": 2
                   }
                 }
+              },
+              {
+                "description": "offer_received: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "offer_received"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "offer"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "title"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "deadline"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                }
+              },
+              {
+                "description": "offer_accepted: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "offer_accepted"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "offer"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "title"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              {
+                "description": "offer_declined: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "offer_declined"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "offer"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "title"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              {
+                "description": "offer_lapsed: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "offer_lapsed"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "offer"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "title"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              {
+                "description": "segment_activated: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "segment_activated"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "segment"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 1,
+                    "maxItems": 1
+                  }
+                }
               }
             ]
           }
@@ -2017,7 +2741,11 @@
                 "type": "string"
               },
               "target": {
-                "description": "The box it acts on.",
+                "description": "The box it acts on, or the offer it answers, by its id.",
+                "type": "string"
+              },
+              "target_kind": {
+                "description": "What target names: box or offer.",
                 "type": "string"
               },
               "label": {
@@ -2094,6 +2822,7 @@
             "required": [
               "kind",
               "target",
+              "target_kind",
               "label",
               "params"
             ],
@@ -2189,7 +2918,12 @@
                   "account_renewed",
                   "account_lost",
                   "marketing_push_announced",
-                  "marketing_push_started"
+                  "marketing_push_started",
+                  "offer_received",
+                  "offer_accepted",
+                  "offer_declined",
+                  "offer_lapsed",
+                  "segment_activated"
                 ]
               },
               "severity": {
@@ -2341,39 +3075,85 @@
                     "const": "billing"
                   },
                   "fields": {
-                    "prefixItems": [
+                    "anyOf": [
                       {
-                        "properties": {
-                          "name": {
-                            "const": "revenue"
+                        "prefixItems": [
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "revenue"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "charges"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "expenses"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "balance"
+                              }
+                            }
                           }
-                        }
+                        ],
+                        "items": false,
+                        "minItems": 4,
+                        "maxItems": 4
                       },
                       {
-                        "properties": {
-                          "name": {
-                            "const": "charges"
+                        "prefixItems": [
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "revenue"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "invoice_payments"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "charges"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "expenses"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "balance"
+                              }
+                            }
                           }
-                        }
-                      },
-                      {
-                        "properties": {
-                          "name": {
-                            "const": "expenses"
-                          }
-                        }
-                      },
-                      {
-                        "properties": {
-                          "name": {
-                            "const": "balance"
-                          }
-                        }
+                        ],
+                        "items": false,
+                        "minItems": 5,
+                        "maxItems": 5
                       }
-                    ],
-                    "items": false,
-                    "minItems": 4,
-                    "maxItems": 4
+                    ]
                   }
                 }
               },
@@ -2795,6 +3575,151 @@
                     "items": false,
                     "minItems": 2,
                     "maxItems": 2
+                  }
+                }
+              },
+              {
+                "description": "offer_received: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "offer_received"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "offer"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "title"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "deadline"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                }
+              },
+              {
+                "description": "offer_accepted: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "offer_accepted"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "offer"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "title"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              {
+                "description": "offer_declined: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "offer_declined"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "offer"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "title"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              {
+                "description": "offer_lapsed: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "offer_lapsed"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "offer"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "title"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              {
+                "description": "segment_activated: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "segment_activated"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "segment"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 1,
+                    "maxItems": 1
                   }
                 }
               }
@@ -3271,6 +4196,81 @@
                 "description": "Its monthly recurring revenue at the end.",
                 "type": "string",
                 "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+              },
+              "kind": {
+                "description": "Its kind.",
+                "type": "string"
+              },
+              "won_acquisition": {
+                "description": "Of won, those won by acquisition.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "won_push": {
+                "description": "Of won, those won from marketing pushes.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "won_offer": {
+                "description": "Of won, those brought by offers.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "accounts": {
+                "description": "A contract segment's accounts with their outcomes, in list order; left out for any other kind.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "description": "The account's id.",
+                      "type": "string"
+                    },
+                    "label": {
+                      "description": "Its label.",
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "description": "renewed (in the game, not lost since), lost, pending (its renewal at or after the end, its renewal_upcoming given) or in_term.",
+                      "type": "string",
+                      "enum": [
+                        "renewed",
+                        "lost",
+                        "pending",
+                        "in_term"
+                      ]
+                    },
+                    "cause": {
+                      "description": "A lost account's cause; left out otherwise.",
+                      "type": "string",
+                      "enum": [
+                        "unhappy",
+                        "other"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "outcome"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "renewed": {
+                "description": "A contract segment's accounts renewed; left out for any other kind.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "lost_accounts": {
+                "description": "A contract segment's accounts lost; left out for any other kind.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "pending": {
+                "description": "A contract segment's accounts pending; left out for any other kind.",
+                "type": "integer",
+                "minimum": 0
               }
             },
             "required": [
@@ -3282,7 +4282,11 @@
               "lost_other",
               "not_won",
               "mrr_start",
-              "mrr_end"
+              "mrr_end",
+              "kind",
+              "won_acquisition",
+              "won_push",
+              "won_offer"
             ],
             "additionalProperties": false
           }
@@ -3313,19 +4317,29 @@
                   "bad_service_customer_minutes": {
                     "description": "Its customer-minutes of bad service over the game.",
                     "type": "number"
+                  },
+                  "remembered": {
+                    "description": "Its remembered satisfaction at the end.",
+                    "type": "number"
                   }
                 },
                 "required": [
                   "id",
                   "satisfaction",
-                  "bad_service_customer_minutes"
+                  "bad_service_customer_minutes",
+                  "remembered"
                 ],
                 "additionalProperties": false
               }
+            },
+            "reputation": {
+              "description": "The company's reputation at the end.",
+              "type": "number"
             }
           },
           "required": [
-            "segments"
+            "segments",
+            "reputation"
           ],
           "additionalProperties": false
         }
@@ -3407,12 +4421,106 @@
                     "params": {
                       "description": "Its parameter block as the scenario's canonical JSON writes it, its keys in byte order.",
                       "type": "object"
+                    },
+                    "on": {
+                      "description": "The instant it is judged at: as written, or the kind's default, the end; left out when it has another mode.",
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                    },
+                    "during": {
+                      "description": "The period it is held over: as written, or the kind's default, the whole game; left out when it has another mode.",
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "description": "The period's first instant.",
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                        },
+                        "to": {
+                          "description": "The instant it ends at, excluded.",
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "judged": {
+                      "description": "How a kind taking neither on nor during is judged: whole_game (survive) or renewal (account_renews); left out otherwise.",
+                      "type": "string",
+                      "enum": [
+                        "whole_game",
+                        "renewal"
+                      ]
                     }
                   },
                   "required": [
                     "index",
                     "kind",
                     "params"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "segments": {
+                "description": "Its segments active at the start, in file order.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "description": "The segment's id.",
+                      "type": "string"
+                    },
+                    "label": {
+                      "description": "Its label.",
+                      "type": "string"
+                    },
+                    "kind": {
+                      "description": "Its kind.",
+                      "type": "string"
+                    },
+                    "utc_offset": {
+                      "description": "Its customers' fixed UTC offset, as the scenario writes it.",
+                      "type": "string",
+                      "pattern": "^[+-][0-9]{2}:[0-9]{2}$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "kind",
+                    "utc_offset"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "accounts": {
+                "description": "The accounts present at the start, its segments' in file order.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "segment": {
+                      "description": "The id of the contract segment it belongs to.",
+                      "type": "string"
+                    },
+                    "id": {
+                      "description": "The account's id in its segment.",
+                      "type": "string"
+                    },
+                    "label": {
+                      "description": "Its label.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "segment",
+                    "id",
+                    "label"
                   ],
                   "additionalProperties": false
                 }
@@ -3425,7 +4533,9 @@
               "end",
               "currency",
               "briefing",
-              "objectives"
+              "objectives",
+              "segments",
+              "accounts"
             ],
             "additionalProperties": false
           }
@@ -3607,6 +4717,81 @@
                     "description": "Its monthly recurring revenue at the end.",
                     "type": "string",
                     "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+                  },
+                  "kind": {
+                    "description": "Its kind.",
+                    "type": "string"
+                  },
+                  "won_acquisition": {
+                    "description": "Of won, those won by acquisition.",
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "won_push": {
+                    "description": "Of won, those won from marketing pushes.",
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "won_offer": {
+                    "description": "Of won, those brought by offers.",
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "accounts": {
+                    "description": "A contract segment's accounts with their outcomes, in list order; left out for any other kind.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "description": "The account's id.",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "Its label.",
+                          "type": "string"
+                        },
+                        "outcome": {
+                          "description": "renewed (in the game, not lost since), lost, pending (its renewal at or after the end, its renewal_upcoming given) or in_term.",
+                          "type": "string",
+                          "enum": [
+                            "renewed",
+                            "lost",
+                            "pending",
+                            "in_term"
+                          ]
+                        },
+                        "cause": {
+                          "description": "A lost account's cause; left out otherwise.",
+                          "type": "string",
+                          "enum": [
+                            "unhappy",
+                            "other"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "outcome"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "renewed": {
+                    "description": "A contract segment's accounts renewed; left out for any other kind.",
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "lost_accounts": {
+                    "description": "A contract segment's accounts lost; left out for any other kind.",
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "pending": {
+                    "description": "A contract segment's accounts pending; left out for any other kind.",
+                    "type": "integer",
+                    "minimum": 0
                   }
                 },
                 "required": [
@@ -3618,7 +4803,11 @@
                   "lost_other",
                   "not_won",
                   "mrr_start",
-                  "mrr_end"
+                  "mrr_end",
+                  "kind",
+                  "won_acquisition",
+                  "won_push",
+                  "won_offer"
                 ],
                 "additionalProperties": false
               }
@@ -3649,19 +4838,29 @@
                       "bad_service_customer_minutes": {
                         "description": "Its customer-minutes of bad service over the game.",
                         "type": "number"
+                      },
+                      "remembered": {
+                        "description": "Its remembered satisfaction at the end.",
+                        "type": "number"
                       }
                     },
                     "required": [
                       "id",
                       "satisfaction",
-                      "bad_service_customer_minutes"
+                      "bad_service_customer_minutes",
+                      "remembered"
                     ],
                     "additionalProperties": false
                   }
+                },
+                "reputation": {
+                  "description": "The company's reputation at the end.",
+                  "type": "number"
                 }
               },
               "required": [
-                "segments"
+                "segments",
+                "reputation"
               ],
               "additionalProperties": false
             }
@@ -3774,7 +4973,7 @@
           "type": "string"
         },
         "target": {
-          "description": "The box it acts on.",
+          "description": "The box it acts on, or the offer it answers, by its id.",
           "type": "string"
         },
         "params": {

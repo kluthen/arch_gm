@@ -11,10 +11,12 @@ package sim
 
 import (
 	"math"
+	"slices"
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/scenario"
 )
 
 // The outcomes, and the reason a game won at its end gives.
@@ -196,6 +198,7 @@ type SegmentResult struct {
 	CustomersEnd   int64
 	Won            int64 // every customer who joined, whatever brought them
 	WonPush        int64 // of which from marketing pushes
+	WonOffer       int64 // of which brought by offers
 	LostUnhappy    int64
 	LostOther      int64
 	NotWon         float64 // rounded to one decimal
@@ -245,12 +248,16 @@ func (g *Game) Result() (r Result, ok bool) {
 	for i := range g.segments {
 		s := &g.segments[i]
 		startCustomers, startMRR := s.spec.InitialCustomers, money.Amount(s.spec.InitialCustomers)*s.monthlyValue()
-		if s.contract != nil {
+		switch {
+		case !s.activeAtStart:
+			// a segment an offer activated had no customers at the start
+			startCustomers, startMRR = 0, 0
+		case s.contract != nil:
 			startCustomers, startMRR = s.contract.startCustomers, s.contract.startMRR
 		}
 		r.Segments = append(r.Segments, SegmentResult{
 			ID: s.ID, CustomersStart: startCustomers, CustomersEnd: s.Customers,
-			Won: s.Won, WonPush: s.wonPush, LostUnhappy: s.LostUnhappy, LostOther: s.LostOther,
+			Won: s.Won, WonPush: s.wonPush, WonOffer: s.wonOffer, LostUnhappy: s.LostUnhappy, LostOther: s.LostOther,
 			NotWon:   math.Round(s.NotWon*10) / 10,
 			MRRStart: startMRR,
 			MRREnd:   s.mrr(),
@@ -260,6 +267,32 @@ func (g *Game) Result() (r Result, ok bool) {
 		})
 	}
 	return r, true
+}
+
+// ExpenseLines are the recurring expense lines: the scenario's in file
+// order, then those offers added in acceptance order.
+func (g *Game) ExpenseLines() []scenario.Expense {
+	return append(slices.Clone(g.sc.Economy.RecurringExpenses), g.addedExpenses...)
+}
+
+// ObjectiveTerms is an objective as it is judged: its kind, its parameter
+// block (an added objective's offsets resolved at its acceptance) and the
+// modes its kind takes.
+type ObjectiveTerms struct {
+	Kind   string
+	Params registry.Block
+	Modes  registry.ObjectiveModes
+}
+
+// ObjectiveTerms lists each objective's terms, the scenario's in file order
+// then those offers added in acceptance order.
+func (g *Game) ObjectiveTerms() []ObjectiveTerms {
+	out := make([]ObjectiveTerms, len(g.objectives))
+	for i := range g.objectives {
+		o := &g.objectives[i]
+		out[i] = ObjectiveTerms{Kind: o.kind, Params: o.params, Modes: o.impl.Modes()}
+	}
+	return out
 }
 
 // Objectives lists each objective's status, in file order.

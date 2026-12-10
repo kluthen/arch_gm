@@ -6,7 +6,8 @@ version: 0.2
 priority: 2
 human_name: The API grows by addition
 tags: [v0.2, api]
-dependents: []
+dependents:
+  - [[specification_v03_stream_additions]]
 layer: BUSINESS
 parents:
   - [[req_engine_api]]

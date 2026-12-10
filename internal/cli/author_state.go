@@ -1,6 +1,7 @@
 package cli
 
 // @spec-link [[api_author_commands]]
+// @spec-link [[specification_v03_view_documents]]
 
 import (
 	"fmt"
@@ -48,6 +49,9 @@ func writeState(w io.Writer, z localTimes, d view.Document) {
 	fmt.Fprintf(w, "customers %d, MRR %s, cash %s, unbilled %s\n", d.Customers, d.MRR, d.Cash, d.Unbilled)
 	for _, s := range d.Segments {
 		fmt.Fprintf(w, "segment %s (UTC%s): %d customers at %s a month\n", s.ID, s.UTCOffset, s.Customers, s.PricePerMonth)
+		if s.Accounts != nil {
+			writeAccounts(w, z, s.ID, *s.Accounts)
+		}
 	}
 	for _, b := range d.Boxes {
 		fmt.Fprintf(w, "box %s (%s, %s):", b.ID, b.Kind, b.Size.ID)
@@ -67,6 +71,8 @@ func writeState(w io.Writer, z localTimes, d view.Document) {
 		fmt.Fprintf(w, "objective %d, %s: %s\n", o.Index, o.Kind, o.Status)
 	}
 	writeAlerts(w, d.Alerts)
+	writeOffers(w, z, d.Offers)
+	writeCash(w, z, d.Receivables, d.Upcoming)
 	if d.Omniscient != nil {
 		for _, b := range d.Omniscient.Boxes {
 			fmt.Fprintf(w, "box %s: %s\n", b.ID, b.State)
@@ -84,6 +90,64 @@ func writeState(w io.Writer, z localTimes, d view.Document) {
 	}
 	if d.Result != nil {
 		fmt.Fprintf(w, "result: %s (%s) at %s\n", d.Result.Outcome, d.Result.Reason, z.at(d.Result.End))
+	}
+}
+
+// writeAccounts prints a contract segment's accounts: an active one with
+// its renewal and its outlook once given, a lost one with when and why.
+func writeAccounts(w io.Writer, z localTimes, segment string, accounts []view.Account) {
+	for _, a := range accounts {
+		fmt.Fprintf(w, "account %s/%s (%s): %d users, %s a year, invoiced %s at net %d, ",
+			segment, a.ID, a.Label, a.Users, a.ContractValue, a.Invoicing, a.PaymentTermsDays)
+		switch {
+		case a.Status == "lost":
+			fmt.Fprintf(w, "lost at %s (%s)\n", z.at(a.LostAt), a.Cause)
+		case a.Outlook != "":
+			fmt.Fprintf(w, "renews %s, %s\n", z.at(a.Renewal), a.Outlook)
+		default:
+			fmt.Fprintf(w, "renews %s\n", z.at(a.Renewal))
+		}
+	}
+}
+
+// writeOffers prints every offer that has opened: its status, its
+// deadline or its answer, and each effect in the server's words.
+func writeOffers(w io.Writer, z localTimes, offers []view.Offer) {
+	for _, o := range offers {
+		fmt.Fprintf(w, "offer %s (%s): %s, %s", o.ID, o.Category, o.Title, o.Status)
+		if o.Answered == "" {
+			fmt.Fprintf(w, ", answer by %s\n", z.at(o.Deadline))
+		} else {
+			fmt.Fprintf(w, " at %s\n", z.at(o.Answered))
+		}
+		fmt.Fprintf(w, "  %s\n", o.Offer)
+		if o.Requirements != "" {
+			fmt.Fprintf(w, "  requires: %s\n", o.Requirements)
+		}
+		for _, e := range o.Effects {
+			fmt.Fprintf(w, "  if accepted: %s\n", e.Text)
+		}
+	}
+}
+
+// writeCash prints the open invoices and the cash movements of the next
+// 30 days.
+func writeCash(w io.Writer, z localTimes, r view.Receivables, upcoming []view.Upcoming) {
+	if len(r.Invoices) > 0 {
+		fmt.Fprintf(w, "receivables %s:\n", r.Total)
+		for _, inv := range r.Invoices {
+			fmt.Fprintf(w, "  invoice %s/%s: %s, issued %s, due %s\n", inv.Segment, inv.Account, inv.Amount, z.at(inv.Issued), z.at(inv.Due))
+		}
+	}
+	if len(upcoming) > 0 {
+		fmt.Fprintln(w, "upcoming:")
+		for _, u := range upcoming {
+			estimate := ""
+			if u.Estimate {
+				estimate = " (estimate)"
+			}
+			fmt.Fprintf(w, "  %s: %s %s, %s%s\n", z.at(u.Date), u.Kind, u.Label, u.Amount, estimate)
+		}
 	}
 }
 

@@ -2,14 +2,18 @@ package stream
 
 // @spec-link [[specification_state_stream]]
 // @spec-link [[specification_added_observable_names]]
+// @spec-link [[specification_v03_stream_additions]]
+// @spec-link [[rule_business_observables_history]]
 // @spec-link [[rule_frames_carry_span_aggregates]]
 // @spec-link [[rule_stream_cadence]]
 // @spec-link [[specification_session_replay]]
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/save"
 	"github.com/kluthen/arch_gm/internal/session"
@@ -46,9 +50,14 @@ type Cutter struct {
 	from    int64 // the current span's first tick
 	at      int64 // the tick the game was at when last read
 
-	sensors []series // the boxes' readings, sampled each minute
-	flows   []series // the omniscient-only observables, sampled each tick
+	sensors  []series             // the boxes' readings, sampled each minute
+	flows    []series             // the omniscient-only observables, sampled each tick
+	business []session.Observable // v0.3's business figures, each frame carrying its value at its end
 }
+
+// frameFigures are the business observables a frame carries in fields of
+// its own: v0.1's.
+var frameFigures = map[string]bool{"customers": true, "mrr": true, "cash": true, "unbilled": true}
 
 // series is one observable and its aggregate over the current span.
 type series struct {
@@ -89,15 +98,18 @@ func (c *Cutter) start(s *session.Session, tick int64) {
 		Scenario: HelloScenario{ID: d.Scenario.ID, Title: d.Scenario.Title},
 		Start:    startOf(d), End: d.End, View: c.v.String(), Observables: []ObservableEntry{},
 	}
-	for _, o := range s.Observables(c.v) {
-		if o.NotStreamed {
-			continue // v0.3's added names: in the stream from chunk 15 (spec D229)
-		}
+	for _, o := range s.Streamed(c.v) {
 		hello.Observables = append(hello.Observables, ObservableEntry{Name: o.Name, Unit: o.Unit})
 		var into *[]series
 		switch o.Grant {
 		case session.GrantGame:
-			continue // the business figures: their values in each frame
+			// The business figures: their values in each frame, v0.1's in
+			// fields of their own (each segment's customers in segments),
+			// the others under their names.
+			if !frameFigures[o.Name] && !strings.HasSuffix(o.Name, ".customers") {
+				c.business = append(c.business, o)
+			}
+			continue
 		case "":
 			into = &c.flows
 		default:
@@ -178,6 +190,13 @@ func (c *Cutter) frame(s *session.Session) {
 	for _, sg := range d.Segments {
 		f.Segments[sg.ID] = sg.Customers
 	}
+	for _, o := range c.business {
+		if !s.Active(o) {
+			continue // a segment's not yet active: no data, left out
+		}
+		v, _ := s.Read(o)
+		f.Business = append(f.Business, Figure{Name: o.Name, Value: figureValue(o.Unit, v)})
+	}
 	for _, o := range d.Objectives {
 		f.Objectives = append(f.Objectives, ObjectiveStatus{Index: o.Index, Status: o.Status})
 	}
@@ -186,6 +205,15 @@ func (c *Cutter) frame(s *session.Session) {
 	}
 	c.from = s.Tick()
 	c.Send(f)
+}
+
+// figureValue is a business figure's value as a frame carries it: money
+// as a decimal string, like mrr; a count as an integer.
+func figureValue(unit string, v float64) any {
+	if unit == "money" {
+		return money.Amount(int64(v)).Display()
+	}
+	return int64(v)
 }
 
 func closeAll(ss []series) map[string]Aggregate {

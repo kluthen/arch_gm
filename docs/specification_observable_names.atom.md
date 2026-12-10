@@ -37,10 +37,10 @@ Every quantity a view can show, an alert rule can watch or an author's tool can 
 - Names never collide: boxes and segments share one id namespace, journey is a reserved identifier no box or segment may take (as are customers, mrr, cash, social, unbilled and time), and the suffixes of boxes, segments and the journey are disjoint.
 
 ## TECHNICAL INTERFACE
-The names in alert conditions, views, history, run stop conditions and stream frames; the stream's hello lists a view's names. Read through api_game_reads (internal/sim/observables.go).
+The names in alert conditions, views, history, run stop conditions and stream frames; the stream's hello lists every name a view holds or may hold, an inactive segment's included. Read through api_game_reads (internal/sim/observables.go).
 
 ## EXPECTATION
-- On the first scenario the player observables are exactly customers, bakeries.customers, mrr, cash, unbilled, app.cpu, app.mem, db.cpu and db.mem, then bakeries.mrr, which the stream leaves out while it carries the not-yet-streamed mark.
+- On the first scenario the player observables are exactly customers, bakeries.customers, mrr, cash, unbilled, app.cpu, app.mem, db.cpu and db.mem, then bakeries.mrr, and the stream's hello lists them all.
 - A crashed box's cpu and mem read no data from the first full minute it is down.
 - Two games in the same encoded state read the same value for every player observable.
 - A scenario of two segments has no journey.* name; a segment not active has its customers out of the player view.

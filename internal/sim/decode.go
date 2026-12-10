@@ -304,7 +304,7 @@ func (g *Game) decodeState(state []byte) error {
 	}
 
 	// 8. Objectives.
-	for i := range g.objectives {
+	for i := range g.sc.Objectives {
 		g.objectives[i].status = ObjectiveStatus(d.enum(uint8(ObjectiveUnresolved)+1, "objective status"))
 	}
 
@@ -314,7 +314,7 @@ func (g *Game) decodeState(state []byte) error {
 		switch {
 		case f == -1:
 			g.failures = append(g.failures, Failure{Bankrupt: true})
-		case f >= 0 && f < int64(len(g.objectives)):
+		case f >= 0 && f < scenario.MaxObjectives: // an added objective's index is checked once the offers are read
 			g.failures = append(g.failures, Failure{Objective: int(f)})
 		default:
 			d.fail("failure %d is neither bankruptcy nor an objective", f)
@@ -351,6 +351,9 @@ func (g *Game) decodeState(state []byte) error {
 			break
 		}
 		sec.decode(g, d)
+	}
+	if d.err == nil {
+		g.consistency(d)
 	}
 	// The remembered satisfaction is the satisfaction model's, from the
 	// state just read.

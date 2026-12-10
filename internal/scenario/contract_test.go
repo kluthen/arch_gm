@@ -61,7 +61,7 @@ func TestContractSegmentLoads(t *testing.T) {
 
 	one(t, findings(t, reg, editContract(t, `term_months: 12,
            started: "2026-09-01T00:00:00Z", `, `term_months: 12, `), Input{}),
-		StageSchema, CodeMissingField, "customers.segments[0].accounts[0].started")
+		StageSemantics, CodeMissingField, "customers.segments[0].accounts[0].started")
 	one(t, findings(t, reg, editContract(t, "      activity:", "      signals: {model: delayed_signals, refund_share: 0.2}\n      activity:"), Input{}),
 		StageSemantics, CodeRefundOnContract, "customers.segments[0].signals.refund_share")
 

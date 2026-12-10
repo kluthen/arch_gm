@@ -8,6 +8,7 @@ dependents:
   - [[module_view]]
   - [[rule_omniscient_customer_observables]]
   - [[specification_observable_names]]
+  - [[specification_v03_view_documents]]
 layer: BUSINESS
 priority: 2
 type: RULE
