@@ -455,3 +455,17 @@ Branch `v0.3-w4`, cut from `main` at d10df0f. Chunks 12 (12a, 12b), 14,
   figures as top-level frame keys named by the observable; an effect's
   fields inline; `upcoming.date` an RFC 3339 instant; listing objectives
   carry their mode; `omniscient.segments` and `omniscient.reputation`.
+- **Chunk 14** merged (bd5f31f; 0ec6f49): first-server's report and
+  every v0.1/v0.2 fixture's byte-identical; a fixture per new warning;
+  an accept run that ends lost is warned; parallel runs give identical
+  reports and hashes (a race found and fixed under the race detector).
+  Calls sent to spec-writer: per-segment blocks only for a non-v0.1
+  shape (the report stays format 1); offered events keep a measured,
+  unjudged ablation (`barely_felt` in `measured`, `offered` in
+  `expect`); five warning codes named; three warnings' readings; the
+  ledger compared through cash at minute ends; accounts by outcome.
+  Note: a customer-state section added later must join
+  `CustomerStateHash`.
+- **Context sizes:** chunk 15's owner reached 299k (one owner, 160 tool
+  calls: the view, API, stream and CLI in one chunk); chunk 12 needed
+  three owners (284k, 286k, 237k).

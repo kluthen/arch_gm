@@ -1097,19 +1097,26 @@ beside the decimal string); instants are RFC 3339.
    objectives naming a lost account find its `label` there; a lost
    account counts in neither `customers` nor `mrr` and has no `outlook`
    or `renewal`. Segments not yet active are absent. Per-segment MRR is also a business observable,
-   `<segment>.mrr`, with history, in frames like `mrr`.
+   `<segment>.mrr`, with history, in frames like `mrr`. In a frame,
+   v0.3's business figures are top-level keys named by the observable
+   (`"bakeries.mrr": "2940.00"`, `"bakeries.tickets": 0`, `"social":
+   0`), after the frame's other members; an inactive segment's are left
+   out until it is activated. A segment's `kind` is a plain string in
+   the schemas (the kinds are a registry), not an enum.
 3. **Offers in the state:** `offers`, every offer that has opened, in
    opening order: `id`, `category`, `title`, `offer` (text),
    `requirements` (text or absent), `opened`, `deadline`, `status`
    (`open`, `accepted`, `declined`, `lapsed`), `answered` (instant, or
-   absent while open), `effects`: each with its `kind`, its fields, and
+   absent while open), `effects`: each one object with its `kind`, its
+   fields inline as the scenario writes them (no `params` key), and
    `text`, the server's English sentence describing it ("Adds the
    account Hartley Group, 400 users, 36000.00 a year, invoiced
    quarterly at net 60": amounts written as the notices write them).
    The UI shows `text`; it words no effect.
 4. **Cash timing in the state:** `receivables`: `total` and `invoices`
    (each `segment`, `account`, `amount`, `issued`, `due`); `upcoming`:
-   rows in date order, each `date`, `kind` (`subscription_revenue`,
+   rows in date order, each `date` (the batch's 00:00 UTC instant, RFC
+   3339), `kind` (`subscription_revenue`,
    `invoice_payment`, `recurring_expense`, `hosting_charge`),
    `subject` (segment, account, expense line or box id), `label` (the
    server's English words: "Bakeries, billing day 14", "Salaries"),
@@ -1123,9 +1130,10 @@ beside the decimal string); instants are RFC 3339.
    neither, except `survive` and `account_renews`, which carry `judged`
    (`whole_game`, `renewal`) instead. `offers`, `receivables` and
    `upcoming` are always present, empty when there are none.
-   **The omniscient state** adds per segment the remembered
-   satisfaction, the worst episode, the grievances and the customers
-   not won, and the company's reputation. The stream's `hello` lists
+   The scenarios listing's objectives carry their mode the same way.
+   **The omniscient state** adds, in `omniscient.segments`, each
+   segment's `remembered`, `worst`, `grievances` and `not_won`, and
+   `omniscient.reputation`. The stream's `hello` lists
    every observable name the view may hold, inactive segments'
    included, without data until activation.
 6. **Notices' fields** (beside `text`; ids, labels come from the state):

@@ -102,7 +102,7 @@ machine `armenelos`).
 | 1 | 1, 2, 3 | G1, G2, G5 | merged (2026-12-10) |
 | 2 | 4, 5, 6 | wave 1 | merged (2026-12-10) |
 | 3 | 7, 8, 9, 10, 11 | wave 2 | merged (2026-12-10) |
-| 4 | 12, 14, 15 | wave 3 | planned |
+| 4 | 12, 14, 15 | wave 3 | gate |
 | 5 | 16, 17, 18, 19, 20 | wave 4, G3, G4 | planned |
 | 6 | 21, 22, 23 | wave 5 (chunk 23: chunk 22 and wave 4's validator) | planned |
 
@@ -862,7 +862,8 @@ run's entry point for chunk 14. Atoms: `specification_offer_state`,
 
 ### Chunk 14 — The validator for v0.3
 
-Status: planned
+Status: merged (w4, bd5f31f)
+Record: 0ec6f49 (felt/unnoticed on the whole customer state, accept runs, runs in parallel, per-segment report blocks, `accept`, `renewals`, five warnings, stage-3 `add_expense_in_background_offer`; `internal/sim/validator_reads.go`).
 Wave: 4
 Depends on: chunks 6, 7, 9, 10, 11, 12 (in-wave, W4-a)
 Architecture capture: W4-a's `specification_accept_run_entry_point`
