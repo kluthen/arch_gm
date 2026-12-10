@@ -1781,8 +1781,8 @@ Architecture capture: none beyond W2-a (the healthy run's switch).
 
 ### Chunk 15 — The game master's and the playtester's skills, and the generated references
 
-Status: in progress (15a merged, 15b next)
-Record: 15a 28f8a12, merge e8884e8.
+Status: merged (w4, 28f8a12 + 8b6a4be)
+Record: 15a 28f8a12, merge e8884e8; 15b 8b6a4be, merge 5684f3f. Calls for the gate in the wave log.
 Wave: 4
 Depends on: chunks 1, 2, 9–12
 Architecture capture: none (tooling, spec D83).

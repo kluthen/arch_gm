@@ -632,3 +632,18 @@ skills; 15b `scenario-writing`), 14 whole (no split rule).
   actions text prints option ids, not `open_ticket`'s supplier and
   expected-by; `decodeTickets` accepts an old vendor `known_incident`. 1 agents, 112 tool calls, 14.5M tokens in / 52k out, max context 196k, $4.86 at API prices.
   Chunk 13 whole: 2 agents, 237 tool calls, 37.5M tokens in / 147k out, max context 285k, $12.73 at API prices.
+
+- **15b** merged (8b6a4be, merge 5684f3f): `tuning.md` split word for
+  word into `tuning-capacity.md`, `tuning-money.md`,
+  `tuning-customers.md` with an index, `tuning-hardware.md` (seven
+  sections), `SKILL.md`'s hardware steps, lessons and block (when to
+  grant `sensors`), `example-v04.yaml` (a watched office, an unwatched
+  shared rack; idle lost, healthy won, the author path won with 54
+  customers; one explained warning), pointers in the template and the
+  v0.3 example (comments only), `game-master.md` agreeing with
+  `hardware-catalogue`. Calls for the gate: a three-line header on each
+  topic file; the example's database on the shared site; `d1-fails`
+  declared felt (the validator rejected unnoticed). Left: `tuning-money.md`
+  says "section Capacity above" (now in another file; chunk 23 may
+  reword); no Go test keeps the skill's YAML files validating. 1 agents, 57 tool calls, 4.3M tokens in / 41k out, max context 112k, $2.18 at API prices.
+  Chunk 15 whole: 2 agents, 139 tool calls, 11.9M tokens in / 91k out, max context 143k, $5.36 at API prices.
