@@ -1,6 +1,7 @@
 package stream
 
 // @spec-link [[specification_state_stream]]
+// @spec-link [[specification_added_observable_names]]
 // @spec-link [[rule_frames_carry_span_aggregates]]
 // @spec-link [[rule_stream_cadence]]
 // @spec-link [[specification_session_replay]]

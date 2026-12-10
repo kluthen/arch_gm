@@ -1,6 +1,7 @@
 package sim
 
 // @spec-link [[module_simulation]]
+// @spec-link [[specification_event_target_kind]]
 // @spec-link [[req_deterministic_simulation]]
 // @spec-link [[api_entry_state_access]]
 

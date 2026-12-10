@@ -1,6 +1,7 @@
 package registry
 
 // @spec-link [[api_registry_entry_interfaces]]
+// @spec-link [[specification_event_target_kind]]
 // @spec-link [[api_entry_state_access]]
 // @spec-link [[rule_registry_entry_contract]]
 

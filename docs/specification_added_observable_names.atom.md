@@ -1,6 +1,6 @@
 ---
 id: specification_added_observable_names
-status: DRAFT
+status: REVIEW
 human_name: The observables v0.3 adds
 layer: ARCHITECTURE
 priority: 2

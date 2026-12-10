@@ -1,6 +1,8 @@
 package scenario
 
 // @spec-link [[rule_validator_reference_checks]]
+// @spec-link [[rule_topology_several_segments]]
+// @spec-link [[specification_event_target_kind]]
 // @spec-link [[rule_supported_topology]]
 // @spec-link [[rule_scenario_folder_layout]]
 // @spec-link [[rule_real_utc_calendar]]
