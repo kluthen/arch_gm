@@ -87,3 +87,11 @@ W34).
   `ure_class` 14–15; `runtime` 1 min–24 h; a support contract
   `PlaceNone`. 1 agent, 36 tool calls, 2.5M tokens in / 29k out, max
   context 103k, $1.59.
+
+- **3** merged (cef0adf, merge 6f675c6): `flow.Minute` removed, links
+  moved, the fuzz on the real registry (`FuzzCanonicalRoundTripRegistered`),
+  box state and upcoming kind open strings. For the gate: `make
+  quality`'s duplication 1.30 → 1.31 % only because dead code left the
+  denominator (clones unchanged); M2a's flow-step benchmark no longer
+  includes the minute sum. To check at the gate: the UI's fallback on
+  an unknown box state or upcoming kind. 1 agents, 67 tool calls, 4.2M tokens in / 30k out, max context 97k, $1.92 at API prices.
