@@ -1,8 +1,8 @@
 # The player character
 
 Status: **v0.4** (2026-12-10). Part of v0.4's scope by the owner's
-ruling (D293); its content is calls in the owner's stead (D291, D292),
-for the owner's review; the owner ruled O31, O32 and O34 on 2026-12-10
+ruling (D293); its content, calls in the owner's stead (D291, D292),
+ratified by the owner as it stands (D309); the owner ruled O31, O32 and O34 on 2026-12-10
 (D303–D305) and O33 (D307). Change record: §8.
 
 Who the player *plays*: the character inside the fiction, as opposed to
@@ -181,3 +181,4 @@ the game master's v0.3 example ("keep Ledger Lane"). Big-deal's
 | v0.4 | 2026-12-10 | Written down: who they are, what they own, decision rights, what they are judged on, rule OW, the audit | D291, D292, D293 |
 | v0.4 | 2026-12-10 | Owner's rulings: pricing not theirs and not consulted on; every offer binds, no consulted-only offers; the capacity estimate arrives with v0.6's monitoring; consultation and pricing wait for the board meeting milestone. O33 still open | D303, D304, D305 |
 | v0.4 | 2026-12-10 | Owner's rulings: a launch is judged by the prospects its service lost (a new objective kind), marketing's target named as theirs (O33); this document becomes declared intent with the v0.4 build plan | D307, D308 |
+| v0.4 | 2026-12-10 | Ratified by the owner as it stands (the character, rule OW) | D309 |

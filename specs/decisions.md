@@ -1046,3 +1046,7 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   prerequisite of the plan. Owner's ruling (on spec-writer's
   recommendation). Now in: [versions/v0.4/README.md](versions/v0.4/README.md);
   MS v0.4 §2, §20 item 13.
+- **D309 (2026-12-10): W24 and W25 ratified as they stand:** the player
+  character (D291) and rule OW (D292). Every call of v0.4's review
+  register is now reviewed by the owner. Owner's ruling. Now in:
+  [player-character.md](player-character.md); MS v0.4 §3.

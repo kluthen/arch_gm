@@ -11,7 +11,7 @@ Phase: **v0.4 ("Sites and hardware") prepared on branch `v0.4-prep`:
 its [master spec](versions/v0.4/master-spec.md) is approved by the
 owner (2026-12-10)** (owner's rulings D260–D267, D293, D295–D300,
 D302; calls in the owner's stead D268–D292, D301, in its
-[review register](versions/v0.4/review.md), all agreed but W24–W25;
+[review register](versions/v0.4/review.md), all agreed, W24–W25 ratified (D309);
 owner's rulings D303–D308; no owner's question left on v0.4). The build plan waits for ux-writer's
 design set. **v0.3 built; its release gate passed on `v0.3-rg` on
 2026-12-10 under the owner's delegation** (spec D258,

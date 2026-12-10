@@ -4,7 +4,8 @@ Status: opened 2026-12-10 on branch `v0.4-prep` with the
 [master spec](master-spec.md) draft. **Answered by the owner on
 2026-12-10:** every call W1–W23 agreed, O24–O28 ruled (D296–D300),
 saves owe nothing to the past until v1.0 (D302); O31, O32, O34 ruled
-(D303–D305), O33 and O35 (D306, D307). Still open: the calls W24–W25.
+(D303–D305), O33 and O35 (D306, D307); W24–W25 ratified as they stand
+(D309). **Fully reviewed:** nothing on this page waits for the owner.
 
 You gave eight rulings on 2026-12-10 (spec D260–D267) and asked for the
 rest to be decided autonomously: "take the recommended option on
@@ -44,6 +45,7 @@ the code, expensive after the first build waves.
 | O35: contract 0.2.0, a save replays under the version that recorded it | D306 | §5 |
 | O33: objective kind `push_prospects_lost_at_most`; launch-week's target marketing's | D307 | §15.1 |
 | The player character's atoms with the build plan, before any rewording | D308 | §20 item 13 |
+| W24 (the player character) and W25 (rule OW) ratified as they stand | D309 | §3 |
 | O31, O32, O34: pricing not the player's nor consulted on; every offer binds; the capacity estimate (a slider) with v0.6's monitoring; the board meeting for consultation | D303–D305 | §3, §21 |
 
 ## 2. Calls made in your stead, ranked
