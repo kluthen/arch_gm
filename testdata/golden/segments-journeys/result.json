@@ -1,0 +1,102 @@
+{
+  "outcome": "won",
+  "reason": "end",
+  "failures": [],
+  "end": "2027-02-02T00:00:00Z",
+  "cash": "3118.13",
+  "lowest_balance": "2000.00",
+  "unbilled": "1.43",
+  "objectives": [
+    {
+      "index": 0,
+      "kind": "survive",
+      "status": "met"
+    }
+  ],
+  "segments": [
+    {
+      "id": "bakeries",
+      "customers_start": 12,
+      "customers_end": 12,
+      "won": 0,
+      "lost_unhappy": 0,
+      "lost_other": 0,
+      "not_won": 0.1,
+      "mrr_start": "588.00",
+      "mrr_end": "588.00",
+      "kind": "self_serve",
+      "won_acquisition": 0,
+      "won_push": 0,
+      "won_offer": 0
+    },
+    {
+      "id": "firms",
+      "customers_start": 2,
+      "customers_end": 2,
+      "won": 0,
+      "lost_unhappy": 0,
+      "lost_other": 0,
+      "not_won": 0,
+      "mrr_start": "900.00",
+      "mrr_end": "900.00",
+      "kind": "contract",
+      "won_acquisition": 0,
+      "won_push": 0,
+      "won_offer": 0,
+      "accounts": [
+        {
+          "id": "ledger-lane",
+          "label": "Ledger Lane",
+          "outcome": "in_term"
+        },
+        {
+          "id": "tallyhouse",
+          "label": "Tallyhouse",
+          "outcome": "in_term"
+        }
+      ],
+      "renewed": 0,
+      "lost_accounts": 0,
+      "pending": 0
+    },
+    {
+      "id": "cafes",
+      "customers_start": 6,
+      "customers_end": 6,
+      "won": 0,
+      "lost_unhappy": 0,
+      "lost_other": 0,
+      "not_won": 0,
+      "mrr_start": "174.00",
+      "mrr_end": "174.00",
+      "kind": "self_serve",
+      "won_acquisition": 0,
+      "won_push": 0,
+      "won_offer": 0
+    }
+  ],
+  "mrr": "1662.00",
+  "omniscient": {
+    "segments": [
+      {
+        "id": "bakeries",
+        "satisfaction": 0.9613858867925122,
+        "bad_service_customer_minutes": 0,
+        "remembered": 0.9729701207547585
+      },
+      {
+        "id": "firms",
+        "satisfaction": 0.9614058307941528,
+        "bad_service_customer_minutes": 0,
+        "remembered": 0.972984081555907
+      },
+      {
+        "id": "cafes",
+        "satisfaction": 0.9708298188695471,
+        "bad_service_customer_minutes": 0,
+        "remembered": 0.9708298188695471
+      }
+    ],
+    "reputation": 1
+  }
+}

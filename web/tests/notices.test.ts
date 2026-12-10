@@ -34,10 +34,14 @@ const ctx: NoticeContext = {
         { id: "acme", label: "Acme & Co" },
         // Lost at its renewal: still listed, so still named.
         { id: "hartley", label: "Hartley Group" },
+        { id: "brightbooks", label: "Brightbooks" },
+        { id: "ledger-lane", label: "Ledger Lane" },
+        { id: "tallyhouse", label: "Tallyhouse" },
       ],
     },
+    { id: "cafes", label: "Cafes" },
   ],
-  offers: [{ id: "pilot" }],
+  offers: [{ id: "pilot" }, { id: "hartley" }, { id: "kiosk" }],
   currency: "USD",
   clock: "2027-01-04T08:42:17Z",
   start: "2027-01-04T00:00:00Z",
@@ -83,7 +87,7 @@ describe("the golden streams' notices", () => {
     }
   });
 
-  it("cover the v0.1 kinds the replays emit", () => {
+  it("cover the v0.1 and v0.3 kinds the replays emit", () => {
     expect(new Set(goldenNotices.map((n) => n.kind))).toEqual(
       new Set([
         "game_started",
@@ -93,6 +97,16 @@ describe("the golden streams' notices", () => {
         "action_completed",
         "objective_failed",
         "game_ended",
+        // v0.3's golden cases (v0.3 MS §15.1).
+        "customers_won",
+        "support_tickets",
+        "renewal_upcoming",
+        "account_renewed",
+        "account_lost",
+        "marketing_push_announced",
+        "offer_received",
+        "offer_accepted",
+        "offer_lapsed",
       ]),
     );
   });
