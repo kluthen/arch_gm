@@ -4,6 +4,7 @@ package customers
 // @spec-link [[rule_acquisition_scaled_by_satisfaction]]
 // @spec-link [[rule_customers_not_won_tracked]]
 // @spec-link [[rule_whole_customers_through_accumulators]]
+// @spec-link [[rule_bass_acquisition]]
 
 // Acquisition is the acquisition trait: at the end of each minute, after
 // churn, it advances its accumulator and the customers not won and says how
@@ -87,4 +88,55 @@ func (m *SteadyRate) marketRoom(n int64) float64 {
 		return 0
 	}
 	return 1 - float64(n)/float64(m.marketSize)
+}
+
+// ModelBass is the v0.3 acquisition model's name.
+const ModelBass = "bass"
+
+// The defaults of `bass` (MS v0.3 §7.4); market_size has none.
+const (
+	DefaultInnovation = 0.03
+	DefaultImitation  = 0.38
+)
+
+// BassParams are the parameters of `bass`, checked, every default filled in.
+type BassParams struct {
+	MarketSize int64   // the customers the market holds, required
+	Innovation float64 // p, per year: prospects who come on their own
+	Imitation  float64 // q, per year: prospects who come by word of mouth
+}
+
+// minutesPerYear converts bass's yearly rates to a minute's, k = 1 / (365 ·
+// 1440).
+const minutesPerYear = 365 * 1440
+
+// Bass is the acquisition model `bass` (MS v0.3 §7.4): Bass diffusion with
+// net word of mouth from the remembered satisfaction, scaled by the
+// company's reputation. Bad word of mouth turns prospects away for good:
+// the customers not won. Customers who leave return to the market.
+type Bass struct {
+	market                float64
+	innovation, imitation float64 // per minute
+}
+
+// NewBass builds the model from its checked parameters.
+func NewBass(p BassParams) *Bass {
+	return &Bass{
+		market:     float64(p.MarketSize),
+		innovation: p.Innovation / minutesPerYear,
+		imitation:  p.Imitation / minutesPerYear,
+	}
+}
+
+// Minute advances the accumulator on the prospects not yet reached, takes
+// the whole customers won, then turns away the prospects bad word of mouth
+// loses, on the customers with those just won.
+func (m *Bass) Minute(st *State, in MinuteInputs) int64 {
+	nwom := min(max(2*st.Remembered-1, -1), 1)
+	n := float64(st.Customers)
+	u := max(0, m.market-n-st.NotWon)
+	st.AcquisitionAcc += (m.innovation + m.imitation*max(0, nwom)*n/m.market) * u * in.Reputation
+	won := takeWhole(&st.AcquisitionAcc)
+	st.NotWon += m.imitation * max(0, -nwom) * float64(st.Customers+won) / m.market * u
+	return won
 }

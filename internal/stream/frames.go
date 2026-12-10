@@ -1,6 +1,7 @@
 package stream
 
 // @spec-link [[specification_state_stream]]
+// @spec-link [[specification_added_observable_names]]
 // @spec-link [[rule_frames_carry_span_aggregates]]
 // @spec-link [[rule_stream_cadence]]
 // @spec-link [[specification_session_replay]]
@@ -89,6 +90,9 @@ func (c *Cutter) start(s *session.Session, tick int64) {
 		Start:    startOf(d), End: d.End, View: c.v.String(), Observables: []ObservableEntry{},
 	}
 	for _, o := range s.Observables(c.v) {
+		if o.NotStreamed {
+			continue // v0.3's added names: in the stream from chunk 15 (spec D229)
+		}
 		hello.Observables = append(hello.Observables, ObservableEntry{Name: o.Name, Unit: o.Unit})
 		var into *[]series
 		switch o.Grant {

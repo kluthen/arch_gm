@@ -1,6 +1,6 @@
 ---
 id: rule_background_timing
-status: DRAFT
+status: REVIEW
 layer: BUSINESS
 human_name: Event timing: background
 parents:
@@ -9,7 +9,8 @@ parents:
 version: 0.3
 priority: 2
 tags: [v0.3, events, timing, randomness]
-dependents: []
+dependents:
+  - [[specification_background_occurrences]]
 type: RULE
 ---
 

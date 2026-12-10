@@ -9,6 +9,8 @@ parents:
   - [[req_deterministic_simulation]]
   - [[rule_golden_replays]]
 dependents:
+  - [[specification_background_occurrences]]
+  - [[specification_conditional_event_state]]
   - [[specification_daily_batch_queue_entry]]
   - [[specification_state_optional_sections]]
 layer: BUSINESS

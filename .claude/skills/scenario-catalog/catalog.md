@@ -74,7 +74,7 @@ When customers use the service: one share of active customers per local hour, we
 What a customer's request asks of the boxes: a rate per active customer, the CPU each box spends, and how fast is fast enough.
 
 - **Teaches:** A request is as slow as the slowest box it goes through, and its users judge it by Apdex: satisfied, tolerating or frustrated, against a threshold set by what they expect.
-- **When to use:** Every self_serve segment names it. In v0.1 its steps are the server then the database.
+- **When to use:** A segment of one journey names it: its steps are the server, then optionally the database.
 - **Typical values:** requests_per_customer_per_second 0.5; apdex_t "500ms"; timeout "30s"; steps [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}].
 - **A player sees:** Nothing directly: its load shows in the boxes' cpu and mem, and its response times in whether customers stay.
 
@@ -160,6 +160,91 @@ Each customer pays at sign-up, then on the same day each month (or each year): c
 | `period` | enum |  | one of: month, year | month | no | How often a customer pays: month, each month on its billing day; year, each year on its billing date. |
 | `annual_price` | money |  | 0 to 1200000 |  | no | With period year: what a customer pays each year, where an annual plan's discount is written. 12 × price_per_month when absent; unread with period month. |
 
+### journey_mix
+
+Several journeys, each one endpoint of the service with its own rate, cost at each box, Apdex threshold and timeout, and a weight saying how much it matters to the customer.
+
+- **Teaches:** Every journey meets the others in the same boxes: a rare, heavy operation can be most of a box's load and makes cheap requests wait behind it. Customers feel each minute through the journeys they care about, weighted by how much each matters, not by how many requests each makes.
+- **When to use:** A segment that uses the service through several operations, such as browsing and a month-end export; the read/write ratio is written as journeys, a write journey costing more at the database.
+- **Typical values:** journeys [{id: browse, label: "Browse invoices", weight: 1, requests_per_customer_per_second: 0.4, apdex_t: "300ms", timeout: "10s", steps: [{box: app, cpu_ms: 20}, {box: db, cpu_ms: 2, calls: 2}]}, {id: export, label: "Month-end export", weight: 3, requests_per_customer_per_second: 0.005, apdex_t: "5s", timeout: "60s", steps: [{box: app, cpu_ms: 400}, {box: db, cpu_ms: 150, calls: 4}]}].
+- **A player sees:** Nothing directly: the journeys' load shows in the boxes' cpu and mem, and their service in whether customers stay.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `journeys` | list of blocks |  | 1 to 6 items |  | yes | The segment's journeys, each one endpoint of the service. |
+| `journeys[].id` | identifier |  |  |  | yes | The journey's id, unique in its segment; its observables are <segment>.<id>.*. |
+| `journeys[].label` | text |  |  |  | yes | The journey's name: the endpoint or operation it is. |
+| `journeys[].weight` | decimal |  | 0.1 to 100 | 1 | no | How much the journey matters to the customer, whatever its share of requests. |
+| `journeys[].requests_per_customer_per_second` | decimal | requests per second | 0 to 1000 |  | yes | Requests each active customer sends per second. |
+| `journeys[].apdex_t` | duration | ms | 10ms to 60s |  | yes | The Apdex threshold T: a response within T satisfies, within 4T is tolerated, later frustrates. |
+| `journeys[].timeout` | duration | ms | at most 300s |  | yes | When a waiting request gives up; at least 4 × apdex_t. |
+| `journeys[].steps` | list of blocks |  | at least 1 items |  | yes | The boxes a request goes through, in order. |
+| `journeys[].steps[].box` | identifier |  |  |  | yes | The box this step calls. |
+| `journeys[].steps[].cpu_ms` | decimal | ms | 0.01 to 60000 |  | yes | CPU time one call takes on the box. |
+| `journeys[].steps[].calls` | integer | calls | 0 to 1000 | 1 | no | Calls to the box per request. |
+
+### none
+
+The segment's customers make no grievance heard: no ticket, no mention.
+
+- **Teaches:** Without signals, bad service shows only in the customers who leave.
+- **When to use:** The self_serve default, as in v0.1 and v0.2; it takes no parameter.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** Nothing: no ticket and no mention from this segment.
+
+Takes no parameter.
+
+### peak_end
+
+Customers remember the worst moment and count the incidents: the satisfaction stock, a fading worst episode and grievances past a patience make one remembered satisfaction.
+
+- **Teaches:** Customers judge an experience by its worst moment and by how often it went wrong: one bad hour costs more than an average says, and the fifth short outage this month costs more than the first.
+- **When to use:** With remembered_hazard churn or bass acquisition, which read the remembered satisfaction; with only linear_hazard and steady_rate its memories change nothing but the segment's signals.
+- **Typical values:** asymmetric_stock's initial, adequacy, fall_time and rise_time; worst_weight 0.3, worst_half_life 7d, patience 2, grievance_half_life 30d, grievance_penalty 0.1.
+- **A player sees:** Nothing during play: the stock, the worst episode, the grievances and the remembered satisfaction are hidden, felt only through customers leaving and not joining.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `initial` | decimal |  | 0 to 1 | 0.95 | no | Satisfaction at the start, from 0 to 1. |
+| `adequacy` | decimal |  | 0 to 1 | 0.85 | no | The Apdex under which a minute counts as bad service, for the validator and the post-mortem. |
+| `fall_time` | duration | s | 1m to 30d | 1h | no | How fast satisfaction falls toward a worse Apdex, in active time. |
+| `rise_time` | duration | s | 1m to 90d | 3d | no | How fast satisfaction climbs back toward a better Apdex, in active time; at least fall_time. |
+| `worst_weight` | decimal |  | 0 to 0.9 | 0.3 | no | The worst episode's weight in the remembered satisfaction; the stock takes the rest. |
+| `worst_half_life` | duration | s | 1h to 90d | 7d | no | How fast the worst episode fades, in calendar time: it halves every worst_half_life. |
+| `patience` | integer | incidents | 0 to 20 | 2 | no | The grievances the segment shrugs off; each one beyond costs grievance_penalty. |
+| `grievance_half_life` | duration | s | 1d to 365d | 30d | no | How fast grievances fade, in calendar time: they halve every grievance_half_life. |
+| `grievance_penalty` | decimal |  | 0 to 1 | 0.1 | no | What each grievance past patience takes off the remembered satisfaction. |
+
+### remembered_hazard
+
+Customers leave at a base rate whatever happens, and faster while they remember being badly served.
+
+- **Teaches:** Customers leave on how they remember being served, not only on how they feel this minute: repeated short incidents cost customers once the segment's patience is passed.
+- **When to use:** With the satisfaction model peak_end, whose memories it reads; with asymmetric_stock it churns exactly as linear_hazard.
+- **Typical values:** As linear_hazard: threshold 0.70, base_per_month 0.03, dissatisfied_per_active_day 0.30.
+- **A player sees:** The customers_lost notice, with how many left unhappy with the service and how many for other reasons.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `threshold` | decimal |  | 0.05 to 0.95 | 0.7 | no | The remembered satisfaction under which customers start leaving because of the service. |
+| `base_per_month` | decimal | share per month | 0 to 0.5 | 0.03 | no | The share of customers leaving in a 30-day month for other reasons, whatever the service (base churn). |
+| `dissatisfied_per_active_day` | decimal | share per active day | 0 to 1 | 0.3 | no | The share of customers leaving in a day of full activity at zero satisfaction; it scales with the shortfall below threshold. |
+
+### bass
+
+Growth by word of mouth and reputation: happy customers bring others, unhappy ones turn prospects away, and the company's reputation scales how many come.
+
+- **Teaches:** Growth runs on how customers remember being served: with a remembered satisfaction above one half word of mouth brings prospects, below it turns them away for good, and a social spike dents the company's reputation for weeks.
+- **When to use:** A self_serve segment whose growth should depend on the service, with peak_end satisfaction; market_size is required.
+- **Typical values:** market_size a few times the initial customers to thousands; innovation 0.03 and imitation 0.38 a year, the classic Bass averages.
+- **A player sees:** The customers_won notice; the prospects turned away only in the result and the post-mortem, as customers not won. The reputation is hidden.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `market_size` | integer | customers | 1 to 10000000 |  | yes | Customers the market holds, at least the initial customers: the prospects are those not yet customers nor turned away. |
+| `innovation` | decimal | share per year | 0 to 1 | 0.03 | no | The share of prospects a year who come on their own, scaled by the company's reputation. |
+| `imitation` | decimal | share per year | 0 to 5 | 0.38 | no | How strongly word of mouth spreads, a year, with the share of the market already customers: good word of mouth brings prospects, bad word of mouth turns them away for good. |
+
 ## Actions
 
 ### restart
@@ -225,6 +310,38 @@ The event happens somewhere in a window: timing: {window: {from: <instant>, to: 
 - **A player sees:** Nothing of the timing: only the event's consequences.
 
 Takes no parameter.
+
+### background
+
+The event recurs at random, a mean interval apart: timing: {background: {mean_interval, from, to, max}}. Its occurrences are drawn once, at load, from the seed; occurrence n of event e is e:n.
+
+- **Teaches:** Some things happen every so often rather than on a date: the player prepares for a rate, not for a moment, and a replayed game draws the same occurrences.
+- **When to use:** For a recurring source of trouble or opportunity, such as a crash every few weeks or an offer every month. Each occurrence fires the event's kind with the same target and parameters.
+- **Typical values:** mean_interval 14d over a three-month game gives about six occurrences; the validator requires at least one in the idle run.
+- **A player sees:** Nothing of the timing: only each occurrence's consequences.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `mean_interval` | duration | s | 1h to 365d |  | yes | The mean time between two occurrences. |
+| `from` | instant |  |  |  | no | The instant the occurrences start after (none falls on it); the game's start when absent. |
+| `to` | instant |  |  |  | no | The instant before which every occurrence falls; the game's end when absent. |
+| `max` | integer |  | 1 to 1000 | 100 | no | The most occurrences drawn; a scenario draws at most 1,000 in all. |
+
+### when
+
+The event happens once, when a condition has held: timing: {when: {observable, op, value, for}, delay}. It is judged at each minute's end, after the customer model, and fires delay (0 to 30 days, 0 by default) after the minute's end at which it has held for for.
+
+- **Teaches:** Consequences follow from the player's own play: a deal comes once the service has kept its customers, a crisis once cash runs low.
+- **When to use:** When the event should answer a state of the game rather than a date. It fires at most once; if its condition never holds in the idle run the validator warns, and the author path checks it.
+- **Typical values:** bakeries.customers > 120 for 1h; cash < 5000.00 for 1d with delay 2h.
+- **A player sees:** Nothing of the condition, which may read hidden state: only the event's consequences.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `observable` | text |  |  |  | yes | Any omniscient observable's name, hidden ones included, such as app.cpu, bakeries.customers, cash or bakeries.remembered. |
+| `op` | enum |  | one of: <, <=, >, >= |  | yes | How the observable compares with value. |
+| `value` | decimal |  |  |  | yes | The value compared with: money for a money observable (cash, mrr, unbilled, a segment's mrr), compared exactly; a count or a percent as a whole number. |
+| `for` | duration | s | 1m to 30d | 1m | no | How long the condition holds, minute end after minute end, before the event is triggered. |
 
 ## Objectives
 

@@ -26,7 +26,7 @@ var warningFolders = []string{
 	"idle-run-won", "objective-met-at-start", "resize-pointless",
 	"healthy-apdex-below-adequacy", "healthy-settles-below-churn-threshold",
 	"apdex-t-below-five-response-times", "runway-longer-than-game",
-	"felt-event-after-last-billing",
+	"felt-event-after-last-billing", "peak-end-with-simplest-models", "conditional-event-not-fired",
 }
 
 // Every valid fixture's report is its expected validation.json, and
@@ -84,7 +84,7 @@ func TestValidFixtureReports(t *testing.T) {
 		})
 	}
 	for _, code := range []string{WarnIdleRunWon, WarnObjectiveMetAtStart, WarnResizePointless, WarnHealthyApdex,
-		WarnHealthySettles, WarnApdexT, WarnRunway, WarnFeltAfterBilling} {
+		WarnHealthySettles, WarnApdexT, WarnRunway, WarnFeltAfterBilling, WarnPeakEndSimplest, WarnConditionalNotFired} {
 		if !raised[code] {
 			t.Errorf("no fixture raises %s", code)
 		}

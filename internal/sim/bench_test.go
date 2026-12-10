@@ -13,7 +13,7 @@ import (
 // measured on (MS §17.4).
 const benchFixture = "../../testdata/scenarios/valid/first-server/scenario.yaml"
 
-func loadBenchFixture(b *testing.B) (*scenario.Scenario, *registry.Set) {
+func loadBenchFixture(b testing.TB) (*scenario.Scenario, *registry.Set) {
 	b.Helper()
 	set := registry.NewSet()
 	if err := content.Register(set); err != nil {
@@ -51,6 +51,33 @@ func benchTicks(b *testing.B, opt Options) {
 			b.Fatal(err)
 		}
 		left -= stop.Ticks
+	}
+}
+
+// TestTickAllocs pins the fixture's idle run at no allocation per tick:
+// the flow layer and the minute integrals reuse what New laid out.
+//
+// @test-link [[req_performance_budget]]
+func TestTickAllocs(t *testing.T) {
+	s, set := loadBenchFixture(t)
+	g, err := New(s, set, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stepErr error
+	allocs := testing.AllocsPerRun(1000, func() {
+		if _, err := g.Step(1, false); err != nil && stepErr == nil {
+			stepErr = err
+		}
+	})
+	if stepErr != nil {
+		t.Fatal(stepErr)
+	}
+	if g.Ended() {
+		t.Fatal("the run ended inside the measured ticks")
+	}
+	if allocs != 0 {
+		t.Errorf("allocations per tick: got %v, want 0", allocs)
 	}
 }
 

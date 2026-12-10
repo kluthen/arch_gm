@@ -2,13 +2,18 @@ package validate
 
 // @spec-link [[rule_validator_warnings]]
 // @spec-link [[module_validate]]
+// @spec-link [[rule_validator_customer_warnings]]
+// @spec-link [[rule_validator_events_fire_by_timing]]
 
 import (
 	"fmt"
 	"slices"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/money"
+	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim"
 )
 
@@ -23,6 +28,9 @@ const (
 	WarnApdexT              = "apdex_t_below_five_response_times"
 	WarnRunway              = "runway_longer_than_game"
 	WarnFeltAfterBilling    = "felt_event_after_last_billing"
+	// v0.3's (MS v0.3 §7.1, §12).
+	WarnPeakEndSimplest     = "peak_end_with_simplest_models"
+	WarnConditionalNotFired = "conditional_event_not_fired"
 )
 
 const (
@@ -123,7 +131,39 @@ func (o *Outcome) Warnings() []Warning {
 				e.Kind, e.ID, When(s, o.Facts, tick))
 		}
 	}
+	for _, g := range s.Customers.Segments {
+		if peakEndWithSimplest(g) {
+			add(WarnPeakEndSimplest, "%s's satisfaction model is peak_end, and its churn and acquisition models are linear_hazard and steady_rate, which read the satisfaction stock: its memories change nothing but its signals",
+				g.ID)
+		}
+	}
+	for i, e := range s.Events {
+		if e.Timing.Kind == scenario.TimingWhen && idle.Events[i].Outcome == sim.EventNotFired {
+			add(WarnConditionalNotFired, "the conditional %s %s does not fire in the idle run: check it on the author path, in the line of play it is meant for",
+				e.Kind, e.ID)
+		}
+	}
 	return ws
+}
+
+// peakEndWithSimplest reports whether a segment's satisfaction model is
+// peak_end and its churn and acquisition models are only v0.1's, which read
+// the stock S, not the remembered satisfaction R (MS v0.3 §7.1).
+func peakEndWithSimplest(g scenario.Segment) bool {
+	peakEnd, simplest := false, true
+	for _, t := range g.Traits {
+		switch t.Trait {
+		case registry.TraitSatisfaction:
+			peakEnd = t.Model == customers.ModelPeakEnd
+		case registry.TraitChurn:
+			simplest = simplest && t.Model == customers.ModelLinearHazard
+		case registry.TraitAcquisition:
+			simplest = simplest && t.Model == customers.ModelSteadyRate
+		case registry.TraitRenewal:
+			simplest = false // a renewal reads R
+		}
+	}
+	return peakEnd && simplest
 }
 
 // lastBilling is the tick of the game's last billing, on the last 1st of a

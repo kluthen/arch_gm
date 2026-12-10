@@ -7,6 +7,7 @@ package scenario
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -58,8 +59,50 @@ var (
 	pAmount    = registry.Param{Name: "amount", Type: registry.Money, Min: "-1000000000", Max: "1000000000", Required: true, Doc: "The monthly amount."}
 	pDue       = registry.Param{Name: "due", Type: registry.Enum, Values: []string{DueFirstOfMonth, DueLastWorkingDay}, Default: DueFirstOfMonth, Doc: "When the expense is paid: first_of_month, on each 1st for the month starting; last_working_day, on the month's last Monday to Friday (UTC, no public holidays), for the month (payroll)."}
 	pInstant   = registry.Param{Name: "instant", Type: registry.Instant, Required: true, Doc: "An instant within the game."}
-	pExpect    = registry.Param{Name: "expect", Type: registry.Enum, Values: []string{"felt", "unnoticed"}, Required: true, Doc: "Whether customers are meant to feel the event; the validator checks it."}
+	pDelay     = registry.Param{Name: TimingDelay, Type: registry.Duration, Unit: "s", Min: "0s", Max: "30d", Default: "0s", Doc: "With when only: how long after the condition has held for its for the event fires."}
 )
+
+// ReputationSpec is the block customers.reputation (MS v0.3 §7.4): the
+// company's reputation at the start, what each social spike takes off it,
+// and how fast it recovers towards its start.
+var ReputationSpec = registry.Spec{
+	{Name: "initial", Type: registry.Decimal, Min: "0", Max: "1", Default: "1",
+		Doc: "The company's reputation at the start, from 0 to 1: it scales the acquisition of every bass segment."},
+	{Name: "spike_damage", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.1",
+		Doc: "What each social spike takes off the reputation, floored at 0."},
+	{Name: "recovery_half_life", Type: registry.Duration, Unit: "s", Min: "1d", Max: "365d", Default: "30d",
+		Doc: "How fast the reputation recovers towards its initial value, in calendar time: the gap halves every recovery_half_life."},
+}
+
+// ReputationDefaults is the block customers.reputation of a scenario that
+// has none: every default.
+func ReputationDefaults() registry.Block {
+	b, errs := ReputationSpec.Check(registry.Raw{Kind: registry.RawBlock, Fields: map[string]registry.Raw{}})
+	if len(errs) > 0 {
+		panic(fmt.Sprintf("scenario: the reputation's defaults do not check: %v", errs[0]))
+	}
+	return b
+}
+
+// expectParam is an event's expect field: one of the values some event
+// kind accepts, in the kinds' registration order; stage 3 checks it
+// against the event's own kind (specification_event_target_kind).
+func expectParam(reg *registry.Set) registry.Param {
+	values := []string{}
+	for _, e := range reg.EventKinds.Entries() {
+		if e.Impl == nil {
+			continue
+		}
+		for _, v := range e.Impl.Expects() {
+			if !slices.Contains(values, v) {
+				values = append(values, v)
+			}
+		}
+	}
+	return registry.Param{Name: "expect", Type: registry.Enum, Values: values, Required: true,
+		Doc: "What the game master expects of the event, among the values its kind accepts (felt or unnoticed for a crash); the validator checks it."}
+
+}
 
 // The canonical texts (specification_scenario_canonical_json).
 

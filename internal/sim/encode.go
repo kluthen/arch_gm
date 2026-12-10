@@ -68,7 +68,8 @@ type optionalSection struct {
 // fixed registration order. A change that adds state registers its section
 // at the end of the list, never elsewhere, so the sections already there
 // keep their place.
-var optionalSections = []*optionalSection{dailyBatchSection, anniversarySection}
+var optionalSections = []*optionalSection{dailyBatchSection, anniversarySection, activeSection, memoriesSection, reputationSection,
+	backgroundSection, conditionalSection}
 
 // buildOptional fixes the optional sections the game has, in registration
 // order, from its scenario.
@@ -149,12 +150,22 @@ func (g *Game) encode() {
 		e.float(s.badMinutes)
 	}
 
-	// 5. The minute integrals, then per step of the path.
-	e.float(g.minute.E)
-	e.float(g.minute.XE)
-	e.float(g.minute.ErrE)
-	e.float(g.minute.Asum)
-	for _, bm := range g.minute.Boxes {
+	// 5. The minute integrals: per segment in scenario order, each of its
+	// journeys' E, XE and ErrE in file order, then its Asum; then per box
+	// in metering order (the server, then the database), its sums. One
+	// segment with one journey writes v0.1's E, XE, ErrE, Asum and boxes.
+	for i := range g.segments {
+		s := &g.segments[i]
+		for k := range s.journeys {
+			j := &s.journeys[k]
+			e.float(j.e)
+			e.float(j.xe)
+			e.float(j.errE)
+		}
+		e.float(s.asum)
+	}
+	for _, b := range g.meterOrder {
+		bm := &g.boxMinute[b]
 		e.int(bm.Up)
 		e.float(bm.BusySum)
 		e.float(bm.MemShareSum)
@@ -182,7 +193,8 @@ func (g *Game) encode() {
 		e.int(int64(j.BalanceAfter))
 	}
 
-	// 7. Events, in file order.
+	// 7. Events, in file order: a background event's byte is left out or
+	// not fired, its occurrences' outcomes being in background_occurrences.
 	for i := range g.events {
 		e.byte(uint8(g.events[i].outcome))
 	}

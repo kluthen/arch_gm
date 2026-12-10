@@ -261,7 +261,10 @@ done):**
 v0.1's rule is widened, the format unchanged: **1 to 8 segments,
 exactly one `server` box and one `database` box, a line from every
 segment to the server and one from the server to the database; every
-journey's steps are the server, then optionally the database.**
+journey's steps are the server, then optionally the database.** When
+no active journey reaches the database, it is still metered: its
+sensors give idle readings (cpu 0, memory at its base), as v0.1's box
+with no arrivals.
 Anything else is refused with `topology_not_supported`, as before. A
 segment may be declared `active: false`: it exists in the file but
 generates nothing, pays nothing and is absent from the player view
@@ -283,10 +286,21 @@ journey:
        steps: [{box: app, cpu_ms: 400}, {box: db, cpu_ms: 150, calls: 4}]}
 ```
 
-- 1 to 6 journeys; ids unique within the segment (same syntax as other
-  identifiers); each journey's parameters have `request_response`'s
+- 1 to 6 journeys (more is refused at stage 2 as `out_of_range`); ids
+  unique within the segment (same syntax as other identifiers); a
+  `label`, free text (a new parameter type, `text`, in the catalogue);
+  each journey's other parameters have `request_response`'s
   names, units, ranges and rules (timeout at least four times
   `apdex_t`).
+- **Per-journey omniscient observables** (`<segment>.<journey>.*`) are
+  given for `journey_mix` journeys only. A `request_response` segment
+  in a game of several segments, or beside other journeys, has none;
+  its satisfaction and its segment observables still show what it
+  felt. An author who wants its journey's figures writes it as a
+  `journey_mix` of one journey.
+- **A box several classes share:** its omniscient `<box>.calls` and
+  `<box>.admitted_calls` are the classes' sum, `<box>.response` their
+  mean weighted by calls; with one class, exactly v0.1's.
 - **`weight`** (0.1–100, default 1): how much the journey matters to
   the customer, whatever its share of requests.
 - **The read/write ratio is written as journeys:** a write journey
@@ -359,7 +373,12 @@ segment; v0.1's `asymmetric_stock`, `linear_hazard`, `steady_rate` and
 `monthly_calendar` are unchanged. The trait list grows by two:
 **`renewal`** and **`signals`**. Order inside a segment's minute:
 satisfaction, then signals, then churn (or nothing for `contract`),
-then acquisition, then a push's conversion.
+then acquisition, then a push's conversion. A `contract` segment
+accumulates each account's `R_term` at the satisfaction stage, where
+`R` is computed. **The minute runs segment by segment,** in the file's
+order, each segment through every stage before the next: what one
+segment does to a company-wide figure (a social spike damaging
+reputation) reaches the segments after it in the same minute.
 
 ### 7.1 Satisfaction model `peak_end`
 
@@ -774,6 +793,17 @@ who try the service, and sign up by how it held up while they tried.
   it is shown. `op` is `<`, `<=`, `>`, `>=`; `value` a decimal (money
   for `cash`, `mrr`, `unbilled`). Evaluated at each minute's end after
   the customer model. It draws nothing.
+- **A conditional's `observable` and `value` are checked when the game
+  is built,** since observable names depend on the scenario: an
+  unknown name is `unknown_observable`, a value breaking the alert
+  conditions' rules (money at most 2 decimals; counts and percents
+  whole) is `invalid_condition`, both stage-3 findings at
+  `events[i].timing.when.observable` or `.value`.
+- **The 1,000-occurrence limit** counts the occurrences actually drawn
+  over the game (stage 3), not the sum of the events' `max`.
+- **A conditional that never fires in the validator's run** is left
+  out of the report's `events` list (which lists firings, each with
+  its tick); the warning `conditional_event_not_fired` names it.
 
 ## 9. Cash at realistic times
 
@@ -925,7 +955,10 @@ not yet converted, the background schedule and conditional triggers.
 
 **Omniscient observables added:** `<segment>.remembered`,
 `<segment>.worst`, `<segment>.grievances`, `reputation`, and per
-journey `<segment>.<journey>.apdex`, `.rate`, `.error_rate`. The names
+journey `<segment>.<journey>.apdex`, `.rate`, `.error_rate`, with
+v0.1's `journey.*` semantics: `.apdex` and `.error_rate` the last
+minute's (no data when it had no traffic), `.rate` the last tick's
+arrival rate, as `journey.arrivals`. The names
 `journey.*` stay, defined for a scenario of one segment with one
 journey. `social` joins the reserved identifiers.
 
@@ -1077,7 +1110,10 @@ beside the decimal string); instants are RFC 3339.
   remembered satisfaction is below its churn or renewal threshold; a
   segment never active during the game; an offer whose accept run ends
   lost while the idle run does not.
-- **Report:** per segment where v0.1 gave one figure; for each renewal,
+- **Report:** per segment where v0.1 gave one figure (the healthy
+  run's top-level `lowest_active_apdex` and `mean_response_time` keep
+  v0.1's meaning for one segment with one journey and are null
+  otherwise; the per-segment figures carry them for every shape); for each renewal,
   the drawn value and the probability in the healthy and idle runs (in
   the JSON, for the game master).
 - **Cost:** one more run per offer. Runs are independent and may run in
@@ -1192,6 +1228,10 @@ dependency check first.
 in all; 16 effects per offer; 32 objectives (including those offers
 add). The file's 1 MiB and depth 32 caps stay. Billing-day groups are
 fixed arrays (section 9.2), so their cost does not grow with customers.
+Findings: more than 8 segments is `topology_not_supported` (the
+topology rule); more than 6 journeys `out_of_range` (stage 2); more
+than 64 events or 32 objectives `limit_exceeded`; every segment
+`active: false` is `no_active_segment`.
 
 ### 15.3 Performance budget
 

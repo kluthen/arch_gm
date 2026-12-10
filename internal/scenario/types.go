@@ -76,24 +76,40 @@ type Line struct {
 	To   string
 }
 
-// Customers holds the customer segments.
+// Customers holds the customer segments and the company's reputation.
 type Customers struct {
 	Segments []Segment
+	// Reputation is the block customers.reputation (MS v0.3 §7.4), every
+	// default filled in; nil when the file has none, which plays as
+	// ReputationDefaults.
+	Reputation registry.Block
 }
 
 // Segment is a customer segment: its kind's parameters (initial_customers,
 // price_per_month, utc_offset for self_serve) and one model per trait the
 // kind lists, an omitted optional trait holding the kind's default model.
 type Segment struct {
-	ID     string
-	Kind   string // a segment kind
-	Label  string
+	ID    string
+	Kind  string // a segment kind
+	Label string
+	// Active is false for a segment declared active: false (MS v0.3 §6.1):
+	// it generates nothing until an offer activates it. True by default.
+	Active bool
 	Params registry.Block
 	// Traits are in the order of registry.Traits (activity, journey,
-	// satisfaction, churn, acquisition, billing), one per trait the kind
-	// lists.
+	// satisfaction, churn, acquisition, billing, renewal, signals), one per
+	// trait the kind lists.
 	Traits []Trait
 }
+
+// The v0.3 limits on a scenario's size (MS v0.3 §15.2) that this engine's
+// format holds so far; a segment's journeys are bounded by journey_mix's
+// own parameter.
+const (
+	MaxSegments   = 8
+	MaxEvents     = 64
+	MaxObjectives = 32
+)
 
 // Trait is a segment trait's model and its parameter block.
 type Trait struct {
@@ -122,6 +138,10 @@ const (
 	DueFirstOfMonth   = "first_of_month"   // on each 1st, for the month starting
 	DueLastWorkingDay = "last_working_day" // on the month's last Monday to Friday, for the month
 )
+
+// ModelNoSignals is the signals model that raises none, the self_serve
+// default (MS v0.3 §7): the canonical form leaves it out.
+const ModelNoSignals = "none"
 
 // BillingAnniversary is the billing model whose customers pay on their own
 // date (MS v0.3 §9.2): a segment with it gives its scenario day-level cash.
@@ -175,22 +195,31 @@ type Objective struct {
 	Params registry.Block
 }
 
-// Event is a scripted event.
+// Event is a scripted event. Its kind says what its target is and which
+// expect values it takes (specification_event_target_kind).
 type Event struct {
 	ID     string
 	Kind   string // an event kind
-	Target string // a box
+	Target string // a box or a segment, by its kind; empty for a kind without target
 	Timing Timing
 	Params registry.Block
-	Expect string // felt or unnoticed
+	Expect string // one of the values its kind accepts
 }
 
-// Timing is how an event's tick is set: at a fixed instant, or drawn in a
-// window at load.
+// Timing is how an event's ticks are set: at a fixed instant, drawn in a
+// window at load, drawn as background occurrences at load, or once a
+// condition has held, during the game.
 type Timing struct {
-	Kind   string    // TimingAt or TimingWindow
+	Kind   string    // TimingAt, TimingWindow, TimingBackground or TimingWhen
 	At     time.Time // with TimingAt
 	Window Window    // with TimingWindow
+	// Params is the timing's parameter block, defaults filled in: with
+	// TimingBackground, mean_interval, from, to and max; with TimingWhen,
+	// observable, op, value and for.
+	Params registry.Block
+	// Delay is, with TimingWhen, the time from the minute's end at which
+	// the condition has held for for to the event's tick; 0 by default.
+	Delay time.Duration
 }
 
 // Window is a windowed event's span, both ends included.
@@ -201,6 +230,23 @@ type Window struct {
 
 // The event timings the format has a shape for (MS §11.4).
 const (
-	TimingAt     = "at"
-	TimingWindow = "window"
+	TimingAt         = "at"
+	TimingWindow     = "window"
+	TimingBackground = "background"
+	TimingWhen       = "when"
 )
+
+// TimingDelay is the field beside when that delays a conditional event.
+const TimingDelay = "delay"
+
+// The limit on background occurrences, drawn, in all (MS v0.3 §15.2).
+const MaxBackgroundOccurrences = 1000
+
+// TimingInputOf is what the event's timing sets its ticks from, under the
+// scenario's seed and span.
+func TimingInputOf(s *Scenario, e Event) registry.TimingInput {
+	return registry.TimingInput{
+		Seed: uint64(s.Seed), ID: e.ID, Start: s.Start, End: s.End,
+		At: e.Timing.At, From: e.Timing.Window.From, To: e.Timing.Window.To, Params: e.Timing.Params,
+	}
+}

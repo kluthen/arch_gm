@@ -9,6 +9,7 @@ package sim
 
 import (
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -100,15 +101,20 @@ func (g *Game) oom(i int, t int64) {
 	g.change(i, registry.BoxChange{To: registry.BoxRestarting, For: g.boxes[i].spec.BootTime}, t+1, false)
 }
 
-// fire fires event i on its target and records whether it had an effect.
-func (g *Game) fire(i int) {
+// fire fires event i on its target, or occurrence n of a background event,
+// and records whether it had an effect.
+func (g *Game) fire(i, n int) {
 	ev := &g.events[i]
 	eg := &entryGame{g: g}
+	o := EventFiredWithoutEffect
 	if ev.impl.Fire(eg, ev.target, ev.params) {
-		ev.outcome = EventFiredWithEffect
-	} else {
-		ev.outcome = EventFiredWithoutEffect
+		o = EventFiredWithEffect
 	}
+	if ev.background {
+		ev.occOutcome[n] = o
+		return
+	}
+	ev.outcome = o
 }
 
 // apply applies queued player action i: an alert action, or a box action
@@ -196,11 +202,8 @@ type SensorObservables struct {
 func (g *Game) sample() {
 	for i := range g.boxes {
 		b := &g.boxes[i]
-		var m registry.BoxMinute
-		if s := g.stepOf[i]; s >= 0 {
-			bm := g.minute.Boxes[s]
-			m = registry.BoxMinute{Up: bm.Up, BusySum: bm.BusySum, MemShareSum: bm.MemShareSum}
-		}
+		bm := g.boxMinute[i]
+		m := registry.BoxMinute{Up: bm.Up, BusySum: bm.BusySum, MemShareSum: bm.MemShareSum}
 		at := 0
 		for _, s := range g.sensors {
 			r := s.impl.Sample(m)
@@ -213,12 +216,26 @@ func (g *Game) sample() {
 	}
 }
 
-// EventStatus is one scenario event's drawn tick and outcome.
+// EventStatus is one scenario event's drawn tick and outcome. A background
+// event's Tick is its first occurrence's (-1 without one) and its Outcome
+// sums its occurrences': fired with effect if one was, else fired without
+// effect if one fired, else not fired, or left out.
 type EventStatus struct {
 	ID      string
 	Kind    string
-	Target  string
-	Tick    int64 // drawn once, at New
+	Target  string // the box's or the segment's id; empty for a kind without target
+	Tick    int64  // drawn once, at New
+	Outcome EventOutcome
+	// Occurrences are a background event's, in time order; nil for
+	// another timing.
+	Occurrences []OccurrenceStatus
+}
+
+// OccurrenceStatus is one background occurrence: its id <event-id>:<n>,
+// counted from 1, its drawn tick and its outcome.
+type OccurrenceStatus struct {
+	ID      string
+	Tick    int64
 	Outcome EventOutcome
 }
 
@@ -229,7 +246,36 @@ func (g *Game) Events() []EventStatus {
 	out := make([]EventStatus, len(g.events))
 	for i := range g.events {
 		e := &g.events[i]
-		out[i] = EventStatus{ID: e.id, Kind: e.kind, Target: g.boxes[e.target].id, Tick: e.tick, Outcome: e.outcome}
+		s := EventStatus{ID: e.id, Kind: e.kind, Target: g.targetID(e), Tick: e.tick, Outcome: e.outcome}
+		if e.background {
+			s.Occurrences = make([]OccurrenceStatus, len(e.occTicks))
+			for n, t := range e.occTicks {
+				o := e.occOutcome[n]
+				s.Occurrences[n] = OccurrenceStatus{ID: OccurrenceID(e.id, n+1), Tick: t, Outcome: o}
+				switch {
+				case o == EventFiredWithEffect:
+					s.Outcome = o
+				case o == EventFiredWithoutEffect && s.Outcome != EventFiredWithEffect:
+					s.Outcome = o
+				}
+			}
+		}
+		out[i] = s
 	}
 	return out
+}
+
+// OccurrenceID is the id of a background event's occurrence n, counted
+// from 1 (specification_background_occurrences): anything it opens takes it.
+func OccurrenceID(event string, n int) string { return event + ":" + strconv.Itoa(n) }
+
+// targetID is the id of an event's target, empty for none.
+func (g *Game) targetID(e *event) string {
+	switch {
+	case e.target < 0:
+		return ""
+	case e.impl.Target() == registry.TargetSegment:
+		return g.segments[e.target].ID
+	}
+	return g.boxes[e.target].id
 }

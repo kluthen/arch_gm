@@ -1,6 +1,6 @@
 ---
 id: rule_grievance_per_incident
-status: DRAFT
+status: REVIEW
 type: RULE
 layer: BUSINESS
 human_name: Each incident leaves a grievance

@@ -178,7 +178,7 @@ term of the engine's code and its API, not shown to the player;
 | segment | A group of customers sharing a price, a usage pattern and expectations. | customer kind, profile |
 | local time (a segment's) | The time of day where a segment's customers are, from its UTC offset: what sets their busy hours. Game time stays in UTC. | |
 | subscription | A customer's monthly paid plan. Cancelling it is churn. | |
-| journey | What a segment's customer does: a path of steps through boxes. | |
+| journey | What a segment's customer does: one endpoint of the service, a path of steps through boxes with its own request rate, Apdex threshold and timeout. A segment has 1 to 6 (`journey_mix`), each with a **weight**: how much it matters to the customer, whatever its share of requests. | |
 | Apdex | A standard score of how well requests are served: satisfied requests count fully, tolerating ones count half. | |
 | satisfaction **(game)** | A segment's remembered experience, 0 to 1: falls fast on bad service, recovers slowly. | happiness (fine on screen) |
 | churn | Customers leaving. "Churn rate": the share leaving per period. | |
@@ -247,7 +247,7 @@ term of the engine's code and its API, not shown to the player;
 | checkpoint | A tick and its state hash, recorded at the end of every game day. A save carries them; a replay that disagrees names the first day it diverged. | |
 | registry | A list of named, typed entries a scenario refers to by name: components, segment kinds, trait models, actions, event kinds, objectives, sensors… Each entry carries its parameters, its behaviour and its documentation. | catalogue (the catalogue is the documentation generated from the registries) |
 | entry, kind | One item of a registry. A box, a segment, an event or an objective names its entry with `kind`; a segment trait names its model with `model`. A changed meaning is a new entry under a new name. | type (in a scenario file) |
-| trait, model **(game)** | A trait is one aspect of a segment's behaviour (activity, journey, satisfaction, churn, acquisition, billing); a model is the registry entry that implements it. Later versions add models beside v0.1's. | behaviour, plugin |
+| trait, model **(game)** | A trait is one aspect of a segment's behaviour (activity, journey, satisfaction, churn, acquisition, billing; v0.3 adds renewal and signals); a model is the registry entry that implements it. Later versions add models beside v0.1's. | behaviour, plugin |
 | parameter | A named, typed setting of an entry, with its unit, range, default and whether it is required: together, the entry's parameter specification, from which the schema is generated. | option; field (a field is part of the file's own structure) |
 | reference | An id used elsewhere in the file: a line's end, a journey step's box, an event's target. One that names nothing is a dangling reference. | link |
 | validation stage | One of the validator's seven checks, in order: parse, schema, references and semantics, idle and healthy runs, events fire, felt or unnoticed, determinism. Each runs only if the previous one passed. | step (a step is part of a journey) |

@@ -1,0 +1,80 @@
+# Two segments in different time zones, three journeys, one server and one
+# database (MS v0.3 §6): the bakeries browse and export, the cafes only
+# browse, through the server alone.
+format: archgm/scenario
+version: 1
+id: two-segments
+title: "Bakeries and cafes"
+seed: 4242
+start: "2027-01-04T00:00:00Z"
+end:   "2027-01-18T00:00:00Z"
+currency: USD
+
+briefing: |
+  You run Ledgerly, invoicing for bakeries in Europe and cafes in New York.
+gm_notes: |
+  A crash at 10:00 UTC is the bakeries' morning and the cafes' night.
+
+catalogue:
+  sizes:
+    - {id: vm-1, for: server,   vcpu: 1, ram_mb: 2048, disk_gb: 40, price_per_month: "15.00"}
+    - {id: vm-2, for: server,   vcpu: 2, ram_mb: 4096, disk_gb: 80, price_per_month: "30.00"}
+    - {id: db-1, for: database, vcpu: 1, ram_mb: 2048, disk_gb: 20, price_per_month: "25.00"}
+
+architecture:
+  boxes:
+    - {id: app, kind: server,   label: "App server", size: vm-1}
+    - {id: db,  kind: database, label: "Database",   size: db-1}
+  lines:
+    - {from: bakeries, to: app}
+    - {from: cafes, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: bakeries
+      kind: self_serve
+      label: "Bakeries"
+      initial_customers: 10
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity: {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                 weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - {id: browse, label: "Browse invoices", requests_per_customer_per_second: 0.4,
+             apdex_t: "500ms", timeout: "30s", steps: [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}]}
+          - {id: export, label: "Month-end export", weight: 3, requests_per_customer_per_second: 0.005,
+             apdex_t: "5s", timeout: "60s", steps: [{box: app, cpu_ms: 400}, {box: db, cpu_ms: 150, calls: 4}]}
+      acquisition: {model: steady_rate, per_month: 4}
+    - id: cafes
+      kind: self_serve
+      label: "Cafes"
+      initial_customers: 6
+      price_per_month: "29.00"
+      utc_offset: "-05:00"
+      activity: {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                 weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey: {model: request_response, requests_per_customer_per_second: 0.5,
+                apdex_t: "500ms", timeout: "30s", steps: [{box: app, cpu_ms: 30}]}
+
+economy:
+  starting_cash: "800.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "40.00"}
+
+availability:
+  actions: [restart, resize]
+  sizes: {app: [vm-1, vm-2], db: [db-1]}
+
+objectives:
+  - {kind: survive}
+
+events:
+  - id: morning-crash
+    kind: crash
+    target: app
+    timing: {at: "2027-01-06T10:00:00Z"}
+    params: {recovery: auto, recover_after: "2h"}
+    expect: felt

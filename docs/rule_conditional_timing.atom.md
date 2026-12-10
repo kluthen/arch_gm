@@ -1,11 +1,12 @@
 ---
 id: rule_conditional_timing
-status: DRAFT
+status: REVIEW
 version: 0.3
 priority: 2
 parents:
   - [[req_simplest_catalogue]]
-dependents: []
+dependents:
+  - [[specification_conditional_event_state]]
 layer: BUSINESS
 human_name: Event timing: conditional
 tags: [v0.3, events, timing]

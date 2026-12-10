@@ -13,15 +13,17 @@ import (
 type selfServe struct{}
 
 // Traits: activity and journey named by the scenario; the others default to
-// v0.1's models.
+// v0.1's models, and signals to none. No renewal: a self_serve customer
+// leaves through churn.
 func (selfServe) Traits() []registry.TraitRule {
 	return []registry.TraitRule{
 		{Trait: registry.TraitActivity, Required: true, Models: []string{customers.ModelWeeklyTable}},
-		{Trait: registry.TraitJourney, Required: true, Models: []string{modelRequestResponse}},
-		{Trait: registry.TraitSatisfaction, Models: []string{customers.ModelAsymmetricStock}, Default: customers.ModelAsymmetricStock},
-		{Trait: registry.TraitChurn, Models: []string{customers.ModelLinearHazard}, Default: customers.ModelLinearHazard},
-		{Trait: registry.TraitAcquisition, Models: []string{customers.ModelSteadyRate}, Default: customers.ModelSteadyRate},
+		{Trait: registry.TraitJourney, Required: true, Models: []string{modelRequestResponse, modelJourneyMix}},
+		{Trait: registry.TraitSatisfaction, Models: []string{customers.ModelAsymmetricStock, customers.ModelPeakEnd}, Default: customers.ModelAsymmetricStock},
+		{Trait: registry.TraitChurn, Models: []string{customers.ModelLinearHazard, customers.ModelRememberedHazard}, Default: customers.ModelLinearHazard},
+		{Trait: registry.TraitAcquisition, Models: []string{customers.ModelSteadyRate, customers.ModelBass}, Default: customers.ModelSteadyRate},
 		{Trait: registry.TraitBilling, Models: []string{modelMonthlyCalendar, modelAnniversary}, Default: modelMonthlyCalendar},
+		{Trait: registry.TraitSignals, Models: []string{modelNoSignals}, Default: modelNoSignals},
 	}
 }
 

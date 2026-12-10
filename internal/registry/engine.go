@@ -1,6 +1,7 @@
 package registry
 
 // @spec-link [[api_registry_entry_interfaces]]
+// @spec-link [[specification_event_target_kind]]
 // @spec-link [[api_entry_state_access]]
 // @spec-link [[rule_registry_entry_contract]]
 
@@ -54,19 +55,29 @@ type (
 		Apply(g Game, box int, p Block)
 	}
 
-	// EventKind is a scripted event's kind (`crash`).
+	// EventKind is a scripted event's kind (`crash`). It declares what an
+	// event of its kind acts on and the expect values it accepts, which
+	// stage 3 checks (specification_event_target_kind).
 	EventKind interface {
-		// Fire applies the event to the box at index box at the event's
-		// tick, and says whether it had an effect.
-		Fire(g Game, box int, p Block) (effect bool)
+		// Target is the kind of thing the event acts on.
+		Target() TargetKind
+		// Expects are the expect values the kind accepts.
+		Expects() []string
+		// Fire applies the event at its tick to its target, the target's
+		// index within its kind's list (a box's among the boxes, a
+		// segment's among the segments, -1 for TargetNone), and says
+		// whether it had an effect.
+		Fire(g Game, target int, p Block) (effect bool)
 	}
 
-	// EventTiming is how an event's tick is set (`at`, `window`).
+	// EventTiming is how an event's ticks are set (`at`, `window`,
+	// `background`, `when`).
 	EventTiming interface {
-		// Tick is the event's tick, fixed once at load: at from the
-		// instant at, a window from the instants from and to, both ends
-		// included, drawn from s, the event's own stream (event:<id>).
-		Tick(start, at, from, to time.Time, s *rng.Stream) int64
+		// Ticks are the event's ticks, fixed once at load, in time order:
+		// one for at and window, the drawn occurrences for background,
+		// none for a timing decided during the game (when). A timing that
+		// draws takes its stream from in.Seed and in.ID.
+		Ticks(in TimingInput) []int64
 	}
 
 	// Objective is a scenario objective (`survive`).
@@ -109,11 +120,12 @@ type (
 		TraitModel
 		Activity(p Block) customers.Activity
 	}
-	// JourneyModel is a model of the journey trait: the journey is data the
-	// flow reads.
+	// JourneyModel is a model of the journey trait: the segment's journeys,
+	// in file order, are data the flow reads. A model of one journey
+	// (`request_response`) gives one, of weight 1 and without an id.
 	JourneyModel interface {
 		TraitModel
-		Journey(p Block) Journey
+		Journeys(p Block) []Journey
 	}
 	// SatisfactionModel is a model of the satisfaction trait. The second
 	// value is the adequacy, the Apdex under which a minute counts as bad,
@@ -138,6 +150,18 @@ type (
 		TraitModel
 		Billing()
 	}
+	// RenewalModel is a model of the renewal trait (MS v0.3 §7): a contract
+	// segment's accounts decide at the end of their term.
+	RenewalModel interface {
+		TraitModel
+		Renewal()
+	}
+	// SignalsModel is a model of the signals trait (MS v0.3 §7): how the
+	// segment's customers make their grievances heard. `none` raises none.
+	SignalsModel interface {
+		TraitModel
+		Signals()
+	}
 	// AnniversaryModel is a billing model whose customers pay on their own
 	// billing day, each month or each year (MS v0.3 §9.2): the ledger books
 	// it, from the plan it gives for a segment's monthly price.
@@ -146,6 +170,41 @@ type (
 		Anniversary(p Block, pricePerMonth money.Amount) AnniversaryPlan
 	}
 )
+
+// TargetKind is what an event kind acts on (specification_event_target_kind).
+type TargetKind int
+
+// The target kinds.
+const (
+	TargetBox     TargetKind = iota + 1 // a box, among the boxes
+	TargetSegment                       // a segment, among the segments
+	TargetNone                          // nothing: the event has no target
+)
+
+var targetKindNames = map[TargetKind]string{TargetBox: "box", TargetSegment: "segment", TargetNone: "none"}
+
+func (k TargetKind) String() string {
+	if n, ok := targetKindNames[k]; ok {
+		return n
+	}
+	return fmt.Sprintf("TargetKind(%d)", int(k))
+}
+
+// TimingInput is what an event timing sets an event's ticks from: the
+// game's span, the event's id and the scenario's seed, the timing's
+// instants (At for at, From and To for window) and its parameter block
+// (background's).
+type TimingInput struct {
+	Seed       uint64
+	ID         string // the event's id, which keys its streams
+	Start, End time.Time
+	At         time.Time
+	From, To   time.Time
+	Params     Block
+}
+
+// NewStream is the stream keyed key under the input's seed.
+func (in TimingInput) NewStream(key string) *rng.Stream { return rng.New(in.Seed, key) }
 
 // AnniversaryPlan is what an anniversary segment's customers pay.
 type AnniversaryPlan struct {
@@ -178,6 +237,12 @@ func implementsTrait(m TraitModel) bool {
 	case TraitBilling:
 		_, ok := m.(BillingModel)
 		return ok
+	case TraitRenewal:
+		_, ok := m.(RenewalModel)
+		return ok
+	case TraitSignals:
+		_, ok := m.(SignalsModel)
+		return ok
 	}
 	return false
 }
@@ -190,6 +255,8 @@ var traitInterface = map[string]string{
 	TraitChurn:        "ChurnModel",
 	TraitAcquisition:  "AcquisitionModel",
 	TraitBilling:      "BillingModel",
+	TraitRenewal:      "RenewalModel",
+	TraitSignals:      "SignalsModel",
 }
 
 // BoxSpec is a box's component parameters. server and database differ only
@@ -208,9 +275,12 @@ type SegmentSpec struct {
 	UTCOffset        int // minutes east of UTC
 }
 
-// Journey is a segment's journey: what each active customer asks of the
-// boxes, which the flow reads.
+// Journey is one of a segment's journeys: what each active customer asks
+// of the boxes, which the flow reads, and how much it matters to them.
 type Journey struct {
+	ID                           string  // unique in its segment; empty for a model of one journey
+	Label                        string  // empty for a model of one journey
+	Weight                       float64 // how much the journey matters, w_j; 1 for a model of one journey
 	RequestsPerCustomerPerSecond float64
 	ApdexT                       time.Duration
 	Timeout                      time.Duration

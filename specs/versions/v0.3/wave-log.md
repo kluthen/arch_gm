@@ -132,3 +132,115 @@ Branch `v0.3-w1`, cut from `main` at d8cc3b9. Chunks 1, 2, 3 (3 after
 - No dependency changed: no security check.
 - **Merged into `main`** by the driver (spec D186, as the plan's deltas
   keep it for v0.3).
+
+## Wave 2 (started 2026-12-10)
+
+Branch `v0.3-w2`, cut from `main` at 21e6046. Chunks 4, 5, 6 (5 and 6
+after 4).
+
+- **Preflight** (documentalist, 5c32f6f): chunks 4, 5, 6 all
+  PROCEED-WITH-SIGNOFF-PENDING. Captures (DRAFT): W2-a
+  `specification_segment_minute_pipeline` (segment by segment, each its
+  whole minute; the hook table in `internal/sim/segments.go`:
+  satisfaction, signals, churn, acquisition, conversion),
+  `specification_flow_call_classes_from_journeys` (one input per tick,
+  every active segment's journeys then pushes'; boxes some journey
+  reaches), `specification_segment_minute_integrals` (per segment
+  weighted E/XE, per journey unweighted, per push apart, per box),
+  `specification_added_observable_names` (`<segment>.mrr` business;
+  omniscient per-journey and remembered-state names; after existing
+  names; not yet streamed); W2-b `specification_event_target_kind`.
+  Three capture calls by documentalist under the delegation, for G6.
+  Expected STABLE drift (G11): chunk 4 — five business, four
+  architecture atoms; chunk 5 — five business, `api_registry_entry_interfaces`;
+  chunk 6 — `req_customer_model`, `rule_validator_warnings`,
+  `module_customer_segment`.
+- Sent: plan corrections and three spec gaps (the pipeline's order and
+  company-wide reputation; an unreached database's sensors; the
+  per-journey rate's meaning) to spec-writer; the rest of W2-b
+  (background occurrences, the conditional's evaluation and state) to
+  documentalist, before chunk 5.
+- **Plan v6** (32648a4, spec D235: the minute segment by segment; an
+  unreached database metered idle; per-journey observables keep
+  journey.*'s meaning) and **v7** (324acbc: chunk 5's W2-b atoms
+  `specification_background_occurrences`, `specification_conditional_event_state`,
+  documentalist 06570ea, with six capture calls for G6).
+- **Chunk 4** merged (990da89; 4a fcbee20, 4b 9531ec6): a two-segment,
+  three-journey fixture validates and runs; segments in different
+  offsets feel a crash at their own local hours; golden replays,
+  streams and first-server unchanged; one-segment encodings
+  byte-identical; ten invalid fixtures. Choices sent to spec-writer to
+  confirm: finding codes `no_active_segment`, `limit_exceeded`; box
+  observables summing classes (`<box>.response` the calls-weighted
+  mean); validator's healthy-run figures null beyond one journey until
+  chunk 14; `request_response` segments get no journey observables in
+  multi-segment games. Drift for the sync: `JourneyModel.Journeys`
+  (STABLE `api_registry_entry_interfaces`); a `Text` parameter type.
+  **For chunk 10:** activation sets customers to `initial_customers`,
+  calls `g.layoutFlow()`, and must make the session's history list pick
+  up the segment's observables (fixed at session start).
+- **Spec D236** (a6a741f): chunk 4's choices confirmed (codes, a shared
+  box's figures, the healthy run's figures null beyond one journey as
+  the final rule, `request_response` without journey observables, the
+  `text` type).
+- **Chunk 6** merged (947afee; 6a d8fe165, 6b 8e37c74): §7.1's v0.3
+  column exactly (0, 1, 2, 3, 4, 1, 4); `asymmetric_stock` scenarios
+  bit-identical; Bass's fixed vectors; golden replays, streams and
+  first-server unchanged. Bass's lost prospects counted in `not_won`.
+- **Chunk 5** merged (09ebf95; 5a 0f879da, 5b 6bb0c33; shared-list
+  conflicts with chunk 6 resolved, generated files regenerated): fixed
+  vectors pin a background schedule, a second event leaves the first's
+  draws alone, a conditional fires once at minute plus delay; crash
+  scenarios validate as before (every fixture report unchanged).
+  Choices sent to spec-writer: a conditional's observable checked at
+  `sim.New` and reported as a stage-3 finding; the 1,000-occurrence limit
+  counts occurrences drawn; a conditional that didn't fire is left out
+  of the report's `events` list.
+- **Spec D237** (206b019): chunk 5's choices confirmed.
+
+### Wave 2 gate (2026-12-10, armenelos)
+
+- `make lint test`: pass (Go 904 tests after the fix; web 396).
+- `make generate` then `git diff --exit-code`: clean.
+- Golden replays in check mode: pass, checkpoints unchanged.
+- `doc-ids lint spec`: 0 errors; `doc-get lint plan`: 0 unresolved.
+- First-server's validation report: identical.
+- **M1 regressed** at first run: 547.9 ns/tick, 8 allocations per tick
+  (wave 1: 240.0, 0). Cause: chunk 4's per-tick finiteness checks built
+  their error names by string joins before checking. **Fix**
+  (coding-executor, 292a72e): `detmath.IsFinite` first, the name only on
+  failure; `TestTickAllocs` pins 0 allocations per tick on first-server.
+- **M1 after the fix** (AMD Ryzen 5 PRO 8640HS, Go 1.27.5): 233.4 ns per
+  tick (≤ 2 µs), flow layer 217.8; BenchmarkTick 240.0 ns/op, 0 allocs;
+  the six-week run ~0.85 s (≤ 10 s). One allocation per box per minute
+  remains in the `host_metrics_basic` sensor (as in wave 1).
+- Chunk figures: chunk 4 — 1 agent, 132 tool calls, 26.9M tokens in /
+  111k out, **max context 304k** (over 300k: the chunk's two halves were
+  run in one session; the split rule produced two commits but not two
+  owners), $9.02; chunk 5 — 159 tool calls, 28.7M / 103k, max 268k,
+  $9.00; chunk 6 — 117 tool calls, 19.5M / 83k, max 242k, $6.63.
+
+### Wave 2 sync and report
+
+- **Sync** (documentalist, 947b7c0; follow-up 0693083): seven STABLE
+  ARCHITECTURE revisions named by the plan applied (`module_simulation`,
+  `module_customer_segment`, `entity_customer_minute_inputs`,
+  `specification_observable_names`, `api_registry_entry_interfaces`,
+  `entity_parameter_specification` for the `text` type,
+  `specification_state_encoding`); `specification_flow_call_single_class`
+  narrowed to one segment with one journey; captures completed with
+  D235–D237; twelve atoms DRAFT → REVIEW. **Driver's calls** (delegated):
+  nine unexpected-drift STABLE ARCHITECTURE/API atoms revised
+  (`module_content`, `module_validate`, `entity_flow_minute_integrals`,
+  `entity_scenario`, `entity_validation_report`, `api_game_reads`,
+  `module_view`, `module_rng`, `api_session`), kept STABLE for G11; six
+  missing link tags placed by documentalist (comment lines only).
+- **For G11:** ten STABLE BUSINESS revisions proposed (chunk 4: five;
+  chunk 5: five; chunk 6 repeats two), five of them on the Contract's
+  surface, so a PATCH bump of `contract_arch_gm` with them.
+- **Leftover for the release gate:** `flow.Minute` in
+  `internal/flow/integrals.go` has no caller in the simulation since
+  chunk 4 (only `flow.BoxMinute` is used): remove it or keep it, a code
+  decision.
+- No dependency changed: no security check.
+- **Merged into `main`** by the driver (spec D186).

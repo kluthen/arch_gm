@@ -11,6 +11,8 @@ import (
 type testEvent struct{}
 
 func (testEvent) Fire(Game, int, Block) bool { return false }
+func (testEvent) Target() TargetKind         { return TargetBox }
+func (testEvent) Expects() []string          { return []string{"felt"} }
 
 type testKind struct{ traits []TraitRule }
 
@@ -23,11 +25,13 @@ type testModel struct{ trait string }
 
 func (m testModel) Trait() string                                      { return m.trait }
 func (testModel) Activity(Block) customers.Activity                    { return nil }
-func (testModel) Journey(Block) Journey                                { return Journey{} }
+func (testModel) Journeys(Block) []Journey                             { return nil }
 func (testModel) Satisfaction(Block) (customers.Satisfaction, float64) { return nil, 0 }
 func (testModel) Churn(Block) customers.Churn                          { return nil }
 func (testModel) Acquisition(Block) customers.Acquisition              { return nil }
 func (testModel) Billing()                                             {}
+func (testModel) Renewal()                                             {}
+func (testModel) Signals()                                             {}
 
 func fullDoc() Doc {
 	return Doc{

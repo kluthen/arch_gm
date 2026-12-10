@@ -1,6 +1,7 @@
 package content
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -75,11 +76,11 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 	}{
 		{"components", s.Components.Names(), "database server"},
 		{"segment kinds", s.SegmentKinds.Names(), "self_serve"},
-		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock linear_hazard monthly_calendar request_response steady_rate weekly_table"},
+		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass journey_mix linear_hazard monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
 		{"actions", s.Actions.Names(), "resize restart"},
 		{"event kinds", s.EventKinds.Names(), "crash"},
-		{"event timings", s.EventTimings.Names(), "at window"},
+		{"event timings", s.EventTimings.Names(), "at background when window"},
 		{"objectives", s.Objectives.Names(), "customer_count keep_cash_above survive"},
 	} {
 		if got := strings.Join(c.names, " "); got != c.want {
@@ -161,6 +162,31 @@ func TestSelfServeSegment(t *testing.T) {
 	}
 }
 
+// self_serve takes the signals trait, none by default, and no renewal;
+// its journey is request_response or journey_mix.
+//
+// @test-link [[rule_traits_renewal_and_signals]]
+// @test-link [[rule_segment_traits_are_models]]
+func TestSelfServeTraits(t *testing.T) {
+	k, err := set(t).SegmentKinds.Lookup("self_serve")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rules := map[string]registry.TraitRule{}
+	for _, r := range k.Impl.Traits() {
+		rules[r.Trait] = r
+	}
+	if r, ok := rules[registry.TraitSignals]; !ok || r.Required || r.Default != "none" || !slices.Equal(r.Models, []string{"none"}) {
+		t.Errorf("signals: %+v, want optional, none by default", r)
+	}
+	if _, ok := rules[registry.TraitRenewal]; ok {
+		t.Error("self_serve takes a renewal trait")
+	}
+	if r := rules[registry.TraitJourney]; !slices.Equal(r.Models, []string{"request_response", "journey_mix"}) {
+		t.Errorf("journey models %v", r.Models)
+	}
+}
+
 // Each trait model entry builds the model's parameter struct from its
 // registry values, its defaults equal to customers' own; a segment without
 // market_size gets NoMarketSize.
@@ -212,6 +238,57 @@ func TestTraitModelDefaultsAreTheModels(t *testing.T) {
 	}
 }
 
+// v0.3's customer models: peak_end's defaults are customers' own and its
+// stock asymmetric_stock's; remembered_hazard takes linear_hazard's
+// parameters and defaults; bass requires market_size.
+//
+// @test-link [[module_content]]
+// @test-link [[rule_remembered_satisfaction]]
+// @test-link [[rule_remembered_hazard_churn]]
+// @test-link [[rule_bass_acquisition]]
+func TestPeakEndAndRememberedHazardEntries(t *testing.T) {
+	s := set(t)
+	defaults := func(name string) registry.Block {
+		return check(t, traitModel(t, s, name).Params, block(nil))
+	}
+	if got, want := peakEndParams(defaults("peak_end")), customers.DefaultPeakEndParams(); got != want {
+		t.Errorf("peak_end: %+v, want %+v", got, want)
+	}
+	e := traitModel(t, s, "peak_end")
+	sat, adequacy := e.Impl.(registry.SatisfactionModel).Satisfaction(check(t, e.Params, block(map[string]registry.Raw{
+		"initial": num("0.6"), "adequacy": num("0.9"), "patience": num("5"), "worst_half_life": str("2h"),
+	})))
+	if sat.Initial() != 0.6 || adequacy != 0.9 {
+		t.Errorf("peak_end: initial %v, adequacy %v; want 0.6, 0.9", sat.Initial(), adequacy)
+	}
+	if got, want := linearHazardParams(defaults("remembered_hazard")), customers.DefaultLinearHazardParams(); got != want {
+		t.Errorf("remembered_hazard: %+v, want %+v", got, want)
+	}
+	if m := traitModel(t, s, "remembered_hazard").Impl.(registry.ChurnModel).Churn(defaults("remembered_hazard")); m == nil {
+		t.Error("remembered_hazard built no model")
+	}
+	e = traitModel(t, s, "bass")
+	b := bassParams(check(t, e.Params, block(map[string]registry.Raw{"market_size": num("500")})))
+	if want := (customers.BassParams{MarketSize: 500, Innovation: customers.DefaultInnovation, Imitation: customers.DefaultImitation}); b != want {
+		t.Errorf("bass: %+v, want %+v", b, want)
+	}
+	if m := e.Impl.(registry.AcquisitionModel).Acquisition(check(t, e.Params, block(map[string]registry.Raw{"market_size": num("500")}))); m == nil {
+		t.Error("bass built no model")
+	}
+	if _, errs := e.Params.Check(block(nil)); len(errs) == 0 {
+		t.Error("bass without market_size checked")
+	}
+	lin, rem := traitModel(t, s, "linear_hazard").Params, traitModel(t, s, "remembered_hazard").Params
+	if len(lin) != len(rem) || lin[0].Doc == rem[0].Doc {
+		t.Errorf("remembered_hazard's parameters %+v; want linear_hazard's, its threshold on R", rem)
+	}
+	for i := range lin {
+		if lin[i].Name != rem[i].Name || lin[i].Default != rem[i].Default || lin[i].Min != rem[i].Min || lin[i].Max != rem[i].Max {
+			t.Errorf("parameter %d: %+v; want %+v", i, rem[i], lin[i])
+		}
+	}
+}
+
 func hourList(values ...string) registry.Raw {
 	r := registry.Raw{Kind: registry.RawList}
 	for _, v := range values {
@@ -250,7 +327,8 @@ func TestWeeklyTableBuildsTheModel(t *testing.T) {
 	}
 }
 
-// request_response reads the journey, a step's calls defaulting to 1.
+// request_response reads its one journey, of weight 1, a step's calls
+// defaulting to 1.
 //
 // @test-link [[api_registry_entry_interfaces]]
 func TestRequestResponseJourney(t *testing.T) {
@@ -262,17 +340,64 @@ func TestRequestResponseJourney(t *testing.T) {
 		}
 		return block(f)
 	}
-	got := e.Impl.(registry.JourneyModel).Journey(check(t, e.Params, block(map[string]registry.Raw{
+	all := e.Impl.(registry.JourneyModel).Journeys(check(t, e.Params, block(map[string]registry.Raw{
 		"requests_per_customer_per_second": num("0.5"), "apdex_t": str("500ms"), "timeout": str("30s"),
 		"steps": {Kind: registry.RawList, Items: []registry.Raw{step("app", "40"), step("db", "4", "3")}},
 	})))
+	if len(all) != 1 {
+		t.Fatalf("%d journeys, want 1", len(all))
+	}
 	want := registry.Journey{
-		RequestsPerCustomerPerSecond: 0.5, ApdexT: 500 * time.Millisecond, Timeout: 30 * time.Second,
+		Weight: 1, RequestsPerCustomerPerSecond: 0.5, ApdexT: 500 * time.Millisecond, Timeout: 30 * time.Second,
 		Steps: []registry.JourneyStep{{Box: "app", CPUms: 40, Calls: 1}, {Box: "db", CPUms: 4, Calls: 3}},
 	}
-	if got.RequestsPerCustomerPerSecond != want.RequestsPerCustomerPerSecond || got.ApdexT != want.ApdexT ||
-		got.Timeout != want.Timeout || !slices.Equal(got.Steps, want.Steps) {
+	if !journeyEqual(all[0], want) {
+		t.Fatalf("%+v, want %+v", all[0], want)
+	}
+}
+
+func journeyEqual(a, b registry.Journey) bool {
+	return a.ID == b.ID && a.Label == b.Label && a.Weight == b.Weight &&
+		a.RequestsPerCustomerPerSecond == b.RequestsPerCustomerPerSecond && a.ApdexT == b.ApdexT &&
+		a.Timeout == b.Timeout && slices.Equal(a.Steps, b.Steps)
+}
+
+// journey_mix reads its journeys in file order, each with its id, label
+// and weight, the weight defaulting to 1; seven journeys are refused.
+//
+// @test-link [[rule_journey_mix_model]]
+// @test-link [[api_registry_entry_interfaces]]
+func TestJourneyMixJourneys(t *testing.T) {
+	e := traitModel(t, set(t), "journey_mix")
+	journey := func(id, weight string) registry.Raw {
+		f := map[string]registry.Raw{
+			"id": str(id), "label": str("The " + id), "requests_per_customer_per_second": num("0.4"),
+			"apdex_t": str("300ms"), "timeout": str("10s"),
+			"steps": {Kind: registry.RawList, Items: []registry.Raw{block(map[string]registry.Raw{"box": str("app"), "cpu_ms": num("20")})}},
+		}
+		if weight != "" {
+			f["weight"] = num(weight)
+		}
+		return block(f)
+	}
+	list := func(items ...registry.Raw) registry.Raw {
+		return block(map[string]registry.Raw{"journeys": {Kind: registry.RawList, Items: items}})
+	}
+	got := e.Impl.(registry.JourneyModel).Journeys(check(t, e.Params, list(journey("browse", ""), journey("export", "3"))))
+	steps := []registry.JourneyStep{{Box: "app", CPUms: 20, Calls: 1}}
+	want := []registry.Journey{
+		{ID: "browse", Label: "The browse", Weight: 1, RequestsPerCustomerPerSecond: 0.4, ApdexT: 300 * time.Millisecond, Timeout: 10 * time.Second, Steps: steps},
+		{ID: "export", Label: "The export", Weight: 3, RequestsPerCustomerPerSecond: 0.4, ApdexT: 300 * time.Millisecond, Timeout: 10 * time.Second, Steps: steps},
+	}
+	if len(got) != len(want) || !journeyEqual(got[0], want[0]) || !journeyEqual(got[1], want[1]) {
 		t.Fatalf("%+v, want %+v", got, want)
+	}
+	var seven []registry.Raw
+	for i := range 7 {
+		seven = append(seven, journey(fmt.Sprintf("j%d", i), ""))
+	}
+	if _, errs := e.Params.Check(list(seven...)); len(errs) == 0 {
+		t.Error("seven journeys: accepted")
 	}
 }
 
@@ -423,14 +548,21 @@ func TestTimings(t *testing.T) {
 	window, _ := s.EventTimings.Lookup("window")
 	start := time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC)
 	instant := time.Date(2027, 1, 12, 2, 0, 0, 0, time.UTC)
-	if got := at.Impl.Tick(start, instant, time.Time{}, time.Time{}, nil); got != 8*86400+2*3600 {
-		t.Errorf("at: tick %d", got)
+	if got := at.Impl.Ticks(registry.TimingInput{Seed: 4242, ID: "night-crash", Start: start, At: instant}); !slices.Equal(got, []int64{8*86400 + 2*3600}) {
+		t.Errorf("at: ticks %v", got)
 	}
 
 	from, to := time.Date(2027, 1, 20, 9, 0, 0, 0, time.UTC), time.Date(2027, 1, 20, 14, 0, 0, 0, time.UTC)
 	lo, hi := int64(16*86400+9*3600), int64(16*86400+14*3600)
 	draw := func(seed uint64, id string, from, to time.Time) int64 {
-		return window.Impl.Tick(start, time.Time{}, from, to, rng.New(seed, "event:"+id))
+		ticks := window.Impl.Ticks(registry.TimingInput{Seed: seed, ID: id, Start: start, From: from, To: to})
+		if len(ticks) != 1 {
+			t.Fatalf("window: ticks %v", ticks)
+		}
+		if want := rng.New(seed, "event:"+id).Between(seconds(start, from), seconds(start, to)); ticks[0] != want {
+			t.Fatalf("window: tick %d, not the draw from event:%s, %d", ticks[0], id, want)
+		}
+		return ticks[0]
 	}
 	first := draw(4242, "day-crash", from, to)
 	if first < lo || first > hi {

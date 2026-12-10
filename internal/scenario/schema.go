@@ -156,6 +156,8 @@ func param(p registry.Param) *obj {
 		o.set("type", "string").set("enum", p.Values)
 	case registry.UTCOffset:
 		o.set("type", "string").set("pattern", utcOffsetPattern)
+	case registry.Text:
+		o.set("type", "string")
 	case registry.List:
 		if p.Fields != nil {
 			o.set("type", "array").set("items", block(p.Fields))
@@ -251,7 +253,7 @@ func (g *schemaGen) scenario() *obj {
 		"architecture", closed([]string{"boxes", "lines"},
 			"boxes", array(g.box()),
 			"lines", array(closed([]string{"from", "to"}, "from", param(pRef), "to", param(pRef)))),
-		"customers", closed([]string{"segments"}, "segments", array(g.segment())),
+		"customers", closed([]string{"segments"}, "segments", array(g.segment()), "reputation", block(ReputationSpec)),
 		"economy", closed([]string{"starting_cash", "recurring_expenses"},
 			"starting_cash", param(pCash),
 			"overdraft", param(pOverdraft),
@@ -286,7 +288,9 @@ func (g *schemaGen) box() *obj {
 // condition adds: unevaluatedProperties closes it over them.
 func (g *schemaGen) segment() *obj {
 	o := newObj("type", "object",
-		"properties", newObj("id", param(pID), "kind", names(g.reg.SegmentKinds), "label", text("The segment's name.")),
+		"properties", newObj("id", param(pID), "kind", names(g.reg.SegmentKinds), "label", text("The segment's name."),
+			"active", newObj("description", "false: the segment generates nothing, pays nothing and is out of the player view until an offer activates it.",
+				"type", "boolean", "default", true)),
 		"required", []string{"id", "kind", "label"})
 	if all := byName(g.reg.SegmentKinds, "kind", func(e registry.Entry[registry.SegmentKind]) *obj {
 		props := newObj()
@@ -351,11 +355,29 @@ func (g *schemaGen) event() *obj {
 			timings.set(TimingWindow, closed([]string{"from", "to"},
 				"from", param(registry.Param{Type: registry.Instant, Doc: "The window's first instant."}),
 				"to", param(registry.Param{Type: registry.Instant, Doc: "The window's last instant (included)."})))
+		case TimingBackground, TimingWhen:
+			if e, err := g.reg.EventTimings.Lookup(name); err == nil {
+				props := newObj()
+				o := newObj("type", "object", "properties", props, "additionalProperties", false)
+				if required := properties(props, e.Params); len(required) > 0 {
+					o.set("required", required)
+				}
+				timings.set(name, o)
+			}
 		}
 	}
 	timing := newObj("description", "One timing.", "type", "object", "properties", timings,
 		"minProperties", 1, "maxProperties", 1, "additionalProperties", false)
-	return withParams(g.reg.EventKinds, closed([]string{"id", "kind", "target", "timing", "expect"},
-		"id", param(pID), "kind", names(g.reg.EventKinds), "target", param(pRef),
-		"timing", timing, "params", newObj("type", "object"), "expect", param(pExpect)))
+	if _, err := g.reg.EventTimings.Lookup(TimingWhen); err == nil {
+		// delay beside when, and only there
+		timings.set(TimingDelay, param(pDelay))
+		timing.set("description", "One timing; with when, a delay beside it.").set("maxProperties", 2).set("allOf", []any{
+			newObj("if", newObj("required", []string{TimingDelay}), "then", newObj("required", []string{TimingWhen})),
+			newObj("if", newObj("minProperties", 2), "then", newObj("required", []string{TimingWhen, TimingDelay})),
+		})
+	}
+	return withParams(g.reg.EventKinds, closed([]string{"id", "kind", "timing", "expect"},
+		"id", param(pID), "kind", names(g.reg.EventKinds),
+		"target", param(registry.Param{Type: registry.Identifier, Doc: "What the event acts on, by its kind: a box for a crash; absent for a kind without target."}),
+		"timing", timing, "params", newObj("type", "object"), "expect", param(expectParam(g.reg))))
 }

@@ -13,6 +13,7 @@ package validate
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -107,7 +108,7 @@ type SegmentFacts struct {
 	ID             string
 	UTCOffset      int // minutes east of UTC
 	Adequacy       float64
-	ApdexT         time.Duration
+	ApdexT         time.Duration // its first journey's
 	ChurnThreshold float64
 }
 
@@ -151,6 +152,10 @@ type validator struct {
 
 func (v *validator) stages() {
 	o := v.o
+	if f := v.conditions(); f != nil {
+		o.Stage, o.Findings = scenario.StageSemantics, scenario.Findings{*f}
+		return
+	}
 	o.Stage = StageRuns
 	idle, f := v.record(runIdle, nil, watchIdle)
 	if f != nil {
@@ -187,11 +192,41 @@ func (v *validator) stages() {
 	}
 }
 
-// fired is stage 5: in the idle run, each event fired, and with effect.
+// conditions finishes stage 3 for the conditional events: each names an
+// omniscient observable of the game, with a value in its unit, which only
+// a game built from the scenario knows (rule_conditional_timing). Another
+// error building the game is left to the runs.
+func (v *validator) conditions() *scenario.Finding {
+	_, err := newGame(v.s, v.set, sim.Options{})
+	var ce *sim.ConditionalError
+	if !errors.As(err, &ce) {
+		return nil
+	}
+	field := "value"
+	if ce.Err.Code == sim.CodeUnknownObservable {
+		field = "observable"
+	}
+	f := finding(scenario.StageSemantics, ce.Err.Code, fmt.Sprintf("events[%d].timing.when.%s", ce.Event, field), ce.Err.Reason)
+	return &f
+}
+
+// fired is stage 5: in the idle run, each event fired, and with effect; a
+// background event at least once, and with effect at least once; a
+// conditional event that does not fire is a warning, not a finding
+// (rule_validator_events_fire_by_timing).
 func (v *validator) fired(idle *Run) scenario.Findings {
 	var fs scenario.Findings
 	for i, e := range idle.Events {
 		path := fmt.Sprintf("events[%d]", i)
+		switch v.s.Events[i].Timing.Kind {
+		case scenario.TimingBackground:
+			fs = append(fs, v.firedBackground(idle, path, e)...)
+			continue
+		case scenario.TimingWhen:
+			if e.Outcome == sim.EventNotFired {
+				continue // a warning: it may be meant for a line of play only
+			}
+		}
 		switch e.Outcome {
 		case sim.EventNotFired:
 			fs = append(fs, finding(StageEvents, CodeEventAfterEnd, path, fmt.Sprintf(
@@ -204,6 +239,27 @@ func (v *validator) fired(idle *Run) scenario.Findings {
 		}
 	}
 	return fs
+}
+
+// firedBackground is stage 5 for a background event, whose outcome sums its
+// occurrences': one at least fired before the idle run ended, and one at
+// least with effect.
+func (v *validator) firedBackground(idle *Run, path string, e sim.EventStatus) scenario.Findings {
+	switch {
+	case len(e.Occurrences) == 0:
+		return scenario.Findings{finding(StageEvents, CodeEventAfterEnd, path, fmt.Sprintf(
+			"the background %s %s draws no occurrence before its to: lower its mean_interval or widen from and to",
+			e.Kind, e.ID))}
+	case e.Outcome == sim.EventNotFired:
+		return scenario.Findings{finding(StageEvents, CodeEventAfterEnd, path, fmt.Sprintf(
+			"the background %s %s first occurs at %s, and the idle run ended at %s (%s) before it fired",
+			e.Kind, e.ID, v.when(e.Tick), v.when(idle.End), idle.Result.Reason))}
+	case e.Outcome == sim.EventFiredWithoutEffect:
+		return scenario.Findings{finding(StageEvents, CodeEventWithout, path, fmt.Sprintf(
+			"none of the background %s %s's occurrences had an effect: its target %s was never in a state it acts on",
+			e.Kind, e.ID, e.Target))}
+	}
+	return nil
 }
 
 // repeat is stage 7: the idle run, run again, ends on the same state hash.
@@ -245,7 +301,7 @@ func segmentFacts(set *registry.Set, s *scenario.Scenario) ([]SegmentFacts, erro
 			case registry.SatisfactionModel:
 				_, f.Adequacy = impl.Satisfaction(tr.Params)
 			case registry.JourneyModel:
-				f.ApdexT = impl.Journey(tr.Params).ApdexT
+				f.ApdexT = impl.Journeys(tr.Params)[0].ApdexT
 			case registry.ChurnModel:
 				f.ChurnThreshold = tr.Params[paramChurnThreshold].Decimal
 			}
@@ -258,18 +314,29 @@ func segmentFacts(set *registry.Set, s *scenario.Scenario) ([]SegmentFacts, erro
 // paramChurnThreshold is the churn models' threshold parameter, θ.
 const paramChurnThreshold = "threshold"
 
-// when writes tick t as an instant in UTC and in the first segment's local
-// time.
+// when writes tick t as an instant in UTC and in each segment's local time.
 func (v *validator) when(t int64) string { return When(v.s, v.o.Facts, t) }
 
-// When writes tick t of scenario s as an instant in UTC and in the first
-// segment's local time: 2027-01-20T08:58:00Z (09:58 local).
+// When writes tick t of scenario s as an instant in UTC and in each
+// segment's local time: 2027-01-20T08:58:00Z (Wed 09:58 local) with one
+// segment, 2027-01-20T08:58:00Z (bakeries Wed 09:58, cafes Wed 03:58
+// local) with several.
 func When(s *scenario.Scenario, facts []SegmentFacts, t int64) string {
 	at := s.Start.Add(time.Duration(t) * time.Second).UTC()
 	text := at.Format(time.RFC3339)
-	if len(facts) > 0 {
-		local := at.In(time.FixedZone("", facts[0].UTCOffset*60))
-		text += fmt.Sprintf(" (%s local)", local.Format("Mon 15:04"))
+	local := func(f SegmentFacts) string {
+		return at.In(time.FixedZone("", f.UTCOffset*60)).Format("Mon 15:04")
+	}
+	switch len(facts) {
+	case 0:
+	case 1:
+		text += fmt.Sprintf(" (%s local)", local(facts[0]))
+	default:
+		times := make([]string, len(facts))
+		for i, f := range facts {
+			times[i] = f.ID + " " + local(f)
+		}
+		text += fmt.Sprintf(" (%s local)", strings.Join(times, ", "))
 	}
 	return text
 }

@@ -19,11 +19,12 @@ Every random draw in the engine comes from one generator implemented in the repo
 
 ## THE RULE / LOGIC
 - The generator is xoshiro256**, implemented in the repository; the engine never uses math/rand or any system random source.
-- A stream is keyed by a stable string (event:<event-id> for an event's timing draw). Its state is the first four outputs of SplitMix64 seeded with the scenario seed XOR FNV-1a-64 of the key, so adding or removing a stream never shifts another's draws.
+- A stream is keyed by a stable string (event:<event-id> for a windowed event's draw, background:<event-id> for a background event's occurrences). Its state is the first four outputs of SplitMix64 seeded with the scenario seed XOR FNV-1a-64 of the key, so adding or removing a stream never shifts another's draws.
 - Bounded integers are drawn with Lemire's multiply-and-reject method.
+- A uniform float64 in [0, 1) is the top 53 bits of the next output times 2^-53, so every draw is an exact multiple of 2^-53.
 
 ## TECHNICAL INTERFACE
-internal/rng: a stream built from (seed, key); its next 64-bit output; a bounded integer draw.
+internal/rng: a stream built from (seed, key); its next 64-bit output; a bounded integer draw; a uniform float64 in [0, 1) (Float64).
 
 ## EXPECTATION
 - xoshiro256**, SplitMix64 and the stream derivation match their fixed vectors.

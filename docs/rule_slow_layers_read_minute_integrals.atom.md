@@ -12,6 +12,7 @@ human_name: Slow layers read minute integrals
 dependents:
   - [[entity_customer_minute_inputs]]
   - [[entity_flow_minute_integrals]]
+  - [[specification_segment_minute_integrals]]
 ---
 
 # Slow layers read minute integrals

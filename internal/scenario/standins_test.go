@@ -7,7 +7,6 @@ import (
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
-	"github.com/kluthen/arch_gm/internal/rng"
 )
 
 // The stand-in registry entries: what the tests load scenarios against
@@ -19,11 +18,32 @@ import (
 // the trait models', with no behaviour: the loader calls none of them.
 type standIn struct{}
 
-func (standIn) Box(registry.Block) registry.BoxSpec            { return registry.BoxSpec{} }
-func (standIn) Available(bool) bool                            { return false }
-func (standIn) Apply(registry.Game, int, registry.Block)       {}
-func (standIn) Fire(registry.Game, int, registry.Block) bool   { return false }
-func (standIn) Tick(_, _, _, _ time.Time, _ *rng.Stream) int64 { return 0 }
+func (standIn) Box(registry.Block) registry.BoxSpec          { return registry.BoxSpec{} }
+func (standIn) Available(bool) bool                          { return false }
+func (standIn) Apply(registry.Game, int, registry.Block)     {}
+func (standIn) Fire(registry.Game, int, registry.Block) bool { return false }
+func (standIn) Target() registry.TargetKind                  { return registry.TargetBox }
+func (standIn) Expects() []string                            { return []string{"felt", "unnoticed"} }
+
+// Ticks gives one tick, or for a block with max, max of them: a stand-in
+// background timing draws its max.
+func (standIn) Ticks(in registry.TimingInput) []int64 {
+	if v, ok := in.Params["max"]; ok {
+		return make([]int64, v.Int)
+	}
+	return []int64{0}
+}
+
+// standInEvent is an event kind of a given target kind and expect values,
+// standing in for the kinds that act on a segment or on nothing.
+type standInEvent struct {
+	target  registry.TargetKind
+	expects []string
+}
+
+func (standInEvent) Fire(registry.Game, int, registry.Block) bool { return false }
+func (k standInEvent) Target() registry.TargetKind                { return k.target }
+func (k standInEvent) Expects() []string                          { return k.expects }
 func (standIn) Due(_, _ time.Time, _ registry.Block) (int64, bool) {
 	return 0, false
 }
@@ -46,13 +66,15 @@ type standInModel struct{ trait string }
 
 func (m standInModel) Trait() string                            { return m.trait }
 func (standInModel) Activity(registry.Block) customers.Activity { return nil }
-func (standInModel) Journey(registry.Block) registry.Journey    { return registry.Journey{} }
+func (standInModel) Journeys(registry.Block) []registry.Journey { return nil }
 func (standInModel) Satisfaction(registry.Block) (customers.Satisfaction, float64) {
 	return nil, 0
 }
 func (standInModel) Churn(registry.Block) customers.Churn             { return nil }
 func (standInModel) Acquisition(registry.Block) customers.Acquisition { return nil }
 func (standInModel) Billing()                                         {}
+func (standInModel) Renewal()                                         {}
+func (standInModel) Signals()                                         {}
 
 func doc(summary string) registry.Doc {
 	return registry.Doc{Summary: summary, Teaches: "A test stand-in.", WhenToUse: "In tests.", TypicalValues: "Those of MS §11.", PlayerSees: "Nothing."}
@@ -100,8 +122,8 @@ func standIns(t testing.TB) *registry.Set {
 		},
 		Impl: standInKind{traits: []registry.TraitRule{
 			{Trait: registry.TraitActivity, Required: true, Models: []string{"weekly_table"}},
-			{Trait: registry.TraitJourney, Required: true, Models: []string{"request_response"}},
-			{Trait: registry.TraitSatisfaction, Models: []string{"asymmetric_stock"}, Default: "asymmetric_stock"},
+			{Trait: registry.TraitJourney, Required: true, Models: []string{"request_response", "journey_mix"}},
+			{Trait: registry.TraitSatisfaction, Models: []string{"asymmetric_stock", "peak_end"}, Default: "asymmetric_stock"},
 			{Trait: registry.TraitChurn, Models: []string{"linear_hazard"}, Default: "linear_hazard"},
 			{Trait: registry.TraitAcquisition, Models: []string{"steady_rate"}, Default: "steady_rate"},
 			{Trait: registry.TraitBilling, Models: []string{"monthly_calendar"}, Default: "monthly_calendar"},
@@ -124,11 +146,30 @@ func standIns(t testing.TB) *registry.Set {
 				{Name: "calls", Type: registry.Integer, Min: "0", Max: "1000", Default: "1", Doc: "Calls per request."},
 			}},
 		}},
+		{Name: "journey_mix", Impl: standInModel{registry.TraitJourney}, Params: registry.Spec{
+			{Name: "journeys", Type: registry.List, MinItems: 1, MaxItems: 6, Required: true, Doc: "The journeys.", Fields: registry.Spec{
+				{Name: "id", Type: registry.Identifier, Required: true, Doc: "The journey's id."},
+				{Name: "label", Type: registry.Text, Required: true, Doc: "The journey's name."},
+				{Name: "weight", Type: registry.Decimal, Min: "0.1", Max: "100", Default: "1", Doc: "How much it matters."},
+				{Name: "requests_per_customer_per_second", Type: registry.Decimal, Min: "0", Max: "1000", Required: true, Doc: "Requests per active customer."},
+				{Name: "apdex_t", Type: registry.Duration, Unit: "ms", Min: "10ms", Max: "60s", Required: true, Doc: "The Apdex threshold."},
+				{Name: "timeout", Type: registry.Duration, Unit: "ms", Max: "300s", Required: true, Doc: "When a request gives up."},
+				{Name: "steps", Type: registry.List, MinItems: 1, Doc: "The boxes a request goes through.", Fields: registry.Spec{
+					{Name: "box", Type: registry.Identifier, Required: true, Doc: "The box."},
+					{Name: "cpu_ms", Type: registry.Decimal, Min: "0.01", Max: "60000", Required: true, Doc: "CPU time per call."},
+					{Name: "calls", Type: registry.Integer, Min: "0", Max: "1000", Default: "1", Doc: "Calls per request."},
+				}},
+			}},
+		}},
 		{Name: "asymmetric_stock", Impl: standInModel{registry.TraitSatisfaction}, Params: registry.Spec{
 			{Name: "initial", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.8", Doc: "Satisfaction at the start."},
 			{Name: "adequacy", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.85", Doc: "The Apdex customers accept."},
 			{Name: "fall_time", Type: registry.Duration, Unit: "s", Min: "1m", Max: "30d", Default: "2h", Doc: "How fast satisfaction falls."},
 			{Name: "rise_time", Type: registry.Duration, Unit: "s", Min: "1m", Max: "90d", Default: "7d", Doc: "How fast satisfaction rises."},
+		}},
+		{Name: "peak_end", Impl: standInModel{registry.TraitSatisfaction}, Params: registry.Spec{
+			{Name: "initial", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.8", Doc: "Satisfaction at the start."},
+			{Name: "worst_weight", Type: registry.Decimal, Min: "0", Max: "0.9", Default: "0.3", Doc: "The worst episode's weight."},
 		}},
 		{Name: "linear_hazard", Impl: standInModel{registry.TraitChurn}, Params: registry.Spec{
 			{Name: "threshold", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.5", Doc: "Satisfaction below which customers leave faster."},
@@ -160,9 +201,29 @@ func standIns(t testing.TB) *registry.Set {
 		Impl: standIn{},
 		Doc:  doc("The box stops."),
 	}))
+	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
+		Name: "segment_standin", Params: registry.NoParams,
+		Impl: standInEvent{target: registry.TargetSegment, expects: []string{"felt"}}, Doc: doc("Acts on a segment."),
+	}))
+	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
+		Name: "none_standin", Params: registry.NoParams,
+		Impl: standInEvent{target: registry.TargetNone, expects: []string{"offered"}}, Doc: doc("Acts on nothing."),
+	}))
 	for _, name := range []string{TimingAt, TimingWindow} {
 		must(s.EventTimings.Register(registry.Entry[registry.EventTiming]{Name: name, Params: registry.NoParams, Impl: standIn{}, Doc: doc("The " + name + " timing.")}))
 	}
+	must(s.EventTimings.Register(registry.Entry[registry.EventTiming]{Name: TimingBackground, Impl: standIn{}, Doc: doc("Occurrences at random."), Params: registry.Spec{
+		{Name: "mean_interval", Type: registry.Duration, Unit: "s", Min: "1h", Max: "365d", Required: true, Doc: "The mean gap."},
+		{Name: "from", Type: registry.Instant, Doc: "After."},
+		{Name: "to", Type: registry.Instant, Doc: "Before."},
+		{Name: "max", Type: registry.Integer, Min: "1", Max: "1000", Default: "100", Doc: "The most."},
+	}}))
+	must(s.EventTimings.Register(registry.Entry[registry.EventTiming]{Name: TimingWhen, Impl: standIn{}, Doc: doc("Once a condition holds."), Params: registry.Spec{
+		{Name: "observable", Type: registry.Text, Required: true, Doc: "The observable."},
+		{Name: "op", Type: registry.Enum, Values: []string{"<", "<=", ">", ">="}, Required: true, Doc: "The comparison."},
+		{Name: "value", Type: registry.Decimal, Required: true, Doc: "The value."},
+		{Name: "for", Type: registry.Duration, Unit: "s", Min: "1m", Max: "30d", Default: "1m", Doc: "How long."},
+	}}))
 	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "survive", Params: registry.NoParams, Impl: standIn{}, Doc: doc("Do not go bankrupt.")}))
 	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "customer_count", Impl: standIn{}, Doc: doc("Keep enough customers."), Params: registry.Spec{
 		{Name: "at_least", Type: registry.Integer, Min: "0", Max: "100000000", Required: true, Doc: "The customers to have."},

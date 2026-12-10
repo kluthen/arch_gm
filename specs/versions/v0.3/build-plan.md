@@ -1,9 +1,10 @@
 # v0.3 — Build plan
 
-Status: v5 (2026-12-10): approved under the owner's delegation after
+Status: v7 (2026-12-10): approved under the owner's delegation after
 the reviewer's OKAY at G1 (spec D232); G2 and G4 done; lost accounts
-kept in the state (spec D233, chunks 7, 15, 19); wave 1's preflight
-corrections (captures and revisions of chunks 1, 2, 3) applied.
+kept in the state (spec D233, chunks 7, 15, 19); wave 1's and wave 2's
+preflight corrections (captures, atoms and revisions of chunks 1–6;
+spec D235) applied; chunk 5's W2-b atoms named.
 
 Written from: [master-spec.md](master-spec.md) as consolidated and
 amended 2026-12-09 (spec D200–D226), v0.2's
@@ -94,7 +95,7 @@ machine `armenelos`).
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
 | 1 | 1, 2, 3 | G1, G2, G5 | merged (2026-12-10) |
-| 2 | 4, 5, 6 | wave 1 | planned |
+| 2 | 4, 5, 6 | wave 1 | merged (2026-12-10) |
 | 3 | 7, 8, 9, 10, 11 | wave 2 | planned |
 | 4 | 12, 14, 15 | wave 3 | planned |
 | 5 | 16, 17, 18, 19, 20 | wave 4, G3, G4 | planned |
@@ -374,7 +375,8 @@ every batch and every out-of-batch entry. Atom:
 
 ### Chunk 4 — Several segments and journeys
 
-Status: planned
+Status: merged (w2, 990da89)
+Record: 4a fcbee20 (format, `journey_mix`, topology, limits), 4b 9531ec6 (segments, the pipeline `segmentPipeline` in `internal/sim/segments.go`, `func(g *Game, s *segment, t int64, in customers.MinuteInputs)`, integrals, observables marked not streamed); `JourneyModel.Journeys(p) []Journey`; inactive segments hold 0 customers, out of billing, flow and the player state (optional section `segments_active`).
 Wave: 2
 Depends on: chunks 1, 2
 Architecture capture: W2-a: the per-segment minute pipeline (its order,
@@ -382,7 +384,14 @@ MS §7, and its hook table in `internal/sim/segments.go`, a stub per
 hook for chunks 6, 7, 9, 10), the call-class input built from every
 active segment's journeys and a push's visitors, the minute integrals
 per segment (and per push), the omniscient observables' names, the
-`active` flag.
+`active` flag. Five stages per segment, segment by segment (spec
+D235): satisfaction (chunk 6's hook; chunk 7's `R_term` accumulates
+here), signals (chunk 9), churn (chunk 6; nothing for `contract`),
+acquisition (chunk 6), conversion (chunk 10). Atoms:
+`specification_segment_minute_pipeline`,
+`specification_flow_call_classes_from_journeys`,
+`specification_segment_minute_integrals`,
+`specification_added_observable_names`.
 
 - Goal: up to 8 segments, each with up to 6 weighted journeys, on one
   server and one database, each segment feeling its own minute.
@@ -416,9 +425,14 @@ per segment (and per push), the omniscient observables' names, the
   `rule_segment_feels_weighted_journeys`, `rule_inactive_segment`,
   `rule_segment_minute_order`, `rule_traits_renewal_and_signals`,
   `rule_scenario_size_limits`, `req_segments_and_journeys`,
-  `rule_segment_traits_are_models`.
-- Revisions: the wave preflight names any STABLE atom on topology
-  (expected drift until v0.2's G11, Workflow deltas).
+  `rule_segment_traits_are_models`, `rule_omniscient_customer_observables`,
+  `rule_business_observables_history`.
+- Revisions: STABLE architecture `module_simulation`,
+  `module_customer_segment`, `entity_customer_minute_inputs`,
+  `specification_observable_names`; expected business drift
+  `rule_supported_topology`, `rule_segment_traits_are_models`,
+  `req_customer_model`, `rule_slow_layers_read_minute_integrals`,
+  `req_scenario_structure` (until v0.2's G11, Workflow deltas).
 - Done when: a two-segment, three-journey fixture validates and runs;
   segments in different UTC offsets feel a crash at different local
   hours; the golden replays pass in check mode and their streams are
@@ -430,13 +444,17 @@ per segment (and per push), the omniscient observables' names, the
 
 ### Chunk 5 — Event targets, background and conditional timings
 
-Status: planned
+Status: merged (w2, 09ebf95)
+Record: 5a 0f879da (event kinds declare `Target()` and `Expects()`; `Fire(g, target int, p)`; `EventTiming.Ticks`; stage-3 codes `target_required`, `target_refused`, `expect_not_for_kind`; `background` per W2-b, section `background_occurrences`), 5b 6bb0c33 (`when` judged at each minute's end via the alert conditions' checker, section `conditional_events`; warning `conditional_event_not_fired`).
 Wave: 2
 Depends on: chunk 4 (in-wave, W2-a)
 Architecture capture: W2-b: an event kind's target kind (box, segment,
 none) and allowed `expect` values; background occurrences drawn at load
 (stream `background:<id>`); a conditional's evaluation at the minute's
-end on omniscient observables and its queue entry.
+end on omniscient observables and its queue entry. Atoms:
+`specification_event_target_kind`,
+`specification_background_occurrences`,
+`specification_conditional_event_state`.
 
 - Goal: events whose target and `expect` depend on their kind, and the
   two new timings.
@@ -452,14 +470,23 @@ end on omniscient observables and its queue entry.
   `internal/scenario/semantics.go`, `internal/sim/state.go`
   (`buildEvents`), `internal/sim/queue.go`,
   `internal/sim/conditions.go`, `internal/sim/encode.go`,
+  `internal/sim/decode.go`,
   `internal/validate/validate.go`, `internal/validate/warnings.go`;
   tests and invalid fixtures.
 - Spec sections: [8](master-spec.md#8-offers-marketing-pushes-event-timings),
   [8.3](master-spec.md#83-timings-background-and-conditional); item 1.
 - Atoms: `rule_event_target_and_expect_by_kind`,
   `rule_background_timing`, `rule_conditional_timing`,
-  `rule_seeded_random_streams`, `rule_validator_events_fire_by_timing`.
-- Revisions: none known.
+  `rule_seeded_random_streams`, `rule_validator_events_fire_by_timing`,
+  `rule_validator_customer_warnings`.
+- Revisions: STABLE architecture `api_registry_entry_interfaces` (the
+  `EventTiming` change, a timing yielding a list of ticks at load, and
+  the `Fire` signature) and `specification_state_encoding` (two
+  optional sections, `background_occurrences` and
+  `conditional_events`); expected business drift
+  `rule_seeded_random_streams`, `rule_event_declares_felt_or_unnoticed`,
+  `rule_event_timing_fixed_or_windowed`, `rule_validator_warnings`,
+  `rule_tick_processing_order` (until v0.2's G11).
 - Done when: fixed vectors pin a background schedule; adding a second
   background event leaves the first's draws unchanged; a conditional on
   `bakeries.customers` fires once at the expected minute plus its delay;
@@ -470,7 +497,8 @@ end on omniscient observables and its queue entry.
 
 ### Chunk 6 — Remembered satisfaction, its churn, Bass acquisition and reputation
 
-Status: planned
+Status: merged (w2, 947afee)
+Record: 6a d8fe165 (`peak_end`, `remembered_hazard`, warning `peak_end_with_simplest_models`; R recomputed, not encoded; section `segments_memories`), 6b 8e37c74 (`bass`, the company's reputation: section `reputation` present only with a signals model; recovers at the customer layer's start; chunk 9 damages it via `g.reputation.Spike()`); §7.1's table v0.3 column exact.
 Wave: 2
 Depends on: chunk 4 (in-wave, W2-a)
 Architecture capture: none beyond W2-a (the hooks it fills).
@@ -501,8 +529,11 @@ Architecture capture: none beyond W2-a (the hooks it fills).
 - Atoms: `rule_remembered_satisfaction`, `rule_worst_episode_remembered`,
   `rule_grievance_per_incident`, `rule_remembered_hazard_churn`,
   `rule_bass_acquisition`, `rule_reputation`, `req_full_customer_model`,
-  `rule_omniscient_customer_observables`.
-- Revisions: none known.
+  `rule_omniscient_customer_observables`,
+  `rule_validator_customer_warnings`.
+- Revisions: `req_customer_model` and `rule_validator_warnings`
+  (business) and `module_customer_segment` (architecture), STABLE,
+  expected drift until v0.2's G11.
 - Done when: a test reproduces MS §7.1's calibration table's v0.3
   column on its scenario shape (within one customer); `asymmetric_stock`
   scenarios are unchanged; Bass's fixed vectors pass; the golden

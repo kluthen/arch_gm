@@ -21,9 +21,9 @@ layer: ARCHITECTURE
 The views, the alert rules and the validator read a game through one surface of sim, so none of them reaches into the simulation's internals and none reads more than it needs.
 
 ## THE RULE / LOGIC
-- The observables (specification_observable_names): Game.Observables() []ObservableInfo, the game's observables in their fixed order, each with Name, Unit (UnitPercent, UnitCount, UnitMoney, UnitNumber) and Grant (the game, a sensor's name, or empty for an omniscient-only observable); Game.Lookup(name string) (int, bool), an observable's index in that list; Game.Value(i int) Value, its value now. A Value holds Data (false for no data), Int (a percent, a count, or money in micro-units) and Float (a number). A caller resolves a name once and reads its value as often as it steps, with no name lookup per read.
+- The observables (specification_observable_names): Game.Observables() []ObservableInfo, the game's observables in their fixed order, each with Name, Unit (UnitPercent, UnitCount, UnitMoney, UnitNumber) and Grant (the game, a sensor's name, or empty for an omniscient-only observable); Game.Lookup(name string) (int, bool), an observable's index in that list; Game.Value(i int) Value, its value now; Game.InPlayerView(i int) bool, whether it is in the player view now (it has a grant and is not a business observable of a segment not active). A Value holds Data (false for no data), Int (a percent, a count, or money in micro-units) and Float (a number). A caller resolves a name once and reads its value as often as it steps, with no name lookup per read.
 - The structured reads, beside the accessors the game already has (Tick, Now, EndTick, Ended, Boxes, BoxState, BoxSize, OwnActionInProgress, Readings, SensorObservables, Customers, Balance, Objectives, Events, Result, Checkpoints):
-  - Segments() []SegmentStatus: per segment in scenario order, its ID, Customers and PricePerMonth.
+  - Segments() []SegmentStatus: per segment in scenario order, its ID, Customers, PricePerMonth and Active (false while a segment declared active: false waits to be activated).
   - OwnAction(i int) (OwnAction, bool): the player's own restart or resize in progress on box i, and false when there is none: Kind (restart while the box is restarting, resize while it is resizing), Size (the new size, for a resize) and UpAt (the tick of its completion). It never shows a change that is not the player's own: a crash, a recovery or an out-of-memory restart.
   - BoxStatus(i int) BoxStatus: box i's whole state, for the omniscient view: State, Size, BilledSize, Own and Pending (the completion's tick, −1 when none).
   - Alerts() []AlertStatus, the alert rules and their alerts' states (module_alert_engine).
@@ -32,7 +32,7 @@ The views, the alert rules and the validator read a game through one surface of 
 - sim gains no read for the journals' indexes or the alerts listing's fields: they are derived above sim from LedgerEntries (an entry's place in the journal), Alerts, the alert changes the session journals, and Value.
 
 ## TECHNICAL INTERFACE
-internal/sim/observables.go: ObservableInfo, Unit and its four values, Value, Game.Observables, Game.Lookup, Game.Value, SegmentStatus and Game.Segments, OwnAction and Game.OwnAction, BoxStatus and Game.BoxStatus. internal/sim/state.go: Game.LedgerEntries. Read by internal/view, internal/avail, internal/validate, internal/session and the alert engine.
+internal/sim/observables.go: ObservableInfo, Unit and its four values, Value, Game.Observables, Game.Lookup, Game.Value, Game.InPlayerView, SegmentStatus and Game.Segments, OwnAction and Game.OwnAction, BoxStatus and Game.BoxStatus. internal/sim/state.go: Game.LedgerEntries. Read by internal/view, internal/avail, internal/validate, internal/session and the alert engine.
 
 ## EXPECTATION
 - Lookup finds every name Observables lists, and nothing else.

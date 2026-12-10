@@ -322,6 +322,11 @@
               "label": {
                 "description": "The segment's name.",
                 "type": "string"
+              },
+              "active": {
+                "description": "false: the segment generates nothing, pays nothing and is out of the player view until an offer activates it.",
+                "type": "boolean",
+                "default": true
               }
             },
             "required": [
@@ -433,6 +438,7 @@
                         "model": {
                           "type": "string",
                           "enum": [
+                            "journey_mix",
                             "request_response"
                           ]
                         }
@@ -441,6 +447,129 @@
                         "model"
                       ],
                       "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "journey_mix"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "journeys": {
+                                "description": "The segment's journeys, each one endpoint of the service.",
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "description": "The journey's id, unique in its segment; its observables are <segment>.<id>.*.",
+                                      "type": "string",
+                                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                                    },
+                                    "label": {
+                                      "description": "The journey's name: the endpoint or operation it is.",
+                                      "type": "string"
+                                    },
+                                    "weight": {
+                                      "description": "How much the journey matters to the customer, whatever its share of requests.",
+                                      "type": [
+                                        "number",
+                                        "string"
+                                      ],
+                                      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                      "minimum": 0.1,
+                                      "maximum": 100,
+                                      "default": "1"
+                                    },
+                                    "requests_per_customer_per_second": {
+                                      "description": "Requests each active customer sends per second.",
+                                      "type": [
+                                        "number",
+                                        "string"
+                                      ],
+                                      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                      "minimum": 0,
+                                      "maximum": 1000
+                                    },
+                                    "apdex_t": {
+                                      "description": "The Apdex threshold T: a response within T satisfies, within 4T is tolerated, later frustrates.",
+                                      "type": "string",
+                                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?([0-9]+ms)?$",
+                                      "minLength": 2,
+                                      "x-range": {
+                                        "minimum": "10ms",
+                                        "maximum": "60s"
+                                      }
+                                    },
+                                    "timeout": {
+                                      "description": "When a waiting request gives up; at least 4 × apdex_t.",
+                                      "type": "string",
+                                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?([0-9]+ms)?$",
+                                      "minLength": 2,
+                                      "x-range": {
+                                        "minimum": "",
+                                        "maximum": "300s"
+                                      }
+                                    },
+                                    "steps": {
+                                      "description": "The boxes a request goes through, in order.",
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "box": {
+                                            "description": "The box this step calls.",
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                                          },
+                                          "cpu_ms": {
+                                            "description": "CPU time one call takes on the box.",
+                                            "type": [
+                                              "number",
+                                              "string"
+                                            ],
+                                            "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                            "minimum": 0.01,
+                                            "maximum": 60000
+                                          },
+                                          "calls": {
+                                            "description": "Calls to the box per request.",
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 1000,
+                                            "default": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "box",
+                                          "cpu_ms"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "minItems": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "label",
+                                    "requests_per_customer_per_second",
+                                    "apdex_t",
+                                    "timeout",
+                                    "steps"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "minItems": 1,
+                                "maxItems": 6
+                              }
+                            },
+                            "required": [
+                              "journeys"
+                            ]
+                          }
+                        },
                         {
                           "if": {
                             "properties": {
@@ -536,7 +665,8 @@
                         "model": {
                           "type": "string",
                           "enum": [
-                            "asymmetric_stock"
+                            "asymmetric_stock",
+                            "peak_end"
                           ]
                         }
                       },
@@ -601,6 +731,114 @@
                               }
                             }
                           }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "peak_end"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "initial": {
+                                "description": "Satisfaction at the start, from 0 to 1.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.95"
+                              },
+                              "adequacy": {
+                                "description": "The Apdex under which a minute counts as bad service, for the validator and the post-mortem.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.85"
+                              },
+                              "fall_time": {
+                                "description": "How fast satisfaction falls toward a worse Apdex, in active time.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1m",
+                                  "maximum": "30d"
+                                },
+                                "default": "1h"
+                              },
+                              "rise_time": {
+                                "description": "How fast satisfaction climbs back toward a better Apdex, in active time; at least fall_time.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1m",
+                                  "maximum": "90d"
+                                },
+                                "default": "3d"
+                              },
+                              "worst_weight": {
+                                "description": "The worst episode's weight in the remembered satisfaction; the stock takes the rest.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 0.9,
+                                "default": "0.3"
+                              },
+                              "worst_half_life": {
+                                "description": "How fast the worst episode fades, in calendar time: it halves every worst_half_life.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1h",
+                                  "maximum": "90d"
+                                },
+                                "default": "7d"
+                              },
+                              "patience": {
+                                "description": "The grievances the segment shrugs off; each one beyond costs grievance_penalty.",
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 20,
+                                "default": 2
+                              },
+                              "grievance_half_life": {
+                                "description": "How fast grievances fade, in calendar time: they halve every grievance_half_life.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1d",
+                                  "maximum": "365d"
+                                },
+                                "default": "30d"
+                              },
+                              "grievance_penalty": {
+                                "description": "What each grievance past patience takes off the remembered satisfaction.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.1"
+                              }
+                            }
+                          }
                         }
                       ],
                       "unevaluatedProperties": false
@@ -611,7 +849,8 @@
                         "model": {
                           "type": "string",
                           "enum": [
-                            "linear_hazard"
+                            "linear_hazard",
+                            "remembered_hazard"
                           ]
                         }
                       },
@@ -665,6 +904,52 @@
                               }
                             }
                           }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "remembered_hazard"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "threshold": {
+                                "description": "The remembered satisfaction under which customers start leaving because of the service.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0.05,
+                                "maximum": 0.95,
+                                "default": "0.7"
+                              },
+                              "base_per_month": {
+                                "description": "The share of customers leaving in a 30-day month for other reasons, whatever the service (base churn).",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 0.5,
+                                "default": "0.03"
+                              },
+                              "dissatisfied_per_active_day": {
+                                "description": "The share of customers leaving in a day of full activity at zero satisfaction; it scales with the shortfall below threshold.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.3"
+                              }
+                            }
+                          }
                         }
                       ],
                       "unevaluatedProperties": false
@@ -675,6 +960,7 @@
                         "model": {
                           "type": "string",
                           "enum": [
+                            "bass",
                             "steady_rate"
                           ]
                         }
@@ -684,6 +970,50 @@
                       ],
                       "description": "Optional: steady_rate with its defaults when omitted.",
                       "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "bass"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "market_size": {
+                                "description": "Customers the market holds, at least the initial customers: the prospects are those not yet customers nor turned away.",
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 10000000
+                              },
+                              "innovation": {
+                                "description": "The share of prospects a year who come on their own, scaled by the company's reputation.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.03"
+                              },
+                              "imitation": {
+                                "description": "How strongly word of mouth spreads, a year, with the share of the market already customers: good word of mouth brings prospects, bad word of mouth turns them away for good.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 5,
+                                "default": "0.38"
+                              }
+                            },
+                            "required": [
+                              "market_size"
+                            ]
+                          }
+                        },
                         {
                           "if": {
                             "properties": {
@@ -799,6 +1129,36 @@
                         }
                       ],
                       "unevaluatedProperties": false
+                    },
+                    "signals": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "none"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "model"
+                      ],
+                      "description": "Optional: none with its defaults when omitted.",
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "none"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {}
+                          }
+                        }
+                      ],
+                      "unevaluatedProperties": false
                     }
                   },
                   "required": [
@@ -813,6 +1173,45 @@
             ],
             "unevaluatedProperties": false
           }
+        },
+        "reputation": {
+          "type": "object",
+          "properties": {
+            "initial": {
+              "description": "The company's reputation at the start, from 0 to 1: it scales the acquisition of every bass segment.",
+              "type": [
+                "number",
+                "string"
+              ],
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+              "minimum": 0,
+              "maximum": 1,
+              "default": "1"
+            },
+            "spike_damage": {
+              "description": "What each social spike takes off the reputation, floored at 0.",
+              "type": [
+                "number",
+                "string"
+              ],
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+              "minimum": 0,
+              "maximum": 1,
+              "default": "0.1"
+            },
+            "recovery_half_life": {
+              "description": "How fast the reputation recovers towards its initial value, in calendar time: the gap halves every recovery_half_life.",
+              "type": "string",
+              "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+              "minLength": 2,
+              "x-range": {
+                "minimum": "1d",
+                "maximum": "365d"
+              },
+              "default": "30d"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [
@@ -1059,18 +1458,98 @@
             ]
           },
           "target": {
-            "description": "The id of what it refers to.",
+            "description": "What the event acts on, by its kind: a box for a crash; absent for a kind without target.",
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]{0,39}$"
           },
           "timing": {
-            "description": "One timing.",
+            "description": "One timing; with when, a delay beside it.",
             "type": "object",
             "properties": {
               "at": {
                 "description": "The instant the event happens.",
                 "type": "string",
                 "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+              },
+              "background": {
+                "type": "object",
+                "properties": {
+                  "mean_interval": {
+                    "description": "The mean time between two occurrences.",
+                    "type": "string",
+                    "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                    "minLength": 2,
+                    "x-range": {
+                      "minimum": "1h",
+                      "maximum": "365d"
+                    }
+                  },
+                  "from": {
+                    "description": "The instant the occurrences start after (none falls on it); the game's start when absent.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                  },
+                  "to": {
+                    "description": "The instant before which every occurrence falls; the game's end when absent.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                  },
+                  "max": {
+                    "description": "The most occurrences drawn; a scenario draws at most 1,000 in all.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000,
+                    "default": 100
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "mean_interval"
+                ]
+              },
+              "when": {
+                "type": "object",
+                "properties": {
+                  "observable": {
+                    "description": "Any omniscient observable's name, hidden ones included, such as app.cpu, bakeries.customers, cash or bakeries.remembered.",
+                    "type": "string"
+                  },
+                  "op": {
+                    "description": "How the observable compares with value.",
+                    "type": "string",
+                    "enum": [
+                      "<",
+                      "<=",
+                      ">",
+                      ">="
+                    ]
+                  },
+                  "value": {
+                    "description": "The value compared with: money for a money observable (cash, mrr, unbilled, a segment's mrr), compared exactly; a count or a percent as a whole number.",
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                  },
+                  "for": {
+                    "description": "How long the condition holds, minute end after minute end, before the event is triggered.",
+                    "type": "string",
+                    "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                    "minLength": 2,
+                    "x-range": {
+                      "minimum": "1m",
+                      "maximum": "30d"
+                    },
+                    "default": "1m"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "observable",
+                  "op",
+                  "value"
+                ]
               },
               "window": {
                 "type": "object",
@@ -1091,17 +1570,53 @@
                   "to"
                 ],
                 "additionalProperties": false
+              },
+              "delay": {
+                "description": "With when only: how long after the condition has held for its for the event fires.",
+                "type": "string",
+                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                "minLength": 2,
+                "x-range": {
+                  "minimum": "0s",
+                  "maximum": "30d"
+                },
+                "default": "0s"
               }
             },
             "minProperties": 1,
-            "maxProperties": 1,
-            "additionalProperties": false
+            "maxProperties": 2,
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "required": [
+                    "delay"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "when"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "minProperties": 2
+                },
+                "then": {
+                  "required": [
+                    "when",
+                    "delay"
+                  ]
+                }
+              }
+            ]
           },
           "params": {
             "type": "object"
           },
           "expect": {
-            "description": "Whether customers are meant to feel the event; the validator checks it.",
+            "description": "What the game master expects of the event, among the values its kind accepts (felt or unnoticed for a crash); the validator checks it.",
             "type": "string",
             "enum": [
               "felt",
@@ -1112,7 +1627,6 @@
         "required": [
           "id",
           "kind",
-          "target",
           "timing",
           "expect"
         ],

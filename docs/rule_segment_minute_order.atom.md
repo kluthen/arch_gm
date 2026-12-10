@@ -9,7 +9,8 @@ layer: BUSINESS
 version: 0.3
 priority: 2
 tags: [v0.3, customer-model]
-dependents: []
+dependents:
+  - [[specification_segment_minute_pipeline]]
 ---
 
 # Order of a segment's minute

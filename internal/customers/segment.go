@@ -10,6 +10,7 @@ package customers
 // @spec-link [[req_customer_model]]
 // @spec-link [[rule_segment_traits_are_models]]
 // @spec-link [[rule_slow_layers_read_minute_integrals]]
+// @spec-link [[rule_remembered_satisfaction]]
 
 import (
 	"time"
@@ -32,6 +33,9 @@ type MinuteInputs struct {
 	E    float64 // offered requests
 	XE   float64 // request-weighted Apdex sum
 	Asum float64 // activity summed over the minute's ticks
+	// Reputation is the company's reputation as the acquisition stage reads
+	// it, which bass reads (MS v0.3 §7.4).
+	Reputation float64
 }
 
 // HasTraffic reports whether anyone used the service in the minute.
@@ -52,10 +56,21 @@ type State struct {
 	BaseChurnAcc            float64 // F_base, a fraction of a customer
 	DissatisfactionChurnAcc float64 // F_dis
 	AcquisitionAcc          float64 // F_acq
-	NotWon                  float64 // NW, the customers not won
+	NotWon                  float64 // NW, the customers not won (bass: Lost, the prospects turned away)
 	Won                     int64   // customers won so far
 	LostUnhappy             int64   // customers lost so far, unhappy with the service
 	LostOther               int64   // customers lost so far, for other reasons
+
+	// The memories of peak_end (MS v0.3 §7.1); they stay at zero under
+	// asymmetric_stock.
+	Worst      float64 // P, the worst episode, in [0, 1]
+	Grievances float64 // G, at least 0
+	Incident   bool    // an incident in progress
+	// Remembered is R, the remembered satisfaction, in [0, 1]: the
+	// satisfaction model's, refreshed after each satisfaction minute (the
+	// stock itself under asymmetric_stock). Derived, never encoded: Recall
+	// gives it back from the rest of the state.
+	Remembered float64
 }
 
 // Models is a segment's model for each trait with behaviour. The journey
@@ -80,7 +95,7 @@ type Segment struct {
 // in whole minutes, with every model set. Its satisfaction starts at the
 // satisfaction model's initial value and its accumulators at one half.
 func New(id string, initialCustomers int64, utcOffset int, m Models) *Segment {
-	return &Segment{
+	s := &Segment{
 		ID:        id,
 		UTCOffset: utcOffset,
 		State: State{
@@ -92,6 +107,15 @@ func New(id string, initialCustomers int64, utcOffset int, m Models) *Segment {
 		},
 		models: m,
 	}
+	s.Recall()
+	return s
+}
+
+// Recall sets the remembered satisfaction from the rest of the state, as
+// the satisfaction model reads it: at the start, and once a state is
+// restored.
+func (s *Segment) Recall() {
+	s.Remembered = s.models.Satisfaction.Remembered(&s.State)
 }
 
 // ActivityAt is the segment's activity at the UTC instant utc, read at its
@@ -110,18 +134,40 @@ type MinuteResult struct {
 // satisfaction, then churn, then acquisition. Customers won count from the
 // next tick. A non-finite result is a bug and ends the run.
 func (s *Segment) Minute(tick int64, in MinuteInputs) (MinuteResult, error) {
+	s.SatisfactionMinute(in)
+	lost := s.ChurnMinute(in)
+	won := s.AcquisitionMinute(in)
+	return MinuteResult{Lost: lost, Won: won}, s.CheckFinite(tick)
+}
+
+// SatisfactionMinute runs the satisfaction model's minute, then refreshes
+// the remembered satisfaction: the first stage of the segment's minute.
+func (s *Segment) SatisfactionMinute(in MinuteInputs) {
 	s.models.Satisfaction.Minute(&s.State, in)
+	s.Recall()
+}
+
+// ChurnMinute runs the churn model's minute and takes the customers lost.
+func (s *Segment) ChurnMinute(in MinuteInputs) Lost {
 	lost := s.models.Churn.Minute(&s.State, in)
 	s.Customers -= lost.Unhappy + lost.Other
 	s.LostUnhappy += lost.Unhappy
 	s.LostOther += lost.Other
+	return lost
+}
+
+// AcquisitionMinute runs the acquisition model's minute and adds the
+// customers won, who count from the next tick.
+func (s *Segment) AcquisitionMinute(in MinuteInputs) int64 {
 	won := s.models.Acquisition.Minute(&s.State, in)
 	s.Customers += won
 	s.Won += won
-	return MinuteResult{Lost: lost, Won: won}, s.checkFinite(tick)
+	return won
 }
 
-func (s *Segment) checkFinite(tick int64) error {
+// CheckFinite fails on a non-finite quantity of the segment's state at the
+// end of the minute that tick ends: a bug, which ends the run.
+func (s *Segment) CheckFinite(tick int64) error {
 	for _, q := range []struct {
 		name string
 		v    float64
@@ -131,9 +177,12 @@ func (s *Segment) checkFinite(tick int64) error {
 		{"dissatisfaction churn accumulator", s.DissatisfactionChurnAcc},
 		{"acquisition accumulator", s.AcquisitionAcc},
 		{"customers not won", s.NotWon},
+		{"worst episode", s.Worst},
+		{"grievances", s.Grievances},
+		{"remembered satisfaction", s.Remembered},
 	} {
-		if err := detmath.CheckFinite(tick, "minute", "segment "+s.ID+" "+q.name, q.v); err != nil {
-			return err
+		if !detmath.IsFinite(q.v) {
+			return detmath.CheckFinite(tick, "minute", "segment "+s.ID+" "+q.name, q.v)
 		}
 	}
 	return nil

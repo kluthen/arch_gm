@@ -68,7 +68,7 @@ func TestSegmentStartingState(t *testing.T) {
 	m := defaultModels(distinctTable())
 	m.Satisfaction = NewAsymmetricStock(p)
 	seg := New("shop", 12, 60, m)
-	want := State{Customers: 12, Satisfaction: 0.8, BaseChurnAcc: 0.5, DissatisfactionChurnAcc: 0.5, AcquisitionAcc: 0.5}
+	want := State{Customers: 12, Satisfaction: 0.8, BaseChurnAcc: 0.5, DissatisfactionChurnAcc: 0.5, AcquisitionAcc: 0.5, Remembered: 0.8}
 	if seg.State != want {
 		t.Errorf("starting state = %+v; want %+v", seg.State, want)
 	}

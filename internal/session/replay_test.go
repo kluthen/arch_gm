@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -356,7 +357,7 @@ func TestEventsAfterReplay(t *testing.T) {
 	if ev[1].ID != "day-crash" || ev[1].Outcome != sim.EventFiredWithoutEffect || ev[1].Tick < 118800 || ev[1].Tick >= 136800 {
 		t.Errorf("the day crash on a box already down: %+v", ev[1])
 	}
-	if !slices.Equal(ev, s.Events()) {
+	if !reflect.DeepEqual(ev, s.Events()) {
 		t.Error("the replayed game's events differ from the played game's")
 	}
 }

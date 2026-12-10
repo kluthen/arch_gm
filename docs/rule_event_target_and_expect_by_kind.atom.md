@@ -4,7 +4,8 @@ status: DRAFT
 layer: BUSINESS
 version: 0.3
 priority: 2
-dependents: []
+dependents:
+  - [[specification_event_target_kind]]
 type: RULE
 human_name: Event targets and expect by kind
 tags: [v0.3, events, scenario-format, validator]
