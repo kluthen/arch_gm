@@ -430,11 +430,14 @@ func (g *Game) offerFired(o *offer) bool {
 // (specification_offer_state): what other sections hold that the offers
 // derive is checked against the offer list. A failure names an objective
 // the game has; a push an offer started is an accepted offer's start_push,
-// on its segment, running at the game's tick.
-//
-// WIP (chunk 12b, second half): the activated segments and the accounts
-// offers added (spec D244) join this pass with activation and add_account.
+// on its segment, running at the game's tick. A segment is active exactly
+// when it was at the start or an accepted offer activated it; the accounts
+// offers brought are checked against their first term's start (spec D244).
 func (g *Game) consistency(d *decoder) {
+	if err := g.checkBroughtSegments(); err != nil {
+		d.fail("%v", err)
+		return
+	}
 	for _, f := range g.failures {
 		if !f.Bankrupt && f.Objective >= len(g.objectives) {
 			d.fail("failure of objective %d, of %d", f.Objective, len(g.objectives))
@@ -463,3 +466,108 @@ func (g *Game) consistency(d *decoder) {
 		g.layoutFlow()
 	}
 }
+
+// checkBroughtSegments checks, once the offers are read, every segment's
+// active flag against the activations the accepted offers made, and each
+// contract segment's accounts an offer brought: the added ones in
+// acceptance then effect order, each waiting for, or past, its first term's
+// start at the next 00:00 UTC after its acceptance or its segment's
+// activation. It derives each segment's won_offer and checks it against
+// won.
+func (g *Game) checkBroughtSegments() error {
+	activated := make([]int64, len(g.segments))
+	for i := range activated {
+		activated[i] = -1
+	}
+	added := make([][][2]int64, len(g.segments))
+	for _, k := range g.byRank() {
+		o := &g.offers[k]
+		for n, ev := range g.terms(o).Effects {
+			switch ev.Kind {
+			case effectActivateSegment:
+				activated[g.segmentByID(ev.Params["segment"].Text)] = o.answered
+			case effectAddAccount:
+				i := g.segmentByID(ev.Params["segment"].Text)
+				added[i] = append(added[i], [2]int64{int64(o.event), int64(n)})
+			}
+		}
+	}
+	for i := range g.segments {
+		s := &g.segments[i]
+		if want := s.activeAtStart || activated[i] >= 0; s.active != want {
+			return fmt.Errorf("segment %s: active %t, and the offers accepted make it %t", s.ID, s.active, want)
+		}
+		s.wonOffer = 0
+		if s.contract == nil {
+			if activated[i] >= 0 {
+				s.wonOffer = s.spec.InitialCustomers
+			}
+		} else if err := g.checkBroughtAccounts(s, activated[i], added[i]); err != nil {
+			return fmt.Errorf("segment %s: %v", s.ID, err)
+		}
+		if s.wonOffer+s.wonPush > s.Won {
+			return fmt.Errorf("segment %s: %d customers from offers and %d from pushes, of %d won", s.ID, s.wonOffer, s.wonPush, s.Won)
+		}
+	}
+	g.planContract()
+	return nil
+}
+
+// checkBroughtAccounts checks a contract segment's accounts an offer
+// brought: its file accounts when activated at tick activated (−1 for
+// never), then those offers added, origins as added lists them.
+func (g *Game) checkBroughtAccounts(s *segment, activated int64, added [][2]int64) error {
+	c := s.contract
+	file := 0
+	for file < len(c.accounts) && c.accounts[file].originEvent < 0 {
+		file++
+	}
+	if len(c.accounts)-file != len(added) {
+		return fmt.Errorf("%d accounts added, and the offers accepted add %d", len(c.accounts)-file, len(added))
+	}
+	has := false
+	for k := range c.accounts {
+		a := &c.accounts[k]
+		if !a.brought {
+			continue
+		}
+		has = true
+		first := int64(-1)
+		if k < file {
+			if activated >= 0 {
+				first = g.nextMidnight(activated)
+			}
+		} else {
+			o := added[k-file]
+			if a.originEvent != o[0] || a.originIndex != o[1] {
+				return fmt.Errorf("account %s: origin (%d, %d), and the next account the offers add is (%d, %d)",
+					a.spec.ID, a.originEvent, a.originIndex, o[0], o[1])
+			}
+			first = g.nextMidnight(g.offers[g.offerOf(int(o[0]))].answered)
+		}
+		if err := g.checkBrought(s, a, first); err != nil {
+			return err
+		}
+		if first >= 0 && !a.waiting {
+			s.wonOffer++
+		}
+	}
+	if !has {
+		return nil
+	}
+	return g.checkFigures(s)
+}
+
+// offerOf is the index of the offer event i opened; stage 3 refuses an
+// add_account in a background offer, so it opened at most one.
+func (g *Game) offerOf(i int) int {
+	for k := range g.offers {
+		if g.offers[k].event == i {
+			return k
+		}
+	}
+	panic(fmt.Sprintf("sim: event %d opened no offer", i))
+}
+
+// effectActivateSegment is the effect kind that activates a segment.
+const effectActivateSegment = "activate_segment"

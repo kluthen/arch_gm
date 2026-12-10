@@ -583,3 +583,27 @@ func TestAuthorListDocuments(t *testing.T) {
 		}
 	}
 }
+
+// A money condition is judged right after the tick an accepted offer's
+// payment ran the cash checks, inside a minute (spec D245): the stride
+// ends after the accepting tick, the run's first, not at the minute's end.
+//
+// @test-link [[specification_offer_speed_wait_and_strides]]
+func TestAuthorRunStopsAfterAnOffersPayment(t *testing.T) {
+	deal := scenarioWith(t, fewDaysYAML,
+		"actions: [restart, resize]", "actions: [restart, resize, accept_offer, decline_offer]",
+		"events:\n", `events:
+  - id: deal
+    kind: opportunity
+    timing: {at: "2027-01-04T01:00:00Z"}
+    params: {category: business, title: "A grant", offer: "Money.", answer_within: "1h", effects: [{kind: cash, amount: "5000.00"}]}
+    expect: offered
+`)
+	path := newGame(t, deal)
+	author(t, 0, "advance", path, "3601s") // the offer opened at tick 3600
+	author(t, 0, "act", path, "accept_offer", "deal")
+	out := author(t, 0, "run", path, "--until", "cash>5000.00", "--json")
+	if tick := readSave(t, path).Tick; tick != 3602 || !strings.Contains(out, `"reason": "cash>5000.00"`) {
+		t.Fatalf("cash>5000.00 after the payment: tick %d: %q", tick, out)
+	}
+}

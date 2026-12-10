@@ -115,7 +115,7 @@ func TestNoticeKinds(t *testing.T) {
 	want := []string{"account_lost", "account_renewed", "action_completed", "action_started", "billing", "customers_lost", "customers_won",
 		"game_ended", "game_started", "marketing_push_announced", "marketing_push_started", "objective_failed", "objective_met",
 		"offer_accepted", "offer_declined", "offer_lapsed", "offer_received",
-		"refund_requested", "renewal_upcoming", "social_spike", "support_tickets"}
+		"refund_requested", "renewal_upcoming", "segment_activated", "social_spike", "support_tickets"}
 	if got := set(t).NoticeKinds.Names(); !slices.Equal(got, want) {
 		t.Fatalf("notice kinds %v, want %v", got, want)
 	}

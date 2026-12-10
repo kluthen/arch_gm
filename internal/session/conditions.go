@@ -33,8 +33,10 @@ func (s *Session) CheckCondition(v view.View, text string) (sim.Condition, error
 // stop condition is judged after it, as the objectives are.
 func (s *Session) CashChecked() bool { return s.g.CashChecked() }
 
-// NextCashBatch is the tick the game's next cash batch is due at.
-func (s *Session) NextCashBatch() int64 { return s.g.NextCashBatch() }
+// NextCashCheck is the tick the game's cash checks next run at: its next
+// cash batch, or the tick an answer accepting an offer with a cash effect
+// applies at when one is queued (spec D245).
+func (s *Session) NextCashCheck() int64 { return s.g.NextCashCheck() }
 
 // Holds judges a condition CheckCondition accepted on the values now,
 // between two ticks, with the alert rules' own judgment on the

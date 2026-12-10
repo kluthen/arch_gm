@@ -147,8 +147,8 @@ type semantics struct {
 	s    *Scenario
 	root *Node
 	fs   Findings
-	// addedAccounts are each contract segment's accounts, in the file or
-	// added by an offer, which an added objective may name.
+	// addedAccounts are each contract segment's accounts an added objective
+	// may name: the file's, and those earlier effects of its own offer add.
 	addedAccounts map[string][]string
 }
 

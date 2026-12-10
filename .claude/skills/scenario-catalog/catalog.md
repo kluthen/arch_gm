@@ -817,6 +817,17 @@ Warning, when an offer's deadline passes unanswered: the same as declining it.
 
 Takes no parameter.
 
+### segment_activated
+
+Info, when an accepted offer opens a segment: its customers join at once, a contract segment's accounts at the next 00:00 UTC.
+
+- **Teaches:** A new market brings its load with its revenue: the boxes carry its customers from then on.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The segment opened.
+
+Takes no parameter.
+
 ## Ledger entry kinds
 
 ### subscription_revenue

@@ -14,6 +14,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/rng"
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
 
@@ -33,6 +34,9 @@ type effectGame struct {
 	k      int
 	effect int
 	derive bool
+	// peek, when set, only reads the account an add_account effect adds,
+	// as decoding resolves an added account's fields from its origin.
+	peek func(segment string, a registry.Account)
 }
 
 // applyEffects applies accepted offer k's effects in order; derive, it
@@ -94,27 +98,73 @@ func (e *effectGame) ActivateSegment(segment string) {
 }
 
 func (e *effectGame) AddAccount(segment string, a registry.Account) {
+	if e.peek != nil {
+		e.peek(segment, a)
+		return
+	}
 	if e.derive {
 		return
 	}
 	e.g.addAccount(e.g.segmentByID(segment), a, int64(e.g.offers[e.k].event), int64(e.effect))
 }
 
-// activateSegment activates segment i, inactive at the start, as accepted
-// offer k's effect (specification_segment_activation).
-//
-// WIP (chunk 12b, second half): not built yet.
+// NoticeSegmentActivated is the notice of a segment an offer activated
+// (MS v0.3 §11.1 item 6).
+const NoticeSegmentActivated = "segment_activated"
+
+// effectAddAccount is the effect kind that adds an account.
+const effectAddAccount = "add_account"
+
+// activateSegment activates segment i, inactive at the start, at the tick
+// being processed (specification_segment_activation): a contract
+// segment's accounts wait for their first term, starting at the next
+// 00:00 UTC; any other segment's initial customers join at once, counted
+// in won and won_offer, billing as customers present at the start do, an
+// anniversary segment's billing days spread from the activation's date.
+// The flow is laid out again, and segment_activated announces it; no
+// customers_won notice.
 func (g *Game) activateSegment(i, k int) {
-	panic(fmt.Sprintf("sim: activate_segment (segment %d, offer %d) is not built yet", i, k))
+	s := &g.segments[i]
+	if s.active {
+		panic(fmt.Sprintf("sim: offer %s activates segment %s, already active", g.offerID(&g.offers[k]), s.ID))
+	}
+	s.active = true
+	if s.contract != nil {
+		first := g.nextMidnight(g.tick)
+		for n := range s.contract.accounts {
+			g.startFirstTerm(&s.contract.accounts[n], first)
+		}
+		g.planContract()
+	} else {
+		n := s.spec.InitialCustomers
+		s.Customers = n
+		s.Won += n
+		s.wonOffer += n
+		if s.groups != nil {
+			s.groups = ledger.NewGroups(s.plan.Yearly, g.clock.instant(g.tick), n)
+		}
+	}
+	g.layoutFlow()
+	g.notify(NoticeSegmentActivated, Info, fmt.Sprintf("The segment %s is open: its customers join.", s.ID),
+		Field{"segment", s.ID})
 }
 
-// addAccount adds an account to contract segment i, its origin the
-// offer's event and the effect's index, its term starting at the next
-// 00:00 UTC (specification_offer_effects_registry).
-//
-// WIP (chunk 12b, second half): not built yet.
+// addAccount appends an account to contract segment i, its origin the
+// offer's event and the effect's index, its first term starting at the
+// next 00:00 UTC; until then it counts in nothing
+// (specification_offer_effects_registry).
 func (g *Game) addAccount(i int, a registry.Account, event, effect int64) {
-	panic(fmt.Sprintf("sim: add_account %s (segment %d, origin %d:%d) is not built yet", a.ID, i, event, effect))
+	s := &g.segments[i]
+	if s.contract == nil || !s.active {
+		panic(fmt.Sprintf("sim: add_account %s on segment %s, not an active contract segment", a.ID, s.ID))
+	}
+	ac := account{
+		originEvent: event, originIndex: effect, spec: a, lostTick: -1, brought: true,
+		stream: rng.New(uint64(g.sc.Seed), streamKey(s.ID, a.ID)),
+	}
+	g.startFirstTerm(&ac, g.nextMidnight(g.tick))
+	s.contract.accounts = append(s.contract.accounts, ac)
+	g.planContract()
 }
 
 // AddObjective adds the objective after the others, its offsets resolved
@@ -307,6 +357,7 @@ const (
 	effectUnlockActions = "unlock_actions"
 	effectUnlockSizes   = "unlock_sizes"
 	effectStartPush     = "start_push"
+	effectCash          = "cash"
 )
 
 // availabilitySection is the availability as game state

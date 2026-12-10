@@ -105,6 +105,8 @@ type segment struct {
 	// active is false for a segment declared active: false until it is
 	// activated: it has no customers, no call class and no minute.
 	active bool
+	// activeAtStart is the scenario's active flag.
+	activeAtStart bool
 	// mix is a journey_mix segment's: its journeys have their own
 	// observables.
 	mix      bool
@@ -128,6 +130,11 @@ type segment struct {
 	contract *contract
 	// wonPush is the customers won from marketing pushes, a part of Won.
 	wonPush int64
+	// wonOffer is the customers offers brought, a part of Won: an activated
+	// segment's initial customers, an account an offer brought once its
+	// term has started. Derived from the offers and the accounts, never
+	// encoded.
+	wonOffer int64
 }
 
 // monthlyValue is what one of the segment's customers counts in the MRR:
@@ -539,6 +546,7 @@ func (g *Game) buildSegments() error {
 			initial = 0
 		}
 		seg.Segment = customers.New(sg.ID, initial, seg.spec.UTCOffset, m)
+		seg.activeAtStart = seg.active
 		if anniversary {
 			seg.groups = ledger.NewGroups(seg.plan.Yearly, g.sc.Start, initial)
 		}
@@ -782,6 +790,25 @@ func (g *Game) NextCashBatch() int64 {
 		return g.nextBatch
 	}
 	return g.nextBilling
+}
+
+// NextCashCheck is the tick the cash checks next run at, as far as the
+// state and the queued answers tell: the earlier of the next cash batch and
+// the tick the queued answers apply at, when one of them accepts an offer
+// with a cash effect, whose payment runs them then (spec D245).
+func (g *Game) NextCashCheck() int64 {
+	next := g.NextCashBatch()
+	for _, a := range g.actions {
+		if a.answer && a.impl.(registry.OfferAction).Accepts() && g.hasCashEffect(a.offer) {
+			return min(next, g.tick)
+		}
+	}
+	return next
+}
+
+// hasCashEffect reports whether offer k has a cash effect.
+func (g *Game) hasCashEffect(k int) bool {
+	return slices.ContainsFunc(g.terms(&g.offers[k]).Effects, func(ev registry.EffectValue) bool { return ev.Kind == effectCash })
 }
 
 // Checkpoints lists the daily checkpoints recorded so far, in order.

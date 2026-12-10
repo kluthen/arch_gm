@@ -196,6 +196,7 @@ type SegmentResult struct {
 	CustomersEnd   int64
 	Won            int64 // every customer who joined, whatever brought them
 	WonPush        int64 // of which from marketing pushes
+	WonOffer       int64 // of which brought by offers
 	LostUnhappy    int64
 	LostOther      int64
 	NotWon         float64 // rounded to one decimal
@@ -245,12 +246,16 @@ func (g *Game) Result() (r Result, ok bool) {
 	for i := range g.segments {
 		s := &g.segments[i]
 		startCustomers, startMRR := s.spec.InitialCustomers, money.Amount(s.spec.InitialCustomers)*s.monthlyValue()
-		if s.contract != nil {
+		switch {
+		case !s.activeAtStart:
+			// a segment an offer activated had no customers at the start
+			startCustomers, startMRR = 0, 0
+		case s.contract != nil:
 			startCustomers, startMRR = s.contract.startCustomers, s.contract.startMRR
 		}
 		r.Segments = append(r.Segments, SegmentResult{
 			ID: s.ID, CustomersStart: startCustomers, CustomersEnd: s.Customers,
-			Won: s.Won, WonPush: s.wonPush, LostUnhappy: s.LostUnhappy, LostOther: s.LostOther,
+			Won: s.Won, WonPush: s.wonPush, WonOffer: s.wonOffer, LostUnhappy: s.LostUnhappy, LostOther: s.LostOther,
 			NotWon:   math.Round(s.NotWon*10) / 10,
 			MRRStart: startMRR,
 			MRREnd:   s.mrr(),

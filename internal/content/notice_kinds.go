@@ -88,5 +88,9 @@ func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 		entry("offer_lapsed", "Warning, when an offer's deadline passes unanswered: the same as declining it.",
 			"Not deciding is deciding: an offer left too long lapses.",
 			"The offer's title."),
+		entry("segment_activated", "Info, when an accepted offer opens a segment: its customers join at once, a contract "+
+			"segment's accounts at the next 00:00 UTC.",
+			"A new market brings its load with its revenue: the boxes carry its customers from then on.",
+			"The segment opened."),
 	}
 }

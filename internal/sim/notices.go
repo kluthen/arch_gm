@@ -43,6 +43,7 @@ var NoticeKinds = []string{
 	NoticeRenewalUpcoming, NoticeAccountRenewed, NoticeAccountLost,
 	NoticeMarketingPushAnnounced, NoticeMarketingPushStarted,
 	NoticeOfferReceived, NoticeOfferAccepted, NoticeOfferDeclined, NoticeOfferLapsed,
+	NoticeSegmentActivated,
 }
 
 // Severity is a notice's severity.

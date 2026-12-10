@@ -38,4 +38,5 @@ var NoticeKinds = []NoticeKind{
 	{Kind: "offer_accepted", Fields: []string{"offer", "title"}},
 	{Kind: "offer_declined", Fields: []string{"offer", "title"}},
 	{Kind: "offer_lapsed", Fields: []string{"offer", "title"}},
+	{Kind: "segment_activated", Fields: []string{"segment"}},
 }

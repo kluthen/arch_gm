@@ -118,3 +118,38 @@ func TestOfferEffectUnknownKind(t *testing.T) {
 		}
 	}
 }
+
+// An added account_renews may name an account an earlier effect of its own
+// offer adds; named before that effect, it is refused (the driver's ruling
+// on chunk 12b, as another offer's account is). An add_expense whose id
+// another offer's add_expense gives is refused as a duplicate id.
+//
+// @test-link [[rule_objectives_added_by_offers]]
+// @test-link [[specification_offer_effects_registry]]
+func TestOfferEffectReferencesInOrder(t *testing.T) {
+	reg := realEntries(t)
+	const add = `        - {kind: activate_segment, segment: cafes}
+        - kind: add_account
+          segment: cafes
+          account: {id: loaf, label: "Loaf Ltd", users: 25, contract_value: "3000.00", term_months: 12, invoicing: monthly}
+`
+	const renews = "        - {kind: add_objective, objective: {kind: account_renews, params: {segment: cafes, account: loaf}}}\n"
+	mustLoad(t, reg, offerScenario(t, "      effects:\n"+add+renews), Input{})
+	one(t, findings(t, reg, offerScenario(t, "      effects:\n"+renews+add), Input{}), StageSemantics, CodeUnknownReference,
+		"events[0].params.effects[0].objective.params.account")
+
+	const expense = "        - {kind: add_expense, expense: {id: desk, label: \"Desk\", amount: \"1.00\"}}\n"
+	data := offerScenario(t, "      effects:\n"+expense)
+	data = append(data, `  - id: second-deal
+    kind: opportunity
+    timing: {at: "2027-01-22T09:00:00Z"}
+    params:
+      category: business
+      title: "Another offer"
+      offer: "More of the same."
+      answer_within: "3d"
+      effects:
+`+expense+`    expect: offered
+`...)
+	one(t, findings(t, reg, data, Input{}), StageSemantics, CodeDuplicateID, "events[1].params.effects[0].expense.id")
+}

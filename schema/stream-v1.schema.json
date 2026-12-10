@@ -484,7 +484,8 @@
             "offer_received",
             "offer_accepted",
             "offer_declined",
-            "offer_lapsed"
+            "offer_lapsed",
+            "segment_activated"
           ]
         },
         "severity": {
@@ -1213,6 +1214,28 @@
               "items": false,
               "minItems": 2,
               "maxItems": 2
+            }
+          }
+        },
+        {
+          "description": "segment_activated: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "segment_activated"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "segment"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 1,
+              "maxItems": 1
             }
           }
         }

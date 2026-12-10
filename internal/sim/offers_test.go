@@ -7,10 +7,11 @@ import (
 )
 
 // offerAt is an events item: an opportunity opening at instant, answered
-// within answerWithin.
+// within answerWithin, adding the expense line deal-<id>.
 func offerAt(id, instant, answerWithin string) string {
 	return fmt.Sprintf("  - {id: %s, kind: opportunity, timing: {at: %q}, params: {category: business, title: %q, "+
-		"offer: \"A pilot.\", answer_within: %q, effects: [{kind: add_expense, expense: {id: deal, label: Deal, amount: \"1.00\"}}]}, expect: offered}\n", id, instant, "Deal "+id, answerWithin)
+		"offer: \"A pilot.\", answer_within: %q, effects: [{kind: add_expense, expense: {id: deal-%s, label: Deal, amount: \"1.00\"}}]}, expect: offered}\n",
+		id, instant, "Deal "+id, answerWithin, id)
 }
 
 // offerSpec is a game whose availability lists both answers, with events.

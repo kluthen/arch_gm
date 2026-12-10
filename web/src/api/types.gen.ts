@@ -553,6 +553,18 @@ export type StreamNotice =
           name?: "title";
         },
       ];
+    }
+  | {
+      kind?: "segment_activated";
+      /**
+       * @minItems 1
+       * @maxItems 1
+       */
+      fields?: [
+        {
+          name?: "segment";
+        },
+      ];
     };
 /**
  * POST /v1/games's body: exactly one of scenario, scenario_document and save, or, on a playtest server only, none: the server's own scenario.
@@ -1697,6 +1709,18 @@ export interface Wait {
           },
         ];
       }
+    | {
+        kind?: "segment_activated";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -1734,7 +1758,8 @@ export interface Wait {
       | "offer_received"
       | "offer_accepted"
       | "offer_declined"
-      | "offer_lapsed";
+      | "offer_lapsed"
+      | "segment_activated";
     /**
      * Its severity.
      */
@@ -2248,6 +2273,18 @@ export interface Notices {
           },
         ];
       }
+    | {
+        kind?: "segment_activated";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -2285,7 +2322,8 @@ export interface Notices {
       | "offer_received"
       | "offer_accepted"
       | "offer_declined"
-      | "offer_lapsed";
+      | "offer_lapsed"
+      | "segment_activated";
     /**
      * Its severity.
      */
@@ -3371,7 +3409,8 @@ export interface StreamNotice1 {
     | "offer_received"
     | "offer_accepted"
     | "offer_declined"
-    | "offer_lapsed";
+    | "offer_lapsed"
+    | "segment_activated";
   /**
    * Its severity.
    */

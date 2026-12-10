@@ -30,6 +30,8 @@ const (
 	effectUnlockActions   = "unlock_actions"
 	effectUnlockSizes     = "unlock_sizes"
 	effectStartPush       = "start_push"
+	effectAddExpense      = "add_expense"
+	fieldExpense          = "expense"
 	fieldSegment          = "segment"
 	fieldAccount          = "account"
 	fieldObjective        = "objective"
@@ -94,9 +96,11 @@ func (c *semantics) occurrences(i int) int {
 // segment activated declared active: false and activated by one offer at
 // most; an account added to a contract segment active at the start or
 // activated by an earlier effect of its offer, never in a background offer,
-// its id unique in its segment; a push on a self_serve segment, its
-// min_apdex below the segment's adequacy; an objective checked as a
-// scenario objective, its absolute instants inside the game.
+// its id unique in its segment; an expense line's id unique among the
+// scenario's lines and the lines offers add; a push on a self_serve
+// segment, its min_apdex below the segment's adequacy; an objective checked
+// as a scenario objective, its absolute instants inside the game, an
+// account it names in the file or added by an earlier effect of its offer.
 func (c *semantics) effects() {
 	segs := map[string]Segment{}
 	for _, g := range c.s.Customers.Segments {
@@ -105,6 +109,10 @@ func (c *semantics) effects() {
 	sizes, boxes := c.sizes(), c.boxes()
 	activatedBy := map[string]int{}
 	accounts := c.fileAccounts()
+	expenses := map[string]string{}
+	for i, e := range c.s.Economy.RecurringExpenses {
+		expenses[e.ID] = fmt.Sprintf("economy.recurring_expenses[%d].id", i)
+	}
 	for i, e := range c.s.Events {
 		var activated []string
 		for k, ev := range offerEffects(e) {
@@ -116,6 +124,14 @@ func (c *semantics) effects() {
 				c.add(join(base, fieldSegment), CodeUnknownReference, fmt.Sprintf("no segment %q", segID))
 			}
 			switch ev.Kind {
+			case effectAddExpense:
+				path := join(join(base, fieldExpense), paramAccountID)
+				id := p[fieldExpense].Record[paramAccountID].Text
+				if first, dup := expenses[id]; dup {
+					c.add(path, CodeDuplicateID, fmt.Sprintf("the expense line id %q is already given at %s", id, first))
+					continue
+				}
+				expenses[id] = path
 			case effectActivateSegment:
 				if !segOK {
 					continue
@@ -177,12 +193,18 @@ func (c *semantics) effects() {
 			}
 		}
 	}
-	// Objectives last: an added account_renews may name an account any
-	// offer adds.
-	c.addedAccounts = accounts
+	// Objectives last: an added account_renews may name a file account or
+	// one an earlier effect of its own offer adds.
 	c.s.OfferEffects(func(i, k int, ev registry.EffectValue) {
 		if ev.Kind != effectAddObjective {
 			return
+		}
+		c.addedAccounts = c.fileAccounts()
+		for _, prev := range offerEffects(c.s.Events[i])[:k] {
+			if prev.Kind == effectAddAccount {
+				seg := prev.Params[fieldSegment].Text
+				c.addedAccounts[seg] = append(c.addedAccounts[seg], prev.Params[fieldAccount].Record[paramAccountID].Text)
+			}
 		}
 		o := ev.Params[fieldObjective].Objective
 		if o == nil {
@@ -249,10 +271,11 @@ func (c *semantics) fileAccounts() map[string][]string {
 }
 
 // accountExists refuses an added objective's account that is neither in
-// its segment's file accounts nor added to it by an offer.
+// its segment's file accounts nor added to it by an earlier effect of its
+// offer.
 func (c *semantics) accountExists(path, segment, account string) {
 	if !slices.Contains(c.addedAccounts[segment], account) {
-		c.add(path, CodeUnknownReference, fmt.Sprintf("no account %q in the contract segment %q, in the file or added by an offer", account, segment))
+		c.add(path, CodeUnknownReference, fmt.Sprintf("no account %q in the contract segment %q, in the file or added by an earlier effect of this offer", account, segment))
 	}
 }
 

@@ -3,6 +3,7 @@ package session
 // @spec-link [[api_session]]
 // @spec-link [[req_session_operations]]
 // @spec-link [[rule_business_observables_history]]
+// @spec-link [[specification_segment_activation]]
 
 import (
 	"fmt"
@@ -31,8 +32,8 @@ type Sample struct {
 	Value sim.Value
 }
 
-// histories holds the last HistoryMinutes samples of each player
-// observable, in rings that share their minutes.
+// histories holds the last HistoryMinutes samples of each observable the
+// player view holds or may hold, in rings that share their minutes.
 type histories struct {
 	obs    []sim.ObservableInfo
 	index  []int // each observable's index in the game's Observables
@@ -45,15 +46,18 @@ type histories struct {
 	last   int64
 }
 
-// newHistories prepares a series for each observable of the player view,
-// in its order; start is the scenario's start, tick 0's instant.
+// newHistories prepares a series for each observable the player view holds
+// or may hold, in the observables table's order: a segment's business
+// observables included while it is not active, so that the list is fixed
+// for the session (specification_segment_activation); start is the
+// scenario's start, tick 0's instant.
 func newHistories(g *sim.Game, start time.Time) *histories {
-	h := &histories{obs: view.Observables(g, view.Player), start: start, size: HistoryMinutes, last: -1}
-	for _, o := range h.obs {
-		i, ok := g.Lookup(o.Name)
-		if !ok {
-			panic(fmt.Sprintf("session: observable %q not in the game", o.Name))
+	h := &histories{start: start, size: HistoryMinutes, last: -1}
+	for i, o := range g.Observables() {
+		if o.Grant == "" {
+			continue
 		}
+		h.obs = append(h.obs, o)
 		h.index = append(h.index, i)
 		h.values = append(h.values, make([]sim.Value, 0, 64))
 	}
@@ -73,26 +77,35 @@ func (h *histories) sample(g *sim.Game) {
 	if h.n < h.size {
 		h.ticks = append(h.ticks, t-60)
 		for k, i := range h.index {
-			h.values[k] = append(h.values[k], g.Value(i))
+			h.values[k] = append(h.values[k], viewValue(g, i))
 		}
 		h.n++
 		return
 	}
 	h.ticks[h.head] = t - 60
 	for k, i := range h.index {
-		h.values[k][h.head] = g.Value(i)
+		h.values[k][h.head] = viewValue(g, i)
 	}
 	h.head = (h.head + 1) % h.size
 }
 
-// History is the series of a player observable, the samples whose minute
-// starts in [from, to), in either view; any other observable is refused
-// with unknown_observable.
+// viewValue is observable i's value as the player view holds it now: no
+// data while it is outside the view, its segment not active.
+func viewValue(g *sim.Game, i int) sim.Value {
+	if !g.InPlayerView(i) {
+		return sim.Value{}
+	}
+	return g.Value(i)
+}
+
+// History is the series of an observable of the player view now, the
+// samples whose minute starts in [from, to), in either view; any other
+// observable is refused with unknown_observable.
 func (s *Session) History(v view.View, observable string, from, to time.Time) (Series, error) {
 	h := s.hist
 	k := -1
 	for i, o := range h.obs {
-		if o.Name == observable {
+		if o.Name == observable && s.g.InPlayerView(h.index[i]) {
 			k = i
 		}
 	}

@@ -145,6 +145,8 @@ A notice is a message the game sends: the player does not define notices, and a 
   - A player sees: The offer's title.
 - `offer_lapsed`: Warning, when an offer's deadline passes unanswered: the same as declining it.
   - A player sees: The offer's title.
+- `segment_activated`: Info, when an accepted offer opens a segment: its customers join at once, a contract segment's accounts at the next 00:00 UTC.
+  - A player sees: The segment opened.
 
 ## The player's advice
 
