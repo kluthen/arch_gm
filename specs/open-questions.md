@@ -7,17 +7,12 @@ their IDs kept: O1 and O2 (closed in v0.1) in
 branch `v0.2-prep` before the merge: O4 (by D86) and O8 (by D85). Closed
 at v0.2's wave 1 and archived once v0.2 was built: O11 (by D180), O18
 (by D179) and O19 (by D177), one file each in
-[archive/v0.2-built/](archive/v0.2-built/README.md). Concept-note
+[archive/v0.2-built/](archive/v0.2-built/README.md). Closed on branch
+`v0.3-prep` by D216 and archived once v0.3 was built: O5, in
+[archive/v0.3-built/open-questions-O5.md](archive/v0.3-built/open-questions-O5.md). Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
 
-- **O5 (2026-12-07, updated 2026-12-08) — calibration of the v0.1
-  customer defaults.** The defaults (fall 1 h, rise 72 h, threshold 0.7,
-  3% base monthly churn, 30% per active day at zero satisfaction, 5% of
-  sign-ups independent of satisfaction, initial 0.95; D48) are first
-  guesses; the first playtests should say whether outages, and repeated
-  mild slowness, cost a plausible number of customers. Owner and GM,
-  after the first playtests.
 - **O6 (2026-12-07, reworded 2026-12-08) — do basic alerts stay free in
   v0.6?** v0.1 gives every player alert rules on the free basic metrics
   and the business figures (D43). When v0.6 sells monitoring (sensors,

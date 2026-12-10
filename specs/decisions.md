@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V50, B1–B2; D231, D240 unused). "MS v0.3" is the
+V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -750,3 +750,24 @@ V1–V50, B1–B2; D231, D240 unused). "MS v0.3" is the
   `req_player_view`; the broader one is O23 for the owner.
   Spec-writer's call under the owner's delegation (owner unavailable).
   Call V50. Now in: MS v0.3 §11, §12.
+- **D258 (2026-12-10): the release gate's calls.** (a) The nine
+  playtest saves under `scenarios/*/playtest/` keep `engine` 0.1.0
+  (records, not references; item 1's list followed to the letter);
+  `replay --verify` passes on them. (b) The two tests that spell the
+  engine version follow it to 0.3.0. (c) M4 ran on `v03-reference`
+  (wave 5's used `ui-accounts`) through a hand-started server, raising
+  the speed back after each offer's drop. (d) H1 by a keyboard-only
+  Playwright script, opt-in (`web/tests/measure/h1-keyboard.spec.ts`):
+  pass on every screen, both browsers. (e) `flow.Minute` kept (two
+  atoms' links); its removal a v0.4 leftover. (f) `TestInvalidFixtures`'
+  code list completed (14 of 67 codes). (g) G10's calibration record is
+  the driver's delegated reading; no default changed. Under the owner's
+  delegation (owner unavailable). Call B3. Now in:
+  [release notes](versions/v0.3/release-notes.md) "Calls taken at this
+  gate"; [plan](versions/v0.3/build-plan.md) v16, Release gate.
+- **D259 (2026-12-10): v0.3 is built, its release gate passed under
+  the delegation; what is closed is archived, the rest stays live for
+  the owner's items** (G6–G9, H2): O5 (closed by D216), verbatim;
+  v0.3's review register, its rulings (D200–D258) and every v0.3
+  document stay live until G6, for a later `v0.3` archive. Now in:
+  [archive/v0.3-built/README.md](archive/v0.3-built/README.md).
