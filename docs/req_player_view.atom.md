@@ -2,9 +2,9 @@
 id: req_player_view
 status: DRAFT
 type: REQUIREMENT
-version: 0.1
+version: 0.3
 priority: 1
-tags: [v0.1, visibility]
+tags: [v0.1, v0.3, visibility]
 parents:
   - [[req_visibility_and_availability]]
 dependents:
@@ -47,7 +47,7 @@ Visible:
 Hidden: whether a box is up or down unless the player's own action is in progress on it; request rates, latency, errors, Apdex, backlogs, memory beyond the sensor's percentage; satisfaction, its worst episode and grievances, the remembered satisfaction, the reputation and the customer accumulators; the renewal probabilities (only an account's outlook hints at them); the signals' delay lines; prospects not yet converted; the activity tables and journey parameters (the briefing may describe them in words); the events, their timing (background schedules and conditional triggers included), the game master's notes and the seed.
 
 ## TECHNICAL INTERFACE
-The state, history, notices, ledger, alerts and result operations in the player view; the player stream. State segments[] {id, label, kind, utc_offset, active, customers, mrr, price_per_month, billing_period (month | year; absent for calendar and contract billing), annual_price (with year), won, won_acquisition, won_push, won_offer, lost_unhappy, lost_other, accounts[] (contract) {id, label, users, contract_value, term_months, term_start, invoicing, payment_terms_days, status (active | lost), renewal and outlook (on_track | at_risk | absent) while active, lost_at and cause (unhappy | other) once lost}}; no not_won in the state; the observable <segment>.mrr.
+The state, history, notices, ledger, alerts and result operations in the player view; the player stream. State segments[] {id, label, kind, utc_offset, active, customers, mrr, price_per_month, billing_period (month | year; absent for calendar and contract billing), annual_price (with year), won, won_acquisition, won_push, won_offer, lost_unhappy, lost_other, accounts[] (contract) {id, label, users, contract_value, term_months, term_start, invoicing, payment_terms_days, status (active | lost), renewal and outlook (on_track | at_risk | absent) while active, lost_at and cause (unhappy | other) once lost}}; no not_won in the state; offers[] {id, category (business | tech), title, offer, requirements (when given), opened, deadline, status (open | accepted | declined | lapsed), answered (once answered), effects[] {kind, its fields, text}}; receivables {total, invoices[] {segment, account, amount, issued, due}}; upcoming[] {date, kind, subject, label, amount (signed), estimate}; offers, receivables and upcoming always present, empty when there is nothing; objectives[] each with exactly one of on, during {from, to} or judged (whole_game | renewal); the actions listing's target_kind (box | offer); the observables <segment>.mrr, <segment>.tickets and social.
 
 ## EXPECTATION
 - The player view shows exactly the observables listed as visible; no hidden quantity appears in any player document.

@@ -2,6 +2,7 @@ package live
 
 // @spec-link [[rule_live_log_beside_save]]
 // @spec-link [[specification_server_data_directory]]
+// @spec-link [[specification_offer_speed_wait_and_strides]]
 
 import (
 	"encoding/json"

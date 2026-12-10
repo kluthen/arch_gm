@@ -1,6 +1,7 @@
 package cli
 
 // @spec-link [[api_author_commands]]
+// @spec-link [[specification_v03_view_documents]]
 
 import (
 	"fmt"

@@ -9,6 +9,7 @@ package stream
 // @spec-link [[specification_state_stream]]
 // @spec-link [[req_state_stream]]
 // @spec-link [[rule_frames_carry_span_aggregates]]
+// @spec-link [[specification_v03_stream_additions]]
 
 import (
 	"bytes"

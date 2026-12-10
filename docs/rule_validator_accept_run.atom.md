@@ -20,7 +20,7 @@ type: RULE
 The game master sees what accepting an offer does before a player does.
 
 ## THE RULE / LOGIC
-An opportunity declares expect: offered. It holds when the offer opens in the idle run and an accept run (the idle run with the offer accepted at the tick it opens; for a background offer, every occurrence accepted) runs to its end without an engine error. The report gives the accept run's outcome and customers beside the idle run's.
+An opportunity declares expect: offered. It holds when the offer opens in the idle run and an accept run (the idle run with the offer accepted at the tick it opens; for a background offer, every occurrence accepted) runs to its end or to a loss without an engine error. The offer's ablation is measured and reported, never judged against felt or unnoticed. The report gives the accept run's outcome, reason, end and customers beside the idle run's, and an accept run that ends lost while the idle run does not is warned.
 
 ## TECHNICAL INTERFACE
 Validator accept run per offer; the report's accept run summaries.

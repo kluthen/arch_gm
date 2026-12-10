@@ -340,6 +340,7 @@ var beforeAdded = map[string][2]string{
 //
 // @test-link [[rule_golden_replays]]
 // @test-link [[rule_api_grows_by_addition]]
+// @test-link [[specification_v03_stream_additions]]
 func TestGoldenFilesGainOnlyTheAddedFields(t *testing.T) {
 	seen := map[string]bool{}
 	for name, want := range beforeAdded {

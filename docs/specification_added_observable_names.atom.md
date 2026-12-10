@@ -27,12 +27,12 @@ The observables v0.3 adds have their names, units and grants fixed before any is
 - The journey.* names keep their meaning and exist only in a scenario of one segment with one journey.
 - Every existing name keeps its place in the observables table; every added name comes after them, and the table's order stays fixed for a game's life.
 - A segment's observables are in the table from the start whether the segment is active or not; while it is not active, its business observables are out of the player view.
-- Not yet streamed: each added name carries a mark in the observables table. The stream's hello list and its frames leave marked names out; alert conditions, the observables listing, conditional triggers, run stop conditions and the omniscient view read the whole table. Removing the mark is what puts a name in the stream.
+- Every added name is in the stream as the existing ones are (specification_v03_stream_additions): in hello's list and in frames, for the view the stream serves; alert conditions, the observables listing, conditional triggers, run stop conditions and the omniscient view read the whole table.
 
 ## TECHNICAL INTERFACE
-internal/sim/observables.go: the observables table and its not-yet-streamed mark; internal/stream/frames.go: hello and frames skip marked names. Names as specification_observable_names defines them.
+internal/sim/observables.go: the observables table; internal/stream/frames.go: hello and frames. Names as specification_observable_names defines them.
 
 ## EXPECTATION
-- Every committed game's hello list and frames are unchanged while the added names carry the mark.
+- The golden streams' hello lists and frames differ from v0.1's only by the added names and their values.
 - A conditional trigger or an omniscient read finds <segment>.<journey>.apdex and <segment>.mrr in a game of two journey_mix segments.
 - On a scenario of one segment with one journey, journey.apdex and the existing names read as before, in the same order.

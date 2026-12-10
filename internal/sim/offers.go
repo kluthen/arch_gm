@@ -8,6 +8,7 @@ package sim
 // @spec-link [[rule_offer_accept_decline_lapse]]
 // @spec-link [[rule_offer_answer_actions]]
 // @spec-link [[rule_availability_widened_by_offers]]
+// @spec-link [[specification_segment_activation]]
 
 import (
 	"cmp"

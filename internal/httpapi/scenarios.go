@@ -3,6 +3,7 @@ package httpapi
 // @spec-link [[api_http_server]]
 // @spec-link [[rule_scenarios_listing]]
 // @spec-link [[rule_playtest_mode_server]]
+// @spec-link [[specification_v03_view_documents]]
 
 import (
 	"errors"

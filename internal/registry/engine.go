@@ -4,6 +4,8 @@ package registry
 // @spec-link [[specification_event_target_kind]]
 // @spec-link [[api_entry_state_access]]
 // @spec-link [[rule_registry_entry_contract]]
+// @spec-link [[specification_offer_effects_registry]]
+// @spec-link [[specification_offer_answer_actions]]
 
 import (
 	"fmt"

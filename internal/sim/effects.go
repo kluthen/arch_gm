@@ -5,6 +5,7 @@ package sim
 // @spec-link [[req_offer_effects]]
 // @spec-link [[rule_availability_widened_by_offers]]
 // @spec-link [[rule_objectives_added_by_offers]]
+// @spec-link [[specification_segment_activation]]
 
 import (
 	"fmt"

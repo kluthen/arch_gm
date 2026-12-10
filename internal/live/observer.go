@@ -2,6 +2,7 @@ package live
 
 // @spec-link [[module_live_driver]]
 // @spec-link [[req_state_stream]]
+// @spec-link [[specification_offer_speed_wait_and_strides]]
 
 import (
 	"time"

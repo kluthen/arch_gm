@@ -1,6 +1,6 @@
 ---
 id: specification_availability_state
-status: DRAFT
+status: REVIEW
 parents:
   - [[rule_availability_widened_by_offers]]
   - [[rule_state_encoded_only_when_present]]
@@ -10,7 +10,7 @@ type: SPECIFICATION
 layer: ARCHITECTURE
 version: 0.3
 priority: 2
-tags: [v0.3
+tags: [v0.3, offers, availability, state-encoding]
 ---
 
 # Availability as changing state
@@ -21,12 +21,12 @@ The scenario layer of availability becomes game state that only grows, read by t
 ## THE RULE / LOGIC
 - The game holds its availability: the action kinds, in availability.actions' order, and per box its resize sizes, in availability.sizes' order. It starts as the scenario's block.
 - An unlock_actions effect appends each kind not already listed, in the effect's order; an unlock_sizes effect appends to the box's list each size not already in it, in the effect's order. Nothing removes an entry.
-- avail.List and the submission check read the game's availability, not the scenario's; more_locked is computed against it. A precondition still reads only what the player sees.
-- Encoding: an optional section availability, present when the scenario has an unlock_actions or unlock_sizes effect, registered after the offers section: the actions' count and each kind's index in the action registry's order, then per box in scenario order its sizes' count and each size's index in the catalogue. Decoding's consistency pass (specification_offer_state) checks it equals the scenario's block widened by the accepted offers' unlock effects in acceptance order.
+- avail.List and the submission check read the game's availability (Game.AvailableActions, Game.AvailableSizes), not the scenario's; more_locked is computed against it. A precondition still reads only what the player sees.
+- Encoding: an optional section availability, present when the scenario has an unlock_actions or unlock_sizes effect, registered after the offers section: the actions' count and each kind's index in the action registry's name order (the order Names() gives), then per box in scenario order its sizes' count and each size's index in the scenario's catalogue. Decoding the section refuses an index out of range, and an availability other than the one the offers section, read before it, rebuilt: the scenario's block widened by the accepted offers' unlock effects in acceptance order.
 - A scenario without an unlock effect has no such section; its availability is the file's, as before.
 
 ## TECHNICAL INTERFACE
-internal/sim/offers.go or a new internal/sim/availability.go: Game.Availability(); internal/avail/avail.go: List reads it; internal/sim/encode.go: the section's registration.
+internal/sim/offers.go: the game's availability, buildAvailability, Game.AvailableActions() and Game.AvailableSizes(box); internal/sim/effects.go: UnlockActions, UnlockSizes and the availability section; internal/sim/encode.go: the section's registration; internal/avail/avail.go: List reads it.
 
 ## EXPECTATION
 - After an accepted offer unlocks a size, resize to it appears in the listing at the next tick the game is at; before, it did not.

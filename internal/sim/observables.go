@@ -9,6 +9,7 @@ package sim
 // @spec-link [[rule_observables_granted_by_sensors]]
 // @spec-link [[rule_absent_data_is_data]]
 // @spec-link [[rule_omniscient_customer_observables]]
+// @spec-link [[specification_v03_stream_additions]]
 
 import (
 	"fmt"

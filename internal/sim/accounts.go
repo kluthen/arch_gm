@@ -7,6 +7,7 @@ package sim
 // @spec-link [[rule_renewal_by_draw]]
 // @spec-link [[specification_contract_invoices_state]]
 // @spec-link [[rule_contract_invoicing]]
+// @spec-link [[specification_segment_activation]]
 
 import (
 	"fmt"

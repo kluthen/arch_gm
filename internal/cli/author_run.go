@@ -4,6 +4,7 @@ package cli
 // @spec-link [[rule_run_stop_conditions]]
 // @spec-link [[rule_stepping_runs_past_alerts]]
 // @spec-link [[api_author_commands]]
+// @spec-link [[specification_offer_speed_wait_and_strides]]
 
 import (
 	"errors"

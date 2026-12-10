@@ -2,6 +2,7 @@ package stream
 
 // @spec-link [[specification_state_stream]]
 // @spec-link [[req_state_stream]]
+// @spec-link [[specification_v03_stream_additions]]
 
 import (
 	"bytes"

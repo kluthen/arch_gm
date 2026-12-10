@@ -20,7 +20,7 @@ parents:
 Cash moves on any day through one queue entry whose order and cash checks are fixed, while a scenario without day-level cash keeps its billing, its state and its checkpoints exactly as before.
 
 ## THE RULE / LOGIC
-- A scenario has day-level cash when it has an anniversary or contract_invoice segment, or a last_working_day expense line. Only such a scenario has a daily batch. Refunds are not day-level cash: they are booked outside any batch, at their minute, and need no daily batch.
+- A scenario has day-level cash when it has an anniversary or contract_invoice segment, or a last_working_day expense line, in the file or in an offer's add_expense effect. Only such a scenario has a daily batch. Refunds are not day-level cash: they are booked outside any batch, at their minute, and need no daily batch.
 - The daily batch is a queue entry of the billing class, due at every 00:00 UTC strictly after the start; its next due tick is state, written in its own optional section of the state encoding, present only for a scenario with day-level cash. Being in the billing class, it applies before the tick's completions, events and player actions, as the 1st's billing does.
 - A scenario without day-level cash has no daily batch: the 1st's billing stays its own queue entry, and the encoded next billing tick keeps its meaning, the next 1st.
 - With a daily batch, the 1st's billing is booked inside that day's batch rather than as a separate entry; the next billing tick still names the next 1st and still tells the batch when the month's billing is due.

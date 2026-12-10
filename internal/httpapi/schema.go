@@ -4,6 +4,7 @@ package httpapi
 // @spec-link [[entity_state_document]]
 // @spec-link [[entity_actions_listing]]
 // @spec-link [[rule_api_errors_have_stable_codes]]
+// @spec-link [[specification_v03_view_documents]]
 
 import (
 	"bytes"

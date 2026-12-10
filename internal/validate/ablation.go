@@ -4,6 +4,7 @@ package validate
 // @spec-link [[rule_felt_or_unnoticed_by_ablation]]
 // @spec-link [[rule_felt_on_whole_customer_state]]
 // @spec-link [[api_game_reads]]
+// @spec-link [[specification_accept_run_entry_point]]
 
 import (
 	"crypto/sha256"
