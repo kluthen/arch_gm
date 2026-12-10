@@ -212,3 +212,12 @@ then 8a; 8b when G6 clears, else it moves to wave 3.
   `api_hardware_game_surface` at the sync, before wave 3. Added
   `ArrayLevel.Tolerates`. Risk until chunk 14: the validator's healthy
   run doesn't set `WithoutFailureDraws`. 1 agents, 110 tool calls, 13.9M tokens in / 76k out, max context 197k, $5.24 at API prices.
+
+**The owner's answers** (2026-12-10): "i'll bow to your recomendations
+for now, if needed we will alter these revisions afterward". Recorded
+by spec-writer (c740ed5, plan v7): D349 rules O36 as recommended (the
+rent covers the landlord's line: no `service_fee`, no Costs or
+upcoming row, `monthly` null), G6 done; D350 signs off G14 (R7.10,
+R8.8); D351 chunk 8 runs whole (the split existed only for G6). Both
+open to revision by the owner. ux-writer dispatched for ux Q66, G12
+and the README's stale line.
