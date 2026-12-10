@@ -57,9 +57,9 @@ Read this first. Then [open-questions.md](open-questions.md).
 | Box tab: hardware | screens/box-details | written |
 | Repair hardware flow (new); act on a box | flows/repair-hardware, flows/act-on-a-box | written |
 | Business screens; objective words | costs, customers-and-cash, result, briefing, alert-rules, glossary, offers | written |
-| Spec §12.3 fold-in | all of the above | written; specimens being brought in line |
+| Spec §12.3 fold-in | all of the above | written; specimens in line |
 | Specimens | specimens/*-v04.html, index | drawn (six pages), touched up after the corrections |
-| ux-critic validation | all of the above | three passes before §12.3; a fourth due after the fold-in |
+| ux-critic validation | all of the above | three passes before §12.3; after the fold-in, DRIFT twice (fixed), then ALIGNED |
 | Owner's review | specimens, delegated calls | waiting |
 
 Small follow-ups met drawing the specimens, not yet settled:
