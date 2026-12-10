@@ -440,8 +440,8 @@ Part kinds are a registry (each with its effect); array levels another.
 The **asset inventory** is every installed part, per site: id, model,
 kind, where installed (a box or the site), install date, expected
 retirement date (install date plus the model's life), and its status
-where known (section 12); plus spares, orders in transit and open
-tickets.
+where known (section 12); plus spares and orders in transit. Repair
+tickets are in the supplier interface (section 12.2).
 
 ### 8.2 Failure draws
 
@@ -633,10 +633,12 @@ under conditions. The GM marks each entry (owner's ruling):
 | `more` | under "more", with the GM's `reason` it cannot be bought; not orderable |
 | `hidden` | nothing until unlocked |
 
-- **Offer effect `unlock_models`** (models → `shown`).
-- **Event kind `catalogue_change`**, no target, `expect: unnoticed`:
-  from its timing, sets a model's `price`, `lead_time`, `shop` or
-  `reason` (a shortage starting or ending). Orders already placed keep
+- **Offer effect `unlock_models`**, parameter `models` (1–16 model
+  ids listed in the scenario): those models become `shown`.
+- **Event kind `catalogue_change`**, no target, `expect: unnoticed`,
+  parameters `model` (a model id listed in the scenario) and at least
+  one of `price`, `lead_time`, `shop`, `reason`: from its timing, sets
+  them on that model (a shortage starting or ending). Orders already placed keep
   their price and delivery.
 - **Sizes** gain the same optional `shop` and `reason`. Without a mark,
   a size keeps v0.3's behaviour (one an offer unlocks hidden until
@@ -782,9 +784,10 @@ play pays from the next 1st.
   catalogue entries, beside `scenario-catalog` and `scenario-writing`:
   `SKILL.md` (the procedure: start from a need, reuse a model if one
   fits, else copy the template, fill every field, cite the research's
-  references or mark the assumption, never change a model a committed
-  scenario uses, run the check, regenerate, revalidate the scenarios
-  that use it), `template.yaml`, and two generated files, `models.md`
+  references or mark the assumption; never change what a model is (a
+  different part is a new id), while its numbers may be corrected in
+  place; run the check, regenerate, revalidate the scenarios that use
+  it), `template.yaml`, and two generated files, `models.md`
   (every model by kind, with its numbers) and `kinds.md` (every kind's
   fields, units and ranges), from `archgm catalog --audience hardware`.
   `archgm hardware check` validates every file and lists the scenarios

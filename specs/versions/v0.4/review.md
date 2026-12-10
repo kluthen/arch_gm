@@ -4,7 +4,7 @@ Status: opened 2026-12-10 on branch `v0.4-prep` with the
 [master spec](master-spec.md) draft. **Answered by the owner on
 2026-12-10:** every call W1–W23 agreed, O24–O28 ruled (D296–D300),
 saves owe nothing to the past until v1.0 (D302); O31, O32, O34 ruled
-(D303–D305). Still open: O33 and the calls W24–W25.
+(D303–D305). Still open: O33, O35 and the calls W24–W25.
 
 You gave eight rulings on 2026-12-10 (spec D260–D267) and asked for the
 rest to be decided autonomously: "take the recommended option on
@@ -94,6 +94,10 @@ the code, expensive after the first build waves.
 - O31, O32, O34: ruled on 2026-12-10 (D303–D305): pricing not the
   player's nor consulted on; every offer binds; the capacity estimate
   with v0.6's monitoring.
+- **O35:** the contract's save guarantee after your ruling D302: take
+  contract 0.2.0 with item 4 rewritten (a save replays under the
+  version that recorded it; until v1.0 no later version owes it), as
+  documentalist proposes. Recommended: yes.
 - **O33:** launch-week's growth objective: a new objective kind on the
   push's prospects not won, an attributed exception, or a floor (W25).
 

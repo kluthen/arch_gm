@@ -140,7 +140,8 @@ The procedure: start from a need (a scenario wants a cheaper disk, an
 enterprise line); look for an existing model in `models.md`; if none
 fits, copy the template, fill every field, cite the research note's
 references in `sources` or mark `assumption` with what was assumed;
-never edit a model a committed scenario uses (make a new id); run
+never change what a model is (a different part is a new id), while its
+numbers may be corrected in place (D302); run
 `archgm hardware check` (every file valid, every curve covering both
 presets, the scenarios using each model); `make generate`; validate
 every scenario that uses the model.

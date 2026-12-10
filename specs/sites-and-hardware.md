@@ -287,8 +287,8 @@ RAID level during play is deferred.
 - **The asset inventory**, per site: every part with its model, kind,
   where it is installed, its install date and expected retirement date
   (owner's ruling D264: always in the data, shown on demand in the UI);
-  the spares; orders in transit and open tickets with their expected
-  dates.
+  the spares; orders in transit with their expected dates (repair
+  tickets are in the supplier interface, master spec §12.2).
 - **A part's status** (working, failed), an array's state and a site's
   power (on, on battery, off) are known only where the site is
   **attended** (the player is there, or it has remote hands), or

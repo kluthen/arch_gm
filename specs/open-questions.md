@@ -52,6 +52,18 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   (3) a floor and a bound on customers lost only, which loses the
   conversion lesson. Proposed: (1), with (2)'s wording until it is
   built. Owner.
+- **O35 (2026-12-10) — the contract's save guarantee after D302.**
+  `contract_arch_gm` item 4 promises that across engine versions a save
+  still loads and replays, and its expectation that a format-1 save
+  loads in every later version; `req_save_and_replay` and
+  `rule_replay_verifies_checkpoints` say the same. Your ruling D302
+  ("saved games can be lost until v1.0") removes that promise; under the
+  contract's own rule, narrowing a guarantee is a MINOR bump, 0.2.0.
+  Proposed (documentalist): "a save is self-contained and replays
+  identically under the engine version that recorded it; until v1.0 no
+  later engine owes it compatibility, and a save replayed by another
+  version reports a differing checkpoint naming both versions", the two
+  atoms softened to match, contract 0.2.0. Confirm. Owner.
 
 ## Closed on `v0.4-prep`, kept here for their IDs until v0.4's archive
 
