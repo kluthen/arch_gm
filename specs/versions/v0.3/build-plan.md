@@ -690,7 +690,8 @@ and `social` as business observables with history. Atoms:
 
 ### Chunk 10 — Marketing pushes
 
-Status: planned
+Status: merged (w3, 1906ef8)
+Record: 630e57b (`marketing_push` kind, `registry.Push`/`PushKind`, `StartPush` for chunk 12b, push journeys in the flow, conversion stage with source `push`, announcements, section `marketing_pushes` with a one-byte origin kind; `SegmentResult.WonPush`; five stage-3 codes).
 Wave: 3
 Depends on: chunks 4, 5
 Architecture capture: W3-d, atom `specification_marketing_push_state`

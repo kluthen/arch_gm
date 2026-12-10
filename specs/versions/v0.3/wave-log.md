@@ -301,3 +301,17 @@ Branch `v0.3-w3`, cut from `main` at c6e3376. Chunks 7, 8, 9, 10, 11
   signals default to `delayed_signals` with §7.5's contract column;
   stage-3 code `refund_on_contract` (named by the executor, the spec
   names none). Goldens and first-server unchanged.
+- **Driver's deviation:** chunk 8 was dispatched while chunks 10 and 11
+  still ran (three in flight against κ = 2), since 9c had been small.
+- **Chunk 10** merged (1906ef8; 630e57b, rebased on chunks 7 and 9c,
+  shared lists only): a push converts by the service it met (1 on vm-1,
+  12 on vm-2); visitors leave satisfaction untouched; `none` gives no
+  notice; announcements `at_start`/`ahead` (tick 0 when earlier);
+  restore mid-push; goldens and first-server unchanged. Calls sent to
+  spec-writer: `customers_won`'s `source` only in scenarios with a push;
+  the stage-3 code names (`push_target_not_self_serve`,
+  `push_target_inactive`, `ahead_with_announce_ahead_only`,
+  `announce_ahead_with_when`, `min_apdex_not_below_adequacy`, and 9c's
+  `refund_on_contract`); `Won` includes `WonPush`; not won also shrinks
+  bass's market. For chunk 14: a push that wins nobody may be refused
+  `barely_felt`.
