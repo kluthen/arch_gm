@@ -79,7 +79,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass contract_invoice delayed_signals journey_mix linear_hazard logistic_renewal monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
 		{"actions", s.Actions.Names(), "accept_offer decline_offer resize restart"},
-		{"event kinds", s.EventKinds.Names(), "crash marketing_push opportunity part_failure"},
+		{"event kinds", s.EventKinds.Names(), "catalogue_change crash marketing_push opportunity part_failure"},
 		{"event timings", s.EventTimings.Names(), "at background when window"},
 		{"objectives", s.Objectives.Names(), "account_renews customer_count customers_lost_at_most keep_cash_above mrr_at_least push_prospects_lost_at_most survive"},
 		{"part kinds", s.PartKinds.Names(), "disk isp_line psu support_contract switch ups"},
@@ -464,6 +464,17 @@ type fakeGame struct {
 	// called on.
 	failed []bool
 	fails  []int
+	// models are the shop changes ChangeModel was called with.
+	models []fakeModelChange
+}
+
+type fakeModelChange struct {
+	model string
+	c     registry.ModelChange
+}
+
+func (g *fakeGame) ChangeModel(model string, c registry.ModelChange) {
+	g.models = append(g.models, fakeModelChange{model, c})
 }
 
 type fakePush struct {
@@ -599,6 +610,56 @@ func TestPartFailure(t *testing.T) {
 	}
 	if !slices.Equal(g.fails, []int{0, 1}) || g.changes != nil {
 		t.Errorf("FailPart called on %v, changes %+v; want 0 then 1, no change", g.fails, g.changes)
+	}
+}
+
+// A catalogue_change acts on nothing, is expected unnoticed, and sets on
+// its model each of price, lead_time, shop and reason it gives, the others
+// left as they are; it fires with effect whatever it sets. Its model is
+// required; its fields are each optional, stage 3 requiring one.
+//
+// @test-link [[rule_catalogue_change_event]]
+// @test-link [[rule_event_declares_felt_or_unnoticed]]
+// @test-link [[specification_shop_state]]
+func TestCatalogueChange(t *testing.T) {
+	e, err := set(t).EventKinds.Lookup("catalogue_change")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Impl.Target() != registry.TargetNone || !slices.Equal(e.Impl.Expects(), []string{"unnoticed"}) {
+		t.Fatalf("target %v, expects %v", e.Impl.Target(), e.Impl.Expects())
+	}
+	g := &fakeGame{}
+	all := check(t, e.Params, block(map[string]registry.Raw{"model": str("hdd-4tb-nas"), "price": str("180.00"),
+		"lead_time": str("21d"), "shop": str("more"), "reason": str("None in stock")}))
+	if !e.Impl.Fire(g, -1, all) {
+		t.Fatal("a catalogue_change fired without effect")
+	}
+	price := check(t, e.Params, block(map[string]registry.Raw{"model": str("psu-550w"), "price": str("0.00")}))
+	if !e.Impl.Fire(g, -1, price) {
+		t.Fatal("a catalogue_change setting only a price fired without effect")
+	}
+	if len(g.models) != 2 || g.changes != nil {
+		t.Fatalf("changes %+v, box changes %+v; want two shop changes", g.models, g.changes)
+	}
+	c := g.models[0].c
+	if g.models[0].model != "hdd-4tb-nas" || c.Price == nil || *c.Price != 180*money.MicrosPerUnit ||
+		c.LeadTime == nil || *c.LeadTime != 21*24*time.Hour || c.Shop != "more" || c.Reason == nil || *c.Reason != "None in stock" {
+		t.Errorf("every field: %s %+v", g.models[0].model, c)
+	}
+	c = g.models[1].c
+	if g.models[1].model != "psu-550w" || c.Price == nil || *c.Price != 0 || c.LeadTime != nil || c.Shop != "" || c.Reason != nil {
+		t.Errorf("a price only: %s %+v", g.models[1].model, c)
+	}
+	for _, raw := range []map[string]registry.Raw{
+		{"price": str("1.00")},
+		{"model": str("x"), "price": str("-1.00")},
+		{"model": str("x"), "lead_time": str("366d")},
+		{"model": str("x"), "shop": str("gone")},
+	} {
+		if _, errs := e.Params.Check(block(raw)); errs == nil {
+			t.Errorf("%v accepted", raw)
+		}
 	}
 }
 

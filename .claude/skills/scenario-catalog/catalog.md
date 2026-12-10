@@ -435,6 +435,23 @@ A part fails at the event's tick: a disk, a power supply, a switch, an internet 
 
 Takes no parameter.
 
+### catalogue_change
+
+At its timing, sets on one model of the scenario each of price, lead_time, shop and reason it gives; at least one is given. Orders already placed keep their price and delivery. It always fires with effect.
+
+- **Teaches:** Prices and stock move: a parts shortage starts and ends, a model comes to market.
+- **When to use:** To start a parts shortage (a higher price, a longer lead time, a model marked more with its reason) and a later one to end it; or to bring a hidden model to the shop. Declare expect: unnoticed.
+- **Typical values:** price twice the usual and lead_time 21d, or shop: more with reason "None in stock"; a second event weeks later setting them back.
+- **A player sees:** The shop as it is now: the new price and lead time, the model under more with its reason, or the model appearing. Nothing announces the change.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `model` | text |  |  |  | yes | A model listed in hardware.models. |
+| `price` | money |  | at least 0 |  | no | The model's new price: at order, or per month for a line or a contract. |
+| `lead_time` | duration | s | 0s to 365d |  | no | The model's new lead time. |
+| `shop` | enum |  | one of: shown, more, hidden |  | no | The model's new shop mark: shown (orderable), more (under more, with the reason, not orderable) or hidden. |
+| `reason` | text |  |  |  | no | Why it cannot be bought, shown under more. |
+
 ## Event timings
 
 ### at
@@ -1026,6 +1043,19 @@ Adds sizes to the box's resize list, in order, each one not already there.
 |---|---|---|---|---|---|---|
 | `box` | identifier |  |  |  | yes | The box whose resize list grows. |
 | `sizes` | list of identifier |  | 1 to 16 items |  | yes | Catalogue sizes for the box's component, added to its resize list. |
+
+### unlock_models
+
+Marks each model shown in the shop from the accepting tick: listed with its price and lead time, and orderable.
+
+- **Teaches:** A deal can open hardware the company could not buy before: a vendor's partnership, a new supplier.
+- **When to use:** A tech offer that brings a supplier or a model: mark the models hidden or more in hardware.models and let the offer show them.
+- **Typical values:** One to three models.
+- **A player sees:** The models in the shop from the acceptance, orderable.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `models` | list of text |  | 1 to 16 items |  | yes | Part models listed in hardware.models, marked shown in the shop. |
 
 ### start_push
 

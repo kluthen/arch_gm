@@ -268,7 +268,7 @@ func TestUnknownNamesListWhatTheEngineKnows(t *testing.T) {
 	for _, c := range []struct {
 		old, new, code, path, known string
 	}{
-		{"kind: crash\n    target: app\n    timing: {at:", "kind: flood\n    target: app\n    timing: {at:", CodeUnknownKind, "events[0].kind", `unknown event kind "flood"; this engine knows: crash`},
+		{"kind: crash\n    target: app\n    timing: {at:", "kind: flood\n    target: app\n    timing: {at:", CodeUnknownKind, "events[0].kind", `unknown event kind "flood"; this engine knows: catalogue_change, crash`},
 		{"kind: server,   label", "kind: router,   label", CodeUnknownKind, "architecture.boxes[0].kind", "this engine knows: database, server"},
 		{"for: database", "for: cache", CodeUnknownKind, "catalogue.sizes[2].for", "this engine knows: database, server"},
 		{"kind: self_serve", "kind: enterprise", CodeUnknownKind, "customers.segments[0].kind", "this engine knows: contract, self_serve"},

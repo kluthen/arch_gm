@@ -217,6 +217,7 @@ export type Effect = {
     | "cash"
     | "start_push"
     | "unlock_actions"
+    | "unlock_models"
     | "unlock_sizes";
 };
 /**
@@ -4033,7 +4034,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
      * The id, unique in its block; boxes and segments share one namespace.
      */
     id: string;
-    kind: "crash" | "marketing_push" | "opportunity" | "part_failure";
+    kind: "catalogue_change" | "crash" | "marketing_push" | "opportunity" | "part_failure";
     /**
      * What the event acts on, by its kind: a box for a crash, a part for a part_failure; absent for a kind without target.
      */
@@ -4101,7 +4102,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
     /**
      * What the game master expects of the event, among the values its kind accepts (felt or unnoticed for a crash); the validator checks it.
      */
-    expect: "felt" | "unnoticed" | "offered";
+    expect: "unnoticed" | "felt" | "offered";
   }[];
 }
 /**
@@ -6339,7 +6340,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
      * The id, unique in its block; boxes and segments share one namespace.
      */
     id: string;
-    kind: "crash" | "marketing_push" | "opportunity" | "part_failure";
+    kind: "catalogue_change" | "crash" | "marketing_push" | "opportunity" | "part_failure";
     /**
      * What the event acts on, by its kind: a box for a crash, a part for a part_failure; absent for a kind without target.
      */
@@ -6407,7 +6408,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
     /**
      * What the game master expects of the event, among the values its kind accepts (felt or unnoticed for a crash); the validator checks it.
      */
-    expect: "felt" | "unnoticed" | "offered";
+    expect: "unnoticed" | "felt" | "offered";
   }[];
 }
 /**

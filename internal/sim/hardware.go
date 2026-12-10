@@ -85,6 +85,9 @@ type hardwareState struct {
 	perYear []bool
 	// noDraws leaves the drawn failures out (Options.WithoutFailureDraws).
 	noDraws bool
+	// shop is each model's price, lead time, mark and reason now, by its
+	// index among the scenario's (specification_shop_state).
+	shop []shopModel
 }
 
 // The hardware instants' kinds, by rank: the order they apply in within a
@@ -138,6 +141,7 @@ func (g *Game) buildHardware(noDraws bool) error {
 		hw.curves = append(hw.curves, m.Failure.Curve(h.Preset))
 		hw.perYear = append(hw.perYear, k.Impl.Terms().Curve == registry.CurvePerYear)
 	}
+	hw.buildShop()
 	g.hw = hw
 	add := func(p scenario.Part, place registry.PartPlace, at int) (int, error) {
 		m, ok := hw.modelAt[p.Model]
@@ -518,7 +522,8 @@ func (g *Game) ArrayState(i int) ArrayState {
 // whether it failed and its pending failure tick; the parts installed
 // during play, length-prefixed, each with its id, place and where, then
 // the same; then per site box, in scenario order, whether its array is
-// lost and per disk whether it is in sync. Later state is appended after.
+// lost and per disk whether it is in sync; then the shop's models. Later
+// state is appended after.
 var hardwareSection = &optionalSection{
 	name:    "hardware",
 	present: func(s *scenario.Scenario) bool { return s.Hardware != nil },
@@ -549,6 +554,7 @@ var hardwareSection = &optionalSection{
 				e.bool(s)
 			}
 		}
+		hw.encodeShop(e)
 	},
 	decode: func(g *Game, d *decoder) { g.decodeHardware(d) },
 }
@@ -615,6 +621,7 @@ func (g *Game) decodeHardware(d *decoder) {
 			d.fail("an array beyond its tolerance and not lost")
 		}
 	}
+	hw.decodeShop(d)
 	for i := range g.boxes {
 		if d.err == nil && g.boxes[i].state == registry.BoxUp && !g.runs(i) {
 			d.fail("box %s up and unable to run", g.boxes[i].id)

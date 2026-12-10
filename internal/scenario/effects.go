@@ -4,6 +4,7 @@ package scenario
 // @spec-link [[specification_offer_effects_registry]]
 // @spec-link [[specification_segment_activation]]
 // @spec-link [[rule_objectives_added_by_offers]]
+// @spec-link [[rule_unlock_models_offer_effect]]
 
 import (
 	"fmt"
@@ -30,6 +31,7 @@ const (
 	effectAddObjective    = "add_objective"
 	effectUnlockActions   = "unlock_actions"
 	effectUnlockSizes     = "unlock_sizes"
+	effectUnlockModels    = "unlock_models"
 	effectStartPush       = "start_push"
 	effectAddExpense      = "add_expense"
 	fieldExpense          = "expense"
@@ -39,6 +41,7 @@ const (
 	fieldActions          = "actions"
 	fieldBox              = "box"
 	fieldSizes            = "sizes"
+	fieldModels           = "models"
 	paramEffects          = "effects"
 )
 
@@ -116,7 +119,8 @@ func (c *semantics) occurrences(i int) int {
 // activated by an earlier effect of its offer, never in a background offer,
 // its id unique in its segment; an expense line's id unique among the
 // scenario's lines and the lines offers add; a push on a self_serve
-// segment, its min_apdex below the segment's adequacy; an objective checked
+// segment, its min_apdex below the segment's adequacy; models listed in the
+// hardware block; an objective checked
 // as a scenario objective, its absolute instants inside the game, an
 // account it names in the file or added by an earlier effect of its offer.
 func (c *semantics) effects() {
@@ -124,7 +128,7 @@ func (c *semantics) effects() {
 	for _, g := range c.s.Customers.Segments {
 		segs[g.ID] = g
 	}
-	sizes, boxes := c.sizes(), c.boxes()
+	sizes, boxes, models := c.sizes(), c.boxes(), c.modelIDs()
 	activatedBy := map[string]int{}
 	accounts := c.fileAccounts()
 	expenses := map[string]string{}
@@ -211,6 +215,10 @@ func (c *semantics) effects() {
 					if resolve(c, path, "size", z.Text, sizes) && ok {
 						c.sizeFor(path, sizes[z.Text], box)
 					}
+				}
+			case effectUnlockModels:
+				for j, m := range p[fieldModels].Items {
+					resolve(c, fmt.Sprintf("%s.%s[%d]", base, fieldModels, j), "model", m.Text, models)
 				}
 			}
 		}

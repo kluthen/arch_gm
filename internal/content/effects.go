@@ -5,6 +5,7 @@ package content
 // @spec-link [[specification_offer_effects_registry]]
 // @spec-link [[rule_availability_widened_by_offers]]
 // @spec-link [[rule_objectives_added_by_offers]]
+// @spec-link [[rule_unlock_models_offer_effect]]
 
 import (
 	"fmt"
@@ -26,6 +27,7 @@ const (
 	paramActions   = "actions"
 	paramBox       = "box"
 	paramSizes     = "sizes"
+	paramModels    = "models"
 	paramDelay     = "delay"
 )
 
@@ -43,6 +45,7 @@ type (
 	addObjectiveEffect    struct{}
 	unlockActionsEffect   struct{}
 	unlockSizesEffect     struct{}
+	unlockModelsEffect    struct{}
 	startPushEffect       struct{}
 )
 
@@ -280,6 +283,14 @@ func (unlockSizesEffect) Text(p registry.Block, names registry.Names) string {
 		strings.Join(texts(p, paramSizes), ", "))
 }
 
+func (unlockModelsEffect) Apply(g registry.EffectGame, p registry.Block) {
+	g.UnlockModels(texts(p, paramModels))
+}
+
+func (unlockModelsEffect) Text(p registry.Block, _ registry.Names) string {
+	return fmt.Sprintf("Makes %s available to buy.", strings.Join(texts(p, paramModels), ", "))
+}
+
 // startPushPush reads a start_push's push: the marketing push's
 // parameters, announced at its start.
 func startPushPush(p registry.Block) registry.Push {
@@ -330,7 +341,8 @@ func segmentParam(doc string) registry.Param {
 	return registry.Param{Name: paramSegmentID, Type: registry.Identifier, Required: true, Doc: doc}
 }
 
-// effectEntries are the offer effects, in the order MS v0.3 §8.1 lists them.
+// effectEntries are the offer effects, in the order MS v0.3 §8.1 lists them,
+// v0.4's unlock_models after unlock_sizes (MS v0.4 §11).
 func effectEntries() []registry.Entry[registry.Effect] {
 	return []registry.Entry[registry.Effect]{
 		{
@@ -447,6 +459,21 @@ func effectEntries() []registry.Entry[registry.Effect] {
 				WhenToUse:     "A tech offer of a cheaper or bigger machine.",
 				TypicalValues: "One or two sizes.",
 				PlayerSees:    "resize to the sizes in the listing from the next tick.",
+			},
+		},
+		{
+			Name: "unlock_models",
+			Params: registry.Spec{
+				{Name: paramModels, Type: registry.List, MinItems: 1, MaxItems: 16, Elem: &registry.Param{Type: registry.Text},
+					Required: true, Doc: "Part models listed in hardware.models, marked shown in the shop."},
+			},
+			Impl: unlockModelsEffect{},
+			Doc: registry.Doc{
+				Summary:       "Marks each model shown in the shop from the accepting tick: listed with its price and lead time, and orderable.",
+				Teaches:       "A deal can open hardware the company could not buy before: a vendor's partnership, a new supplier.",
+				WhenToUse:     "A tech offer that brings a supplier or a model: mark the models hidden or more in hardware.models and let the offer show them.",
+				TypicalValues: "One to three models.",
+				PlayerSees:    "The models in the shop from the acceptance, orderable.",
 			},
 		},
 		{

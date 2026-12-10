@@ -399,7 +399,8 @@ func (e *encoder) hardware(s *Scenario) {
 }
 
 // model writes a resolved model: its kind's fields in the order of
-// hardware.Spec, then the shop's mark and reason when given.
+// hardware.Spec, then the shop's mark and reason when given; a model's
+// shown is its default, never written.
 func (e *encoder) model(m PartModel) {
 	o := e.open()
 	if kind, err := e.reg.PartKinds.Lookup(m.Kind); err != nil {
@@ -407,7 +408,7 @@ func (e *encoder) model(m PartModel) {
 	} else {
 		e.fields(o, hardware.Spec(kind), modelBlock(m.Model))
 	}
-	if m.Shop != "" {
+	if m.Shop != "" && m.Shop != ShopShown {
 		o.key("shop").str(m.Shop)
 	}
 	if m.Reason != "" {
