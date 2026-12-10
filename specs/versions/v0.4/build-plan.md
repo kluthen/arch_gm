@@ -1,6 +1,12 @@
 # v0.4 — Build plan
 
-Status: v9 (2026-12-10): wave 3's preflight corrections written into
+Status: v10 (2026-12-10): chunk 12's stop settled (spec D366–D369): a
+site's `sensors` trait grants `hardware_health` (chunk 12, R12.4–R12.7;
+chunk 13's fixture, chunk 15's skill), the validator reads the real
+values (chunk 12) and the omniscient view and stream too (chunk 13),
+the boot after the player's swap marked in the state (chunk 12,
+R12.8–R12.9), no observable for a part installed in play (O45). v9:
+wave 3's preflight corrections written into
 chunks 9–12 (R9.1–R12.3, the captures' atoms) and a note for chunk
 13's; its spec gaps settled (spec D360–D365): a line subscribed in
 play pays from the first 1st after its installation, `self` while
@@ -1340,7 +1346,7 @@ D364; tickets encoded after chunk 10's rebuilds). Atom:
 
 ### Chunk 12 — The hardware sensor, what is known, and `hardware_rev`
 
-Status: planned
+Status: in progress (resumed from WIP 718880c after D366–D369)
 Wave: 3
 Depends on: chunks 5, 6, chunk 9 (in-wave, W3-a)
 Architecture capture: W3-b: the known-state projection (a site
@@ -1357,7 +1363,17 @@ parent `rule_hardware_rev_moves_on_known_change` (MS §12.3 item 6).
   tells the UI when what it can know has moved.
 - Scope: in: sensor `hardware_health` (observables `<part>.status`,
   `<box>.array`, `<site>.power`, no data while unreachable), granted
-  per scenario; alert rules on them and on their "no data"; "known"
+  site by site by **a site's `sensors` trait** (spec D366; MS §6.2,
+  §7.4, §12): `sensors: [hardware_health]`, none by default; stage 3
+  refuses a name that is not a hardware sensor (unknown, or
+  `host_metrics_basic`) and a repeat, checked against the sensor
+  registry's hardware sensors as an event's kind is against its
+  registry; the schema's enum generated from them; canonical JSON
+  `"sensors":["hardware_health"]` after `spares`, in file order, left
+  out when empty; `buildKnown` fills `hw.known.sensed` from it; the
+  sensor's `WhenToUse` names the trait; the hardware observables on
+  the scenario's own parts, site boxes and sites only (spec D369);
+  alert rules on them and on their "no data"; "known"
   per MS §12; `disclose: [failure_curve]`; the omniscient view's
   failure instants, URE draws and next failures (fields, read by
   chunk 13); `hardware_rev`. Reach fixes (spec D355, D356; MS §8.5):
@@ -1367,13 +1383,32 @@ parent `rule_hardware_rev_moves_on_known_change` (MS §12.3 item 6).
   not serving reading idle (CPU 0, memory at its base; chunk 6's
   `addMinute` skipped it); the player's box readings and alert rules
   get no data for a minute ending while the player cannot reach the
-  box, the omniscient view keeping them. Out: the view's shape (chunk 13).
+  box, the omniscient view keeping them. The validator reads
+  `OmniscientValue()`, the real values, wherever `ablation.go` read
+  `Value()` (spec D367). The boot after a swap the player made shows
+  whoever does it: a site box's boot started by the player's swap is
+  marked as the player's in the box's hardware state until it ends or
+  a power loss cuts it, encoded in the per-site-box row of the
+  hardware section (spec D368); `ShownAction` shows it wherever the
+  site. Out: the view's shape and its switch to `OmniscientValue()`
+  (chunk 13).
 - Creates: `internal/content/hardware_health.go`,
   `internal/sim/known.go`, `internal/sim/known_test.go`.
 - Changes: `internal/sim/alerts.go` if "no data" needs a case (the
   sensor samples from its own file, never from the sim's boxes file,
   which chunk 10 changes in the same wave); `internal/sim/reach.go`,
-  `internal/sim/reach_test.go`, `internal/sim/tick.go` (`addMinute`).
+  `internal/sim/reach_test.go`, `internal/sim/tick.go` (`addMinute`);
+  the site's `sensors` (spec D366): `internal/scenario/hardware.go`,
+  `internal/scenario/hardware_semantics.go`,
+  `internal/scenario/canonical.go`, `internal/scenario/schema.go` if
+  the enum is built there, `internal/scenario/hardware_test.go`,
+  `internal/scenario/canonical_hardware_test.go`,
+  `schema/scenario-v1.schema.json` and
+  `.claude/skills/scenario-catalog/catalog.md` (generated);
+  `internal/validate/ablation.go` (`OmniscientValue()`, spec D367);
+  the player's boot (spec D368): `internal/sim/rebuild.go`
+  (`endBoot`), the swap's apply in `internal/sim/orders.go`,
+  `internal/sim/hardware.go` (its encoding).
 - Shared: `internal/sim/observables.go`, `internal/registry/engine.go`
   (`Sensor`), `internal/content/register.go`.
 - Interfaces: the hardware state — chunk 5; the player's reach —
@@ -1381,9 +1416,12 @@ parent `rule_hardware_rev_moves_on_known_change` (MS §12.3 item 6).
   `internal/registry/engine.go`.
 - Spec sections: [12](master-spec.md#12-the-player-view-observables-and-the-api),
   [12.3](master-spec.md#123-what-the-view-gives-the-design-settled-with-the-design-set),
-  [8.5](master-spec.md#85-reachability);
+  [8.5](master-spec.md#85-reachability),
+  [6.2](master-spec.md#62-traits), [7.4](master-spec.md#74-in-a-scenario);
   items 2, 5.
-- Atoms: `rule_hardware_health_sensor`,
+- Atoms: `rule_hardware_health_sensor`, `req_sites`,
+  `entity_scenario`, `specification_scenario_canonical_json`,
+  `specification_hardware_state_section`,
   `rule_hardware_status_known_only_where_someone_looks`,
   `rule_failure_curve_disclosure`, `rule_observables_granted_by_sensors`,
   `req_hardware_player_view`, `rule_two_views`,
@@ -1415,9 +1453,61 @@ parent `rule_hardware_rev_moves_on_known_change` (MS §12.3 item 6).
     "with a hardware block, hardware_rev
     (rule_hardware_rev_moves_on_known_change)". Additive
     (`rule_api_grows_by_addition`).
+  - From the chunk's stop (spec D366–D369, call W39): R12.6 and R12.7
+    revise STABLE atoms outside the Contract's lists, forced at the
+    wave sync under the owner's go for v0.4 as R12.1 is, and listed
+    for the end review (G8); the Contract stays 0.2.0 and the format
+    1 (Contract 1: a new optional field is an addition).
+  - R12.4 `rule_hardware_health_sensor` (DRAFT; spec D366, D369):
+    "The sensor hardware_health, granted by the game master per
+    scenario, gives the observables" becomes "The sensor
+    hardware_health, granted by the game master site by site (a
+    site's sensors), gives, on each site it covers, the observables";
+    after "with no data while the player cannot reach them." add "They
+    cover the scenario's own parts, site boxes and sites: a part
+    installed in play has no <part>.status." EXPECTATION adds: "On a
+    site its scenario does not grant the sensor, no part, box or site
+    has a hardware observable." Read with R12.2.
+  - R12.5 `req_sites` (DRAFT; spec D366): the traits list adds, after
+    spares, "sensors (the hardware sensors that cover the site:
+    hardware_health in v0.4, each at most once; default none)"; the
+    interface's `spares}` becomes `spares, sensors[]}`; EXPECTATION
+    adds "A site naming an unknown sensor, host_metrics_basic, or one
+    sensor twice is refused."
+  - R12.6 `entity_scenario` (STABLE, not Contract-listed; spec D366):
+    "and its spares (per model, a count, in model id order)." becomes
+    "its spares (per model, a count, in model id order) and its
+    sensors (the hardware sensors' registry names, in file order;
+    none by default)."
+  - R12.7 `specification_scenario_canonical_json` (STABLE, not
+    Contract-listed; spec D366): in the list of fields left out at
+    their default, "a site's business hours and landlord" becomes "a
+    site's business hours and landlord, a site's sensors when none
+    are given or the list is empty". Additive: format 1 and every
+    earlier scenario's hash unchanged (Contract 1: a new optional
+    field).
+  - R12.8 `specification_hardware_state_section` (REVIEW; spec D368):
+    "its rebuild or reinstall in progress (none, rebuild or
+    reinstall; when one is, its end tick and, for a rebuild, whether
+    its unrecoverable-read-error draw hit)" gains "; then whether its
+    boot in progress is the player's (started by the player's swap)".
+  - R12.9 `specification_known_hardware_projection` (DRAFT; spec
+    D368): "the boot after a swap the player made" becomes "the boot
+    after a swap the player made, whoever did it, held as the
+    player's in the box's state until it ends or a power loss cuts
+    it".
   - As built, at the sync: `specification_state_stream`,
     `specification_observable_names` (the hardware observables).
-- Done when: a failure on an unattended, unsensed site moves nothing
+- Done when: a site's `sensors: [hardware_health]` gives the hardware
+  observables on that site's parts, boxes and power only, and a
+  scenario's other site none; `sensors` naming an unknown sensor,
+  `host_metrics_basic` or `hardware_health` twice each give one
+  stage-3 finding; every committed scenario's canonical JSON and hash
+  are unchanged (none writes `sensors`) and one with it round-trips;
+  a contractor's swap on an unattended, unsensed site shows the box's
+  `boot` until `up_at` and moves `hardware_rev` at its start and end,
+  where power returning there shows no boot; every committed
+  `validation.json` is unchanged; a failure on an unattended, unsensed site moves nothing
   the player can know and leaves `hardware_rev` still; the same with
   the sensor and the site reachable moves it; an alert rule on
   `<box>.array` fires on degradation; the observable shows no data
@@ -1457,13 +1547,17 @@ the names the UI and the golden streams use.
   until it is in a box's resize list (chunk 7 left it shown); a line's
   or contract's `monthly` the fee it pays; `unlock_models`' offer text
   naming models by label (chunk 7 gave ids) (MS §11, §12.3 items 1,
-  10; spec D357, D359). Out: the UI (wave 5).
+  10; spec D357, D359); **the omniscient view and the omniscient
+  stream read `OmniscientValue()`** wherever they read `Value()`
+  (`internal/view/view.go`, the stream's frames), since chunk 12 made
+  `Value()` the player's reading (spec D367). Out: the UI (wave 5).
 - Creates: `internal/view/hardware.go`, `internal/view/v04_test.go`,
   `internal/stream/hardware_test.go`;
   `testdata/scenarios/ui/ui-hardware/scenario.yaml` (an office and a
   shared site, a RAID 1 server and a database, a line, a switch, a UPS,
-  a spare, a `more` model, a support contract, the sensor; the UI
-  chunks' fixture).
+  a spare, a `more` model, a support contract, the sensor in the
+  office's `sensors` and not the shared site's, so the UI meets a
+  watched and an unwatched site; the UI chunks' fixture).
 - Changes: `internal/view/view.go`, `internal/view/scenario.go`,
   `internal/view/notices.go`, `internal/httpapi/scenarios.go`,
   `internal/stream/messages.go`, `internal/stream/frames.go`,
@@ -1500,7 +1594,9 @@ the names the UI and the golden streams use.
   1–19, a `shared` site's line with `monthly` null and no cost row;
   a hardware-free scenario's view, listing and frames are
   unchanged byte for byte (the golden streams); the omniscient view
-  shows a dead box's `cause`, the player view nothing.
+  shows a dead box's `cause`, the player view nothing; with the player
+  away and a site offline, the omniscient view and stream keep a site
+  box's readings where the player view has no data.
 - Verification: chunk checks.
 - Split rule: 13a the player and omniscient views, costs, result and
   the CLI; 13b the listing, the scenarios listing, suppliers and
@@ -1543,7 +1639,9 @@ Architecture capture: none beyond W2-a (the healthy run's switch).
   `tools/playtest/launch_test.go`.
 - Shared: `internal/validate/warnings.go`.
 - Interfaces: `sim.Options` (the healthy run's switch) — chunk 5;
-  `ablations`, `ablate` — `internal/validate/ablation.go`.
+  `ablations`, `ablate` — `internal/validate/ablation.go`, reading
+  `OmniscientValue()` since chunk 12 (spec D367): a new reading here
+  does too, never `Value()`, the player's.
 - Spec sections: [14](master-spec.md#14-validator); item 6.
 - Atoms: `rule_validator_hardware_checks`,
   `rule_validator_hardware_warnings`, `rule_validator_runs_with_hardware`,
@@ -1572,7 +1670,8 @@ Architecture capture: none (tooling, spec D83).
   (every model by kind, its numbers) and `kinds.md` (every kind's
   fields, units, ranges); the skill `hardware-catalogue` (`SKILL.md`,
   `template.yaml`, the two generated files); `scenario-writing`'s
-  hardware block, tuning presets, travel and repair delays, and a v0.4
+  hardware block (a site's `sensors` among its traits, with when to
+  grant it: spec D366), tuning presets, travel and repair delays, and a v0.4
   example; `scenario-catalog` regenerated with the new registries; the
   player reference's actions, observables and notices; the playtest
   skill and the playtester's note; the game master allowed to write

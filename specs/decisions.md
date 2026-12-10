@@ -1378,3 +1378,27 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   for the full v0.4, as D348/D350 did, and listed for the end review
   (G8); R12.1 only words D356. Contract stays 0.2.0. Call W38. Now in:
   build plan chunks 9–13.
+- **D366 (2026-12-10): `hardware_health` is granted site by site,**
+  by a site's optional `sensors` trait (`sensors: [hardware_health]`,
+  none by default; canonical JSON after `spares`, left out when empty,
+  so no hash moves); stage 3 refuses a non-hardware sensor and a
+  repeat. An addition to format 1; the Contract does not move. Reason:
+  coverage is per site in the spec and the code, and one scenario can
+  teach a watched office beside an unwatched rack. Rejected: one
+  block-wide `hardware.sensors`. Call W39. Now in: MS §6.2, §7.4, §12;
+  scenario-format.md §5, §9; build plan chunks 12, 13, 15.
+- **D367 (2026-12-10): the validator reads the real values** (chunk
+  12: `ablation.go` on `OmniscientValue()`); it measures the scenario,
+  not the player's sight. The omniscient view and stream switch too
+  (chunk 13). Call W39. Now in: build plan chunks 12–14.
+- **D368 (2026-12-10): the boot after the player's swap shows whoever
+  swaps** (a contractor too): a per-site-box flag in the hardware
+  state, set by the swap, cleared when the boot ends or power is lost
+  (chunk 12; saves disposable before v1.0). Rejected: showing it only
+  where the site is known, against MS §12.3 item 3. Call W39. Now in:
+  MS §12.3 item 3; build plan chunk 12 (R12.8, R12.9).
+- **D369 (2026-12-10): no hardware observable for a part installed in
+  play, in v0.4:** the list stays fixed at the start; such a part's
+  status still shows in the inventory where known, its box's array and
+  its site's power stay watched. Growing the list in play is O45.
+  Call W39. Now in: MS §12; build plan chunk 12 (R12.4).

@@ -286,6 +286,7 @@ own.
 | `landlord` | `shared` only: `{label, repair: {clock, hours}}`, the landlord as a supplier (sections 9.3, 12.2) | `{"<site label>'s landlord", {business, 9}}` |
 | `parts` | the site's switches (0–2), internet lines (0–2), UPS (0–1) | none |
 | `spares` | model → count (0–20) | none |
+| `sensors` | the hardware sensors that cover the site: a list of registry names, `hardware_health` in v0.4, each at most once | none |
 
 One travel time per site, from anywhere, is v0.4's simplification;
 distances between sites are a later addition.
@@ -411,6 +412,7 @@ hardware:
         - {id: sw1, model: switch-8p, installed: "2023-09-01T00:00:00Z"}
         - {id: line1, model: isp-pro}
       spares: {hdd-4tb-nas: 1}
+      sensors: [hardware_health]          # optional: the sensor covers this site
 
 architecture:
   boxes:
@@ -760,10 +762,15 @@ under conditions. The GM marks each entry (owner's ruling):
   reaches it. **Never shown as working when not known.**
 
 **Sensor `hardware_health`** (the RAID controller's and the UPS's own
-alerts), granted by the GM per scenario: observables `<part>.status`
+alerts), granted by the GM site by site (a site's `sensors`, §6.2), so
+one scenario may watch its office and leave a rack unwatched:
+observables, on each site it covers, `<part>.status`
 (0 working, 1 failed), `<box>.array` (0 ok, 1 degraded, 2 rebuilding,
 3 lost), `<site>.power` (0 on, 1 on battery, 2 off), with no data while
-unreachable; alert rules may watch them.
+unreachable; alert rules may watch them. They cover the scenario's own
+parts, site boxes and sites: a part installed in play has no
+`<part>.status` in v0.4 (its status still shows in the inventory where
+the site is known; its box's array and its site's power stay watched).
 
 **Disclosure** (`disclose`): `failure_curve` adds each model's curve
 for the preset to the shop and the inventory; the set of disclosure
@@ -860,7 +867,8 @@ Everything below comes from the server; the UI derives none of it.
    the kinds `rebuild`, `reinstall` and `boot`, each with its end
    instant (`up_at`):
    - the player's own rebuild and reinstall always show;
-   - the boot after a swap the player made always shows;
+   - the boot after a swap the player made always shows, whoever does
+     it (the player, remote hands or a contractor);
    - a boot the player did not start (power returning) shows only
      where the site's state is known.
 4. **A swap waiting for the player's arrival** shows on the player's

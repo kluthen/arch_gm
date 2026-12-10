@@ -17,6 +17,7 @@ dependents:
   - [[rule_site_box_serves_when_reachable]]
   - [[rule_site_power_and_ups]]
   - [[specification_hardware_kind_registries]]
+  - [[specification_scenario_hardware_resolution]]
 type: REQUIREMENT
 priority: 1
 human_name: Sites

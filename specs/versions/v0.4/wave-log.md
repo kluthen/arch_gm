@@ -433,3 +433,27 @@ one merging second re-records `offers` after merging the wave branch.
   then site); one instant applies a tick's deliveries, orders then
   lines; the limits 20 and 10 in content and sim both. 1 agents, 140 tool calls, 23.3M tokens in / 102k out, max context 267k, $7.96 at API prices.
   Chunk 9 whole: 2 agents, 283 tool calls, $15.54.
+
+- **12** stopped (WIP 718880c on `v0.4-c12-known`, worktree kept):
+  nothing in the scenario format grants `hardware_health` (the spec
+  says "granted by the GM per scenario"; §7.4 and §6.2 have no field).
+  Built and tested meanwhile: D355 in `updateReach`, D356 in
+  `addMinute`, `Value()` now the player's reading with
+  `OmniscientValue()` the real one, the `hardware_health` sensor and
+  its observables, `internal/sim/known.go` (the projection,
+  `hardware_rev` encoded last). Routed to spec-writer: the grant's
+  shape (a block-wide `hardware.sensors` or a per-site trait), plus the
+  validator reading `Value()`, the omniscient view's switch (chunk 13),
+  a contractor's boot always showing, observables for parts installed
+  in play. Then documentalist records it and a fresh owner resumes.
+
+**Chunk 12's gap settled:** spec-writer b6054c4 (plan v10): D366 the
+sensor granted per site, an optional trait `sensors: [hardware_health]`
+(format stays 1, contract 0.2.0: Contract 1 counts a new optional field
+as an addition); D367 the validator reads the real values (12), the
+omniscient view and stream switch (13); D368 a per-site-box flag for a
+boot from the player's swap, whoever did it (12); D369 no observables
+for parts installed in play in v0.4 (O45 open); W39 for G8. Captures
+(documentalist f96621e): R12.8, R12.9, and the trait in
+`specification_scenario_hardware_resolution`; R12.4–R12.7 left for the
+sync. A fresh owner resumes chunk 12 from 718880c.
