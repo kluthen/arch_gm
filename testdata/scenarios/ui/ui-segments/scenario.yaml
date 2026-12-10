@@ -1,0 +1,112 @@
+# ui-segments: a test scenario of the browser tests (v0.2 MS §12), under
+# its own root so that a server pointed at testdata/scenarios lists none of
+# the validator's fixtures. Three segments (v0.3 MS §6.1): bakeries
+# (self-serve) and accounting firms (contract) from the start, cafes
+# declared active: false. An offer opens one minute in; accepting it
+# activates the cafes and unlocks vm-3 for the app server.
+format: archgm/scenario
+version: 1
+id: ui-segments
+title: "Three segments"
+seed: 4242
+start: "2027-01-04T00:00:00Z"
+end:   "2027-02-15T00:00:00Z"
+currency: USD
+
+briefing: |
+  You run Ledgerly, invoicing for bakeries and accounting firms, on one
+  application server in front of one managed database. Stay in business.
+gm_notes: |
+  The map's several segments and a segment an offer activates. The offer
+  opens at 00:01 UTC; the browser tests accept it, which brings the cafes
+  onto the map and vm-3 into the app server's resize list. Six weeks, long
+  enough that no test sees it end.
+
+catalogue:
+  sizes:
+    - {id: vm-1, for: server,   vcpu: 1, ram_mb: 2048, disk_gb: 40,  price_per_month: "15.00"}
+    - {id: vm-2, for: server,   vcpu: 2, ram_mb: 4096, disk_gb: 80,  price_per_month: "30.00"}
+    - {id: vm-3, for: server,   vcpu: 4, ram_mb: 8192, disk_gb: 160, price_per_month: "60.00"}
+    - {id: db-1, for: database, vcpu: 1, ram_mb: 2048, disk_gb: 20,  price_per_month: "25.00"}
+
+architecture:
+  boxes:
+    - {id: app, kind: server,   label: "App server", size: vm-1}
+    - {id: db,  kind: database, label: "Database",   size: db-1}
+  lines:
+    - {from: bakeries, to: app}
+    - {from: firms, to: app}
+    - {from: cafes, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: bakeries
+      kind: self_serve
+      label: "Bakeries"
+      initial_customers: 10
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.5,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}]}
+      satisfaction:  {model: asymmetric_stock}
+      churn:         {model: linear_hazard}
+      acquisition:   {model: steady_rate, per_month: 2}
+    - id: firms
+      kind: contract
+      label: "Accounting firms"
+      utc_offset: "-05:00"
+      accounts:
+        - {id: ledger-lane, label: "Ledger Lane", users: 40, contract_value: "6000.00", term_months: 12,
+           started: "2026-06-01T00:00:00Z", invoicing: quarterly}
+        - {id: tallyhouse, label: "Tallyhouse", users: 25, contract_value: "4800.00", term_months: 12,
+           started: "2026-09-01T00:00:00Z", invoicing: monthly}
+        - {id: brightbooks, label: "Brightbooks", users: 60, contract_value: "9000.00", term_months: 12,
+           started: "2026-11-01T00:00:00Z", invoicing: annual}
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.05,
+                      apdex_t: "300ms", timeout: "10s",
+                      steps: [{box: app, cpu_ms: 20}, {box: db, cpu_ms: 2, calls: 2}]}
+    - id: cafes
+      kind: self_serve
+      label: "Cafes"
+      active: false
+      initial_customers: 6
+      price_per_month: "29.00"
+      utc_offset: "+09:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.5,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: app, cpu_ms: 30}]}
+
+economy:
+  starting_cash: "800.00"
+  overdraft: "0.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "40.00"}
+
+availability:
+  actions: [restart, resize, accept_offer, decline_offer]
+  sizes: {app: [vm-1, vm-2], db: [db-1]}
+
+objectives:
+  - {kind: survive}
+
+events:
+  - id: cafe-deal
+    kind: opportunity
+    timing: {at: "2027-01-04T00:01:00Z"}
+    params:
+      category: business
+      title: "A chain of cafes"
+      offer: "A cafe chain in Tokyo moves its six cafes onto Ledgerly, and its host gives you a bigger server size."
+      answer_within: "1d"
+      effects:
+        - {kind: activate_segment, segment: cafes}
+        - {kind: unlock_sizes, box: app, sizes: [vm-3]}
+    expect: offered

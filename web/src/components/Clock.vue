@@ -37,7 +37,12 @@ const locals = computed(() => {
 });
 const shown = computed(() => locals.value.slice(0, shownCount.value));
 const hidden = computed(() => locals.value.slice(shownCount.value));
-const hiddenLabel = computed(() => fill(c.moreLabel, { times: hidden.value.join(", ") }));
+const hiddenLabel = computed(() =>
+  fill(c.moreLabel, {
+    more: fill(c.more, { n: hidden.value.length }),
+    times: hidden.value.join(", "),
+  }),
+);
 
 const progress = computed(() => {
   const s = state.value;

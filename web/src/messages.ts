@@ -252,11 +252,16 @@ export const messages = {
     actionName: "{action}, up at {time}.",
     progressName: "{action} {label}",
     upAt: "Up at {time}",
-    segmentKind: "CUSTOMERS",
-    customer: "customer",
-    customers: "customers",
+    // A segment's kind: the tag upper-cased, the accessible name's word; a
+    // kind not listed shows its id.
+    segmentKinds: { self_serve: "SELF-SERVE", contract: "CONTRACT" } as Readonly<
+      Record<string, string>
+    >,
+    segmentKindNames: { self_serve: "self-serve", contract: "contract" } as Readonly<
+      Record<string, string>
+    >,
     segmentLocal: "{time} local {offset}",
-    segmentName: "{label}, customers, {customers}, local time {time}. Opens the Customers tab.",
+    segmentName: "{label}, {kind} segment, {count}, local time {time}. Opens the Customers tab.",
     linesLead: "Lines, in the direction of requests:",
     line: "{from} to {to}, not monitored.",
     key: {
@@ -432,7 +437,8 @@ export const messages = {
     label: "Game clock",
     local: "{segment} {time} {offset}",
     more: "+{n}",
-    moreLabel: "Other segments' local times: {times}",
+    // The "+n" button's name opens with its visible text (WCAG 2.5.3, Label in Name).
+    moreLabel: "{more}, other segments' local times: {times}",
     progress: "Game progress",
     progressValue: "{now}, from {start} to {end}",
   },
