@@ -177,6 +177,13 @@ func param(p registry.Param) *obj {
 			o.set("maxItems", p.MaxItems)
 		}
 		return o
+	case registry.DurationOrRange:
+		end := param(registry.Param{Type: registry.Duration, Unit: p.Unit, Min: p.Min, Max: p.Max})
+		o.set("oneOf", []any{end, closed([]string{"from", "to"}, "from", end, "to", end)})
+		if p.Default != "" {
+			o.set("default", p.Default)
+		}
+		return o
 	case registry.Period:
 		instant := param(registry.Param{Type: registry.Instant, Relative: p.Relative})
 		return o.set("type", "object").set("properties", newObj("from", instant, "to", instant)).
@@ -498,6 +505,6 @@ func (g *schemaGen) event() *obj {
 	}
 	return withParams(g.reg.EventKinds, closed([]string{"id", "kind", "timing", "expect"},
 		"id", param(pID), "kind", names(g.reg.EventKinds),
-		"target", param(registry.Param{Type: registry.Identifier, Doc: "What the event acts on, by its kind: a box for a crash, a part for a part_failure; absent for a kind without target."}),
+		"target", param(registry.Param{Type: registry.Identifier, Doc: "What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut; absent for a kind without target."}),
 		"timing", timing, "params", newObj("type", "object"), "expect", param(expectParam(g.reg))))
 }

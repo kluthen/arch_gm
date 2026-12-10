@@ -317,8 +317,15 @@ func (c *semantics) references() {
 	}
 	parts := map[string]bool{}
 	c.eachPart(func(_ string, p Part) { parts[p.ID] = true })
+	sites := map[string]bool{}
+	if s.Hardware != nil {
+		for _, st := range s.Hardware.Sites {
+			sites[st.ID] = true
+		}
+	}
 	for i, e := range s.Events {
-		c.eventTarget(i, e, boxes, segments, parts)
+		c.eventTarget(i, e, boxes, segments, parts, sites)
+		c.drawnDurations(i, e)
 	}
 	for _, bs := range s.Availability.Sizes {
 		path := join("availability.sizes", bs.Box)
@@ -336,11 +343,11 @@ func (c *semantics) references() {
 }
 
 // eventTarget checks an event against its kind (specification_event_target_kind):
-// a target required and resolved among the boxes, the segments or the
-// hardware block's parts for a kind acting on one, refused for a kind
-// acting on nothing, and an expect value the kind accepts. A kind stage 2
-// refused is left alone.
-func (c *semantics) eventTarget(i int, e Event, boxes map[string]Box, segments, parts map[string]bool) {
+// a target required and resolved among the boxes, the segments, or the
+// hardware block's parts or sites for a kind acting on one, refused for a
+// kind acting on nothing, and an expect value the kind accepts. A kind
+// stage 2 refused is left alone.
+func (c *semantics) eventTarget(i int, e Event, boxes map[string]Box, segments, parts, sites map[string]bool) {
 	k, err := c.reg.EventKinds.Lookup(e.Kind)
 	if err != nil || k.Impl == nil {
 		return
@@ -361,6 +368,8 @@ func (c *semantics) eventTarget(i int, e Event, boxes map[string]Box, segments, 
 			resolve(c, path, "segment", e.Target, segments)
 		case tk == registry.TargetPart:
 			resolve(c, path, "part", e.Target, parts)
+		case tk == registry.TargetSite:
+			resolve(c, path, "site", e.Target, sites)
 		}
 	}
 	if accepted := k.Impl.Expects(); !slices.Contains(accepted, e.Expect) {
@@ -444,6 +453,17 @@ func (c *semantics) span() {
 		c.accountStarted(base, g)
 		for _, tr := range g.Traits {
 			instants(join(base, tr.Trait), tr.Params, func(path, _ string, t time.Time) { within(path, t, false) })
+		}
+	}
+}
+
+// drawnDurations refuses a drawn duration among an event's parameters
+// whose from is after its to; equal ends are a fixed duration.
+func (c *semantics) drawnDurations(i int, e Event) {
+	for _, name := range slices.Sorted(maps.Keys(e.Params)) {
+		if r := e.Params[name].Range; e.Params[name].Type == registry.DurationOrRange && r.From > r.To {
+			c.add(fmt.Sprintf("events[%d].params.%s", i, name), CodeWindowReversed,
+				fmt.Sprintf("the duration is drawn from %s, which is after %s", canonicalDuration(r.From), canonicalDuration(r.To)))
 		}
 	}
 }

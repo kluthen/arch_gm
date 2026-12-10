@@ -64,6 +64,12 @@ func (e *entryGame) InstallPart(id string, place registry.PartPlace, at int, mod
 	return e.g.installPart(id, place, at, model)
 }
 
+// CutPower cuts the site's power, a drawn duration drawn on the stream of
+// the event being fired and its occurrence.
+func (e *entryGame) CutPower(site int, d registry.DurationRange) bool {
+	return e.g.cutPower(site, e.g.drawDuration(e.origin, d))
+}
+
 // change puts box in c.To from tick from: its backlog dropped, its
 // generation bumped so that every completion scheduled before is ignored,
 // a completion queued c.For later when c.For is above 0, and for a resize,
@@ -262,7 +268,7 @@ func (g *Game) sample() {
 type EventStatus struct {
 	ID      string
 	Kind    string
-	Target  string // the box's, the segment's or the part's id; empty for a kind without target
+	Target  string // the box's, the segment's, the part's or the site's id; empty for a kind without target
 	Tick    int64  // drawn once, at New
 	Outcome EventOutcome
 	// Occurrences are a background event's, in time order; nil for
@@ -317,6 +323,8 @@ func (g *Game) targetID(e *event) string {
 		return g.segments[e.target].ID
 	case e.impl.Target() == registry.TargetPart:
 		return g.hw.parts[e.target].id
+	case e.impl.Target() == registry.TargetSite:
+		return g.sc.Hardware.Sites[e.target].ID
 	}
 	return g.boxes[e.target].id
 }

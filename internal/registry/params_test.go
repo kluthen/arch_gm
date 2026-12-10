@@ -490,3 +490,50 @@ func TestParseDuration(t *testing.T) {
 		}
 	}
 }
+
+// A duration or {from, to}: a fixed duration is both ends at once, a block
+// gives each end, each within the parameter's range; their order is stage
+// 3's.
+// @test-link [[entity_parameter_specification]]
+// @test-link [[req_scenario_values]]
+// @test-link [[rule_power_cut_event]]
+func TestDurationRangeParameter(t *testing.T) {
+	p := Param{Name: "duration", Type: DurationOrRange, Unit: "s", Min: "1m", Max: "7d", Required: true, Doc: "how long"}
+	if errs := (Spec{p}).Validate(); errs != nil {
+		t.Fatalf("Validate: %v", errs)
+	}
+	v, err := checkOne(t, p, str("90m"))
+	if err != nil || v.Type != DurationOrRange || v.Range != (DurationRange{From: 90 * time.Minute, To: 90 * time.Minute}) {
+		t.Fatalf("90m: got %+v, %v", v, err)
+	}
+	if v.Range.Drawn() {
+		t.Errorf("a fixed duration is drawn")
+	}
+	v, err = checkOne(t, p, block(map[string]Raw{"from": str("10m"), "to": str("2h")}))
+	if err != nil || v.Range != (DurationRange{From: 10 * time.Minute, To: 2 * time.Hour}) || !v.Range.Drawn() {
+		t.Fatalf("{10m, 2h}: got %+v, %v", v, err)
+	}
+	// Reversed ends read: stage 3 refuses them.
+	v, err = checkOne(t, p, block(map[string]Raw{"from": str("2h"), "to": str("10m")}))
+	if err != nil || v.Range != (DurationRange{From: 2 * time.Hour, To: 10 * time.Minute}) || v.Range.Drawn() {
+		t.Fatalf("{2h, 10m}: got %+v, %v", v, err)
+	}
+	_, err = checkOne(t, p, str("30s"))
+	wantKind(t, err, ErrRange)
+	_, err = checkOne(t, p, block(map[string]Raw{"from": str("10m"), "to": str("8d")}))
+	wantKind(t, err, ErrRange)
+	if err.Path != "duration.to" {
+		t.Errorf("path %q, want duration.to", err.Path)
+	}
+	_, err = checkOne(t, p, block(map[string]Raw{"from": str("10m")}))
+	wantKind(t, err, ErrRequired)
+	_, err = checkOne(t, p, block(map[string]Raw{"from": str("10m"), "to": str("1h"), "by": str("1h")}))
+	wantKind(t, err, ErrUnknown)
+	_, err = checkOne(t, p, str("ten minutes"))
+	wantKind(t, err, ErrSyntax)
+	_, err = checkOne(t, p, num("60"))
+	wantKind(t, err, ErrType)
+	if errs := (Spec{{Name: "d", Type: DurationOrRange, Unit: "ms", Doc: "d"}}).Validate(); errs == nil {
+		t.Errorf("a duration range in ms: no error")
+	}
+}

@@ -4033,9 +4033,9 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
      * The id, unique in its block; boxes and segments share one namespace.
      */
     id: string;
-    kind: "crash" | "marketing_push" | "opportunity" | "part_failure";
+    kind: "crash" | "marketing_push" | "opportunity" | "part_failure" | "power_cut";
     /**
-     * What the event acts on, by its kind: a box for a crash, a part for a part_failure; absent for a kind without target.
+     * What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut; absent for a kind without target.
      */
     target?: string;
     /**
@@ -6339,9 +6339,9 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
      * The id, unique in its block; boxes and segments share one namespace.
      */
     id: string;
-    kind: "crash" | "marketing_push" | "opportunity" | "part_failure";
+    kind: "crash" | "marketing_push" | "opportunity" | "part_failure" | "power_cut";
     /**
-     * What the event acts on, by its kind: a box for a crash, a part for a part_failure; absent for a kind without target.
+     * What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut; absent for a kind without target.
      */
     target?: string;
     /**

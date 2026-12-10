@@ -79,7 +79,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass contract_invoice delayed_signals journey_mix linear_hazard logistic_renewal monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
 		{"actions", s.Actions.Names(), "accept_offer decline_offer resize restart"},
-		{"event kinds", s.EventKinds.Names(), "crash marketing_push opportunity part_failure"},
+		{"event kinds", s.EventKinds.Names(), "crash marketing_push opportunity part_failure power_cut"},
 		{"event timings", s.EventTimings.Names(), "at background when window"},
 		{"objectives", s.Objectives.Names(), "account_renews customer_count customers_lost_at_most keep_cash_above mrr_at_least push_prospects_lost_at_most survive"},
 		{"part kinds", s.PartKinds.Names(), "disk isp_line psu support_contract switch ups"},
@@ -464,6 +464,14 @@ type fakeGame struct {
 	// called on.
 	failed []bool
 	fails  []int
+	// cuts are the power cuts CutPower was given; cutEffect what it says.
+	cuts      []fakeCut
+	cutEffect bool
+}
+
+type fakeCut struct {
+	site int
+	d    registry.DurationRange
 }
 
 type fakePush struct {
@@ -490,6 +498,10 @@ func (g *fakeGame) FailPart(part int) bool {
 func (g *fakeGame) ReplacePart(int, string)                                 { panic("not used") }
 func (g *fakeGame) RestorePart(int)                                         { panic("not used") }
 func (g *fakeGame) InstallPart(string, registry.PartPlace, int, string) int { panic("not used") }
+func (g *fakeGame) CutPower(site int, d registry.DurationRange) bool {
+	g.cuts = append(g.cuts, fakeCut{site, d})
+	return g.cutEffect
+}
 
 var allStates = []registry.BoxState{registry.BoxUp, registry.BoxDown, registry.BoxRestarting, registry.BoxResizing}
 
@@ -599,6 +611,48 @@ func TestPartFailure(t *testing.T) {
 	}
 	if !slices.Equal(g.fails, []int{0, 1}) || g.changes != nil {
 		t.Errorf("FailPart called on %v, changes %+v; want 0 then 1, no change", g.fails, g.changes)
+	}
+}
+
+// A power_cut targets a site, declares felt or unnoticed, and cuts its
+// site's power for its duration, fixed or drawn, through the game, which
+// says whether it had an effect.
+//
+// @test-link [[rule_power_cut_event]]
+// @test-link [[rule_event_target_and_expect_by_kind]]
+// @test-link [[api_hardware_game_surface]]
+func TestPowerCut(t *testing.T) {
+	e, err := set(t).EventKinds.Lookup("power_cut")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Impl.Target() != registry.TargetSite || !slices.Equal(e.Impl.Expects(), []string{"felt", "unnoticed"}) {
+		t.Fatalf("target %v, expects %v", e.Impl.Target(), e.Impl.Expects())
+	}
+	b, errs := e.Params.Check(registry.Raw{Kind: registry.RawBlock, Fields: map[string]registry.Raw{
+		"duration": {Kind: registry.RawBlock, Fields: map[string]registry.Raw{
+			"from": {Kind: registry.RawString, Text: "10m"}, "to": {Kind: registry.RawString, Text: "2h"}}},
+	}})
+	if errs != nil {
+		t.Fatal(errs)
+	}
+	d := registry.DurationRange{From: 10 * time.Minute, To: 2 * time.Hour}
+	g := &fakeGame{cutEffect: true}
+	if !e.Impl.Fire(g, 1, b) || !slices.Equal(g.cuts, []fakeCut{{1, d}}) {
+		t.Errorf("Fire: cuts %+v, want site 1 for %+v, with effect", g.cuts, d)
+	}
+	g.cutEffect = false
+	if e.Impl.Fire(g, 0, b) {
+		t.Errorf("a cut the game says has no effect: fired with effect")
+	}
+	for _, bad := range []string{"30s", "8d"} {
+		if _, errs := e.Params.Check(registry.Raw{Kind: registry.RawBlock, Fields: map[string]registry.Raw{
+			"duration": {Kind: registry.RawString, Text: bad}}}); errs == nil {
+			t.Errorf("duration %s: no error", bad)
+		}
+	}
+	if _, errs := e.Params.Check(registry.Raw{Kind: registry.RawBlock, Fields: map[string]registry.Raw{}}); errs == nil {
+		t.Errorf("no duration: no error")
 	}
 }
 

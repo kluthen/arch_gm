@@ -455,7 +455,7 @@ func TestHardwareSectionRoundTrips(t *testing.T) {
 	// The second disk out of service too: an array beyond its tolerance
 	// that is not lost is refused.
 	bad := slices.Clone(state)
-	bad[len(bad)-1] = 0
+	bad[len(bad)-1-sitePowerBytes] = 0
 	if _, err := Restore(s, set, bad, outputs); err == nil {
 		t.Error("an array beyond its tolerance, not lost, was restored")
 	}

@@ -435,6 +435,19 @@ A part fails at the event's tick: a disk, a power supply, a switch, an internet 
 
 Takes no parameter.
 
+### power_cut
+
+The site's power goes out for the duration. On an office everything runs on its UPS, if it has a working one, for the UPS's runtime; on shared premises the player's UPS feeds the player's boxes only, the landlord's switch and line being off for the whole cut. Without a working UPS, or once its battery runs out, the site is off and every box on it goes down. When the power returns, the switches and lines work at once and each box that is not up boots. A cut during a cut has an effect only when it ends later.
+
+- **Teaches:** A UPS covers short cuts, and only those: a cut longer than its runtime takes the site down anyway, and a UPS whose battery has worn out covers nothing.
+- **When to use:** To test a site's power: a short cut a working UPS covers, expect unnoticed; a long cut, or one on a site whose UPS has failed, expect felt. Use a background timing for a rate of cuts, and {from, to} for cuts of varying length.
+- **Typical values:** A 20-minute cut a 50-minute UPS covers; a 2- to 4-hour cut in business hours; a few cuts a year in the background, {from: 5m, to: 2h}.
+- **A player sees:** Nothing announces it: boxes go quiet when the site goes off, and boot when the power returns.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `duration` | duration_range | s | 1m to 7d |  | yes | How long the power is out: a duration, or {from, to}, drawn uniformly in whole seconds at each occurrence, both ends included; from may not be after to. |
+
 ## Event timings
 
 ### at
