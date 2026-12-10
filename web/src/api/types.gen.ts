@@ -660,6 +660,18 @@ export type StreamNotice =
       ];
     }
   | {
+      kind?: "arrived_on_site";
+      /**
+       * @minItems 1
+       * @maxItems 1
+       */
+      fields?: [
+        {
+          name?: "site";
+        },
+      ];
+    }
+  | {
       kind?: "rebuild_started";
       /**
        * @minItems 2
@@ -1786,7 +1798,7 @@ export interface Wait {
   /**
    * Why the wait returned.
    */
-  reason: "alert" | "offer" | "ended" | "until_reached" | "stopped" | "timeout";
+  reason: "alert" | "offer" | "arrived" | "ended" | "until_reached" | "stopped" | "timeout";
   /**
    * The tick the wait looked from: the alert changes and notices are those at or after it.
    */
@@ -2270,6 +2282,18 @@ export interface Wait {
         ];
       }
     | {
+        kind?: "arrived_on_site";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "site";
+          },
+        ];
+      }
+    | {
         kind?: "rebuild_started";
         /**
          * @minItems 2
@@ -2380,6 +2404,7 @@ export interface Wait {
       | "offer_declined"
       | "offer_lapsed"
       | "segment_activated"
+      | "arrived_on_site"
       | "rebuild_started"
       | "rebuild_finished"
       | "rebuild_failed"
@@ -2424,7 +2449,7 @@ export interface Actions {
    */
   tick: number;
   /**
-   * The actions the player may take now: boxes in scenario order, kinds in the scenario's availability order on each. Empty once the game has ended.
+   * The actions the player may take now: boxes in scenario order, then sites in file order, then parts in the part list's order, then open offers, kinds in the scenario's availability order on each. Empty once the game has ended.
    */
   actions: {
     /**
@@ -2432,11 +2457,11 @@ export interface Actions {
      */
     kind: string;
     /**
-     * The box it acts on, or the offer it answers, by its id.
+     * The box, site or part it acts on, or the offer it answers, by its id.
      */
     target: string;
     /**
-     * What target names: box or offer.
+     * What target names: box, offer, site or part.
      */
     target_kind: string;
     /**
@@ -2462,30 +2487,42 @@ export interface Actions {
           | "list"
           | "utc_offset";
         /**
-         * An enum's values, a size enum's being size objects; left out for any other type.
+         * An enum's values, each an object with its id first: a size with its figures, a doer (by) with its delay and cost; left out for any other type.
          */
         values?: {
           /**
-           * The size's id.
+           * The value's id: a size's, or a doer's (self, remote_hands, contractor).
            */
           id: string;
           /**
-           * Its virtual CPUs.
+           * A size's virtual CPUs.
            */
-          vcpu: number;
+          vcpu?: number;
           /**
-           * Its memory, in MB.
+           * A size's memory, in MB.
            */
-          ram_mb: number;
+          ram_mb?: number;
           /**
-           * Its disk, in GB.
+           * A size's disk, in GB.
            */
-          disk_gb: number;
+          disk_gb?: number;
           /**
-           * Its monthly price.
+           * A size's monthly price.
            */
-          price_per_month: string;
+          price_per_month?: string;
+          /**
+           * A doer's whole seconds until the action applies: 0 at once, the travel time (or what is left of it) for the player from afar.
+           */
+          delay?: number;
+          /**
+           * A doer's cost: the intervention's, the trip's for the player from afar, 0.00 for the player on site or on their way there.
+           */
+          cost?: string;
         }[];
+        /**
+         * The parameter may be left out: by then takes its first value, the default doer. Left out when the parameter is required.
+         */
+        optional?: boolean;
       };
     };
   }[];
@@ -2925,6 +2962,18 @@ export interface Notices {
         ];
       }
     | {
+        kind?: "arrived_on_site";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "site";
+          },
+        ];
+      }
+    | {
         kind?: "rebuild_started";
         /**
          * @minItems 2
@@ -3035,6 +3084,7 @@ export interface Notices {
       | "offer_declined"
       | "offer_lapsed"
       | "segment_activated"
+      | "arrived_on_site"
       | "rebuild_started"
       | "rebuild_finished"
       | "rebuild_failed"
@@ -4239,7 +4289,9 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
     }[];
   };
   availability: {
-    actions: ("accept_offer" | "decline_offer" | "rebuild_array" | "resize" | "restart")[];
+    actions: (
+      "accept_offer" | "decline_offer" | "go_on_site" | "rebuild_array" | "resize" | "restart"
+    )[];
     /**
      * The sizes each box may be resized to.
      */
@@ -5169,6 +5221,7 @@ export interface StreamNotice1 {
     | "offer_declined"
     | "offer_lapsed"
     | "segment_activated"
+    | "arrived_on_site"
     | "rebuild_started"
     | "rebuild_finished"
     | "rebuild_failed"
@@ -6599,7 +6652,9 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
     }[];
   };
   availability: {
-    actions: ("accept_offer" | "decline_offer" | "rebuild_array" | "resize" | "restart")[];
+    actions: (
+      "accept_offer" | "decline_offer" | "go_on_site" | "rebuild_array" | "resize" | "restart"
+    )[];
     /**
      * The sizes each box may be resized to.
      */

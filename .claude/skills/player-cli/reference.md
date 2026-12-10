@@ -44,6 +44,8 @@ The alert actions are always available; they are under Alert rules.
   - A player sees: An Accept action on each open offer, up to its deadline; then the offer_accepted notice.
 - `decline_offer`: Decline an open offer: it closes, and nothing it offered applies.
   - A player sees: A Decline action on each open offer, up to its deadline; then the offer_declined notice.
+- `go_on_site`: Go to a site: its travel cost is booked at once, and the player is on the site after its travel time, staying there until they go to another.
+  - A player sees: A Go on site action on each site while they are not travelling and not on it; the travel entry in the ledger, then the arrived_on_site notice.
 - `rebuild_array`: Rebuild a site box's disk array onto a swapped-in disk, or reinstall a lost array once every failed disk is swapped: from afar when the box's console answers, or on site.
   - A player sees: A Rebuild array action on each site box while no rebuild or reinstall of theirs is in progress there; the rebuild_started, rebuild_finished, rebuild_failed and reinstall_finished notices, or action_failed with unreachable, no_replacement or array_ok.
 
@@ -100,6 +102,7 @@ An alert comes only from a rule the player set; a notice is not an alert. To be 
 |---|---|
 | `alert` | an alert is firing and unacknowledged, or an alert fired since `--since`, even one that has resolved since; at once if either already holds |
 | `offer` | an offer opened since `--since`; at once if one has (an alert on the same tick gives `alert`, its notices including the offer's) |
+| `arrived` | the player reached a site since `--since`; at once if they have |
 | `ended` | the game has ended; at once if it already has |
 | `until_reached` | a run-until bound (`archgm game speed ... --until`) was reached since `--since` |
 | `stopped` | the game is not running (nobody joined, or the player left); at once |
@@ -157,6 +160,8 @@ A notice is a message the game sends: the player does not define notices, and a 
   - A player sees: The offer's title.
 - `segment_activated`: Info, when an accepted offer opens a segment: its customers join at once, a contract segment's accounts at the next 00:00 UTC.
   - A player sees: The segment opened.
+- `arrived_on_site`: Info, when the player's trip ends: they are on the site, and stay there until they go to another; any swap or install they set out to do applies then.
+  - A player sees: The site the player is now on.
 - `rebuild_started`: Info, when the player's rebuild_array starts a rebuild: the box and the rebuild's scheduled end.
   - A player sees: The box and the instant its rebuild ends.
 - `rebuild_finished`: Info, at a rebuild's scheduled end when the array came through: whole again.

@@ -44,6 +44,7 @@ var NoticeKinds = []string{
 	NoticeMarketingPushAnnounced, NoticeMarketingPushStarted,
 	NoticeOfferReceived, NoticeOfferAccepted, NoticeOfferDeclined, NoticeOfferLapsed,
 	NoticeSegmentActivated,
+	NoticeArrivedOnSite,
 	NoticeRebuildStarted, NoticeRebuildFinished, NoticeRebuildFailed, NoticeReinstallFinished, NoticeActionFailed,
 }
 

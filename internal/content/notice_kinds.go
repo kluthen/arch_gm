@@ -2,6 +2,7 @@ package content
 
 // @spec-link [[rule_notice_kinds]]
 // @spec-link [[module_content]]
+// @spec-link [[rule_hardware_notice_kinds]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -9,7 +10,8 @@ import "github.com/kluthen/arch_gm/internal/registry"
 // simulation emits it, naming it by a constant equal to its name.
 type noticeKind struct{}
 
-// noticeKindEntries are v0.1's notice kinds, in the order of MS §11.7.
+// noticeKindEntries are the notice kinds: v0.1's, in the order of MS §11.7,
+// then v0.3's, then v0.4's (MS v0.4 §12).
 func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 	const (
 		whenToUse = "The engine emits it; a scenario never names it."
@@ -92,6 +94,10 @@ func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 			"segment's accounts at the next 00:00 UTC.",
 			"A new market brings its load with its revenue: the boxes carry its customers from then on.",
 			"The segment opened."),
+		entry("arrived_on_site", "Info, when the player's trip ends: they are on the site, and stay there until "+
+			"they go to another; any swap or install they set out to do applies then.",
+			"Going there takes time: hands on site are worth what the trip costs and how long it takes.",
+			"The site the player is now on."),
 		entry("rebuild_started", "Info, when the player's rebuild_array starts a rebuild: the box and the rebuild's scheduled end.",
 			"Making an array whole again takes hours, and the array is at risk until it ends.",
 			"The box and the instant its rebuild ends."),

@@ -76,7 +76,7 @@ type Options struct {
 // Action is a player action, already checked by its caller.
 type Action struct {
 	Kind   string         // an action's registry name
-	Target string         // a box id, or an offer id for an action answering an offer
+	Target string         // a box id, an offer id for an action answering an offer, a site or a part id for a hardware action
 	Params registry.Block // its checked parameter block
 }
 
@@ -414,6 +414,10 @@ type queuedAction struct {
 	// set; box is then unused.
 	answer bool
 	offer  int
+	// hardware is set for a hardware action: box is then its target's
+	// index within targetKind's list.
+	hardware   bool
+	targetKind registry.TargetKind
 
 	alert       bool
 	alertAction AlertAction

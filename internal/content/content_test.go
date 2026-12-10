@@ -78,7 +78,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"segment kinds", s.SegmentKinds.Names(), "contract self_serve"},
 		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass contract_invoice delayed_signals journey_mix linear_hazard logistic_renewal monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
-		{"actions", s.Actions.Names(), "accept_offer decline_offer rebuild_array resize restart"},
+		{"actions", s.Actions.Names(), "accept_offer decline_offer go_on_site rebuild_array resize restart"},
 		{"event kinds", s.EventKinds.Names(), "catalogue_change crash marketing_push network_outage opportunity part_failure power_cut"},
 		{"event timings", s.EventTimings.Names(), "at background when window"},
 		{"objectives", s.Objectives.Names(), "account_renews customer_count customers_lost_at_most keep_cash_above mrr_at_least push_prospects_lost_at_most survive"},
@@ -113,12 +113,13 @@ func TestLedgerEntryKindsAreTheLedgersConstants(t *testing.T) {
 	}
 }
 
-// The notice kinds are those of MS §11.7 and v0.3's.
+// The notice kinds are those of MS §11.7, v0.3's and v0.4's.
 //
 // @test-link [[module_content]]
 // @test-link [[rule_notice_kinds]]
+// @test-link [[rule_hardware_notice_kinds]]
 func TestNoticeKinds(t *testing.T) {
-	want := []string{"account_lost", "account_renewed", "action_completed", "action_started", "billing", "customers_lost", "customers_won",
+	want := []string{"account_lost", "account_renewed", "action_completed", "action_started", "arrived_on_site", "billing", "customers_lost", "customers_won",
 		"game_ended", "game_started", "marketing_push_announced", "marketing_push_started", "objective_failed", "objective_met",
 		"offer_accepted", "offer_declined", "offer_lapsed", "offer_received",
 		"refund_requested", "renewal_upcoming", "segment_activated", "social_spike", "support_tickets",
@@ -481,6 +482,8 @@ type fakeGame struct {
 	unanswered map[int]bool
 	failures   []string
 	rebuilds   []int
+	// trips are the sites GoOnSite was given.
+	trips []int
 }
 
 func (g *fakeGame) Answers(box int) bool                { return !g.unanswered[box] }
@@ -533,6 +536,54 @@ func (g *fakeGame) StartOutage(site int, d registry.DurationRange) bool {
 	g.outages = append(g.outages, fakeCut{site, d})
 	return g.cutEffect
 }
+func (g *fakeGame) GoOnSite(site int) { g.trips = append(g.trips, site) }
+
+// fakeView is a hardware view: the player on site at, −1 for none, and
+// travelling to dest when travelling.
+type fakeView struct {
+	at, dest   int
+	travelling bool
+}
+
+func (v fakeView) PlayerSite() int   { return v.at }
+func (v fakeView) Trip() (int, bool) { return v.dest, v.travelling }
+
+// go_on_site targets a site, offered when the player is neither travelling
+// nor on it, and its effect is the trip there.
+//
+// @test-link [[rule_go_on_site_action]]
+// @test-link [[rule_listing_target_kind]]
+// @test-link [[api_hardware_action_entries]]
+func TestGoOnSite(t *testing.T) {
+	s := set(t)
+	e, err := s.Actions.Lookup("go_on_site")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, ok := e.Impl.(registry.TripAction)
+	if !ok || !slices.Equal(h.Targets(), []registry.TargetKind{registry.TargetSite}) || h.Available(false) {
+		t.Fatalf("go_on_site: a trip %v, targets %v", ok, h.Targets())
+	}
+	for _, c := range []struct {
+		v    fakeView
+		want bool
+	}{
+		{fakeView{at: -1}, true},
+		{fakeView{at: 1}, true},
+		{fakeView{at: 0}, false},
+		{fakeView{at: -1, dest: 1, travelling: true}, false},
+		{fakeView{at: -1, dest: 0, travelling: true}, false},
+	} {
+		if got := h.AvailableOn(c.v, registry.TargetSite, 0); got != c.want {
+			t.Errorf("%+v: available %v, want %v", c.v, got, c.want)
+		}
+	}
+	g := &fakeGame{}
+	h.ApplyOn(g, registry.TargetSite, 1, check(t, e.Params, block(nil)))
+	if !slices.Equal(g.trips, []int{1}) {
+		t.Errorf("trips %v", g.trips)
+	}
+}
 
 var allStates = []registry.BoxState{registry.BoxUp, registry.BoxDown, registry.BoxRestarting, registry.BoxResizing}
 
@@ -552,7 +603,7 @@ var allStates = []registry.BoxState{registry.BoxUp, registry.BoxDown, registry.B
 // @test-link [[api_entry_state_access]]
 func TestActions(t *testing.T) {
 	s := set(t)
-	if got := strings.Join(s.Actions.Names(), " "); got != "accept_offer decline_offer rebuild_array resize restart" {
+	if got := strings.Join(s.Actions.Names(), " "); got != "accept_offer decline_offer go_on_site rebuild_array resize restart" {
 		t.Fatalf("actions %q", got)
 	}
 	r, _ := s.Actions.Lookup("restart")
@@ -572,6 +623,9 @@ func TestActions(t *testing.T) {
 	}
 	for _, name := range s.Actions.Names() {
 		a, _ := s.Actions.Lookup(name)
+		if _, ok := a.Impl.(registry.HardwareAction); ok {
+			continue // TestGoOnSite
+		}
 		if answer, ok := a.Impl.(registry.OfferAction); ok {
 			// An answer's precondition is its offer's being open, read by
 			// the listing; it answers whatever the boxes do.

@@ -371,6 +371,17 @@ Decline an open offer: it closes, and nothing it offered applies.
 
 Takes no parameter.
 
+### go_on_site
+
+Go to a site: its travel cost is booked at once, and the player is on the site after its travel time, staying there until they go to another.
+
+- **Teaches:** Hands on site take time and cost money: a server in the office is repaired by whoever goes there.
+- **When to use:** List it in availability.actions in a scenario with sites, whenever the player may travel to them: a swap by the player from afar travels by itself.
+- **Typical values:** None: it takes no parameter. Its target is a site's id; its time and cost are the site's travel.
+- **A player sees:** A Go on site action on each site while they are not travelling and not on it; the travel entry in the ledger, then the arrived_on_site notice.
+
+Takes no parameter.
+
 ### rebuild_array
 
 Rebuild a site box's disk array onto a swapped-in disk, or reinstall a lost array once every failed disk is swapped: from afar when the box's console answers, or on site.
@@ -904,6 +915,17 @@ Info, when an accepted offer opens a segment: its customers join at once, a cont
 - **When to use:** The engine emits it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
 - **A player sees:** The segment opened.
+
+Takes no parameter.
+
+### arrived_on_site
+
+Info, when the player's trip ends: they are on the site, and stay there until they go to another; any swap or install they set out to do applies then.
+
+- **Teaches:** Going there takes time: hands on site are worth what the trip costs and how long it takes.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The site the player is now on.
 
 Takes no parameter.
 

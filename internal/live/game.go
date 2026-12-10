@@ -224,7 +224,7 @@ func (g *Game) batch() {
 			cut = true
 			break
 		}
-		st, err := g.s.StepOn(n, sim.StopOn{Alert: true, Offer: true})
+		st, err := g.s.StepOn(n, sim.StopOn{Alert: true, Offer: true, Arrival: true})
 		ran += st.Ticks
 		if len(g.observers) > 0 && st.Ticks > 0 {
 			g.notify(func(o Observer) { o.Tick(g.s) })
