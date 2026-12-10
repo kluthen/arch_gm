@@ -1,6 +1,6 @@
 ---
 id: entity_ui_game_store
-status: REVIEW
+status: STABLE
 version: 0.2
 type: ENTITY
 priority: 2

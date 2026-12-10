@@ -1,6 +1,6 @@
 ---
 id: req_customer_scenarios
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 priority: 1
 human_name: Scenarios of customers and business

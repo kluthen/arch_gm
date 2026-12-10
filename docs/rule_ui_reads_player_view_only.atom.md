@@ -1,6 +1,6 @@
 ---
 id: rule_ui_reads_player_view_only
-status: DRAFT
+status: STABLE
 type: RULE
 tags: [v0.2, ui, visibility]
 dependents:

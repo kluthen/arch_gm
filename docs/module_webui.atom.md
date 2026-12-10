@@ -1,6 +1,6 @@
 ---
 id: module_webui
-status: DRAFT
+status: STABLE
 type: MODULE
 dependents: []
 layer: ARCHITECTURE

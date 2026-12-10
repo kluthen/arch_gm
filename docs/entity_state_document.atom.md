@@ -1,6 +1,6 @@
 ---
 id: entity_state_document
-status: DRAFT
+status: STABLE
 type: ENTITY
 layer: ARCHITECTURE
 human_name: The state document of a view

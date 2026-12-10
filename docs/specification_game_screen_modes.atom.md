@@ -1,6 +1,6 @@
 ---
 id: specification_game_screen_modes
-status: DRAFT
+status: STABLE
 priority: 2
 parents:
   - [[entity_ui_game_store]]

@@ -1,6 +1,6 @@
 ---
 id: entity_notice
-status: DRAFT
+status: STABLE
 tags: [v0.1, architecture, notices]
 parents:
   - [[rule_box_changes_unannounced]]

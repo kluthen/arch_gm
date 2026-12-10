@@ -1,6 +1,6 @@
 ---
 id: user_story_learner_resumes_a_game
-status: DRAFT
+status: STABLE
 version: 0.2
 tags: [v0.2, ui, player]
 priority: 2

@@ -1,6 +1,6 @@
 ---
 id: rule_player_view_costs_block
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 tags: [v0.2, api, visibility, economy]

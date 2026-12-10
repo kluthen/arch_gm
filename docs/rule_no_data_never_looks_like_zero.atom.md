@@ -1,6 +1,6 @@
 ---
 id: rule_no_data_never_looks_like_zero
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 version: 0.2

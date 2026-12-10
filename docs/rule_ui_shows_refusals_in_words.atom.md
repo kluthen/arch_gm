@@ -1,6 +1,6 @@
 ---
 id: rule_ui_shows_refusals_in_words
-status: DRAFT
+status: STABLE
 human_name: The UI shows every refusal in words
 tags: [v0.2, ui, errors]
 parents:

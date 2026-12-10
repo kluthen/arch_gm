@@ -1,6 +1,6 @@
 ---
 id: rule_watching_is_read_only
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.2
 human_name: Watching a game is read-only

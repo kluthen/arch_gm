@@ -6,7 +6,7 @@ dependents:
   - [[rule_event_target_and_expect_by_kind]]
   - [[specification_event_target_kind]]
 type: RULE
-version: 0.1
+version: 0.3
 tags: [v0.1, catalogue, events, validator]
 parents:
   - [[req_simplest_catalogue]]
@@ -21,10 +21,10 @@ human_name: Every event declares whether it is felt
 The game master states whether customers should notice each event, and the validator holds them to it.
 
 ## THE RULE / LOGIC
-Every event declares expect: felt or unnoticed. It is the game master's stated intent, checked by the validator. This covers both an event meant to teach by its consequences and one meant to show that only perceived failures count, and catches a "felt" crash that lands at night as surely as an "unnoticed" one that lands at 10 a.m.
+Every event declares expect, from the values its kind allows: felt or unnoticed for a crash, felt for a marketing push, offered for an opportunity. It is the game master's stated intent. felt and unnoticed are checked by the validator against the event's measured effect on customers; this covers both an event meant to teach by its consequences and one meant to show that only perceived failures count, and catches a "felt" crash that lands at night as surely as an "unnoticed" one that lands at 10 a.m. offered, an opportunity's, is measured and never judged: the offer's accept run says what it does.
 
 ## TECHNICAL INTERFACE
-Scenario event field expect: felt | unnoticed (required).
+Scenario event field expect: felt | unnoticed | offered (required; the values allowed depend on the event's kind).
 
 ## EXPECTATION
-An event without expect is rejected; an event whose measured effect contradicts its declaration fails validation.
+An event without expect, or with a value its kind does not allow, is rejected; an event whose measured effect contradicts its felt or unnoticed declaration fails validation.

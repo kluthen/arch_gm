@@ -1,6 +1,6 @@
 ---
 id: module_ui_api_client
-status: REVIEW
+status: STABLE
 layer: ARCHITECTURE
 priority: 2
 human_name: The UI's API client and generated types

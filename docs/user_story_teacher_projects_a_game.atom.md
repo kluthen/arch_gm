@@ -1,6 +1,6 @@
 ---
 id: user_story_teacher_projects_a_game
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 priority: 2
 human_name: The teacher shows a game to a class

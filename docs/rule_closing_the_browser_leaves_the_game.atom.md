@@ -1,6 +1,6 @@
 ---
 id: rule_closing_the_browser_leaves_the_game
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 version: 0.2

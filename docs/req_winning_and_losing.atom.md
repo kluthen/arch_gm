@@ -6,7 +6,7 @@ priority: 1
 human_name: Winning and losing
 tags: [v0.1, winning-losing, objectives]
 layer: BUSINESS
-version: 0.1
+version: 0.3
 parents:
   - [[req_run_an_online_service]]
 dependents:
@@ -31,13 +31,14 @@ dependents:
 The scenario sets what winning means; the game ends when it is decided and says why.
 
 ## THE RULE / LOGIC
-- A scenario has at least one objective; survive is the usual first.
-- The game ends at the first failure (lost, reason objective_failed:<index>), at bankruptcy (lost, reason bankrupt), or at the scenario's end.
-- At the end, every objective resolves to met or failed; the game is won if all are met.
+- A scenario has at least one objective; survive is the usual first. Offers may add objectives during play.
+- Each objective is judged at an instant (on) or over a period (during), each kind with its default; survive and account_renews take neither.
+- The game ends at the first failure (lost, reason objective_failed:<index>, the scenario's objectives indexed from 0 in file order, then those offers added, in acceptance order), at bankruptcy (lost, reason bankrupt), or at the scenario's end.
+- At the end, every objective resolves to met or failed, except one that cannot be judged by then, which stays unresolved; the game is won if none failed: an unresolved objective never costs the win.
 - "At the instant on" means the state after the last tick before on.
 
 ## TECHNICAL INTERFACE
-Scenario objectives[] of {kind, params}; the game status (running, stopped, ended); the result document.
+Scenario objectives[] of {kind, params} (params may carry on or during); objectives added by offers; the game status (running, stopped, ended); the result document.
 
 ## EXPECTATION
-A game whose objectives are all met at its end is won; any failure before the end ends it at that tick, lost.
+A game that reaches its end with no objective failed is won; any failure before the end ends it at that tick, lost.

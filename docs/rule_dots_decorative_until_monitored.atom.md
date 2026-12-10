@@ -1,6 +1,6 @@
 ---
 id: rule_dots_decorative_until_monitored
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.2
 priority: 2

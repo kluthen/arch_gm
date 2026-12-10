@@ -1,6 +1,6 @@
 ---
 id: rule_segment_utc_offset_visible
-status: DRAFT
+status: STABLE
 parents:
   - [[req_player_view]]
 dependents:

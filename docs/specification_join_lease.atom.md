@@ -1,6 +1,6 @@
 ---
 id: specification_join_lease
-status: DRAFT
+status: STABLE
 type: SPECIFICATION
 layer: ARCHITECTURE
 priority: 2

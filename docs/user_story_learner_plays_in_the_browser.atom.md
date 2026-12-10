@@ -1,6 +1,6 @@
 ---
 id: user_story_learner_plays_in_the_browser
-status: DRAFT
+status: STABLE
 tags: [v0.2, ui, player]
 type: USER_STORY
 layer: BUSINESS

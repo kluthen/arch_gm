@@ -1,6 +1,6 @@
 ---
 id: rule_ui_forbids_framing
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 version: 0.2

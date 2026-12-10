@@ -1,6 +1,6 @@
 ---
 id: rule_on_screen_definitions_from_lexicon
-status: DRAFT
+status: STABLE
 dependents: []
 type: RULE
 layer: BUSINESS

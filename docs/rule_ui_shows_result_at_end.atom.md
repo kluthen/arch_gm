@@ -1,6 +1,6 @@
 ---
 id: rule_ui_shows_result_at_end
-status: DRAFT
+status: STABLE
 priority: 2
 parents:
   - [[req_browser_ui]]

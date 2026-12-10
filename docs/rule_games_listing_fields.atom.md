@@ -1,6 +1,6 @@
 ---
 id: rule_games_listing_fields
-status: DRAFT
+status: STABLE
 human_name: What the games listing gives per game
 parents:
   - [[req_http_api]]

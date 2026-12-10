@@ -1,6 +1,6 @@
 ---
 id: ui_app_routes
-status: DRAFT
+status: STABLE
 tags: [v0.2, architecture, ui]
 dependents: []
 priority: 2

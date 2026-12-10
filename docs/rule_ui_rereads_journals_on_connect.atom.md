@@ -1,6 +1,6 @@
 ---
 id: rule_ui_rereads_journals_on_connect
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 priority: 2

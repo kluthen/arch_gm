@@ -1,6 +1,6 @@
 ---
 id: rule_ui_offers_exactly_the_listing
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.2
 priority: 2

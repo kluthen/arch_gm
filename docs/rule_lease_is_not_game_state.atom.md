@@ -1,6 +1,6 @@
 ---
 id: rule_lease_is_not_game_state
-status: DRAFT
+status: STABLE
 priority: 2
 tags: [v0.2, live-play, lease, determinism]
 parents:

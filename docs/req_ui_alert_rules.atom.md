@@ -1,6 +1,6 @@
 ---
 id: req_ui_alert_rules
-status: DRAFT
+status: STABLE
 human_name: Alert rules in the UI
 parents:
   - [[req_browser_ui]]

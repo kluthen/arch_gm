@@ -1,6 +1,6 @@
 ---
 id: rule_ui_holds_no_rule
-status: DRAFT
+status: STABLE
 tags: [v0.2, v0.3, ui, availability]
 type: RULE
 version: 0.3

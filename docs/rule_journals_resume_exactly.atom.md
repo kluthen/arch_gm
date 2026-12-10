@@ -1,6 +1,6 @@
 ---
 id: rule_journals_resume_exactly
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 tags: [v0.2, api, session, journals]

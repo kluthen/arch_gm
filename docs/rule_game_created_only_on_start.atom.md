@@ -1,6 +1,6 @@
 ---
 id: rule_game_created_only_on_start
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 priority: 2

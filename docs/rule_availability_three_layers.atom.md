@@ -2,7 +2,7 @@
 id: rule_availability_three_layers
 status: STABLE
 layer: BUSINESS
-version: 0.1
+version: 0.3
 dependents:
   - [[entity_actions_listing]]
   - [[module_availability]]
@@ -21,10 +21,10 @@ parents:
 The game master decides what a business can do, and the game state decides what it can do now.
 
 ## THE RULE / LOGIC
-The actions offered are the intersection of three layers: the engine's action registry; the scenario's availability (availability.actions lists the action kinds this business can use, availability.sizes the sizes each box may be resized to; nothing is available unless listed); and each action's precondition on the current game state. Availability is game state, initialised from the scenario; it does not change during play in the current engine.
+The actions offered are the intersection of three layers: the engine's action registry; the scenario's availability (availability.actions lists the action kinds this business can use, availability.sizes the sizes each box may be resized to; nothing is available unless listed); and each action's precondition on the current game state. Availability is game state, initialised from the scenario; during play an accepted offer may widen it (the action kinds and sizes its effects unlock), and nothing narrows it.
 
 ## TECHNICAL INTERFACE
 Scenario block availability {actions, sizes}; the actions listing.
 
 ## EXPECTATION
-An action kind the scenario does not list is never offered, whatever the game state.
+An action kind neither the scenario lists nor an accepted offer unlocked is never offered, whatever the game state.
