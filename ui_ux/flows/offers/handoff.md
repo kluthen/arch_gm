@@ -1,7 +1,5 @@
 # Offers: handoff
 
-> **New in v0.3.**
-
 An offer arrives, is read, accepted or declined, or lapses; a game
 entered with an offer open shows it first. Screens:
 [screens/game](../../screens/game/handoff.md) (the speed's reason line,

@@ -41,7 +41,7 @@
      no data and not monitored ⊘, locked ⋯, held ‖. △ also marks an
      acknowledged alert; a warning notice's chip always carries its word
      ("△ WARNING"), so the two never meet without words.
-   - v0.3 new: estimate ≈, always followed by the word "estimate" (a
+   - Estimate ≈, always followed by the word "estimate" (a
      figure the server marks as estimated); an open offer ◇ on its tab
      badge, with the count and, in the accessible name, "open".
    ========================================================================== */
@@ -177,7 +177,6 @@
   --map-select-offset: var(--space-2);     /* selection brackets outside the box */
   --map-select-arm: var(--space-4);        /* each bracket's arm length */
   --map-tag-lift: var(--space-1);          /* line tag's bottom above its line */
-  /* v0.3 new -- from here to "end v0.3 new": several segments, offers. */
   --map-fan-x: var(--space-4);  /* several segments: each segment's line
                                    runs this far right of the segment
                                    column before joining the shared trunk
@@ -199,7 +198,6 @@
                                      stretch clears the trunk (5.3); it
                                      follows --map-col-gap in every range
                                      and display mode */
-  /* end v0.3 new */
   --speed-reason-w: 28ch;     /* the top bar's reason line, then truncated */
   --topbar-title-min: 6ch;    /* the title button never folds below this */
 
@@ -637,7 +635,7 @@ a.btn-danger:hover { color: var(--color-crit); }
 /* View switch ("Rules | Log", chart ranges): the segmented control in the
    UI face, not the data face. Same states as .seg-option.              */
 .view-switch .seg-option { font-family: var(--font-ui); font-size: var(--text-sm); min-width: 0; }
-/* v0.3 new: a range label never breaks inside ("24 h"), whatever the
+/* A range label never breaks inside ("24 h"), whatever the
    chart caption's length beside it. */
 .view-switch .seg-option { white-space: nowrap; }
 
@@ -671,10 +669,10 @@ a.btn-danger:hover { color: var(--color-crit); }
   border: var(--stroke-hair) solid currentColor; border-radius: var(--radius-sm);
 }
 .tab-badge-alert { background: var(--color-alert); color: var(--color-on-fill); border-color: var(--color-alert); }
-/* v0.3 new: an open offer's badge on the Offers tab, "◇ 1": outlined in
+/* An open offer's badge on the Offers tab, "◇ 1": outlined in
    the info hue, never filled (a fill is the player's firing alert).    */
 .tab-badge-offer { color: var(--color-info); }
-/* v0.3 new: five tabs (Box, Costs, Customers, Offers, Alerts) with both
+/* Five tabs (Box, Costs, Customers, Offers, Alerts) with both
    badges fit --rail-w at compact: tabs take their content's width and
    share what is left, with a narrower inner padding.                   */
 .tabs > .tab { flex: 1 1 auto; white-space: nowrap; }
@@ -708,8 +706,8 @@ a.btn-danger:hover { color: var(--color-crit); }
 
 /* ---- 4.5 Panel ---------------------------------------------------------
    States: default; .panel-head may hold a figure (.panel-figure), whose
-   states are default, stale ([data-stale="true"], with 4.6) and, v0.3
-   new, not yet known ([data-unknown="true"]).                         */
+   states are default, stale ([data-stale="true"], with 4.6) and not
+   yet known ([data-unknown="true"]).                                  */
 .panel { padding: var(--space-3) var(--space-4); border-bottom: var(--stroke-hair) solid var(--color-rule); }
 .panel-head {
   display: flex; justify-content: space-between; align-items: baseline;
@@ -719,7 +717,7 @@ a.btn-danger:hover { color: var(--color-crit); }
   color: var(--color-ink-3);
 }
 .panel-figure { font-family: var(--font-data); font-size: var(--text-lg); color: var(--color-ink-1); letter-spacing: 0; text-transform: none; font-weight: var(--weight-medium); }
-/* v0.3 new: not yet known ([data-unknown="true"]): a figure the stream
+/* Not yet known ([data-unknown="true"]): a figure the stream
    carries but has not sent yet (a signal before the first frame that
    carries it). It holds the words "not yet known", smaller and in ink-2,
    so it never reads as 0; it is not a skeleton, since in a stopped game
@@ -833,7 +831,7 @@ a.btn-danger:hover { color: var(--color-crit); }
    ink-3, dd the value in ink-1; the dl carries .data when its values
    are data.                                                           */
 .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-4); font-size: var(--text-sm); }
-/* v0.3 new: a long label ("Won from marketing pushes") wraps within its
+/* A long label ("Won from marketing pushes") wraps within its
    column rather than pushing its value onto two lines. */
 .facts { grid-template-columns: fit-content(45%) minmax(0, 1fr); }
 .facts dt { color: var(--color-ink-3); font-family: var(--font-ui); }
@@ -1034,7 +1032,7 @@ a.btn-danger:hover { color: var(--color-crit); }
    States: default (replaces the row's actions with "Delete rule <id>?"
    and Delete / Cancel).                                                */
 .inline-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); background: var(--color-crit-tint); border-left: 3px solid var(--color-crit); }
-/* v0.3 new: the neutral variant, for answering an offer (not a deletion):
+/* The neutral variant, for answering an offer (not a deletion):
    "Accept this offer? …" / "Decline this offer? …" with the answer
    button and "Keep deciding". States: default; its buttons' own.       */
 .inline-confirm-neutral { background: var(--color-info-tint); border-left-color: var(--color-info); }
@@ -1098,9 +1096,6 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 @media (min-width: 1440px) and (max-width: 1919.98px) { :root[data-display="projection"] .topbar-unfolded { display: none; } }
 @media (min-width: 1920px) { :root[data-display="projection"] .topbar-folded { display: none; } }
 @media (max-width: 1919.98px) { :root[data-display="projection"] .topbar-detail { display: none; } }
-
-/* v0.3 new -- from here to "end v0.3 new": offers, accounts, cash timing,
-   the objectives' scroll, wide tables. */
 
 /* ---- 4.19 Offer card ----------------------------------------------------
    States: open (info-hue left edge, the countdown and the answer
@@ -1168,7 +1163,6 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 /* The top-left cell (an empty td over the row labels) stays too, so the
    column heads slide under it, not over the kept labels. */
 .table-scroll thead tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--color-canvas); }
-/* end v0.3 new */
 
 
 /* --------------------------------------------------------------------------
@@ -1226,8 +1220,8 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 .map-segment-hit:hover .map-segment { stroke: var(--color-ink-2); }
 .map-segment-hit:focus { outline: none; }
 .map-segment-hit:focus-visible .map-focus { stroke: var(--color-focus); stroke-width: var(--focus-ring-w); fill: none; }
-/* v0.3 changed: the segment's .map-kind reads its kind, "SELF-SERVE" or
-   "CONTRACT", in the .kind-tag colour; nothing else changes. */
+/* The segment's .map-kind reads its kind, "SELF-SERVE" or "CONTRACT",
+   in the .kind-tag colour. */
 
 /* ---- 5.3 Map line and decorative dots ----------------------------------
    States: default (not monitored: the "⊘ not monitored" tag above the
@@ -1242,7 +1236,7 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 .map-line-tag { fill: var(--color-ink-2); font-family: var(--font-data); font-size: var(--text-xs); }
 .map-line-tag-bg { fill: var(--color-canvas); }
 .map-dot { fill: var(--color-flow-decor); }
-/* v0.3 new: several segments. Each segment's line leaves its right edge's
+/* Several segments. Each segment's line leaves its right edge's
    middle horizontally, turns at --map-fan-x into the shared vertical
    trunk, and the trunk's last stretch runs horizontally to the server's
    left edge's middle, ending in the one arrow. Each line is still its own

@@ -1,13 +1,5 @@
 # Box details: handoff
 
-> **Changes since v0.2**
-> - *New:* actions and sizes an accepted offer unlocks appear in place, unmarked ([Components and Content](#components-and-content): Unlocked in place)
-> - *New:* the chart's uses for tickets and social mentions ([History Chart](#history-chart))
-> - *Changed:* the actions come from the listing's entries targeting a box ([Components and Content](#components-and-content): Data sources)
-> - *Changed:* an unlocked action of a kind this interface does not know ([Components and Content](#components-and-content): Other action)
-> - *Changed:* "More actions locked" follows the current availability ([Components and Content](#components-and-content): Locked entry)
-> - *Removed:* nothing
-
 The rail's "Box" tab panel in `rail-tabs` ([screens/game](../game/handoff.md)):
 the selected box's header, the player's action in progress, gauges,
 actions, alert rules, size and price, share of the monthly cost, and
@@ -75,7 +67,7 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
 
 ## Components and Content
 
-- **[v0.3 changed]** **Data sources.** Kind, label, id, size and specs from the state's
+- **Data sources.** Kind, label, id, size and specs from the state's
   boxes (`GET /v1/games/{id}`); the monthly price and the total monthly
   cost from the state's costs block; gauges from the stream's frames;
   the action in progress from the state's actions in progress; actions
@@ -140,12 +132,12 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   [Resize Confirmation](#resize-confirmation) for the chosen size. When
   the enum is empty: `.field-hint` "No other size is available for this
   box." and no button.
-- **[v0.3 changed]** **Other action.** A listing entry targeting a box, of a kind this version does not know
+- **Other action.** A listing entry targeting a box, of a kind this version does not know
   (none in v0.2; in v0.3 only an action kind an offer unlocks could
   be one): with empty `params`, a `.btn` with its `label` that
   sends it like restart; with parameters, its `label` as text and
   `.field-hint` "This interface cannot set this action's parameters yet."
-- **[v0.3 new]** **Unlocked in place.** When an accepted offer unlocks
+- **Unlocked in place.** When an accepted offer unlocks
   actions or sizes, the listing re-read that follows the
   `offer_accepted` notice ([screens/game](../game/handoff.md#stream-to-screen):
   Listing re-read) brings them, and they appear where the listing puts
@@ -161,7 +153,7 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   entry for this box: "Actions return when the box is up." while the
   player's action is in progress on it; otherwise "No actions are
   available on this box."
-- **[v0.3 changed]** **Locked entry.** When the listing's `more_locked` is true, last in
+- **Locked entry.** When the listing's `more_locked` is true, last in
   `box-actions`: `p .ink-2` "⋯ More actions locked", the words "More
   actions locked" a `.term` for "locked action". Inert: no button, no
   link; the term is its only focusable part. `more_locked` is the
@@ -276,7 +268,7 @@ each segment's customers, MRR and cash in
 use names its caption, observable and value kind (percent, count or
 money); everything else is here.
 
-**[v0.3 new]** Two more uses, in
+Two more uses, in
 [screens/customers-and-cash](../customers-and-cash/handoff.md): each
 segment's tickets and the company's social mentions, counts.
 

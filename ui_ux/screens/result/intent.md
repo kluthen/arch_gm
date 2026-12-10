@@ -1,12 +1,5 @@
 # Result: intent
 
-> **Changes since v0.2**
-> - *New:* two kinds of segment in one table, the scroll, the accounts lists ([Two Kinds of Segment](#two-kinds-of-segment))
-> - *New:* an offer's objectives on the result ([Objectives an Offer Added](#objectives-an-offer-added))
-> - *New:* the hidden figures left out ([What Was Left Out](#what-was-left-out): Remembered satisfaction and reputation)
-> - *Changed:* nothing
-> - *Removed:* nothing
-
 Why the result is shaped as it is. The buildable structure is in
 [handoff.md](handoff.md).
 
@@ -56,7 +49,7 @@ ends before the next bill.
 
 ## Two Kinds of Segment
 
-**[v0.3 new]** v0.3 puts self-serve customers and contract accounts in
+v0.3 puts self-serve customers and contract accounts in
 one game, and the result has to show both without the UI deciding
 anything about either. The table keeps v0.2's shape (one column per
 segment, one row per figure) and grows by rows: customers won by
@@ -95,7 +88,7 @@ renewal due at all, and says so rather than vanishing from the list.
 
 ## Objectives an Offer Added
 
-**[v0.3 new]** An accepted offer may add an objective, and a game can
+An accepted offer may add an objective, and a game can
 be lost by it. Such objectives follow the scenario's on the result in
 the order they were accepted, numbered on from them, exactly as the
 rail numbers them during play, so "Objective 4 failed" points at the
@@ -130,6 +123,6 @@ type scales in Projection mode with the rest of the interface.
   the post-mortem's.
 - **Play again.** Not asked for in v0.2; a student finds the scenario
   on home.
-- **[v0.3 new]** **Remembered satisfaction and reputation.** The
+- **Remembered satisfaction and reputation.** The
   result gives them to an author; showing them to a player is
   revealing hidden states, which is the post-mortem's job.

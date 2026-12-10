@@ -1,17 +1,5 @@
 # Alert rules: handoff
 
-> **Changes since v0.2**
-> - *New:* signals, a kind of observable ([Composing the Condition](#composing-the-condition): Observable kinds)
-> - *Changed:* the Value field's units and hints for signals ([New Rule Form](#new-rule-form): Value field)
-> - *Changed:* the now line's signal values ([New Rule Form](#new-rule-form): Preview)
-> - *New:* a segment's MRR, a money observable ([Composing the Condition](#composing-the-condition): Observable kinds; Observable words; Condition in words)
-> - *Changed:* the Watch field's options, a "Signals" group, and the example ([Composing the Condition](#composing-the-condition): Observable words)
-> - *Changed:* a signal's default condition ([Composing the Condition](#composing-the-condition): Default condition)
-> - *Changed:* a signal's condition in words ([Composing the Condition](#composing-the-condition): Condition in words)
-> - *Changed:* a signal's proposed rule id ([Composing the Condition](#composing-the-condition): Proposed rule id)
-> - *New:* a segment not yet active offers no observable ([Composing the Condition](#composing-the-condition): Segments not yet active)
-> - *Removed:* nothing
-
 The rail's "Alerts" tab on the game screen
 ([screens/game](../game/handoff.md), region `rail-tabs`): the player's
 alert rules with their alerts' states, the form that sets a rule, and the
@@ -127,7 +115,7 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   Before an observable is chosen, its first option, "Choose…" with an
   empty value, is selected, as Watch's is; that option goes once an
   observable is chosen.
-- **[v0.3 changed]** **Value field.** `.field`, label "Value", an
+- **Value field.** `.field`, label "Value", an
   `.input` (`inputmode` "decimal", `.data`) inside `.input-suffix` with
   the unit: "%" after the input for a box metric, "customers" after it
   for a customer count, "tickets" after it for a segment's tickets,
@@ -148,7 +136,7 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   prefilled from the condition (Composing the Condition: Proposed rule
   id). Hint: "Lowercase letters, digits and hyphens, starting with a
   letter. Proposed from the condition; you may change it."
-- **[v0.3 changed]** **Preview.** Under the fields, three lines:
+- **Preview.** Under the fields, three lines:
   - the sentence, `.ink-1`: "Fires when {condition in words}." (e.g.
     "Fires when App server CPU is above 80%."); until both an
     observable and a condition are chosen: "Choose what to watch and a
@@ -304,7 +292,7 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
 The UI turns the player's choices into v0.1's condition syntax and into
 words; it decides nothing about the condition. The server judges it.
 
-- **[v0.3 changed]** **Observable kinds.** Each name in the `hello`'s
+- **Observable kinds.** Each name in the `hello`'s
   list of observables is one of:
   - box metric: `<box>.cpu` or `<box>.mem`, where `<box>` is a box of
     the game's architecture; unit percent; "has no data" allowed;
@@ -314,12 +302,12 @@ words; it decides nothing about the condition. The server judges it.
     tickets; `social`, unit mentions; both count what arrived in the
     last hour;
   - money: `mrr`, `cash`, `unbilled`; unit the scenario's currency;
-  - **[v0.3 new]** a segment's money: `<segment>.mrr` for a segment of
+  - a segment's money: `<segment>.mrr` for a segment of
     the game; unit the scenario's currency, worded and defaulted as
     money;
   - other: any other name (a later version's observable); shown by its
     raw name, no unit, no "has no data".
-- **[v0.3 new]** **Segments not yet active.** The `hello` also lists
+- **Segments not yet active.** The `hello` also lists
   the observables of a segment the game has not activated yet, with no
   data until then. A name `<id>.customers`, `<id>.tickets` or
   `<id>.mrr` whose `<id>` is neither a box of the architecture nor a
@@ -329,7 +317,7 @@ words; it decides nothing about the condition. The server judges it.
   kinds' groups, at their `hello` place. A listed rule on such an
   observable (set outside the UI) shows its raw `condition`, per
   Wording a listed rule, until then.
-- **[v0.3 changed]** **Observable words.** Option text and condition
+- **Observable words.** Option text and condition
   words, from the game's box and segment labels:
 
   | Observable | Option and words | Group |
@@ -338,10 +326,10 @@ words; it decides nothing about the condition. The server judges it.
   | `<box>.mem` | "{box label}: memory"; words "{box label} memory" | the box's group, after CPU |
   | `customers` | "Customers, all segments" | "Customers", first |
   | `<segment>.customers` | "Customers: {segment label}" | "Customers", in `hello` order |
-  | **[v0.3 new]** `<segment>.tickets` | "Tickets: {segment label}" | "Signals", after "Customers", in `hello` order |
-  | **[v0.3 new]** `social` | "Social mentions" | "Signals", after the segments' tickets |
+  | `<segment>.tickets` | "Tickets: {segment label}" | "Signals", after "Customers", in `hello` order |
+  | `social` | "Social mentions" | "Signals", after the segments' tickets |
   | `mrr` | "MRR" | "Money" |
-  | **[v0.3 new]** `<segment>.mrr` | "MRR: {segment label}" | "Money", after "MRR", in `hello` order |
+  | `<segment>.mrr` | "MRR: {segment label}" | "Money", after "MRR", in `hello` order |
   | `cash` | "Cash" | "Money" |
   | `unbilled` | "Unbilled hosting" | "Money" |
   | other | the raw name | "Other", last |
@@ -354,7 +342,7 @@ words; it decides nothing about the condition. The server judges it.
   Cash, Unbilled hosting. A game whose
   `hello` lists no signal has no "Signals" group, nor one whose only
   signals are a segment's not yet active (Segments not yet active).
-- **[v0.3 changed]** **Default condition.** When an observable is first
+- **Default condition.** When an observable is first
   chosen, Condition takes its kind's default: "is above" for a box
   metric, for unbilled hosting and for a signal, "is below" for
   customers, MRR (a segment's included) and cash, "is above" for other.
@@ -367,7 +355,7 @@ words; it decides nothing about the condition. The server judges it.
   typed, spaces trimmed from its ends and nothing else changed (e.g.
   `app.cpu>80`, `bakeries.customers<9`, `cash<100.00`); for "has no data",
   `{observable}=nodata` (e.g. `app.cpu=nodata`).
-- **[v0.3 changed]** **Condition in words.** Used in the preview sentence ("Fires when
+- **Condition in words.** Used in the preview sentence ("Fires when
   {words}.") and on each rule's condition line:
   - box metric: "{box label} CPU is above 80%", "{box label} memory has
     no data";
@@ -385,12 +373,12 @@ words; it decides nothing about the condition. The server judges it.
   - money: "{MRR | cash | unbilled hosting} is above $500.00", with the
     figure formatted as the game screen formats money; capitalised only
     at the start of a sentence ("MRR" always upper case);
-  - **[v0.3 new]** a segment's MRR: "MRR in {segment label} is below
+  - a segment's MRR: "MRR in {segment label} is below
     $500.00";
   - other: "{raw name} is above {value}".
   On the condition line the words start with a capital ("There are
   fewer than 9 customers").
-- **[v0.3 changed]** **Proposed rule id.** Built from the observable, the operator and the
+- **Proposed rule id.** Built from the observable, the operator and the
   value, all lower case:
   - the observable with `.` replaced by `-` (`app-cpu`,
     `bakeries-customers`, `customers`, `bakeries-tickets`, `social`);

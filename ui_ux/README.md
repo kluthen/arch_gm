@@ -1,10 +1,5 @@
 # arch_gm: UI/UX
 
-> **Changes since v0.2**
-> - *New:* the root's v0.3 work and its specimens ([v0.3 at the Root](#v03-at-the-root))
-> - *Changed:* the root no longer reads as v0.2 (the introduction)
-> - *Removed:* nothing
-
 The interface design for arch_gm's browser UI, which v0.2 adds to the
 game: a dark operations console (direction A, "Control Room") where the
 player runs a service on a map of boxes and lines, with gauges, a speed
@@ -18,39 +13,39 @@ v0.2, the UI's first version, is frozen as built in
 reviewed, and released. v0.2's working record is in
 [archive/v0.2/](archive/v0.2/README.md).
 
-**[v0.3 changed]** The root states v0.3, "Customers and business, in
-depth"
+v0.3, "Customers and business, in depth"
 ([specs/versions/v0.3/master-spec.md](../specs/versions/v0.3/master-spec.md),
-section 14), marked against v0.2 (see below). v0.3's design is frozen at
-its release gate in [versions/v0.3/](versions/v0.3/README.md), its
-working record in [archive/v0.3/](archive/v0.3/README.md). The owner's
-review of the calls made in the owner's stead and of the specimens is
-still to come; a change it asks for becomes a correction. Work on the
-next version has not started.
+section 14), is frozen at its release gate in
+[versions/v0.3/](versions/v0.3/README.md), its working record in
+[archive/v0.3/](archive/v0.3/README.md). The owner's review of the calls
+made in the owner's stead and of the specimens is still to come; a
+change it asks for becomes a correction.
 
-## v0.3 at the Root
+The root states the whole interface through v0.3, and is where v0.4's
+design starts
+([specs/versions/v0.4/master-spec.md](../specs/versions/v0.4/master-spec.md),
+a draft).
 
-**[v0.3 new]** What the root adds for v0.3, and how to find it.
+## The Root
 
-- **What v0.3 adds.** Offers (a new flow and a new rail tab), several
-  segments on the map, contract accounts with their outlook, signals,
-  cash timing beside cash, objectives over a period, the result's
-  per-segment additions, the briefing's segments, and every new notice
-  and term.
-- **Finding the changes.** Each changed document opens with a
-  "Changes since v0.2" block; changed items carry `[v0.3 new]` or
-  `[v0.3 changed]` (`grep -rn "v0.3 new\|v0.3 changed" ui_ux`); a
-  document new in v0.3 says so under its title. The token source marks
-  its v0.3 blocks in comments.
-- **Prepared under delegation.** The owner was unavailable while v0.3
-  was designed: every call made in the owner's stead is logged as a
-  delegated call, for the owner's end review.
-- **Specimens.** v0.3's new components are drawn, in every state, in
-  [specimens/](specimens/index.html), as v0.2's were before its build.
-  They are review material, not design source. In this run the build
-  does not wait for the owner's specimen review: the review follows,
-  and a change it asks for becomes a correction to the design and the
-  build.
+What the root holds, and how its changes are found.
+
+- **Through v0.3.** The root's documents state every version's design
+  up to v0.3 as one, unmarked: offers, several segments on the map,
+  contract accounts with their outlook, signals, cash timing beside
+  cash, objectives over a period, and everything v0.2 built.
+- **Finding v0.4's changes.** As v0.4's design proceeds, each changed
+  document opens with a "Changes since v0.3" block; changed items carry
+  `[v0.4 new]` or `[v0.4 changed]`
+  (`grep -rn "v0.4 new\|v0.4 changed" ui_ux`); a document new in v0.4
+  says so under its title. The token source marks its v0.4 blocks in
+  comments.
+- **v0.3's specimens.** v0.3's new components are drawn, in every
+  state, in [specimens/](specimens/index.html), as v0.2's were before
+  its build. They are review material, not design source, and stay at
+  the root until the owner's review of them (gate G7 of
+  [v0.3's build plan](../specs/versions/v0.3/build-plan.md)); a change it asks for
+  becomes a correction to the design and the build.
 
 | Frozen version | What |
 |---|---|

@@ -1,10 +1,5 @@
 # Motion
 
-> **Changes since v0.2**
-> - *New:* offers, a segment appearing and a countdown move nothing ([Never Animated](#never-animated): Offers; A segment appearing)
-> - *Changed:* nothing
-> - *Removed:* nothing
-
 When arch_gm's interface moves, and when it must not. The timing values
 are tokens in [ui_common.css](ui_common.css) (section 1.11); this page
 says which token applies where and why.
@@ -104,13 +99,13 @@ It is the loudest thing the interface does, and it is bounded.
   cost rows.
 - **Page changes.** Moving between home, briefing, game and result
   swaps the page without a transition.
-- **[v0.3 new]** **Offers.** An offer arriving drops the speed to x1
+- **Offers.** An offer arriving drops the speed to x1
   and adds a notice and a tab badge, without motion and without the
   alert's attention pulse: that pulse is the player's own alert's, and
   an offer is the game's. Its countdown is a figure, replaced at each
   clock update with no tween; an answered offer moves to the answered
   list at once.
-- **[v0.3 new]** **A segment appearing.** A segment an offer activates
+- **A segment appearing.** A segment an offer activates
   is drawn on the map at once; the map is laid out again without a
   transition, and the other nodes move to their new places in one step.
 

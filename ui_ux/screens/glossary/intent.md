@@ -1,10 +1,5 @@
 # Glossary: intent
 
-> **Changes since v0.2**
-> - *New:* the business vocabulary v0.3 brings ([The Business Words](#the-business-words))
-> - *Changed:* nothing
-> - *Removed:* nothing
-
 How the interface explains its own words: a tip on each game term, and a
 drawer that lists them all. The buildable structure is in
 [handoff.md](handoff.md).
@@ -94,7 +89,7 @@ into the lexicon first.
 
 ## The Business Words
 
-**[v0.3 new]** v0.3 is where the game's vocabulary turns from the
+v0.3 is where the game's vocabulary turns from the
 machine room to the business: account, contract value, renewal,
 invoice, payment terms, receivable, support ticket, social mentions,
 marketing push, prospect, offer. These are the words U1, the Learner,

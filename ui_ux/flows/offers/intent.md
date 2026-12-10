@@ -1,7 +1,5 @@
 # Offers: intent
 
-> **New in v0.3.**
-
 Why an offer's life on screen is shaped as it is: how it arrives, how it
 is answered, how it lapses, and how it meets a returning player. The
 steps and routing are in [handoff.md](handoff.md); the card itself is

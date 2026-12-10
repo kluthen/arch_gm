@@ -1,12 +1,5 @@
 # Briefing: intent
 
-> **Changes since v0.2**
-> - *New:* why the briefing names the segments ([Who the Customers Are](#who-the-customers-are))
-> - *New:* objectives say when they are judged, and the new kinds ([Objectives in Words](#objectives-in-words))
-> - *New:* no customer figures in the Customers part ([What Was Left Out](#what-was-left-out))
-> - *Changed:* nothing
-> - *Removed:* nothing
-
 Why the briefing is shaped as it is, on its page and in its in-game
 drawer. The buildable structure is in [handoff.md](handoff.md).
 
@@ -62,7 +55,7 @@ here. The same words are used on every screen that names an objective,
 so a student reading "Objective 2 failed" on the result recognises the
 line they read before starting.
 
-**[v0.3 new]** From v0.3 an objective is judged either at an instant
+From v0.3 an objective is judged either at an instant
 or over a period, and the difference is the lesson: "MRR of at least
 $1,000.00 on Mon 2027-02-15" is met by a strong finish, while "At most
 2 customers lost, unhappy with the service, throughout the game" is
@@ -79,7 +72,7 @@ gives none, and the UI computes no figure of its own.
 
 ## Who the Customers Are
 
-**[v0.3 new]** A v0.3 scenario may have several segments: self-serve
+A v0.3 scenario may have several segments: self-serve
 customers in one country, businesses under contract in another. Who
 they are shapes every decision the student will make (when the busy
 hours fall, what a bad hour costs, who decides only at renewal), so
@@ -129,7 +122,7 @@ without leaving the game screen.
   it starts; describing it is the briefing's job.
 - **Difficulty or duration estimates.** The scenario gives none, and the
   UI computes no figure of its own.
-- **[v0.3 new]** **Customer figures per segment.** Counts, prices and
+- **Customer figures per segment.** Counts, prices and
   MRR in the Customers part would repeat the rail, which shows them
   from the first minute; the part says who the customers are, and the
   briefing text says what they mean to the company.

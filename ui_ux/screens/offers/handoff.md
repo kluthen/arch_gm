@@ -1,7 +1,5 @@
 # Offers: handoff
 
-> **New in v0.3.**
-
 The rail's "Offers" tab panel in `rail-tabs`
 ([screens/game](../game/handoff.md#rail), Rail: Tab bar): the open
 offers, each with its terms, its effects in the server's words, its

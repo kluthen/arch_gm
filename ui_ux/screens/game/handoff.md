@@ -1,33 +1,9 @@
 # Game screen: handoff
 
-> **Changes since v0.2**
-> - *New:* several segments fan in to the server, and a segment an offer activates appears in one step ([Map](#map): Fan-in; Segment appearing)
-> - *New:* the Offers tab's badge ([Rail](#rail): Offers tab badge)
-> - *New:* the offer notice's link to its offer ([Notices Strip](#notices-strip): Offer link)
-> - *New:* offer arrivals and lapses are read aloud ([Notices Strip](#notices-strip): Offer notices announced)
-> - *New:* "Read the offer" opens the Offers tab ([Tab Switching](#tab-switching): Offer opens Offers)
-> - *New:* the listing's entries by target, and its re-read ([Stream to Screen](#stream-to-screen): Listing entries; Listing re-read)
-> - *New:* the time left and invoicing ([Formats](#formats): Time left; Invoicing)
-> - *New:* the wording of every v0.3 notice kind ([Notice Wording](#notice-wording))
-> - *New:* the Offers tab's failed read follows the same Try again ([A Failed Part's Try Again](#a-failed-parts-try-again))
-> - *Changed:* the clock's "+n" names itself first, then the hidden local times; its tip is for sight only ([Top Bar](#top-bar): Clock)
-> - *Changed:* the critical notices' announcer also reads the offer notices ([Notices Strip](#notices-strip): Critical notices announced)
-> - *Changed:* the tab panels and flows this screen holds, and the example data (the introduction)
-> - *Changed:* the map's first column holds every active segment; a segment shows its kind and its customers or accounts; the line description lists every line ([Map](#map): Columns; Segment; Line; Line description)
-> - *Changed:* the rail's objectives list scrolls and takes an offer's objectives; five tabs ([Rail](#rail): Objectives; Tab bar)
-> - *Changed:* the initial tab and the player's choice with offers ([Tab Switching](#tab-switching): Initial tab; The player's choice stays)
-> - *Changed:* Accept and Decline are controls that change the game ([Controls by Mode](#controls-by-mode))
-> - *Changed:* what the frames carry, the speed message's offer reason, the state re-read ([Stream to Screen](#stream-to-screen): Frame; Speed message; State re-read)
-> - *Changed:* counts of accounts, users, tickets, mentions, refunds ([Formats](#formats): Counts)
-> - *Changed:* customers won from a push, billing on any day with invoice payments where cash moves by the day, the names notices use, the fallback ([Notice Wording](#notice-wording): customers_won; billing; Fallback to the text)
-> - *New:* focus after "Read the offer", and the objectives list's keys ([Focus and Keyboard](#focus-and-keyboard): Read the offer focus; Objectives list keys)
-> - *Changed:* the not monitored state on a fan-in ([States](#states): Not monitored)
-> - *Removed:* nothing
-
 The game screen at `/games/{id}`: the top bar, the banners, the alert
 strip, the map over the notices strip, and the rail's frame.
 
-**[v0.3 changed]** The rail's
+The rail's
 tab panels are specified in their own screens: `screens/box-details`
 (Box), `screens/costs` (Costs), `screens/customers-and-cash`
 (Customers), `screens/offers` (Offers), `screens/alert-rules` (Alerts). The drawers are specified
@@ -42,7 +18,7 @@ Every visual value is a token or class of
 verbatim and goes into the message file. Example data is v0.1's first
 scenario, "Ten customers, one server".
 
-**[v0.3 new]** Examples of what v0.3 adds use its "two time zones"
+Examples of what v0.3 adds use its "two time zones"
 shape, at the same clock (14:20 UTC): the segment "Bakeries"
 (self-serve, UTC+01:00, 10 customers) and the segment "Accounting
 firms" (contract, UTC+10:00), with the account "Acme & Co" (120 users,
@@ -74,7 +50,7 @@ div.layout-game                                  (whole viewport)
       section              region "map"
         svg.map-canvas     segments (g.map-segment-hit, then their words), lines,
                            boxes (g[data-box]: g.map-box-hit, then the box's words)
-                           (v0.3 changed: 1 to 8 segments stacked in the first column;
+                           (1 to 8 segments stacked in the first column;
                            with two or more, their lines fan in to one trunk)
         p map-key          one line under the SVG (.text-sm .ink-2 .nowrap): the map's glyphs
                            and their terms, then the dots toggle (.btn .btn-quiet .btn-sm, aria-pressed)
@@ -86,9 +62,8 @@ div.layout-game                                  (whole viewport)
     aside.layout-rail                             region "rail"
       section rail-summary     .panel > div.stat-grid of 4 div.stat
       section rail-objectives  .panel: head "Objectives" + ol.stack.list-numbered.rail-objectives-list
-                               of objectives (v0.3 changed: scrolls past --rail-objectives-max-h)
+                               of objectives (scrolls past --rail-objectives-max-h)
       div.tabs                 rail-tabs: Box · Costs · Customers · Offers · Alerts
-                               (v0.3 changed: the Offers tab)
       div.layout-rail-scroll   the selected tab's panel (sibling screens)
     div.popover            run-until popover, held explanation (anchored to the speed group);
                            the View menu (anchored to its button, only while the bar is folded)
@@ -148,7 +123,7 @@ div.layout-game                                  (whole viewport)
     14:20:05 UTC" ([Formats](#formats): Game instant). It is set at
     `--text-lg` below `bp-wide` and at `--text-xl` at wide, where the
     bar is taller to hold it (`--topbar-h` at wide).
-  - **[v0.3 changed]** **Local times.** `.clock-sub`: each segment's local time from its
+  - **Local times.** `.clock-sub`: each segment's local time from its
     UTC offset, "Bakeries 15:20 (UTC+01:00)", two segments at
     most, separated by " · ", then "+n" (`.data`) for the others, in the
     segments' order in the player view. The "+n" is a button
@@ -362,7 +337,7 @@ key, with the canvas's dot grid (`.map-grid-dot`, a dot every
 `role="group"` labelled "Map", described by a `.visually-hidden` text
 listing the lines.
 
-- **[v0.3 changed]** **Columns.** The segments form the first column,
+- **Columns.** The segments form the first column,
   every segment the player view lists (one to eight), in its order,
   stacked with `--map-row-gap` between them; the boxes follow in
   the order requests reach them (the journey's order), one column per
@@ -460,7 +435,7 @@ listing the lines.
   10:42:30 UTC." Not current: each gauge's sentence opens with "Last
   known" and keeps its range: "Last known CPU 23%, range 18 to 31%.",
   "Last known CPU no data."
-- **[v0.3 changed]** **Segment.** Built as the box: a `g.map-segment-hit`, `role="button"`,
+- **Segment.** Built as the box: a `g.map-segment-hit`, `role="button"`,
   no `aria-pressed`, holding the shapes only, in order: `rect.map-focus`
   (drawn outside the segment on `:focus-visible`, as on the box) and
   `rect.map-segment` (dashed); then, at the same place, a sibling `g`
@@ -487,7 +462,7 @@ listing the lines.
     time 15:20. Opens the Customers tab." / "Accounting firms, contract
     segment, 3 accounts, local time 00:20. Opens the Customers tab."
     Tickets and MRR are not on the map: they are in the Customers tab.
-- **[v0.3 new]** **Segment appearing.** A segment absent from the player
+- **Segment appearing.** A segment absent from the player
   view (declared inactive) is not drawn, and the map is laid out
   without it. When it is activated, the next state read lists it, and
   the map is laid out again at once, the new segment in its place in
@@ -496,7 +471,7 @@ listing the lines.
   Nothing marks it on the map: the `segment_activated` notice says it
   ([Notice Wording](#notice-wording): segment_activated). Focus on a
   map node stays on that node.
-- **[v0.3 changed]** **Line.** `path.map-line` from the right edge's middle of the node a
+- **Line.** `path.map-line` from the right edge's middle of the node a
   request leaves to the left edge's middle of the node it reaches,
   ending in `path.map-line-arrow` at the receiving end, a triangle
   `--space-2` long and `--space-1` either side of the line. Above its
@@ -508,7 +483,7 @@ listing the lines.
   interactive and not focusable. With one segment,
   its line into the server is exactly this straight line; with two or
   more, the segments' lines fan in ([Map](#map): Fan-in).
-- **[v0.3 new]** **Fan-in.** With two or more segments, each segment's
+- **Fan-in.** With two or more segments, each segment's
   `path.map-line` (`data-fan="true"`) leaves its right edge's middle
   horizontally, turns `--map-fan-x` right of the segment column into
   one shared vertical trunk, and the trunk's last stretch runs
@@ -521,7 +496,7 @@ listing the lines.
   segment column and the server's column is then `--map-col-gap-fan`
   instead of `--map-col-gap`, so the last stretch holds the tag with
   the trunk clear of it; the other columns keep `--map-col-gap`.
-- **[v0.3 changed]** **Line description.** The map's `.visually-hidden`
+- **Line description.** The map's `.visually-hidden`
   description lists each line, one per segment, in the segments'
   order: "Lines, in the direction of requests: Bakeries to App server,
   not monitored. Accounting firms to App server, not monitored." The
@@ -575,7 +550,7 @@ region.
     subscription: 1 unhappy with the service, 1 for other reasons."
   - **Briefing link.** The game-started row adds, after its words, a
     `.link` button "Read the briefing" that opens `drawer-briefing`.
-  - **[v0.3 new]** **Offer link.** An `offer_received` row adds, after
+  - **Offer link.** An `offer_received` row adds, after
     its words, a `.link` button "Read the offer", whose accessible name
     adds the offer's title ("Read the offer: Hartley Group wants a
     pilot"). It opens the Offers tab on that offer, open or answered
@@ -590,11 +565,11 @@ region.
 - **Long lists.** The list renders the newest 200 rows; a
   `.btn .btn-quiet .btn-sm` "Show older notices" at its end renders 200
   more. The notices are kept in memory for the whole game.
-- **[v0.3 changed]** **Critical notices announced.** A separate `.visually-hidden` polite
+- **Critical notices announced.** A separate `.visually-hidden` polite
   live region reads each critical notice as it arrives: "Critical
   notice: " then its words. Info and warning notices are not
   announced, except the offer notices below.
-- **[v0.3 new]** **Offer notices announced.** The same live region
+- **Offer notices announced.** The same live region
   reads `offer_received` and `offer_lapsed` as they arrive: "Offer: "
   then the notice's words. An offer's deadline runs in game time, so a
   player who cannot see the strip must still hear that one arrived and
@@ -625,25 +600,25 @@ scrolls.
     trigger's description (`screens/glossary`, Term Tip: Term trigger).
   - **Stat values.** Every figure is the server's, formatted
     ([Formats](#formats): Amount); the UI adds nothing up.
-- **[v0.3 changed]** **Objectives.** `rail-objectives`: a `.panel` whose `.panel-head` is
+- **Objectives.** `rail-objectives`: a `.panel` whose `.panel-head` is
   an `h2` "Objectives" (a `.term`, the glossary's "objective"), then an
   `ol.stack.list-numbered.rail-objectives-list`, one `li` per objective in the scenario's
   order, numbered as on the briefing; each `li` holds a `div.spread`
   row: the objective in words (`span.text-sm.ink-1`), and its status
   chip.
-  - **[v0.3 new]** **Objectives list scroll.** Past
+  - **Objectives list scroll.** Past
     `--rail-objectives-max-h` (about four rows) the list scrolls on its
     own, so the tabs stay on a 1280×720 screen. While it overflows it
     is focusable (`tabindex="0"`, labelled "Objectives") so the keyboard
     can scroll it, with the focus ring of ui_common.css 4.22; while it
     fits it takes no Tab stop.
-  - **[v0.3 new]** **Objectives an offer adds.** An objective an
+  - **Objectives an offer adds.** An objective an
     accepted offer adds is appended after the scenario's, in the
     player view's order, numbered after them (the first one added to a
     three-objective scenario is 4), worded and chipped as the others.
     It appears with the state read that follows the acceptance, without
     motion; the list does not scroll to it.
-  - **[v0.3 changed]** **Objective words.** As
+  - **Objective words.** As
     [screens/briefing/handoff.md](../briefing/handoff.md#objective-wording)
     (Objective Wording) words them; this screen has no wording of its
     own: an objective's instant or period, and v0.3's kinds
@@ -654,7 +629,7 @@ scrolls.
     .chip-neutral` "– UNRESOLVED".
   - **Objective names.** Each item reads "Objective 1: at least 8
     customers on Mon 2027-02-15. Pending."
-- **[v0.3 changed]** **Tab bar.** `rail-tabs`: `.tabs` (`role="tablist"`, labelled
+- **Tab bar.** `rail-tabs`: `.tabs` (`role="tablist"`, labelled
   "Details") with five `.tab`s (`role="tab"`), exactly "Box", "Costs",
   "Customers", "Offers", "Alerts", each controlling one `role="tabpanel"` in
   `.layout-rail-scroll`. The panels' contents: `screens/box-details`,
@@ -668,7 +643,7 @@ scrolls.
   while alerts fire but all are acknowledged, a plain `.tab-badge` "△ 1"
   (the count of firing alerts). The tab's accessible name adds "2
   firing" or "1 firing, acknowledged".
-- **[v0.3 new]** **Offers tab badge.** While offers are open, the
+- **Offers tab badge.** While offers are open, the
   Offers tab carries `.tab-badge .tab-badge-offer` "◇ 1" (the count of
   the state's `offers` whose `status` is `open`), outlined, never filled; with none open,
   no badge. The tab's accessible name adds "1 open offer" or "2 open
@@ -692,15 +667,15 @@ once (no transition beyond `--ease-out-fast` on the tab itself).
   show it on the firing rules; the Box tab's "New rule on this box"
   shows it with the form open. What each request does inside the tab:
   `screens/alert-rules`, Opening the Tab.
-- **[v0.3 new]** **Offer opens Offers.** "Read the offer" in an
+- **Offer opens Offers.** "Read the offer" in an
   `offer_received` notice row shows the Offers tab on that offer
   ([screens/offers](../offers/handoff.md#opening-the-tab): Open on an
   offer), whether it is still open or already answered or lapsed.
-- **[v0.3 changed]** **The player's choice stays.** A tab the player chose stays shown
+- **The player's choice stays.** A tab the player chose stays shown
   until another switch; a firing alert never switches the tab, and
   neither does an arriving offer: its notice, its badge and the speed's
   reason line say it.
-- **[v0.3 changed]** **Initial tab.** On entering a game in this tab:
+- **Initial tab.** On entering a game in this tab:
   the Offers tab while an offer is open; otherwise the Alerts tab while
   the game has no alert rule, the Customers tab otherwise. The shown
   tab is kept for the tab's session in `sessionStorage` under
@@ -713,7 +688,7 @@ once (no transition beyond `--ease-out-fast` on the tab itself).
 Every part of the game screen, the sibling tab panels included, honours
 the mode the screen is in.
 
-**[v0.3 changed]** "Controls that change the game" are: the
+"Controls that change the game" are: the
 speed control and its popovers, Leave game, the alert strip's
 Acknowledge, the box actions, the rule form, Acknowledge and Delete on
 rules, and an offer's Accept and Decline (the Offers tab, with their
@@ -749,7 +724,7 @@ map region Error comes only from the opening read (Opening read,
 below). It waits only while a connection is on its way or not yet
 made; with none to come, it reads.
 
-**[v0.3 new]** The Offers tab's answers (its read of the listing,
+The Offers tab's answers (its read of the listing,
 `screens/offers`, States: Error) follow the same rules.
 
 - **Opening read.** On the first load the state is read before any
@@ -832,7 +807,7 @@ chart (`screens/box-details`, History Chart) shows every minute instead.
 Which stream message updates which part, once the connection's reads
 are applied (`flows/connection`, Connecting).
 
-- **[v0.3 changed]** **Frame.** Clock, status, speed readout (`speed.target`,
+- **Frame.** Clock, status, speed readout (`speed.target`,
   `speed.achieved`), gauges, summary figures, each segment's customer
   count, the count of accounts for a contract segment (`segments`,
   counts only: the map segments and the Customers tab's segment heads;
@@ -861,7 +836,7 @@ are applied (`flows/connection`, Connecting).
   reason line takes the released or the hold-ended line, its wording
   from this message (`flows/control-speed`, Reason Lines; Drop to x1:
   Hold ended by resolution).
-- **[v0.3 changed]** **Speed message.** Status, target speed, the run-until bound
+- **Speed message.** Status, target speed, the run-until bound
   (`until`), the rule ids holding the speed, and the reason line
   (`flows/control-speed`, Reason Lines), the reason `offer` included:
   an offer opened and the speed dropped to x1, once, with nothing
@@ -876,19 +851,19 @@ are applied (`flows/connection`, Connecting).
 - **Ledger message.** Passed to the Costs and Customers panels.
 - **End message.** The game-end flow (`flows/game-end`): the result
   replaces this screen.
-- **[v0.3 new]** **Listing entries.** Each entry of the actions
+- **Listing entries.** Each entry of the actions
   listing carries its `target_kind`: entries targeting a box (`box`)
   feed the Box tab (`screens/box-details`), entries targeting an offer
   (`offer`, the accept and decline actions, once per open offer) feed
   the Offers tab (`screens/offers`). An entry of another target kind is
   shown nowhere. `more_locked` is the Box tab's.
-- **[v0.3 new]** **Listing re-read.** The actions listing is re-read,
+- **Listing re-read.** The actions listing is re-read,
   with the state, on the notices `offer_received`, `offer_accepted`,
   `offer_declined`, `offer_lapsed`, `segment_activated`,
   `account_renewed` and `account_lost`: an offer's answers come and go
   with it, and an accepted offer may unlock actions and sizes, which
   then appear in the Box tab in place.
-- **[v0.3 changed]** **State re-read.** The state is re-read when an action completed
+- **State re-read.** The state is re-read when an action completed
   (`action_completed`) or a billing batch notice arrives, on any day: the costs
   block, the boxes' sizes and the actions in progress come from it.
   It is re-read too, with the listing, on the notices Listing re-read
@@ -943,15 +918,15 @@ the same formats.
 - **Percentage.** A whole percent: "23%". A range: "18 to 31%" in words.
 - **Memory.** A size's RAM in GB when it is a whole number of GB ("2
   GB"), otherwise in MB ("512 MB").
-- **[v0.3 changed]** **Counts.** "1 customer", "10 customers"; "1
+- **Counts.** "1 customer", "10 customers"; "1
   account", "3 accounts"; "1 user", "120 users"; "1 ticket", "3
   tickets"; "1 mention", "4 mentions"; "1 refund", "2 refunds".
   Thousands separators as in Amount.
-- **[v0.3 new]** **Time left.** Game time until an instant, following
+- **Time left.** Game time until an instant, following
   the clock: as [screens/offers](../offers/handoff.md#time-left) (Time
   Left) writes it, "2 d 23 h 14 min left". It is the one figure the UI
   computes, from the deadline and the clock, as it does a local time.
-- **[v0.3 new]** **Invoicing.** An account's invoicing and payment
+- **Invoicing.** An account's invoicing and payment
   terms: `annual` "Annual", `quarterly` "Quarterly", `monthly`
   "Monthly" (an unknown period as sent), then ", net" and the payment
   terms in days: "Quarterly, net 60"; "Monthly, net 0".
@@ -967,7 +942,7 @@ from the game's state; objectives as the briefing words them
 ([screens/briefing](../briefing/handoff.md), Objective Wording),
 numbered from 1 (the field's index plus 1).
 
-**[v0.3 new]** Accounts are named by their labels from their contract
+Accounts are named by their labels from their contract
 segment's accounts in the state; offers by the notice's `title`, in
 curly quotes (“Hartley Group wants a pilot”). Each v0.3 kind below
 lists its fields by their API names; every field listed is always
@@ -984,10 +959,10 @@ given for each kind.
   and the colon with it: "1 customer in Architecture practices
   cancelled their subscription, unhappy with the service." or "…, for
   other reasons."
-- **[v0.3 changed]** **customers_won.** `segment`, `count`, `source`:
+- **customers_won.** `segment`, `count`, `source`:
   `acquisition` "{n customers} in {segment} subscribed."; `push` "12
   customers in Bakeries subscribed, from the marketing push."
-- **[v0.3 changed]** **billing.** `revenue`, `charges`, `expenses`,
+- **billing.** `revenue`, `charges`, `expenses`,
   `balance`, and `invoice_payments` only in a scenario with day-level
   cash, each per Formats: Amount: "Billing: revenue $490.00, hosting
   $60.00, expenses $30.00; cash now $400.00." A batch now comes on any
@@ -1013,50 +988,50 @@ given for each kind.
 - **objective_failed.** `index`, `kind`: "Objective 2 failed: At least
   8 customers on Mon 2027-02-15." Without the objective's words:
   "Objective 2 failed."
-- **[v0.3 new]** **offer_received.** `offer`, `title`, `deadline`
+- **offer_received.** `offer`, `title`, `deadline`
   (info): "Offer: “Hartley Group wants a pilot”. Answer by Thu
   2027-02-04 09:00 UTC." (Formats: Minute instant), followed by the
   Read the offer link, which opens the offer by its `offer` id
   ([Notices Strip](#notices-strip): Notice row).
-- **[v0.3 new]** **offer_accepted.** `offer`, `title` (info): "You
+- **offer_accepted.** `offer`, `title` (info): "You
   accepted the offer “Hartley Group wants a pilot”."
-- **[v0.3 new]** **offer_declined.** `offer`, `title` (info): "You
+- **offer_declined.** `offer`, `title` (info): "You
   declined the offer “Hartley Group wants a pilot”."
-- **[v0.3 new]** **offer_lapsed.** `offer`, `title` (warning): "The
+- **offer_lapsed.** `offer`, `title` (warning): "The
   offer “Hartley Group wants a pilot” lapsed: it was not answered in
   time."
-- **[v0.3 new]** **marketing_push_announced.** `segment`, `starts`
+- **marketing_push_announced.** `segment`, `starts`
   (info): "A marketing push for Bakeries starts Wed 2027-01-20 14:32
   UTC." (Formats: Minute instant).
-- **[v0.3 new]** **marketing_push_started.** `segment`, `ends` (info):
+- **marketing_push_started.** `segment`, `ends` (info):
   "A marketing push for Bakeries has started; it runs until Sat
   2027-01-23 14:32 UTC." (Formats: Minute instant).
-- **[v0.3 new]** **support_tickets.** `segment`, `count`, `since`
+- **support_tickets.** `segment`, `count`, `since`
   (warning): "3 tickets from Accounting firms since 14:12:00 UTC." /
   "1 ticket from Bakeries since Mon 01-11 22:40:00 UTC." (Formats:
   Counts; Short time).
-- **[v0.3 new]** **social_spike.** `mentions`, those of the last 15
+- **social_spike.** `mentions`, those of the last 15
   minutes (warning): "A spike of social mentions: 9 mentions in 15
   minutes."
-- **[v0.3 new]** **refund_requested.** `segment`, `count`, `amount`
+- **refund_requested.** `segment`, `count`, `amount`
   (warning): "2 refunds requested in Bakeries: $98.00." / "1 refund
   requested in Bakeries: $49.00."
-- **[v0.3 new]** **renewal_upcoming.** `segment`, `account`,
+- **renewal_upcoming.** `segment`, `account`,
   `renewal` (a date), `outlook`: `on_track` (info) "Acme & Co in
   Accounting firms renews on Mon 2027-03-01. The account manager
   expects it to renew."; `at_risk` (warning) "Acme & Co in Accounting
   firms renews on Mon 2027-03-01. The account manager thinks it is at
   risk." (Formats: Date). An outlook not listed here falls back to the
   text.
-- **[v0.3 new]** **account_renewed.** `segment`, `account`,
+- **account_renewed.** `segment`, `account`,
   `next_renewal` (info): "Acme & Co in Accounting firms renewed its
   contract. Next renewal Wed 2028-03-01." (Formats: Date).
-- **[v0.3 new]** **account_lost.** `segment`, `account`, `cause`
+- **account_lost.** `segment`, `account`, `cause`
   (critical, so announced): `unhappy` "Acme & Co in Accounting firms
   did not renew, unhappy with the service. It leaves; invoices already
   sent will still be paid."; `other` "…did not renew, for other
   reasons. It leaves; …".
-- **[v0.3 new]** **segment_activated.** `segment` (info): "Accounting
+- **segment_activated.** `segment` (info): "Accounting
   firms is now a customer segment." The segment's label comes from the
   state read the notice triggers ([Stream to Screen](#stream-to-screen):
   Listing re-read); until that read lands, the row shows the notice's
@@ -1066,7 +1041,7 @@ given for each kind.
   result's [Outcome Wording](../result/handoff.md#outcome-wording):
   "The game has ended: lost. Bankrupt: cash fell below the overdraft."
 - **Action kinds.** `restart` reads "Restart", `resize` "Resize".
-- **[v0.3 changed]** **Fallback to the text.** A kind not in this list, or a notice whose
+- **Fallback to the text.** A kind not in this list, or a notice whose
   fields the wording cannot use (a field it needs is missing, a field
   it does not know is present, a box, segment, account or offer id the
   state does not have, an action kind not listed above, an outlook, a
@@ -1152,11 +1127,11 @@ order: top bar, banners, alert strip, map, notices strip, rail.
   switch from the map leaves focus on the map, except a click on a
   segment, which moves it to the segment's heading
   ([screens/customers-and-cash](../customers-and-cash/handoff.md#opening-at-a-segment)).
-- **[v0.3 new]** **Read the offer focus.** When a notice row's "Read the
+- **Read the offer focus.** When a notice row's "Read the
   offer" switches to Offers, the Offers panel places focus on that
   offer ([screens/offers](../offers/handoff.md#opening-the-tab): Open
   on an offer).
-- **[v0.3 new]** **Objectives list keys.** While the objectives list
+- **Objectives list keys.** While the objectives list
   overflows, it is one Tab stop between the objectives' heading and
   the tab bar; Up and Down, Page Up and Page Down scroll it.
 - **After acknowledging.** When an alert row leaves after its
@@ -1265,7 +1240,7 @@ Limit reached does not apply here (`screens/alert-rules`).
   `flows/connection` (Refusals in Words): under the speed group, in an
   alert row, in a banner. The UI never retries it.
 - **No data:** a gauge per [Gauge Values](#gauge-values): No data.
-- **[v0.3 changed]** **Not monitored:** every line's "⊘ not monitored"
+- **Not monitored:** every line's "⊘ not monitored"
   tag; on a fan-in, the one tag on its last stretch.
 - **Action in progress:** the box's progress row and
   `data-busy="true"`; the box's details say the same

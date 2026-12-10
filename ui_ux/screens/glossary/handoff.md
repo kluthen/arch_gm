@@ -1,13 +1,5 @@
 # Glossary: handoff
 
-> **Changes since v0.2**
-> - *New:* the v0.3 terms: account, acquisition, billing date, contract segment, contract value, estimate, invoice, marketing push, offer, outlook, payment terms, payroll, prospect, receivable, refund, renewal, self-serve, signal, social mentions, support ticket, term, user ([Glossary Entries](#glossary-entries); [Glossary Entries](#glossary-entries): Other forms)
-> - *Changed:* the definitions of customer, customers not won, customers won, objective and result ([Glossary Entries](#glossary-entries))
-> - *Changed:* billing, local time, recurring expense, subscription and subscription revenue, for v0.3's daily batch, billing dates and payroll ([Glossary Entries](#glossary-entries))
-> - *New:* the terms marked in the Offers tab ([Per Screen and Region](#per-screen-and-region): Offers)
-> - *Changed:* the terms marked in the Customers tab, the briefing and the result ([Per Screen and Region](#per-screen-and-region): Customers and cash; Briefing; Result)
-> - *Removed:* nothing
-
 Two parts that share one source: the **term tip**, which every game term
 the UI shows opens in one hover, focus or tap; and the **glossary
 drawer** (`drawer-glossary`) on the game screen, opened from the top
@@ -183,9 +175,9 @@ The definitions, verbatim:
 
 | Key | Definition | Game |
 |---|---|---|
-| **[v0.3 new]** account | A business customer under contract: one customer, with many users. It pays a yearly contract value and decides only at its renewal whether to stay. | |
+| account | A business customer under contract: one customer, with many users. It pays a yearly contract value and decides only at its renewal whether to stay. | |
 | acknowledge | Your "seen it" on a firing alert. The alert keeps firing, but it no longer holds the speed at x1, sends no more notifications, and cannot fire again until it has resolved. | |
-| **[v0.3 new]** acquisition | New customers arriving. Organic: on their own, by word of mouth and the service's reputation; inorganic: bought, such as a marketing push. | |
+| acquisition | New customers arriving. Organic: on their own, by word of mouth and the service's reputation; inorganic: bought, such as a marketing push. | |
 | action | Something you do to the game: restart a box, resize it, set an alert rule. | |
 | alert | The state of one of your alert rules: resolved, firing, or firing and acknowledged. | |
 | alert log | The record of every alert change: each firing, resolution, acknowledgement and deleted rule, with its time and observed value. | |
@@ -193,23 +185,23 @@ The definitions, verbatim:
 | bankruptcy | The loss: cash below the allowed overdraft. | |
 | base churn | Customers who leave for reasons unrelated to the service's quality, such as their budget. A small, steady rate. | |
 | behind | Shown beside the achieved speed once it has stayed under 90% of the target speed for 2 seconds: this computer cannot keep up. | yes |
-| **[v0.3 changed]** billing | The daily settlement at 00:00 UTC of what falls due that day: on the 1st, the subscriptions billed then, the previous month's hosting and the recurring expenses for the month starting; subscriptions on their billing dates; invoice payments when due; payroll on the month's last working day. A notice sums each day that booked anything. | |
-| **[v0.3 new]** billing date | The day a customer pays each period: in the game, the day after they signed up (for customers there from the start, a day spread over the month), then the same day each month or year; or the 1st. | |
+| billing | The daily settlement at 00:00 UTC of what falls due that day: on the 1st, the subscriptions billed then, the previous month's hosting and the recurring expenses for the month starting; subscriptions on their billing dates; invoice payments when due; payroll on the month's last working day. A notice sums each day that booked anything. | |
+| billing date | The day a customer pays each period: in the game, the day after they signed up (for customers there from the start, a day spread over the month), then the same day each month or year; or the 1st. | |
 | bound | Where run until stops if no alert fires first: the end of the month, or an instant you choose. Never past the game's end. | yes |
 | box | One component on the map: a server, a database. | yes |
 | briefing | The scenario's opening text: the company, its situation and what is expected of you. | |
 | cash | Money in the bank now. | |
 | churn | Customers leaving. | |
-| **[v0.3 new]** contract segment | A segment of business customers under contract: each account pays a yearly value and decides only at its renewal. | |
-| **[v0.3 new]** contract value | What an account pays per year (annual contract value, ACV). | |
+| contract segment | A segment of business customers under contract: each account pays a yearly value and decides only at its renewal. | |
+| contract value | What an account pays per year (annual contract value, ACV). | |
 | CPU | A box's processor, counted in vCPUs. On a gauge or in an alert rule, CPU is its utilisation: the share of its vCPUs in use. | |
-| **[v0.3 changed]** customer | Someone who pays for the service: a self-serve customer, or a business account under contract. | |
-| **[v0.3 changed]** customers not won | The sign-ups lost to poor service: prospects turned away because customers were unhappy and did not recommend the service, and a marketing push's prospects who tried it while it was failing. What an outage costs in growth, often more than in customers who leave. | yes |
-| **[v0.3 changed]** customers won | Customers who joined during the game: on their own (organic acquisition), from a marketing push, or through an offer. Not the same as customers not won. | |
+| customer | Someone who pays for the service: a self-serve customer, or a business account under contract. | |
+| customers not won | The sign-ups lost to poor service: prospects turned away because customers were unhappy and did not recommend the service, and a marketing push's prospects who tried it while it was failing. What an outage costs in growth, often more than in customers who leave. | yes |
+| customers won | Customers who joined during the game: on their own (organic acquisition), from a marketing push, or through an offer. Not the same as customers not won. | |
 | database | A box that stores the service's data and answers the server's queries. A slow or stopped database makes the whole service slow or stopped. | |
 | delete | Removing an alert rule. Its alert resolves; setting the rule again is up to you. | |
 | disk | A box's storage, part of its size. This version shows its capacity, not its use. | |
-| **[v0.3 new]** estimate | A figure the game projects rather than knows, such as next month's subscription revenue in the next 30 days: it changes if customers come or go. | |
+| estimate | A figure the game projects rather than knows, such as next month's subscription revenue in the next 30 days: it changes if customers come or go. | |
 | firing | An alert whose condition holds. Firing drops the speed to x1 and holds it there until you acknowledge it, delete its rule, or it resolves. | |
 | game status | Where a game stands: waiting for its player (nobody is playing it, so its clock is stopped), being played, or ended. | yes |
 | game time | The date and time inside the game, in UTC, as opposed to real time. At x100, a minute of real time is 100 minutes of game time. | yes |
@@ -219,14 +211,14 @@ The definitions, verbatim:
 | hosting | What the provider charges for the boxes: each box's size at its monthly price. | |
 | hosting charge | The ledger entry for one box's hosting, billed on the 1st for the month before. | |
 | instant | One point in time: a date and a time of day, to the second, in UTC unless said otherwise. | |
-| **[v0.3 new]** invoice | A bill the company sends an account. It is paid later, by the account's payment terms. | |
+| invoice | A bill the company sends an account. It is paid later, by the account's payment terms. | |
 | last known | A figure kept from the last update received while the connection to the server is down. The game may have moved on since. | |
 | lease | This browser's claim on a game, kept alive by its connection. Once the connection has been gone for 30 seconds, the lease expires and the game is left. | |
 | leaving the game | The only way to stop the clock. Nobody plays, nothing happens, and the game resumes where it was left. | |
 | ledger | The record of every money movement. | |
-| **[v0.3 changed]** local time | The time of day where a segment's customers are, from its UTC offset: it sets their busy hours. Game time stays in UTC. | |
+| local time | The time of day where a segment's customers are, from its UTC offset: it sets their busy hours. Game time stays in UTC. | |
 | locked action | An action that exists in the game but is not available in this scenario, or not yet. | yes |
-| **[v0.3 new]** marketing push | A campaign, a conference talk, a forum post: a burst of prospects who try the service. They sign up according to how it held up while they tried it. | |
+| marketing push | A campaign, a conference talk, a forum post: a burst of prospects who try the service. They sign up according to how it held up while they tried it. | |
 | memory | A box's working memory, which holds the requests in flight; part of its size. A box that runs out restarts by itself. | |
 | metric | A measured quantity over time, such as CPU or memory. | |
 | monthly cost | What the service costs per month at its current setup: the hosting of every box plus the recurring expenses. | |
@@ -234,45 +226,45 @@ The definitions, verbatim:
 | no data | A metric that stopped arriving, for example because its box crashed. Not the same as zero. | |
 | not monitored | Something no sensor lets you see, shown as such and never as zero. In this version no line is monitored: the dots moving along the lines are decoration. | yes |
 | notice | A message from the game itself, with a severity: customers lost or won, a bill, an action finished. Not an alert: you do not set notices, and they never change the speed. | yes |
-| **[v0.3 changed]** objective | A condition the scenario sets for winning, such as "at least 8 customers on 2027-03-01". Some are judged at an instant, others must hold over a period. Accepting an offer can add one. | |
+| objective | A condition the scenario sets for winning, such as "at least 8 customers on 2027-03-01". Some are judged at an instant, others must hold over a period. Accepting an offer can add one. | |
 | objective status | Where an objective stands: pending during play, then met or failed, or unresolved when the game ended before it could be judged. | |
-| **[v0.3 new]** offer | A deal or a proposal put to you, with its terms, its requirements and a deadline to answer: accept or decline. Accepting can bring an account, a segment, a marketing push, an objective, or unlock actions and sizes. Unanswered, it lapses. | yes |
-| **[v0.3 new]** outlook | The account manager's read of an account's coming renewal, given 30 days before it: on track or at risk. | yes |
+| offer | A deal or a proposal put to you, with its terms, its requirements and a deadline to answer: accept or decline. Accepting can bring an account, a segment, a marketing push, an objective, or unlock actions and sizes. Unanswered, it lapses. | yes |
+| outlook | The account manager's read of an account's coming renewal, given 30 days before it: on track or at risk. | yes |
 | overdraft | How far below zero cash may go before bankruptcy. | |
-| **[v0.3 new]** payment terms | How many days an account has to pay an invoice: net 60 means 60 days. | |
-| **[v0.3 new]** payroll | Salaries. In the game, a recurring expense paid on the last working day of the month. | |
-| **[v0.3 new]** prospect | Someone who might become a customer, reached by a marketing push or by word of mouth, not yet signed up. | |
-| **[v0.3 new]** receivable | Money invoiced and not paid yet: owed to you, not cash. | |
-| **[v0.3 changed]** recurring expense | A fixed monthly cost other than hosting, such as tools, rent or a salary: paid on the 1st for the month starting, or, for payroll, on the last working day of the month. | |
-| **[v0.3 new]** refund | Money paid back to a self-serve customer who left unhappy: one month's price. | |
+| payment terms | How many days an account has to pay an invoice: net 60 means 60 days. | |
+| payroll | Salaries. In the game, a recurring expense paid on the last working day of the month. | |
+| prospect | Someone who might become a customer, reached by a marketing push or by word of mouth, not yet signed up. | |
+| receivable | Money invoiced and not paid yet: owed to you, not cash. | |
+| recurring expense | A fixed monthly cost other than hosting, such as tools, rent or a salary: paid on the 1st for the month starting, or, for payroll, on the last working day of the month. | |
+| refund | Money paid back to a self-serve customer who left unhappy: one month's price. | |
 | released | The end of a hold on the speed: the alert acknowledged, its rule deleted, or the alert resolved. The speed stays at x1 until you choose another. | yes |
-| **[v0.3 new]** renewal | The date a contract ends and the account decides whether to sign again. An account that does not renew leaves. | |
+| renewal | The date a contract ends and the account decides whether to sign again. An account that does not renew leaves. | |
 | resize | Moving a box to a bigger or smaller size. The box is down while it restarts. | |
 | resolved | An alert whose condition no longer holds. It can fire again. | |
 | restart | Turning a box off and on again. It serves nothing while it boots and loses the requests in flight; it clears a crashed or stuck box, not the cause. | |
-| **[v0.3 changed]** result | What the game reports when it ends: won or lost and why, the objectives' status; per segment the customers won (on their own, from a marketing push or through an offer), lost by cause and not won, and MRR; per contract segment the accounts renewed, lost and pending; cash. | |
+| result | What the game reports when it ends: won or lost and why, the objectives' status; per segment the customers won (on their own, from a marketing push or through an offer), lost by cause and not won, and MRR; per contract segment the accounts renewed, lost and pending; cash. | |
 | review | Opening an ended game's result and its final game screen, read-only. | yes |
 | run until | The fastest speed: as fast as the machine allows, until an alert fires or its bound is reached (the end of the month, or an instant you choose); then back to x1. | |
 | scenario | One game's setup: the company, its customers, its starting architecture, its budget and its objectives. | |
 | segment | A group of customers sharing a price, a usage pattern and expectations. | |
-| **[v0.3 new]** self-serve | A segment whose customers sign up and pay by card on their own, without a sales contract, and can cancel any time. | |
+| self-serve | A segment whose customers sign up and pay by card on their own, without a sales contract, and can cancel any time. | |
 | server | A box that runs the service's code and answers the customers' requests. | |
 | severity | How serious a notice is: info, warning or critical. | |
-| **[v0.3 new]** signal | What a business hears of its service without monitoring: support tickets, social mentions, refund requests. Each arrives some time after the trouble. | yes |
+| signal | What a business hears of its service without monitoring: support tickets, social mentions, refund requests. Each arrives some time after the trouble. | yes |
 | size | A box's hardware: vCPUs, memory, disk, and its monthly price. | |
-| **[v0.3 new]** social mentions, social spike | What people post publicly about the company. A spike is a burst well above the usual level, minutes after an outage people notice. | |
+| social mentions, social spike | What people post publicly about the company. A spike is a burst well above the usual level, minutes after an outage people notice. | |
 | speed | How many game seconds pass per real second, from x1 to x10,000. The target speed is the one you set; the achieved speed is what the machine delivered. | |
-| **[v0.3 changed]** subscription | A self-serve customer's paid plan, monthly or, as an annual plan, yearly. Cancelling it is churn. | |
-| **[v0.3 changed]** subscription revenue | The ledger entry for what a segment's customers pay at a billing: on the 1st, the customers present times the monthly price; with billing dates, the customers whose day it is and those who joined since the previous billing, each paying a period up front. | |
-| **[v0.3 new]** support ticket | A customer's request for help, such as "I can't save my invoice". Tickets arrive some time after customers suffer: a signal you get without monitoring. | |
-| **[v0.3 new]** term | The length of a contract, such as 12 months, from its start to its renewal. | |
+| subscription | A self-serve customer's paid plan, monthly or, as an annual plan, yearly. Cancelling it is churn. | |
+| subscription revenue | The ledger entry for what a segment's customers pay at a billing: on the 1st, the customers present times the monthly price; with billing dates, the customers whose day it is and those who joined since the previous billing, each paying a period up front. | |
+| support ticket | A customer's request for help, such as "I can't save my invoice". Tickets arrive some time after customers suffer: a signal you get without monitoring. | |
+| term | The length of a contract, such as 12 months, from its start to its renewal. | |
 | unbilled hosting | Hosting used this month and not billed yet. It is billed on the 1st. | |
-| **[v0.3 new]** user | One person using the service. A self-serve customer is one user; an account has many. | |
+| user | One person using the service. A self-serve customer is one user; an account has many. | |
 | utilisation | The share of a box's capacity in use, such as CPU at 88%. | |
 | vCPU | A virtual CPU: one share of a physical processor that a cloud provider rents out. A size's processing power is counted in vCPUs. | |
 | watching | Opening, read-only, a game another client is playing on this machine. | yes |
 
-- **[v0.3 changed]** **Other forms.** The `forms` of the entries
+- **Other forms.** The `forms` of the entries
   above: acknowledge: "acknowledged", "acknowledgement"; alert rule:
   "alert rules", "rule", "rules"; box: "boxes"; customer: "customers";
   customers won: "won"; firing: "fired", "fires"; game status:
@@ -363,7 +355,7 @@ The definitions, verbatim:
     the ledger's heading "Ledger".
 - **Customers and cash**
   ([screens/customers-and-cash](../customers-and-cash/handoff.md)):
-  - **[v0.3 changed]** **Customers tab.** "customer" on its heading
+  - **Customers tab.** "customer" on its heading
     "Customers"; "segment" on the heading "Segments"; "MRR" and "cash"
     on their headings; "overdraft" on the "Overdraft" label;
     "bankruptcy" on "Bankruptcy" in the bankruptcy sentence. From
@@ -379,7 +371,7 @@ The definitions, verbatim:
     30 days' heading, the kind tags ("SELF-SERVE": self-serve is
     marked on the result page and listed in the drawer), the outlook
     chips and the estimate marks carry none.
-- **[v0.3 new]** **Offers** ([screens/offers](../offers/handoff.md)):
+- **Offers** ([screens/offers](../offers/handoff.md)):
   - **Offers tab.** "offer" on "offers" in the heading "Open offers",
     once for the panel. The cards' text, effects and chips carry none:
     they are the server's words or state marks.
@@ -389,7 +381,7 @@ The definitions, verbatim:
     "Holds" in the first rule's hold line; "alert log" on the Log view's
     heading "Alert log".
 - **Briefing** ([screens/briefing](../briefing/handoff.md)):
-  - **[v0.3 changed]** **Briefing page and drawer.** "briefing" on the
+  - **Briefing page and drawer.** "briefing" on the
     "Briefing" heading; "customer" on the "Customers" heading;
     "segment" and "local time" in the Customers lead "Each segment
     keeps its own local time."; "objective" on the "Objectives"
@@ -402,7 +394,7 @@ The definitions, verbatim:
     "watching" and "review" are in the drawer).
   - **Scenarios.** "scenario" on the heading "Scenarios".
 - **Result** ([screens/result](../result/handoff.md)):
-  - **[v0.3 changed]** **Result page.** "result" on the eyebrow
+  - **Result page.** "result" on the eyebrow
     "Result"; "objective" on the heading "Objectives"; "self-serve" on
     "self-serve" in the first self-serve segment's column head;
     "contract segment" on "contract" in the first contract segment's

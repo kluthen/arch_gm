@@ -1,11 +1,5 @@
 # Costs: intent
 
-> **Changes since v0.2**
-> - *New:* money moving on any day, and where what will move is shown ([The Ledger](#the-ledger))
-> - *New:* payroll's due day ([Payroll Is Paid Later](#payroll-is-paid-later))
-> - *Changed:* nothing
-> - *Removed:* nothing
-
 The rail's "Costs" tab: what the company pays each month, what it has
 used and not paid yet, and every money movement so far. The buildable
 structure is in [handoff.md](handoff.md). It sits in the game screen's
@@ -70,7 +64,7 @@ signed, so money in and money out read apart without colour. No
 running balance is shown: it would be a figure the UI computed; the
 cash and its history are in the Customers tab.
 
-**[v0.3 new]** In v0.3 money moves on any day, not only on the 1st:
+In v0.3 money moves on any day, not only on the 1st:
 subscription revenue on each customer's billing day, an account's
 invoice when it is paid, a refund when an unhappy customer asks for
 one, an offer's payment when the player accepts it. The ledger takes
@@ -83,7 +77,7 @@ service cost".
 
 ## Payroll Is Paid Later
 
-**[v0.3 new]** Payroll is a recurring expense paid on the last working
+Payroll is a recurring expense paid on the last working
 day of the month, not on the 1st. When a scenario has such a line, each
 expense row says when it is paid, so the player who sees cash dip at
 the end of the month finds why on the bill. When every line is paid on
