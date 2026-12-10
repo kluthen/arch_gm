@@ -167,3 +167,22 @@ $48.14.
 
 **Merge:** into `main` by the driver, under the owner's go for the
 full v0.4.
+
+## Wave 2 (chunks 5, 6, 7, 8)
+
+Started 2026-12-10 from `main` 026b22a (wave 1 merged; its branches
+removed).
+
+**Preflight** (documentalist, 3f39e91): chunks 5, 6, 7 PROCEED WITH
+NOTES; chunk 8 HALT on G6 only (O36). Captures (DRAFT): W2-a
+`specification_hardware_state_section`,
+`specification_hardware_instants_queue`,
+`specification_part_failure_draw`, `specification_box_cause`,
+`api_hardware_game_surface`, `specification_run_without_drawn_failures`,
+`specification_site_power_state`, `specification_site_reachability`;
+W2-b `specification_shop_state` (the shop inside the hardware section,
+per MS §5, against the plan's own-section wording). 17 readings, the
+Revisions R5.1–R8.8 (wave 1's stale enumerations carried), 7 plan
+corrections and spec gaps S1 (unlocking a `hidden` size) and S2 (the
+billing notice's service fees) sent to spec-writer before any chunk
+(full report kept at the driver's scratchpad, w2-preflight.md).
