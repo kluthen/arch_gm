@@ -23,13 +23,34 @@ interface ServerResult {
   failures: string[];
   cash: string;
   segments: {
+    id: string;
     customers_start: number;
     customers_end: number;
     won: number;
+    won_acquisition: number;
+    won_push: number;
+    won_offer: number;
     lost_unhappy: number;
     lost_other: number;
     not_won: number;
+    accounts?: { id: string; label: string; outcome: string; cause?: string }[];
+    renewed?: number;
+    lost_accounts?: number;
+    pending?: number;
   }[];
+}
+
+/** The result page's customers table, row label to every segment's value. */
+async function columns(page: Page): Promise<string[][]> {
+  const rows = page
+    .getByRole("table", { name: "Customers, accounts and MRR by segment" })
+    .locator("tbody tr");
+  return rows.evaluateAll((trs) =>
+    trs.map((tr) => [
+      tr.querySelector("th")?.textContent?.trim() ?? "",
+      ...[...tr.querySelectorAll("td")].map((td) => td.textContent?.trim() ?? ""),
+    ]),
+  );
 }
 
 function json(r: CliResult): ServerResult {
@@ -40,7 +61,7 @@ function json(r: CliResult): ServerResult {
 /** The result page's customers table, row label to value. */
 async function customers(page: Page): Promise<string[][]> {
   const rows = page
-    .getByRole("table", { name: "Customers and MRR by segment" })
+    .getByRole("table", { name: "Customers, accounts and MRR by segment" })
     .locator("tbody tr");
   return rows.evaluateAll((trs) =>
     trs.map((tr) => [
@@ -98,20 +119,37 @@ test("the short scenario's end gives way to its result, then reviews the same", 
     ["At the start", String(segment!.customers_start)],
     ["At the end", String(segment!.customers_end)],
     ["Won", String(segment!.won)],
+    ["Won by organic acquisition", String(segment!.won_acquisition)],
+    ["Won from marketing pushes", String(segment!.won_push)],
+    ["Won through offers", String(segment!.won_offer)],
     ["Lost, unhappy with the service", String(segment!.lost_unhappy)],
     ["Lost for other reasons", String(segment!.lost_other)],
     ["Not won", segment!.not_won.toFixed(1)],
+    // A self-serve segment has no accounts: not applicable.
+    ["Accounts renewed", "–not applicable"],
+    ["Accounts lost", "–not applicable"],
+    ["Accounts pending", "–not applicable"],
     ["MRR at the start", expect.stringMatching(/^\$[\d,]+\.\d{2}$/)],
     ["MRR at the end", expect.stringMatching(/^\$[\d,]+\.\d{2}$/)],
   ]);
   // A segment's column head stands over its figures, right-aligned with them.
   const edges = await page
-    .getByRole("table", { name: "Customers and MRR by segment" })
+    .getByRole("table", { name: "Customers, accounts and MRR by segment" })
     .evaluate((table) => {
+      // The right edge of what a cell shows: its text, words only read
+      // aloud (.visually-hidden, clipped) left out.
       const right = (el: Element | null) => {
-        const range = document.createRange();
-        range.selectNodeContents(el!);
-        return Math.round(range.getBoundingClientRect().right);
+        const walker = document.createTreeWalker(el!, NodeFilter.SHOW_TEXT);
+        let edge = -Infinity;
+        for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+          if (node.parentElement?.closest(".visually-hidden") || !node.textContent?.trim()) {
+            continue;
+          }
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          edge = Math.max(edge, range.getBoundingClientRect().right);
+        }
+        return Math.round(edge);
       };
       return {
         head: right(table.querySelector("thead th")),
@@ -153,6 +191,64 @@ test("the short scenario's end gives way to its result, then reviews the same", 
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Won" })).toBeVisible();
   expect(await shown(page)).toEqual(live);
+});
+
+test("a renewal's result: each segment's column, its accounts, the period's objective", async ({
+  page,
+  cli,
+}) => {
+  test.setTimeout(120_000);
+  const game = "ui-renewal-1";
+  await page.goto("/scenarios/ui-renewal");
+  await page.getByRole("button", { name: "Start the game" }).click();
+  await expect(page).toHaveURL(new RegExp(`/games/${game}$`));
+  await page.getByRole("group", { name: "Speed" }).getByRole("button", { name: "x10,000" }).click();
+  await expect(page).toHaveURL(new RegExp(`/games/${game}/result$`), { timeout: 90_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("Won");
+
+  // The period's objective, worded with its period, met.
+  const objectives = page.locator("[data-region=result-objectives] li");
+  await expect(objectives.nth(1)).toContainText(
+    "At least 8 customers in Bakeries from Tue 2027-01-05 to Wed 2027-01-06",
+  );
+  await expect(objectives.nth(1).locator(".chip")).toHaveText("● Met", { ignoreCase: true });
+
+  // Every figure is the server's, a contract segment's in accounts.
+  const result = json(await cli("result", "--game", game, "--json"));
+  const firms = result.segments.find((s) => s.id === "firms")!;
+  expect(firms.accounts?.find((a) => a.id === "oakwood")).toMatchObject({
+    outcome: "lost",
+    cause: "other",
+  });
+  await expect(page.locator("thead th")).toHaveText([
+    "Bakeries, self-serve",
+    "Accounting firms, contract, in accounts",
+  ]);
+  // Two columns fit the page: the table's wrapper is no tab stop.
+  await expect(page.locator(".table-scroll")).not.toHaveAttribute("tabindex");
+  const table = await columns(page);
+  expect(table).toContainEqual(["Accounts lost", "–not applicable", String(firms.lost_accounts)]);
+  expect(table).toContainEqual(["Accounts pending", "–not applicable", String(firms.pending)]);
+  expect(table).toContainEqual(["At the end", expect.any(String), String(firms.customers_end)]);
+
+  // The accounts, each with its outcome; the lost one with its cause.
+  await expect(page.getByRole("heading", { level: 3 })).toHaveText("Accounts in Accounting firms");
+  const accounts = page.locator("li.account-item");
+  await expect(accounts).toHaveCount(firms.accounts!.length);
+  const labels = await accounts.locator(".account-name").allTextContents();
+  expect(labels).toEqual(firms.accounts!.map((a) => a.label));
+  const oakwood = accounts.filter({ hasText: "Oakwood Partners" });
+  await expect(oakwood).toContainText("Oakwood Partners · for other reasons");
+  await expect(oakwood.locator(".chip")).toHaveText("◆ Lost", { ignoreCase: true });
+  await expect(accounts.filter({ hasText: "Northwind Books" }).locator(".chip")).toHaveText(
+    "– Pending",
+    { ignoreCase: true },
+  );
+  await expect(accounts.filter({ hasText: "Brightbooks" }).locator(".chip")).toHaveText(
+    "– In term",
+    { ignoreCase: true },
+  );
+  await expectAccessible(page);
 });
 
 test("a game not ended has no result yet", async ({ page }) => {

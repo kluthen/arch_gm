@@ -172,7 +172,12 @@ function readObjectives(g: GameSummary): void {
     (state) =>
       ended.set(g.id, {
         list: state.objectives,
-        scenario: { end: state.end, currency: state.scenario.currency },
+        scenario: {
+          start: state.start,
+          end: state.end,
+          currency: state.scenario.currency,
+          segments: state.segments,
+        },
       }),
     () => undefined, // the short form goes without the objective's words
   );

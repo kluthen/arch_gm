@@ -101,7 +101,7 @@ export function outcomeLong(result: ShownResult, objectives?: OutcomeObjectives)
 }
 
 /** What the result screen reads of the game's state: its scenario, objectives and segments. */
-export type ResultGame = Pick<State, "end" | "scenario" | "objectives" | "segments">;
+export type ResultGame = Pick<State, "start" | "end" | "scenario" | "objectives" | "segments">;
 
 /** What a live end hands to the result screen: the result and the game's state. */
 export interface HandedResult {

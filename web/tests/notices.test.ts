@@ -40,10 +40,11 @@ const ctx: NoticeContext = {
   offers: [{ id: "pilot" }],
   currency: "USD",
   clock: "2027-01-04T08:42:17Z",
+  start: "2027-01-04T00:00:00Z",
   end: "2027-01-06T00:00:00Z",
   objectives: [
-    { index: 0, kind: "survive", params: {} },
-    { index: 1, kind: "customer_count", params: { at_least: 8 } },
+    { index: 0, kind: "survive", params: {}, judged: "whole_game" },
+    { index: 1, kind: "customer_count", params: { at_least: 8 }, on: "2027-01-06T00:00:00Z" },
   ],
 };
 

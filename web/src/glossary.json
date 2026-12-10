@@ -73,14 +73,14 @@
     "key": "billing",
     "term": "billing",
     "forms": [],
-    "definition": "The monthly settlement, on the 1st at 00:00 UTC: your customers' subscriptions are paid, the previous month's hosting is charged, and the recurring expenses for the month starting are paid. A notice sums them.",
+    "definition": "The daily settlement at 00:00 UTC of what falls due that day: on the 1st, the subscriptions billed then, the previous month's hosting and the recurring expenses for the month starting; subscriptions on their billing dates; invoice payments when due; payroll on the month's last working day. A notice sums each day that booked anything.",
     "game": false
   },
   {
     "key": "billing date",
     "term": "billing date",
     "forms": ["billing day"],
-    "definition": "The day a customer pays each period: in the game, the day of the month they signed up, or the 1st.",
+    "definition": "The day a customer pays each period: in the game, the day after they signed up (for customers there from the start, a day spread over the month), then the same day each month or year; or the 1st.",
     "game": false
   },
   {
@@ -423,7 +423,7 @@
     "key": "recurring expense",
     "term": "recurring expense",
     "forms": ["recurring expenses"],
-    "definition": "A fixed monthly cost other than hosting, such as tools, rent or a salary, paid on the 1st for the month starting.",
+    "definition": "A fixed monthly cost other than hosting, such as tools, rent or a salary: paid on the 1st for the month starting, or, for payroll, on the last working day of the month.",
     "game": false
   },
   {
@@ -556,14 +556,14 @@
     "key": "subscription",
     "term": "subscription",
     "forms": ["subscriptions"],
-    "definition": "A customer's monthly paid plan. Cancelling it is churn.",
+    "definition": "A self-serve customer's paid plan, monthly or, as an annual plan, yearly. Cancelling it is churn.",
     "game": false
   },
   {
     "key": "subscription revenue",
     "term": "subscription revenue",
     "forms": [],
-    "definition": "The ledger entry for what a segment's customers pay at a billing: the customers present on the 1st times the monthly price.",
+    "definition": "The ledger entry for what a segment's customers pay at a billing: on the 1st, the customers present times the monthly price; with billing dates, the customers whose day it is and those who joined since the previous billing, each paying a period up front.",
     "game": false
   },
   {

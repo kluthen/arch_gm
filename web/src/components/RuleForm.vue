@@ -11,6 +11,7 @@
 // @spec-link [[rule_ui_shows_refusals_in_words]]
 // @spec-link [[rule_ui_holds_no_rule]]
 // @spec-link [[specification_whole_game_ui_step]]
+// @spec-link [[rule_alert_conditions_on_signals]]
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from "vue";
 import * as api from "../api/client";
 import { ApiError, Unreachable, requestError } from "../api/client";
@@ -28,11 +29,12 @@ import {
   valueWords,
   watchGroups,
 } from "../condition";
-import { currencySymbol } from "../format";
+import { countOf, currencySymbol } from "../format";
 import { useGameScreen } from "../gameScreen";
 import { fill, messages } from "../messages";
 import { fieldWords, type FieldWords } from "../refusals";
 import { showWrongAddress } from "../router";
+import { segmentMrr, signalValue } from "../stores/game";
 
 const props = defineProps<{
   /** The rules endpoint's limit, for too_many_rules. */
@@ -77,7 +79,12 @@ const unit = computed(() => (chosen.value === null ? null : unitOf(chosen.value)
 const currency = computed(() => names.value.currency);
 const valueShown = computed(() => draft.op !== "=nodata");
 
+/** What a signal counts, for the Value field's unit and hint and the now line. */
+const signal = computed(() => chosen.value?.signal);
+
 const hint = computed(() => {
+  if (signal.value === "tickets") return a.hintTickets;
+  if (signal.value === "mentions") return a.hintMentions;
   switch (unit.value) {
     case "percent":
       return a.hintPercent;
@@ -162,11 +169,18 @@ const now = computed<string | null>(() => {
     const frame = model.frame?.observables[o.name];
     const box = s.boxes.find((b) => b.id === o.box?.id);
     value = frame !== undefined ? frame.last : (box?.metrics[o.metric] ?? null);
+  } else if (o.kind === "signal") {
+    // A signal no frame has carried yet is not yet known, never 0.
+    const n = signalValue(model, o.name);
+    if (n === null) return fill(a.now, { value: a.notYetKnown });
+    return fill(a.now, { value: countOf(n, o.signal === "tickets" ? "ticket" : "mention") });
   } else if (o.kind === "customers") {
     value =
       o.segment === undefined
         ? s.customers
         : (s.segments.find((x) => x.id === o.segment?.id)?.customers ?? null);
+  } else if (o.kind === "money" && o.segment !== undefined) {
+    value = segmentMrr(model, o.segment.id);
   } else if (o.kind === "money") {
     value = o.name === "mrr" ? s.mrr : o.name === "cash" ? s.cash : s.unbilled;
   } else {
@@ -371,6 +385,8 @@ defineExpose({ focusField });
             :aria-describedby="describedBy('value', hint === null ? null : ids.valueHint)"
           />
           <span v-if="unit === 'percent'">%</span>
+          <span v-else-if="signal === 'tickets'">{{ a.unitTickets }}</span>
+          <span v-else-if="signal === 'mentions'">{{ a.unitMentions }}</span>
           <span v-else-if="unit === 'count'">{{ a.unitCustomers }}</span>
         </span>
         <p v-if="hint !== null" :id="ids.valueHint" class="field-hint">{{ hint }}</p>

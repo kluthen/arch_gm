@@ -9,6 +9,7 @@
 // @spec-link [[rule_alert_condition_forms]]
 // @spec-link [[specification_alert_conditions]]
 // @spec-link [[rule_ui_holds_no_rule]]
+// @spec-link [[rule_alert_conditions_on_signals]]
 import { columnsOf } from "./components/map/layout";
 import { amount, percent, wholeNumber } from "./format";
 import { fill, messages } from "./messages";
@@ -21,8 +22,13 @@ export type Op = ">" | ">=" | "<" | "<=" | "=nodata";
 /** The operators, in the Condition field's order. */
 export const OPS: readonly Op[] = [">", ">=", "<", "<=", "=nodata"];
 
-/** An observable's kind, which gives its unit, words and default operator. */
-export type ObservableKind = "box-metric" | "customers" | "money" | "other";
+/**
+ * An observable's kind, which gives its unit, words and default operator.
+ * "unheld": a segment's observable (customers, tickets, MRR) whose segment
+ * the game's state does not hold yet (not yet active): never offered, and
+ * a rule on it is not worded.
+ */
+export type ObservableKind = "box-metric" | "customers" | "signal" | "money" | "other" | "unheld";
 
 /** The game's names the words are built from: boxes in the map's order, segments in hello order. */
 export interface GameNames {
@@ -60,9 +66,14 @@ export interface Observable {
   /** The box, for a box metric. */
   readonly box?: { readonly id: string; readonly label: string };
   readonly metric?: "cpu" | "mem";
-  /** The segment, for a segment's customers. */
+  /** The segment, for a segment's customers, tickets or MRR. */
   readonly segment?: { readonly id: string; readonly label: string };
+  /** What a signal counts: a segment's tickets, or social mentions. */
+  readonly signal?: "tickets" | "mentions";
 }
+
+/** The figures a segment has as observables, `<segment>.<figure>`. */
+const SEGMENT_FIGURES: readonly string[] = ["customers", "tickets", "mrr"];
 
 const MONEY = ["mrr", "cash", "unbilled"] as const;
 type Money = (typeof MONEY)[number];
@@ -70,6 +81,7 @@ type Money = (typeof MONEY)[number];
 /** observable reads a name of the hello's list against the game's boxes and segments. */
 export function observable(name: string, names: GameNames): Observable {
   if (name === "customers") return { name, kind: "customers" };
+  if (name === "social") return { name, kind: "signal", signal: "mentions" };
   if ((MONEY as readonly string[]).includes(name)) return { name, kind: "money" };
   const dot = name.lastIndexOf(".");
   if (dot > 0) {
@@ -79,9 +91,14 @@ export function observable(name: string, names: GameNames): Observable {
       const box = names.boxes.find((b) => b.id === head);
       if (box !== undefined) return { name, kind: "box-metric", box, metric: tail };
     }
-    if (tail === "customers") {
+    if (SEGMENT_FIGURES.includes(tail)) {
       const segment = names.segments.find((s) => s.id === head);
-      if (segment !== undefined) return { name, kind: "customers", segment };
+      if (segment !== undefined) {
+        if (tail === "customers") return { name, kind: "customers", segment };
+        if (tail === "tickets") return { name, kind: "signal", segment, signal: "tickets" };
+        return { name, kind: "money", segment };
+      }
+      if (!names.boxes.some((b) => b.id === head)) return { name, kind: "unheld" };
     }
   }
   return { name, kind: "other" };
@@ -94,8 +111,8 @@ export function opsFor(o: Observable): readonly Op[] {
 
 /**
  * The Condition a newly chosen observable takes: "is above" for a box
- * metric, unbilled hosting and any other; "is below" for customers, MRR
- * and cash.
+ * metric, unbilled hosting, a signal and any other; "is below" for
+ * customers, MRR (a segment's included) and cash.
  */
 export function defaultOp(o: Observable): Op {
   if (o.kind === "customers") return "<";
@@ -187,13 +204,21 @@ export function conditionWords(
         ? words
         : fill(w.inSegment, { words, segment: o.segment.label });
     }
+    case "signal":
+      if (o.signal === "mentions") return fill(w.social[known], { value: v });
+      return fill(w.tickets[known], { value: v, segment: o.segment?.label ?? o.name });
     case "money":
       return fill(w.compare[known], {
-        subject: moneyWords(o.name as Money),
+        subject:
+          o.segment === undefined
+            ? moneyWords(o.name as Money)
+            : fill(w.segmentMoney, { segment: o.segment.label }),
         value: moneyValue(v, currency),
       });
     case "other":
       return fill(w.compare[known], { subject: o.name, value: v });
+    case "unheld":
+      return null;
   }
 }
 
@@ -242,10 +267,12 @@ export function unitOf(o: Observable): Unit {
     case "box-metric":
       return "percent";
     case "customers":
+    case "signal":
       return "count";
     case "money":
       return "money";
     case "other":
+    case "unheld":
       return "number";
   }
 }
@@ -281,8 +308,11 @@ export interface WatchGroup {
 /**
  * The Watch field's options, from the hello's observables: one group per
  * box in the map's order (CPU, then memory), then Customers (all segments
- * first, then each segment in hello order), Money (MRR, cash, unbilled
- * hosting), and Other, last, by raw name.
+ * first, then each segment in hello order), Signals (each segment's
+ * tickets in hello order, then social mentions), Money (MRR, each
+ * segment's MRR in hello order, cash, unbilled hosting), and Other, last,
+ * by raw name. A segment's observable whose segment the state does not
+ * hold yet is offered nowhere.
  */
 export function watchGroups(observables: readonly string[], names: GameNames): WatchGroup[] {
   const read = observables.map((n) => observable(n, names));
@@ -309,10 +339,31 @@ export function watchGroups(observables: readonly string[], names: GameNames): W
   ];
   if (customerOptions.length > 0)
     groups.push({ label: w.group.customers, options: customerOptions });
-  const money = MONEY.filter((m) => observables.includes(m)).map((m) => ({
-    value: m,
-    text: w.option[m],
-  }));
+  const signals = read.filter((o) => o.kind === "signal");
+  const signalOptions = [
+    ...signals
+      .filter((o) => o.signal === "tickets")
+      .map((o) => ({
+        value: o.name,
+        text: fill(w.option.tickets, { segment: o.segment?.label ?? o.name }),
+      })),
+    ...signals
+      .filter((o) => o.signal === "mentions")
+      .map((o) => ({ value: o.name, text: w.option.social })),
+  ];
+  if (signalOptions.length > 0) groups.push({ label: w.group.signals, options: signalOptions });
+  const option = (m: Money) => ({ value: m, text: w.option[m] });
+  const segmentMoney = read
+    .filter((o) => o.kind === "money" && o.segment !== undefined)
+    .map((o) => ({
+      value: o.name,
+      text: fill(w.option.segmentMrr, { segment: o.segment?.label ?? o.name }),
+    }));
+  const money = [
+    ...(observables.includes("mrr") ? [option("mrr")] : []),
+    ...segmentMoney,
+    ...(["cash", "unbilled"] as const).filter((m) => observables.includes(m)).map(option),
+  ];
   if (money.length > 0) groups.push({ label: w.group.money, options: money });
   const other = read
     .filter((o) => o.kind === "other")

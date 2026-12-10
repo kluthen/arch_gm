@@ -32,8 +32,8 @@ const scenario = {
   currency: "USD",
   briefing: "First paragraph.\n\nSecond.",
   objectives: [
-    { index: 0, kind: "survive", params: {} },
-    { index: 1, kind: "customer_count", params: { at_least: 8 } },
+    { index: 0, kind: "survive", params: {}, judged: "whole_game" },
+    { index: 1, kind: "customer_count", params: { at_least: 8 }, on: "2027-02-15T00:00:00Z" },
   ],
 };
 
