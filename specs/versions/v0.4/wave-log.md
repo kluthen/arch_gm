@@ -264,3 +264,30 @@ and the README's stale line.
   box no longer counts as up in its minute meters (chunk 12's "no data"
   to confirm); a site with no switch counts as `internal` even
   unpowered; a box serves only if every caller reaches it. 1 agents, 47 tool calls, 3.4M tokens in / 39k out, max context 106k, $1.94 at API prices.
+
+**Gate** (2026-12-10, `armenelos`, AMD Ryzen 5 PRO 8640HS, go1.27.5,
+GOAMD64=v1): passed on cfbe26f. `make lint test` (517 web tests),
+`make generate` clean, the 13 golden replays, `doc-ids lint` and
+`doc-get lint plan` clean, the first-server validation diff identical,
+`archgm hardware check` (10 models). `make quality` first failed on
+the dead `ledger.NewMeters` (8) and three functions over complexity 15
+(6a's canonical `value`, 5/6a's `buildHardware`/`decodeHardware`);
+fixed in 0b0c995, b146fb8, cfbe26f, no stated behaviour changed;
+then duplication 1.25 %, staticcheck 6, Go coverage 87. Baseline not
+moved. M1: a tick 230.5–231.0 ns (≤ 2 µs), six-week idle run 0.837 s
+(≤ 10). M4: a quiet tick with hardware 224.6–226.9 ns against
+225.9–227.1 without, 0 allocations.
+
+**Calls** (spec-writer, 5709362, plan v8): D353 confirms 5's
+`InstallPart(id, place, at, model)`, 7's mark bytes and
+`catalogue_change` fields, 6a's UPS and boot rules, 6b's switchless
+site, 8's mid-month start; D354 names parts installed in play
+`part-<n>` (chunk 9). Corrected, each carried by a later chunk: D355
+(reach checks only the callee's site; a cloud box always serves when
+up; chunk 12), D356 (host metrics count an up box; "no data" only from
+the player's reach; chunk 12), D357 (a fee is the price at
+subscription, its label names the site; chunks 9, 13), D358 (a size's
+`shop: shown` read as no mark and not written; chunk 9), D359 (offer
+text names models by label, a hidden size out of the shop, the
+report's targetless "on"; chunks 13, 14). Call W37 (G8). Relayed to
+the sync: D355, D356 and the `InstallPart` correction.
