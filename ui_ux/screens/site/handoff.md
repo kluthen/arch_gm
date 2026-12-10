@@ -354,8 +354,6 @@ info toggle and its body, then the repair form when it is open.
 
 - **Name.** `.part-row-name`, `tabindex="-1"`, first in
   `.part-row-title`: the kind word and the
-
-
   id: `disk` "Disk d1", `psu` "Power supply p1", `switch` "Switch sw1",
   `isp_line` "Internet line line1", `ups` "UPS ups1"; an unknown kind
   shows its id. The kind word is the row's kind; it is a term on the
