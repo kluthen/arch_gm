@@ -67,3 +67,15 @@ ahead of G3, an expected gap at the sync, not drift; D326 confirms the
 captures' two readings (inline resolved models; the image's `CMD`
 passes `--hardware /game/hardware`). D324–D326 are call W34 (G8; numbered W31 on the wave branch, renumbered when main's W31–W33 merged in).
 Chunk 1 projects ~286k: its split rule (1a, 1b) applies.
+
+**The owner's go** (2026-12-10): "i've added some work for v0.7, but
+otherwise i agree with current plan, you may proceed for the full
+v0.4". Read as: G13 signed off (P1–P6, P8–P13 apply at the wave sync),
+and the whole of v0.4 to be run through the release gate, each gated
+wave merged into `main` by the driver (as D186 did for v0.3). Nothing
+is pushed. The owner's v0.7 work (`v0.4-prep`, D318–D322, D327–D335,
+W31–W33, plan D321 splitting chunk 15) merged into `main` (9ab4615)
+and into `v0.4-w1` (9e44e03, plan v4, the wave's call renumbered
+W34).
+
+**Dispatch** (κ = 2): 1a and 3 first; then 1b, 4; then 2.
