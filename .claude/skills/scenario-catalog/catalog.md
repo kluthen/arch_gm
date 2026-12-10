@@ -230,6 +230,21 @@ Customers leave at a base rate whatever happens, and faster while they remember 
 | `base_per_month` | decimal | share per month | 0 to 0.5 | 0.03 | no | The share of customers leaving in a 30-day month for other reasons, whatever the service (base churn). |
 | `dissatisfied_per_active_day` | decimal | share per active day | 0 to 1 | 0.3 | no | The share of customers leaving in a day of full activity at zero satisfaction; it scales with the shortfall below threshold. |
 
+### bass
+
+Growth by word of mouth and reputation: happy customers bring others, unhappy ones turn prospects away, and the company's reputation scales how many come.
+
+- **Teaches:** Growth runs on how customers remember being served: with a remembered satisfaction above one half word of mouth brings prospects, below it turns them away for good, and a social spike dents the company's reputation for weeks.
+- **When to use:** A self_serve segment whose growth should depend on the service, with peak_end satisfaction; market_size is required.
+- **Typical values:** market_size a few times the initial customers to thousands; innovation 0.03 and imitation 0.38 a year, the classic Bass averages.
+- **A player sees:** The customers_won notice; the prospects turned away only in the result and the post-mortem, as customers not won. The reputation is hidden.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `market_size` | integer | customers | 1 to 10000000 |  | yes | Customers the market holds, at least the initial customers: the prospects are those not yet customers nor turned away. |
+| `innovation` | decimal | share per year | 0 to 1 | 0.03 | no | The share of prospects a year who come on their own, scaled by the company's reputation. |
+| `imitation` | decimal | share per year | 0 to 5 | 0.38 | no | How strongly word of mouth spreads, a year, with the share of the market already customers: good word of mouth brings prospects, bad word of mouth turns them away for good. |
+
 ## Actions
 
 ### restart

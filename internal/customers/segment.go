@@ -33,6 +33,9 @@ type MinuteInputs struct {
 	E    float64 // offered requests
 	XE   float64 // request-weighted Apdex sum
 	Asum float64 // activity summed over the minute's ticks
+	// Reputation is the company's reputation as the acquisition stage reads
+	// it, which bass reads (MS v0.3 §7.4).
+	Reputation float64
 }
 
 // HasTraffic reports whether anyone used the service in the minute.

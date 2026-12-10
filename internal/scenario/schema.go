@@ -253,7 +253,7 @@ func (g *schemaGen) scenario() *obj {
 		"architecture", closed([]string{"boxes", "lines"},
 			"boxes", array(g.box()),
 			"lines", array(closed([]string{"from", "to"}, "from", param(pRef), "to", param(pRef)))),
-		"customers", closed([]string{"segments"}, "segments", array(g.segment())),
+		"customers", closed([]string{"segments"}, "segments", array(g.segment()), "reputation", block(ReputationSpec)),
 		"economy", closed([]string{"starting_cash", "recurring_expenses"},
 			"starting_cash", param(pCash),
 			"overdraft", param(pOverdraft),

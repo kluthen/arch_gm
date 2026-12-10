@@ -186,6 +186,13 @@ func (e *encoder) scenario(s *Scenario) {
 		}
 		x.close()
 	})
+	// Written only when the file has it, so that a scenario written before
+	// v0.3 keeps its canonical form and its hash (MS v0.3 §5).
+	if s.Customers.Reputation != nil {
+		x := cu.key("reputation").open()
+		e.fields(x, ReputationSpec, s.Customers.Reputation)
+		x.close()
+	}
 	cu.close()
 
 	ec := o.key("economy").open()

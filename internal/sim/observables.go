@@ -101,6 +101,7 @@ const (
 	obsSegRemembered
 	obsSegWorst
 	obsSegGrievances
+	obsReputation
 )
 
 // observable is one observable and where its value lives: idx is a box's
@@ -230,6 +231,7 @@ func (g *Game) buildObservables() {
 			add(g.segments[i].ID+"."+o.suffix, o.unit, "", o.kind, i, 0)
 		}
 	}
+	add("reputation", UnitNumber, "", obsReputation, 0, 0)
 	for i := added; i < len(g.observables); i++ {
 		g.observables[i].info.NotStreamed = true
 	}
@@ -307,6 +309,8 @@ func (g *Game) value(i int, at int64) Value {
 		return Value{Data: r.Data, Int: r.Value}
 	case obsBacklog:
 		return floatValue(g.boxes[o.idx].backlog)
+	case obsReputation:
+		return floatValue(g.reputation.Level)
 	}
 	if o.kind >= obsBoxCalls && o.kind <= obsBoxMem {
 		return g.boxFlowValue(o)

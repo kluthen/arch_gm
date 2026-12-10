@@ -39,8 +39,8 @@ func TestPlayerObservables(t *testing.T) {
 	want := []string{"customers", "bakeries.customers", "mrr", "cash", "unbilled", "app.cpu", "app.mem", "db.cpu", "db.mem"}
 	// v0.3's added names come after every existing one, marked not yet
 	// streamed: here the segment's MRR, then its remembered satisfaction
-	// and memories.
-	added := []string{"bakeries.mrr", "bakeries.remembered", "bakeries.worst", "bakeries.grievances"}
+	// and memories, then the company's reputation.
+	added := []string{"bakeries.mrr", "bakeries.remembered", "bakeries.worst", "bakeries.grievances", "reputation"}
 	addedPlayer := added[:1]
 	if !slices.Equal(player, append(slices.Clone(want), addedPlayer...)) {
 		t.Errorf("player observables = %v, want %v then %v", player, want, addedPlayer)

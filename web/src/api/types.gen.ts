@@ -2025,6 +2025,20 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
        */
       active?: boolean;
     }[];
+    reputation?: {
+      /**
+       * The company's reputation at the start, from 0 to 1: it scales the acquisition of every bass segment.
+       */
+      initial?: number | string;
+      /**
+       * What each social spike takes off the reputation, floored at 0.
+       */
+      spike_damage?: number | string;
+      /**
+       * How fast the reputation recovers towards its initial value, in calendar time: the gap halves every recovery_half_life.
+       */
+      recovery_half_life?: string;
+    };
   };
   economy: {
     /**
@@ -3168,6 +3182,20 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
        */
       active?: boolean;
     }[];
+    reputation?: {
+      /**
+       * The company's reputation at the start, from 0 to 1: it scales the acquisition of every bass segment.
+       */
+      initial?: number | string;
+      /**
+       * What each social spike takes off the reputation, floored at 0.
+       */
+      spike_damage?: number | string;
+      /**
+       * How fast the reputation recovers towards its initial value, in calendar time: the gap halves every recovery_half_life.
+       */
+      recovery_half_life?: string;
+    };
   };
   economy: {
     /**
