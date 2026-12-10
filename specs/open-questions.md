@@ -12,7 +12,7 @@ at v0.2's wave 1 and archived once v0.2 was built: O11 (by D180), O18
 [archive/v0.3-built/open-questions-O5.md](archive/v0.3-built/open-questions-O5.md).
 Closed on branch `v0.4-prep` by the owner's rulings of 2026-12-10: O22
 (by D266) and O23 (by D267). O29 was reserved there and never used.
-O30 closed there by the owner's ruling D293. Concept-note
+O30 closed there by the owner's ruling D293; O24–O28 by the owner's rulings D296–D300. Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
 
@@ -42,47 +42,6 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   serves no UI in v0.2 (D87). A read-only UI there would let the owner
   watch the playtester play; it must then offer nothing that changes a
   game. Owner, any later version.
-
-- **O24 (2026-12-10) — the shop's three marks.** The owner ruled the
-  narrow reading of O23 (D267): the player's catalogue lists what can
-  be bought or used now, and "more" reveals the rest. Proposed (D277):
-  the GM marks each hardware model and each size `shown`, `more` (with
-  the reason it cannot be bought) or `hidden` until an offer or an event
-  unlocks it; unmarked sizes keep v0.3's behaviour. Confirm, or change.
-  Owner, before v0.4's build plan.
-- **O25 (2026-12-10) — buying protection during play (`install_part`).**
-  The owner's lean list (D260) names repairs, not installs; the
-  roadmap's counters (UPS, a second switch, a second internet line, a
-  second power supply) and the shop of D267 imply buying hardware in
-  play. Proposed (D275): `install_part` adds a PSU, a switch, a UPS or
-  a line from the spares (a line by subscription); the RAID level stays
-  the GM's, fixed. Alternative: only the GM's starting setup and offers
-  install hardware. Owner, before v0.4's build plan.
-- **O26 (2026-12-10) — how much of shared premises v0.4 carries.**
-  Proposed (D278): the landlord's network repaired only on a ticket,
-  and landlord outages as events; deferred: carrier-grade NAT (no
-  inbound port without a paid static IP), contended bandwidth at office
-  hours, a blocklisted shared IP. The first is the strongest lesson
-  ("a public service from someone else's network") and costs one site
-  trait and one add-on. Owner, before v0.4's build plan.
-- **O27 (2026-12-10) — correcting a STABLE atom's sentence on canonical
-  JSON.** `specification_scenario_canonical_json` says every omitted
-  optional segment trait is written with its default model; the code
-  (and its parent rule atom) leave out the fields added after v0.1
-  when at their default, so v0.1's hashes hold (D284). Proposed: the
-  specification atom names those exceptions; nothing in the code
-  changes. A STABLE atom's revision needs your sign-off. Owner.
-- **O28 (2026-12-10) — signing off v0.4's revisions of STABLE intent.**
-  The declared-intent ingestion of the v0.4 draft (documentalist, commit
-  ab0837d) lists 31 STABLE atoms v0.4 would revise, each with a proposed
-  rule (billed in every state → rented boxes only; box states;
-  `req_player_view`; a box that does not serve; the catalogue,
-  listing, notices, validator, canonical JSON, game image…), and
-  proposes `contract_arch_gm` 0.1.4 as a PATCH, reading the box state
-  and upcoming kind's move from enum to string as a widening; a client
-  validating strictly against the old enum could call it MINOR. Sign
-  off (with the master spec's approval), and rule PATCH or MINOR.
-  Owner, before v0.4's build plan.
 
 - **O31 (2026-12-10) — is pricing the player character's?** Proposed:
   no; the price per month is the company's, and a change could reach

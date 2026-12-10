@@ -8,12 +8,12 @@ roadmap, concept notes, research, the [lexicon](../docs/lexicon.md)) is
 lexicon, which every spec change keeps current.
 
 Phase: **v0.4 ("Sites and hardware") prepared on branch `v0.4-prep`:
-its [master spec](versions/v0.4/master-spec.md) is a draft for the
-owner's approval** (owner's rulings D260–D267; calls in the owner's
-stead D268–D292, in its [review register](versions/v0.4/review.md);
-owner's ruling D293 includes the player character; owner's questions
-O24–O28, O31–O34). The build plan waits for the approval and
-for ux-writer's design set. **v0.3 built; its release gate passed on `v0.3-rg` on
+its [master spec](versions/v0.4/master-spec.md) is approved by the
+owner (2026-12-10)** (owner's rulings D260–D267, D293, D295–D300,
+D302; calls in the owner's stead D268–D292, D301, in its
+[review register](versions/v0.4/review.md), all agreed but W24–W25;
+owner's questions O31–O34). The build plan waits for ux-writer's
+design set. **v0.3 built; its release gate passed on `v0.3-rg` on
 2026-12-10 under the owner's delegation** (spec D258,
 [release notes](versions/v0.3/release-notes.md)); not released until
 the owner's items close: G6 (the end review of every delegated call in
@@ -89,15 +89,20 @@ master spec (and to its draft, while the drafts are kept).
 | [agents.md](agents.md) | The game master and the playtester, their skills, the live playtest and its launcher, generated references | draft v6, feeds master §16 |
 | [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v7, feeds master §17 |
 | [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design | draft v3, feeds master §19 |
-| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O24–O28, O31–O34 open; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
+| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O31–O34 open; O24–O28 closed by D296–D300; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
 | [decisions.md](decisions.md) | Decisions log (live: v0.4's D260–D294, the owner's rulings and the calls for the owner's review; v0.3's D200–D259, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
 | [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md) and [v0.3-built](archive/v0.3-built/README.md), partial passes | v0.1 and v0.2-built archived 2026-12-09; v0.3-built 2026-12-10 |
 
-## Status snapshot — v0.4 (sites and hardware), master spec drafted
+## Status snapshot — v0.4 (sites and hardware), master spec approved
 
 Prepared on `v0.4-prep` (2026-12-10); every call in
-[versions/v0.4/review.md](versions/v0.4/review.md). Open: owner's
-approval; O24–O28, O31–O34.
+[versions/v0.4/review.md](versions/v0.4/review.md); approved by the
+owner the same day (D300). Open: O31–O34; the design set, then the
+build plan.
+
+- Saves owe nothing to earlier versions until v1.0 (D302).
+- The shop's marks (D296); `install_part` (D297); a supplier interface
+  for repair tickets, first form of the cloud's support cases (D298).
 
 - Additions only: format 1, `api` 1, saves 1, golden replays unchanged;
   box state and upcoming kind become open strings (D268).

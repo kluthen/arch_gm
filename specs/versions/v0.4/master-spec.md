@@ -1,18 +1,17 @@
 # arch_gm v0.4 — master spec: sites and hardware
 
-**Draft for the owner's approval** (consolidated 2026-12-10 on branch
-`v0.4-prep`). Written from the owner's rulings of 2026-12-10 and,
-for everything they leave open, from calls taken in the owner's stead
-on the owner's instruction to work autonomously; every such call is
-listed in the [review register](review.md) for the owner's review, and
-the questions that remain the owner's are named in section 21.
+**Approved by the owner on 2026-12-10** (consolidated that day on
+branch `v0.4-prep`; the owner agreed with every proposal and ruled the
+open questions of the draft). Written from the owner's rulings and, for
+everything they left open, from calls taken in the owner's stead, each
+listed in the [review register](review.md); the questions still the
+owner's (on the player character) are named in section 21.
 Companions: the standing [personas document](../../personas.md); the
 [player character](../../player-character.md), as of v0.4 (section 3);
 v0.2's [access model](../v0.2/access-model.md), which v0.4 keeps
 (section 18); the UI/UX design set in [`ui_ux/`](../../../ui_ux/README.md),
 which ux-writer extends for v0.4 from section 16. The build plan waits
-for the owner's approval of this document and for ux-writer's design
-set.
+for ux-writer's design set.
 
 **This document adds to the [v0.1](../v0.1/master-spec.md),
 [v0.2](../v0.2/master-spec.md) and [v0.3](../v0.3/master-spec.md)
@@ -75,7 +74,13 @@ What the player learns:
 - **Repairs:** go on site; swap a part (from spares, from an order,
   or by the vendor under a support contract); rebuild an array; open a
   repair ticket. Buying protection during play (a second power supply,
-  a UPS, a second switch or line) is proposed, the owner to confirm.
+  a UPS, a second switch or line) from the spares (owner's ruling); the
+  RAID level stays the GM's, fixed.
+- **The supplier interface** (owner's ruling): one simple place where
+  the player opens repair tickets with the company's suppliers (the
+  landlord, the ISP, the vendor under a support contract) and follows
+  them; the first form of what the cloud's support cases will build on
+  (section 12.2).
 - **The hardware catalogue,** GM-owned data, with a dedicated game
   master skill and generated references; **the asset inventory,** the
   player's; **the shop,** what the player may buy now.
@@ -178,11 +183,20 @@ The [lexicon](../../../docs/lexicon.md) is authoritative; its section
 
 ## 5. What v0.4 builds on, and what stays identical
 
-- **Additions only.** Scenario format 1, `api` 1, save format 1. v0.1's
-  to v0.3's golden replays keep their checkpoints: every v0.4 state
-  lives in one optional state section, present only when the scenario
-  has a `hardware` block; the box section of the state is unchanged.
-  The engine reports version 0.4.0 from the release gate.
+- **Saves owe nothing to the past until v1.0** (owner's ruling): a
+  version may re-record, replace or drop any earlier save (players'
+  saved games, committed test and playtest saves, golden replays'
+  recordings) when a change needs it; each re-recording is logged with
+  its reason. v0.4 still makes **additions only** where that is the
+  better design on its own: scenario format 1 and `api` 1 (scenario
+  files and clients keep working), save format 1 (nothing calls for a
+  new one). Every v0.4 state lives in one optional state section,
+  present only when the scenario has a `hardware` block, and the box
+  section is unchanged, so v0.1's to v0.3's golden replays are expected
+  to replay unchanged: that is kept as a cheap proof that v0.4 changes
+  nothing for a game without hardware, not as a constraint; a chunk
+  that finds it costly re-records them and says why. The engine reports
+  version 0.4.0 from the release gate.
 - **Two enumerations open up** (the extension points' warning against
   a closed set of box states): the box `state` in the API, the stream
   and the UI's types becomes a string whose known values are listed in
@@ -202,11 +216,13 @@ The [lexicon](../../../docs/lexicon.md) is authoritative; its section
   gained after scenarios could be written without it is written only
   when the scenario departs from its default (v0.3's `active: false`, a
   signals trait other than `none`, an expense's `due` other than
-  `first_of_month`, the `reputation` block when given), so earlier
-  scenarios keep their hash. The recorded intent's specification of
+  `first_of_month`, the `reputation` block when given). Its reason
+  stands on its own, saves aside: a scenario's identity (its hash, its
+  validation report) should not move when the engine gains a feature the
+  scenario does not use. The recorded intent's specification of
   canonical JSON says every omitted optional trait is written with its
-  default model; it is corrected to name these exceptions (the owner's
-  sign-off, section 21), and the code does not change. Every v0.4 field
+  default model; it is corrected to name these exceptions (owner's
+  sign-off), and the code does not change. Every v0.4 field
   follows the same rule; the models a scenario uses are written
   resolved, in full (section 7.2).
 - **Dead code removed:** the flow package's unused minute integral type
@@ -240,7 +256,7 @@ own.
 | `travel` | `{time, cost}`: from wherever the player is to this site; `time` 1 min–7 d | required |
 | `remote_hands` | absent, or `{cost}` per intervention (money, may be 0) | absent |
 | `contractor` | absent, or `{cost}` per intervention | absent |
-| `landlord_repair` | `shared` only: `{clock, hours}` (section 9.3) | `{business, 9}` |
+| `landlord` | `shared` only: `{label, repair: {clock, hours}}`, the landlord as a supplier (sections 9.3, 12.2) | `{"<site label>'s landlord", {business, 9}}` |
 | `parts` | the site's switches (0–2), internet lines (0–2), UPS (0–1) | none |
 | `spares` | model → count (0–20) | none |
 
@@ -288,12 +304,14 @@ is engine work, a registry entry.
   rebuilding. The game image carries `hardware/` beside `scenarios/`.
 - **A scenario's canonical JSON writes every model it uses in full,
   resolved** (the catalogue's data, then the scenario's overrides): a
-  save never depends on the catalogue, and a scenario's hash names the
-  hardware it plays.
-- **A published model never changes meaning:** a correction or a new
-  price for everyone is a new id. A change to a model a committed
-  scenario uses changes that scenario's hash; the catalogue check lists
-  which scenarios use each model.
+  save replays exactly the hardware it was played with, whatever the
+  catalogue became, and a scenario's hash names that hardware.
+- **A model's id keeps its identity:** what it is (its kind, a disk's
+  capacity and class) never changes; a different part is a new id. Its
+  numbers (price, lead time, rates) may be corrected in place: the
+  catalogue check lists the scenarios that use it, which are validated
+  again; their saves are re-recorded as needed (saves owe nothing to
+  the past until v1.0).
 - Limits: at most 1,000 model files, each at most 64 KiB.
 
 ### 7.3 A model's fields
@@ -309,6 +327,7 @@ is engine work, a registry entry.
 | `failure` | `{modern: bands, harsh: bands}`; each band `{from, afr}`: `from` an age (first `0`, increasing), `afr` percent per year; for an `isp_line`, each band `{from, per_year}` instead: outages a year needing a ticket, used directly as the hazard; absent for contracts | 1–8 bands; afr 0–100 (exclusive of 100); per_year 0–52 |
 | `sources` | the research note's references for its numbers | |
 | `assumption` | text: what was assumed, for any number without a source | required when a number has no source |
+| `provider` | `isp_line`, `support_contract`: the supplier's name the player sees, e.g. "Orange Pro" | default: the label |
 | `notes` | for the GM | |
 
 By kind: `disk`: `capacity_gb` (1–100,000), `medium` (`hdd`, `ssd`),
@@ -583,9 +602,9 @@ gains `site` and `part`).
 | `go_on_site` | a site | — | not travelling, not on that site | travel cost booked; travelling; on site after the travel time |
 | `order_part` | a site | `model` (shop: `shown`; a part kind, never a line or a contract), `count` 1–10 | the site's spares plus its orders in transit stay ≤ 20 per model | price × count booked; the parts join the site's spares after the lead time |
 | `swap_part` | a part the player owns | `model` (a spare at the site of the same kind; a disk at least as large), `by` | such a spare exists; no swap of this part in progress | the spare replaces the part: new generation, installed now, a new draw; a PSU swap boots a box that was down for want of one; a disk swap leaves the array degraded (or lost) until a rebuild |
-| `install_part` (proposed; owner's question) | a box (a PSU into a free bay) or a site (a switch, a UPS, a line) | `model`, `by` (none for a line) | a free place; a spare of the model (a line: shown in the shop) | adds the part; a line is a subscription: `service_fee` from the next 1st, installed by the ISP after its lead time |
+| `install_part` | a box (a PSU into a free bay) or a site (a switch, a UPS, a line) | `model`, `by` (none for a line) | a free place; a spare of the model (a line: shown in the shop) | adds the part; a line is a subscription: `service_fee` from the next 1st, installed by the ISP after its lead time |
 | `rebuild_array` | a site box | — | no rebuild or reinstall of the player's in progress (it runs to its scheduled end, whatever happens to the array) | starts a rebuild (8.3) if a replaced member awaits it, or a reinstall if the array is lost and every failed member replaced; otherwise nothing, with a notice saying why |
-| `open_ticket` | a line, a part of the landlord's, or a part of a box under a support contract | — | no ticket open on it | the supplier fixes it on its clock: the ISP restores the line, the landlord their gear, the vendor replaces the part (part and labour included); a part found working: "no fault found" |
+| `open_ticket` | a line, a part of the landlord's, or a part of a box under a support contract | `about` (optional: `down`, `slow`, `other`; recorded on the ticket, no effect in v0.4) | no ticket open on it | a repair ticket with the part's supplier (section 12.2), resolved on its clock: the ISP restores the line, the landlord their gear, the vendor replaces the part (part and labour included); at the clock's end, a part found working closes "no fault found", or "known incident" if a network outage is running at its site, the ticket then closing when the outage ends |
 
 - `restart` on a site box, from afar, needs the box reachable from the
   player **and able to answer**: powered, with a working PSU, its array
@@ -602,8 +621,7 @@ gains `site` and `part`).
 
 The owner ruled the narrow reading: the player's catalogue lists what
 can be bought or used now; a "more" control reveals further options,
-under conditions. **Proposed, the owner to confirm:** the GM marks each
-entry:
+under conditions. The GM marks each entry (owner's ruling):
 
 | Mark | The player sees |
 |---|---|
@@ -634,8 +652,8 @@ entry:
   `status` (`working`, `failed`, or null: not known); each site box's
   array (`level`, `state` or null, rebuild progress and end when
   known); the site's `power` (`on`, `battery`, `off`, or null); spares
-  by model; orders (model, count, arriving); tickets (part, supplier,
-  expected by).
+  by model; orders (model, count, arriving). Tickets are in the
+  supplier interface (12.2).
 - **The shop:** `shown` models with price, lead time and kind fields;
   `more` ones with their reason; the failure curve when disclosed.
 - **Known** means: the site is attended (the player there, or remote
@@ -673,11 +691,49 @@ player reached a site), so the playtester and the CLI need not poll.
 1. Each action option in the listing carries, per `by` value, the
    server's `delay` (seconds) and `cost`, and per `model` its price and
    lead time; the UI shows them and computes nothing.
-2. Every date (installed, retires, arriving, expected by) is an
-   instant from the server; "in 3 days" wording is display only.
+2. Every date (installed, retires, arriving, opened, expected by,
+   closed) is an instant from the server; "in 3 days" wording is
+   display only.
 3. A part's `status: null` is "not known"; the UI never fills it.
 4. The upcoming 30 days gain `service_fee` rows.
 5. Every new notice's fields are listed in the API schema.
+6. A supplier's clock comes in the server's words; the UI never
+   computes an expected-by instant.
+
+### 12.2 The supplier interface
+
+A **supplier** is someone the company buys a service from and can open
+a **repair ticket** with. A repair ticket is the company's request to a
+supplier, never a customer's support ticket. v0.4's suppliers, derived
+from the scenario (no new block):
+
+| Supplier kind | One per | Label | Covers | Clock |
+|---|---|---|---|---|
+| `landlord` | shared site | the site's `landlord.label` | the site's switches and lines | `landlord.repair` |
+| `isp` | internet line model in use | the model's `provider` (optional field, default its label) | the lines of that model | the model's `repair` |
+| `vendor` | support contract model in use | the model's `provider` (default its label) | every part of the boxes it covers | the model's `response` |
+
+Supplier kinds are a registry; the set the API names is an open
+string.
+
+**The player view gains `suppliers`:** each supplier's id, kind, label,
+the sites and parts it covers, its clock in words from the server
+("within 9 business hours", "best effort, 3 business days") and its
+business hours when its clock counts them; and `tickets`, every ticket
+of the game: id, supplier, part, `about`, opened (instant), status
+(`open`, `resolved`, `no_fault_found`, `known_incident`), expected by
+(instant, from the clock), closed (instant or null). Statuses are an
+open string. Opening one is the `open_ticket` action; the listing
+offers it on each part a supplier covers, naming the supplier and the
+expected-by instant. Notices `ticket_opened` and `ticket_resolved`
+(with the status).
+
+Simple on purpose: no messages, priorities, escalation or
+cancellation in v0.4. It is the first form of the **supplier
+interface** later versions build on: a cloud provider's support cases
+and support plans (v0.9), a colocation's remote hands billed by time,
+third parties' status pages (v0.12), SLA credit claims (v0.11).
+
 
 ## 13. Money
 
@@ -758,7 +814,7 @@ for the owner's review:
    ("not known" distinct from "working"); install date and expected
    retirement behind a "more info" control, not on display by default
    (owner's ruling); the failure curve when the GM discloses it;
-   spares, orders in transit, open tickets.
+   spares, orders in transit.
 4. **Repairs:** swap, rebuild, ticket, install, each offering the doers
    with the server's delay and cost, the default first; the outcome
    notices.
@@ -773,7 +829,15 @@ for the owner's review:
    days.
 9. **The briefing and the result** naming sites; the result's ledger
    totals for hardware, travel and interventions.
-10. **Every new notice** worded from its fields, **every new term** in
+10. **The supplier interface:** the company's suppliers (the landlord,
+    the ISPs, the vendor), what each covers and its repair clock in the
+    server's words; opening a repair ticket on a part with an optional
+    "about"; every ticket with its status (open, resolved, no fault
+    found, known incident), opened, expected by and closed. Simple
+    options; the design should leave room for the cloud's support cases
+    later. Worded as repair tickets to suppliers, never as customers'
+    support tickets.
+11. **Every new notice** worded from its fields, **every new term** in
     the on-screen glossary, from the lexicon.
 
 The E2E parity tests extend to the new actions and their doers. No new
@@ -783,7 +847,8 @@ runtime dependency is expected.
 
 ### 17.1 Tests
 
-- Golden replays: v0.1's to v0.3's unchanged byte for byte; new golden
+- Golden replays: v0.1's to v0.3's expected unchanged (section 5), a
+  re-recording logged with its reason if a change needs one; new golden
   cases for a degraded array and its rebuild (with and without a URE),
   a power cut with and without a UPS, a switch failure, an internet
   line's ticket, travel and each doer, an order's delivery, a shortage
@@ -792,7 +857,9 @@ runtime dependency is expected.
   instants), reachability (every combination of power, switch, line,
   outage, site), the repair clocks across weekends.
 - The catalogue: every starting model checked; a catalogue change
-  test (a scenario's hash moves only with a model it uses).
+  test (a scenario's hash moves only with a model it uses). The
+  supplier interface: tickets with each status, a known incident
+  during a landlord's outage.
 - **The fuzz of canonical JSON is seeded against the real registry**
   (the content package's registration, which the scenario package's
   tests can import without a cycle); the stand-in registry stays for
@@ -852,16 +919,17 @@ data.
 
 ## 20. Definition of done
 
-1. Every v0.1–v0.3 golden replay passes unchanged; format, `api` and
-   saves stay at 1.
+1. Format and `api` stay at 1, saves at format 1; v0.1–v0.3 golden
+   replays pass unchanged, or each re-recording is logged with its
+   reason.
 2. Sites, parts, arrays, power cuts, outages, reachability, location,
-   doers, repair clocks and the actions (five, or six if the owner
-   keeps `install_part`) behave as sections 6–10 say, each covered by
-   a golden case or a unit test.
+   doers, repair clocks and the six actions behave as sections 6–10
+   say, each covered by a golden case or a unit test; the supplier
+   interface as section 12.2 says.
 3. The catalogue under `hardware/` holds the ten starting models; the
    check passes; the scenario's canonical JSON writes them resolved.
 4. The shop's marks, `unlock_models` and `catalogue_change` work, for
-   models and sizes (as the owner confirms them).
+   models and sizes.
 5. The player view, the stream and the API schema carry section 12's
    fields; the box state and upcoming kind are open strings.
 6. The validator's additions (section 14) with a fixture per finding.
@@ -872,8 +940,8 @@ data.
    specimens reviewed by the owner; E2E parity extended.
 9. The three scenarios validated and playtested; the v0.4 reference
    within budget, with the richest customer models.
-10. The canonical-JSON intent corrected (on the owner's sign-off); the
-    dead minute type removed with its links moved.
+10. The canonical-JSON intent corrected (owner's sign-off, applied at
+    preparation); the dead minute type removed with its links moved.
 11. The player character document's audit applied: the UI's objective
     words, the catalogue's guidance and the validator's warning in the
     build; the four scenarios' briefings and offers and the game
@@ -884,22 +952,14 @@ data.
 
 ## 21. Known limits, deferred items and open questions
 
-- **The owner's to decide before the build plan:**
-  - the shop's three marks (section 11), as proposed;
-  - whether the player may buy protection during play
-    (`install_part`, section 10), or only the GM's setup and offers
-    install hardware;
-  - how much of shared premises v0.4 carries: the proposal defers
-    carrier-grade NAT and the static IP add-on, contended bandwidth and
-    the blocklisted shared IP;
-  - the sign-off on correcting the recorded intent's sentence on
-    canonical JSON (section 5);
-  - the sign-off on the revisions v0.4 implies to settled (STABLE)
-    recorded intent (billing, box states, the player view, the
-    listing, notices, the validator, canonical JSON, the game image and
-    others), and whether opening the box state and upcoming kind to
-    strings is a patch or a minor change of the contract.
-- **Deferred:** cooling and heat, correlated failures, theft and fire;
+- **Ruled by the owner on 2026-12-10:** the shop's three marks; buying
+  protection during play; shared premises lean, with the supplier
+  interface; the canonical-JSON correction and v0.4's revisions of
+  settled recorded intent (the contract a patch, 0.1.4); saves owe
+  nothing to earlier versions until v1.0.
+- **Deferred:** on shared premises, carrier-grade NAT and the static
+  IP add-on, contended bandwidth, a blocklisted shared IP; in the
+  supplier interface, messages, priorities, escalation; cooling and heat, correlated failures, theft and fire;
   memory, RAID controllers, the machine; RAID 6/10 and changing levels;
   slower degraded arrays; data loss (v0.5); other sites and moving
   between them (v0.9); a travel matrix; night and weekend travel; the

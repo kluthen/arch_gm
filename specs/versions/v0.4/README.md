@@ -9,9 +9,10 @@ inventory. Prepared 2026-12-10 on branch `v0.4-prep` from the owner's
 rulings (spec D260–D267) and calls taken in the owner's stead
 (D268–D290).
 
-Status: **master spec drafted, for the owner's approval.** The build
-plan waits for that approval and for ux-writer's design set (master
-spec §16). Owner's questions open: O24–O28.
+Status: **master spec approved by the owner on 2026-12-10** (D300;
+rulings D296–D302). The build plan waits for ux-writer's design set
+(master spec §16). Owner's questions open: O31–O34 (the player
+character).
 
 | Document | What |
 |---|---|
@@ -27,8 +28,8 @@ agents and extension-points.
 (documentalist, commit ab0837d): new BUSINESS atoms, all DRAFT,
 rooted at `req_sites_and_hardware`; the shop's marks, `install_part`
 and the shared-premises deferrals left out until the owner rules; 31
-STABLE revisions proposed, not applied (O28); the canonical-JSON
-wording proposed (O27). The flow.Minute removal's link moves are
+STABLE revisions and the canonical-JSON wording, signed off by the
+owner (D299, D300), applied by documentalist. The flow.Minute removal's link moves are
 noted for its chunk.
 
 **Access model:** none for v0.4; v0.2's

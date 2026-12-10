@@ -970,3 +970,45 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   are re-recorded or replaced. Scoped to those saves; the saves
   format's versioning is unchanged. Owner's ruling ("past is done for
   anyway"). Now in: MS v0.4 §2, §20 item 11.
+- **D296 (2026-12-10): O24 ruled: the shop's three marks,** `shown`,
+  `more` with its reason, `hidden` until an offer (`unlock_models`) or
+  an event (`catalogue_change`) unlocks it; for models and sizes.
+  Owner's ruling. Now in: MS v0.4 §11.
+- **D297 (2026-12-10): O25 ruled: `install_part` stays in v0.4:** a
+  PSU, a switch, a UPS from the spares, a line by subscription; the
+  RAID level is the GM's, fixed. Owner's ruling. Now in: MS v0.4 §2,
+  §10.
+- **D298 (2026-12-10): O26 ruled: shared premises lean** (NAT, static
+  IP, contended bandwidth, blocklisting deferred), **plus a supplier
+  interface:** the player opens and follows repair tickets with the
+  landlord, the ISPs and the vendor in one simple place; the first form
+  of the cloud's support cases (an extension point). A ticket during a
+  network outage closes "known incident" when it ends (refines D290).
+  Owner's ruling. Now in: MS v0.4 §2, §6.2, §10, §12.2, §16 item 10;
+  [extension-points.md](extension-points.md).
+- **D299 (2026-12-10): O27 ruled: the corrected wording of
+  `specification_scenario_canonical_json`** (naming the fields left out
+  at their default) is approved; the code stays. Applied by
+  documentalist on the owner's sign-off. Owner's ruling. Now in: MS
+  v0.4 §5.
+- **D300 (2026-12-10): O28 ruled: the 31 STABLE atom revisions v0.4
+  implies are signed off, `contract_arch_gm` 0.1.4 as a PATCH**
+  (enums widened to strings). Applied by documentalist with `--force`
+  on this sign-off. Owner's ruling; the owner also agreed with every
+  proposal of the review register (W1–W23), approving the master spec.
+  Now in: MS v0.4 header, §5.
+- **D301 (2026-12-10): the master spec checked against the player
+  character (D291–D295):** coherent: the technical co-founder is the
+  one who goes on site, pays for hardware and approves offers that
+  unlock models; hardware objectives follow rule OW. No change needed
+  beyond §2, §3, §20 item 11 already written. Spec-writer's check. Now
+  in: MS v0.4 §3.
+- **D302 (2026-12-10): saves owe nothing to the past until v1.0**
+  (owner: "saved games can be lost for now"), widening D295: any save
+  may be re-recorded, replaced or dropped when a change needs it, with
+  a logged reason. Revisited: W1's additions kept on merit (format,
+  `api`, save format 1; golden replays kept as a proof, no longer a
+  constraint); W17 kept (a scenario's identity should not move with an
+  unused feature); "a model never changes meaning" changed: a model's
+  numbers may be corrected in place. Owner's ruling. Now in: MS v0.4
+  §5, §7.2, §17.1, §20; [saves-and-replay.md](saves-and-replay.md) §6.

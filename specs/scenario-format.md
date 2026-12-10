@@ -285,8 +285,9 @@ All additions: `version: 1` stays. Details in
   `network_outage` (target a site), `catalogue_change` (no target);
   an event's target may now name a part or a site, by kind.
 - **Offer effects:** `unlock_models`.
-- **New registries:** site kinds, part kinds, array levels (fourteen
-  in all).
+- **New registries:** site kinds, part kinds, array levels, supplier
+  kinds (fifteen in all). A shared site's `landlord` and a line or
+  contract model's `provider` name its supplier (D298).
 - Canonical JSON: every v0.4 field is written only when present or away
   from its default, so a v0.1–v0.3 scenario keeps its hash; the models a
   scenario uses are written resolved, in full.

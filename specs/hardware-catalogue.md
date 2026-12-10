@@ -2,7 +2,7 @@
 
 Status: draft v1 (2026-12-10), branch `v0.4-prep`; owner's rulings
 D260, D262, D264, D265, D267; calls D270, D277, D281, D282 (the shop's
-marks proposed, owner's question O24). Feeds the v0.4 master spec §4,
+marks ruled by the owner, D296; ids and corrections D302). Feeds the v0.4 master spec §4,
 §10, §13; the master spec is authoritative. The mechanics the models
 feed are in [sites-and-hardware.md](sites-and-hardware.md).
 
@@ -33,11 +33,12 @@ memory module, an air conditioner) is engine work, a registry entry
   therefore never depends on the catalogue: changing the catalogue later
   changes no recorded game, and the scenario hash names exactly the
   hardware that was played.
-- **A published model never changes meaning** (the registry rule, for
-  data): correcting or re-pricing one for everyone is a new model id;
-  changing one used by a committed scenario changes that scenario's hash
-  and its validation report (`archgm hardware check` lists the
-  scenarios that use each model).
+- **A model's id keeps its identity** (D302): what it is (its kind, a
+  disk's capacity and class) never changes, a different part is a new
+  id; its numbers may be corrected in place, and the scenarios using it
+  (`archgm hardware check` lists them) are validated again, their saves
+  re-recorded as needed (saves owe nothing to earlier versions until
+  v1.0, owner's ruling).
 
 ## 3. A model's fields
 
@@ -97,11 +98,11 @@ hardware:
 - Every model needs a curve for the scenario's preset (a finding
   otherwise).
 
-## 5. The shop: what the player may buy (O23, O24)
+## 5. The shop: what the player may buy (O23, O24, ruled)
 
 Owner's ruling D267: the player's catalogue lists only what can be
 bought or used now; a "more" control reveals further options under
-conditions. Proposed form, the owner to confirm (O24): **the GM marks
+conditions. The owner confirmed this form (D296): **the GM marks
 each entry** with `shop`:
 
 | Mark | The player sees |

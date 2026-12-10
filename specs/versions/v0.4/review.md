@@ -1,8 +1,10 @@
 # v0.4 — owner review register
 
-Status: for the owner, opened 2026-12-10 on branch `v0.4-prep` with the
-[master spec draft](master-spec.md). Stays live until you have reviewed
-it.
+Status: opened 2026-12-10 on branch `v0.4-prep` with the
+[master spec](master-spec.md) draft. **Answered by the owner on
+2026-12-10:** every call W1–W23 agreed, O24–O28 ruled (D296–D300),
+saves owe nothing to the past until v1.0 (D302). Still open: O31–O34
+(the player character) and the calls W24–W25.
 
 You gave eight rulings on 2026-12-10 (spec D260–D267) and asked for the
 rest to be decided autonomously: "take the recommended option on
@@ -33,6 +35,12 @@ the code, expensive after the first build waves.
 | O23: the narrow reading, a "more" control | D267 | §11 |
 | O30: the player character is part of v0.4, a versioned document cited from both trees; a board meeting milestone on the roadmap, candidate and unscheduled | D293, D294 | §2, §3, §20, §21 |
 | Reworded scenarios: committed saves carrying the old words are re-recorded, not preserved | D295 | §2, §20 |
+| O24: the shop's three marks, as proposed | D296 | §11 |
+| O25: `install_part` kept; RAID level the GM's | D297 | §2, §10 |
+| O26: shared premises lean, plus a supplier interface (repair tickets to the landlord, ISPs, vendor), the first form of the cloud's support cases | D298 | §2, §12.2, §16 |
+| O27: the canonical-JSON atom's corrected wording; the code stays | D299 | §5 |
+| O28: the 31 STABLE revisions, contract 0.1.4 a PATCH; every proposal W1–W23 agreed | D300 | header, §5 |
+| Saves owe nothing to the past until v1.0 (W1 and W17 kept on merit; a model's numbers may be corrected in place) | D302 | §5, §7.2, §17.1, §20 |
 
 ## 2. Calls made in your stead, ranked
 
@@ -81,15 +89,7 @@ the code, expensive after the first build waves.
 
 ## 4. Questions that stay yours
 
-- **O24:** the shop's three marks, as proposed (W10).
-- **O25:** buying protection during play (`install_part`), or only the
-  GM's setup and offers (W8).
-- **O26:** how much of shared premises v0.4 carries (W11).
-- **O27:** your sign-off on correcting a STABLE atom's sentence on
-  canonical JSON (W17).
-- **O28:** your sign-off on 31 STABLE atom revisions v0.4 implies, and
-  whether opening the box state and upcoming kind from enums to strings
-  is a PATCH of the contract (0.1.4) or a MINOR one (W1).
+- O24–O28: ruled on 2026-12-10 (D296–D300).
 - **O31:** whether pricing is ever the player's (W24); the board
   meeting milestone may answer it.
 - **O32:** whether some offers should only consult the player, and

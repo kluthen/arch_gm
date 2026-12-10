@@ -194,4 +194,8 @@ effects. The listing's entries gain `target_kind` (`box` or `offer`);
 - **Hidden** (added): failure instants, URE draws; the omniscient view
   shows them, and why each site box does not serve.
 - **The shop's marks** replace the listing's single size enum for site
-  hardware: `shown`, `more` with a reason, `hidden` (O24).
+  hardware: `shown`, `more` with a reason, `hidden` (owner's ruling
+  D296).
+- **Suppliers and repair tickets** (D298): the company's suppliers and
+  every repair ticket with its status, in the player view (master spec
+  §12.2).

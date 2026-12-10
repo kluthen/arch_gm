@@ -307,7 +307,12 @@ term of the engine's code and its API, not shown to the player;
 | rebuild | Copying the data onto a replacement disk to make the array whole again. It takes hours and reads every other disk. | resync (fine) |
 | unrecoverable read error (URE) | A sector a disk cannot read back; during a rebuild, it can lose the whole array. Disks are rated one per 10^14 or 10^15 bits read. | bad sector (close) |
 | lost array | An array that has lost more disks than it tolerates: the server is down until the disks are replaced and the system reinstalled (from v0.5, restored from a backup). | |
-| repair ticket | A request the company opens with a supplier to fix something: the ISP for a line, the landlord for their network, the vendor under a support contract. | support ticket (that is a customer's) |
+| repair ticket | A request the company opens with a supplier to fix something: the ISP for a line, the landlord for their network, the vendor under a support contract. In the game, opened and followed in the supplier interface: open, resolved, no fault found, or known incident. | support ticket (that is a customer's) |
+| supplier | Someone the company buys a service from and can open a repair ticket with: the landlord, an ISP, a hardware vendor; later a cloud provider or a third party. | provider (fine for an ISP or a cloud), vendor (one kind of supplier) |
+| support case | A cloud provider's or a vendor's name for a repair ticket, often with a severity and a response time set by a support plan. **(later)** in the game beyond v0.4's repair tickets. | |
+| no fault found | A repair ticket's outcome when the supplier finds its part working. | |
+| known incident | A repair ticket's outcome when the supplier has an incident on its side (a network outage): nothing to fix at the company's end; the ticket closes when the incident ends. | |
+| supplier interface **(game)** | Where the player opens repair tickets with the company's suppliers and follows them. | landlord portal (one supplier's) |
 | support contract | A paid service from a hardware vendor: failed parts of a covered server replaced, part and labour, within its response time (e.g. next business day). | warranty (a warranty is included and narrower) |
 | next business day (NBD) | A response by the end of the next working day; in the game, 9 business hours. | |
 | business hours | A site's working hours, by default 09:00 to 18:00 local, Monday to Friday: the clock most repairs run on. | office hours |

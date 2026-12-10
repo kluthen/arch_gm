@@ -69,6 +69,25 @@ v0.4 leaves room for:
   scenario trait; travel and repair actions already know their
   duration.
 - **Data loss** (v0.5): a lost array becomes a restore from backup.
+- **The supplier interface** (owner's ruling D298): v0.4's repair
+  tickets to the landlord, the ISP and the vendor are its first form: a
+  supplier kind registry, tickets with an open set of statuses, clocks
+  `{business|always, hours}`. It grows into a cloud provider's support
+  cases and support plans (response times by severity, paid tiers) and
+  v0.9's providers and rate cards; a colocation's remote hands billed
+  by time; third parties' status pages and support (v0.12); SLA credit
+  claims (v0.11). Must not: tie tickets to hardware parts only (a case
+  may later name a service, a box or a bill), or close the status set.
+
+## Saves until v1.0 (owner's ruling D302)
+
+Saves owe nothing to earlier versions until v1.0: a version may
+re-record, replace or drop earlier saves when a change needs it
+([saves-and-replay.md](saves-and-replay.md) §6). The rows above that
+keep golden replays unchanged do so on their merits (a cheap proof a
+change left other games alone), not as a constraint. Scenario files
+keep their format version: that guarantee is about scenarios and
+clients, not saves.
 
 ## Format versions
 

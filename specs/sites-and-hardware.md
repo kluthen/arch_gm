@@ -70,7 +70,7 @@ Site traits, set by the game master per site:
 | `travel` | `{time, cost}`: how long the player takes to get there, from wherever they are, and what the trip costs | required |
 | `remote_hands` | an on-site technician who acts for the player: absent, or `{cost}` per intervention | absent |
 | `contractor` | a break-fix contractor the player may hire: absent, or `{cost}` per intervention | absent |
-| `landlord_repair` | `shared` only: the landlord's repair clock (§8) | 9 business hours |
+| `landlord` | `shared` only: `{label, repair}`, the landlord as a supplier and its repair clock (§8) | the site's label + "'s landlord", 9 business hours |
 | `parts` | the site's own gear: switches, internet lines, a UPS | none |
 | `spares` | spare parts on the shelf, by model | none |
 
@@ -266,7 +266,7 @@ whose effect depends on hidden state reports its outcome in a notice.
 | `swap_part` | a part | `model` (a spare of the same kind at the site; a disk at least the capacity of the one it replaces), `by` | the spare replaces the part: a new generation, install date now, a new draw. A PSU swap on a box down for want of power supply boots it; a disk swap leaves the array degraded (or lost) until a rebuild |
 | `install_part` (proposed, owner's question) | a box (a PSU into a free bay) or a site (a switch, a UPS, a second line) | `model`, `by` | adds a part from the spares; an internet line is not a spare: ordering one subscribes, and the ISP installs it after its lead time, no hands needed |
 | `rebuild_array` | a box on a site | — | §5; on a healthy array, nothing (a notice says so); on a degraded array with no replaced member, nothing (a notice says a disk is needed) |
-| `open_ticket` | a part | — | for an internet line: the ISP restores it on the line model's repair clock; for the landlord's gear on shared premises: the landlord, on the site's landlord clock; for a part of a box with a support contract: the vendor replaces it on the contract's clock, part and labour included. A part found working: "no fault found", nothing changes |
+| `open_ticket` | a part | — | for an internet line: the ISP restores it on the line model's repair clock; for the landlord's gear on shared premises: the landlord, on the site's landlord clock; for a part of a box with a support contract: the vendor replaces it on the contract's clock, part and labour included. A part found working: "no fault found", or "known incident" during a network outage at its site. Through the supplier interface (master spec §12.2, owner's ruling D298) |
 
 `restart` on a site box, from afar: needs the box reachable and able to
 answer (powered, a working PSU, its array not lost); otherwise it fails
