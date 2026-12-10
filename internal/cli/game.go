@@ -396,7 +396,16 @@ func runGameState(c command, args []string, e *env) int {
 		if err != nil {
 			return g.fail(err)
 		}
-		return g.print(d, func(w io.Writer) { writeState(w, zonesOf(d.Segments), d) })
+		var sig signals
+		if !g.json() {
+			sig, err = readSignals(d, func(name string, from, to time.Time) (httpapi.History, error) {
+				return g.cl.History(ctx, id, name, from.Format(time.RFC3339), to.Format(time.RFC3339))
+			})
+			if err != nil {
+				return g.fail(err)
+			}
+		}
+		return g.print(d, func(w io.Writer) { writeState(w, zonesOf(d.Segments), d, sig) })
 	})
 }
 
