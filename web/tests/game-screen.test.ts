@@ -1,7 +1,10 @@
 // The game screen's mode (specification_game_screen_modes) and the top
 // bar's controls by mode (screens/game, Controls by Mode), the speed
-// control's held options, sending and refusals (flows/control-speed).
+// control's held options, sending and refusals (flows/control-speed);
+// v0.4's slots: the Suppliers button and View menu item, the rail's first
+// tab as Box or Site, and the hardware notices' links.
 // @test-link [[specification_game_screen_modes]]
+// @test-link [[specification_ui_v04_screen_slots]]
 // @test-link [[rule_watching_is_read_only]]
 // @test-link [[rule_held_speeds_shown_held]]
 // @test-link [[rule_ui_shows_refusals_in_words]]
@@ -17,6 +20,7 @@ import TopBar from "../src/components/TopBar.vue";
 import { alertsTabState } from "../src/alertsTab";
 import { ApiError } from "../src/api/client";
 import NoticesStrip from "../src/components/NoticesStrip.vue";
+import GameRail from "../src/components/Rail.vue";
 import AlertsTab from "../src/components/rail/AlertsTab.vue";
 import RuleForm from "../src/components/RuleForm.vue";
 import {
@@ -27,7 +31,14 @@ import {
   type ModeInputs,
 } from "../src/gameScreen";
 import { SpeedTracker } from "../src/speed";
-import { GameStore, type GameModel, type Part, type StoreListener } from "../src/stores/game";
+import {
+  GameStore,
+  type GameModel,
+  type NoticeRow,
+  type Part,
+  type StoreListener,
+} from "../src/stores/game";
+import { uiHardware, uiHardwareBoxes } from "./ui-hardware";
 
 const state = {
   api: 1,
@@ -134,6 +145,8 @@ function screenFor(over: Partial<GameModel>) {
     drawer: ref(null),
     showTab: (r) => shown.push(r),
     toggleDrawer: () => {},
+    suppliers: ref({ at: "top" as const }),
+    openSuppliers: () => {},
     leave: vi.fn(async () => {}),
   };
   return { screen, speed, model, shown, read };
@@ -292,6 +305,147 @@ describe("the top bar", () => {
     );
     await title.trigger("click");
     expect(toggle).toHaveBeenCalledWith("briefing", title.element);
+  });
+});
+
+describe("v0.4's slots", () => {
+  const hardwareState = { ...state, ...uiHardware, boxes: uiHardwareBoxes } as unknown as State;
+
+  it("has no Suppliers button nor View menu item in a game whose view gives no supplier", async () => {
+    for (const s of [state, { ...hardwareState, suppliers: [] } as State]) {
+      const w = mountIn(TopBar, screenFor({ lease: "L", state: s }).screen);
+      expect(w.findAll("button").some((b) => b.text() === "Suppliers")).toBe(false);
+      await w
+        .findAll("button")
+        .find((b) => b.text() === "View")!
+        .trigger("click");
+      await flushPromises();
+      const items = [...document.querySelectorAll("[role^=menuitem]")].map((i) =>
+        i.textContent?.trim(),
+      );
+      expect(items).toEqual(["Terms", "Projection display"]);
+      w.unmount();
+    }
+  });
+
+  it("shows Suppliers in every mode while the view gives a supplier, toggling its drawer", async () => {
+    for (const over of [
+      { lease: "L" },
+      { lease: null },
+      { lease: null, status: "ended" },
+    ] as const) {
+      const { screen } = screenFor({ ...over, state: hardwareState });
+      const toggle = vi.fn();
+      const w = mountIn(TopBar, { ...screen, toggleDrawer: toggle } as GameScreen);
+      const button = w.findAll("button").find((b) => b.text() === "Suppliers");
+      expect(button?.attributes("aria-controls"), JSON.stringify(over)).toBe("drawer-suppliers");
+      expect(button?.attributes("aria-expanded")).toBe("false");
+      await button!.trigger("click");
+      expect(toggle).toHaveBeenCalledWith("suppliers", button!.element);
+      await w
+        .findAll("button")
+        .find((b) => b.text() === "View")!
+        .trigger("click");
+      await flushPromises();
+      const items = [...document.querySelectorAll("[role^=menuitem]")].map((i) =>
+        i.textContent?.trim(),
+      );
+      expect(items).toEqual(["Suppliers", "Terms", "Projection display"]);
+      w.unmount();
+      document.body.innerHTML = "";
+    }
+  });
+
+  it("labels the first tab Site and shows the Site tab while a site is selected, Box otherwise", async () => {
+    // The rail's figures read the state's business block.
+    const railState = {
+      ...hardwareState,
+      customers: 10,
+      mrr: "490.00",
+      cash: "800.00",
+      costs: { overdraft: "0.00", total_per_month: "80.00" },
+      offers: [],
+    } as unknown as State;
+    const { screen, model } = screenFor({ state: railState });
+    const Host = defineComponent({
+      render: () => h(GameRail, { request: { tab: "box" }, stale: false }),
+    });
+    const w = mount(Host, {
+      global: { provide: { [gameScreenKey as symbol]: screen } },
+      attachTo: document.body,
+    });
+    const first = () => w.find('[role="tab"][data-tab="box"]');
+    expect(first().text()).toBe("Box");
+    screen.store.selectSite("office");
+    await flushPromises();
+    expect(first().text()).toBe("Site");
+    expect(w.find('[data-panel="site"]').attributes("data-site")).toBe("office");
+    expect(w.find('[data-panel="site"] h2').text()).toBe("The office");
+    // Deselecting leaves the first tab shown, labelled Box, with its empty state.
+    screen.store.selectBox(null);
+    await flushPromises();
+    expect(first().text()).toBe("Box");
+    expect(w.find('[data-panel="site"]').exists()).toBe(false);
+    expect(model.selectedSite).toBeNull();
+  });
+
+  it("links a hardware notice to its site, its box or its repair ticket", async () => {
+    const row = (kind: string, fields: Record<string, string>, tick: number) =>
+      ({
+        n: tick,
+        tick,
+        time: "2027-01-04T00:30:00Z",
+        kind,
+        severity: "info",
+        text: kind,
+        fields: Object.entries(fields).map(([name, value]) => ({ name, value })),
+      }) as unknown as NoticeRow;
+    const { screen, shown } = screenFor({
+      state: hardwareState,
+      notices: [
+        row("arrived_on_site", { site: "office" }, 1),
+        row("rebuild_finished", { box: "app" }, 2),
+        row(
+          "ticket_opened",
+          {
+            ticket: "ticket-1",
+            supplier: "isp:isp-pro",
+            supplier_kind: "isp",
+            supplier_label: "Pro internet line",
+            part: "line1",
+            part_label: "Internet line line1 at The office",
+            status: "open",
+          },
+          3,
+        ),
+        row("action_failed", { kind: "rebuild_array", target: "app", reason: "unreachable" }, 4),
+      ],
+      parts: { ...screenFor({}).model.parts, notices: { status: "loaded" } },
+    });
+    const open = vi.fn();
+    const w = mountIn(NoticesStrip, { ...screen, openSuppliers: open } as GameScreen);
+    const link = (name: string) =>
+      w.findAll("button.link").find((b) => b.attributes("aria-label") === name);
+    const site = link("Open site: The office");
+    expect(site?.text()).toBe("Open site");
+    await site!.trigger("click");
+    expect(screen.model).toMatchObject({ selectedSite: "office", selectedBox: null });
+    const box = link("Open box: App server");
+    expect(box?.text()).toBe("Open box");
+    await box!.trigger("click");
+    expect(screen.model).toMatchObject({ selectedSite: null, selectedBox: "app" });
+    expect(shown).toEqual([
+      { tab: "box", site: "office" },
+      { tab: "box", box: "app" },
+    ]);
+    const suppliers = link("Open in Suppliers: repair ticket on Internet line line1 at The office");
+    expect(suppliers?.text()).toBe("Open in Suppliers");
+    await suppliers!.trigger("click");
+    expect(open).toHaveBeenCalledWith({ at: "ticket", ticket: "ticket-1" }, suppliers!.element);
+    // "Could not reach" is the row's one term.
+    const unreachable = w.find('[data-kind="action_failed"] .notice-text');
+    expect(unreachable.text()).toContain("Could not reach App server.");
+    expect(unreachable.find(".term").text()).toBe("Could not reach");
   });
 });
 

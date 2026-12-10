@@ -7,6 +7,7 @@
 // @spec-link [[req_ui_game_screen]]
 // @spec-link [[ui_game_screen_regions]]
 // @spec-link [[rule_no_data_never_looks_like_zero]]
+// @spec-link [[specification_ui_v04_screen_slots]]
 import { computed, ref, useId } from "vue";
 import { amount, wholeNumber } from "../format";
 import { TABS, useGameScreen, type Tab, type TabRequest } from "../gameScreen";
@@ -18,6 +19,7 @@ import BoxTab from "./rail/BoxTab.vue";
 import CostsTab from "./rail/CostsTab.vue";
 import CustomersTab from "./rail/CustomersTab.vue";
 import OffersTab from "./rail/OffersTab.vue";
+import SiteTab from "./rail/SiteTab.vue";
 import DataStat from "./Stat.vue";
 import TermTip from "./TermTip.vue";
 
@@ -52,6 +54,10 @@ const figures = computed(() => {
 // --- Tab bar ---------------------------------------------------------------------
 
 const shown = computed<Tab>(() => props.request.tab);
+// The first tab follows the map's selection: "Site" on the selected site,
+// "Box" while a box or nothing is selected; one tab, one stored value.
+const site = computed(() => model.selectedSite);
+const tabLabel = (tab: Tab) => (tab === "box" && site.value !== null ? g.tabSite : g.tabs[tab]);
 const roving = ref<Tab | null>(null);
 const tabRefs = ref<Partial<Record<Tab, HTMLButtonElement>>>({});
 function setTabRef(tab: Tab, el: unknown): void {
@@ -152,7 +158,7 @@ function tabName(tab: Tab): string | undefined {
         @click="select(tab)"
         @keydown="onKey($event, tab)"
       >
-        {{ g.tabs[tab]
+        {{ tabLabel(tab)
         }}<span
           v-if="tab === 'alerts' && badge"
           class="tab-badge"
@@ -174,7 +180,10 @@ function tabName(tab: Tab): string | undefined {
       :aria-labelledby="`${id}-tab-${shown}`"
       tabindex="0"
     >
-      <BoxTab v-if="request.tab === 'box'" :request="request" />
+      <template v-if="request.tab === 'box'">
+        <SiteTab v-if="site !== null" :site="site" />
+        <BoxTab v-else :request="request" />
+      </template>
       <CostsTab v-else-if="request.tab === 'costs'" :request="request" />
       <CustomersTab v-else-if="request.tab === 'customers'" :request="request" />
       <OffersTab v-else-if="request.tab === 'offers'" :request="request" />

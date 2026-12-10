@@ -113,8 +113,10 @@ describe("the formats", () => {
     expect(countOf(3, "account")).toBe("3 accounts");
     expect(countOf(1, "user")).toBe("1 user");
     expect(countOf(1200, "user")).toBe("1,200 users");
-    expect(countOf(1, "ticket")).toBe("1 ticket");
-    expect(countOf(3, "ticket")).toBe("3 tickets");
+    expect(countOf(1, "ticket")).toBe("1 support ticket");
+    expect(countOf(3, "ticket")).toBe("3 support tickets");
+    expect(countOf(1, "spare")).toBe("1 spare");
+    expect(countOf(2, "spare")).toBe("2 spares");
     expect(countOf(1, "mention")).toBe("1 mention");
     expect(countOf(4, "mention")).toBe("4 mentions");
     expect(countOf(1, "refund")).toBe("1 refund");

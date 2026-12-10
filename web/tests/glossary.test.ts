@@ -149,6 +149,73 @@ describe("the lexicon test", () => {
     expect(keysNotInLexicon(glossary, lexiconTerms(lexicon))).toEqual([]);
   });
 
+  // v0.4 MS §16 item 11: every new term in the on-screen glossary
+  // (screens/glossary, Glossary Entries: Sites and hardware entries), from
+  // the lexicon.
+  it("holds every term v0.4 shows, from the lexicon", () => {
+    const v04 = [
+      "asset inventory",
+      "attended",
+      "business hours",
+      "contractor",
+      "degraded",
+      "failure curve",
+      "failure rate",
+      "failure-rate preset",
+      "hardware purchase",
+      "install date",
+      "internet line",
+      "known incident",
+      "landlord",
+      "lead time",
+      "lost array",
+      "network outage",
+      "next business day",
+      "no fault found",
+      "office",
+      "offline",
+      "on site",
+      "part",
+      "part model",
+      "parts shortage, scarce parts",
+      "power cut",
+      "power supply",
+      "RAID, array",
+      "rebuild",
+      "remote hands",
+      "repair ticket",
+      "runtime",
+      "service fee",
+      "service life, expected retirement date",
+      "shared premises",
+      "shop",
+      "site",
+      "spare",
+      "supplier",
+      "supplier interface",
+      "support contract",
+      "switch",
+      "travel cost",
+      "unrecoverable read error",
+      "unreachable",
+      "UPS",
+    ];
+    const keys = glossary.map((entry) => entry.key);
+    expect(v04.filter((key) => !keys.includes(key))).toEqual([]);
+    expect(keysNotInLexicon(glossary, lexiconTerms(lexicon))).toEqual([]);
+  });
+
+  it("tells a support ticket from a repair ticket: neither takes the bare ticket as a form", () => {
+    const support = glossary.find((entry) => entry.key === "support ticket");
+    const repair = glossary.find((entry) => entry.key === "repair ticket");
+    expect(support?.forms).toEqual(["support tickets"]);
+    expect(repair?.forms).toEqual(["repair tickets"]);
+    for (const entry of glossary) {
+      expect(entry.forms, entry.key).not.toContain("ticket");
+      expect(entry.forms, entry.key).not.toContain("tickets");
+    }
+  });
+
   it("holds each key once, with its words", () => {
     const keys = glossary.map((entry) => entry.key);
     expect(new Set(keys).size).toBe(keys.length);

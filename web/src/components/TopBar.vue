@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The game screen's top bar (screens/game, Top Bar): the product mark,
 // the title button that opens the briefing, the clock, the speed group,
-// Terms and Projection (folded into View at compact and in Projection
+// Suppliers (in a game whose view gives a supplier), Terms and Projection
+// (folded into View at compact and in Projection
 // mode below wide), and Leave game. It never wraps: it folds, by
 // ui_common.css 4.18's classes. Leave game is in the DOM only while this
 // tab plays the game, and disabled while reconnecting; the speed group is
@@ -11,6 +12,7 @@
 // @spec-link [[rule_ui_legible_when_projected]]
 // @spec-link [[rule_on_screen_definitions_from_lexicon]]
 // @spec-link [[specification_game_screen_modes]]
+// @spec-link [[specification_ui_v04_screen_slots]]
 import {
   computed,
   nextTick,
@@ -23,6 +25,7 @@ import {
 } from "vue";
 import { display, setDisplay } from "../display";
 import { controlsPresent, useGameScreen } from "../gameScreen";
+import { hasSuppliers } from "../hardware";
 import { fill, messages } from "../messages";
 import { followLink, shell } from "../router";
 import { useCompact } from "../viewport";
@@ -47,12 +50,15 @@ const reconnecting = computed(() => mode.value === "reconnecting");
 const title = computed(() => model.state?.scenario.title ?? "");
 
 const projection = computed(() => display.value === "projection");
+// Present while the view gives a supplier, in every mode: it only reads.
+const suppliers = computed(() => hasSuppliers(model.state));
 // The title button's name, whether or not the game id line is shown.
 const titleName = computed(() => fill(g.titleName, { title: title.value, game: model.id }));
 
 const h1 = useTemplateRef<HTMLHeadingElement>("h1");
 const titleButton = useTemplateRef<HTMLButtonElement>("titleButton");
 const termsButton = useTemplateRef<HTMLButtonElement>("termsButton");
+const suppliersButton = useTemplateRef<HTMLButtonElement>("suppliersButton");
 const viewButton = useTemplateRef<HTMLButtonElement>("viewButton");
 
 function toggleProjection(): void {
@@ -110,6 +116,11 @@ function onMenuKey(event: KeyboardEvent): void {
   } else if (event.key === "Tab") {
     closeMenu(false);
   }
+}
+
+function menuSuppliers(): void {
+  closeMenu(false);
+  screen.toggleDrawer("suppliers", viewButton.value);
 }
 
 function menuTerms(): void {
@@ -178,6 +189,17 @@ onMounted(() => {
       <SpeedControl v-if="mode !== 'ended'" />
       <div class="topbar-actions">
         <button
+          v-if="suppliers"
+          ref="suppliersButton"
+          type="button"
+          class="btn btn-sm topbar-unfolded"
+          :aria-expanded="drawer === 'suppliers' ? 'true' : 'false'"
+          aria-controls="drawer-suppliers"
+          @click="screen.toggleDrawer('suppliers', suppliersButton)"
+        >
+          {{ g.suppliers }}
+        </button>
+        <button
           ref="termsButton"
           type="button"
           class="btn btn-quiet topbar-unfolded"
@@ -233,6 +255,15 @@ onMounted(() => {
         :style="{ top: `${place.top}px`, left: `${place.left}px` }"
         @keydown="onMenuKey"
       >
+        <button
+          v-if="suppliers"
+          type="button"
+          class="menu-item"
+          role="menuitem"
+          @click="menuSuppliers"
+        >
+          {{ g.viewSuppliers }}
+        </button>
         <button type="button" class="menu-item" role="menuitem" @click="menuTerms">
           {{ g.viewTerms }}
         </button>

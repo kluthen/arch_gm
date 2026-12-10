@@ -234,9 +234,11 @@ export const messages = {
     brandLabelLeaves: "arch_gm, games list. Leaves the game.",
     titleName: "{title}, game {game}",
     titleDescription: "Opens the briefing.",
+    suppliers: "Suppliers",
     terms: "Terms",
     projection: "Projection",
     view: "View",
+    viewSuppliers: "Suppliers",
     viewTerms: "Terms",
     viewProjection: "Projection display",
     leave: "Leave game",
@@ -261,6 +263,8 @@ export const messages = {
       offers: "Offers",
       alerts: "Alerts",
     },
+    // The first tab's label while a site is selected (screens/game, Rail: Tab bar).
+    tabSite: "Site",
     badgeFiring: "▲ {n}",
     badgeAcknowledged: "△ {n}",
     tabFiring: "{tab}, {n} firing",
@@ -359,6 +363,11 @@ export const messages = {
       invoice_payment: "Invoice payment",
       refund: "Refund",
       offer_payment: "Offer payment",
+      hardware_purchase: "Hardware purchase",
+      travel: "Travel",
+      remote_hands_fee: "Remote hands fee",
+      contractor_fee: "Contractor fee",
+      service_fee: "Service fee",
     } as Readonly<Record<string, string>>,
     // When an expense line is paid, shown once a line is not due on the 1st.
     dues: {
@@ -413,12 +422,12 @@ export const messages = {
     causes: { unhappy: "unhappy with the service", other: "for other reasons" } as Readonly<
       Record<string, string>
     >,
-    tickets: "Tickets",
+    tickets: "Support tickets",
     ticketsRest: ", last hour",
     ticketsName: "{tickets} in the last hour",
-    ticketsUnknown: "Tickets in the last hour: not yet known",
-    ticketsCaption: "Tickets from {segment}, last hour",
-    ticketsSubject: "tickets from {segment}",
+    ticketsUnknown: "Support tickets in the last hour: not yet known",
+    ticketsCaption: "Support tickets from {segment}, last hour",
+    ticketsSubject: "support tickets from {segment}",
     notYetKnown: "not yet known",
     social: "Social mentions",
     socialName: "{mentions} in the last hour",
@@ -492,7 +501,13 @@ export const messages = {
     actionStartedResize: "{action} of {box} to {size} started.",
     dueUp: " It is due up at {time}.",
     actionCompleted: "{action} of {box} completed; it is up.",
-    actions: { restart: "Restart", resize: "Resize" },
+    // A reinstall's start comes as action_started of rebuild_array (spec D371).
+    actions: {
+      restart: "Restart",
+      resize: "Resize",
+      reinstall: "Reinstall",
+      rebuild_array: "Reinstall",
+    } as Readonly<Record<string, string>>,
     objectiveMet: "Objective {n} met: {objective}.",
     objectiveMetBare: "Objective {n} met.",
     objectiveFailed: "Objective {n} failed: {objective}.",
@@ -521,6 +536,49 @@ export const messages = {
     accountLostOther:
       "{account} in {segment} did not renew, for other reasons. It leaves; invoices already sent will still be paid.",
     segmentActivated: "{segment} is now a customer segment.",
+    // v0.4's hardware notices (screens/game, Notice Wording: Hardware
+    // notices): parts by their row's name, suppliers by their label.
+    openSite: "Open site",
+    openSiteLabel: "Open site: {site}",
+    openBox: "Open box",
+    openBoxLabel: "Open box: {box}",
+    openSuppliers: "Open in Suppliers",
+    openSuppliersLabel: "Open in Suppliers: repair ticket on {part}",
+    doers: {
+      self: "by you",
+      remote_hands: "by remote hands",
+      contractor: "by the contractor",
+    } as Readonly<Record<string, string>>,
+    arrivedOnSite: "You are on site at {site}.",
+    partsDelivered: "{spares} delivered to {site}: {model}.",
+    partSwapped: "{part} swapped {by} ({model}).",
+    partInstalled: "{part} installed {by} ({model}).",
+    lineInstalled: "The ISP installed {part}.",
+    rebuildStarted: "Rebuild of {box}'s array started; it ends at {ends}.",
+    rebuildStartedBare: "Rebuild of {box}'s array started.",
+    rebuildFinished: "Rebuild of {box}'s array finished.",
+    rebuildFailed: "Rebuild of {box}'s array failed: the array is lost.",
+    rebuildFailedCauses: {
+      unreadable_sector: " A disk could not read a sector back (an unrecoverable read error).",
+      member_failed: " Another disk of the array failed during the rebuild.",
+    } as Readonly<Record<string, string>>,
+    reinstallFinished: "Reinstall of {box} finished.",
+    // "Could not reach" is the notice's one term (the glossary's "unreachable").
+    couldNotReach: "Could not reach",
+    actionFailedUnreachable: "Could not reach {box}.",
+    actionFailedNoReplacement:
+      "Rebuild of {box}'s array did not start: no replacement disk is in place yet.",
+    actionFailedArrayOk: "Rebuild of {box}'s array did not start: the array is ok.",
+    ticketOpened: "Repair ticket opened with {supplier} for {part}; expected by {expected}.",
+    ticketOpenedBare: "Repair ticket opened with {supplier} for {part}.",
+    ticketKnownIncident:
+      "Repair ticket for {part}: known incident, a network outage at {site}. It closes when the outage ends.",
+    ticketUpdated: "Repair ticket for {part}: {status}.",
+    ticketResolved: "Repair ticket for {part} closed: fixed by {supplier}.",
+    ticketNoFaultFound:
+      "Repair ticket for {part} closed: no fault found. {supplier} found it working.",
+    ticketIncidentOver: "Repair ticket for {part} closed: known incident, the outage is over.",
+    ticketClosed: "Repair ticket for {part} closed: {status}.",
   },
 
   // The Formats' words (screens/game, Formats): counts, an account's
@@ -530,7 +588,8 @@ export const messages = {
       customer: ["customer", "customers"],
       account: ["account", "accounts"],
       user: ["user", "users"],
-      ticket: ["ticket", "tickets"],
+      ticket: ["support ticket", "support tickets"],
+      spare: ["spare", "spares"],
       mention: ["mention", "mentions"],
       refund: ["refund", "refunds"],
     },
@@ -721,6 +780,14 @@ export const messages = {
     gameWord: "(this game's word)",
   },
 
+  // The Suppliers drawer (screens/suppliers): its frame until the drawer
+  // is built.
+  suppliers: {
+    title: "Suppliers",
+    close: "Close",
+    closeLabel: "Close suppliers",
+  },
+
   // The data components (ui_common.css 4.6, 4.7, 4.10): a figure the
   // server has no data for is never written as a zero (screens/game, Gauge
   // Values; Box accessible name; Rail: Summary; Reconnecting).
@@ -835,7 +902,7 @@ export const messages = {
       mem: "{box}: memory",
       customers: "Customers, all segments",
       segment: "Customers: {segment}",
-      tickets: "Tickets: {segment}",
+      tickets: "Support tickets: {segment}",
       social: "Social mentions",
       mrr: "MRR",
       segmentMrr: "MRR: {segment}",
@@ -868,10 +935,10 @@ export const messages = {
     },
     inSegment: "{words} in {segment}",
     tickets: {
-      ">": "there are more than {value} tickets in the last hour from {segment}",
-      ">=": "there are at least {value} tickets in the last hour from {segment}",
-      "<": "there are fewer than {value} tickets in the last hour from {segment}",
-      "<=": "there are at most {value} tickets in the last hour from {segment}",
+      ">": "there are more than {value} support tickets in the last hour from {segment}",
+      ">=": "there are at least {value} support tickets in the last hour from {segment}",
+      "<": "there are fewer than {value} support tickets in the last hour from {segment}",
+      "<=": "there are at most {value} support tickets in the last hour from {segment}",
     },
     social: {
       ">": "there are more than {value} social mentions in the last hour",
@@ -911,11 +978,11 @@ export const messages = {
     ruleId: "Rule id",
     choose: "Choose…",
     unitCustomers: "customers",
-    unitTickets: "tickets",
+    unitTickets: "support tickets",
     unitMentions: "mentions",
     hintPercent: "A whole number of percent, as the gauges show it.",
     hintCustomers: "A whole number of customers.",
-    hintTickets: "A whole number of tickets in the last hour.",
+    hintTickets: "A whole number of support tickets in the last hour.",
     hintMentions: "A whole number of mentions in the last hour.",
     hintMoney: "An amount, such as 100.00.",
     ruleIdHint:

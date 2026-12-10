@@ -559,7 +559,7 @@ func TestAuthorStateHardware(t *testing.T) {
 	author(t, 0, "advance", path, "1s")
 	out := author(t, 0, "state", path)
 	for _, want := range []string{
-		"site office (The office, office, UTC+01:00): known, travel 40m0s for 6.00, contractor 90.00\n",
+		"site office (The office, office, UTC+01:00): known, travel 40m0s for 6.00, remote hands 60.00, contractor 90.00\n",
 		"site colo (The colo, shared, UTC+01:00): not known, travel 2h0m0s for 20.00, contractor 120.00\n",
 		"player: elsewhere\n",
 		"power office: on\n",

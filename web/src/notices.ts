@@ -10,8 +10,13 @@
 // @spec-link [[rule_alerts_and_notices_never_look_alike]]
 // @spec-link [[rule_ui_reads_player_view_only]]
 // @spec-link [[module_ui_words]]
+// v0.4's hardware notices name sites and boxes by their labels, a part as
+// its row names it (its label in the inventory, else the notice's
+// part_label), a model and a supplier by the notice's own labels, and carry
+// the link their row adds: Open site, Open box or Open in Suppliers.
 // @spec-link [[specification_ui_notice_wording]]
 // @spec-link [[rule_notice_kinds]]
+// @spec-link [[rule_hardware_notice_kinds]]
 import {
   amount,
   count,
@@ -55,6 +60,13 @@ export interface NoticeContext {
   })[];
   /** The state's offers: a notice naming one the state does not hold shows its text. */
   readonly offers?: readonly { readonly id: string }[];
+  /** The state's sites, in a game with a hardware block. */
+  readonly sites?: readonly Named[];
+  /** The asset inventory, by site: a part is named by its label there. */
+  readonly inventory?: readonly {
+    readonly site: string;
+    readonly parts: readonly { readonly id: string; readonly label: string }[];
+  }[];
   readonly currency: string;
   /** The clock's instant: an "up at" on another day says its day. */
   readonly clock: string;
@@ -69,11 +81,38 @@ export interface NoticeWords {
   readonly briefing: boolean;
   /** The offer_received row's "Read the offer" link follows the words: the offer's id. */
   readonly offer?: string;
+  /**
+   * A hardware notice's link after the words: Open site or Open box on a
+   * site or box the state holds, with its label; Open in Suppliers on the
+   * notice's repair ticket, with its part's name.
+   */
+  readonly link?: NoticeLink;
+  /** The words start with a term (action_failed's "Could not reach"): its key and its words. */
+  readonly term?: { readonly key: string; readonly words: string };
   /** The words are the server's text: the kind or its fields are not known here. */
   readonly fallback: boolean;
 }
 
+export type NoticeLink =
+  | { readonly kind: "site"; readonly id: string; readonly label: string }
+  | { readonly kind: "box"; readonly id: string; readonly label: string }
+  | { readonly kind: "ticket"; readonly id: string; readonly part: string };
+
 const n = messages.notices;
+
+/** A part notice's fields: the part, its label, then its box or its site. */
+const PART = ["part", "part_label"] as const;
+const PLACE = ["box", "site"] as const;
+/** A repair ticket notice's fields. */
+const TICKET = [
+  "ticket",
+  "supplier",
+  "supplier_kind",
+  "supplier_label",
+  "part",
+  "part_label",
+  "status",
+] as const;
 
 /** Each kind's fields, by their API names: the required ones, then the optional ones. */
 const KINDS: Readonly<Record<string, { fields: readonly string[]; optional?: readonly string[] }>> =
@@ -103,6 +142,19 @@ const KINDS: Readonly<Record<string, { fields: readonly string[]; optional?: rea
     account_renewed: { fields: ["segment", "account", "next_renewal"] },
     account_lost: { fields: ["segment", "account", "cause"] },
     segment_activated: { fields: ["segment"] },
+    arrived_on_site: { fields: ["site"] },
+    parts_delivered: { fields: ["site", "model", "model_label", "count"] },
+    part_swapped: { fields: [...PART, "model", "model_label", "by"], optional: PLACE },
+    part_installed: { fields: [...PART, "model", "model_label", "by"], optional: PLACE },
+    line_installed: { fields: [...PART, "model", "model_label", "site"] },
+    rebuild_started: { fields: ["box"], optional: ["ends"] },
+    rebuild_finished: { fields: ["box"] },
+    rebuild_failed: { fields: ["box", "cause"] },
+    reinstall_finished: { fields: ["box"] },
+    action_failed: { fields: ["kind", "target", "reason"] },
+    ticket_opened: { fields: TICKET, optional: ["expected_by"] },
+    ticket_updated: { fields: TICKET },
+    ticket_resolved: { fields: TICKET },
   };
 
 /** The kinds the UI words, in the table's order. */
@@ -175,8 +227,39 @@ function offer(fields: Map<string, string>, ctx: NoticeContext) {
 }
 
 function actionWord(kind: string): string {
-  if (kind === "restart" || kind === "resize") return n.actions[kind];
-  throw new Unworded();
+  const word = n.actions[kind];
+  if (word === undefined) throw new Unworded();
+  return word;
+}
+
+/** A part as its row names it: its label in the inventory, else the notice's part_label. */
+function partName(fields: Map<string, string>, ctx: NoticeContext): string {
+  const id = field(fields, "part");
+  for (const inventory of ctx.inventory ?? []) {
+    const part = inventory.parts.find((p) => p.id === id);
+    if (part !== undefined) return part.label;
+  }
+  return field(fields, "part_label");
+}
+
+/** The site of the part a notice names, by its label; unworded when the inventory does not hold it. */
+function partSite(fields: Map<string, string>, ctx: NoticeContext): string {
+  const id = field(fields, "part");
+  const inventory = (ctx.inventory ?? []).find((i) => i.parts.some((p) => p.id === id));
+  if (inventory === undefined) throw new Unworded();
+  return label(ctx.sites ?? [], inventory.site);
+}
+
+/** A doer in words: by you, by remote hands, by the contractor. */
+function doer(fields: Map<string, string>): string {
+  const words = n.doers[field(fields, "by")];
+  if (words === undefined) throw new Unworded();
+  return words;
+}
+
+/** A repair ticket's status as sent, underscores as spaces. */
+function statusWords(fields: Map<string, string>): string {
+  return field(fields, "status").replaceAll("_", " ");
 }
 
 const customers = (k: number) => count(k, n.customer, n.customers);
@@ -293,6 +376,79 @@ function word(notice: NoticeLike, ctx: NoticeContext): string {
         segment: label(ctx.segments, field(fields, "segment")),
         ends: minuteInstant(instant(fields, "ends")),
       });
+    case "arrived_on_site":
+      return fill(n.arrivedOnSite, { site: label(ctx.sites ?? [], field(fields, "site")) });
+    case "parts_delivered":
+      return fill(n.partsDelivered, {
+        spares: countOf(whole(fields, "count"), "spare"),
+        site: label(ctx.sites ?? [], field(fields, "site")),
+        model: field(fields, "model_label"),
+      });
+    case "part_swapped":
+    case "part_installed":
+      if (fields.has("box") === fields.has("site")) throw new Unworded();
+      return fill(notice.kind === "part_swapped" ? n.partSwapped : n.partInstalled, {
+        part: partName(fields, ctx),
+        by: doer(fields),
+        model: field(fields, "model_label"),
+      });
+    case "line_installed":
+      return fill(n.lineInstalled, { part: partName(fields, ctx) });
+    case "rebuild_started": {
+      const box = label(ctx.boxes, field(fields, "box"));
+      if (!fields.has("ends")) return fill(n.rebuildStartedBare, { box });
+      return fill(n.rebuildStarted, { box, ends: shortTime(instant(fields, "ends"), ctx.clock) });
+    }
+    case "rebuild_finished":
+      return fill(n.rebuildFinished, { box: label(ctx.boxes, field(fields, "box")) });
+    case "rebuild_failed":
+      // Any other cause adds nothing.
+      return (
+        fill(n.rebuildFailed, { box: label(ctx.boxes, field(fields, "box")) }) +
+        (n.rebuildFailedCauses[field(fields, "cause")] ?? "")
+      );
+    case "reinstall_finished":
+      return fill(n.reinstallFinished, { box: label(ctx.boxes, field(fields, "box")) });
+    case "action_failed": {
+      // Whatever the action and whatever the cause: the row never says why it could not reach.
+      const box = label(ctx.boxes, field(fields, "target"));
+      switch (field(fields, "reason")) {
+        case "unreachable":
+          return fill(n.actionFailedUnreachable, { box });
+        case "no_replacement":
+          return fill(n.actionFailedNoReplacement, { box });
+        case "array_ok":
+          return fill(n.actionFailedArrayOk, { box });
+      }
+      throw new Unworded();
+    }
+    case "ticket_opened": {
+      const values = { supplier: field(fields, "supplier_label"), part: partName(fields, ctx) };
+      if (!fields.has("expected_by")) return fill(n.ticketOpenedBare, values);
+      return fill(n.ticketOpened, {
+        ...values,
+        expected: minuteInstant(instant(fields, "expected_by")),
+      });
+    }
+    case "ticket_updated": {
+      const part = partName(fields, ctx);
+      if (field(fields, "status") === "known_incident") {
+        return fill(n.ticketKnownIncident, { part, site: partSite(fields, ctx) });
+      }
+      return fill(n.ticketUpdated, { part, status: statusWords(fields) });
+    }
+    case "ticket_resolved": {
+      const values = { part: partName(fields, ctx), supplier: field(fields, "supplier_label") };
+      switch (field(fields, "status")) {
+        case "resolved":
+          return fill(n.ticketResolved, values);
+        case "no_fault_found":
+          return fill(n.ticketNoFaultFound, values);
+        case "known_incident":
+          return fill(n.ticketIncidentOver, values);
+      }
+      return fill(n.ticketClosed, { ...values, status: statusWords(fields) });
+    }
     case "support_tickets":
       return fill(n.supportTickets, {
         tickets: countOf(whole(fields, "count"), "ticket"),
@@ -341,16 +497,68 @@ function offerLink(notice: NoticeLike): string | undefined {
   return notice.fields?.find((f) => f.name === "offer")?.value;
 }
 
+/** The kinds whose row opens a box, by the field naming it. */
+const BOX_LINKS: Readonly<Record<string, string>> = {
+  rebuild_started: "box",
+  rebuild_finished: "box",
+  rebuild_failed: "box",
+  reinstall_finished: "box",
+  action_failed: "target",
+};
+
+/**
+ * A worded hardware notice's link: its site or box when the state holds
+ * it (no link otherwise), or its repair ticket, which stays in the view
+ * for the whole game.
+ */
+function hardwareLink(notice: NoticeLike, ctx: NoticeContext): NoticeLink | undefined {
+  const fields = new Map((notice.fields ?? []).map((f) => [f.name, f.value]));
+  const site = (id: string | undefined): NoticeLink | undefined => {
+    const found = (ctx.sites ?? []).find((s) => s.id === id);
+    return found === undefined ? undefined : { kind: "site", id: found.id, label: found.label };
+  };
+  const box = (id: string | undefined): NoticeLink | undefined => {
+    const found = ctx.boxes.find((b) => b.id === id);
+    return found === undefined ? undefined : { kind: "box", id: found.id, label: found.label };
+  };
+  switch (notice.kind) {
+    case "arrived_on_site":
+    case "parts_delivered":
+    case "line_installed":
+      return site(fields.get("site"));
+    case "part_swapped":
+    case "part_installed":
+      return fields.has("box") ? box(fields.get("box")) : site(fields.get("site"));
+    case "ticket_opened":
+    case "ticket_updated":
+    case "ticket_resolved":
+      return { kind: "ticket", id: fields.get("ticket") ?? "", part: partName(fields, ctx) };
+  }
+  const boxField = BOX_LINKS[notice.kind];
+  return boxField === undefined ? undefined : box(fields.get(boxField));
+}
+
+/** action_failed's unreachable words start with the glossary's "unreachable". */
+function leadTerm(notice: NoticeLike): NoticeWords["term"] {
+  const unreachable = notice.fields?.some((f) => f.name === "reason" && f.value === "unreachable");
+  if (notice.kind !== "action_failed" || unreachable !== true) return undefined;
+  return { key: "unreachable", words: n.couldNotReach };
+}
+
 /** A notice in words: the UI's own wording, or the server's text for what it does not know. */
 export function noticeWords(notice: NoticeLike, ctx: NoticeContext): NoticeWords {
   try {
     const text = word(notice, ctx);
     const offer = offerLink(notice);
+    const link = hardwareLink(notice, ctx);
+    const term = leadTerm(notice);
     return {
       text,
       briefing: notice.kind === "game_started",
       fallback: false,
       ...(offer === undefined ? {} : { offer }),
+      ...(link === undefined ? {} : { link }),
+      ...(term === undefined ? {} : { term }),
     };
   } catch (err) {
     if (!(err instanceof Unworded)) throw err;
