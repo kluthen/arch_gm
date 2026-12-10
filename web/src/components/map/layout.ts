@@ -5,8 +5,13 @@
 // and the lines, in scenario order) and the nodes' sizes, so the same
 // architecture always draws the same map. It also holds the decorative
 // dots' arithmetic (motion.md, Decorative Dots): their phase follows real
-// time at a fixed tempo, never the game's speed.
+// time at a fixed tempo, never the game's speed. With two or more
+// segments, their lines fan in (screens/game, Map: Fan-in; ui_common.css
+// 5.3): each runs right to one shared trunk, the trunk's last stretch to
+// the server, with one arrow and one tag; a segment absent from the
+// player view is simply not laid out (Map: Segment appearing).
 // @spec-link [[rule_map_laid_out_from_architecture]]
+// @spec-link [[rule_inactive_segment]]
 // @spec-link [[rule_dots_decorative_until_monitored]]
 
 /** The architecture the map draws: what the player view gives of it. */
@@ -26,6 +31,10 @@ export interface MapMetrics {
   readonly rowGap: number;
   /** --map-pad. */
   readonly pad: number;
+  /** --map-col-gap-fan: the segment column's gap to the next with two or more segments. */
+  readonly colGapFan: number;
+  /** --map-fan-x: how far right of the segment column a fanned line turns into the trunk. */
+  readonly fanX: number;
 }
 
 /** A node's height, as drawn at rest (a box without its progress row). */
@@ -48,7 +57,18 @@ export interface PlacedNode {
   readonly h: number;
 }
 
-/** A line placed: from the right edge's middle of the node a request leaves to the left edge's middle of the node it reaches. */
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * A line placed: from the right edge's middle of the node a request leaves
+ * to the left edge's middle of the node it reaches. A straight line's
+ * points are its two ends; a fanned line's (`fan`) turn into the trunk and
+ * out along its last stretch. Only a `marked` line draws the arrow and the
+ * "not monitored" tag: every straight line, and one line per fan.
+ */
 export interface PlacedLine {
   readonly from: string;
   readonly to: string;
@@ -56,6 +76,9 @@ export interface PlacedLine {
   readonly y0: number;
   readonly x1: number;
   readonly y1: number;
+  readonly fan: boolean;
+  readonly marked: boolean;
+  readonly points: readonly Point[];
 }
 
 export interface MapLayout {
@@ -64,7 +87,7 @@ export interface MapLayout {
   /** The nodes column by column, top to bottom: the map's reading and keyboard order. */
   readonly nodes: readonly PlacedNode[];
   readonly columns: readonly (readonly PlacedNode[])[];
-  /** The lines whose two ends are on the map, in scenario order. */
+  /** The lines whose two ends are on the map: the segments' in their order, then the others in scenario order. */
   readonly lines: readonly PlacedLine[];
 }
 
@@ -117,12 +140,22 @@ export function layOut(arch: Architecture, heights: NodeHeights, m: MapMetrics):
     return c.ids.length * h + Math.max(0, c.ids.length - 1) * m.rowGap;
   });
   const tallest = Math.max(0, ...colHeights);
-  const width = 2 * m.pad + cols.length * m.nodeW + Math.max(0, cols.length - 1) * m.colGap;
+  // Two or more segments fan in: the segment column's gap widens to hold
+  // the one tag on the last stretch clear of the trunk.
+  const fan = arch.segments.length >= 2;
+  const gaps = cols.slice(1).map((_, i) => (fan && i === 0 ? m.colGapFan : m.colGap));
+  const lefts: number[] = [];
+  let left = m.pad;
+  for (let i = 0; i < cols.length; i++) {
+    lefts.push(left);
+    left += m.nodeW + (gaps[i] ?? 0);
+  }
+  const width = 2 * m.pad + cols.length * m.nodeW + gaps.reduce((sum, g) => sum + g, 0);
   const height = 2 * m.pad + tallest;
 
   const columns: PlacedNode[][] = cols.map((c, column) => {
     const h = c.kind === "segment" ? heights.segment : heights.box;
-    const x = m.pad + column * (m.nodeW + m.colGap);
+    const x = lefts[column] ?? m.pad;
     let y = m.pad + (tallest - (colHeights[column] ?? 0)) / 2;
     return c.ids.map((id, row) => {
       const node: PlacedNode = { id, kind: c.kind, column, row, x, y, w: m.nodeW, h };
@@ -132,21 +165,98 @@ export function layOut(arch: Architecture, heights: NodeHeights, m: MapMetrics):
   });
   const nodes = columns.flat();
   const byId = new Map(nodes.map((n) => [n.id, n]));
+  const segmentOrder = new Map(arch.segments.map((s, i) => [s.id, i]));
+  const ordered = arch.lines
+    .map((l, i) => ({ l, i, s: segmentOrder.get(l.from) }))
+    .sort((p, q) => {
+      if (p.s !== undefined && q.s !== undefined) return p.s - q.s || p.i - q.i;
+      if (p.s !== undefined) return -1;
+      if (q.s !== undefined) return 1;
+      return p.i - q.i;
+    })
+    .map((p) => p.l);
+  const trunkX = m.pad + m.nodeW + m.fanX;
+  /** The nodes a fan already reached: its first line carries the arrow and the tag. */
+  const fanned = new Set<string>();
   const lines: PlacedLine[] = [];
-  for (const l of arch.lines) {
+  for (const l of ordered) {
     const a = byId.get(l.from);
     const b = byId.get(l.to);
     if (a === undefined || b === undefined) continue;
+    const x0 = a.x + a.w;
+    const y0 = a.y + a.h / 2;
+    const x1 = b.x;
+    const y1 = b.y + b.h / 2;
+    const isFan = fan && a.kind === "segment";
+    const marked = !isFan || !fanned.has(l.to);
+    if (isFan) fanned.add(l.to);
     lines.push({
       from: l.from,
       to: l.to,
-      x0: a.x + a.w,
-      y0: a.y + a.h / 2,
-      x1: b.x,
-      y1: b.y + b.h / 2,
+      x0,
+      y0,
+      x1,
+      y1,
+      fan: isFan,
+      marked,
+      points: isFan
+        ? [
+            { x: x0, y: y0 },
+            { x: trunkX, y: y0 },
+            { x: trunkX, y: y1 },
+            { x: x1, y: y1 },
+          ]
+        : [
+            { x: x0, y: y0 },
+            { x: x1, y: y1 },
+          ],
     });
   }
   return { width, height, nodes, columns, lines };
+}
+
+/** A polyline's length. */
+export function pathLength(points: readonly Point[]): number {
+  let total = 0;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1] as Point;
+    const b = points[i] as Point;
+    total += Math.hypot(b.x - a.x, b.y - a.y);
+  }
+  return total;
+}
+
+/** The point at a distance along a polyline, clamped to its ends. */
+export function pointAt(points: readonly Point[], distance: number): Point {
+  let left = Math.max(0, distance);
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1] as Point;
+    const b = points[i] as Point;
+    const seg = Math.hypot(b.x - a.x, b.y - a.y);
+    if (left <= seg || i === points.length - 1) {
+      const t = seg === 0 ? 0 : Math.min(1, left / seg);
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+    }
+    left -= seg;
+  }
+  return points[0] ?? { x: 0, y: 0 };
+}
+
+/**
+ * A polyline shortened by `by` at its end (where the arrow stands), its
+ * last stretch shortened in its own direction.
+ */
+export function shortened(points: readonly Point[], by: number): Point[] {
+  const out = points.map((p) => ({ ...p }));
+  const n = out.length;
+  if (n < 2) return out;
+  const a = out[n - 2] as Point;
+  const b = out[n - 1] as Point;
+  const seg = Math.hypot(b.x - a.x, b.y - a.y);
+  if (seg === 0) return out;
+  const k = Math.max(0, seg - by) / seg;
+  out[n - 1] = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+  return out;
 }
 
 /**
@@ -217,4 +327,17 @@ export function dotDistances(length: number, gap: number, phase: number): number
   const out: number[] = [];
   for (let d = phase; d <= length; d += gap) out.push(d);
   return out;
+}
+
+/**
+ * A fanned line's dots: as dotDistances, but counted back from the line's
+ * end, so the fan's lines, which share their last stretch and part of the
+ * trunk, put their dots at the same places there and draw as one.
+ */
+export function dotDistancesToEnd(length: number, gap: number, phase: number): number[] {
+  if (gap <= 0 || length <= 0) return [];
+  // Every line's dots stand at the same distances from its end, and move
+  // forward with the phase.
+  const lead = (((length + phase) % gap) + gap) % gap;
+  return dotDistances(length, gap, lead);
 }
