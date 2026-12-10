@@ -295,7 +295,9 @@ div.layout-game                                  (whole viewport)
   section states: the title gives way first (down to
   `--topbar-title-min`), and the speed reason is cut at
   `--speed-reason-w`.
-  - **[v0.4 changed]** **Folded.** At compact, and in Projection mode below wide: the
+  - **[v0.4 changed]** **Folded.** At compact, in Projection mode below wide, and in a
+    game with a supplier below wide (with "Suppliers" and a speed
+    reason the unfolded bar does not fit `bp-standard`): the
     product mark is hidden and "Suppliers", "Terms" and "Projection"
     become "View"
     (`.topbar-unfolded` / `.topbar-folded`, ui_common.css 4.18). The

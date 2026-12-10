@@ -69,7 +69,7 @@ button.location-chip.spec-focus { outline: var(--focus-ring-w) solid var(--color
 <section class="spec-component" id="frames">
   <h2>Site frames</h2>
   <p class="spec-source"><b>screens/game/handoff.md</b> › Map › Site frames, Cloud frame, Site with no box, Lines across frames, Fan-in · <b>ui_common.css</b> 5.4, tokens --map-site-pad, --map-site-head-h, --map-site-gap, --dash-cloud</p>
-  <p class="spec-note"><b>How the gaps are drawn.</b> Where a frame's edge falls between two columns, the gap gains that frame's <code>--map-site-pad</code>; between two frames, each frame's pad, so the two frames stand <code>--map-col-gap</code> apart and the line's tag fits between them. The handoff also says two adjacent frames stand <code>--map-site-gap</code> apart, which (24 units) cannot hold the tag: drawn with the tag clear, reported. A line's "⊘ not monitored" tag is centred on the stretch of line outside every frame rather than on the line's midpoint, which would put it across the frame's edge (reported).</p>
+  <p class="spec-note"><b>How the gaps are drawn.</b> Where a frame's edge falls between two columns, the gap gains that frame's <code>--map-site-pad</code>; between two frames, each frame's pad, so the two frames stand <code>--map-col-gap</code> apart and the line's tag fits between them. <code>--map-site-gap</code> is only the space between stacked frames (a site with no box). A line's "⊘ not monitored" tag is centred on the stretch of the line outside every frame, never on the whole line's midpoint, which would put it across a frame's edge or its pad.</p>
   <div class="spec-grid">
 <figure class="spec-case spec-case-wide"><div class="spec-stage x-map-region" data-spec-map="oneSite"></div><figcaption><b>One office frame holding the App server and the Database.</b> Both boxes stand on The office, so one frame encloses both columns, <code>--map-site-pad</code> inside, the head band across its top. The segment is never inside a frame; its line crosses the frame's edge into the App server. The player is elsewhere and the office has no remote hands, so its power and gear are not known: the head writes no power, and its chips are quiet. <i>Both boxes on The office is a variant of §7.4 (where only the App server is listed).</i> <span class="spec-ref">§ Map › Site frames, Lines across frames, Frame head</span><span class="spec-ref">Head's name: “<span data-spec-aname="oneSite:office"></span>”</span></figcaption></figure>
 <figure class="spec-case spec-case-wide"><div class="spec-stage x-map-region" data-spec-map="twoSites"></div><figcaption><b>App server in the office, Database in shared premises.</b> Two adjacent frames sharing one top edge, so the boxes stay level. Hartley incubator's head lists the landlord's switch and line like any gear ("Switch", "Line"): the map does not say whose they are (the Site tab's "LANDLORD'S" tag does). Hartley has remote hands, so it is attended: its power is known, "Power on". <span class="spec-ref">§ Map › Site frames, Frame head › Gear chips, Power</span><span class="spec-ref">Head's name: “<span data-spec-aname="twoSites:hartley"></span>”</span><span class="spec-ref">Box's name: “<span data-spec-aname="twoSites:db"></span>”</span></figcaption></figure>
@@ -101,10 +101,11 @@ button.location-chip.spec-focus { outline: var(--focus-ring-w) solid var(--color
   <p class="spec-source"><b>screens/game/handoff.md</b> › Map › Box › Array row, Reinstall row · Site box accessible name · Formats › Wait, Clock time · <b>ui_common.css</b> 5.1 (.map-progress)</p>
   <div class="spec-grid">
 <figure class="spec-case"><div class="spec-stage" data-spec-box="degraded"></div><figcaption><b>Degraded.</b> "△ Array degraded" in the progress row's place; no bar. The map shows only a known trouble: an array ok, or not known, shows no row. <span class="spec-ref">§ Box › Array row</span><span class="spec-ref">Name: “<span data-spec-aname="box:degraded"></span>”</span></figcaption></figure>
-<figure class="spec-case"><div class="spec-stage" data-spec-box="rebuilding"></div><figcaption><b>Rebuilding, with its end.</b> "○ Rebuilding · ends 18:20" (a wait: the verb and a Clock time) and the bar, filled from the rebuild's start (12:10) to its end as game time moves: 35% at 14:20. <span class="spec-ref">§ Box › Array row · Formats › Wait, Clock time</span><span class="spec-ref">Name: “<span data-spec-aname="box:rebuilding"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-box="rebuilding"></div><figcaption><b>Rebuilding, with its end.</b> "○ Rebuilding · ends 18:20" (a wait: the verb and a Clock time) and the bar. The end ("ends 18:20", <code>span.map-progress-end</code> in a label with <code>data-row="array"</code>) is never cut: in Projection mode the words shorten first, "○ Rebuild · ends 18:20"; where the line still does not fit, the end wraps whole to a second line, room the site box always keeps. The bar is filled from the rebuild's start (12:10) to its end as game time moves: 35% at 14:20. <span class="spec-ref">§ Box › Array row · Formats › Wait, Clock time</span><span class="spec-ref">Name: “<span data-spec-aname="box:rebuilding"></span>”</span></figcaption></figure>
 <figure class="spec-case"><div class="spec-stage" data-spec-box="rebuilding-noend"></div><figcaption><b>Rebuilding, no end given.</b> "○ Rebuilding", its bar at the player view's progress. <i>The handoff gives no name sentence for this case; drawn as "Array rebuilding." (reported).</i> <span class="spec-ref">§ Box › Array row</span><span class="spec-ref">Name: “<span data-spec-aname="box:rebuilding-noend"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-box="ok"></div><figcaption><b>Array ok: no row, its room kept.</b> The map shows only a known trouble, so an ok array (or one not known) writes nothing; the site box still keeps the row's room, its second line included, so every site box is the same height whatever its array does and the map never moves with a state. <span class="spec-ref">§ Box › Array row</span><span class="spec-ref">Name: “<span data-spec-aname="box:ok"></span>”</span></figcaption></figure>
 <figure class="spec-case"><div class="spec-stage" data-spec-box="lost"></div><figcaption><b>Lost.</b> "◆ Array lost"; the box is down, so its gauges have no data. <span class="spec-ref">§ Box › Array row</span><span class="spec-ref">Name: “<span data-spec-aname="box:lost"></span>”</span></figcaption></figure>
-<figure class="spec-case"><div class="spec-stage" data-spec-box="reinstalling"></div><figcaption><b>Reinstalling (proposed field).</b> "○ Reinstalling · ends 22:40" with its bar, only when the player view gives the reinstall and its end; otherwise "◆ Array lost" stays until the box is up. <span class="spec-ref">§ Box › Reinstall row</span><span class="spec-ref">Name: “<span data-spec-aname="box:reinstalling"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage" data-spec-box="reinstalling"></div><figcaption><b>Reinstalling (proposed field).</b> "○ Reinstalling · ends 22:40" ("○ Reinstall · ends 22:40" in Projection mode, its end never cut) with its bar, only when the player view gives the reinstall and its end; otherwise "◆ Array lost" stays until the box is up. <span class="spec-ref">§ Box › Reinstall row</span><span class="spec-ref">Name: “<span data-spec-aname="box:reinstalling"></span>”</span></figcaption></figure>
   </div>
 </section>
 
@@ -133,7 +134,7 @@ button.location-chip.spec-focus { outline: var(--focus-ring-w) solid var(--color
   <h2>The whole screen, 1280 × 720, two sites</h2>
   <p class="spec-source"><b>screens/game/handoff.md</b> › Layout Tree · Map › Fit, Location chip, Site frames · Notices Strip › Site and box links · Rail › Tab bar · <b>screens/site/handoff.md</b> › Head, Where You Are</p>
   <div class="spec-grid">
-<figure class="spec-case spec-case-wide"><div class="x-frame-wrap"><iframe data-spec-frame="map-v04.html" width="1280" height="720" title="Game screen at 1280 by 720 with two sites, The office selected"></iframe></div><figcaption><b>A 1280×720 window (shown at 75%), the smallest supported: compact tokens apply.</b> The player is at The office ("You: at The office", "◉ YOU ARE HERE" on its head), where the App server's array is rebuilding after the player swapped the disk d2; The office is selected, so the first tab reads "Site" and shows its head. The drawing scales down to fit (the scale is written under the map). The notices show v0.4's rows with "Open site" and "Open box". The Site tab's other parts are on <a href="site-v04.html" data-spec-carry>site-v04.html</a>; the topbar's title is illustrative. <span class="spec-ref">§ Map › Fit · Responsive Behavior</span></figcaption></figure>
+<figure class="spec-case spec-case-wide"><div class="x-frame-wrap"><iframe data-spec-frame="map-v04.html" width="1280" height="720" title="Game screen at 1280 by 720 with two sites, The office selected"></iframe></div><figcaption><b>A 1280×720 window (shown at 75%), the smallest supported: compact tokens apply.</b> The player is at The office ("You: at The office", "◉ YOU ARE HERE" on its head), where the App server's array is rebuilding after the player swapped the disk d2; The office is selected, so the first tab reads "Site" and shows its head. The drawing scales down to fit (the scale is written under the map). The notices show v0.4's rows with "Open site" and "Open box". The alert strip holds the array alert that fired at 11:05 when disk d2 failed: "observed 1, degraded", the value with its word, as the rules list writes it; the App server carries its firing mark (amber edge, "▲" in its head) while the rebuild keeps the condition true. The Site tab's other parts are on <a href="site-v04.html" data-spec-carry>site-v04.html</a>; the topbar's title is illustrative. <span class="spec-ref">§ Map › Fit · Responsive Behavior · Alert Strip › Alert row › Observed</span></figcaption></figure>
   </div>
 </section>
 </main>
@@ -159,14 +160,16 @@ button.location-chip.spec-focus { outline: var(--focus-ring-w) solid var(--color
   var OFFICE_AWAY = { id: "office", kindTag: "OFFICE", kindWord: "office", label: "The office", local: "15:20", power: null, here: false, gear: [gear(SW, "unknown"), gear(LINE, "unknown")] };
   var OFFICE_HERE = copy(OFFICE_AWAY, { power: "on", here: true, gear: [SW, LINE] });
   var HARTLEY = { id: "hartley", kindTag: "SHARED PREMISES", kindWord: "shared premises", label: "Hartley incubator", local: "15:20", power: "on", here: false, gear: [SW, LINE] };
-  var REBUILD = { label: "○ Rebuilding · ends 18:20", sentence: "Array rebuilding, ends 18:20 UTC.", pct: 35 };
+  /* An array row: its words, their Projection form, and its end, which is never cut (screens/game, Map: Array row). */
+  var REBUILD = { words: "○ Rebuilding", short: "○ Rebuild", end: "ends 18:20", sentence: "Array rebuilding, ends 18:20 UTC.", pct: 35 };
 
   var BOXES = {
-    "degraded": copy(APP, { array: { label: "△ Array degraded", sentence: "Array degraded." } }),
+    "degraded": copy(APP, { array: { words: "△ Array degraded", sentence: "Array degraded." } }),
     "rebuilding": copy(APP, { array: REBUILD }),
-    "rebuilding-noend": copy(APP, { array: { label: "○ Rebuilding", sentence: "Array rebuilding.", pct: 60 } }),
-    "lost": copy(APP, { gauges: G_NONE, array: { label: "◆ Array lost", sentence: "Array lost." } }),
-    "reinstalling": copy(APP, { gauges: G_NONE, array: { label: "○ Reinstalling · ends 22:40", sentence: "Reinstalling, ends 22:40 UTC.", pct: 20 } })
+    "rebuilding-noend": copy(APP, { array: { words: "○ Rebuilding", sentence: "Array rebuilding.", pct: 60 } }),
+    "lost": copy(APP, { gauges: G_NONE, array: { words: "◆ Array lost", sentence: "Array lost." } }),
+    "reinstalling": copy(APP, { gauges: G_NONE, array: { words: "○ Reinstalling", short: "○ Reinstall", end: "ends 22:40", sentence: "Reinstalling, ends 22:40 UTC.", pct: 20 } }),
+    "ok": APP
   };
   var HEADS = {
     "on-here": OFFICE_HERE,
@@ -193,7 +196,7 @@ button.location-chip.spec-focus { outline: var(--focus-ring-w) solid var(--color
       chip: '<span class="location-chip" data-where="elsewhere">You: elsewhere</span>' },
     down: { segments: [SEG], cols: [{ box: copy(APP, { gauges: G_NONE }), frame: "office" }], sites: [OFFICE_AWAY], lines: [["bakeries", "app"]], status: "running",
       chip: '<span class="location-chip" data-where="elsewhere">You: elsewhere</span>' },
-    screen: { segments: [SEG], cols: [{ box: copy(APP, { array: REBUILD }), frame: "office" }, { box: DB_HARTLEY, frame: "hartley" }], sites: [copy(OFFICE_HERE, { selected: true }), HARTLEY], lines: [["bakeries", "app"], ["app", "db"]], status: "running" }
+    screen: { segments: [SEG], cols: [{ box: copy(APP, { array: REBUILD, alert: "app-array-at-or-above-1" }), frame: "office" }, { box: DB_HARTLEY, frame: "hartley" }], sites: [copy(OFFICE_HERE, { selected: true }), HARTLEY], lines: [["bakeries", "app"], ["app", "db"]], status: "running" }
   };
 
   /* ---------- Tokens ----------------------------------------------------- */
@@ -256,7 +259,7 @@ button.location-chip.spec-focus { outline: var(--focus-ring-w) solid var(--color
       s += g.last == null ? " " + g.label + " no data." : " " + g.label + " " + g.last + "%, range " + g.min + " to " + g.max + "%.";
     });
     if (n.array) s += " " + n.array.sentence;
-    return s + " No alert.";
+    return s + (n.alert ? " Alert firing: " + n.alert + "." : " No alert.");
   }
 
   /* ---------- A node: box or segment (ui_common.css 5.1, 5.2) ------------ */
@@ -274,6 +277,7 @@ button.location-chip.spec-focus { outline: var(--focus-ring-w) solid var(--color
     var outer = el("g", isBox ? { "data-box": n.id } : {}, parent);
     var grp = el("g", { "class": isBox ? "map-box-hit" : "map-segment-hit", role: "button", tabindex: "-1", "aria-label": boxName(n) }, outer);
     if (isBox) grp.setAttribute("aria-pressed", "false");
+    if (isBox && n.alert) grp.setAttribute("data-alert", "firing");
     var att = isBox ? el("rect", { "class": "map-attention", rx: T.rsm }, grp) : null;
     var foc = el("rect", { "class": "map-focus", rx: T.rmd }, grp);
     var sel = isBox ? el("path", { "class": "map-select" }, grp) : null;
@@ -282,6 +286,7 @@ button.location-chip.spec-focus { outline: var(--focus-ring-w) solid var(--color
     if (isBox) {
       el("rect", { "class": "map-box-head", x: 1, y: 1, width: w - 2, height: T.head - 1 }, grp);
       el("text", { "class": "map-kind", x: P, y: T.head / 2, "dominant-baseline": "central" }, words, n.kindTag);
+      if (n.alert) el("text", { "class": "map-glyph-alert", x: w - P, y: T.head / 2, "dominant-baseline": "central", "text-anchor": "end" }, words, "▲");
       y = T.head + T.s2;
       el("text", { "class": "map-name", x: P, y: y + T.md * 0.85 }, words, n.label);
       y += T.md * T.lead + T.s1;
@@ -290,11 +295,22 @@ button.location-chip.spec-focus { outline: var(--focus-ring-w) solid var(--color
       var fo = el("foreignObject", { x: P, y: y, width: w - 2 * P, height: 1000 }, words);
       var st = h("div", "stack"); fo.appendChild(st);
       n.gauges.forEach(function (g) { st.appendChild(gaugeEl(g)); });
-      if (n.array) {
-        /* the array row, in the progress row's place (screens/game, Map: Array row) */
-        var pr = h("div", "map-progress", st);
-        h("div", "map-progress-label", pr, n.array.label);
-        if (n.array.pct != null) h("div", "progress-fill", h("div", "progress", pr)).style.width = n.array.pct + "%";
+      if (n.where && n.where.indexOf("on ") === 0) {
+        /* A site box keeps room for the array row and its second line,
+           used or not, so the layout never moves with a state (screens/game,
+           Map: Array row). Without an array row the room stays empty. */
+        var pr = h("div", "map-progress", st), a = n.array;
+        var lab = h("div", "map-progress-label", pr);
+        lab.setAttribute("data-row", "array");
+        lab.style.minHeight = "calc(2 * var(--text-xs) * var(--leading-tight))";
+        if (a) {
+          var proj = document.documentElement.getAttribute("data-display") === "projection";
+          lab.textContent = (proj && a.short ? a.short : a.words) + (a.end ? " · " : "");
+          if (a.end) h("span", "map-progress-end", lab, a.end);
+        }
+        var bar = h("div", "progress", pr);
+        if (a && a.pct != null) h("div", "progress-fill", bar).style.width = a.pct + "%";
+        else bar.style.visibility = "hidden";
       }
       var fh = st.getBoundingClientRect().height;
       fo.setAttribute("height", fh);
@@ -557,6 +573,7 @@ button.location-chip.spec-focus { outline: var(--focus-ring-w) solid var(--color
         '<div class="topbar-actions"><button type="button" class="btn btn-quiet topbar-unfolded">Terms</button><button type="button" class="btn btn-sm topbar-unfolded" aria-pressed="false">Projection</button><button type="button" class="btn btn-sm topbar-folded" aria-haspopup="menu" aria-expanded="false">View</button><button type="button" class="btn">Leave game</button></div>' +
       '</header>' +
       '<div class="layout-game-banners" data-region="banners"></div>' +
+      '<section class="layout-game-alerts alert-strip" aria-label="Firing alerts"><div class="alert-row"><span class="chip chip-alert">▲ ALERT</span><b class="data">app-array-at-or-above-1</b><span class="alert-row-condition">App server array is at or above 1 (degraded, rebuilding or lost) <span class="alert-row-meta">(app.array&gt;=1)</span></span><span class="alert-row-meta">observed 1, degraded</span><span class="alert-row-meta">fired 11:05:00 UTC</span><span class="alert-row-meta">‖ ' + term("Holds") + ' speed at x1</span><span class="alert-row-actions"><button type="button" class="btn btn-alert btn-sm" aria-label="Acknowledge app-array-at-or-above-1">Acknowledge</button><button type="button" class="btn btn-quiet btn-sm" aria-label="Rules for app-array-at-or-above-1">Rules</button></span></div></section>' +
       '<div class="layout-game-body">' +
       '<main class="layout-stage" data-region="stage">' +
         '<section class="x-region" data-region="map" aria-labelledby="map-h"><h2 id="map-h" class="visually-hidden">Map</h2>' +

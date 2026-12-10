@@ -1544,9 +1544,11 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
 /* ---- 4.36 Wait's time left ---------------------------------------------
    States: default; static. In a wait in the rail ("arrives Thu
    2027-02-11 10:00 UTC · 2 d 23 h 18 min left", screens/game, Formats:
-   Wait), the " · " and the time left in one span.wait-left, kept on one
-   line: a narrow line (a stock row, a repair ticket at compact) breaks
-   before it, never inside it. It goes once the instant is past.       */
+   Wait), a plain space after the instant, then "· " and the time left
+   in one span.wait-left, kept on one line: a narrow line (a stock row,
+   a repair ticket at compact) breaks at that space, before the span,
+   never inside the instant or the span. It goes once the instant is
+   past.                                                                */
 .wait-left { white-space: nowrap; }
 
 /* ---- 4.37 Supplier card ------------------------------------------------

@@ -28,7 +28,11 @@
   are authoritative; if a page and a handoff disagree, the handoff is right and the page is a bug. Each
   state is labelled with the handoff section it comes from, and the pages say where the handoffs still
   disagree among themselves. Fields the server does not send yet are drawn as the handoffs propose them,
-  marked "proposed".</p>
+  marked "proposed". The v0.4 pages were touched up after the design's corrections (repair tickets now
+  followed in the Suppliers drawer, waits written "· 40 min left", the map's frames a column gap apart
+  with the line's tag outside them, the array row's end never cut, each repair ticket status worded), so
+  the points they reported earlier are fixed where the handoffs changed, and only the ones still open are
+  marked "(reported)".</p>
   <p class="spec-lead">Every page opens from disk with no network; the toolbar's <b>Projection mode</b> and
   <b>Reduced motion</b> follow you from page to page, v0.3's included.</p>
 </section>
@@ -54,6 +58,12 @@
       ledger kinds, the Customers tab's "Support tickets" and service fees to come, the alert form's Hardware
       group and an array alert firing, the briefing's Sites part, the result's owned hardware totals, and the
       term tips for "repair ticket" and "unreachable".</li>
+    <li><a href="suppliers-v04.html" data-spec-carry><b>Suppliers drawer</b></a>: the drawer over the map at
+      1280 × 720 (non-modal, the alert strip visible), the top bar's "Suppliers" button and its place in the
+      View menu, the landlord's, the ISP's and the vendor's cards, a repair ticket in each status with its
+      wait and its thread, "Show all", the New repair ticket form (sending, refused, no answer, waiting for
+      the connection, accepted), and the drawer's states (loading, no supplier, watching, reconnecting, a
+      supplier gone).</li>
   </ul>
 </section>
 
@@ -72,6 +82,9 @@
       <tr><td><a href="notices-and-money-v04.html#terms">Two kinds of ticket</a></td><td>"Support tickets" (a customer's) and "Repair ticket" (yours, to a supplier): do the words and their tips keep them apart?</td></tr>
       <tr><td><a href="notices-and-money-v04.html#notices">Hardware notices</a></td><td>Each names its site or box and carries "Open site" or "Open box". "Could not reach App server." never says why: fair, or frustrating?</td></tr>
       <tr><td><a href="notices-and-money-v04.html#costs">Money</a></td><td>"Owned, no hosting charge" on a site box's row, the service fees table, the five new ledger kinds: does the bill still read at a glance?</td></tr>
+      <tr><td><a href="suppliers-v04.html" data-spec-carry>Suppliers drawer</a></td><td>Is the Suppliers drawer simple enough?</td></tr>
+      <tr><td><a href="suppliers-v04.html#tickets">Repair ticket</a></td><td>Does a repair ticket read clearly apart from a customer's support ticket?</td></tr>
+      <tr><td><a href="suppliers-v04.html#tickets">No fault found</a></td><td>Is "no fault found" in neutral right?</td></tr>
       <tr><td><a href="notices-and-money-v04.html#alerts">Hardware alerts</a></td><td>A threshold followed by its values' words ("is at or above 1 (degraded, rebuilding or lost)"): readable for someone who is not an SRE?</td></tr>
     </tbody>
   </table>
