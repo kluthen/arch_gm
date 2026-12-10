@@ -613,3 +613,26 @@ Branch `v0.3-w5`, cut from `main` at 72ab6dc. Chunks 16, 17, 18, 19, 20
   one reads as an unknown kind). Noted for ux-writer: the rule form's
   customers now line reads "Now: 10" where the design says "Now: 10
   customers" (v0.2's text, outside the chunk).
+
+### Wave 5 gate (2026-12-10, armenelos; coding-executor)
+
+- `make lint test`: pass (Go 23 packages, web 504). `make generate`
+  clean. Golden replays: pass. `doc-ids lint spec` 0/0; `lint plan` 22
+  chunks, 0 unresolved. `make check-lockfile`: pass (287 packages).
+  first-server's report: identical. `make e2e` Chromium and Firefox: first
+  run 167 passed, 2 failed; after two test-only fixes **169 passed, 7
+  skipped, 0 failed**.
+- **Fixes:** 6630eea (harness spec's scenario list lacked the four new UI
+  fixtures); dc60578 (chunk 20's rule-on-a-signal test crashed Firefox
+  159 through Playwright's label engine — ISS-001's crash without axe; the
+  test reads the select by CSS; ISS-001 updated).
+- **M1** 227.4 ns/tick, 0 allocations (`archgm bench` 238.6 ns/tick, six
+  weeks 0.866 s). **M3** 125,871 B gzip (JS 116,418, CSS 9,182, HTML
+  271), 12.0% of 1 MiB, +16,899 on wave 4. **M4** (opt-in
+  `web/tests/measure/`, 1440×900, 5 min at x10,000 on `ui-accounts`):
+  Chromium 159.0.8154.6 and Firefox 159.0 both x10,000, lag sawtooth
+  within ~1,000 game s never growing (no backlog), one stream, no
+  reconnect, longest frame gap 16.8 / 17.3 ms, no long task (Chromium).
+- **Driver's call** (delegated): M4 ran on `ui-accounts` because v0.3's
+  reference scenario (`v03-reference`) comes with chunk 21; M4 is rerun
+  on it at the release gate.
