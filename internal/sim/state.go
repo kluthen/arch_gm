@@ -243,7 +243,10 @@ type objective struct {
 	since   int64
 	// seg and acc are a renewal objective's segment and account, by index.
 	seg, acc int
-	status   ObjectiveStatus
+	// push is an objective judged over a push's event, by index; its
+	// period, first to last, is the push's.
+	push   int
+	status ObjectiveStatus
 }
 
 // sensor is one sensor on every box.
@@ -310,6 +313,9 @@ type Game struct {
 	// can start one, so customers_won gives its source.
 	pushes      []push
 	pushNotices bool
+	// pushLost are the prospects not won of the pushes the objectives name
+	// (specification_push_prospects_lost_count), in event order.
+	pushLost []pushLost
 	// offers are the offers that have opened, in opening order
 	// (specification_offer_state); offerOpened says one opened in the tick
 	// being processed, which is not state.
@@ -454,6 +460,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	if err := g.buildEvents(opt.Without, opt.Accept); err != nil {
 		return nil, err
 	}
+	g.buildPushLost()
 	g.buildObservables()
 	if err := g.buildConditionals(); err != nil {
 		return nil, err
@@ -620,6 +627,15 @@ func (g *Game) newObjective(o scenario.Objective) (objective, error) {
 		var ok bool
 		if ob.seg, ob.acc, ok = g.accountIndex(o.Params[paramSegment].Text, o.Params[paramAccount].Text); !ok {
 			return objective{}, fmt.Errorf("no account %q in segment %q", o.Params[paramAccount].Text, o.Params[paramSegment].Text)
+		}
+	case registry.ModePush:
+		var ok bool
+		if ob.push, ok = g.eventIndex(o.Params[paramPush].Text); !ok {
+			return objective{}, fmt.Errorf("no event %q", o.Params[paramPush].Text)
+		}
+		if g.events != nil {
+			// An offer's objective: the events have their ticks.
+			g.pushPeriod(&ob)
 		}
 	default:
 		return objective{}, fmt.Errorf("mode %v", o.Mode.Mode)

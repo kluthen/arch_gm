@@ -124,6 +124,7 @@ var invalidFixtures = map[string][]fixture{
 	"unknown-reference-added-objective-account.yaml":     {{3, CodeUnknownReference, 81, "events[0].params.effects[0].objective.params.account"}},
 	"unknown-reference-added-objective-other-offer.yaml": {{3, CodeUnknownReference, 94, "events[1].params.effects[0].objective.params.account"}},
 	"duplicate-id-offer-expense.yaml":                    {{3, CodeDuplicateID, 82, "events[0].params.effects[0].expense.id"}},
+	"push-objective-timing/scenario.yaml":                {{3, CodePushObjective, 61, "objectives[2].params.push"}},
 }
 
 func checkFindings(t *testing.T, got Findings, want []fixture) {
@@ -234,7 +235,7 @@ func TestInvalidFixtures(t *testing.T) {
 		CodeAddExpenseBackground, CodeTargetRefused, CodeExpectNotForKind,
 		CodeAccountNotInTerm, CodeAheadOnly, CodeAheadWithWhen, CodeLimitExceeded, CodeMinApdex,
 		CodeModeNotForKind, CodeNoActiveSegment, CodeOfferAnswers, CodeOnWithDuring, CodePushInactive,
-		CodePushTargetKind, CodeRefundOnContract, CodeRenewalOutside, CodeTargetRequired,
+		CodePushTargetKind, CodeRefundOnContract, CodeRenewalOutside, CodeTargetRequired, CodePushObjective,
 	} {
 		if !codes[code] {
 			t.Errorf("no fixture is refused with %s", code)

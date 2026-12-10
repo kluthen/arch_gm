@@ -1,6 +1,7 @@
 package content
 
 // @spec-link [[rule_objective_mrr_at_least]]
+// @spec-link [[rule_guidance_mrr_at_least_floor_unless_offer]]
 // @spec-link [[rule_objective_on_or_during]]
 // @spec-link [[api_registry_entry_interfaces]]
 
@@ -45,9 +46,9 @@ func mrrAtLeastEntry() registry.Entry[registry.Objective] {
 			Summary: "Reach a level of recurring revenue: met if the MRR is at least amount at the instant on (the end by default), " +
 				"or throughout a period during; failed otherwise, when seen.",
 			Teaches: "Revenue that recurs is what a subscription business lives on: growth is kept customers, not one good month.",
-			WhenToUse: "When the lesson is growth: set amount above the starting MRR, so the player has to win customers " +
-				"(or keep a contract) without losing the ones they have.",
-			TypicalValues: "amount a little above the starting MRR, such as \"600.00\" for ten customers at 49.00; on left out, to judge at the end.",
+			WhenToUse: "At or below the starting MRR, a floor on revenue kept. Above it only when an offer in the scenario can " +
+				"bring it, the briefing saying who brings such deals: the lesson is whether to take the deal and carry it.",
+			TypicalValues: "amount a little below the starting MRR, such as \"450.00\" for ten customers at 49.00; on left out, to judge at the end.",
 			PlayerSees:    "The objective in the briefing and the result; the objective_met or objective_failed notice when it is judged.",
 		},
 	}

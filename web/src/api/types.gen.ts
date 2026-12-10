@@ -832,9 +832,30 @@ export interface State {
       to: string;
     };
     /**
-     * How a kind taking neither on nor during is judged: whole_game (survive) or renewal (account_renews); left out otherwise.
+     * How a kind taking neither on nor during is judged: whole_game (survive), renewal (account_renews) or push (push_prospects_lost_at_most, over its push); left out otherwise.
      */
-    judged?: "whole_game" | "renewal";
+    judged?: "whole_game" | "renewal" | "push";
+    /**
+     * Judged over a push: the push's period, from its start to the instant its last prospects arrive, once the push is announced; left out before, and for any other mode.
+     */
+    over?: {
+      /**
+       * The period's first instant.
+       */
+      from: string;
+      /**
+       * The instant it ends at, excluded.
+       */
+      to: string;
+    };
+    /**
+     * A customer_count's customers at the start it counts against: its segment's (accounts, for a contract segment), every segment's without one; left out for any other kind.
+     */
+    of?: number;
+    /**
+     * A customer_count's: true when its at_least is at most of, a floor to keep; false when it asks more than the start, growth to reach. Left out for any other kind.
+     */
+    floor?: boolean;
   }[];
   /**
    * The boxes, in scenario order.
@@ -1068,6 +1089,10 @@ export interface State {
        */
       cause?: "unhappy" | "other";
     }[];
+    /**
+     * Its customers at the start: its accounts, for a contract segment; 0 for a segment an offer activated.
+     */
+    customers_start: number;
   }[];
   /**
    * What can be bought.
@@ -3221,6 +3246,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
         | "customers_lost_at_most"
         | "keep_cash_above"
         | "mrr_at_least"
+        | "push_prospects_lost_at_most"
         | "survive";
       params?: {};
     } & {
@@ -3230,6 +3256,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
         | "customers_lost_at_most"
         | "keep_cash_above"
         | "mrr_at_least"
+        | "push_prospects_lost_at_most"
         | "survive";
       params?: {};
     },
@@ -3240,6 +3267,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
         | "customers_lost_at_most"
         | "keep_cash_above"
         | "mrr_at_least"
+        | "push_prospects_lost_at_most"
         | "survive";
       params?: {};
     } & {
@@ -3249,6 +3277,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
         | "customers_lost_at_most"
         | "keep_cash_above"
         | "mrr_at_least"
+        | "push_prospects_lost_at_most"
         | "survive";
       params?: {};
     })[],
@@ -3402,9 +3431,30 @@ export interface Scenarios {
         to: string;
       };
       /**
-       * How a kind taking neither on nor during is judged: whole_game (survive) or renewal (account_renews); left out otherwise.
+       * How a kind taking neither on nor during is judged: whole_game (survive), renewal (account_renews) or push (push_prospects_lost_at_most, over its push); left out otherwise.
        */
-      judged?: "whole_game" | "renewal";
+      judged?: "whole_game" | "renewal" | "push";
+      /**
+       * Judged over a push: the push's period, from its start to the instant its last prospects arrive, once the push is announced; left out before, and for any other mode.
+       */
+      over?: {
+        /**
+         * The period's first instant.
+         */
+        from: string;
+        /**
+         * The instant it ends at, excluded.
+         */
+        to: string;
+      };
+      /**
+       * A customer_count's customers at the start it counts against: its segment's (accounts, for a contract segment), every segment's without one; left out for any other kind.
+       */
+      of?: number;
+      /**
+       * A customer_count's: true when its at_least is at most of, a floor to keep; false when it asks more than the start, growth to reach. Left out for any other kind.
+       */
+      floor?: boolean;
     }[];
     /**
      * Its segments active at the start, in file order.
@@ -3426,6 +3476,10 @@ export interface Scenarios {
        * Its customers' fixed UTC offset, as the scenario writes it.
        */
       utc_offset: string;
+      /**
+       * Its customers at the start: its accounts, for a contract segment.
+       */
+      customers_start: number;
     }[];
     /**
      * The accounts present at the start, its segments' in file order.
@@ -4752,6 +4806,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
         | "customers_lost_at_most"
         | "keep_cash_above"
         | "mrr_at_least"
+        | "push_prospects_lost_at_most"
         | "survive";
       params?: {};
     } & {
@@ -4761,6 +4816,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
         | "customers_lost_at_most"
         | "keep_cash_above"
         | "mrr_at_least"
+        | "push_prospects_lost_at_most"
         | "survive";
       params?: {};
     },
@@ -4771,6 +4827,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
         | "customers_lost_at_most"
         | "keep_cash_above"
         | "mrr_at_least"
+        | "push_prospects_lost_at_most"
         | "survive";
       params?: {};
     } & {
@@ -4780,6 +4837,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
         | "customers_lost_at_most"
         | "keep_cash_above"
         | "mrr_at_least"
+        | "push_prospects_lost_at_most"
         | "survive";
       params?: {};
     })[],

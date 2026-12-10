@@ -466,17 +466,24 @@ type JourneyStep struct {
 // ObjectiveMode is how an objective is judged (MS v0.3 §10).
 type ObjectiveMode int
 
-// The modes. On and During are written in the file (on, during); WholeGame
-// and Renewal are a kind's fixed mode, which takes neither.
+// The modes. On and During are written in the file (on, during); WholeGame,
+// Renewal and Push are a kind's fixed mode, which takes neither.
 const (
 	ModeOn        ObjectiveMode = iota + 1 // at an instant
 	ModeDuring                             // held over a period
 	ModeWholeGame                          // over the whole game, as survive
 	ModeRenewal                            // at an account's renewal
+	ModePush                               // over the marketing push it names, from its start to its end
 )
 
 var objectiveModeNames = map[ObjectiveMode]string{
-	ModeOn: "on", ModeDuring: "during", ModeWholeGame: "whole_game", ModeRenewal: "renewal",
+	ModeOn: "on", ModeDuring: "during", ModeWholeGame: "whole_game", ModeRenewal: "renewal", ModePush: "push",
+}
+
+// Fixed reports whether the mode is a kind's fixed mode, which takes
+// neither on nor during.
+func (m ObjectiveMode) Fixed() bool {
+	return m == ModeWholeGame || m == ModeRenewal || m == ModePush
 }
 
 func (m ObjectiveMode) String() string {
@@ -496,7 +503,7 @@ const (
 
 // ObjectiveModes are the modes an objective kind takes: on and during, with
 // Default ModeOn (on: end) or ModeDuring (during the whole game); or a fixed
-// mode taking neither, Default ModeWholeGame or ModeRenewal.
+// mode taking neither, Default ModeWholeGame, ModeRenewal or ModePush.
 type ObjectiveModes struct {
 	OnOrDuring bool
 	Default    ObjectiveMode
@@ -567,6 +574,26 @@ type ObjectiveInputs struct {
 	// Since is, for an ObjectiveCounter, its count at its period's first
 	// tick, taken before that tick ran: 0 for a period from the start.
 	Since int64
+	// Pushes are, for each marketing push an objective judged over a push
+	// names, its prospects not won so far, in event file order.
+	Pushes []ObjectivePush
+}
+
+// ObjectivePush is a marketing push's prospects not won, rounded down: the
+// sum over its minutes of arrivals × conversion × (1 − q).
+type ObjectivePush struct {
+	Event  string // the marketing_push event's id
+	NotWon int64
+}
+
+// Push is the push event's figures, and whether an objective names it.
+func (in ObjectiveInputs) Push(event string) (ObjectivePush, bool) {
+	for _, p := range in.Pushes {
+		if p.Event == event {
+			return p, true
+		}
+	}
+	return ObjectivePush{}, false
 }
 
 // ObjectiveSegment is one segment's figures in a judgment's inputs.
@@ -705,6 +732,10 @@ type Names interface {
 	// Account is the label of an account of a contract segment, from the
 	// file or added by an offer, or its id when it has none.
 	Account(segment, id string) string
+	// StartingCustomers are the segment's customers at the start (its
+	// accounts, for a contract segment; none for a segment declared
+	// inactive), every segment's together for an empty id.
+	StartingCustomers(segment string) int64
 }
 
 // ExpenseLine is a recurring expense line (MS v0.3 §9.4).

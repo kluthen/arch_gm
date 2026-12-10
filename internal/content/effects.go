@@ -1,6 +1,7 @@
 package content
 
 // @spec-link [[req_offer_effects]]
+// @spec-link [[rule_offer_added_objective_words]]
 // @spec-link [[specification_offer_effects_registry]]
 // @spec-link [[rule_availability_widened_by_offers]]
 // @spec-link [[rule_objectives_added_by_offers]]
@@ -125,7 +126,11 @@ func objectiveWords(kind string, params registry.Block, names registry.Names) st
 		return names.Account(seg, params[paramAccount].Text) + in + " renews"
 	case customerCountEntry().Name:
 		n := params["at_least"].Int
-		return fmt.Sprintf("at least %d %s%s", n, customerNoun(params, names, n), in) +
+		verb := "keep"
+		if n > names.StartingCustomers(params[paramSegmentID].Text) {
+			verb = "reach" // a deal's growth, above the start
+		}
+		return fmt.Sprintf("%s at least %d %s%s", verb, n, customerNoun(params, names, n), in) +
 			objectiveWhen(params, customerCount{}.Modes(), "on", "")
 	case keepCashAboveEntry().Name:
 		return "keep cash above " + params[paramAmount].Money.Display() +
@@ -148,6 +153,8 @@ func objectiveWords(kind string, params registry.Block, names registry.Names) st
 			words, sep = words+", unhappy with the service", ","
 		}
 		return words + objectiveWhen(params, customersLostAtMost{}.Modes(), "by", sep)
+	case pushProspectsLostAtMostEntry().Name:
+		return fmt.Sprintf("lose at most %d of %s's prospects to poor service", params["at_most"].Int, params[paramPush].Text)
 	}
 	return kind + objectiveWhen(params, registry.ObjectiveModes{}, "on", "")
 }

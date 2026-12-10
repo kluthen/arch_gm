@@ -56,6 +56,7 @@ const (
 	CodeModeNotForKind   = "mode_not_for_kind"                   // on or during on an objective kind taking neither (MS v0.3 §10)
 	CodeRenewalOutside   = "renewal_outside_game"                // an account_renews whose account does not renew in [start, end) (MS v0.3 §10)
 	CodeOfferAnswers     = "offer_answers_not_available"         // an opportunity event, and availability.actions lacks an answer to it (MS v0.3 §8.1)
+	CodePushObjective    = "push_objective_timing"               // an objective judged over a push naming one whose timing is background or conditional (MS §15.1)
 )
 
 // The parameters stage 3 relates to one another (MS §12.1) wherever a

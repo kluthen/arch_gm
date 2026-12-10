@@ -2229,6 +2229,7 @@
               "customers_lost_at_most",
               "keep_cash_above",
               "mrr_at_least",
+              "push_prospects_lost_at_most",
               "survive"
             ]
           },
@@ -2522,6 +2523,43 @@
                   },
                   "required": [
                     "amount"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "push_prospects_lost_at_most"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "push": {
+                      "description": "The marketing_push event whose prospects count, by its id: its timing fixed (at) or windowed, never background or conditional (when).",
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    },
+                    "at_most": {
+                      "description": "The most of the push's prospects that may go unwon to poor service.",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000
+                    }
+                  },
+                  "required": [
+                    "push",
+                    "at_most"
                   ],
                   "additionalProperties": false
                 }
@@ -3412,6 +3450,7 @@
             "customers_lost_at_most",
             "keep_cash_above",
             "mrr_at_least",
+            "push_prospects_lost_at_most",
             "survive"
           ]
         },
@@ -3705,6 +3744,43 @@
                 },
                 "required": [
                   "amount"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "push_prospects_lost_at_most"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "push": {
+                    "description": "The marketing_push event whose prospects count, by its id: its timing fixed (at) or windowed, never background or conditional (when).",
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                  },
+                  "at_most": {
+                    "description": "The most of the push's prospects that may go unwon to poor service.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  }
+                },
+                "required": [
+                  "push",
+                  "at_most"
                 ],
                 "additionalProperties": false
               }

@@ -1,6 +1,7 @@
 package content
 
 // @spec-link [[req_marketing_pushes]]
+// @spec-link [[rule_guidance_pushes_are_marketings]]
 // @spec-link [[rule_push_announcement]]
 // @spec-link [[rule_push_conversion_by_service_quality]]
 // @spec-link [[rule_push_visitors_are_not_customers]]
@@ -82,7 +83,9 @@ func marketingPushEntry() registry.Entry[registry.EventKind] {
 				"and a launch is wasted by an outage: prospects judge the service while they try it.",
 			WhenToUse: "To bring load from outside the customers and reward a service that holds under it. Target a self_serve " +
 				"segment that is active, never a contract one; expect felt. Announce it ahead to let the player prepare, " +
-				"none to make it a surprise met through load and sign-ups.",
+				"none to make it a surprise met through load and sign-ups. The push is marketing's: announce it as theirs, or put " +
+				"it as an offer asking whether the platform is ready; never as the player's campaign, and never with a customer " +
+				"target reached through it alone (push_prospects_lost_at_most judges the player's part).",
 			TypicalValues: "6,000 prospects over a day with 10-minute visits (about 4.2 arrivals and 42 visitors at a time); " +
 				"conversion 0.1; min_apdex 0.5; announce ahead 2d.",
 			PlayerSees: "The announcement, if any; then the load on the boxes, and the customers_won notices from the marketing push. " +

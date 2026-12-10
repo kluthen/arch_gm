@@ -186,6 +186,7 @@ class GoldenServer implements GameReads {
         won_offer: 0,
         lost_unhappy: 0,
         lost_other: 0,
+        customers_start: customers,
       })),
       catalogue: { sizes: [] },
       customers: frame?.customers ?? 0,

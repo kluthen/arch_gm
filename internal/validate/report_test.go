@@ -32,13 +32,17 @@ var warningFolders = []string{
 	"apdex-t-below-five-response-times", "runway-longer-than-game",
 	"felt-event-after-last-billing", "peak-end-with-simplest-models", "conditional-event-not-fired",
 	"felt-event-unheard", "account-not-renewed-in-healthy-run", "push-converts-nobody", "segment-never-active",
-	"offer-accept-run-lost",
+	"offer-accept-run-lost", "customer-count-above-start", "push-objective-met-in-idle-run",
 }
 
 // alsoWarned are the warnings a warning fixture cannot help raising beside
-// its own: an accept run lost needs an idle run that is not, so won.
+// its own, in the order Warnings gives them: an accept run lost needs an
+// idle run that is not, so won, and its trap asks more customers than the
+// start with no offer bringing them; the felt event after the last billing
+// asks 11 customers of 10 so that the idle run still loses.
 var alsoWarned = map[string][]string{
-	"offer-accept-run-lost": {WarnIdleRunWon},
+	"offer-accept-run-lost":         {WarnIdleRunWon, WarnOfferAcceptLost, WarnCustomerCountAboveStart},
+	"felt-event-after-last-billing": {WarnFeltAfterBilling, WarnCustomerCountAboveStart},
 }
 
 // Every valid fixture's report is its expected validation.json, and
@@ -88,7 +92,11 @@ func TestValidFixtureReports(t *testing.T) {
 				}
 			case slices.Contains(warningFolders, folder):
 				want := strings.ReplaceAll(folder, "-", "_")
-				if all := append(slices.Clone(alsoWarned[folder]), want); !slices.Equal(codes, all) {
+				all := alsoWarned[folder]
+				if all == nil {
+					all = []string{want}
+				}
+				if !slices.Equal(codes, all) || !slices.Contains(all, want) {
 					t.Errorf("warnings %v; want %v", codes, all)
 				}
 				raised[want] = true

@@ -136,6 +136,7 @@ const game: ResultGame = {
       won_offer: 0,
       lost_unhappy: 3,
       lost_other: 1,
+      customers_start: 10,
     },
   ],
 };
