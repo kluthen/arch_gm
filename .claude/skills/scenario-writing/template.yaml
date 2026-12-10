@@ -7,6 +7,9 @@
 # The format: master spec section 10; every kind and model, with its
 # parameters, units, ranges and defaults: the scenario-catalog skill's
 # catalog.md; the machine-readable form: schema/scenario-v1.schema.json.
+# This template takes v0.1's models only; example-v03.yaml, beside it,
+# writes out v0.3's (segments, journeys, contracts, signals, cash timing,
+# pushes, offers).
 # Comments are allowed anywhere; anchors, aliases, merge keys, tags and
 # duplicate keys are not.
 
@@ -42,8 +45,9 @@ catalogue:                       # the sizes that exist, with their prices
     - {id: vm-2, for: server,   vcpu: 2, ram_mb: 4096, disk_gb: 80, price_per_month: "30.00"}
     - {id: db-1, for: database, vcpu: 1, ram_mb: 2048, disk_gb: 20, price_per_month: "25.00"}
 
-# v0.1 accepts exactly one segment, one server, one database, and the
-# lines segment -> server -> database.
+# One server and one database, a line from every segment (1 to 8) to the
+# server and one from the server to the database. tuning.md "Segments
+# and time zones".
 architecture:
   boxes:
     - {id: app, kind: server,   label: "App server", size: vm-1}   # params: {boot_time, base_mem_mb, mem_per_inflight_mb, max_queue}

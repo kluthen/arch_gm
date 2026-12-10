@@ -7,6 +7,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim"
 )
 
 func run(args ...string) (status int, stdout, stderr string) {
@@ -301,6 +304,83 @@ func TestPlayerReferenceSectionsAndWhatItLeavesOut(t *testing.T) {
 		if c.class != classPlayer && strings.Contains(body, "archgm "+c.fullName()) {
 			t.Errorf("the player reference names archgm %s", c.fullName())
 		}
+	}
+}
+
+// The player reference names every player observable of a game with
+// segments, signals and contracts (each box's and segment's under
+// <box>. and <segment>.), under Observables and as an alert condition's
+// form, every action and notice kind, and the wait's offer reason.
+//
+// @test-link [[req_generated_references]]
+// @test-link [[specification_generated_references_layout]]
+func TestPlayerReferenceNamesEveryPlayerEntry(t *testing.T) {
+	_, md, _ := run("catalog", "--audience", "player")
+	section := func(title string) string {
+		_, rest, ok := strings.Cut(md, "\n## "+title+"\n")
+		if !ok {
+			t.Fatalf("no section %q", title)
+		}
+		body, _, _ := strings.Cut(rest, "\n## ")
+		return body
+	}
+
+	set := registries()
+	sc, err := scenario.LoadFile(set, "../../testdata/scenarios/ui/ui-segments/scenario.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := sim.New(sc, set, sim.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	prefixes := map[string]string{}
+	for _, b := range sc.Architecture.Boxes {
+		prefixes[b.ID] = "<box>"
+	}
+	for _, s := range sc.Customers.Segments {
+		prefixes[s.ID] = "<segment>"
+	}
+	observables, alerts := section("Observables"), section("Alert rules")
+	seen := map[string]bool{}
+	for _, o := range g.Observables() {
+		if o.Grant == "" {
+			continue
+		}
+		name := o.Name
+		if owner, rest, ok := strings.Cut(name, "."); ok && prefixes[owner] != "" {
+			name = prefixes[owner] + "." + rest
+		}
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		if !strings.Contains(observables, "`"+name+"`") {
+			t.Errorf("Observables does not name `%s`", name)
+		}
+		if !strings.Contains(alerts, "`"+name+"`") {
+			t.Errorf("Alert rules gives no condition form on `%s`", name)
+		}
+	}
+	for _, want := range []string{"<segment>.tickets", "social", "<segment>.mrr"} {
+		if !seen[want] {
+			t.Errorf("the fixture grants no %s: pick one that does", want)
+		}
+	}
+
+	for _, names := range []struct {
+		section string
+		names   []string
+	}{{"Actions", set.Actions.Names()}, {"Notices", set.NoticeKinds.Names()}} {
+		body := section(names.section)
+		for _, n := range names.names {
+			if !strings.Contains(body, "- `"+n+"`") {
+				t.Errorf("%s does not list `%s`", names.section, n)
+			}
+		}
+	}
+	if !strings.Contains(section("Commands"), "block until an alert, an offer,") {
+		t.Errorf("the wait's summary does not name the offer reason")
 	}
 }
 

@@ -61,6 +61,13 @@ read and write files in your working directory alone.
      its rule (`archgm game alert delete <rule>`), and set the speed again:
      an alert drops the speed to x1 and acknowledging it does not restore
      it.
+   - `offer`: an offer opened, and the speed dropped to x1. Read it
+     (`archgm game state` lists it with its terms, requirements, deadline
+     and what accepting would do; the `playtester:player-cli` skill's
+     "Offers" and "Cash: receivables and upcoming" say how to weigh it),
+     then accept it (`archgm game act accept_offer <offer>`), decline it
+     (`archgm game act decline_offer <offer>`) or let it lapse at its
+     deadline, and set the speed again. Note the decision and why.
    - `until_reached`: set the speed again.
    - `timeout`: wait again, or look first.
    - `ended`: read the result, `archgm game result --game <id>`.
