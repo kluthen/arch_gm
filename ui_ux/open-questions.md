@@ -76,7 +76,9 @@ reworks a screen.
   ticket id on `ticket_opened` / `ticket_resolved`; whether the
   listing declares `about` and its values; whether a former supplier
   and its tickets stay in the view; the instant a ticket became a
-  known incident; the `ticket_resolved` wording for `known_incident`.
+  known incident; when `ticket_resolved` arrives for a known incident
+  (at the clock's end or when the outage ends); the ticket notices'
+  fields (the supplier as an id).
   See screens/suppliers/handoff.md.
 - **** A customer count objective's "of your M": whether the
   scenarios listing and the game's state give a segment's customers at
