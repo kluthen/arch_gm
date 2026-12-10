@@ -1,0 +1,50 @@
+{
+  "outcome": "won",
+  "reason": "end",
+  "failures": [],
+  "end": "2027-03-15T00:00:00Z",
+  "cash": "5741.00",
+  "lowest_balance": "2000.00",
+  "unbilled": "38.39",
+  "objectives": [
+    {
+      "index": 0,
+      "kind": "survive",
+      "status": "met"
+    },
+    {
+      "index": 1,
+      "kind": "customer_count",
+      "status": "met"
+    }
+  ],
+  "segments": [
+    {
+      "id": "shops",
+      "customers_start": 50,
+      "customers_end": 106,
+      "won": 60,
+      "lost_unhappy": 0,
+      "lost_other": 4,
+      "not_won": 0,
+      "mrr_start": "1450.00",
+      "mrr_end": "3074.00",
+      "kind": "self_serve",
+      "won_acquisition": 6,
+      "won_push": 54,
+      "won_offer": 0
+    }
+  ],
+  "mrr": "3074.00",
+  "omniscient": {
+    "segments": [
+      {
+        "id": "shops",
+        "satisfaction": 0.9991869791900067,
+        "bad_service_customer_minutes": 0,
+        "remembered": 0.9994308854330045
+      }
+    ],
+    "reputation": 1
+  }
+}

@@ -330,7 +330,7 @@ var gameWaitCommand = command{
 	group:   "game",
 	name:    "wait",
 	usage:   "[--timeout <duration>] [--since <tick>] [--server <url>] [--game <id>] [--json]",
-	summary: "block until an alert, the game's end, a run-until bound, a stop, or the timeout",
+	summary: "block until an alert, an offer, the game's end, a run-until bound, a stop, or the timeout",
 	run:     runGameWait,
 }
 

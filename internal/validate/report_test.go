@@ -20,6 +20,10 @@ var update = flag.Bool("update", false, "rewrite the expected validation.json fi
 // (C34); the wave gate measures it.
 const firstServer = "first-server"
 
+// v03Reference is the v0.3 reference scenario's folder (v0.3 MS §15.3):
+// eight weeks, measured as M2 like first-server, never validated in a test.
+const v03Reference = "v03-reference"
+
 // warningFolders are the valid fixtures that each raise one warning, named
 // for it; no-warnings raises none.
 var warningFolders = []string{
@@ -54,7 +58,7 @@ func TestValidFixtureReports(t *testing.T) {
 	raised := map[string]bool{}
 	for _, path := range dirs {
 		folder := filepath.Base(filepath.Dir(path))
-		if folder == firstServer {
+		if folder == firstServer || folder == v03Reference {
 			continue
 		}
 		t.Run(folder, func(t *testing.T) {
@@ -212,6 +216,59 @@ func TestReportTextRounds(t *testing.T) {
 	for _, want := range []string{`"bad_service_customer_minutes": 51307.19999999855`, `"lowest_active_apdex": 0.87654321`, `"max_satisfaction_difference": 3e-7`} {
 		if !strings.Contains(data, want) {
 			t.Errorf("the JSON lacks %s:\n%s", want, data)
+		}
+	}
+}
+
+// The healthy run's top-level Apdex and response time, null beyond one
+// segment with one journey, read in the text as a pointer to the segments'
+// lines; for one segment with one journey, a null still means no active
+// minute or no traffic. The JSON keeps the nulls (ISS-003).
+//
+// @test-link [[rule_validator_report_contents]]
+// @test-link [[entity_validation_report]]
+func TestReportTextHealthyNoneBySegment(t *testing.T) {
+	o, err := File(entries(t), validDir+"/two-segments/scenario.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b bytes.Buffer
+	if err := o.WriteText(&b); err != nil {
+		t.Fatal(err)
+	}
+	text := b.String()
+	for _, want := range []string{
+		"  lowest active Apdex  none (see each segment below)\n",
+		"  mean response time   none (see each segment below)\n",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("text lacks %q:\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "Apdex  none (no active minute)") || strings.Contains(text, "time   none (no traffic)") {
+		t.Errorf("text gives v0.1's reasons for a multi-segment null:\n%s", text)
+	}
+	data := encoded(t, o.Report())
+	if !strings.Contains(data, `"lowest_active_apdex": null`) || !strings.Contains(data, `"mean_response_time": null`) {
+		t.Errorf("the JSON lacks the top-level nulls:\n%s", data)
+	}
+
+	one, err := File(entries(t), fewDays)
+	if err != nil {
+		t.Fatal(err)
+	}
+	one.Healthy.ActiveMinutes, one.Healthy.Traffic = 0, false
+	b.Reset()
+	if err := one.WriteText(&b); err != nil {
+		t.Fatal(err)
+	}
+	text = b.String()
+	for _, want := range []string{
+		"  lowest active Apdex  none (no active minute)\n",
+		"  mean response time   none (no traffic)\n",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("one-journey text lacks %q:\n%s", want, text)
 		}
 	}
 }

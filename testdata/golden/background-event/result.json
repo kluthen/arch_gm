@@ -1,0 +1,45 @@
+{
+  "outcome": "won",
+  "reason": "end",
+  "failures": [],
+  "end": "2027-01-08T00:00:00Z",
+  "cash": "800.00",
+  "lowest_balance": "800.00",
+  "unbilled": "5.16",
+  "objectives": [
+    {
+      "index": 0,
+      "kind": "survive",
+      "status": "met"
+    }
+  ],
+  "segments": [
+    {
+      "id": "bakeries",
+      "customers_start": 10,
+      "customers_end": 9,
+      "won": 0,
+      "lost_unhappy": 1,
+      "lost_other": 0,
+      "not_won": 0.5,
+      "mrr_start": "490.00",
+      "mrr_end": "441.00",
+      "kind": "self_serve",
+      "won_acquisition": 0,
+      "won_push": 0,
+      "won_offer": 0
+    }
+  ],
+  "mrr": "441.00",
+  "omniscient": {
+    "segments": [
+      {
+        "id": "bakeries",
+        "satisfaction": 0.6321773901422851,
+        "bad_service_customer_minutes": 476,
+        "remembered": 0.6321773901422851
+      }
+    ],
+    "reputation": 1
+  }
+}

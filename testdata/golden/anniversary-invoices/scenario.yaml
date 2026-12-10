@@ -1,0 +1,76 @@
+# Bakeries pay on their own billing days and an accounting firm's monthly
+# invoice is paid at net 30, yet payroll on the last working day of
+# February takes the cash below the overdraft: bankrupt between two 1sts.
+format: archgm/scenario
+version: 1
+id: anniversary-invoices
+title: "Payroll before the 1st"
+seed: 4242
+start: "2027-02-22T00:00:00Z"
+end:   "2027-03-05T00:00:00Z"
+currency: USD
+
+briefing: |
+  You run Ledgerly, invoicing for bakeries and accounting firms.
+gm_notes: |
+  A golden replay of the short set (v0.3 MS §15.1): anniversary billing
+  and invoices with a bankruptcy between two 1sts.
+
+catalogue:
+  sizes:
+    - {id: vm-1, for: server,   vcpu: 1, ram_mb: 2048, disk_gb: 40, price_per_month: "15.00"}
+    - {id: db-1, for: database, vcpu: 1, ram_mb: 2048, disk_gb: 20, price_per_month: "25.00"}
+
+architecture:
+  boxes:
+    - {id: app, kind: server,   label: "App server", size: vm-1}
+    - {id: db,  kind: database, label: "Database",   size: db-1}
+  lines:
+    - {from: bakeries, to: app}
+    - {from: firms, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: bakeries
+      kind: self_serve
+      label: "Bakeries"
+      initial_customers: 30
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.2,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}]}
+      satisfaction:  {model: asymmetric_stock}
+      churn:         {model: linear_hazard}
+      acquisition:   {model: steady_rate, per_month: 6}
+      billing:       {model: anniversary, period: month}
+    - id: firms
+      kind: contract
+      label: "Accounting firms"
+      utc_offset: "-05:00"
+      accounts:
+        - {id: brightbooks, label: "Brightbooks", users: 60, contract_value: "9000.00", term_months: 12,
+           started: "2026-12-24T00:00:00Z", invoicing: monthly, payment_terms_days: 30}
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.05,
+                      apdex_t: "300ms", timeout: "10s",
+                      steps: [{box: app, cpu_ms: 20}, {box: db, cpu_ms: 2, calls: 2}]}
+
+economy:
+  starting_cash: "1500.00"
+  overdraft: "200.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "40.00"}
+    - {id: payroll, label: "Salaries", amount: "3000.00", due: last_working_day}
+
+availability:
+  actions: [restart]
+  sizes: {app: [vm-1], db: [db-1]}
+
+objectives:
+  - {kind: survive}
+events: []

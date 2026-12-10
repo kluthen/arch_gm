@@ -8,6 +8,7 @@ dependents:
   - [[rule_playtest_never_in_ci]]
   - [[rule_playtest_summary_from_saves]]
   - [[rule_playtest_verdict]]
+  - [[rule_playtester_answers_offers]]
   - [[rule_playtester_plays_blind]]
   - [[rule_reference_solution_choice]]
   - [[rule_reference_solutions_follow_model_changes]]

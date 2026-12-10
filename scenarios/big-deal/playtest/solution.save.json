@@ -1,0 +1,847 @@
+{
+  "format": "archgm/save",
+  "version": 1,
+  "engine": "0.1.0",
+  "scenario": {
+    "id": "big-deal",
+    "sha256": "6912209c7b89fd0822be88cc9090316d6546e952cbb78cd2b89a35c52cad4ecf",
+    "document": {
+      "format": "archgm/scenario",
+      "version": 1,
+      "id": "big-deal",
+      "title": "The big deal",
+      "seed": 20270303,
+      "start": "2027-03-01T00:00:00Z",
+      "end": "2027-05-08T00:00:00Z",
+      "currency": "USD",
+      "briefing": "You run Rosterly, staff rota and timesheet software for independent\ncafés and shops in South Africa. Seventy shops subscribe on their own\nat $49 a month, each paying on its own sign-up date, and use Rosterly\nthrough the working day. Everything runs on one cloud app server in\nfront of one managed database.\n\nMoney is tight. Payroll, $3,000 for the three of you, goes out on the\nlast working day of each month; hosting is billed on the 1st for the\nmonth before; the bank allows no overdraft. Your investors want to see\nthe business grow beyond the shops: at least $7,500 of MRR by 8 May.\nKeep at least 66 shops, stay in business until 8 May, and reach that\nMRR.\n",
+      "gm_notes": "Lesson: a deal profitable on paper can sink a company whose cash\narrives late. Revenue is not cash: an invoice is a receivable until it\nis paid, while payroll and the hosting the deal needs are paid now.\n- kestrel-deal (business offer, Wed 3 March, 10:00 to 12:00 local, 3\n  days to answer): Kestrel Foods, 3,000 users, $72,000 a year,\n  invoiced quarterly at net 60. Its users arrive at the next 00:00\n  UTC and need about 9 vCPUs at the peak: vm-2 saturates, vm-8 too;\n  vm-16 holds. Its first $18,000 invoice is paid 60 days after the\n  term starts (3 to 6 May), after the 30 April payroll and the 1 May\n  hosting charge. The MRR objective cannot be met without it.\n- cloud-commit (tech offer, Wed 3 March, 15:00 to 17:00 local, 7 days\n  to answer): the provider's committed-use discount on the 16-vCPU\n  size, vm-16c at $320 a month instead of $640, for $150 paid up front.\n  Taken with the deal, it is what makes the cash fit until Kestrel\n  pays; taken alone, it wastes $150.\nThree lines end three ways: decline (or let it lapse): survive, MRR\nobjective failed. Accept carelessly, without resizing before the\nusers arrive: shops lost to the saturated server; or resizing to vm-16\nat list price: bankrupt on 1 May with $18,000 in receivables. Accept\nwith care (commitment taken, resized to vm-16c before the shops' first\nbusy hour after the users arrive): won, lowest balance about $210.\nThe healthy run has no offer, so it fails the MRR objective: expected.\nThe one-year commitment is in the offer's words only: the game ends\nlong before it would bind. Figures and lines: brief.md.\n",
+      "catalogue": {
+        "sizes": [
+          {
+            "id": "vm-2",
+            "for": "server",
+            "vcpu": 2,
+            "ram_mb": 4096,
+            "disk_gb": 80,
+            "price_per_month": "70.00"
+          },
+          {
+            "id": "vm-4",
+            "for": "server",
+            "vcpu": 4,
+            "ram_mb": 8192,
+            "disk_gb": 160,
+            "price_per_month": "140.00"
+          },
+          {
+            "id": "vm-8",
+            "for": "server",
+            "vcpu": 8,
+            "ram_mb": 16384,
+            "disk_gb": 320,
+            "price_per_month": "280.00"
+          },
+          {
+            "id": "vm-16",
+            "for": "server",
+            "vcpu": 16,
+            "ram_mb": 32768,
+            "disk_gb": 640,
+            "price_per_month": "640.00"
+          },
+          {
+            "id": "vm-16c",
+            "for": "server",
+            "vcpu": 16,
+            "ram_mb": 32768,
+            "disk_gb": 640,
+            "price_per_month": "320.00"
+          },
+          {
+            "id": "db-2",
+            "for": "database",
+            "vcpu": 2,
+            "ram_mb": 8192,
+            "disk_gb": 100,
+            "price_per_month": "120.00"
+          },
+          {
+            "id": "db-4",
+            "for": "database",
+            "vcpu": 4,
+            "ram_mb": 16384,
+            "disk_gb": 200,
+            "price_per_month": "240.00"
+          }
+        ]
+      },
+      "architecture": {
+        "boxes": [
+          {
+            "id": "app",
+            "kind": "server",
+            "label": "App server",
+            "size": "vm-2",
+            "params": {
+              "boot_time": "1m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 2,
+              "max_queue": 500
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "size": "db-2",
+            "params": {
+              "boot_time": "2m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 8,
+              "max_queue": 100
+            }
+          }
+        ],
+        "lines": [
+          {
+            "from": "shops",
+            "to": "app"
+          },
+          {
+            "from": "chains",
+            "to": "app"
+          },
+          {
+            "from": "app",
+            "to": "db"
+          }
+        ]
+      },
+      "customers": {
+        "segments": [
+          {
+            "id": "shops",
+            "kind": "self_serve",
+            "label": "Shops",
+            "initial_customers": 70,
+            "price_per_month": "49.00",
+            "utc_offset": "+02:00",
+            "activity": {
+              "model": "weekly_table",
+              "weekdays": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.3",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.8",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.3",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ],
+              "weekend": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.3",
+                "0.3",
+                "0.3",
+                "0.3",
+                "0.3",
+                "0.3",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ]
+            },
+            "journey": {
+              "model": "request_response",
+              "requests_per_customer_per_second": "0.4",
+              "apdex_t": "500ms",
+              "timeout": "30s",
+              "steps": [
+                {
+                  "box": "app",
+                  "cpu_ms": "40",
+                  "calls": 1
+                },
+                {
+                  "box": "db",
+                  "cpu_ms": "4",
+                  "calls": 2
+                }
+              ]
+            },
+            "satisfaction": {
+              "model": "asymmetric_stock",
+              "initial": "0.95",
+              "adequacy": "0.85",
+              "fall_time": "1h",
+              "rise_time": "3d"
+            },
+            "churn": {
+              "model": "linear_hazard",
+              "threshold": "0.7",
+              "base_per_month": "0.03",
+              "dissatisfied_per_active_day": "0.3"
+            },
+            "acquisition": {
+              "model": "steady_rate",
+              "per_month": "3",
+              "threshold": "0.7",
+              "independent_share": "0.05"
+            },
+            "billing": {
+              "model": "anniversary",
+              "period": "month"
+            }
+          },
+          {
+            "id": "chains",
+            "kind": "contract",
+            "label": "Retail chains",
+            "active": false,
+            "utc_offset": "+02:00",
+            "accounts": [],
+            "activity": {
+              "model": "weekly_table",
+              "weekdays": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.3",
+                "0.6",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.6",
+                "0.3",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ],
+              "weekend": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.3",
+                "0.5",
+                "0.5",
+                "0.5",
+                "0.5",
+                "0.5",
+                "0.5",
+                "0.5",
+                "0.5",
+                "0.3",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ]
+            },
+            "journey": {
+              "model": "request_response",
+              "requests_per_customer_per_second": "0.05",
+              "apdex_t": "500ms",
+              "timeout": "30s",
+              "steps": [
+                {
+                  "box": "app",
+                  "cpu_ms": "60",
+                  "calls": 1
+                },
+                {
+                  "box": "db",
+                  "cpu_ms": "3",
+                  "calls": 1
+                }
+              ]
+            },
+            "satisfaction": {
+              "model": "peak_end",
+              "initial": "0.95",
+              "adequacy": "0.85",
+              "fall_time": "1h",
+              "rise_time": "3d",
+              "worst_weight": "0.3",
+              "worst_half_life": "7d",
+              "patience": 2,
+              "grievance_half_life": "30d",
+              "grievance_penalty": "0.1"
+            },
+            "billing": {
+              "model": "contract_invoice"
+            },
+            "renewal": {
+              "model": "logistic_renewal",
+              "renew_base": "0.95",
+              "steepness": "15",
+              "threshold": "0.7",
+              "notice_ahead": "30d"
+            },
+            "signals": {
+              "model": "delayed_signals",
+              "ticket_delay": "10m",
+              "tickets_per_hour": "0.05",
+              "social_delay": "5m",
+              "mentions_per_hour": "0",
+              "baseline_mentions_per_hour": "0",
+              "refund_share": "0",
+              "refund_delay": "3d"
+            }
+          }
+        ]
+      },
+      "economy": {
+        "starting_cash": "450.00",
+        "overdraft": "0.00",
+        "recurring_expenses": [
+          {
+            "id": "tools",
+            "label": "Domain, e-mail, accounting",
+            "amount": "100.00"
+          },
+          {
+            "id": "payroll",
+            "label": "Payroll (three people)",
+            "amount": "3000.00",
+            "due": "last_working_day"
+          }
+        ]
+      },
+      "availability": {
+        "actions": [
+          "restart",
+          "resize",
+          "accept_offer",
+          "decline_offer"
+        ],
+        "sizes": {
+          "app": [
+            "vm-2",
+            "vm-4",
+            "vm-8",
+            "vm-16"
+          ],
+          "db": [
+            "db-2",
+            "db-4"
+          ]
+        }
+      },
+      "objectives": [
+        {
+          "kind": "survive",
+          "params": {}
+        },
+        {
+          "kind": "customer_count",
+          "params": {
+            "at_least": 66,
+            "segment": "shops"
+          }
+        },
+        {
+          "kind": "mrr_at_least",
+          "params": {
+            "amount": "7500.00"
+          }
+        }
+      ],
+      "events": [
+        {
+          "id": "kestrel-deal",
+          "kind": "opportunity",
+          "timing": {
+            "window": {
+              "from": "2027-03-03T08:00:00Z",
+              "to": "2027-03-03T10:00:00Z"
+            }
+          },
+          "params": {
+            "category": "business",
+            "title": "Kestrel Foods wants Rosterly in all its stores",
+            "offer": "Kestrel Foods, a supermarket chain, will roll Rosterly out to its\n3,000 store staff: a 12-month contract at $72,000 a year, invoiced\nquarterly ($18,000 at the start of each quarter) at net 60. Their\nstaff start using Rosterly the day after you sign, weekends\nincluded.\n",
+            "requirements": "Their staff check and swap shifts all day: Rosterly must stay\nquick for them and for your shops. From their two-store pilot,\nyour engineer estimates that their staff will keep about 9 vCPUs\nbusy at their busiest hour, on top of your shops' load.\n",
+            "answer_within": "3d",
+            "effects": [
+              {
+                "kind": "activate_segment",
+                "segment": "chains"
+              },
+              {
+                "kind": "add_account",
+                "segment": "chains",
+                "account": {
+                  "id": "kestrel",
+                  "label": "Kestrel Foods",
+                  "users": 3000,
+                  "contract_value": "72000.00",
+                  "term_months": 12,
+                  "invoicing": "quarterly",
+                  "payment_terms_days": 60
+                }
+              }
+            ]
+          },
+          "expect": "offered"
+        },
+        {
+          "id": "cloud-commit",
+          "kind": "opportunity",
+          "timing": {
+            "window": {
+              "from": "2027-03-03T13:00:00Z",
+              "to": "2027-03-03T15:00:00Z"
+            }
+          },
+          "params": {
+            "category": "tech",
+            "title": "Committed-use discount on 16-vCPU servers",
+            "offer": "Your cloud provider offers its 16-vCPU server (16 vCPUs, 32 GB)\nat $320 a month instead of $640, on a one-year commitment, for\n$150 paid up front when you sign. Accepting adds the size vm-16c\nto your app server's resize list.\n",
+            "answer_within": "7d",
+            "effects": [
+              {
+                "kind": "cash",
+                "amount": "-150.00"
+              },
+              {
+                "kind": "unlock_sizes",
+                "box": "app",
+                "sizes": [
+                  "vm-16c"
+                ]
+              }
+            ]
+          },
+          "expect": "offered"
+        }
+      ]
+    }
+  },
+  "tick": 5875200,
+  "status": "ended",
+  "actions": [
+    {
+      "tick": 4,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.cpu=nodata",
+        "rule": "app-down"
+      }
+    },
+    {
+      "tick": 4,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db.cpu=nodata",
+        "rule": "db-down"
+      }
+    },
+    {
+      "tick": 5,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.cpu>80",
+        "rule": "app-cpu"
+      }
+    },
+    {
+      "tick": 5,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.mem>85",
+        "rule": "app-mem"
+      }
+    },
+    {
+      "tick": 6,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db.cpu>80",
+        "rule": "db-cpu"
+      }
+    },
+    {
+      "tick": 6,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db.mem>85",
+        "rule": "db-mem"
+      }
+    },
+    {
+      "tick": 6,
+      "kind": "alert_set",
+      "params": {
+        "condition": "customers<70",
+        "rule": "cust"
+      }
+    },
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "cash<200.00",
+        "rule": "cash-low"
+      }
+    },
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "shops.tickets>=3",
+        "rule": "tickets"
+      }
+    },
+    {
+      "tick": 202010,
+      "kind": "accept_offer",
+      "target": "kestrel-deal",
+      "params": {}
+    },
+    {
+      "tick": 219760,
+      "kind": "accept_offer",
+      "target": "cloud-commit",
+      "params": {}
+    },
+    {
+      "tick": 244801,
+      "kind": "resize",
+      "target": "app",
+      "params": {
+        "size": "vm-16c"
+      }
+    },
+    {
+      "tick": 257049,
+      "kind": "alert_set",
+      "params": {
+        "condition": "chains.tickets>=3",
+        "rule": "chain-tickets"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "tick": 86400,
+      "state": "sha256:cf3f2cc0da987f957edcb548a9423c718ed1334b7a97494afd29d2de0a49ec3e"
+    },
+    {
+      "tick": 172800,
+      "state": "sha256:fb5979febfd2ee5fb9ec42713a575477e30cd9161eb063fbc13fe812dbd4ebfd"
+    },
+    {
+      "tick": 259200,
+      "state": "sha256:e0b822c6109e4943c7c7d56593dd688541a6e7a06e3ce74f892cd536997eb363"
+    },
+    {
+      "tick": 345600,
+      "state": "sha256:87f9423148ce5dbb6208e2caeb6f49dc88c40a649e8e693f7a52091a608329f7"
+    },
+    {
+      "tick": 432000,
+      "state": "sha256:98dd5ef8a4328908f941eecc2171460ca711ad1362b4ba990e0abdba75e9599f"
+    },
+    {
+      "tick": 518400,
+      "state": "sha256:b6951361c545d3c3109058e6be02bd16fb7921721703bc27ea2a0758ffa1174c"
+    },
+    {
+      "tick": 604800,
+      "state": "sha256:e1680c0a90dbe5669a0cde9089e8f21e60624e1a5df60f712dda0f08cca90484"
+    },
+    {
+      "tick": 691200,
+      "state": "sha256:39a2cb47d452e9d1123a2a5920642a3dc99fe254be06279b439f6e2f064773df"
+    },
+    {
+      "tick": 777600,
+      "state": "sha256:e625671d2dcc6c5420bb4c1b76ff7b15d844fac68d59145ce6fbcd2e57483930"
+    },
+    {
+      "tick": 864000,
+      "state": "sha256:faa975ef3ec353910939146f17fcaf433b3d8be864f0aa6904c788cd7a52e81f"
+    },
+    {
+      "tick": 950400,
+      "state": "sha256:47a4f7c1cac55929417a12e89549b302c491341c18c69344599a1a6f9513eb3f"
+    },
+    {
+      "tick": 1036800,
+      "state": "sha256:177d6520b0bc61a6135f2125e2ac12810e65b0ad62f680f3ac6a352016fb220c"
+    },
+    {
+      "tick": 1123200,
+      "state": "sha256:64d3e222cd63e378c63a84220a8d7fd5ac9866c8fedcf1b2e2274e33a654637f"
+    },
+    {
+      "tick": 1209600,
+      "state": "sha256:9b07c3d21f1cf96a20202cd27861d35f44372c9bbdbbc07e547e0f552034de9e"
+    },
+    {
+      "tick": 1296000,
+      "state": "sha256:f73d478269d9384b7f86b0068d75feab58d5afa0ae19f53a5b3064990050d3be"
+    },
+    {
+      "tick": 1382400,
+      "state": "sha256:077fcc39b2985a8f3bd90da15d72293659a1b25afe9aa075a0d1bbc5e858d9ca"
+    },
+    {
+      "tick": 1468800,
+      "state": "sha256:789b887cebac8459e4930d9b4452f530ee8a416e04841ff2ebb6da6fb3a55e6a"
+    },
+    {
+      "tick": 1555200,
+      "state": "sha256:36839d272ae5a44642aa928e882759513e91b662b9a8a4bee95e663aa6950321"
+    },
+    {
+      "tick": 1641600,
+      "state": "sha256:eb4b63d71fadda6f7359bf0ed7617b809abb06994b6570eed7e1eaf80aaee271"
+    },
+    {
+      "tick": 1728000,
+      "state": "sha256:9229de00a6f7eef2036b3f3de2c04dde16a56ab2fd9deb174c3a140e450c576f"
+    },
+    {
+      "tick": 1814400,
+      "state": "sha256:394a65aa2635fc1c99cfbd4ac3e81209589c594139dfe8ff08f3208b3b6e6f67"
+    },
+    {
+      "tick": 1900800,
+      "state": "sha256:25b60d53d812e0418142593b027598e2587c32832484a177f774f9373e0964f3"
+    },
+    {
+      "tick": 1987200,
+      "state": "sha256:7ce7cdafdc417a63703fd5a8b2d1f3ec4723c55116507ee538669382a79a00e5"
+    },
+    {
+      "tick": 2073600,
+      "state": "sha256:ff9ffbe7c57ac9a9758c63c0469d3a081fc2e6a22a2140a09f9c02ade726ee2f"
+    },
+    {
+      "tick": 2160000,
+      "state": "sha256:6ea750182fd8e786f31585b64b2aa1a39af7e0edec1f342fc52f671e56100548"
+    },
+    {
+      "tick": 2246400,
+      "state": "sha256:3652f628c0dfc0a6b9c24321068812a514e68a4108aa7bcb7b55e290c8304492"
+    },
+    {
+      "tick": 2332800,
+      "state": "sha256:af904e0e9f242cddb4116d30b192fb8bf6ac2877b28f2e3f4e8f78545b37fb04"
+    },
+    {
+      "tick": 2419200,
+      "state": "sha256:7f2e85890a81e368347649bcfd27dc9213b9c45bd529822e3ffb083e7687bc49"
+    },
+    {
+      "tick": 2505600,
+      "state": "sha256:02b3909f2cdd2bf2eeb8e6a3d3d80d08959d9785c01b62a767ed87b03a6ab29a"
+    },
+    {
+      "tick": 2592000,
+      "state": "sha256:695041d65d625e9be19f8a3d24df7be4b61e1f0e6d19eba2604d91f028f0be8b"
+    },
+    {
+      "tick": 2678400,
+      "state": "sha256:3058f686391a7d3a94bc0daf2e4f7f44af80e591eb10b7338ee3cd03acb8bf4f"
+    },
+    {
+      "tick": 2764800,
+      "state": "sha256:3d065d596efcdd83919b1ed0a7f063ab528b0e6da32838fe32ea342114ae5eae"
+    },
+    {
+      "tick": 2851200,
+      "state": "sha256:d044015c33104df8556e1e7bf9962ccf18a9504905d83d5a79fb783d50d43795"
+    },
+    {
+      "tick": 2937600,
+      "state": "sha256:2ca0e607b9da3d8cffc48fed3de07f570b51329b1e636ee03203039ea5b8e429"
+    },
+    {
+      "tick": 3024000,
+      "state": "sha256:c7d24b3dd5ee579860d898290efedd7869ea43d84df6a994b117c595c3a48cbf"
+    },
+    {
+      "tick": 3110400,
+      "state": "sha256:566e47f806fdca5a15531035bcb9ebae9f92f63dfbe6af646e1e8a45ef7b7ec7"
+    },
+    {
+      "tick": 3196800,
+      "state": "sha256:a0c6afc9c8fa4577a633743800863a9bc230fafcd2d6e44fb7682c3a8c1a7a79"
+    },
+    {
+      "tick": 3283200,
+      "state": "sha256:2abf04dd0c27c30e2cc9becfb99ac4dddf47b89bcc299e6e9a744357bcbb7598"
+    },
+    {
+      "tick": 3369600,
+      "state": "sha256:3468e1ffa0ddf1a7e5dc2da484175f9f378ab15158eab6ce4db7b9075139a6b2"
+    },
+    {
+      "tick": 3456000,
+      "state": "sha256:f624fa44f8fa3b4a7259e90a4b5f03cdc850ebbe0476ff85f9f1d5ca68be8639"
+    },
+    {
+      "tick": 3542400,
+      "state": "sha256:bfc10fda3b00069581e9e3ae4f76e74adc3c04a5207decbefbbc5bee2787b5e1"
+    },
+    {
+      "tick": 3628800,
+      "state": "sha256:67f6906b777ecdf931dde704be07acbde0543a6de4339e6b4898b050c2d0856d"
+    },
+    {
+      "tick": 3715200,
+      "state": "sha256:87cb7b74ceba4ef01101647c63b657fb512b2a6ecac348288977a05219f8a53e"
+    },
+    {
+      "tick": 3801600,
+      "state": "sha256:026de0ab945ac9989d721bff30e0fd4d3359de71862ee97c678af414da11d692"
+    },
+    {
+      "tick": 3888000,
+      "state": "sha256:8e8d12d773ee05762d734420ec9f67a36bf9155868602e9955e6aeefc3dfd308"
+    },
+    {
+      "tick": 3974400,
+      "state": "sha256:0c78dc8ef28c8568dc97b1b823b6c8f8559633f3c70df396d3f21f1c1201b28d"
+    },
+    {
+      "tick": 4060800,
+      "state": "sha256:f8a85b2ca8e7521c5a8750a7dd0300e6e39c803023524997c9db6c0a9243a520"
+    },
+    {
+      "tick": 4147200,
+      "state": "sha256:9ce809763bbe9bd79e3094402ed5b9592f28fa2b928f4a2bbec4b80cb35af510"
+    },
+    {
+      "tick": 4233600,
+      "state": "sha256:81a036c4cd1123e6dc9a2f0cc05c391456e4d6efe1dec3ca00a23d298c570731"
+    },
+    {
+      "tick": 4320000,
+      "state": "sha256:56e2cc7ec240e8e550478c6ca461928d36b9e75f42349cd789a31f273b3350f8"
+    },
+    {
+      "tick": 4406400,
+      "state": "sha256:ffadcb6dadd465097142cb7e0e5900e123e2f1cebcd918f38a31726ad1c9b0c4"
+    },
+    {
+      "tick": 4492800,
+      "state": "sha256:ebadc18cd46df7f96669e6a7da3633a885d27f0014cfebbe7bc3aea3bdee21c7"
+    },
+    {
+      "tick": 4579200,
+      "state": "sha256:b5ca4f1fc80f82f5a87ff57d5e0096dbaedebe2875d252f205a3c88e1a20036c"
+    },
+    {
+      "tick": 4665600,
+      "state": "sha256:886afa08b63b83c567cd7b7caef9d6ed409249c546e570bf6ec7ac07445fd108"
+    },
+    {
+      "tick": 4752000,
+      "state": "sha256:c45d1fcb963ed8d93171fef73d9b25d36d3f788d5481a7000b853aa59f68a668"
+    },
+    {
+      "tick": 4838400,
+      "state": "sha256:cc1b5a7abe050594db0c5ed941b7145146253898e1b8526d595f7d950b4fb625"
+    },
+    {
+      "tick": 4924800,
+      "state": "sha256:df097d183e3647a9e30471688d9c82eccff1489e5391dcb8717c38ebac22719d"
+    },
+    {
+      "tick": 5011200,
+      "state": "sha256:bcb3b18dab17ef7e1f1ed5362cbecc80512031785c8d67b0f2b66d12fb95ec30"
+    },
+    {
+      "tick": 5097600,
+      "state": "sha256:d7e2f1d7ede19c54b164a28ba20900664f5b8d4773077d80b0192cfa513948c8"
+    },
+    {
+      "tick": 5184000,
+      "state": "sha256:41482d06b7e506272036be625b843ebe3679875f0adb5939de5e2181aac499a4"
+    },
+    {
+      "tick": 5270400,
+      "state": "sha256:021fea0e14e222e4b62dec40ddf553fc5fab697f5277421b9deb5901a0e79dbc"
+    },
+    {
+      "tick": 5356800,
+      "state": "sha256:bdeb6733e5a17ff3892549a23ffa931a4445753a8144c76b67e0f6bedfb91e0e"
+    },
+    {
+      "tick": 5443200,
+      "state": "sha256:305247014f2de8f3ddb60b3e8c442b5671276b096f28665bf525423bda95e8e7"
+    },
+    {
+      "tick": 5529600,
+      "state": "sha256:72f8a6b9848d69719f6fa1ac38e49b05d626d4f126f01e84c8ded574d54b1f26"
+    },
+    {
+      "tick": 5616000,
+      "state": "sha256:edce7e18d7921eca7ae435d02426fe44f29cdc039e77c5a54dbf70458f8155f5"
+    },
+    {
+      "tick": 5702400,
+      "state": "sha256:2e89a6ad927cf654a4040ab076d6d8f4c32bb575b296147e7b42687721384fea"
+    },
+    {
+      "tick": 5788800,
+      "state": "sha256:37acdd241a314be52606941c414194a3982f8463abdaf35c711ea81426f8d412"
+    },
+    {
+      "tick": 5875200,
+      "state": "sha256:08de473257eaecc19171c6e2b70ba6ab729611dc891192a6b6d92f81fec7d884"
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "outcome": "won",
+  "reason": "end",
+  "failures": [],
+  "end": "2027-01-08T00:00:00Z",
+  "cash": "7800.00",
+  "lowest_balance": "800.00",
+  "unbilled": "5.16",
+  "objectives": [
+    {
+      "index": 0,
+      "kind": "survive",
+      "status": "met"
+    }
+  ],
+  "segments": [
+    {
+      "id": "bakeries",
+      "customers_start": 10,
+      "customers_end": 10,
+      "won": 0,
+      "lost_unhappy": 0,
+      "lost_other": 0,
+      "not_won": 0,
+      "mrr_start": "490.00",
+      "mrr_end": "490.00",
+      "kind": "self_serve",
+      "won_acquisition": 0,
+      "won_push": 0,
+      "won_offer": 0
+    },
+    {
+      "id": "firms",
+      "customers_start": 1,
+      "customers_end": 2,
+      "won": 1,
+      "lost_unhappy": 0,
+      "lost_other": 0,
+      "not_won": 0,
+      "mrr_start": "500.00",
+      "mrr_end": "2500.00",
+      "kind": "contract",
+      "won_acquisition": 0,
+      "won_push": 0,
+      "won_offer": 1,
+      "accounts": [
+        {
+          "id": "ledger-lane",
+          "label": "Ledger Lane",
+          "outcome": "in_term"
+        },
+        {
+          "id": "hartley",
+          "label": "Hartley Group",
+          "outcome": "in_term"
+        }
+      ],
+      "renewed": 0,
+      "lost_accounts": 0,
+      "pending": 0
+    }
+  ],
+  "mrr": "2990.00",
+  "omniscient": {
+    "segments": [
+      {
+        "id": "bakeries",
+        "satisfaction": 0.970231060404902,
+        "bad_service_customer_minutes": 0,
+        "remembered": 0.970231060404902
+      },
+      {
+        "id": "firms",
+        "satisfaction": 0.9702665004035913,
+        "bad_service_customer_minutes": 0,
+        "remembered": 0.9791865502825139
+      }
+    ],
+    "reputation": 1
+  }
+}

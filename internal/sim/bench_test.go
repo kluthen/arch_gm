@@ -13,13 +13,22 @@ import (
 // measured on (MS §17.4).
 const benchFixture = "../../testdata/scenarios/valid/first-server/scenario.yaml"
 
+// v03BenchFixture is the v0.3 reference scenario (v0.3 MS §15.3), measured
+// beside the first: three segments, ten accounts, seven journeys, two
+// offers, a marketing push and a background event, over eight weeks.
+const v03BenchFixture = "../../testdata/scenarios/valid/v03-reference/scenario.yaml"
+
 func loadBenchFixture(b testing.TB) (*scenario.Scenario, *registry.Set) {
+	return loadFixture(b, benchFixture)
+}
+
+func loadFixture(b testing.TB, path string) (*scenario.Scenario, *registry.Set) {
 	b.Helper()
 	set := registry.NewSet()
 	if err := content.Register(set); err != nil {
 		b.Fatal(err)
 	}
-	s, err := scenario.LoadFile(set, benchFixture)
+	s, err := scenario.LoadFile(set, path)
 	if err != nil {
 		b.Fatal(err)
 	}
@@ -28,8 +37,8 @@ func loadBenchFixture(b testing.TB) (*scenario.Scenario, *registry.Set) {
 
 // benchTicks runs b.N ticks of the fixture's idle run, the loop archgm
 // bench times, starting a new game, off the clock, whenever one ends.
-func benchTicks(b *testing.B, opt Options) {
-	s, set := loadBenchFixture(b)
+func benchTicks(b *testing.B, fixture string, opt Options) {
+	s, set := loadFixture(b, fixture)
 	newGame := func() *Game {
 		g, err := New(s, set, opt)
 		if err != nil {
@@ -86,7 +95,15 @@ func TestTickAllocs(t *testing.T) {
 //
 // @test-link [[req_performance_budget]]
 func BenchmarkTick(b *testing.B) {
-	benchTicks(b, Options{})
+	benchTicks(b, benchFixture, Options{})
+}
+
+// BenchmarkTickV03Reference is the cost of one tick of the v0.3 reference
+// scenario's idle run: its ns/op is ns per tick.
+//
+// @test-link [[req_performance_budget_customers_in_depth]]
+func BenchmarkTickV03Reference(b *testing.B) {
+	benchTicks(b, v03BenchFixture, Options{})
 }
 
 // BenchmarkTickLayers runs the same loop timed through the layer hook and
@@ -95,6 +112,20 @@ func BenchmarkTick(b *testing.B) {
 //
 // @test-link [[req_performance_budget]]
 func BenchmarkTickLayers(b *testing.B) {
+	benchLayers(b, benchFixture)
+}
+
+// BenchmarkTickLayersV03Reference is BenchmarkTickLayers on the v0.3
+// reference scenario.
+//
+// @test-link [[req_performance_budget_customers_in_depth]]
+func BenchmarkTickLayersV03Reference(b *testing.B) {
+	benchLayers(b, v03BenchFixture)
+}
+
+// benchLayers runs benchTicks on fixture through the layer hook and
+// reports each layer's ns per tick.
+func benchLayers(b *testing.B, fixture string) {
 	var (
 		begun time.Time
 		spent = map[Layer]time.Duration{}
@@ -106,7 +137,7 @@ func BenchmarkTickLayers(b *testing.B) {
 		}
 		spent[l] += time.Since(begun)
 	}
-	benchTicks(b, Options{LayerHook: hook})
+	benchTicks(b, fixture, Options{LayerHook: hook})
 	for l, d := range spent {
 		b.ReportMetric(float64(d.Nanoseconds())/float64(b.N), l.String()+"-ns/tick")
 	}

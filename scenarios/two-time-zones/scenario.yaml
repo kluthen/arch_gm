@@ -1,0 +1,154 @@
+# two-time-zones: MS §13 scenario 1, "Two time zones and a renewal".
+# Design notes in brief.md.
+format: archgm/scenario
+version: 1
+id: two-time-zones
+title: "Two time zones and a renewal"
+seed: 20270204
+start: "2027-02-01T00:00:00Z"    # Mon 01 Feb: 01:00 in Europe, 11:00 in Sydney
+end:   "2027-03-08T00:00:00Z"    # Mon 08 Mar: five weeks; Harbourside's renewal (3 Mar) falls inside
+currency: EUR
+
+briefing: |
+  You run Dispatchly, a job-scheduling service for field technicians.
+
+  In Europe, fifty small plumbing and electrical firms subscribe on their
+  own at EUR 35 a month, billed on the 1st. They work Monday to Friday,
+  in office hours on Central European Time (UTC+01:00).
+
+  In Australia, three facilities-management companies in Sydney use
+  Dispatchly under yearly contracts: Harbourside Facilities (140 users),
+  Coastline Property Services (90) and Southern Cross Maintenance (70).
+  They work Monday to Friday, in office hours on Sydney time
+  (UTC+11:00, summer time). An account under contract does not cancel
+  mid-term: it decides at its renewal whether to sign again.
+  Harbourside's contract comes up for renewal on 3 March 2027.
+
+  Everything runs at a cloud provider on one application server in front
+  of one managed database. The provider's basic host metrics, cpu and mem
+  of each box every minute, are free. You may restart a box and set
+  alert rules. Customers who have trouble write to support; their
+  tickets are counted per segment.
+
+  You start with EUR 4,000 in the bank.
+
+  Objectives: stay in business until 8 March 2027, and keep Harbourside
+  Facilities when its contract comes up for renewal.
+
+gm_notes: |
+  Lesson: one server serves two time zones, so Europe's night is Sydney's
+  working day. An outage nobody in Europe sees is an outage for the
+  contract accounts, who say so only through support tickets, never
+  cancel mid-term, and decide weeks later, at renewal, on how the term
+  went and how it ended.
+
+  sydney-morning: the app server crashes on Monday 22 February between
+  22:00 and 01:00 UTC (Tuesday 09:00 to 12:00 in Sydney, Monday 23:00 to
+  Tuesday 02:00 in Europe); seed 20270204 draws 23:42:26 UTC (10:42 in
+  Sydney). The provider brings it back 5 hours later, 04:00 to 07:00 in
+  Europe, before the firms' day: Europe never notices, the three Sydney
+  accounts lose 5 hours of their working day. Their first ticket arrives
+  12 minutes after the crash (the contract kind's defaults: 10 minutes
+  late, 15 tickets an hour of full outage for 300 users). Harbourside
+  renews eight days later, on Wednesday 3 March, with its worst episode
+  still fresh.
+
+  The renewal draw for this seed is 0.680. On the author path: restart
+  within 2 minutes (alert rule on app.cpu=nodata), p 0.895; at the first
+  ticket (alert rule on sydney.tickets>=1, 13 minutes), p 0.859; at 30
+  minutes, p 0.787; at 45 minutes, p 0.716: all renew. At 1 hour, p
+  0.646; at 2 hours, p 0.477; idle (5 hours), p 0.328: all lose
+  Harbourside. So the player has about 50 minutes of Sydney's morning.
+
+  Seed choice: chosen among the seeds 20270201 to 20270212 for a draw
+  between what a timely restart and an hour's delay give; a draw above
+  0.94 would lose even the healthy run, one under 0.33 would win the idle
+  run.
+
+  Resize is not available: the load stays near 36% of vm-1 at either
+  segment's peak, and the lesson is not capacity. The runway at zero
+  customers is longer than the game (runway_longer_than_game expected):
+  what a lost account costs is its next term's invoices, which the game
+  never issues; the stake is the account_renews objective.
+
+catalogue:
+  sizes:
+    - {id: vm-1, for: server,   vcpu: 1, ram_mb: 2048, disk_gb: 40, price_per_month: "15.00"}
+    - {id: db-1, for: database, vcpu: 1, ram_mb: 2048, disk_gb: 20, price_per_month: "25.00"}
+
+architecture:
+  boxes:
+    - {id: app, kind: server,   label: "App server", size: vm-1}
+    - {id: db,  kind: database, label: "Database",   size: db-1}
+  lines:
+    - {from: europe, to: app}
+    - {from: sydney, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: europe
+      kind: self_serve
+      label: "Trade firms (Europe)"
+      initial_customers: 50
+      price_per_month: "35.00"
+      utc_offset: "+01:00"       # CET; the game ends before the change to summer time (28 March)
+      # Office hours: 0.3 at 08:00 and 18:00, full 09:00-18:00, 0.8 over lunch.
+      # Active 07:00 to 18:00 UTC: never at the same hours as Sydney.
+      activity:      {model: weekly_table,
+                      weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend:  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      # 50 firms at 0.2 req/s and 30 ms: about 30% of vm-1 at Europe's peak.
+      journey:       {model: request_response, requests_per_customer_per_second: 0.2,
+                      apdex_t: "300ms", timeout: "10s",
+                      steps: [{box: app, cpu_ms: 30}, {box: db, cpu_ms: 3, calls: 2}]}
+      # A little word of mouth while the firms are happy.
+      acquisition:   {model: steady_rate, per_month: 2}
+      # Self-serve firms write to support too: tickets are every segment's signal.
+      signals:       {model: delayed_signals}
+    - id: sydney
+      kind: contract
+      label: "Facilities firms (Sydney)"
+      utc_offset: "+11:00"       # AEDT; summer time ends on 4 April, after the game
+      accounts:
+        - {id: harbourside, label: "Harbourside Facilities", users: 140, contract_value: "16800.00",
+           term_months: 12, started: "2026-03-03T00:00:00Z", invoicing: annual}
+        - {id: coastline, label: "Coastline Property Services", users: 90, contract_value: "10800.00",
+           term_months: 12, started: "2026-07-01T00:00:00Z", invoicing: quarterly}
+        - {id: southern-cross, label: "Southern Cross Maintenance", users: 70, contract_value: "8400.00",
+           term_months: 12, started: "2026-10-01T00:00:00Z", invoicing: quarterly, payment_terms_days: 45}
+      # Office hours on Sydney time: active 21:00 to 08:00 UTC, Europe's night.
+      activity:      {model: weekly_table,
+                      weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend:  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      # 300 users at 0.04 req/s and 30 ms: about 36% of vm-1 at Sydney's peak.
+      journey:       {model: request_response, requests_per_customer_per_second: 0.04,
+                      apdex_t: "300ms", timeout: "10s",
+                      steps: [{box: app, cpu_ms: 30}, {box: db, cpu_ms: 3, calls: 2}]}
+      # satisfaction peak_end, billing contract_invoice, renewal
+      # logistic_renewal and signals delayed_signals: the contract kind's
+      # defaults, left out.
+
+economy:
+  starting_cash: "4000.00"
+  overdraft: "0.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting, support desk", amount: "90.00"}
+
+availability:
+  actions: [restart]
+  sizes: {app: [vm-1], db: [db-1]}
+
+objectives:
+  - {kind: survive}
+  - {kind: account_renews, params: {segment: sydney, account: harbourside}}
+
+events:
+  - id: sydney-morning
+    kind: crash
+    target: app
+    # Tue 09:00 to 12:00 in Sydney, Mon 23:00 to Tue 02:00 in Europe.
+    timing: {window: {from: "2027-02-22T22:00:00Z", to: "2027-02-23T01:00:00Z"}}
+    # Back 5 hours later, 04:00 to 07:00 in Europe: before the firms' day.
+    params: {recovery: auto, recover_after: "5h"}
+    expect: felt

@@ -60,6 +60,23 @@ func (s *Scenario) OfferEffects(f func(event, effect int, ev registry.EffectValu
 	}
 }
 
+// OfferSizes are the sizes some offer's unlock_sizes effect adds to a box's
+// resize list, each once, in the order the effects name them.
+func (s *Scenario) OfferSizes() []string {
+	var out []string
+	s.OfferEffects(func(_, _ int, ev registry.EffectValue) {
+		if ev.Kind != effectUnlockSizes {
+			return
+		}
+		for _, z := range ev.Params[fieldSizes].Items {
+			if !slices.Contains(out, z.Text) {
+				out = append(out, z.Text)
+			}
+		}
+	})
+	return out
+}
+
 // AddedObjectives is how many objectives the scenario's offers may add, a
 // background offer's once per occurrence it may draw at most.
 func (c *semantics) addedObjectives() int {

@@ -666,3 +666,124 @@ Branch `v0.3-w5`, cut from `main` at 72ab6dc. Chunks 16, 17, 18, 19, 20
   Chromium and Firefox 37 passed. Noted: an observable for a box the
   game lacks would be offered under "Other" (none exists today).
 - **Merged into `main`** by the driver (spec D186).
+
+## Wave 6 (started 2026-12-10)
+
+Branch `v0.3-w6`, cut from `main` at 59be526. Chunks 21, 22, 23 (23
+after 22 and wave 4's validator); κ = 2. No captures.
+
+- **Preflight** (documentalist, 96daba6): 21 PROCEED; 22 and 23
+  PROCEED-WITH-SIGNOFF-PENDING (STABLE user stories off the Contract).
+  New DRAFT `rule_playtester_answers_offers` (MS §13, missed at
+  ingestion). Plan corrections and DC-W6-1 (the playtest skill's step 5
+  gains the `offer` reason), DC-W6-2 (tuning notes by billing model) sent
+  to spec-writer.
+- **Plan v15 and spec D255** (706bba8): chunks 21–23's Files, Atoms,
+  Revisions and chunk 23's recording command; DC-W6-1, DC-W6-2 and the
+  generated reference's growth confirmed.
+- **Chunk 22** merged (c33e4a3; b2f55be): the v0.3 example validates
+  with no warning (idle lost, healthy won; lines played on the author
+  path); generated files match; the player reference names every v0.3
+  action, observable and notice (new test). Noticed outside its files,
+  for a follow-up: `archgm game state`'s short text shows no tickets,
+  `social` or segment MRR; an offer's multi-line terms print unindented;
+  the catalogue's `self_serve` still says "the one segment of a v0.1
+  scenario".
+- **Chunk 21** merged (f0906e5; 4ee4cf8): six new golden cases replay in
+  check mode, recorded only by their own filter; existing golden and
+  whole-game files byte-identical. **M2** (armenelos): 1315.6 ns/tick
+  (budget 5 µs), eight-week idle run 6.37 s (30 s), full validation
+  22.5 s wall (3 min); `BenchmarkTickV03Reference` 1610 ns/op, 7
+  allocs/op (no allocation budget for v0.3). The reference scenario
+  avoids bass, remembered_hazard, anniversary and offer `requirements`
+  because every valid fixture seeds the scenario package's fuzz test
+  against its stand-in registry (sent to spec-writer). Web tests adapted
+  to the new golden streams (517).
+- **Spec D256** (48ff934): the reference scenario meets MS §15.1 as
+  built; M2 stands. The richest-model reference is open question O22 for
+  v0.4 (grow the stand-in registry or decouple the fuzz seeding).
+- CLI text follow-up dispatched (coding-executor): `game state` shows
+  tickets, `social` and a segment's MRR; offer terms indented; the
+  catalogue's `self_serve` wording.
+- **CLI text follow-up** merged (94f845b; fc4208a): `game state` and
+  `author state` print a segment's MRR and tickets and `social` (signals
+  read from the history's last minute sample; `nodata` before the first
+  minute ends); offer terms indented; `self_serve`'s wording for v0.3.
+  Go 1081 passed; goldens and first-server unchanged.
+- **Chunk 23** merged (6c334e8; 23a bc9de6e, 23b e0a496b): the three
+  scenarios validate (`two-time-zones`, `launch-week`: one warning each,
+  `runway_longer_than_game`, explained; `big-deal`: none); each
+  playtest viable, won blind in game 1 (USD 0.74, 0.57, 0.86); three
+  whole-game references recorded by the new-cases-only command. G10
+  figures in its report (to the release gate's calibration record):
+  a contract outage costs nothing in the game and lands on the renewal
+  draw (0.895 at +2 min to 0.328 idle); launch week's idle line −60
+  customers and GBP 1,646.53; the big deal's saturation bankrupts before
+  the net-60 invoice pays. Found: ISS-002 (validator compares counts at
+  the wrong instant when a game ends on a renewal tick, Medium),
+  ISS-003 (healthy run's overall Apdex "none" with several segments,
+  Low); `first-server`'s two whole-game cases fail in check mode on the
+  wave branch before this chunk (the release gate re-records them for
+  v0.3's fields; to be shown to be only those). Teaching notes:
+  `two-time-zones` crash seen first as `app.cpu` no data, not tickets;
+  `launch-week`'s flash crowd unfelt by a player who resizes at once.
+- **`first-server` whole-game diagnosis** (coding-executor, no commit):
+  the only differences are added fields; every value the committed
+  files held is unchanged (same end, same notices, 1028 and 1042 stream
+  lines). Added: the result's `segments[].kind`, `won_acquisition`,
+  `won_push`, `won_offer`, `omniscient.reputation`,
+  `omniscient.segments[].remembered`; each frame's `<segment>.mrr`,
+  `<segment>.tickets`, `social` and four omniscient observables;
+  `hello`'s observables 42 → 49, appended. Failing since chunk 15 (wave
+  4, 72ab6dc): the wave gates do not run the whole-game set (by hand
+  only), so it went unseen. The release gate re-records it; its check
+  `gainsOnlyTheAddedFields` against v0.1's hashes then decides.
+- **Fixes** merged (dc0b224; coding-leader): ISS-002 fixed (e573231;
+  both runs compared at the same tick; new fixture `ends-on-renewal`;
+  `two-time-zones`' `sydney-morning` now reports 1 customer lost, as
+  expected); an offer-locked size left out of the player view until a
+  box has it (461accb; narrow reading of `req_player_view`, broader one
+  to the owner); a contract segment's state line names accounts, not
+  "0.00 a month" (3581322); history after the game ends is the 14-day
+  retention by design. ISS-003 stopped as a spec gap (MS §12 makes the
+  overall figures null for several segments): the driver took the
+  text-only option, "none (see each segment below)", sent to an
+  executor; both calls to spec-writer to record. make lint test clean;
+  goldens byte-identical; `first-server`'s report identical.
+- **Spec D257** (69ca5db): ISS-003's text-only wording and the narrow
+  reading of offer-locked sizes; the broader reading is open question
+  O23. **ISS-003** fixed (27f3661; 0b990e5), its file removed.
+- **Gate** (driver, armenelos, AMD Ryzen 5 PRO 8640HS, Go 1.27.5,
+  2026-12-10): `make lint test` pass (web 517); `make generate` clean;
+  golden replays pass, unchanged; `doc-ids lint spec` 0/0; plan lint 22
+  chunks, 0 unresolved; `first-server`'s report identical; lockfile
+  check passes; `make e2e` Chromium and Firefox 169 passed, 7 skipped.
+  **M1** 233.3 ns/tick, 0.846 s (BenchmarkTick 225.3 ns, 0 allocs).
+  **M2** `v03-reference` 1291.9 ns/tick, eight weeks 6.251 s
+  (BenchmarkTickV03Reference 1290 ns, 7 allocs). **M3** 125,840 B gzip
+  (−31 on wave 5).
+
+### Wave 6 sync and report
+
+- **Sync** (documentalist, 1328f13): STABLE ARCHITECTURE revised and
+  kept STABLE for G11 (`specification_golden_layout`,
+  `specification_generated_references_layout`, `module_view`); D255–D257
+  applied to DRAFT and REVIEW atoms (`req_player_view`,
+  `entity_state_document`, `rule_validator_report_per_segment`,
+  `req_performance_budget_customers_in_depth`,
+  `specification_v03_view_documents`). G11 proposals:
+  `user_story_game_master_writes_a_scenario` by billing model (off the
+  Contract); a sentence added to wave 4's `rule_validator_report_contents`
+  proposal (inside PATCH 0.1.3). DRAFT atoms the owner could confirm:
+  `rule_playtester_answers_offers`, `req_customer_scenarios`,
+  `req_performance_budget_customers_in_depth`.
+- **Drift found and fixed:** the CLI text follow-up (94f845b) broke
+  `req_player_cli` (Contract §5: one HTTP request per command) by
+  reading tickets and `social` from history. The driver ruled option
+  (a), keeping the Contract: 713d38c (7bed78f) drops them from the state
+  text (read with `history`); one request again, tested. Documentalist
+  667e816 aligned `specification_v03_view_documents`. The driver's
+  follow-up brief caused it: a brief that adds output to a player
+  command checks `req_player_cli` first.
+- **Cost:** 14 agents, 667 tool calls, 67.5M tokens in / 413k out, max context 364k, $32.15 at API prices
+- **Merged into `main`** by the driver (spec D186).

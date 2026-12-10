@@ -52,8 +52,10 @@ func selfServeEntry() registry.Entry[registry.SegmentKind] {
 			Summary: "Small customers who sign up and cancel on their own, paying a monthly subscription.",
 			Teaches: "Only what customers perceive counts: they use the service at their own hours, remember bad " +
 				"service, leave when they are unhappy, and bring others by word of mouth when they are happy.",
-			WhenToUse: "The one segment of a v0.1 scenario: a small business's self-serve customers. Name its activity " +
-				"and its journey; satisfaction, churn, acquisition and billing take v0.1's models with their defaults unless set.",
+			WhenToUse: "Customers who sign up on their own and pay a monthly price, such as a small business tool's; one " +
+				"segment kind among several (contract for business accounts). Name its activity and its journey; " +
+				"satisfaction is asymmetric_stock, churn linear_hazard, acquisition steady_rate, billing monthly_calendar " +
+				"and signals none, each with its defaults, unless set.",
 			TypicalValues: "initial_customers 10 to a few hundred; price_per_month \"49.00\" for a small business tool; " +
 				"utc_offset the customers' own, such as \"+01:00\".",
 			PlayerSees: "The segment's customer count, its MRR, and the notices when customers join or leave; " +

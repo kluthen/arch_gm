@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strings"
 
 	"github.com/kluthen/arch_gm/internal/view"
 )
@@ -43,12 +44,20 @@ func runAuthorState(c command, args []string, e *env) int {
 }
 
 // writeState prints the state document in short text, its times in UTC
-// and in the segments' local times.
+// and in the segments' local times. It prints only what the document
+// carries: the business signals (tickets, social) are read with history.
 func writeState(w io.Writer, z localTimes, d view.Document) {
 	fmt.Fprintf(w, "tick %d, %s: %s (ends %s)\n", d.Tick, z.at(d.Time), d.Status, z.at(d.End))
 	fmt.Fprintf(w, "customers %d, MRR %s, cash %s, unbilled %s\n", d.Customers, d.MRR, d.Cash, d.Unbilled)
 	for _, s := range d.Segments {
-		fmt.Fprintf(w, "segment %s (UTC%s): %d customers at %s a month\n", s.ID, s.UTCOffset, s.Customers, s.PricePerMonth)
+		if s.Accounts != nil {
+			// a contract segment: its customers are its active accounts,
+			// priced by each account's contract value, on its line below
+			fmt.Fprintf(w, "segment %s (UTC%s): accounts under contract, %d active, MRR %s", s.ID, s.UTCOffset, s.Customers, s.MRR)
+		} else {
+			fmt.Fprintf(w, "segment %s (UTC%s): %d customers at %s a month, MRR %s", s.ID, s.UTCOffset, s.Customers, s.PricePerMonth, s.MRR)
+		}
+		fmt.Fprintln(w)
 		if s.Accounts != nil {
 			writeAccounts(w, z, s.ID, *s.Accounts)
 		}
@@ -120,14 +129,20 @@ func writeOffers(w io.Writer, z localTimes, offers []view.Offer) {
 		} else {
 			fmt.Fprintf(w, " at %s\n", z.at(o.Answered))
 		}
-		fmt.Fprintf(w, "  %s\n", o.Offer)
+		fmt.Fprintf(w, "  %s\n", indent(o.Offer))
 		if o.Requirements != "" {
-			fmt.Fprintf(w, "  requires: %s\n", o.Requirements)
+			fmt.Fprintf(w, "  requires: %s\n", indent(o.Requirements))
 		}
 		for _, e := range o.Effects {
-			fmt.Fprintf(w, "  if accepted: %s\n", e.Text)
+			fmt.Fprintf(w, "  if accepted: %s\n", indent(e.Text))
 		}
 	}
+}
+
+// indent is an offer's text on several lines with each line after the
+// first indented as the first is, its trailing line breaks dropped.
+func indent(text string) string {
+	return strings.ReplaceAll(strings.TrimRight(text, "\n"), "\n", "\n  ")
 }
 
 // writeCash prints the open invoices and the cash movements of the next

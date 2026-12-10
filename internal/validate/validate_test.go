@@ -230,6 +230,39 @@ func TestAblationThresholds(t *testing.T) {
 	}
 }
 
+// A game that ends on a renewal ends off a minute's end, with the account
+// lost on that tick: both runs' customers are compared at that same tick
+// (ISS-002). A weekend crash nobody is active for is unnoticed, nothing
+// lost; the day crash costs a bakery, which the account both runs lose on
+// the renewal's tick no longer cancels.
+//
+// @test-link [[rule_felt_on_whole_customer_state]]
+// @test-link [[rule_felt_or_unnoticed_by_ablation]]
+func TestAblationAtARenewalEnd(t *testing.T) {
+	o, err := File(entries(t), validDir+"/ends-on-renewal/scenario.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !o.Valid() {
+		t.Fatalf("stage %d, findings %v; want valid", o.Stage, o.Findings)
+	}
+	if o.Idle.End%ticksPerMinute == 0 || o.Idle.Result.Outcome != sim.OutcomeLost {
+		t.Fatalf("idle run ends at tick %d, %s; want lost off a minute's end", o.Idle.End, o.Idle.Result.Outcome)
+	}
+	m := int(o.Idle.End / ticksPerMinute)
+	n := o.Idle.segments
+	if slices.Equal(o.Idle.customers[m*n:(m+1)*n], o.Idle.endCustomers) {
+		t.Fatalf("the idle run's customers do not move after its last minute's end: %v", o.Idle.endCustomers)
+	}
+	weekend, day := o.Events[0], o.Events[1]
+	if weekend.Measured != Unnoticed || weekend.CustomersLost != 0 {
+		t.Errorf("weekend crash: %+v; want unnoticed, nothing lost", weekend)
+	}
+	if day.Measured != Felt || day.CustomersLost != 1 {
+		t.Errorf("day crash: %+v; want felt, one customer lost", day)
+	}
+}
+
 // An error from Step is the finding engine_error, naming the run and the
 // error's tick, layer and quantity; an idle run that ends on another state
 // hash when repeated is not_deterministic.
@@ -364,6 +397,7 @@ func fakeRun(ticks int64, f func(m int) (float64, int64, int64)) *Run {
 		r.cash = append(r.cash, money.Amount(cash))
 		r.state = append(r.state, fakeState(s, n, 0))
 	}
+	r.endCustomers = r.customers[len(r.customers)-1:]
 	return r
 }
 

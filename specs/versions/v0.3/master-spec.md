@@ -1043,7 +1043,11 @@ journey. `social` joins the reserved identifiers.
 **Availability:** the scenario layer is game state, widened by accepted
 offers. The listing's entries gain `target_kind` (`box` or `offer`);
 `accept_offer` and `decline_offer` appear once per open offer. The rule
-holds: a precondition depends only on what the player sees.
+holds: a precondition depends only on what the player sees. The player
+view's catalogue lists the sizes the scenario makes available now: a
+size an offer's `unlock_sizes` adds appears once accepted, not before
+(sizes the scenario lists but no box may use, where `resize` is not
+available, stay listed, as v0.2; O23).
 
 **API:** all additive, `api` stays 1: the state document gains the
 above; the listing gains `target_kind` and the offer actions; notices
@@ -1249,7 +1253,9 @@ beside the decimal string); instants are RFC 3339.
 - **Report:** per segment where v0.1 gave one figure (the healthy
   run's top-level `lowest_active_apdex` and `mean_response_time` keep
   v0.1's meaning for one segment with one journey and are null
-  otherwise; the per-segment figures carry them for every shape); for each renewal,
+  otherwise; the per-segment figures carry them for every shape; the
+  text report prints that null as "none (see each segment below)", and
+  v0.3 defines no overall figure); for each renewal,
   the drawn value and the probability in the healthy and idle runs (in
   the JSON, for the game master). The per-segment blocks
   (`idle.segments`, `healthy.segments`) appear only for a scenario not
@@ -1265,7 +1271,9 @@ beside the decimal string); instants are RFC 3339.
 
 - **Generated references:** the game master's catalogue and the
   player's reference are regenerated with every v0.3 entry, from the
-  registries' documentation (v0.1 §16.4).
+  registries' documentation (v0.1 §16.4); the reference's
+  business-observable lines and alert forms grow with v0.3's player
+  observables (`<segment>.tickets`, `social`, `<segment>.mrr`).
 - **`scenario-writing`** gains v0.3's lessons and tuning notes
   (segments in other time zones, a heavy endpoint, contracts and the
   renewal draw, offers and their deadlines, pushes as flash crowds,
@@ -1274,8 +1282,12 @@ beside the decimal string); instants are RFC 3339.
   drop to x1, the deadline), the signals and alert rules on them,
   receivables and upcoming payments.
 - **The playtester's procedure is unchanged:** blind, from the briefing
-  and the player's commands; answering an offer is one of its
-  decisions.
+  and the player's commands, acting on the wait's reason; answering an
+  offer is one of its decisions. The playtest skill's wait loop gains
+  the `offer` reason: read the offer, accept, decline or let it lapse,
+  then set the speed again.
+- **`scenario-writing`'s tuning notes** qualify "end after a 1st" by
+  billing model and add v0.3's cash timing.
 - **`first-server` is unchanged** and keeps its playtest and its
   reference solution.
 - **Three new scenarios,** each written by the game master from a
@@ -1382,7 +1394,11 @@ than 64 events or 32 objectives `limit_exceeded`; every segment
   three segments, one `contract` with 10 accounts, seven journeys, two
   offers, a push, a background event, eight weeks): a tick at most 5 µs
   on average (ceiling 20 µs), an eight-week idle run at most 30 s, its
-  full validation at most 3 minutes with the runs in parallel.
+  full validation at most 3 minutes with the runs in parallel. Its
+  models are those the fuzz seeding's stand-in registry knows
+  (`peak_end`, `linear_hazard`, `steady_rate`, monthly billing,
+  `delayed_signals`); `anniversary` and `contract_invoice` are timed
+  by their golden case. The richest model set is a v0.4 question.
 - Cost per tick grows with call classes (at most 96) and stays one
   Erlang C per box; per minute, with segments and accounts.
   `archgm bench` and `make bench` run both scenarios; checked on the

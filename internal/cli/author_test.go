@@ -492,6 +492,67 @@ func TestAuthorLocalTimes(t *testing.T) {
 	}
 }
 
+// state prints each segment's MRR on its line, from the state document;
+// the signals (tickets, social) are not in it: they are read with
+// history.
+//
+// @test-link [[api_author_commands]]
+// @test-link [[specification_v03_view_documents]]
+func TestAuthorStateSegmentMRR(t *testing.T) {
+	path := newGame(t, fewDaysYAML) // bakeries: 10 customers at 49.00
+	author(t, 0, "advance", path, "2m")
+	out := author(t, 0, "state", path)
+	if want := "segment bakeries (UTC+01:00): 10 customers at 49.00 a month, MRR 490.00\n"; !strings.Contains(out, want) {
+		t.Errorf("state: %q lacks %q", out, want)
+	}
+	if strings.Contains(out, "tickets") || strings.Contains(out, "\nsocial ") {
+		t.Errorf("state prints the signals: %q", out)
+	}
+}
+
+// A contract segment's line counts its active accounts, with no monthly
+// price; each account's line gives its contract value.
+//
+// @test-link [[api_author_commands]]
+// @test-link [[specification_v03_view_documents]]
+func TestAuthorStateContractSegment(t *testing.T) {
+	path := newGame(t, "../../testdata/scenarios/valid/account-not-renewed-in-healthy-run/scenario.yaml")
+	out := author(t, 0, "state", path)
+	for _, want := range []string{
+		"segment bakeries (UTC+01:00): 10 customers at 49.00 a month, MRR 490.00\n",
+		"segment cafes (UTC+01:00): accounts under contract, 1 active, MRR 500.00\n",
+		"account cafes/crumb (Crumb & Co): 40 users, 6000.00 a year,",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("state: %q lacks %q", out, want)
+		}
+	}
+	if strings.Contains(out, "0.00 a month, MRR 500.00") {
+		t.Errorf("state prints a monthly price for the contract segment: %q", out)
+	}
+}
+
+// An offer's text on several lines prints each line indented as the
+// first: its terms, its requirements and its effects.
+//
+// @test-link [[specification_v03_view_documents]]
+func TestStateOfferIndent(t *testing.T) {
+	var b strings.Builder
+	writeOffers(&b, nil, []view.Offer{{
+		ID: "deal", Category: "business", Title: "A deal", Status: "open", Deadline: "2027-01-04T02:00:00Z",
+		Offer:        "Two years.\nPaid yearly.\n",
+		Requirements: "Uptime.\nSupport.",
+		Effects:      []view.Effect{{Kind: "cash", Text: "Adds 5000.00.\nOnce."}},
+	}})
+	want := "offer deal (business): A deal, open, answer by 2027-01-04T02:00:00Z\n" +
+		"  Two years.\n  Paid yearly.\n" +
+		"  requires: Uptime.\n  Support.\n" +
+		"  if accepted: Adds 5000.00.\n  Once.\n"
+	if b.String() != want {
+		t.Errorf("offers:\n%s\nwant:\n%s", b.String(), want)
+	}
+}
+
 // A --param value is read as JSON when it parses as JSON, else as a
 // string; nothing is coerced afterwards.
 //

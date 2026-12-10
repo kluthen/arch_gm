@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -232,9 +233,25 @@ func TestGameCommandsPlayAGame(t *testing.T) {
 	if out, _ := game(t, 0, "join"); !strings.Contains(out, "game "+id+": running at x1") {
 		t.Fatalf("join: %q", out)
 	}
+	// state's text is one request to the game, preceded by one
+	// GET /v1/games when it has to find the game itself.
+	ts.requests.Store(0)
 	out, _ := game(t, 0, "state")
+	if n := ts.requests.Load(); n != 2 {
+		t.Fatalf("state finding its game sent %d requests, want 2", n)
+	}
+	ts.requests.Store(0)
+	if again, _ := game(t, 0, "state", "--game", id); ts.requests.Load() != 1 || !strings.Contains(again, "box app") {
+		t.Fatalf("state --game sent %d requests, want 1: %q", ts.requests.Load(), again)
+	}
 	if !strings.Contains(out, "customers ") || !strings.Contains(out, "box app") {
 		t.Fatalf("state: %q", out)
+	}
+	// Each segment's line gives its MRR from the state document; the
+	// signals (tickets, social) are read with history, not state.
+	if !regexp.MustCompile(`(?m)^segment bakeries \(UTC\+01:00\): \d+ customers at 49\.00 a month, MRR \d+\.\d\d$`).MatchString(out) ||
+		strings.Contains(out, "tickets") || regexp.MustCompile(`(?m)^social `).MatchString(out) {
+		t.Fatalf("state's segment line: %q", out)
 	}
 	// The segments' local times follow the UTC instant.
 	if !strings.Contains(out, "Z (20") {
