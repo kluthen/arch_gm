@@ -1,0 +1,21 @@
+# A part model of the game master's catalogue (MS v0.4 §7.6). What it is
+# (its kind, capacity and URE class) never changes; its numbers may be
+# corrected in place.
+id: ssd-1tb
+kind: disk
+label: "1 TB SSD"
+price: "120.00"
+lead_time: 3d
+life: 1825d
+capacity_gb: 1000
+medium: ssd
+ure_class: 15
+rebuild_mb_s: 400
+failure:
+  modern:
+    - {from: 0d, afr: 1}
+  harsh:
+    - {from: 0d, afr: 2.5}
+sources:
+  - "HW-05: Schroeder, Lagisetty & Merchant, FAST '16 (4 to 10% of flash drives replaced over four years)"
+assumption: "The rates are a tuning assumption read from replacements over four years, not an annual rate; the price and the 400 MB/s rebuild rate are game figures."

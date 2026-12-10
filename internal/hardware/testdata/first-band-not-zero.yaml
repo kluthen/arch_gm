@@ -1,0 +1,8 @@
+id: first-band-not-zero
+kind: psu
+label: "550 W power supply"
+price: "80.00"
+lead_time: 3d
+life: 2555d
+assumption: "A test model."
+failure: {modern: [{from: 30d, afr: 1}]}

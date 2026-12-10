@@ -17,7 +17,9 @@
 # container (a normal shutdown: the save written, shutdown in the live
 # log), starts a new container on the same volume and finds the game there,
 # compares the image's /game/reference/ byte for byte with the committed
-# references, and checks the image holds none of the paths .dockerignore
+# references and its /game/hardware/ with hardware/, checks its default
+# command names /game/hardware, and checks the image holds none of the
+# paths .dockerignore
 # leaves out. Then the UI step: on a new container on the same volume, the
 # browser plays first-server from its briefing to its end
 # (web/tests/e2e/whole-game.spec.ts), on Chromium, then on Firefox, each
@@ -25,7 +27,8 @@
 # the image.
 #
 # Given a scenarios folder and an id, the folder is bind-mounted read-only
-# over /game/scenarios; with none, the image's own scenarios/ is played,
+# over /game/scenarios, and the hardware/ folder beside it, when there is
+# one, over /game/hardware; with none, the image's own scenarios/ is played,
 # with first-server. The UI step plays the image's own first-server only:
 # with a scenarios folder it is skipped, and says so. The image is built
 # locally only and never pushed.
@@ -88,6 +91,9 @@ start() {
 	port=$(free_port) || fail "no free loopback port"
 	if [ -n "$scenarios_dir" ]; then
 		mount=(-v "$(realpath "$scenarios_dir"):/game/scenarios:ro")
+		if [ -d "$scenarios_dir/../hardware" ]; then
+			mount+=(-v "$(realpath "$scenarios_dir/../hardware"):/game/hardware:ro")
+		fi
 	fi
 	cid=$(docker run -d -p "127.0.0.1:$port:8765" -e "ARCHGM_PUBLIC_ADDR=127.0.0.1:$port" \
 		-v "$volume:/data" "${mount[@]}" "$tag") || fail "docker run"
@@ -135,6 +141,12 @@ for pair in catalog.md:.claude/skills/scenario-catalog/catalog.md \
 done
 diff -r "$work/reference/schema" schema || fail "/game/reference/schema differs from schema/"
 echo "/game/reference/ byte-identical to the committed references and schemas"
+docker cp "archgm-image-check-files-$$:/game/hardware" "$work/hardware" || fail "docker cp /game/hardware"
+diff -r "$work/hardware" hardware || fail "/game/hardware differs from hardware/"
+echo "/game/hardware/ byte-identical to hardware/"
+cmd=$(docker image inspect -f '{{json .Config.Cmd}}' "$tag")
+grep -qF '"--hardware","/game/hardware"' <<<"$cmd" || fail "the default command does not name /game/hardware: $cmd"
+echo "the default command names /game/hardware"
 
 from=${scenarios_dir:-/game/scenarios}
 say "a game through the host's client ($from, $scenario)"

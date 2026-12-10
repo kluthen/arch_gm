@@ -1,0 +1,8 @@
+id: bands-not-increasing
+kind: psu
+label: "550 W power supply"
+price: "80.00"
+lead_time: 3d
+life: 2555d
+assumption: "A test model."
+failure: {modern: [{from: 0d, afr: 1}, {from: 730d, afr: 2}, {from: 730d, afr: 3}]}

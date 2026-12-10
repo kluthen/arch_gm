@@ -1,0 +1,7 @@
+id: no-source
+kind: psu
+label: "550 W power supply"
+price: "80.00"
+lead_time: 3d
+life: 2555d
+failure: {modern: [{from: 0d, afr: 1}]}

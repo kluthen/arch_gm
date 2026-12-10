@@ -1,0 +1,14 @@
+# A part model of the game master's catalogue (MS v0.4 §7.6). What it is
+# (its kind) never changes; its numbers may be corrected in place.
+id: psu-550w
+kind: psu
+label: "550 W power supply"
+price: "80.00"
+lead_time: 3d
+life: 2555d
+failure:
+  modern:
+    - {from: 0d, afr: 1}
+  harsh:
+    - {from: 0d, afr: 2}
+assumption: "No primary source gives power supply failure rates alone (they sit in the 2.4% a year of HW-07's other parts): the rates, the 7-year life and the price are tuning assumptions."

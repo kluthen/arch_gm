@@ -1,0 +1,9 @@
+id: per-year-53
+kind: isp_line
+label: "Pro internet line"
+price: "70.00"
+lead_time: 10d
+class: pro
+repair: {clock: business, hours: 9}
+failure: {modern: [{from: 0d, per_year: 53}]}
+assumption: "A test model."

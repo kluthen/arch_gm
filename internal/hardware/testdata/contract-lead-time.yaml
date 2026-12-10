@@ -1,0 +1,7 @@
+id: contract-lead-time
+kind: support_contract
+label: "Next-business-day support"
+price: "25.00"
+lead_time: 3d
+response: {clock: business, hours: 9}
+assumption: "A test model."
