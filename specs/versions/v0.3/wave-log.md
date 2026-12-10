@@ -689,3 +689,13 @@ after 22 and wave 4's validator); κ = 2. No captures.
   `social` or segment MRR; an offer's multi-line terms print unindented;
   the catalogue's `self_serve` still says "the one segment of a v0.1
   scenario".
+- **Chunk 21** merged (f0906e5; 4ee4cf8): six new golden cases replay in
+  check mode, recorded only by their own filter; existing golden and
+  whole-game files byte-identical. **M2** (armenelos): 1315.6 ns/tick
+  (budget 5 µs), eight-week idle run 6.37 s (30 s), full validation
+  22.5 s wall (3 min); `BenchmarkTickV03Reference` 1610 ns/op, 7
+  allocs/op (no allocation budget for v0.3). The reference scenario
+  avoids bass, remembered_hazard, anniversary and offer `requirements`
+  because every valid fixture seeds the scenario package's fuzz test
+  against its stand-in registry (sent to spec-writer). Web tests adapted
+  to the new golden streams (517).

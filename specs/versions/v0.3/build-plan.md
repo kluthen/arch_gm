@@ -1192,7 +1192,8 @@ Architecture capture: none beyond W5-a.
 
 ### Chunk 21 — New golden cases, the reference scenario and the budget
 
-Status: planned
+Status: merged (w6, f0906e5)
+Record: 4ee4cf8 (six golden cases: segments-journeys, renewals, offers, marketing-push, background-event, anniversary-invoices; `testdata/scenarios/valid/v03-reference`; `BenchmarkTickV03Reference`; `make bench` over both scenarios). M2 1315.6 ns/tick, eight weeks 6.37 s, validation 22.5 s.
 Wave: 6
 Depends on: chunks 14, 15
 Architecture capture: none.
