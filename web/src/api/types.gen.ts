@@ -201,16 +201,26 @@ export type StreamNotice =
       kind?: "customers_won";
       /**
        * @minItems 2
-       * @maxItems 2
+       * @maxItems 3
        */
-      fields?: [
-        {
-          name?: "segment";
-        },
-        {
-          name?: "count";
-        },
-      ];
+      fields?:
+        | [
+            {
+              name?: "segment";
+            },
+            {
+              name?: "count";
+            },
+          ]
+        | [
+            {
+              name?: "segment";
+            },
+            {
+              name?: "count";
+            },
+            unknown,
+          ];
     }
   | {
       kind?: "billing";
@@ -325,6 +335,141 @@ export type StreamNotice =
         },
         {
           name?: "reason";
+        },
+      ];
+    }
+  | {
+      kind?: "support_tickets";
+      /**
+       * @minItems 3
+       * @maxItems 3
+       */
+      fields?: [
+        {
+          name?: "segment";
+        },
+        {
+          name?: "count";
+        },
+        {
+          name?: "since";
+        },
+      ];
+    }
+  | {
+      kind?: "social_spike";
+      /**
+       * @minItems 1
+       * @maxItems 1
+       */
+      fields?: [
+        {
+          name?: "mentions";
+        },
+      ];
+    }
+  | {
+      kind?: "refund_requested";
+      /**
+       * @minItems 3
+       * @maxItems 3
+       */
+      fields?: [
+        {
+          name?: "segment";
+        },
+        {
+          name?: "count";
+        },
+        {
+          name?: "amount";
+        },
+      ];
+    }
+  | {
+      kind?: "renewal_upcoming";
+      /**
+       * @minItems 4
+       * @maxItems 4
+       */
+      fields?: [
+        {
+          name?: "segment";
+        },
+        {
+          name?: "account";
+        },
+        {
+          name?: "renewal";
+        },
+        {
+          name?: "outlook";
+        },
+      ];
+    }
+  | {
+      kind?: "account_renewed";
+      /**
+       * @minItems 3
+       * @maxItems 3
+       */
+      fields?: [
+        {
+          name?: "segment";
+        },
+        {
+          name?: "account";
+        },
+        {
+          name?: "next_renewal";
+        },
+      ];
+    }
+  | {
+      kind?: "account_lost";
+      /**
+       * @minItems 3
+       * @maxItems 3
+       */
+      fields?: [
+        {
+          name?: "segment";
+        },
+        {
+          name?: "account";
+        },
+        {
+          name?: "cause";
+        },
+      ];
+    }
+  | {
+      kind?: "marketing_push_announced";
+      /**
+       * @minItems 2
+       * @maxItems 2
+       */
+      fields?: [
+        {
+          name?: "segment";
+        },
+        {
+          name?: "starts";
+        },
+      ];
+    }
+  | {
+      kind?: "marketing_push_started";
+      /**
+       * @minItems 2
+       * @maxItems 2
+       */
+      fields?: [
+        {
+          name?: "segment";
+        },
+        {
+          name?: "ends";
         },
       ];
     };
@@ -1136,16 +1281,26 @@ export interface Wait {
         kind?: "customers_won";
         /**
          * @minItems 2
-         * @maxItems 2
+         * @maxItems 3
          */
-        fields?: [
-          {
-            name?: "segment";
-          },
-          {
-            name?: "count";
-          },
-        ];
+        fields?:
+          | [
+              {
+                name?: "segment";
+              },
+              {
+                name?: "count";
+              },
+            ]
+          | [
+              {
+                name?: "segment";
+              },
+              {
+                name?: "count";
+              },
+              unknown,
+            ];
       }
     | {
         kind?: "billing";
@@ -1263,6 +1418,141 @@ export interface Wait {
           },
         ];
       }
+    | {
+        kind?: "support_tickets";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "count";
+          },
+          {
+            name?: "since";
+          },
+        ];
+      }
+    | {
+        kind?: "social_spike";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "mentions";
+          },
+        ];
+      }
+    | {
+        kind?: "refund_requested";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "count";
+          },
+          {
+            name?: "amount";
+          },
+        ];
+      }
+    | {
+        kind?: "renewal_upcoming";
+        /**
+         * @minItems 4
+         * @maxItems 4
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "account";
+          },
+          {
+            name?: "renewal";
+          },
+          {
+            name?: "outlook";
+          },
+        ];
+      }
+    | {
+        kind?: "account_renewed";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "account";
+          },
+          {
+            name?: "next_renewal";
+          },
+        ];
+      }
+    | {
+        kind?: "account_lost";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "account";
+          },
+          {
+            name?: "cause";
+          },
+        ];
+      }
+    | {
+        kind?: "marketing_push_announced";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "starts";
+          },
+        ];
+      }
+    | {
+        kind?: "marketing_push_started";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "ends";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -1288,7 +1578,15 @@ export interface Wait {
       | "action_completed"
       | "objective_met"
       | "objective_failed"
-      | "game_ended";
+      | "game_ended"
+      | "support_tickets"
+      | "social_spike"
+      | "refund_requested"
+      | "renewal_upcoming"
+      | "account_renewed"
+      | "account_lost"
+      | "marketing_push_announced"
+      | "marketing_push_started";
     /**
      * Its severity.
      */
@@ -1463,16 +1761,26 @@ export interface Notices {
         kind?: "customers_won";
         /**
          * @minItems 2
-         * @maxItems 2
+         * @maxItems 3
          */
-        fields?: [
-          {
-            name?: "segment";
-          },
-          {
-            name?: "count";
-          },
-        ];
+        fields?:
+          | [
+              {
+                name?: "segment";
+              },
+              {
+                name?: "count";
+              },
+            ]
+          | [
+              {
+                name?: "segment";
+              },
+              {
+                name?: "count";
+              },
+              unknown,
+            ];
       }
     | {
         kind?: "billing";
@@ -1590,6 +1898,141 @@ export interface Notices {
           },
         ];
       }
+    | {
+        kind?: "support_tickets";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "count";
+          },
+          {
+            name?: "since";
+          },
+        ];
+      }
+    | {
+        kind?: "social_spike";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "mentions";
+          },
+        ];
+      }
+    | {
+        kind?: "refund_requested";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "count";
+          },
+          {
+            name?: "amount";
+          },
+        ];
+      }
+    | {
+        kind?: "renewal_upcoming";
+        /**
+         * @minItems 4
+         * @maxItems 4
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "account";
+          },
+          {
+            name?: "renewal";
+          },
+          {
+            name?: "outlook";
+          },
+        ];
+      }
+    | {
+        kind?: "account_renewed";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "account";
+          },
+          {
+            name?: "next_renewal";
+          },
+        ];
+      }
+    | {
+        kind?: "account_lost";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "account";
+          },
+          {
+            name?: "cause";
+          },
+        ];
+      }
+    | {
+        kind?: "marketing_push_announced";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "starts";
+          },
+        ];
+      }
+    | {
+        kind?: "marketing_push_started";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "ends";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -1615,7 +2058,15 @@ export interface Notices {
       | "action_completed"
       | "objective_met"
       | "objective_failed"
-      | "game_ended";
+      | "game_ended"
+      | "support_tickets"
+      | "social_spike"
+      | "refund_requested"
+      | "renewal_upcoming"
+      | "account_renewed"
+      | "account_lost"
+      | "marketing_push_announced"
+      | "marketing_push_started";
     /**
      * Its severity.
      */
@@ -2015,7 +2466,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
        * The id, unique in its block; boxes and segments share one namespace.
        */
       id: string;
-      kind: "self_serve";
+      kind: "contract" | "self_serve";
       /**
        * The segment's name.
        */
@@ -2085,17 +2536,41 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
    */
   objectives: [
     {
-      kind: "customer_count" | "keep_cash_above" | "survive";
+      kind:
+        | "account_renews"
+        | "customer_count"
+        | "customers_lost_at_most"
+        | "keep_cash_above"
+        | "mrr_at_least"
+        | "survive";
       params?: {};
     } & {
-      kind: "customer_count" | "keep_cash_above" | "survive";
+      kind:
+        | "account_renews"
+        | "customer_count"
+        | "customers_lost_at_most"
+        | "keep_cash_above"
+        | "mrr_at_least"
+        | "survive";
       params?: {};
     },
     ...({
-      kind: "customer_count" | "keep_cash_above" | "survive";
+      kind:
+        | "account_renews"
+        | "customer_count"
+        | "customers_lost_at_most"
+        | "keep_cash_above"
+        | "mrr_at_least"
+        | "survive";
       params?: {};
     } & {
-      kind: "customer_count" | "keep_cash_above" | "survive";
+      kind:
+        | "account_renews"
+        | "customer_count"
+        | "customers_lost_at_most"
+        | "keep_cash_above"
+        | "mrr_at_least"
+        | "survive";
       params?: {};
     })[],
   ];
@@ -2104,7 +2579,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
      * The id, unique in its block; boxes and segments share one namespace.
      */
     id: string;
-    kind: "crash";
+    kind: "crash" | "marketing_push";
     /**
      * What the event acts on, by its kind: a box for a crash; absent for a kind without target.
      */
@@ -2665,7 +3140,15 @@ export interface StreamNotice1 {
     | "action_completed"
     | "objective_met"
     | "objective_failed"
-    | "game_ended";
+    | "game_ended"
+    | "support_tickets"
+    | "social_spike"
+    | "refund_requested"
+    | "renewal_upcoming"
+    | "account_renewed"
+    | "account_lost"
+    | "marketing_push_announced"
+    | "marketing_push_started";
   /**
    * Its severity.
    */
@@ -3212,7 +3695,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
        * The id, unique in its block; boxes and segments share one namespace.
        */
       id: string;
-      kind: "self_serve";
+      kind: "contract" | "self_serve";
       /**
        * The segment's name.
        */
@@ -3282,17 +3765,41 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
    */
   objectives: [
     {
-      kind: "customer_count" | "keep_cash_above" | "survive";
+      kind:
+        | "account_renews"
+        | "customer_count"
+        | "customers_lost_at_most"
+        | "keep_cash_above"
+        | "mrr_at_least"
+        | "survive";
       params?: {};
     } & {
-      kind: "customer_count" | "keep_cash_above" | "survive";
+      kind:
+        | "account_renews"
+        | "customer_count"
+        | "customers_lost_at_most"
+        | "keep_cash_above"
+        | "mrr_at_least"
+        | "survive";
       params?: {};
     },
     ...({
-      kind: "customer_count" | "keep_cash_above" | "survive";
+      kind:
+        | "account_renews"
+        | "customer_count"
+        | "customers_lost_at_most"
+        | "keep_cash_above"
+        | "mrr_at_least"
+        | "survive";
       params?: {};
     } & {
-      kind: "customer_count" | "keep_cash_above" | "survive";
+      kind:
+        | "account_renews"
+        | "customer_count"
+        | "customers_lost_at_most"
+        | "keep_cash_above"
+        | "mrr_at_least"
+        | "survive";
       params?: {};
     })[],
   ];
@@ -3301,7 +3808,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
      * The id, unique in its block; boxes and segments share one namespace.
      */
     id: string;
-    kind: "crash";
+    kind: "crash" | "marketing_push";
     /**
      * What the event acts on, by its kind: a box for a crash; absent for a kind without target.
      */

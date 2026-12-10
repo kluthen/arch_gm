@@ -28,6 +28,14 @@ func (s *Session) CheckCondition(v view.View, text string) (sim.Condition, error
 	return c, nil
 }
 
+// CashChecked reports whether the last tick run ran its cash checks (a
+// batch that booked entries, or an entry booked outside a batch): a money
+// stop condition is judged after it, as the objectives are.
+func (s *Session) CashChecked() bool { return s.g.CashChecked() }
+
+// NextCashBatch is the tick the game's next cash batch is due at.
+func (s *Session) NextCashBatch() int64 { return s.g.NextCashBatch() }
+
 // Holds judges a condition CheckCondition accepted on the values now,
 // between two ticks, with the alert rules' own judgment on the
 // observable's value: counts and money compare as exact integers.

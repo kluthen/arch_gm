@@ -32,11 +32,18 @@ const (
 	List                       // a list of scalars of one type, or of parameter blocks
 	UTCOffset                  // "+01:00", "-05:30": whole minutes from -12:00 to +14:00
 	Text                       // free text, as a label is (MS v0.3 §6.2)
+	Period                     // {from, to}: two instants, an objective's during (MS v0.3 §10)
 )
 
 var typeNames = map[Type]string{
 	Integer: "integer", Decimal: "decimal", Money: "money", Duration: "duration", Instant: "instant",
 	Identifier: "identifier", Enum: "enum", List: "list", UTCOffset: "utc_offset", Text: "text",
+	Period: "period",
+}
+
+// PeriodValue is a period's two instants, from included, to excluded.
+type PeriodValue struct {
+	From, To time.Time
 }
 
 func (t Type) String() string {
@@ -115,6 +122,7 @@ type Value struct {
 	Instant   time.Time     // instant, in UTC
 	Text      string        // identifier, enum, text
 	UTCOffset int           // utc_offset, in whole minutes east of UTC
+	Period    PeriodValue   // period
 	Items     []Value       // list of scalars
 	Blocks    []Block       // list of blocks
 }
@@ -418,6 +426,9 @@ func (p Param) parse(path string, r Raw) (Value, *big.Rat, *ParamError) {
 		}
 		return Value{Type: UTCOffset, UTCOffset: minutes}, nil, nil
 
+	case Period:
+		return parsePeriod(path, r)
+
 	case Text:
 		if r.Kind != RawString {
 			return Value{}, nil, typeError(path, r, "text")
@@ -683,4 +694,34 @@ func (p Param) validateList(fail func(string, ...any)) {
 			fail("%v", err)
 		}
 	}
+}
+
+// periodFields are a period's two instants, in the order they are written.
+var periodFields = []string{"from", "to"}
+
+// parsePeriod reads a period: a block of exactly from and to, each an
+// instant. Their order against each other and the game is stage 3's.
+func parsePeriod(path string, r Raw) (Value, *big.Rat, *ParamError) {
+	if r.Kind != RawBlock {
+		return Value{}, nil, typeError(path, r, "a period, {from, to}")
+	}
+	for name, f := range r.Fields {
+		if !slices.Contains(periodFields, name) {
+			u := &UnknownError{What: "period field", Name: name, Known: periodFields}
+			return Value{}, nil, &ParamError{Path: path + "." + name, Line: f.Line, Kind: ErrUnknown, Msg: u.Error(), Err: u}
+		}
+	}
+	var at [2]time.Time
+	for i, name := range periodFields {
+		f, ok := r.Fields[name]
+		if !ok {
+			return Value{}, nil, &ParamError{Path: path + "." + name, Line: r.Line, Kind: ErrRequired, Msg: "missing required parameter"}
+		}
+		v, _, err := Param{Name: name, Type: Instant}.parse(path+"."+name, f)
+		if err != nil {
+			return Value{}, nil, err
+		}
+		at[i] = v.Instant
+	}
+	return Value{Type: Period, Period: PeriodValue{From: at[0], To: at[1]}}, nil, nil
 }

@@ -95,6 +95,22 @@ var invalidFixtures = map[string][]fixture{
 	"target-required.yaml":                      {{3, CodeTargetRequired, 68, "events[1]"}},
 	"window-reversed-background.yaml":           {{3, CodeWindowReversed, 71, "events[1].timing.background"}},
 	"limit-exceeded-background.yaml":            {{3, CodeLimitExceeded, 62, "events"}},
+	"signal-delay-not-whole-minute.yaml":        {{3, CodeNotWholeMin, 46, "customers.segments[0].signals.ticket_delay"}},
+	"duplicate-account-id.yaml":                 {{3, CodeDuplicateID, 39, "customers.segments[0].accounts[1].id"}},
+	"account-not-in-term-started.yaml":          {{3, CodeAccountNotInTerm, 40, "customers.segments[0].accounts[1].started"}},
+	"account-not-in-term-renewal.yaml":          {{3, CodeAccountNotInTerm, 40, "customers.segments[0].accounts[1].started"}},
+	"refund-share-on-contract.yaml":             {{3, CodeRefundOnContract, 45, "customers.segments[0].signals.refund_share"}},
+	"ahead-with-announce-ahead-only.yaml":       {{3, CodeAheadOnly, 66, "events[0].params.ahead"}},
+	"announce-ahead-with-when.yaml":             {{3, CodeAheadWithWhen, 66, "events[0].params.announce"}},
+	"min-apdex-not-below-adequacy.yaml":         {{3, CodeMinApdex, 66, "events[0].params.min_apdex"}},
+	"push-target-inactive.yaml":                 {{3, CodePushInactive, 80, "events[0].target"}},
+	"push-target-not-self-serve.yaml":           {{3, CodePushTargetKind, 63, "events[0].target"}},
+	"on-with-during.yaml":                       {{3, CodeOnWithDuring, 60, "objectives[1].params.during"}},
+	"mode-not-for-kind-survive.yaml":            {{3, CodeModeNotForKind, 58, "objectives[0].params.on"}},
+	"window-reversed-objective.yaml":            {{3, CodeWindowReversed, 59, "objectives[1].params.during"}},
+	"unknown-reference-objective-segment.yaml":  {{3, CodeUnknownReference, 59, "objectives[1].params.segment"}},
+	"renewal-outside-game.yaml":                 {{3, CodeRenewalOutside, 58, "objectives[1].params.account"}},
+	"mode-not-for-kind-account-renews.yaml":     {{3, CodeModeNotForKind, 59, "objectives[1].params.during"}},
 }
 
 func checkFindings(t *testing.T, got Findings, want []fixture) {
@@ -129,6 +145,7 @@ func checkFindings(t *testing.T, got Findings, want []fixture) {
 // @test-link [[rule_scenario_yaml_strict_subset]]
 // @test-link [[rule_scenario_input_bounded]]
 // @test-link [[rule_scenario_folder_layout]]
+// @test-link [[req_contract_segments]]
 func TestInvalidFixtures(t *testing.T) {
 	reg := standIns(t)
 	files, err := filepath.Glob(filepath.Join(invalidDir, "*.*"))

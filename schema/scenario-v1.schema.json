@@ -316,6 +316,7 @@
               "kind": {
                 "type": "string",
                 "enum": [
+                  "contract",
                   "self_serve"
                 ]
               },
@@ -335,6 +336,805 @@
               "label"
             ],
             "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "contract"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "utc_offset": {
+                      "description": "The segment's local time, a fixed offset from UTC (\"+01:00\"): its activity table is read at that time.",
+                      "type": "string",
+                      "pattern": "^(\\+((0[0-9]|1[0-3]):[0-5][0-9]|14:00)|-(00:(0[1-9]|[1-5][0-9])|(0[1-9]|1[01]):[0-5][0-9]|12:00))$"
+                    },
+                    "accounts": {
+                      "description": "The segment's accounts at the start, each one business customer under contract; offers may add more, to 100 in all.",
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "description": "The account's id, unique in its segment.",
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                          },
+                          "label": {
+                            "description": "The customer's name, as the player reads it.",
+                            "type": "string"
+                          },
+                          "users": {
+                            "description": "The account's users, who make its traffic through the segment's journeys.",
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100000
+                          },
+                          "contract_value": {
+                            "description": "What the account pays per year under its contract.",
+                            "type": "string",
+                            "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                            "x-range": {
+                              "minimum": "0",
+                              "maximum": "10000000"
+                            }
+                          },
+                          "term_months": {
+                            "description": "The contract's term; the account decides whether to renew at its end.",
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 36
+                          },
+                          "started": {
+                            "description": "When the current term started, at or before the start; its renewal falls term_months later, after the start.",
+                            "type": "string",
+                            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                          },
+                          "invoicing": {
+                            "description": "How often the account is invoiced over its term.",
+                            "type": "string",
+                            "enum": [
+                              "annual",
+                              "quarterly",
+                              "monthly"
+                            ]
+                          },
+                          "payment_terms_days": {
+                            "description": "The days the account takes to pay an invoice.",
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 120,
+                            "default": 30
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "users",
+                          "contract_value",
+                          "term_months",
+                          "started",
+                          "invoicing"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 100
+                    },
+                    "activity": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "weekly_table"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "model"
+                      ],
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "weekly_table"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "weekdays": {
+                                "description": "Monday to Friday: the share of customers active in each local hour, 00 to 23, each from 0 to 1.",
+                                "type": "array",
+                                "items": {
+                                  "type": [
+                                    "number",
+                                    "string"
+                                  ],
+                                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                },
+                                "minItems": 24,
+                                "maxItems": 24
+                              },
+                              "weekend": {
+                                "description": "Saturday and Sunday: the share of customers active in each local hour, 00 to 23, each from 0 to 1.",
+                                "type": "array",
+                                "items": {
+                                  "type": [
+                                    "number",
+                                    "string"
+                                  ],
+                                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                },
+                                "minItems": 24,
+                                "maxItems": 24
+                              }
+                            },
+                            "required": [
+                              "weekdays",
+                              "weekend"
+                            ]
+                          }
+                        }
+                      ],
+                      "unevaluatedProperties": false
+                    },
+                    "journey": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "journey_mix",
+                            "request_response"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "model"
+                      ],
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "journey_mix"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "journeys": {
+                                "description": "The segment's journeys, each one endpoint of the service.",
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "description": "The journey's id, unique in its segment; its observables are <segment>.<id>.*.",
+                                      "type": "string",
+                                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                                    },
+                                    "label": {
+                                      "description": "The journey's name: the endpoint or operation it is.",
+                                      "type": "string"
+                                    },
+                                    "weight": {
+                                      "description": "How much the journey matters to the customer, whatever its share of requests.",
+                                      "type": [
+                                        "number",
+                                        "string"
+                                      ],
+                                      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                      "minimum": 0.1,
+                                      "maximum": 100,
+                                      "default": "1"
+                                    },
+                                    "requests_per_customer_per_second": {
+                                      "description": "Requests each active customer sends per second.",
+                                      "type": [
+                                        "number",
+                                        "string"
+                                      ],
+                                      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                      "minimum": 0,
+                                      "maximum": 1000
+                                    },
+                                    "apdex_t": {
+                                      "description": "The Apdex threshold T: a response within T satisfies, within 4T is tolerated, later frustrates.",
+                                      "type": "string",
+                                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?([0-9]+ms)?$",
+                                      "minLength": 2,
+                                      "x-range": {
+                                        "minimum": "10ms",
+                                        "maximum": "60s"
+                                      }
+                                    },
+                                    "timeout": {
+                                      "description": "When a waiting request gives up; at least 4 × apdex_t.",
+                                      "type": "string",
+                                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?([0-9]+ms)?$",
+                                      "minLength": 2,
+                                      "x-range": {
+                                        "minimum": "",
+                                        "maximum": "300s"
+                                      }
+                                    },
+                                    "steps": {
+                                      "description": "The boxes a request goes through, in order.",
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "box": {
+                                            "description": "The box this step calls.",
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                                          },
+                                          "cpu_ms": {
+                                            "description": "CPU time one call takes on the box.",
+                                            "type": [
+                                              "number",
+                                              "string"
+                                            ],
+                                            "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                            "minimum": 0.01,
+                                            "maximum": 60000
+                                          },
+                                          "calls": {
+                                            "description": "Calls to the box per request.",
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 1000,
+                                            "default": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "box",
+                                          "cpu_ms"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "minItems": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "label",
+                                    "requests_per_customer_per_second",
+                                    "apdex_t",
+                                    "timeout",
+                                    "steps"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "minItems": 1,
+                                "maxItems": 6
+                              }
+                            },
+                            "required": [
+                              "journeys"
+                            ]
+                          }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "request_response"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "requests_per_customer_per_second": {
+                                "description": "Requests each active customer sends per second.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1000
+                              },
+                              "apdex_t": {
+                                "description": "The Apdex threshold T: a response within T satisfies, within 4T is tolerated, later frustrates.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?([0-9]+ms)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "10ms",
+                                  "maximum": "60s"
+                                }
+                              },
+                              "timeout": {
+                                "description": "When a waiting request gives up; at least 4 × apdex_t.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?([0-9]+ms)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "",
+                                  "maximum": "300s"
+                                }
+                              },
+                              "steps": {
+                                "description": "The boxes a request goes through, in order.",
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "box": {
+                                      "description": "The box this step calls.",
+                                      "type": "string",
+                                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                                    },
+                                    "cpu_ms": {
+                                      "description": "CPU time one call takes on the box.",
+                                      "type": [
+                                        "number",
+                                        "string"
+                                      ],
+                                      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                      "minimum": 0.01,
+                                      "maximum": 60000
+                                    },
+                                    "calls": {
+                                      "description": "Calls to the box per request.",
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 1000,
+                                      "default": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "box",
+                                    "cpu_ms"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "minItems": 1
+                              }
+                            },
+                            "required": [
+                              "requests_per_customer_per_second",
+                              "apdex_t",
+                              "timeout",
+                              "steps"
+                            ]
+                          }
+                        }
+                      ],
+                      "unevaluatedProperties": false
+                    },
+                    "satisfaction": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "asymmetric_stock",
+                            "peak_end"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "model"
+                      ],
+                      "description": "Optional: peak_end with its defaults when omitted.",
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "asymmetric_stock"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "initial": {
+                                "description": "Satisfaction at the start, from 0 to 1.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.95"
+                              },
+                              "adequacy": {
+                                "description": "The Apdex under which a minute counts as bad service, for the validator and the post-mortem.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.85"
+                              },
+                              "fall_time": {
+                                "description": "How fast satisfaction falls toward a worse Apdex, in active time.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1m",
+                                  "maximum": "30d"
+                                },
+                                "default": "1h"
+                              },
+                              "rise_time": {
+                                "description": "How fast satisfaction climbs back toward a better Apdex, in active time; at least fall_time.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1m",
+                                  "maximum": "90d"
+                                },
+                                "default": "3d"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "peak_end"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "initial": {
+                                "description": "Satisfaction at the start, from 0 to 1.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.95"
+                              },
+                              "adequacy": {
+                                "description": "The Apdex under which a minute counts as bad service, for the validator and the post-mortem.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.85"
+                              },
+                              "fall_time": {
+                                "description": "How fast satisfaction falls toward a worse Apdex, in active time.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1m",
+                                  "maximum": "30d"
+                                },
+                                "default": "1h"
+                              },
+                              "rise_time": {
+                                "description": "How fast satisfaction climbs back toward a better Apdex, in active time; at least fall_time.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1m",
+                                  "maximum": "90d"
+                                },
+                                "default": "3d"
+                              },
+                              "worst_weight": {
+                                "description": "The worst episode's weight in the remembered satisfaction; the stock takes the rest.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 0.9,
+                                "default": "0.3"
+                              },
+                              "worst_half_life": {
+                                "description": "How fast the worst episode fades, in calendar time: it halves every worst_half_life.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1h",
+                                  "maximum": "90d"
+                                },
+                                "default": "7d"
+                              },
+                              "patience": {
+                                "description": "The grievances the segment shrugs off; each one beyond costs grievance_penalty.",
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 20,
+                                "default": 2
+                              },
+                              "grievance_half_life": {
+                                "description": "How fast grievances fade, in calendar time: they halve every grievance_half_life.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1d",
+                                  "maximum": "365d"
+                                },
+                                "default": "30d"
+                              },
+                              "grievance_penalty": {
+                                "description": "What each grievance past patience takes off the remembered satisfaction.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.1"
+                              }
+                            }
+                          }
+                        }
+                      ],
+                      "unevaluatedProperties": false
+                    },
+                    "billing": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "contract_invoice"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "model"
+                      ],
+                      "description": "Optional: contract_invoice with its defaults when omitted.",
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "contract_invoice"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {}
+                          }
+                        }
+                      ],
+                      "unevaluatedProperties": false
+                    },
+                    "renewal": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "logistic_renewal"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "model"
+                      ],
+                      "description": "Optional: logistic_renewal with its defaults when omitted.",
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "logistic_renewal"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "renew_base": {
+                                "description": "The chance of renewing after a term of perfect service: some accounts leave anyway.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.95"
+                              },
+                              "steepness": {
+                                "description": "How sharply the chance of renewing falls as the remembered satisfaction drops past threshold.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 1,
+                                "maximum": 50,
+                                "default": "15"
+                              },
+                              "threshold": {
+                                "description": "The remembered satisfaction at which the chance of renewing is half renew_base; an account lost below it left unhappy with the service.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0.05,
+                                "maximum": 0.95,
+                                "default": "0.7"
+                              },
+                              "notice_ahead": {
+                                "description": "How long before a renewal the account manager gives the outlook, or at the start if that is later.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "0s",
+                                  "maximum": "90d"
+                                },
+                                "default": "30d"
+                              }
+                            }
+                          }
+                        }
+                      ],
+                      "unevaluatedProperties": false
+                    },
+                    "signals": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "delayed_signals",
+                            "none"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "model"
+                      ],
+                      "description": "Optional: delayed_signals with its defaults when omitted.",
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "delayed_signals"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "ticket_delay": {
+                                "description": "How long after a bad minute its support tickets arrive, in whole minutes.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1m",
+                                  "maximum": "24h"
+                                },
+                                "default": "10m"
+                              },
+                              "tickets_per_hour": {
+                                "description": "Tickets a customer (a user, in a contract segment) writes in an hour of fully bad service while fully active.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 10,
+                                "default": "0.05"
+                              },
+                              "social_delay": {
+                                "description": "How long after a bad minute its social media mentions appear, in whole minutes.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1m",
+                                  "maximum": "6h"
+                                },
+                                "default": "5m"
+                              },
+                              "mentions_per_hour": {
+                                "description": "Mentions a customer (a user, in a contract segment) posts in an hour of fully bad service while fully active.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 10,
+                                "default": "0"
+                              },
+                              "baseline_mentions_per_hour": {
+                                "description": "Mentions a customer (a user, in a contract segment) posts in an hour whatever the service: the company's baseline.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0"
+                              },
+                              "refund_share": {
+                                "description": "The share of the customers lost unhappy with the service who ask for a refund of a month's price; 0 in a contract segment, whose accounts leave at renewal.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0"
+                              },
+                              "refund_delay": {
+                                "description": "How long after leaving a customer's refund request arrives.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1h",
+                                  "maximum": "30d"
+                                },
+                                "default": "3d"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "none"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {}
+                          }
+                        }
+                      ],
+                      "unevaluatedProperties": false
+                    }
+                  },
+                  "required": [
+                    "utc_offset",
+                    "accounts",
+                    "activity",
+                    "journey"
+                  ]
+                }
+              },
               {
                 "if": {
                   "properties": {
@@ -1136,6 +1936,7 @@
                         "model": {
                           "type": "string",
                           "enum": [
+                            "delayed_signals",
                             "none"
                           ]
                         }
@@ -1145,6 +1946,96 @@
                       ],
                       "description": "Optional: none with its defaults when omitted.",
                       "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "delayed_signals"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "ticket_delay": {
+                                "description": "How long after a bad minute its support tickets arrive, in whole minutes.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1m",
+                                  "maximum": "24h"
+                                },
+                                "default": "30m"
+                              },
+                              "tickets_per_hour": {
+                                "description": "Tickets a customer (a user, in a contract segment) writes in an hour of fully bad service while fully active.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 10,
+                                "default": "0.5"
+                              },
+                              "social_delay": {
+                                "description": "How long after a bad minute its social media mentions appear, in whole minutes.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1m",
+                                  "maximum": "6h"
+                                },
+                                "default": "5m"
+                              },
+                              "mentions_per_hour": {
+                                "description": "Mentions a customer (a user, in a contract segment) posts in an hour of fully bad service while fully active.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 10,
+                                "default": "0.1"
+                              },
+                              "baseline_mentions_per_hour": {
+                                "description": "Mentions a customer (a user, in a contract segment) posts in an hour whatever the service: the company's baseline.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.002"
+                              },
+                              "refund_share": {
+                                "description": "The share of the customers lost unhappy with the service who ask for a refund of a month's price; 0 in a contract segment, whose accounts leave at renewal.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.5"
+                              },
+                              "refund_delay": {
+                                "description": "How long after leaving a customer's refund request arrives.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1h",
+                                  "maximum": "30d"
+                                },
+                                "default": "3d"
+                              }
+                            }
+                          }
+                        },
                         {
                           "if": {
                             "properties": {
@@ -1332,8 +2223,11 @@
           "kind": {
             "type": "string",
             "enum": [
+              "account_renews",
               "customer_count",
+              "customers_lost_at_most",
               "keep_cash_above",
+              "mrr_at_least",
               "survive"
             ]
           },
@@ -1346,6 +2240,42 @@
         ],
         "additionalProperties": false,
         "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "account_renews"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "segment": {
+                      "description": "The contract segment the account is in, by its id.",
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    },
+                    "account": {
+                      "description": "The account, by its id in the segment. In the scenario file its renewal falls inside the game.",
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    }
+                  },
+                  "required": [
+                    "segment",
+                    "account"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           {
             "if": {
               "properties": {
@@ -1363,19 +2293,113 @@
                   "type": "object",
                   "properties": {
                     "at_least": {
-                      "description": "The customers to have, all segments together.",
+                      "description": "The customers to have: the segment's when segment is given (a contract segment's accounts), else all segments together.",
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 100000000
                     },
+                    "segment": {
+                      "description": "The segment whose customers count, by its id. Every segment's by default.",
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    },
                     "on": {
-                      "description": "When the customers are counted: the state after the last tick before this instant. The scenario's end by default, which it may equal.",
+                      "description": "When it is judged: the state after the last tick before this instant, which may be the end. Not with during. By default, on the scenario's end.",
                       "type": "string",
                       "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                    },
+                    "during": {
+                      "description": "The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on.",
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                        },
+                        "to": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
                     "at_least"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "customers_lost_at_most"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "count": {
+                      "description": "The most customers that may be lost inside the period for the cause; contract accounts lost at renewal count, by their cause.",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000000
+                    },
+                    "segment": {
+                      "description": "The segment whose losses count, by its id. Every segment's by default.",
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    },
+                    "cause": {
+                      "description": "Which losses count: unhappy with the service, other reasons, or any.",
+                      "type": "string",
+                      "enum": [
+                        "unhappy",
+                        "other",
+                        "any"
+                      ],
+                      "default": "unhappy"
+                    },
+                    "on": {
+                      "description": "The end of its period, which then runs from the start to this instant (it may be the end). Not with during.",
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                    },
+                    "during": {
+                      "description": "The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on. By default, the whole game.",
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                        },
+                        "to": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "count"
                   ],
                   "additionalProperties": false
                 }
@@ -1399,13 +2423,100 @@
                   "type": "object",
                   "properties": {
                     "amount": {
-                      "description": "The floor: after any cash batch, a balance below it fails the objective.",
+                      "description": "The floor: after any cash batch in its period, a balance below it fails the objective; at an instant on, the balance then.",
                       "type": "string",
                       "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
                       "x-range": {
                         "minimum": "-1000000000",
                         "maximum": "1000000000"
                       }
+                    },
+                    "on": {
+                      "description": "When it is judged: the state after the last tick before this instant, which may be the end. Not with during.",
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                    },
+                    "during": {
+                      "description": "The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on. By default, the whole game.",
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                        },
+                        "to": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "mrr_at_least"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "description": "The monthly recurring revenue to reach: the segment's when segment is given, else all segments together.",
+                      "type": "string",
+                      "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                      "x-range": {
+                        "minimum": "0",
+                        "maximum": "1000000000"
+                      }
+                    },
+                    "segment": {
+                      "description": "The segment whose MRR counts, by its id. Every segment's by default.",
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    },
+                    "on": {
+                      "description": "When it is judged: the state after the last tick before this instant, which may be the end. Not with during. By default, on the scenario's end.",
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                    },
+                    "during": {
+                      "description": "The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on.",
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                        },
+                        "to": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -1454,7 +2565,8 @@
           "kind": {
             "type": "string",
             "enum": [
-              "crash"
+              "crash",
+              "marketing_push"
             ]
           },
           "target": {
@@ -1669,6 +2781,101 @@
                   },
                   "required": [
                     "recovery"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "marketing_push"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "prospects": {
+                      "description": "How many prospects come over the push.",
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    },
+                    "duration": {
+                      "description": "Over how long they arrive, evenly, from the event's tick.",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "10m",
+                        "maximum": "30d"
+                      }
+                    },
+                    "visit_length": {
+                      "description": "How long each trial visit lasts, at full activity whatever the hour, on the segment's journeys at its per-customer rates.",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "1m",
+                        "maximum": "4h"
+                      },
+                      "default": "10m"
+                    },
+                    "conversion": {
+                      "description": "The share of prospects who sign up if the service held up during their visit.",
+                      "type": [
+                        "number",
+                        "string"
+                      ],
+                      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "default": "0.1"
+                    },
+                    "min_apdex": {
+                      "description": "The Apdex at or below which nobody signs up; below the target segment's adequacy.",
+                      "type": [
+                        "number",
+                        "string"
+                      ],
+                      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                      "minimum": 0,
+                      "maximum": 0.95,
+                      "default": "0.5"
+                    },
+                    "announce": {
+                      "description": "The notice the player gets: none, at_start (marketing_push_started at the start) or ahead (marketing_push_announced ahead before it).",
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "at_start",
+                        "ahead"
+                      ],
+                      "default": "none"
+                    },
+                    "ahead": {
+                      "description": "With announce ahead, and only then (required): how long before the start the push is announced; at the game's start if that is earlier.",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "1h",
+                        "maximum": "30d"
+                      }
+                    }
+                  },
+                  "required": [
+                    "prospects",
+                    "duration"
                   ],
                   "additionalProperties": false
                 }

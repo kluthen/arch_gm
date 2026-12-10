@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -137,8 +138,8 @@ func TestSchemaScenarioIsTheCommittedFile(t *testing.T) {
 	if err := json.Unmarshal(committed, &sch); err != nil {
 		t.Fatal(err)
 	}
-	if kinds := sch.Properties.Events.Items.Properties.Kind.Enum; len(kinds) != 1 || kinds[0] != "crash" {
-		t.Fatalf("event kinds admitted: %v, want [crash]", kinds)
+	if kinds := sch.Properties.Events.Items.Properties.Kind.Enum; !slices.Equal(kinds, []string{"crash", "marketing_push"}) {
+		t.Fatalf("event kinds admitted: %v, want [crash marketing_push]", kinds)
 	}
 }
 

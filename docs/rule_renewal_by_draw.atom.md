@@ -7,7 +7,9 @@ human_name: A renewal is a draw against a probability
 parents:
   - [[req_contract_segments]]
 tags: [v0.3, customer-model, contracts, randomness]
-dependents: []
+dependents:
+  - [[specification_contract_account_state]]
+  - [[specification_contract_renewal_step]]
 type: RULE
 layer: BUSINESS
 ---

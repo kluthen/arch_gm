@@ -66,10 +66,10 @@ func TestEngineValueNames(t *testing.T) {
 	for _, s := range []BoxState{BoxUp, BoxDown, BoxRestarting, BoxResizing, 0} {
 		got = append(got, s.String())
 	}
-	for _, j := range []Judgment{Pending, Met, Failed, 0} {
-		got = append(got, j.String())
+	for _, m := range []ObjectiveMode{ModeOn, ModeDuring, ModeWholeGame, ModeRenewal, 0} {
+		got = append(got, m.String())
 	}
-	if want := "up down restarting resizing BoxState(0) pending met failed Judgment(0)"; strings.Join(got, " ") != want {
+	if want := "up down restarting resizing BoxState(0) on during whole_game renewal ObjectiveMode(0)"; strings.Join(got, " ") != want {
 		t.Fatalf("names %q, want %q", strings.Join(got, " "), want)
 	}
 }

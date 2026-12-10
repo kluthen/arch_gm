@@ -125,6 +125,8 @@ func (g *Game) step() (fired bool, err error) {
 	t := g.tick
 
 	g.cash = tickCash{}
+	g.renewals = g.renewals[:0]
+	g.sinceStep(t)
 	g.begin(LayerQueue)
 	g.queuePhase(t)
 	g.end(LayerQueue)
@@ -182,7 +184,9 @@ func (g *Game) queuePhase(t int64) {
 	for _, e := range g.due(t) {
 		switch e.class {
 		case classBilling:
-			if g.dayCash {
+			if e.seq == seqContract {
+				g.contractStep(t)
+			} else if g.dayCash {
 				g.batch(t)
 			} else {
 				g.bill(t)
@@ -190,7 +194,11 @@ func (g *Game) queuePhase(t int64) {
 		case classCompletion:
 			g.complete(int(e.seq), e.gen)
 		case classEvent:
-			g.fire(int(e.seq), int(e.gen))
+			if e.announce {
+				g.announce(int(e.seq), int(e.gen))
+			} else {
+				g.fire(int(e.seq), int(e.gen))
+			}
 		case classAction:
 			g.apply(int(e.seq))
 		}
@@ -221,8 +229,9 @@ func (g *Game) bill(t int64) {
 // batch books the daily batch (MS v0.3 §9.1), then runs its cash checks
 // once when it booked anything, and queues the next day's: on a 1st, the
 // month's billing first, as bill books it, then each anniversary segment's
-// customers due that day and its sign-ups, then the last_working_day lines
-// on their day. A batch that booked anything gives one billing notice.
+// customers due that day and its sign-ups, then the open invoices due at or
+// before it, in the open list's order, then the last_working_day lines on
+// their day. A batch that booked anything gives one billing notice.
 func (g *Game) batch(t int64) {
 	b := ledger.Batch{First: g.nextBilling == t}
 	if b.First {
@@ -239,6 +248,9 @@ func (g *Game) batch(t int64) {
 		if n := s.groups.Settle(at); n > 0 {
 			b.Anniversary = append(b.Anniversary, ledger.AnniversaryBill{ID: s.ID, Customers: n, Price: s.plan.Price, Yearly: s.plan.Yearly})
 		}
+	}
+	for _, inv := range g.invoices.Take(t) {
+		b.Invoices = append(b.Invoices, g.paid(inv))
 	}
 	if g.ledger.LastWorkingDay(t) {
 		b.Payroll = g.payroll
@@ -271,7 +283,7 @@ func (g *Game) monthlyBills() []ledger.SegmentBill {
 	bills := make([]ledger.SegmentBill, 0, len(g.segments))
 	for i := range g.segments {
 		s := &g.segments[i]
-		if s.groups == nil && s.active {
+		if s.groups == nil && s.contract == nil && s.active {
 			bills = append(bills, ledger.SegmentBill{ID: s.ID, Customers: s.Customers, PricePerMonth: s.spec.PricePerMonth})
 		}
 	}
@@ -296,6 +308,7 @@ func (g *Game) bookOutside(kind, subject, description string, amount money.Amoun
 func (g *Game) flowPhase(t int64) error {
 	now := g.clock.instant(t)
 	g.in.Tick = t
+	g.pushFlow(t)
 	first := true
 	for i := range g.segments {
 		s := &g.segments[i]
@@ -310,7 +323,7 @@ func (g *Game) flowPhase(t int64) error {
 		}
 		for k := range s.journeys {
 			j := &s.journeys[k]
-			g.in.Journeys[j.out].Arrivals = float64(s.Customers) * j.rate * s.activity
+			g.in.Journeys[j.out].Arrivals = float64(s.people()) * j.rate * s.activity
 		}
 	}
 	for b := range g.boxes {
@@ -346,6 +359,9 @@ func (g *Game) flowPhase(t int64) error {
 	}
 	g.flowRan = true
 	if err := g.addMinute(t); err != nil {
+		return err
+	}
+	if err := g.addPushMinute(t); err != nil {
 		return err
 	}
 	meters := g.ledger.Meters()
@@ -432,6 +448,7 @@ func (g *Game) minutePhase(t int64) error {
 	g.recordMinute()
 	g.evaluateConditionals(t)
 	g.resetMinute()
+	g.resetPushMinute()
 	return nil
 }
 

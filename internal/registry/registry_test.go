@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kluthen/arch_gm/internal/customers"
 )
@@ -30,7 +31,7 @@ func (testModel) Satisfaction(Block) (customers.Satisfaction, float64) { return 
 func (testModel) Churn(Block) customers.Churn                          { return nil }
 func (testModel) Acquisition(Block) customers.Acquisition              { return nil }
 func (testModel) Billing()                                             {}
-func (testModel) Renewal()                                             {}
+func (testModel) Renewal(Block) customers.Renewal                      { return nil }
 func (testModel) Signals()                                             {}
 
 func fullDoc() Doc {
@@ -245,5 +246,82 @@ func TestCompletenessChecksTraitRules(t *testing.T) {
 		map[string]string{"weekly_table": TraitActivity, "odd": "mood"})
 	if err := unknownTrait.CheckComplete(); err == nil {
 		t.Error("a model of an unknown trait: no error")
+	}
+}
+
+// signalsSet has a kind whose signals trait takes delayed_signals with the
+// kind's own defaults for some of its parameters.
+func signalsSet(t *testing.T, defaults []ParamDefault) *Set {
+	t.Helper()
+	s := NewSet()
+	if err := s.SegmentKinds.Register(Entry[SegmentKind]{Name: "contract", Params: NoParams, Doc: fullDoc(), Impl: testKind{[]TraitRule{
+		{Trait: TraitSignals, Models: []string{"none", "delayed_signals"}, Default: "delayed_signals", ParamDefaults: defaults},
+	}}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range []Entry[TraitModel]{
+		{Name: "none", Params: NoParams, Impl: testModel{TraitSignals}, Doc: fullDoc()},
+		{Name: "delayed_signals", Impl: testModel{TraitSignals}, Doc: fullDoc(), Params: Spec{
+			{Name: "ticket_delay", Type: Duration, Unit: "s", Min: "1m", Max: "24h", Default: "30m", Doc: "The delay."},
+			{Name: "refund_share", Type: Decimal, Min: "0", Max: "1", Default: "0.5", Doc: "The share."},
+			{Name: "hours", Type: List, Elem: &Param{Type: Integer}, Doc: "A list."},
+		}},
+	} {
+		if err := s.TraitModels.Register(m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return s
+}
+
+// A segment kind's own defaults for a trait model's parameters take the
+// model's place in the specification a segment of that kind reads, so they
+// fill an omitted parameter and the range checks apply to them; the model's
+// entry keeps its own; the completeness check refuses a default for a model
+// the trait does not accept, an unknown parameter, one given twice, an empty
+// one, one out of range, and one for a list.
+//
+// @test-link [[rule_segment_traits_are_models]]
+// @test-link [[req_signals_without_monitoring]]
+func TestKindParamDefaultsOverrideTheModels(t *testing.T) {
+	s := signalsSet(t, []ParamDefault{
+		{Model: "delayed_signals", Param: "ticket_delay", Default: "10m"},
+		{Model: "delayed_signals", Param: "refund_share", Default: "0"},
+	})
+	if err := s.CheckComplete(); err != nil {
+		t.Fatal(err)
+	}
+	m, err := s.TraitModel("contract", TraitSignals, "delayed_signals")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, errs := m.Params.Check(Raw{Kind: RawBlock, Fields: map[string]Raw{}})
+	if len(errs) > 0 {
+		t.Fatal(errs)
+	}
+	if b["ticket_delay"].Duration != 10*time.Minute || b["refund_share"].Decimal != 0 {
+		t.Errorf("block %+v, want the kind's ticket_delay 10m and refund_share 0", b)
+	}
+	own, _ := s.TraitModels.Lookup("delayed_signals")
+	if own.Params[0].Default != "30m" || own.Params[1].Default != "0.5" {
+		t.Errorf("the model's own defaults changed: %+v", own.Params)
+	}
+
+	bad := map[string]ParamDefault{
+		"model not accepted": {Model: "peak_end", Param: "ticket_delay", Default: "10m"},
+		"unknown parameter":  {Model: "delayed_signals", Param: "tickets", Default: "1"},
+		"empty":              {Model: "delayed_signals", Param: "ticket_delay"},
+		"out of range":       {Model: "delayed_signals", Param: "ticket_delay", Default: "30s"},
+		"not its type":       {Model: "delayed_signals", Param: "refund_share", Default: "half"},
+		"a list":             {Model: "delayed_signals", Param: "hours", Default: "1"},
+	}
+	for what, d := range bad {
+		if err := signalsSet(t, []ParamDefault{d}).CheckComplete(); err == nil || !strings.Contains(err.Error(), `segment kind "contract": trait "signals"`) {
+			t.Errorf("%s: error %v", what, err)
+		}
+	}
+	twice := ParamDefault{Model: "delayed_signals", Param: "ticket_delay", Default: "10m"}
+	if err := signalsSet(t, []ParamDefault{twice, twice}).CheckComplete(); err == nil || !strings.Contains(err.Error(), "given twice") {
+		t.Errorf("twice: error %v", err)
 	}
 }

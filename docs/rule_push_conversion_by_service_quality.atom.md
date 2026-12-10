@@ -4,7 +4,8 @@ status: DRAFT
 version: 0.3
 parents:
   - [[req_marketing_pushes]]
-dependents: []
+dependents:
+  - [[specification_marketing_push_state]]
 type: RULE
 layer: BUSINESS
 priority: 2

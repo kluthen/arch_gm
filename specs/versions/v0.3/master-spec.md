@@ -240,7 +240,8 @@ done):**
   next billing keeps its meaning (the next 1st); the daily batch
   (section 9.1) is a separate queue entry, encoded only when the
   scenario has day-level cash (an `anniversary` or `contract_invoice`
-  segment, a `last_working_day` expense, signals with refunds); the
+  segment, a `last_working_day` expense; refunds are booked outside
+  any batch, at their minute, and need none); the
   availability state is encoded only when the scenario has an unlock
   effect; the offers, accounts, delay lines, reputation and per-journey
   state only when the scenario has them. If a chunk finds this
@@ -479,7 +480,13 @@ the way, each decides at its **renewal**.
   `start` allowed: the current term's start; required in the file,
   absent in an offer), `invoicing` (`annual`, `quarterly`, `monthly`),
   `payment_terms_days` (0–120, default 30). 0 to 100 accounts per
-  segment, those offers add included.
+  segment, those offers add included. Stage 3 refuses a file account
+  whose `started` is after `start` or whose next renewal is not
+  strictly after `start` (both `account_not_in_term`). An inactive
+  contract segment has 0 customers and its accounts are not stepped
+  until it is activated. Renewals and their invoices happen at any
+  instant through the contract step, not only at a batch. A contract
+  segment's bad-service customer-minutes count accounts, not users.
 - **Traits:** `activity` and `journey` required; `satisfaction`
   (default `peak_end`), `renewal` (default `logistic_renewal`),
   `billing` (default `contract_invoice`), `signals` (default
@@ -511,7 +518,8 @@ the account renews if u < p
 | `threshold` | 0.70 | 0.05–0.95 |
 | `notice_ahead` | 30d | 0–90d |
 
-`p` is about 0.86 at `R̄` = 0.85, 0.45 at 0.70, 0.05 at 0.50.
+`p` is about 0.86 at `R̄` = 0.85, 0.475 (half of `renew_base`) at 0.70,
+0.05 at 0.50.
 
 - **The draw is the account's own stream**, one value per renewal in
   order: the same scenario draws the same `u`, and what the player
@@ -528,12 +536,16 @@ the account renews if u < p
   when `R̄` is below `threshold`, *other reasons* otherwise (a draw
   that went against good odds: budgets, a merger).
 - **The account manager's read:** at `notice_ahead` before the renewal
-  (or at `start` if that is later), notice `renewal_upcoming` with the
+  (or at `start`, or at the term's start, whichever is latest: a term
+  shorter than `notice_ahead` gets its notice right after
+  `account_renewed`), notice `renewal_upcoming` with the
   account, the date and an outlook, `at_risk` when `p`, computed then,
   is below 0.5, else `on_track`. The one hint of a hidden figure, and a
   realistic one.
-- A renewal at or after `end` is not decided; the result lists the
-  account as pending.
+- A renewal at or after `end` is not decided. Its `renewal_upcoming`
+  notice is still given when it falls in the game; the result lists
+  the account as `pending` then, `in_term` when no notice came
+  (section 11.1 item 8).
 
 ### 7.4 Acquisition model `bass`
 
@@ -590,7 +602,18 @@ mentions due at minute + social_delay  += n · f_s · b · mentions_per_hour / 6
 Each due amount waits in a **delay line** (one slot per minute up to
 the delay, part of the game state); at its minute it adds to an
 accumulator (one per signal per segment, starting at one half), and
-whole tickets and mentions arrive.
+whole tickets and mentions arrive. Delays are whole minutes; stage 3
+refuses any other (`not_whole_minute`, the one rule for a whole-minute
+duration, applied at stage 2 where the parameter's type sets it and at
+stage 3 where a kind's default or a cross-field rule does).
+
+**Defaults by segment kind:** a segment kind may supply its own
+defaults for a trait model's parameters, overriding the model's (on
+the kind's registry entry, per trait and parameter); they apply at
+load, before the range checks, and the catalogue shows both. The
+canonical form writes the defaults so resolved (no scenario before
+v0.3 has these traits, so no hash moves). `contract` overrides
+`delayed_signals` as the table's second column says.
 
 | Parameter | Default (`self_serve`; `contract`) | Range |
 |---|---|---|
@@ -608,7 +631,11 @@ whole tickets and mentions arrive.
   segments, in the last 60 minutes.
 - **Notices:** `support_tickets` (warning) at the first minute tickets
   arrive after an hour without any, then at most once an hour while
-  they keep arriving, with the count since the last such notice;
+  they keep arriving, with the count since the last such notice and
+  its `since` (the minute after the previous notice, or the game's
+  start for the first); tickets that arrive within the hour after a
+  notice wait for the next one, so the notices' counts plus the
+  tickets still waiting equal the tickets that arrived;
   `social_spike` (warning) when the company's mentions of the last 15
   minutes are at least 3 and at least three times the company's
   baseline for 15 minutes, `Σ_s n_s · baseline_mentions_per_hour / 4`
@@ -621,7 +648,7 @@ whole tickets and mentions arrive.
   `annual_price` / 12 rounded down to the micro-unit), booked as a
   `refund` entry with a `refund_requested` notice (section 9.5),
   granted automatically. **Self-serve only:** stage 3 refuses
-  `refund_share` above 0 on a `contract` segment (accounts leave at
+  `refund_share` above 0 on a `contract` segment (`refund_on_contract`) (accounts leave at
   renewal; SLA credits are v0.11).
 - **Delays are fixed parameters, not draws:** the lesson is the lag,
   and a fixed lag reads the same in every game.
@@ -715,8 +742,8 @@ version reuses it to bring its theme in.
 |---|---|---|
 | `cash` | `amount` (signed money, at most 1,000,000,000.00 in absolute value) | books an `offer_payment` at once; the cash checks run |
 | `add_expense` | `expense` (a recurring expense line, `due` included) | adds the line; first paid on its next due date |
-| `activate_segment` | `segment` | a segment declared `active: false` becomes active with its `initial_customers` or accounts; notice `segment_activated` |
-| `add_account` | `segment` (a `contract` segment active at `start`, or activated by an earlier effect of the same offer; stage 3 refuses any other), `account` (without `started`) | the account joins; its term starts at the next 00:00 UTC, its first invoice issued then |
+| `activate_segment` | `segment` | a segment declared `active: false` becomes active with its `initial_customers` (billing as customers present at `start` do, section 9.2) or accounts (their terms starting at the next 00:00 UTC; stage 3 refuses `started` on an inactive segment's accounts); notice `segment_activated`. Its observables are in the history from the game's start, without data while it was inactive |
+| `add_account` | `segment` (a `contract` segment active at `start`, or activated by an earlier effect of the same offer; stage 3 refuses any other), `account` (without `started`) | the account joins; its term starts at the next 00:00 UTC, its first invoice issued then. Stage 3 refuses it in an offer with a `background` timing (each occurrence would add the same account) |
 | `add_objective` | `objective` | adds it after the scenario's objectives, in acceptance order; its instants may be offsets from the acceptance, written `"+30d"` |
 | `unlock_actions` | `actions` (action kinds) | adds them to the availability state |
 | `unlock_sizes` | `box`, `sizes` | adds sizes to the box's resize list (a discount or a free tier is a cheaper size made available) |
@@ -765,7 +792,9 @@ who try the service, and sign up by how it held up while they tried.
   half) and whole customers join the segment at the minute's end
   (notice `customers_won`, reason *from the marketing push*);
   `arrivals · conversion · (1 − q)` adds to the segment's customers not
-  won. Under anniversary billing they pay at the next daily batch.
+  won (under `bass`, they leave the remaining market like its lost
+  prospects). Push wins count in the segment's `won`, `won_push` being
+  their part. Under anniversary billing they pay at the next daily batch.
 - **Notices:** `marketing_push_announced` (info) `ahead` before the
   start, or `marketing_push_started` (info) at the start; nothing with
   `none`: the push still comes, and the player meets it through load
@@ -773,7 +802,16 @@ who try the service, and sign up by how it held up while they tried.
 - New customers join the segment's stock (no satisfaction of their
   own); customers who leave go back to the market (`bass`) or simply
   leave (`steady_rate`).
-- A push may not target a `contract` segment.
+- A push may not target a `contract` segment
+  (`push_target_not_self_serve`). Stage 3 also refuses a push
+  targeting an `active: false` segment (`push_target_inactive`),
+  `announce: ahead` with a `when` timing (`announce_ahead_with_when`),
+  `ahead` given without `announce: ahead` or missing with it
+  (`ahead_with_announce_ahead_only`), and `min_apdex` at or above the
+  target's adequacy (`min_apdex_not_below_adequacy`).
+- Visitors ramp at the push's edges (a partial first and last
+  minute); `q = 0` when `E_p < 1e-9`. An `ahead` announcement that
+  would fall before `start` is given at tick 0.
 
 ### 8.3 Timings: background and conditional
 
@@ -829,7 +867,10 @@ settled before the game and is reflected in `starting_cash`.
 The cash checks (v0.1 §9.3) run once after the batch. Entries outside a
 batch (a refund, an offer's payment) are booked at their tick and
 checked at once. Bankruptcy can therefore happen on any day. A
-`billing` notice sums each batch that booked anything.
+`billing` notice sums each batch that booked anything. An author's
+money stop conditions (`run --until`) are judged after every cash
+check, each batch and each entry booked outside one, as objectives
+are.
 
 ### 9.2 Billing model `anniversary` (self-serve)
 
@@ -878,7 +919,9 @@ after its issue instant plus `payment_terms_days` days**, as an
 `invoice_payment` entry; since renewals and their invoices come before
 the batch (section 9.1), a net-0 invoice issued at 00:00 is paid that
 same day. Until paid it is a **receivable**, not cash. Invoices issued
-before `start` and paid strictly after it are receivables at `start`. An account that does not renew still pays what it was
+before `start` and paid strictly after it (at a batch after the start
+instant) are receivables at `start`: when `start` is not 00:00, an
+invoice due between the previous midnight and `start` is one. An account that does not renew still pays what it was
 invoiced. No late payers.
 
 ### 9.4 Expense schedules: payroll
@@ -897,7 +940,7 @@ change every existing scenario's hash); loading fills it back.
 | Kind | Sign | Booked |
 |---|---|---|
 | `invoice_payment` | + | the day an account's invoice is paid |
-| `refund` | − | when a refund request arrives: one month's price |
+| `refund` | − | when refund requests arrive: one month's price each, one entry (and one `refund_requested` notice) per segment per minute |
 | `offer_payment` | ± | at the accepting tick, an accepted offer's `cash` effect |
 
 ### 9.6 Cash timing in the player view
@@ -908,7 +951,20 @@ change every existing scenario's hash); loading fills it back.
   day (the customers now in each group × the price, an estimate),
   invoice payments, recurring expenses and payroll, the next 1st's
   hosting (the unbilled hosting so far, an estimate). Computed by the
-  view, not stored, not hashed.
+  view, not stored, not hashed. Invoice payments include the current
+  term's invoices not yet issued whose payment falls in the window,
+  never a next term's (its renewal is not known). Also listed: each
+  `monthly_calendar` segment's revenue on the next 1st, an estimate
+  ("Bakeries, billing day 1"); hosting, one row per box labelled by the
+  box, for the next 1st only. The window holds the batches from the
+  current tick (a batch due now and not yet applied counts) to 30 days
+  after, both ends included, and does not stop at `end`. A movement of
+  0 gets no row. Labels: monthly anniversary groups "<segment>, billing
+  day 14", yearly ones "<segment>, billing date 3 February"; an invoice
+  payment "<account>, invoice of 2027-03-01", its subject the account
+  id.
+- **Open invoices due at one batch** are paid in issue order, ties by
+  segment then account (the file's order).
 - The ledger with the new kinds; the overdraft and the expense lines in
   `costs`, as v0.2.
 
@@ -919,7 +975,9 @@ Every objective may take **`on: <instant>`** (judged at an instant) or
 default. "At the instant" keeps v0.1's meaning (the state after the
 last tick before it). A `during` objective is judged at every minute's
 end and after every cash batch in `[from, to)`, and is met when the
-period ends unbroken.
+period ends unbroken. Nothing is judged between those points: an
+account lost at a renewal inside a minute counts at that minute's end,
+not on the renewal's tick.
 
 | Objective | Parameters | Default | Met | Failed |
 |---|---|---|---|---|
@@ -931,7 +989,11 @@ period ends unbroken.
 | `account_renews` | `segment`, `account`; **neither `on` nor `during`** (refused) | the renewal | the account renews | it does not |
 
 - An objective whose period had not ended when the game ended (lost) is
-  `unresolved`, as v0.1; at `end` every other resolves.
+  `unresolved`, as v0.1; at `end` every other resolves, with one
+  exception: an `account_renews` added by an offer whose renewal falls
+  at or after `end` stays `unresolved`. **An unresolved objective never
+  costs the win:** a game reaching `end` is won when no objective
+  failed; the result lists the unresolved one as such.
 - `account_renews` in the file requires a renewal in `[start, end)`;
   added by an offer, it judges the first renewal after acceptance and
   is unresolved if none falls before `end`.
@@ -1049,7 +1111,7 @@ beside the decimal string); instants are RFC 3339.
    | Kind | Fields |
    |---|---|
    | `billing` | v0.1's parts and names kept: `revenue` (subscription revenue, monthly and anniversary), `charges` (hosting), `expenses` (recurring expenses, payroll included), `balance`; plus `invoice_payments` when the scenario has day-level cash (present in each of its batch notices, zero when nothing), absent otherwise, so a v0.1-shaped game's notice is v0.1's exactly |
-   | `customers_won` | v0.1's, plus `source` (`acquisition`, `push`) |
+   | `customers_won` | v0.1's; plus `source` (`acquisition`, `push`) only in a scenario with a `marketing_push` event or a `start_push` effect, so every other game's notice is exactly v0.1's |
    | `offer_received` | `offer`, `title`, `deadline` |
    | `offer_accepted`, `offer_declined`, `offer_lapsed` | `offer`, `title` |
    | `marketing_push_announced` | `segment`, `starts` |
@@ -1072,8 +1134,11 @@ beside the decimal string); instants are RFC 3339.
    total: every customer who joined counts, whatever brought them) and
    adds `id`, `kind`, `won_acquisition`, `won_push`, `won_offer`; per
    contract segment also `accounts`: each `id`, `label`, `outcome`
-   (`renewed`, `lost`, `pending`: a renewal at or after `end`;
-   `in_term`: none due), with `cause` for `lost`, and the counts
+   (`renewed`: renewed in the game and not lost since; `lost`;
+   `pending`: its next renewal at or after `end`, its
+   `renewal_upcoming` notice given in the game; `in_term`: no notice
+   yet; when several apply, the first of `lost`, `renewed`, `pending`,
+   `in_term` wins), with `cause` for `lost`, and the counts
    `renewed`, `lost_accounts`, `pending`. A segment never activated is
    not listed.
 
@@ -1095,7 +1160,9 @@ beside the decimal string); instants are RFC 3339.
   customers, accounts and their term means, delay lines), reputation
   too, and the ledger is the same. *Felt*: some segment's remembered
   satisfaction differs by at least 0.01 at some minute, or a customer
-  count, an account or a ledger entry differs. In between: refused, as
+  count, the customers not won (by at least one), an account or a
+  ledger entry differs; so a push whose prospects all turn away is
+  felt, by what it failed to win. In between: refused, as
   v0.1. For v0.1's models the remembered satisfaction is the stock, so
   v0.1's verdicts do not change.
 - **`expect: offered`:** the offer opens in the idle run, and an

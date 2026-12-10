@@ -11,7 +11,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/money"
+	"github.com/kluthen/arch_gm/internal/registry"
 )
 
 // The notice kinds the simulation emits (MS §11.7), each equal to its
@@ -26,13 +28,20 @@ const (
 	NoticeObjectiveMet    = "objective_met"
 	NoticeObjectiveFailed = "objective_failed"
 	NoticeGameEnded       = "game_ended"
+	// MS v0.3 §11.1: a contract account's renewal.
+	NoticeRenewalUpcoming = "renewal_upcoming"
+	NoticeAccountRenewed  = "account_renewed"
+	NoticeAccountLost     = "account_lost"
 )
 
 // NoticeKinds lists the notice kinds the simulation emits, in the order of
-// MS §11.7.
+// MS §11.7, then v0.3's.
 var NoticeKinds = []string{
 	NoticeGameStarted, NoticeCustomersLost, NoticeCustomersWon, NoticeBilling, NoticeActionStarted,
 	NoticeActionCompleted, NoticeObjectiveMet, NoticeObjectiveFailed, NoticeGameEnded,
+	NoticeSupportTickets, NoticeSocialSpike, NoticeRefundRequested,
+	NoticeRenewalUpcoming, NoticeAccountRenewed, NoticeAccountLost,
+	NoticeMarketingPushAnnounced, NoticeMarketingPushStarted,
 }
 
 // Severity is a notice's severity.
@@ -131,10 +140,19 @@ func (g *Game) customersLost(segment string, unhappy, other int64) {
 		Field{"segment", segment}, Field{"unhappy", intText(unhappy)}, Field{"other", intText(other)})
 }
 
-// customersWon emits customers_won for a minute in which customers joined.
-func (g *Game) customersWon(segment string, count int64) {
-	g.notify(NoticeCustomersWon, Info, customersText(count)+" subscribed.",
-		Field{"segment", segment}, Field{"count", intText(count)})
+// customersWon emits customers_won for a minute in which customers joined,
+// from acquisition or from a marketing push. In a scenario that can start a
+// push it gives their source; without, the notice is v0.1's exactly.
+func (g *Game) customersWon(segment string, count int64, source string) {
+	text := customersText(count) + " subscribed."
+	if source == sourcePush {
+		text = customersText(count) + " subscribed, from the marketing push."
+	}
+	fields := []Field{{"segment", segment}, {"count", intText(count)}}
+	if g.pushNotices {
+		fields = append(fields, Field{"source", source})
+	}
+	g.notify(NoticeCustomersWon, Info, text, fields...)
 }
 
 // billed emits billing for a batch (MS v0.3 §11.1 item 6): its
@@ -209,4 +227,33 @@ func capitalize(s string) string {
 		return s
 	}
 	return strings.ToUpper(s[:1]) + s[1:]
+}
+
+// renewalNotice emits renewal_upcoming: the account manager's outlook for
+// an account's renewal, a warning when at risk.
+func (g *Game) renewalNotice(segment string, a registry.Account, renewal time.Time, outlook string) {
+	sev, read := Info, "on track"
+	if outlook == customers.OutlookAtRisk {
+		sev, read = Warning, "at risk"
+	}
+	g.notify(NoticeRenewalUpcoming, sev,
+		fmt.Sprintf("%s's contract comes up for renewal on %s; the account manager says it is %s.", a.Label, instantText(renewal), read),
+		Field{"segment", segment}, Field{"account", a.ID}, Field{"renewal", instantText(renewal)}, Field{"outlook", outlook})
+}
+
+// accountRenewed emits account_renewed: the account's new term has started.
+func (g *Game) accountRenewed(segment string, a registry.Account, next time.Time) {
+	g.notify(NoticeAccountRenewed, Info,
+		fmt.Sprintf("%s renewed its contract; its next renewal is on %s.", a.Label, instantText(next)),
+		Field{"segment", segment}, Field{"account", a.ID}, Field{"next_renewal", instantText(next)})
+}
+
+// accountLost emits account_lost: the account did not renew, and why.
+func (g *Game) accountLost(segment string, a registry.Account, cause string) {
+	why := "for other reasons"
+	if cause == customers.CauseUnhappy {
+		why = "unhappy with the service"
+	}
+	g.notify(NoticeAccountLost, Critical, fmt.Sprintf("%s did not renew its contract, %s.", a.Label, why),
+		Field{"segment", segment}, Field{"account", a.ID}, Field{"cause", cause})
 }

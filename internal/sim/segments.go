@@ -60,30 +60,37 @@ type segmentStage struct {
 // (specification_segment_minute_pipeline): the only place the order of a
 // segment's minute is written. A mechanic fills its stage by replacing
 // that entry and no other. The stubs run today's models: satisfaction,
-// churn and acquisition as the single segment's minute did; signals and
-// conversion change nothing.
+// churn and acquisition as the single segment's minute did; signals runs the
+// segment's delay lines (signals.go); conversion converts the prospects of
+// the marketing pushes on the segment (push.go).
 var segmentPipeline = [...]segmentStage{
 	{"satisfaction", satisfactionStage},
-	{"signals", noStage},
+	{"signals", signalsStage},
 	{"churn", churnStage},
 	{"acquisition", acquisitionStage},
-	{"conversion", noStage},
+	{"conversion", conversionStage},
 }
 
-func noStage(*Game, *segment, int64, customers.MinuteInputs) {}
-
+// satisfactionStage runs the satisfaction model, then a contract segment's
+// accounts take the minute's R into their R_term.
 func satisfactionStage(_ *Game, s *segment, _ int64, in customers.MinuteInputs) {
 	s.SatisfactionMinute(in)
+	s.accumulateTerms(in)
 }
 
 // churnStage takes the customers churn lost, then emits customers_lost;
-// an anniversary segment's billing-day groups follow.
-func churnStage(g *Game, s *segment, _ int64, in customers.MinuteInputs) {
+// an anniversary segment's billing-day groups follow, and a delayed_signals
+// segment's unhappy leavers ask for refunds, due refund_delay after the
+// minute's end.
+func churnStage(g *Game, s *segment, t int64, in customers.MinuteInputs) {
 	lost := s.ChurnMinute(in)
 	if n := lost.Unhappy + lost.Other; n > 0 {
 		g.customersLost(s.ID, lost.Unhappy, lost.Other)
 		if s.groups != nil {
 			s.groups.Leave(n)
+		}
+		if s.signals != nil {
+			s.signals.RequestRefunds(lost.Unhappy, t+1+s.signals.RefundDelaySeconds())
 		}
 	}
 }
@@ -98,7 +105,7 @@ func acquisitionStage(g *Game, s *segment, _ int64, in customers.MinuteInputs) {
 		s.groups.Join(won)
 	}
 	if won > 0 {
-		g.customersWon(s.ID, won)
+		g.customersWon(s.ID, won, sourceAcquisition)
 	}
 }
 
@@ -124,6 +131,9 @@ func (g *Game) segmentsMinute(t int64) error {
 	g.reputation.Minute()
 	if err := detmath.CheckFinite(t, "minute", "reputation", g.reputation.Level); err != nil {
 		return err
+	}
+	if g.social != nil {
+		g.social.Begin(t / secondsPerMinute)
 	}
 	for i := range g.segments {
 		s := &g.segments[i]
@@ -179,8 +189,9 @@ func (g *Game) resetMinute() {
 // layoutFlow lays out the flow's input from the active segments: their
 // journeys in scenario then file order, each step a call class at its
 // box's index among the boxes some journey reaches, in metering order
-// (the server before the database). It runs at New, and again whenever a
-// segment becomes active.
+// (the server before the database), then the running marketing pushes'
+// journeys. It runs at New, and again whenever a segment becomes active or
+// a push starts or leaves the running list.
 func (g *Game) layoutFlow() {
 	for b := range g.inBox {
 		g.inBox[b] = -1
@@ -194,6 +205,13 @@ func (g *Game) layoutFlow() {
 				continue
 			}
 			for _, st := range s.journeys[k].path {
+				reached[st.box] = true
+			}
+		}
+	}
+	for _, p := range g.pushes {
+		for _, j := range g.segments[p.segment].journeys {
+			for _, st := range j.path {
 				reached[st.box] = true
 			}
 		}
@@ -223,6 +241,7 @@ func (g *Game) layoutFlow() {
 			g.outs = append(g.outs, flow.Output{Boxes: make([]flow.BoxOutput, len(j.path))})
 		}
 	}
+	g.layoutPushes()
 	// Each box's own fields are read once, from the first output whose
 	// path crosses it.
 	for b := range g.boxAt {

@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V33, B1–B2; D231 unused). "MS v0.3" is the
+V1–V40, B1–B2; D231, D240 unused). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -574,3 +574,70 @@ V1–V33, B1–B2; D231 unused). "MS v0.3" is the
   warning; chunk 14 adds nothing for it. Spec-writer's call under the
   owner's delegation (owner unavailable). Call V33. Now in: MS v0.3
   §8.3.
+- **D238 (2026-12-10): wave 3's preflight rulings.** An unresolved
+  objective (an offer's `account_renews` whose renewal falls at or
+  after `end`) never costs the win. A result account is `pending` when
+  its `renewal_upcoming` was given in the game, else `in_term`. An
+  offer with a `background` timing may not `add_account` (stage 3;
+  rejected: suffixing the account id). Documentalist's 13 calls
+  confirmed (file accounts, renewals at any instant, accounts in
+  felt-or-unnoticed, upcoming invoices, payment order, refunds per
+  minute, whole-minute delays, push edges and refusals, early
+  announcements, activation). Spec-writer's call under the owner's
+  delegation (owner unavailable). Call V34. Now in: MS v0.3 §7.3,
+  §7.5, §8.1, §8.2, §9.5, §9.6, §10, §11.1 item 8; plan v8.
+- **D239 (2026-12-10): a segment kind may override a trait model's
+  parameter defaults** (per trait and parameter on the kind's registry
+  entry, applied at load before range checks, both shown in the
+  catalogue, the canonical form writing the resolved values; no
+  existing hash moves). `contract` so overrides `delayed_signals`;
+  stage 3 refuses `refund_share > 0` there. Chunk 9's choices
+  confirmed: `not_whole_minute` for a delay; tickets notices' counts
+  plus waiting tickets equal arrivals; `since` the minute after the
+  previous notice or the start. Built as follow-up 9c on the wave
+  branch after chunk 7. Spec-writer's call under the owner's delegation
+  (owner unavailable). Call V35. Now in: MS v0.3 §7.5.
+- **D241 (2026-12-10): chunk 7's choices confirmed:** a term shorter
+  than `notice_ahead` gets its `renewal_upcoming` at the term's start;
+  result outcomes take `lost`, `renewed`, `pending`, `in_term` in that
+  order (agrees with D238: `renewed` means renewed in the game, whatever
+  comes next); `account_not_in_term` for both file-account refusals;
+  an invoices-issued count in the accounts' state (an encoding detail);
+  an inactive contract segment holds 0 customers, accounts unstepped.
+  §7.3's `p` at 0.70 corrected to 0.475. Spec-writer's call under the
+  owner's delegation (owner unavailable). Call V36. Now in: MS v0.3
+  §7.3, §11.1 item 8.
+- **D242 (2026-12-10): chunks 10 and 9c's choices confirmed:**
+  `customers_won` carries `source` only when the scenario has a push
+  (an event or a `start_push` effect), else exactly v0.1's notice; the
+  stage-3 codes of pushes and contract refunds named; push wins in
+  `won` with `won_push` their part, not-won prospects leaving `bass`'s
+  remaining market; for chunk 14, customers not won differing by at
+  least one counts as felt, so a push that wins nobody is felt
+  (rejected: exempting pushes). Spec-writer's call under the owner's
+  delegation (owner unavailable). Call V37. Now in: MS v0.3 §7.5,
+  §8.2, §11.1 item 6, §12.
+- **D243 (2026-12-10): chunk 15 builds the objectives' mode in the
+  player view** (`on`, `during` or `judged`, defaults filled in),
+  which chunk 11 left out; chunk 20 shows it. Objectives are judged
+  only at minute ends, cash batches and the period's end, so an account
+  lost at a mid-minute renewal counts at that minute's end. Spec-writer's
+  call under the owner's delegation (owner unavailable). Call V38. Now
+  in: MS v0.3 §10; plan v10 chunk 15.
+- **D244 (2026-12-10): chunk 8's choices confirmed:** the next 30 days
+  also list `monthly_calendar` revenue and per-box hosting on the next
+  1st; the window from the current tick to 30 days after, both ends,
+  past `end` too; no zero rows; the rows' labels; receivables at
+  `start` are invoices paid at a batch after the start instant (the
+  invoices atom reworded at the sync). Chunk 12 extends chunk 8's
+  issued-invoice check to activated and added accounts. Spec-writer's
+  call under the owner's delegation (owner unavailable). Call V39. Now
+  in: MS v0.3 §9.3, §9.6; plan v11 chunk 12.
+- **D245 (2026-12-10): wave 3's sync points.** Day-level cash does not
+  include refunds: they are booked outside any batch at their minute
+  (the code is right; the spec's list corrected). An author's money
+  stop conditions are judged after every cash check, as objectives
+  (D243); `internal/cli/author_run.go` changes to match.
+  `not_whole_minute` is one rule given at stage 2 and stage 3.
+  Spec-writer's call under the owner's delegation (owner unavailable).
+  Call V40. Now in: MS v0.3 §5, §7.5, §9.1.

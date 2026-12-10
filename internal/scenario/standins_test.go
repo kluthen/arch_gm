@@ -2,7 +2,6 @@ package scenario
 
 import (
 	"testing"
-	"time"
 
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/money"
@@ -41,24 +40,36 @@ type standInEvent struct {
 	expects []string
 }
 
+// standInPush stands in for marketing_push, the kind that starts a push.
+type standInPush struct{ standInEvent }
+
+func (standInPush) Target() registry.TargetKind       { return registry.TargetSegment }
+func (standInPush) Expects() []string                 { return []string{"felt"} }
+func (standInPush) Push(registry.Block) registry.Push { return registry.Push{} }
+
 func (standInEvent) Fire(registry.Game, int, registry.Block) bool { return false }
 func (k standInEvent) Target() registry.TargetKind                { return k.target }
 func (k standInEvent) Expects() []string                          { return k.expects }
-func (standIn) Due(_, _ time.Time, _ registry.Block) (int64, bool) {
-	return 0, false
-}
-func (standIn) CashFloor(registry.Block) (money.Amount, bool) { return 0, false }
-func (standIn) Judge(registry.ObjectiveCheck, registry.Block) registry.Judgment {
-	return registry.Pending
-}
-func (standIn) Observables() []string                        { return nil }
-func (standIn) Sample(registry.BoxMinute) []registry.Reading { return nil }
+
+// standInObjective is a stand-in objective kind with its modes.
+type standInObjective struct{ modes registry.ObjectiveModes }
+
+func (o standInObjective) Modes() registry.ObjectiveModes                    { return o.modes }
+func (standInObjective) CashFloor(registry.Block) (money.Amount, bool)       { return 0, false }
+func (standInObjective) Holds(registry.ObjectiveInputs, registry.Block) bool { return true }
+func (standIn) Observables() []string                                        { return nil }
+func (standIn) Sample(registry.BoxMinute) []registry.Reading                 { return nil }
 
 type standInKind struct{ traits []registry.TraitRule }
 
 func (k standInKind) Traits() []registry.TraitRule { return k.traits }
 
 func (standInKind) Segment(registry.Block) registry.SegmentSpec { return registry.SegmentSpec{} }
+
+// standInAccountKind is a kind whose customers are accounts, as contract's.
+type standInAccountKind struct{ standInKind }
+
+func (standInAccountKind) Accounts(registry.Block) []registry.Account { return nil }
 
 // standInModel is a model of any trait: it implements every trait's
 // interface, with no behaviour.
@@ -73,7 +84,7 @@ func (standInModel) Satisfaction(registry.Block) (customers.Satisfaction, float6
 func (standInModel) Churn(registry.Block) customers.Churn             { return nil }
 func (standInModel) Acquisition(registry.Block) customers.Acquisition { return nil }
 func (standInModel) Billing()                                         {}
-func (standInModel) Renewal()                                         {}
+func (standInModel) Renewal(registry.Block) customers.Renewal         { return nil }
 func (standInModel) Signals()                                         {}
 
 func doc(summary string) registry.Doc {
@@ -127,8 +138,36 @@ func standIns(t testing.TB) *registry.Set {
 			{Trait: registry.TraitChurn, Models: []string{"linear_hazard"}, Default: "linear_hazard"},
 			{Trait: registry.TraitAcquisition, Models: []string{"steady_rate"}, Default: "steady_rate"},
 			{Trait: registry.TraitBilling, Models: []string{"monthly_calendar"}, Default: "monthly_calendar"},
+			{Trait: registry.TraitSignals, Models: []string{"delayed_signals"}},
 		}},
 		Doc: doc("Customers who sign up on their own."),
+	}))
+	must(s.SegmentKinds.Register(registry.Entry[registry.SegmentKind]{
+		Name: "contract",
+		Params: registry.Spec{
+			{Name: "utc_offset", Type: registry.UTCOffset, Required: true, Doc: "The segment's local time."},
+			{Name: "accounts", Type: registry.List, MaxItems: 100, Required: true, Doc: "The accounts.", Fields: registry.Spec{
+				{Name: "id", Type: registry.Identifier, Required: true, Doc: "The account's id."},
+				{Name: "label", Type: registry.Text, Required: true, Doc: "The customer's name."},
+				{Name: "users", Type: registry.Integer, Min: "1", Max: "100000", Required: true, Doc: "Its users."},
+				{Name: "contract_value", Type: registry.Money, Min: "0", Max: "10000000", Required: true, Doc: "Per year."},
+				{Name: "term_months", Type: registry.Integer, Min: "1", Max: "36", Required: true, Doc: "The term."},
+				{Name: "started", Type: registry.Instant, Required: true, Doc: "The term's start."},
+				{Name: "invoicing", Type: registry.Enum, Values: []string{"annual", "quarterly", "monthly"}, Required: true, Doc: "How often."},
+				{Name: "payment_terms_days", Type: registry.Integer, Min: "0", Max: "120", Default: "30", Doc: "Days to pay."},
+			}},
+		},
+		Impl: standInAccountKind{standInKind{traits: []registry.TraitRule{
+			{Trait: registry.TraitActivity, Required: true, Models: []string{"weekly_table"}},
+			{Trait: registry.TraitJourney, Required: true, Models: []string{"request_response", "journey_mix"}},
+			{Trait: registry.TraitSatisfaction, Models: []string{"asymmetric_stock", "peak_end"}, Default: "peak_end"},
+			{Trait: registry.TraitRenewal, Models: []string{"logistic_renewal"}, Default: "logistic_renewal"},
+			{Trait: registry.TraitSignals, Models: []string{"delayed_signals"}, Default: "delayed_signals", ParamDefaults: []registry.ParamDefault{
+				{Model: "delayed_signals", Param: "ticket_delay", Default: "10m"},
+				{Model: "delayed_signals", Param: "refund_share", Default: "0"},
+			}},
+		}}},
+		Doc: doc("Business customers under contract."),
 	}))
 
 	models := []registry.Entry[registry.TraitModel]{
@@ -183,6 +222,14 @@ func standIns(t testing.TB) *registry.Set {
 			{Name: "market_size", Type: registry.Integer, Min: "0", Max: "100000000", Default: "100000", Doc: "Customers there are to win."},
 		}},
 		{Name: "monthly_calendar", Impl: standInModel{registry.TraitBilling}, Params: registry.NoParams},
+		{Name: "delayed_signals", Impl: standInModel{registry.TraitSignals}, Params: registry.Spec{
+			{Name: "ticket_delay", Type: registry.Duration, Unit: "s", Min: "1m", Max: "24h", Default: "30m", Doc: "The tickets' delay."},
+			{Name: "social_delay", Type: registry.Duration, Unit: "s", Min: "1m", Max: "6h", Default: "5m", Doc: "The mentions' delay."},
+			{Name: "refund_share", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.5", Doc: "The leavers asking for a refund."},
+		}},
+		{Name: "logistic_renewal", Impl: standInModel{registry.TraitRenewal}, Params: registry.Spec{
+			{Name: "threshold", Type: registry.Decimal, Min: "0.05", Max: "0.95", Default: "0.7", Doc: "The renewal's threshold."},
+		}},
 	}
 	for _, m := range models {
 		m.Doc = doc("The " + m.Name + " model.")
@@ -206,6 +253,17 @@ func standIns(t testing.TB) *registry.Set {
 		Impl: standInEvent{target: registry.TargetSegment, expects: []string{"felt"}}, Doc: doc("Acts on a segment."),
 	}))
 	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
+		Name: "marketing_push", Impl: standInPush{}, Doc: doc("Prospects who try the service."), Params: registry.Spec{
+			{Name: "prospects", Type: registry.Integer, Min: "1", Max: "100000", Required: true, Doc: "How many."},
+			{Name: "duration", Type: registry.Duration, Unit: "s", Min: "10m", Max: "30d", Required: true, Doc: "Over how long."},
+			{Name: "visit_length", Type: registry.Duration, Unit: "s", Min: "1m", Max: "4h", Default: "10m", Doc: "Each visit."},
+			{Name: "conversion", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.1", Doc: "The share who sign up."},
+			{Name: "min_apdex", Type: registry.Decimal, Min: "0", Max: "0.95", Default: "0.5", Doc: "Nobody signs up at or below it."},
+			{Name: "announce", Type: registry.Enum, Values: []string{"none", "at_start", "ahead"}, Default: "none", Doc: "The notice."},
+			{Name: "ahead", Type: registry.Duration, Unit: "s", Min: "1h", Max: "30d", Doc: "With ahead: how long before."},
+		},
+	}))
+	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
 		Name: "none_standin", Params: registry.NoParams,
 		Impl: standInEvent{target: registry.TargetNone, expects: []string{"offered"}}, Doc: doc("Acts on nothing."),
 	}))
@@ -224,14 +282,22 @@ func standIns(t testing.TB) *registry.Set {
 		{Name: "value", Type: registry.Decimal, Required: true, Doc: "The value."},
 		{Name: "for", Type: registry.Duration, Unit: "s", Min: "1m", Max: "30d", Default: "1m", Doc: "How long."},
 	}}))
-	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "survive", Params: registry.NoParams, Impl: standIn{}, Doc: doc("Do not go bankrupt.")}))
-	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "customer_count", Impl: standIn{}, Doc: doc("Keep enough customers."), Params: registry.Spec{
-		{Name: "at_least", Type: registry.Integer, Min: "0", Max: "100000000", Required: true, Doc: "The customers to have."},
-		{Name: "on", Type: registry.Instant, Doc: "When; the end by default."},
-	}}))
-	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "keep_cash_above", Impl: standIn{}, Doc: doc("Never let cash fall below an amount."), Params: registry.Spec{
-		{Name: "amount", Type: registry.Money, Min: "-1000000000", Max: "1000000000", Required: true, Doc: "The floor."},
-	}}))
+	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "survive", Params: registry.NoParams,
+		Impl: standInObjective{registry.ObjectiveModes{Default: registry.ModeWholeGame}}, Doc: doc("Do not go bankrupt.")}))
+	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "customer_count",
+		Impl: standInObjective{registry.ObjectiveModes{OnOrDuring: true, Default: registry.ModeOn}}, Doc: doc("Keep enough customers."), Params: registry.Spec{
+			{Name: "at_least", Type: registry.Integer, Min: "0", Max: "100000000", Required: true, Doc: "The customers to have."},
+			{Name: "segment", Type: registry.Identifier, Doc: "The segment; all by default."},
+		}}))
+	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "account_renews",
+		Impl: standInObjective{registry.ObjectiveModes{Default: registry.ModeRenewal}}, Doc: doc("Keep an account."), Params: registry.Spec{
+			{Name: "segment", Type: registry.Identifier, Required: true, Doc: "The contract segment."},
+			{Name: "account", Type: registry.Identifier, Required: true, Doc: "The account."},
+		}}))
+	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "keep_cash_above",
+		Impl: standInObjective{registry.ObjectiveModes{OnOrDuring: true, Default: registry.ModeDuring}}, Doc: doc("Never let cash fall below an amount."), Params: registry.Spec{
+			{Name: "amount", Type: registry.Money, Min: "-1000000000", Max: "1000000000", Required: true, Doc: "The floor."},
+		}}))
 	must(s.Sensors.Register(registry.Entry[registry.Sensor]{Name: "host_metrics_basic", Params: registry.NoParams, Impl: standIn{}, Doc: doc("Basic host metrics.")}))
 	if err := s.CheckComplete(); err != nil {
 		t.Fatalf("the stand-ins are incomplete: %v", err)

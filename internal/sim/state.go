@@ -116,6 +116,13 @@ type segment struct {
 	// per plan; nil for a segment billed on the 1st.
 	groups *ledger.Groups
 	plan   registry.AnniversaryPlan
+	// signals is a delayed_signals segment's delay lines and their state,
+	// nil under signals none.
+	signals *customers.Signals
+	// contract holds a contract segment's accounts; nil for any other kind.
+	contract *contract
+	// wonPush is the customers won from marketing pushes, a part of Won.
+	wonPush int64
 }
 
 // monthlyValue is what one of the segment's customers counts in the MRR:
@@ -172,6 +179,8 @@ type event struct {
 	// -1 until it is triggered, then the tick it is due
 	// (specification_conditional_event_state).
 	when *conditional
+	// push is a marketing push's parameters, nil for another kind.
+	push *registry.Push
 }
 
 // ObjectiveStatus is an objective's status (MS §11.6).
@@ -196,14 +205,27 @@ func (s ObjectiveStatus) String() string {
 	return fmt.Sprintf("ObjectiveStatus(%d)", int(s))
 }
 
-// objective is one scenario objective.
+// objective is one scenario objective, its mode resolved to ticks
+// (specification_objective_mode).
 type objective struct {
 	kind   string
 	impl   registry.Objective
 	params registry.Block
-	due    int64 // the tick it is judged on by date, when dated
-	dated  bool
-	status ObjectiveStatus
+	mode   registry.ObjectiveMode
+	// due is an on objective's tick: the last tick before its instant, or
+	// tick 0. A during objective's period is the ticks from first to last,
+	// last being the last tick before its to.
+	due         int64
+	first, last int64
+	cash        bool // held during a period on the cash checks' result
+	// counter is a kind counting over its period, and since its count at
+	// the period's first tick, taken before that tick ran (0 for a period
+	// from the start).
+	counter registry.ObjectiveCounter
+	since   int64
+	// seg and acc are a renewal objective's segment and account, by index.
+	seg, acc int
+	status   ObjectiveStatus
 }
 
 // sensor is one sensor on every box.
@@ -262,6 +284,14 @@ type Game struct {
 	// reputation is the company's reputation (MS v0.3 §7.4), kept in every
 	// game; only bass segments read it.
 	reputation *customers.Reputation
+	// social is the company's mentions and its last spike, nil without a
+	// delayed_signals segment.
+	social *customers.Social
+	// pushes are the running marketing pushes, in start order
+	// (specification_marketing_push_state); pushNotices says the scenario
+	// can start one, so customers_won gives its source.
+	pushes      []push
+	pushNotices bool
 
 	// The flow's input, laid out from the active segments' journeys
 	// (layoutFlow), and its outputs, one per journey of in. meterOrder is
@@ -295,6 +325,15 @@ type Game struct {
 	nextBatch int64
 	// cash is what the cash checks found in the tick being processed.
 	cash tickCash
+	// renewals are the renewals decided in the tick being processed, which
+	// the renewal objectives are judged on.
+	renewals []decidedRenewal
+	// nextContract is the tick the contract step is next due at, −1 for
+	// none: derived from the accounts (planContract), never encoded.
+	nextContract int64
+	// invoices are the contract invoices issued and not yet paid, the
+	// receivables (specification_contract_invoices_state).
+	invoices ledger.Open
 
 	events     []event
 	objectives []objective
@@ -352,12 +391,14 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 		return nil, err
 	}
 	g.buildReputation()
+	g.planContract()
 	g.buildMeterOrder()
 	g.layoutFlow()
 	if err := g.buildObjectives(); err != nil {
 		return nil, err
 	}
 	g.buildLedger()
+	g.buildInvoices()
 	if err := g.buildEvents(opt.Without); err != nil {
 		return nil, err
 	}
@@ -366,6 +407,7 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 		return nil, err
 	}
 	g.buildOptional()
+	g.pushNotices = hasPushes(s)
 	g.started()
 	return g, nil
 }
@@ -423,6 +465,12 @@ func (g *Game) buildSegments() error {
 		var m customers.Models
 		var journeys []registry.Journey
 		var anniversary bool
+		var renewal customers.Renewal
+		accounts, isContract := kind.Impl.(registry.AccountKind)
+		if isContract {
+			// Accounts leave only at renewal and join only through offers.
+			m.Churn, m.Acquisition = customers.NoChurn{}, customers.NoAcquisition{}
+		}
 		for _, tr := range sg.Traits {
 			e, err := g.set.TraitModel(sg.Kind, tr.Trait, tr.Model)
 			if err != nil {
@@ -444,13 +492,21 @@ func (g *Game) buildSegments() error {
 				seg.plan, anniversary = impl.Anniversary(tr.Params, seg.spec.PricePerMonth), true
 			case registry.BillingModel:
 				// the monthly calendar is the ledger's
+			case registry.DelayedSignalsModel:
+				seg.signals = customers.NewSignals(impl.DelayedSignals(tr.Params))
+				if g.social == nil {
+					g.social = customers.NewSocial()
+				}
+			case registry.RenewalModel:
+				renewal = impl.Renewal(tr.Params)
 			case registry.SignalsModel:
 				// none raises nothing
 			default:
 				return fmt.Errorf("sim: segment %s: trait model %q implements no trait interface", sg.ID, tr.Model)
 			}
 		}
-		if m.Activity == nil || m.Satisfaction == nil || m.Churn == nil || m.Acquisition == nil || journeys == nil {
+		if m.Activity == nil || m.Satisfaction == nil || m.Churn == nil || m.Acquisition == nil || journeys == nil ||
+			isContract != (renewal != nil) {
 			return fmt.Errorf("sim: segment %s: a trait without a model", sg.ID)
 		}
 		if err := g.buildJourneys(&seg, sg.ID, journeys); err != nil {
@@ -463,6 +519,11 @@ func (g *Game) buildSegments() error {
 		seg.Segment = customers.New(sg.ID, initial, seg.spec.UTCOffset, m)
 		if anniversary {
 			seg.groups = ledger.NewGroups(seg.plan.Yearly, g.sc.Start, initial)
+		}
+		if isContract {
+			g.buildContract(&seg, sg.ID, accounts, sg.Params, renewal)
+			seg.figures()
+			seg.contract.startCustomers, seg.contract.startMRR = seg.Customers, seg.contract.mrr
 		}
 		g.segments = append(g.segments, seg)
 	}
@@ -479,8 +540,26 @@ func (g *Game) buildObjectives() error {
 		if err != nil {
 			return fmt.Errorf("sim: objective %d: %w", i, err)
 		}
-		due, dated := e.Impl.Due(g.sc.Start, g.sc.End, o.Params)
-		g.objectives = append(g.objectives, objective{kind: o.Kind, impl: e.Impl, params: o.Params, due: due, dated: dated})
+		ob := objective{kind: o.Kind, impl: e.Impl, params: o.Params, mode: o.Mode.Mode}
+		ob.counter, _ = e.Impl.(registry.ObjectiveCounter)
+		switch o.Mode.Mode {
+		case registry.ModeOn:
+			ob.due = max(g.clock.ticksTo(o.Mode.On)-1, 0)
+		case registry.ModeDuring:
+			// A period from the start to the start, judged on tick 0.
+			ob.first = g.clock.ticksTo(o.Mode.From)
+			ob.last = max(g.clock.ticksTo(o.Mode.To)-1, ob.first)
+			_, ob.cash = e.Impl.CashFloor(o.Params)
+		case registry.ModeWholeGame:
+		case registry.ModeRenewal:
+			var ok bool
+			if ob.seg, ob.acc, ok = g.accountIndex(o.Params[paramSegment].Text, o.Params[paramAccount].Text); !ok {
+				return fmt.Errorf("sim: objective %d: no account %q in segment %q", i, o.Params[paramAccount].Text, o.Params[paramSegment].Text)
+			}
+		default:
+			return fmt.Errorf("sim: objective %d: mode %v", i, o.Mode.Mode)
+		}
+		g.objectives = append(g.objectives, ob)
 	}
 	return nil
 }
@@ -496,7 +575,7 @@ func (g *Game) buildLedger() {
 	}
 	var floors []ledger.CashObjective
 	for i, o := range g.objectives {
-		if amount, ok := o.impl.CashFloor(o.params); ok {
+		if amount, ok := o.impl.CashFloor(o.params); ok && o.cash {
 			floors = append(floors, ledger.CashObjective{Index: i, Amount: amount})
 		}
 	}
@@ -539,6 +618,10 @@ func (g *Game) buildEvents(without []int) error {
 			return err
 		}
 		e := event{id: ev.ID, kind: ev.Kind, impl: kind.Impl, target: target, params: ev.Params, tick: -1}
+		if pk, ok := kind.Impl.(registry.PushKind); ok {
+			p := pk.Push(ev.Params)
+			e.push = &p
+		}
 		ticks := timing.Impl.Ticks(scenario.TimingInputOf(g.sc, ev))
 		switch ev.Timing.Kind {
 		case scenario.TimingWhen:
@@ -642,6 +725,22 @@ func (g *Game) EndTick() int64 { return g.clock.endTick }
 
 // Ended reports whether the game has ended.
 func (g *Game) Ended() bool { return g.status == ended }
+
+// CashChecked reports whether the last tick run ran its cash checks: its
+// batch booked entries, or an entry was booked outside a batch in it. The
+// cash objectives are judged after such a tick (MS v0.3 §9.1). It is
+// false before a tick has run in this process: what the cash checks found
+// is not game state.
+func (g *Game) CashChecked() bool { return g.cash.checked }
+
+// NextCashBatch is the tick the next cash batch is due at: the daily batch
+// with day-level cash, else the month's billing.
+func (g *Game) NextCashBatch() int64 {
+	if g.dayCash {
+		return g.nextBatch
+	}
+	return g.nextBilling
+}
 
 // Checkpoints lists the daily checkpoints recorded so far, in order.
 func (g *Game) Checkpoints() []Checkpoint {

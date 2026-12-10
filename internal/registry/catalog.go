@@ -6,6 +6,7 @@ package registry
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -26,6 +27,19 @@ type CatalogEntry struct {
 	TypicalValues string         `json:"typical_values"`
 	PlayerSees    string         `json:"player_sees"`
 	Params        []CatalogParam `json:"params"`
+	// TraitDefaults are a segment kind's own defaults for its trait models'
+	// parameters, each beside the model's (MS v0.3 §7.5).
+	TraitDefaults []CatalogTraitDefault `json:"trait_defaults,omitempty"`
+}
+
+// CatalogTraitDefault is one of a segment kind's defaults for a trait
+// model's parameter, with the model's own default it overrides.
+type CatalogTraitDefault struct {
+	Trait        string `json:"trait"`
+	Model        string `json:"model"`
+	Param        string `json:"param"`
+	Default      string `json:"default"`
+	ModelDefault string `json:"model_default"`
 }
 
 // CatalogParam is one row of an entry's parameter table. A list of blocks
@@ -45,12 +59,12 @@ type CatalogParam struct {
 func (s *Set) Catalog() []CatalogSection {
 	return []CatalogSection{
 		{"Components", CatalogOf(s.Components)},
-		{"Segment kinds", CatalogOf(s.SegmentKinds)},
+		{"Segment kinds", s.segmentKindCatalog()},
 		{"Segment trait models", CatalogOf(s.TraitModels)},
 		{"Actions", CatalogOf(s.Actions)},
 		{"Event kinds", CatalogOf(s.EventKinds)},
 		{"Event timings", CatalogOf(s.EventTimings)},
-		{"Objectives", CatalogOf(s.Objectives)},
+		{"Objectives", catalogObjectives(s.Objectives)},
 		{"Sensors", CatalogOf(s.Sensors)},
 		{"Notice kinds", CatalogOf(s.NoticeKinds)},
 		{"Ledger entry kinds", CatalogOf(s.LedgerEntryKinds)},
@@ -67,6 +81,41 @@ func CatalogOf[T any](r *Registry[T]) []CatalogEntry {
 			TypicalValues: e.Doc.TypicalValues, PlayerSees: e.Doc.PlayerSees,
 			Params: catalogParams("", e.Params),
 		})
+	}
+	return out
+}
+
+// segmentKindCatalog gives the segment kinds as the catalogue does, each
+// with its own defaults for its trait models' parameters.
+func (s *Set) segmentKindCatalog() []CatalogEntry {
+	out := CatalogOf(s.SegmentKinds)
+	for i, k := range s.SegmentKinds.Registered() {
+		if k.Impl == nil {
+			continue
+		}
+		for _, r := range k.Impl.Traits() {
+			for _, d := range r.ParamDefaults {
+				own := ""
+				if m, err := s.TraitModels.Lookup(d.Model); err == nil {
+					if j := slices.IndexFunc(m.Params, func(p Param) bool { return p.Name == d.Param }); j >= 0 {
+						own = m.Params[j].Default
+					}
+				}
+				out[i].TraitDefaults = append(out[i].TraitDefaults, CatalogTraitDefault{
+					Trait: r.Trait, Model: d.Model, Param: d.Param, Default: d.Default, ModelDefault: own,
+				})
+			}
+		}
+	}
+	return out
+}
+
+// catalogObjectives is the objectives' section: each kind taking on and
+// during lists them after its own parameters, with its default.
+func catalogObjectives(r *Registry[Objective]) []CatalogEntry {
+	out := CatalogOf(r)
+	for i, e := range r.Registered() {
+		out[i].Params = append(out[i].Params, catalogParams("", e.Impl.Modes().ModeParams())...)
 	}
 	return out
 }
@@ -140,6 +189,7 @@ func CatalogMarkdown(sections []CatalogSection) string {
 			fmt.Fprintf(&b, "- **Typical values:** %s\n", oneLine(e.TypicalValues))
 			fmt.Fprintf(&b, "- **A player sees:** %s\n\n", oneLine(e.PlayerSees))
 			b.WriteString(ParamsMarkdown(e.Params))
+			b.WriteString(traitDefaultsMarkdown(e.TraitDefaults))
 		}
 	}
 	return b.String()
@@ -160,6 +210,22 @@ func ParamsMarkdown(params []CatalogParam) string {
 		}
 		fmt.Fprintf(&b, "| `%s` | %s | %s | %s | %s | %s | %s |\n",
 			p.Name, cell(p.Type), cell(p.Unit), cell(p.Range), cell(p.Default), required, cell(p.Doc))
+	}
+	return b.String()
+}
+
+// traitDefaultsMarkdown is a segment kind's table of its own defaults for
+// its trait models' parameters, or nothing without any.
+func traitDefaultsMarkdown(defaults []CatalogTraitDefault) string {
+	if len(defaults) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("\nThe kind's own defaults for its trait models' parameters, in place of the model's:\n\n")
+	b.WriteString("| Trait | Model | Parameter | Default | Model's default |\n")
+	b.WriteString("|---|---|---|---|---|\n")
+	for _, d := range defaults {
+		fmt.Fprintf(&b, "| `%s` | `%s` | `%s` | %s | %s |\n", d.Trait, d.Model, d.Param, cell(d.Default), cell(d.ModelDefault))
 	}
 	return b.String()
 }

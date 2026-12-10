@@ -9,7 +9,8 @@ human_name: A renewal after the end is pending
 tags: [v0.3, customer-model, contracts, result]
 parents:
   - [[req_contract_segments]]
-dependents: []
+dependents:
+  - [[specification_contract_renewal_step]]
 ---
 
 # A renewal after the end is pending

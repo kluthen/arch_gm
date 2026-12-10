@@ -28,7 +28,7 @@ const (
 type Entry struct {
 	Tick         int64        // the tick it was booked at
 	Kind         string       // a ledger entry kind's registry name
-	Subject      string       // the id of the segment, box or expense line it is for
+	Subject      string       // the id of the segment, box, expense line or account it is for
 	Description  string       // for people
 	Amount       money.Amount // signed
 	BalanceAfter money.Amount // the balance once it is booked

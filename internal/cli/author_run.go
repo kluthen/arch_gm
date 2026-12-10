@@ -61,21 +61,12 @@ type stopCondition struct {
 const ticksPerMinute = 60
 
 // judgesMoney reports whether the condition watches money (cash, mrr,
-// unbilled), which is also judged after each cash batch: the batch runs
-// in the tick that starts at 00:00 UTC on the 1st, after the minute's end
-// before it (MS §9.3, §14.8), as the alert rules are evaluated after it.
+// unbilled), which is also judged after every tick that ran the cash
+// checks, as the objectives are (MS v0.3 §9.1, spec D243, D245): a cash
+// batch, in the tick that starts at 00:00 UTC, after the minute's end
+// before it, and each entry booked outside a batch.
 func (sc stopCondition) judgesMoney() bool {
 	return sc.kind == stopObservable && sc.cond.Unit == sim.UnitMoney
-}
-
-// isBillingTick reports whether tick t runs a cash batch: t starts at
-// 00:00 UTC on the 1st of a month, tick 0 aside.
-func (a *authorGame) isBillingTick(t int64) bool {
-	if t <= 0 {
-		return false
-	}
-	at := a.instant(t)
-	return at.Day() == 1 && at.Hour() == 0 && at.Minute() == 0 && at.Second() == 0
 }
 
 // The instant form's layout: RFC 3339, UTC, whole seconds.
@@ -196,7 +187,8 @@ func runAuthorRun(c command, args []string, e *env) int {
 // ends. It steps to the nearest point a condition is judged at: one tick
 // at a time with a notice condition, else to the earliest fixed tick, the
 // next minute's end with a condition on an observable, or the next daily
-// checkpoint, stopping on an alert only with alert.
+// checkpoint, stopping on an alert only with alert; with a money condition,
+// also right after the game's next cash batch.
 func (a *authorGame) run(stops []stopCondition) (stepReport, error) {
 	from := a.s.Tick()
 	before := len(a.s.Notices(from))
@@ -220,8 +212,8 @@ func (a *authorGame) run(stops []stopCondition) (stepReport, error) {
 		} else if perMinute {
 			target = now - now%ticksPerMinute + ticksPerMinute
 		}
-		if onMoney && a.isBillingTick(now) {
-			target = now + 1
+		if next := a.s.NextCashBatch(); onMoney && next >= now {
+			target = min(target, next+1)
 		}
 		for _, sc := range stops {
 			if sc.kind == stopAt && sc.at > now {
@@ -256,10 +248,10 @@ func (sc stopCondition) holds(a *authorGame, stop sim.Stop, from int64, emitted 
 		return stop.Reason == sim.StopAlert
 	case stopObservable:
 		// Level-triggered: on the values at this minute's end, or for
-		// money after the tick that ran a cash batch, whatever they were
+		// money after a tick that ran the cash checks, whatever they were
 		// before.
 		now := a.s.Tick()
-		judged := now%ticksPerMinute == 0 || (sc.judgesMoney() && a.isBillingTick(now-1))
+		judged := now%ticksPerMinute == 0 || (sc.judgesMoney() && a.s.CashChecked())
 		return judged && a.s.Holds(sc.cond)
 	case stopNotice:
 		for _, n := range a.s.Notices(from)[emitted:] {

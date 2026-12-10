@@ -1,7 +1,8 @@
 ---
 id: rule_objective_account_renews
 status: DRAFT
-dependents: []
+dependents:
+  - [[specification_objective_mode]]
 type: RULE
 parents:
   - [[req_contract_segments]]

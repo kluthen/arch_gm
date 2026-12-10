@@ -1,6 +1,9 @@
 package sim
 
 // @spec-link [[specification_observable_names]]
+// @spec-link [[specification_signal_observables]]
+// @spec-link [[rule_signals_are_business_observables]]
+// @spec-link [[rule_alert_conditions_on_signals]]
 // @spec-link [[specification_added_observable_names]]
 // @spec-link [[api_game_reads]]
 // @spec-link [[rule_observables_granted_by_sensors]]
@@ -103,6 +106,8 @@ const (
 	obsSegWorst
 	obsSegGrievances
 	obsReputation
+	obsSegTickets
+	obsSocial
 )
 
 // observable is one observable and where its value lives: idx is a box's
@@ -158,6 +163,10 @@ var (
 
 // journeyPrefix names the journey's observables.
 const journeyPrefix = "journey"
+
+// observableSocial is the company's mentions of the last 60 minutes, a
+// reserved identifier.
+const observableSocial = "social"
 
 // buildObservables lists the game's observables in their fixed order: the
 // business ones, granted by the game; each box's sensor observables,
@@ -233,6 +242,12 @@ func (g *Game) buildObservables() {
 		}
 	}
 	add("reputation", UnitNumber, "", obsReputation, 0, 0)
+	// The signals, business figures (specification_signal_observables).
+	for i := range g.segments {
+		add(g.segments[i].ID+".tickets", UnitCount, GrantGame, obsSegTickets, i, 0)
+		g.observables[len(g.observables)-1].seg = i
+	}
+	add(observableSocial, UnitCount, GrantGame, obsSocial, 0, 0)
 	for i := added; i < len(g.observables); i++ {
 		g.observables[i].info.NotStreamed = true
 	}
@@ -280,12 +295,12 @@ func (g *Game) value(i int, at int64) Value {
 		var mrr money.Amount
 		for j := range g.segments {
 			s := &g.segments[j]
-			mrr += money.Amount(s.Customers) * s.monthlyValue()
+			mrr += s.mrr()
 		}
 		return moneyValue(mrr)
 	case obsSegMRR:
 		s := &g.segments[o.idx]
-		return moneyValue(money.Amount(s.Customers) * s.monthlyValue())
+		return moneyValue(s.mrr())
 	case obsSegJourneyApdex, obsSegJourneyErrorRate:
 		j := &g.segments[o.idx].journeys[o.at]
 		if !g.minuteRan || !j.last.traffic {
@@ -312,6 +327,16 @@ func (g *Game) value(i int, at int64) Value {
 		return floatValue(g.boxes[o.idx].backlog)
 	case obsReputation:
 		return floatValue(g.reputation.Level)
+	case obsSegTickets:
+		if sig := g.segments[o.idx].signals; sig != nil {
+			return intValue(sig.TicketsLastHour())
+		}
+		return intValue(0)
+	case obsSocial:
+		if g.social != nil {
+			return intValue(g.social.LastHour())
+		}
+		return intValue(0)
 	}
 	if o.kind >= obsBoxCalls && o.kind <= obsBoxMem {
 		return g.boxFlowValue(o)

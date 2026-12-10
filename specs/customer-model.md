@@ -389,7 +389,7 @@ renews if u < p
 | `threshold` | 0.70 | 0.05–0.95 |
 | `notice_ahead` | 30d | 0–90d |
 
-`p` is about 0.86 at `R̄` 0.85, 0.45 at 0.70, 0.05 at 0.50.
+`p` is about 0.86 at `R̄` 0.85, 0.475 at 0.70, 0.05 at 0.50.
 
 - The draw is the account's own stream, one value per renewal in
   order, so the same scenario draws the same `u`: what the player

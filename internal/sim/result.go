@@ -24,16 +24,18 @@ const (
 	ReasonEnd   = "end"
 )
 
-// checks runs the game checks of tick t (MS §6.3, steps 5 and 6). An
-// objective is judged on a tick where its judgment can change: a tick whose
-// cash checks ran (after its batch, a 1st's or any day's, or after an entry
-// booked outside a batch), its dated tick, and the last tick, where the end-of-game
-// evaluation judges every objective still pending. The tick's failures are
-// bankruptcy, from the cash check result, then the failed objectives in
-// file order, the cash objectives' failures taken from that same result,
-// never recomputed. A failure ends the game, lost; the objectives it leaves
-// pending are unresolved. On the last tick, a game not lost is won when
-// every objective is met.
+// checks runs the game checks of tick t (MS §6.3, steps 5 and 6), each
+// pending objective judged by its mode on the state after the tick
+// (specification_objective_mode): on, once, at its dated tick; during, at
+// each judging point of its period (a minute's end, a tick whose cash
+// checks ran, its last tick), failed at the first where it does not hold,
+// met at its last tick; over the whole game, at each tick whose cash checks
+// ran and at the last tick. A cash objective held during a period fails on
+// the cash check result at a tick in it, never recomputed. The tick's
+// failures are bankruptcy, from the cash check result, then the failed
+// objectives in file order. A failure ends the game, lost; the objectives
+// it leaves pending are unresolved. On the last tick, a game not lost is
+// won when no objective failed.
 func (g *Game) checks(t int64, cash tickCash) {
 	last := t+1 == g.clock.endTick
 	bankrupt := len(cash.failures) > 0 && cash.failures[0].Bankrupt
@@ -45,7 +47,15 @@ func (g *Game) checks(t int64, cash tickCash) {
 		}
 		return false
 	}
-	customers := g.Customers()
+	var in *registry.ObjectiveInputs
+	holds := func(o *objective) bool {
+		if in == nil {
+			in = g.objectiveInputs(bankrupt)
+		}
+		own := *in
+		own.Since = o.since
+		return o.impl.Holds(own, o.params)
+	}
 
 	var failures []Failure
 	if bankrupt {
@@ -56,20 +66,49 @@ func (g *Game) checks(t int64, cash tickCash) {
 		if o.status != ObjectivePending {
 			continue
 		}
-		due := o.dated && o.due == t
-		if !cash.checked && !due && !last {
+		judged, met, failed := false, false, false
+		switch o.mode {
+		case registry.ModeOn:
+			if t == o.due {
+				judged = true
+				met = holds(o)
+				failed = !met
+			}
+		case registry.ModeDuring:
+			if t < o.first || t > o.last {
+				break
+			}
+			judged = true
+			switch {
+			case o.cash:
+				failed = cashFailed(i)
+			case endsMinute(t) || cash.checked || t == o.last:
+				failed = !holds(o)
+			}
+			met = !failed && t == o.last
+		case registry.ModeWholeGame:
+			if cash.checked || last {
+				judged = true
+				failed = !holds(o)
+				met = !failed && last
+			}
+		case registry.ModeRenewal:
+			if g.decided(o) {
+				judged = true
+				met = holds(o)
+				failed = !met
+			}
+		}
+		if !judged {
 			continue
 		}
-		j := o.impl.Judge(registry.ObjectiveCheck{
-			Tick: t, Customers: customers, Bankrupt: bankrupt, CashFailed: cashFailed(i), Due: due, End: last,
-		}, o.params)
-		switch j {
-		case registry.Met:
+		switch {
+		case met:
 			o.status = ObjectiveMet
 			if !last {
 				g.objectiveMet(i, o.kind)
 			}
-		case registry.Failed:
+		case failed:
 			o.status = ObjectiveFailed
 			failures = append(failures, Failure{Objective: i})
 			g.objectiveFailed(i, o.kind)
@@ -96,6 +135,22 @@ func (g *Game) checks(t int64, cash tickCash) {
 		g.status = ended
 		g.gameEnded(OutcomeWon, ReasonEnd)
 	}
+}
+
+// objectiveInputs are a judgment's inputs on the state after the tick.
+func (g *Game) objectiveInputs(bankrupt bool) *registry.ObjectiveInputs {
+	in := &registry.ObjectiveInputs{Balance: g.ledger.Balance(), Bankrupt: bankrupt}
+	for _, r := range g.renewals {
+		in.Renewals = append(in.Renewals, r.ObjectiveRenewal)
+	}
+	for i := range g.segments {
+		s := &g.segments[i]
+		seg := registry.ObjectiveSegment{ID: s.ID, Customers: s.Customers, MRR: s.mrr(), LostUnhappy: s.LostUnhappy, LostOther: s.LostOther}
+		in.Customers += seg.Customers
+		in.MRR += seg.MRR
+		in.Segments = append(in.Segments, seg)
+	}
+	return in
 }
 
 // Customers is the customers of every segment.
@@ -139,7 +194,8 @@ type SegmentResult struct {
 	ID             string
 	CustomersStart int64
 	CustomersEnd   int64
-	Won            int64
+	Won            int64 // every customer who joined, whatever brought them
+	WonPush        int64 // of which from marketing pushes
 	LostUnhappy    int64
 	LostOther      int64
 	NotWon         float64 // rounded to one decimal
@@ -188,13 +244,16 @@ func (g *Game) Result() (r Result, ok bool) {
 	}
 	for i := range g.segments {
 		s := &g.segments[i]
-		price := s.monthlyValue()
+		startCustomers, startMRR := s.spec.InitialCustomers, money.Amount(s.spec.InitialCustomers)*s.monthlyValue()
+		if s.contract != nil {
+			startCustomers, startMRR = s.contract.startCustomers, s.contract.startMRR
+		}
 		r.Segments = append(r.Segments, SegmentResult{
-			ID: s.ID, CustomersStart: s.spec.InitialCustomers, CustomersEnd: s.Customers,
-			Won: s.Won, LostUnhappy: s.LostUnhappy, LostOther: s.LostOther,
+			ID: s.ID, CustomersStart: startCustomers, CustomersEnd: s.Customers,
+			Won: s.Won, WonPush: s.wonPush, LostUnhappy: s.LostUnhappy, LostOther: s.LostOther,
 			NotWon:   math.Round(s.NotWon*10) / 10,
-			MRRStart: money.Amount(s.spec.InitialCustomers) * price,
-			MRREnd:   money.Amount(s.Customers) * price,
+			MRRStart: startMRR,
+			MRREnd:   s.mrr(),
 		})
 		r.Omniscient.Segments = append(r.Omniscient.Segments, OmniscientSegment{
 			ID: s.ID, Satisfaction: s.Satisfaction, BadServiceCustomerMinutes: s.badMinutes,

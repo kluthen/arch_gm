@@ -1,0 +1,54 @@
+package content
+
+// @spec-link [[rule_objective_mrr_at_least]]
+// @spec-link [[rule_objective_on_or_during]]
+// @spec-link [[api_registry_entry_interfaces]]
+
+import (
+	"github.com/kluthen/arch_gm/internal/money"
+	"github.com/kluthen/arch_gm/internal/registry"
+)
+
+// mrrAtLeast is the objective `mrr_at_least` (MS v0.3 §10): on the end by
+// default, or held during a period.
+type mrrAtLeast struct{}
+
+// Modes: on and during, on the end by default.
+func (mrrAtLeast) Modes() registry.ObjectiveModes {
+	return registry.ObjectiveModes{OnOrDuring: true, Default: registry.ModeOn}
+}
+
+// CashFloor: mrr_at_least is not judged on cash.
+func (mrrAtLeast) CashFloor(registry.Block) (money.Amount, bool) { return 0, false }
+
+// Holds: the MRR, its segment's when it names one, at least amount.
+func (mrrAtLeast) Holds(in registry.ObjectiveInputs, p registry.Block) bool {
+	mrr := in.MRR
+	if id, ok := p["segment"]; ok {
+		s, _ := in.Segment(id.Text)
+		mrr = s.MRR
+	}
+	return mrr >= value(p, "amount", registry.Money).Money
+}
+
+func mrrAtLeastEntry() registry.Entry[registry.Objective] {
+	return registry.Entry[registry.Objective]{
+		Name: "mrr_at_least",
+		Params: registry.Spec{
+			{Name: "amount", Type: registry.Money, Min: "0", Max: "1000000000", Required: true,
+				Doc: "The monthly recurring revenue to reach: the segment's when segment is given, else all segments together."},
+			{Name: "segment", Type: registry.Identifier,
+				Doc: "The segment whose MRR counts, by its id. Every segment's by default."},
+		},
+		Impl: mrrAtLeast{},
+		Doc: registry.Doc{
+			Summary: "Reach a level of recurring revenue: met if the MRR is at least amount at the instant on (the end by default), " +
+				"or throughout a period during; failed otherwise, when seen.",
+			Teaches: "Revenue that recurs is what a subscription business lives on: growth is kept customers, not one good month.",
+			WhenToUse: "When the lesson is growth: set amount above the starting MRR, so the player has to win customers " +
+				"(or keep a contract) without losing the ones they have.",
+			TypicalValues: "amount a little above the starting MRR, such as \"600.00\" for ten customers at 49.00; on left out, to judge at the end.",
+			PlayerSees:    "The objective in the briefing and the result; the objective_met or objective_failed notice when it is judged.",
+		},
+	}
+}

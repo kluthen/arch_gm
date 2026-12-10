@@ -244,3 +244,146 @@ after 4).
   decision.
 - No dependency changed: no security check.
 - **Merged into `main`** by the driver (spec D186).
+
+## Wave 3 (started 2026-12-10)
+
+Branch `v0.3-w3`, cut from `main` at c6e3376. Chunks 7, 8, 9, 10, 11
+(8 and 11 after 7); κ = 2.
+
+- **Preflight** (documentalist, da1cb17): all five chunks
+  PROCEED-WITH-SIGNOFF-PENDING. Captures (DRAFT):
+  `specification_contract_account_state`, `specification_contract_renewal_step`
+  (W3-a), `specification_contract_invoices_state` (chunk 8),
+  `specification_signal_delay_lines`, `specification_signal_observables`
+  (W3-b), `specification_objective_mode` (W3-c),
+  `specification_marketing_push_state` (chunk 10),
+  `specification_segment_activation` (moved to chunk 12b). Thirteen
+  capture calls, confirmed by spec D238.
+- **Plan v8 and spec D238** (spec-writer, 0017e2f, 5ad59ba): captures,
+  Revisions and Files on chunks 7–11; activation to chunk 12b; three
+  wave-3 shared lists (`tick.go`'s phase calls; `result.go`'s checks;
+  `billing.go`'s booking). Rulings: an unresolved offer obligation never
+  costs the win; result outcomes `renewed`/`lost`/`pending` (notice given,
+  renewal at or after `end`)/`in_term`; the 13 calls confirmed; stage 3
+  refuses `add_account` on a background offer. Of this wave's STABLE
+  BUSINESS drift, `rule_alert_condition_forms`,
+  `rule_objective_keep_cash_above`, `rule_objective_survive` are on the
+  Contract's surface.
+- **Chunk 9** merged (463da23; 9a 5426c8a, 9b e3c48d0): tickets after
+  their delay, alerts on `<segment>.tickets`, `social`, `<segment>.mrr`,
+  spikes cost reputation, refunds after their delay (bankruptcy
+  possible), a v0.1-shaped scenario raises nothing; goldens and
+  first-server unchanged. **Stopped on S1** (contract's own
+  `delayed_signals` defaults: the registry has one default per
+  parameter; the `refund_share` refusal on contract waits) — sent to
+  spec-writer; S2 (contract users as the signal population) sent to
+  chunk 7's owner for its merge. Choices to confirm: `not_whole_minute`
+  at stage 3 for delays; the tickets notice's expectation reworded;
+  `since` = the minute after the previous notice.
+- **Spec D239** (708ebc2, plan v9): a segment kind supplies per-trait
+  parameter defaults; contract's `delayed_signals` defaults; stage 3
+  refuses `refund_share > 0` on contract — follow-up 9c after chunk 7.
+  Chunk 9's three choices confirmed.
+- **Chunk 7** merged (ad89a73; 7a 13fb9de, 7b ee1d6e5; chunk 9
+  integrated: signals counted by a contract segment's users): a pinned
+  renewal draw; served well renews, badly is lost (`unhappy`) and stays
+  in the state; the outlook `notice_ahead` before; a renewal at `end`
+  pending; goldens and first-server unchanged. Choices sent to
+  spec-writer (a short renewed term's notice at its start; outcome
+  precedence; `account_not_in_term`; invoices-issued encoded at 0; an
+  inactive contract segment not stepped) and a prose slip in §7.3
+  (p ≈ 0.475 at 0.70, not 0.45).
+- **Spec D241** (d37cf21): chunk 7's five choices confirmed; §7.3's
+  figure corrected (p = 0.475 at R̄ 0.70).
+- **Follow-up 9c** merged (461a9e4; coding-executor, 1b27818): a segment
+  kind's per-trait parameter defaults (`Set.TraitModel`, checked for
+  completeness, shown in the catalogue and the schema); contract's
+  signals default to `delayed_signals` with §7.5's contract column;
+  stage-3 code `refund_on_contract` (named by the executor, the spec
+  names none). Goldens and first-server unchanged.
+- **Driver's deviation:** chunk 8 was dispatched while chunks 10 and 11
+  still ran (three in flight against κ = 2), since 9c had been small.
+- **Chunk 10** merged (1906ef8; 630e57b, rebased on chunks 7 and 9c,
+  shared lists only): a push converts by the service it met (1 on vm-1,
+  12 on vm-2); visitors leave satisfaction untouched; `none` gives no
+  notice; announcements `at_start`/`ahead` (tick 0 when earlier);
+  restore mid-push; goldens and first-server unchanged. Calls sent to
+  spec-writer: `customers_won`'s `source` only in scenarios with a push;
+  the stage-3 code names (`push_target_not_self_serve`,
+  `push_target_inactive`, `ahead_with_announce_ahead_only`,
+  `announce_ahead_with_when`, `min_apdex_not_below_adequacy`, and 9c's
+  `refund_on_contract`); `Won` includes `WonPush`; not won also shrinks
+  bass's market. For chunk 14: a push that wins nobody may be refused
+  `barely_felt`.
+- **Spec D242** (3b0da2c): chunk 10's and 9c's calls confirmed; the six
+  stage-3 codes named in the spec; "felt" (MS §12) also covers customers
+  not won differing by one or more, so a push that wins nobody is felt
+  (for chunk 14).
+- **Chunk 11** merged (deb2d0d; 11a 4eab3e5, 11b 01016eb): v0.1's three
+  objectives judge as before (goldens unchanged); a `during` customer
+  count fails at the first minute below; `customers_lost_at_most` with
+  `on` counts from `start`; `survive`/`account_renews` with a mode
+  refused (`mode_not_for_kind`). Modes written in `params:` (v0.1 files
+  and hashes unchanged); `ledger/billing.go` untouched (the floor is
+  filtered by tick in the simulation). **Not built:** the player view
+  stating each objective's mode — asked of spec-writer which chunk owns
+  it. Risk noted: `customers_lost_at_most` sees a mid-minute loss at the
+  next minute's end.
+- **Spec D243** (dd4a78f, plan v10): the objectives' explicit mode in
+  the player view goes to chunk 15 (`internal/view/view.go`), shown by
+  chunk 20; judging only at minute ends, cash batches and the period's
+  end confirmed in §10.
+- **Chunk 8** merged (c4c2648; 91e5d75): a 14-month annual term gives
+  invoices of 12 and 2 months; a net-0 renewal invoice is paid the same
+  day; a net-60 quarterly account's first payment lands 60 days after
+  its term starts; the next 30 days match a hand-worked fixture;
+  goldens and first-server unchanged. Calls sent to spec-writer (the
+  next-1st estimate for `monthly_calendar` revenue, the window's ends,
+  hosting rows per box, zero rows dropped, labels; the invoices atom's
+  "due at or before the start" versus §9.3 for a start not at 00:00).
+  Risk for chunk 12: the decoder's issued-invoice check must extend to
+  activated segments and offer accounts.
+- **Spec D244** (099e358, plan v11): chunk 8's six calls confirmed
+  (§9.3, §9.6); chunk 12b's line extends the issued-invoice check.
+
+### Wave 3 gate (2026-12-10, armenelos)
+
+- `make lint test`: pass (Go, web 396 tests). `make generate`, then
+  `git diff --exit-code`: clean. Golden replays (check mode): pass,
+  unchanged. `doc-ids lint spec`: 0/0. `doc-get lint plan`: 22 chunks, 0
+  unresolved. first-server's report: identical.
+- **M1** (`make bench`, AMD Ryzen 5 PRO 8640HS, Go 1.27.5): 232.6 ns/tick,
+  0 allocations (wave 2: 233.4).
+
+### Wave 3 sync and report
+
+- **Sync** (documentalist, 0df9fc9; follow-up 784437e): the chunks'
+  STABLE ARCHITECTURE revisions applied (`api_registry_entry_interfaces`,
+  `entity_scenario`, `module_customer_segment`, `module_simulation`,
+  `module_ledger`, `specification_alert_conditions`,
+  `specification_author_stop_conditions`, `specification_observable_names`);
+  unexpected drift revised, kept STABLE for G11 (`entity_scenario_finding`
+  with five earlier unrecorded codes, `api_entry_state_access`,
+  `api_game_reads`, `entity_ledger_entry`, `entity_parameter_specification`,
+  `module_content`, `module_registry`, `module_rng`,
+  `specification_scenario_canonical_json`, `specification_state_encoding`,
+  `specification_generated_references_layout`); seven captures DRAFT →
+  REVIEW (`specification_segment_activation` stays DRAFT, chunk 12b); three
+  tags placed. Bloated atoms flagged by the audit, not split (six).
+- **Spec D245** (a355d2f) on the sync's points: refunds are not day-level
+  cash (the code right, records fixed); author money stop conditions
+  judged after every cash check — **fix 768d52c** (coding-executor:
+  `Game.CashChecked()`, `Game.NextCashBatch()`; the refund kind's doc
+  reworded); `not_whole_minute` one rule at stages 2 and 3.
+- **For chunk 12 (wave 4 preflight):** an offer payment booked inside a
+  minute is seen by `run --until` only at the minute's end — either a
+  stride ends after an offer's acceptance, or D245 accepts it.
+- **For G11:** nine STABLE BUSINESS proposals; five on the Contract's
+  surface (`rule_alert_condition_forms`, `rule_objective_keep_cash_above`,
+  `rule_objective_survive`, `rule_objective_customer_count`,
+  `rule_segment_traits_are_models`), so `contract_arch_gm` 0.1.2 → 0.1.3
+  with them; four not (`rule_objective_status`, `req_winning_and_losing`,
+  `rule_customers_not_won_tracked`, `rule_tick_processing_order`). Spec
+  calls D238–D245.
+- No dependency changed: no security check.
+- **Merged into `main`** by the driver (spec D186).

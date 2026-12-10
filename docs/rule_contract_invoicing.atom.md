@@ -7,7 +7,8 @@ version: 0.3
 parents:
   - [[req_cash_at_realistic_times]]
   - [[req_contract_segments]]
-dependents: []
+dependents:
+  - [[specification_contract_invoices_state]]
 priority: 2
 human_name: Billing model contract_invoice
 tags: [v0.3, economy, cash-timing, contracts, billing]

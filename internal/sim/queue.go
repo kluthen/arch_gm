@@ -4,6 +4,7 @@ package sim
 // @spec-link [[rule_tick_processing_order]]
 // @spec-link [[specification_daily_batch_queue_entry]]
 // @spec-link [[specification_background_occurrences]]
+// @spec-link [[specification_contract_renewal_step]]
 
 import (
 	"cmp"
@@ -23,8 +24,9 @@ const (
 )
 
 // entry is one queue entry due at the tick being processed. Within a class,
-// entries apply by sequence: 0 for the billing (the 1st's, or the daily
-// batch, which books the 1st's inside it); for a completion, its box's
+// entries apply by sequence: −1 for the contract step, then 0 for the
+// billing (the 1st's, or the daily batch, which books the 1st's inside
+// it); for a completion, its box's
 // index then its generation; for an event, its index in the file, and for
 // a background occurrence its event's index then the occurrence's, counted
 // from 0, in gen; for an action, its order of queueing within the tick.
@@ -32,10 +34,24 @@ type entry struct {
 	class class
 	seq   int64
 	gen   int64 // a completion's generation; a background occurrence's index
+	// announce marks an event's announcement ahead (a marketing push's),
+	// applied before its occurrence fires when both fall on one tick.
+	announce bool
 }
 
 func compareEntries(a, b entry) int {
-	return cmp.Or(cmp.Compare(a.class, b.class), cmp.Compare(a.seq, b.seq), cmp.Compare(a.gen, b.gen))
+	return cmp.Or(cmp.Compare(a.class, b.class), cmp.Compare(a.seq, b.seq), cmp.Compare(a.gen, b.gen),
+		-compareBools(a.announce, b.announce))
+}
+
+func compareBools(a, b bool) int {
+	switch {
+	case a == b:
+		return 0
+	case a:
+		return 1
+	}
+	return -1
 }
 
 // due rebuilds the entries due at tick t from the state: the queue is
@@ -46,6 +62,9 @@ func (g *Game) due(t int64) []entry {
 	billing := g.nextBilling
 	if g.dayCash {
 		billing = g.nextBatch
+	}
+	if g.nextContract == t {
+		q = append(q, entry{class: classBilling, seq: seqContract})
 	}
 	if billing == t {
 		q = append(q, entry{class: classBilling})
@@ -69,6 +88,7 @@ func (g *Game) due(t int64) []entry {
 			q = append(q, entry{class: classEvent, seq: int64(i)})
 		}
 	}
+	q = g.dueAnnouncements(t, q)
 	for i := range g.actions {
 		q = append(q, entry{class: classAction, seq: int64(i)})
 	}

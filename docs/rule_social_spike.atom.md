@@ -1,7 +1,8 @@
 ---
 id: rule_social_spike
 status: DRAFT
-dependents: []
+dependents:
+  - [[specification_signal_delay_lines]]
 type: RULE
 version: 0.3
 priority: 2

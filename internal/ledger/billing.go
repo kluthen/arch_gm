@@ -122,6 +122,9 @@ type Batch struct {
 	// Anniversary is the anniversary segments' revenue due that day, one
 	// per segment with customers paying, in scenario order.
 	Anniversary []AnniversaryBill
+	// Invoices is the contract invoices paid that day, in the open list's
+	// order (MS v0.3 §9.3).
+	Invoices []InvoicePaid
 	// Payroll is the last_working_day expense lines, given only on their
 	// month's last working day.
 	Payroll []ExpenseLine
@@ -139,8 +142,8 @@ type AnniversaryBill struct {
 // Batch books the daily batch at tick, a tick NextDay gave, in the order of
 // MS v0.3 §9.1: on a 1st, the month's billing as Bill books it; then one
 // subscription_revenue entry per anniversary segment given; then one
-// recurring_expense entry per payroll line given. The invoice payments
-// received come before the payroll once invoices exist. It then runs the
+// invoice_payment entry per invoice paid; then one recurring_expense entry
+// per payroll line given. It then runs the
 // cash checks once, when the batch booked anything; a batch that books
 // nothing leaves the balance as the last checks saw it. It returns the
 // batch's entries and the checks' failures, in order. It panics on a tick
@@ -162,6 +165,7 @@ func (l *Ledger) Batch(tick int64, b Batch) ([]Entry, []Failure) {
 		}
 		l.journal.Append(tick, KindSubscriptionRevenue, a.ID, description, subscription(s))
 	}
+	l.invoicePayments(tick, b.Invoices)
 	l.expenses(tick, b.Payroll)
 	if l.journal.Len() == from {
 		return nil, nil

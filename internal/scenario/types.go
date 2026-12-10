@@ -147,25 +147,33 @@ const ModelNoSignals = "none"
 // date (MS v0.3 §9.2): a segment with it gives its scenario day-level cash.
 const BillingAnniversary = "anniversary"
 
+// BillingContractInvoice is the contract segments' billing model, whose
+// accounts pay invoices at their own dates (MS v0.3 §9.3): a segment with
+// it gives its scenario day-level cash.
+const BillingContractInvoice = "contract_invoice"
+
 // DayLevelCash reports whether cash moves on days other than the 1st in the
-// scenario's games (MS v0.3 §9.1): it has an anniversary segment or a
-// last_working_day expense line. Only such a scenario's games have a daily
-// batch.
+// scenario's games (MS v0.3 §9.1): it has an anniversary or
+// contract_invoice segment or a last_working_day expense line. Only such a
+// scenario's games have a daily batch.
 func (s *Scenario) DayLevelCash() bool {
 	for _, e := range s.Economy.RecurringExpenses {
 		if e.Due == DueLastWorkingDay {
 			return true
 		}
 	}
-	return s.Anniversary()
+	return s.Anniversary() || s.billedBy(BillingContractInvoice)
 }
 
 // Anniversary reports whether the scenario has a segment billed by the
 // anniversary model.
-func (s *Scenario) Anniversary() bool {
+func (s *Scenario) Anniversary() bool { return s.billedBy(BillingAnniversary) }
+
+// billedBy reports whether the scenario has a segment billed by model.
+func (s *Scenario) billedBy(model string) bool {
 	for _, g := range s.Customers.Segments {
 		for _, t := range g.Traits {
-			if t.Trait == registry.TraitBilling && t.Model == BillingAnniversary {
+			if t.Trait == registry.TraitBilling && t.Model == model {
 				return true
 			}
 		}
@@ -189,10 +197,21 @@ type BoxSizes struct {
 }
 
 // Objective is a condition the game is won or lost on. Params is its kind's
-// parameter block.
+// parameter block, on and during included as written; Mode is resolved
+// from them and the kind's default by stage 3.
 type Objective struct {
 	Kind   string
 	Params registry.Block
+	Mode   ObjectiveMode
+}
+
+// ObjectiveMode is an objective's resolved mode
+// (specification_objective_mode): judged at On, or held over [From, To),
+// the whole game being [start, end); or the kind's fixed mode.
+type ObjectiveMode struct {
+	Mode     registry.ObjectiveMode
+	On       time.Time // ModeOn
+	From, To time.Time // ModeDuring
 }
 
 // Event is a scripted event. Its kind says what its target is and which

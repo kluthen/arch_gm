@@ -3,7 +3,9 @@ id: rule_renewal_outcome
 status: DRAFT
 parents:
   - [[req_contract_segments]]
-dependents: []
+dependents:
+  - [[specification_contract_account_state]]
+  - [[specification_contract_renewal_step]]
 type: RULE
 layer: BUSINESS
 version: 0.3

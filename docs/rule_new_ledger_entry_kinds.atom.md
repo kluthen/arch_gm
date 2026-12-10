@@ -18,7 +18,7 @@ parents:
 The ledger records every new way cash moves.
 
 ## THE RULE / LOGIC
-The ledger gains three entry kinds: invoice_payment (positive), the day an account's invoice is paid; refund (negative), when a refund request arrives, one month's price; offer_payment (either sign), at the accepting tick, an accepted offer's cash effect.
+The ledger gains three entry kinds: invoice_payment (positive), the day an account's invoice is paid; refund (negative), when refund requests arrive, one month's price each, one entry (and one refund_requested notice) per segment per minute; offer_payment (either sign), at the accepting tick, an accepted offer's cash effect.
 
 ## TECHNICAL INTERFACE
 Ledger entry kinds invoice_payment, refund, offer_payment.

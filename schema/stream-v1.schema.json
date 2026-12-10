@@ -472,7 +472,15 @@
             "action_completed",
             "objective_met",
             "objective_failed",
-            "game_ended"
+            "game_ended",
+            "support_tickets",
+            "social_spike",
+            "refund_requested",
+            "renewal_upcoming",
+            "account_renewed",
+            "account_lost",
+            "marketing_push_announced",
+            "marketing_push_started"
           ]
         },
         "severity": {
@@ -603,9 +611,17 @@
                   }
                 }
               ],
-              "items": false,
+              "items": {
+                "properties": {
+                  "name": {
+                    "enum": [
+                      "source"
+                    ]
+                  }
+                }
+              },
               "minItems": 2,
-              "maxItems": 2
+              "maxItems": 3
             }
           }
         },
@@ -796,6 +812,273 @@
                   "properties": {
                     "name": {
                       "const": "reason"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        },
+        {
+          "description": "support_tickets: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "support_tickets"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "segment"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "count"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "since"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
+            }
+          }
+        },
+        {
+          "description": "social_spike: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "social_spike"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "mentions"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 1,
+              "maxItems": 1
+            }
+          }
+        },
+        {
+          "description": "refund_requested: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "refund_requested"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "segment"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "count"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "amount"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
+            }
+          }
+        },
+        {
+          "description": "renewal_upcoming: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "renewal_upcoming"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "segment"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "account"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "renewal"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "outlook"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 4,
+              "maxItems": 4
+            }
+          }
+        },
+        {
+          "description": "account_renewed: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "account_renewed"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "segment"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "account"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "next_renewal"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
+            }
+          }
+        },
+        {
+          "description": "account_lost: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "account_lost"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "segment"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "account"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "cause"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
+            }
+          }
+        },
+        {
+          "description": "marketing_push_announced: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "marketing_push_announced"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "segment"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "starts"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        },
+        {
+          "description": "marketing_push_started: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "marketing_push_started"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "segment"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "ends"
                     }
                   }
                 }

@@ -14,6 +14,7 @@ dependents:
   - [[rule_renewal_by_draw]]
   - [[rule_renewal_outcome]]
   - [[rule_renewal_outlook]]
+  - [[specification_contract_account_state]]
 priority: 1
 tags: [v0.3, customer-model, contracts]
 ---

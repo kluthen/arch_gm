@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 )
@@ -44,6 +45,16 @@ const (
 	CodeTargetRequired   = "target_required"                     // no target on an event whose kind acts on a box or a segment
 	CodeTargetRefused    = "target_refused"                      // a target on an event whose kind acts on nothing
 	CodeExpectNotForKind = "expect_not_for_kind"                 // an expect value the event's kind does not accept
+	CodeAccountNotInTerm = "account_not_in_term"                 // a file account started after start, or renewing at or before it (MS v0.3 §7.3)
+	CodeRefundOnContract = "refund_on_contract"                  // refund_share above 0 on a contract segment (MS v0.3 §7.5)
+	CodePushTargetKind   = "push_target_not_self_serve"          // a marketing push on a segment of another kind than self_serve (MS v0.3 §8.2)
+	CodePushInactive     = "push_target_inactive"                // a marketing push on a segment declared active: false
+	CodeAheadWithWhen    = "announce_ahead_with_when"            // a push announced ahead whose tick is decided during the game
+	CodeAheadOnly        = "ahead_with_announce_ahead_only"      // ahead missing with announce ahead, or given without it
+	CodeMinApdex         = "min_apdex_not_below_adequacy"        // a push's min_apdex at or above its target's adequacy
+	CodeOnWithDuring     = "on_with_during"                      // an objective with both on and during (MS v0.3 §10)
+	CodeModeNotForKind   = "mode_not_for_kind"                   // on or during on an objective kind taking neither (MS v0.3 §10)
+	CodeRenewalOutside   = "renewal_outside_game"                // an account_renews whose account does not renew in [start, end) (MS v0.3 §10)
 )
 
 // The parameters stage 3 relates to one another (MS §12.1) wherever a
@@ -61,17 +72,35 @@ const (
 	paramRiseTime     = "rise_time"
 	paramFallTime     = "fall_time"
 	paramOn           = "on"
+	paramDuringTo     = "during.to" // a period's end, which may equal end
+	paramSegment      = "segment"   // an objective's segment, by its id
 	paramBaseMemMB    = "base_mem_mb"
 	paramRecovery     = "recovery"
 	paramRecoverAfter = "recover_after"
 	recoveryAuto      = "auto"
 	paramMarketSize   = "market_size"
+	paramTicketDelay  = "ticket_delay" // delayed_signals' delays, whole minutes
+	paramSocialDelay  = "social_delay"
+	paramRefundShare  = "refund_share" // delayed_signals' refunds, self_serve only
 	paramInitialCust  = "initial_customers"
 	paramJourneys     = "journeys" // journey_mix's list of journeys, each with a journey's parameters
 	paramJourneyID    = "id"
-	paramFrom         = "from" // a background timing's first bound
-	paramTo           = "to"   // and its last
+	paramFrom         = "from"     // a background timing's first bound
+	paramTo           = "to"       // and its last
+	paramAccounts     = "accounts" // a contract segment's accounts, each with an id, started and term_months
+	paramAccountID    = "id"
+	paramStarted      = "started" // an account's current term's start, which may be before start
+	paramTermMonths   = "term_months"
+	paramAnnounce     = "announce" // a marketing push's, and its ahead
+	paramAhead        = "ahead"
+	announceAhead     = "ahead"
+	paramMinApdex     = "min_apdex" // a marketing push's, against its target's adequacy
+	paramAdequacy     = "adequacy"
 )
+
+// kindSelfServe is the only segment kind a marketing push may target (MS
+// v0.3 §8.2).
+const kindSelfServe = "self_serve"
 
 // The components the topology rule names (MS v0.3 §6.1).
 const (
@@ -93,6 +122,7 @@ func checkSemantics(reg *registry.Set, s *Scenario, root *Node, folder string) F
 		c.add("currency", CodeCurrency, fmt.Sprintf("%q is not an ISO 4217 currency with two decimals, the only ones v0.1 accepts", s.Currency))
 	}
 	c.availability()
+	c.objectives()
 	if len(s.Objectives) == 0 {
 		c.add("objectives", CodeNoObjective, "a scenario has at least one objective; survive is the usual first")
 	}
@@ -171,6 +201,22 @@ func (c *semantics) ids() {
 			path := join(j.path, paramJourneyID)
 			if first, dup := seen[id.Text]; dup {
 				c.add(path, CodeDuplicateID, fmt.Sprintf("the journey id %q is already given at %s", id.Text, first))
+				continue
+			}
+			seen[id.Text] = path
+		}
+	}
+	// A contract segment's accounts, unique within it.
+	for i, g := range s.Customers.Segments {
+		seen := map[string]string{}
+		for k, a := range g.Params[paramAccounts].Blocks {
+			id, ok := a[paramAccountID]
+			if !ok {
+				continue
+			}
+			path := fmt.Sprintf("customers.segments[%d].%s[%d].%s", i, paramAccounts, k, paramAccountID)
+			if first, dup := seen[id.Text]; dup {
+				c.add(path, CodeDuplicateID, fmt.Sprintf("the account id %q is already given at %s", id.Text, first))
 				continue
 			}
 			seen[id.Text] = path
@@ -357,14 +403,25 @@ func (c *semantics) span() {
 		instants(fmt.Sprintf("events[%d].params", i), e.Params, func(path, name string, t time.Time) { within(path, t, false) })
 	}
 	for i, o := range s.Objectives {
-		instants(fmt.Sprintf("objectives[%d].params", i), o.Params, func(path, name string, t time.Time) { within(path, t, name == paramOn) })
+		instants(fmt.Sprintf("objectives[%d].params", i), o.Params, func(path, name string, t time.Time) {
+			within(path, t, name == paramOn || name == paramDuringTo)
+		})
+		if d, ok := o.Params[registry.ParamDuring]; ok && !d.Period.From.Before(d.Period.To) {
+			c.add(fmt.Sprintf("objectives[%d].params.%s", i, registry.ParamDuring), CodeWindowReversed,
+				fmt.Sprintf("the period starts at %s, which is not before it ends at %s", canonicalInstant(d.Period.From), canonicalInstant(d.Period.To)))
+		}
 	}
 	for i, b := range s.Architecture.Boxes {
 		instants(fmt.Sprintf("architecture.boxes[%d].params", i), b.Params, func(path, _ string, t time.Time) { within(path, t, false) })
 	}
 	for i, g := range s.Customers.Segments {
 		base := fmt.Sprintf("customers.segments[%d]", i)
-		instants(base, g.Params, func(path, _ string, t time.Time) { within(path, t, false) })
+		instants(base, g.Params, func(path, name string, t time.Time) {
+			if name != paramStarted { // a term's start, checked by accountTerms
+				within(path, t, false)
+			}
+		})
+		c.accountTerms(base, g)
 		for _, tr := range g.Traits {
 			instants(join(base, tr.Trait), tr.Params, func(path, _ string, t time.Time) { within(path, t, false) })
 		}
@@ -379,6 +436,9 @@ func instants(base string, b registry.Block, f func(path, name string, t time.Ti
 		switch v.Type {
 		case registry.Instant:
 			f(path, name, v.Instant)
+		case registry.Period:
+			f(path+".from", name+".from", v.Period.From)
+			f(path+".to", name+".to", v.Period.To)
 		case registry.List:
 			for i, item := range v.Items {
 				if item.Type == registry.Instant {
@@ -398,6 +458,7 @@ func instants(base string, b registry.Block, f func(path, name string, t time.Ti
 func (c *semantics) parameters() {
 	c.baseMemory()
 	c.recovery()
+	c.pushes()
 	for i, g := range c.s.Customers.Segments {
 		for _, t := range g.Traits {
 			base := fmt.Sprintf("customers.segments[%d].%s", i, t.Trait)
@@ -406,6 +467,14 @@ func (c *semantics) parameters() {
 				if initial, ok := g.Params[paramInitialCust]; ok && market.Int < initial.Int {
 					c.add(join(base, paramMarketSize), CodeMarketSize, fmt.Sprintf("market_size %d is below the segment's initial_customers %d: the market holds at least the customers there already are", market.Int, initial.Int))
 				}
+			}
+			for _, name := range []string{paramTicketDelay, paramSocialDelay} {
+				if d, ok := p[name]; ok && d.Type == registry.Duration && d.Duration%time.Minute != 0 {
+					c.add(join(base, name), CodeNotWholeMin, fmt.Sprintf("%s %s is not a whole number of minutes: a signal's delay line has one slot per minute", name, canonicalDuration(d.Duration)))
+				}
+			}
+			if share, ok := p[paramRefundShare]; ok && share.Type == registry.Decimal && share.Decimal > 0 && c.accountKind(g.Kind) {
+				c.add(join(base, paramRefundShare), CodeRefundOnContract, fmt.Sprintf("refund_share %s on a %s segment: refunds are self_serve only, an account leaves at its renewal", canonicalDecimal(share.Decimal), g.Kind))
 			}
 			if rise, ok := p[paramRiseTime]; ok {
 				if fall, ok := p[paramFallTime]; ok && rise.Duration < fall.Duration {
@@ -546,6 +615,58 @@ func (c *semantics) recovery() {
 	}
 }
 
+// pushes checks each marketing push (MS v0.3 §8.2): its target a self_serve
+// segment active at the start, ahead given with announce ahead and only
+// then, never ahead with a when timing, and min_apdex below its target's
+// adequacy. A target that does not resolve is left to the reference checks.
+func (c *semantics) pushes() {
+	for i, e := range c.s.Events {
+		k, err := c.reg.EventKinds.Lookup(e.Kind)
+		if err != nil {
+			continue
+		}
+		if _, ok := k.Impl.(registry.PushKind); !ok {
+			continue
+		}
+		base := fmt.Sprintf("events[%d]", i)
+		announce := e.Params[paramAnnounce]
+		_, ahead := e.Params[paramAhead]
+		switch {
+		case announce.Text == announceAhead && !ahead:
+			c.add(join(base+".params", paramAhead), CodeAheadOnly, "announce ahead requires ahead: how long before the start the push is announced")
+		case announce.Text != announceAhead && ahead:
+			c.add(join(base+".params", paramAhead), CodeAheadOnly, fmt.Sprintf("ahead goes with announce ahead only, and this push's announce is %s", announce.Text))
+		}
+		if announce.Text == announceAhead && e.Timing.Kind == TimingWhen {
+			c.add(join(base+".params", paramAnnounce), CodeAheadWithWhen, "a push whose timing is when starts at a tick decided during the game, so it cannot be announced ahead; announce it at_start or none")
+		}
+		j := slices.IndexFunc(c.s.Customers.Segments, func(g Segment) bool { return g.ID == e.Target })
+		if j < 0 {
+			continue
+		}
+		g := c.s.Customers.Segments[j]
+		switch {
+		case g.Kind != kindSelfServe:
+			c.add(base+".target", CodePushTargetKind, fmt.Sprintf("a marketing push brings prospects to a self_serve segment, and %s is a %s segment", g.ID, g.Kind))
+			continue
+		case !g.Active:
+			c.add(base+".target", CodePushInactive, fmt.Sprintf("the segment %s is declared active: false; a push targets a segment active from the start", g.ID))
+		}
+		minApdex, ok := e.Params[paramMinApdex]
+		if !ok {
+			continue
+		}
+		for _, t := range g.Traits {
+			if t.Trait != registry.TraitSatisfaction {
+				continue
+			}
+			if adequacy, ok := t.Params[paramAdequacy]; ok && minApdex.Decimal >= adequacy.Decimal {
+				c.add(join(base+".params", paramMinApdex), CodeMinApdex, fmt.Sprintf("min_apdex %s is not below the segment %s's adequacy %s: nobody could ever sign up", canonicalDecimal(minApdex.Decimal), g.ID, canonicalDecimal(adequacy.Decimal)))
+			}
+		}
+	}
+}
+
 // availability checks, when resize is available, that each box's own size
 // is among the sizes it may have.
 func (c *semantics) availability() {
@@ -615,6 +736,41 @@ func (c *semantics) topology() {
 			if !slices.Equal(steps, []string{app}) && !slices.Equal(steps, []string{app, db}) {
 				refuse(join(jn.path, paramSteps), fmt.Sprintf("a journey's steps are to be the server %s, then optionally the database %s", app, db))
 			}
+		}
+	}
+}
+
+// accountTerms refuses a file account that is not in its current term at
+// the start: its started after start, or its renewal (started plus
+// term_months calendar months) at or before start (MS v0.3 §7.3), so no
+// renewal falls at the start itself.
+// accountKind tells whether a segment kind's customers are accounts under
+// contract.
+func (c *semantics) accountKind(kind string) bool {
+	k, err := c.reg.SegmentKinds.Lookup(kind)
+	if err != nil {
+		return false
+	}
+	_, ok := k.Impl.(registry.AccountKind)
+	return ok
+}
+
+func (c *semantics) accountTerms(base string, g Segment) {
+	for k, a := range g.Params[paramAccounts].Blocks {
+		started, ok := a[paramStarted]
+		months, ok2 := a[paramTermMonths]
+		if !ok || !ok2 {
+			continue
+		}
+		path := fmt.Sprintf("%s.%s[%d].%s", base, paramAccounts, k, paramStarted)
+		if started.Instant.After(c.s.Start) {
+			c.add(path, CodeAccountNotInTerm, fmt.Sprintf("the account's term started at %s, after start %s: a file account is in its term at the start",
+				canonicalInstant(started.Instant), canonicalInstant(c.s.Start)))
+			continue
+		}
+		if r := customers.RenewalInstant(started.Instant, months.Int); !r.After(c.s.Start) {
+			c.add(path, CodeAccountNotInTerm, fmt.Sprintf("the account's term started at %s renews at %s, not after start %s: a file account renews after the start",
+				canonicalInstant(started.Instant), canonicalInstant(r), canonicalInstant(c.s.Start)))
 		}
 	}
 }

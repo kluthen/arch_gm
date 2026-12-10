@@ -2,7 +2,8 @@
 id: rule_cash_timing_in_view
 status: DRAFT
 version: 0.3
-dependents: []
+dependents:
+  - [[specification_contract_invoices_state]]
 type: RULE
 layer: BUSINESS
 priority: 2

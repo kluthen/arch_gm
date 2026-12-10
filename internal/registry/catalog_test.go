@@ -72,3 +72,27 @@ func TestCatalogSectionsEntriesAndParameters(t *testing.T) {
 		t.Errorf("flood is not before crash")
 	}
 }
+
+// A segment kind's own defaults for its trait models' parameters show in
+// its catalogue entry beside the model's, and only there.
+//
+// @test-link [[req_generated_references]]
+// @test-link [[rule_segment_traits_are_models]]
+func TestCatalogShowsKindParamDefaults(t *testing.T) {
+	s := signalsSet(t, []ParamDefault{{Model: "delayed_signals", Param: "ticket_delay", Default: "10m"}})
+	sections := s.Catalog()
+	kinds := sections[1].Entries
+	want := []CatalogTraitDefault{{Trait: TraitSignals, Model: "delayed_signals", Param: "ticket_delay", Default: "10m", ModelDefault: "30m"}}
+	if len(kinds) != 1 || len(kinds[0].TraitDefaults) != 1 || kinds[0].TraitDefaults[0] != want[0] {
+		t.Fatalf("kinds %+v, want trait defaults %+v", kinds, want)
+	}
+	for _, e := range sections[2].Entries {
+		if e.TraitDefaults != nil {
+			t.Errorf("model %s has trait defaults", e.Name)
+		}
+	}
+	md := CatalogMarkdown(sections)
+	if line := "| `signals` | `delayed_signals` | `ticket_delay` | 10m | 30m |"; !strings.Contains(md, line) {
+		t.Errorf("the catalogue lacks %q:\n%s", line, md)
+	}
+}

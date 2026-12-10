@@ -507,6 +507,8 @@ func paramValue(v registry.Value) any {
 		return v.Text
 	case registry.UTCOffset:
 		return registry.FormatUTCOffset(v.UTCOffset)
+	case registry.Period:
+		return map[string]any{"from": instant(v.Period.From), "to": instant(v.Period.To)}
 	case registry.List:
 		if v.Blocks != nil {
 			items := make([]any, len(v.Blocks))

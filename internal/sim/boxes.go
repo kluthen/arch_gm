@@ -31,6 +31,10 @@ type entryGame struct {
 	// last is the last change made through it, for action_started.
 	last    registry.BoxChange
 	changed bool
+	// origin is the event being fired, for a push it starts; canPush says
+	// there is one.
+	origin  pushOrigin
+	canPush bool
 }
 
 var _ registry.Game = (*entryGame)(nil)
@@ -105,7 +109,7 @@ func (g *Game) oom(i int, t int64) {
 // and records whether it had an effect.
 func (g *Game) fire(i, n int) {
 	ev := &g.events[i]
-	eg := &entryGame{g: g}
+	eg := &entryGame{g: g, origin: pushOrigin{kind: originEvent, index: int64(i), sub: int64(n)}, canPush: true}
 	o := EventFiredWithoutEffect
 	if ev.impl.Fire(eg, ev.target, ev.params) {
 		o = EventFiredWithEffect

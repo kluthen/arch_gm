@@ -2,7 +2,8 @@
 id: rule_renewal_outlook
 status: DRAFT
 human_name: The account manager warns before a renewal
-dependents: []
+dependents:
+  - [[specification_contract_renewal_step]]
 layer: BUSINESS
 version: 0.3
 priority: 2

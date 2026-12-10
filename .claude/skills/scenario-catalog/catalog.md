@@ -53,6 +53,38 @@ Small customers who sign up and cancel on their own, paying a monthly subscripti
 | `price_per_month` | money |  | 0 to 100000 |  | yes | The monthly subscription each customer pays, billed on the 1st. |
 | `utc_offset` | utc_offset |  |  |  | yes | The segment's local time, a fixed offset from UTC ("+01:00"): its activity table is read at that time. |
 
+### contract
+
+Business customers under contract: each account has many users, who make the traffic, and decides only at the end of its term whether to renew.
+
+- **Teaches:** Contracts defer the bill: an account does not cancel during an outage; it decides months later, at renewal, on how the whole term went and how it ended.
+- **When to use:** A segment of business accounts, each worth a yearly contract: name its activity and journey and list its accounts; satisfaction is peak_end, billing contract_invoice, renewal logistic_renewal and signals delayed_signals (with the kind's own defaults: tickets per user, no mentions, no refunds) unless set.
+- **Typical values:** 1 to 20 accounts; users 20 to 2,000; contract_value "12000.00" a year; term_months 12; invoicing quarterly; payment_terms_days 30 to 60; utc_offset the customers' own.
+- **A player sees:** Each account's label, users, contract value, term, invoicing, payment terms and status; for an active account its renewal date and the account manager's outlook, for a lost one when it left and why.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `utc_offset` | utc_offset |  |  |  | yes | The segment's local time, a fixed offset from UTC ("+01:00"): its activity table is read at that time. |
+| `accounts` | list of blocks |  | 0 to 100 items |  | yes | The segment's accounts at the start, each one business customer under contract; offers may add more, to 100 in all. |
+| `accounts[].id` | identifier |  |  |  | yes | The account's id, unique in its segment. |
+| `accounts[].label` | text |  |  |  | yes | The customer's name, as the player reads it. |
+| `accounts[].users` | integer | users | 1 to 100000 |  | yes | The account's users, who make its traffic through the segment's journeys. |
+| `accounts[].contract_value` | money |  | 0 to 10000000 |  | yes | What the account pays per year under its contract. |
+| `accounts[].term_months` | integer | months | 1 to 36 |  | yes | The contract's term; the account decides whether to renew at its end. |
+| `accounts[].started` | instant |  |  |  | yes | When the current term started, at or before the start; its renewal falls term_months later, after the start. |
+| `accounts[].invoicing` | enum |  | one of: annual, quarterly, monthly |  | yes | How often the account is invoiced over its term. |
+| `accounts[].payment_terms_days` | integer | days | 0 to 120 | 30 | no | The days the account takes to pay an invoice. |
+
+The kind's own defaults for its trait models' parameters, in place of the model's:
+
+| Trait | Model | Parameter | Default | Model's default |
+|---|---|---|---|---|
+| `signals` | `delayed_signals` | `ticket_delay` | 10m | 30m |
+| `signals` | `delayed_signals` | `tickets_per_hour` | 0.05 | 0.5 |
+| `signals` | `delayed_signals` | `mentions_per_hour` | 0 | 0.1 |
+| `signals` | `delayed_signals` | `baseline_mentions_per_hour` | 0 | 0.002 |
+| `signals` | `delayed_signals` | `refund_share` | 0 | 0.5 |
+
 ## Segment trait models
 
 ### weekly_table
@@ -245,6 +277,52 @@ Growth by word of mouth and reputation: happy customers bring others, unhappy on
 | `innovation` | decimal | share per year | 0 to 1 | 0.03 | no | The share of prospects a year who come on their own, scaled by the company's reputation. |
 | `imitation` | decimal | share per year | 0 to 5 | 0.38 | no | How strongly word of mouth spreads, a year, with the share of the market already customers: good word of mouth brings prospects, bad word of mouth turns them away for good. |
 
+### delayed_signals
+
+The segment's customers make bad service heard, late: support tickets, social media mentions and, from those who leave unhappy, refund requests, each after a fixed delay.
+
+- **Teaches:** A business hears of an outage before, or without, monitoring, and late: tickets half an hour after, mentions minutes after, refunds days after; a burst of mentions is a social spike that dents the company's reputation.
+- **When to use:** A segment whose complaints the player should hear; with no sensor, the tickets and mentions are all the player has to go on. Refunds are self_serve only. A contract segment has it by default, with the contract kind's own defaults.
+- **Typical values:** ticket_delay 30m, tickets_per_hour 0.5, social_delay 5m, mentions_per_hour 0.1, baseline_mentions_per_hour 0.002, refund_share 0.5, refund_delay 3d.
+- **A player sees:** The business observables <segment>.tickets and social, the notices support_tickets, social_spike and refund_requested, and refund entries in the ledger.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `ticket_delay` | duration | s | 1m to 24h | 30m | no | How long after a bad minute its support tickets arrive, in whole minutes. |
+| `tickets_per_hour` | decimal | tickets per customer per hour | 0 to 10 | 0.5 | no | Tickets a customer (a user, in a contract segment) writes in an hour of fully bad service while fully active. |
+| `social_delay` | duration | s | 1m to 6h | 5m | no | How long after a bad minute its social media mentions appear, in whole minutes. |
+| `mentions_per_hour` | decimal | mentions per customer per hour | 0 to 10 | 0.1 | no | Mentions a customer (a user, in a contract segment) posts in an hour of fully bad service while fully active. |
+| `baseline_mentions_per_hour` | decimal | mentions per customer per hour | 0 to 1 | 0.002 | no | Mentions a customer (a user, in a contract segment) posts in an hour whatever the service: the company's baseline. |
+| `refund_share` | decimal |  | 0 to 1 | 0.5 | no | The share of the customers lost unhappy with the service who ask for a refund of a month's price; 0 in a contract segment, whose accounts leave at renewal. |
+| `refund_delay` | duration | s | 1h to 30d | 3d | no | How long after leaving a customer's refund request arrives. |
+
+### logistic_renewal
+
+Each account renews at the end of its term with a probability that rises with how the whole term went and how it ends, drawn from the account's own random stream.
+
+- **Teaches:** A renewal stays uncertain: the player's service changes the odds, not the draw, so the player hedges rather than computes, and the account manager's read is the one hint ahead of it.
+- **When to use:** The contract default and its only renewal model; lower renew_base for a market where accounts move for budgets and mergers, raise threshold for demanding customers.
+- **Typical values:** renew_base 0.95, steepness 15, threshold 0.70, notice_ahead 30d: about 0.86 at a remembered satisfaction of 0.85, 0.45 at 0.70, 0.05 at 0.50.
+- **A player sees:** The renewal_upcoming notice with the account manager's outlook, on track or at risk, then account_renewed or account_lost; never the probability.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `renew_base` | decimal |  | 0 to 1 | 0.95 | no | The chance of renewing after a term of perfect service: some accounts leave anyway. |
+| `steepness` | decimal |  | 1 to 50 | 15 | no | How sharply the chance of renewing falls as the remembered satisfaction drops past threshold. |
+| `threshold` | decimal |  | 0.05 to 0.95 | 0.7 | no | The remembered satisfaction at which the chance of renewing is half renew_base; an account lost below it left unhappy with the service. |
+| `notice_ahead` | duration | s | 0s to 90d | 30d | no | How long before a renewal the account manager gives the outlook, or at the start if that is later. |
+
+### contract_invoice
+
+Each account is invoiced at the start of each period of its term (annual, quarterly or monthly), the last period taking the rest of the term's value, and pays each invoice payment_terms_days days later, at that day's batch.
+
+- **Teaches:** Contracts defer the cash: an invoice is owed, not cash, until it is paid weeks later, so a big deal can leave a small company short of cash.
+- **When to use:** Taken by default by a contract segment, the only billing model it may have; it takes no parameter, each account's fields set its invoices.
+- **Typical values:** None: it takes no parameter. An account of "12000.00" a year invoiced quarterly at net 60 issues four invoices of 3,000.00, each paid 60 days after its issue.
+- **A player sees:** The receivables, each open invoice with its account, amount, issue and due dates; its payment among the next 30 days once due within them; an invoice_payment line in the ledger and in the billing notice of the day it is paid.
+
+Takes no parameter.
+
 ## Actions
 
 ### restart
@@ -286,6 +364,25 @@ The box stops: from the event's tick it is down and serves nothing, until it rec
 |---|---|---|---|---|---|---|
 | `recovery` | enum |  | one of: auto, manual |  | yes | auto: the provider or a watchdog brings the box back; manual: it stays down until the player restarts or resizes it. |
 | `recover_after` | duration | s | 1m to 7d |  | no | With auto recovery, and only then (required): how long after the crash the box is back up. |
+
+### marketing_push
+
+A burst of prospects tries the segment's service for a while and signs up by the Apdex they met: each minute's arrivals convert at conversion × q, q rising from 0 at min_apdex to 1 at the segment's adequacy.
+
+- **Teaches:** A campaign, a talk or a forum post is a flash crowd on servers sized for normal days, and a launch is wasted by an outage: prospects judge the service while they try it.
+- **When to use:** To bring load from outside the customers and reward a service that holds under it. Target a self_serve segment that is active, never a contract one; expect felt. Announce it ahead to let the player prepare, none to make it a surprise met through load and sign-ups.
+- **Typical values:** 6,000 prospects over a day with 10-minute visits (about 4.2 arrivals and 42 visitors at a time); conversion 0.1; min_apdex 0.5; announce ahead 2d.
+- **A player sees:** The announcement, if any; then the load on the boxes, and the customers_won notices from the marketing push. The visitors are not customers: they change no segment's satisfaction, and the prospects not won show only in the result.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `prospects` | integer | prospects | 1 to 100000 |  | yes | How many prospects come over the push. |
+| `duration` | duration | s | 10m to 30d |  | yes | Over how long they arrive, evenly, from the event's tick. |
+| `visit_length` | duration | s | 1m to 4h | 10m | no | How long each trial visit lasts, at full activity whatever the hour, on the segment's journeys at its per-customer rates. |
+| `conversion` | decimal |  | 0 to 1 | 0.1 | no | The share of prospects who sign up if the service held up during their visit. |
+| `min_apdex` | decimal |  | 0 to 0.95 | 0.5 | no | The Apdex at or below which nobody signs up; below the target segment's adequacy. |
+| `announce` | enum |  | one of: none, at_start, ahead | none | no | The notice the player gets: none, at_start (marketing_push_started at the start) or ahead (marketing_push_announced ahead before it). |
+| `ahead` | duration | s | 1h to 30d |  | no | With announce ahead, and only then (required): how long before the start the push is announced; at the game's start if that is earlier. |
 
 ## Event timings
 
@@ -347,7 +444,7 @@ The event happens once, when a condition has held: timing: {when: {observable, o
 
 ### survive
 
-Stay in business until the end: met at the end if the game was not lost, failed at bankruptcy.
+Stay in business until the end: met at the end if the game was not lost, failed at bankruptcy. It takes neither on nor during.
 
 - **Teaches:** A business that runs out of cash is over, however good its service: every choice is paid for.
 - **When to use:** The usual first objective of every scenario.
@@ -358,21 +455,23 @@ Takes no parameter.
 
 ### customer_count
 
-Keep enough customers: met if the customers at the instant on are at least at_least, failed if fewer.
+Keep enough customers: met if the customers at the instant on are at least at_least, failed if fewer; held during a period, failed at the first minute's end in it with fewer.
 
 - **Teaches:** Customers lost to bad service are the real cost of an outage, and they do not come back on their own.
 - **When to use:** When the lesson is what failures cost in customers: set at_least a little below the starting customers, so that one badly handled outage loses the game.
-- **Typical values:** at_least 8 for 10 starting customers; on left out, to count at the end.
+- **Typical values:** at_least 8 for 10 starting customers; on and during left out, to count at the end.
 - **A player sees:** The objective in the briefing and the result; the objective_met or objective_failed notice when it is judged.
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
-| `at_least` | integer | customers | 0 to 100000000 |  | yes | The customers to have, all segments together. |
-| `on` | instant |  |  |  | no | When the customers are counted: the state after the last tick before this instant. The scenario's end by default, which it may equal. |
+| `at_least` | integer | customers | 0 to 100000000 |  | yes | The customers to have: the segment's when segment is given (a contract segment's accounts), else all segments together. |
+| `segment` | identifier |  |  |  | no | The segment whose customers count, by its id. Every segment's by default. |
+| `on` | instant |  |  |  | no | When it is judged: the state after the last tick before this instant, which may be the end. Not with during. By default, on the scenario's end. |
+| `during` | period |  |  |  | no | The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on. |
 
 ### keep_cash_above
 
-Keep a cash cushion: failed after any cash batch that leaves the balance below amount, met at the end if it never failed.
+Keep a cash cushion: failed after any cash batch in its period (the whole game by default) that leaves the balance below amount, met at the period's end if it never failed; with on, judged on the balance at that instant.
 
 - **Teaches:** Runway: a business needs cash in reserve for the bad month, not just a positive balance at the end.
 - **When to use:** When the lesson is cost: over-provisioned hosting or a costly fix that the business cannot afford.
@@ -381,7 +480,56 @@ Keep a cash cushion: failed after any cash batch that leaves the balance below a
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
-| `amount` | money |  | -1000000000 to 1000000000 |  | yes | The floor: after any cash batch, a balance below it fails the objective. |
+| `amount` | money |  | -1000000000 to 1000000000 |  | yes | The floor: after any cash batch in its period, a balance below it fails the objective; at an instant on, the balance then. |
+| `on` | instant |  |  |  | no | When it is judged: the state after the last tick before this instant, which may be the end. Not with during. |
+| `during` | period |  |  |  | no | The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on. By default, the whole game. |
+
+### mrr_at_least
+
+Reach a level of recurring revenue: met if the MRR is at least amount at the instant on (the end by default), or throughout a period during; failed otherwise, when seen.
+
+- **Teaches:** Revenue that recurs is what a subscription business lives on: growth is kept customers, not one good month.
+- **When to use:** When the lesson is growth: set amount above the starting MRR, so the player has to win customers (or keep a contract) without losing the ones they have.
+- **Typical values:** amount a little above the starting MRR, such as "600.00" for ten customers at 49.00; on left out, to judge at the end.
+- **A player sees:** The objective in the briefing and the result; the objective_met or objective_failed notice when it is judged.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `amount` | money |  | 0 to 1000000000 |  | yes | The monthly recurring revenue to reach: the segment's when segment is given, else all segments together. |
+| `segment` | identifier |  |  |  | no | The segment whose MRR counts, by its id. Every segment's by default. |
+| `on` | instant |  |  |  | no | When it is judged: the state after the last tick before this instant, which may be the end. Not with during. By default, on the scenario's end. |
+| `during` | period |  |  |  | no | The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on. |
+
+### customers_lost_at_most
+
+Keep the customers lost within a bound: failed as soon as more than count are lost inside its period for the cause (the whole game by default; with on, from the start to on), met when the period ends with at most count lost.
+
+- **Teaches:** Every customer lost to bad service is a cost the business feels long after the outage: reliability is kept customers.
+- **When to use:** When the lesson is what an outage costs in customers, whatever is won meanwhile: a bound on the losses cannot be offset by acquisition, as a customer_count can.
+- **Typical values:** count 2 with cause unhappy over the whole game, for ten customers; during a hard week for a sharper lesson.
+- **A player sees:** The objective in the briefing and the result; the objective_met or objective_failed notice when it is judged.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `count` | integer | customers | 0 to 100000000 |  | yes | The most customers that may be lost inside the period for the cause; contract accounts lost at renewal count, by their cause. |
+| `segment` | identifier |  |  |  | no | The segment whose losses count, by its id. Every segment's by default. |
+| `cause` | enum |  | one of: unhappy, other, any | unhappy | no | Which losses count: unhappy with the service, other reasons, or any. |
+| `on` | instant |  |  |  | no | The end of its period, which then runs from the start to this instant (it may be the end). Not with during. |
+| `during` | period |  |  |  | no | The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on. By default, the whole game. |
+
+### account_renews
+
+Keep an account: judged at its renewal, met if it renews, failed if it is lost. It takes neither on nor during; in the file its account renews inside the game, added by an offer it judges the first renewal after the acceptance.
+
+- **Teaches:** A contract customer decides once a term, on everything the service did in it: the renewal is the reckoning.
+- **When to use:** When the stake is one big account: an offer's obligation, or a scenario's key customer whose renewal falls late in the game.
+- **Typical values:** segment and account of a contract account renewing in the game's second half.
+- **A player sees:** The objective in the briefing and the result; the renewal_upcoming notice, then objective_met or objective_failed at the renewal.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `segment` | identifier |  |  |  | yes | The contract segment the account is in, by its id. |
+| `account` | identifier |  |  |  | yes | The account, by its id in the segment. In the scenario file its renewal falls inside the game. |
 
 ## Sensors
 
@@ -422,12 +570,12 @@ Takes no parameter.
 
 ### customers_won
 
-Info, in a minute in which customers joined: how many.
+Info, in a minute in which customers joined: how many; in a scenario with a marketing push, also their source, acquisition or push (one notice per push and minute that won any).
 
 - **Teaches:** Growth follows a service customers are happy with.
 - **When to use:** The engine emits it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
-- **A player sees:** How many customers joined the segment.
+- **A player sees:** How many customers joined the segment, and whether the marketing push brought them.
 
 Takes no parameter.
 
@@ -497,6 +645,94 @@ At the end of the game, with the result: critical if lost, info if won.
 
 Takes no parameter.
 
+### support_tickets
+
+Warning, when a segment's customers write in: at the first minute tickets arrive after an hour without any, then at most once an hour while they keep arriving.
+
+- **Teaches:** Customers say the service is failing before any monitoring does, and late: tickets arrive ticket_delay after the bad service.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The segment, the tickets since the previous such notice, and the instant counting began.
+
+Takes no parameter.
+
+### social_spike
+
+Warning, when the company's mentions of the last 15 minutes are at least 3 and three times its baseline; at most once every 6 hours.
+
+- **Teaches:** A public burst of complaints is news, and it dents the company's reputation, which slows word-of-mouth growth for weeks.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The company's mentions of the last 15 minutes.
+
+Takes no parameter.
+
+### refund_requested
+
+Warning, when customers who left unhappy ask for their money back, refund_delay after leaving: granted and booked at once.
+
+- **Teaches:** An outage keeps costing cash days after it is over.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The segment, how many customers asked, and the amount refunded.
+
+Takes no parameter.
+
+### renewal_upcoming
+
+Before a contract account's renewal, at notice_ahead or at the start: the account manager's outlook, info when on track, warning at risk.
+
+- **Teaches:** A contract's bill comes at renewal; the account manager's read is the one hint of how it will go.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The segment, the account, the renewal's date and the outlook, on_track or at_risk.
+
+Takes no parameter.
+
+### account_renewed
+
+Info, when a contract account renews: its new term starts.
+
+- **Teaches:** An account served well over its term, and at its end, is likely to sign again.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The segment, the account and its next renewal's date.
+
+Takes no parameter.
+
+### account_lost
+
+Critical, when a contract account does not renew: it leaves, with its revenue.
+
+- **Teaches:** An account decides on how the whole term went: an outage months ago can cost a contract today.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The segment, the account and the cause: unhappy with the service, or other reasons.
+
+Takes no parameter.
+
+### marketing_push_announced
+
+Info, ahead before a marketing push announced ahead starts (at the game's start if that is earlier).
+
+- **Teaches:** A push announced is a flash crowd the player can prepare for.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The segment the push targets and the instant it starts.
+
+Takes no parameter.
+
+### marketing_push_started
+
+Info, when a marketing push announced at_start starts.
+
+- **Teaches:** Prospects are arriving now: the boxes carry their load on top of the customers'.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The segment the push targets and the instant its last prospects arrive.
+
+Takes no parameter.
+
 ## Ledger entry kinds
 
 ### subscription_revenue
@@ -545,12 +781,12 @@ Takes no parameter.
 
 ### refund
 
-Negative, when a refund request arrives: one month's price, booked at once, outside the daily batch.
+Negative, one per segment per minute when refund requests fall due: a month's price for each request, booked outside any batch at the first minute end at or after its due tick, with one refund_requested notice.
 
 - **Teaches:** Unhappy customers cost more than their lost subscription: some ask for their money back.
 - **When to use:** The engine books it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
-- **A player sees:** A line of the ledger for each refund, the moment the request arrives.
+- **A player sees:** A line of the ledger for each segment's refund requests of a minute, booked the minute they fall due.
 
 Takes no parameter.
 
