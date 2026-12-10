@@ -18,5 +18,12 @@ Q62, are closed (Q49 by D176, the rest by spec D310 to spec D312, ux D179)
 and archived in
 [archive/2026-12-10-v0.4-spec-answers/](archive/2026-12-10-v0.4-spec-answers/README.md).
 
-No question is open.
+## For spec-writer (v0.4)
+
+- **Q63** The briefing page before a game shows only each site's label
+  and kind, and where the player starts: the scenarios listing (master
+  spec §12.3 item 17) gives no travel time and cost, remote hands or
+  contractor, so a student cannot see what repairs will cost before
+  starting; the in-game drawer shows them. Should the listing carry
+  them? See screens/briefing/handoff.md, The Sites Part.
 
