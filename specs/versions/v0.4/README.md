@@ -20,7 +20,8 @@ D331–D335) and W34 (wave 1's preflight, D324–D326) wait for the
 owner's end review with ux D144–D183 (the plan's G8).
 O36 (ux Q66, the landlord's internet line) is ruled: the rent covers
 it, no service fee (D349); wave 2's two meaning changes signed off
-(G14, D350).
+(G14, D350). Wave 2's chunk owners' calls are confirmed or corrected
+(W37, D353–D359; fixes in chunks 9, 12, 13, 14).
 
 **The build plan's prerequisites are gates now:** the player
 character document ingested as atoms before any rewording is built

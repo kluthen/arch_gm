@@ -1305,3 +1305,42 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   existed only to run around G6, cleared by D349, and the chunk is
   sized as one. D346's in-wave edge 5 → 8 stays. Now in: build plan
   chunks 8, 9, waves table.
+- **D353 (2026-12-10): wave 2's chunk owners' calls confirmed as
+  built (chunks 5, 6a, 6b, 7, 8):** `InstallPart(id, place, at, model)`,
+  parts installed in play in a sub-list; mark bytes; `catalogue_change`'s
+  fields on any kind; the battery set on a cut from mains; boots only
+  where the site was off; a UPS replaced in a cut acting at power's
+  return; equal ends a plain duration; a switchless site internal;
+  every caller must reach. Call W37. Now in: MS §5, §8.4, §8.5, §11.
+- **D354 (2026-12-10): a part `install_part` adds is `part-<n>`,** `n`
+  the smallest from 1 free in the shared namespace (MS §10 named none;
+  chunk 5 takes the id as given). Deterministic, a valid identifier,
+  short enough for an observable's name. Rejected: `<place>-<kind>-<n>`
+  (over 40 characters, kinds hold `_`). Call W37. Now in: MS §10;
+  build plan chunk 9.
+- **D355 (2026-12-10): a box's reach checks the callee's site only;
+  a cloud box always serves when up.** Chunk 6b also checked the
+  caller's site, so a cloud box called from a site cut off stopped
+  serving every journey, with no cause. Such a request never exists
+  (its site's first box is unreached). Fix in chunk 12. Call W37. Now
+  in: MS §8.5; build plan chunk 12.
+- **D356 (2026-12-10): host metrics count an up box that does not
+  serve, as idle;** the player's reach, not serving, gives "no data".
+  Chunk 6b's code blanked a box behind a dead line even for a player
+  on site, and showed one only its own site calls from afar. Apdex and
+  error rate unchanged. Fix in chunk 12. Call W37. Now in: MS §8.5;
+  build plan chunk 12.
+- **D357 (2026-12-10): a fee is the price when subscribed** (chunk 8
+  read the scenario's, so a line installed in play after a
+  `catalogue_change` would pay the old price); a line's fee label names
+  its site too, a contract's its box. Fix in chunk 9. Call W37. Now
+  in: MS §10, §12.3 item 1, §13; build plan chunks 9, 13.
+- **D358 (2026-12-10): a size's `shop: shown` reads as no mark and is
+  not written,** as a model's (D340): chunk 7 made it act unmarked, so
+  writing it gave one scenario two hashes. Corrects D340's size half.
+  Fix in chunk 9. Call W37. Now in: MS §5, §11; build plan chunk 9.
+- **D359 (2026-12-10): the player's words:** `unlock_models`' offer
+  text names models by label (chunk 7 gave ids); a `hidden` size is in
+  the shop only once in a box's list (chunk 13); the validation report
+  drops "on" for a targetless event (chunk 14). Call W37. Now in: MS
+  §11, §12.3 item 10; build plan chunks 13, 14.

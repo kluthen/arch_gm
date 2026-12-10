@@ -245,11 +245,13 @@ The [lexicon](../../../docs/lexicon.md) is authoritative; its section
   at their defaults: the preset `modern`, an empty `disclose`,
   `player_at` elsewhere, business hours 09:00–18:00, the default
   landlord, empty `parts` and `spares`, `installed` at the start,
-  `reinstall_time` 4 h, and a model's shop mark `shown` (read as no
-  mark at load, so both write the same); a size's mark
-  and a `reason` are written when given (an unmarked size keeps v0.3's
-  behaviour, so it is not the same as `shown`); `models`, `sites` and
-  each site's `travel` are always written.
+  `reinstall_time` 4 h, and a shop mark `shown`, a model's or a
+  size's (read as no mark at load, so both write the same: a size
+  marked `shown` keeps v0.3's behaviour, as an unmarked one does); a
+  size's `more` or `hidden` and a `reason` are written when given; a
+  drawn duration whose two ends are equal is written as the plain
+  duration; `models`, `sites` and each site's `travel` are always
+  written.
 - **Dead code removed:** the flow package's unused minute integral type
   goes; the intent links it carries move to the simulation's minute
   sums, which do that work.
@@ -573,13 +575,18 @@ d), or `{from, to}` drawn uniformly per occurrence on
 - No UPS, or a failed UPS: the whole site is off from the cut's start.
   A working UPS: on battery for its runtime; off at start + runtime if
   the cut lasts longer.
-- When power returns: switches and lines at once; each box not up
-  boots, a crashed one included (`restarting`, its boot time), and
+- When power returns: switches and lines at once; on a site that was
+  off, each box not up boots, a crashed one included (`restarting`, its boot time), and
   goes back down if a part it needs has failed.
-- A UPS is full at each cut's start. A cut during a cut, or an outage
+- A UPS is full at each cut's start from mains power; a cut during a
+  cut leaves its battery as it is. A cut during a cut, or an outage
   during an outage, moves the end to the later of the two, and has
   effect only when it moves it. A UPS failing while on battery turns
-  the site off at once.
+  the site off at once. A UPS swapped or installed during a cut acts
+  from power's return: the site's power stays as it is until then.
+- Boxes boot on power's return only where the site was off; a site
+  that stayed on battery never lost power, so a box that crashed
+  meanwhile stays down until restarted.
 - A drawn duration is in whole seconds, both ends included; `n`
   counts the event's occurrences from 1. `from` after `to` is refused
   (`window_reversed`); equal ends are allowed.
@@ -592,17 +599,28 @@ Both are judged felt or unnoticed by ablation, like a crash.
 
 ### 8.5 Reachability
 
-- `internal(S)`: site S is powered and has a working switch, or has no
-  switch at all.
+- `internal(S)`: site S has no switch at all, or one of its switches
+  works (not failed, and powered). A site with no switch and no power
+  counts as internal; nothing follows from it, its boxes being down
+  and its lines dead.
 - `online(S)`: `internal(S)`, a working line, no network outage at S.
-- **A site box serves** when it is up, its site powered, and its
-  callers reach it: segments need `online(S)`; a box on the same site
-  `internal(S)`; a box on another site, or in the cloud, needs every
-  site on the way online.
-- **A cloud box** reaches and is reached as before; a call between a
-  cloud box and a site box needs the site box's site online (the cloud
-  is always online). A call crosses only the caller's site and the
-  callee's.
+- **A site box serves** when it is up, its site powered, and every
+  one of its callers reaches it: a box on the same site needs
+  `internal(S)`; any other caller (a segment, a cloud box, a box on
+  another site) needs `online(S)`. Only the callee's site is checked:
+  every journey starts outside, so a request from a box on a site cut
+  off never exists (the first box of that site on its journey is
+  itself unreached and fails it).
+- **A cloud box** serves whenever it is up, as before: a caller on a
+  site cut off never takes a cloud box down. A call crosses only the
+  caller's site and the callee's.
+- **A box's host metrics are measured from its own state,** not from
+  whether it serves: an up box its callers cannot reach reads idle
+  (CPU 0, memory at its base), as a box no journey reaches. What the
+  player sees is then the player's reach: no data for a minute that
+  ends while the player cannot reach the box; the omniscient view keeps
+  the readings. The segments' Apdex and error rate count the failed
+  requests, as for a down box.
 - **The player reaches a site box** (its metrics, a remote action):
   on its site, `internal(S)`; elsewhere, `online(S)`; on another site
   T, `online(S)` and `online(T)`. A box the player cannot reach shows
@@ -662,7 +680,7 @@ gains `site` and `part`).
 | `go_on_site` | a site | — | not travelling, not on that site | travel cost booked; travelling; on site after the travel time |
 | `order_part` | a site | `model` (shop: `shown`; a part kind, never a line or a contract), `count` 1–10 | the site's spares plus its orders in transit stay ≤ 20 per model | price × count booked; the parts join the site's spares after the lead time |
 | `swap_part` | a part the player owns | `model` (a spare at the site of the same kind; a disk at least as large), `by` | such a spare exists; no swap of this part in progress | the spare replaces the part: new generation, installed now, a new draw; a PSU swap boots a box that was down for want of one; a disk swap leaves the array degraded (or lost) until a rebuild |
-| `install_part` | a box (a PSU into a free bay) or a site (a switch, a UPS, a line) | `model`, `by` (none for a line) | a free place; a spare of the model (a line: shown in the shop) | adds the part; a line is a subscription: `service_fee` from the next 1st, installed by the ISP after its lead time |
+| `install_part` | a box (a PSU into a free bay) or a site (a switch, a UPS, a line) | `model`, `by` (none for a line) | a free place; a spare of the model (a line: shown in the shop) | adds the part, with the id `part-<n>`, `n` the smallest from 1 no box, segment, part or site has; a line is a subscription: `service_fee` from the next 1st at the shop's price that day, installed by the ISP after its lead time |
 | `rebuild_array` | a site box | — | no rebuild or reinstall of the player's in progress (it runs to its scheduled end, whatever happens to the array) | starts a rebuild (8.3) if a replaced member awaits it, or a reinstall if the array is lost and every failed member replaced; otherwise nothing, with a notice saying why |
 | `open_ticket` | a line, a part of the landlord's, or a part of a box under a support contract | `about` (optional: `down`, `slow`, `other`; recorded on the ticket, no effect in v0.4) | no ticket open on it | a repair ticket with the part's supplier (section 12.2), resolved on its clock: the ISP restores the line, the landlord their gear, the vendor replaces the part (part and labour included); at the clock's end, a part found working closes "no fault found", or "known incident" if a network outage is running at its site, the ticket then closing when the outage ends |
 
@@ -690,17 +708,22 @@ under conditions. The GM marks each entry (owner's ruling):
 | `hidden` | nothing until unlocked |
 
 - **Offer effect `unlock_models`**, parameter `models` (1–16 model
-  ids listed in the scenario): those models become `shown`.
+  ids listed in the scenario): those models become `shown`. The
+  offer's text names them by their labels.
 - **Event kind `catalogue_change`**, no target, `expect: unnoticed`,
   parameters `model` (a model id listed in the scenario) and at least
   one of `price`, `lead_time`, `shop`, `reason`: from its timing, sets
-  them on that model (a shortage starting or ending). Orders already placed keep
-  their price and delivery. It always fires with effect, even setting
+  them on that model (a shortage starting or ending), whatever its
+  kind; a field with no use there (a contract's lead time, a reason on
+  a model not under `more`) is kept, without effect. Orders already
+  placed keep their price and delivery, a running line or contract its
+  fee (§13). It always fires with effect, even setting
   a field to its current value; one setting none of the four is
   refused (`missing_field`).
 - **Sizes** gain the same optional `shop` and `reason`. Without a mark,
-  a size keeps v0.3's behaviour (one an offer unlocks hidden until
-  accepted; the others listed). A marked size starts out of every
+  or marked `shown`, a size keeps v0.3's behaviour (one an offer
+  unlocks hidden until accepted; the others listed). A size marked
+  `more` or `hidden` starts out of every
   box's resize list, whatever `availability.sizes` gives: a `hidden`
   one joins a box's list when an accepted `unlock_sizes` names it for
   that box; a `more` one never does. A size's mark never changes in
@@ -813,9 +836,9 @@ Everything below comes from the server; the UI derives none of it.
 1. **A part's model facts:** each part in the inventory carries its
    model's label, kind fields (a disk's capacity and medium, a UPS's
    runtime, a line's class, provider and repair clock in words) and
-   price (`monthly` for lines and contracts; null for a line on a
-   `shared` site, which the rent covers, §13), whatever the model's
-   shop mark.
+   price (`monthly` for lines and contracts: the fee that line or
+   contract pays, §13; null for a line on a `shared` site, which the
+   rent covers), whatever the model's shop mark.
 2. **A site on battery** gives `battery_ends`, the instant its UPS's
    runtime runs out if the cut lasts, wherever its power is known.
 3. **Work in progress on a box:** the box's `action` (v0.2) also takes
@@ -861,7 +884,9 @@ Everything below comes from the server; the UI derives none of it.
     - each model gives the `sites` where it may be ordered or installed
       (never network gear on shared premises);
     - sizes marked `more` appear with their reason and are never in the
-      resize listing, which keeps only orderable sizes.
+      resize listing, which keeps only orderable sizes;
+    - a size marked `hidden` appears only once it is in a box's resize
+      list.
 
 **Money**
 
@@ -930,7 +955,12 @@ game, so the start's month is not charged; a line subscribed during
 play pays from the next 1st. They are booked after the recurring
 expenses, one per line in use, then one per support contract, whether
 the part works or not; the subject is the line, or the box a contract
-covers. The billing notice counts them in its `expenses`.
+covers. The billing notice counts them in its `expenses`. A fee is
+the price when subscribed: the scenario's for a line or contract
+there at the start, the shop's on the day for a line installed in
+play; a `catalogue_change` never reprices a running one. A line's fee
+is labelled with its model's label and its site's, a contract's with
+its model's and its box's.
 
 The landlord's line is not billed: on a `shared` site every line is
 the landlord's (§6.1), and the rent covers it as it covers the

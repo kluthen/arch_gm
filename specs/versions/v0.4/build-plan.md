@@ -1,6 +1,10 @@
 # v0.4 — Build plan
 
-Status: v7 (2026-12-10): G6 cleared, O36 ruled by the owner (spec
+Status: v8 (2026-12-10): wave 2's chunk owners' calls confirmed or
+corrected (spec D353–D359): chunk 9 names installed parts, prices a
+line at subscription, labels fees by site and drops a size's `shown`;
+chunk 12 fixes the reach to the callee's site and the host metrics'
+"no data"; chunks 13, 14 the player's words. v7: G6 cleared, O36 ruled by the owner (spec
 D349: the rent covers the landlord's line, no service fee); chunk 8
 runs whole, its split rule dropped (D351); G14 signed off (D350). v6:
 wave 2's preflight corrections and Revisions,
@@ -1035,7 +1039,14 @@ the player's arrival as the trip's `then`). Atoms:
   (chunk 12). Site ids join the namespace of boxes, segments and parts
   (MS §6.3; spec D339): stage 3's `duplicate_id` on a clash, with one
   invalid fixture (`testdata/scenarios/invalid/`), since
-  `install_part` names a box or a site by id alone.
+  `install_part` names a box or a site by id alone. A part
+  `install_part` adds takes the id `part-<n>` (MS §10; spec D354). A
+  line's or contract's fee is its price when subscribed, a line
+  installed in play paying the shop's price that day, kept with the
+  part; a line's fee label names its site (MS §13; spec D357,
+  correcting chunk 8's `serviceFees`). A size's `shop: shown` is read
+  as no mark and not written in canonical JSON, as a model's (MS §5;
+  spec D358, correcting chunk 2's encoding).
 - Creates: `internal/sim/location.go`, `internal/sim/orders.go`,
   `internal/sim/location_test.go`, `internal/sim/orders_test.go`,
   `internal/content/go_on_site.go`, `internal/content/order_part.go`,
@@ -1047,12 +1058,15 @@ the player's arrival as the trip's `then`). Atoms:
   `internal/registry/engine.go`, `internal/content/register.go`,
   `internal/sim/encode.go`, `internal/scenario/semantics.go` (`ids()`),
   `internal/scenario/hardware_semantics.go` (`sites`),
+  `internal/scenario/decode.go`, `internal/scenario/canonical.go` (a
+  size's `shown`), `internal/sim/tick.go` (`serviceFees`),
   `testdata/scenarios/invalid/`.
 - Interfaces: the hardware state, a part's replacement — chunk 5;
   reachability — chunk 6; the shop — chunk 7; the booking functions —
   chunk 8; `List`, `ParamChoice` — `internal/avail/avail.go`.
 - Spec sections: [9](master-spec.md#9-the-players-location-and-who-acts),
-  [10](master-spec.md#10-actions),
+  [10](master-spec.md#10-actions), [13](master-spec.md#13-money),
+  [5](master-spec.md#5-what-v04-builds-on-and-what-stays-identical),
   [12.3](master-spec.md#123-what-the-view-gives-the-design-settled-with-the-design-set);
   item 2.
 - Atoms: `rule_player_location`, `rule_go_on_site_action`,
@@ -1066,7 +1080,10 @@ the player's arrival as the trip's `then`). Atoms:
   arrival and leaves the player on site; an order beyond 20 is not
   offered; a line installed in play appears after its lead time; the
   wait returns on arrival; a site whose id a box, segment or part also
-  has is refused, `duplicate_id`.
+  has is refused, `duplicate_id`; a line installed after a
+  `catalogue_change` of its price pays the new price, one installed
+  before keeps the old; two scenarios differing only by a size's
+  `shop: shown` hash the same.
 - Verification: chunk checks.
 - Split rule: 9a location, travel, doers, `go_on_site`, the wait and
   the listing's target kinds; 9b orders, deliveries, `swap_part` and
@@ -1185,30 +1202,49 @@ hook.
   per scenario; alert rules on them and on their "no data"; "known"
   per MS §12; `disclose: [failure_curve]`; the omniscient view's
   failure instants, URE draws and next failures (fields, read by
-  chunk 13); `hardware_rev`. Out: the view's shape (chunk 13).
+  chunk 13); `hardware_rev`. Reach fixes (spec D355, D356; MS §8.5):
+  a box's reach checks only the callee's site, so a cloud box always
+  serves when up (chunk 6's `updateReach` also checked the caller's);
+  the box minute meters count an up box whether or not it serves, one
+  not serving reading idle (CPU 0, memory at its base; chunk 6's
+  `addMinute` skipped it); the player's box readings and alert rules
+  get no data for a minute ending while the player cannot reach the
+  box, the omniscient view keeping them. Out: the view's shape (chunk 13).
 - Creates: `internal/content/hardware_health.go`,
   `internal/sim/known.go`, `internal/sim/known_test.go`.
 - Changes: `internal/sim/alerts.go` if "no data" needs a case (the
   sensor samples from its own file, never from the sim's boxes file,
-  which chunk 10 changes in the same wave).
+  which chunk 10 changes in the same wave); `internal/sim/reach.go`,
+  `internal/sim/reach_test.go`, `internal/sim/tick.go` (`addMinute`).
 - Shared: `internal/sim/observables.go`, `internal/registry/engine.go`
   (`Sensor`), `internal/content/register.go`.
 - Interfaces: the hardware state — chunk 5; the player's reach —
   chunk 6; the player's location — chunk 9 (W3-a); `Sensor` —
   `internal/registry/engine.go`.
 - Spec sections: [12](master-spec.md#12-the-player-view-observables-and-the-api),
-  [12.3](master-spec.md#123-what-the-view-gives-the-design-settled-with-the-design-set);
+  [12.3](master-spec.md#123-what-the-view-gives-the-design-settled-with-the-design-set),
+  [8.5](master-spec.md#85-reachability);
   items 2, 5.
 - Atoms: `rule_hardware_health_sensor`,
   `rule_hardware_status_known_only_where_someone_looks`,
   `rule_failure_curve_disclosure`, `rule_observables_granted_by_sensors`,
-  `req_hardware_player_view`, `rule_two_views`.
-- Revisions: none known.
+  `req_hardware_player_view`, `rule_two_views`,
+  `rule_site_box_serves_when_reachable`, `rule_player_reaches_site_box`,
+  `specification_site_reachability`, `entity_flow_minute_integrals`.
+- Revisions (spec D355, D356): `rule_site_box_serves_when_reachable`
+  and `specification_site_reachability`: only the callee's site is
+  checked, a cloud box always serves when up; `entity_flow_minute_integrals`:
+  an up box that does not serve counts, idle. The wave 3 preflight
+  words them and says whether they are additive.
 - Done when: a failure on an unattended, unsensed site moves nothing
   the player can know and leaves `hardware_rev` still; the same with
   the sensor and the site reachable moves it; an alert rule on
   `<box>.array` fires on degradation; the observable shows no data
-  while the site is offline.
+  while the site is offline; a cloud box called by a box on a site cut
+  off keeps serving its other journeys; a box behind a dead line reads
+  idle to a player on its site and no data to one elsewhere; a box
+  only its own site calls shows no data from afar when the site is
+  offline.
 - Verification: chunk checks.
 
 ### Chunk 13 — The view, the API, the stream and the CLI for v0.4
@@ -1235,7 +1271,11 @@ the names the UI and the golden streams use.
   cost, per-model price and lead time, `open_ticket`'s `included` and
   `about`; the scenarios listing's sites and `player_at`;
   `hardware_rev` in frames; every new notice's fields in the schema;
-  the CLI's state output. Out: the UI (wave 5).
+  the CLI's state output; a `hidden` size out of the player's shop
+  until it is in a box's resize list (chunk 7 left it shown); a line's
+  or contract's `monthly` the fee it pays; `unlock_models`' offer text
+  naming models by label (chunk 7 gave ids) (MS §11, §12.3 items 1,
+  10; spec D357, D359). Out: the UI (wave 5).
 - Creates: `internal/view/hardware.go`, `internal/view/v04_test.go`,
   `internal/stream/hardware_test.go`;
   `testdata/scenarios/ui/ui-hardware/scenario.yaml` (an office and a
@@ -1249,7 +1289,8 @@ the names the UI and the golden streams use.
   `internal/cli/author_state.go`; `schema/api-v1.schema.json`,
   `schema/stream-v1.schema.json`, `web/src/api/types.gen.ts`,
   `.claude/skills/player-cli/reference.md` (generated).
-- Shared: `internal/httpapi/schema.go`, `internal/avail/avail.go`.
+- Shared: `internal/httpapi/schema.go`, `internal/avail/avail.go`,
+  `internal/content/effects.go` (`unlock_models`' text).
 - Interfaces: every chunk of waves 2 and 3's state; `State()` —
   `internal/view/view.go`; `Frame` — `internal/stream/messages.go`.
 - Spec sections: [12](master-spec.md#12-the-player-view-observables-and-the-api),
@@ -1296,8 +1337,9 @@ Architecture capture: none beyond W2-a (the healthy run's switch).
   bench` gains `--hardware` (default `hardware`) and loads with it;
   the playtest launcher (`tools/playtest`) reads the briefing's
   scenario with the catalogue and starts `archgm serve` with
-  `--hardware`, as it passes `--scenarios`. Out: chunk 4's warnings
-  (already there).
+  `--hardware`, as it passes `--scenarios`. The report's line for a
+  targetless event (`catalogue_change`, opportunities) without "on"
+  (spec D359). Out: chunk 4's warnings (already there).
 - Creates: `internal/validate/hardware.go`,
   `internal/validate/hardware_test.go`; one fixture per warning under
   `testdata/scenarios/valid/` (`hw-unrepairable`, `hw-priced-size`,
