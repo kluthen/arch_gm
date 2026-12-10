@@ -698,3 +698,21 @@ by D381, D302). Contract 0.2.0, format 1.
 
 **Merge:** into `main` by the driver, under the owner's go for the
 full v0.4.
+
+## Wave 5 (chunks 17, 18, 19, 20, 21, 22)
+
+Branch `v0.4-w5`, worktree `/home/bastien/work/arch_gm-wt/v0.4-w5`, cut
+from main 41beaaa (wave 4's merge), 2026-12-11. In-wave edges 17 → 18,
+19, 20, 21, 22 (W5-a). Gates G3, G4, G2, G12 all done. Wave 4's
+worktree and branches removed after its sync's audits ended.
+
+**Preflight** (documentalist, 1eab768): no chunk halted. 17, 18, 22
+PROCEED-WITH-SIGNOFF-PENDING (R17.1–R17.4, R18.1, R22.1–R22.4 widen
+STABLE atoms for sites and hardware: forced under the owner's go, G8);
+19, 20, 21 PROCEED. Captures W5-a, DRAFT:
+`specification_ui_v04_store_slices`, `specification_ui_v04_screen_slots`.
+Sent to spec-writer: the Revisions and Atoms lines; chunk 17's Changes
+missing the tests D384 breaks; the "Support tickets" rewording in no
+chunk; D384 making the office always known (attended); how the
+`hardware_rev` re-read starts (the state document carries none). The
+full report: scratchpad `w5-preflight.md`.
