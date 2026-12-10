@@ -66,6 +66,7 @@ the code, expensive after the first build waves.
 | V39 | **The next 30 days, in detail:** calendar billing and hosting per box listed, the window from now to 30 days ahead even past the game's end, no zero rows, the rows' wording; an invoice due between midnight and a mid-day start is still owed | stopping the window at the game's end | low | spec D244, MS §9.3, §9.6 |
 | V40 | **Refunds need no daily batch** (booked at their minute); an author's money stop conditions are checked whenever cash moves; one whole-minute rule at two stages | a daily batch for scenarios with refunds only | low | spec D245, MS §9.1 |
 | V41 | **Offers in detail:** answerable through their deadline; what they add counts from its term's start; their wins in the segment's total; **alerts on cash still look at each minute's end**, so an offer's payment shows there (yours to change at v0.2's G11: alerts judged at every cash movement) | alerts judged at every cash check now (reverses a STABLE owner intent) | low | spec D246, MS §8.1, §9.1, §11.1 |
+| V42 | **Offer effects' details:** no expense id reused; an added renewal objective names a known account; an objective added mid-period counts from the acceptance; a push from an offer is announced at its start; amounts in effect sentences as in notices | — | low | spec D247, MS §8.1 |
 
 ## 1b. Build plan calls
 

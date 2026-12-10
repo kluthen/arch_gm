@@ -751,13 +751,13 @@ version reuses it to bring its theme in.
 | Effect | Fields | What accepting does |
 |---|---|---|
 | `cash` | `amount` (signed money, at most 1,000,000,000.00 in absolute value) | books an `offer_payment` at once; the cash checks run |
-| `add_expense` | `expense` (a recurring expense line, `due` included) | adds the line; first paid on its next due date |
+| `add_expense` | `expense` (a recurring expense line, `due` included; stage 3 refuses an id a scenario expense line or another offer's `add_expense` already uses) | adds the line; first paid on its next due date |
 | `activate_segment` | `segment` | a segment declared `active: false` becomes active with its `initial_customers` (billing as customers present at `start` do, section 9.2) or accounts (their terms starting at the next 00:00 UTC; stage 3 refuses `started` on an inactive segment's accounts); notice `segment_activated`. Its observables are in the history from the game's start, without data while it was inactive |
 | `add_account` | `segment` (a `contract` segment active at `start`, or activated by an earlier effect of the same offer; stage 3 refuses any other), `account` (without `started`) | the account joins; its term starts at the next 00:00 UTC, its first invoice issued then. Stage 3 refuses it in an offer with a `background` timing (each occurrence would add the same account) |
-| `add_objective` | `objective` | adds it after the scenario's objectives, in acceptance order; its instants may be offsets from the acceptance, written `"+30d"` |
+| `add_objective` | `objective` (an `account_renews` must name a file account or one an earlier `add_account` of the same offer adds; else `unknown_reference`) | adds it after the scenario's objectives, in acceptance order; its instants may be offsets from the acceptance, written `"+30d"`; a counting objective whose period starts at or before the acceptance takes its baseline at the acceptance |
 | `unlock_actions` | `actions` (action kinds) | adds them to the availability state |
 | `unlock_sizes` | `box`, `sizes` | adds sizes to the box's resize list (a discount or a free tier is a cheaper size made available) |
-| `start_push` | `segment` and the `marketing_push` parameters, optional `delay` (0–30d) | starts a push (section 8.2) at the acceptance tick plus `delay`, announced at its start |
+| `start_push` | `segment` and the `marketing_push` parameters but `announce` and `ahead`, optional `delay` (0–30d) | starts a push (section 8.2) at the acceptance tick plus `delay`, announced at its start |
 
 - **Business offers** bring customers and deals; **tech offers** bring
   tools, discounts or free tiers. Providers and monitoring arrive with
@@ -1104,8 +1104,9 @@ beside the decimal string); instants are RFC 3339.
    (`open`, `accepted`, `declined`, `lapsed`), `answered` (instant, or
    absent while open), `effects`: each with its `kind`, its fields, and
    `text`, the server's English sentence describing it ("Adds the
-   account Hartley Group, 400 users, $36,000.00 a year, invoiced
-   quarterly at net 60"). The UI shows `text`; it words no effect.
+   account Hartley Group, 400 users, 36000.00 a year, invoiced
+   quarterly at net 60": amounts written as the notices write them).
+   The UI shows `text`; it words no effect.
 4. **Cash timing in the state:** `receivables`: `total` and `invoices`
    (each `segment`, `account`, `amount`, `issued`, `due`); `upcoming`:
    rows in date order, each `date`, `kind` (`subscription_revenue`,
