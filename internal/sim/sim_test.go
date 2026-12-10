@@ -31,6 +31,9 @@ type spec struct {
 	payroll      string // a last_working_day expense line's amount, or empty for none
 	billing      string // the billing trait's block, or empty to leave it out
 	perMonth     string // acquisition
+	satisfaction string // the satisfaction trait's block, or empty for asymmetric_stock
+	acquisition  string // the acquisition trait's block, or empty for steady_rate at perMonth
+	reputation   string // the customers.reputation block, or empty to leave it out
 	churn        string // the churn trait's block
 	objectives   string // the objectives list's items
 	events       string // the events list's items, or empty
@@ -62,6 +65,17 @@ func (s spec) yaml() string {
 	billing := ""
 	if s.billing != "" {
 		billing = "      billing: " + s.billing + "\n"
+	}
+	if s.reputation != "" {
+		billing += "  reputation: " + s.reputation + "\n"
+	}
+	satisfaction := "{model: asymmetric_stock}"
+	if s.satisfaction != "" {
+		satisfaction = s.satisfaction
+	}
+	acquisition := "{model: steady_rate, per_month: " + s.perMonth + "}"
+	if s.acquisition != "" {
+		acquisition = s.acquisition
 	}
 	return fmt.Sprintf(`format: archgm/scenario
 version: 1
@@ -96,9 +110,9 @@ customers:
       activity: {model: weekly_table, weekdays: [%s], weekend: [%s]}
       journey: {model: request_response, requests_per_customer_per_second: %s, apdex_t: "500ms", timeout: "30s",
                 steps: [{box: app, cpu_ms: %s}, {box: db, cpu_ms: 4, calls: 3}]}
-      satisfaction: {model: asymmetric_stock}
+      satisfaction: %s
       churn: %s
-      acquisition: {model: steady_rate, per_month: %s}
+      acquisition: %s
 %seconomy:
   starting_cash: %q
   overdraft: %q
@@ -108,7 +122,7 @@ customers:
   actions: [restart, resize]
   sizes: {app: [vm-1, vm-2], db: [db-1]}
 objectives:
-%s%s`, s.start, s.end, params, s.customers, s.activity, s.activity, s.rate, s.cpuMS, s.churn, s.perMonth,
+%s%s`, s.start, s.end, params, s.customers, s.activity, s.activity, s.rate, s.cpuMS, satisfaction, s.churn, acquisition,
 		billing, s.cash, s.overdraft, s.expense, payroll, s.objectives, events)
 }
 

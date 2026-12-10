@@ -665,7 +665,8 @@
                         "model": {
                           "type": "string",
                           "enum": [
-                            "asymmetric_stock"
+                            "asymmetric_stock",
+                            "peak_end"
                           ]
                         }
                       },
@@ -730,6 +731,114 @@
                               }
                             }
                           }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "peak_end"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "initial": {
+                                "description": "Satisfaction at the start, from 0 to 1.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.95"
+                              },
+                              "adequacy": {
+                                "description": "The Apdex under which a minute counts as bad service, for the validator and the post-mortem.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.85"
+                              },
+                              "fall_time": {
+                                "description": "How fast satisfaction falls toward a worse Apdex, in active time.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1m",
+                                  "maximum": "30d"
+                                },
+                                "default": "1h"
+                              },
+                              "rise_time": {
+                                "description": "How fast satisfaction climbs back toward a better Apdex, in active time; at least fall_time.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1m",
+                                  "maximum": "90d"
+                                },
+                                "default": "3d"
+                              },
+                              "worst_weight": {
+                                "description": "The worst episode's weight in the remembered satisfaction; the stock takes the rest.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 0.9,
+                                "default": "0.3"
+                              },
+                              "worst_half_life": {
+                                "description": "How fast the worst episode fades, in calendar time: it halves every worst_half_life.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1h",
+                                  "maximum": "90d"
+                                },
+                                "default": "7d"
+                              },
+                              "patience": {
+                                "description": "The grievances the segment shrugs off; each one beyond costs grievance_penalty.",
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 20,
+                                "default": 2
+                              },
+                              "grievance_half_life": {
+                                "description": "How fast grievances fade, in calendar time: they halve every grievance_half_life.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1d",
+                                  "maximum": "365d"
+                                },
+                                "default": "30d"
+                              },
+                              "grievance_penalty": {
+                                "description": "What each grievance past patience takes off the remembered satisfaction.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.1"
+                              }
+                            }
+                          }
                         }
                       ],
                       "unevaluatedProperties": false
@@ -740,7 +849,8 @@
                         "model": {
                           "type": "string",
                           "enum": [
-                            "linear_hazard"
+                            "linear_hazard",
+                            "remembered_hazard"
                           ]
                         }
                       },
@@ -761,6 +871,52 @@
                             "properties": {
                               "threshold": {
                                 "description": "The satisfaction under which customers start leaving because of the service.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0.05,
+                                "maximum": 0.95,
+                                "default": "0.7"
+                              },
+                              "base_per_month": {
+                                "description": "The share of customers leaving in a 30-day month for other reasons, whatever the service (base churn).",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 0.5,
+                                "default": "0.03"
+                              },
+                              "dissatisfied_per_active_day": {
+                                "description": "The share of customers leaving in a day of full activity at zero satisfaction; it scales with the shortfall below threshold.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.3"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "remembered_hazard"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "threshold": {
+                                "description": "The remembered satisfaction under which customers start leaving because of the service.",
                                 "type": [
                                   "number",
                                   "string"

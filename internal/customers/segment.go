@@ -10,6 +10,7 @@ package customers
 // @spec-link [[req_customer_model]]
 // @spec-link [[rule_segment_traits_are_models]]
 // @spec-link [[rule_slow_layers_read_minute_integrals]]
+// @spec-link [[rule_remembered_satisfaction]]
 
 import (
 	"time"
@@ -52,10 +53,21 @@ type State struct {
 	BaseChurnAcc            float64 // F_base, a fraction of a customer
 	DissatisfactionChurnAcc float64 // F_dis
 	AcquisitionAcc          float64 // F_acq
-	NotWon                  float64 // NW, the customers not won
+	NotWon                  float64 // NW, the customers not won (bass: Lost, the prospects turned away)
 	Won                     int64   // customers won so far
 	LostUnhappy             int64   // customers lost so far, unhappy with the service
 	LostOther               int64   // customers lost so far, for other reasons
+
+	// The memories of peak_end (MS v0.3 §7.1); they stay at zero under
+	// asymmetric_stock.
+	Worst      float64 // P, the worst episode, in [0, 1]
+	Grievances float64 // G, at least 0
+	Incident   bool    // an incident in progress
+	// Remembered is R, the remembered satisfaction, in [0, 1]: the
+	// satisfaction model's, refreshed after each satisfaction minute (the
+	// stock itself under asymmetric_stock). Derived, never encoded: Recall
+	// gives it back from the rest of the state.
+	Remembered float64
 }
 
 // Models is a segment's model for each trait with behaviour. The journey
@@ -80,7 +92,7 @@ type Segment struct {
 // in whole minutes, with every model set. Its satisfaction starts at the
 // satisfaction model's initial value and its accumulators at one half.
 func New(id string, initialCustomers int64, utcOffset int, m Models) *Segment {
-	return &Segment{
+	s := &Segment{
 		ID:        id,
 		UTCOffset: utcOffset,
 		State: State{
@@ -92,6 +104,15 @@ func New(id string, initialCustomers int64, utcOffset int, m Models) *Segment {
 		},
 		models: m,
 	}
+	s.Recall()
+	return s
+}
+
+// Recall sets the remembered satisfaction from the rest of the state, as
+// the satisfaction model reads it: at the start, and once a state is
+// restored.
+func (s *Segment) Recall() {
+	s.Remembered = s.models.Satisfaction.Remembered(&s.State)
 }
 
 // ActivityAt is the segment's activity at the UTC instant utc, read at its
@@ -116,10 +137,11 @@ func (s *Segment) Minute(tick int64, in MinuteInputs) (MinuteResult, error) {
 	return MinuteResult{Lost: lost, Won: won}, s.CheckFinite(tick)
 }
 
-// SatisfactionMinute runs the satisfaction model's minute: the first stage
-// of the segment's minute.
+// SatisfactionMinute runs the satisfaction model's minute, then refreshes
+// the remembered satisfaction: the first stage of the segment's minute.
 func (s *Segment) SatisfactionMinute(in MinuteInputs) {
 	s.models.Satisfaction.Minute(&s.State, in)
+	s.Recall()
 }
 
 // ChurnMinute runs the churn model's minute and takes the customers lost.
@@ -152,6 +174,9 @@ func (s *Segment) CheckFinite(tick int64) error {
 		{"dissatisfaction churn accumulator", s.DissatisfactionChurnAcc},
 		{"acquisition accumulator", s.AcquisitionAcc},
 		{"customers not won", s.NotWon},
+		{"worst episode", s.Worst},
+		{"grievances", s.Grievances},
+		{"remembered satisfaction", s.Remembered},
 	} {
 		if err := detmath.CheckFinite(tick, "minute", "segment "+s.ID+" "+q.name, q.v); err != nil {
 			return err

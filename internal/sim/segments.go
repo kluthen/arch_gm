@@ -10,6 +10,7 @@ package sim
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/detmath"
@@ -326,6 +327,48 @@ var activeSection = &optionalSection{
 		}
 		if d.err == nil && changed {
 			g.layoutFlow()
+		}
+	},
+}
+
+// memoriesSection is every segment's peak_end memories, in scenario order:
+// its worst episode, its grievances and whether an incident is in progress
+// (zero under asymmetric_stock). Present only in a scenario with a peak_end
+// segment. The remembered satisfaction is not encoded: restoring gives it
+// back from the state.
+var memoriesSection = &optionalSection{
+	name: "segments_memories",
+	present: func(s *scenario.Scenario) bool {
+		for _, g := range s.Customers.Segments {
+			for _, t := range g.Traits {
+				if t.Trait == registry.TraitSatisfaction && t.Model == customers.ModelPeakEnd {
+					return true
+				}
+			}
+		}
+		return false
+	},
+	encode: func(g *Game, e *encoder) {
+		for i := range g.segments {
+			s := &g.segments[i]
+			e.float(s.Worst)
+			e.float(s.Grievances)
+			e.bool(s.Incident)
+		}
+	},
+	decode: func(g *Game, d *decoder) {
+		for i := range g.segments {
+			s := &g.segments[i]
+			s.Worst = d.float()
+			s.Grievances = d.float()
+			s.Incident = d.bool()
+			if d.err != nil {
+				return
+			}
+			if !(s.Worst >= 0 && s.Worst <= 1) || !(s.Grievances >= 0 && !math.IsInf(s.Grievances, 1)) {
+				d.fail("segment %s: worst episode %v or grievances %v out of range", s.ID, s.Worst, s.Grievances)
+				return
+			}
 		}
 	},
 }

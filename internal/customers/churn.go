@@ -5,6 +5,7 @@ package customers
 // @spec-link [[rule_dissatisfaction_churn_in_active_time]]
 // @spec-link [[rule_churn_counted_by_cause]]
 // @spec-link [[rule_whole_customers_through_accumulators]]
+// @spec-link [[rule_remembered_hazard_churn]]
 
 import "math"
 
@@ -48,11 +49,17 @@ func DefaultLinearHazardParams() LinearHazardParams {
 	}
 }
 
+// ModelRememberedHazard is the v0.3 churn model's name.
+const ModelRememberedHazard = "remembered_hazard"
+
 // LinearHazard is the churn model `linear_hazard` (MS §8.3): base churn on
 // calendar time, and dissatisfaction churn, linear in the shortfall below
 // the threshold, in active time only, each through its own accumulator.
+// Built by NewRememberedHazard it is `remembered_hazard` (MS v0.3 §7.2): the
+// same, on the remembered satisfaction R in place of the stock S.
 type LinearHazard struct {
-	threshold float64
+	threshold  float64
+	remembered bool // read R, not S
 	// Converted once: per calendar minute, and per minute of full activity.
 	basePerMinute, dissatisfiedPerActiveMinute float64
 }
@@ -66,13 +73,25 @@ func NewLinearHazard(p LinearHazardParams) *LinearHazard {
 	}
 }
 
+// NewRememberedHazard builds `remembered_hazard` from its checked
+// parameters, linear_hazard's.
+func NewRememberedHazard(p LinearHazardParams) *LinearHazard {
+	m := NewLinearHazard(p)
+	m.remembered = true
+	return m
+}
+
 // Minute advances both accumulators on the minute's satisfaction and takes
 // the whole customers they hold. Should both causes together reach more
 // customers than the segment has, which only a segment down to its last few
 // can, base churn is counted first and the count stops at zero.
 func (m *LinearHazard) Minute(st *State, in MinuteInputs) Lost {
 	n := float64(st.Customers)
-	g := min(max((m.threshold-st.Satisfaction)/m.threshold, 0), 1)
+	s := st.Satisfaction
+	if m.remembered {
+		s = st.Remembered
+	}
+	g := min(max((m.threshold-s)/m.threshold, 0), 1)
 	st.BaseChurnAcc += n * m.basePerMinute
 	st.DissatisfactionChurnAcc += n * m.dissatisfiedPerActiveMinute * g * in.ActiveShare()
 	other := takeWhole(&st.BaseChurnAcc)

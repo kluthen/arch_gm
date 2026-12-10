@@ -194,6 +194,42 @@ The segment's customers make no grievance heard: no ticket, no mention.
 
 Takes no parameter.
 
+### peak_end
+
+Customers remember the worst moment and count the incidents: the satisfaction stock, a fading worst episode and grievances past a patience make one remembered satisfaction.
+
+- **Teaches:** Customers judge an experience by its worst moment and by how often it went wrong: one bad hour costs more than an average says, and the fifth short outage this month costs more than the first.
+- **When to use:** With remembered_hazard churn or bass acquisition, which read the remembered satisfaction; with only linear_hazard and steady_rate its memories change nothing but the segment's signals.
+- **Typical values:** asymmetric_stock's initial, adequacy, fall_time and rise_time; worst_weight 0.3, worst_half_life 7d, patience 2, grievance_half_life 30d, grievance_penalty 0.1.
+- **A player sees:** Nothing during play: the stock, the worst episode, the grievances and the remembered satisfaction are hidden, felt only through customers leaving and not joining.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `initial` | decimal |  | 0 to 1 | 0.95 | no | Satisfaction at the start, from 0 to 1. |
+| `adequacy` | decimal |  | 0 to 1 | 0.85 | no | The Apdex under which a minute counts as bad service, for the validator and the post-mortem. |
+| `fall_time` | duration | s | 1m to 30d | 1h | no | How fast satisfaction falls toward a worse Apdex, in active time. |
+| `rise_time` | duration | s | 1m to 90d | 3d | no | How fast satisfaction climbs back toward a better Apdex, in active time; at least fall_time. |
+| `worst_weight` | decimal |  | 0 to 0.9 | 0.3 | no | The worst episode's weight in the remembered satisfaction; the stock takes the rest. |
+| `worst_half_life` | duration | s | 1h to 90d | 7d | no | How fast the worst episode fades, in calendar time: it halves every worst_half_life. |
+| `patience` | integer | incidents | 0 to 20 | 2 | no | The grievances the segment shrugs off; each one beyond costs grievance_penalty. |
+| `grievance_half_life` | duration | s | 1d to 365d | 30d | no | How fast grievances fade, in calendar time: they halve every grievance_half_life. |
+| `grievance_penalty` | decimal |  | 0 to 1 | 0.1 | no | What each grievance past patience takes off the remembered satisfaction. |
+
+### remembered_hazard
+
+Customers leave at a base rate whatever happens, and faster while they remember being badly served.
+
+- **Teaches:** Customers leave on how they remember being served, not only on how they feel this minute: repeated short incidents cost customers once the segment's patience is passed.
+- **When to use:** With the satisfaction model peak_end, whose memories it reads; with asymmetric_stock it churns exactly as linear_hazard.
+- **Typical values:** As linear_hazard: threshold 0.70, base_per_month 0.03, dissatisfied_per_active_day 0.30.
+- **A player sees:** The customers_lost notice, with how many left unhappy with the service and how many for other reasons.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `threshold` | decimal |  | 0.05 to 0.95 | 0.7 | no | The remembered satisfaction under which customers start leaving because of the service. |
+| `base_per_month` | decimal | share per month | 0 to 0.5 | 0.03 | no | The share of customers leaving in a 30-day month for other reasons, whatever the service (base churn). |
+| `dissatisfied_per_active_day` | decimal | share per active day | 0 to 1 | 0.3 | no | The share of customers leaving in a day of full activity at zero satisfaction; it scales with the shortfall below threshold. |
+
 ## Actions
 
 ### restart

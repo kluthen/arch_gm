@@ -76,7 +76,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 	}{
 		{"components", s.Components.Names(), "database server"},
 		{"segment kinds", s.SegmentKinds.Names(), "self_serve"},
-		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock journey_mix linear_hazard monthly_calendar none request_response steady_rate weekly_table"},
+		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock journey_mix linear_hazard monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
 		{"actions", s.Actions.Names(), "resize restart"},
 		{"event kinds", s.EventKinds.Names(), "crash"},
@@ -235,6 +235,45 @@ func TestTraitModelDefaultsAreTheModels(t *testing.T) {
 	}
 	if m := traitModel(t, s, "steady_rate").Impl.(registry.AcquisitionModel).Acquisition(defaults("steady_rate")); m == nil {
 		t.Error("steady_rate built no model")
+	}
+}
+
+// v0.3's satisfaction and churn models: peak_end's defaults are customers'
+// own and its stock asymmetric_stock's; remembered_hazard takes
+// linear_hazard's parameters and defaults.
+//
+// @test-link [[module_content]]
+// @test-link [[rule_remembered_satisfaction]]
+// @test-link [[rule_remembered_hazard_churn]]
+func TestPeakEndAndRememberedHazardEntries(t *testing.T) {
+	s := set(t)
+	defaults := func(name string) registry.Block {
+		return check(t, traitModel(t, s, name).Params, block(nil))
+	}
+	if got, want := peakEndParams(defaults("peak_end")), customers.DefaultPeakEndParams(); got != want {
+		t.Errorf("peak_end: %+v, want %+v", got, want)
+	}
+	e := traitModel(t, s, "peak_end")
+	sat, adequacy := e.Impl.(registry.SatisfactionModel).Satisfaction(check(t, e.Params, block(map[string]registry.Raw{
+		"initial": num("0.6"), "adequacy": num("0.9"), "patience": num("5"), "worst_half_life": str("2h"),
+	})))
+	if sat.Initial() != 0.6 || adequacy != 0.9 {
+		t.Errorf("peak_end: initial %v, adequacy %v; want 0.6, 0.9", sat.Initial(), adequacy)
+	}
+	if got, want := linearHazardParams(defaults("remembered_hazard")), customers.DefaultLinearHazardParams(); got != want {
+		t.Errorf("remembered_hazard: %+v, want %+v", got, want)
+	}
+	if m := traitModel(t, s, "remembered_hazard").Impl.(registry.ChurnModel).Churn(defaults("remembered_hazard")); m == nil {
+		t.Error("remembered_hazard built no model")
+	}
+	lin, rem := traitModel(t, s, "linear_hazard").Params, traitModel(t, s, "remembered_hazard").Params
+	if len(lin) != len(rem) || lin[0].Doc == rem[0].Doc {
+		t.Errorf("remembered_hazard's parameters %+v; want linear_hazard's, its threshold on R", rem)
+	}
+	for i := range lin {
+		if lin[i].Name != rem[i].Name || lin[i].Default != rem[i].Default || lin[i].Min != rem[i].Min || lin[i].Max != rem[i].Max {
+			t.Errorf("parameter %d: %+v; want %+v", i, rem[i], lin[i])
+		}
 	}
 }
 

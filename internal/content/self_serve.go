@@ -19,8 +19,8 @@ func (selfServe) Traits() []registry.TraitRule {
 	return []registry.TraitRule{
 		{Trait: registry.TraitActivity, Required: true, Models: []string{customers.ModelWeeklyTable}},
 		{Trait: registry.TraitJourney, Required: true, Models: []string{modelRequestResponse, modelJourneyMix}},
-		{Trait: registry.TraitSatisfaction, Models: []string{customers.ModelAsymmetricStock}, Default: customers.ModelAsymmetricStock},
-		{Trait: registry.TraitChurn, Models: []string{customers.ModelLinearHazard}, Default: customers.ModelLinearHazard},
+		{Trait: registry.TraitSatisfaction, Models: []string{customers.ModelAsymmetricStock, customers.ModelPeakEnd}, Default: customers.ModelAsymmetricStock},
+		{Trait: registry.TraitChurn, Models: []string{customers.ModelLinearHazard, customers.ModelRememberedHazard}, Default: customers.ModelLinearHazard},
 		{Trait: registry.TraitAcquisition, Models: []string{customers.ModelSteadyRate}, Default: customers.ModelSteadyRate},
 		{Trait: registry.TraitBilling, Models: []string{modelMonthlyCalendar, modelAnniversary}, Default: modelMonthlyCalendar},
 		{Trait: registry.TraitSignals, Models: []string{modelNoSignals}, Default: modelNoSignals},

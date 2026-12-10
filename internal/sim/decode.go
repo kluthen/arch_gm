@@ -348,6 +348,11 @@ func (g *Game) decodeState(state []byte) error {
 		}
 		sec.decode(g, d)
 	}
+	// The remembered satisfaction is the satisfaction model's, from the
+	// state just read.
+	for i := range g.segments {
+		g.segments[i].Recall()
+	}
 	return d.done()
 }
 

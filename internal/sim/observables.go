@@ -4,6 +4,7 @@ package sim
 // @spec-link [[api_game_reads]]
 // @spec-link [[rule_observables_granted_by_sensors]]
 // @spec-link [[rule_absent_data_is_data]]
+// @spec-link [[rule_omniscient_customer_observables]]
 
 import (
 	"fmt"
@@ -97,6 +98,9 @@ const (
 	obsSegJourneyApdex
 	obsSegJourneyRate
 	obsSegJourneyErrorRate
+	obsSegRemembered
+	obsSegWorst
+	obsSegGrievances
 )
 
 // observable is one observable and where its value lives: idx is a box's
@@ -142,6 +146,11 @@ var (
 		{"bad_service_customer_minutes", UnitNumber, obsSegBadMinutes},
 		{"won", UnitCount, obsSegWon}, {"lost_unhappy", UnitCount, obsSegLostUnhappy},
 		{"lost_other", UnitCount, obsSegLostOther},
+	}
+	// v0.3's, per segment: the remembered satisfaction and its memories.
+	memoryObservables = []obsSuffix{
+		{"remembered", UnitNumber, obsSegRemembered}, {"worst", UnitNumber, obsSegWorst},
+		{"grievances", UnitNumber, obsSegGrievances},
 	}
 )
 
@@ -214,6 +223,11 @@ func (g *Game) buildObservables() {
 			add(prefix+"apdex", UnitNumber, "", obsSegJourneyApdex, i, k)
 			add(prefix+"rate", UnitNumber, "", obsSegJourneyRate, i, k)
 			add(prefix+"error_rate", UnitNumber, "", obsSegJourneyErrorRate, i, k)
+		}
+	}
+	for i := range g.segments {
+		for _, o := range memoryObservables {
+			add(g.segments[i].ID+"."+o.suffix, o.unit, "", o.kind, i, 0)
 		}
 	}
 	for i := added; i < len(g.observables); i++ {
@@ -434,6 +448,12 @@ func (g *Game) segmentValue(o *observable) Value {
 		return intValue(s.LostUnhappy)
 	case obsSegLostOther:
 		return intValue(s.LostOther)
+	case obsSegRemembered:
+		return floatValue(s.Remembered)
+	case obsSegWorst:
+		return floatValue(s.Worst)
+	case obsSegGrievances:
+		return floatValue(s.Grievances)
 	}
 	panic(fmt.Sprintf("sim: observable kind %d is not a segment's", o.kind))
 }

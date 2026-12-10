@@ -659,7 +659,8 @@
                         "model": {
                           "type": "string",
                           "enum": [
-                            "asymmetric_stock"
+                            "asymmetric_stock",
+                            "peak_end"
                           ]
                         }
                       },
@@ -721,6 +722,41 @@
                                   "maximum": "90d"
                                 },
                                 "default": "7d"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "peak_end"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "initial": {
+                                "description": "Satisfaction at the start.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.8"
+                              },
+                              "worst_weight": {
+                                "description": "The worst episode's weight.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 0.9,
+                                "default": "0.3"
                               }
                             }
                           }

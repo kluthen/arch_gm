@@ -68,7 +68,7 @@ type optionalSection struct {
 // fixed registration order. A change that adds state registers its section
 // at the end of the list, never elsewhere, so the sections already there
 // keep their place.
-var optionalSections = []*optionalSection{dailyBatchSection, anniversarySection, activeSection}
+var optionalSections = []*optionalSection{dailyBatchSection, anniversarySection, activeSection, memoriesSection}
 
 // buildOptional fixes the optional sections the game has, in registration
 // order, from its scenario.
