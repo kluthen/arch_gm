@@ -432,3 +432,7 @@ Branch `v0.3-w4`, cut from `main` at d10df0f. Chunks 12 (12a, 12b), 14,
   acceptance; availability in name order); `start_push` from an offer
   is announced at its start; effect sentences write amounts as notices
   do ("36000.00").
+- **For ux-writer before wave 5:** `ui_ux/specimens/offers.html` quotes
+  effect sentences with "$36,000.00"; D247 makes the server write
+  "36000.00" (as notices do) — the specimen and the offers screen's
+  examples follow, or the UI formats the amount (a design call).
