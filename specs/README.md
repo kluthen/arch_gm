@@ -101,9 +101,11 @@ Prepared on `v0.4-prep` (2026-12-10); every call in
 [versions/v0.4/review.md](versions/v0.4/review.md); approved by the
 owner the same day (D300). The design set validated and its
 specimens approved (ux D185). The
-[build plan](versions/v0.4/build-plan.md) v2: 24 chunks in six
+[build plan](versions/v0.4/build-plan.md) v3: 24 chunks in six
 waves, approved by the owner (D314); OW2/OW3 reconciled and audit row
-A14 added (D315–D317, W30). Open: O36 (the landlord's
+A14 added (D315–D317, W30). Wave 1's preflight corrections in v3
+(D323–D326, W31); its revisions P1–P6, P8–P13 wait for the owner's
+sign-off (G13). Open: O36 (the landlord's
 line billed or not, ux Q66; gates chunk 8); the player character's
 atoms (G2, D308) and the GM brief for the audit's rewordings (G7,
 D307), each gating only its chunks; the owner's end review of ux

@@ -1101,3 +1101,28 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   "Keep a level of recurring revenue, or reach one through a deal"**
   (OW5), documentalist's proposal; applied to the DRAFT atom by
   documentalist. Call W30. Now in: the atom.
+- **D323 (2026-12-10): wave 1's preflight revisions P1–P13 written
+  into chunks 1–4's Revisions lines;** added after the plan's
+  approval, so all but P7 (approved with D300) wait for the owner's
+  sign-off before the wave sync applies them. No chunk waits. Plan
+  correction at the driver's request. Now in:
+  [build plan](versions/v0.4/build-plan.md) chunks 1–4, gate G13.
+- **D324 (2026-12-10): the four hardware registries' entries get a
+  static implementation from chunk 1,** a value of the kind's type
+  giving the data the master spec states for it, so `module_registry`'s
+  completeness check holds unchanged. Rejected: relaxing its
+  "implementation" clause for entries whose behaviour comes later (a
+  STABLE rule weakened for one chunk, and nil entries later chunks
+  could miss). Call W31. Now in: build plan chunk 1.
+- **D325 (2026-12-10): chunk 4's view fields are built before G3's
+  atoms;** the wave 1 sync reports them as code with no ARCHITECTURE
+  atom yet, an expected gap G3 closes. Rejected: ingesting §12.3
+  item 19 alone ahead of G3, which would cut the view's atoms
+  piecemeal; the state side is P8. Call W31. Now in: build plan
+  chunk 4, G3.
+- **D326 (2026-12-10): two capture readings confirmed:** resolved
+  models are written inline with no `use`, so canonical text loads
+  with no catalogue (MS §7.2); the image's `CMD` passes `--hardware
+  /game/hardware` as it passes `--scenarios`, the image having no
+  working directory holding `hardware/`. Call W31. Now in: build plan
+  chunks 1, 2.
