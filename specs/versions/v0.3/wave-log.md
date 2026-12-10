@@ -345,3 +345,12 @@ Branch `v0.3-w3`, cut from `main` at c6e3376. Chunks 7, 8, 9, 10, 11
   activated segments and offer accounts.
 - **Spec D244** (099e358, plan v11): chunk 8's six calls confirmed
   (§9.3, §9.6); chunk 12b's line extends the issued-invoice check.
+
+### Wave 3 gate (2026-12-10, armenelos)
+
+- `make lint test`: pass (Go, web 396 tests). `make generate`, then
+  `git diff --exit-code`: clean. Golden replays (check mode): pass,
+  unchanged. `doc-ids lint spec`: 0/0. `doc-get lint plan`: 22 chunks, 0
+  unresolved. first-server's report: identical.
+- **M1** (`make bench`, AMD Ryzen 5 PRO 8640HS, Go 1.27.5): 232.6 ns/tick,
+  0 allocations (wave 2: 233.4).
