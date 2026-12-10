@@ -11,6 +11,7 @@ package live
 // @spec-link [[req_live_play]]
 // @spec-link [[rule_new_game_waits_for_its_player]]
 // @spec-link [[specification_package_dependencies]]
+// @spec-link [[specification_hardware_directory]]
 
 import (
 	"errors"

@@ -8,6 +8,7 @@ package cli
 // @spec-link [[specification_server_data_directory]]
 // @spec-link [[req_browser_ui]]
 // @spec-link [[rule_no_ui_on_playtest_server]]
+// @spec-link [[specification_hardware_directory]]
 
 import (
 	"context"

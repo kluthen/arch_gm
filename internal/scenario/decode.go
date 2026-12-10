@@ -7,6 +7,7 @@ package scenario
 // @spec-link [[rule_unknown_rejected_with_known_list]]
 // @spec-link [[rule_scenario_input_bounded]]
 // @spec-link [[rule_segment_traits_are_models]]
+// @spec-link [[specification_hardware_directory]]
 
 import (
 	"errors"

@@ -1,6 +1,6 @@
 ---
 id: specification_scenario_hardware_resolution
-status: DRAFT
+status: REVIEW
 priority: 2
 tags: [v0.4, architecture, hardware, scenario-format, loader]
 type: SPECIFICATION

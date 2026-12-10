@@ -3,6 +3,7 @@ package sim
 // @spec-link [[specification_objective_mode]]
 // @spec-link [[rule_objective_customers_lost_at_most]]
 // @spec-link [[rule_objective_account_renews]]
+// @spec-link [[specification_push_prospects_lost_count]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/registry"

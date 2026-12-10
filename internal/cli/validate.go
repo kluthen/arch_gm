@@ -4,6 +4,7 @@ package cli
 // @spec-link [[req_headless_tools]]
 // @spec-link [[module_validate]]
 // @spec-link [[rule_validator_report_contents]]
+// @spec-link [[specification_hardware_directory]]
 
 import (
 	"errors"

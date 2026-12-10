@@ -2,6 +2,7 @@ package cli
 
 // @spec-link [[api_author_commands]]
 // @spec-link [[req_author_path]]
+// @spec-link [[specification_hardware_directory]]
 
 import (
 	"errors"

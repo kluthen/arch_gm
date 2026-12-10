@@ -6,7 +6,7 @@ priority: 1
 human_name: Winning and losing
 tags: [v0.1, winning-losing, objectives]
 layer: BUSINESS
-version: 0.3
+version: 0.4
 parents:
   - [[req_run_an_online_service]]
 dependents:
@@ -34,7 +34,7 @@ The scenario sets what winning means; the game ends when it is decided and says 
 
 ## THE RULE / LOGIC
 - A scenario has at least one objective; survive is the usual first. Offers may add objectives during play.
-- Each objective is judged at an instant (on) or over a period (during), each kind with its default; survive and account_renews take neither.
+- Each objective is judged at an instant (on) or over a period (during), each kind with its default; survive, account_renews and push_prospects_lost_at_most take neither.
 - The game ends at the first failure (lost, reason objective_failed:<index>, the scenario's objectives indexed from 0 in file order, then those offers added, in acceptance order), at bankruptcy (lost, reason bankrupt), or at the scenario's end.
 - At the end, every objective resolves to met or failed, except one that cannot be judged by then, which stays unresolved; the game is won if none failed: an unresolved objective never costs the win.
 - "At the instant on" means the state after the last tick before on.
