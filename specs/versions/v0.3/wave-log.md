@@ -550,3 +550,12 @@ Branch `v0.3-w5`, cut from `main` at 72ab6dc. Chunks 16, 17, 18, 19, 20
   ux-critic DRIFT (two findings), both fixed; recheck asked. New state
   for the owner's specimen review: "not yet known"
   (`specimens/customers-v03.html`).
+- **Chunk 16** merged (e782477; 73167ba): every v0.3 notice kind worded
+  from its fields (13 kinds, fallbacks to the server's text); the
+  glossary check passes against the lexicon; the store reduces the six
+  golden streams, figures read under their observable names; reads
+  coalesce (D253). Web 444 tests. Touched NoticesStrip.vue and
+  actions.ts (one line each; chunk 17's files). Sent to ux-writer: the
+  glossary's "recurring expense" and "run until" rows differ from the
+  lexicon, and "recurring expense" ("paid on the 1st") conflicts with
+  v0.3's last-working-day payroll.

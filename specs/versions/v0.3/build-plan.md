@@ -978,7 +978,8 @@ stays 1). Atoms: `specification_v03_view_documents`,
 
 ### Chunk 16 — The UI's data layer, notices and glossary for v0.3
 
-Status: planned
+Status: merged (w5, e782477)
+Record: 73167ba (store slices and helpers `frameFigure`, `signalValue`, `segmentMrr`, `accountOf`, `openOffers`, `listingEntries`, `offeredObservables`; coalesced re-reads; v0.3 triggers; the notice table for all v0.3 kinds; formats; 28 glossary rows; five rail tabs with the Offers stub).
 Wave: 5
 Depends on: chunk 15, G3, G4
 Architecture capture: W5-a: the game store's v0.3 slices (segments and
