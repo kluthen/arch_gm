@@ -64,6 +64,8 @@ and after any dependency change.
   `schema/scenario-v1.schema.json`, `schema/save-v1.schema.json`,
   `schema/stream-v1.schema.json`, `schema/validation-report-v1.schema.json`,
   `.claude/skills/scenario-catalog/catalog.md` (the game master's
-  catalogue), `.claude/skills/player-cli/reference.md` (the player
+  catalogue), `.claude/skills/hardware-catalogue/models.md` and
+  `kinds.md` (the game master's hardware references),
+  `.claude/skills/player-cli/reference.md` (the player
   reference), `web/src/api/types.gen.ts` (the UI's API types) and
   `web/tests/golden/` (the UI's golden streams).

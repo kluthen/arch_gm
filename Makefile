@@ -213,6 +213,10 @@ generate: web-deps
 	mv .claude/skills/scenario-catalog/catalog.md.tmp .claude/skills/scenario-catalog/catalog.md
 	go run ./cmd/archgm catalog --audience player --format md > .claude/skills/player-cli/reference.md.tmp
 	mv .claude/skills/player-cli/reference.md.tmp .claude/skills/player-cli/reference.md
+	@# The hardware references, from the catalogue under hardware/; the
+	@# command writes each file whole.
+	mkdir -p .claude/skills/hardware-catalogue
+	go run ./cmd/archgm catalog --audience hardware --format md --hardware hardware --out .claude/skills/hardware-catalogue
 	@# The UI's API types, from the schemas just written.
 	node web/scripts/generate-types.mjs
 	@# The UI's golden streams: each short golden save replayed into its

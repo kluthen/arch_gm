@@ -24,7 +24,8 @@ machine-readable form is `schema/scenario-v1.schema.json`, printed by
 
 - `## <Registry>`, one section per registry, in this order: Components,
   Segment kinds, Segment trait models, Actions, Event kinds, Event
-  timings, Objectives, Sensors, Notice kinds, Ledger entry kinds.
+  timings, Objectives, Sensors, Notice kinds, Ledger entry kinds, Offer
+  effects, Part kinds, Array levels, Site kinds, Supplier kinds.
 - `### <entry>`, one per entry, under its registry, headed by the name a
   scenario writes: `### server`, `### crash`, `### customer_count`.
 - Under each entry: one line saying what it is, then
@@ -49,7 +50,12 @@ registry offers, read its `## <Registry>` section.
 | Event kinds | `events[].kind`, parameters under the event's `params` |
 | Event timings | `events[].timing`: `{at: <instant>}` or `{window: {from: <instant>, to: <instant>}}` |
 | Objectives | `objectives[].kind`, parameters under the objective's `params` |
-| Sensors, notice kinds, ledger entry kinds | never: the engine provides them; read their entries to know what the player will see and what the ledger will book |
+| Sensors | never for a box: the engine provides them; `hardware_health` by its name in a site's `sensors` (`hardware.sites[].sensors`) |
+| Notice kinds, ledger entry kinds | never: the engine provides them; read their entries to know what the player will see and what the ledger will book |
+| Part kinds | the `kind` of a hardware model; the models themselves, under `hardware/`, are the `hardware-catalogue` skill's, named by `use` in `hardware.models` |
+| Array levels | a site box's `hardware.array.level` |
+| Site kinds | `hardware.sites[].kind` |
+| Supplier kinds | never: the engine derives the suppliers from the scenario |
 
 ## Using it
 

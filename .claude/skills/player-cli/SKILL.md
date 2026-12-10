@@ -1,6 +1,6 @@
 ---
 name: player-cli
-description: The arch_gm player's commands and what they show — commands, actions, observables, alert rules and their conditions, the wait, notices, offers, signals, receivables and upcoming payments, and the player's advice. Use whenever playing an arch_gm game through `archgm game ...`, before writing a command, an alert condition or an action, before answering an offer, and whenever an answer or a refusal needs reading.
+description: The arch_gm player's commands and what they show — commands, actions, observables, alert rules and their conditions, the wait, notices, offers, signals, receivables and upcoming payments, sites and their hardware, and the player's advice. Use whenever playing an arch_gm game through `archgm game ...`, before writing a command, an alert condition or an action, before answering an offer, and whenever an answer or a refusal needs reading.
 ---
 
 # The player's command line
@@ -13,8 +13,8 @@ so it is exact. Read the section you need before you use it:
 | Section of `reference.md` | Read it for |
 |---|---|
 | Commands | every `archgm game` command and its options, the exit statuses, how the server and the game are found, how durations and parameters are written |
-| Actions | the actions a player may meet (`archgm game act <kind> <box> ...`, `archgm game act accept_offer <offer>`), their parameters, what a player sees of them, and how offers are answered |
-| Observables | every quantity a player can see, its name and unit (the signals `<segment>.tickets` and `social` included), and the sensors that grant the technical ones |
+| Actions | the actions a player may meet (`archgm game act <kind> <target> ...` on a box, a site or a part, `archgm game act accept_offer <offer>`), their parameters, what a player sees of them, and how offers are answered |
+| Observables | every quantity a player can see, its name and unit (the signals `<segment>.tickets` and `social` included), and the sensors that grant the technical ones, the hardware sensor's codes on a site's parts, arrays and power included |
 | Alert rules | how a rule is named, the conditions it may watch, its states, how alerts hold the speed at x1, and the errors alert actions are refused with |
 | The wait | what `archgm game wait` returns, when, and why nothing between two waits is missed |
 | Notices | the messages the game sends, and their severity |
@@ -35,8 +35,9 @@ so it is exact. Read the section you need before you use it:
 - Exit status 0 is success, 1 a rejection (an unavailable action, a bad
   parameter, a held speed, a game already ended), 2 a usage, I/O or
   connection error. A rejection names its reason: read it, then decide.
-- `archgm game actions` lists what you can do now, on which boxes, with
-  the values each parameter may take. Ask it rather than guess.
+- `archgm game actions` lists what you can do now, on which boxes, sites
+  and parts, with the values each parameter may take. Ask it rather than
+  guess.
 - `--json` gives the server's documents in full, where the short text is
   not enough.
 - No command waits for you: the game runs at the speed you set while
@@ -103,3 +104,32 @@ be lost on any day. `archgm game state` shows:
 Read both before spending money and before accepting a deal: a month
 can be profitable and still run out of cash between a payroll and an
 invoice's payment. `archgm game ledger` lists what was booked.
+
+## Sites and their hardware
+
+Some boxes run on a site of the company's own (an office, a coworking
+space, a rack) rather than in the cloud: on hardware that ages and
+fails, behind a switch and an internet line. `archgm game state` lists
+the sites, their boxes, their parts and the spares on their shelves.
+
+- **No data may mean unreachable.** A site box shows no data for a
+  minute you cannot reach it: when it is down, and just as much when it
+  runs but its site's switch, its internet line or its power has
+  failed. From afar the two look the same. The alert on `<box>.cpu=nodata`
+  still wakes you; what it means is found by looking, not guessed.
+- **Go on site to see.** `archgm game act go_on_site <site>` books the
+  trip's cost at once; you are there after the travel time, and
+  `archgm game wait` returns `arrived`. On the site you reach its boxes
+  even when its line is down, and see its parts as they are. A site
+  granted the `hardware_health` sensor shows its parts' status, its
+  boxes' arrays and its power from afar, as codes.
+- **Repairs take parts and time.** `order_part` fills a site's shelf
+  after the model's lead time; `swap_part` puts a spare in, by you on
+  site or by the site's remote hands or a contractor at their cost;
+  `rebuild_array` rebuilds a degraded array onto a swapped disk;
+  `open_ticket` asks a supplier (the internet provider, the landlord,
+  the vendor under a support contract) to fix a part, by its clock.
+  The Actions and Notices sections of `reference.md` give each one's
+  parameters, refusals and notices.
+- An action on a box you cannot reach changes nothing: it ends with
+  `action_failed` and the reason `unreachable`, whatever the cause.

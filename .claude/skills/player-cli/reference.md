@@ -29,7 +29,7 @@ A duration is written in whole seconds and larger units: `90s`, `1h30m`, `3d`. A
 
 ## Actions
 
-An action acts on a box, `archgm game act <kind> <box> [--param k=v]...`, or answers an open offer, `archgm game act accept_offer <offer>` or `archgm game act decline_offer <offer>`. `archgm game actions` lists the actions available now, on which boxes and offers, with the values each parameter may take. Each action is stamped with the tick it applies at; an action on a box takes time to complete.
+An action acts on a box, a site or a part, `archgm game act <kind> <target> [--param k=v]...`, the target by its id, or answers an open offer, `archgm game act accept_offer <offer>` or `archgm game act decline_offer <offer>`. `archgm game actions` lists the actions available now, on which boxes, sites, parts and offers, with the values each parameter may take. Each action is stamped with the tick it applies at; an action on a box takes time to complete.
 
 An offer is a deal the game proposes: its terms, what it requires, in words, and a deadline in game time. `archgm game state` lists every offer that has opened, with its id, its status, its deadline and what accepting it would do. Opening an offer drops the speed to x1, once, and the wait returns `offer`; nothing holds the speed there. An offer can be answered up to and including its deadline; unanswered, it lapses, the same as declining it. An answer to an offer no longer open is refused with `action_unavailable`, a second answer at the same tick with `already_pending`.
 
@@ -68,7 +68,7 @@ The alert actions are always available; they are under Alert rules.
 
 Every quantity the player can see is an observable, with a stable name and a unit. A value is a reading, or no data. `archgm game state` gives the current values, `archgm game history <observable>` the past minutes, and alert rules watch them.
 
-The business observables always have a reading. The technical ones are granted by sensors, on each box, and are no data for a minute the box gave none.
+The business observables always have a reading. The technical ones are granted by sensors, on each box or on the sites a scenario grants them, and are no data for a minute the box gave none or the player could not reach it: a box that is down and one that cannot be reached look the same.
 
 A segment's own observables are in the player's view while the segment is active: a segment an accepted offer opens joins it then, its earlier minutes no data. Tickets and mentions are what customers say, late, not monitoring: no sensor grants them, and alert rules may watch them.
 
@@ -96,6 +96,7 @@ An alert rule has an id the player chooses (a lowercase letter, then lowercase l
 | customers | `customers` or `<segment>.customers`, an operator, an integer | `customers<9` |
 | signals | `<segment>.tickets` or `social`, an operator, an integer | `social>=3` |
 | money | `cash`, `mrr`, `<segment>.mrr` or `unbilled`, an operator, an amount | `cash<100.00` |
+| hardware code | `<part>.status`, `<box>.array` or `<site>.power`, then an operator and an integer code, or `=nodata` | `<box>.array>=1` |
 
 A threshold compared with no data is false: a box that goes down resolves its `<box>.cpu>80` alert and fires its `<box>.cpu=nodata` one. Rules are evaluated at every tick that ends a minute, at every cash batch, and when a rule is set; a rule on no data waits for the first minute's end.
 

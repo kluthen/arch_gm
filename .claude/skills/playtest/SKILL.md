@@ -1,6 +1,6 @@
 ---
 name: playtest
-description: The playtester's procedure for one arch_gm playtest. Use at the start of a playtest and throughout it — reading the briefing, creating and joining a game, setting alert rules before the speed, the wait loop, playing every game to its end, and writing report.md in its fixed shape.
+description: The playtester's procedure for one arch_gm playtest. Use at the start of a playtest and throughout it — reading the briefing, creating and joining a game, setting alert rules before the speed, the wait loop, going on site when a box shows no data, playing every game to its end, and writing report.md in its fixed shape.
 ---
 
 # Playtest
@@ -40,7 +40,10 @@ read and write files in your working directory alone.
    - no data on each box's metrics: `archgm game alert set <rule> <box>.cpu=nodata`;
    - CPU or memory high on each box: `<box>.cpu>80`, `<box>.mem>85`;
    - customers below their count now: `customers<N`;
-   - cash low: `cash<X`, with X what the briefing's numbers make worrying.
+   - cash low: `cash<X`, with X what the briefing's numbers make worrying;
+   - on a site the `hardware_health` sensor watches (its observables are
+     in `archgm game state`): a degraded array, `<box>.array>=1`, and power
+     off the mains, `<site>.power>=1`.
 
    `archgm game alert list` shows the rules you have.
 
@@ -56,11 +59,21 @@ read and write files in your working directory alone.
    returned, alerts that fired and resolved in between included, so
    nothing is missed. Act on its reason:
    - `alert`: look (`archgm game state`, `archgm game history <observable>`,
-     `archgm game notices`), act (`archgm game act <kind> <box> ...`),
+     `archgm game notices`), act (`archgm game act <kind> <target> ...`),
      then acknowledge the alert (`archgm game alert ack <rule>`) or delete
      its rule (`archgm game alert delete <rule>`), and set the speed again:
      an alert drops the speed to x1 and acknowledging it does not restore
      it.
+   - **No data on a site box may mean unreachable,** not down: a box
+     behind a failed switch, a dead internet line or a power cut shows no
+     data just as a crashed one does, and from afar you cannot tell which.
+     Do not guess: go and look, `archgm game act go_on_site <site>`, and
+     keep playing while you travel. On site you reach the boxes and see
+     the parts; then swap a part, rebuild an array or open a ticket with
+     the supplier (the `playtester:player-cli` skill's "Sites and their
+     hardware").
+   - `arrived`: you reached the site you set out for. Look
+     (`archgm game state`), act, and set the speed again if you lowered it.
    - `offer`: an offer opened, and the speed dropped to x1. Read it
      (`archgm game state` lists it with its terms, requirements, deadline
      and what accepting would do; the `playtester:player-cli` skill's

@@ -136,7 +136,9 @@ done
 echo "none of the paths .dockerignore leaves out under /game or /data"
 docker cp "archgm-image-check-files-$$:/game/reference" "$work/reference" || fail "docker cp /game/reference"
 for pair in catalog.md:.claude/skills/scenario-catalog/catalog.md \
-	reference.md:.claude/skills/player-cli/reference.md; do
+	reference.md:.claude/skills/player-cli/reference.md \
+	models.md:.claude/skills/hardware-catalogue/models.md \
+	kinds.md:.claude/skills/hardware-catalogue/kinds.md; do
 	cmp "$work/reference/${pair%%:*}" "${pair#*:}" || fail "/game/reference/${pair%%:*} differs from ${pair#*:}"
 done
 diff -r "$work/reference/schema" schema || fail "/game/reference/schema differs from schema/"
