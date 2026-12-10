@@ -289,7 +289,9 @@ func TestPlayerReferenceSectionsAndWhatItLeavesOut(t *testing.T) {
 		}
 	}
 	for _, name := range banned {
-		if words[name] {
+		// The signals model none is the everyday word, which the
+		// reference uses as such.
+		if words[name] && name != "none" {
 			t.Errorf("the player reference names %q", name)
 		}
 	}

@@ -31,11 +31,12 @@ const (
 	Enum                       // one of a fixed list of words
 	List                       // a list of scalars of one type, or of parameter blocks
 	UTCOffset                  // "+01:00", "-05:30": whole minutes from -12:00 to +14:00
+	Text                       // free text, as a label is (MS v0.3 §6.2)
 )
 
 var typeNames = map[Type]string{
 	Integer: "integer", Decimal: "decimal", Money: "money", Duration: "duration", Instant: "instant",
-	Identifier: "identifier", Enum: "enum", List: "list", UTCOffset: "utc_offset",
+	Identifier: "identifier", Enum: "enum", List: "list", UTCOffset: "utc_offset", Text: "text",
 }
 
 func (t Type) String() string {
@@ -112,7 +113,7 @@ type Value struct {
 	Money     money.Amount  // money
 	Duration  time.Duration // duration
 	Instant   time.Time     // instant, in UTC
-	Text      string        // identifier, enum
+	Text      string        // identifier, enum, text
 	UTCOffset int           // utc_offset, in whole minutes east of UTC
 	Items     []Value       // list of scalars
 	Blocks    []Block       // list of blocks
@@ -416,6 +417,12 @@ func (p Param) parse(path string, r Raw) (Value, *big.Rat, *ParamError) {
 			return Value{}, nil, pe
 		}
 		return Value{Type: UTCOffset, UTCOffset: minutes}, nil, nil
+
+	case Text:
+		if r.Kind != RawString {
+			return Value{}, nil, typeError(path, r, "text")
+		}
+		return Value{Type: Text, Text: r.Text}, nil, nil
 	}
 	panic(fmt.Sprintf("registry: parameter %s: type %v has no scalar parser", path, p.Type))
 }

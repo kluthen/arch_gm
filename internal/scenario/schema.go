@@ -156,6 +156,8 @@ func param(p registry.Param) *obj {
 		o.set("type", "string").set("enum", p.Values)
 	case registry.UTCOffset:
 		o.set("type", "string").set("pattern", utcOffsetPattern)
+	case registry.Text:
+		o.set("type", "string")
 	case registry.List:
 		if p.Fields != nil {
 			o.set("type", "array").set("items", block(p.Fields))
@@ -286,7 +288,9 @@ func (g *schemaGen) box() *obj {
 // condition adds: unevaluatedProperties closes it over them.
 func (g *schemaGen) segment() *obj {
 	o := newObj("type", "object",
-		"properties", newObj("id", param(pID), "kind", names(g.reg.SegmentKinds), "label", text("The segment's name.")),
+		"properties", newObj("id", param(pID), "kind", names(g.reg.SegmentKinds), "label", text("The segment's name."),
+			"active", newObj("description", "false: the segment generates nothing, pays nothing and is out of the player view until an offer activates it.",
+				"type", "boolean", "default", true)),
 		"required", []string{"id", "kind", "label"})
 	if all := byName(g.reg.SegmentKinds, "kind", func(e registry.Entry[registry.SegmentKind]) *obj {
 		props := newObj()

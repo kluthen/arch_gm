@@ -392,7 +392,7 @@ func (g *Game) buildSegments() error {
 			case registry.ActivityModel:
 				m.Activity = impl.Activity(tr.Params)
 			case registry.JourneyModel:
-				seg.journey, haveJourney = impl.Journey(tr.Params), true
+				seg.journey, haveJourney = impl.Journeys(tr.Params)[0], true
 			case registry.SatisfactionModel:
 				m.Satisfaction, seg.adequacy = impl.Satisfaction(tr.Params)
 			case registry.ChurnModel:
@@ -403,6 +403,8 @@ func (g *Game) buildSegments() error {
 				seg.plan, anniversary = impl.Anniversary(tr.Params, seg.spec.PricePerMonth), true
 			case registry.BillingModel:
 				// the monthly calendar is the ledger's
+			case registry.SignalsModel:
+				// none raises nothing
 			default:
 				return fmt.Errorf("sim: segment %s: trait model %q implements no trait interface", sg.ID, tr.Model)
 			}

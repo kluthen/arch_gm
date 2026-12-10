@@ -109,11 +109,12 @@ type (
 		TraitModel
 		Activity(p Block) customers.Activity
 	}
-	// JourneyModel is a model of the journey trait: the journey is data the
-	// flow reads.
+	// JourneyModel is a model of the journey trait: the segment's journeys,
+	// in file order, are data the flow reads. A model of one journey
+	// (`request_response`) gives one, of weight 1 and without an id.
 	JourneyModel interface {
 		TraitModel
-		Journey(p Block) Journey
+		Journeys(p Block) []Journey
 	}
 	// SatisfactionModel is a model of the satisfaction trait. The second
 	// value is the adequacy, the Apdex under which a minute counts as bad,
@@ -137,6 +138,18 @@ type (
 	BillingModel interface {
 		TraitModel
 		Billing()
+	}
+	// RenewalModel is a model of the renewal trait (MS v0.3 §7): a contract
+	// segment's accounts decide at the end of their term.
+	RenewalModel interface {
+		TraitModel
+		Renewal()
+	}
+	// SignalsModel is a model of the signals trait (MS v0.3 §7): how the
+	// segment's customers make their grievances heard. `none` raises none.
+	SignalsModel interface {
+		TraitModel
+		Signals()
 	}
 	// AnniversaryModel is a billing model whose customers pay on their own
 	// billing day, each month or each year (MS v0.3 §9.2): the ledger books
@@ -178,6 +191,12 @@ func implementsTrait(m TraitModel) bool {
 	case TraitBilling:
 		_, ok := m.(BillingModel)
 		return ok
+	case TraitRenewal:
+		_, ok := m.(RenewalModel)
+		return ok
+	case TraitSignals:
+		_, ok := m.(SignalsModel)
+		return ok
 	}
 	return false
 }
@@ -190,6 +209,8 @@ var traitInterface = map[string]string{
 	TraitChurn:        "ChurnModel",
 	TraitAcquisition:  "AcquisitionModel",
 	TraitBilling:      "BillingModel",
+	TraitRenewal:      "RenewalModel",
+	TraitSignals:      "SignalsModel",
 }
 
 // BoxSpec is a box's component parameters. server and database differ only
@@ -208,9 +229,12 @@ type SegmentSpec struct {
 	UTCOffset        int // minutes east of UTC
 }
 
-// Journey is a segment's journey: what each active customer asks of the
-// boxes, which the flow reads.
+// Journey is one of a segment's journeys: what each active customer asks
+// of the boxes, which the flow reads, and how much it matters to them.
 type Journey struct {
+	ID                           string  // unique in its segment; empty for a model of one journey
+	Label                        string  // empty for a model of one journey
+	Weight                       float64 // how much the journey matters, w_j; 1 for a model of one journey
 	RequestsPerCustomerPerSecond float64
 	ApdexT                       time.Duration
 	Timeout                      time.Duration

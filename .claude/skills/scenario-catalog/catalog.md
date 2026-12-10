@@ -74,7 +74,7 @@ When customers use the service: one share of active customers per local hour, we
 What a customer's request asks of the boxes: a rate per active customer, the CPU each box spends, and how fast is fast enough.
 
 - **Teaches:** A request is as slow as the slowest box it goes through, and its users judge it by Apdex: satisfied, tolerating or frustrated, against a threshold set by what they expect.
-- **When to use:** Every self_serve segment names it. In v0.1 its steps are the server then the database.
+- **When to use:** A segment of one journey names it: its steps are the server, then optionally the database.
 - **Typical values:** requests_per_customer_per_second 0.5; apdex_t "500ms"; timeout "30s"; steps [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}].
 - **A player sees:** Nothing directly: its load shows in the boxes' cpu and mem, and its response times in whether customers stay.
 
@@ -159,6 +159,40 @@ Each customer pays at sign-up, then on the same day each month (or each year): c
 |---|---|---|---|---|---|---|
 | `period` | enum |  | one of: month, year | month | no | How often a customer pays: month, each month on its billing day; year, each year on its billing date. |
 | `annual_price` | money |  | 0 to 1200000 |  | no | With period year: what a customer pays each year, where an annual plan's discount is written. 12 × price_per_month when absent; unread with period month. |
+
+### journey_mix
+
+Several journeys, each one endpoint of the service with its own rate, cost at each box, Apdex threshold and timeout, and a weight saying how much it matters to the customer.
+
+- **Teaches:** Every journey meets the others in the same boxes: a rare, heavy operation can be most of a box's load and makes cheap requests wait behind it. Customers feel each minute through the journeys they care about, weighted by how much each matters, not by how many requests each makes.
+- **When to use:** A segment that uses the service through several operations, such as browsing and a month-end export; the read/write ratio is written as journeys, a write journey costing more at the database.
+- **Typical values:** journeys [{id: browse, label: "Browse invoices", weight: 1, requests_per_customer_per_second: 0.4, apdex_t: "300ms", timeout: "10s", steps: [{box: app, cpu_ms: 20}, {box: db, cpu_ms: 2, calls: 2}]}, {id: export, label: "Month-end export", weight: 3, requests_per_customer_per_second: 0.005, apdex_t: "5s", timeout: "60s", steps: [{box: app, cpu_ms: 400}, {box: db, cpu_ms: 150, calls: 4}]}].
+- **A player sees:** Nothing directly: the journeys' load shows in the boxes' cpu and mem, and their service in whether customers stay.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `journeys` | list of blocks |  | 1 to 6 items |  | yes | The segment's journeys, each one endpoint of the service. |
+| `journeys[].id` | identifier |  |  |  | yes | The journey's id, unique in its segment; its observables are <segment>.<id>.*. |
+| `journeys[].label` | text |  |  |  | yes | The journey's name: the endpoint or operation it is. |
+| `journeys[].weight` | decimal |  | 0.1 to 100 | 1 | no | How much the journey matters to the customer, whatever its share of requests. |
+| `journeys[].requests_per_customer_per_second` | decimal | requests per second | 0 to 1000 |  | yes | Requests each active customer sends per second. |
+| `journeys[].apdex_t` | duration | ms | 10ms to 60s |  | yes | The Apdex threshold T: a response within T satisfies, within 4T is tolerated, later frustrates. |
+| `journeys[].timeout` | duration | ms | at most 300s |  | yes | When a waiting request gives up; at least 4 × apdex_t. |
+| `journeys[].steps` | list of blocks |  | at least 1 items |  | yes | The boxes a request goes through, in order. |
+| `journeys[].steps[].box` | identifier |  |  |  | yes | The box this step calls. |
+| `journeys[].steps[].cpu_ms` | decimal | ms | 0.01 to 60000 |  | yes | CPU time one call takes on the box. |
+| `journeys[].steps[].calls` | integer | calls | 0 to 1000 | 1 | no | Calls to the box per request. |
+
+### none
+
+The segment's customers make no grievance heard: no ticket, no mention.
+
+- **Teaches:** Without signals, bad service shows only in the customers who leave.
+- **When to use:** The self_serve default, as in v0.1 and v0.2; it takes no parameter.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** Nothing: no ticket and no mention from this segment.
+
+Takes no parameter.
 
 ## Actions
 

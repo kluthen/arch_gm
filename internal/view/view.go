@@ -500,7 +500,7 @@ func paramValue(v registry.Value) any {
 		return duration(v.Duration)
 	case registry.Instant:
 		return instant(v.Instant)
-	case registry.Identifier, registry.Enum:
+	case registry.Identifier, registry.Enum, registry.Text:
 		return v.Text
 	case registry.UTCOffset:
 		return registry.FormatUTCOffset(v.UTCOffset)

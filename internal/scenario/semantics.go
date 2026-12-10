@@ -32,7 +32,9 @@ const (
 	CodeCurrency         = "currency_not_two_decimals"           // a currency without two decimals
 	CodeSizeNotAvailable = "size_not_available"                  // a box's size missing from its availability list
 	CodeNoObjective      = "no_objective"                        // no objective
-	CodeTopology         = "topology_not_supported"              // a map the v0.1 engine cannot play (MS §10.6)
+	CodeTopology         = "topology_not_supported"              // a map this engine cannot play (MS v0.3 §6.1)
+	CodeNoActiveSegment  = "no_active_segment"                   // every segment declared active: false (MS v0.3 §6.4)
+	CodeLimitExceeded    = "limit_exceeded"                      // more events or objectives than a scenario may have (MS v0.3 §15.2)
 	CodeIDNotFolderName  = "id_not_folder_name"                  // a folder's scenario.yaml whose id is not the folder's name
 	CodeBaseMemAboveRAM  = "base_mem_above_ram"                  // a box's base_mem_mb above the RAM of one of its sizes
 	CodeRecoverAfter     = "recover_after_with_auto_only"        // recover_after missing with recovery auto, or given without it
@@ -60,9 +62,11 @@ const (
 	recoveryAuto      = "auto"
 	paramMarketSize   = "market_size"
 	paramInitialCust  = "initial_customers"
+	paramJourneys     = "journeys" // journey_mix's list of journeys, each with a journey's parameters
+	paramJourneyID    = "id"
 )
 
-// The components the v0.1 topology rule names (MS §10.6).
+// The components the topology rule names (MS v0.3 §6.1).
 const (
 	componentServer   = "server"
 	componentDatabase = "database"
@@ -85,6 +89,8 @@ func checkSemantics(s *Scenario, root *Node, folder string) Findings {
 	if len(s.Objectives) == 0 {
 		c.add("objectives", CodeNoObjective, "a scenario has at least one objective; survive is the usual first")
 	}
+	c.limits()
+	c.activeSegments()
 	if c.fs == nil {
 		// On a map whose references hold: a broken reference says more
 		// than the topology it breaks.
@@ -145,6 +151,23 @@ func (c *semantics) ids() {
 		ids, paths = append(ids, e.ID), append(paths, fmt.Sprintf("economy.recurring_expenses[%d].id", i))
 	}
 	block()
+	// A segment's journeys, unique within it; their names are prefixed by
+	// the segment's, so none is reserved.
+	for i, g := range s.Customers.Segments {
+		seen := map[string]string{}
+		for _, j := range segmentJourneys(i, g) {
+			id, ok := j.block[paramJourneyID]
+			if !ok {
+				continue
+			}
+			path := join(j.path, paramJourneyID)
+			if first, dup := seen[id.Text]; dup {
+				c.add(path, CodeDuplicateID, fmt.Sprintf("the journey id %q is already given at %s", id.Text, first))
+				continue
+			}
+			seen[id.Text] = path
+		}
+	}
 	for i, e := range s.Events {
 		ids, paths = append(ids, e.ID), append(paths, fmt.Sprintf("events[%d].id", i))
 	}
@@ -212,10 +235,10 @@ func (c *semantics) references() {
 		resolve(c, fmt.Sprintf("architecture.lines[%d].to", i), "box or segment", l.To, ends)
 	}
 	for i, g := range s.Customers.Segments {
-		for _, t := range g.Traits {
-			for j, step := range t.Params[paramSteps].Blocks {
+		for _, jn := range segmentJourneys(i, g) {
+			for j, step := range jn.block[paramSteps].Blocks {
 				if box, ok := step[paramStepBox]; ok {
-					resolve(c, fmt.Sprintf("customers.segments[%d].%s.%s[%d].%s", i, t.Trait, paramSteps, j, paramStepBox), "box", box.Text, boxes)
+					resolve(c, fmt.Sprintf("%s.%s[%d].%s", jn.path, paramSteps, j, paramStepBox), "box", box.Text, boxes)
 				}
 			}
 		}
@@ -325,18 +348,72 @@ func (c *semantics) parameters() {
 					c.add(join(base, paramMarketSize), CodeMarketSize, fmt.Sprintf("market_size %d is below the segment's initial_customers %d: the market holds at least the customers there already are", market.Int, initial.Int))
 				}
 			}
-			if to, ok := p[paramTimeout]; ok {
-				if apdex, ok := p[paramApdexT]; ok && to.Duration < 4*apdex.Duration {
-					c.add(join(base, paramTimeout), CodeTimeoutTooShort, fmt.Sprintf("timeout %s is below 4 × apdex_t (%s)", canonicalDuration(to.Duration), canonicalDuration(4*apdex.Duration)))
-				}
-			}
 			if rise, ok := p[paramRiseTime]; ok {
 				if fall, ok := p[paramFallTime]; ok && rise.Duration < fall.Duration {
 					c.add(join(base, paramRiseTime), CodeRiseBelowFall, fmt.Sprintf("rise_time %s is below fall_time %s: satisfaction rises at least as slowly as it falls", canonicalDuration(rise.Duration), canonicalDuration(fall.Duration)))
 				}
 			}
 		}
+		for _, jn := range segmentJourneys(i, g) {
+			p := jn.block
+			if to, ok := p[paramTimeout]; ok {
+				if apdex, ok := p[paramApdexT]; ok && to.Duration < 4*apdex.Duration {
+					c.add(join(jn.path, paramTimeout), CodeTimeoutTooShort, fmt.Sprintf("timeout %s is below 4 × apdex_t (%s)", canonicalDuration(to.Duration), canonicalDuration(4*apdex.Duration)))
+				}
+			}
+		}
 	}
+}
+
+// journeyBlock is one journey's parameter block and its path: a
+// request_response trait's own block, or one of journey_mix's journeys.
+type journeyBlock struct {
+	path  string
+	block registry.Block
+}
+
+// segmentJourneys lists segment i's journeys in file order, keyed on the
+// parameter names: a trait block with steps is one journey, one with
+// journeys lists them.
+func segmentJourneys(i int, g Segment) []journeyBlock {
+	var out []journeyBlock
+	for _, t := range g.Traits {
+		base := fmt.Sprintf("customers.segments[%d].%s", i, t.Trait)
+		if _, ok := t.Params[paramSteps]; ok {
+			out = append(out, journeyBlock{path: base, block: t.Params})
+		}
+		for j, b := range t.Params[paramJourneys].Blocks {
+			out = append(out, journeyBlock{path: fmt.Sprintf("%s.%s[%d]", base, paramJourneys, j), block: b})
+		}
+	}
+	return out
+}
+
+// limits refuses more events or objectives than a scenario may have (MS
+// v0.3 §15.2). The segments' count is the topology's, and a segment's
+// journeys are bounded by their parameter.
+func (c *semantics) limits() {
+	for _, l := range []struct {
+		path, what string
+		n, max     int
+	}{
+		{"events", "events", len(c.s.Events), MaxEvents},
+		{"objectives", "objectives", len(c.s.Objectives), MaxObjectives},
+	} {
+		if l.n > l.max {
+			c.add(l.path, CodeLimitExceeded, fmt.Sprintf("%d %s; a scenario has at most %d", l.n, l.what, l.max))
+		}
+	}
+}
+
+// activeSegments refuses a scenario whose segments are all declared active:
+// false: one at least is active at the start (MS v0.3 §6.4).
+func (c *semantics) activeSegments() {
+	segs := c.s.Customers.Segments
+	if len(segs) == 0 || slices.ContainsFunc(segs, func(g Segment) bool { return g.Active }) {
+		return
+	}
+	c.add("customers.segments", CodeNoActiveSegment, "every segment is declared active: false; at least one is active at the start")
 }
 
 // baseMemory refuses a box whose base_mem_mb, after defaults, is above the
@@ -404,16 +481,17 @@ func (c *semantics) availability() {
 	}
 }
 
-// topology checks the v0.1 rule (MS §10.6): one segment, one server box,
-// one database box, the lines segment → server → database, and a journey
-// whose steps are the server then the database.
+// topology checks the v0.3 rule (MS v0.3 §6.1): 1 to 8 segments, exactly
+// one server box and one database box, a line from every segment to the
+// server and one from the server to the database, and every journey's
+// steps the server, then optionally the database.
 func (c *semantics) topology() {
 	s := c.s
 	refuse := func(path, why string) {
 		c.add(path, CodeTopology, "topology not supported by this engine version: "+why)
 	}
-	if len(s.Customers.Segments) != 1 {
-		refuse("customers.segments", fmt.Sprintf("%d segments; this engine plays exactly one", len(s.Customers.Segments)))
+	if n := len(s.Customers.Segments); n < 1 || n > MaxSegments {
+		refuse("customers.segments", fmt.Sprintf("%d segments; this engine plays 1 to %d", n, MaxSegments))
 		return
 	}
 	var server, database []Box
@@ -429,29 +507,34 @@ func (c *semantics) topology() {
 		refuse("architecture.boxes", fmt.Sprintf("%d server and %d database boxes among %d; this engine plays exactly one server and one database", len(server), len(database), len(s.Architecture.Boxes)))
 		return
 	}
-	seg, app, db := s.Customers.Segments[0].ID, server[0].ID, database[0].ID
-	want := []Line{{seg, app}, {app, db}}
-	got := slices.Clone(s.Architecture.Lines)
-	slices.SortFunc(got, func(a, b Line) int { return strings.Compare(a.From+"\x00"+a.To, b.From+"\x00"+b.To) })
-	slices.SortFunc(want, func(a, b Line) int { return strings.Compare(a.From+"\x00"+a.To, b.From+"\x00"+b.To) })
-	if !slices.Equal(got, want) {
-		refuse("architecture.lines", fmt.Sprintf("the lines are to be exactly %s → %s and %s → %s", seg, app, app, db))
+	app, db := server[0].ID, database[0].ID
+	want := []Line{{app, db}}
+	var segs []string
+	for _, g := range s.Customers.Segments {
+		want = append(want, Line{g.ID, app})
+		segs = append(segs, g.ID+" → "+app)
 	}
-	var steps []string
-	journey := -1
-	for i, t := range s.Customers.Segments[0].Traits {
-		if t.Trait == registry.TraitJourney {
-			journey = i
-			for _, step := range t.Params[paramSteps].Blocks {
+	got := slices.Clone(s.Architecture.Lines)
+	byEnds := func(a, b Line) int { return strings.Compare(a.From+"\x00"+a.To, b.From+"\x00"+b.To) }
+	slices.SortFunc(got, byEnds)
+	slices.SortFunc(want, byEnds)
+	if !slices.Equal(got, want) {
+		refuse("architecture.lines", fmt.Sprintf("the lines are to be exactly %s and %s → %s", strings.Join(segs, ", "), app, db))
+	}
+	for i, g := range s.Customers.Segments {
+		journeys := segmentJourneys(i, g)
+		if len(journeys) == 0 {
+			refuse(fmt.Sprintf("customers.segments[%d]", i), "the segment has no journey")
+			continue
+		}
+		for _, jn := range journeys {
+			var steps []string
+			for _, step := range jn.block[paramSteps].Blocks {
 				steps = append(steps, step[paramStepBox].Text)
 			}
+			if !slices.Equal(steps, []string{app}) && !slices.Equal(steps, []string{app, db}) {
+				refuse(join(jn.path, paramSteps), fmt.Sprintf("a journey's steps are to be the server %s, then optionally the database %s", app, db))
+			}
 		}
-	}
-	if !slices.Equal(steps, []string{app, db}) {
-		path := "customers.segments[0]"
-		if journey >= 0 {
-			path = join(path, registry.TraitJourney+"."+paramSteps)
-		}
-		refuse(path, fmt.Sprintf("the journey's steps are to be the server %s then the database %s", app, db))
 	}
 }

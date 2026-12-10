@@ -602,12 +602,20 @@ func (d *decoder) segment(n *Node) Segment {
 	if all == nil {
 		return s
 	}
-	fixed := []string{"id", "kind", "label"}
-	d.require(n, all, fixed...)
+	fixed := []string{"id", "kind", "label", "active"}
+	d.require(n, all, "id", "kind", "label")
 	if x := all["id"]; x != nil {
 		s.ID = d.value(x, pID).Text
 	}
 	d.textField(all["label"], &s.Label)
+	s.Active = true
+	if x := all["active"]; x != nil {
+		if x.Kind != ScalarNode || rawKind(x) != registry.RawBool {
+			d.addAt(x, CodeWrongType, "expected true or false, found "+describe(x))
+		} else {
+			s.Active = strings.EqualFold(x.Value, "true") // true, True, TRUE
+		}
+	}
 	kindNode := all["kind"]
 	if kindNode == nil {
 		return s

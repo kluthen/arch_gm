@@ -1,6 +1,7 @@
 package content
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -75,7 +76,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 	}{
 		{"components", s.Components.Names(), "database server"},
 		{"segment kinds", s.SegmentKinds.Names(), "self_serve"},
-		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock linear_hazard monthly_calendar request_response steady_rate weekly_table"},
+		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock journey_mix linear_hazard monthly_calendar none request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
 		{"actions", s.Actions.Names(), "resize restart"},
 		{"event kinds", s.EventKinds.Names(), "crash"},
@@ -250,7 +251,8 @@ func TestWeeklyTableBuildsTheModel(t *testing.T) {
 	}
 }
 
-// request_response reads the journey, a step's calls defaulting to 1.
+// request_response reads its one journey, of weight 1, a step's calls
+// defaulting to 1.
 //
 // @test-link [[api_registry_entry_interfaces]]
 func TestRequestResponseJourney(t *testing.T) {
@@ -262,17 +264,64 @@ func TestRequestResponseJourney(t *testing.T) {
 		}
 		return block(f)
 	}
-	got := e.Impl.(registry.JourneyModel).Journey(check(t, e.Params, block(map[string]registry.Raw{
+	all := e.Impl.(registry.JourneyModel).Journeys(check(t, e.Params, block(map[string]registry.Raw{
 		"requests_per_customer_per_second": num("0.5"), "apdex_t": str("500ms"), "timeout": str("30s"),
 		"steps": {Kind: registry.RawList, Items: []registry.Raw{step("app", "40"), step("db", "4", "3")}},
 	})))
+	if len(all) != 1 {
+		t.Fatalf("%d journeys, want 1", len(all))
+	}
 	want := registry.Journey{
-		RequestsPerCustomerPerSecond: 0.5, ApdexT: 500 * time.Millisecond, Timeout: 30 * time.Second,
+		Weight: 1, RequestsPerCustomerPerSecond: 0.5, ApdexT: 500 * time.Millisecond, Timeout: 30 * time.Second,
 		Steps: []registry.JourneyStep{{Box: "app", CPUms: 40, Calls: 1}, {Box: "db", CPUms: 4, Calls: 3}},
 	}
-	if got.RequestsPerCustomerPerSecond != want.RequestsPerCustomerPerSecond || got.ApdexT != want.ApdexT ||
-		got.Timeout != want.Timeout || !slices.Equal(got.Steps, want.Steps) {
+	if !journeyEqual(all[0], want) {
+		t.Fatalf("%+v, want %+v", all[0], want)
+	}
+}
+
+func journeyEqual(a, b registry.Journey) bool {
+	return a.ID == b.ID && a.Label == b.Label && a.Weight == b.Weight &&
+		a.RequestsPerCustomerPerSecond == b.RequestsPerCustomerPerSecond && a.ApdexT == b.ApdexT &&
+		a.Timeout == b.Timeout && slices.Equal(a.Steps, b.Steps)
+}
+
+// journey_mix reads its journeys in file order, each with its id, label
+// and weight, the weight defaulting to 1; seven journeys are refused.
+//
+// @test-link [[rule_journey_mix_model]]
+// @test-link [[api_registry_entry_interfaces]]
+func TestJourneyMixJourneys(t *testing.T) {
+	e := traitModel(t, set(t), "journey_mix")
+	journey := func(id, weight string) registry.Raw {
+		f := map[string]registry.Raw{
+			"id": str(id), "label": str("The " + id), "requests_per_customer_per_second": num("0.4"),
+			"apdex_t": str("300ms"), "timeout": str("10s"),
+			"steps": {Kind: registry.RawList, Items: []registry.Raw{block(map[string]registry.Raw{"box": str("app"), "cpu_ms": num("20")})}},
+		}
+		if weight != "" {
+			f["weight"] = num(weight)
+		}
+		return block(f)
+	}
+	list := func(items ...registry.Raw) registry.Raw {
+		return block(map[string]registry.Raw{"journeys": {Kind: registry.RawList, Items: items}})
+	}
+	got := e.Impl.(registry.JourneyModel).Journeys(check(t, e.Params, list(journey("browse", ""), journey("export", "3"))))
+	steps := []registry.JourneyStep{{Box: "app", CPUms: 20, Calls: 1}}
+	want := []registry.Journey{
+		{ID: "browse", Label: "The browse", Weight: 1, RequestsPerCustomerPerSecond: 0.4, ApdexT: 300 * time.Millisecond, Timeout: 10 * time.Second, Steps: steps},
+		{ID: "export", Label: "The export", Weight: 3, RequestsPerCustomerPerSecond: 0.4, ApdexT: 300 * time.Millisecond, Timeout: 10 * time.Second, Steps: steps},
+	}
+	if len(got) != len(want) || !journeyEqual(got[0], want[0]) || !journeyEqual(got[1], want[1]) {
 		t.Fatalf("%+v, want %+v", got, want)
+	}
+	var seven []registry.Raw
+	for i := range 7 {
+		seven = append(seven, journey(fmt.Sprintf("j%d", i), ""))
+	}
+	if _, errs := e.Params.Check(list(seven...)); len(errs) == 0 {
+		t.Error("seven journeys: accepted")
 	}
 }
 

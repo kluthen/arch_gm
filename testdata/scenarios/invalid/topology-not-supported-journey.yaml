@@ -1,4 +1,4 @@
-# Refused: a journey that skips the database.
+# Refused: a journey whose first step is the database.
 format: archgm/scenario
 version: 1
 id: first-server                 # same as the folder name
@@ -39,7 +39,7 @@ customers:
                       weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
       journey:       {model: request_response, requests_per_customer_per_second: 0.5,
                       apdex_t: "500ms", timeout: "30s",
-                      steps: [{box: app, cpu_ms: 40}]}
+                      steps: [{box: db, cpu_ms: 40}]}
       satisfaction:  {model: asymmetric_stock}          # all defaults
       churn:         {model: linear_hazard}
       acquisition:   {model: steady_rate, per_month: 4}

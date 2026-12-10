@@ -46,13 +46,15 @@ type standInModel struct{ trait string }
 
 func (m standInModel) Trait() string                            { return m.trait }
 func (standInModel) Activity(registry.Block) customers.Activity { return nil }
-func (standInModel) Journey(registry.Block) registry.Journey    { return registry.Journey{} }
+func (standInModel) Journeys(registry.Block) []registry.Journey { return nil }
 func (standInModel) Satisfaction(registry.Block) (customers.Satisfaction, float64) {
 	return nil, 0
 }
 func (standInModel) Churn(registry.Block) customers.Churn             { return nil }
 func (standInModel) Acquisition(registry.Block) customers.Acquisition { return nil }
 func (standInModel) Billing()                                         {}
+func (standInModel) Renewal()                                         {}
+func (standInModel) Signals()                                         {}
 
 func doc(summary string) registry.Doc {
 	return registry.Doc{Summary: summary, Teaches: "A test stand-in.", WhenToUse: "In tests.", TypicalValues: "Those of MS §11.", PlayerSees: "Nothing."}
@@ -100,7 +102,7 @@ func standIns(t testing.TB) *registry.Set {
 		},
 		Impl: standInKind{traits: []registry.TraitRule{
 			{Trait: registry.TraitActivity, Required: true, Models: []string{"weekly_table"}},
-			{Trait: registry.TraitJourney, Required: true, Models: []string{"request_response"}},
+			{Trait: registry.TraitJourney, Required: true, Models: []string{"request_response", "journey_mix"}},
 			{Trait: registry.TraitSatisfaction, Models: []string{"asymmetric_stock"}, Default: "asymmetric_stock"},
 			{Trait: registry.TraitChurn, Models: []string{"linear_hazard"}, Default: "linear_hazard"},
 			{Trait: registry.TraitAcquisition, Models: []string{"steady_rate"}, Default: "steady_rate"},
@@ -122,6 +124,21 @@ func standIns(t testing.TB) *registry.Set {
 				{Name: "box", Type: registry.Identifier, Required: true, Doc: "The box."},
 				{Name: "cpu_ms", Type: registry.Decimal, Min: "0.01", Max: "60000", Required: true, Doc: "CPU time per call."},
 				{Name: "calls", Type: registry.Integer, Min: "0", Max: "1000", Default: "1", Doc: "Calls per request."},
+			}},
+		}},
+		{Name: "journey_mix", Impl: standInModel{registry.TraitJourney}, Params: registry.Spec{
+			{Name: "journeys", Type: registry.List, MinItems: 1, MaxItems: 6, Required: true, Doc: "The journeys.", Fields: registry.Spec{
+				{Name: "id", Type: registry.Identifier, Required: true, Doc: "The journey's id."},
+				{Name: "label", Type: registry.Text, Required: true, Doc: "The journey's name."},
+				{Name: "weight", Type: registry.Decimal, Min: "0.1", Max: "100", Default: "1", Doc: "How much it matters."},
+				{Name: "requests_per_customer_per_second", Type: registry.Decimal, Min: "0", Max: "1000", Required: true, Doc: "Requests per active customer."},
+				{Name: "apdex_t", Type: registry.Duration, Unit: "ms", Min: "10ms", Max: "60s", Required: true, Doc: "The Apdex threshold."},
+				{Name: "timeout", Type: registry.Duration, Unit: "ms", Max: "300s", Required: true, Doc: "When a request gives up."},
+				{Name: "steps", Type: registry.List, MinItems: 1, Doc: "The boxes a request goes through.", Fields: registry.Spec{
+					{Name: "box", Type: registry.Identifier, Required: true, Doc: "The box."},
+					{Name: "cpu_ms", Type: registry.Decimal, Min: "0.01", Max: "60000", Required: true, Doc: "CPU time per call."},
+					{Name: "calls", Type: registry.Integer, Min: "0", Max: "1000", Default: "1", Doc: "Calls per request."},
+				}},
 			}},
 		}},
 		{Name: "asymmetric_stock", Impl: standInModel{registry.TraitSatisfaction}, Params: registry.Spec{
