@@ -227,10 +227,12 @@
   --map-site-pad: var(--space-4);   /* a site frame's inner padding */
   --map-chip-h: calc(var(--text-xs) * var(--leading-tight) + 2 * var(--space-1));
                                     /* a gear or power chip in a frame's head */
-  --map-site-head-h: calc(var(--space-2) + var(--text-md) * var(--leading-tight) + var(--space-1) + var(--map-chip-h) + var(--space-2));
-                                    /* the frame's head band: the kind and
-                                       name line, then the local time and
-                                       chips line */
+  --map-site-head-h: calc(var(--space-2) + 2 * var(--text-xs) * var(--leading-tight) + var(--text-md) * var(--leading-tight) + 3 * var(--space-1) + var(--map-chip-h) + var(--space-2));
+                                    /* the frame's head band, four lines
+                                       (screens/game, Map: Frame head): the
+                                       kind with the here mark, the name,
+                                       the local time and power, the gear
+                                       chips */
   --map-site-gap: var(--space-6);   /* between two frames */
   --map-overlay-inset: var(--space-3); /* the location chip from the map
                                           region's top and left edges */
@@ -1267,6 +1269,7 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
   border: var(--stroke-hair) solid var(--color-edge); border-radius: var(--radius-sm);
 }
 .location-chip[data-where="elsewhere"] { color: var(--color-ink-2); }
+.location-chip[data-stale="true"] { color: var(--color-ink-2); font-style: italic; } /* not current while reconnecting */
 button.location-chip { cursor: pointer; transition: background-color var(--ease-out-fast), border-color var(--ease-out-fast); }
 button.location-chip:hover { background: var(--color-raised); border-color: var(--color-ink-2); }
 button.location-chip:active { background: var(--color-track); }
@@ -1537,12 +1540,15 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
    the .map-focus and .map-select marks drawn around the whole frame
    (--map-focus-offset and --map-select-offset outside it). The boxes
    are drawn after it, each its own target.
-   Head, in the drawing's units, --map-site-pad from the frame's left:
-   first line .map-site-kind (the site's kind, in the kind-tag colour),
-   .map-site-name, and .map-site-here "◉ YOU ARE HERE" while the player
-   is on the site; second line .map-site-sub (the local time), then the
-   chips, each --map-chip-h high: .map-gear per switch, line and UPS,
-   and .map-power.
+   Head, in the drawing's units, --map-site-pad from the frame's left,
+   four lines: .map-site-kind (the site's kind, in the kind-tag colour)
+   with .map-site-here "◉ YOU ARE HERE" at the line's right end while
+   the player is on the site; .map-site-name; .map-site-sub (the local
+   time) then .map-power; the gear chips, each --map-chip-h high, one
+   .map-gear per switch, line and UPS. A gear chip is coloured only
+   when known failed ("◆"); working and not known look alike on the
+   map (the Site tab tells them apart). Stale: [data-stale="true"] on
+   .map-site-hit while the stream reconnects.
    States of the frame: default (solid --color-edge stroke, 3.9:1 on its
    fill and 4.0:1 on the canvas, and the faint --color-site-fill, which
    hides the canvas grid inside the frame), cloud
@@ -1578,7 +1584,7 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
 .map-gear > text, .map-power > text { fill: currentColor; font-family: var(--font-data); font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: var(--tracking-caps); }
 .map-gear[data-status="failed"], .map-power[data-power="off"] { color: var(--color-crit); }
 .map-power[data-power="battery"] { color: var(--color-warn); }
-.map-gear[data-status="unknown"] > rect, .map-power[data-power="unknown"] > rect { stroke: var(--color-edge); stroke-width: var(--stroke-unknown); stroke-dasharray: var(--dash-unknown); }
+.map-site-hit[data-stale="true"] .map-site-name, .map-site-hit[data-stale="true"] .map-site-sub { fill: var(--color-ink-2); font-style: italic; }
 
 /* end v0.4 new */
 
