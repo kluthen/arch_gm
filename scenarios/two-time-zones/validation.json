@@ -1,0 +1,99 @@
+{
+  "format": "archgm/validation-report",
+  "version": 1,
+  "engine": "0.1.0",
+  "scenario": {
+    "id": "two-time-zones",
+    "sha256": "473a28b64162a78ce547e06cc7725f6d430f29af4978ef2b67d5c61ad7a07486"
+  },
+  "valid": true,
+  "stage": 7,
+  "findings": [],
+  "idle": {
+    "outcome": "lost",
+    "reason": "objective_failed:1",
+    "end": "2027-03-03T00:00:01Z",
+    "cash": "7755.00",
+    "lowest_balance": "4000.00",
+    "lowest_balance_at": "2027-02-01T00:00:00Z",
+    "customers": 52,
+    "bad_service_customer_minutes": 866.9999999999989,
+    "segments": [
+      {
+        "id": "europe",
+        "customers": 50,
+        "bad_service_customer_minutes": 0
+      },
+      {
+        "id": "sydney",
+        "customers": 2,
+        "bad_service_customer_minutes": 866.9999999999989
+      }
+    ]
+  },
+  "runway_months": 30.76923076923077,
+  "healthy": {
+    "outcome": "won",
+    "reason": "end",
+    "customers": 53,
+    "lowest_active_apdex": null,
+    "mean_response_time": null,
+    "settle_level": 0.9965093170399836,
+    "segments": [
+      {
+        "id": "europe",
+        "customers": 50,
+        "lowest_active_apdex": 0.9988164562857568,
+        "mean_response_time": 0.048526555537548574,
+        "settle_level": 0.9965093170399836
+      },
+      {
+        "id": "sydney",
+        "customers": 3,
+        "lowest_active_apdex": 0.9981953517071404,
+        "mean_response_time": 0.052186825483373646,
+        "settle_level": 0.9971851651809966
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "sydney-morning",
+      "kind": "crash",
+      "target": "app",
+      "expect": "felt",
+      "windowed": true,
+      "tick": 1899746,
+      "time": "2027-02-22T23:42:26Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.9891495812657248,
+      "customers_lost": 0
+    }
+  ],
+  "renewals": [
+    {
+      "segment": "sydney",
+      "account": "harbourside",
+      "renewal": 1,
+      "healthy": {
+        "time": "2027-03-03T00:00:00Z",
+        "drawn": 0.6796086521618495,
+        "probability": 0.9383088014632998,
+        "renewed": true
+      },
+      "idle": {
+        "time": "2027-03-03T00:00:00Z",
+        "drawn": 0.6796086521618495,
+        "probability": 0.3280707224670948,
+        "renewed": false
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "runway_longer_than_game",
+      "message": "the runway at zero customers, 30.8 months, is longer than the game, 1.1 months: bankruptcy cannot happen"
+    }
+  ]
+}

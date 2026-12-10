@@ -1,0 +1,566 @@
+{
+  "format": "archgm/save",
+  "version": 1,
+  "engine": "0.1.0",
+  "scenario": {
+    "id": "launch-week",
+    "sha256": "84ed6727306969568bf1a43f14c16ca3606c7926cb26c22c0b46f4959784b1ac",
+    "document": {
+      "format": "archgm/scenario",
+      "version": 1,
+      "id": "launch-week",
+      "title": "Launch week",
+      "seed": 20270201,
+      "start": "2027-02-01T00:00:00Z",
+      "end": "2027-03-15T00:00:00Z",
+      "currency": "GBP",
+      "briefing": "You run Stockroom, a stock-keeping service for independent shops\nacross the UK. Fifty shops pay GBP 29 a month each, on their own\nsign-up date. Shopkeepers check their stock all day while the shop is\nopen, Monday to Friday and a little at weekends, on UK time\n(UTC+00:00); now and then one of them exports a full stock report for\nthe accountant, which takes the server far longer than a stock check.\nA shop that is unhappy with the service cancels and may ask for its\nmonth back; a happy one tells other shopkeepers, and a shop that tries\nStockroom signs up if it works well while they try it. Shopkeepers\nwrite to support, and post online, when the service lets them down.\n\nThe service runs at a cloud provider on one application server in\nfront of one managed database. The provider's basic host metrics, cpu\nand mem of each box every minute, are free. You may restart a box,\nresize the application server, and set alert rules.\n\nYou start with GBP 2,000 in the bank. Hosting is billed on the 1st of\nthe month; the shops pay on their own dates through the month.\n\nThis is the quarter Stockroom grows. Objectives: stay in business\nuntil 15 March 2027, and have at least 75 customers then.\n",
+      "gm_notes": "Lesson: a marketing push is a flash crowd on a server sized for normal\ndays; the prospects sign up only if the service holds while they try\nit, and the customers it wins load the server from then on. Size up\nbefore the crowd, and stay sized for the customers it brings.\n\nTraffic mix: per active shop, stock checks are 0.3 requests a second at\n15 ms of server CPU (4.5 ms/s), the stock report 0.01 a second at 600 ms\n(6 ms/s): the rare export is most of the server's load, and every stock\ncheck waits in the same queue behind exports. 50 shops at the peak use\nabout half of vm-1.\n\nlaunch: a marketing push on Wed 17 Feb, 08:00 to 20:00 UTC, announced\ntwo days ahead (Mon 15 Feb 08:00). 3,600 prospects over 12 hours,\n10-minute visits: about 50 visitors at a time, each loading the server\nlike an active shop. On vm-1 the server saturates through the shops'\nwhole working day: the push converts almost nobody and the shops get\nhours of bad service (tickets, churn, bad word of mouth). On vm-2 it\nholds and the push wins about 50 shops; those shops then need vm-2 on\nordinary days (about 100 shops at the peak saturate vm-1). conversion\n0.015 is set so the push's winnings, not organic growth, decide the\nobjective.\n\ncustomer_count 75: the healthy run (no push) cannot reach it, by design:\nthe objective is the launch's target. On the author path: resized to\nvm-2 (or vm-4) before 09:00 on the push day, won with 106; resized at\n09:35, won with 92; at 10:40, lost with 74; idle, lost with 46 (24 lost\nunhappy); resized for the push and back to vm-1 the night after, lost\nwith 53 (53 lost unhappy, three social spikes). An alert rule on\napp.cpu>80 fires at 09:01 on the push day; resizing then wins with 106.\n\nCustomer model at its v0.3 defaults (peak_end, remembered_hazard, bass,\ndelayed_signals); market_size 1,000, required by bass.\n\nResize only on the app server; the database stays db-1 (under 40% busy\neven in the push): the lesson is the server's capacity.\n\nrunway_longer_than_game is expected: the lesson is customers, not cash.\n",
+      "catalogue": {
+        "sizes": [
+          {
+            "id": "vm-1",
+            "for": "server",
+            "vcpu": 1,
+            "ram_mb": 2048,
+            "disk_gb": 40,
+            "price_per_month": "15.00"
+          },
+          {
+            "id": "vm-2",
+            "for": "server",
+            "vcpu": 2,
+            "ram_mb": 4096,
+            "disk_gb": 80,
+            "price_per_month": "30.00"
+          },
+          {
+            "id": "vm-4",
+            "for": "server",
+            "vcpu": 4,
+            "ram_mb": 8192,
+            "disk_gb": 160,
+            "price_per_month": "60.00"
+          },
+          {
+            "id": "db-1",
+            "for": "database",
+            "vcpu": 1,
+            "ram_mb": 2048,
+            "disk_gb": 20,
+            "price_per_month": "25.00"
+          }
+        ]
+      },
+      "architecture": {
+        "boxes": [
+          {
+            "id": "app",
+            "kind": "server",
+            "label": "App server",
+            "size": "vm-1",
+            "params": {
+              "boot_time": "1m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 2,
+              "max_queue": 500
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "size": "db-1",
+            "params": {
+              "boot_time": "2m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 8,
+              "max_queue": 100
+            }
+          }
+        ],
+        "lines": [
+          {
+            "from": "shops",
+            "to": "app"
+          },
+          {
+            "from": "app",
+            "to": "db"
+          }
+        ]
+      },
+      "customers": {
+        "segments": [
+          {
+            "id": "shops",
+            "kind": "self_serve",
+            "label": "Independent shops",
+            "initial_customers": 50,
+            "price_per_month": "29.00",
+            "utc_offset": "+00:00",
+            "activity": {
+              "model": "weekly_table",
+              "weekdays": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.3",
+                "1",
+                "1",
+                "1",
+                "0.8",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.6",
+                "0.3",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ],
+              "weekend": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.3",
+                "0.3",
+                "0.3",
+                "0.3",
+                "0.3",
+                "0.3",
+                "0.3",
+                "0.3",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ]
+            },
+            "journey": {
+              "model": "journey_mix",
+              "journeys": [
+                {
+                  "id": "check",
+                  "label": "Check stock",
+                  "weight": "1",
+                  "requests_per_customer_per_second": "0.3",
+                  "apdex_t": "400ms",
+                  "timeout": "10s",
+                  "steps": [
+                    {
+                      "box": "app",
+                      "cpu_ms": "15",
+                      "calls": 1
+                    },
+                    {
+                      "box": "db",
+                      "cpu_ms": "2",
+                      "calls": 2
+                    }
+                  ]
+                },
+                {
+                  "id": "report",
+                  "label": "Stock report export",
+                  "weight": "2",
+                  "requests_per_customer_per_second": "0.01",
+                  "apdex_t": "5s",
+                  "timeout": "1m",
+                  "steps": [
+                    {
+                      "box": "app",
+                      "cpu_ms": "600",
+                      "calls": 1
+                    },
+                    {
+                      "box": "db",
+                      "cpu_ms": "50",
+                      "calls": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            "satisfaction": {
+              "model": "peak_end",
+              "initial": "0.95",
+              "adequacy": "0.85",
+              "fall_time": "1h",
+              "rise_time": "3d",
+              "worst_weight": "0.3",
+              "worst_half_life": "7d",
+              "patience": 2,
+              "grievance_half_life": "30d",
+              "grievance_penalty": "0.1"
+            },
+            "churn": {
+              "model": "remembered_hazard",
+              "threshold": "0.7",
+              "base_per_month": "0.03",
+              "dissatisfied_per_active_day": "0.3"
+            },
+            "acquisition": {
+              "model": "bass",
+              "market_size": 1000,
+              "innovation": "0.03",
+              "imitation": "0.38"
+            },
+            "billing": {
+              "model": "anniversary",
+              "period": "month"
+            },
+            "signals": {
+              "model": "delayed_signals",
+              "ticket_delay": "30m",
+              "tickets_per_hour": "0.5",
+              "social_delay": "5m",
+              "mentions_per_hour": "0.1",
+              "baseline_mentions_per_hour": "0.002",
+              "refund_share": "0.5",
+              "refund_delay": "3d"
+            }
+          }
+        ]
+      },
+      "economy": {
+        "starting_cash": "2000.00",
+        "overdraft": "0.00",
+        "recurring_expenses": [
+          {
+            "id": "tools",
+            "label": "Domain, e-mail, accounting",
+            "amount": "60.00"
+          }
+        ]
+      },
+      "availability": {
+        "actions": [
+          "restart",
+          "resize"
+        ],
+        "sizes": {
+          "app": [
+            "vm-1",
+            "vm-2",
+            "vm-4"
+          ],
+          "db": [
+            "db-1"
+          ]
+        }
+      },
+      "objectives": [
+        {
+          "kind": "survive",
+          "params": {}
+        },
+        {
+          "kind": "customer_count",
+          "params": {
+            "at_least": 75
+          }
+        }
+      ],
+      "events": [
+        {
+          "id": "launch",
+          "kind": "marketing_push",
+          "target": "shops",
+          "timing": {
+            "at": "2027-02-17T08:00:00Z"
+          },
+          "params": {
+            "prospects": 3600,
+            "duration": "12h",
+            "visit_length": "10m",
+            "conversion": "0.015",
+            "min_apdex": "0.5",
+            "announce": "ahead",
+            "ahead": "2d"
+          },
+          "expect": "felt"
+        }
+      ]
+    }
+  },
+  "tick": 3628800,
+  "status": "ended",
+  "actions": [
+    {
+      "tick": 5,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.cpu=nodata",
+        "rule": "app-nodata"
+      }
+    },
+    {
+      "tick": 5,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db.cpu=nodata",
+        "rule": "db-nodata"
+      }
+    },
+    {
+      "tick": 5,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.cpu>80",
+        "rule": "app-cpu"
+      }
+    },
+    {
+      "tick": 5,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.mem>85",
+        "rule": "app-mem"
+      }
+    },
+    {
+      "tick": 5,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db.cpu>80",
+        "rule": "db-cpu"
+      }
+    },
+    {
+      "tick": 5,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db.mem>85",
+        "rule": "db-mem"
+      }
+    },
+    {
+      "tick": 5,
+      "kind": "alert_set",
+      "params": {
+        "condition": "customers<50",
+        "rule": "cust"
+      }
+    },
+    {
+      "tick": 5,
+      "kind": "alert_set",
+      "params": {
+        "condition": "cash<800.00",
+        "rule": "cash"
+      }
+    },
+    {
+      "tick": 5,
+      "kind": "alert_set",
+      "params": {
+        "condition": "shops.tickets>=3",
+        "rule": "tickets"
+      }
+    },
+    {
+      "tick": 5,
+      "kind": "alert_set",
+      "params": {
+        "condition": "social>=5",
+        "rule": "buzz"
+      }
+    },
+    {
+      "tick": 10,
+      "kind": "resize",
+      "target": "app",
+      "params": {
+        "size": "vm-4"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "tick": 86400,
+      "state": "sha256:ead578141525b16dbb631238073626beb6582e3d99b3d1aeb3bc816544cd78ab"
+    },
+    {
+      "tick": 172800,
+      "state": "sha256:d14150de4c440fd7df17b18c8d252f5ef0c835e21577e323fc6dfb4bc3dff69e"
+    },
+    {
+      "tick": 259200,
+      "state": "sha256:af87b3f9e83321676ab2524e718b3eb055a1d4c53fdcc60b1c5a4766f78d8065"
+    },
+    {
+      "tick": 345600,
+      "state": "sha256:9fa000cec041851463b4420e5213e39c6130c9dc725bffa7cb7292c7912666bd"
+    },
+    {
+      "tick": 432000,
+      "state": "sha256:653bc457ea893360ad82bf3ed15d7fa2471975d7bb750307b72db1f6244b36a5"
+    },
+    {
+      "tick": 518400,
+      "state": "sha256:cf6a4b4b14fd9156f8ca426e59df84b630e6a5a49635640a6da8515c1a99a005"
+    },
+    {
+      "tick": 604800,
+      "state": "sha256:8910d3c5ed6bc1a52eb3d0eff4a9c46738facc0b725134376bc9b5f9dcbf889c"
+    },
+    {
+      "tick": 691200,
+      "state": "sha256:3bcc5397775ba3e79112cb495fc6faa16b749e65e94485d5029581bbb2cac393"
+    },
+    {
+      "tick": 777600,
+      "state": "sha256:656631e975ef5a66d5702ad4c509157470c1e2bc97a7b66b18e136dbcb8b4ee5"
+    },
+    {
+      "tick": 864000,
+      "state": "sha256:51d18c9c671bd0326ffa86f715cf2733b6cabcc1e548480cd052b16094645469"
+    },
+    {
+      "tick": 950400,
+      "state": "sha256:691fd9d2f3a478f545ad66167c4a6bcbc7b8361b815eb801351ac5c8e3a1235b"
+    },
+    {
+      "tick": 1036800,
+      "state": "sha256:d6cd2ab38390a5069796fa2b5df4acc50fc3ee8510f10b189e7d641d0912eb79"
+    },
+    {
+      "tick": 1123200,
+      "state": "sha256:d046934fbc25fd670e5dce54cb53d300143cc5522455f17a7ee7b9ce91ca5f4c"
+    },
+    {
+      "tick": 1209600,
+      "state": "sha256:5e47a21c3cc84800b33c6cb4ceec0c0c82b006ec21b23b699b571f302f4e83d4"
+    },
+    {
+      "tick": 1296000,
+      "state": "sha256:877ea9588b9e9feaf87b59eabf484b0fe75403f5c57af08bf1872d2c274b8024"
+    },
+    {
+      "tick": 1382400,
+      "state": "sha256:dc4b7baac98e006aa47aa0d54410bfa794d26572f78fe9a8d041891349cee6aa"
+    },
+    {
+      "tick": 1468800,
+      "state": "sha256:6069956ae87187f065f047bac88da5c57296269c25a1fee34dbca2221acb684c"
+    },
+    {
+      "tick": 1555200,
+      "state": "sha256:2f37a4ba40dccc86b933062a6efee5a1d03d1cdf60236de6c328c9569d2bdb46"
+    },
+    {
+      "tick": 1641600,
+      "state": "sha256:37fbb315757bf0187e4f7e3cc9e7c3816068edddc34f9c6c83e9dbe92da0d4bc"
+    },
+    {
+      "tick": 1728000,
+      "state": "sha256:e6591707d3f72d919c56115f3e93303757cee9d09b76e77263865306e54c914c"
+    },
+    {
+      "tick": 1814400,
+      "state": "sha256:5574096ce975fff3f57fa3e23a953dc25388feec366c7ec3bc883dc8bf37bcd6"
+    },
+    {
+      "tick": 1900800,
+      "state": "sha256:371c8887b5053fd61f4fc6a1d61d10ad198b5086ebac21544f22583970b14511"
+    },
+    {
+      "tick": 1987200,
+      "state": "sha256:6f5eab2ea8289bef37984447a141211bc541f6e70bf16c187099a9134331af65"
+    },
+    {
+      "tick": 2073600,
+      "state": "sha256:5e0ee475198f1e3596db61cb6a863e457751ce327071f9104831213aea17d19a"
+    },
+    {
+      "tick": 2160000,
+      "state": "sha256:fbdde19d8ff2d9e26dfe7c92e75cd2dfdd8c3d1b048058e305ebb6250e51eef4"
+    },
+    {
+      "tick": 2246400,
+      "state": "sha256:69863ed3cc9d20f3a9d5013a0b8622da678f53055330b0cb6852dd22d2594c6b"
+    },
+    {
+      "tick": 2332800,
+      "state": "sha256:213cdb19d6ed27d284a8ac2bb81457ff27ee390a99e73c5c04ac5da1b7f75348"
+    },
+    {
+      "tick": 2419200,
+      "state": "sha256:1f2b29de98df7f4f0937bd0215a0027d579e8f6418f424215cc0595fc4ae3ef4"
+    },
+    {
+      "tick": 2505600,
+      "state": "sha256:440b240ae059149f720a52c99486588d4d5a8b9aea550ad72b30535c6215c312"
+    },
+    {
+      "tick": 2592000,
+      "state": "sha256:5d680b4b4f4b4253c8148958f2ebaf445481559da1e4a8ddcc36726cd671b732"
+    },
+    {
+      "tick": 2678400,
+      "state": "sha256:10400aa5359cf1408cf0d760af9110c129a3a6ecc9c6151dde08322e27ac2c86"
+    },
+    {
+      "tick": 2764800,
+      "state": "sha256:224eaaf0aecc943120217107c256dfc383bd05880a2d8e07d04fb3db89b3ff52"
+    },
+    {
+      "tick": 2851200,
+      "state": "sha256:229e711fc9ad3326bdbdac736d20ec69e89650034c5132640391c039d96119f3"
+    },
+    {
+      "tick": 2937600,
+      "state": "sha256:3fe6d30abc7de029b7a74ce0f27e833ac0422c4df95d3e5566695023a6c4646f"
+    },
+    {
+      "tick": 3024000,
+      "state": "sha256:5334ee5af904408de8ff49ccdd3977d0c9440f7802dbc5040aecf5c620b7ade7"
+    },
+    {
+      "tick": 3110400,
+      "state": "sha256:a28a24fb4d99f4a7021f61c890f78ba7e09e5a7186c555014e27b163f0a4dd87"
+    },
+    {
+      "tick": 3196800,
+      "state": "sha256:7f9ede6dd969cf37ea7e54293af88f22b9955043f9d5b7cd998a8772acc002ed"
+    },
+    {
+      "tick": 3283200,
+      "state": "sha256:ad69a823b6f745ac01094b82a7f565e902375833042e42a46818f2f41de0b0ae"
+    },
+    {
+      "tick": 3369600,
+      "state": "sha256:08b97d27ffe9ab796f0d9677f690ac31694ce224e70ddd67086ea3732ff1d92c"
+    },
+    {
+      "tick": 3456000,
+      "state": "sha256:01ad7d3d57e50cdeb6eacf2c431c88a297ac39ad405dd3ab0fba870dfc61fa0a"
+    },
+    {
+      "tick": 3542400,
+      "state": "sha256:cd496445190aa5e553506fd280eb52111166d374afe35023726887cbae39ad7f"
+    },
+    {
+      "tick": 3628800,
+      "state": "sha256:cfe3afe67919c5841f4ebebbfb110966e0fa11ca67ce4eb365f5d20e41d3b910"
+    }
+  ]
+}

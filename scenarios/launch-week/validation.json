@@ -1,0 +1,68 @@
+{
+  "format": "archgm/validation-report",
+  "version": 1,
+  "engine": "0.1.0",
+  "scenario": {
+    "id": "launch-week",
+    "sha256": "84ed6727306969568bf1a43f14c16ca3606c7926cb26c22c0b46f4959784b1ac"
+  },
+  "valid": true,
+  "stage": 7,
+  "findings": [],
+  "idle": {
+    "outcome": "lost",
+    "reason": "objective_failed:1",
+    "end": "2027-03-15T00:00:00Z",
+    "cash": "4133.00",
+    "lowest_balance": "2000.00",
+    "lowest_balance_at": "2027-02-01T00:00:00Z",
+    "customers": 46,
+    "bad_service_customer_minutes": 25214.600000000042,
+    "segments": [
+      {
+        "id": "shops",
+        "customers": 46,
+        "bad_service_customer_minutes": 25214.600000000042
+      }
+    ]
+  },
+  "runway_months": 20,
+  "healthy": {
+    "outcome": "lost",
+    "reason": "objective_failed:1",
+    "customers": 53,
+    "lowest_active_apdex": null,
+    "mean_response_time": null,
+    "settle_level": 0.9984210173291006,
+    "segments": [
+      {
+        "id": "shops",
+        "customers": 53,
+        "lowest_active_apdex": 0.9991886055456765,
+        "mean_response_time": 0.07388970778433601,
+        "settle_level": 0.998894712130364
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "launch",
+      "kind": "marketing_push",
+      "target": "shops",
+      "expect": "felt",
+      "windowed": false,
+      "tick": 1411200,
+      "time": "2027-02-17T08:00:00Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.9239353210257049,
+      "customers_lost": 7
+    }
+  ],
+  "warnings": [
+    {
+      "code": "runway_longer_than_game",
+      "message": "the runway at zero customers, 20.0 months, is longer than the game, 1.4 months: bankruptcy cannot happen"
+    }
+  ]
+}

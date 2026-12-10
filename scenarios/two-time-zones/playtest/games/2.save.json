@@ -1,0 +1,644 @@
+{
+  "format": "archgm/save",
+  "version": 1,
+  "engine": "0.1.0",
+  "scenario": {
+    "id": "two-time-zones",
+    "sha256": "473a28b64162a78ce547e06cc7725f6d430f29af4978ef2b67d5c61ad7a07486",
+    "document": {
+      "format": "archgm/scenario",
+      "version": 1,
+      "id": "two-time-zones",
+      "title": "Two time zones and a renewal",
+      "seed": 20270204,
+      "start": "2027-02-01T00:00:00Z",
+      "end": "2027-03-08T00:00:00Z",
+      "currency": "EUR",
+      "briefing": "You run Dispatchly, a job-scheduling service for field technicians.\n\nIn Europe, fifty small plumbing and electrical firms subscribe on their\nown at EUR 35 a month, billed on the 1st. They work Monday to Friday,\nin office hours on Central European Time (UTC+01:00).\n\nIn Australia, three facilities-management companies in Sydney use\nDispatchly under yearly contracts: Harbourside Facilities (140 users),\nCoastline Property Services (90) and Southern Cross Maintenance (70).\nThey work Monday to Friday, in office hours on Sydney time\n(UTC+11:00, summer time). An account under contract does not cancel\nmid-term: it decides at its renewal whether to sign again.\nHarbourside's contract comes up for renewal on 3 March 2027.\n\nEverything runs at a cloud provider on one application server in front\nof one managed database. The provider's basic host metrics, cpu and mem\nof each box every minute, are free. You may restart a box and set\nalert rules. Customers who have trouble write to support; their\ntickets are counted per segment.\n\nYou start with EUR 4,000 in the bank.\n\nObjectives: stay in business until 8 March 2027, and keep Harbourside\nFacilities when its contract comes up for renewal.\n",
+      "gm_notes": "Lesson: one server serves two time zones, so Europe's night is Sydney's\nworking day. An outage nobody in Europe sees is an outage for the\ncontract accounts, who say so only through support tickets, never\ncancel mid-term, and decide weeks later, at renewal, on how the term\nwent and how it ended.\n\nsydney-morning: the app server crashes on Monday 22 February between\n22:00 and 01:00 UTC (Tuesday 09:00 to 12:00 in Sydney, Monday 23:00 to\nTuesday 02:00 in Europe); seed 20270204 draws 23:42:26 UTC (10:42 in\nSydney). The provider brings it back 5 hours later, 04:00 to 07:00 in\nEurope, before the firms' day: Europe never notices, the three Sydney\naccounts lose 5 hours of their working day. Their first ticket arrives\n12 minutes after the crash (the contract kind's defaults: 10 minutes\nlate, 15 tickets an hour of full outage for 300 users). Harbourside\nrenews eight days later, on Wednesday 3 March, with its worst episode\nstill fresh.\n\nThe renewal draw for this seed is 0.680. On the author path: restart\nwithin 2 minutes (alert rule on app.cpu=nodata), p 0.895; at the first\nticket (alert rule on sydney.tickets>=1, 13 minutes), p 0.859; at 30\nminutes, p 0.787; at 45 minutes, p 0.716: all renew. At 1 hour, p\n0.646; at 2 hours, p 0.477; idle (5 hours), p 0.328: all lose\nHarbourside. So the player has about 50 minutes of Sydney's morning.\n\nSeed choice: chosen among the seeds 20270201 to 20270212 for a draw\nbetween what a timely restart and an hour's delay give; a draw above\n0.94 would lose even the healthy run, one under 0.33 would win the idle\nrun.\n\nResize is not available: the load stays near 36% of vm-1 at either\nsegment's peak, and the lesson is not capacity. The runway at zero\ncustomers is longer than the game (runway_longer_than_game expected):\nwhat a lost account costs is its next term's invoices, which the game\nnever issues; the stake is the account_renews objective.\n",
+      "catalogue": {
+        "sizes": [
+          {
+            "id": "vm-1",
+            "for": "server",
+            "vcpu": 1,
+            "ram_mb": 2048,
+            "disk_gb": 40,
+            "price_per_month": "15.00"
+          },
+          {
+            "id": "db-1",
+            "for": "database",
+            "vcpu": 1,
+            "ram_mb": 2048,
+            "disk_gb": 20,
+            "price_per_month": "25.00"
+          }
+        ]
+      },
+      "architecture": {
+        "boxes": [
+          {
+            "id": "app",
+            "kind": "server",
+            "label": "App server",
+            "size": "vm-1",
+            "params": {
+              "boot_time": "1m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 2,
+              "max_queue": 500
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "size": "db-1",
+            "params": {
+              "boot_time": "2m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 8,
+              "max_queue": 100
+            }
+          }
+        ],
+        "lines": [
+          {
+            "from": "europe",
+            "to": "app"
+          },
+          {
+            "from": "sydney",
+            "to": "app"
+          },
+          {
+            "from": "app",
+            "to": "db"
+          }
+        ]
+      },
+      "customers": {
+        "segments": [
+          {
+            "id": "europe",
+            "kind": "self_serve",
+            "label": "Trade firms (Europe)",
+            "initial_customers": 50,
+            "price_per_month": "35.00",
+            "utc_offset": "+01:00",
+            "activity": {
+              "model": "weekly_table",
+              "weekdays": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.3",
+                "1",
+                "1",
+                "1",
+                "0.8",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.3",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ],
+              "weekend": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ]
+            },
+            "journey": {
+              "model": "request_response",
+              "requests_per_customer_per_second": "0.2",
+              "apdex_t": "300ms",
+              "timeout": "10s",
+              "steps": [
+                {
+                  "box": "app",
+                  "cpu_ms": "30",
+                  "calls": 1
+                },
+                {
+                  "box": "db",
+                  "cpu_ms": "3",
+                  "calls": 2
+                }
+              ]
+            },
+            "satisfaction": {
+              "model": "asymmetric_stock",
+              "initial": "0.95",
+              "adequacy": "0.85",
+              "fall_time": "1h",
+              "rise_time": "3d"
+            },
+            "churn": {
+              "model": "linear_hazard",
+              "threshold": "0.7",
+              "base_per_month": "0.03",
+              "dissatisfied_per_active_day": "0.3"
+            },
+            "acquisition": {
+              "model": "steady_rate",
+              "per_month": "2",
+              "threshold": "0.7",
+              "independent_share": "0.05"
+            },
+            "billing": {
+              "model": "monthly_calendar"
+            },
+            "signals": {
+              "model": "delayed_signals",
+              "ticket_delay": "30m",
+              "tickets_per_hour": "0.5",
+              "social_delay": "5m",
+              "mentions_per_hour": "0.1",
+              "baseline_mentions_per_hour": "0.002",
+              "refund_share": "0.5",
+              "refund_delay": "3d"
+            }
+          },
+          {
+            "id": "sydney",
+            "kind": "contract",
+            "label": "Facilities firms (Sydney)",
+            "utc_offset": "+11:00",
+            "accounts": [
+              {
+                "id": "harbourside",
+                "label": "Harbourside Facilities",
+                "users": 140,
+                "contract_value": "16800.00",
+                "term_months": 12,
+                "started": "2026-03-03T00:00:00Z",
+                "invoicing": "annual",
+                "payment_terms_days": 30
+              },
+              {
+                "id": "coastline",
+                "label": "Coastline Property Services",
+                "users": 90,
+                "contract_value": "10800.00",
+                "term_months": 12,
+                "started": "2026-07-01T00:00:00Z",
+                "invoicing": "quarterly",
+                "payment_terms_days": 30
+              },
+              {
+                "id": "southern-cross",
+                "label": "Southern Cross Maintenance",
+                "users": 70,
+                "contract_value": "8400.00",
+                "term_months": 12,
+                "started": "2026-10-01T00:00:00Z",
+                "invoicing": "quarterly",
+                "payment_terms_days": 45
+              }
+            ],
+            "activity": {
+              "model": "weekly_table",
+              "weekdays": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.3",
+                "1",
+                "1",
+                "1",
+                "0.8",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.3",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ],
+              "weekend": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ]
+            },
+            "journey": {
+              "model": "request_response",
+              "requests_per_customer_per_second": "0.04",
+              "apdex_t": "300ms",
+              "timeout": "10s",
+              "steps": [
+                {
+                  "box": "app",
+                  "cpu_ms": "30",
+                  "calls": 1
+                },
+                {
+                  "box": "db",
+                  "cpu_ms": "3",
+                  "calls": 2
+                }
+              ]
+            },
+            "satisfaction": {
+              "model": "peak_end",
+              "initial": "0.95",
+              "adequacy": "0.85",
+              "fall_time": "1h",
+              "rise_time": "3d",
+              "worst_weight": "0.3",
+              "worst_half_life": "7d",
+              "patience": 2,
+              "grievance_half_life": "30d",
+              "grievance_penalty": "0.1"
+            },
+            "billing": {
+              "model": "contract_invoice"
+            },
+            "renewal": {
+              "model": "logistic_renewal",
+              "renew_base": "0.95",
+              "steepness": "15",
+              "threshold": "0.7",
+              "notice_ahead": "30d"
+            },
+            "signals": {
+              "model": "delayed_signals",
+              "ticket_delay": "10m",
+              "tickets_per_hour": "0.05",
+              "social_delay": "5m",
+              "mentions_per_hour": "0",
+              "baseline_mentions_per_hour": "0",
+              "refund_share": "0",
+              "refund_delay": "3d"
+            }
+          }
+        ]
+      },
+      "economy": {
+        "starting_cash": "4000.00",
+        "overdraft": "0.00",
+        "recurring_expenses": [
+          {
+            "id": "tools",
+            "label": "Domain, e-mail, accounting, support desk",
+            "amount": "90.00"
+          }
+        ]
+      },
+      "availability": {
+        "actions": [
+          "restart"
+        ],
+        "sizes": {
+          "app": [
+            "vm-1"
+          ],
+          "db": [
+            "db-1"
+          ]
+        }
+      },
+      "objectives": [
+        {
+          "kind": "survive",
+          "params": {}
+        },
+        {
+          "kind": "account_renews",
+          "params": {
+            "segment": "sydney",
+            "account": "harbourside"
+          }
+        }
+      ],
+      "events": [
+        {
+          "id": "sydney-morning",
+          "kind": "crash",
+          "target": "app",
+          "timing": {
+            "window": {
+              "from": "2027-02-22T22:00:00Z",
+              "to": "2027-02-23T01:00:00Z"
+            }
+          },
+          "params": {
+            "recovery": "auto",
+            "recover_after": "5h"
+          },
+          "expect": "felt"
+        }
+      ]
+    }
+  },
+  "tick": 3024000,
+  "status": "ended",
+  "actions": [
+    {
+      "tick": 0,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.cpu=nodata",
+        "rule": "app-nodata"
+      }
+    },
+    {
+      "tick": 0,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db.cpu=nodata",
+        "rule": "db-nodata"
+      }
+    },
+    {
+      "tick": 0,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.cpu>80",
+        "rule": "app-cpu"
+      }
+    },
+    {
+      "tick": 0,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.mem>85",
+        "rule": "app-mem"
+      }
+    },
+    {
+      "tick": 0,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db.cpu>80",
+        "rule": "db-cpu"
+      }
+    },
+    {
+      "tick": 0,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db.mem>85",
+        "rule": "db-mem"
+      }
+    },
+    {
+      "tick": 0,
+      "kind": "alert_set",
+      "params": {
+        "condition": "customers<52",
+        "rule": "cust"
+      }
+    },
+    {
+      "tick": 0,
+      "kind": "alert_set",
+      "params": {
+        "condition": "cash<1000.00",
+        "rule": "cash-low"
+      }
+    },
+    {
+      "tick": 0,
+      "kind": "alert_set",
+      "params": {
+        "condition": "sydney.tickets>=1",
+        "rule": "syd-tix"
+      }
+    },
+    {
+      "tick": 0,
+      "kind": "alert_set",
+      "params": {
+        "condition": "europe.tickets>=3",
+        "rule": "eu-tix"
+      }
+    },
+    {
+      "tick": 1899841,
+      "kind": "restart",
+      "target": "app",
+      "params": {}
+    },
+    {
+      "tick": 1899841,
+      "kind": "alert_ack",
+      "params": {
+        "rule": "app-nodata"
+      }
+    },
+    {
+      "tick": 1900501,
+      "kind": "alert_ack",
+      "params": {
+        "rule": "syd-tix"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "tick": 86400,
+      "state": "sha256:20ce1bb415bda4d06ead6d6d3be606e2c3efa60c6b0615840438929c5e084964"
+    },
+    {
+      "tick": 172800,
+      "state": "sha256:79b8857436a26ee863245dccedff98b7cb9eadbd6672b6fbafc4c98ee6dce028"
+    },
+    {
+      "tick": 259200,
+      "state": "sha256:612814ee4cce3c0402673b8b32c27860108d1659e2218b2d3df2dea4b7da52ba"
+    },
+    {
+      "tick": 345600,
+      "state": "sha256:623263c8dd55943d08a22018642f9acc15b395158967dfe601b3107e53fc9c4d"
+    },
+    {
+      "tick": 432000,
+      "state": "sha256:077831a2ebb5c14d5db2f00756e0dbd5e982885f5af754864f5ae6be933d41bd"
+    },
+    {
+      "tick": 518400,
+      "state": "sha256:17deb97a4a05118e5279027b7cff89515445c46c5bc7cd436ba62bf8255ab2bd"
+    },
+    {
+      "tick": 604800,
+      "state": "sha256:594db8d38d9eab5d239c73b6432f2115e0c4aeada9729ee8622b3ec3d09c4893"
+    },
+    {
+      "tick": 691200,
+      "state": "sha256:6212cabbda2ba09c101cb96f575ccc74048417e9aa43a1cc68a9bd14b3359fc4"
+    },
+    {
+      "tick": 777600,
+      "state": "sha256:22c5ce2832eb5a38a18466e29c644920aa88a77b85a06aed7132ce378a4e9a15"
+    },
+    {
+      "tick": 864000,
+      "state": "sha256:b2dc07efe528c43886a5bc78d877c2990237926629abaa373a688f338c6a3981"
+    },
+    {
+      "tick": 950400,
+      "state": "sha256:5c2839000f55889d1fc9c03a6a519614ceb027d4af5764d0be59ddd63a5c82a4"
+    },
+    {
+      "tick": 1036800,
+      "state": "sha256:3f69363b3ffbfed853b8f2b3e17eb0c9f424c1cc7a206b5bf75d250773e66ce5"
+    },
+    {
+      "tick": 1123200,
+      "state": "sha256:2c2d4202e57f41ac700c27114188d632541a01546d51c66543cdcae980e30922"
+    },
+    {
+      "tick": 1209600,
+      "state": "sha256:60d549ea3aa97fe6d3d8c96d6f2ed0448dcf870334d4dbbfd05640d662a93bc5"
+    },
+    {
+      "tick": 1296000,
+      "state": "sha256:1528626d1c42d8e1582327aace154e7e84f7fcfcb009196d02906d058293b3fa"
+    },
+    {
+      "tick": 1382400,
+      "state": "sha256:7c92af38d63c70b5cdfeb59ab7b210c528eb59ef7dacb98b79cda593958dd998"
+    },
+    {
+      "tick": 1468800,
+      "state": "sha256:0477e133c28b5fa8ebcca3100a01b590247f1223a7a71ca40080ffce089b3378"
+    },
+    {
+      "tick": 1555200,
+      "state": "sha256:191a5768693bd220bdefdb601b91d233d6d9a9b20ac216d3cb342b364893d576"
+    },
+    {
+      "tick": 1641600,
+      "state": "sha256:a2dc2d43fb1665b334a2b355efe25c692c0a9f4fd29ffcc1ca1dadbc34dc5320"
+    },
+    {
+      "tick": 1728000,
+      "state": "sha256:0ef0711da53266b578e207c60bfa5343e62000d406800d3da96092d548701fe1"
+    },
+    {
+      "tick": 1814400,
+      "state": "sha256:ee28876e451a59959e855651ac35b7ed3b4015289a6152d28a51ca33684ce2c2"
+    },
+    {
+      "tick": 1900800,
+      "state": "sha256:17c988cd511449c2c3aa0c8d0eaa25c8264109c1d2368c486f7295c86f49c9f4"
+    },
+    {
+      "tick": 1987200,
+      "state": "sha256:a8415c665fbfe3e906837159b223157b99bf5c90b33c03eb61611abfbf7d571c"
+    },
+    {
+      "tick": 2073600,
+      "state": "sha256:71ec70bfba97920d9c71beafd96d330f9dbed20a86d2de56187fc401602d2eb2"
+    },
+    {
+      "tick": 2160000,
+      "state": "sha256:a210d17eae35e9de37d377a46dd3e39bd361fd2b1f087cad930f9f03437aadf9"
+    },
+    {
+      "tick": 2246400,
+      "state": "sha256:4cf7e587bf55d672fe2cc7bff8ffe55eccf1dde91f2d295c34291ee846190b6d"
+    },
+    {
+      "tick": 2332800,
+      "state": "sha256:e6877d54a8a285b393435b5da2823340f9c91ff360ae0fa89a672215e776a0a6"
+    },
+    {
+      "tick": 2419200,
+      "state": "sha256:f5ff2786d40deb878f59fa110da2d2605d74f126da26a9afa36c67388c439624"
+    },
+    {
+      "tick": 2505600,
+      "state": "sha256:c98e7edf79393eda43431bb06aac01b267a3e2afeeb611318d356aa4a3eb40e1"
+    },
+    {
+      "tick": 2592000,
+      "state": "sha256:11e9d75fb3c7e92d88430d7e5982fcafb5958d3ef4d81890e293d98828c176b2"
+    },
+    {
+      "tick": 2678400,
+      "state": "sha256:d9c53ecd98a96533629e23a487958289988bbda399c4fe568986904993fb7e92"
+    },
+    {
+      "tick": 2764800,
+      "state": "sha256:fc55e2c58d4e9e8c2a418be39e8f5187fd9f851b6f9d3717acc49835686546b8"
+    },
+    {
+      "tick": 2851200,
+      "state": "sha256:6ef8c303884a1f68dd9edac66d7be8f2b49d172908cdba7821e762b7884131c0"
+    },
+    {
+      "tick": 2937600,
+      "state": "sha256:99af47e0350809b70e2c0469a43d6499c07f0f02a135d1f54e200f6583c10b93"
+    },
+    {
+      "tick": 3024000,
+      "state": "sha256:e26155f53c7a64da910756dbc72717d9c1f5ae3ab0a60c4f9a126faaab40463e"
+    }
+  ]
+}
