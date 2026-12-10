@@ -545,3 +545,14 @@ revisions at the sync), 15 PROCEED. Capture W4-a
 `w4-preflight.md`. Sent to spec-writer: R13.1–R13.5, chunk 14's and
 15's Revisions, G3's row, the capture's three calls, three optional MS
 wordings, the contract question.
+
+**Plan v12** (spec-writer, 326ac0d): R13.1–R13.5 and chunks 14's and
+15's Revisions written in; G3 done in the gates table; D377–D380 (the
+capture's three calls ratified; MS §12.3 items 4, 6, 11 reworded; the
+contract stays 0.2.0, W41 for G8). `chunk-cost` flags all three
+(listed > 8; 15 also new > 5; peaks 220k–245k): 13 and 15 run in their
+split halves (13a views, costs, result, CLI; 13b listing, scenarios
+listing, suppliers and tickets, notices, frames; 15a references and
+skills; 15b `scenario-writing`), 14 whole (no split rule).
+
+**Dispatched:** 13a and 14 side by side (κ=2).
