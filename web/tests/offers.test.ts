@@ -11,6 +11,7 @@
 // @test-link [[rule_offer_drops_speed_to_x1]]
 // @test-link [[rule_ui_shows_refusals_in_words]]
 // @test-link [[rule_watching_is_read_only]]
+// @test-link [[ui_game_screen_regions]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { computed, defineComponent, h, reactive, ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

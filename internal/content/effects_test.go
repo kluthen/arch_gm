@@ -30,6 +30,9 @@ func (testNames) Account(_, id string) string {
 // TestAddObjectiveText words an added objective of every kind, in every
 // mode: its default, an instant and a period, absolute or an offset from
 // the acceptance (MS v0.3 §11.1 item 3).
+//
+// @test-link [[specification_offer_effects_registry]]
+// @test-link [[req_offers]]
 func TestAddObjectiveText(t *testing.T) {
 	id := func(s string) registry.Value { return registry.Value{Type: registry.Identifier, Text: s} }
 	integer := func(n int64) registry.Value { return registry.Value{Type: registry.Integer, Int: n} }

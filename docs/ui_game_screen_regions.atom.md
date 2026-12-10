@@ -1,6 +1,6 @@
 ---
 id: ui_game_screen_regions
-status: DRAFT
+status: REVIEW
 parents:
   - [[req_ui_game_screen]]
 dependents: []

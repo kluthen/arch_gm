@@ -1,6 +1,6 @@
 ---
 id: specification_ui_v03_formats
-status: DRAFT
+status: REVIEW
 dependents: []
 type: SPECIFICATION
 priority: 2

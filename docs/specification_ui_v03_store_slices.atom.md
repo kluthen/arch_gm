@@ -1,6 +1,6 @@
 ---
 id: specification_ui_v03_store_slices
-status: DRAFT
+status: REVIEW
 tags: [v0.3, architecture, ui, stream]
 parents:
   - [[entity_ui_game_store]]

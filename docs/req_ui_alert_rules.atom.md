@@ -21,7 +21,7 @@ priority: 1
 The player sets and handles their own alert rules in the browser, on what they can see, so they can play fast and still be woken in time.
 
 ## THE RULE / LOGIC
-- Setting a rule: the player picks an observable among those the game's stream says the player view has, then an operator and a value, or "no data" for a box metric. The UI proposes a rule id built from the condition (app-cpu-above-80), which the player may change. The UI writes the condition in the API's condition syntax; the server checks it, and a refusal shows its reason.
+- Setting a rule: the player picks an observable among those the game's stream says the player view has, limited to those of the boxes and segments the game's state holds (a segment not yet active offers none), then an operator and a value, or "no data" for a box metric. The UI proposes a rule id built from the condition (app-cpu-above-80), which the player may change. The UI writes the condition in the API's condition syntax; the server checks it, and a refusal shows its reason.
 - A game holds at most 32 rules; when the limit is reached, the UI says so.
 - The rules: each rule with its condition, its alert's state (resolved, firing, firing and acknowledged), the observed value and since when. Delete is offered on every rule; acknowledge on a firing, unacknowledged one.
 - The alert log (every firing, resolution, acknowledgement and deleted rule) is reachable from the rules.

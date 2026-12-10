@@ -1,6 +1,6 @@
 ---
 id: specification_ui_connection_reads
-status: DRAFT
+status: REVIEW
 layer: ARCHITECTURE
 priority: 2
 human_name: What the UI reads on every connection

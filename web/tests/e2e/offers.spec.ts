@@ -12,6 +12,7 @@
 // @test-link [[rule_offer_answer_actions]]
 // @test-link [[rule_offer_accept_decline_lapse]]
 // @test-link [[rule_offer_drops_speed_to_x1]]
+// @test-link [[ui_game_screen_regions]]
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
 

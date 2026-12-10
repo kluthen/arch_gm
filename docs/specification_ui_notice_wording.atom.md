@@ -1,6 +1,6 @@
 ---
 id: specification_ui_notice_wording
-status: DRAFT
+status: REVIEW
 tags: [v0.3, architecture, ui, words, notices]
 dependents: []
 type: SPECIFICATION
