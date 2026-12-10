@@ -184,8 +184,9 @@ function figures(r) {
   for (const [k, v] of Object.entries(r.web.dead)) low(`web.dead_${k}`, v.length);
   low("web.tests_failed", r.web.tests_failed);
   for (const [k, v] of Object.entries(r.web.coverage)) high(`web.coverage.${k}`, v);
+  // The clone count grows with any code added, so the share of duplicated
+  // lines is the figure; the count and the list stay in the report.
   low("duplication.percentage", r.duplication.percentage);
-  low("duplication.clones", r.duplication.clones);
   return byKey(f);
 }
 

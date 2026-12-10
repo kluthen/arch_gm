@@ -52,7 +52,7 @@ baseline move (below).
 ## The ratchet
 
 `report.mjs compare` reads the `figures` of both files. Counts (issues,
-complex and dead functions, clones, duplication %, failed tests) are
+complex and dead functions, failed tests) and the duplication % are
 better lower; coverage is better higher (Go coverage with a 0.5 point
 margin, below). Any figure worse than the baseline's fails the gate, and
 the gate names it and the new entries in the lists. A count the baseline
@@ -78,3 +78,7 @@ decision is a defect.
   `go test -count=1` is used so a cached result never stands in.
 - jscpd and dupl see copied tokens, not copied ideas; gocyclo and ESLint's
   complexity count branches, not difficulty.
+- The clone count is in the report but not a figure: it grows with any
+  code added even when the duplicated share falls. jscpd files the clones
+  of a `.vue` file's script under `typescript` and of its template under
+  `html`; its `vue` line stays at zero.

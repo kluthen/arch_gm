@@ -612,10 +612,6 @@
     ]
   },
   "figures": {
-    "duplication.clones": {
-      "value": 58,
-      "better": "lower"
-    },
     "duplication.percentage": {
       "value": 1.3,
       "better": "lower"
