@@ -627,7 +627,8 @@ Architecture capture: W3-a, atom `specification_contract_invoices_state`
 
 ### Chunk 9 — Signals and refunds
 
-Status: planned
+Status: merged (w3, 463da23)
+Record: 9a 5426c8a (delay lines, tickets, social, spikes, reputation damage, refunds; `DelayedSignalsModel`; signals' optional section), 9b e3c48d0 (refunds, alert and run conditions on `<segment>.tickets`, `social`, `<segment>.mrr`). Open: contract's per-kind defaults and the `refund_share` refusal (S1, ruled separately); contract users as the signal population (chunk 7's merge).
 Wave: 3
 Depends on: chunks 3, 4, 6
 Architecture capture: W3-b: the signals' delay lines and accumulators

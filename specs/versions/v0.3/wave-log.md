@@ -269,3 +269,14 @@ Branch `v0.3-w3`, cut from `main` at c6e3376. Chunks 7, 8, 9, 10, 11
   BUSINESS drift, `rule_alert_condition_forms`,
   `rule_objective_keep_cash_above`, `rule_objective_survive` are on the
   Contract's surface.
+- **Chunk 9** merged (463da23; 9a 5426c8a, 9b e3c48d0): tickets after
+  their delay, alerts on `<segment>.tickets`, `social`, `<segment>.mrr`,
+  spikes cost reputation, refunds after their delay (bankruptcy
+  possible), a v0.1-shaped scenario raises nothing; goldens and
+  first-server unchanged. **Stopped on S1** (contract's own
+  `delayed_signals` defaults: the registry has one default per
+  parameter; the `refund_share` refusal on contract waits) — sent to
+  spec-writer; S2 (contract users as the signal population) sent to
+  chunk 7's owner for its merge. Choices to confirm: `not_whole_minute`
+  at stage 3 for delays; the tickets notice's expectation reworded;
+  `since` = the minute after the previous notice.
