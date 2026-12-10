@@ -1,0 +1,178 @@
+# A v0.3 example, beside the template: the same format, with v0.3's
+# mechanics in use. Read it for how each is written; copy the template,
+# not this file, and take from here only the blocks a brief needs. It
+# validates as it stands
+# (archgm validate .claude/skills/scenario-writing/example-v03.yaml), with
+# the warnings its gm_notes explain.
+#
+# What it shows, block by block, each with its note in tuning.md:
+#   - two segments in two time zones, one self-serve, one under contract
+#     ("Segments and time zones");
+#   - a journey mix with a cheap journey and a heavy export ("A heavy
+#     journey");
+#   - the full customer model: peak_end, remembered_hazard, bass
+#     ("Memory, word of mouth and reputation");
+#   - tickets and mentions as the signals ("Signals");
+#   - contract accounts and a renewal inside the game ("Contracts and the
+#     renewal draw");
+#   - anniversary billing, quarterly invoices, payroll on the last working
+#     day ("Cash timing");
+#   - a marketing push announced ahead ("Marketing pushes");
+#   - an offer with a deadline and an obligation ("Offers").
+
+format: archgm/scenario
+version: 1
+id: example-v03
+title: "Two markets, one server"
+seed: 2027
+start: "2027-03-01T00:00:00Z"    # a Monday
+end:   "2027-04-26T00:00:00Z"    # eight weeks; the 1st of April and the renewal fall inside
+currency: USD
+
+briefing: |
+  You run Ledgerly, invoicing software. Forty bakeries in Europe subscribe
+  on their own at $49 a month and pay on their own sign-up dates. Three
+  accounting firms on the US west coast pay yearly contracts, invoiced
+  each quarter. Everything runs on one application server in front of one
+  managed database. Your own salary is paid on the last working day of
+  each month. Stay in business until 26 April, and keep Ledger Lane,
+  whose contract comes up for renewal on 12 April.
+
+gm_notes: |
+  Lesson: one server serves customers in two time zones, so its night is
+  someone's office hours, and contracts decide late.
+  - night-for-europe: a manual crash in the firms' afternoon, the
+    bakeries' night. The firms' tickets are the first signal; a player
+    with an alert on app.cpu=nodata or on firms.tickets restarts it
+    before the bakeries' morning. Left alone (the idle run) it is felt by
+    both, and Ledger Lane's renewal draw suffers.
+  - spring-campaign: a push announced two days ahead, a flash crowd on
+    vm-1. On the author path, by the push's evening: left on vm-1, 2
+    won, 3 lost unhappy, remembered satisfaction 0.19; resized to vm-2
+    before it, 25 won, none lost, 0.99.
+  - hartley: a large account at net 60, quarterly: its first invoice is
+    still a receivable when the game ends, so accepting it grows MRR and
+    load, not cash. Its obligation: keep every firm a month.
+  The line expected to win, checked on the author path: resize to vm-2
+  before the push, restart the server at the crash, let the offer lapse:
+  won, 66 bakeries, Ledger Lane renewed. The idle run loses at the
+  renewal (Ledger Lane lost).
+  Warnings: none. Payroll makes the runway at zero customers about a
+  month (no runway_longer_than_game); the push takes the server past 50%
+  (no resize_pointless); the crash raises the firms' tickets (no
+  felt_event_unheard).
+
+catalogue:
+  sizes:
+    - {id: vm-1, for: server,   vcpu: 1, ram_mb: 2048, disk_gb: 40, price_per_month: "15.00"}
+    - {id: vm-2, for: server,   vcpu: 2, ram_mb: 4096, disk_gb: 80, price_per_month: "30.00"}
+    - {id: db-1, for: database, vcpu: 1, ram_mb: 2048, disk_gb: 20, price_per_month: "25.00"}
+
+# v0.3's topology: 1 to 8 segments, one server, one database; a line
+# from every segment to the server, one from the server to the database.
+architecture:
+  boxes:
+    - {id: app, kind: server,   label: "App server", size: vm-1}
+    - {id: db,  kind: database, label: "Database",   size: db-1}
+  lines:
+    - {from: bakeries, to: app}
+    - {from: firms, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: bakeries
+      kind: self_serve
+      label: "Bakeries"
+      initial_customers: 40
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table,
+                      weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend:  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      # Two journeys meet at the same boxes: browsing is most requests,
+      # the export most of the CPU. tuning.md "A heavy journey".
+      journey:       {model: journey_mix, journeys: [
+                       {id: browse, label: "Browse invoices", weight: 1,
+                        requests_per_customer_per_second: 0.4, apdex_t: "300ms", timeout: "10s",
+                        steps: [{box: app, cpu_ms: 20}, {box: db, cpu_ms: 2, calls: 2}]},
+                       {id: export, label: "Month-end export", weight: 3,
+                        requests_per_customer_per_second: 0.005, apdex_t: "5s", timeout: "60s",
+                        steps: [{box: app, cpu_ms: 400}, {box: db, cpu_ms: 50, calls: 2}]}]}
+      satisfaction:  {model: peak_end}
+      churn:         {model: remembered_hazard}
+      acquisition:   {model: bass, market_size: 400}
+      billing:       {model: anniversary}
+      signals:       {model: delayed_signals}
+    - id: firms
+      kind: contract
+      label: "Accounting firms"
+      utc_offset: "-08:00"       # their 09:00 to 18:00 is 17:00 to 02:00 UTC
+      accounts:
+        - {id: ledger-lane, label: "Ledger Lane", users: 120, contract_value: "9000.00", term_months: 12,
+           started: "2026-04-12T00:00:00Z", invoicing: quarterly}
+        - {id: tallyhouse, label: "Tallyhouse", users: 60, contract_value: "6000.00", term_months: 12,
+           started: "2026-09-01T00:00:00Z", invoicing: quarterly}
+        - {id: brightbooks, label: "Brightbooks", users: 80, contract_value: "7200.00", term_months: 12,
+           started: "2026-11-01T00:00:00Z", invoicing: annual, payment_terms_days: 45}
+      activity:      {model: weekly_table,
+                      weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend:  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.05,
+                      apdex_t: "300ms", timeout: "10s",
+                      steps: [{box: app, cpu_ms: 20}, {box: db, cpu_ms: 2, calls: 2}]}
+      # satisfaction peak_end, billing contract_invoice, renewal
+      # logistic_renewal and signals delayed_signals are the contract
+      # kind's defaults: left out.
+
+economy:
+  starting_cash: "3000.00"
+  overdraft: "0.00"
+  recurring_expenses:
+    - {id: tools,   label: "Domain, e-mail, accounting", amount: "60.00"}
+    - {id: payroll, label: "Founder's salary", amount: "2500.00", due: last_working_day}
+
+availability:
+  actions: [restart, resize, accept_offer, decline_offer]
+  sizes: {app: [vm-1, vm-2], db: [db-1]}
+
+objectives:
+  - {kind: survive}
+  - {kind: account_renews, params: {segment: firms, account: ledger-lane}}
+
+events:
+  - id: night-for-europe
+    kind: crash
+    target: app
+    # 14:00 to 16:30 for the firms, 23:00 to 01:30 for the bakeries.
+    timing: {window: {from: "2027-03-23T22:00:00Z", to: "2027-03-24T00:30:00Z"}}
+    params: {recovery: manual}
+    expect: felt
+  - id: spring-campaign
+    kind: marketing_push
+    target: bakeries
+    timing: {at: "2027-03-10T09:00:00Z"}             # 10:00 in Europe, a Wednesday
+    # About 70 visitors at a time: vm-1 saturates, vm-2 holds them and the
+    # customers they bring. tuning.md "Marketing pushes".
+    params: {prospects: 1200, duration: "3h", conversion: 0.02, announce: ahead, ahead: "2d"}
+    expect: felt
+  - id: hartley
+    kind: opportunity
+    timing: {window: {from: "2027-03-15T17:00:00Z", to: "2027-03-15T19:00:00Z"}}
+    params:
+      category: business
+      title: "Hartley Group wants Ledgerly"
+      offer: |
+        Hartley Group (300 users, on the US west coast) will sign a
+        12-month contract at $36,000 a year, invoiced quarterly at net 60.
+      requirements: |
+        They expect none of your firms to leave in their first month.
+      answer_within: "2d"
+      effects:
+        - {kind: add_account, segment: firms,
+           account: {id: hartley, label: "Hartley Group", users: 300,
+                     contract_value: "36000.00", term_months: 12,
+                     invoicing: quarterly, payment_terms_days: 60}}
+        - {kind: add_objective, objective: {kind: customer_count,
+           params: {segment: firms, at_least: 4, on: "+30d"}}}
+    expect: offered

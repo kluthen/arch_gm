@@ -17,7 +17,7 @@ A duration is written in whole seconds and larger units: `90s`, `1h30m`, `3d`. A
 - `archgm game join [--server <url>] [--game <id>] [--json]`: join the game: its clock starts, or resumes, at x1
 - `archgm game leave [--server <url>] [--game <id>] [--json]`: leave the game: its clock stops where it is
 - `archgm game speed 1|10|100|1000|10000|max [--until <instant>|month-end] [--server <url>] [--game <id>] [--json]`: set the game's speed; max runs until a bound
-- `archgm game wait [--timeout <duration>] [--since <tick>] [--server <url>] [--game <id>] [--json]`: block until an alert, the game's end, a run-until bound, a stop, or the timeout
+- `archgm game wait [--timeout <duration>] [--since <tick>] [--server <url>] [--game <id>] [--json]`: block until an alert, an offer, the game's end, a run-until bound, a stop, or the timeout
 - `archgm game state [--view player|omniscient] [--server <url>] [--game <id>] [--json]`: print the game's state in a view
 - `archgm game actions [--server <url>] [--game <id>] [--json]`: list the actions available now
 - `archgm game act <kind> [<target>] [--param k=v]... [--server <url>] [--game <id>] [--json]`: submit an action for the tick the game is at
@@ -29,7 +29,9 @@ A duration is written in whole seconds and larger units: `90s`, `1h30m`, `3d`. A
 
 ## Actions
 
-An action acts on a box: `archgm game act <kind> <box> [--param k=v]...`. `archgm game actions` lists the actions available now, on which boxes, with the values each parameter may take. Each action is stamped with the tick it applies at, and takes time to complete.
+An action acts on a box, `archgm game act <kind> <box> [--param k=v]...`, or answers an open offer, `archgm game act accept_offer <offer>` or `archgm game act decline_offer <offer>`. `archgm game actions` lists the actions available now, on which boxes and offers, with the values each parameter may take. Each action is stamped with the tick it applies at; an action on a box takes time to complete.
+
+An offer is a deal the game proposes: its terms, what it requires, in words, and a deadline in game time. `archgm game state` lists every offer that has opened, with its id, its status, its deadline and what accepting it would do. Opening an offer drops the speed to x1, once, and the wait returns `offer`; nothing holds the speed there. An offer can be answered up to and including its deadline; unanswered, it lapses, the same as declining it. An answer to an offer no longer open is refused with `action_unavailable`, a second answer at the same tick with `already_pending`.
 
 The alert actions are always available; they are under Alert rules.
 
@@ -49,11 +51,16 @@ Every quantity the player can see is an observable, with a stable name and a uni
 
 The business observables always have a reading. The technical ones are granted by sensors, on each box, and are no data for a minute the box gave none.
 
+A segment's own observables are in the player's view while the segment is active: a segment an accepted offer opens joins it then, its earlier minutes no data. Tickets and mentions are what customers say, late, not monitoring: no sensor grants them, and alert rules may watch them.
+
 - `customers` (count): Every segment's customers together.
 - `<segment>.customers` (count): One customer segment's customers.
 - `mrr` (money): Monthly recurring revenue: what the customers pay each month.
 - `cash` (money): The money in the bank.
 - `unbilled` (money): The hosting used since the last bill and not yet billed.
+- `<segment>.mrr` (money): One customer segment's monthly recurring revenue.
+- `<segment>.tickets` (count): The support tickets one segment's customers wrote in the last 60 minutes: a signal, late, of service they did not like.
+- `social` (count): The company's mentions on social media, every segment's, in the last 60 minutes.
 - `host_metrics_basic`: A sensor, on each box: grants `<box>.cpu` and `<box>.mem`, in percent, each minute.
   - A player sees: cpu (the mean busy share over the minute's ticks the box was up) and mem (the mean memory over RAM, capped at 100) each minute, or no data for a minute the box was never up.
 
@@ -66,7 +73,8 @@ An alert rule has an id the player chooses (a lowercase letter, then lowercase l
 | threshold on a metric | `<box>.cpu` or `<box>.mem`, then `<`, `<=`, `>` or `>=`, then an integer percent | `<box>.cpu>80` |
 | no data | `<box>.cpu` or `<box>.mem`, then `=nodata` | `<box>.cpu=nodata` |
 | customers | `customers` or `<segment>.customers`, an operator, an integer | `customers<9` |
-| money | `cash`, `mrr` or `unbilled`, an operator, an amount | `cash<100.00` |
+| signals | `<segment>.tickets` or `social`, an operator, an integer | `social>=3` |
+| money | `cash`, `mrr`, `<segment>.mrr` or `unbilled`, an operator, an amount | `cash<100.00` |
 
 A threshold compared with no data is false: a box that goes down resolves its `<box>.cpu>80` alert and fires its `<box>.cpu=nodata` one. Rules are evaluated at every tick that ends a minute, at every cash batch, and when a rule is set; a rule on no data waits for the first minute's end.
 
@@ -80,7 +88,7 @@ The speed stays at x1 while any alert is firing and unacknowledged. Acknowledgin
 
 The alert actions are always available: `archgm game alert set <rule> <condition>` (alert_set), `archgm game alert delete <rule>` (alert_delete), `archgm game alert ack <rule>` (alert_ack), and `archgm game alert list`. They are refused with `invalid_condition`, `unknown_observable` (not one the player can see), `rule_exists` (delete it first), `too_many_rules`, `no_such_rule`, `not_firing` (not firing, or already acknowledged) or `already_pending` (another alert action on the same rule waits for the same tick).
 
-An alert comes only from a rule the player set; a notice is not an alert. To be woken when customers leave, set a rule on `customers`.
+An alert comes only from a rule the player set; a notice is not an alert. To be woken when customers leave, set a rule on `customers`; when they complain, on `<segment>.tickets` or `social`.
 
 ## The wait
 

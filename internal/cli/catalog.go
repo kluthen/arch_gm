@@ -130,6 +130,10 @@ func playerReference(s *registry.Set, table []command) []refSection {
 		{Name: "mrr", Unit: money, Summary: "Monthly recurring revenue: what the customers pay each month."},
 		{Name: "cash", Unit: money, Summary: "The money in the bank."},
 		{Name: "unbilled", Unit: money, Summary: "The hosting used since the last bill and not yet billed."},
+		{Name: "<segment>.mrr", Unit: money, Summary: "One customer segment's monthly recurring revenue."},
+		{Name: "<segment>.tickets", Unit: count, Summary: "The support tickets one segment's customers wrote in the last 60 minutes: " +
+			"a signal, late, of service they did not like."},
+		{Name: "social", Unit: count, Summary: "The company's mentions on social media, every segment's, in the last 60 minutes."},
 	}
 	var metrics []string
 	for _, e := range s.Sensors.Registered() {
@@ -164,9 +168,16 @@ func playerReference(s *registry.Set, table []command) []refSection {
 				"as JSON when it parses as JSON, else as a string: `--param size=large` is the string \"large\".",
 		}, Items: cmds},
 		{Title: "Actions", Text: []string{
-			"An action acts on a box: `archgm game act <kind> <box> [--param k=v]...`. `archgm game actions` lists the " +
-				"actions available now, on which boxes, with the values each parameter may take. Each action is stamped " +
-				"with the tick it applies at, and takes time to complete.",
+			"An action acts on a box, `archgm game act <kind> <box> [--param k=v]...`, or answers an open offer, " +
+				"`archgm game act accept_offer <offer>` or `archgm game act decline_offer <offer>`. `archgm game actions` " +
+				"lists the actions available now, on which boxes and offers, with the values each parameter may take. Each " +
+				"action is stamped with the tick it applies at; an action on a box takes time to complete.",
+			"An offer is a deal the game proposes: its terms, what it requires, in words, and a deadline in game time. " +
+				"`archgm game state` lists every offer that has opened, with its id, its status, its deadline and what " +
+				"accepting it would do. Opening an offer drops the speed to x1, once, and the wait returns `offer`; nothing " +
+				"holds the speed there. An offer can be answered up to and including its deadline; unanswered, it lapses, " +
+				"the same as declining it. An answer to an offer no longer open is refused with `action_unavailable`, a " +
+				"second answer at the same tick with `already_pending`.",
 			"The alert actions are always available; they are under Alert rules.",
 		}, Items: actions},
 		{Title: "Observables", Text: []string{
@@ -175,6 +186,9 @@ func playerReference(s *registry.Set, table []command) []refSection {
 				"minutes, and alert rules watch them.",
 			"The business observables always have a reading. The technical ones are granted by sensors, on each box, " +
 				"and are no data for a minute the box gave none.",
+			"A segment's own observables are in the player's view while the segment is active: a segment an accepted " +
+				"offer opens joins it then, its earlier minutes no data. Tickets and mentions are what customers say, " +
+				"late, not monitoring: no sensor grants them, and alert rules may watch them.",
 		}, Items: observables},
 		{Title: "Alert rules", Text: alertRulesText(metrics)},
 		{Title: "The wait", Text: waitText()},
@@ -201,7 +215,8 @@ func alertRulesText(metrics []string) []string {
 			"| threshold on a metric | " + joinList(metrics, "or") + ", then `<`, `<=`, `>` or `>=`, then an integer percent | `<box>.cpu>80` |\n" +
 			"| no data | " + joinList(metrics, "or") + ", then `=nodata` | `<box>.cpu=nodata` |\n" +
 			"| customers | `customers` or `<segment>.customers`, an operator, an integer | `customers<9` |\n" +
-			"| money | `cash`, `mrr` or `unbilled`, an operator, an amount | `cash<100.00` |",
+			"| signals | `<segment>.tickets` or `social`, an operator, an integer | `social>=3` |\n" +
+			"| money | `cash`, `mrr`, `<segment>.mrr` or `unbilled`, an operator, an amount | `cash<100.00` |",
 		"A threshold compared with no data is false: a box that goes down resolves its `<box>.cpu>80` alert and fires " +
 			"its `<box>.cpu=nodata` one. Rules are evaluated at every tick that ends a minute, at every cash batch, and " +
 			"when a rule is set; a rule on no data waits for the first minute's end.",
@@ -219,7 +234,7 @@ func alertRulesText(metrics []string) []string {
 			"player can see), `rule_exists` (delete it first), `too_many_rules`, `no_such_rule`, `not_firing` (not firing, " +
 			"or already acknowledged) or `already_pending` (another alert action on the same rule waits for the same tick).",
 		"An alert comes only from a rule the player set; a notice is not an alert. To be woken when customers leave, " +
-			"set a rule on `customers`.",
+			"set a rule on `customers`; when they complain, on `<segment>.tickets` or `social`.",
 	}
 }
 
