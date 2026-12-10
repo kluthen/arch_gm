@@ -753,4 +753,12 @@ after 22 and wave 4's validator); κ = 2. No captures.
 - **Spec D257** (69ca5db): ISS-003's text-only wording and the narrow
   reading of offer-locked sizes; the broader reading is open question
   O23. **ISS-003** fixed (27f3661; 0b990e5), its file removed.
-- **Gate**: started by the driver.
+- **Gate** (driver, armenelos, AMD Ryzen 5 PRO 8640HS, Go 1.27.5,
+  2026-12-10): `make lint test` pass (web 517); `make generate` clean;
+  golden replays pass, unchanged; `doc-ids lint spec` 0/0; plan lint 22
+  chunks, 0 unresolved; `first-server`'s report identical; lockfile
+  check passes; `make e2e` Chromium and Firefox 169 passed, 7 skipped.
+  **M1** 233.3 ns/tick, 0.846 s (BenchmarkTick 225.3 ns, 0 allocs).
+  **M2** `v03-reference` 1291.9 ns/tick, eight weeks 6.251 s
+  (BenchmarkTickV03Reference 1290 ns, 7 allocs). **M3** 125,840 B gzip
+  (−31 on wave 5). Sync: documentalist (running).
