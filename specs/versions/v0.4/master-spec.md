@@ -801,7 +801,10 @@ the launch's prospects to poor service").
   won.
 - **Failed** as soon as the count exceeds `at_most`; **met** at the
   push's end otherwise; **pending** before; **unresolved** if the game
-  ends first. It refuses `on` and `during` (the push sets its period).
+  ends first. It refuses `on` and `during` (the push sets its period);
+  the player view states its mode as "over {push}" with the push's
+  start and end instants from the server (once announced; before, "over
+  the launch"), never a period the UI computes.
 - Its words, by rule OW: "Lose at most {N} of {push}'s prospects to
   poor service". The briefing names marketing's own target as theirs
   ("Marketing aims at 75 shops by 15 March").
