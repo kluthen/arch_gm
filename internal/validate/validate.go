@@ -13,6 +13,7 @@ package validate
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -107,7 +108,7 @@ type SegmentFacts struct {
 	ID             string
 	UTCOffset      int // minutes east of UTC
 	Adequacy       float64
-	ApdexT         time.Duration
+	ApdexT         time.Duration // its first journey's
 	ChurnThreshold float64
 }
 
@@ -245,7 +246,7 @@ func segmentFacts(set *registry.Set, s *scenario.Scenario) ([]SegmentFacts, erro
 			case registry.SatisfactionModel:
 				_, f.Adequacy = impl.Satisfaction(tr.Params)
 			case registry.JourneyModel:
-				f.ApdexT = impl.Journey(tr.Params).ApdexT
+				f.ApdexT = impl.Journeys(tr.Params)[0].ApdexT
 			case registry.ChurnModel:
 				f.ChurnThreshold = tr.Params[paramChurnThreshold].Decimal
 			}
@@ -258,18 +259,29 @@ func segmentFacts(set *registry.Set, s *scenario.Scenario) ([]SegmentFacts, erro
 // paramChurnThreshold is the churn models' threshold parameter, θ.
 const paramChurnThreshold = "threshold"
 
-// when writes tick t as an instant in UTC and in the first segment's local
-// time.
+// when writes tick t as an instant in UTC and in each segment's local time.
 func (v *validator) when(t int64) string { return When(v.s, v.o.Facts, t) }
 
-// When writes tick t of scenario s as an instant in UTC and in the first
-// segment's local time: 2027-01-20T08:58:00Z (09:58 local).
+// When writes tick t of scenario s as an instant in UTC and in each
+// segment's local time: 2027-01-20T08:58:00Z (Wed 09:58 local) with one
+// segment, 2027-01-20T08:58:00Z (bakeries Wed 09:58, cafes Wed 03:58
+// local) with several.
 func When(s *scenario.Scenario, facts []SegmentFacts, t int64) string {
 	at := s.Start.Add(time.Duration(t) * time.Second).UTC()
 	text := at.Format(time.RFC3339)
-	if len(facts) > 0 {
-		local := at.In(time.FixedZone("", facts[0].UTCOffset*60))
-		text += fmt.Sprintf(" (%s local)", local.Format("Mon 15:04"))
+	local := func(f SegmentFacts) string {
+		return at.In(time.FixedZone("", f.UTCOffset*60)).Format("Mon 15:04")
+	}
+	switch len(facts) {
+	case 0:
+	case 1:
+		text += fmt.Sprintf(" (%s local)", local(facts[0]))
+	default:
+		times := make([]string, len(facts))
+		for i, f := range facts {
+			times[i] = f.ID + " " + local(f)
+		}
+		text += fmt.Sprintf(" (%s local)", strings.Join(times, ", "))
 	}
 	return text
 }

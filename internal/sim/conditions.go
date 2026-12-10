@@ -170,7 +170,7 @@ func (g *Game) CheckConditionIn(text string, omniscient bool) (Condition, error)
 		return c, err
 	}
 	i, ok := g.obsByName[c.Name]
-	if !ok || (!omniscient && g.observables[i].info.Grant == "") {
+	if !ok || (!omniscient && !g.InPlayerView(i)) {
 		scope := "the player's view"
 		if omniscient {
 			scope = "this game"

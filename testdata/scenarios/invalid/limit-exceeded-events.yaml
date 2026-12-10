@@ -1,0 +1,191 @@
+# Refused: 65 events, one past the limit.
+format: archgm/scenario
+version: 1
+id: first-server                 # same as the folder name
+title: "Ten customers, one server"
+seed: 4242
+start: "2027-01-04T00:00:00Z"
+end:   "2027-02-15T00:00:00Z"
+currency: USD
+
+briefing: |                      # shown to the player at start
+  You run Ledgerly, invoicing for small bakeries...
+gm_notes: |                      # never shown to the player
+  The night crash teaches that only perceived failures count...
+
+catalogue:                       # what can be bought, with prices
+  sizes:
+    - {id: vm-1, for: server,   vcpu: 1, ram_mb: 2048, disk_gb: 40, price_per_month: "15.00"}
+    - {id: vm-2, for: server,   vcpu: 2, ram_mb: 4096, disk_gb: 80, price_per_month: "30.00"}
+    - {id: db-1, for: database, vcpu: 1, ram_mb: 2048, disk_gb: 20, price_per_month: "25.00"}
+
+architecture:
+  boxes:
+    - {id: app, kind: server,   label: "App server", size: vm-1}
+    - {id: db,  kind: database, label: "Database",   size: db-1}
+  lines:
+    - {from: bakeries, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: bakeries
+      kind: self_serve
+      label: "Bakeries"
+      initial_customers: 10
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.5,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}]}
+      satisfaction:  {model: asymmetric_stock}          # all defaults
+      churn:         {model: linear_hazard}
+      acquisition:   {model: steady_rate, per_month: 4}
+
+economy:
+  starting_cash: "800.00"
+  overdraft: "0.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "40.00"}
+
+availability:
+  actions: [restart, resize]
+  sizes: {app: [vm-1, vm-2], db: [db-1]}
+
+objectives:
+  - {kind: survive}
+  - {kind: customer_count, params: {at_least: 8}}
+
+events:
+  - {id: crash-1, kind: crash, target: app, timing: {at: "2027-01-12T02:01:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-2, kind: crash, target: app, timing: {at: "2027-01-12T02:02:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-3, kind: crash, target: app, timing: {at: "2027-01-12T02:03:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-4, kind: crash, target: app, timing: {at: "2027-01-12T02:04:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-5, kind: crash, target: app, timing: {at: "2027-01-12T02:05:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-6, kind: crash, target: app, timing: {at: "2027-01-12T02:06:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-7, kind: crash, target: app, timing: {at: "2027-01-12T02:07:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-8, kind: crash, target: app, timing: {at: "2027-01-12T02:08:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-9, kind: crash, target: app, timing: {at: "2027-01-12T02:09:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-10, kind: crash, target: app, timing: {at: "2027-01-12T02:10:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-11, kind: crash, target: app, timing: {at: "2027-01-12T02:11:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-12, kind: crash, target: app, timing: {at: "2027-01-12T02:12:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-13, kind: crash, target: app, timing: {at: "2027-01-12T02:13:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-14, kind: crash, target: app, timing: {at: "2027-01-12T02:14:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-15, kind: crash, target: app, timing: {at: "2027-01-12T02:15:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-16, kind: crash, target: app, timing: {at: "2027-01-12T02:16:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-17, kind: crash, target: app, timing: {at: "2027-01-12T02:17:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-18, kind: crash, target: app, timing: {at: "2027-01-12T02:18:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-19, kind: crash, target: app, timing: {at: "2027-01-12T02:19:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-20, kind: crash, target: app, timing: {at: "2027-01-12T02:20:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-21, kind: crash, target: app, timing: {at: "2027-01-12T02:21:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-22, kind: crash, target: app, timing: {at: "2027-01-12T02:22:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-23, kind: crash, target: app, timing: {at: "2027-01-12T02:23:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-24, kind: crash, target: app, timing: {at: "2027-01-12T02:24:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-25, kind: crash, target: app, timing: {at: "2027-01-12T02:25:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-26, kind: crash, target: app, timing: {at: "2027-01-12T02:26:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-27, kind: crash, target: app, timing: {at: "2027-01-12T02:27:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-28, kind: crash, target: app, timing: {at: "2027-01-12T02:28:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-29, kind: crash, target: app, timing: {at: "2027-01-12T02:29:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-30, kind: crash, target: app, timing: {at: "2027-01-12T02:30:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-31, kind: crash, target: app, timing: {at: "2027-01-12T02:31:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-32, kind: crash, target: app, timing: {at: "2027-01-12T02:32:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-33, kind: crash, target: app, timing: {at: "2027-01-12T02:33:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-34, kind: crash, target: app, timing: {at: "2027-01-12T02:34:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-35, kind: crash, target: app, timing: {at: "2027-01-12T02:35:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-36, kind: crash, target: app, timing: {at: "2027-01-12T02:36:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-37, kind: crash, target: app, timing: {at: "2027-01-12T02:37:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-38, kind: crash, target: app, timing: {at: "2027-01-12T02:38:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-39, kind: crash, target: app, timing: {at: "2027-01-12T02:39:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-40, kind: crash, target: app, timing: {at: "2027-01-12T02:40:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-41, kind: crash, target: app, timing: {at: "2027-01-12T02:41:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-42, kind: crash, target: app, timing: {at: "2027-01-12T02:42:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-43, kind: crash, target: app, timing: {at: "2027-01-12T02:43:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-44, kind: crash, target: app, timing: {at: "2027-01-12T02:44:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-45, kind: crash, target: app, timing: {at: "2027-01-12T02:45:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-46, kind: crash, target: app, timing: {at: "2027-01-12T02:46:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-47, kind: crash, target: app, timing: {at: "2027-01-12T02:47:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-48, kind: crash, target: app, timing: {at: "2027-01-12T02:48:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-49, kind: crash, target: app, timing: {at: "2027-01-12T02:49:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-50, kind: crash, target: app, timing: {at: "2027-01-12T02:50:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-51, kind: crash, target: app, timing: {at: "2027-01-12T02:51:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-52, kind: crash, target: app, timing: {at: "2027-01-12T02:52:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-53, kind: crash, target: app, timing: {at: "2027-01-12T02:53:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-54, kind: crash, target: app, timing: {at: "2027-01-12T02:54:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-55, kind: crash, target: app, timing: {at: "2027-01-12T02:55:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-56, kind: crash, target: app, timing: {at: "2027-01-12T02:56:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-57, kind: crash, target: app, timing: {at: "2027-01-12T02:57:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-58, kind: crash, target: app, timing: {at: "2027-01-12T02:58:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-59, kind: crash, target: app, timing: {at: "2027-01-12T02:59:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-60, kind: crash, target: app, timing: {at: "2027-01-12T02:00:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-61, kind: crash, target: app, timing: {at: "2027-01-12T02:01:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-62, kind: crash, target: app, timing: {at: "2027-01-12T02:02:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-63, kind: crash, target: app, timing: {at: "2027-01-12T02:03:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-64, kind: crash, target: app, timing: {at: "2027-01-12T02:04:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}
+  - {id: crash-65, kind: crash, target: app, timing: {at: "2027-01-12T02:05:00Z"},
+     params: {recovery: auto, recover_after: "1m"}, expect: unnoticed}

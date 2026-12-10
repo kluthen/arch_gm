@@ -178,17 +178,18 @@ func TestStepStopsOnAlert(t *testing.T) {
 //
 // @test-link [[api_session]]
 // @test-link [[req_session_operations]]
+// @test-link [[rule_business_observables_history]]
 func TestHistoryServesEveryPlayerObservable(t *testing.T) {
 	s := newSession(t, firstScenario)
 	player := view.Observables(s.g, view.Player)
-	if len(player) != 9 {
-		t.Fatalf("the first scenario has %d player observables, want 9", len(player))
+	if len(player) != 10 {
+		t.Fatalf("the first scenario has %d player observables, want 10", len(player))
 	}
 	names := []string{}
 	for _, o := range player {
 		names = append(names, o.Name)
 	}
-	for _, want := range []string{"cash", "customers"} {
+	for _, want := range []string{"cash", "customers", "bakeries.mrr"} {
 		if !slices.Contains(names, want) {
 			t.Fatalf("no %s among %v", want, names)
 		}

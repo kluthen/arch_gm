@@ -27,6 +27,7 @@ func TestCompletenessRequiresEachTraitsInterface(t *testing.T) {
 	ifaces := map[string]string{
 		TraitActivity: "ActivityModel", TraitJourney: "JourneyModel", TraitSatisfaction: "SatisfactionModel",
 		TraitChurn: "ChurnModel", TraitAcquisition: "AcquisitionModel", TraitBilling: "BillingModel",
+		TraitRenewal: "RenewalModel", TraitSignals: "SignalsModel",
 	}
 	for _, trait := range Traits {
 		for what, impl := range map[string]TraitModel{

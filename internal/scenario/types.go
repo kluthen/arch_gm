@@ -85,15 +85,27 @@ type Customers struct {
 // price_per_month, utc_offset for self_serve) and one model per trait the
 // kind lists, an omitted optional trait holding the kind's default model.
 type Segment struct {
-	ID     string
-	Kind   string // a segment kind
-	Label  string
+	ID    string
+	Kind  string // a segment kind
+	Label string
+	// Active is false for a segment declared active: false (MS v0.3 §6.1):
+	// it generates nothing until an offer activates it. True by default.
+	Active bool
 	Params registry.Block
 	// Traits are in the order of registry.Traits (activity, journey,
-	// satisfaction, churn, acquisition, billing), one per trait the kind
-	// lists.
+	// satisfaction, churn, acquisition, billing, renewal, signals), one per
+	// trait the kind lists.
 	Traits []Trait
 }
+
+// The v0.3 limits on a scenario's size (MS v0.3 §15.2) that this engine's
+// format holds so far; a segment's journeys are bounded by journey_mix's
+// own parameter.
+const (
+	MaxSegments   = 8
+	MaxEvents     = 64
+	MaxObjectives = 32
+)
 
 // Trait is a segment trait's model and its parameter block.
 type Trait struct {
@@ -122,6 +134,10 @@ const (
 	DueFirstOfMonth   = "first_of_month"   // on each 1st, for the month starting
 	DueLastWorkingDay = "last_working_day" // on the month's last Monday to Friday, for the month
 )
+
+// ModelNoSignals is the signals model that raises none, the self_serve
+// default (MS v0.3 §7): the canonical form leaves it out.
+const ModelNoSignals = "none"
 
 // BillingAnniversary is the billing model whose customers pay on their own
 // date (MS v0.3 §9.2): a segment with it gives its scenario day-level cash.

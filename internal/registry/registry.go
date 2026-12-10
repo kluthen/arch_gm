@@ -121,10 +121,12 @@ const (
 	TraitChurn        = "churn"
 	TraitAcquisition  = "acquisition"
 	TraitBilling      = "billing"
+	TraitRenewal      = "renewal" // MS v0.3 §7
+	TraitSignals      = "signals" // MS v0.3 §7
 )
 
-// Traits lists the segment traits.
-var Traits = []string{TraitActivity, TraitJourney, TraitSatisfaction, TraitChurn, TraitAcquisition, TraitBilling}
+// Traits lists the segment traits, v0.3's two after v0.1's.
+var Traits = []string{TraitActivity, TraitJourney, TraitSatisfaction, TraitChurn, TraitAcquisition, TraitBilling, TraitRenewal, TraitSignals}
 
 // TraitRule is what a segment kind says of one trait: whether a segment must
 // name its model, the models it accepts, and the model an omitted trait gets.

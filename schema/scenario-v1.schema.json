@@ -322,6 +322,11 @@
               "label": {
                 "description": "The segment's name.",
                 "type": "string"
+              },
+              "active": {
+                "description": "false: the segment generates nothing, pays nothing and is out of the player view until an offer activates it.",
+                "type": "boolean",
+                "default": true
               }
             },
             "required": [
@@ -433,6 +438,7 @@
                         "model": {
                           "type": "string",
                           "enum": [
+                            "journey_mix",
                             "request_response"
                           ]
                         }
@@ -441,6 +447,129 @@
                         "model"
                       ],
                       "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "journey_mix"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "journeys": {
+                                "description": "The segment's journeys, each one endpoint of the service.",
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "description": "The journey's id, unique in its segment; its observables are <segment>.<id>.*.",
+                                      "type": "string",
+                                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                                    },
+                                    "label": {
+                                      "description": "The journey's name: the endpoint or operation it is.",
+                                      "type": "string"
+                                    },
+                                    "weight": {
+                                      "description": "How much the journey matters to the customer, whatever its share of requests.",
+                                      "type": [
+                                        "number",
+                                        "string"
+                                      ],
+                                      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                      "minimum": 0.1,
+                                      "maximum": 100,
+                                      "default": "1"
+                                    },
+                                    "requests_per_customer_per_second": {
+                                      "description": "Requests each active customer sends per second.",
+                                      "type": [
+                                        "number",
+                                        "string"
+                                      ],
+                                      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                      "minimum": 0,
+                                      "maximum": 1000
+                                    },
+                                    "apdex_t": {
+                                      "description": "The Apdex threshold T: a response within T satisfies, within 4T is tolerated, later frustrates.",
+                                      "type": "string",
+                                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?([0-9]+ms)?$",
+                                      "minLength": 2,
+                                      "x-range": {
+                                        "minimum": "10ms",
+                                        "maximum": "60s"
+                                      }
+                                    },
+                                    "timeout": {
+                                      "description": "When a waiting request gives up; at least 4 × apdex_t.",
+                                      "type": "string",
+                                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?([0-9]+ms)?$",
+                                      "minLength": 2,
+                                      "x-range": {
+                                        "minimum": "",
+                                        "maximum": "300s"
+                                      }
+                                    },
+                                    "steps": {
+                                      "description": "The boxes a request goes through, in order.",
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "box": {
+                                            "description": "The box this step calls.",
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                                          },
+                                          "cpu_ms": {
+                                            "description": "CPU time one call takes on the box.",
+                                            "type": [
+                                              "number",
+                                              "string"
+                                            ],
+                                            "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                            "minimum": 0.01,
+                                            "maximum": 60000
+                                          },
+                                          "calls": {
+                                            "description": "Calls to the box per request.",
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 1000,
+                                            "default": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "box",
+                                          "cpu_ms"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "minItems": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "label",
+                                    "requests_per_customer_per_second",
+                                    "apdex_t",
+                                    "timeout",
+                                    "steps"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "minItems": 1,
+                                "maxItems": 6
+                              }
+                            },
+                            "required": [
+                              "journeys"
+                            ]
+                          }
+                        },
                         {
                           "if": {
                             "properties": {
@@ -790,6 +919,36 @@
                             "properties": {
                               "model": {
                                 "const": "monthly_calendar"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {}
+                          }
+                        }
+                      ],
+                      "unevaluatedProperties": false
+                    },
+                    "signals": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "none"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "model"
+                      ],
+                      "description": "Optional: none with its defaults when omitted.",
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "none"
                               }
                             }
                           },

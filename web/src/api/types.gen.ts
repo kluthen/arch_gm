@@ -2020,6 +2020,10 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
        * The segment's name.
        */
       label: string;
+      /**
+       * false: the segment generates nothing, pays nothing and is out of the player view until an offer activates it.
+       */
+      active?: boolean;
     }[];
   };
   economy: {
@@ -3159,6 +3163,10 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
        * The segment's name.
        */
       label: string;
+      /**
+       * false: the segment generates nothing, pays nothing and is out of the player view until an offer activates it.
+       */
+      active?: boolean;
     }[];
   };
   economy: {

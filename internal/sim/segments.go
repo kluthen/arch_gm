@@ -1,0 +1,331 @@
+package sim
+
+// @spec-link [[specification_segment_minute_pipeline]]
+// @spec-link [[specification_flow_call_classes_from_journeys]]
+// @spec-link [[specification_segment_minute_integrals]]
+// @spec-link [[rule_segment_minute_order]]
+// @spec-link [[rule_segment_feels_weighted_journeys]]
+// @spec-link [[rule_inactive_segment]]
+// @spec-link [[req_segments_and_journeys]]
+
+import (
+	"fmt"
+
+	"github.com/kluthen/arch_gm/internal/customers"
+	"github.com/kluthen/arch_gm/internal/detmath"
+	"github.com/kluthen/arch_gm/internal/flow"
+	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/scenario"
+)
+
+// journey is one of a segment's journeys: what it asks of the boxes, its
+// minute integrals, and what the last tick and the last minute left of it.
+type journey struct {
+	id      string // empty for a request_response segment's one journey
+	weight  float64
+	rate    float64 // requests per customer per second
+	apdexT  float64 // seconds
+	timeout float64 // seconds
+	path    []pathStep
+
+	// The minute integrals, unweighted, over the ticks it had arrivals:
+	// Σ λ_j, Σ λ_j · X_j, Σ λ_j · err_j. State.
+	e, xe, errE float64
+
+	// out is its index in the tick's flow input and outputs, −1 when its
+	// segment is not active. An output, not state.
+	out int
+	// last is what the last minute's end left of its integrals.
+	last journeyMinute
+}
+
+// journeyMinute is a journey's last minute: whether it had traffic, and
+// then its Apdex and error rate. An output, not state.
+type journeyMinute struct {
+	traffic   bool
+	apdex     float64
+	errorRate float64
+}
+
+// segmentStage is one stage of a segment's minute: it reads the segment's
+// minute inputs and changes its state, emitting its own notices.
+type segmentStage struct {
+	name string
+	run  func(g *Game, s *segment, t int64, in customers.MinuteInputs)
+}
+
+// segmentPipeline is the per-segment minute pipeline's hook table
+// (specification_segment_minute_pipeline): the only place the order of a
+// segment's minute is written. A mechanic fills its stage by replacing
+// that entry and no other. The stubs run today's models: satisfaction,
+// churn and acquisition as the single segment's minute did; signals and
+// conversion change nothing.
+var segmentPipeline = [...]segmentStage{
+	{"satisfaction", satisfactionStage},
+	{"signals", noStage},
+	{"churn", churnStage},
+	{"acquisition", acquisitionStage},
+	{"conversion", noStage},
+}
+
+func noStage(*Game, *segment, int64, customers.MinuteInputs) {}
+
+func satisfactionStage(_ *Game, s *segment, _ int64, in customers.MinuteInputs) {
+	s.SatisfactionMinute(in)
+}
+
+// churnStage takes the customers churn lost, then emits customers_lost;
+// an anniversary segment's billing-day groups follow.
+func churnStage(g *Game, s *segment, _ int64, in customers.MinuteInputs) {
+	lost := s.ChurnMinute(in)
+	if n := lost.Unhappy + lost.Other; n > 0 {
+		g.customersLost(s.ID, lost.Unhappy, lost.Other)
+		if s.groups != nil {
+			s.groups.Leave(n)
+		}
+	}
+}
+
+// acquisitionStage adds the customers won, then emits customers_won; an
+// anniversary segment's sign-ups join its groups.
+func acquisitionStage(g *Game, s *segment, _ int64, in customers.MinuteInputs) {
+	won := s.AcquisitionMinute(in)
+	if s.groups != nil {
+		s.groups.Join(won)
+	}
+	if won > 0 {
+		g.customersWon(s.ID, won)
+	}
+}
+
+// minuteInputs is the segment's minute as it felt it: E_s = Σ_j w_j · E_j,
+// XE_s = Σ_j w_j · XE_j, and its own Asum_s. With one journey of weight 1
+// these are the single journey's sums, bit for bit.
+func (s *segment) minuteInputs() customers.MinuteInputs {
+	in := customers.MinuteInputs{Asum: s.asum}
+	for k := range s.journeys {
+		j := &s.journeys[k]
+		in.E += j.weight * j.e
+		in.XE += j.weight * j.xe
+	}
+	return in
+}
+
+// segmentsMinute runs every active segment's minute, segment by segment in
+// scenario order, each its whole minute: its customer-minutes of bad
+// service from its own felt Apdex, then the pipeline's stages in order.
+func (g *Game) segmentsMinute(t int64) error {
+	for i := range g.segments {
+		s := &g.segments[i]
+		if !s.active {
+			continue
+		}
+		in := s.minuteInputs()
+		if in.HasTraffic() && in.Apdex() < s.adequacy {
+			s.badMinutes += float64(s.Customers) * in.ActiveShare()
+			if err := detmath.CheckFinite(t, "minute", "segment "+s.ID+" customer-minutes of bad service", s.badMinutes); err != nil {
+				return err
+			}
+		}
+		for _, st := range segmentPipeline {
+			st.run(g, s, t, in)
+		}
+		if err := s.CheckFinite(t); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// recordMinute keeps each journey's minute Apdex and error rate before the
+// minute layer empties the integrals.
+func (g *Game) recordMinute() {
+	g.minuteRan = true
+	for i := range g.segments {
+		for k := range g.segments[i].journeys {
+			j := &g.segments[i].journeys[k]
+			j.last = journeyMinute{traffic: j.e >= customers.MinTraffic}
+			if j.last.traffic {
+				j.last.apdex = j.xe / j.e
+				j.last.errorRate = j.errE / j.e
+			}
+		}
+	}
+}
+
+// resetMinute empties every minute integral for the next minute.
+func (g *Game) resetMinute() {
+	for i := range g.segments {
+		s := &g.segments[i]
+		s.asum = 0
+		for k := range s.journeys {
+			j := &s.journeys[k]
+			j.e, j.xe, j.errE = 0, 0, 0
+		}
+	}
+	clear(g.boxMinute)
+}
+
+// layoutFlow lays out the flow's input from the active segments: their
+// journeys in scenario then file order, each step a call class at its
+// box's index among the boxes some journey reaches, in metering order
+// (the server before the database). It runs at New, and again whenever a
+// segment becomes active.
+func (g *Game) layoutFlow() {
+	for b := range g.inBox {
+		g.inBox[b] = -1
+	}
+	reached := make([]bool, len(g.boxes))
+	for i := range g.segments {
+		s := &g.segments[i]
+		for k := range s.journeys {
+			s.journeys[k].out = -1
+			if !s.active {
+				continue
+			}
+			for _, st := range s.journeys[k].path {
+				reached[st.box] = true
+			}
+		}
+	}
+	g.in.Boxes = g.in.Boxes[:0]
+	for _, b := range g.meterOrder {
+		if reached[b] {
+			g.inBox[b] = len(g.in.Boxes)
+			g.in.Boxes = append(g.in.Boxes, flow.Box{})
+		}
+	}
+	g.in.Journeys = g.in.Journeys[:0]
+	g.outs = g.outs[:0]
+	for i := range g.segments {
+		s := &g.segments[i]
+		if !s.active {
+			continue
+		}
+		for k := range s.journeys {
+			j := &s.journeys[k]
+			j.out = len(g.in.Journeys)
+			fj := flow.Journey{ApdexT: j.apdexT, Timeout: j.timeout, Path: make([]flow.Class, len(j.path))}
+			for n, st := range j.path {
+				fj.Path[n] = flow.Class{Box: g.inBox[st.box], CPU: st.cpu, Calls: st.calls}
+			}
+			g.in.Journeys = append(g.in.Journeys, fj)
+			g.outs = append(g.outs, flow.Output{Boxes: make([]flow.BoxOutput, len(j.path))})
+		}
+	}
+	// Each box's own fields are read once, from the first output whose
+	// path crosses it.
+	for b := range g.boxAt {
+		g.boxAt[b] = boxRef{out: -1}
+	}
+	for i := range g.segments {
+		for k := range g.segments[i].journeys {
+			j := &g.segments[i].journeys[k]
+			if j.out < 0 {
+				continue
+			}
+			for n, st := range j.path {
+				if g.boxAt[st.box].out < 0 {
+					g.boxAt[st.box] = boxRef{out: j.out, step: n}
+				}
+			}
+		}
+	}
+}
+
+// boxRef is where a box's own fields are in the tick's outputs.
+type boxRef struct {
+	out, step int // out −1: the box carries no class
+}
+
+// buildJourneys reads a segment's journeys and their paths. A step's box
+// is one of the scenario's, at most once on a path.
+func (g *Game) buildJourneys(seg *segment, id string, js []registry.Journey) error {
+	if len(js) == 0 {
+		return fmt.Errorf("sim: segment %s: no journey", id)
+	}
+	for _, rj := range js {
+		j := journey{
+			id: rj.ID, weight: rj.Weight, rate: rj.RequestsPerCustomerPerSecond,
+			apdexT: rj.ApdexT.Seconds(), timeout: rj.Timeout.Seconds(), out: -1,
+		}
+		seen := map[int]bool{}
+		for n, st := range rj.Steps {
+			b, ok := g.boxByID[st.Box]
+			if !ok {
+				return fmt.Errorf("sim: segment %s: journey step %d: unknown box %q", id, n+1, st.Box)
+			}
+			if seen[b] {
+				return fmt.Errorf("sim: segment %s: journey step %d: box %s is already on the path", id, n+1, st.Box)
+			}
+			seen[b] = true
+			calls := float64(st.Calls)
+			if n == 0 {
+				calls = 1
+			}
+			j.path = append(j.path, pathStep{box: b, cpu: st.CPUms / 1000, calls: calls})
+		}
+		if len(j.path) == 0 {
+			return fmt.Errorf("sim: segment %s: a journey has no step", id)
+		}
+		seg.journeys = append(seg.journeys, j)
+	}
+	return nil
+}
+
+// buildMeterOrder fixes the order the boxes' minute sums are kept and
+// encoded in: the boxes as the segments' journeys first reach them, in
+// scenario then file then step order (the server before the database),
+// then any other box in scenario order.
+func (g *Game) buildMeterOrder() {
+	placed := make([]bool, len(g.boxes))
+	for i := range g.segments {
+		for _, j := range g.segments[i].journeys {
+			for _, st := range j.path {
+				if !placed[st.box] {
+					placed[st.box] = true
+					g.meterOrder = append(g.meterOrder, st.box)
+				}
+			}
+		}
+	}
+	for b := range g.boxes {
+		if !placed[b] {
+			g.meterOrder = append(g.meterOrder, b)
+		}
+	}
+	g.inBox = make([]int, len(g.boxes))
+	g.boxAt = make([]boxRef, len(g.boxes))
+	g.boxMinute = make([]flow.BoxMinute, len(g.boxes))
+}
+
+// activeSection is the segments' active flags, one per segment in scenario
+// order, present only in a scenario declaring a segment active: false.
+var activeSection = &optionalSection{
+	name: "segments_active",
+	present: func(s *scenario.Scenario) bool {
+		for _, g := range s.Customers.Segments {
+			if !g.Active {
+				return true
+			}
+		}
+		return false
+	},
+	encode: func(g *Game, e *encoder) {
+		for i := range g.segments {
+			e.bool(g.segments[i].active)
+		}
+	},
+	decode: func(g *Game, d *decoder) {
+		changed := false
+		for i := range g.segments {
+			s := &g.segments[i]
+			a := d.bool()
+			changed = changed || a != s.active
+			s.active = a
+		}
+		if d.err == nil && changed {
+			g.layoutFlow()
+		}
+	},
+}

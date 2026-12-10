@@ -20,7 +20,6 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/flow"
 	"github.com/kluthen/arch_gm/internal/ledger"
@@ -266,13 +265,13 @@ func (g *Game) batch(t int64) {
 	g.cash.add(failures)
 }
 
-// monthlyBills is what each segment billed on the 1st pays: every segment
-// but the anniversary ones.
+// monthlyBills is what each segment billed on the 1st pays: every active
+// segment but the anniversary ones.
 func (g *Game) monthlyBills() []ledger.SegmentBill {
 	bills := make([]ledger.SegmentBill, 0, len(g.segments))
 	for i := range g.segments {
 		s := &g.segments[i]
-		if s.groups == nil {
+		if s.groups == nil && s.active {
 			bills = append(bills, ledger.SegmentBill{ID: s.ID, Customers: s.Customers, PricePerMonth: s.spec.PricePerMonth})
 		}
 	}
@@ -288,44 +287,65 @@ func (g *Game) bookOutside(kind, subject, description string, amount money.Amoun
 	return e
 }
 
-// flowPhase runs the flow for tick t: each box's backlog carried from the
-// previous tick's output, the minute integrals advanced, and every box
-// metered at the size it is billed at, whatever its state. A box whose
-// memory passed its RAM is killed: restarting from the next tick.
+// flowPhase runs the flow for tick t (specification_flow_call_classes_from_journeys):
+// one call to the flow with every active segment's journeys, each box's
+// backlog carried from the previous tick's output, the minute integrals
+// advanced, and every box metered at the size it is billed at, whatever
+// its state. A box whose memory passed its RAM is killed: restarting from
+// the next tick.
 func (g *Game) flowPhase(t int64) error {
-	seg := &g.segments[0]
-	activity := seg.ActivityAt(g.clock.instant(t))
+	now := g.clock.instant(t)
 	g.in.Tick = t
-	g.in.Activity = activity
-	jn := &g.in.Journeys[0]
-	jn.Arrivals = float64(seg.Customers) * seg.journey.RequestsPerCustomerPerSecond * activity
-	for i, st := range g.path {
-		b := &g.boxes[st.box]
-		z := g.sizeOf(b.size)
-		// One call class per step, its box at the step's index.
-		jn.Path[i] = flow.Class{Box: i, CPU: st.cpu, Calls: st.calls}
-		g.in.Boxes[i] = flow.Box{
-			Serves:         b.state == registry.BoxUp,
-			VCPUs:          int(z.VCPU),
-			RAM:            float64(z.RAMMB),
-			BaseMem:        float64(b.spec.BaseMemMB),
-			MemPerInFlight: float64(b.spec.MemPerInflightMB),
-			MaxQueue:       float64(b.spec.MaxQueue),
-			Backlog:        b.backlog,
+	first := true
+	for i := range g.segments {
+		s := &g.segments[i]
+		if !s.active {
+			continue
+		}
+		s.activity = s.ActivityAt(now)
+		if first {
+			// The flow copies one activity into its outputs; each segment's
+			// own is read from the segment.
+			g.in.Activity, first = s.activity, false
+		}
+		for k := range s.journeys {
+			j := &s.journeys[k]
+			g.in.Journeys[j.out].Arrivals = float64(s.Customers) * j.rate * s.activity
 		}
 	}
-	if err := flow.Run(&g.in, g.outs); err != nil {
-		return err
+	for b := range g.boxes {
+		k := g.inBox[b]
+		if k < 0 {
+			continue
+		}
+		bx := &g.boxes[b]
+		z := g.sizeOf(bx.size)
+		g.in.Boxes[k] = flow.Box{
+			Serves:         bx.state == registry.BoxUp,
+			VCPUs:          int(z.VCPU),
+			RAM:            float64(z.RAMMB),
+			BaseMem:        float64(bx.spec.BaseMemMB),
+			MemPerInFlight: float64(bx.spec.MemPerInflightMB),
+			MaxQueue:       float64(bx.spec.MaxQueue),
+			Backlog:        bx.backlog,
+		}
 	}
-	g.out = g.outs[0]
-	for i, st := range g.path {
-		g.boxes[st.box].backlog = g.out.Boxes[i].Backlog
-		if g.out.Boxes[i].OOM {
-			g.oom(st.box, t)
+	if len(g.in.Journeys) > 0 {
+		if err := flow.Run(&g.in, g.outs); err != nil {
+			return err
+		}
+	}
+	for b := range g.boxes {
+		if ref := g.boxAt[b]; ref.out >= 0 {
+			o := &g.outs[ref.out].Boxes[ref.step]
+			g.boxes[b].backlog = o.Backlog
+			if o.OOM {
+				g.oom(b, t)
+			}
 		}
 	}
 	g.flowRan = true
-	if err := g.minute.Add(&g.out); err != nil {
+	if err := g.addMinute(t); err != nil {
 		return err
 	}
 	meters := g.ledger.Meters()
@@ -335,39 +355,82 @@ func (g *Game) flowPhase(t int64) error {
 	return nil
 }
 
-// minutePhase runs the minute layer at the end of the minute t ends: each
-// segment's customer model on the minute's integrals and its notices, each
-// box's sensor readings, then the integrals emptied for the next minute.
-func (g *Game) minutePhase(t int64) error {
-	in := customers.MinuteInputs{E: g.minute.E, XE: g.minute.XE, Asum: g.minute.Asum}
+// addMinute adds the tick to the minute integrals: per journey its
+// arrivals, Apdex and error sums over the ticks it had arrivals; per
+// active segment its own activity; per box, in metering order, its busy
+// and memory shares while it was up, a box no journey reaches giving idle
+// readings (cpu 0, memory at its base). A NaN or an infinity is an error
+// naming the tick.
+func (g *Game) addMinute(t int64) error {
 	for i := range g.segments {
 		s := &g.segments[i]
-		if in.HasTraffic() && in.Apdex() < s.adequacy {
-			s.badMinutes += float64(s.Customers) * in.ActiveShare()
-			if err := detmath.CheckFinite(t, "minute", "segment "+s.ID+" customer-minutes of bad service", s.badMinutes); err != nil {
-				return err
+		if !s.active {
+			continue
+		}
+		s.asum += s.activity
+		for k := range s.journeys {
+			j := &s.journeys[k]
+			o := &g.outs[j.out]
+			if o.Exposure {
+				j.e += o.Arrivals
+				j.xe += o.Arrivals * o.Apdex
+				j.errE += o.Arrivals * o.ErrorRate
+			}
+			for _, q := range [...]struct {
+				name string
+				v    float64
+			}{{"E", j.e}, {"XE", j.xe}, {"ErrE", j.errE}} {
+				if err := detmath.CheckFinite(t, flow.Layer, "segment "+s.ID+" minute integral "+q.name, q.v); err != nil {
+					return err
+				}
 			}
 		}
-		res, err := s.Minute(t, in)
-		if err != nil {
+		if err := detmath.CheckFinite(t, flow.Layer, "segment "+s.ID+" minute integral Asum", s.asum); err != nil {
 			return err
 		}
-		if lost := res.Unhappy + res.Other; lost > 0 {
-			g.customersLost(s.ID, res.Unhappy, res.Other)
+	}
+	for _, b := range g.meterOrder {
+		bm := &g.boxMinute[b]
+		if ref := g.boxAt[b]; ref.out >= 0 {
+			o := &g.outs[ref.out].Boxes[ref.step]
+			if !o.Serves {
+				continue
+			}
+			bm.Up++
+			bm.BusySum += o.Busy
+			bm.MemShareSum += o.Mem / o.RAM
+			continue
 		}
-		if s.groups != nil {
-			// The segment's customer model took the leavers, then the
-			// sign-ups: the groups follow in the same order.
-			s.groups.Leave(res.Unhappy + res.Other)
-			s.groups.Join(res.Won)
+		bx := &g.boxes[b]
+		if bx.state != registry.BoxUp {
+			continue
 		}
-		if res.Won > 0 {
-			g.customersWon(s.ID, res.Won)
+		bm.Up++
+		bm.MemShareSum += float64(bx.spec.BaseMemMB) / float64(g.sizeOf(bx.size).RAMMB)
+	}
+	for _, b := range g.meterOrder {
+		bm := &g.boxMinute[b]
+		if err := detmath.CheckFinite(t, flow.Layer, "box "+g.boxes[b].id+" minute busy sum", bm.BusySum); err != nil {
+			return err
 		}
+		if err := detmath.CheckFinite(t, flow.Layer, "box "+g.boxes[b].id+" minute memory share sum", bm.MemShareSum); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// minutePhase runs the minute layer at the end of the minute t ends: each
+// active segment's minute (segmentsMinute), each box's sensor readings,
+// the minute's last values, then the integrals emptied for the next
+// minute.
+func (g *Game) minutePhase(t int64) error {
+	if err := g.segmentsMinute(t); err != nil {
+		return err
 	}
 	g.sample()
 	g.recordMinute()
-	g.minute.Reset()
+	g.resetMinute()
 	return nil
 }
 

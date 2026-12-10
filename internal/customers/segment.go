@@ -110,18 +110,39 @@ type MinuteResult struct {
 // satisfaction, then churn, then acquisition. Customers won count from the
 // next tick. A non-finite result is a bug and ends the run.
 func (s *Segment) Minute(tick int64, in MinuteInputs) (MinuteResult, error) {
+	s.SatisfactionMinute(in)
+	lost := s.ChurnMinute(in)
+	won := s.AcquisitionMinute(in)
+	return MinuteResult{Lost: lost, Won: won}, s.CheckFinite(tick)
+}
+
+// SatisfactionMinute runs the satisfaction model's minute: the first stage
+// of the segment's minute.
+func (s *Segment) SatisfactionMinute(in MinuteInputs) {
 	s.models.Satisfaction.Minute(&s.State, in)
+}
+
+// ChurnMinute runs the churn model's minute and takes the customers lost.
+func (s *Segment) ChurnMinute(in MinuteInputs) Lost {
 	lost := s.models.Churn.Minute(&s.State, in)
 	s.Customers -= lost.Unhappy + lost.Other
 	s.LostUnhappy += lost.Unhappy
 	s.LostOther += lost.Other
+	return lost
+}
+
+// AcquisitionMinute runs the acquisition model's minute and adds the
+// customers won, who count from the next tick.
+func (s *Segment) AcquisitionMinute(in MinuteInputs) int64 {
 	won := s.models.Acquisition.Minute(&s.State, in)
 	s.Customers += won
 	s.Won += won
-	return MinuteResult{Lost: lost, Won: won}, s.checkFinite(tick)
+	return won
 }
 
-func (s *Segment) checkFinite(tick int64) error {
+// CheckFinite fails on a non-finite quantity of the segment's state at the
+// end of the minute that tick ends: a bug, which ends the run.
+func (s *Segment) CheckFinite(tick int64) error {
 	for _, q := range []struct {
 		name string
 		v    float64

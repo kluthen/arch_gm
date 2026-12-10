@@ -83,6 +83,8 @@ func (e *encoder) str(s string) {
 
 func (e *encoder) int(n int64) { e.b.WriteString(strconv.FormatInt(n, 10)) }
 
+func (e *encoder) boolean(b bool) { e.b.WriteString(strconv.FormatBool(b)) }
+
 func (e *encoder) list(n int, item func(i int)) {
 	e.b.WriteByte('[')
 	for i := range n {
@@ -166,8 +168,17 @@ func (e *encoder) scenario(s *Scenario) {
 		x.key("id").str(g.ID)
 		x.key("kind").str(g.Kind)
 		x.key("label").str(g.Label)
+		// active and the signals trait are written only when not their
+		// default, so that a scenario written before v0.3 keeps its
+		// canonical form and its hash (MS v0.3 §5).
+		if !g.Active {
+			x.key("active").boolean(false)
+		}
 		e.fields(x, spec(e, e.reg.SegmentKinds, g.Kind), g.Params)
 		for _, t := range g.Traits {
+			if t.Trait == registry.TraitSignals && t.Model == ModelNoSignals {
+				continue
+			}
 			y := x.key(t.Trait).open()
 			y.key("model").str(t.Model)
 			e.fields(y, spec(e, e.reg.TraitModels, t.Model), t.Params)
@@ -267,7 +278,7 @@ func (e *encoder) value(p registry.Param, v registry.Value) {
 		e.str(canonicalDuration(v.Duration))
 	case registry.Instant:
 		e.str(canonicalInstant(v.Instant))
-	case registry.Identifier, registry.Enum:
+	case registry.Identifier, registry.Enum, registry.Text:
 		e.str(v.Text)
 	case registry.UTCOffset:
 		e.str(registry.FormatUTCOffset(v.UTCOffset))

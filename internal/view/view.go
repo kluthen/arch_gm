@@ -364,6 +364,9 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 		d.Lines = append(d.Lines, Line{From: l.From, To: l.To})
 	}
 	for i, s := range g.Segments() {
+		if v == Player && !s.Active {
+			continue // out of the player view until activated
+		}
 		spec := sc.Customers.Segments[i]
 		d.Segments = append(d.Segments, Segment{
 			ID: s.ID, Label: spec.Label, PricePerMonth: s.PricePerMonth.Display(),
@@ -500,7 +503,7 @@ func paramValue(v registry.Value) any {
 		return duration(v.Duration)
 	case registry.Instant:
 		return instant(v.Instant)
-	case registry.Identifier, registry.Enum:
+	case registry.Identifier, registry.Enum, registry.Text:
 		return v.Text
 	case registry.UTCOffset:
 		return registry.FormatUTCOffset(v.UTCOffset)

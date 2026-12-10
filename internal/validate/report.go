@@ -224,7 +224,7 @@ func WriteFile(path string, r *Report) (err error) {
 }
 
 // WriteText writes the report as readable lines: the same content as the
-// JSON, instants in UTC and in the first segment's local time.
+// JSON, instants in UTC and in each segment's local time.
 func (o *Outcome) WriteText(w io.Writer) error {
 	r := o.Report()
 	var b strings.Builder
