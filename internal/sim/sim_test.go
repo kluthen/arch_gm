@@ -1157,3 +1157,42 @@ func TestNoticeKindsMatchTheRegistry(t *testing.T) {
 		}
 	}
 }
+
+// The simulation's minute sums over a minute with a 20-second outage and
+// over a minute without arrivals: the crash at 00:02:40 takes the server
+// down for the last 20 ticks of minute 120 … 179.
+//
+// @test-link [[entity_flow_minute_integrals]]
+// @test-link [[rule_slow_layers_read_minute_integrals]]
+func TestTwentySecondOutageInsideAMinute(t *testing.T) {
+	clean := newGame(t, defaults(), Options{})
+	s := defaults()
+	s.events = crashAt("a", "app", "2027-01-04T00:02:40Z", "")
+	hit := newGame(t, s, Options{})
+	stepTo(t, clean, 179)
+	stepTo(t, hit, 179)
+	if up := hit.boxMinute[app].Up; up != 40 {
+		t.Errorf("the server's ticks up in the minute: %d, want 40", up)
+	}
+	if up := hit.boxMinute[db].Up; up != 59 {
+		t.Errorf("the database's ticks up before the minute's last tick: %d, want 59", up)
+	}
+	stepTo(t, clean, 180)
+	stepTo(t, hit, 180)
+	c, h := clean.segments[0].journeys[0].last, hit.segments[0].journeys[0].last
+	if !c.traffic || !h.traffic || c.e != h.e {
+		t.Fatalf("minute E %v and %v; want the same offered requests", c.e, h.e)
+	}
+	if !(h.apdex < c.apdex) || !(h.errorRate > c.errorRate) {
+		t.Errorf("minute Apdex %v → %v, error rate %v → %v; the outage must lower the first and raise the second",
+			c.apdex, h.apdex, c.errorRate, h.errorRate)
+	}
+
+	quiet := defaults()
+	quiet.activity = "0," + strings.TrimSuffix(strings.Repeat("1,", 23), ",")
+	g := newGame(t, quiet, Options{})
+	stepTo(t, g, 60)
+	if j := g.segments[0].journeys[0].last; j.e != 0 || j.traffic {
+		t.Errorf("a minute without arrivals: E = %v, traffic %v; want 0, false", j.e, j.traffic)
+	}
+}

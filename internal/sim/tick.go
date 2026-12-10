@@ -427,6 +427,8 @@ func (g *Game) flowPhase(t int64) error {
 // and memory shares while it was up, a box no journey reaches giving idle
 // readings (cpu 0, memory at its base). A NaN or an infinity is an error
 // naming the tick.
+//
+// @spec-link [[entity_flow_minute_integrals]]
 func (g *Game) addMinute(t int64) error {
 	for i := range g.segments {
 		s := &g.segments[i]

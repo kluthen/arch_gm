@@ -376,14 +376,8 @@
                     "type": "string"
                   },
                   "state": {
-                    "description": "Its state.",
-                    "type": "string",
-                    "enum": [
-                      "up",
-                      "down",
-                      "restarting",
-                      "resizing"
-                    ]
+                    "description": "Its state. Known values: up, down, restarting, resizing; a later version may add others.",
+                    "type": "string"
                   },
                   "size": {
                     "description": "The size it runs at.",

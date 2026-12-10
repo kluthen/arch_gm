@@ -212,8 +212,6 @@ func TestNoExponentialWhenNothingGetsThrough(t *testing.T) {
 }
 
 // @test-link [[rule_down_box_fails_every_request]]
-// @test-link [[rule_slow_layers_read_minute_integrals]]
-// @test-link [[entity_flow_minute_integrals]]
 func TestNoExposure(t *testing.T) {
 	in := v01Input()
 	in.Arrivals = 0
@@ -221,22 +219,6 @@ func TestNoExposure(t *testing.T) {
 	out := run(t, &in)
 	if out.Exposure || out.Apdex != 0 || out.ErrorRate != 0 {
 		t.Errorf("exposure %v, X %v, err %v; want false, 0, 0", out.Exposure, out.Apdex, out.ErrorRate)
-	}
-	m := Minute{E: 10, XE: 9, ErrE: 1}
-	if err := m.Add(out); err != nil {
-		t.Fatal(err)
-	}
-	if m.E != 10 || m.XE != 9 || m.ErrE != 1 || m.Asum != 0.25 {
-		t.Errorf("minute after a tick without exposure: %+v", m)
-	}
-	var empty Minute
-	for range 60 {
-		if err := empty.Add(out); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if empty.E != 0 {
-		t.Errorf("a minute without arrivals: E = %v, want 0", empty.E)
 	}
 }
 
@@ -368,15 +350,6 @@ func TestNonFiniteOutputFailsLoud(t *testing.T) {
 	if nf.Tick != 42 || nf.Layer != "flow" || nf.Quantity != "step 1 L" {
 		t.Errorf("error %+v, want tick 42, layer flow, quantity step 1 L", nf)
 	}
-
-	m := Minute{E: math.Inf(1)}
-	ok := v01Input()
-	if err := runOne(&ok, &out); err != nil {
-		t.Fatal(err)
-	}
-	if err := m.Add(&out); !errors.As(err, &nf) || nf.Quantity != "minute E" {
-		t.Errorf("overflowing minute: err %v", err)
-	}
 }
 
 // @test-link [[api_flow_step]]
@@ -457,7 +430,6 @@ func TestInvariantsOverSeededInputs(t *testing.T) {
 			in.Path = append(in.Path, s)
 		}
 		var out Output
-		var m Minute
 		for tick := int64(0); tick < 2000; tick++ {
 			in.Tick = tick
 			in.Activity = uniform(st, 0, 1)
@@ -492,56 +464,7 @@ func TestInvariantsOverSeededInputs(t *testing.T) {
 				}
 				in.Path[i].Box.Backlog = o.Backlog
 			}
-			if err := m.Add(&out); err != nil {
-				t.Fatalf("seed %d: %v", seed, err)
-			}
-			if (tick+1)%60 == 0 {
-				if m.E > 0 && !(m.XE/m.E >= 0 && m.XE/m.E <= 1) {
-					t.Fatalf("seed %d tick %d: minute Apdex %v", seed, tick, m.XE/m.E)
-				}
-				m.Reset()
-			}
 		}
-	}
-}
-
-// @test-link [[rule_slow_layers_read_minute_integrals]]
-// @test-link [[entity_flow_minute_integrals]]
-func TestTwentySecondOutageInsideAMinute(t *testing.T) {
-	minute := func(outage bool) Minute {
-		var m Minute
-		var out Output
-		for tick := int64(60); tick < 120; tick++ {
-			in := v01Input()
-			in.Tick = tick
-			in.Path[0].Box.Serves = !(outage && tick >= 85 && tick < 105)
-			if err := runOne(&in, &out); err != nil {
-				t.Fatal(err)
-			}
-			if err := m.Add(&out); err != nil {
-				t.Fatal(err)
-			}
-		}
-		return m
-	}
-	clean, hit := minute(false), minute(true)
-	if clean.E != 60*50 || hit.E != 60*50 || hit.Asum != clean.Asum {
-		t.Errorf("E %v and %v, Asum %v and %v; want 3000 each and equal activity", clean.E, hit.E, clean.Asum, hit.Asum)
-	}
-	if !(hit.XE/hit.E < clean.XE/clean.E) || !(hit.ErrE/hit.E > clean.ErrE/clean.E) {
-		t.Errorf("minute Apdex %v → %v, error rate %v → %v; the outage must lower the first and raise the second",
-			clean.XE/clean.E, hit.XE/hit.E, clean.ErrE/clean.E, hit.ErrE/hit.E)
-	}
-	if hit.Boxes[0].Up != 40 || hit.Boxes[1].Up != 60 || clean.Boxes[0].Up != 60 {
-		t.Errorf("ticks up: server %d, database %d (clean server %d); want 40, 60, 60",
-			hit.Boxes[0].Up, hit.Boxes[1].Up, clean.Boxes[0].Up)
-	}
-	if !(hit.Boxes[0].BusySum < clean.Boxes[0].BusySum) || !(hit.Boxes[0].MemShareSum < clean.Boxes[0].MemShareSum) {
-		t.Errorf("server sums over the ticks up: busy %v, memory share %v", hit.Boxes[0].BusySum, hit.Boxes[0].MemShareSum)
-	}
-	hit.Reset()
-	if hit.E != 0 || hit.XE != 0 || hit.ErrE != 0 || hit.Asum != 0 || len(hit.Boxes) != 2 || hit.Boxes[0] != (BoxMinute{}) {
-		t.Errorf("after Reset: %+v", hit)
 	}
 }
 
@@ -853,13 +776,9 @@ func BenchmarkFlowStepV01(b *testing.B) {
 	v := v01Input()
 	in := classes(&v)
 	out := make([]Output, 1)
-	var m Minute
 	b.ReportAllocs()
 	for b.Loop() {
 		if err := Run(&in, out); err != nil {
-			b.Fatal(err)
-		}
-		if err := m.Add(&out[0]); err != nil {
 			b.Fatal(err)
 		}
 	}
