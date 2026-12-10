@@ -154,6 +154,14 @@ func (g *Game) Free(kind registry.TargetKind, target int, partKind string) int {
 	if inst.Place != place {
 		return 0
 	}
+	return max(inst.Count.Max-g.placed(place, kind, target, partKind), 0)
+}
+
+// placed is how many parts of the part kind are at a box or a site, or on
+// their way there: installed, subscribed (a line) or awaiting the player's
+// arrival.
+func (g *Game) placed(place registry.PartPlace, kind registry.TargetKind, target int, partKind string) int {
+	hw := g.hw
 	n := 0
 	for _, p := range hw.parts {
 		if p.place == place && p.at == target && p.kind == partKind {
@@ -173,7 +181,7 @@ func (g *Game) Free(kind registry.TargetKind, target int, partKind string) int {
 			}
 		}
 	}
-	return max(inst.Count.Max-n, 0)
+	return n
 }
 
 // Awaiting tells whether an action on the target waits for the player's
@@ -442,23 +450,40 @@ func (g *Game) decodeOrders(d *decoder) {
 			}
 		}
 	}
+	if !g.decodeOrderList(d, facts) {
+		return
+	}
+	g.decodeLines(d)
+}
+
+// decodeOrderList reads the orders in transit. It reports false when
+// decoding stopped before the list's end.
+func (g *Game) decodeOrderList(d *decoder, facts []registry.ModelFacts) bool {
+	hw := g.hw
 	sites, models := int64(len(hw.spares)), int64(len(hw.models))
 	hw.orders = nil
 	n := d.count(32)
 	for range n {
 		o := order{site: int(d.int()), model: int(d.int()), count: d.int(), at: d.int()}
 		if d.err != nil {
-			return
+			return false
 		}
 		if int64(o.site) < 0 || int64(o.site) >= sites || int64(o.model) < 0 || int64(o.model) >= models ||
 			!facts[o.model].Spare || o.count < 1 || o.count > MaxOrder || o.at < g.tick {
 			d.fail("an order of %d of model %d for site %d at %d", o.count, o.model, o.site, o.at)
-			return
+			return false
 		}
 		hw.orders = append(hw.orders, o)
 	}
+	return true
+}
+
+// decodeLines reads the internet lines subscribed and not yet installed.
+func (g *Game) decodeLines(d *decoder) {
+	hw := g.hw
+	sites, models := int64(len(hw.spares)), int64(len(hw.models))
 	hw.lines = nil
-	n = d.count(32)
+	n := d.count(32)
 	for range n {
 		l := subscription{site: int(d.int()), model: int(d.int()), fee: money.Amount(d.int()), at: d.int()}
 		if d.err != nil {
