@@ -20,7 +20,7 @@ MODULE := github.com/kluthen/arch_gm
 # packages (MS §5.1) and the validator. A package joins this list only if it
 # starts no goroutine; a chunk adding a simulation package lists it here as
 # well as in internal/detmath's rules test.
-NO_RACE_PKGS := sim detmath rng money flow customers ledger content validate
+NO_RACE_PKGS := sim detmath rng money flow customers ledger content validate hardware
 
 .PHONY: check-env check-env-go web web-deps build build-go test test-go test-web lint lint-go lint-web quality quality-baseline e2e check-lockfile generate bench golden whole-game image-check
 

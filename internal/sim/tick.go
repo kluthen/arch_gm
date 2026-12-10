@@ -241,7 +241,11 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 				g.bill(t)
 			}
 		case classCompletion:
-			g.complete(int(e.seq), e.gen)
+			if g.isHardware(e) {
+				g.applyHardware(e)
+			} else {
+				g.complete(int(e.seq), e.gen)
+			}
 		case classEvent:
 			if e.offerPush {
 				g.startOfferPush(int(e.seq)-len(g.events), int(e.gen))

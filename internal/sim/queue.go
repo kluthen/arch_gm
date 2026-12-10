@@ -5,6 +5,7 @@ package sim
 // @spec-link [[specification_daily_batch_queue_entry]]
 // @spec-link [[specification_background_occurrences]]
 // @spec-link [[specification_contract_renewal_step]]
+// @spec-link [[specification_hardware_instants_queue]]
 
 import (
 	"cmp"
@@ -27,7 +28,9 @@ const (
 // entries apply by sequence: −1 for the contract step, then 0 for the
 // billing (the 1st's, or the daily batch, which books the 1st's inside
 // it); for a completion, its box's
-// index then its generation; for an event, its index in the file, and for
+// index then its generation, and for a hardware instant, the number of
+// boxes plus its kind's rank, then its order in the scenario's listing
+// (hardware.go); for an event, its index in the file, and for
 // a background occurrence its event's index then the occurrence's, counted
 // from 0, in gen; for an action, its order of queueing within the tick.
 type entry struct {
@@ -76,6 +79,9 @@ func (g *Game) due(t int64) []entry {
 		if g.boxes[i].pending == t {
 			q = append(q, entry{class: classCompletion, seq: int64(i), gen: g.boxes[i].gen})
 		}
+	}
+	if g.hwNext == t {
+		q = g.dueHardware(t, q)
 	}
 	for i := range g.events {
 		e := &g.events[i]

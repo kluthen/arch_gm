@@ -3,6 +3,7 @@ package scenario
 // @spec-link [[rule_validator_reference_checks]]
 // @spec-link [[rule_topology_several_segments]]
 // @spec-link [[specification_event_target_kind]]
+// @spec-link [[api_hardware_game_surface]]
 // @spec-link [[rule_supported_topology]]
 // @spec-link [[rule_scenario_folder_layout]]
 // @spec-link [[rule_real_utc_calendar]]
@@ -314,8 +315,10 @@ func (c *semantics) references() {
 	for _, g := range s.Customers.Segments {
 		segments[g.ID] = true
 	}
+	parts := map[string]bool{}
+	c.eachPart(func(_ string, p Part) { parts[p.ID] = true })
 	for i, e := range s.Events {
-		c.eventTarget(i, e, boxes, segments)
+		c.eventTarget(i, e, boxes, segments, parts)
 	}
 	for _, bs := range s.Availability.Sizes {
 		path := join("availability.sizes", bs.Box)
@@ -333,10 +336,11 @@ func (c *semantics) references() {
 }
 
 // eventTarget checks an event against its kind (specification_event_target_kind):
-// a target required and resolved among the boxes or the segments for a kind
-// acting on one, refused for a kind acting on nothing, and an expect value
-// the kind accepts. A kind stage 2 refused is left alone.
-func (c *semantics) eventTarget(i int, e Event, boxes map[string]Box, segments map[string]bool) {
+// a target required and resolved among the boxes, the segments or the
+// hardware block's parts for a kind acting on one, refused for a kind
+// acting on nothing, and an expect value the kind accepts. A kind stage 2
+// refused is left alone.
+func (c *semantics) eventTarget(i int, e Event, boxes map[string]Box, segments, parts map[string]bool) {
 	k, err := c.reg.EventKinds.Lookup(e.Kind)
 	if err != nil || k.Impl == nil {
 		return
@@ -355,6 +359,8 @@ func (c *semantics) eventTarget(i int, e Event, boxes map[string]Box, segments m
 			resolve(c, path, "box", e.Target, boxes)
 		case tk == registry.TargetSegment:
 			resolve(c, path, "segment", e.Target, segments)
+		case tk == registry.TargetPart:
+			resolve(c, path, "part", e.Target, parts)
 		}
 	}
 	if accepted := k.Impl.Expects(); !slices.Contains(accepted, e.Expect) {

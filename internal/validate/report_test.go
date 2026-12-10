@@ -29,6 +29,11 @@ const v03Reference = "v03-reference"
 // the hardware's behaviour (v0.4 chunk 14), and its report with them.
 const hardwareMinimal = "hardware-minimal"
 
+// firstServerHardware is first-server with its app server in the office,
+// M4's scenario and the hardware state's tests' (v0.4 chunk 5): its report
+// comes with the validator's hardware runs, as hardware-minimal's.
+const firstServerHardware = "first-server-hardware"
+
 // warningFolders are the valid fixtures that each raise one warning, named
 // for it; no-warnings raises none.
 var warningFolders = []string{
@@ -67,7 +72,7 @@ func TestValidFixtureReports(t *testing.T) {
 	raised := map[string]bool{}
 	for _, path := range dirs {
 		folder := filepath.Base(filepath.Dir(path))
-		if folder == firstServer || folder == v03Reference || folder == hardwareMinimal {
+		if folder == firstServer || folder == v03Reference || folder == hardwareMinimal || folder == firstServerHardware {
 			continue
 		}
 		t.Run(folder, func(t *testing.T) {
