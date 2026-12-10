@@ -181,8 +181,8 @@ func (s *Segment) CheckFinite(tick int64) error {
 		{"grievances", s.Grievances},
 		{"remembered satisfaction", s.Remembered},
 	} {
-		if err := detmath.CheckFinite(tick, "minute", "segment "+s.ID+" "+q.name, q.v); err != nil {
-			return err
+		if !detmath.IsFinite(q.v) {
+			return detmath.CheckFinite(tick, "minute", "segment "+s.ID+" "+q.name, q.v)
 		}
 	}
 	return nil

@@ -133,8 +133,8 @@ func (g *Game) segmentsMinute(t int64) error {
 		in := s.minuteInputs()
 		if in.HasTraffic() && in.Apdex() < s.adequacy {
 			s.badMinutes += float64(s.Customers) * in.ActiveShare()
-			if err := detmath.CheckFinite(t, "minute", "segment "+s.ID+" customer-minutes of bad service", s.badMinutes); err != nil {
-				return err
+			if !detmath.IsFinite(s.badMinutes) {
+				return detmath.CheckFinite(t, "minute", "segment "+s.ID+" customer-minutes of bad service", s.badMinutes)
 			}
 		}
 		for _, st := range segmentPipeline {

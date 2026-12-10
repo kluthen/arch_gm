@@ -380,13 +380,13 @@ func (g *Game) addMinute(t int64) error {
 				name string
 				v    float64
 			}{{"E", j.e}, {"XE", j.xe}, {"ErrE", j.errE}} {
-				if err := detmath.CheckFinite(t, flow.Layer, "segment "+s.ID+" minute integral "+q.name, q.v); err != nil {
-					return err
+				if !detmath.IsFinite(q.v) {
+					return detmath.CheckFinite(t, flow.Layer, "segment "+s.ID+" minute integral "+q.name, q.v)
 				}
 			}
 		}
-		if err := detmath.CheckFinite(t, flow.Layer, "segment "+s.ID+" minute integral Asum", s.asum); err != nil {
-			return err
+		if !detmath.IsFinite(s.asum) {
+			return detmath.CheckFinite(t, flow.Layer, "segment "+s.ID+" minute integral Asum", s.asum)
 		}
 	}
 	for _, b := range g.meterOrder {
@@ -410,11 +410,11 @@ func (g *Game) addMinute(t int64) error {
 	}
 	for _, b := range g.meterOrder {
 		bm := &g.boxMinute[b]
-		if err := detmath.CheckFinite(t, flow.Layer, "box "+g.boxes[b].id+" minute busy sum", bm.BusySum); err != nil {
-			return err
+		if !detmath.IsFinite(bm.BusySum) {
+			return detmath.CheckFinite(t, flow.Layer, "box "+g.boxes[b].id+" minute busy sum", bm.BusySum)
 		}
-		if err := detmath.CheckFinite(t, flow.Layer, "box "+g.boxes[b].id+" minute memory share sum", bm.MemShareSum); err != nil {
-			return err
+		if !detmath.IsFinite(bm.MemShareSum) {
+			return detmath.CheckFinite(t, flow.Layer, "box "+g.boxes[b].id+" minute memory share sum", bm.MemShareSum)
 		}
 	}
 	return nil
