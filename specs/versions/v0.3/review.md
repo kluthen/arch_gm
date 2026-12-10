@@ -57,6 +57,7 @@ the code, expensive after the first build waves.
 | V30 | **A yearly plan's customers present at `start` bill first within the year after it** (spread by days, none billed at once); **the billing notice keeps v0.1's names** (`charges` for hosting) and adds `invoice_payments` only with day-level cash | billing the last twelfth at once (a bug of the month spread); renaming `charges` to `hosting` | low | spec D234, MS §9.2, §11.1 item 6 |
 | V31 | **The customer minute runs segment by segment** (a spike in one segment reaches the next one's acquisition the same minute); an unreached database reads idle; per-journey observables mean what v0.1's `journey.*` mean | reputation read once at the minute's start | low | spec D235, MS §6.1, §7, §11 |
 | V32 | **Chunk 4's choices confirmed:** the findings for limits and an all-inactive game; a shared box's figures summed or calls-weighted; v0.1's single apdex and response figures null beyond one segment with one journey; per-journey figures for `journey_mix` journeys only; a free-text parameter type | giving a `request_response` segment per-journey figures in a multi-segment game | low | spec D236, MS §6.2, §12, §15.2 |
+| V33 | **Chunk 5's choices confirmed:** a conditional's trigger checked when the game is built; the background limit counts occurrences drawn; a conditional that never fires is named by a warning, not listed among firings | listing unfired conditionals with no tick | low | spec D237, MS §8.3 |
 
 ## 1b. Build plan calls
 

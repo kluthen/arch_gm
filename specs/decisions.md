@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V32, B1–B2; D231 unused). "MS v0.3" is the
+V1–V33, B1–B2; D231 unused). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -565,3 +565,12 @@ V1–V32, B1–B2; D231 unused). "MS v0.3" is the
   written as a `journey_mix` of one); a `text` parameter type for a
   journey's label. Spec-writer's call under the owner's delegation
   (owner unavailable). Call V32. Now in: MS v0.3 §6.2, §12, §15.2.
+- **D237 (2026-12-10): chunk 5's three choices confirmed:** a
+  conditional's observable and value checked when the game is built
+  (stage-3 findings `unknown_observable`, `invalid_condition`, with the
+  alert conditions' value rules); the 1,000 background occurrences
+  counted as drawn, not as the sum of `max`; an unfired conditional
+  absent from the report's `events` (no `tick: -1`), named by its
+  warning; chunk 14 adds nothing for it. Spec-writer's call under the
+  owner's delegation (owner unavailable). Call V33. Now in: MS v0.3
+  §8.3.

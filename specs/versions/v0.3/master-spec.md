@@ -793,6 +793,17 @@ who try the service, and sign up by how it held up while they tried.
   it is shown. `op` is `<`, `<=`, `>`, `>=`; `value` a decimal (money
   for `cash`, `mrr`, `unbilled`). Evaluated at each minute's end after
   the customer model. It draws nothing.
+- **A conditional's `observable` and `value` are checked when the game
+  is built,** since observable names depend on the scenario: an
+  unknown name is `unknown_observable`, a value breaking the alert
+  conditions' rules (money at most 2 decimals; counts and percents
+  whole) is `invalid_condition`, both stage-3 findings at
+  `events[i].timing.when.observable` or `.value`.
+- **The 1,000-occurrence limit** counts the occurrences actually drawn
+  over the game (stage 3), not the sum of the events' `max`.
+- **A conditional that never fires in the validator's run** is left
+  out of the report's `events` list (which lists firings, each with
+  its tick); the warning `conditional_event_not_fired` names it.
 
 ## 9. Cash at realistic times
 
