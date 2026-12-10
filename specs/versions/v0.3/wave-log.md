@@ -469,3 +469,11 @@ Branch `v0.3-w4`, cut from `main` at d10df0f. Chunks 12 (12a, 12b), 14,
 - **Context sizes:** chunk 15's owner reached 299k (one owner, 160 tool
   calls: the view, API, stream and CLI in one chunk); chunk 12 needed
   three owners (284k, 286k, 237k).
+- **Spec D249** (d78ec76, 5a6b598): chunk 15's JSON shapes confirmed
+  (frame keys by observable name; effects inline with `text`;
+  `upcoming[].date` an instant; modes in the listing; omniscient
+  additions; `kind` a string; the billing variant); no conflict with
+  ux-writer's handoffs. **Spec D250** (d93aa63): chunk 14's calls
+  confirmed; §12 corrected (the ledger compared through cash at minute
+  ends). Driver's slip: d78ec76 (my log commit) carried spec-writer's
+  in-progress §11.1 edits; nothing lost.
