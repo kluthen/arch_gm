@@ -52,3 +52,14 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   (3) a floor and a bound on customers lost only, which loses the
   conversion lesson. Proposed: (1), with (2)'s wording until it is
   built. Owner.
+
+## Closed on `v0.4-prep`, kept here for their IDs until v0.4's archive
+
+- **O24 (2026-12-10) — the shop's three marks.** Closed by D296.
+- **O25 (2026-12-10) — `install_part` during play.** Closed by D297.
+- **O26 (2026-12-10) — shared premises' scope.** Closed by D298.
+- **O27 (2026-12-10) — the canonical-JSON atom's wording.** Closed by D299.
+- **O28 (2026-12-10) — v0.4's STABLE revisions.** Closed by D300.
+- **O31 (2026-12-10) — pricing.** Closed by D303.
+- **O32 (2026-12-10) — consulted-only offers.** Closed by D304.
+- **O34 (2026-12-10) — the capacity claim.** Closed by D305.
