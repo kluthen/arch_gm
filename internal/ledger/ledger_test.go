@@ -150,7 +150,7 @@ func TestFullMonthCostsThePrice(t *testing.T) {
 			// A box is metered whatever its state: a month down costs the
 			// same as a month up.
 			meter(l, 0, "vm-1", next)
-			entries, failures := l.Bill(next, nil, nil)
+			entries, failures := l.Bill(next, nil, nil, nil)
 			if len(entries) != 1 || entries[0].Kind != KindHostingCharge || entries[0].Amount != -price {
 				t.Errorf("%s (%d days), price %d: billed %+v, want one hosting charge of -%d", m.first, m.days, price, entries, price)
 			}
@@ -175,7 +175,7 @@ func TestBillingAcrossMonths(t *testing.T) {
 	next := l.NextBilling(0)
 	for tick := int64(0); tick <= end; tick++ {
 		if tick == next {
-			entries, _ := l.Bill(tick, nil, nil)
+			entries, _ := l.Bill(tick, nil, nil, nil)
 			got = append(got, -entries[0].Amount)
 			on = append(on, l.instant(tick).Format("2006-01-02"))
 			next = l.NextBilling(tick)
@@ -199,7 +199,7 @@ func TestResizeProratedToTheSecond(t *testing.T) {
 	l := New(Config{Start: at(t, "2027-04-01T00:00:00Z"), Boxes: []string{"app"}, SizePrices: prices})
 	meter(l, 0, "vm-1", 10*day)
 	meter(l, 0, "vm-2", 20*day)
-	entries, _ := l.Bill(month, nil, nil)
+	entries, _ := l.Bill(month, nil, nil, nil)
 	if entries[0].Amount != -81_666_666 {
 		t.Errorf("mid-month resize charged %d, want -81666666", entries[0].Amount)
 	}
@@ -213,7 +213,7 @@ func TestResizeProratedToTheSecond(t *testing.T) {
 		l := New(Config{Start: at(t, "2027-04-01T00:00:00Z"), Boxes: []string{"app"}, SizePrices: prices})
 		meter(l, 0, "vm-1", n)
 		meter(l, 0, "vm-2", month-n)
-		entries, _ := l.Bill(month, nil, nil)
+		entries, _ := l.Bill(month, nil, nil, nil)
 		want := prorateBig(units(49), n, month) + prorateBig(units(98), month-n, month)
 		if entries[0].Amount != -want {
 			t.Errorf("resize at second %d: charged %d, want -%d", n, entries[0].Amount, want)
@@ -238,7 +238,7 @@ func TestFirstHostingCoversSecondsSinceStart(t *testing.T) {
 	l := New(Config{Start: at(t, "2027-01-04T00:00:00Z"), Boxes: []string{"app"}, SizePrices: map[string]money.Amount{"vm-1": units(15)}})
 	next := l.NextBilling(0)
 	meter(l, 0, "vm-1", next)
-	entries, _ := l.Bill(next, nil, nil)
+	entries, _ := l.Bill(next, nil, nil, nil)
 	if entries[0].Amount != -13_548_387 {
 		t.Errorf("first charge %d, want -13548387 (15.00 × 28/31, rounded down)", entries[0].Amount)
 	}
@@ -277,7 +277,7 @@ func TestBillingBatch(t *testing.T) {
 		{ID: "tools", Label: "Domain, e-mail, accounting", Amount: units(40)},
 		{ID: "office", Amount: units(100)},
 	}
-	entries, failures := l.Bill(next, segments, expenses)
+	entries, failures := l.Bill(next, segments, expenses, nil)
 
 	want := []Entry{
 		{next, KindSubscriptionRevenue, "bakeries", "10 customers × 49.00", units(490), units(1290)},
@@ -333,7 +333,7 @@ func TestUnbilled(t *testing.T) {
 	if prev != price {
 		t.Errorf("unbilled for the whole of January = %d, want %d", prev, price)
 	}
-	l.Bill(january, nil, nil)
+	l.Bill(january, nil, nil, nil)
 	l.Meters().Add(0, "vm-1")
 	if got := l.Unbilled(january + 1); got != 12 {
 		t.Errorf("unbilled one second into February = %d, want 12 (31.00 / 2419200 s, rounded down)", got)
@@ -388,7 +388,7 @@ func TestBillRunsCashChecksOnce(t *testing.T) {
 		})
 		// The revenue comes first, so the balance dips below zero only
 		// after the expense; the checks see the batch's final balance.
-		_, failures := l.Bill(l.NextBilling(0), []SegmentBill{{ID: "s", Customers: 1, PricePerMonth: units(5)}}, []ExpenseLine{{ID: "e", Amount: expense}})
+		_, failures := l.Bill(l.NextBilling(0), []SegmentBill{{ID: "s", Customers: 1, PricePerMonth: units(5)}}, []ExpenseLine{{ID: "e", Amount: expense}}, nil)
 		return failures
 	}
 	if got := bill(units(15)); !slices.Equal(got, []Failure{{Objective: 1}, {Objective: 3}}) {
@@ -413,7 +413,7 @@ func TestBillPanicsOffAMonthStart(t *testing.T) {
 					t.Errorf("Bill at tick %d did not panic", tick)
 				}
 			}()
-			l.Bill(tick, nil, nil)
+			l.Bill(tick, nil, nil, nil)
 		}()
 	}
 }
@@ -463,7 +463,7 @@ func run(t *testing.T, seed uint64) []Entry {
 			for i := range segments {
 				segments[i].Customers = r.Between(0, 100_000)
 			}
-			entries, _ := l.Bill(tick, segments, expenses)
+			entries, _ := l.Bill(tick, segments, expenses, nil)
 			for b := range boxes {
 				var want money.Amount
 				for _, s := range sizes {

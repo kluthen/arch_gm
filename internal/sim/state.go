@@ -658,8 +658,15 @@ func (g *Game) newObjective(o scenario.Objective) (objective, error) {
 
 func (g *Game) buildLedger() {
 	ids := make([]string, len(g.boxes))
+	var owned []bool // a box on a site is owned hardware, never metered
 	for i, b := range g.boxes {
 		ids[i] = b.id
+		if g.sc.Architecture.Boxes[i].Site != "" {
+			if owned == nil {
+				owned = make([]bool, len(g.boxes))
+			}
+			owned[i] = true
+		}
 	}
 	prices := make(map[string]money.Amount, len(g.sizes))
 	for _, z := range g.sc.Catalogue.Sizes {
@@ -673,7 +680,7 @@ func (g *Game) buildLedger() {
 	}
 	g.ledger = ledger.New(ledger.Config{
 		Start: g.sc.Start, StartingCash: g.sc.Economy.StartingCash, Overdraft: g.sc.Economy.Overdraft,
-		Boxes: ids, SizePrices: prices, CashObjectives: floors,
+		Boxes: ids, Owned: owned, SizePrices: prices, CashObjectives: floors,
 	})
 	g.nextBilling = g.ledger.NextBilling(0)
 	for _, e := range g.sc.Economy.RecurringExpenses {

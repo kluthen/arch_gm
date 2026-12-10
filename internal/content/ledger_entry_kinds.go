@@ -3,6 +3,7 @@ package content
 // @spec-link [[rule_ledger_append_only]]
 // @spec-link [[rule_new_ledger_entry_kinds]]
 // @spec-link [[module_content]]
+// @spec-link [[rule_hardware_ledger_entry_kinds]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -11,7 +12,7 @@ import "github.com/kluthen/arch_gm/internal/registry"
 type ledgerEntryKind struct{}
 
 // ledgerEntryKindEntries are v0.1's ledger entry kinds, then those v0.3
-// adds (MS v0.3 §9.5).
+// adds (MS v0.3 §9.5), then owned hardware's (MS v0.4 §13).
 func ledgerEntryKindEntries() []registry.Entry[registry.LedgerEntryKind] {
 	const (
 		whenToUse = "The engine books it; a scenario never names it."
@@ -42,5 +43,20 @@ func ledgerEntryKindEntries() []registry.Entry[registry.LedgerEntryKind] {
 		entry("offer_payment", "Positive or negative, at the tick an offer is accepted: the offer's cash effect, booked at once.",
 			"Some deals move cash the moment they are signed, a payment in or a cost out.",
 			"A line of the ledger when an accepted offer pays or costs cash."),
+		entry("hardware_purchase", "Negative, at the tick an order of parts is placed: the price times the count, paid in full, booked at once.",
+			"Owned hardware is paid for up front: the money leaves the day it is ordered, not month by month.",
+			"A line of the ledger for each order, the parts it bought."),
+		entry("travel", "Negative, at the tick a trip to a site starts: the site's travel cost, booked at once.",
+			"Going on site costs money as well as time: a trip is a decision, not a reflex.",
+			"A line of the ledger for each trip, the site travelled to."),
+		entry("remote_hands_fee", "Negative, at the tick a site's remote hands intervene: their cost per intervention, booked at once.",
+			"Paying someone already on site is quick and costs a fee each time.",
+			"A line of the ledger for each remote hands intervention, the site it was at."),
+		entry("contractor_fee", "Negative, at the tick a contractor intervenes on a site: their cost per intervention, booked at once.",
+			"A contractor can do what remote hands cannot, at a higher price.",
+			"A line of the ledger for each contractor's intervention, the site it was at."),
+		entry("service_fee", "Negative, one per internet line in use (none on a shared site, whose landlord's line the rent covers) then one per support contract on each 1st, for the month starting, after the recurring expenses; the start's month is not charged.",
+			"Lines and support contracts are subscriptions: they cost every month, whether the part works that month or not.",
+			"A line of the ledger for each internet line and support contract, the part or box it is for."),
 	}
 }

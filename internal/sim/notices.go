@@ -159,8 +159,8 @@ func (g *Game) customersWon(segment string, count int64, source string) {
 
 // billed emits billing for a batch (MS v0.3 §11.1 item 6): its
 // subscription revenue, monthly and anniversary, its hosting charges and
-// its recurring expenses (payroll included), the last two as what they
-// cost, and the balance after it. With day-level cash (payments not nil)
+// its expenses (the recurring expenses, payroll included, and the service
+// fees), the last two as what they cost, and the balance after it. With day-level cash (payments not nil)
 // it adds the batch's invoice payments, zero when nothing was paid;
 // without, the notice is v0.1's exactly.
 func (g *Game) billed(revenue money.Amount, payments *money.Amount, charges, expenses, balance money.Amount) {

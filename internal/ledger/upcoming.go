@@ -2,6 +2,7 @@ package ledger
 
 // @spec-link [[rule_cash_timing_in_view]]
 // @spec-link [[specification_contract_invoices_state]]
+// @spec-link [[rule_hardware_ledger_entry_kinds]]
 
 import (
 	"fmt"
@@ -32,6 +33,9 @@ type Coming struct {
 	// ones, in file order.
 	Expenses []ExpenseLine
 	Payroll  []ExpenseLine
+	// Fees are the service fees billed on each 1st, in their booking
+	// order: the lines in use, then the support contracts.
+	Fees []ServiceFee
 	// BoxLabels are the boxes' labels, in the ledger's box order.
 	BoxLabels []string
 }
@@ -64,8 +68,8 @@ type ComingInvoice struct {
 // knows of (MS v0.3 §9.6).
 type Upcoming struct {
 	Tick     int64  // the batch's tick, a 00:00 UTC; its date is the row's
-	Kind     string // subscription_revenue, invoice_payment, recurring_expense or hosting_charge
-	Subject  string // the segment, account, expense line or box id
+	Kind     string // subscription_revenue, invoice_payment, recurring_expense, service_fee or hosting_charge
+	Subject  string // the segment, account, expense line, part or box id
 	Label    string // the server's words: "Bakeries, billing day 14", "Salaries"
 	Amount   money.Amount
 	Estimate bool // subscription revenue and hosting
@@ -75,7 +79,8 @@ type Upcoming struct {
 // is at to 30 days after it, both included, in date order, and on one
 // date in the batch's own order (MS v0.3 §9.1): on a 1st, the
 // monthly_calendar segments' revenue, the next 1st's hosting (the
-// unbilled hosting so far, per box) and the first_of_month lines; then
+// unbilled hosting so far, per box with no site), the first_of_month
+// lines and the service fees, the same every 1st; then
 // the anniversary segments' revenue (the customers now in the day's
 // groups, and at the first batch the sign-ups pending, times the price);
 // then the invoice payments; then the last_working_day lines on their
@@ -107,11 +112,16 @@ func (l *Ledger) Upcoming(c Coming) []Upcoming {
 				hosted = true
 				month := l.monthSeconds(c.At - 1)
 				for i, bx := range l.meters.boxes {
-					add(b, KindHostingCharge, bx.id, c.BoxLabels[i], -l.hosting(i, month), true)
+					if !bx.owned {
+						add(b, KindHostingCharge, bx.id, c.BoxLabels[i], -l.hosting(i, month), true)
+					}
 				}
 			}
 			for _, e := range c.Expenses {
 				add(b, KindRecurringExpense, e.ID, expenseLabel(e), -e.Amount, false)
+			}
+			for _, f := range c.Fees {
+				add(b, KindServiceFee, f.Subject, f.Label, -f.Amount, false)
 			}
 		}
 		if !c.DayCash {

@@ -599,6 +599,27 @@ func TestResultTotalMRR(t *testing.T) {
 	}
 }
 
+// The result's hardware money totals are given with a hardware block and
+// absent from the JSON without one.
+//
+// @test-link [[rule_end_of_game_result]]
+// @test-link [[rule_hardware_ledger_entry_kinds]]
+func TestResultHardwareCosts(t *testing.T) {
+	sc := &scenario.Scenario{}
+	without, err := json.Marshal(playerResult(sim.Result{}, nil, sc, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(without, []byte("hardware_costs")) {
+		t.Errorf("without a hardware block: %s", without)
+	}
+	r := playerResult(sim.Result{Hardware: &ledger.HardwareTotals{Purchases: 360_000_000, Travel: 6_000_000, Interventions: 90_000_000, ServiceFees: 95_000_000}}, nil, sc, nil)
+	want := HardwareCosts{Purchases: "360.00", Travel: "6.00", Interventions: "90.00", ServiceFees: "95.00"}
+	if r.HardwareCosts == nil || *r.HardwareCosts != want {
+		t.Errorf("hardware costs %+v, want %+v", r.HardwareCosts, want)
+	}
+}
+
 // The closed list of notice kinds is the engine's, in its order.
 //
 // @test-link [[entity_notice]]
