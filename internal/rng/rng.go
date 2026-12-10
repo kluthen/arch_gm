@@ -98,3 +98,10 @@ func (st *Stream) Between(lo, hi int64) int64 {
 	}
 	return lo + int64(st.Uint64n(n))
 }
+
+// Float64 returns a uniform float64 in [0, 1): the top 53 bits of the next
+// output times 2^-53, so every result is a multiple of 2^-53 and exact (a
+// background event's gap draw).
+func (st *Stream) Float64() float64 {
+	return float64(st.Uint64()>>11) * 0x1p-53
+}

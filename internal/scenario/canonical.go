@@ -235,7 +235,9 @@ func (e *encoder) scenario(s *Scenario) {
 		x := e.open()
 		x.key("id").str(ev.ID)
 		x.key("kind").str(ev.Kind)
-		x.key("target").str(ev.Target)
+		if ev.Target != "" {
+			x.key("target").str(ev.Target)
+		}
 		t := x.key("timing").open()
 		switch ev.Timing.Kind {
 		case TimingAt:
@@ -245,6 +247,11 @@ func (e *encoder) scenario(s *Scenario) {
 			w.key("from").str(canonicalInstant(ev.Timing.Window.From))
 			w.key("to").str(canonicalInstant(ev.Timing.Window.To))
 			w.close()
+		case TimingBackground:
+			t.key(TimingBackground).params(spec(e, e.reg.EventTimings, TimingBackground), ev.Timing.Params)
+		case TimingWhen:
+			t.key(TimingWhen).params(spec(e, e.reg.EventTimings, TimingWhen), ev.Timing.Params)
+			t.key(TimingDelay).value(pDelay, registry.Value{Type: registry.Duration, Duration: ev.Timing.Delay})
 		default:
 			e.fail(fmt.Errorf("scenario: canonical JSON: event %q: no timing", ev.ID))
 		}

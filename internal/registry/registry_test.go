@@ -11,6 +11,8 @@ import (
 type testEvent struct{}
 
 func (testEvent) Fire(Game, int, Block) bool { return false }
+func (testEvent) Target() TargetKind         { return TargetBox }
+func (testEvent) Expects() []string          { return []string{"felt"} }
 
 type testKind struct{ traits []TraitRule }
 

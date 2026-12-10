@@ -195,22 +195,31 @@ type Objective struct {
 	Params registry.Block
 }
 
-// Event is a scripted event.
+// Event is a scripted event. Its kind says what its target is and which
+// expect values it takes (specification_event_target_kind).
 type Event struct {
 	ID     string
 	Kind   string // an event kind
-	Target string // a box
+	Target string // a box or a segment, by its kind; empty for a kind without target
 	Timing Timing
 	Params registry.Block
-	Expect string // felt or unnoticed
+	Expect string // one of the values its kind accepts
 }
 
-// Timing is how an event's tick is set: at a fixed instant, or drawn in a
-// window at load.
+// Timing is how an event's ticks are set: at a fixed instant, drawn in a
+// window at load, drawn as background occurrences at load, or once a
+// condition has held, during the game.
 type Timing struct {
-	Kind   string    // TimingAt or TimingWindow
+	Kind   string    // TimingAt, TimingWindow, TimingBackground or TimingWhen
 	At     time.Time // with TimingAt
 	Window Window    // with TimingWindow
+	// Params is the timing's parameter block, defaults filled in: with
+	// TimingBackground, mean_interval, from, to and max; with TimingWhen,
+	// observable, op, value and for.
+	Params registry.Block
+	// Delay is, with TimingWhen, the time from the minute's end at which
+	// the condition has held for for to the event's tick; 0 by default.
+	Delay time.Duration
 }
 
 // Window is a windowed event's span, both ends included.
@@ -221,6 +230,23 @@ type Window struct {
 
 // The event timings the format has a shape for (MS §11.4).
 const (
-	TimingAt     = "at"
-	TimingWindow = "window"
+	TimingAt         = "at"
+	TimingWindow     = "window"
+	TimingBackground = "background"
+	TimingWhen       = "when"
 )
+
+// TimingDelay is the field beside when that delays a conditional event.
+const TimingDelay = "delay"
+
+// The limit on background occurrences, drawn, in all (MS v0.3 §15.2).
+const MaxBackgroundOccurrences = 1000
+
+// TimingInputOf is what the event's timing sets its ticks from, under the
+// scenario's seed and span.
+func TimingInputOf(s *Scenario, e Event) registry.TimingInput {
+	return registry.TimingInput{
+		Seed: uint64(s.Seed), ID: e.ID, Start: s.Start, End: s.End,
+		At: e.Timing.At, From: e.Timing.Window.From, To: e.Timing.Window.To, Params: e.Timing.Params,
+	}
+}

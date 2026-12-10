@@ -92,7 +92,7 @@ func Schema() ([]byte, error) {
 	warning, err := closedObject(reflect.TypeFor[Warning](), "", map[string]*obj{
 		"code": describe("The warning.", "type", "string", "enum", []string{
 			WarnIdleRunWon, WarnObjectiveMetAtStart, WarnResizePointless, WarnHealthyApdex,
-			WarnHealthySettles, WarnApdexT, WarnRunway, WarnFeltAfterBilling, WarnPeakEndSimplest}),
+			WarnHealthySettles, WarnApdexT, WarnRunway, WarnFeltAfterBilling, WarnPeakEndSimplest, WarnConditionalNotFired}),
 		"message": str("What the scenario does, for the game master."),
 	})
 	if err != nil {

@@ -68,7 +68,8 @@ type optionalSection struct {
 // fixed registration order. A change that adds state registers its section
 // at the end of the list, never elsewhere, so the sections already there
 // keep their place.
-var optionalSections = []*optionalSection{dailyBatchSection, anniversarySection, activeSection, memoriesSection, reputationSection}
+var optionalSections = []*optionalSection{dailyBatchSection, anniversarySection, activeSection, memoriesSection, reputationSection,
+	backgroundSection, conditionalSection}
 
 // buildOptional fixes the optional sections the game has, in registration
 // order, from its scenario.
@@ -192,7 +193,8 @@ func (g *Game) encode() {
 		e.int(int64(j.BalanceAfter))
 	}
 
-	// 7. Events, in file order.
+	// 7. Events, in file order: a background event's byte is left out or
+	// not fired, its occurrences' outcomes being in background_occurrences.
 	for i := range g.events {
 		e.byte(uint8(g.events[i].outcome))
 	}

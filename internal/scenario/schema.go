@@ -355,11 +355,29 @@ func (g *schemaGen) event() *obj {
 			timings.set(TimingWindow, closed([]string{"from", "to"},
 				"from", param(registry.Param{Type: registry.Instant, Doc: "The window's first instant."}),
 				"to", param(registry.Param{Type: registry.Instant, Doc: "The window's last instant (included)."})))
+		case TimingBackground, TimingWhen:
+			if e, err := g.reg.EventTimings.Lookup(name); err == nil {
+				props := newObj()
+				o := newObj("type", "object", "properties", props, "additionalProperties", false)
+				if required := properties(props, e.Params); len(required) > 0 {
+					o.set("required", required)
+				}
+				timings.set(name, o)
+			}
 		}
 	}
 	timing := newObj("description", "One timing.", "type", "object", "properties", timings,
 		"minProperties", 1, "maxProperties", 1, "additionalProperties", false)
-	return withParams(g.reg.EventKinds, closed([]string{"id", "kind", "target", "timing", "expect"},
-		"id", param(pID), "kind", names(g.reg.EventKinds), "target", param(pRef),
-		"timing", timing, "params", newObj("type", "object"), "expect", param(pExpect)))
+	if _, err := g.reg.EventTimings.Lookup(TimingWhen); err == nil {
+		// delay beside when, and only there
+		timings.set(TimingDelay, param(pDelay))
+		timing.set("description", "One timing; with when, a delay beside it.").set("maxProperties", 2).set("allOf", []any{
+			newObj("if", newObj("required", []string{TimingDelay}), "then", newObj("required", []string{TimingWhen})),
+			newObj("if", newObj("minProperties", 2), "then", newObj("required", []string{TimingWhen, TimingDelay})),
+		})
+	}
+	return withParams(g.reg.EventKinds, closed([]string{"id", "kind", "timing", "expect"},
+		"id", param(pID), "kind", names(g.reg.EventKinds),
+		"target", param(registry.Param{Type: registry.Identifier, Doc: "What the event acts on, by its kind: a box for a crash; absent for a kind without target."}),
+		"timing", timing, "params", newObj("type", "object"), "expect", param(expectParam(g.reg))))
 }

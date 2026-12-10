@@ -311,6 +311,38 @@ The event happens somewhere in a window: timing: {window: {from: <instant>, to: 
 
 Takes no parameter.
 
+### background
+
+The event recurs at random, a mean interval apart: timing: {background: {mean_interval, from, to, max}}. Its occurrences are drawn once, at load, from the seed; occurrence n of event e is e:n.
+
+- **Teaches:** Some things happen every so often rather than on a date: the player prepares for a rate, not for a moment, and a replayed game draws the same occurrences.
+- **When to use:** For a recurring source of trouble or opportunity, such as a crash every few weeks or an offer every month. Each occurrence fires the event's kind with the same target and parameters.
+- **Typical values:** mean_interval 14d over a three-month game gives about six occurrences; the validator requires at least one in the idle run.
+- **A player sees:** Nothing of the timing: only each occurrence's consequences.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `mean_interval` | duration | s | 1h to 365d |  | yes | The mean time between two occurrences. |
+| `from` | instant |  |  |  | no | The instant the occurrences start after (none falls on it); the game's start when absent. |
+| `to` | instant |  |  |  | no | The instant before which every occurrence falls; the game's end when absent. |
+| `max` | integer |  | 1 to 1000 | 100 | no | The most occurrences drawn; a scenario draws at most 1,000 in all. |
+
+### when
+
+The event happens once, when a condition has held: timing: {when: {observable, op, value, for}, delay}. It is judged at each minute's end, after the customer model, and fires delay (0 to 30 days, 0 by default) after the minute's end at which it has held for for.
+
+- **Teaches:** Consequences follow from the player's own play: a deal comes once the service has kept its customers, a crisis once cash runs low.
+- **When to use:** When the event should answer a state of the game rather than a date. It fires at most once; if its condition never holds in the idle run the validator warns, and the author path checks it.
+- **Typical values:** bakeries.customers > 120 for 1h; cash < 5000.00 for 1d with delay 2h.
+- **A player sees:** Nothing of the condition, which may read hidden state: only the event's consequences.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `observable` | text |  |  |  | yes | Any omniscient observable's name, hidden ones included, such as app.cpu, bakeries.customers, cash or bakeries.remembered. |
+| `op` | enum |  | one of: <, <=, >, >= |  | yes | How the observable compares with value. |
+| `value` | decimal |  |  |  | yes | The value compared with: money for a money observable (cash, mrr, unbilled, a segment's mrr), compared exactly; a count or a percent as a whole number. |
+| `for` | duration | s | 1m to 30d | 1m | no | How long the condition holds, minute end after minute end, before the event is triggered. |
+
 ## Objectives
 
 ### survive

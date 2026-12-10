@@ -54,19 +54,29 @@ type (
 		Apply(g Game, box int, p Block)
 	}
 
-	// EventKind is a scripted event's kind (`crash`).
+	// EventKind is a scripted event's kind (`crash`). It declares what an
+	// event of its kind acts on and the expect values it accepts, which
+	// stage 3 checks (specification_event_target_kind).
 	EventKind interface {
-		// Fire applies the event to the box at index box at the event's
-		// tick, and says whether it had an effect.
-		Fire(g Game, box int, p Block) (effect bool)
+		// Target is the kind of thing the event acts on.
+		Target() TargetKind
+		// Expects are the expect values the kind accepts.
+		Expects() []string
+		// Fire applies the event at its tick to its target, the target's
+		// index within its kind's list (a box's among the boxes, a
+		// segment's among the segments, -1 for TargetNone), and says
+		// whether it had an effect.
+		Fire(g Game, target int, p Block) (effect bool)
 	}
 
-	// EventTiming is how an event's tick is set (`at`, `window`).
+	// EventTiming is how an event's ticks are set (`at`, `window`,
+	// `background`, `when`).
 	EventTiming interface {
-		// Tick is the event's tick, fixed once at load: at from the
-		// instant at, a window from the instants from and to, both ends
-		// included, drawn from s, the event's own stream (event:<id>).
-		Tick(start, at, from, to time.Time, s *rng.Stream) int64
+		// Ticks are the event's ticks, fixed once at load, in time order:
+		// one for at and window, the drawn occurrences for background,
+		// none for a timing decided during the game (when). A timing that
+		// draws takes its stream from in.Seed and in.ID.
+		Ticks(in TimingInput) []int64
 	}
 
 	// Objective is a scenario objective (`survive`).
@@ -159,6 +169,41 @@ type (
 		Anniversary(p Block, pricePerMonth money.Amount) AnniversaryPlan
 	}
 )
+
+// TargetKind is what an event kind acts on (specification_event_target_kind).
+type TargetKind int
+
+// The target kinds.
+const (
+	TargetBox     TargetKind = iota + 1 // a box, among the boxes
+	TargetSegment                       // a segment, among the segments
+	TargetNone                          // nothing: the event has no target
+)
+
+var targetKindNames = map[TargetKind]string{TargetBox: "box", TargetSegment: "segment", TargetNone: "none"}
+
+func (k TargetKind) String() string {
+	if n, ok := targetKindNames[k]; ok {
+		return n
+	}
+	return fmt.Sprintf("TargetKind(%d)", int(k))
+}
+
+// TimingInput is what an event timing sets an event's ticks from: the
+// game's span, the event's id and the scenario's seed, the timing's
+// instants (At for at, From and To for window) and its parameter block
+// (background's).
+type TimingInput struct {
+	Seed       uint64
+	ID         string // the event's id, which keys its streams
+	Start, End time.Time
+	At         time.Time
+	From, To   time.Time
+	Params     Block
+}
+
+// NewStream is the stream keyed key under the input's seed.
+func (in TimingInput) NewStream(key string) *rng.Stream { return rng.New(in.Seed, key) }
 
 // AnniversaryPlan is what an anniversary segment's customers pay.
 type AnniversaryPlan struct {

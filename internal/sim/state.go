@@ -15,7 +15,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
-	"github.com/kluthen/arch_gm/internal/rng"
+
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
 
@@ -151,13 +151,26 @@ func (o EventOutcome) String() string {
 
 // event is one scenario event.
 type event struct {
-	id      string
-	kind    string
-	impl    registry.EventKind
-	target  int
-	params  registry.Block
-	tick    int64 // drawn once, at New
+	id     string
+	kind   string
+	impl   registry.EventKind
+	target int // the target's index within its kind's list; -1 for none
+	params registry.Block
+	tick   int64 // drawn once, at New; a background event's first occurrence, -1 without one
+	// outcome is the event's own; a background event's is left out or not
+	// fired, its firings being its occurrences'.
 	outcome EventOutcome
+	// background is true for a background event, whose occurrences' ticks,
+	// in time order, are drawn at New and never encoded, and whose
+	// occurrences each have an outcome
+	// (specification_background_occurrences).
+	background bool
+	occTicks   []int64
+	occOutcome []EventOutcome
+	// when is a conditional event's condition and progress; its tick is
+	// -1 until it is triggered, then the tick it is due
+	// (specification_conditional_event_state).
+	when *conditional
 }
 
 // ObjectiveStatus is an objective's status (MS §11.6).
@@ -348,6 +361,9 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 		return nil, err
 	}
 	g.buildObservables()
+	if err := g.buildConditionals(); err != nil {
+		return nil, err
+	}
 	g.buildOptional()
 	g.started()
 	return g, nil
@@ -503,8 +519,10 @@ func (g *Game) buildLedger() {
 	}
 }
 
-// buildEvents draws each event's tick from its own stream, left-out events
-// included, so leaving one out shifts no other.
+// buildEvents sets each event's ticks through its timing, each drawing
+// from its own stream, left-out events included, so leaving one out shifts
+// no other, and resolves its target by its kind
+// (specification_event_target_kind).
 func (g *Game) buildEvents(without []int) error {
 	for _, ev := range g.sc.Events {
 		kind, err := g.set.EventKinds.Lookup(ev.Kind)
@@ -515,21 +533,90 @@ func (g *Game) buildEvents(without []int) error {
 		if err != nil {
 			return fmt.Errorf("sim: event %s: %w", ev.ID, err)
 		}
-		target, ok := g.boxByID[ev.Target]
-		if !ok {
-			return fmt.Errorf("sim: event %s: unknown target box %q", ev.ID, ev.Target)
+		target, err := g.eventTarget(kind.Impl.Target(), ev)
+		if err != nil {
+			return err
 		}
-		stream := rng.New(uint64(g.sc.Seed), "event:"+ev.ID)
-		tick := timing.Impl.Tick(g.sc.Start, ev.Timing.At, ev.Timing.Window.From, ev.Timing.Window.To, stream)
-		g.events = append(g.events, event{id: ev.ID, kind: ev.Kind, impl: kind.Impl, target: target, params: ev.Params, tick: tick})
+		e := event{id: ev.ID, kind: ev.Kind, impl: kind.Impl, target: target, params: ev.Params, tick: -1}
+		ticks := timing.Impl.Ticks(scenario.TimingInputOf(g.sc, ev))
+		switch ev.Timing.Kind {
+		case scenario.TimingWhen:
+			e.when = newConditional(ev)
+		case scenario.TimingBackground:
+			e.background, e.occTicks = true, ticks
+			e.occOutcome = make([]EventOutcome, len(ticks))
+			if len(ticks) > 0 {
+				e.tick = ticks[0]
+			}
+		default:
+			if len(ticks) != 1 {
+				return fmt.Errorf("sim: event %s: its %s timing gives %d ticks, not one", ev.ID, ev.Timing.Kind, len(ticks))
+			}
+			e.tick = ticks[0]
+		}
+		g.events = append(g.events, e)
 	}
 	for _, i := range without {
 		if i < 0 || i >= len(g.events) {
 			return fmt.Errorf("sim: Without: no event at index %d", i)
 		}
-		g.events[i].outcome = EventLeftOut
+		e := &g.events[i]
+		e.outcome = EventLeftOut
+		for n := range e.occOutcome {
+			e.occOutcome[n] = EventLeftOut
+		}
 	}
 	return nil
+}
+
+// eventTarget is the index of an event's target within its kind's list: a
+// box's among the boxes, a segment's among the segments, -1 for a kind
+// acting on nothing.
+func (g *Game) eventTarget(k registry.TargetKind, ev scenario.Event) (int, error) {
+	switch k {
+	case registry.TargetBox:
+		if i, ok := g.boxByID[ev.Target]; ok {
+			return i, nil
+		}
+	case registry.TargetSegment:
+		for i := range g.segments {
+			if g.segments[i].ID == ev.Target {
+				return i, nil
+			}
+		}
+	case registry.TargetNone:
+		return -1, nil
+	}
+	return 0, fmt.Errorf("sim: event %s: unknown target %s %q", ev.ID, k, ev.Target)
+}
+
+// backgroundSection is the background events' optional state section: for
+// each background event, in file order, one outcome byte per drawn
+// occurrence, in time order, without a length, the count being fixed at
+// load (specification_background_occurrences).
+var backgroundSection = &optionalSection{
+	name: "background_occurrences",
+	present: func(s *scenario.Scenario) bool {
+		return slices.ContainsFunc(s.Events, func(e scenario.Event) bool { return e.Timing.Kind == scenario.TimingBackground })
+	},
+	encode: func(g *Game, e *encoder) {
+		for i := range g.events {
+			for _, o := range g.events[i].occOutcome {
+				e.byte(uint8(o))
+			}
+		}
+	},
+	decode: func(g *Game, d *decoder) {
+		for i := range g.events {
+			ev := &g.events[i]
+			for n := range ev.occOutcome {
+				ev.occOutcome[n] = EventOutcome(d.enum(uint8(EventLeftOut)+1, "background occurrence outcome"))
+				if d.err == nil && (ev.occOutcome[n] == EventLeftOut) != (ev.outcome == EventLeftOut) {
+					d.fail("event %s: occurrence %d is %s, and the event %s", ev.id, n+1, ev.occOutcome[n], ev.outcome)
+				}
+			}
+		}
+	},
 }
 
 // sizeOf is a size of the catalogue; an unknown id is a bug.

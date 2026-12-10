@@ -92,6 +92,9 @@ var invalidFixtures = map[string][]fixture{
 	"base-mem-above-ram.yaml":                   {{3, CodeBaseMemAboveRAM, 24, "architecture.boxes[0].params.base_mem_mb"}},
 	"recover-after-missing.yaml":                {{3, CodeRecoverAfter, 66, "events[0].params.recover_after"}},
 	"market-size-below-initial-customers.yaml":  {{3, CodeMarketSize, 45, "customers.segments[0].acquisition.market_size"}},
+	"target-required.yaml":                      {{3, CodeTargetRequired, 68, "events[1]"}},
+	"window-reversed-background.yaml":           {{3, CodeWindowReversed, 71, "events[1].timing.background"}},
+	"limit-exceeded-background.yaml":            {{3, CodeLimitExceeded, 62, "events"}},
 }
 
 func checkFindings(t *testing.T, got Findings, want []fixture) {

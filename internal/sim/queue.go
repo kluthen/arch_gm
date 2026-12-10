@@ -3,6 +3,7 @@ package sim
 // @spec-link [[module_simulation]]
 // @spec-link [[rule_tick_processing_order]]
 // @spec-link [[specification_daily_batch_queue_entry]]
+// @spec-link [[specification_background_occurrences]]
 
 import (
 	"cmp"
@@ -24,12 +25,13 @@ const (
 // entry is one queue entry due at the tick being processed. Within a class,
 // entries apply by sequence: 0 for the billing (the 1st's, or the daily
 // batch, which books the 1st's inside it); for a completion, its box's
-// index then its generation; for an event, its index in the file; for an
-// action, its order of queueing within the tick.
+// index then its generation; for an event, its index in the file, and for
+// a background occurrence its event's index then the occurrence's, counted
+// from 0, in gen; for an action, its order of queueing within the tick.
 type entry struct {
 	class class
 	seq   int64
-	gen   int64 // a completion's generation
+	gen   int64 // a completion's generation; a background occurrence's index
 }
 
 func compareEntries(a, b entry) int {
@@ -54,7 +56,16 @@ func (g *Game) due(t int64) []entry {
 		}
 	}
 	for i := range g.events {
-		if e := &g.events[i]; e.tick == t && e.outcome == EventNotFired {
+		e := &g.events[i]
+		if e.background {
+			// one event's occurrences never share a tick: gaps are at
+			// least a second
+			if n, ok := slices.BinarySearch(e.occTicks, t); ok && e.occOutcome[n] == EventNotFired {
+				q = append(q, entry{class: classEvent, seq: int64(i), gen: int64(n)})
+			}
+			continue
+		}
+		if e.tick == t && e.outcome == EventNotFired {
 			q = append(q, entry{class: classEvent, seq: int64(i)})
 		}
 	}

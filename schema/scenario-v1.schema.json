@@ -1458,18 +1458,98 @@
             ]
           },
           "target": {
-            "description": "The id of what it refers to.",
+            "description": "What the event acts on, by its kind: a box for a crash; absent for a kind without target.",
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]{0,39}$"
           },
           "timing": {
-            "description": "One timing.",
+            "description": "One timing; with when, a delay beside it.",
             "type": "object",
             "properties": {
               "at": {
                 "description": "The instant the event happens.",
                 "type": "string",
                 "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+              },
+              "background": {
+                "type": "object",
+                "properties": {
+                  "mean_interval": {
+                    "description": "The mean time between two occurrences.",
+                    "type": "string",
+                    "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                    "minLength": 2,
+                    "x-range": {
+                      "minimum": "1h",
+                      "maximum": "365d"
+                    }
+                  },
+                  "from": {
+                    "description": "The instant the occurrences start after (none falls on it); the game's start when absent.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                  },
+                  "to": {
+                    "description": "The instant before which every occurrence falls; the game's end when absent.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                  },
+                  "max": {
+                    "description": "The most occurrences drawn; a scenario draws at most 1,000 in all.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000,
+                    "default": 100
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "mean_interval"
+                ]
+              },
+              "when": {
+                "type": "object",
+                "properties": {
+                  "observable": {
+                    "description": "Any omniscient observable's name, hidden ones included, such as app.cpu, bakeries.customers, cash or bakeries.remembered.",
+                    "type": "string"
+                  },
+                  "op": {
+                    "description": "How the observable compares with value.",
+                    "type": "string",
+                    "enum": [
+                      "<",
+                      "<=",
+                      ">",
+                      ">="
+                    ]
+                  },
+                  "value": {
+                    "description": "The value compared with: money for a money observable (cash, mrr, unbilled, a segment's mrr), compared exactly; a count or a percent as a whole number.",
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                  },
+                  "for": {
+                    "description": "How long the condition holds, minute end after minute end, before the event is triggered.",
+                    "type": "string",
+                    "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                    "minLength": 2,
+                    "x-range": {
+                      "minimum": "1m",
+                      "maximum": "30d"
+                    },
+                    "default": "1m"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "observable",
+                  "op",
+                  "value"
+                ]
               },
               "window": {
                 "type": "object",
@@ -1490,17 +1570,53 @@
                   "to"
                 ],
                 "additionalProperties": false
+              },
+              "delay": {
+                "description": "With when only: how long after the condition has held for its for the event fires.",
+                "type": "string",
+                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                "minLength": 2,
+                "x-range": {
+                  "minimum": "0s",
+                  "maximum": "30d"
+                },
+                "default": "0s"
               }
             },
             "minProperties": 1,
-            "maxProperties": 1,
-            "additionalProperties": false
+            "maxProperties": 2,
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "required": [
+                    "delay"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "when"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "minProperties": 2
+                },
+                "then": {
+                  "required": [
+                    "when",
+                    "delay"
+                  ]
+                }
+              }
+            ]
           },
           "params": {
             "type": "object"
           },
           "expect": {
-            "description": "Whether customers are meant to feel the event; the validator checks it.",
+            "description": "What the game master expects of the event, among the values its kind accepts (felt or unnoticed for a crash); the validator checks it.",
             "type": "string",
             "enum": [
               "felt",
@@ -1511,7 +1627,6 @@
         "required": [
           "id",
           "kind",
-          "target",
           "timing",
           "expect"
         ],
