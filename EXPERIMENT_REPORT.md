@@ -114,3 +114,124 @@ All are in `specs/decisions.md` and the review register
 | D198 | The lexicon's gaps: 18 terms, "More actions locked", "gap" for a no-data spell, "watch" allowed as a verb. |
 | D199 | v0.2's closed records archived as `specs/archive/v0.2-built/` while the owner's items stay live. |
 | ux D106–D108 | The design frozen as built; `(proposed)` marks removed; D198's words in the design. |
+
+## Stage 2: v0.3, customers and business in depth
+
+### What was built
+
+spec-writer wrote v0.3's master spec and build plan from the roadmap's
+section, and ux-writer its design set, each under the delegation (every
+open question defaulted and logged); an independent reviewer passed the
+plan (G1) and ux-critic validated the design (G3). Six waves and a
+release gate followed, each merged into `main` by the driver:
+
+- **Wave 1** (21e6046): the day boundaries, day-level cash, the ledger's
+  new entry kinds, call classes in the flow, the scenario format's
+  additions.
+- **Wave 2** (c6e3376): several segments (up to 8) and journeys (up to
+  6 each), the new customer models (`peak_end`, `remembered_hazard`,
+  `bass`), background events, the validator per segment.
+- **Wave 3** (d10df0f): contract accounts and their renewal draw,
+  invoices and receivables, the next 30 days, signals (support tickets
+  and social mentions, reported late), marketing pushes, objectives
+  with an instant or a period.
+- **Wave 4** (72ab6dc): offers (an event with terms, a deadline and
+  effects; accepting or declining; the drop to x1 and the wait's
+  `offer` reason), the validator's accept runs and parallel runs, the
+  view, API and stream fields.
+- **Wave 5** (59be526): the UI for all of it: an Offers tab, several
+  segments on the map, the customers and cash panel with accounts,
+  receivables and the next 30 days, the briefing, objectives, result
+  and alert-rule form.
+- **Wave 6** (a9c08e6): six new golden cases; the reference scenario
+  and the performance budget; the skills and generated references;
+  three new scenarios written by the game master and playtested blind
+  (`two-time-zones`, `launch-week`, `big-deal`, each won in game 1, at
+  USD 0.74, 0.57 and 0.86).
+- **Release gate** (fb49e5c): engine 0.3.0 (formats stay at 1); the
+  whole-game set re-recorded, `first-server` gaining only v0.3's fields;
+  `make whole-game` passed, the image playing `first-server` to "Won" in
+  Chromium and Firefox; the design set frozen in `ui_ux/versions/v0.3/`;
+  the spec archived as `v0.3-built` (partial); release notes with the
+  G10 calibration record.
+
+Figures on armenelos (AMD Ryzen 5 PRO 8640HS, Go 1.27.5), 2026-12-10:
+
+| Measure | Budget | Result |
+|---|---|---|
+| M1, `first-server` per tick | 2 µs | 218.7 ns, 0 allocations |
+| M2, `v03-reference` per tick | 5 µs | 1,241.5 ns (eight weeks in 6.0 s; validation 22.9 s against 3 min) |
+| M3, the UI, gzip -9 | 1 MiB | 125,895 B (12.0%) |
+| M4, the stream at x10,000 for 5 min | no backlog, never dropped | held; longest frame gap 16.8 ms (Chromium), 17.3 ms (Firefox) |
+
+Tests at the gate: Go 1,108 in 24 packages; web 517; e2e 169 passed and
+7 skipped on Chromium and Firefox; 12 golden cases and 5 whole-game
+cases. H1, the keyboard-only pass of v0.3's new screens, passed on every
+screen in both browsers (a scripted pass, kept as an opt-in check).
+
+### What was skipped (the owner's)
+
+| Item | Why it waits |
+|---|---|
+| G6, the end review of v0.3's delegated calls | spec V1–V50 and B1–B3, ux D110–D143, the plan's calls |
+| G7, the review of v0.3's specimens | `ui_ux/specimens/`; the "not yet known" state (ux D137) is new |
+| G8, v0.2's owner items | stage 1's table above, unchanged |
+| G9, CI on GitHub | nothing pushed |
+| H2, the projected check of v0.3's figures | by hand |
+| G11, the intent record | 41 STABLE business revisions proposed (21 on the contract's surface, all inside one PATCH, 0.1.2 → 0.1.3) and 30 STABLE architecture atoms revised under the delegation, kept STABLE for ratification; listed in the wave log's release gate entry |
+
+v0.3 is built and merged, not released, and not tagged.
+
+### Open problems
+
+- **Teaching value, two scenarios.** In `two-time-zones` the crash shows
+  first as a "no data" alert on the server, ten minutes before the
+  tickets the brief meant as the only signal. In `launch-week` a player
+  who resizes at once never feels the flash crowd. Both are viable; is
+  the lesson there? The game master's or the owner's call.
+- **Calibration (G10, the driver's reading).** Self-serve losses look
+  plausible. A contract outage costs nothing in the game and is felt
+  only at the renewal draw (0.895 after a 2-minute restart, 0.328 idle);
+  word of mouth at the defaults brings 4–6 sign-ups in six weeks. No
+  default was changed.
+- **Open questions:** O22 (the reference scenario avoids the richest
+  models because the fuzz test reads every valid fixture against a
+  cut-down registry), O23 (whether the player's size catalogue hides
+  sizes no box may ever use, beyond offer-locked ones), and O6, O7,
+  O12, O13, O21 carried over.
+- **The whole-game set is outside the wave gates** (by hand only, by
+  rule). It failed in check mode from wave 4 to the release gate
+  without anyone seeing it; the cause was added fields only, but a
+  changed figure would have gone unseen just as long.
+- **A Contract guarantee was broken and restored inside wave 6.** A
+  follow-up I briefed made `archgm game state` send extra requests to
+  print signals, against `req_player_cli` (one request per command); the
+  sync caught it and the follow-up was reversed (713d38c). A brief that
+  adds output to a player command should check that atom first.
+- **ISS-001** (Firefox 159 crashes under Playwright's label engine) is
+  still open; two tests read the page another way to avoid it.
+- **Leftovers:** `flow.Minute` has no caller outside its tests; six
+  atoms flagged bloated and not split; the reference benchmark
+  allocates 7 times per tick (no budget for it); `atd update
+  --spec-link` writes a `.vue` tag outside the script block.
+- **Cost figures** (`agent-stats --release v0.3`) still count by wave
+  number across releases and sessions: wave 1 shows $168.40 because it
+  includes v0.2's wave 1. Waves 2–6 read $37.50, $49.56, $53.94, $58.79
+  and $38.62 at API prices, upper bounds.
+
+### Calls taken on the owner's behalf
+
+All in `specs/decisions.md` (D200–D259) and the review register
+(`specs/versions/v0.3/review.md`, V1–V50, B1–B3), and the design calls in
+`ui_ux/decisions.md` (D110–D143), each marked delegated. The main ones:
+
+| Decision | The call |
+|---|---|
+| D200–D222 | v0.3's scope and mechanics, from the roadmap: everything an addition (formats stay 1); several segments and journeys; `peak_end`, `remembered_hazard`, `bass`; contract accounts; signals; offers; pushes; background events; objective periods; cash at realistic times; the validator per segment; the budget; three scenarios; O5 closed with v0.1's defaults kept; an offer drops the speed to x1 once. |
+| D223–D232 | The spec's vague points settled at ingestion; the UI's fields; v0.1's names kept; the engine reports 0.3.0 only at the release gate; the plan approved. |
+| D233–D250 | Wave rulings: chunk owners' unnamed choices confirmed; preflight gaps; the sync drifts settled (the code right in each case, the atoms revised); alerts judged at minute ends (judging at every cash movement left to the owner, D246). |
+| D251–D254 | Wave 5: the UI's notices, the added-objective sentence, display arithmetic on server instants counted as presentation, tick 0's notices applied at creation. |
+| D255–D257 | Wave 6: the playtester answers offers; tuning notes by billing model; the reference scenario accepted as built (O22); ISS-003's text wording; offer-locked sizes hidden (O23). |
+| D258–D259 | The release gate's calls (playtest records keep engine 0.1.0; M4 on the reference scenario; H1 scripted; G10 the driver's reading) and the archive. |
+| ux D110–D143 | The design set's open questions defaulted; the "not yet known" state for a signal no report has reached; the clock's "+n" name with its tip hidden from screen readers; the rule form's now line with its unit. |
+| driver | Merged every wave and the release branch (D186, as in stage 1); dispatched chunk 8 while 10 and 11 ran (κ overrun, logged); restored `req_player_cli` rather than bump the contract to 0.2.0. |
