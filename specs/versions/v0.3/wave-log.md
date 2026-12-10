@@ -477,3 +477,12 @@ Branch `v0.3-w4`, cut from `main` at d10df0f. Chunks 12 (12a, 12b), 14,
   confirmed; §12 corrected (the ledger compared through cash at minute
   ends). Driver's slip: d78ec76 (my log commit) carried spec-writer's
   in-progress §11.1 edits; nothing lost.
+
+### Wave 4 gate (2026-12-10, armenelos)
+
+- `make lint test` (pipefail): pass, no failing test. `make generate`, then
+  `git diff --exit-code`: clean. Golden replays (check mode): pass.
+  `doc-ids lint spec`: 0/0. `doc-get lint plan`: 22 chunks, 0
+  unresolved. first-server's report: identical.
+- **M1** (`make bench`, AMD Ryzen 5 PRO 8640HS, Go 1.27.5): 224.9 ns/tick,
+  0 allocations (wave 3: 232.6).
