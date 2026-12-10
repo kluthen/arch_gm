@@ -17,6 +17,7 @@ dependents:
   - [[rule_out_of_memory_kill]]
   - [[rule_request_holds_upstream_box]]
   - [[rule_saturation_builds_backlog_then_rejects]]
+  - [[rule_site_box_serves_when_reachable]]
 ---
 
 # Flow model: requests as rates through boxes

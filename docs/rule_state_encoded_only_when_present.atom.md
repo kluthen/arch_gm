@@ -1,9 +1,9 @@
 ---
 id: rule_state_encoded_only_when_present
 status: DRAFT
-tags: [v0.3, determinism, replay, compatibility]
+tags: [v0.3, v0.4, determinism, replay, compatibility]
 type: RULE
-version: 0.3
+version: 0.4
 priority: 2
 parents:
   - [[req_deterministic_simulation]]
@@ -25,10 +25,10 @@ human_name: New state encoded only when present
 # New state encoded only when present
 
 ## INTENT
-A save recorded before the customer model in depth replays to the same checkpoints, because new state that a game does not have is not part of its hash.
+A save recorded before a later mechanic replays to the same checkpoints, because new state that a game does not have is not part of its hash.
 
 ## THE RULE / LOGIC
-The state encoding writes each new part of the state only for a scenario that has it; a part absent from a scenario's shape is not encoded at all. The encoded next billing keeps its meaning (the next 1st). The daily batch is a separate queue entry, encoded only when the scenario has day-level cash (an anniversary or contract_invoice segment, a last_working_day expense, or signals with refunds). The availability state is encoded only when the scenario has an unlock effect. The offers, accounts, delay lines, reputation and per-journey state are encoded only when the scenario has them. Should keeping this prove impossible, regenerating the golden replays is a ruling for the owner, never a chunk's choice, and the end states (customers, cash, ledger, result) must then still be shown identical.
+The state encoding writes each new part of the state only for a scenario that has it; a part absent from a scenario's shape is not encoded at all. The encoded next billing keeps its meaning (the next 1st). The daily batch is a separate queue entry, encoded only when the scenario has day-level cash (an anniversary or contract_invoice segment, a last_working_day expense, or signals with refunds). The availability state is encoded only when the scenario has an unlock effect. The offers, accounts, delay lines, reputation and per-journey state are encoded only when the scenario has them. Every site and hardware state lives in one optional section, present only when the scenario has a hardware block; the box section is unchanged. Should keeping this prove impossible, regenerating the golden replays is a ruling for the owner, never a chunk's choice, and the end states (customers, cash, ledger, result) must then still be shown identical.
 
 ## TECHNICAL INTERFACE
 The state encoding and its hash; the daily checkpoints.

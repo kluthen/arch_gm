@@ -14,6 +14,7 @@ dependents:
   - [[req_offers]]
   - [[req_segments_and_journeys]]
   - [[req_simplest_catalogue]]
+  - [[req_sites_and_hardware]]
   - [[req_visibility_and_availability]]
   - [[req_winning_and_losing]]
 type: REQUIREMENT

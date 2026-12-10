@@ -8,6 +8,7 @@ parents:
   - [[req_simplest_catalogue]]
 dependents:
   - [[module_availability]]
+  - [[rule_site_box_never_resized]]
 version: 0.1
 priority: 2
 tags: [v0.1, catalogue, actions]

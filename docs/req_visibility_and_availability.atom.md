@@ -13,6 +13,7 @@ dependents:
   - [[api_game_reads]]
   - [[module_availability]]
   - [[module_view]]
+  - [[req_hardware_player_view]]
   - [[req_player_view]]
   - [[rule_absent_data_is_data]]
   - [[rule_availability_three_layers]]
@@ -22,7 +23,9 @@ dependents:
   - [[rule_notices_are_not_alerts]]
   - [[rule_observables_granted_by_sensors]]
   - [[rule_offer_answer_actions]]
+  - [[rule_player_reaches_site_box]]
   - [[rule_preconditions_depend_on_visible_state]]
+  - [[rule_shop_lists_what_can_be_bought_now]]
   - [[rule_two_views]]
   - [[rule_unavailable_actions_absent]]
 ---

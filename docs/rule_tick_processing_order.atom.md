@@ -9,6 +9,7 @@ parents:
 dependents:
   - [[module_alert_engine]]
   - [[module_simulation]]
+  - [[rule_hardware_instants_order_in_a_tick]]
 version: 0.3
 priority: 2
 tags: [v0.1, determinism, clock]

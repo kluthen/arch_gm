@@ -4,6 +4,9 @@ status: STABLE
 dependents:
   - [[module_validate]]
   - [[rule_event_target_and_expect_by_kind]]
+  - [[rule_network_outage_event]]
+  - [[rule_part_failure_event]]
+  - [[rule_power_cut_event]]
   - [[specification_event_target_kind]]
 type: RULE
 version: 0.3

@@ -12,6 +12,7 @@ dependents:
   - [[api_entry_state_access]]
   - [[module_simulation]]
   - [[rule_player_action_replaces_pending_recovery]]
+  - [[rule_site_box_states]]
 layer: BUSINESS
 ---
 

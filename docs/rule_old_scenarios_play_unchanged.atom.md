@@ -2,8 +2,8 @@
 id: rule_old_scenarios_play_unchanged
 status: DRAFT
 layer: BUSINESS
-version: 0.3
-tags: [v0.3, compatibility, scenario-format]
+version: 0.4
+tags: [v0.3, v0.4, compatibility, scenario-format]
 parents:
   - [[req_full_customer_model]]
   - [[req_scenario_contract]]
@@ -19,7 +19,7 @@ dependents: []
 A scenario written for the simplest customer model teaches the same lesson after the model grows.
 
 ## THE RULE / LOGIC
-A scenario that names only the simplest models (one segment, request_response, asymmetric_stock, linear_hazard, steady_rate, monthly_calendar, crash with fixed or windowed timing, survive, customer_count, keep_cash_above) plays exactly as before, its notices included: signals are off unless the scenario turns them on, and no new notice kind appears. It validates with the same report as before.
+A scenario that names only the simplest models (one segment, request_response, asymmetric_stock, linear_hazard, steady_rate, monthly_calendar, crash with fixed or windowed timing, survive, customer_count, keep_cash_above) plays exactly as before, its notices included: signals are off unless the scenario turns them on, and no new notice kind appears. A scenario without a hardware block has no site, part or hardware notice, and its boxes are billed as before. It validates with the same report as before.
 
 ## TECHNICAL INTERFACE
 archgm validate; the golden replays; first-server.

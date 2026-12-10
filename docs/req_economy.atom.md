@@ -9,11 +9,13 @@ dependents:
   - [[rule_billing_on_the_first]]
   - [[rule_box_billed_in_every_state]]
   - [[rule_customers_pay_in_advance]]
+  - [[rule_hardware_ledger_entry_kinds]]
   - [[rule_hosting_prorated_to_the_second]]
   - [[rule_ledger_append_only]]
   - [[rule_money_exact_micro_units]]
   - [[rule_refund_requests]]
   - [[rule_single_currency_label]]
+  - [[rule_site_box_not_billed_hosting]]
   - [[rule_unbilled_hosting_reported]]
 type: REQUIREMENT
 layer: BUSINESS

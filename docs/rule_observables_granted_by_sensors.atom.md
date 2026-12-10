@@ -7,6 +7,7 @@ tags: [v0.1, visibility, sensors]
 dependents:
   - [[api_game_reads]]
   - [[module_view]]
+  - [[rule_hardware_health_sensor]]
   - [[specification_observable_names]]
 layer: BUSINESS
 version: 0.3

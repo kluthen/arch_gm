@@ -9,7 +9,8 @@ parents:
 layer: BUSINESS
 version: 0.1
 priority: 2
-dependents: []
+dependents:
+  - [[rule_restart_on_a_site_box]]
 ---
 
 # Action: restart a box

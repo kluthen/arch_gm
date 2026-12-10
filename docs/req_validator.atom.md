@@ -17,11 +17,14 @@ dependents:
   - [[rule_validator_accept_run]]
   - [[rule_validator_customer_warnings]]
   - [[rule_validator_events_fire_by_timing]]
+  - [[rule_validator_hardware_checks]]
+  - [[rule_validator_hardware_warnings]]
   - [[rule_validator_reference_checks]]
   - [[rule_validator_references_for_offers_and_segments]]
   - [[rule_validator_report_contents]]
   - [[rule_validator_report_per_segment]]
   - [[rule_validator_runs_in_parallel]]
+  - [[rule_validator_runs_with_hardware]]
   - [[rule_validator_warnings]]
 version: 0.3
 human_name: The validator

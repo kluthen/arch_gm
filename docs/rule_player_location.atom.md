@@ -1,0 +1,29 @@
+---
+id: rule_player_location
+status: DRAFT
+type: RULE
+layer: BUSINESS
+human_name: Where the player is
+tags: [v0.4, repairs, sites]
+version: 0.4
+priority: 2
+parents:
+  - [[req_hardware_repairs]]
+dependents:
+  - [[rule_go_on_site_action]]
+  - [[rule_wait_returns_on_arrival]]
+---
+
+# Where the player is
+
+## INTENT
+You are the remote hands: a server in the office is repaired by whoever goes there.
+
+## THE RULE / LOGIC
+The player is on one site, travelling to one, or elsewhere. At the start the player is at hardware.player_at (a site id, or elsewhere, the default). Travelling is the player's own action in progress; it ends on arrival, and the player is then on that site. The player's time costs nothing.
+
+## TECHNICAL INTERFACE
+Scenario hardware.player_at; the player view's player {site or null, travelling to, arriving}.
+
+## EXPECTATION
+A player who goes on a site with a 40-minute travel time is travelling for 40 minutes, then on that site.

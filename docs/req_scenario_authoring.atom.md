@@ -7,8 +7,10 @@ dependents:
   - [[req_customer_scenarios]]
   - [[req_first_scenario]]
   - [[req_generated_references]]
+  - [[req_hardware_scenarios]]
   - [[req_playtest]]
   - [[rule_game_master_never_edits_engine]]
+  - [[user_story_game_master_adds_a_hardware_model]]
   - [[user_story_game_master_writes_a_scenario]]
 type: REQUIREMENT
 version: 0.1

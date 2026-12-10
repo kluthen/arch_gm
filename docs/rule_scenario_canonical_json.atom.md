@@ -4,6 +4,7 @@ status: STABLE
 type: RULE
 priority: 2
 dependents:
+  - [[rule_hardware_models_resolved_into_scenario]]
   - [[specification_scenario_canonical_json]]
 layer: BUSINESS
 version: 0.3

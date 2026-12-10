@@ -1,0 +1,29 @@
+---
+id: rule_hardware_ledger_entry_kinds
+status: DRAFT
+tags: [v0.4, economy, ledger, hardware]
+parents:
+  - [[req_economy]]
+  - [[req_sites_and_hardware]]
+dependents: []
+type: RULE
+layer: BUSINESS
+priority: 2
+human_name: Ledger entry kinds for hardware
+version: 0.4
+---
+
+# Ledger entry kinds for hardware
+
+## INTENT
+Owning hardware costs at its own moments: a purchase, a trip, a technician, a monthly fee.
+
+## THE RULE / LOGIC
+The ledger gains: hardware_purchase, when an order is placed, price × count, in full (no depreciation); travel, when a trip starts; remote_hands_fee and contractor_fee, at an intervention; service_fee, for internet lines and support contracts, monthly on the 1st for the month starting, with the recurring expenses. The upcoming 30 days list the service fees.
+
+## TECHNICAL INTERFACE
+Ledger kinds hardware_purchase, travel, remote_hands_fee, contractor_fee, service_fee; upcoming kind service_fee.
+
+## EXPECTATION
+- The balance still equals the starting cash plus the sum of every ledger entry, the new kinds included.
+- A support contract at 25.00 a month books a service_fee of 25.00 on each 1st.

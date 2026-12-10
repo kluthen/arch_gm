@@ -4,6 +4,7 @@ status: STABLE
 dependents:
   - [[module_live_driver]]
   - [[rule_offer_wakes_the_wait]]
+  - [[rule_wait_returns_on_arrival]]
 human_name: The blocking wait
 parents:
   - [[req_live_play]]

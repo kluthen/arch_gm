@@ -7,6 +7,7 @@ priority: 2
 human_name: The API grows by addition
 tags: [v0.2, api]
 dependents:
+  - [[rule_open_box_state_and_upcoming_kind]]
   - [[specification_v03_stream_additions]]
 layer: BUSINESS
 parents:
