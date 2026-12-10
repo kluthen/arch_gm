@@ -404,32 +404,10 @@ func (h *hardwareView) player() *PlayerPlace {
 func (h *hardwareView) inventory() []Inventory {
 	g, sc := h.g, h.sc
 	out := make([]Inventory, len(sc.Hardware.Sites))
-	for k, st := range sc.Hardware.Sites {
-		inv := Inventory{Site: st.ID, Parts: []Part{}, Arrays: []Array{}, Spares: []Spare{}, Orders: []Order{}}
-		if h.knows(k) {
-			power, ends := g.SitePower(k)
-			inv.Power = &power
-			if ends >= 0 {
-				at := tickInstant(sc, ends)
-				inv.BatteryEnds = &at
-			}
-		}
-		for m, n := range g.Shelf(k) {
-			if n > 0 {
-				model := sc.Hardware.Models[m]
-				inv.Spares = append(inv.Spares, Spare{Model: model.ID, ModelLabel: model.Label, Count: n})
-			}
-		}
-		out[k] = inv
+	for k := range sc.Hardware.Sites {
+		out[k] = h.siteInventory(k)
 	}
-	pending := map[int]Pending{} // lookup only, never iterated
-	if h.loc.Dest >= 0 {
-		for _, w := range h.loc.Then {
-			if w.TargetKind == registry.TargetPart {
-				pending[w.Target] = Pending{Action: w.Kind, At: tickInstant(sc, h.loc.Arrive)}
-			}
-		}
-	}
+	pending := h.pendingParts()
 	for i, ps := range g.Parts() {
 		k, box := g.PartPlace(i)
 		p := h.part(i, ps, k, box)
@@ -459,6 +437,42 @@ func (h *hardwareView) inventory() []Inventory {
 		})
 	}
 	return out
+}
+
+// siteInventory is site k's inventory before its parts, arrays and orders:
+// its power, when known, and the spares on its shelf.
+func (h *hardwareView) siteInventory(k int) Inventory {
+	g, sc := h.g, h.sc
+	inv := Inventory{Site: sc.Hardware.Sites[k].ID, Parts: []Part{}, Arrays: []Array{}, Spares: []Spare{}, Orders: []Order{}}
+	if h.knows(k) {
+		power, ends := g.SitePower(k)
+		inv.Power = &power
+		if ends >= 0 {
+			at := tickInstant(sc, ends)
+			inv.BatteryEnds = &at
+		}
+	}
+	for m, n := range g.Shelf(k) {
+		if n > 0 {
+			model := sc.Hardware.Models[m]
+			inv.Spares = append(inv.Spares, Spare{Model: model.ID, ModelLabel: model.Label, Count: n})
+		}
+	}
+	return inv
+}
+
+// pendingParts are the actions waiting on the player's arrival, by the
+// part they act on; empty when the player is not travelling.
+func (h *hardwareView) pendingParts() map[int]Pending {
+	pending := map[int]Pending{} // lookup only, never iterated
+	if h.loc.Dest >= 0 {
+		for _, w := range h.loc.Then {
+			if w.TargetKind == registry.TargetPart {
+				pending[w.Target] = Pending{Action: w.Kind, At: tickInstant(h.sc, h.loc.Arrive)}
+			}
+		}
+	}
+	return pending
 }
 
 // part is part i as the inventory shows it, on site k and in box box (−1
