@@ -728,7 +728,8 @@ integrals) and W2-b (a segment target).
 
 ### Chunk 11 — Objectives over a period, and three new kinds
 
-Status: planned
+Status: merged (w3, deb2d0d)
+Record: 11a 4eab3e5 (`on`/`during` in the objective's params, registry type `period`, `Modes`/`Holds` and `ObjectiveCounter`; codes `on_with_during`, `mode_not_for_kind`, `renewal_outside_game`), 11b 01016eb (`mrr_at_least`, `customers_lost_at_most` with its period-start count section, `account_renews`). Not built: the player view stating each objective's mode (`rule_objective_on_or_during`).
 Wave: 3
 Depends on: chunks 3, 7 (in-wave, W3-a)
 Architecture capture: W3-c: an objective's mode (`on`, `during`, or
