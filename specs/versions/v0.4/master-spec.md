@@ -198,8 +198,11 @@ The [lexicon](../../../docs/lexicon.md) is authoritative; its section
   its reason. v0.4 still makes **additions only** where that is the
   better design on its own: scenario format 1 and `api` 1 (scenario
   files and clients keep working), save format 1 (nothing calls for a
-  new one). Every v0.4 state lives in one optional state section,
-  present only when the scenario has a `hardware` block, and the box
+  new one). Every v0.4 hardware state lives in one optional state
+  section, present only when the scenario has a `hardware` block; the
+  launch objective's count (section 15.1) in its own,
+  `push_prospects_lost`, present only when an objective is judged over
+  a push (the scenario's own, or one its offers may add); the box
   section is unchanged, so v0.1's to v0.3's golden replays are expected
   to replay unchanged: that is kept as a cheap proof that v0.4 changes
   nothing for a game without hardware, not as a constraint; a chunk
@@ -232,7 +235,14 @@ The [lexicon](../../../docs/lexicon.md) is authoritative; its section
   default model; it is corrected to name these exceptions (owner's
   sign-off), and the code does not change. Every v0.4 field
   follows the same rule; the models a scenario uses are written
-  resolved, in full (section 7.2).
+  resolved, in full and inline, with no `use` (section 7.2). Left out
+  at their defaults: the preset `modern`, an empty `disclose`,
+  `player_at` elsewhere, business hours 09:00–18:00, the default
+  landlord, empty `parts` and `spares`, `installed` at the start,
+  `reinstall_time` 4 h, and a model's shop mark `shown`; a size's mark
+  and a `reason` are written when given (an unmarked size keeps v0.3's
+  behaviour, so it is not the same as `shown`); `models`, `sites` and
+  each site's `travel` are always written.
 - **Dead code removed:** the flow package's unused minute integral type
   goes; the intent links it carries move to the simulation's minute
   sums, which do that work.
@@ -284,8 +294,12 @@ block:
 | `reinstall_time` | duration, 10 min–7 d: reinstalling after a lost array | 4 h |
 
 A part is `{id, model, installed}`; `installed` is an instant at or
-before the start, default the start (new). Part ids are unique across
-the scenario, beside box and segment ids.
+before the start, default the start (new). **Box, segment, part and
+site ids share one namespace:** an action names its target by id alone,
+and one action (`install_part`) takes a box or a site. `elsewhere` is
+reserved (it is `player_at`'s default). A box's `support` names a
+`support_contract` model; a contract is placed nowhere else. A disk
+array's disk count is bounded by its level.
 
 A site box is not billed hosting; a size it uses should carry price 0
 (a warning otherwise, since the price is not charged); it cannot be
@@ -308,8 +322,16 @@ is engine work, a registry entry.
 - One YAML file per model under `hardware/` at the repository root,
   `hardware/<id>.yaml`, the id lowercase kebab-case.
 - Read from disk at load, wherever scenarios are read (the validator,
-  the server, the author path): a new model is usable without
-  rebuilding. The game image carries `hardware/` beside `scenarios/`.
+  the server, the author path, the benchmark, the playtest launcher),
+  through a `--hardware <dir>` option (default `hardware`): a new model
+  is usable without rebuilding. The live server reads it again at each
+  game creation and each scenarios listing. The game image carries
+  `hardware/` beside `scenarios/` and names it.
+- Only `*.yaml` files are models; a model's `id` is its file name.
+  **A missing directory is an empty catalogue** (a scenario naming a
+  catalogue model is then refused, `model_not_in_catalogue`); **an
+  invalid model file is left out with a warning**; any other read
+  error stops the command (exit 2).
 - **A scenario's canonical JSON writes every model it uses in full,
   resolved** (the catalogue's data, then the scenario's overrides): a
   save replays exactly the hardware it was played with, whatever the
@@ -326,23 +348,28 @@ is engine work, a registry entry.
 
 | Field | Meaning | Range |
 |---|---|---|
-| `id` | the file name | kebab-case, ≤ 64 characters |
+| `id` | the file name, without `.yaml` | kebab-case, ≤ 64 characters |
 | `kind` | `disk`, `psu`, `switch`, `isp_line`, `ups`, `support_contract` | |
 | `label` | what the player sees | ≤ 80 characters |
 | `price` | money: at order for a part; per month for `isp_line` and `support_contract` | ≥ 0 |
 | `lead_time` | order to delivery (a part), or to installation (a line); absent for contracts | 0–365 d |
-| `life` | service life; absent for lines and contracts | 1 month–30 y |
-| `failure` | `{modern: bands, harsh: bands}`; each band `{from, afr}`: `from` an age (first `0`, increasing), `afr` percent per year; for an `isp_line`, each band `{from, per_year}` instead: outages a year needing a ticket, used directly as the hazard; absent for contracts | 1–8 bands; afr 0–100 (exclusive of 100); per_year 0–52 |
+| `life` | service life; absent for lines and contracts | 30–10,950 d (1 month–30 y) |
+| `failure` | `{modern: bands, harsh: bands}`, each preset optional, at least one; each band `{from, afr}`: `from` an age (first `0`, increasing), `afr` percent per year; for an `isp_line`, each band `{from, per_year}` instead: outages a year needing a ticket, used directly as the hazard; absent for contracts | 1–8 bands; `from` 0–10,950 d; afr 0–100 (exclusive of 100); per_year 0–52 |
 | `sources` | the research note's references for its numbers | |
-| `assumption` | text: what was assumed, for any number without a source | required when a number has no source |
+| `assumption` | text: what was assumed, for any number without a source | every model gives `sources` or `assumption` (the check); naming each unsourced number is the GM skill's procedure |
 | `provider` | `isp_line`, `support_contract`: the supplier's name the player sees, e.g. "Orange Pro" | default: the label |
 | `notes` | for the GM | |
 
-By kind: `disk`: `capacity_gb` (1–100,000), `medium` (`hdd`, `ssd`),
-`ure_class` (14 or 15), `rebuild_mb_s` (1–10,000); `isp_line`: `class`
+Durations in a model file are written in days (`1825d`): a year is
+365 days, a month 30.
+
+By kind, every field required: `disk`: `capacity_gb` (a whole number,
+1–100,000), `medium` (`hdd`, `ssd`), `ure_class` (14 or 15),
+`rebuild_mb_s` (a whole number, 1–10,000); `isp_line`: `class`
 (`consumer`, `pro`, `enterprise`, for the text), `repair` `{clock,
 hours}`, its curve read as outages per year needing a ticket; `ups`:
 `runtime` (1 min–24 h); `support_contract`: `response` `{clock, hours}`.
+A clock's `hours` is a whole number, 1–720 (section 9.3).
 An internet line's curve is in outages a year (`per_year`), not a
 percentage: a line "fails" each time it goes down until restored.
 
@@ -392,10 +419,15 @@ architecture:
         psus: [{id: p1, model: psu-550w}]
 ```
 
-- `use` names a catalogue model; any field may be overridden for this
-  scenario (`price`, `lead_time`, `life`, `failure`, kind fields, and
-  the shop's `shop` and `reason`). A model without `use` is defined
-  inline, in full, and checked as a catalogue file is.
+- `use` names a catalogue model (a name of up to 64 characters); any
+  field may be overridden for this scenario (`price`, `lead_time`,
+  `life`, `failure`, kind fields, and the shop's `shop` and `reason`).
+  An override replaces the catalogue's field whole: a `failure` given
+  in the scenario replaces both presets' curves. A model without `use`
+  is defined inline, in full, and checked as a catalogue file is.
+  Resolution happens in the validator's stage 3.
+- Sites have their own `id`s in the shared namespace (section 6.3).
+  Every switch and line listed on a `shared` site is the landlord's.
 - Every model a part, a spare, an offer or an event names is listed in
   `models`; every listed model covers the scenario's preset.
 - At most 64 models per scenario, 4 sites, 8 disks and 2 power supplies
@@ -592,7 +624,9 @@ tick it lands on; what follows (a boot, a rebuild) takes its own time.
 
 A wait on a supplier is `{clock, hours}`: `business` counts the site's
 business hours, Monday to Friday (no public holidays); `always` counts
-every hour. Next business day is `{business, 9}`. The landlord's, the
+every hour; `hours` is a whole number, 1–720. Next business day is
+`{business, 9}`; best effort (a consumer line) is read as `{business,
+27}`, three business days. The landlord's, the
 ISP's (by line model) and the vendor's (by contract model) clocks are
 set by the GM.
 
@@ -845,8 +879,9 @@ Everything below comes from the server; the UI derives none of it.
 18. **The game's state** names where the player started
     (`player.started_at`).
 19. **Every segment, in the listing and the state,** carries its
-    customers at the start (accounts, for a contract segment), and a
-    customer-count objective carries `of`, that figure, so the words
+    customers at the start, `customers_start` (accounts, for a contract
+    segment), and a customer-count objective (only those) carries `of`,
+    that figure, so the words
     "keep 8 of your 10" need no counting, and `floor`, whether its
     count is at most `of`: a count above the start (a deal's growth,
     the player character's rule OW3) reads "reach at least 8", never
@@ -875,7 +910,14 @@ play pays from the next 1st.
   the right places (a disk in an array, a switch on a site), counts and
   levels consistent; network gear never on a `shared` site's player
   side; a site box's sizes (only its own); a segment reaching a box on
-  a site with no internet line is a finding.
+  a site with no internet line is a finding. A spare of a kind rented
+  by the month (a line, a contract) is refused anywhere. Its codes:
+  `model_not_in_catalogue`, `invalid_model`, `preset_not_covered`,
+  `part_kind_misplaced`, `array_disks_for_level`,
+  `installed_after_start`, `network_gear_on_shared_site`,
+  `site_box_resized`, `site_without_line`, with v0.1's `duplicate_id`
+  for a clash in the shared namespace and `reserved_id` for a site
+  named `elsewhere`.
 - **The healthy run** has no hardware failure and no power cut or
   outage (nothing goes wrong). **The idle run** has the background
   failures; the report lists each one drawn (instant, part, effect).
@@ -908,15 +950,31 @@ the launch's prospects to poor service").
   won.
 - **Failed** as soon as the count exceeds `at_most`; **met** at the
   push's end otherwise; **pending** before; **unresolved** if the game
-  ends first. It refuses `on` and `during` (the push sets its period);
-  the player view states its mode as "over {push}" with the push's
-  start and end instants from the server (once announced; before, "over
-  the launch"), never a period the UI computes.
+  ends first. The push's end is its start plus its duration, judged at
+  the end of the minute that converts its last arrivals. In a validator
+  run that leaves the push out, it is met at the push's planned end.
+  It refuses `on` and `during` (the push sets its period); the player
+  view states its mode as "over {push}" (`judged: "push"`, with
+  `over: {from, to}`, the push's start and end instants from the
+  server) once the push is announced, and "over the launch" before,
+  never a period the UI computes. Announced means: after the
+  announcement's tick for a push announced `ahead`; once it fires for
+  `at_start`; never for `none`, which reads "over the launch"
+  throughout.
+- Its count is kept in its own state section, `push_prospects_lost`
+  (section 5).
+- An offer may add one (`add_objective`), its words then "lose at most
+  {N} of {push}'s prospects to poor service".
 - Its words, by rule OW: "Lose at most {N} of {push}'s prospects to
   poor service". The briefing names marketing's own target as theirs
   ("Marketing aims at 75 shops by 15 March").
 - Validator: an idle run in which it is met with no player action is a
-  warning, as for any objective already won.
+  warning, `push_objective_met_in_idle_run`, as for any objective
+  already won. The audit's row A7 is the warning
+  `customer_count_above_start`: a customer count above the segment's
+  start when no offer can add customers to it (an offer can when it
+  carries `activate_segment`, `add_account` or `start_push` on that
+  segment).
 - Until it is built, launch-week keeps a `customer_count` worded as
   marketing's target and the player's part (the audit's row A9).
 

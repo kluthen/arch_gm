@@ -58,7 +58,7 @@ plus the player's action log.
 
 | Value | Syntax | Notes |
 |---|---|---|
-| Identifier | `[a-z][a-z0-9-]{0,39}` | unique within its block; boxes and segments share one namespace; `customers`, `mrr`, `cash`, `unbilled`, `time`, `journey` are reserved (observable names) |
+| Identifier | `[a-z][a-z0-9-]{0,39}` | unique within its block; boxes and segments share one namespace (from v0.4, parts and sites too: v0.4 master spec §6.3); `customers`, `mrr`, `cash`, `unbilled`, `time`, `journey` are reserved (observable names) |
 | Decimal | a YAML number or string, read from its **text** into an exact decimal, then converted once to the engine's type | `0.5`, `"0.03"`; no exponents, no `.inf`/`.nan` |
 | Money | a string, at most six decimals | `"49.00"`; converted to micro-units, within the field's range ([economy.md](economy.md) §1) |
 | Integer | a YAML integer | within the parameter's range |

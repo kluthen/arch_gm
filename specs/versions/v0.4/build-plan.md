@@ -1,6 +1,10 @@
 # v0.4 — Build plan
 
-Status: v4 (2026-12-10): approved by the owner as v1 (spec D314);
+Status: v5 (2026-12-10): wave 1's calls confirmed (D336–D338); D339
+(chunk 9: site ids join the shared namespace), D340 (chunk 7: a
+model's `shown` mark not written), D341 (chunk 14: the bench and the
+playtest launcher load the catalogue; the generated files' growth
+watched at M3). v4: approved by the owner as v1 (spec D314);
 writes in D315–D317 (chunk 4 gains audit row A14 and the objective's
 `floor`; chunk 22 waits on the design's "reach" words, G12), D321
 (chunk 15 splits `scenario-writing`'s tuning notes by topic; agreed
@@ -40,8 +44,9 @@ machine `armenelos`).
   scenario format 1, `api` 1, save format 1. Every v0.4 state lives in
   optional state sections (v0.3's `optionalSections` in
   `internal/sim/encode.go`), present only when the scenario has a
-  `hardware` block (or, for chunk 4's, a `push_prospects_lost_at_most`
-  objective; for chunk 7's, a shop mark on a size); **the box section
+  `hardware` block (or, for chunk 4's, an objective judged over a
+  push, the scenario's or one its offers may add; for chunk 7's, a
+  shop mark on a size); **the box section
   and its closed state code stay as they are** (v0.4 adds no box state;
   the why is a separate `cause`). So **v0.1's to v0.3's golden replays
   are expected to keep their checkpoints, `result.json` and
@@ -274,7 +279,7 @@ release gate.
 |---|---|---|
 | M1. `first-server`: a tick's mean (≤ 2 µs, ceiling 10 µs) and a six-week idle run (≤ 10 s), `archgm bench` | every wave gate | figures, machine |
 | M2. The v0.4 reference scenario: a tick's mean (≤ 5 µs, ceiling 20 µs), an eight-week idle run (≤ 30 s), its full validation (≤ 3 min) | chunk 16, at wave 6's gate; again at the release gate | figures, machine |
-| M3. The UI's bundle size, compressed, against v0.3's figure and the 1 MiB ceiling | every wave gate from wave 5 | bytes |
+| M3. The UI's bundle size, compressed, against v0.3's figure and the 1 MiB ceiling. Watch: chunk 2 grew the generated `schema/scenario-v1.schema.json` by about 1,300 lines and `web/src/api/types.gen.ts` by about 1,500 (each model entry repeats every part kind's fields in an `allOf`); types compile away, but a schema bundled or a type pulled into runtime code would show here (spec D341) | every wave gate from wave 5 | bytes |
 | M4. A quiet tick's cost with hardware: the v0.4 reference's tick with no hardware instant due against the same scenario without its `hardware` block (MS §17.3: one comparison) | chunk 5 (a benchmark), at wave 2's gate | figures, machine |
 | H1. A keyboard-only pass of v0.4's new screens and states (the Site tab, the repair form, the Suppliers drawer, the shop's order form) | the release gate's driver | pass or fail per screen |
 | H2. Unreachable and down alike: on one site box made unreachable (a switch failed) and one dead (its PSU failed), the map, the Box tab and the gauges show the same "no data" and the same controls | chunk 20 (an E2E assertion), again by hand at the release gate | pass or fail |
@@ -749,12 +754,15 @@ or a marked size.
   placed keep their price and delivery); each model's `sites` where it
   may be ordered or installed (never network gear on shared premises);
   the resize listing keeping only orderable sizes, an unmarked size
-  behaving as v0.3's. Out: ordering (chunk 9); the shop's view
-  (chunk 13).
+  behaving as v0.3's; a model's explicit `shop: shown` left out of
+  canonical JSON, like an unmarked model (MS §5; spec D340: chunk 2
+  writes it when given), a size's mark still written when given. Out:
+  ordering (chunk 9); the shop's view (chunk 13).
 - Creates: `internal/sim/shop.go`, `internal/sim/shop_test.go`,
   `internal/content/unlock_models.go`,
   `internal/content/catalogue_change.go`.
-- Changes: `internal/sim/effects.go` (the effect's application),
+- Changes: `internal/scenario/canonical.go` (a model's `shown` mark),
+  `internal/sim/effects.go` (the effect's application),
   `internal/sim/state.go` (`AvailableSizes` through the marks).
 - Shared: `internal/sim/encode.go`, `internal/avail/avail.go`,
   `internal/registry/engine.go`, `internal/content/register.go`,
@@ -770,7 +778,9 @@ or a marked size.
   `rule_unlock_models_offer_effect`, `rule_catalogue_change_event`,
   `req_offer_effects`.
 - Revisions: none known.
-- Done when: a hidden model unlocked by an accepted offer is `shown`;
+- Done when: a model given `shop: shown` has the same canonical JSON
+  and hash as one with no mark;
+  a hidden model unlocked by an accepted offer is `shown`;
   a `catalogue_change` raises a price and marks a model `more` at its
   timing and a later one ends the shortage; a `more` size never
   appears in the resize listing; v0.3's offers golden case unchanged.
@@ -848,7 +858,10 @@ the player's arrival as the trip's `then`). Atoms:
   `parts_delivered`, `part_swapped`, `part_installed`,
   `line_installed`, with the model and part fields of MS §12.3 item 8.
   Out: rebuilds (chunk 10); tickets (chunk 11); what the player knows
-  (chunk 12).
+  (chunk 12). Site ids join the namespace of boxes, segments and parts
+  (MS §6.3; spec D339): stage 3's `duplicate_id` on a clash, with one
+  invalid fixture (`testdata/scenarios/invalid/`), since
+  `install_part` names a box or a site by id alone.
 - Creates: `internal/sim/location.go`, `internal/sim/orders.go`,
   `internal/sim/location_test.go`, `internal/sim/orders_test.go`,
   `internal/content/go_on_site.go`, `internal/content/order_part.go`,
@@ -858,7 +871,9 @@ the player's arrival as the trip's `then`). Atoms:
 - Shared: `internal/avail/avail.go`, `internal/sim/hardware.go`,
   `internal/sim/notices.go`, `internal/content/notice_kinds.go`,
   `internal/registry/engine.go`, `internal/content/register.go`,
-  `internal/sim/encode.go`.
+  `internal/sim/encode.go`, `internal/scenario/semantics.go` (`ids()`),
+  `internal/scenario/hardware_semantics.go` (`sites`),
+  `testdata/scenarios/invalid/`.
 - Interfaces: the hardware state, a part's replacement — chunk 5;
   reachability — chunk 6; the shop — chunk 7; the booking functions —
   chunk 8; `List`, `ParamChoice` — `internal/avail/avail.go`.
@@ -876,7 +891,8 @@ the player's arrival as the trip's `then`). Atoms:
   and books its cost; a swap from afar with no remote hands applies on
   arrival and leaves the player on site; an order beyond 20 is not
   offered; a line installed in play appears after its lead time; the
-  wait returns on arrival.
+  wait returns on arrival; a site whose id a box, segment or part also
+  has is refused, `duplicate_id`.
 - Verification: chunk checks.
 - Split rule: 9a location, travel, doers, `go_on_site`, the wait and
   the listing's target kinds; 9b orders, deliveries, `swap_part` and
@@ -1096,7 +1112,13 @@ Architecture capture: none beyond W2-a (the healthy run's switch).
   judged only to fire; the warnings: an unrepairable failure in the
   idle run, a site box's charged size price, a part past retirement at
   the start, a `hidden` model nothing unlocks, background cuts with no
-  UPS; the report's schema. Out: chunk 4's warnings (already there).
+  UPS; the report's schema. **The two loaders chunk 2 left without a
+  catalogue** (spec D341; chunks 16, 23 and 24 need them): `archgm
+  bench` gains `--hardware` (default `hardware`) and loads with it;
+  the playtest launcher (`tools/playtest`) reads the briefing's
+  scenario with the catalogue and starts `archgm serve` with
+  `--hardware`, as it passes `--scenarios`. Out: chunk 4's warnings
+  (already there).
 - Creates: `internal/validate/hardware.go`,
   `internal/validate/hardware_test.go`; one fixture per warning under
   `testdata/scenarios/valid/` (`hw-unrepairable`, `hw-priced-size`,
@@ -1104,7 +1126,11 @@ Architecture capture: none beyond W2-a (the healthy run's switch).
   its `validation.json`.
 - Changes: `internal/validate/validate.go`, `internal/validate/ablation.go`,
   `internal/validate/report.go`, `internal/validate/schema.go`;
-  `schema/validation-report-v1.schema.json` (generated).
+  `schema/validation-report-v1.schema.json` (generated);
+  `internal/cli/bench.go`, `internal/cli/bench_test.go`,
+  `tools/playtest/launch.go`, `tools/playtest/main.go` (the hardware
+  directory beside `o.Scenarios`, from the repository root),
+  `tools/playtest/launch_test.go`.
 - Shared: `internal/validate/warnings.go`.
 - Interfaces: `sim.Options` (the healthy run's switch) — chunk 5;
   `ablations`, `ablate` — `internal/validate/ablation.go`.
@@ -1115,7 +1141,9 @@ Architecture capture: none beyond W2-a (the healthy run's switch).
 - Revisions: none known.
 - Done when: each fixture gives its one warning; a scenario's idle run
   lists its drawn failures; a power cut covered by a UPS is unnoticed
-  and one beyond its runtime felt; first-server's report unchanged.
+  and one beyond its runtime felt; first-server's report unchanged;
+  `archgm bench` runs `hardware-minimal` and the launcher's test
+  starts a server on a hardware scenario.
 - Verification: chunk checks.
 
 ### Chunk 15 — The game master's and the playtester's skills, and the generated references
