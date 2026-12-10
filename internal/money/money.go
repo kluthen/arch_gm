@@ -117,6 +117,12 @@ func (a Amount) Display() string {
 	return fmt.Sprintf("%s%d.%02d", sign, cents/100, cents%100)
 }
 
+// RoundsToZero reports whether a shows as 0.00 (Display): under half a
+// cent either way.
+func (a Amount) RoundsToZero() bool {
+	return a.magnitude() < MicrosPerUnit/200
+}
+
 // exact returns a with all six decimals, for messages.
 func (a Amount) exact() string {
 	m := a.magnitude()

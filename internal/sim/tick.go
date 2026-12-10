@@ -144,12 +144,16 @@ func (g *Game) StepOn(n int64, on StopOn) (Stop, error) {
 
 // step runs one tick, t, in the order of MS §6.3, and reports whether an
 // alert fired in it.
+// Tick 0's queue entries but the player's actions ran at the game's
+// creation (opening), and what they left for the tick's checks is kept.
 func (g *Game) step() (fired bool, err error) {
 	t := g.tick
 
-	g.cash = tickCash{}
-	g.offerOpened = false
-	g.renewals = g.renewals[:0]
+	if t > 0 {
+		g.cash = tickCash{}
+		g.offerOpened = false
+		g.renewals = g.renewals[:0]
+	}
 	g.sinceStep(t)
 	g.begin(LayerQueue)
 	g.queuePhase(t)
@@ -203,9 +207,30 @@ func (g *Game) end(l Layer) {
 	}
 }
 
-// queuePhase applies every entry due at t, in class then sequence order.
+// opening is tick 0's start-time work, run at the game's creation: every
+// entry due at tick 0, in class then sequence order, the player's actions
+// left to tick 0's step, which come after them in the queue's order. Its
+// notices are journaled with game_started, before any player joins
+// (MS v0.3 §11).
+func (g *Game) opening() {
+	g.applyDue(0, false)
+}
+
+// queuePhase applies every entry due at t, in class then sequence order;
+// at tick 0, only the player's actions, opening having run the rest.
 func (g *Game) queuePhase(t int64) {
+	g.applyDue(t, t == 0)
+	g.actions = g.actions[:0]
+	g.lapseOffers(t)
+}
+
+// applyDue applies the entries due at t, in class then sequence order:
+// with actionsOnly, only the player's actions; otherwise every entry.
+func (g *Game) applyDue(t int64, actionsOnly bool) {
 	for _, e := range g.due(t) {
+		if actionsOnly && e.class != classAction {
+			continue
+		}
 		switch e.class {
 		case classBilling:
 			if e.seq == seqContract {
@@ -229,8 +254,6 @@ func (g *Game) queuePhase(t int64) {
 			g.apply(int(e.seq))
 		}
 	}
-	g.actions = g.actions[:0]
-	g.lapseOffers(t)
 }
 
 // bill books the month's batch, then runs its cash checks once, and queues

@@ -126,6 +126,7 @@ func TestBackgroundOccurrencesEncoding(t *testing.T) {
 		"an event left out, not its occ.": func(c *Game) { c.events[1].outcome = EventLeftOut },
 	} {
 		c := newGame(t, s, Options{})
+		stepTo(t, c, 1) // a state at tick 0 restores only as the start
 		corrupt(c)
 		if _, err := Restore(c.sc, c.set, c.Encode(), c.EncodeOutputs()); err == nil {
 			t.Errorf("%s: restored", name)

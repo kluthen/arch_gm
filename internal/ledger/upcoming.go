@@ -79,12 +79,13 @@ type Upcoming struct {
 // the anniversary segments' revenue (the customers now in the day's
 // groups, and at the first batch the sign-ups pending, times the price);
 // then the invoice payments; then the last_working_day lines on their
-// day. A movement of zero is no movement and has no row. Without day-level
+// day. A movement of zero is no movement and has no row, nor is one that
+// rounds to 0.00 (a box's hosting of under half a cent). Without day-level
 // cash only the 1sts have a batch. The rows are computed, never stored.
 func (l *Ledger) Upcoming(c Coming) []Upcoming {
 	var rows []Upcoming
 	add := func(b int64, kind, subject, label string, amount money.Amount, estimate bool) {
-		if amount != 0 {
+		if !amount.RoundsToZero() {
 			rows = append(rows, Upcoming{Tick: b, Kind: kind, Subject: subject, Label: label, Amount: amount, Estimate: estimate})
 		}
 	}

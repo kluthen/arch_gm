@@ -124,6 +124,9 @@ func TestDisplay(t *testing.T) {
 		if got := c.a.Display(); got != c.want {
 			t.Errorf("Amount(%d).Display() = %q, want %q", c.a, got, c.want)
 		}
+		if got := c.a.RoundsToZero(); got != (c.want == "0.00") {
+			t.Errorf("Amount(%d).RoundsToZero() = %v", c.a, got)
+		}
 	}
 }
 
