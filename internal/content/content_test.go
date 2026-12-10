@@ -78,7 +78,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"segment kinds", s.SegmentKinds.Names(), "contract self_serve"},
 		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass contract_invoice delayed_signals journey_mix linear_hazard logistic_renewal monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
-		{"actions", s.Actions.Names(), "accept_offer decline_offer resize restart"},
+		{"actions", s.Actions.Names(), "accept_offer decline_offer rebuild_array resize restart"},
 		{"event kinds", s.EventKinds.Names(), "catalogue_change crash marketing_push network_outage opportunity part_failure power_cut"},
 		{"event timings", s.EventTimings.Names(), "at background when window"},
 		{"objectives", s.Objectives.Names(), "account_renews customer_count customers_lost_at_most keep_cash_above mrr_at_least push_prospects_lost_at_most survive"},
@@ -121,7 +121,9 @@ func TestNoticeKinds(t *testing.T) {
 	want := []string{"account_lost", "account_renewed", "action_completed", "action_started", "billing", "customers_lost", "customers_won",
 		"game_ended", "game_started", "marketing_push_announced", "marketing_push_started", "objective_failed", "objective_met",
 		"offer_accepted", "offer_declined", "offer_lapsed", "offer_received",
-		"refund_requested", "renewal_upcoming", "segment_activated", "social_spike", "support_tickets"}
+		"refund_requested", "renewal_upcoming", "segment_activated", "social_spike", "support_tickets",
+		"action_failed", "rebuild_failed", "rebuild_finished", "rebuild_started", "reinstall_finished"}
+	slices.Sort(want)
 	if got := set(t).NoticeKinds.Names(); !slices.Equal(got, want) {
 		t.Fatalf("notice kinds %v, want %v", got, want)
 	}
@@ -473,7 +475,17 @@ type fakeGame struct {
 	cutEffect bool
 	// outages are the outages StartOutage was given, as cuts.
 	outages []fakeCut
+	// unanswered are the boxes that do not answer the player; failures the
+	// action_failed reasons given; rebuilds the boxes RebuildArray was
+	// called on.
+	unanswered map[int]bool
+	failures   []string
+	rebuilds   []int
 }
+
+func (g *fakeGame) Answers(box int) bool                { return !g.unanswered[box] }
+func (g *fakeGame) ActionFailed(box int, reason string) { g.failures = append(g.failures, reason) }
+func (g *fakeGame) RebuildArray(box int)                { g.rebuilds = append(g.rebuilds, box) }
 
 type fakeCut struct {
 	site int
@@ -525,18 +537,38 @@ func (g *fakeGame) StartOutage(site int, d registry.DurationRange) bool {
 var allStates = []registry.BoxState{registry.BoxUp, registry.BoxDown, registry.BoxRestarting, registry.BoxResizing}
 
 // Each action's precondition depends only on the player's own action in
-// progress: by its signature it reads nothing else, so a box up, down or
-// restarting after running out of memory gets the same answer. Its effect
-// changes the box for its boot time, a resize to the new size.
+// progress (an array action's: their rebuild or reinstall): by its
+// signature it reads nothing else, so a box up, down or restarting after
+// running out of memory gets the same answer. Its effect changes the box
+// for its boot time, a resize to the new size; a restart of a box that
+// does not answer changes nothing and fails as unreachable; rebuild_array
+// hands the box to the game's rebuild.
 //
 // @test-link [[rule_restart_action]]
+// @test-link [[rule_restart_on_a_site_box]]
+// @test-link [[rule_rebuild_array_action]]
 // @test-link [[rule_resize_action]]
 // @test-link [[api_registry_entry_interfaces]]
 // @test-link [[api_entry_state_access]]
 func TestActions(t *testing.T) {
 	s := set(t)
-	if got := strings.Join(s.Actions.Names(), " "); got != "accept_offer decline_offer resize restart" {
+	if got := strings.Join(s.Actions.Names(), " "); got != "accept_offer decline_offer rebuild_array resize restart" {
 		t.Fatalf("actions %q", got)
+	}
+	r, _ := s.Actions.Lookup("restart")
+	g := &fakeGame{states: []registry.BoxState{registry.BoxDown}, unanswered: map[int]bool{0: true}}
+	r.Impl.Apply(g, 0, check(t, r.Params, block(nil)))
+	if len(g.changes) != 0 || !slices.Equal(g.failures, []string{registry.ReasonUnreachable}) {
+		t.Errorf("restart of a box that does not answer: changes %+v, failures %v; want none, unreachable", g.changes, g.failures)
+	}
+	rb, _ := s.Actions.Lookup("rebuild_array")
+	if _, ok := rb.Impl.(registry.ArrayAction); !ok {
+		t.Error("rebuild_array is not an array action")
+	}
+	g = &fakeGame{states: []registry.BoxState{registry.BoxUp, registry.BoxUp}}
+	rb.Impl.Apply(g, 1, check(t, rb.Params, block(nil)))
+	if len(g.changes) != 0 || !slices.Equal(g.rebuilds, []int{1}) {
+		t.Errorf("rebuild_array: changes %+v, rebuilds %v; want none, box 1", g.changes, g.rebuilds)
 	}
 	for _, name := range s.Actions.Names() {
 		a, _ := s.Actions.Lookup(name)

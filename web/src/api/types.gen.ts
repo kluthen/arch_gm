@@ -658,6 +658,78 @@ export type StreamNotice =
           name?: "segment";
         },
       ];
+    }
+  | {
+      kind?: "rebuild_started";
+      /**
+       * @minItems 2
+       * @maxItems 2
+       */
+      fields?: [
+        {
+          name?: "box";
+        },
+        {
+          name?: "ends";
+        },
+      ];
+    }
+  | {
+      kind?: "rebuild_finished";
+      /**
+       * @minItems 1
+       * @maxItems 1
+       */
+      fields?: [
+        {
+          name?: "box";
+        },
+      ];
+    }
+  | {
+      kind?: "rebuild_failed";
+      /**
+       * @minItems 2
+       * @maxItems 2
+       */
+      fields?: [
+        {
+          name?: "box";
+        },
+        {
+          name?: "cause";
+        },
+      ];
+    }
+  | {
+      kind?: "reinstall_finished";
+      /**
+       * @minItems 1
+       * @maxItems 1
+       */
+      fields?: [
+        {
+          name?: "box";
+        },
+      ];
+    }
+  | {
+      kind?: "action_failed";
+      /**
+       * @minItems 3
+       * @maxItems 3
+       */
+      fields?: [
+        {
+          name?: "kind";
+        },
+        {
+          name?: "target";
+        },
+        {
+          name?: "reason";
+        },
+      ];
     };
 /**
  * POST /v1/games's body: exactly one of scenario, scenario_document and save, or, on a playtest server only, none: the server's own scenario.
@@ -2197,6 +2269,78 @@ export interface Wait {
           },
         ];
       }
+    | {
+        kind?: "rebuild_started";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "ends";
+          },
+        ];
+      }
+    | {
+        kind?: "rebuild_finished";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+        ];
+      }
+    | {
+        kind?: "rebuild_failed";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "cause";
+          },
+        ];
+      }
+    | {
+        kind?: "reinstall_finished";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+        ];
+      }
+    | {
+        kind?: "action_failed";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "kind";
+          },
+          {
+            name?: "target";
+          },
+          {
+            name?: "reason";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -2235,7 +2379,12 @@ export interface Wait {
       | "offer_accepted"
       | "offer_declined"
       | "offer_lapsed"
-      | "segment_activated";
+      | "segment_activated"
+      | "rebuild_started"
+      | "rebuild_finished"
+      | "rebuild_failed"
+      | "reinstall_finished"
+      | "action_failed";
     /**
      * Its severity.
      */
@@ -2775,6 +2924,78 @@ export interface Notices {
           },
         ];
       }
+    | {
+        kind?: "rebuild_started";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "ends";
+          },
+        ];
+      }
+    | {
+        kind?: "rebuild_finished";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+        ];
+      }
+    | {
+        kind?: "rebuild_failed";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "cause";
+          },
+        ];
+      }
+    | {
+        kind?: "reinstall_finished";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+        ];
+      }
+    | {
+        kind?: "action_failed";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "kind";
+          },
+          {
+            name?: "target";
+          },
+          {
+            name?: "reason";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -2813,7 +3034,12 @@ export interface Notices {
       | "offer_accepted"
       | "offer_declined"
       | "offer_lapsed"
-      | "segment_activated";
+      | "segment_activated"
+      | "rebuild_started"
+      | "rebuild_finished"
+      | "rebuild_failed"
+      | "reinstall_finished"
+      | "action_failed";
     /**
      * Its severity.
      */
@@ -4013,7 +4239,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
     }[];
   };
   availability: {
-    actions: ("accept_offer" | "decline_offer" | "resize" | "restart")[];
+    actions: ("accept_offer" | "decline_offer" | "rebuild_array" | "resize" | "restart")[];
     /**
      * The sizes each box may be resized to.
      */
@@ -4942,7 +5168,12 @@ export interface StreamNotice1 {
     | "offer_accepted"
     | "offer_declined"
     | "offer_lapsed"
-    | "segment_activated";
+    | "segment_activated"
+    | "rebuild_started"
+    | "rebuild_finished"
+    | "rebuild_failed"
+    | "reinstall_finished"
+    | "action_failed";
   /**
    * Its severity.
    */
@@ -6368,7 +6599,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
     }[];
   };
   availability: {
-    actions: ("accept_offer" | "decline_offer" | "resize" | "restart")[];
+    actions: ("accept_offer" | "decline_offer" | "rebuild_array" | "resize" | "restart")[];
     /**
      * The sizes each box may be resized to.
      */

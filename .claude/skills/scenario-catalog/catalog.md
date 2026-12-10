@@ -329,10 +329,10 @@ Takes no parameter.
 
 Turn a box off and on again: it serves nothing for its boot time, then comes back with an empty backlog.
 
-- **Teaches:** The first response to a box in trouble, and its price: a restart clears a stuck or crashed box, but every request in flight is lost and the box serves nothing while it boots.
+- **Teaches:** The first response to a box in trouble, and its price: a restart clears a stuck or crashed box, but every request in flight is lost and the box serves nothing while it boots. A site box restarted from afar must be reachable and able to answer, and a failed restart never says why.
 - **When to use:** List it in availability.actions whenever the player should be able to recover a box, which is almost always: a manual crash needs it.
 - **Typical values:** None: it takes no parameter. Its downtime is the box's boot_time.
-- **A player sees:** A Restart action on each box while no restart or resize of theirs is in progress there; the action_started and action_completed notices.
+- **A player sees:** A Restart action on each box while no restart or resize of theirs is in progress there; the action_started and action_completed notices, or action_failed (unreachable) for a site box that could not be reached.
 
 Takes no parameter.
 
@@ -368,6 +368,17 @@ Decline an open offer: it closes, and nothing it offered applies.
 - **When to use:** List it in availability.actions, with accept_offer, in every scenario with an opportunity event (stage 3 requires both).
 - **Typical values:** None: it takes no parameter. Its target is the offer's id.
 - **A player sees:** A Decline action on each open offer, up to its deadline; then the offer_declined notice.
+
+Takes no parameter.
+
+### rebuild_array
+
+Rebuild a site box's disk array onto a swapped-in disk, or reinstall a lost array once every failed disk is swapped: from afar when the box's console answers, or on site.
+
+- **Teaches:** Making an array whole again takes hours and reads the other disks, and on big disks an unreadable sector can lose the array: the window of risk is the player's to open.
+- **When to use:** List it in availability.actions in a scenario whose boxes have disk arrays, whenever the player may swap a disk.
+- **Typical values:** None: it takes no parameter. A rebuild lasts the new disk's capacity over its rebuild rate (4,000 GB at 150 MB/s is about 7.4 hours); a reinstall the box's reinstall_time, then its boot time.
+- **A player sees:** A Rebuild array action on each site box while no rebuild or reinstall of theirs is in progress there; the rebuild_started, rebuild_finished, rebuild_failed and reinstall_finished notices, or action_failed with unreachable, no_replacement or array_ok.
 
 Takes no parameter.
 
@@ -893,6 +904,61 @@ Info, when an accepted offer opens a segment: its customers join at once, a cont
 - **When to use:** The engine emits it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
 - **A player sees:** The segment opened.
+
+Takes no parameter.
+
+### rebuild_started
+
+Info, when the player's rebuild_array starts a rebuild: the box and the rebuild's scheduled end.
+
+- **Teaches:** Making an array whole again takes hours, and the array is at risk until it ends.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The box and the instant its rebuild ends.
+
+Takes no parameter.
+
+### rebuild_finished
+
+Info, at a rebuild's scheduled end when the array came through: whole again.
+
+- **Teaches:** A rebuild that ends well gives the array its margin back.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The box whose array is whole again.
+
+Takes no parameter.
+
+### rebuild_failed
+
+Critical, at a rebuild's scheduled end when the array was lost, with its cause: unreadable_sector (an unrecoverable read error) or member_failed (another disk failed during the rebuild).
+
+- **Teaches:** A rebuild reads the other disks, and on big disks an unreadable sector or a second failure loses the array.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The box and the cause; the box is down until its array is reinstalled.
+
+Takes no parameter.
+
+### reinstall_finished
+
+Info, when a lost array's reinstall ends: the box then boots.
+
+- **Teaches:** A lost array costs the time to swap every failed disk, reinstall the system and boot.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The box, now booting.
+
+Takes no parameter.
+
+### action_failed
+
+Warning, when an accepted action changed nothing, with its reason: unreachable (the box could not be reached, whatever the cause), no_replacement or array_ok (a rebuild with nothing to rebuild from or for).
+
+- **Teaches:** From afar, a dead server and a dead switch look the same: the player cannot tell which.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The action, its target and the reason.
 
 Takes no parameter.
 

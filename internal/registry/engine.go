@@ -83,6 +83,14 @@ type (
 		EventKind
 		Offer(p Block) Offer
 	}
+	// ArrayAction is an action on a site box's disk array (`rebuild_array`):
+	// the listing offers it on site boxes only, and its Available is given
+	// whether the player's own rebuild or reinstall is in progress on the
+	// box, in place of their restart or resize.
+	ArrayAction interface {
+		Action
+		OnArray()
+	}
 	// OfferAction is an action that answers an open offer (`accept_offer`,
 	// `decline_offer`) rather than acting on a box: its target is an offer
 	// and its Apply is never called (specification_offer_answer_actions).
@@ -182,6 +190,10 @@ type (
 		// Tolerates is how many of an array's disks, of the level and that
 		// many disks, may be failed with the array not lost.
 		Tolerates(disks int) int
+		// Reads is how many of an array's disks, of the level and that
+		// many disks, a rebuild reads: one for a mirror, every other disk
+		// for parity, none for a lone disk.
+		Reads(disks int) int
 	}
 
 	// SiteKind is a kind of site (`office`, `shared`; MS v0.4 §6.1).
@@ -738,7 +750,32 @@ type Game interface {
 	// shop's model of that id (specification_shop_state); an order already
 	// placed keeps its own price and delivery.
 	ChangeModel(model string, c ModelChange)
+
+	// The player's actions on a site box (MS v0.4 §10), each through the
+	// player's game only.
+
+	// Answers tells whether the box answers the player's restart: a box
+	// with no site always; a site box with the player on its site, by
+	// hand; from afar, when the player reaches it and it can answer,
+	// powered, with a working power supply and its array not lost.
+	Answers(box int) bool
+	// ActionFailed fails the player's action being applied on the box,
+	// with the reason (ReasonUnreachable, ...): nothing changes, and the
+	// action_failed notice takes the place of action_started.
+	ActionFailed(box int, reason string)
+	// RebuildArray starts a rebuild of the box's array if a replaced
+	// member awaits one, or its reinstall if it is lost and every failed
+	// member is replaced; otherwise, or when the player cannot reach its
+	// console, it fails with the reason.
+	RebuildArray(box int)
 }
+
+// The reasons an accepted action fails (action_failed's reason).
+const (
+	ReasonUnreachable   = "unreachable"
+	ReasonNoReplacement = "no_replacement"
+	ReasonArrayOK       = "array_ok"
+)
 
 // ModelChange is what a catalogue change sets on a model of the shop: each
 // field nil, or empty for Shop, is left as it is.

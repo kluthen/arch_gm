@@ -530,20 +530,22 @@ func (g *Game) Segments() []SegmentStatus {
 // Reputation is the company's reputation, for the omniscient view.
 func (g *Game) Reputation() float64 { return g.reputation.Level }
 
-// OwnAction is the player's own restart or resize in progress on a box.
+// OwnAction is the player's own restart or resize in progress on a box, or
+// their work on a site box's array.
 type OwnAction struct {
-	Kind string // restart or resize, the action's registry name
+	Kind string // restart or resize, the action's registry name; rebuild, reinstall or boot
 	Size string // the new size, for a resize
 	UpAt int64  // the tick of its completion
 }
 
 // OwnAction is the player's own restart or resize in progress on box i,
-// and false when there is none: never a crash, a recovery or an
-// out-of-memory restart, which are no one's.
+// else their rebuild, reinstall or the boot after it, and false when there
+// is none: never a crash, a recovery or an out-of-memory restart, which
+// are no one's.
 func (g *Game) OwnAction(i int) (OwnAction, bool) {
 	b := &g.boxes[i]
 	if !b.own {
-		return OwnAction{}, false
+		return g.ownWork(i)
 	}
 	switch b.state {
 	case registry.BoxRestarting:

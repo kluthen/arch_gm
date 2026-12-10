@@ -16,6 +16,7 @@ package avail
 // @spec-link [[rule_availability_widened_by_offers]]
 // @spec-link [[specification_offer_answer_actions]]
 // @spec-link [[specification_availability_state]]
+// @spec-link [[rule_rebuild_array_action]]
 
 import (
 	"slices"
@@ -80,16 +81,22 @@ type Size struct {
 // availability. Boxes come in scenario order and, on each, the box kinds in
 // the availability's order; then the open offers in opening order and, on
 // each, the answer kinds in the availability's order. It reads of the
-// state only whether the player's own action is in progress on a box, the
+// state only whether the player's own action is in progress on a box (an
+// array action: their own rebuild or reinstall, on site boxes only), the
 // box's current size and which offers are open.
 func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 	l := Listing{API: API, Tick: g.Tick(), Actions: []ListedAction{}}
 	kinds := g.AvailableActions()
 	// An answer to an offer never counts as locked: a scenario that can open
 	// an offer lists both answers (stage 3), and one that cannot has nothing
-	// to answer, so a v0.1 scenario's listing stays as it was.
+	// to answer, so a v0.1 scenario's listing stays as it was. Nor does an
+	// array action in a scenario without a hardware block, which has no
+	// array to act on.
 	for _, e := range set.Actions.Entries() {
-		if !isAnswer(e.Impl) && !slices.Contains(kinds, e.Name) {
+		if isAnswer(e.Impl) || (isArrayAction(e.Impl) && sc.Hardware == nil) {
+			continue
+		}
+		if !slices.Contains(kinds, e.Name) {
 			l.MoreLocked = true
 		}
 	}
@@ -97,7 +104,14 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 		own := g.OwnActionInProgress(i)
 		for _, kind := range kinds {
 			entry, err := set.Actions.Lookup(kind)
-			if err != nil || isAnswer(entry.Impl) || !entry.Impl.Available(own) {
+			if err != nil || isAnswer(entry.Impl) {
+				continue
+			}
+			if isArrayAction(entry.Impl) {
+				if !g.SiteBox(i) || !entry.Impl.Available(g.OwnWorkInProgress(i)) {
+					continue
+				}
+			} else if !entry.Impl.Available(own) {
 				continue
 			}
 			a := ListedAction{Kind: kind, Target: b.ID, TargetKind: TargetBox, Label: label(kind, b.Label), Params: map[string]ParamChoice{}}
@@ -137,6 +151,12 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 // on a box.
 func isAnswer(a registry.Action) bool {
 	_, ok := a.(registry.OfferAction)
+	return ok
+}
+
+// isArrayAction reports whether an action acts on a site box's array.
+func isArrayAction(a registry.Action) bool {
+	_, ok := a.(registry.ArrayAction)
 	return ok
 }
 

@@ -9,6 +9,7 @@ package sim
 // @spec-link [[specification_box_cause]]
 // @spec-link [[api_hardware_game_surface]]
 // @spec-link [[rule_site_box_states]]
+// @spec-link [[rule_restart_on_a_site_box]]
 
 import (
 	"fmt"
@@ -38,6 +39,10 @@ type entryGame struct {
 	// there is one.
 	origin  pushOrigin
 	canPush bool
+	// kind is the player's action being applied; noticed says the action
+	// gave its own notice, in place of action_started.
+	kind    string
+	noticed bool
 }
 
 var _ registry.Game = (*entryGame)(nil)
@@ -81,6 +86,7 @@ func (e *entryGame) StartOutage(site int, d registry.DurationRange) bool {
 // a completion queued c.For later when c.For is above 0, and for a resize,
 // billed at c.Size from now and brought up at it.
 func (g *Game) change(i int, c registry.BoxChange, from int64, player bool) {
+	g.endBoot(i)
 	b := &g.boxes[i]
 	switch c.To {
 	case registry.BoxDown, registry.BoxRestarting:
@@ -113,6 +119,7 @@ func (g *Game) complete(i int, gen int64) {
 	if gen != b.gen || b.pending != g.tick {
 		return
 	}
+	g.endBoot(i)
 	if !g.runs(i) {
 		g.change(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
 		return
@@ -167,8 +174,11 @@ func (g *Game) apply(i int) {
 		g.answerOffer(a.offer, a.impl.(registry.OfferAction).Accepts())
 		return
 	}
-	eg := &entryGame{g: g, player: true}
+	eg := &entryGame{g: g, player: true, kind: a.Kind}
 	a.impl.Apply(eg, a.box, a.Params)
+	if eg.noticed {
+		return
+	}
 	size, upAt := "", int64(-1)
 	if eg.changed {
 		if eg.last.To == registry.BoxResizing {

@@ -36,7 +36,7 @@ An offer is a deal the game proposes: its terms, what it requires, in words, and
 The alert actions are always available; they are under Alert rules.
 
 - `restart`: Turn a box off and on again: it serves nothing for its boot time, then comes back with an empty backlog.
-  - A player sees: A Restart action on each box while no restart or resize of theirs is in progress there; the action_started and action_completed notices.
+  - A player sees: A Restart action on each box while no restart or resize of theirs is in progress there; the action_started and action_completed notices, or action_failed (unreachable) for a site box that could not be reached.
 - `resize`: Move a box to another size: it is down for its boot time, billed at the new size from now, then up at the new size.
   - Parameter `size` (identifier, required): The new size: one the scenario allows for this box, other than its current one.
   - A player sees: A Resize action on each box while no restart or resize of theirs is in progress there, listing the other sizes allowed with their vCPUs, RAM, disk and price; the action_started and action_completed notices.
@@ -44,6 +44,8 @@ The alert actions are always available; they are under Alert rules.
   - A player sees: An Accept action on each open offer, up to its deadline; then the offer_accepted notice.
 - `decline_offer`: Decline an open offer: it closes, and nothing it offered applies.
   - A player sees: A Decline action on each open offer, up to its deadline; then the offer_declined notice.
+- `rebuild_array`: Rebuild a site box's disk array onto a swapped-in disk, or reinstall a lost array once every failed disk is swapped: from afar when the box's console answers, or on site.
+  - A player sees: A Rebuild array action on each site box while no rebuild or reinstall of theirs is in progress there; the rebuild_started, rebuild_finished, rebuild_failed and reinstall_finished notices, or action_failed with unreachable, no_replacement or array_ok.
 
 ## Observables
 
@@ -155,6 +157,16 @@ A notice is a message the game sends: the player does not define notices, and a 
   - A player sees: The offer's title.
 - `segment_activated`: Info, when an accepted offer opens a segment: its customers join at once, a contract segment's accounts at the next 00:00 UTC.
   - A player sees: The segment opened.
+- `rebuild_started`: Info, when the player's rebuild_array starts a rebuild: the box and the rebuild's scheduled end.
+  - A player sees: The box and the instant its rebuild ends.
+- `rebuild_finished`: Info, at a rebuild's scheduled end when the array came through: whole again.
+  - A player sees: The box whose array is whole again.
+- `rebuild_failed`: Critical, at a rebuild's scheduled end when the array was lost, with its cause: unreadable_sector (an unrecoverable read error) or member_failed (another disk failed during the rebuild).
+  - A player sees: The box and the cause; the box is down until its array is reinstalled.
+- `reinstall_finished`: Info, when a lost array's reinstall ends: the box then boots.
+  - A player sees: The box, now booting.
+- `action_failed`: Warning, when an accepted action changed nothing, with its reason: unreachable (the box could not be reached, whatever the cause), no_replacement or array_ok (a rebuild with nothing to rebuild from or for).
+  - A player sees: The action, its target and the reason.
 
 ## The player's advice
 
