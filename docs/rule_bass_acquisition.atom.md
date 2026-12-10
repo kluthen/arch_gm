@@ -1,6 +1,6 @@
 ---
 id: rule_bass_acquisition
-status: DRAFT
+status: REVIEW
 version: 0.3
 parents:
   - [[req_full_customer_model]]

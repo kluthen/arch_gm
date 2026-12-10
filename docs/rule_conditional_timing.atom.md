@@ -1,6 +1,6 @@
 ---
 id: rule_conditional_timing
-status: DRAFT
+status: REVIEW
 version: 0.3
 priority: 2
 parents:

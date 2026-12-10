@@ -1,6 +1,6 @@
 ---
 id: rule_segment_feels_weighted_journeys
-status: DRAFT
+status: REVIEW
 layer: BUSINESS
 version: 0.3
 priority: 2

@@ -1,6 +1,6 @@
 ---
 id: rule_remembered_hazard_churn
-status: DRAFT
+status: REVIEW
 version: 0.3
 human_name: Churn model remembered_hazard
 tags: [v0.3, customer-model, churn]

@@ -1,6 +1,6 @@
 ---
 id: specification_event_target_kind
-status: DRAFT
+status: REVIEW
 human_name: An event kind's target kind and accepted expect values
 type: SPECIFICATION
 layer: ARCHITECTURE
@@ -20,7 +20,7 @@ Each event kind says what it acts on and what a game master may expect of it, so
 
 ## THE RULE / LOGIC
 - Every event kind's registry entry declares its target kind, one of box, segment and none, and the expect values it accepts: crash, box with felt and unnoticed.
-- Stage 3 checks each event against its kind: a target is required for a box or segment kind and refused for a none kind; a target resolves among the boxes for a box kind and among the segments for a segment kind; an expect outside the kind's values is refused.
+- Stage 3 checks each event against its kind: a target is required for a box or segment kind (target_required, at the event) and refused for a none kind (target_refused, at its target); a target resolves among the boxes for a box kind and among the segments for a segment kind, as any reference does; an expect outside the kind's values is refused (expect_not_for_kind, at its expect).
 - The scenario's event keeps its fields: target a string, optional in the format, and expect a string.
 - At load each event holds its target's index within its kind's list: a box's index among the boxes, a segment's among the segments, -1 for a none kind. Fire receives that index; crash reads it as the box's index, as before.
 

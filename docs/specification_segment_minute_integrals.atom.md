@@ -24,7 +24,7 @@ Each segment reads its own minute, made of the journeys it cares about, and a pu
 - The segment's minute inputs (customers.MinuteInputs) are filled from its own E_s, XE_s and Asum_s; its felt Apdex is XE_s / E_s and its active share Asum_s / 60; with E_s below 1e-9 it had no traffic that minute.
 - Per journey, over the minute: its arrivals, its arrivals times its Apdex and its arrivals times its error rate, unweighted, for its minute Apdex and error rate as observables.
 - Per marketing push running, over the minute: E_p and XE_p, the same weighted sums over the journeys carrying its visitors. They are read only by the push's conversion; they count in no segment's E_s or XE_s.
-- Per box: the sums its sensors' samples need, taken once per tick from the box's own fields, over the ticks it was up.
+- Per box: the sums its sensors' samples need, taken once per tick from the box's own fields, over the ticks it was up. A box no active journey reaches is still metered, with idle readings: busy 0 and its memory at its base, over the ticks it was up.
 - Every integral is emptied after the minute layer, ready for the next minute.
 
 ## TECHNICAL INTERFACE

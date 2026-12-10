@@ -22,7 +22,8 @@ The observables v0.3 adds have their names, units and grants fixed before any is
 ## THE RULE / LOGIC
 - Added names, units and grants:
   - business, granted by the game: <segment>.mrr (money; a self_serve segment's customers times its monthly price, a contract segment's active accounts' yearly values over 12), for every segment, with history at one-minute resolution as mrr.
-  - omniscient-only, without a grant: per journey of a journey_mix segment, <segment>.<journey>.apdex (number, the minute's request-weighted Apdex), <segment>.<journey>.rate (number, its requests per second offered), <segment>.<journey>.error_rate (number, the minute's request-weighted error rate), no data for a minute without its traffic; per segment, <segment>.remembered, <segment>.worst and <segment>.grievances (numbers); reputation (number, company-wide).
+  - omniscient-only, without a grant: per journey of a journey_mix segment, <segment>.<journey>.apdex (number, the minute's request-weighted Apdex), <segment>.<journey>.rate (number, its requests per second offered at the last tick, no data before a tick has run), <segment>.<journey>.error_rate (number, the minute's request-weighted error rate), no data for a minute without its traffic; per segment, <segment>.remembered, <segment>.worst and <segment>.grievances (numbers); reputation (number, company-wide).
+- A request_response segment has no per-journey names, its one journey having no id; a segment wanting them is written as a journey_mix of one journey.
 - The journey.* names keep their meaning and exist only in a scenario of one segment with one journey.
 - Every existing name keeps its place in the observables table; every added name comes after them, and the table's order stays fixed for a game's life.
 - A segment's observables are in the table from the start whether the segment is active or not; while it is not active, its business observables are out of the player view.

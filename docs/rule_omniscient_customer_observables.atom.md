@@ -1,6 +1,6 @@
 ---
 id: rule_omniscient_customer_observables
-status: DRAFT
+status: REVIEW
 type: RULE
 layer: BUSINESS
 version: 0.3

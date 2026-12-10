@@ -19,9 +19,10 @@ layer: ARCHITECTURE
 What the customer model reads each minute is one struct, so a later input reaches the models without changing their signatures.
 
 ## THE RULE / LOGIC
-- The fields: E, the offered requests over the minute; XE, the request-weighted Apdex sum; Asum, the activity summed over the minute's sixty ticks. The models derive the minute's Apdex X = XE / E and the active share f = Asum / 60; with E below 1e-9 the minute has no traffic.
-- The struct belongs to the customers package, not to the flow: the simulation fills it from the flow's minute integrals, so customers and flow do not import each other.
-- Every trait model's minute method takes the whole struct. A later input (a data-loss shock, for instance) is a new field, read by the models that need it and ignored by the others.
+- The fields: E, the segment's weighted exposure over the minute (the sum over its journeys of each journey's weight times its offered requests); XE, the same sum with each journey's requests weighted by its Apdex; Asum, the segment's activity summed over the minute's sixty ticks; Reputation, the company's reputation as the acquisition stage reads it. With one journey of weight 1, E and XE are the journey's offered requests and request-weighted Apdex sum. The models derive the minute's Apdex as the segment felt it, X = XE / E, and the active share f = Asum / 60; with E below 1e-9 the minute has no traffic.
+- Each segment has its own inputs, from its own journeys and activity only: a marketing push's visitors and the other segments' traffic count in none of them.
+- The struct belongs to the customers package, not to the flow: the simulation fills it from its minute integrals (specification_segment_minute_integrals), so customers and flow do not import each other.
+- Every trait model's minute method takes the whole struct. A later input is a new field, read by the models that need it and ignored by the others, as Reputation is read by bass alone.
 
 ## TECHNICAL INTERFACE
 internal/customers: the minute inputs type, taken by the segment's minute step and by each trait model's minute method.

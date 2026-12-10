@@ -1,6 +1,6 @@
 ---
 id: rule_background_timing
-status: DRAFT
+status: REVIEW
 layer: BUSINESS
 human_name: Event timing: background
 parents:
