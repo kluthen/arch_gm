@@ -559,3 +559,13 @@ Branch `v0.3-w5`, cut from `main` at 72ab6dc. Chunks 16, 17, 18, 19, 20
   glossary's "recurring expense" and "run until" rows differ from the
   lexicon, and "recurring expense" ("paid on the 1st") conflicts with
   v0.3's last-working-day payroll.
+- **ux-writer** (9629cee, ux D140 correction, D141 delegated; ux-critic
+  ALIGNED after one DRIFT): "recurring expense" reworded (payroll on the
+  last working day), and billing, billing date, subscription,
+  subscription revenue reworded to v0.3's money timing, in the lexicon
+  and the glossary handoff; "run until" was a stale handoff row; the
+  handoff gains the 17 rows v0.2 shipped; the frozen v0.2 glossary
+  handoff corrected to match what shipped. **For chunk 20:**
+  `web/src/glossary.json`'s `definition` of `billing`, `billing date`,
+  `recurring expense`, `subscription`, `subscription revenue` replaced
+  verbatim from the root glossary handoff.
