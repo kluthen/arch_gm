@@ -15,7 +15,10 @@ D302; calls in the owner's stead D268–D292, D301, in its
 owner's rulings D303–D308). The design set is validated and its
 specimens approved by the owner (ux D185); the
 [build plan](versions/v0.4/build-plan.md) is approved by the owner
-(D314); one owner's question, O36 (ux Q66), gates its chunk 8. **v0.3 built; its release gate passed on `v0.3-rg` on
+(D314; v3 with D315–D317 and D321); one owner's question, O36 (ux Q66), gates its chunk 8. **A new milestone
+joins the roadmap at v0.7** (random events, competitors, the news feed:
+D318), the versions after it moved up by one (D319); roadmap-level
+only, its questions O37–O42 open. **v0.3 built; its release gate passed on `v0.3-rg` on
 2026-12-10 under the owner's delegation** (spec D258,
 [release notes](versions/v0.3/release-notes.md)); not released until
 the owner's items close: G6 (the end review of every delegated call in
@@ -88,11 +91,11 @@ master spec (and to its draft, while the drafts are kept).
 | [visibility-and-availability.md](visibility-and-availability.md) | Views, observables, sensors; the three layers of availability and the listing | draft v3, feeds master §13 |
 | [api.md](api.md) | Live games in the server, alert rules, the wait, the CLI (player, author, headless), HTTP and its guards (inside a container too), the stream, the author path | draft v11, feeds master §14 |
 | [saves-and-replay.md](saves-and-replay.md) | Save format, who writes it, replay, golden replays, reference solutions, snapshots | draft v8, feeds master §15 |
-| [agents.md](agents.md) | The game master and the playtester, their skills, the live playtest and its launcher, generated references | draft v6, feeds master §16 |
+| [agents.md](agents.md) | The game master and the playtester, their skills, the live playtest and its launcher, generated references; shared game-master data (§8, D320) | draft v9, feeds master §16 |
 | [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v7, feeds master §17 |
-| [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design | draft v3, feeds master §19 |
-| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O36 open; O24–O28 closed by D296–D300; O31–O35 by D303–D307; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
-| [decisions.md](decisions.md) | Decisions log (live: v0.4's D260–D294, the owner's rulings and the calls for the owner's review; v0.3's D200–D259, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
+| [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design; the roadmap's numbers from 2026-12-10 (D319) | draft v6, feeds master §19 |
+| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O36 open; O37–O42 open, v0.7's; O24–O28 closed by D296–D300; O31–O35 by D303–D307; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
+| [decisions.md](decisions.md) | Decisions log (live: v0.4's D260–D322 (D318–D320, D322 the roadmap's v0.7), the owner's rulings and the calls for the owner's review; v0.3's D200–D259, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
 | [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md) and [v0.3-built](archive/v0.3-built/README.md), partial passes | v0.1 and v0.2-built archived 2026-12-09; v0.3-built 2026-12-10 |
 
 ## Status snapshot — v0.4 (sites and hardware), master spec and build plan approved
@@ -103,7 +106,8 @@ owner the same day (D300). The design set validated and its
 specimens approved (ux D185). The
 [build plan](versions/v0.4/build-plan.md) v2: 24 chunks in six
 waves, approved by the owner (D314); OW2/OW3 reconciled and audit row
-A14 added (D315–D317, W30). Open: O36 (the landlord's
+A14 added (D315–D317, W30); v3: chunk 15 splits `scenario-writing`'s
+tuning notes by topic (D321). Open: O36 (the landlord's
 line billed or not, ux Q66; gates chunk 8); the player character's
 atoms (G2, D308) and the GM brief for the audit's rewordings (G7,
 D307), each gating only its chunks; the owner's end review of ux
@@ -139,6 +143,19 @@ D144–D183 and W26–W29 (G8, the release gate only).
   (D303–D305);
   part of v0.4 by the owner's ruling (D293). A board meeting
   milestone on the roadmap, candidate (D294).
+
+## Status snapshot — the roadmap's v0.7, planned at roadmap level
+
+Added 2026-12-10 on `v0.4-prep` ([roadmap](../docs/roadmap.md) v0.7);
+no master spec yet. Open: O37–O42.
+
+- Random events, competitors and the news feed, right after v0.6
+  (D318); versions after it moved up by one, older records read
+  through the roadmap's table (D319, call W31).
+- Data the game master shares across scenarios: a folder, a check, a
+  generated reference, a skill each (D320); hardware the first.
+- Working terms in the lexicon (D322, call W31); a network delay
+  proposed for internet-wide events (O42).
 
 ## Status snapshot — v0.3 (customers and business), built; not released
 

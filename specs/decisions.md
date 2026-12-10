@@ -1101,3 +1101,34 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   "Keep a level of recurring revenue, or reach one through a deal"**
   (OW5), documentalist's proposal; applied to the DRAFT atom by
   documentalist. Call W30. Now in: the atom.
+- **D318 (2026-12-10): a milestone joins the roadmap at v0.7, right
+  after observability and alerting:** random events (a library of
+  minor incidents and minor offers the game master owns, each scenario
+  opting in, resolved into its canonical JSON, "minor" enforced by
+  caps and an ablation of the whole library), fictional competitors,
+  and a news feed. Working title (O37). Owner's ruling. Now in:
+  [roadmap](../docs/roadmap.md) v0.7; [extension-points.md](extension-points.md) v0.7 row.
+- **D319 (2026-12-10): the versions after v0.6 move up by one**
+  (scaling out v0.8 … security v0.14). Records written before keep
+  the old numbers, read through the roadmap's table; the live drafts
+  and v0.4's master spec now use the new ones. Rejected: a fractional
+  number (v0.6.5), which breaks one number per theme. Call in the
+  owner's stead (W31). Now in: [roadmap](../docs/roadmap.md),
+  "Inserted at v0.7".
+- **D320 (2026-12-10): data the game master owns that several
+  scenarios share gets its own folder, check, generated reference and
+  skill;** what lives in one scenario stays in `scenario-writing`.
+  Hardware is the first. Owner's ruling (agreed in discussion). Now in:
+  [agents.md](agents.md) §8; [roadmap](../docs/roadmap.md), cross-cutting tracks.
+- **D321 (2026-12-10): v0.4's chunk 15 splits `scenario-writing`'s
+  `tuning.md` (452 lines) by topic,** in the same skill; `tuning.md`
+  stays as the index. Owner's ruling (agreed in discussion); the cut
+  into four files is spec-writer's. The plan is approved (D314); a
+  small revision inside a chunk that already rewrites the skill, no
+  re-approval asked. Now in: [build plan](versions/v0.4/build-plan.md) chunk 15.
+- **D322 (2026-12-10): v0.7's working terms:** *random event* (O37
+  keeps the name open), *minor incident* over the owner's *mishap* (the
+  trade's word, an incident of low severity), *minor offer* over
+  *business opportunity*, *competitor*, *news feed*, *publicity* and
+  *press coverage*. Call in the owner's stead (W31). Now in:
+  [lexicon](../docs/lexicon.md), "The market around the company".

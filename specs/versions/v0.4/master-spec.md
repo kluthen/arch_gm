@@ -118,7 +118,7 @@ What the player learns:
   contended bandwidth, a blocklisted shared IP (deferred; the owner to
   confirm).
 - Colocation, rented dedicated servers and the move between sites
-  (v0.9); travel times between pairs of sites; travel longer at night.
+  (v0.10); travel times between pairs of sites; travel longer at night.
 - Depreciation and a P&L view; the player's own time as a cost (an
   extension point).
 - A degraded array's slower input/output; a `diagnose` action.
@@ -742,8 +742,8 @@ expected-by instant. Notices `ticket_opened` and `ticket_resolved`
 Simple on purpose: no messages, priorities, escalation or
 cancellation in v0.4. It is the first form of the **supplier
 interface** later versions build on: a cloud provider's support cases
-and support plans (v0.9), a colocation's remote hands billed by time,
-third parties' status pages (v0.12), SLA credit claims (v0.11).
+and support plans (v0.10), a colocation's remote hands billed by time,
+third parties' status pages (v0.13), SLA credit claims (v0.12).
 
 
 ### 12.3 What the view gives the design (settled with the design set)
@@ -1119,7 +1119,7 @@ data.
   supplier interface, messages, priorities, escalation; cooling and heat, correlated failures, theft and fire;
   memory, RAID controllers, the machine; RAID 6/10 and changing levels;
   slower degraded arrays; data loss (v0.5); other sites and moving
-  between them (v0.9); a travel matrix; night and weekend travel; the
+  between them (v0.10); a travel matrix; night and weekend travel; the
   player's time cost; depreciation and a P&L.
 - **Ruled on the player character:** launch-week's objective (section
   15.1); pricing not the player's nor consulted on; every offer binds; the

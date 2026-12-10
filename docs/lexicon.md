@@ -319,3 +319,19 @@ term of the engine's code and its API, not shown to the player;
 | business hours | A site's working hours, by default 09:00 to 18:00 local, Monday to Friday: the clock most repairs run on. | office hours |
 | player time cost **(later)** | What the player's own time costs the company; nothing in v0.4. | |
 | board meeting **(later)** | The company's recurring meeting of its founders and investors, where pricing, growth targets, hiring and campaigns are decided; a candidate milestone would seat the player character there. | |
+
+## The market around the company (v0.7, later)
+
+The roadmap's v0.7 (spec D318); working terms (D322), the milestone's
+and the library's names still open (spec O37).
+
+| Term | Meaning | Instead of |
+|---|---|---|
+| random event **(game)** **(later)** | A small event from the game master's shared library, valid in any scenario that opts in, coming at random at a background rate: a minor incident or a minor offer, kept minor by caps. Working name; *everyday event* is the alternative (spec O37). | |
+| minor incident **(later)** | An incident of low severity: a dead disk, a small breakage that costs little and passes. In the game, a random event; at a competitor, news. | mishap (fine in conversation) |
+| minor offer **(game)** **(later)** | A small offer from the random events: a discount on a catalogue product, a small customer contract. Capped like every random event. | business opportunity (*opportunity* is the event kind; on screen it is an offer) |
+| competitor | Another company selling to the same customers. In the game, a fictional one, never a real company: a small shared list the game master keeps, which a scenario may override. | concurrent (in English *concurrent* means "happening at the same time"; it is French for competitor) |
+| news feed **(game)** **(later)** | The game's ambient channel of short news items about the company's market: competitors, suppliers, the press, the internet at large. Neither a notice nor an alert: the player sets nothing on it and it asks nothing; it may foreshadow what is coming. | micro news network |
+| publicity, press coverage | What the press and the public say about the company without it paying: an article, a review, a news leak; good or bad. Moves reputation. | advertisement (advertising is paid for; publicity is not) |
+| internet exchange point (IXP) **(later)** | A place where many networks connect and exchange traffic. When one loses capacity, traffic is rerouted and response times rise for everyone who passes through it. | national connection point |
+| network delay **(later)** | The time a request spends crossing networks, apart from what the boxes take; part of the response time. Proposed for v0.7 as one term, zero by default (spec O42); latency from distance comes with going global. | lag |

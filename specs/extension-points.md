@@ -1,6 +1,7 @@
 # Extension points: where each later version plugs in
 
-Status: draft v5 (2026-12-10: how v0.4 uses its row, and the player's
+Status: draft v6 (2026-12-10: the v0.7 row inserted, the versions
+after it renumbered, spec D318, D319); v5 (2026-12-10: how v0.4 uses its row, and the player's
 time cost, below the table); v4 (2026-12-09: how v0.3 used its row);
 v3 (2026-12-08: v0.2's Origin check noted).
 Feeds the master spec §19; the master spec is authoritative.
@@ -18,13 +19,14 @@ breaks a row here is a scope event to raise with the owner.
 | v0.4 | Sites and hardware | sites as a property of boxes (a new optional block and field: an addition, so no format version change); hardware components as registry entries with failure draws on their own streams, drawn at install, repair or environment change (a queue entry, so a tick costs one comparison); failures reuse box states (`down`) and the crash mechanics; repair actions with durations reuse the restart/resize completion mechanism; hardware paid at order as a ledger kind | assume every box is a cloud VM in the engine core (the "billed while crashed" rule belongs to the cloud rate card); make box states a closed set in the API |
 | v0.5 | Data durability | database data size as new state on the `database` component; backup policies as registry entries attached to boxes, with their resource and money costs as ordinary flow load and ledger lines; restore as an action with a duration; data loss as a customer-model shock (a satisfaction-model input) | let satisfaction depend only on Apdex (keep the minute inputs a struct that can grow) |
 | v0.6 | Observability and alerting | new sensors granting more observables at finer resolution, bought as catalogue entries with costs ([visibility-and-availability.md](visibility-and-availability.md) §2), which the v0.1 alert rules ([api.md](api.md) §3) can then watch; alert policies (what firing does, keeping the speed for instance), timed silences and forecasts as features of the bought tools; error and latency SLIs from the minute integrals (the error-weighted sum is already there); sensor health tied to where the sensor runs; whether basic alerts stay free (O6); the player's **capacity estimate** (D305): a player-set figure (how many customers the platform can hold, a slider), engine state the company's push offers read (a conditional timing or an offer generator on it), resting on the monitoring the player has | expose any observable without a granting sensor; evaluate an alert rule on hidden state; hard-wire the drop to x1 outside the alert step |
-| v0.7 | Scaling out | more boxes and lines (the topology rule widens, the format does not change); load balancer as a component routing rates over lines; per-instance queues; cache hit ratio and warmth as box state; connection pools as `max_queue`-like limits; USL contention on shared components; retries and wasted work as next-tick load in the flow layer | assume a two-step path in the flow code (it is written for k steps); key state by "the server" or "the database" instead of box id |
-| v0.8 | Change management | deploys and config pushes as event kinds (fixed, windowed, background) with outcome draws on their streams; rollout policies as registry entries; maintenance windows as an action scheduling a queue entry; announced maintenance as a notice | assume actions take effect instantly and completely (actions already have durations and completions) |
-| v0.9 | Hosting models | providers as rate cards (billing shapes: per second, monthly, upfront plus depreciation), lead times as delayed completions, commitments as ledger obligations; the usage meters already record seconds per size, priced at billing | bake one price formula into the ledger (charges are computed per meter line by the rate card) |
-| v0.10 | Going global | segments with regions and UTC offsets (offset already per segment); latency per line as a new step term in `R_tot`; regions and zones as groups of boxes; partitions as line states | treat UTC offsets as global; assume lines have no properties |
-| v0.11 | SLI/SLO/SLA | SLIs computed from the minute integrals (already per minute, per segment); contract windows and credits as ledger kinds; error-budget burn as alert rules; mechanics enabled per scenario (availability) | measure availability from box uptime instead of what customers got |
-| v0.12 | Third parties | external dependencies as boxes the player cannot resize, with their own availability events; timeouts, retries, circuit breakers as policies on steps | assume every box on a path is the player's |
-| v0.13 | Security | attacks as event kinds adding hostile arrivals to the flow; counters as components and policies with costs | — |
+| v0.7 | Random events, competitors, the news feed (working title, O37) | a game-master-owned library of minor events and a list of fictional competitors, each in its own folder with its check, generated reference and skill (D320), resolved into the scenario's canonical JSON as v0.4's hardware models are; entries as events with v0.3's background timing (each on its own stream, drawn at load) and, for minor offers, the `opportunity` kind and its typed effects; per-entry caps checked by the validator, and an ablation run of the whole library beside the per-event felt-or-unnoticed check; the news feed as its own section of the player view and its own stream message, beside notices and alerts; a roll's target (O38); if O42 takes it, a network delay as a step term in `R_tot`, zero by default, raised by an event globally or per segment (v0.11's latency per line builds on it) | route news through notices or alerts; let a roll's draws depend on the scenario's content (O38); let an entry's effect exceed its caps |
+| v0.8 | Scaling out | more boxes and lines (the topology rule widens, the format does not change); load balancer as a component routing rates over lines; per-instance queues; cache hit ratio and warmth as box state; connection pools as `max_queue`-like limits; USL contention on shared components; retries and wasted work as next-tick load in the flow layer | assume a two-step path in the flow code (it is written for k steps); key state by "the server" or "the database" instead of box id |
+| v0.9 | Change management | deploys and config pushes as event kinds (fixed, windowed, background) with outcome draws on their streams; rollout policies as registry entries; maintenance windows as an action scheduling a queue entry; announced maintenance as a notice | assume actions take effect instantly and completely (actions already have durations and completions) |
+| v0.10 | Hosting models | providers as rate cards (billing shapes: per second, monthly, upfront plus depreciation), lead times as delayed completions, commitments as ledger obligations; the usage meters already record seconds per size, priced at billing | bake one price formula into the ledger (charges are computed per meter line by the rate card) |
+| v0.11 | Going global | segments with regions and UTC offsets (offset already per segment); latency per line as a new step term in `R_tot`; regions and zones as groups of boxes; partitions as line states | treat UTC offsets as global; assume lines have no properties |
+| v0.12 | SLI/SLO/SLA | SLIs computed from the minute integrals (already per minute, per segment); contract windows and credits as ledger kinds; error-budget burn as alert rules; mechanics enabled per scenario (availability) | measure availability from box uptime instead of what customers got |
+| v0.13 | Third parties | external dependencies as boxes the player cannot resize, with their own availability events; timeouts, retries, circuit breakers as policies on steps | assume every box on a path is the player's |
+| v0.14 | Security | attacks as event kinds adding hostile arrivals to the flow; counters as components and policies with costs | — |
 | v1.0 | Campaign | a campaign file listing scenarios (a new document type, versioned like scenarios); the engine-computed debrief from the result plus the omniscient minute series; comparison with the playtest's reference save | keep the debrief's inputs anywhere but the engine |
 | v1.x | Product evolution, open-ended play | features as events that add journeys or change step demands (journeys are data); open-ended scenarios as an optional `end`, with the span limit lifted once the macro-step exists; content pools as scenario blocks drawn from their own streams | make `end` structurally required beyond the format's validation rule |
 | v1.x | Online | accounts above the HTTP API, replacing the local server's loopback and origin guards; one player per game becomes a joined account; observers as more stream subscribers in the player view; replay viewers from `replay --stream`; saves and scenarios stored as the same JSON documents in PostgreSQL; the online GM through the same validator and playtest | let the stream carry the omniscient view by default; put game logic in the HTTP layer |
@@ -59,7 +61,7 @@ v0.4 leaves room for:
   entries; heat as an environment change that redraws hazards.
 - **Correlated failures:** a temporary multiplier on the array's other
   members after a failure, redrawing them.
-- **Other sites** (colocation, rented dedicated, v0.9): site kinds,
+- **Other sites** (colocation, rented dedicated, v0.10): site kinds,
   with their repair routes (remote hands billed by time, the provider's
   ticket).
 - **Travel between sites** as a matrix instead of one time per site.
@@ -74,9 +76,9 @@ v0.4 leaves room for:
   supplier kind registry, tickets with an open set of statuses, clocks
   `{business|always, hours}`. It grows into a cloud provider's support
   cases and support plans (response times by severity, paid tiers) and
-  v0.9's providers and rate cards; a colocation's remote hands billed
-  by time; third parties' status pages and support (v0.12); SLA credit
-  claims (v0.11). Must not: tie tickets to hardware parts only (a case
+  v0.10's providers and rate cards; a colocation's remote hands billed
+  by time; third parties' status pages and support (v0.13); SLA credit
+  claims (v0.12). Must not: tie tickets to hardware parts only (a case
   may later name a service, a box or a bill), or close the status set.
 
 ## Saves until v1.0 (owner's ruling D302)

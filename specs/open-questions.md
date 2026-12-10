@@ -55,6 +55,55 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   (the service fees) and the view's `monthly` (chunk 13), gate G6.
   Owner.
 
+v0.7's (random events, competitors and the news feed: D318; the
+roadmap's numbers from D319), for its spec:
+
+- **O37 (2026-12-10) — the milestone's name, and the library's.**
+  Working title "Random events, competitors and the news feed"; the
+  library's working name *random events*, the alternative *everyday
+  events*. Proposed: keep *random events* for the library (it says how
+  they come) and call the milestone "The world around the company".
+  Owner.
+- **O38 (2026-12-10) — how a roll picks its target.** Proposed: each
+  roll first picks a target, the player's company or a competitor, by
+  a weight the game master may tune; if the player's company is picked
+  and the event does not apply to it (a dead disk where it has no
+  disks), it falls to a competitor and lands as news. The draws then
+  do not depend on the scenario's content. Alternative: draw only
+  among the events that apply, which moves every later draw when the
+  architecture changes. Owner.
+- **O39 (2026-12-10) — does a competitor's incident ever touch the
+  player?** Proposed: news only at first. Later, or in this milestone:
+  a competitor's outage sends some of its customers looking elsewhere
+  (prospects for the player's segments). Owner.
+- **O40 (2026-12-10) — the frequency budget and quiet periods.** How
+  many random events a game month may hold at most, and whether they
+  keep away from the game master's major events (a quiet window before
+  and after each, so the lesson is not muddied). Proposed: a budget
+  per scenario with a default, and a quiet window around every event
+  the game master declares felt, both the game master's to tune.
+  Owner.
+- **O41 (2026-12-10) — placeholders in an entry's wording.** Does an
+  entry's text carry placeholders filled at load (the competitor, the
+  part, the amount), or is each variant written whole? Proposed:
+  placeholders from a closed list, filled when the scenario is
+  resolved, so its canonical JSON (and a save) holds the final words.
+  Owner.
+- **O42 (2026-12-10) — a network delay for internet-wide events.**
+  The owner's example: an internet exchange point (IXP) losing 30% of
+  its capacity raises customers' response times for a few days,
+  announced in the news feed. The engine has no network latency today:
+  response time comes from the boxes alone, and v0.4's site lines are
+  only up or down; latency from distance is in "Going global" (v0.11).
+  Proposed: v0.7 brings a minimal **network delay**, a term added to
+  every request's response time, zero by default (earlier scenarios
+  play unchanged), which a random event or a game master's event
+  raises for a while, globally or for one segment; geography and
+  latency per region stay in v0.11. The lesson fits right after
+  monitoring: response times rise while the servers look healthy, and
+  the feed says why ("it's not us"). Alternative: such events are news
+  only until v0.11. Owner.
+
 ## Closed on `v0.4-prep`, kept here for their IDs until v0.4's archive
 
 - **O24 (2026-12-10) — the shop's three marks.** Closed by D296.
