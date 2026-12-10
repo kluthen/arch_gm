@@ -1,6 +1,12 @@
 # v0.4 — Build plan
 
-Status: v8 (2026-12-10): wave 2's chunk owners' calls confirmed or
+Status: v9 (2026-12-10): wave 3's preflight corrections written into
+chunks 9–12 (R9.1–R12.3, the captures' atoms) and a note for chunk
+13's; its spec gaps settled (spec D360–D365): a line subscribed in
+play pays from the first 1st after its installation, `self` while
+travelling only toward the destination, a ticket's clock in its
+part's site's hours, the captures' choices ratified; under 9's split,
+11 waits on 9a and 12 on 9b. v8: wave 2's chunk owners' calls confirmed or
 corrected (spec D353–D359): chunk 9 names installed parts, prices a
 line at subscription, labels fees by site and drops a size's `shown`;
 chunk 12 fixes the reach to the callee's site and the host metrics'
@@ -123,7 +129,7 @@ machine `armenelos`).
 | G5 | **`v0.4-prep` merged into `main`** (the spec, the design set, this plan), after G1; wave 1 is cut from that `main`. | wave driver | wave 1 | done (2026-12-10, 493a054) |
 | G6 | **O36 (ux Q66): is the landlord's internet line billed on shared premises?** Ruled no: the rent covers it; no `service_fee`, no Costs row, its `monthly` null (spec D349). | owner | chunk 8; chunk 13 (a line's `monthly`) | done (2026-12-10, spec D349, the owner: "i'll bow to your recomendations for now, if needed we will alter these revisions afterward") |
 | G7 | **The game master's brief for the audit's rewordings** ([player-character.md §7](../../player-character.md), rows A8–A13; launch-week with `push_prospects_lost_at_most`, spec D307): the four scenarios' briefings, offers and objectives, the template and `scenario-writing`'s step 4, written for the `game-master` agent. | spec-writer | chunk 23 | open |
-| G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W36 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. | owner | the release gate (recorded) | open |
+| G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W36 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. Also W37–W38, wave 3's forced STABLE revisions (R9.3, R9.5, R12.1, R12.3, spec D365) among them. | owner | the release gate (recorded) | open |
 | G9 | **Earlier versions' owner items:** v0.3's G6–G9 and H2, v0.2's G9–G13, H1 and H2. Not v0.4's to clear; the release gate records their state. | owner | nothing in v0.4's waves | open |
 | G10 | **CI on GitHub** for v0.4's merges, once the owner pushes `main`. | owner | the release gate (recorded) | open |
 | G12 | **The objectives' "reach" words** (spec D316): ux-writer adds to the design's customer-count words (briefing, rail, result) the case `floor` false, "Reach at least 8 customers in Bakeries…", and an offer's added objective as the server words it (row A14). | ux-writer | chunk 22 | done (2026-12-10, ux D187, 53b1fd6) |
@@ -160,7 +166,8 @@ the wave preflight:
 - wave 3: 9 → 11 and 9 → 12 (W3-a: the player's location in the
   state, the listing's target kinds `site` and `part`, the `by`
   options with the server's delay and cost, a hardware action's
-  application path);
+  application path; W3-b: the known-state projection); if chunk 9
+  splits, 9a → 11 and 9b → 12, the halves one chunk for the edge rule;
 - wave 4: none;
 - wave 5: 17 → 18, 19, 20, 21, 22 (W5-a: the game store's v0.4
   slices, the re-read on `hardware_rev`, the rail's tab list with a
@@ -1022,7 +1029,15 @@ Architecture capture: W3-a: the player's location in the state
 (seconds) and `cost`, and per `model` its price and lead time; a
 hardware action's path from acceptance to its effect (at once, or on
 the player's arrival as the trip's `then`). Atoms:
-`rule_listing_target_kind`, `rule_who_acts_on_a_repair`.
+`rule_listing_target_kind`, `rule_who_acts_on_a_repair`. Captured in
+the wave 3 preflight (42aa5cc, ratified in spec D364):
+`specification_player_location_state`,
+`specification_spares_and_orders_state`, `api_hardware_action_entries`,
+`api_hardware_listing_options`; and the hardware section's wave 3
+encoding order in `specification_hardware_state_section` (location
+and trip; spares, orders, lines subscribed; per site box its rebuild
+count and work in progress; tickets; `hardware_rev`), which chunks 9,
+10, 11 and 12 each append to in that order.
 
 - Goal: the player goes on site and gets parts in place: travelling,
   ordering, swapping, installing, by the doers of MS §9.2.
@@ -1050,13 +1065,24 @@ the player's arrival as the trip's `then`). Atoms:
   part; a line's fee label names its site (MS §13; spec D357,
   correcting chunk 8's `serviceFees`). A size's `shop: shown` is read
   as no mark and not written in canonical JSON, as a model's (MS §5;
-  spec D358, correcting chunk 2's encoding).
+  spec D358, correcting chunk 2's encoding). A line subscribed in play
+  pays from the first 1st after the ISP installs it, its upcoming rows
+  from that 1st (MS §10, §13; spec D360). While travelling, `by: self`
+  is offered only for a part at the trip's destination (joining
+  `then`, delay the travel left, cost 0.00); a swap or install with
+  no doer available is not offered (MS §9.2; spec D361). `by`
+  optional, the listing's first doer by default; the listing's order
+  boxes, sites, parts, offers; `max_count` per model for
+  `order_part`; an order's price and lead time read when placed (MS
+  §9.2, §10; spec D364).
 - Creates: `internal/sim/location.go`, `internal/sim/orders.go`,
   `internal/sim/location_test.go`, `internal/sim/orders_test.go`,
   `internal/content/go_on_site.go`, `internal/content/order_part.go`,
   `internal/content/swap_part.go`, `internal/content/install_part.go`.
 - Changes: `internal/session/act.go` (targets other than boxes and
-  offers), `internal/live/wait.go` (`arrived`).
+  offers), `internal/live/wait.go` (`arrived`),
+  `internal/ledger/upcoming.go` (a service fee's first 1st, for a line
+  subscribed and not yet installed).
 - Shared: `internal/avail/avail.go`, `internal/sim/hardware.go`,
   `internal/sim/notices.go`, `internal/content/notice_kinds.go`,
   `internal/registry/engine.go`, `internal/content/register.go`,
@@ -1077,8 +1103,77 @@ the player's arrival as the trip's `then`). Atoms:
   `rule_order_part_action`, `rule_swap_part_action`,
   `rule_install_part_action`, `rule_who_acts_on_a_repair`,
   `rule_wait_returns_on_arrival`, `rule_listing_target_kind`,
-  `rule_hardware_notice_kinds`, `req_hardware_repairs`.
-- Revisions: none known.
+  `rule_hardware_notice_kinds`, `req_hardware_repairs`,
+  `req_scenario_values`, `rule_scenario_canonical_json`,
+  `rule_hardware_ledger_entry_kinds`, `specification_site_reachability`,
+  and the captures above.
+- Revisions (wave 3's preflight; spec D365: R9.3 and R9.5 revise
+  STABLE atoms listed in Contract 1, additive, forced at the wave sync
+  under the owner's go for v0.4 as D348/D350 did, and listed for the
+  end review, G8; Contract stays 0.2.0):
+  - R9.1 `rule_hardware_ledger_entry_kinds`: Logic adds "A fee is the
+    price when subscribed: the scenario's for a line or a contract
+    there at the start, the shop's on the day for a line installed in
+    play; a catalogue_change never reprices a running one. A line's fee
+    is labelled with its model's label and its site's, a contract's
+    with its model's and its box's." Expectation adds "A line installed
+    after a catalogue_change of its price pays the new price; one
+    installed before keeps the old." (D357)
+  - R9.2 `rule_install_part_action`: Logic adds "A part it adds takes
+    the id part-<n>, n the smallest from 1 that no box, segment, part
+    or site has." "its service_fee is booked from the next 1st" becomes
+    "its service_fee, the shop's price on the day it is subscribed, is
+    booked from the first 1st after the ISP installs it". (D354, D357,
+    D360)
+  - R9.3 `req_scenario_values` (STABLE, Contract 1): "boxes and
+    segments share one namespace" becomes "boxes, segments and, in a
+    hardware block, its parts and sites share one namespace". (D339)
+  - R9.4 `entity_scenario_finding`: in `duplicate_id`, "a site id given
+    twice" becomes "a site id given twice or clashing with a box's, a
+    segment's or a part's". (D339)
+  - R9.5 `rule_scenario_canonical_json` (STABLE, Contract 1): "a
+    size's or a model's shop mark and reason when given" becomes "a
+    size's or a model's shop mark when more or hidden (a mark given as
+    shown reads as no mark, so it hashes as one left out) and its
+    reason when given". (D358)
+  - R9.6 (D358): `specification_scenario_canonical_json`: "a size's
+    shop mark and reason when not given" becomes "a size's shop mark
+    when not given or given as shown, and its reason when not given";
+    `specification_scenario_hardware_resolution`: "a size's shop mark
+    and reason when given" becomes "a size's shop mark when more or
+    hidden and its reason when given"; `entity_scenario`: a size's
+    "the shop's mark and its reason, empty when not given" becomes "the
+    shop's mark (empty when not given or given as shown) and its reason
+    (empty when not given)".
+  - R9.7 `specification_contract_invoices_state`: the upcoming rows'
+    service fees are "each at the fee fixed when subscribed and
+    labelled as its ledger entry (a line's model and site, a contract's
+    model and box)", a line subscribed in play from the first 1st after
+    its installation. (D357, D360)
+  - R9.8 `specification_site_reachability`: "The player's location is
+    the scenario's player_at until wave 3 makes it state." becomes "The
+    player's location is state (specification_player_location_state),
+    read by PlayerReaches at each call."; the recompute list drops
+    "later the player's location" (serve flags never depend on it).
+  - R9.9 `rule_player_location`: Logic adds "The player stays on a site
+    until they go to another; no action returns them elsewhere." (MS
+    §12.3 item 5)
+  - R9.10 `rule_hardware_notice_kinds`: Logic adds "Every notice naming
+    a model carries model and model_label; one naming a part, part and
+    part_label; one naming a supplier, supplier, supplier_kind and
+    supplier_label." (MS §12.3 item 8)
+  - R9.11 as built, at the sync (STABLE ARCH the captures extend):
+    `api_registry_entry_interfaces` (an action entry's target kind,
+    Available and Apply on a site or part index);
+    `entity_actions_listing` (site and part entries, their order,
+    option objects, optional parameters); `module_availability`;
+    `api_session` (targets by id, `already_pending` per target,
+    optional `by`/`about`); `module_simulation` (location, orders, fees
+    kept); `entity_notice` (the new kinds' fields).
+  - R9.12 none to `module_ledger` or `rule_ledger_append_only` for
+    D357: the ledger books the amounts and labels the simulation hands
+    it, and `rule_ledger_append_only` states kinds and timing, not
+    amounts.
 - Done when: a swap by each doer applies at the instant MS §9.2 gives
   and books its cost; a swap from afar with no remote hands applies on
   arrival and leaves the player on site; an order beyond 20 is not
@@ -1086,12 +1181,20 @@ the player's arrival as the trip's `then`). Atoms:
   wait returns on arrival; a site whose id a box, segment or part also
   has is refused, `duplicate_id`; a line installed after a
   `catalogue_change` of its price pays the new price, one installed
-  before keeps the old; two scenarios differing only by a size's
-  `shop: shown` hash the same.
+  before keeps the old; a line subscribed in play books its first
+  `service_fee` on the first 1st after its installation, none before,
+  and its upcoming row starts on that 1st; while travelling, `self`
+  is offered on the destination's parts (applying at arrival, cost
+  0.00) and not on another site's; two scenarios differing only by a
+  size's `shop: shown` hash the same.
 - Verification: chunk checks.
 - Split rule: 9a location, travel, doers, `go_on_site`, the wait and
   the listing's target kinds; 9b orders, deliveries, `swap_part` and
-  `install_part`.
+  `install_part`, the fees (D357, D360) and the namespace and `shown`
+  fixes (D339, D358). Under the split, chunk 11 waits on 9a (the target
+  kind `part` and the action path) and chunk 12 on 9b (its projection
+  reads orders delivered); the halves count as one chunk for the edge
+  rule.
 
 ### Chunk 10 — Rebuilds, reinstalls and a site box's restart
 
@@ -1099,7 +1202,11 @@ Status: planned
 Wave: 3
 Depends on: chunks 5, 6
 Architecture capture: none beyond W2-a (the array's `rebuilding`
-state and the rebuild's instants join chunk 5's table).
+state and the rebuild's instants join chunk 5's table), and the
+wave 3 preflight's revised `specification_hardware_state_section`:
+per site box its rebuild count (the `n` of `rebuild:<box>:<n>`) and
+its rebuild or reinstall in progress (kind, end tick, URE hit),
+encoded after chunk 9's orders and before chunk 11's tickets.
 
 - Goal: the window of risk: rebuilds the player starts, the
   unrecoverable read error, a lost array's reinstall, and a restart
@@ -1131,8 +1238,20 @@ state and the rebuild's instants join chunk 5's table).
   item 2.
 - Atoms: `rule_rebuild_array_action`, `rule_rebuild_window`,
   `rule_lost_array_is_an_outage_only`, `rule_restart_on_a_site_box`,
-  `rule_hardware_notice_kinds`, `rule_array_levels_and_states`.
-- Revisions: none known.
+  `rule_hardware_notice_kinds`, `rule_array_levels_and_states`,
+  `rule_restart_action` (STABLE, Contract 2; aligned, no revision).
+- Revisions (wave 3's preflight, spec D365):
+  - R10.1 `rule_rebuild_array_action`: "it is possible from afar when
+    the box is reachable from the player, or with the player on site"
+    becomes "with the player on site, or from afar when the box is
+    reachable from the player and powered (its console, not its
+    system), a lost array's reinstall included; otherwise it is
+    accepted and fails with action_failed, reason unreachable. The
+    listing never depends on it." (MS §12.3 item 7)
+  - R10.2 `rule_hardware_notice_kinds`: "rebuild_failed (the array
+    lost to an unreadable sector)" becomes "rebuild_failed, with its
+    cause: unreadable_sector or member_failed" (MS §12.3 item 8; the
+    old text contradicted `rule_rebuild_window`).
 - Done when: a 4 TB class-14 rebuild's URE probability is about 27%
   and a 4-disk RAID 5's about 62% (the formula's test); a URE loses the
   array at the rebuild's end with `unreadable_sector`; a second member
@@ -1148,7 +1267,10 @@ Wave: 3
 Depends on: chunks 5, 6, chunk 9 (in-wave, W3-a)
 Architecture capture: W3-a (above), plus the suppliers derived from
 the scenario (kind, id, label, what each covers, its clock) and the
-ticket's state. Atom: `rule_supplier_kinds`.
+ticket's state: `specification_suppliers_and_tickets_state` (42aa5cc;
+supplier ids `<kind>:<id>`, tickets `ticket-<n>`, ratified in spec
+D364; tickets encoded after chunk 10's rebuilds). Atom:
+`rule_supplier_kinds`.
 
 - Goal: the supplier interface's first form: the landlord, the ISPs
   and the vendor, tickets opened on a part and resolved on their
@@ -1162,7 +1284,11 @@ ticket's state. Atom: `rule_supplier_kinds`.
   during a network outage, closed when it ends; tickets and suppliers
   kept all game; notices `ticket_opened` (with `expected_by`),
   `ticket_updated`, `ticket_resolved`, with the fields of MS §12.3
-  item 16. Out: the drawer (chunk 21).
+  item 16. A ticket's clock counts its part's site's business hours
+  and offset (MS §9.3; spec D362); supplier ids `<kind>:<id>`, ticket
+  ids `ticket-<n>` from 1 in opening order (MS §12.2; spec D364). Out:
+  the drawer (chunk 21); a supplier's per-site hours in the view
+  (chunk 13).
 - Creates: `internal/hardware/clock.go`, `internal/hardware/clock_test.go`
   (clocks across weekends), `internal/sim/tickets.go`,
   `internal/sim/tickets_test.go`, `internal/content/open_ticket.go`.
@@ -1179,8 +1305,29 @@ ticket's state. Atom: `rule_supplier_kinds`.
   item 2.
 - Atoms: `req_supplier_interface`, `rule_supplier_kinds`,
   `rule_open_ticket_action`, `rule_repair_ticket_statuses`,
-  `rule_repair_clocks`, `rule_shared_premises_network_is_the_landlords`.
-- Revisions: none known.
+  `rule_repair_clocks`, `rule_shared_premises_network_is_the_landlords`,
+  `rule_hardware_notice_kinds` (the chunk emits the ticket notices),
+  `specification_suppliers_and_tickets_state`.
+- Revisions (wave 3's preflight, spec D365):
+  - R11.1 `rule_hardware_notice_kinds`: the list adds `ticket_updated`
+    (a known incident), and: "The ticket notices (ticket_opened,
+    ticket_updated, ticket_resolved) carry ticket, the supplier's three
+    fields, part, part_label and status; ticket_opened also carries
+    expected_by. A known incident's ticket_resolved keeps status
+    known_incident." (MS §12, §12.3 items 15–16)
+  - R11.2 `rule_repair_ticket_statuses`: "makes it known_incident, and
+    it closes when the outage ends" becomes "makes it known_incident,
+    with known_incident_at, the instant it became one (notice
+    ticket_updated); it closes when the outage ends, with
+    ticket_resolved, its final status staying known_incident". (MS
+    §12.3 items 15–16)
+  - R11.3 `req_supplier_interface`: `tickets[]` gains
+    `known_incident_at`; notices gain `ticket_updated`; adds "A
+    supplier is never removed." (MS §12.3 items 14–15)
+  - R11.4 `rule_open_ticket_action`: adds "The listing gives its cost
+    as 0.00, noted included: the line's and the contract's fees, and
+    the landlord's rent, cover tickets; it declares about as an
+    optional enum." (MS §12.3 item 13)
 - Done when: a ticket opened Friday 17:00 local on a `{business, 9}`
   clock with hours 09:00–18:00 is expected by Monday 17:00 local, and
   an `always` clock counts the weekend (the clock tests, worked by
@@ -1197,7 +1344,11 @@ Architecture capture: W3-b: the known-state projection (a site
 attended, or sensed and reached) computed after any hardware instant,
 event or action, and `hardware_rev` moving only when that projection
 or a box `action` the view shows changes; so no other chunk calls a
-hook.
+hook. Captured in the wave 3 preflight (42aa5cc):
+`specification_known_hardware_projection` (`internal/sim/known.go`;
+`hardware_rev` encoded last in the hardware section, kept in the
+state, spec D364; the projection derived again at restore), and its
+parent `rule_hardware_rev_moves_on_known_change` (MS §12.3 item 6).
 
 - Goal: statuses are known only where someone looks, and the frame
   tells the UI when what it can know has moved.
@@ -1234,12 +1385,35 @@ hook.
   `rule_failure_curve_disclosure`, `rule_observables_granted_by_sensors`,
   `req_hardware_player_view`, `rule_two_views`,
   `rule_site_box_serves_when_reachable`, `rule_player_reaches_site_box`,
-  `specification_site_reachability`, `entity_flow_minute_integrals`.
-- Revisions (spec D355, D356): `rule_site_box_serves_when_reachable`
-  and `specification_site_reachability`: only the callee's site is
-  checked, a cloud box always serves when up; `entity_flow_minute_integrals`:
-  an up box that does not serve counts, idle. The wave 3 preflight
-  words them and says whether they are additive.
+  `specification_site_reachability`, `entity_flow_minute_integrals`,
+  `rule_hardware_rev_moves_on_known_change`, `rule_absent_data_is_data`,
+  `req_state_stream`, `specification_known_hardware_projection`.
+  `rule_omniscient_box_cause` stays without implementation: this chunk
+  produces the omniscient fields, chunk 13 shows them.
+- Revisions (wave 3's preflight; spec D365: R12.1 and R12.3 revise
+  STABLE atoms, R12.3 listed in Contract 7; forced at the wave sync
+  under the owner's go for v0.4 as D348/D350 did, and listed for the
+  end review, G8; R12.1 only words D356, a call already logged):
+  - D355, D356: none; already recorded in
+    `rule_site_box_serves_when_reachable`,
+    `specification_site_reachability` and `entity_flow_minute_integrals`
+    (wave 2 sync, 576ce88); the chunk brings `internal/sim/reach.go`
+    (`updateReach`) and `internal/sim/tick.go` (`addMinute`) to them.
+  - R12.1 `rule_absent_data_is_data` (STABLE, not Contract-listed): "A
+    box that crashed, or that the player cannot reach, shows no data
+    from the first full minute it is down or unreachable." becomes "A
+    box that crashed shows no data from the first full minute it is
+    down; a box the player cannot reach shows no data for every minute
+    that ends while the player cannot reach it." (MS §8.5, D356)
+  - R12.2 `rule_hardware_health_sensor`: "Alert rules may watch them."
+    becomes "Alert rules may watch them and their no data." (MS §12.3
+    item 9)
+  - R12.3 `req_state_stream` (STABLE, Contract 7): the frame adds
+    "with a hardware block, hardware_rev
+    (rule_hardware_rev_moves_on_known_change)". Additive
+    (`rule_api_grows_by_addition`).
+  - As built, at the sync: `specification_state_stream`,
+    `specification_observable_names` (the hardware observables).
 - Done when: a failure on an unattended, unsensed site moves nothing
   the player can know and leaves `hardware_rev` still; the same with
   the sensor and the site reachable moves it; an alert rule on
@@ -1268,7 +1442,8 @@ the names the UI and the golden streams use.
   travelling, arriving, `then`, `started_at`), the asset inventory per
   site (parts with model facts, `status`, `pending`, arrays, power,
   `battery_ends`, spares, orders), the shop (models with `sites`,
-  `more` with reasons, sizes), suppliers and tickets, the box
+  `more` with reasons, sizes), suppliers (a clock counting business
+  hours giving each covered site's, spec D362) and tickets, the box
   `action` kinds; the omniscient view's `cause`, failure instants and
   draws; the costs block (`owned`, service fee rows) and the upcoming
   rows; the result's four totals; the listing's per-`by` delay and
@@ -1310,7 +1485,14 @@ the names the UI and the golden streams use.
   preflight): a site box shown as owned, a service fee row per line
   and support contract, none for a `shared` site's line (spec D349);
   the wave 4 preflight words it and says
-  whether it is additive.
+  whether it is additive. For the wave 4 preflight (from wave 3's): MS
+  §12.3 items 1 (`monthly`), 2 (`battery_ends`), 3 (the box `action`
+  kinds `rebuild`, `reinstall`, `boot`, a boot shown where known),
+  4 (`then`, `pending`) and 17–19 are in no atom yet; item 3 touches
+  `req_player_view` (STABLE, Contract 5: "Hidden: whether a box is up
+  or down unless the player's own action is in progress"). A
+  supplier's business hours come per site it covers (MS §12.2; spec
+  D362).
 - Done when: `ui-hardware`'s view carries every field of §12.3 items
   1–19, a `shared` site's line with `monthly` null and no cost row;
   a hardware-free scenario's view, listing and frames are

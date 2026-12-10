@@ -1344,3 +1344,37 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   the shop only once in a box's list (chunk 13); the validation report
   drops "on" for a targetless event (chunk 14). Call W37. Now in: MS
   §11, §12.3 item 10; build plan chunks 13, 14.
+- **D360 (2026-12-10): a line subscribed in play pays from the first
+  1st after the ISP installs it** (wave 3 preflight S1), at the price
+  of the day subscribed (D357); the upcoming 30 days show it from that
+  1st. ISPs bill from activation, and chunk 8 already bills the lines
+  in the part list. Rejected: paying from the next 1st after
+  subscribing, for a line not yet working. Call W38. Now in: MS §10,
+  §13; build plan chunk 9.
+- **D361 (2026-12-10): `by: self` while travelling** (S2) is offered
+  only for a part at the trip's destination, joining its `then`, delay
+  the travel left, cost 0.00; never for a part elsewhere (a trip is not
+  redirected). A swap or install with no doer available is not offered.
+  Call W38. Now in: MS §9.2; build plan chunk 9.
+- **D362 (2026-12-10): a ticket's clock counts its part's site's
+  business hours;** a supplier's view gives the hours of each site it
+  covers when its clock counts them (S3), not one figure for a
+  supplier spanning sites. Call W38. Now in: MS §9.3, §12.2; build
+  plan chunks 11, 13.
+- **D363 (2026-12-10): MS §12.2's notice list names `ticket_updated`**
+  (S4), as §12 and §12.3 items 15–16 already did. Wording only. Now
+  in: MS §12.2.
+- **D364 (2026-12-10): wave 3's capture choices ratified (W3-a, W3-b,
+  42aa5cc), none corrected:** supplier ids `<kind>:<id>`, tickets
+  `ticket-<n>` (neither a target, so outside the shared namespace);
+  `by` optional, defaulting to the listing's first doer; the listing's
+  order boxes, sites, parts, offers; `max_count` per model for
+  `order_part`; `hardware_rev` kept in the state (a count of history,
+  not derivable); an order's price and lead time read when placed.
+  Call W38. Now in: MS §9.2, §10, §12.2, §12.3 item 6.
+- **D365 (2026-12-10): wave 3's preflight corrections written into
+  chunks 9–12** (R9.1–R12.3). R9.3, R9.5, R12.1 and R12.3 revise
+  STABLE atoms; they are forced at the wave sync under the owner's go
+  for the full v0.4, as D348/D350 did, and listed for the end review
+  (G8); R12.1 only words D356. Contract stays 0.2.0. Call W38. Now in:
+  build plan chunks 9–13.

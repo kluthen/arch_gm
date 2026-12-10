@@ -651,7 +651,13 @@ is done, in the owner's order:
 The action's `by` parameter (`self`, `remote_hands`, `contractor`)
 names the doer; the listing offers the doers available for that site,
 each with its delay and cost computed by the server; the default
-follows the owner's order. Remote hands are there all the time: the
+follows the owner's order, and an action given no `by` takes it. While
+the player is travelling, `self` is offered only for a part at the
+trip's destination: the action joins the trip's `then`, applying at
+arrival, its delay the travel time left and its cost 0.00 (the trip is
+already paid); for a part elsewhere it is not offered, since a trip
+cannot be redirected. A swap or an install for which no doer is
+available is not offered. Remote hands are there all the time: the
 site they serve is attended continuously, for free; their cost is per
 intervention, a swap or an install they do. "At once" means the action applies at the
 tick it lands on; what follows (a boot, a rebuild) takes its own time.
@@ -662,7 +668,8 @@ A wait on a supplier is `{clock, hours}`: `business` counts the site's
 business hours, Monday to Friday (no public holidays); `always` counts
 every hour; `hours` is a whole number, 1–720. Next business day is
 `{business, 9}`; best effort (a consumer line) is read as `{business,
-27}`, three business days. The landlord's, the
+27}`, three business days. A ticket's clock counts the business hours
+and offset of its part's site. The landlord's, the
 ISP's (by line model) and the vendor's (by contract model) clocks are
 set by the GM.
 
@@ -673,14 +680,15 @@ Registry entries, made available per scenario through
 the player can see** (v0.1's rule): no listing change reveals a
 failure; outcomes that depend on hidden state come back as notices.
 Each new action targets a site or a part (the listing's `target_kind`
-gains `site` and `part`).
+gains `site` and `part`). The listing gives the boxes' entries, then
+the sites', then the parts', then the offers'.
 
 | Action | Target | Parameters | Available when | Effect |
 |---|---|---|---|---|
 | `go_on_site` | a site | — | not travelling, not on that site | travel cost booked; travelling; on site after the travel time |
-| `order_part` | a site | `model` (shop: `shown`; a part kind, never a line or a contract), `count` 1–10 | the site's spares plus its orders in transit stay ≤ 20 per model | price × count booked; the parts join the site's spares after the lead time |
+| `order_part` | a site | `model` (shop: `shown`; a part kind, never a line or a contract), `count` 1–10, at most the room left under 20 (the listing gives it per model, as `max_count`; a model with no room is not listed) | the site's spares plus its orders in transit stay ≤ 20 per model | price × count booked; the parts join the site's spares after the lead time, the price and lead time those of the shop when the order is placed |
 | `swap_part` | a part the player owns | `model` (a spare at the site of the same kind; a disk at least as large), `by` | such a spare exists; no swap of this part in progress | the spare replaces the part: new generation, installed now, a new draw; a PSU swap boots a box that was down for want of one; a disk swap leaves the array degraded (or lost) until a rebuild |
-| `install_part` | a box (a PSU into a free bay) or a site (a switch, a UPS, a line) | `model`, `by` (none for a line) | a free place; a spare of the model (a line: shown in the shop) | adds the part, with the id `part-<n>`, `n` the smallest from 1 no box, segment, part or site has; a line is a subscription: `service_fee` from the next 1st at the shop's price that day, installed by the ISP after its lead time |
+| `install_part` | a box (a PSU into a free bay) or a site (a switch, a UPS, a line) | `model`, `by` (none for a line) | a free place; a spare of the model (a line: shown in the shop) | adds the part, with the id `part-<n>`, `n` the smallest from 1 no box, segment, part or site has; a line is a subscription, installed by the ISP after its lead time: `service_fee` from the first 1st after it is installed, at the shop's price on the day it was subscribed |
 | `rebuild_array` | a site box | — | no rebuild or reinstall of the player's in progress (it runs to its scheduled end, whatever happens to the array) | starts a rebuild (8.3) if a replaced member awaits it, or a reinstall if the array is lost and every failed member replaced; otherwise nothing, with a notice saying why |
 | `open_ticket` | a line, a part of the landlord's, or a part of a box under a support contract | `about` (optional: `down`, `slow`, `other`; recorded on the ticket, no effect in v0.4) | no ticket open on it | a repair ticket with the part's supplier (section 12.2), resolved on its clock: the ISP restores the line, the landlord their gear, the vendor replaces the part (part and labour included); at the clock's end, a part found working closes "no fault found", or "known incident" if a network outage is running at its site, the ticket then closing when the outage ends |
 
@@ -810,15 +818,22 @@ string.
 
 **The player view gains `suppliers`:** each supplier's id, kind, label,
 the sites and parts it covers, its clock in words from the server
-("within 9 business hours", "best effort, 3 business days") and its
-business hours when its clock counts them; and `tickets`, every ticket
+("within 9 business hours", "best effort, 3 business days") and, when
+its clock counts business hours, the business hours of each site it
+covers (a ticket counts its part's site's); and `tickets`, every ticket
 of the game: id, supplier, part, `about`, opened (instant), status
 (`open`, `resolved`, `no_fault_found`, `known_incident`), expected by
 (instant, from the clock), closed (instant or null). Statuses are an
 open string. Opening one is the `open_ticket` action; the listing
 offers it on each part a supplier covers, naming the supplier and the
-expected-by instant. Notices `ticket_opened` and `ticket_resolved`
-(with the status).
+expected-by instant. Notices `ticket_opened`, `ticket_updated` (a
+known incident) and `ticket_resolved` (with the status).
+
+A supplier's id is its kind and what it is one per, `<kind>:<id>`
+(`landlord:office`, `isp:isp-pro`, `vendor:support-nbd`); a
+ticket's is `ticket-<n>`, numbered from 1 in the order they are
+opened. Neither is an action target, so neither joins the shared
+namespace.
 
 Simple on purpose: no messages, priorities, escalation or
 cancellation in v0.4. It is the first form of the **supplier
@@ -856,7 +871,8 @@ Everything below comes from the server; the UI derives none of it.
 6. **A hardware change the player can know** (a status, an array state,
    power, an order delivered, a ticket's status) raises the frame's
    `hardware_rev`, a counter; the UI reads the state again when it
-   moves. A change the player cannot know does not move it. It also
+   moves. A change the player cannot know does not move it. The
+   counter is kept with the game's state. It also
    moves whenever a box `action` the view shows starts or ends (a
    rebuild, a reinstall, a boot), so the end of every boot the player
    can see is followed by a state read; a boot the view does not show
@@ -952,7 +968,8 @@ Site boxes are not billed hosting: never metered, they book no
 electricity as recurring expenses. Service fees follow the recurring
 expenses' rule: what fell due at the start was settled before the
 game, so the start's month is not charged; a line subscribed during
-play pays from the next 1st. They are booked after the recurring
+play pays from the first 1st after the ISP installs it, and the
+upcoming 30 days show its fee from that 1st. They are booked after the recurring
 expenses, one per line in use, then one per support contract, whether
 the part works or not; the subject is the line, or the box a contract
 covers. The billing notice counts them in its `expenses`. A fee is
