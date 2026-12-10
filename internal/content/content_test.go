@@ -76,7 +76,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 	}{
 		{"components", s.Components.Names(), "database server"},
 		{"segment kinds", s.SegmentKinds.Names(), "self_serve"},
-		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass journey_mix linear_hazard monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
+		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass delayed_signals journey_mix linear_hazard monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
 		{"actions", s.Actions.Names(), "resize restart"},
 		{"event kinds", s.EventKinds.Names(), "crash"},
@@ -113,7 +113,8 @@ func TestLedgerEntryKindsAreTheLedgersConstants(t *testing.T) {
 // @test-link [[rule_notice_kinds]]
 func TestNoticeKinds(t *testing.T) {
 	want := []string{"action_completed", "action_started", "billing", "customers_lost", "customers_won",
-		"game_ended", "game_started", "objective_failed", "objective_met"}
+		"game_ended", "game_started", "objective_failed", "objective_met", "refund_requested", "social_spike",
+		"support_tickets"}
 	if got := set(t).NoticeKinds.Names(); !slices.Equal(got, want) {
 		t.Fatalf("notice kinds %v, want %v", got, want)
 	}
@@ -162,7 +163,8 @@ func TestSelfServeSegment(t *testing.T) {
 	}
 }
 
-// self_serve takes the signals trait, none by default, and no renewal;
+// self_serve takes the signals trait, none by default or delayed_signals,
+// and no renewal;
 // its journey is request_response or journey_mix.
 //
 // @test-link [[rule_traits_renewal_and_signals]]
@@ -176,7 +178,7 @@ func TestSelfServeTraits(t *testing.T) {
 	for _, r := range k.Impl.Traits() {
 		rules[r.Trait] = r
 	}
-	if r, ok := rules[registry.TraitSignals]; !ok || r.Required || r.Default != "none" || !slices.Equal(r.Models, []string{"none"}) {
+	if r, ok := rules[registry.TraitSignals]; !ok || r.Required || r.Default != "none" || !slices.Equal(r.Models, []string{"none", "delayed_signals"}) {
 		t.Errorf("signals: %+v, want optional, none by default", r)
 	}
 	if _, ok := rules[registry.TraitRenewal]; ok {

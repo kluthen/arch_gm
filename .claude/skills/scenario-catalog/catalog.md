@@ -245,6 +245,25 @@ Growth by word of mouth and reputation: happy customers bring others, unhappy on
 | `innovation` | decimal | share per year | 0 to 1 | 0.03 | no | The share of prospects a year who come on their own, scaled by the company's reputation. |
 | `imitation` | decimal | share per year | 0 to 5 | 0.38 | no | How strongly word of mouth spreads, a year, with the share of the market already customers: good word of mouth brings prospects, bad word of mouth turns them away for good. |
 
+### delayed_signals
+
+The segment's customers make bad service heard, late: support tickets, social media mentions and, from those who leave unhappy, refund requests, each after a fixed delay.
+
+- **Teaches:** A business hears of an outage before, or without, monitoring, and late: tickets half an hour after, mentions minutes after, refunds days after; a burst of mentions is a social spike that dents the company's reputation.
+- **When to use:** A segment whose complaints the player should hear; with no sensor, the tickets and mentions are all the player has to go on. Refunds are self_serve only.
+- **Typical values:** ticket_delay 30m, tickets_per_hour 0.5, social_delay 5m, mentions_per_hour 0.1, baseline_mentions_per_hour 0.002, refund_share 0.5, refund_delay 3d.
+- **A player sees:** The business observables <segment>.tickets and social, the notices support_tickets, social_spike and refund_requested, and refund entries in the ledger.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `ticket_delay` | duration | s | 1m to 24h | 30m | no | How long after a bad minute its support tickets arrive, in whole minutes. |
+| `tickets_per_hour` | decimal | tickets per customer per hour | 0 to 10 | 0.5 | no | Tickets a customer writes in an hour of fully bad service while fully active. |
+| `social_delay` | duration | s | 1m to 6h | 5m | no | How long after a bad minute its social media mentions appear, in whole minutes. |
+| `mentions_per_hour` | decimal | mentions per customer per hour | 0 to 10 | 0.1 | no | Mentions a customer posts in an hour of fully bad service while fully active. |
+| `baseline_mentions_per_hour` | decimal | mentions per customer per hour | 0 to 1 | 0.002 | no | Mentions a customer posts in an hour whatever the service: the company's baseline. |
+| `refund_share` | decimal |  | 0 to 1 | 0.5 | no | The share of the customers lost unhappy with the service who ask for a refund of a month's price. |
+| `refund_delay` | duration | s | 1h to 30d | 3d | no | How long after leaving a customer's refund request arrives. |
+
 ## Actions
 
 ### restart
@@ -494,6 +513,39 @@ At the end of the game, with the result: critical if lost, info if won.
 - **When to use:** The engine emits it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
 - **A player sees:** The outcome, won or lost, and the reason.
+
+Takes no parameter.
+
+### support_tickets
+
+Warning, when a segment's customers write in: at the first minute tickets arrive after an hour without any, then at most once an hour while they keep arriving.
+
+- **Teaches:** Customers say the service is failing before any monitoring does, and late: tickets arrive ticket_delay after the bad service.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The segment, the tickets since the previous such notice, and the instant counting began.
+
+Takes no parameter.
+
+### social_spike
+
+Warning, when the company's mentions of the last 15 minutes are at least 3 and three times its baseline; at most once every 6 hours.
+
+- **Teaches:** A public burst of complaints is news, and it dents the company's reputation, which slows word-of-mouth growth for weeks.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The company's mentions of the last 15 minutes.
+
+Takes no parameter.
+
+### refund_requested
+
+Warning, when customers who left unhappy ask for their money back, refund_delay after leaving: granted and booked at once.
+
+- **Teaches:** An outage keeps costing cash days after it is over.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The segment, how many customers asked, and the amount refunded.
 
 Takes no parameter.
 

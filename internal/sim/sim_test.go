@@ -34,6 +34,7 @@ type spec struct {
 	satisfaction string // the satisfaction trait's block, or empty for asymmetric_stock
 	acquisition  string // the acquisition trait's block, or empty for steady_rate at perMonth
 	reputation   string // the customers.reputation block, or empty to leave it out
+	signals      string // the signals trait's block, or empty to leave it out
 	churn        string // the churn trait's block
 	objectives   string // the objectives list's items
 	events       string // the events list's items, or empty
@@ -65,6 +66,9 @@ func (s spec) yaml() string {
 	billing := ""
 	if s.billing != "" {
 		billing = "      billing: " + s.billing + "\n"
+	}
+	if s.signals != "" {
+		billing += "      signals: " + s.signals + "\n"
 	}
 	if s.reputation != "" {
 		billing += "  reputation: " + s.reputation + "\n"

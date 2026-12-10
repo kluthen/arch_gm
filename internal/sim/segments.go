@@ -60,11 +60,11 @@ type segmentStage struct {
 // (specification_segment_minute_pipeline): the only place the order of a
 // segment's minute is written. A mechanic fills its stage by replacing
 // that entry and no other. The stubs run today's models: satisfaction,
-// churn and acquisition as the single segment's minute did; signals and
-// conversion change nothing.
+// churn and acquisition as the single segment's minute did; signals runs the
+// segment's delay lines (signals.go); conversion changes nothing.
 var segmentPipeline = [...]segmentStage{
 	{"satisfaction", satisfactionStage},
-	{"signals", noStage},
+	{"signals", signalsStage},
 	{"churn", churnStage},
 	{"acquisition", acquisitionStage},
 	{"conversion", noStage},
@@ -77,13 +77,18 @@ func satisfactionStage(_ *Game, s *segment, _ int64, in customers.MinuteInputs) 
 }
 
 // churnStage takes the customers churn lost, then emits customers_lost;
-// an anniversary segment's billing-day groups follow.
-func churnStage(g *Game, s *segment, _ int64, in customers.MinuteInputs) {
+// an anniversary segment's billing-day groups follow, and a delayed_signals
+// segment's unhappy leavers ask for refunds, due refund_delay after the
+// minute's end.
+func churnStage(g *Game, s *segment, t int64, in customers.MinuteInputs) {
 	lost := s.ChurnMinute(in)
 	if n := lost.Unhappy + lost.Other; n > 0 {
 		g.customersLost(s.ID, lost.Unhappy, lost.Other)
 		if s.groups != nil {
 			s.groups.Leave(n)
+		}
+		if s.signals != nil {
+			s.signals.RequestRefunds(lost.Unhappy, t+1+s.signals.RefundDelaySeconds())
 		}
 	}
 }
@@ -124,6 +129,9 @@ func (g *Game) segmentsMinute(t int64) error {
 	g.reputation.Minute()
 	if err := detmath.CheckFinite(t, "minute", "reputation", g.reputation.Level); err != nil {
 		return err
+	}
+	if g.social != nil {
+		g.social.Begin(t / secondsPerMinute)
 	}
 	for i := range g.segments {
 		s := &g.segments[i]

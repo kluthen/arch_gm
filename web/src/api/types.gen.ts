@@ -327,6 +327,54 @@ export type StreamNotice =
           name?: "reason";
         },
       ];
+    }
+  | {
+      kind?: "support_tickets";
+      /**
+       * @minItems 3
+       * @maxItems 3
+       */
+      fields?: [
+        {
+          name?: "segment";
+        },
+        {
+          name?: "count";
+        },
+        {
+          name?: "since";
+        },
+      ];
+    }
+  | {
+      kind?: "social_spike";
+      /**
+       * @minItems 1
+       * @maxItems 1
+       */
+      fields?: [
+        {
+          name?: "mentions";
+        },
+      ];
+    }
+  | {
+      kind?: "refund_requested";
+      /**
+       * @minItems 3
+       * @maxItems 3
+       */
+      fields?: [
+        {
+          name?: "segment";
+        },
+        {
+          name?: "count";
+        },
+        {
+          name?: "amount";
+        },
+      ];
     };
 /**
  * POST /v1/games's body: exactly one of scenario, scenario_document and save, or, on a playtest server only, none: the server's own scenario.
@@ -1263,6 +1311,54 @@ export interface Wait {
           },
         ];
       }
+    | {
+        kind?: "support_tickets";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "count";
+          },
+          {
+            name?: "since";
+          },
+        ];
+      }
+    | {
+        kind?: "social_spike";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "mentions";
+          },
+        ];
+      }
+    | {
+        kind?: "refund_requested";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "count";
+          },
+          {
+            name?: "amount";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -1288,7 +1384,10 @@ export interface Wait {
       | "action_completed"
       | "objective_met"
       | "objective_failed"
-      | "game_ended";
+      | "game_ended"
+      | "support_tickets"
+      | "social_spike"
+      | "refund_requested";
     /**
      * Its severity.
      */
@@ -1590,6 +1689,54 @@ export interface Notices {
           },
         ];
       }
+    | {
+        kind?: "support_tickets";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "count";
+          },
+          {
+            name?: "since";
+          },
+        ];
+      }
+    | {
+        kind?: "social_spike";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "mentions";
+          },
+        ];
+      }
+    | {
+        kind?: "refund_requested";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "count";
+          },
+          {
+            name?: "amount";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -1615,7 +1762,10 @@ export interface Notices {
       | "action_completed"
       | "objective_met"
       | "objective_failed"
-      | "game_ended";
+      | "game_ended"
+      | "support_tickets"
+      | "social_spike"
+      | "refund_requested";
     /**
      * Its severity.
      */
@@ -2665,7 +2815,10 @@ export interface StreamNotice1 {
     | "action_completed"
     | "objective_met"
     | "objective_failed"
-    | "game_ended";
+    | "game_ended"
+    | "support_tickets"
+    | "social_spike"
+    | "refund_requested";
   /**
    * Its severity.
    */

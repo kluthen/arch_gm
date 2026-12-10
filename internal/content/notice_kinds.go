@@ -49,5 +49,14 @@ func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 		entry("game_ended", "At the end of the game, with the result: critical if lost, info if won.",
 			"How the game ended, and why, is the start of the post-mortem.",
 			"The outcome, won or lost, and the reason."),
+		entry("support_tickets", "Warning, when a segment's customers write in: at the first minute tickets arrive after an hour without any, then at most once an hour while they keep arriving.",
+			"Customers say the service is failing before any monitoring does, and late: tickets arrive ticket_delay after the bad service.",
+			"The segment, the tickets since the previous such notice, and the instant counting began."),
+		entry("social_spike", "Warning, when the company's mentions of the last 15 minutes are at least 3 and three times its baseline; at most once every 6 hours.",
+			"A public burst of complaints is news, and it dents the company's reputation, which slows word-of-mouth growth for weeks.",
+			"The company's mentions of the last 15 minutes."),
+		entry("refund_requested", "Warning, when customers who left unhappy ask for their money back, refund_delay after leaving: granted and booked at once.",
+			"An outage keeps costing cash days after it is over.",
+			"The segment, how many customers asked, and the amount refunded."),
 	}
 }

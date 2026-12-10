@@ -26,4 +26,7 @@ var NoticeKinds = []NoticeKind{
 	{Kind: "objective_met", Fields: []string{"index", "kind"}},
 	{Kind: "objective_failed", Fields: []string{"index", "kind"}},
 	{Kind: "game_ended", Fields: []string{"outcome", "reason"}},
+	{Kind: "support_tickets", Fields: []string{"segment", "count", "since"}},
+	{Kind: "social_spike", Fields: []string{"mentions"}},
+	{Kind: "refund_requested", Fields: []string{"segment", "count", "amount"}},
 }

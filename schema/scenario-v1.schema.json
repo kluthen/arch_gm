@@ -1136,6 +1136,7 @@
                         "model": {
                           "type": "string",
                           "enum": [
+                            "delayed_signals",
                             "none"
                           ]
                         }
@@ -1145,6 +1146,96 @@
                       ],
                       "description": "Optional: none with its defaults when omitted.",
                       "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "delayed_signals"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "ticket_delay": {
+                                "description": "How long after a bad minute its support tickets arrive, in whole minutes.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1m",
+                                  "maximum": "24h"
+                                },
+                                "default": "30m"
+                              },
+                              "tickets_per_hour": {
+                                "description": "Tickets a customer writes in an hour of fully bad service while fully active.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 10,
+                                "default": "0.5"
+                              },
+                              "social_delay": {
+                                "description": "How long after a bad minute its social media mentions appear, in whole minutes.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1m",
+                                  "maximum": "6h"
+                                },
+                                "default": "5m"
+                              },
+                              "mentions_per_hour": {
+                                "description": "Mentions a customer posts in an hour of fully bad service while fully active.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 10,
+                                "default": "0.1"
+                              },
+                              "baseline_mentions_per_hour": {
+                                "description": "Mentions a customer posts in an hour whatever the service: the company's baseline.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.002"
+                              },
+                              "refund_share": {
+                                "description": "The share of the customers lost unhappy with the service who ask for a refund of a month's price.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.5"
+                              },
+                              "refund_delay": {
+                                "description": "How long after leaving a customer's refund request arrives.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1h",
+                                  "maximum": "30d"
+                                },
+                                "default": "3d"
+                              }
+                            }
+                          }
+                        },
                         {
                           "if": {
                             "properties": {

@@ -162,6 +162,13 @@ type (
 		TraitModel
 		Signals()
 	}
+	// DelayedSignalsModel is a signals model whose customers raise tickets,
+	// mentions and refund requests, each late (MS v0.3 §7.5): the
+	// simulation runs its delay lines from the parameters it gives.
+	DelayedSignalsModel interface {
+		SignalsModel
+		DelayedSignals(p Block) customers.SignalsParams
+	}
 	// AnniversaryModel is a billing model whose customers pay on their own
 	// billing day, each month or each year (MS v0.3 §9.2): the ledger books
 	// it, from the plan it gives for a segment's monthly price.

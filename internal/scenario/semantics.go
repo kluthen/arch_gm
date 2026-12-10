@@ -66,6 +66,8 @@ const (
 	paramRecoverAfter = "recover_after"
 	recoveryAuto      = "auto"
 	paramMarketSize   = "market_size"
+	paramTicketDelay  = "ticket_delay" // delayed_signals' delays, whole minutes
+	paramSocialDelay  = "social_delay"
 	paramInitialCust  = "initial_customers"
 	paramJourneys     = "journeys" // journey_mix's list of journeys, each with a journey's parameters
 	paramJourneyID    = "id"
@@ -405,6 +407,11 @@ func (c *semantics) parameters() {
 			if market, ok := p[paramMarketSize]; ok {
 				if initial, ok := g.Params[paramInitialCust]; ok && market.Int < initial.Int {
 					c.add(join(base, paramMarketSize), CodeMarketSize, fmt.Sprintf("market_size %d is below the segment's initial_customers %d: the market holds at least the customers there already are", market.Int, initial.Int))
+				}
+			}
+			for _, name := range []string{paramTicketDelay, paramSocialDelay} {
+				if d, ok := p[name]; ok && d.Type == registry.Duration && d.Duration%time.Minute != 0 {
+					c.add(join(base, name), CodeNotWholeMin, fmt.Sprintf("%s %s is not a whole number of minutes: a signal's delay line has one slot per minute", name, canonicalDuration(d.Duration)))
 				}
 			}
 			if rise, ok := p[paramRiseTime]; ok {
