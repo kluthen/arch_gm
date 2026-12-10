@@ -8,8 +8,11 @@
 // listing's, never decided here. A restart is sent in one click; a resize
 // only from its confirmation. A refusal shows its words under the control
 // that sent it, or under the actions' head once the listing drops that
-// control, and is never resent.
+// control, and is never resent. Actions and sizes an accepted offer
+// unlocks appear in place with the re-read listing, unmarked, and the
+// locked entry follows it.
 // @spec-link [[req_ui_game_screen]]
+// @spec-link [[rule_availability_widened_by_offers]]
 // @spec-link [[ui_game_screen_regions]]
 // @spec-link [[rule_ui_offers_exactly_the_listing]]
 // @spec-link [[rule_unavailable_actions_absent]]

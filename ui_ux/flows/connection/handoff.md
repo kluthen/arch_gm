@@ -3,6 +3,7 @@
 > **Changes since v0.2**
 > - *New:* the refusals of an answer to an offer ([Refusals in Words](#refusals-in-words): action_unavailable; already_pending)
 > - *Changed:* action_unavailable and already_pending are worded by what was sent ([Refusals in Words](#refusals-in-words): action_unavailable; already_pending)
+> - *New:* a part read again on a message, and such reads coalesced ([Connecting](#connecting): Re-reads; Re-reads coalesced)
 > - *Removed:* nothing
 
 How the game screen connects to a game and stays connected: what it
@@ -111,6 +112,24 @@ is missed whatever the stream itself resumes.
   none to come (Game left, Ended), it reads the
   part once, with no stream to buffer against
   (`screens/game`, A Failed Part's Try Again).
+- **[v0.3 new]** **Re-reads.** A part read again because a message
+  calls for it, wherever the message is named (among others
+  [screens/game](../../screens/game/handoff.md#stream-to-screen),
+  Stream to Screen: Action message; Listing re-read; State re-read;
+  the listing on an action's notices,
+  [flows/act-on-a-box](../act-on-a-box/handoff.md); the alert rules,
+  [flows/alerts](../alerts/handoff.md)), runs as a Try again does: that part's messages are held while the
+  read is in flight, then it replaces as Apply does and sets the
+  part's cut-off. Meanwhile the data on screen stays as it is, with no
+  mark.
+- **[v0.3 new]** **Re-reads coalesced.** A message that calls for a
+  part while a read of that part is in flight neither restarts nor
+  abandons it: once it lands, the part is read once more, however many
+  messages called for it meanwhile. So each part has at most one read
+  in flight and one waiting, and a read always lands, even at x10,000,
+  where `customers_won` comes every game minute. A re-read in flight
+  or waiting when the stream drops is abandoned, as a Try again is:
+  the reconnection reads the part.
 
 ## Stream Drop
 

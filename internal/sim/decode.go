@@ -176,9 +176,22 @@ func (g *Game) EncodeOutputs() []byte {
 // its range, nothing left over, and the state re-encoding to the same
 // bytes. Its notices outbox is empty, and its Checkpoints()
 // lists only those recorded after it. Whether the state is the one a
-// checkpoint names is its caller's check, on the hash.
+// checkpoint names is its caller's check, on the hash. A state at tick 0
+// is New's, opening run: it restores as New's game, its state and outputs
+// the same bytes.
 func Restore(s *scenario.Scenario, set *registry.Set, state, outputs []byte) (*Game, error) {
-	g, err := New(s, set, Options{})
+	if encodedTick(state) == 0 {
+		g, err := New(s, set, Options{})
+		if err != nil {
+			return nil, err
+		}
+		g.outbox = nil
+		if !bytes.Equal(g.Encode(), state) || !bytes.Equal(g.EncodeOutputs(), outputs) {
+			return nil, fmt.Errorf("%w: a state at tick 0 that is not the game's start", errDecode)
+		}
+		return g, nil
+	}
+	g, err := build(s, set, Options{})
 	if err != nil {
 		return nil, err
 	}
@@ -193,6 +206,19 @@ func Restore(s *scenario.Scenario, set *registry.Set, state, outputs []byte) (*G
 		return nil, err
 	}
 	return g, nil
+}
+
+// encodedTick is the tick an encoded state is at, or -1 when its header
+// does not read.
+func encodedTick(state []byte) int64 {
+	d := &decoder{buf: state}
+	d.magic(encodingMagic)
+	d.int()
+	t := d.int()
+	if d.err != nil {
+		return -1
+	}
+	return t
 }
 
 // decodeState reads the sections encode writes, in its order.

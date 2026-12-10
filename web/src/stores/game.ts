@@ -7,6 +7,8 @@
 // @spec-link [[rule_ui_rereads_journals_on_connect]]
 // @spec-link [[rule_ui_holds_no_rule]]
 // @spec-link [[rule_ui_shows_connection_loss]]
+// @spec-link [[specification_ui_v03_store_slices]]
+// @spec-link [[req_player_view]]
 import { reactive } from "vue";
 import * as api from "../api/client";
 import { requestError, type ApiError, type Unreachable } from "../api/client";
@@ -138,8 +140,38 @@ type Cutoff =
 
 interface PartRun {
   reading: number; // the read in flight's number, 0 when none
+  again: boolean; // a message called for the part while it was read: read once more
   buffer: StreamMessage[];
   cutoff: Cutoff;
+}
+
+/** The notices that re-read the state and the actions listing: an offer's answers come and go with it. */
+const LISTING_REREADS: ReadonlySet<string> = new Set([
+  "offer_received",
+  "offer_accepted",
+  "offer_declined",
+  "offer_lapsed",
+  "segment_activated",
+  "account_renewed",
+  "account_lost",
+]);
+
+/**
+ * The notices that re-read the state alone: a completion and a billing
+ * batch (the costs block), an outlook, and customers won or lost (a
+ * segment's counts by source and the next 30 days' revenue).
+ */
+const STATE_REREADS: ReadonlySet<string> = new Set([
+  "action_completed",
+  "billing",
+  "renewal_upcoming",
+  "customers_won",
+  "customers_lost",
+]);
+
+/** The game day of an instant, in UTC: frames that cross 00:00 UTC differ. */
+function utcDay(instant: string): number {
+  return Math.floor(Date.parse(instant) / 86_400_000);
 }
 
 /** The parts a stream message updates. */
@@ -296,6 +328,13 @@ export class GameStore {
    */
   reread(part: Part): void {
     if (this.connection === 0 && !this.noConnectionComes()) return;
+    // A read of the part in flight is not restarted: the part is read once
+    // more when it lands, however many messages called for it meanwhile.
+    const run = this.runs[part];
+    if (run.reading !== 0) {
+      run.again = true;
+      return;
+    }
     void this.read(part, this.connection);
   }
 
@@ -321,7 +360,9 @@ export class GameStore {
   // --- Connections ----------------------------------------------------
 
   private resetRuns(): void {
-    for (const p of PARTS) this.runs[p] = { reading: 0, buffer: [], cutoff: { kind: "none" } };
+    for (const p of PARTS) {
+      this.runs[p] = { reading: 0, again: false, buffer: [], cutoff: { kind: "none" } };
+    }
   }
 
   private connected(connection: number): void {
@@ -493,6 +534,12 @@ export class GameStore {
     const buffered = run.buffer;
     run.buffer = [];
     for (const m of buffered) this.applyTo(part, m);
+    // Called for while in flight: read once more, unless a buffered
+    // message has already started that read.
+    if (run.again && current()) {
+      run.again = false;
+      if (run.reading === 0) void this.read(part, connection);
+    }
   }
 
   private async journal(journal: Journal, since: number | undefined) {
@@ -604,6 +651,7 @@ export class GameStore {
   }
 
   private applyFrame(m: FrameMessage): void {
+    const before = this.model.state?.time ?? this.model.frame?.time ?? null;
     this.model.frame = m;
     this.model.status = m.status;
     const state = this.model.state;
@@ -617,6 +665,9 @@ export class GameStore {
       for (const segment of state.segments) {
         const customers = m.segments[segment.id];
         if (customers !== undefined) segment.customers = customers;
+        // A segment's MRR is the business figure <segment>.mrr, once a frame carries it.
+        const mrr = frameFigure(m, `${segment.id}.mrr`);
+        if (typeof mrr === "string") segment.mrr = mrr;
       }
       for (const objective of m.objectives) {
         const held = state.objectives.find((o) => o.index === objective.index);
@@ -625,6 +676,9 @@ export class GameStore {
     }
     this.notify({ message: m, time: m.time });
     this.statusChanged();
+    // The daily batch may issue invoices and move the next 30 days without
+    // booking anything: the state is read again once the clock passes 00:00 UTC.
+    if (before !== null && utcDay(m.time) > utcDay(before)) this.reread("state");
   }
 
   private applySpeed(m: SpeedMessage): void {
@@ -680,7 +734,11 @@ export class GameStore {
     // before the state's read confirms it.
     if (m.kind === "action_started" || m.kind === "action_completed") this.reread("actions");
     if (m.kind === "action_completed") this.completed(m);
-    if (m.kind === "action_completed" || m.kind === "billing") this.reread("state");
+    if (LISTING_REREADS.has(m.kind ?? "")) {
+      this.reread("state");
+      this.reread("actions");
+    }
+    if (STATE_REREADS.has(m.kind ?? "")) this.reread("state");
   }
 
   /** completed removes the progress of the action a completion notice names. */
@@ -696,6 +754,8 @@ export class GameStore {
     void _type;
     void _seq;
     this.model.ledger.push({ ...entry, n: null, time: this.time(m.tick) });
+    // A refund or an offer's payment is booked outside a billing batch.
+    this.reread("state");
   }
 
   private applyAlertLog(m: AlertMessage): void {
@@ -726,4 +786,78 @@ export class GameStore {
     rule.observed = m.value;
     rule.since = this.time(m.tick);
   }
+}
+
+// --- Reading v0.3's slices ------------------------------------------------------
+// What every screen reads of the game the same way (specification_ui_v03_store_slices):
+// the server's values, looked up, never derived.
+
+/**
+ * A business figure a frame carries as a top-level key named by its
+ * observable ("bakeries.mrr", "bakeries.tickets", "social"); undefined
+ * when that frame does not carry it.
+ */
+export function frameFigure(
+  frame: FrameMessage | null,
+  observable: string,
+): string | number | undefined {
+  if (frame === null) return undefined;
+  const value = (frame as unknown as Readonly<Record<string, unknown>>)[observable];
+  return typeof value === "string" || typeof value === "number" ? value : undefined;
+}
+
+/**
+ * A signal's latest value (`<segment>.tickets`, `social`) from the latest
+ * frame; null until a frame has carried it: not yet known, never 0.
+ */
+export function signalValue(model: Pick<GameModel, "frame">, observable: string): number | null {
+  const value = frameFigure(model.frame, observable);
+  return typeof value === "number" ? value : null;
+}
+
+/** A segment's MRR: the frames' `<segment>.mrr` once one carries it, the state's before. */
+export function segmentMrr(
+  model: Pick<GameModel, "frame" | "state">,
+  segment: string,
+): string | null {
+  const value = frameFigure(model.frame, `${segment}.mrr`);
+  if (typeof value === "string") return value;
+  return model.state?.segments.find((s) => s.id === segment)?.mrr ?? null;
+}
+
+export type Segment = State["segments"][number];
+export type Account = NonNullable<Segment["accounts"]>[number];
+
+/**
+ * The account a receivable, an objective or a notice names, by its
+ * segment's and its own id, from its contract segment's accounts: a lost
+ * one included; undefined when the state does not hold it.
+ */
+export function accountOf(
+  state: Pick<State, "segments"> | null,
+  segment: string,
+  account: string,
+): Account | undefined {
+  return state?.segments.find((s) => s.id === segment)?.accounts?.find((a) => a.id === account);
+}
+
+export type Offer = State["offers"][number];
+
+/** The offers open now, as sent: those whose status is open. */
+export function openOffers(state: Pick<State, "offers"> | null): Offer[] {
+  return (state?.offers ?? []).filter((o) => o.status === "open");
+}
+
+export type ActionEntry = Actions["actions"][number];
+
+/**
+ * The actions listing's entries of one target kind: box entries feed the
+ * Box tab, offer entries (accept and decline) the Offers tab; an entry of
+ * another kind is shown nowhere.
+ */
+export function listingEntries(
+  actions: Actions | null,
+  targetKind: "box" | "offer",
+): ActionEntry[] {
+  return (actions?.actions ?? []).filter((a) => a.target_kind === targetKind);
 }

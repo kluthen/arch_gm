@@ -28,7 +28,20 @@ Read this first. Then [open-questions.md](open-questions.md).
   closed and D130's stopgap retired (D131); the Customers tab lists
   lost accounts apart (D132; v0.3 wave 1, built in wave 5). Spec D234:
   the billing notice reads `charges` and an optional
-  `invoice_payments` (D133; v0.3 wave 1).
+  `invoice_payments` (D133; v0.3 wave 1). Before wave 5 (the UI
+  build): an effect's amounts read as the server writes them (spec
+  D247; D134); the Watch field leaves out a segment not yet active
+  (spec D246; D135); spec D249's shapes confirmed, two wordings made
+  explicit (D136). Wave 5 preflight: a signal not yet known (D137),
+  re-reads coalesced (D138), the frame's `segments` counts only and
+  spec D252's objective sentence (D139; Q45 closed). After chunk 16:
+  the glossary handoff matches v0.2's shipped glossary (D140, a
+  recorded correction to `versions/v0.2/`), and six rows take v0.3's
+  money timing, lexicon included (D141); `web/src/glossary.json`'s
+  rows to apply in chunk 20 or a follow-up. ux-critic: ALIGNED after
+  fixing its finding (a sign-up pays at the next batch). Wave 5 gate:
+  the clock's "+n" name confirmed (D142); the now line keeps its unit,
+  code to follow (D143).
 
 ## Complete
 
@@ -63,3 +76,5 @@ v0.2's units are as frozen; v0.3's rows say where each unit stands.
 | **v0.3:** specimens/ | drawn, for the owner's review (predate a few corrections, listed in their index) |
 | **v0.3, G4:** field alignment with MS §11.1 (customers-and-cash, game, offers, result, briefing, glossary, costs, alert-rules, flows/offers, flows/control-speed) | written, validated (ALIGNED, round 3) |
 | **v0.3, wave 1:** lost accounts kept (spec D233): customers-and-cash (Lost part), briefing (Names), ui_common.css 4.20, specimen case | written, validated (ALIGNED) |
+| **v0.3, before wave 5:** offers (effect amounts; specimens offers, rail-v03), alert-rules (segments not yet active), customers-and-cash (upcoming date, segment MRR) | written, validated (ALIGNED) |
+| **v0.3, wave 5 preflight:** strategy (Not yet known), ui_common.css 4.5, customers-and-cash (Not yet known), alert-rules (now line), game (Frame; Segment count), flows/connection (Re-reads), offers (objective sentence; specimens) | written, validated (ALIGNED after fixing round 1's two findings) |

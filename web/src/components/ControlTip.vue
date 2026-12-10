@@ -17,7 +17,10 @@ const props = withDefaults(
     text: string;
     /** The tip's lines, when it shows the description one item per line. */
     lines?: readonly string[];
-    /** False when the description is already on screen under its own id (the speed reason). */
+    /**
+     * False when the description is already on screen under its own id (the
+     * speed reason) or already in the control's name (the "+n" local times).
+     */
     describe?: boolean;
   }>(),
   { describe: true },

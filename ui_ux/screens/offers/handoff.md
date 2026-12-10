@@ -120,10 +120,16 @@ tabpanel "Offers"                  (rail-tabs; scrolls in .layout-rail-scroll)
   then `ul.effect-list`, one `li` per effect in the server's order: a
   `span` "→" (`aria-hidden="true"`) and the effect's `text`, exactly as
   the server gives it. With the example's two effects:
-  - "Adds the account Hartley Group, 400 users, $36,000.00 a year,
-    invoiced quarterly at net 60"
-  - "Adds the objective: Hartley Group renews its contract"
+  - "Adds the account Hartley Group to Accounting firms, 400 users,
+    36000.00 a year for 12 months, invoiced quarterly at net 60."
+  - "A new objective: Hartley Group in Accounting firms renews."
   The UI writes no effect itself.
+- **Effect amounts.** An amount in an effect's `text` reads as the
+  server writes it, as the notices' own sentences do ("36000.00"): no
+  currency symbol, no thousands separator. The UI never reformats it to
+  [screens/game](../game/handoff.md#formats) (Formats: Amount), even
+  though the account's row on the Customers tab, worded by the UI from
+  its fields, reads "$36,000.00 a year".
 - **Deadline.** `p.countdown`, two lines:
   - **Answer by.** First line, "Answer by Thu 2027-02-04 09:00 UTC":
     the deadline per [screens/game](../game/handoff.md#formats)

@@ -4,10 +4,15 @@
 // drawn along the journey, selection by pointer and keyboard, a crashed
 // box showing "no data" and no down state, the player's restart in
 // progress, the dots at a fixed tempo whatever the game's speed and still
-// under reduced motion, and the notices worded by the UI. Each screen is
-// scanned with axe; the fixtures fail any test whose page reports a
+// under reduced motion, and the notices worded by the UI; several
+// segments fanning in to the server, a segment an offer activates laid out
+// at once, and the size it unlocks offered in the Box tab (Map: Fan-in;
+// Segment appearing; screens/box-details: Unlocked in place). Each screen
+// is scanned with axe; the fixtures fail any test whose page reports a
 // Content-Security-Policy violation.
 // @test-link [[rule_map_laid_out_from_architecture]]
+// @test-link [[rule_inactive_segment]]
+// @test-link [[rule_availability_widened_by_offers]]
 // @test-link [[rule_dots_decorative_until_monitored]]
 // @test-link [[rule_no_data_never_looks_like_zero]]
 // @test-link [[rule_absent_data_is_data]]
@@ -93,7 +98,7 @@ test.describe("the map", () => {
     await option(page, "x1").click();
     await expect(segment(page)).toHaveAttribute(
       "aria-label",
-      /^Bakeries, customers, 10 customers, local time \d\d:\d\d\. Opens the Customers tab\.$/,
+      /^Bakeries, self-serve segment, 10 customers, local time \d\d:\d\d\. Opens the Customers tab\.$/,
     );
     await expect(app).toHaveAttribute(
       "aria-label",
@@ -208,6 +213,118 @@ test.describe("the map", () => {
     await expect(page.locator(".notice-row").first()).toContainText(
       /Restart of App server started\. It is due up at \d\d:\d\d:\d\d UTC\./,
     );
+  });
+});
+
+/**
+ * The map's drawing, measured in its own units: whether any two nodes
+ * overlap, the fanned lines, the trunk's x, and the one tag's left edge.
+ */
+async function drawing(page: Page) {
+  return page.evaluate(() => {
+    const svg = document.querySelector<SVGSVGElement>("[data-region=map] svg")!;
+    const shapes = [...svg.querySelectorAll<SVGGraphicsElement>("rect.map-segment, rect.map-box")];
+    const rects = shapes.map((s) => s.getBoundingClientRect());
+    let overlaps = 0;
+    for (const [i, a] of rects.entries()) {
+      for (const b of rects.slice(i + 1)) {
+        if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) {
+          overlaps++;
+        }
+      }
+    }
+    const fans = [...svg.querySelectorAll<SVGPathElement>('path.map-line[data-fan="true"]')];
+    const trunks = fans.map((p) => Number(/^M\S+ \S+L(\S+) /.exec(p.getAttribute("d") ?? "")?.[1]));
+    const tags = [...svg.querySelectorAll<SVGRectElement>("rect.map-line-tag-bg")];
+    return {
+      nodes: rects.length,
+      overlaps,
+      fans: fans.length,
+      trunks: [...new Set(trunks)],
+      tagLefts: tags.map((t) => Number(t.getAttribute("x"))),
+      arrows: svg.querySelectorAll("path.map-line-arrow").length,
+    };
+  });
+}
+
+test.describe("several segments", () => {
+  test.use({ viewport: { width: 1280, height: 720 } });
+
+  test("fan in to the server, a segment an offer activates appears, and the size it unlocks is offered", async ({
+    page,
+  }) => {
+    await start(page, "ui-segments");
+    // The inactive cafes are not drawn: two segments, in the player view's order.
+    await expect(segment(page)).toHaveCount(2);
+    await expect(segment(page).nth(0)).toHaveAttribute(
+      "aria-label",
+      /^Bakeries, self-serve segment, 10 customers, local time \d\d:\d\d\. Opens the Customers tab\.$/,
+    );
+    await expect(segment(page).nth(1)).toHaveAttribute(
+      "aria-label",
+      /^Accounting firms, contract segment, 3 accounts, local time \d\d:\d\d\. Opens the Customers tab\.$/,
+    );
+    await expect(map(page).locator(".map-kind")).toContainText(["SELF-SERVE", "CONTRACT"]);
+    await expect(page.locator("[data-region=map] p.visually-hidden")).toHaveText(
+      "Lines, in the direction of requests: Bakeries to App server, not monitored. Accounting firms to App server, not monitored. App server to Database, not monitored.",
+    );
+    let d = await drawing(page);
+    // Two fanned lines into one trunk; one arrow and one tag for the fan,
+    // one each for the server's line to the database; the tag right of the trunk.
+    expect(d).toMatchObject({ nodes: 4, overlaps: 0, fans: 2, arrows: 2 });
+    expect(d.trunks).toHaveLength(1);
+    expect(d.tagLefts).toHaveLength(2);
+    expect(Math.min(...d.tagLefts)).toBeGreaterThan(d.trunks[0] ?? Infinity);
+    await expectContained(page);
+
+    // The offer opens at 00:01; accepting it activates the cafes and unlocks vm-3.
+    await option(page, "x10").click();
+    const accepted = await page.evaluate(async () => {
+      const headers = { "Content-Type": "application/json", Accept: "application/json" };
+      for (let i = 0; i < 200; i++) {
+        const listing = (await (await fetch("/v1/games/ui-segments-1/actions")).json()) as {
+          actions: { kind: string; target: string }[];
+        };
+        const accept = listing.actions.find((a) => a.kind === "accept_offer");
+        if (accept !== undefined) {
+          const r = await fetch("/v1/games/ui-segments-1/actions", {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ kind: "accept_offer", target: accept.target, params: {} }),
+          });
+          return r.status;
+        }
+        await new Promise((ok) => setTimeout(ok, 100));
+      }
+      return 0;
+    });
+    expect(accepted).toBe(200);
+
+    // The segment appears in its place, the map laid out again at once.
+    await expect(segment(page)).toHaveCount(3);
+    await expect(segment(page).nth(2)).toHaveAttribute(
+      "aria-label",
+      /^Cafes, self-serve segment, 6 customers, local time \d\d:\d\d\. Opens the Customers tab\.$/,
+    );
+    await expect(page.locator('.notice-row[data-kind="segment_activated"]')).toContainText(
+      "Cafes is now a customer segment.",
+    );
+    await expect(page.locator("[data-region=map] p.visually-hidden")).toHaveText(
+      "Lines, in the direction of requests: Bakeries to App server, not monitored. Accounting firms to App server, not monitored. Cafes to App server, not monitored. App server to Database, not monitored.",
+    );
+    d = await drawing(page);
+    expect(d).toMatchObject({ nodes: 5, overlaps: 0, fans: 3, arrows: 2 });
+    expect(d.trunks).toHaveLength(1);
+    expect(Math.min(...d.tagLefts)).toBeGreaterThan(d.trunks[0] ?? Infinity);
+    await expectContained(page);
+
+    // The unlocked size is one more option of the resize select, in the listing's order.
+    await box(page, "App server").click();
+    await expect(page.getByRole("combobox", { name: "New size" }).locator("option")).toHaveText([
+      "vm-2 · 2 vCPU · 4 GB · $30.00/mo",
+      "vm-3 · 4 vCPU · 8 GB · $60.00/mo",
+    ]);
+    await scan(page);
   });
 });
 

@@ -10,6 +10,7 @@
 > - *New:* the time left and invoicing ([Formats](#formats): Time left; Invoicing)
 > - *New:* the wording of every v0.3 notice kind ([Notice Wording](#notice-wording))
 > - *New:* the Offers tab's failed read follows the same Try again ([A Failed Part's Try Again](#a-failed-parts-try-again))
+> - *Changed:* the clock's "+n" names itself first, then the hidden local times; its tip is for sight only ([Top Bar](#top-bar): Clock)
 > - *Changed:* the critical notices' announcer also reads the offer notices ([Notices Strip](#notices-strip): Critical notices announced)
 > - *Changed:* the tab panels and flows this screen holds, and the example data (the introduction)
 > - *Changed:* the map's first column holds every active segment; a segment shows its kind and its customers or accounts; the line description lists every line ([Map](#map): Columns; Segment; Line; Line description)
@@ -147,15 +148,19 @@ div.layout-game                                  (whole viewport)
     14:20:05 UTC" ([Formats](#formats): Game instant). It is set at
     `--text-lg` below `bp-wide` and at `--text-xl` at wide, where the
     bar is taller to hold it (`--topbar-h` at wide).
-  - **Local times.** `.clock-sub`: each segment's local time from its
+  - **[v0.3 changed]** **Local times.** `.clock-sub`: each segment's local time from its
     UTC offset, "Bakeries 15:20 (UTC+01:00)", two segments at
     most, separated by " · ", then "+n" (`.data`) for the others, in the
     segments' order in the player view. The "+n" is a button
     (`.btn .btn-quiet .clock-more`, set in the line's own type so the
     line keeps its height; its hit area is still `--hit-min` square)
-    whose accessible name lists every hidden
-    segment's local time, and whose tip (`.tip`, opened like a term tip)
-    shows them one per line.
+    whose accessible name starts with its visible text, then lists every
+    hidden segment's local time, as the line writes it, several joined
+    by ", ": with the example's two segments in Projection mode below
+    wide, where the line keeps one, "+1, other segments' local times:
+    Accounting firms 00:20 (UTC+10:00)". Its tip (`.tip`, opened like a term tip) shows them
+    one per line, for sight only (`aria-hidden="true"`): the button has
+    no accessible description, since its name already says them.
   - **Dates.** `.clock-sub`: "Mon 2027-01-04 → Mon 2027-02-15", the
     game's start and end dates, with a `.progress .progress-neutral`
     line under it whose `.progress-fill` runs from start to end as the
@@ -467,7 +472,11 @@ listing the lines.
   - **Segment label.** `text.map-name` "Bakeries".
   - **Segment count.** `text.map-sub`, the segment's customers: "10
     customers" for a self-serve segment, its accounts for a contract
-    segment, "3 accounts" ([Formats](#formats): Counts).
+    segment, "3 accounts" ([Formats](#formats): Counts). From the latest
+    frame's `segments` entry, the state's `customers` until a frame
+    carries the segment (one just activated has none until the next
+    frame), so the count is never unknown. The map shows no signal and
+    no MRR, so it has no Not yet known state.
   - **Segment local time.** `text.map-sub` "15:20 local (UTC+01:00)",
     as in v0.2.
   - **Segment activation.** Activating it opens the
@@ -824,13 +833,18 @@ Which stream message updates which part, once the connection's reads
 are applied (`flows/connection`, Connecting).
 
 - **[v0.3 changed]** **Frame.** Clock, status, speed readout (`speed.target`,
-  `speed.achieved`), gauges, summary figures, each segment's customers,
-  its accounts for a contract segment
-  (`segments`: the map segments and the Customers tab's segment heads),
-  each segment's MRR (the business figure `<segment>.mrr`), the signals
-  (`<segment>.tickets` and `social`, for the Customers tab's figures and
-  charts), the objectives' statuses, the clock's progress line, the action
-  progress rows. No tween: each value is replaced.
+  `speed.achieved`), gauges, summary figures, each segment's customer
+  count, the count of accounts for a contract segment (`segments`,
+  counts only: the map segments and the Customers tab's segment heads;
+  the accounts themselves, their fields and outlook, come from the
+  state, State re-read), each segment's MRR (the business figure
+  `<segment>.mrr`), the signals (`<segment>.tickets` and `social`, for
+  the Customers tab's figures and charts), the objectives' statuses,
+  the clock's progress line, the action progress rows. A business
+  figure is a top-level key of the frame named by its observable; one
+  no frame has carried yet is as
+  [screens/customers-and-cash](../customers-and-cash/handoff.md#states)
+  (States: Not yet known) says. No tween: each value is replaced.
 - **Notice message.** A new row at the top of the notices strip; a
   critical one is announced.
 - **Alert message.** Firing: a strip row with attention, the box mark,

@@ -3,9 +3,11 @@
 // listing says so, restart sent in one click, the resize confirmation
 // showing both sizes before anything is sent, a refusal shown in words and
 // never resent (and focus following its words when the listing drops and
-// returns its control), the controls absent while watching; and the store's part
-// of an action's progress.
+// returns its control), the controls absent while watching; unlocked
+// actions and sizes appearing in place, and the locked entry following
+// the re-read listing; and the store's part of an action's progress.
 // @test-link [[rule_ui_offers_exactly_the_listing]]
+// @test-link [[rule_availability_widened_by_offers]]
 // @test-link [[rule_resize_price_shown_first]]
 // @test-link [[rule_ui_shows_refusals_in_words]]
 // @test-link [[rule_ui_holds_no_rule]]
@@ -292,6 +294,59 @@ describe("the Box tab", () => {
     expect(w.find('[data-part="actions-none"]').text()).toBe("Actions return when the box is up.");
     expect(w.find('[data-part="progress"] p').text()).toBe("Restarting · up at 00:01:30 UTC");
     expect(w.find('[data-part="locked"]').text()).toBe("⋯ More actions locked");
+  });
+
+  it("shows unlocked actions and sizes in place, keeps the chosen size, and drops the locked entry", async () => {
+    // screens/box-details, Components and Content: Unlocked in place; Locked entry.
+    serve();
+    const { screen, model } = screenFor({
+      actions: listing([restartApp, resizeApp, restartDb, resizeDb], true),
+    });
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    expect(offered(w)).toEqual([
+      { kind: "restart", label: "Restart App server", sizes: [] },
+      { kind: "resize", label: "Resize App server", sizes: ["vm-2"] },
+    ]);
+    expect(w.find('[data-part="locked"]').text()).toBe("⋯ More actions locked");
+    const select = w.find("select");
+    (select.element as HTMLSelectElement).focus();
+
+    // An accepted offer unlocks a size and an action: the re-read listing
+    // brings them, in its order, and says nothing is locked any more.
+    const vm3 = { id: "vm-3", vcpu: 4, ram_mb: 8192, disk_gb: 160, price_per_month: "60.00" };
+    const grown: ActionEntry = {
+      ...resizeApp,
+      params: { size: { type: "enum", values: [vm2, vm3] } },
+    };
+    const flush: ActionEntry = {
+      kind: "flush",
+      target: "app",
+      target_kind: "box",
+      label: "Flush caches",
+      params: {},
+    };
+    model.actions = listing([restartApp, grown, flush, restartDb, resizeDb], false);
+    await flushPromises();
+    expect(offered(w)).toEqual([
+      { kind: "restart", label: "Restart App server", sizes: [] },
+      { kind: "resize", label: "Resize App server", sizes: ["vm-2", "vm-3"] },
+      { kind: "flush", label: "Flush caches", sizes: [] },
+    ]);
+    // Nothing marks them as new; the chosen size and the focus stay.
+    expect(w.findAll("option").map((o) => o.text())).toEqual([
+      "vm-2 · 2 vCPU · 4 GB · $30.00/mo",
+      "vm-3 · 4 vCPU · 8 GB · $60.00/mo",
+    ]);
+    expect((w.find("select").element as HTMLSelectElement).value).toBe("vm-2");
+    expect(document.activeElement).toBe(w.find("select").element);
+    expect(w.find('[data-part="locked"]').exists()).toBe(false);
+
+    // A size chosen among the unlocked stays chosen across a re-read that still offers it.
+    await w.find("select").setValue("vm-3");
+    model.actions = listing([restartApp, grown, flush, restartDb, resizeDb], false);
+    await flushPromises();
+    expect((w.find("select").element as HTMLSelectElement).value).toBe("vm-3");
   });
 
   it("shows no actions panel while watching, and the progress still", async () => {

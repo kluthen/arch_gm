@@ -175,7 +175,7 @@ func TestContractSegmentActivated(t *testing.T) {
 func TestSelfServeSegmentActivated(t *testing.T) {
 	g := activationGame(t, "{kind: activate_segment, segment: bakeries}", false, true)
 	bakeries := &g.segments[1]
-	before := restoreSame(t, g).Encode()
+	restoreSame(t, g)
 	g.TakeNotices()
 	acceptDeal(t, g)
 	for _, n := range g.TakeNotices() {
@@ -199,8 +199,11 @@ func TestSelfServeSegmentActivated(t *testing.T) {
 		t.Fatal("diverged")
 	}
 
-	// The state at the start with the bakeries' flag set is refused.
+	// The state a tick after the start (a state at tick 0 restores only
+	// as the start) with the bakeries' flag set is refused.
 	fresh := activationGame(t, "{kind: activate_segment, segment: bakeries}", false, true)
+	stepTo(t, fresh, 1)
+	before := fresh.Encode()
 	fresh.segments[1].active = true
 	if bytes.Equal(fresh.Encode(), before) {
 		t.Fatal("the flag is not in the encoding")

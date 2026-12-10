@@ -111,9 +111,23 @@ const server = new ServerWatch(
 
 // --- What the page shows --------------------------------------------------------
 
-const scenario = computed(() =>
-  state.value === null ? null : { end: state.value.end, currency: state.value.scenario.currency },
-);
+// The objectives' names: each segment's label from the game's state, its
+// accounts from the result's segment first (a lost one included), then the
+// state's.
+const scenario = computed(() => {
+  if (state.value === null) return null;
+  const ended = result.value?.segments ?? [];
+  return {
+    start: state.value.start,
+    end: state.value.end,
+    currency: state.value.scenario.currency,
+    segments: state.value.segments.map((s) => {
+      const first = ended.find((x) => x.id === s.id)?.accounts ?? [];
+      const rest = (s.accounts ?? []).filter((a) => !first.some((x) => x.id === a.id));
+      return { id: s.id, label: s.label, kind: s.kind, accounts: [...first, ...rest] };
+    }),
+  };
+});
 
 const reason = computed(() => {
   if (result.value === null || state.value === null || scenario.value === null) return [];
@@ -149,44 +163,180 @@ const objectives = computed(() => {
   });
 });
 
-const segments = computed(() =>
-  (result.value?.segments ?? []).map((s) => ({
+// Each segment of the result, in its order: its label from the game's
+// state, its kind in words (the first self-serve and the first contract
+// column mark theirs as a term).
+const segments = computed(() => {
+  const list = result.value?.segments ?? [];
+  const firstOf = (kind: string) => list.find((s) => s.kind === kind)?.id;
+  return list.map((s) => ({
     ...s,
     name: state.value?.segments.find((x) => x.id === s.id)?.label ?? s.id,
-  })),
-);
+    kindWords:
+      s.kind === "self_serve"
+        ? {
+            text: r.kindSelfServe,
+            after: "",
+            term: firstOf("self_serve") === s.id ? "self-serve" : undefined,
+          }
+        : s.kind === "contract"
+          ? {
+              text: r.kindContract,
+              after: r.kindContractAfter,
+              term: firstOf("contract") === s.id ? "contract segment" : undefined,
+            }
+          : undefined,
+  }));
+});
+
+/** A row label's parts, some marked as a term. */
+type LabelPart = { readonly text: string; readonly term?: string };
+
+type ResultSegment = NonNullable<ShownResult>["segments"][number];
 
 const rows = computed(() => {
   if (scenario.value === null) return [];
   const { currency } = scenario.value;
   const money = (decimal: string) => amount(decimal, currency);
   const list = segments.value;
+  // A count the result's segment carries, or null where it carries none
+  // (not applicable): the UI goes by the fields given, never by the kind.
+  const counted = (get: (s: ResultSegment) => number | undefined) =>
+    list.map((s) => {
+      const n = get(s);
+      return n === undefined ? null : wholeNumber(n);
+    });
+  const row = (key: string, label: LabelPart[], values: (string | null)[]) => ({
+    key,
+    label,
+    values,
+  });
   return [
-    { key: "start", label: r.atStart, values: list.map((s) => wholeNumber(s.customers_start)) },
-    { key: "end", label: r.atEnd, values: list.map((s) => wholeNumber(s.customers_end)) },
-    {
-      key: "won",
-      label: r.rowWon,
-      term: "customers won",
-      values: list.map((s) => wholeNumber(s.won)),
-    },
-    { key: "unhappy", label: r.lostUnhappy, values: list.map((s) => wholeNumber(s.lost_unhappy)) },
-    { key: "other", label: r.lostOther, values: list.map((s) => wholeNumber(s.lost_other)) },
-    {
-      key: "notwon",
-      label: r.notWon,
-      term: "customers not won",
-      values: list.map((s) => oneDecimal(s.not_won)),
-    },
-    {
-      key: "mrrstart",
-      label: r.mrrStart,
-      term: "MRR",
-      values: list.map((s) => money(s.mrr_start)),
-    },
-    { key: "mrrend", label: r.mrrEnd, values: list.map((s) => money(s.mrr_end)) },
+    row(
+      "start",
+      [{ text: r.atStart }],
+      counted((s) => s.customers_start),
+    ),
+    row(
+      "end",
+      [{ text: r.atEnd }],
+      counted((s) => s.customers_end),
+    ),
+    row(
+      "won",
+      [{ text: r.rowWon, term: "customers won" }],
+      counted((s) => s.won),
+    ),
+    row(
+      "acquisition",
+      [{ text: r.wonAcquisitionBefore }, { text: r.wonAcquisitionTerm, term: "acquisition" }],
+      counted((s) => s.won_acquisition),
+    ),
+    row(
+      "push",
+      [{ text: r.wonPushBefore }, { text: r.wonPushTerm, term: "marketing push" }],
+      counted((s) => s.won_push),
+    ),
+    row(
+      "offer",
+      [{ text: r.wonOfferBefore }, { text: r.wonOfferTerm, term: "offer" }],
+      counted((s) => s.won_offer),
+    ),
+    row(
+      "unhappy",
+      [{ text: r.lostUnhappy }],
+      counted((s) => s.lost_unhappy),
+    ),
+    row(
+      "other",
+      [{ text: r.lostOther }],
+      counted((s) => s.lost_other),
+    ),
+    row(
+      "notwon",
+      [{ text: r.notWon, term: "customers not won" }],
+      list.map((s) => oneDecimal(s.not_won)),
+    ),
+    row(
+      "renewed",
+      [
+        { text: r.accountsRenewedTerm, term: "account" },
+        { text: r.accountsRenewedMiddle },
+        { text: r.accountsRenewedRenewal, term: "renewal" },
+      ],
+      counted((s) => s.renewed),
+    ),
+    row(
+      "lostaccounts",
+      [{ text: r.accountsLost }],
+      counted((s) => s.lost_accounts),
+    ),
+    row(
+      "pending",
+      [{ text: r.accountsPending }],
+      counted((s) => s.pending),
+    ),
+    row(
+      "mrrstart",
+      [{ text: r.mrrStart, term: "MRR" }],
+      list.map((s) => money(s.mrr_start)),
+    ),
+    row(
+      "mrrend",
+      [{ text: r.mrrEnd }],
+      list.map((s) => money(s.mrr_end)),
+    ),
   ];
 });
+
+const OUTCOME_CHIP: Readonly<Record<string, { glyph: string; chip: string }>> = {
+  renewed: { glyph: "●", chip: "chip-ok" },
+  lost: { glyph: "◆", chip: "chip-crit" },
+  pending: { glyph: "–", chip: "chip-neutral" },
+  in_term: { glyph: "–", chip: "chip-neutral" },
+};
+
+// One list per segment whose result holds accounts, in the table's order:
+// each account's label, a lost one's cause, and its outcome's chip (an
+// outcome this version does not know, as sent, in .data, with no chip).
+const accountLists = computed(() =>
+  segments.value
+    .filter((s) => (s.accounts ?? []).length > 0)
+    .map((s) => ({
+      id: s.id,
+      heading: fill(r.accountsIn, { segment: s.name }),
+      accounts: (s.accounts ?? []).map((a) => {
+        const word = r.accountOutcomes[a.outcome];
+        const chip = OUTCOME_CHIP[a.outcome];
+        return {
+          id: a.id,
+          label: a.label,
+          cause: a.outcome === "lost" && a.cause !== undefined ? r.causes[a.cause] : undefined,
+          outcome: word === undefined || chip === undefined ? undefined : { word, ...chip },
+          raw: a.outcome,
+        };
+      }),
+    })),
+);
+
+// The table's wrapper is a tab stop only while the table is wider than it:
+// checked on render and when the window is resized.
+const tableScroll = useTemplateRef<HTMLDivElement>("tableScroll");
+const overflows = ref(false);
+
+function measureTable(): void {
+  const el = tableScroll.value;
+  overflows.value = el !== null && el.scrollWidth > el.clientWidth;
+}
+
+watch(
+  [segments, phase],
+  async () => {
+    await nextTick();
+    measureTable();
+  },
+  { immediate: true },
+);
 
 const won = computed(() => result.value?.outcome === "won");
 const outcomeWord = computed(() => (won.value ? r.won : r.lost));
@@ -213,9 +363,13 @@ watch(
 
 onMounted(() => {
   if (phase.value === "loading") void load();
+  window.addEventListener("resize", measureTable);
 });
 
-onUnmounted(() => server.stop());
+onUnmounted(() => {
+  server.stop();
+  window.removeEventListener("resize", measureTable);
+});
 
 const home = "/";
 const gamePath = computed(() => pathOf({ name: "game", game: props.game }));
@@ -274,31 +428,74 @@ const gamePath = computed(() => pathOf({ name: "game", game: props.game }));
         aria-labelledby="result-customers-heading"
       >
         <h2 id="result-customers-heading" class="caps ink-3">{{ r.customersHeading }}</h2>
-        <table class="data-table" data-region="customers-table">
-          <caption class="visually-hidden">
-            {{
-              r.customersCaption
-            }}
-          </caption>
-          <thead>
-            <tr>
-              <td></td>
-              <!-- Right-aligned over its figures: ui_common.css aligns td.num only. -->
-              <th v-for="s in segments" :key="s.id" scope="col" class="num">
-                {{ s.name }}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in rows" :key="row.key">
-              <th scope="row">
-                <TermTip v-if="row.term" :term="row.term">{{ row.label }}</TermTip>
-                <template v-else>{{ row.label }}</template>
-              </th>
-              <td v-for="(value, i) in row.values" :key="i" class="num">{{ value }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div
+          ref="tableScroll"
+          class="table-scroll"
+          role="region"
+          aria-labelledby="result-customers-heading"
+          :tabindex="overflows ? 0 : undefined"
+        >
+          <table class="data-table" data-region="customers-table">
+            <caption class="visually-hidden">
+              {{
+                r.customersCaption
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <td></td>
+                <!-- Right-aligned over its figures: ui_common.css aligns td.num only. -->
+                <th v-for="s in segments" :key="s.id" scope="col" class="num">
+                  {{ s.name }}<span class="visually-hidden">{{ r.headSeparator }}</span
+                  ><br />
+                  <span v-if="s.kindWords"
+                    ><TermTip v-if="s.kindWords.term" :term="s.kindWords.term">{{
+                      s.kindWords.text
+                    }}</TermTip
+                    ><template v-else>{{ s.kindWords.text }}</template
+                    >{{ s.kindWords.after }}</span
+                  >
+                  <span v-else class="data">{{ s.kind }}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in rows" :key="row.key">
+                <th scope="row">
+                  <template v-for="(part, i) in row.label" :key="i"
+                    ><TermTip v-if="part.term" :term="part.term">{{ part.text }}</TermTip
+                    ><template v-else>{{ part.text }}</template></template
+                  >
+                </th>
+                <td v-for="(value, i) in row.values" :key="i" class="num">
+                  <template v-if="value !== null">{{ value }}</template>
+                  <template v-else
+                    ><span class="ink-3" aria-hidden="true">{{ r.notApplicableMark }}</span
+                    ><span class="visually-hidden">{{ r.notApplicable }}</span></template
+                  >
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div v-for="list in accountLists" :key="list.id" class="stack">
+          <h3 class="caps ink-3">{{ list.heading }}</h3>
+          <ul class="account-list">
+            <li v-for="a in list.accounts" :key="a.id" class="account-item">
+              <div class="spread">
+                <span
+                  ><span class="account-name">{{ a.label }}</span
+                  ><span v-if="a.cause" class="ink-2">{{ a.cause }}</span></span
+                >
+                <span v-if="a.outcome" class="chip" :class="a.outcome.chip"
+                  ><span aria-hidden="true">{{ a.outcome.glyph }}</span
+                  >{{ ` ${a.outcome.word}` }}</span
+                >
+                <span v-else class="data">{{ a.raw }}</span>
+              </div>
+            </li>
+          </ul>
+        </div>
       </section>
       <section class="stack" data-region="result-money" aria-labelledby="result-money-heading">
         <h2 id="result-money-heading" class="caps ink-3">{{ r.moneyHeading }}</h2>

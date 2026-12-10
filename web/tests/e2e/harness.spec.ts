@@ -87,10 +87,14 @@ test.describe("the fixtures", () => {
       scenarios: { id: string }[];
     };
     expect(scenarios.map((s) => s.id)).toEqual([
+      "ui-accounts",
       "ui-alert",
       "ui-crash",
       "ui-locked",
+      "ui-offers",
       "ui-quiet",
+      "ui-renewal",
+      "ui-segments",
       "ui-short",
     ]);
   });

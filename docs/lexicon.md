@@ -177,7 +177,7 @@ term of the engine's code and its API, not shown to the player;
 | estimate | A figure the game projects rather than knows, e.g. next month's subscription revenue in the next 30 days: it changes if customers come or go. | |
 | segment | A group of customers sharing a price, a usage pattern and expectations. | customer kind, profile |
 | local time (a segment's) | The time of day where a segment's customers are, from its UTC offset: what sets their busy hours. Game time stays in UTC. | |
-| subscription | A customer's monthly paid plan. Cancelling it is churn. | |
+| subscription | A self-serve customer's paid plan, monthly or, as an annual plan, yearly. Cancelling it is churn. | |
 | journey | What a segment's customer does: one endpoint of the service, a path of steps through boxes with its own request rate, Apdex threshold and timeout. A segment has 1 to 6 (`journey_mix`), each with a **weight**: how much it matters to the customer, whatever its share of requests. | |
 | Apdex | A standard score of how well requests are served: satisfied requests count fully, tolerating ones count half. | |
 | satisfaction **(game)** | A segment's remembered experience, 0 to 1: falls fast on bad service, recovers slowly. | happiness (fine on screen) |
@@ -208,7 +208,7 @@ term of the engine's code and its API, not shown to the player;
 | invoice | A bill the company sends an account; paid later, by its payment terms. | |
 | payment terms (net 30, net 60) | How many days an account has to pay an invoice. | |
 | receivable (accounts receivable) | Money invoiced and not paid yet: owed, not cash. | |
-| billing date | The day a customer pays each period: in the game, their sign-up's day of the month (anniversary billing) or the 1st. | |
+| billing date | The day a customer pays each period: in the game, the day after their sign-up (they pay at the next daily batch; customers present at the start get days spread from the 1st to the 28th), then the same day each month or year (anniversary billing); or the 1st. | |
 | annual plan | A self-serve subscription paid for a year up front, usually at a discount. | |
 | payroll | Salaries; in the game a recurring expense paid on the last working day of the month. | |
 | refund | Money paid back to a customer, here one month's price to a customer who left unhappy. | |
@@ -216,14 +216,14 @@ term of the engine's code and its API, not shown to the player;
 | social mentions, social spike | What people post publicly about the company; a spike is a burst well above the usual level, minutes after an outage people notice. | buzz |
 | signal **(game)** | What a business hears of its service without monitoring: support tickets, social mentions, refund requests. Each arrives with a delay. | |
 | MRR | Monthly recurring revenue: what all customers pay per month. | |
-| subscription revenue | The ledger entry for what a segment's customers pay at a billing: the customers present on the 1st times the monthly price. | |
-| billing | The monthly settlement, on the 1st at 00:00 UTC: the customers' subscriptions are paid, the previous month's hosting is charged, the recurring expenses for the month starting are paid. Each is a ledger entry; a notice sums them. | |
+| subscription revenue | The ledger entry for what a segment's customers pay at a billing: for a segment billed on the 1st, the customers present times the monthly price; with anniversary billing, the customers whose billing date it is and those who signed up since the previous batch, each paying a period up front. | |
+| billing | The daily settlement at 00:00 UTC of what falls due that day: on the 1st, the subscriptions billed on the 1st, the previous month's hosting and the recurring expenses for the month starting; on their billing dates, anniversary subscriptions; invoice payments when due; on the month's last working day, payroll. Each is a ledger entry; a notice sums each day that booked anything. A scenario with none of the others settles only on the 1st. | |
 | monthly cost | What the service costs per month at its current setup: the hosting of every box plus the recurring expenses. | burn (burn rate is cash out per month, all costs included) |
 | ledger | The record of every money movement. | |
 | hosting | What the provider charges for the boxes: each box's size at its monthly price. | server costs |
 | hosting charge | The ledger entry for one box's hosting, billed on the 1st for the month before. | server bill |
 | unbilled hosting | Hosting used this month and not billed yet: it is billed on the 1st. | |
-| recurring expense | A fixed monthly cost other than hosting (tools, rent, a salary), paid on the 1st for the month starting. | fixed cost (fine in conversation) |
+| recurring expense | A fixed monthly cost other than hosting (tools, rent, a salary): paid on the 1st for the month starting, or, for payroll, on the month's last working day for that month. | fixed cost (fine in conversation) |
 | cash | Money in the bank now. | |
 | overdraft | How far below zero cash may go before bankruptcy. | |
 | cash flow | Money in minus money out over a period. The game is lost on cash flow, not on profit. | |

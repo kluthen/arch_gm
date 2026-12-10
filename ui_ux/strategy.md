@@ -5,7 +5,7 @@
 > - *New:* deadlines in game time ([Context of Use](#context-of-use): Offers at speed)
 > - *New:* offers are the game's and wait for an answer ([Mental Models](#mental-models): An offer asks)
 > - *New:* the v0.3 trade-offs ([Trade-off Analysis](#trade-off-analysis): Offers in a tab; Cash timing beside cash; Several segments fan in)
-> - *New:* the Estimate and Open offer states ([Edge-case Mapping](#edge-case-mapping): Estimate; Open offer)
+> - *New:* the Estimate, Not yet known and Open offer states ([Edge-case Mapping](#edge-case-mapping): Estimate; Not yet known; Open offer)
 > - *New:* the Offers flow and screen ([Flow Index](#flow-index))
 > - *Changed:* the interface serves the v0.3 master spec too (the introduction); the Customers tab's scope ([Flow Index](#flow-index))
 > - *Changed:* five tabs ([Trade-off Analysis](#trade-off-analysis): A side rail with tabs, against panels all visible at once)
@@ -278,6 +278,12 @@ states below that it can be in, with the same names.
   drawn as a gap, with the hatch.
 - **Not monitored.** Something no sensor gives the player (every line in
   v0.2) is tagged "not monitored" with the ⊘ glyph.
+- **[v0.3 new]** **Not yet known.** A figure only the stream carries
+  (a signal), before any frame has carried it, reads "not yet known"
+  in the secondary ink: never 0, which would be a value, and never a
+  skeleton, since in a stopped game no frame comes until it runs. A
+  figure the state also carries (a segment's MRR, its customers) shows
+  the state's value until a frame brings its own.
 - **Action in progress.** The player's own restart or resize shows on the
   box (what is happening: "Restarting", with its progress bar) and in
   its details (also when the box is up: "Restarting · up at 10:42:30").

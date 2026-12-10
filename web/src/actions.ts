@@ -1,5 +1,6 @@
 // A box's actions as the listing gives them (flows/act-on-a-box;
-// screens/box-details, Components and Content): the listing's entries for
+// screens/box-details, Components and Content), and the sending of an
+// offer's answer (screens/offers): the listing's entries for
 // the box, in its order, each turned into the control that sends it, and
 // the words of an action in progress. Nothing here decides that an action
 // is available: an entry the listing omits has no control, and one it
@@ -14,7 +15,7 @@ import { ApiError, requestError } from "./api/client";
 import type { Actions, State } from "./api/types.gen";
 import { amount, memory, shortTime } from "./format";
 import { fill, messages } from "./messages";
-import { fieldWords, type FieldWords } from "./refusals";
+import { fieldWords, type FieldWords, type RefusalContext } from "./refusals";
 
 /** One entry of the actions listing. */
 export type ActionEntry = Actions["actions"][number];
@@ -37,10 +38,14 @@ export type ActionControl =
   | { readonly kind: "resize"; readonly entry: ActionEntry; readonly sizes: readonly Size[] }
   | { readonly kind: "unsettable"; readonly entry: ActionEntry };
 
-/** The listing's entries for a box, in the listing's order; null before the listing is read. */
+/**
+ * The listing's entries for a box, in the listing's order; null before the
+ * listing is read. Only entries targeting a box: an offer's answers are the
+ * Offers tab's.
+ */
 export function actionsFor(listing: Actions | null, box: string): ActionEntry[] | null {
   if (listing === null) return null;
-  return listing.actions.filter((a) => a.target === box);
+  return listing.actions.filter((a) => a.target_kind === "box" && a.target === box);
 }
 
 /** The control an entry gets, by its kind and parameters. */
@@ -97,6 +102,25 @@ export async function sendAction(
   boxLabel: string,
   params: Record<string, string> = {},
 ): Promise<Sent> {
+  return post(game, entry, params, { op: "box-action", box: boxLabel });
+}
+
+/**
+ * Sends an offer's answer, one of the listing's accept_offer or
+ * decline_offer entries, once and with no parameters
+ * (screens/offers, Open Offers: Sending); a refusal comes back in the
+ * offer's words.
+ */
+export async function sendAnswer(game: string, entry: ActionEntry): Promise<Sent> {
+  return post(game, entry, {}, { op: "offer-answer" });
+}
+
+async function post(
+  game: string,
+  entry: ActionEntry,
+  params: Record<string, string>,
+  context: RefusalContext,
+): Promise<Sent> {
   try {
     await api.postAction(game, { kind: entry.kind, target: entry.target, params });
     return { accepted: true };
@@ -105,6 +129,6 @@ export async function sendAction(
     if (!(error instanceof ApiError)) {
       return { accepted: false, words: { text: messages.home.unreachable } };
     }
-    return { accepted: false, words: fieldWords(error, { op: "box-action", box: boxLabel }) };
+    return { accepted: false, words: fieldWords(error, context) };
   }
 }

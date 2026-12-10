@@ -67,7 +67,7 @@ describe("the briefing's text", () => {
       props: {
         briefing: first,
         objectives: [],
-        scenario: { currency: "EUR", end: "2027-03-22T00:00:00Z" },
+        scenario: { currency: "EUR", start: "2027-03-01T00:00:00Z", end: "2027-03-22T00:00:00Z" },
         part: "text",
       },
     });

@@ -20,6 +20,8 @@ No question is open.
   by ux D127 (spec D225).
 - **Q44** A lost account left the player view, so receivables and
   objectives naming it had no label. Closed by ux D131 (spec D233).
+- **Q45** The `add_objective` effect's sentence named the objective by
+  its kind's id. Closed by ux D139 (spec D252).
 
 ## Closed by Delegation (v0.3)
 

@@ -513,3 +513,156 @@ Branch `v0.3-w4`, cut from `main` at d10df0f. Chunks 12 (12a, 12b), 14,
   internal/validate/warnings.go); the DRAFT rule doesn't say so.
 - No dependency changed: no security check.
 - **Merged into `main`** by the driver (spec D186).
+
+## Wave 5 (started 2026-12-10)
+
+Branch `v0.3-w5`, cut from `main` at 72ab6dc. Chunks 16, 17, 18, 19, 20
+(17–20 after 16); κ = 2. From this wave the gate adds `make e2e`
+(Chromium and Firefox), the lockfile check and M3.
+
+- **Spec D251** (49ce17f): the settle-level warning covers segments
+  active at the start only (code right).
+- **ux-writer** (01bee5a, ux D134–D136, ux-critic ALIGNED): effect
+  sentences shown as the server writes them (amounts not reformatted);
+  D249/D246 confirmed; the Watch field leaves out inactive segments'
+  observables.
+- **Spec D252** (ed1696c): an added objective's sentence worded as the
+  player view words objectives; **follow-up 8231e70** (coding-executor,
+  fa44754): `add_objective`'s sentence per kind and mode (32 cases;
+  `registry.Names.SegmentKind`); nine unworded combinations chosen by the
+  executor (defaults "at the end of the game" / "throughout the game";
+  `customers_lost_at_most` with `on` reads "by <date>").
+- **Preflight** (documentalist, c917339): 16 and 19 PROCEED; 17, 18, 20
+  PROCEED-WITH-SIGNOFF-PENDING. Captures W5-a:
+  `specification_ui_v03_store_slices`, `specification_ui_notice_wording`,
+  `specification_ui_v03_formats`; `specification_ui_connection_reads` and
+  `ui_game_screen_regions` revised. D251's atom rewording included.
+- **Plan v14 and spec D253** (c1f97fe): chunk 16–20 lines corrected
+  (17 owns GameView, NoticesStrip, speed, refusals; 20's "status" not
+  "progress"); display arithmetic on instants is presentation; the
+  preflight's five calls (signals "not yet known" before a frame; reads
+  coalesce once after an in-flight one — changed from v0.2).
+- ux-writer on the preflight's three design gaps: running.
+- **ux-writer** (ae786c0, ux D137–D139): "not yet known" for a signal no
+  frame has carried (Customers tab, the rule form's preview; MRR and
+  counts fall back to the state); re-reads coalesce in the connection
+  flow; the frame wording fixed; D252's sentence in the specimens.
+  ux-critic DRIFT (two findings), both fixed; recheck asked. New state
+  for the owner's specimen review: "not yet known"
+  (`specimens/customers-v03.html`).
+- **Chunk 16** merged (e782477; 73167ba): every v0.3 notice kind worded
+  from its fields (13 kinds, fallbacks to the server's text); the
+  glossary check passes against the lexicon; the store reduces the six
+  golden streams, figures read under their observable names; reads
+  coalesce (D253). Web 444 tests. Touched NoticesStrip.vue and
+  actions.ts (one line each; chunk 17's files). Sent to ux-writer: the
+  glossary's "recurring expense" and "run until" rows differ from the
+  lexicon, and "recurring expense" ("paid on the 1st") conflicts with
+  v0.3's last-working-day payroll.
+- **ux-writer** (9629cee, ux D140 correction, D141 delegated; ux-critic
+  ALIGNED after one DRIFT): "recurring expense" reworded (payroll on the
+  last working day), and billing, billing date, subscription,
+  subscription revenue reworded to v0.3's money timing, in the lexicon
+  and the glossary handoff; "run until" was a stale handoff row; the
+  handoff gains the 17 rows v0.2 shipped; the frozen v0.2 glossary
+  handoff corrected to match what shipped. **For chunk 20:**
+  `web/src/glossary.json`'s `definition` of `billing`, `billing date`,
+  `recurring expense`, `subscription`, `subscription revenue` replaced
+  verbatim from the root glossary handoff.
+- **Chunk 18** merged (80f008c; 17cbb1d): eight segments lay out without
+  overlap at 1280×720; an activated segment appears with its line (e2e,
+  with axe); an unlocked size is offered in box details. One-segment
+  layout unchanged. Outside its Files: `Line.vue`, and `Clock.vue` — the
+  axe scan found a pre-existing `label-content-name-mismatch` on the
+  "+n" button (three or more segments); its name now starts with the
+  visible "+1" (for ux-writer to confirm at the design freeze).
+- **Chunk 17** merged (07aab2c; 35df554): the e2e accepts one offer and
+  lets one lapse on `ui-offers`; parity (answer buttons = the listing's
+  offer entries) in each state; axe and CSP pass; offers, parity and
+  speed specs pass on Chromium and Firefox. Bundle 342.34 kB (109.73 kB
+  gzipped). Two details the design leaves open: the listing-error line
+  only when an offer is open; answered-terms toggles kept per game
+  screen.
+- **Chunk 19** merged (1bcb7db; e76dd26, and a50113e fixing chunk 17's
+  test fixture): the e2e shows an account's outlook turning at risk, the
+  next 30 days (10 then "Show all 15"), receivables, both due days on
+  the costs tab; axe clean; web 489 tests. **Three defects found in
+  merged code** (sent to spec-writer): a `renewal_upcoming` at tick 0 is
+  journaled after `game_started` and dropped by the UI's cut-off (the
+  e2e moved its notice to 00:05); zero-amount hosting rows in
+  `upcoming` (MS §9.6: no row for 0); the invoice payment row's label
+  (server "Brightbooks", §9.6 "<account>, invoice of <date>").
+- **Spec D254** (f09f467): tick-0 notices journaled at game creation with
+  `game_started` (guard: goldens byte-identical); upcoming rows rounding
+  to 0.00 dropped; the upcoming invoice row's label is the account's
+  label (the code right; §9.6 reworded). Fixes 1 and 2 dispatched to a
+  coding-executor.
+- **Fix 5376e47** (coding-executor, ef960c9; D254): `sim.New` runs an
+  `opening()` step that journals tick 0's start-time notices with
+  `game_started`; tick 0's step applies only actions; a tick-0 state
+  restores only as `New`'s game; upcoming rows rounding to 0.00 dropped
+  (`money.Amount.RoundsToZero`). Goldens byte-identical; go 1089,
+  web 489, customers e2e pass. For the sync: `api_session` says `New`
+  journals `game_started` — also tick 0's start-time notices.
+- **Chunk 20** merged (8640ac5; 20a ba3da24, 20b 072bb4c; d7754f6 the
+  home spec's scenario list after chunks 19 and 20): a two-segment
+  briefing with objectives worded by their period; the `during`
+  objective's status on the rail and the result; the result with a lost
+  account matching `archgm game result --json`; a rule on tickets and on
+  a segment's MRR. The UI applies no default mode (an objective without
+  one reads as an unknown kind). Noted for ux-writer: the rule form's
+  customers now line reads "Now: 10" where the design says "Now: 10
+  customers" (v0.2's text, outside the chunk).
+
+### Wave 5 gate (2026-12-10, armenelos; coding-executor)
+
+- `make lint test`: pass (Go 23 packages, web 504). `make generate`
+  clean. Golden replays: pass. `doc-ids lint spec` 0/0; `lint plan` 22
+  chunks, 0 unresolved. `make check-lockfile`: pass (287 packages).
+  first-server's report: identical. `make e2e` Chromium and Firefox: first
+  run 167 passed, 2 failed; after two test-only fixes **169 passed, 7
+  skipped, 0 failed**.
+- **Fixes:** 6630eea (harness spec's scenario list lacked the four new UI
+  fixtures); dc60578 (chunk 20's rule-on-a-signal test crashed Firefox
+  159 through Playwright's label engine — ISS-001's crash without axe; the
+  test reads the select by CSS; ISS-001 updated).
+- **M1** 227.4 ns/tick, 0 allocations (`archgm bench` 238.6 ns/tick, six
+  weeks 0.866 s). **M3** 125,871 B gzip (JS 116,418, CSS 9,182, HTML
+  271), 12.0% of 1 MiB, +16,899 on wave 4. **M4** (opt-in
+  `web/tests/measure/`, 1440×900, 5 min at x10,000 on `ui-accounts`):
+  Chromium 159.0.8154.6 and Firefox 159.0 both x10,000, lag sawtooth
+  within ~1,000 game s never growing (no backlog), one stream, no
+  reconnect, longest frame gap 16.8 / 17.3 ms, no long task (Chromium).
+- **Driver's call** (delegated): M4 ran on `ui-accounts` because v0.3's
+  reference scenario (`v03-reference`) comes with chunk 21; M4 is rerun
+  on it at the release gate.
+
+### Wave 5 sync and report
+
+- **Sync** (documentalist, 69968b5): W5-a's five captures DRAFT → REVIEW;
+  unexpected drift revised, kept STABLE for G11 (`module_simulation`,
+  `specification_snapshot_validity`: D254's opening step); rewordings
+  (`rule_ui_holds_no_rule`, `rule_end_of_game_result`, `api_session`,
+  `req_offers`, `req_ui_alert_rules`); three tags placed.
+- **For G11:** four STABLE BUSINESS proposals
+  (`rule_unavailable_actions_absent` and `rule_alert_condition_forms` on
+  the Contract's surface, inside the PATCH 0.1.3 of waves 3–4;
+  `rule_absent_data_is_data`, `rule_tick_processing_order` not).
+- **ux-writer** (ce4bb5a, ux D142–D143, ux-critic ALIGNED): the clock's
+  "+n" name confirmed, its tip hidden from assistive technology (code);
+  the rule form's now line carries its unit (code, chunk 20's defect).
+  UI follow-up dispatched (coding-executor).
+- **For the release sync** (spec-writer, no spec change; MS §14 covers
+  it): `req_ui_game_screen` and `rule_ui_shows_result_at_end` take
+  v0.3's content (offers, segments, accounts, signals, receivables, the
+  next 30 days, objectives' periods, unlocks; the result's per-segment
+  figures and accounts).
+- No dependency changed (`npm ci`, 0 vulnerabilities): no security check.
+- **UI follow-up e0e6e93** (coding-executor, bd3e522): the clock's "+n"
+  read once (no description); the rule form's now line with its count
+  noun ("Now: 10 customers"; "Now: 1 account" for a contract segment's
+  customers observable, as the map and Customers tab count them);
+  unused `offeredObservables` removed. Web 505; alerts and map e2e on
+  Chromium and Firefox 37 passed. Noted: an observable for a box the
+  game lacks would be offered under "Other" (none exists today).
+- **Merged into `main`** by the driver (spec D186).

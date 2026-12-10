@@ -15,6 +15,7 @@ import TermTip from "../components/TermTip.vue";
 import UnreachableBanner from "../components/UnreachableBanner.vue";
 import { useLateLoading } from "../loading";
 import { fill, messages } from "../messages";
+import { listingSegments } from "../objectives";
 import { fieldWords, type FieldWords, type RefusalContext } from "../refusals";
 import { followLink, navigate, pathOf, shell, showWrongAddress } from "../router";
 import { startGame } from "../start";
@@ -28,6 +29,17 @@ const store = homeStore();
 const model = store.model;
 
 const found = computed(() => model.scenarios.find((s) => s.id === props.scenario));
+/** The objectives' scenario: its dates, currency, and the segments and accounts they may name. */
+const objectiveScenario = computed(() =>
+  found.value === undefined
+    ? undefined
+    : {
+        start: found.value.start,
+        end: found.value.end,
+        currency: found.value.currency,
+        segments: listingSegments(found.value.segments, found.value.accounts),
+      },
+);
 const status = computed(() => model.scenariosStatus);
 const unreachable = computed(
   () => status.value.status === "failed" && status.value.error instanceof Unreachable,
@@ -185,7 +197,7 @@ onUnmounted(() => server.stop());
 <template>
   <UnreachableBanner :watch="server.state" @retry="server.retryNow()" />
   <main class="layout-page">
-    <template v-if="found">
+    <template v-if="found && objectiveScenario">
       <header class="stack">
         <p class="caps ink-3">
           <TermTip term="scenario">{{ b.eyebrow }}</TermTip>
@@ -201,7 +213,19 @@ onUnmounted(() => server.stop());
           part="text"
           :briefing="found.briefing"
           :objectives="found.objectives"
-          :scenario="found"
+          :scenario="objectiveScenario"
+        />
+      </section>
+      <section v-if="found.segments.length > 0" class="stack" aria-labelledby="briefing-customers">
+        <h2 id="briefing-customers" class="caps ink-3">
+          <TermTip term="customer">{{ b.customersHeading }}</TermTip>
+        </h2>
+        <BriefingBody
+          part="customers"
+          :briefing="found.briefing"
+          :objectives="found.objectives"
+          :scenario="objectiveScenario"
+          :segments="found.segments"
         />
       </section>
       <section class="stack" aria-labelledby="briefing-objectives">
@@ -212,7 +236,7 @@ onUnmounted(() => server.stop());
           part="objectives"
           :briefing="found.briefing"
           :objectives="found.objectives"
-          :scenario="found"
+          :scenario="objectiveScenario"
         />
       </section>
       <section class="stack-lg">
@@ -245,6 +269,10 @@ onUnmounted(() => server.stop());
       </header>
       <div class="stack">
         <div class="skeleton"></div>
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+      </div>
+      <div class="stack">
         <div class="skeleton"></div>
         <div class="skeleton"></div>
       </div>

@@ -21,6 +21,7 @@ import (
 const (
 	firstScenario = "../../testdata/scenarios/valid/first-server/scenario.yaml"
 	fewDays       = "../../testdata/scenarios/valid/few-days/scenario.yaml"
+	uiAccounts    = "../../testdata/scenarios/ui/ui-accounts/scenario.yaml"
 )
 
 func registries(t testing.TB) *registry.Set {
@@ -123,6 +124,34 @@ func TestNewIsTickZero(t *testing.T) {
 	}
 	if got := s.State(view.Player); got.Tick != 0 || got.View != "player" {
 		t.Errorf("State: tick %d, view %s", got.Tick, got.View)
+	}
+}
+
+// Tick 0's start-time notices are journaled at the game's creation, right
+// after game_started and before anyone joins or steps (MS v0.3 §11): an
+// account whose renewal_upcoming falls at the start has it in the journal
+// of the new game, at tick 0, and only once after stepping.
+//
+// @test-link [[api_session]]
+func TestNewJournalsTickZeroNotices(t *testing.T) {
+	s := newSession(t, uiAccounts, `started: "2026-02-03T00:05:00Z"`, `started: "2026-02-03T00:00:00Z"`)
+	notices := s.Notices(0)
+	if len(notices) < 2 || notices[0].Kind != sim.NoticeGameStarted || notices[1].Kind != sim.NoticeRenewalUpcoming ||
+		notices[1].Tick != 0 {
+		t.Fatalf("the new game's notices: %+v", notices)
+	}
+	if f := notices[1].Fields; len(f) < 2 || f[1].Value != "acme" {
+		t.Errorf("renewal_upcoming's fields: %+v", f)
+	}
+	step(t, s, 120)
+	n := 0
+	for _, x := range s.Notices(0) {
+		if x.Kind == sim.NoticeRenewalUpcoming {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("%d renewal_upcoming notices after stepping", n)
 	}
 }
 

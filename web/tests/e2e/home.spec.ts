@@ -9,6 +9,7 @@
 // @test-link [[rule_watching_is_read_only]]
 // @test-link [[rule_tab_holds_its_game_by_lease]]
 // @test-link [[rule_ui_shows_refusals_in_words]]
+// @test-link [[rule_objective_on_or_during]]
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect, expectAccessible, test, type CliResult } from "./fixtures";
 
@@ -36,10 +37,14 @@ test.describe("home", () => {
     await expect(page.getByText("Pick a scenario and read its briefing.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Games" })).toHaveCount(0);
     await expect(page.locator("article.panel h3")).toHaveText([
+      "Accounts and cash",
       "Low cash",
       "A server that crashes",
       "A locked month",
+      "Two offers",
       "A quiet month",
+      "Two segments, one renewal",
+      "Three segments",
       "Two short days",
     ]);
     await expect(
@@ -392,6 +397,34 @@ test.describe("the briefing", () => {
     );
     await expect(page.getByRole("link", { name: "Back to games" })).toHaveAttribute("href", "/");
     await expectAccessible(page);
+  });
+
+  test("names several segments and words objectives with their instant or period", async ({
+    page,
+  }) => {
+    await page.goto("/scenarios/ui-renewal");
+    const customers = page.locator("section[aria-labelledby='briefing-customers']");
+    await expect(customers.getByRole("heading", { level: 2 })).toHaveText("Customers");
+    await expect(customers).toContainText("Each segment keeps its own local time.");
+    await expect(customers.locator("li")).toHaveText([
+      "Bakeries: self-serve, local time UTC+01:00",
+      "Accounting firms: contract, local time UTC+10:00",
+    ]);
+    const objectives = [
+      "Survive to the end without going bankrupt",
+      "At least 8 customers in Bakeries from Tue 2027-01-05 to Wed 2027-01-06",
+      "At most 1 account lost in Accounting firms throughout the game",
+    ];
+    await expect(page.locator("ol.list-numbered li")).toHaveText(objectives);
+    await expectAccessible(page);
+
+    // In game, the rail words them the same, the period's status as the frames give it.
+    await page.getByRole("button", { name: "Start the game" }).click();
+    await expect(page).toHaveURL(/\/games\/ui-renewal-1$/);
+    const rail = page.locator("[data-region=rail-objectives] li");
+    await expect(rail).toHaveCount(3);
+    await expect(rail.nth(1)).toContainText(objectives[1]!);
+    await expect(rail.nth(1).locator(".chip")).toHaveText("○ Pending", { ignoreCase: true });
   });
 
   test("starts a game: created, joined with a lease, at x1", async ({ page, cli }) => {

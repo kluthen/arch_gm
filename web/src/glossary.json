@@ -1,9 +1,23 @@
 [
   {
+    "key": "account",
+    "term": "account",
+    "forms": ["accounts"],
+    "definition": "A business customer under contract: one customer, with many users. It pays a yearly contract value and decides only at its renewal whether to stay.",
+    "game": false
+  },
+  {
     "key": "acknowledge",
     "term": "acknowledge",
     "forms": ["acknowledged", "acknowledgement"],
     "definition": "Your \"seen it\" on a firing alert. The alert keeps firing, but it no longer holds the speed at x1, sends no more notifications, and cannot fire again until it has resolved.",
+    "game": false
+  },
+  {
+    "key": "acquisition",
+    "term": "acquisition",
+    "forms": [],
+    "definition": "New customers arriving. Organic: on their own, by word of mouth and the service's reputation; inorganic: bought, such as a marketing push.",
     "game": false
   },
   {
@@ -59,7 +73,14 @@
     "key": "billing",
     "term": "billing",
     "forms": [],
-    "definition": "The monthly settlement, on the 1st at 00:00 UTC: your customers' subscriptions are paid, the previous month's hosting is charged, and the recurring expenses for the month starting are paid. A notice sums them.",
+    "definition": "The daily settlement at 00:00 UTC of what falls due that day: on the 1st, the subscriptions billed then, the previous month's hosting and the recurring expenses for the month starting; subscriptions on their billing dates; invoice payments when due; payroll on the month's last working day. A notice sums each day that booked anything.",
+    "game": false
+  },
+  {
+    "key": "billing date",
+    "term": "billing date",
+    "forms": ["billing day"],
+    "definition": "The day a customer pays each period: in the game, the day after they signed up (for customers there from the start, a day spread over the month), then the same day each month or year; or the 1st.",
     "game": false
   },
   {
@@ -98,6 +119,20 @@
     "game": false
   },
   {
+    "key": "contract segment",
+    "term": "contract segment",
+    "forms": ["contract"],
+    "definition": "A segment of business customers under contract: each account pays a yearly value and decides only at its renewal.",
+    "game": false
+  },
+  {
+    "key": "contract value",
+    "term": "contract value",
+    "forms": [],
+    "definition": "What an account pays per year (annual contract value, ACV).",
+    "game": false
+  },
+  {
     "key": "CPU",
     "term": "CPU",
     "forms": [],
@@ -108,21 +143,21 @@
     "key": "customer",
     "term": "customer",
     "forms": ["customers"],
-    "definition": "A paying account of the service.",
+    "definition": "Someone who pays for the service: a self-serve customer, or a business account under contract.",
     "game": false
   },
   {
     "key": "customers not won",
     "term": "customers not won",
     "forms": [],
-    "definition": "Sign-ups lost because customers were unhappy and did not recommend the service: what an outage costs in growth, often more than in customers who leave.",
+    "definition": "The sign-ups lost to poor service: prospects turned away because customers were unhappy and did not recommend the service, and a marketing push's prospects who tried it while it was failing. What an outage costs in growth, often more than in customers who leave.",
     "game": true
   },
   {
     "key": "customers won",
     "term": "customers won",
     "forms": ["won"],
-    "definition": "Customers who joined during the game. Not the same as customers not won.",
+    "definition": "Customers who joined during the game: on their own (organic acquisition), from a marketing push, or through an offer. Not the same as customers not won.",
     "game": false
   },
   {
@@ -144,6 +179,13 @@
     "term": "disk",
     "forms": [],
     "definition": "A box's storage, part of its size. This version shows its capacity, not its use.",
+    "game": false
+  },
+  {
+    "key": "estimate",
+    "term": "estimate",
+    "forms": ["estimates"],
+    "definition": "A figure the game projects rather than knows, such as next month's subscription revenue in the next 30 days: it changes if customers come or go.",
     "game": false
   },
   {
@@ -210,6 +252,13 @@
     "game": false
   },
   {
+    "key": "invoice",
+    "term": "invoice",
+    "forms": ["invoices", "invoicing"],
+    "definition": "A bill the company sends an account. It is paid later, by the account's payment terms.",
+    "game": false
+  },
+  {
     "key": "last known",
     "term": "last known",
     "forms": [],
@@ -241,7 +290,7 @@
     "key": "local time",
     "term": "local time",
     "forms": [],
-    "definition": "The time of day where a segment's customers are, from its UTC offset: what sets their busy hours. Game time stays in UTC.",
+    "definition": "The time of day where a segment's customers are, from its UTC offset: it sets their busy hours. Game time stays in UTC.",
     "game": false
   },
   {
@@ -250,6 +299,13 @@
     "forms": [],
     "definition": "An action that exists in the game but is not available in this scenario, or not yet.",
     "game": true
+  },
+  {
+    "key": "marketing push",
+    "term": "marketing push",
+    "forms": ["marketing pushes", "push", "pushes"],
+    "definition": "A campaign, a conference talk, a forum post: a burst of prospects who try the service. They sign up according to how it held up while they tried it.",
+    "game": false
   },
   {
     "key": "memory",
@@ -304,7 +360,7 @@
     "key": "objective",
     "term": "objective",
     "forms": ["objectives"],
-    "definition": "A condition the scenario sets for winning, such as \"at least 8 customers on 2027-03-01\".",
+    "definition": "A condition the scenario sets for winning, such as \"at least 8 customers on 2027-03-01\". Some are judged at an instant, others must hold over a period. Accepting an offer can add one.",
     "game": false
   },
   {
@@ -315,6 +371,20 @@
     "game": false
   },
   {
+    "key": "offer",
+    "term": "offer",
+    "forms": ["offers"],
+    "definition": "A deal or a proposal put to you, with its terms, its requirements and a deadline to answer: accept or decline. Accepting can bring an account, a segment, a marketing push, an objective, or unlock actions and sizes. Unanswered, it lapses.",
+    "game": true
+  },
+  {
+    "key": "outlook",
+    "term": "outlook",
+    "forms": ["on track", "at risk"],
+    "definition": "The account manager's read of an account's coming renewal, given 30 days before it: on track or at risk.",
+    "game": true
+  },
+  {
     "key": "overdraft",
     "term": "overdraft",
     "forms": [],
@@ -322,10 +392,45 @@
     "game": false
   },
   {
+    "key": "payment terms",
+    "term": "payment terms",
+    "forms": ["net"],
+    "definition": "How many days an account has to pay an invoice: net 60 means 60 days.",
+    "game": false
+  },
+  {
+    "key": "payroll",
+    "term": "payroll",
+    "forms": [],
+    "definition": "Salaries. In the game, a recurring expense paid on the last working day of the month.",
+    "game": false
+  },
+  {
+    "key": "prospect",
+    "term": "prospect",
+    "forms": ["prospects"],
+    "definition": "Someone who might become a customer, reached by a marketing push or by word of mouth, not yet signed up.",
+    "game": false
+  },
+  {
+    "key": "receivable",
+    "term": "receivable",
+    "forms": ["receivables", "accounts receivable"],
+    "definition": "Money invoiced and not paid yet: owed to you, not cash.",
+    "game": false
+  },
+  {
     "key": "recurring expense",
     "term": "recurring expense",
     "forms": ["recurring expenses"],
-    "definition": "A fixed monthly cost other than hosting, such as tools, rent or a salary, paid on the 1st for the month starting.",
+    "definition": "A fixed monthly cost other than hosting, such as tools, rent or a salary: paid on the 1st for the month starting, or, for payroll, on the last working day of the month.",
+    "game": false
+  },
+  {
+    "key": "refund",
+    "term": "refund",
+    "forms": ["refunds"],
+    "definition": "Money paid back to a self-serve customer who left unhappy: one month's price.",
     "game": false
   },
   {
@@ -334,6 +439,13 @@
     "forms": [],
     "definition": "The end of a hold on the speed: the alert acknowledged, its rule deleted, or the alert resolved. The speed stays at x1 until you choose another.",
     "game": true
+  },
+  {
+    "key": "renewal",
+    "term": "renewal",
+    "forms": ["renewed", "renews"],
+    "definition": "The date a contract ends and the account decides whether to sign again. An account that does not renew leaves.",
+    "game": false
   },
   {
     "key": "resize",
@@ -360,7 +472,7 @@
     "key": "result",
     "term": "result",
     "forms": [],
-    "definition": "What the game reports when it ends: won or lost and why, the objectives' status, customers lost by cause, customers not won, MRR and cash.",
+    "definition": "What the game reports when it ends: won or lost and why, the objectives' status; per segment the customers won (on their own, from a marketing push or through an offer), lost by cause and not won, and MRR; per contract segment the accounts renewed, lost and pending; cash.",
     "game": false
   },
   {
@@ -392,6 +504,13 @@
     "game": false
   },
   {
+    "key": "self-serve",
+    "term": "self-serve",
+    "forms": [],
+    "definition": "A segment whose customers sign up and pay by card on their own, without a sales contract, and can cancel any time.",
+    "game": false
+  },
+  {
     "key": "server",
     "term": "server",
     "forms": ["servers", "app server"],
@@ -406,10 +525,24 @@
     "game": false
   },
   {
+    "key": "signal",
+    "term": "signal",
+    "forms": ["signals"],
+    "definition": "What a business hears of its service without monitoring: support tickets, social mentions, refund requests. Each arrives some time after the trouble.",
+    "game": true
+  },
+  {
     "key": "size",
     "term": "size",
     "forms": [],
     "definition": "A box's hardware: vCPUs, memory, disk, and its monthly price.",
+    "game": false
+  },
+  {
+    "key": "social mentions, social spike",
+    "term": "social mentions, social spike",
+    "forms": ["social", "mentions", "social mentions", "social spike"],
+    "definition": "What people post publicly about the company. A spike is a burst well above the usual level, minutes after an outage people notice.",
     "game": false
   },
   {
@@ -423,14 +556,28 @@
     "key": "subscription",
     "term": "subscription",
     "forms": ["subscriptions"],
-    "definition": "A customer's monthly paid plan. Cancelling it is churn.",
+    "definition": "A self-serve customer's paid plan, monthly or, as an annual plan, yearly. Cancelling it is churn.",
     "game": false
   },
   {
     "key": "subscription revenue",
     "term": "subscription revenue",
     "forms": [],
-    "definition": "The ledger entry for what a segment's customers pay at a billing: the customers present on the 1st times the monthly price.",
+    "definition": "The ledger entry for what a segment's customers pay at a billing: on the 1st, the customers present times the monthly price; with billing dates, the customers whose day it is and those who joined since the previous billing, each paying a period up front.",
+    "game": false
+  },
+  {
+    "key": "support ticket",
+    "term": "support ticket",
+    "forms": ["support tickets", "ticket", "tickets"],
+    "definition": "A customer's request for help, such as \"I can't save my invoice\". Tickets arrive some time after customers suffer: a signal you get without monitoring.",
+    "game": false
+  },
+  {
+    "key": "term",
+    "term": "term",
+    "forms": [],
+    "definition": "The length of a contract, such as 12 months, from its start to its renewal.",
     "game": false
   },
   {
@@ -438,6 +585,13 @@
     "term": "unbilled hosting",
     "forms": [],
     "definition": "Hosting used this month and not billed yet. It is billed on the 1st.",
+    "game": false
+  },
+  {
+    "key": "user",
+    "term": "user",
+    "forms": ["users"],
+    "definition": "One person using the service. A self-serve customer is one user; an account has many.",
     "game": false
   },
   {

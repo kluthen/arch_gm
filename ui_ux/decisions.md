@@ -457,3 +457,88 @@ refunds are self-serve only).
   yearly start spread (spec D234) changes no screen. Delegated call
   (owner unavailable), for the owner's end review. Now in:
   [screens/game/handoff.md](screens/game/handoff.md#notice-wording).
+
+- **D134 (2026-12-10): an effect's amounts read as the server writes
+  them** ("36000.00 a year"; spec D247), never reformatted to the
+  screen's money format; the examples and the specimens quote the
+  engine's sentences. Rejected: finding and reformatting amounts in the
+  sentence (the UI would parse server English it does not own).
+  Delegated call (owner unavailable), for the owner's end review. Now
+  in: [screens/offers/handoff.md](screens/offers/handoff.md#open-offers),
+  [screens/offers/intent.md](screens/offers/intent.md#what-was-left-out).
+
+- **D135 (2026-12-10): the Watch field leaves out a segment not yet
+  active** (spec D246: `hello` names its observables from the start),
+  recognised as `<id>.customers|tickets|mrr` with `<id>` neither a box
+  nor a state segment; offered once the state lists it. Rejected:
+  offering it under "Other" (a raw id, and it announces the offer).
+  Delegated call (owner unavailable), for the owner's end review. Now
+  in: [screens/alert-rules/handoff.md](screens/alert-rules/handoff.md#composing-the-condition),
+  [screens/alert-rules/intent.md](screens/alert-rules/intent.md#setting-a-rule-without-knowing-the-syntax).
+
+- **D136 (2026-12-10): spec D249's JSON shapes and spec D246's always-present
+  lists need no design change;** two wordings made explicit: an
+  upcoming row's `date` (a 00:00 UTC instant) shows as its UTC date,
+  and a segment's MRR uses the state's until a frame carries its key.
+  The offers, next 30 days and receivables empty states already key on
+  an empty list. Now in:
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#components-and-content).
+
+- **D137 (2026-12-10): a signal no frame has carried yet reads "not
+  yet known"** (`.panel-figure[data-unknown="true"]`, ink-2, small), on
+  the Customers tab and the alert form's now line; never 0, never a
+  skeleton (a stopped game sends no frame). MRR and customers fall back
+  to the state, so the map has no such state. From the wave 5 preflight.
+  Delegated call (owner unavailable), for the owner's end review. Now
+  in: [strategy.md](strategy.md#edge-case-mapping),
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#states),
+  [ui_common.css](ui_common.css) 4.5.
+
+- **D138 (2026-12-10): a re-read called for while one of the same part
+  is in flight coalesces:** no restart, one more read once it lands,
+  at most one in flight and one waiting per part, abandoned on a
+  stream drop. Rejected: restarting (at x10,000 `customers_won` comes
+  every game minute, so a read would never land). From the wave 5
+  preflight. Delegated call (owner unavailable), for the owner's end
+  review. Now in:
+  [flows/connection/handoff.md](flows/connection/handoff.md#connecting).
+
+- **D139 (2026-12-10): the frame's `segments` carries counts only;**
+  a contract segment's accounts come from the state (game handoff's
+  Frame item corrected; the map's count falls back to the state). The
+  added objective's effect sentence follows spec D252 (closes ux Q45).
+  Now in: [screens/game/handoff.md](screens/game/handoff.md#stream-to-screen),
+  [screens/offers/handoff.md](screens/offers/handoff.md#open-offers).
+
+- **D140 (2026-12-10): recorded correction to `versions/v0.2/`: its
+  glossary handoff matches the glossary v0.2 shipped** (spec D198's
+  release gate): run until and recurring expense as shipped, and the
+  18 terms shipped without a row (behind, billing, bound, CPU, …, local
+  time) added with their forms. The root takes the same rows. Now in:
+  [versions/v0.2/screens/glossary/handoff.md](versions/v0.2/screens/glossary/handoff.md#glossary-entries).
+
+- **D141 (2026-12-10): billing, billing date, recurring expense,
+  subscription and subscription revenue reworded for v0.3's daily
+  batch, billing dates (a sign-up pays at the next batch) and
+  payroll,** in the lexicon and the glossary; local time takes
+  v0.3's wording. Rejected: keeping v0.2's "paid on the 1st" (false for
+  payroll, `last_working_day`). Delegated call (owner unavailable), for
+  the owner's end review. Now in:
+  [screens/glossary/handoff.md](screens/glossary/handoff.md#glossary-entries),
+  [docs/lexicon.md](../docs/lexicon.md).
+
+- **D142 (2026-12-10): the clock's "+n" is named its visible text
+  first, then the hidden local times** ("+1, other segments' local
+  times: Accounting firms 00:20 (UTC+10:00)", several joined by ", "),
+  confirming chunk 18's fix for axe `label-content-name-mismatch` (WCAG
+  2.5.3); its tip is for sight only, with no accessible description, so
+  the list is not read twice (a code follow-up).
+  Delegated call (owner unavailable), for the owner's end review. Now
+  in: [screens/game/handoff.md](screens/game/handoff.md#top-bar).
+
+- **D143 (2026-12-10): the alert form's now line always carries the
+  unit,** "Now: 10 customers", as the handoff has said since v0.2; the
+  UI's "Now: 10" (chunk 20) is a code defect, a follow-up applies it.
+  Reason: "4 tickets" beside "10" would read as two kinds of figure.
+  Delegated call (owner unavailable), for the owner's end review. Now
+  in: [screens/alert-rules/handoff.md](screens/alert-rules/handoff.md#new-rule-form).

@@ -88,6 +88,33 @@ func TestUpcomingHandWorked(t *testing.T) {
 	}
 }
 
+// A movement that rounds to 0.00 has no row, as one of 0 has none: the
+// database used 500 s of January costs 25.00 × 500 / 31 days, 0.004667,
+// shown 0.00; used 600 s, 0.005600, shown 0.01, it has its row.
+//
+// @test-link [[rule_cash_timing_in_view]]
+func TestUpcomingDropsRowsRoundingToZero(t *testing.T) {
+	for _, w := range []struct {
+		seconds int64
+		want    []money.Amount
+	}{
+		{500, nil},
+		{600, []money.Amount{-5_600}},
+	} {
+		l, c := upcomingFixture(t)
+		l.Meters().Restore(1, []SizeSeconds{{Size: "db-1", Seconds: w.seconds}})
+		var got []money.Amount
+		for _, u := range l.Upcoming(c) {
+			if u.Kind == KindHostingCharge && u.Subject == "db" {
+				got = append(got, u.Amount)
+			}
+		}
+		if !slices.Equal(got, w.want) {
+			t.Errorf("the database used %d s: hosting rows %v, want %v", w.seconds, got, w.want)
+		}
+	}
+}
+
 // Without day-level cash only the 1sts have a batch: the month's
 // subscription revenue, the hosting so far and the first_of_month lines.
 // At a 00:00 the batch due then and not yet applied is the first row's;
@@ -116,10 +143,10 @@ func TestUpcomingWindow(t *testing.T) {
 	} {
 		c.At = w.at
 		c.Invoices = []ComingInvoice{
-			{Account: "a", Label: "A", Amount: 1, Due: first},
-			{Account: "b", Label: "B", Amount: 1, Due: first + 86400},
-			{Account: "c", Label: "C", Amount: 1, Due: first + 30*86400},
-			{Account: "d", Label: "D", Amount: 1, Due: first + 30*86400 + 1},
+			{Account: "a", Label: "A", Amount: units(1), Due: first},
+			{Account: "b", Label: "B", Amount: units(1), Due: first + 86400},
+			{Account: "c", Label: "C", Amount: units(1), Due: first + 30*86400},
+			{Account: "d", Label: "D", Amount: units(1), Due: first + 30*86400 + 1},
 		}
 		var got []string
 		for _, u := range l.Upcoming(c) {

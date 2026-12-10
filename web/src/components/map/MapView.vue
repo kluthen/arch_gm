@@ -16,7 +16,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from "vue";
 import type { FrameMessage, StreamMessage } from "../../api/types.gen";
 import { display } from "../../display";
-import { count, localTime, utcOffset } from "../../format";
+import { countOf, localTime, utcOffset } from "../../format";
 import { useGameScreen } from "../../gameScreen";
 import { fill, messages } from "../../messages";
 import { tokenLength as length, tokenMs, tokenNumber as number, tokenPx } from "../../tokens";
@@ -52,6 +52,8 @@ function readTokens(): Tokens {
       colGap: tokenPx("--map-col-gap"),
       rowGap: tokenPx("--map-row-gap"),
       pad: tokenPx("--map-pad"),
+      colGapFan: length("--map-col-gap-fan"),
+      fanX: length("--map-fan-x"),
     },
     geometry: {
       headH: length("--map-head-h"),
@@ -110,7 +112,9 @@ const heights = computed(() => {
 });
 
 // The architecture alone: the layout never reads a figure, so it changes
-// only with the architecture, the nodes' sizes and the tokens.
+// only with the architecture, the nodes' sizes and the tokens. A segment
+// an offer activates joins the state's segments at the next read, and the
+// map is laid out again at once, without motion (Map: Segment appearing).
 const architecture = computed(() => ({
   segments: segments.value.map((s) => ({ id: s.id })),
   boxes: boxes.value.map((b) => ({ id: b.id })),
@@ -354,15 +358,24 @@ const segmentTops = computed(() => {
 });
 const baseline = (top: number, size: number) => top + size * 0.85;
 
+// A segment's words (Map: Segment): its kind, then its customers, or a
+// contract segment's accounts, as the state holds them (each frame's
+// count once a frame carries the segment), and its local time.
 const segmentWords = computed(() => {
-  const out = new Map<string, { customers: string; local: string; name: string }>();
+  const out = new Map<string, { kind: string; count: string; local: string; name: string }>();
   for (const s of segments.value) {
     const time = state.value === null ? "" : localTime(state.value.time, s.utc_offset);
-    const customers = count(s.customers, m.customer, m.customers);
+    const counted = countOf(s.customers, s.kind === "contract" ? "account" : "customer");
     out.set(s.id, {
-      customers,
+      kind: m.segmentKinds[s.kind] ?? s.kind.toUpperCase(),
+      count: counted,
       local: fill(m.segmentLocal, { time, offset: utcOffset(s.utc_offset) }),
-      name: fill(m.segmentName, { label: s.label, customers, time }),
+      name: fill(m.segmentName, {
+        label: s.label,
+        kind: m.segmentKindNames[s.kind] ?? s.kind,
+        count: counted,
+        time,
+      }),
     });
   }
   return out;
@@ -465,13 +478,13 @@ onBeforeUnmount(() => {
           >
             <g>
               <text class="map-kind" :x="geo.nodePad" :y="baseline(segmentTops.kind, geo.xs)">
-                {{ m.segmentKind }}
+                {{ segmentWords.get(s.id)?.kind }}
               </text>
               <text class="map-name" :x="geo.nodePad" :y="baseline(segmentTops.name, geo.md)">
                 {{ s.label }}
               </text>
               <text class="map-sub" :x="geo.nodePad" :y="baseline(segmentTops.customers, geo.xs)">
-                {{ segmentWords.get(s.id)?.customers }}
+                {{ segmentWords.get(s.id)?.count }}
               </text>
               <text class="map-sub" :x="geo.nodePad" :y="baseline(segmentTops.local, geo.xs)">
                 {{ segmentWords.get(s.id)?.local }}
@@ -483,10 +496,9 @@ onBeforeUnmount(() => {
           <MapLine
             v-for="l in layout.lines"
             :key="`${l.from}>${l.to}`"
-            :x0="l.x0"
-            :y0="l.y0"
-            :x1="l.x1"
-            :y1="l.y1"
+            :points="l.points"
+            :fan="l.fan"
+            :marked="l.marked"
             :arrow="geo.s2"
             :half="geo.s1"
             :lift="tokens.lift"

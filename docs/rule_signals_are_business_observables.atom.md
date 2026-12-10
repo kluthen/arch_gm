@@ -11,6 +11,7 @@ parents:
   - [[req_signals_without_monitoring]]
 dependents:
   - [[specification_signal_observables]]
+  - [[specification_ui_v03_store_slices]]
 type: RULE
 ---
 

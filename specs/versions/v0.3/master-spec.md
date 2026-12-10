@@ -972,10 +972,13 @@ change every existing scenario's hash); loading fills it back.
   box, for the next 1st only. The window holds the batches from the
   current tick (a batch due now and not yet applied counts) to 30 days
   after, both ends included, and does not stop at `end`. A movement of
-  0 gets no row. Labels: monthly anniversary groups "<segment>, billing
-  day 14", yearly ones "<segment>, billing date 3 February"; an invoice
-  payment "<account>, invoice of 2027-03-01", its subject the account
-  id.
+  0 gets no row, nor one whose amount rounds to 0.00 (a box's hosting
+  of under half a cent). Row labels: monthly anniversary groups
+  "<segment>, billing day 14", yearly ones "<segment>, billing date 3
+  February"; an invoice payment the account's label alone
+  ("Brightbooks"; the UI shows the kind beside it), its subject the
+  account id. The ledger entry booked when it is paid is described
+  "<account>, invoice of 2027-03-01".
 - **Open invoices due at one batch** are paid in issue order, ties by
   segment then account (the file's order).
 - The ledger with the new kinds; the overdraft and the expense lines in
@@ -1051,6 +1054,13 @@ figure with history, as `mrr` and `cash`); the `speed` message and the
 wait gain the reason `offer`. The player's CLI acts on an offer as on a
 box (`archgm game act accept_offer big-deal`). Refusal codes unchanged.
 
+**Notices due at the start** (a `renewal_upcoming` at `start`, an
+early announcement given at tick 0) are journaled when the game is
+created, together with `game_started`, before anyone can connect: all
+of tick 0's entries arrive together, as the UI's connection reads
+assume. This must leave the golden replays' saves, checkpoints and
+streams byte-identical; if it cannot, the builder stops and asks.
+
 **New notice kinds:** `offer_received`, `offer_accepted`,
 `offer_declined` (info); `offer_lapsed` (warning);
 `marketing_push_announced`, `marketing_push_started` (info);
@@ -1071,7 +1081,9 @@ each segment's final remembered satisfaction and reputation.
 
 Settled from the design's questions. The rule throughout: the server
 gives every figure, label, default and status the UI shows; the UI
-computes nothing but layout and the wording of fields. Names below are
+computes nothing but layout and the wording of fields. Arithmetic on
+the server's instants for display (the time left before a deadline, a
+segment's local time) is presentation, not a rule. Names below are
 the JSON names; amounts are money as everywhere (exact micro-units
 beside the decimal string); instants are RFC 3339.
 
@@ -1110,9 +1122,25 @@ beside the decimal string); instants are RFC 3339.
    absent while open), `effects`: each one object with its `kind`, its
    fields inline as the scenario writes them (no `params` key), and
    `text`, the server's English sentence describing it ("Adds the
-   account Hartley Group, 400 users, 36000.00 a year, invoiced
-   quarterly at net 60": amounts written as the notices write them).
+   account Hartley Group to Accounting firms, 400 users, 36000.00 a
+   year for 12 months, invoiced quarterly at net 60.": amounts written
+   as the notices write them, segments and accounts by their labels).
    The UI shows `text`; it words no effect.
+   An `add_objective` effect's sentence words the objective as the
+   player sees objectives worded (the design's objective wording),
+   never by its kind id: "A new objective: " then, per kind,
+   `survive` "survive to the end without going bankrupt";
+   `customer_count` "at least 8 customers in Bakeries" (accounts for a
+   contract segment); `keep_cash_above` "keep cash above 100.00";
+   `mrr_at_least` "MRR of at least 1000.00 in Bakeries";
+   `customers_lost_at_most` "at most 2 customers lost in Bakeries,
+   unhappy with the service" (", for other reasons" for `other`,
+   nothing for `any`; "no customer lost" for 0);
+   `account_renews` "Hartley Group in Accounting firms renews"; then
+   its instant or period, an offset written from the acceptance ("by
+   30 days after accepting", "from accepting to 30 days after"), an
+   absolute instant as a date ("on 2027-02-15"), a whole-game period
+   "throughout the game"; ending with a full stop.
 4. **Cash timing in the state:** `receivables`: `total` and `invoices`
    (each `segment`, `account`, `amount`, `issued`, `due`); `upcoming`:
    rows in date order, each `date` (the batch's 00:00 UTC instant, RFC
@@ -1211,8 +1239,10 @@ beside the decimal string); instants are RFC 3339.
   event); a contract account that does not renew in the healthy run
   (`account_not_renewed_in_healthy_run`); a push event that converts
   nobody in the idle run (`push_converts_nobody`; pushes from offers
-  are not judged); a segment whose healthy settle level of
-  remembered satisfaction is below its churn or renewal threshold; a
+  are not judged); a segment active at `start` whose healthy settle
+  level of remembered satisfaction is below its churn or renewal
+  threshold (a segment an offer activates is judged by the accept
+  run, not the healthy run); a
   segment declared inactive that no accept run activates
   (`segment_never_active`); an offer whose accept run ends lost while
   the idle run does not (`offer_accept_run_lost`).

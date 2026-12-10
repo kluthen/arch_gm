@@ -18,6 +18,7 @@
 // @test-link [[rule_alert_condition_forms]]
 // @test-link [[rule_no_sound_no_desktop_notification]]
 // @test-link [[specification_whole_game_ui_step]]
+// @test-link [[rule_alert_conditions_on_signals]]
 import type { Page } from "@playwright/test";
 import { conditionCases } from "../conditions";
 import { expect, expectAccessible, test, type CliResult } from "./fixtures";
@@ -83,6 +84,84 @@ test.describe("the condition composer", () => {
         return listed.alerts.map((r) => [r.rule, r.condition]).sort();
       })
       .toEqual(conditionCases.map((c) => [c.rule, c.condition]).sort());
+  });
+});
+
+test.describe("a rule on a signal", () => {
+  test("is offered with the signals and each segment's MRR, and set on tickets", async ({
+    page,
+    cli,
+  }) => {
+    await start(page, "ui-renewal");
+    await page.getByRole("button", { name: "New rule", exact: true }).click();
+    const watch = page.getByLabel("Watch");
+    await expect(watch).toBeVisible();
+    // Read in the page's world through CSS, not the label engine: Firefox
+    // crashes when both worlds read element references (ISS-001).
+    const groups = await page
+      .locator('[data-part="rule-form"] select')
+      .first()
+      .locator("optgroup")
+      .evaluateAll((els) =>
+        els.map((g) => [
+          g.getAttribute("label"),
+          [...g.querySelectorAll("option")].map((o) => o.textContent?.trim()),
+        ]),
+      );
+    expect(groups.slice(-3)).toEqual([
+      [
+        "Customers",
+        ["Customers, all segments", "Customers: Bakeries", "Customers: Accounting firms"],
+      ],
+      ["Signals", ["Tickets: Bakeries", "Tickets: Accounting firms", "Social mentions"]],
+      ["Money", ["MRR", "MRR: Bakeries", "MRR: Accounting firms", "Cash", "Unbilled hosting"]],
+    ]);
+
+    await watch.selectOption({ label: "Tickets: Bakeries" });
+    await expect(page.getByLabel("Condition")).toHaveValue(">");
+    await expect(page.getByLabel("Condition").locator("option")).not.toContainText(["has no data"]);
+    await expect(form(page).locator(".input-suffix")).toContainText("tickets");
+    await expect(form(page)).toContainText("A whole number of tickets in the last hour.");
+    await expect(form(page).locator('[data-part="preview"]')).toContainText(
+      /Now: (\d+ tickets?|not yet known)/,
+    );
+    await page.getByLabel("Value").fill("5");
+    await expect(page.getByLabel("Rule id")).toHaveValue("bakeries-tickets-above-5");
+    await expect(form(page)).toContainText(
+      "Fires when there are more than 5 tickets in the last hour from Bakeries.",
+    );
+    await expect(form(page)).toContainText("Condition: bakeries.tickets>5");
+    await scan(page);
+
+    await form(page).getByRole("button", { name: "Set rule" }).click();
+    await expect(form(page)).toHaveCount(0);
+    const item = ruleItem(page, "bakeries-tickets-above-5");
+    await expect(item).toContainText(
+      "There are more than 5 tickets in the last hour from Bakeries",
+    );
+    const listed = json(await cli("alert", "list", "--game", "ui-renewal-1", "--json")) as {
+      alerts: { rule: string; condition: string }[];
+    };
+    expect(listed.alerts).toContainEqual(
+      expect.objectContaining({
+        rule: "bakeries-tickets-above-5",
+        condition: "bakeries.tickets>5",
+      }),
+    );
+
+    // A segment's MRR, worded and defaulted as money.
+    await page.getByRole("button", { name: "New rule", exact: true }).click();
+    await page.getByLabel("Watch").selectOption({ label: "MRR: Accounting firms" });
+    await expect(page.getByLabel("Condition")).toHaveValue("<");
+    await page.getByLabel("Value").fill("500.00");
+    await expect(form(page)).toContainText("Fires when MRR in Accounting firms is below $500.00.");
+    await expect(form(page).locator('[data-part="preview"]')).toContainText(/Now: \$[\d,]+\.\d{2}/);
+
+    // ux D143: a count's now line carries its noun, accounts in a contract segment.
+    await page.getByLabel("Watch").selectOption({ label: "Customers, all segments" });
+    await expect(form(page).locator('[data-part="preview"]')).toContainText(/Now: \d+ customers?/);
+    await page.getByLabel("Watch").selectOption({ label: "Customers: Accounting firms" });
+    await expect(form(page).locator('[data-part="preview"]')).toContainText(/Now: \d+ accounts?/);
   });
 });
 

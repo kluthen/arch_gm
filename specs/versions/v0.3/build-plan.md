@@ -1,6 +1,6 @@
 # v0.3 — Build plan
 
-Status: v13 (2026-12-10): approved under the owner's delegation after
+Status: v14 (2026-12-10): approved under the owner's delegation after
 the reviewer's OKAY at G1 (spec D232); G2 and G4 done; lost accounts
 kept in the state (spec D233, chunks 7, 15, 19); wave 1's and wave 2's
 preflight corrections (captures, atoms and revisions of chunks 1–6;
@@ -9,7 +9,8 @@ corrections (chunks 7–12; spec D238) applied; chunk 9's follow-up 9c
 (a kind's trait defaults, spec D239); the objectives' mode in the view
 owned by chunk 15 (spec D243); chunk 12's issued-invoice check (spec
 D244); wave 4's preflight corrections (chunks 12, 14, 15; spec D246);
-chunk 14's `add_expense_in_background_offer` (spec D248).
+chunk 14's `add_expense_in_background_offer` (spec D248); wave 5's
+preflight corrections (chunks 16–20; spec D253).
 
 Written from: [master-spec.md](master-spec.md) as consolidated and
 amended 2026-12-09 (spec D200–D226), v0.2's
@@ -103,7 +104,7 @@ machine `armenelos`).
 | 2 | 4, 5, 6 | wave 1 | merged (2026-12-10) |
 | 3 | 7, 8, 9, 10, 11 | wave 2 | merged (2026-12-10) |
 | 4 | 12, 14, 15 | wave 3 | merged (2026-12-10) |
-| 5 | 16, 17, 18, 19, 20 | wave 4, G3, G4 | planned |
+| 5 | 16, 17, 18, 19, 20 | wave 4, G3, G4 | merged (2026-12-10) |
 | 6 | 21, 22, 23 | wave 5 (chunk 23: chunk 22 and wave 4's validator) | planned |
 
 There is no chunk 13: the offers' effects are chunk 12's second half
@@ -977,13 +978,17 @@ stays 1). Atoms: `specification_v03_view_documents`,
 
 ### Chunk 16 — The UI's data layer, notices and glossary for v0.3
 
-Status: planned
+Status: merged (w5, e782477)
+Record: 73167ba (store slices and helpers `frameFigure`, `signalValue`, `segmentMrr`, `accountOf`, `openOffers`, `listingEntries`, `offeredObservables`; coalesced re-reads; v0.3 triggers; the notice table for all v0.3 kinds; formats; 28 glossary rows; five rail tabs with the Offers stub).
 Wave: 5
 Depends on: chunk 15, G3, G4
 Architecture capture: W5-a: the game store's v0.3 slices (segments and
 accounts, offers, receivables and upcoming, signals' histories,
 objectives' modes), the notices' wording table for the new kinds, the
-rail's tab list with an Offers stub.
+rail's tab list with an Offers stub; the frames' v0.3 keys read by
+observable name (spec D249). Atoms: `specification_ui_v03_store_slices`,
+`specification_ui_notice_wording`, `specification_ui_v03_formats`;
+revised: `specification_ui_connection_reads`, `ui_game_screen_regions`.
 
 - Goal: the UI reads every v0.3 field, words every new notice from its
   fields, and defines every new term.
@@ -994,7 +999,9 @@ rail's tab list with an Offers stub.
   17–20).
 - Files: `web/src/stores/game.ts`, `web/src/notices.ts`,
   `web/src/messages.ts`, `web/src/glossary.json`, `web/src/format.ts`,
-  `web/src/components/Rail.vue`; `web/tests/game-store.test.ts`,
+  `web/src/components/Rail.vue`, `web/src/gameScreen.ts`,
+  `web/src/components/rail/OffersTab.vue` (new, the stub);
+  `web/tests/game-store.test.ts`,
   `web/tests/notices.test.ts`, `web/tests/glossary.test.ts`.
 - Spec sections: [11.1](master-spec.md#111-field-level-additions-the-ui-reads-never-derives),
   [14](master-spec.md#14-the-ui-what-v03-adds-for-ux-writer); items 7,
@@ -1004,7 +1011,9 @@ rail's tab list with an Offers stub.
   [glossary handoff](../../../ui_ux/screens/glossary/handoff.md)
   (Glossary Entries; Where Terms Are Marked).
 - Atoms: `rule_notice_kinds`, `req_player_view`.
-- Revisions: none known.
+- Revisions: `specification_ui_connection_reads` and
+  `ui_game_screen_regions` (W5-a's revisions; a re-read asked during a
+  read of the same part reads once more after it lands, spec D253).
 - Done when: every new notice kind is worded from its fields in a unit
   test; the glossary check passes against the lexicon; the store reduces
   the golden streams.
@@ -1012,7 +1021,8 @@ rail's tab list with an Offers stub.
 
 ### Chunk 17 — The offers tab and the offers flow
 
-Status: planned
+Status: merged (w5, 07aab2c)
+Record: 35df554 (`offers.ts` helpers, the Offers tab per screens/offers, the badge, the initial tab while an offer is open, Read the offer, the `offer` speed reason, refusal words for answers, `sendAnswer`; fixture `testdata/scenarios/ui/ui-offers`).
 Wave: 5
 Depends on: chunk 16 (in-wave, W5-a)
 Architecture capture: none beyond W5-a.
@@ -1024,9 +1034,13 @@ Architecture capture: none beyond W5-a.
   confirmed answers sending exactly the listing's actions; answered and
   lapsed offers; returning to a game with an offer open; the E2E parity
   test extended to offers. Out: other tabs.
-- Files: `web/src/components/rail/OffersTab.vue` (new),
+- Files: `web/src/components/rail/OffersTab.vue` (replacing chunk 16's stub),
   `web/src/offers.ts` (new), `web/src/components/Rail.vue`,
-  `web/src/actions.ts`; `web/tests/offers.test.ts` (new),
+  `web/src/actions.ts`, `web/src/views/GameView.vue` (the Offers tab
+  first while an offer is open), `web/src/components/NoticesStrip.vue`
+  (Read the offer), `web/src/speed.ts` and `SpeedControl.vue` (the
+  `offer` reason and the run-until text), `web/src/refusals.ts` (an
+  answer refused); `web/tests/offers.test.ts` (new),
   `web/tests/e2e/offers.spec.ts` (new), the UI test scenario
   `testdata/scenarios/ui/ui-offers/scenario.yaml` (new: two
   `opportunity` events, one to accept and one left to lapse).
@@ -1039,14 +1053,16 @@ Architecture capture: none beyond W5-a.
   with its sections on opening the tab and the time left.
 - Atoms: `rule_offer_answer_actions`, `rule_offer_accept_decline_lapse`,
   `rule_offer_drops_speed_to_x1`.
-- Revisions: none known.
+- Revisions: `rule_unavailable_actions_absent` (STABLE), expected
+  drift until v0.2's G11.
 - Done when: the E2E spec accepts one offer and lets one lapse on
   `ui-offers`; parity holds in each state; axe and CSP checks pass.
 - Verification: chunk checks.
 
 ### Chunk 18 — Several segments on the map, unlocked actions and sizes
 
-Status: planned
+Status: merged (w5, 80f008c)
+Record: 17cbb1d (the fan-in layout with one marked line, `Line.vue` polylines, the segment node's kind tag and count, unlocked sizes and actions in place; fixture `testdata/scenarios/ui/ui-segments`; the clock's "+n" accessible name fixed).
 Wave: 5
 Depends on: chunk 16 (in-wave, W5-a)
 Architecture capture: none beyond W5-a.
@@ -1072,7 +1088,8 @@ Architecture capture: none beyond W5-a.
   Segments); [box details](../../../ui_ux/screens/box-details/handoff.md)
   (Components and Content; States).
 - Atoms: `rule_availability_widened_by_offers`, `rule_inactive_segment`.
-- Revisions: none known.
+- Revisions: `rule_unavailable_actions_absent` and
+  `rule_absent_data_is_data` (STABLE), expected drift until v0.2's G11.
 - Done when: an eight-segment fixture lays out without overlap at
   1280×720; an activated segment appears with its line; an unlocked
   size is offered in box details.
@@ -1080,7 +1097,8 @@ Architecture capture: none beyond W5-a.
 
 ### Chunk 19 — Customers and cash
 
-Status: planned
+Status: merged (w5, 1bcb7db)
+Record: e76dd26 (the Customers tab's segments, accounts with outlook, lost accounts, signals, next 30 days, receivables; the costs tab's due days and new ledger kinds; `invoicingParts`; fixture `testdata/scenarios/ui/ui-accounts`); a50113e fixed chunk 17's test fixture (D246's always-present lists).
 Wave: 5
 Depends on: chunk 16 (in-wave, W5-a)
 Architecture capture: none beyond W5-a.
@@ -1125,7 +1143,8 @@ Architecture capture: none beyond W5-a.
 
 ### Chunk 20 — Briefing, objectives, result and the rule form
 
-Status: planned
+Status: merged (w5, 8640ac5)
+Record: 20a ba3da24 (the briefing's customers part, objectives worded with their instant or period, glossary per ux D141, fixture `testdata/scenarios/ui/ui-renewal`), 20b 072bb4c (the result's per-segment columns and accounts, the rule form's signals and segment MRR); d7754f6 home.spec's scenario list.
 Wave: 5
 Depends on: chunk 16 (in-wave, W5-a)
 Architecture capture: none beyond W5-a.
@@ -1142,7 +1161,8 @@ Architecture capture: none beyond W5-a.
   `web/src/components/BriefingBody.vue`, `web/src/objectives.ts`,
   `web/src/components/Objectives.vue`, `web/src/views/ResultView.vue`,
   `web/src/outcome.ts`, `web/src/components/RuleForm.vue`,
-  `web/src/condition.ts`; `web/tests/briefing.test.ts`,
+  `web/src/condition.ts`, `web/src/stores/home.ts` (if the listing's
+  objectives need it); `web/tests/briefing.test.ts`,
   `web/tests/objectives.test.ts`, `web/tests/result.test.ts`,
   `web/tests/condition.test.ts`; E2E in `web/tests/e2e/home.spec.ts`
   (briefing), `web/tests/e2e/end.spec.ts` (result) and
@@ -1160,10 +1180,11 @@ Architecture capture: none beyond W5-a.
   [alert rules](../../../ui_ux/screens/alert-rules/handoff.md) (New Rule
   Form; Composing the Condition).
 - Atoms: `rule_objective_on_or_during`, `rule_end_of_game_result`,
-  `rule_alert_conditions_on_signals`.
-- Revisions: none known.
+  `rule_alert_conditions_on_signals`, `rule_alert_condition_forms`.
+- Revisions: `rule_alert_condition_forms` (STABLE, on the contract's
+  surface), expected drift until v0.2's G11.
 - Done when: the E2E specs read `ui-renewal`'s two-segment briefing, its
-  `during` objective's progress, its result with a lost account, and
+  `during` objective's status, its result with a lost account, and
   set a rule on tickets.
 - Verification: chunk checks.
 - Split rule: 20a briefing and objectives; 20b result and the rule form.

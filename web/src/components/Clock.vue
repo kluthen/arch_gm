@@ -37,7 +37,12 @@ const locals = computed(() => {
 });
 const shown = computed(() => locals.value.slice(0, shownCount.value));
 const hidden = computed(() => locals.value.slice(shownCount.value));
-const hiddenLabel = computed(() => fill(c.moreLabel, { times: hidden.value.join(", ") }));
+const hiddenLabel = computed(() =>
+  fill(c.moreLabel, {
+    more: fill(c.more, { n: hidden.value.length }),
+    times: hidden.value.join(", "),
+  }),
+);
 
 const progress = computed(() => {
   const s = state.value;
@@ -63,17 +68,10 @@ const progress = computed(() => {
         >{{ shown.join(" · ")
         }}<template v-if="hidden.length > 0">
           ·
-          <ControlTip :text="hiddenLabel" :lines="hidden">
-            <template #default="{ describedBy }">
-              <button
-                type="button"
-                class="btn btn-quiet clock-more data"
-                :aria-label="hiddenLabel"
-                :aria-describedby="describedBy"
-              >
-                {{ fill(c.more, { n: hidden.length }) }}
-              </button>
-            </template>
+          <ControlTip :text="hiddenLabel" :lines="hidden" :describe="false">
+            <button type="button" class="btn btn-quiet clock-more data" :aria-label="hiddenLabel">
+              {{ fill(c.more, { n: hidden.length }) }}
+            </button>
           </ControlTip>
         </template></span
       >

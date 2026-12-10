@@ -23,9 +23,10 @@ export interface RefusedRequest {
  * - join-game: the game screen's Join game, refused while watching.
  * - box-action: a box's action (needs box, the box's label).
  * - alert-action: an alert rule's Acknowledge or Delete (needs rule).
+ * - offer-answer: an offer's Accept or Decline.
  * Any other request needs no op.
  */
-export type RefusalOp = "create" | "join-game" | "box-action" | "alert-action";
+export type RefusalOp = "create" | "join-game" | "box-action" | "alert-action" | "offer-answer";
 
 export interface RefusalContext {
   readonly op?: RefusalOp;
@@ -92,7 +93,8 @@ const m = messages.refusals;
  * design says so.
  */
 export const wordings: Readonly<Record<string, Wording>> = {
-  action_unavailable: () => words(m.actionUnavailable),
+  action_unavailable: (_refused, context) =>
+    words(context.op === "offer-answer" ? m.offerClosed : m.actionUnavailable),
   invalid_params: (refused) => {
     switch (refused.path) {
       case "until":
@@ -113,6 +115,7 @@ export const wordings: Readonly<Record<string, Wording>> = {
         refused,
       );
     }
+    if (context.op === "offer-answer") return words(m.alreadyPendingOffer);
     if (context.op === "alert-action") {
       return withValues(
         m.alreadyPendingRule,

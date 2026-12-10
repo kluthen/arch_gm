@@ -8,6 +8,7 @@ priority: 2
 human_name: Objectives at an instant or over a period
 dependents:
   - [[specification_objective_mode]]
+  - [[specification_ui_v03_store_slices]]
   - [[specification_v03_view_documents]]
 tags: [v0.3, winning-losing, objectives]
 parents:

@@ -11,11 +11,13 @@ import { computed, ref, useId } from "vue";
 import { amount, wholeNumber } from "../format";
 import { TABS, useGameScreen, type Tab, type TabRequest } from "../gameScreen";
 import { fill, messages } from "../messages";
+import { openCount } from "../offers";
 import Objectives from "./Objectives.vue";
 import AlertsTab from "./rail/AlertsTab.vue";
 import BoxTab from "./rail/BoxTab.vue";
 import CostsTab from "./rail/CostsTab.vue";
 import CustomersTab from "./rail/CustomersTab.vue";
+import OffersTab from "./rail/OffersTab.vue";
 import DataStat from "./Stat.vue";
 import TermTip from "./TermTip.vue";
 
@@ -86,7 +88,15 @@ const badge = computed(() => {
   return acknowledged > 0 ? { alert: false, n: acknowledged } : null;
 });
 
+// The Offers tab's badge: the open offers (screens/game, Rail: Offers tab badge).
+const offersOpen = computed(() => openCount(state.value));
+
 function tabName(tab: Tab): string | undefined {
+  if (tab === "offers") {
+    const n = offersOpen.value;
+    if (n === 0) return undefined;
+    return fill(n === 1 ? g.tabOffersOne : g.tabOffersMany, { tab: g.tabs.offers, n });
+  }
   if (tab !== "alerts" || badge.value === null) return undefined;
   const words = badge.value.alert ? g.tabFiring : g.tabAcknowledged;
   return fill(words, { tab: g.tabs.alerts, n: badge.value.n });
@@ -149,6 +159,11 @@ function tabName(tab: Tab): string | undefined {
           :class="{ 'tab-badge-alert': badge.alert }"
           aria-hidden="true"
           >{{ fill(badge.alert ? g.badgeFiring : g.badgeAcknowledged, { n: badge.n }) }}</span
+        ><span
+          v-if="tab === 'offers' && offersOpen > 0"
+          class="tab-badge tab-badge-offer"
+          aria-hidden="true"
+          >{{ fill(g.badgeOffers, { n: offersOpen }) }}</span
         >
       </button>
     </div>
@@ -162,6 +177,7 @@ function tabName(tab: Tab): string | undefined {
       <BoxTab v-if="request.tab === 'box'" :request="request" />
       <CostsTab v-else-if="request.tab === 'costs'" :request="request" />
       <CustomersTab v-else-if="request.tab === 'customers'" :request="request" />
+      <OffersTab v-else-if="request.tab === 'offers'" :request="request" />
       <AlertsTab v-else :request="request" />
     </div>
   </aside>

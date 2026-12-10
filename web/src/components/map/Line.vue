@@ -3,19 +3,31 @@
 // from the node a request leaves to the node it reaches, its arrow at the
 // receiving end, the "⊘ not monitored" tag above its midpoint, and the
 // decorative dots along it, placed at the phase the map's one loop gives.
+// A fanned line (Map: Fan-in) runs through its points to the trunk and
+// along its last stretch; only the fan's marked line draws the arrow and
+// the tag, and its dots stand where the fan's other lines put theirs.
 // Not interactive, not focusable; the map's description reads it.
 // @spec-link [[rule_dots_decorative_until_monitored]]
 import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
 import { messages } from "../../messages";
-import { dotDistances } from "./layout";
+import {
+  dotDistances,
+  dotDistancesToEnd,
+  pathLength,
+  pointAt,
+  shortened,
+  type Point,
+} from "./layout";
 
 defineOptions({ name: "MapLine" });
 
 const props = defineProps<{
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
+  /** The line's points, from the node a request leaves to the node it reaches. */
+  points: readonly Point[];
+  /** A fanned line (data-fan), its dots counted from its end. */
+  fan: boolean;
+  /** It draws the arrow and the tag: every straight line, one line per fan. */
+  marked: boolean;
   /** The arrow's length and half-width (--space-2, --space-1). */
   arrow: number;
   half: number;
@@ -29,32 +41,42 @@ const props = defineProps<{
   phase: number;
 }>();
 
+const origin = { x: 0, y: 0 };
+
 const geometry = computed(() => {
-  const dx = props.x1 - props.x0;
-  const dy = props.y1 - props.y0;
+  const pts = props.points;
+  const end = pts[pts.length - 1] ?? origin;
+  const before = pts[pts.length - 2] ?? end;
+  const dx = end.x - before.x;
+  const dy = end.y - before.y;
   const len = Math.hypot(dx, dy) || 1;
-  const ux = dx / len;
-  const uy = dy / len;
-  const bx = props.x1 - ux * props.arrow;
-  const by = props.y1 - uy * props.arrow;
-  return { ux, uy, bx, by, length: Math.max(0, len - props.arrow) };
+  // The drawn line stops at the arrow's base, every line of a fan alike.
+  const drawn = shortened(pts, props.arrow);
+  const base = drawn[drawn.length - 1] ?? end;
+  const last = drawn[drawn.length - 2] ?? base;
+  return {
+    ux: dx / len,
+    uy: dy / len,
+    end,
+    base,
+    drawn,
+    length: pathLength(drawn),
+    // The tag stands over the last stretch's midpoint.
+    mid: { x: (last.x + base.x) / 2, y: (last.y + base.y) / 2 },
+  };
 });
 
-const linePath = computed(() => {
-  const { bx, by } = geometry.value;
-  return `M${props.x0} ${props.y0}L${bx} ${by}`;
-});
+const linePath = computed(() =>
+  geometry.value.drawn.map((p, i) => `${i === 0 ? "M" : "L"}${p.x} ${p.y}`).join(""),
+);
 
 const arrowPath = computed(() => {
-  const { ux, uy, bx, by } = geometry.value;
+  const { ux, uy, end, base } = geometry.value;
   const h = props.half;
-  return `M${props.x1} ${props.y1}L${bx - uy * h} ${by + ux * h}L${bx + uy * h} ${by - ux * h}Z`;
+  return `M${end.x} ${end.y}L${base.x - uy * h} ${base.y + ux * h}L${base.x + uy * h} ${base.y - ux * h}Z`;
 });
 
-const mid = computed(() => ({
-  x: (props.x0 + geometry.value.bx) / 2,
-  y: (props.y0 + geometry.value.by) / 2,
-}));
+const mid = computed(() => geometry.value.mid);
 
 // The tag's box, measured once drawn: its background's bottom
 // --map-tag-lift above the line, --space-1 beyond the text on each side.
@@ -72,7 +94,7 @@ function measureTag(): void {
 }
 onMounted(measureTag);
 // Re-measured when the drawing changes (a breakpoint, Projection mode).
-watch(() => [props.x0, props.x1, props.y0, props.dotR], measureTag, { flush: "post" });
+watch(() => [mid.value.x, mid.value.y, props.dotR, props.marked], measureTag, { flush: "post" });
 
 const tagBottom = computed(() => mid.value.y - props.lift);
 const tagBg = computed(() => ({
@@ -83,19 +105,21 @@ const tagBg = computed(() => ({
 }));
 
 const dots = computed(() => {
-  const { ux, uy, length } = geometry.value;
-  return dotDistances(length, props.dotGap, props.phase).map((d) => ({
-    cx: props.x0 + ux * d,
-    cy: props.y0 + uy * d,
-  }));
+  const { drawn, length } = geometry.value;
+  const at = props.fan ? dotDistancesToEnd : dotDistances;
+  return at(length, props.dotGap, props.phase).map((d) => {
+    const p = pointAt(drawn, d);
+    return { cx: p.x, cy: p.y };
+  });
 });
 </script>
 
 <template>
   <g aria-hidden="true">
-    <path class="map-line" :d="linePath" />
-    <path class="map-line-arrow" :d="arrowPath" />
+    <path class="map-line" :d="linePath" :data-fan="fan ? 'true' : undefined" />
+    <path v-if="marked" class="map-line-arrow" :d="arrowPath" />
     <rect
+      v-if="marked"
       class="map-line-tag-bg"
       :x="tagBg.x"
       :y="tagBg.y"
@@ -103,6 +127,7 @@ const dots = computed(() => {
       :height="tagBg.height"
     />
     <text
+      v-if="marked"
       ref="tag"
       class="map-line-tag"
       :x="mid.x"

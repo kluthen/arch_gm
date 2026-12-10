@@ -4,6 +4,8 @@ status: DRAFT
 version: 0.3
 dependents:
   - [[specification_contract_invoices_state]]
+  - [[specification_ui_v03_formats]]
+  - [[specification_ui_v03_store_slices]]
   - [[specification_v03_view_documents]]
 type: RULE
 layer: BUSINESS

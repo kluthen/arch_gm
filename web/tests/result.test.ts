@@ -11,12 +11,17 @@ import type { GameResult } from "../src/api/client";
 import { handResult, outcomeLong, type ResultGame } from "../src/outcome";
 import ResultView from "../src/views/ResultView.vue";
 
-const scenario = { end: "2027-02-15T00:00:00Z", currency: "USD" };
+const scenario = { start: "2027-01-04T00:00:00Z", end: "2027-02-15T00:00:00Z", currency: "USD" };
 const objectives = {
   list: [
-    { index: 0, kind: "survive", params: {} },
-    { index: 1, kind: "customer_count", params: { at_least: 8 } },
-    { index: 2, kind: "keep_cash_above", params: { amount: "100.00" } },
+    { index: 0, kind: "survive", params: {}, judged: "whole_game" as const },
+    { index: 1, kind: "customer_count", params: { at_least: 8 }, on: scenario.end },
+    {
+      index: 2,
+      kind: "keep_cash_above",
+      params: { amount: "100.00" },
+      during: { from: scenario.start, to: scenario.end },
+    },
   ],
   scenario,
 };
@@ -106,6 +111,7 @@ describe("the outcome in words, long form", () => {
 });
 
 const game: ResultGame = {
+  start: scenario.start,
   end: scenario.end,
   scenario: {
     id: "first-server",
@@ -184,20 +190,28 @@ describe("the result page", () => {
     expect(rows[0]!.text()).not.toContain("judged");
 
     const table = wrapper.get("table.data-table");
-    expect(table.get("caption").text()).toBe("Customers and MRR by segment");
-    expect(table.findAll("thead th").map((th) => th.text())).toEqual(["Bakeries"]);
+    expect(table.get("caption").text()).toBe("Customers, accounts and MRR by segment");
+    expect(table.findAll("thead th").map((th) => th.text())).toEqual(["Bakeries, self-serve"]);
     expect(
       table.findAll("tbody tr").map((tr) => [tr.get("th").text(), tr.get("td.num").text()]),
     ).toEqual([
       ["At the start", "10"],
       ["At the end", "7"],
       ["Won", "1"],
+      ["Won by organic acquisition", "1"],
+      ["Won from marketing pushes", "0"],
+      ["Won through offers", "0"],
       ["Lost, unhappy with the service", "3"],
       ["Lost for other reasons", "1"],
       ["Not won", "2.4"],
+      // A self-serve segment carries no accounts' counts: not applicable.
+      ["Accounts renewed", "–not applicable"],
+      ["Accounts lost", "–not applicable"],
+      ["Accounts pending", "–not applicable"],
       ["MRR at the start", "$490.00"],
       ["MRR at the end", "$343.00"],
     ]);
+    expect(wrapper.find("ul.account-list").exists()).toBe(false);
 
     const stats = wrapper.findAll("[data-region=result-money] .stat");
     expect(stats.map((s) => [s.get(".stat-label").text(), s.get(".stat-value").text()])).toEqual([
@@ -282,5 +296,141 @@ describe("the result page", () => {
     await flushPromises();
     expect(wrapper.find("[data-region=result-context]").exists()).toBe(false);
     expect(wrapper.get(".load-error").text()).toContain("Could not load the result.");
+  });
+});
+
+// v0.3's per-segment additions (screens/result, Customers): a contract
+// segment's column in accounts, its accounts with their outcomes, and an
+// objective naming an account lost during the game, named from the result.
+describe("the result's segments and accounts", () => {
+  beforeEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  const firms = {
+    id: "firms",
+    customers_start: 3,
+    customers_end: 2,
+    won: 0,
+    lost_unhappy: 0,
+    lost_other: 1,
+    not_won: 0,
+    mrr_start: "1650.00",
+    mrr_end: "1150.00",
+    kind: "contract",
+    won_acquisition: 0,
+    won_push: 0,
+    won_offer: 0,
+    accounts: [
+      {
+        id: "oakwood",
+        label: "Oakwood Partners",
+        outcome: "lost" as const,
+        cause: "other" as const,
+      },
+      { id: "northwind", label: "Northwind Books", outcome: "pending" as const },
+      { id: "brightbooks", label: "Brightbooks", outcome: "in_term" as const },
+      { id: "acme", label: "Acme & Co", outcome: "renewed" as const },
+    ],
+    renewed: 1,
+    lost_accounts: 1,
+    pending: 1,
+  };
+  const withFirms: ResultGame = {
+    ...game,
+    objectives: [
+      {
+        index: 0,
+        kind: "account_renews",
+        params: { segment: "firms", account: "oakwood" },
+        judged: "renewal",
+        status: "pending",
+      },
+    ],
+    segments: [
+      ...game.segments,
+      {
+        id: "firms",
+        label: "Accounting firms",
+        utc_offset: "+10:00",
+        customers: 2,
+        kind: "contract",
+        active: true,
+        mrr: "1150.00",
+        won: 0,
+        won_acquisition: 0,
+        won_push: 0,
+        won_offer: 0,
+        lost_unhappy: 0,
+        lost_other: 1,
+        // The state's accounts hold no oakwood: the result's name it.
+        accounts: [],
+      },
+    ] as ResultGame["segments"],
+  };
+
+  function shown() {
+    handResult("g2", {
+      result: result({
+        reason: "objective_failed:0",
+        failures: ["objective_failed:0"],
+        objectives: [{ index: 0, kind: "account_renews", status: "failed" }],
+        segments: [...result().segments, firms],
+      }),
+      state: withFirms,
+    });
+    return mount(ResultView, { props: { game: "g2" }, attachTo: document.body });
+  }
+
+  it("heads each column with its kind, a contract segment's in accounts", async () => {
+    const wrapper = shown();
+    await flushPromises();
+    const heads = wrapper.findAll("thead th");
+    expect(heads.map((th) => th.text())).toEqual([
+      "Bakeries, self-serve",
+      "Accounting firms, contract, in accounts",
+    ]);
+    expect(heads[0]!.get("button.term").text()).toBe("self-serve");
+    expect(heads[1]!.get("button.term").text()).toBe("contract");
+    const firmsColumn = wrapper
+      .findAll("tbody tr")
+      .map((tr) => [tr.get("th").text(), tr.findAll("td.num")[1]!.text()]);
+    expect(firmsColumn).toContainEqual(["Accounts renewed", "1"]);
+    expect(firmsColumn).toContainEqual(["Accounts lost", "1"]);
+    expect(firmsColumn).toContainEqual(["Accounts pending", "1"]);
+    expect(firmsColumn).toContainEqual(["Won from marketing pushes", "0"]);
+    expect(wrapper.get(".table-scroll").attributes("role")).toBe("region");
+    wrapper.unmount();
+  });
+
+  it("lists a contract segment's accounts with their outcomes, a lost one with its cause", async () => {
+    const wrapper = shown();
+    await flushPromises();
+    expect(wrapper.get("[data-region=result-customers] h3").text()).toBe(
+      "Accounts in Accounting firms",
+    );
+    const items = wrapper.findAll("li.account-item");
+    expect(items.map((li) => li.text())).toEqual([
+      "Oakwood Partners · for other reasons◆ Lost",
+      "Northwind Books– Pending",
+      "Brightbooks– In term",
+      "Acme & Co● Renewed",
+    ]);
+    expect(items[0]!.get(".chip").classes()).toContain("chip-crit");
+    expect(items[3]!.get(".chip").classes()).toContain("chip-ok");
+    expect(items[0]!.get(".chip [aria-hidden=true]").text()).toBe("◆");
+    wrapper.unmount();
+  });
+
+  it("names an account lost in the game from the result's accounts", async () => {
+    const wrapper = shown();
+    await flushPromises();
+    expect(wrapper.get("section[data-region=outcome] p").text()).toBe(
+      "Objective 1 failed on Mon 2027-02-15 00:00 UTC: Oakwood Partners in Accounting firms renews.",
+    );
+    expect(wrapper.get("[data-region=result-objectives] li").text()).toContain(
+      "Oakwood Partners in Accounting firms renews",
+    );
+    wrapper.unmount();
   });
 });

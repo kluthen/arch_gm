@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V44, B1–B2; D231, D240 unused). "MS v0.3" is the
+V1–V47, B1–B2; D231, D240 unused). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -690,3 +690,36 @@ V1–V44, B1–B2; D231, D240 unused). "MS v0.3" is the
   compared by outcome, a term-mean difference alone barely felt.
   Spec-writer's call under the owner's delegation (owner unavailable).
   Call V44. Now in: MS v0.3 §12.
+- **D251 (2026-12-10): the settle-level warning covers segments active
+  at `start` only;** a segment an offer activates is judged by the
+  accept run, not the healthy run (the code is right; no change).
+  Spec-writer's call under the owner's delegation (owner unavailable).
+  Call V44. Now in: MS v0.3 §12.
+- **D252 (2026-12-10): an `add_objective` effect's sentence words the
+  objective as the player view words objectives** (labels, never kind
+  ids or raw parameters; offsets from the acceptance in words), per
+  kind in §11.1 item 3; `internal/content/effects.go` changes to match.
+  §11.1 item 3's example sentence updated to the engine's. From ux Q45.
+  Spec-writer's call under the owner's delegation (owner unavailable).
+  Call V45. Now in: MS v0.3 §11.1 item 3.
+- **D253 (2026-12-10): wave 5's preflight calls.** Display arithmetic
+  on server instants (time left, local time) is presentation, not a
+  rule (`rule_ui_holds_no_rule` reworded at the sync). Confirmed:
+  signals read "not yet known" until a frame carries them, never 0;
+  histories read by the charts, not the store; names offered in the
+  rule form limited to boxes and segments in the state; a re-read
+  asked during a read of the same part reads once more after it lands,
+  no restart (v0.2's "newest supersedes" changed); chunk 16 creates
+  the Offers stub. `rule_end_of_game_result` aligned to D238/D241 at
+  the sync. Spec-writer's call under the owner's delegation (owner
+  unavailable). Call V46. Now in: MS v0.3 §11.1; plan v14 chunks 16–20.
+- **D254 (2026-12-10): chunk 19's three defects.** (1) Tick 0's
+  start-time notices are journaled at the game's creation with
+  `game_started`, so a tick's entries arrive together (the UI's
+  cut-off rule kept); executor: run tick 0's start-time work in game
+  creation, golden replays unchanged. (2) An upcoming row whose amount
+  rounds to 0.00 is dropped; executor: filter in the upcoming rows.
+  (3) An upcoming invoice-payment row is labelled by the account
+  alone; the ledger entry keeps "<account>, invoice of <date>" (§9.6
+  reworded; code right). Spec-writer's call under the owner's
+  delegation (owner unavailable). Call V47. Now in: MS v0.3 §9.6, §11.

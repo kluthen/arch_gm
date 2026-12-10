@@ -3,6 +3,8 @@
 // decimal string: it is written, never computed.
 // @spec-link [[entity_ui_game_store]]
 // @spec-link [[rule_ui_holds_no_rule]]
+// @spec-link [[specification_ui_v03_formats]]
+import { fill, messages } from "./messages";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
@@ -121,6 +123,26 @@ export function amount(decimal: string, currency: string): string {
   return `${sign === "-" ? "−" : ""}${currencySymbol(currency)}${grouped(units)}.${cents}`;
 }
 
+/**
+ * Signed amount: "+" for money in, "−" for money out, from the decimal
+ * string's own sign: "+$490.00", "−$600.00"; a zero has no sign.
+ */
+export function signedAmount(decimal: string, currency: string): string {
+  const written = amount(decimal, currency);
+  if (written.startsWith("−") || isZeroAmount(decimal)) return written;
+  return `+${written}`;
+}
+
+/** Whether a server's decimal amount is zero, read from its string: "0.00", "-0.00". */
+export function isZeroAmount(decimal: string): boolean {
+  return /^-?0+(?:\.0+)?$/.test(decimal);
+}
+
+/** The estimate mark's word, after an amount whose row is flagged estimate; null otherwise. */
+export function estimateMark(estimate: boolean): string | null {
+  return estimate ? messages.formats.estimate : null;
+}
+
 /** Percentage: a whole percent, "23%". */
 export function percent(value: number): string {
   return `${Math.round(value)}%`;
@@ -161,13 +183,83 @@ export function count(n: number, singular: string, plural: string): string {
   return `${grouped(String(n))} ${n === 1 ? singular : plural}`;
 }
 
+/** The nouns the Formats count. */
+export type Counted = keyof typeof messages.formats.counts;
+
+/** Counts of a v0.3 noun: "1 account", "120 users", "3 tickets", "4 mentions", "2 refunds". */
+export function countOf(n: number, noun: Counted): string {
+  const [singular, plural] = messages.formats.counts[noun];
+  return count(n, singular, plural);
+}
+
+/**
+ * Invoicing: an account's invoicing and payment terms, "Quarterly, net
+ * 60"; an invoicing period the UI does not know is written as sent.
+ */
+export function invoicing(period: string, paymentTermsDays: number): string {
+  const p = invoicingParts(period, paymentTermsDays);
+  return `${p.lead}${p.invoicing}${p.between}${p.terms}${p.tail}`;
+}
+
+/**
+ * Invoicing in its parts, for a screen that marks the payment terms as a
+ * term or the unknown period as data: the period's words (known false
+ * when the UI does not know it, written as sent), the payment terms
+ * ("net 60"), and the words around them.
+ */
+export function invoicingParts(
+  period: string,
+  paymentTermsDays: number,
+): {
+  readonly lead: string;
+  readonly invoicing: string;
+  readonly known: boolean;
+  readonly between: string;
+  readonly terms: string;
+  readonly tail: string;
+} {
+  const f = messages.formats;
+  const words = f.invoicing as Readonly<Record<string, string>>;
+  const known = Object.hasOwn(words, period);
+  const [lead = "", rest = ""] = f.invoicingTerms.split("{invoicing}");
+  const [between = "", tail = ""] = rest.split("{terms}");
+  return {
+    lead,
+    invoicing: known ? (words[period] as string) : period,
+    known,
+    between,
+    terms: fill(f.paymentTerms, { days: grouped(String(paymentTermsDays)) }),
+    tail,
+  };
+}
+
+/**
+ * Time left (screens/offers, Time Left): game time from the clock to a
+ * deadline, rounded down, "2 d 23 h 14 min left", "23 h 14 min left",
+ * "14 min 05 s left", "42 s left", then "deadline reached". Display of two
+ * server instants: it decides nothing.
+ */
+export function timeLeft(deadline: string, clock: string): string {
+  const f = messages.formats;
+  const ms = Date.parse(deadline) - Date.parse(clock);
+  if (Number.isNaN(ms)) throw new RangeError(`not an instant: ${deadline} or ${clock}`);
+  const total = Math.floor(ms / 1000);
+  if (total <= 0) return f.deadlineReached;
+  const d = Math.floor(total / 86_400);
+  const h = Math.floor((total % 86_400) / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (d > 0) return fill(f.timeLeftDays, { d, h, m });
+  if (h > 0) return fill(f.timeLeftHours, { h, m });
+  if (m > 0) return fill(f.timeLeftMinutes, { m, s: pad(s) });
+  return fill(f.timeLeftSeconds, { s });
+}
+
 /**
  * An objective's instant (screens/briefing, Objective Wording): its date,
  * "Mon 2027-02-15", or the minute instant when it is not midnight UTC.
- * Absent, it is the scenario's end.
  */
-export function objectiveInstant(on: string | undefined, end: string): string {
-  const at = on ?? end;
+export function objectiveInstant(at: string): string {
   const p = parts(at);
   return p.second === "00:00:00" ? gameDate(at) : minuteInstant(at);
 }

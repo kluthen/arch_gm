@@ -116,6 +116,39 @@ describe("the lexicon test", () => {
     expect(differing).toEqual([]);
   });
 
+  // v0.3 MS §14 item 10 and §18 item 11: every new term in the on-screen
+  // glossary (screens/glossary, Glossary Entries), from the lexicon.
+  it("holds every term v0.3 shows, from the lexicon", () => {
+    const v03 = [
+      "account",
+      "acquisition",
+      "billing date",
+      "contract segment",
+      "contract value",
+      "estimate",
+      "invoice",
+      "local time",
+      "marketing push",
+      "offer",
+      "outlook",
+      "payment terms",
+      "payroll",
+      "prospect",
+      "receivable",
+      "refund",
+      "renewal",
+      "self-serve",
+      "signal",
+      "social mentions, social spike",
+      "support ticket",
+      "term",
+      "user",
+    ];
+    const keys = glossary.map((entry) => entry.key);
+    expect(v03.filter((key) => !keys.includes(key))).toEqual([]);
+    expect(keysNotInLexicon(glossary, lexiconTerms(lexicon))).toEqual([]);
+  });
+
   it("holds each key once, with its words", () => {
     const keys = glossary.map((entry) => entry.key);
     expect(new Set(keys).size).toBe(keys.length);
@@ -407,7 +440,7 @@ describe("the glossary drawer", () => {
     const shown = dts.map((dt) => dt.text().replace(" (this game's word)", ""));
     const order = [...shown].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
     expect(shown).toEqual(order);
-    expect(shown[0]).toBe("Acknowledge");
+    expect(shown[0]).toBe("Account");
     expect(
       wrapper
         .findAll("dt")
@@ -415,9 +448,7 @@ describe("the glossary drawer", () => {
         .text(),
     ).toBe("Box (this game's word)");
     expect(wrapper.find(".field-hint").text()).toBe(`${glossary.length} terms`);
-    expect(wrapper.find("dd").text()).toBe(
-      glossary.find((e) => e.key === "acknowledge")!.definition,
-    );
+    expect(wrapper.find("dd").text()).toBe(glossary.find((e) => e.key === "account")!.definition);
     expect(wrapper.find("#drawer-glossary .term").exists()).toBe(false);
   });
 
