@@ -592,3 +592,8 @@ Branch `v0.3-w5`, cut from `main` at 72ab6dc. Chunks 16, 17, 18, 19, 20
   e2e moved its notice to 00:05); zero-amount hosting rows in
   `upcoming` (MS §9.6: no row for 0); the invoice payment row's label
   (server "Brightbooks", §9.6 "<account>, invoice of <date>").
+- **Spec D254** (f09f467): tick-0 notices journaled at game creation with
+  `game_started` (guard: goldens byte-identical); upcoming rows rounding
+  to 0.00 dropped; the upcoming invoice row's label is the account's
+  label (the code right; §9.6 reworded). Fixes 1 and 2 dispatched to a
+  coding-executor.
