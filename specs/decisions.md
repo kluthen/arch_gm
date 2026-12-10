@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V31, B1–B2; D231 unused). "MS v0.3" is the
+V1–V32, B1–B2; D231 unused). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -555,3 +555,13 @@ V1–V31, B1–B2; D231 unused). "MS v0.3" is the
   tick's arrivals). Spec-writer's call under the owner's delegation
   (owner unavailable). Call V31. Now in: MS v0.3 §6.1, §7, §11; plan
   v6 chunks 4–6.
+- **D236 (2026-12-10): chunk 4's unnamed choices confirmed:** finding
+  codes (`no_active_segment`, `limit_exceeded`; nine segments
+  `topology_not_supported`; seven journeys `out_of_range`); a shared
+  box's calls summed and response calls-weighted; the healthy run's
+  top-level apdex and response null beyond one segment with one journey
+  (chunk 14 adds per-segment figures); per-journey observables for
+  `journey_mix` only (a `request_response` journey wanting them is
+  written as a `journey_mix` of one); a `text` parameter type for a
+  journey's label. Spec-writer's call under the owner's delegation
+  (owner unavailable). Call V32. Now in: MS v0.3 §6.2, §12, §15.2.

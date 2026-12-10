@@ -286,10 +286,21 @@ journey:
        steps: [{box: app, cpu_ms: 400}, {box: db, cpu_ms: 150, calls: 4}]}
 ```
 
-- 1 to 6 journeys; ids unique within the segment (same syntax as other
-  identifiers); each journey's parameters have `request_response`'s
+- 1 to 6 journeys (more is refused at stage 2 as `out_of_range`); ids
+  unique within the segment (same syntax as other identifiers); a
+  `label`, free text (a new parameter type, `text`, in the catalogue);
+  each journey's other parameters have `request_response`'s
   names, units, ranges and rules (timeout at least four times
   `apdex_t`).
+- **Per-journey omniscient observables** (`<segment>.<journey>.*`) are
+  given for `journey_mix` journeys only. A `request_response` segment
+  in a game of several segments, or beside other journeys, has none;
+  its satisfaction and its segment observables still show what it
+  felt. An author who wants its journey's figures writes it as a
+  `journey_mix` of one journey.
+- **A box several classes share:** its omniscient `<box>.calls` and
+  `<box>.admitted_calls` are the classes' sum, `<box>.response` their
+  mean weighted by calls; with one class, exactly v0.1's.
 - **`weight`** (0.1–100, default 1): how much the journey matters to
   the customer, whatever its share of requests.
 - **The read/write ratio is written as journeys:** a write journey
@@ -1088,7 +1099,10 @@ beside the decimal string); instants are RFC 3339.
   remembered satisfaction is below its churn or renewal threshold; a
   segment never active during the game; an offer whose accept run ends
   lost while the idle run does not.
-- **Report:** per segment where v0.1 gave one figure; for each renewal,
+- **Report:** per segment where v0.1 gave one figure (the healthy
+  run's top-level `lowest_active_apdex` and `mean_response_time` keep
+  v0.1's meaning for one segment with one journey and are null
+  otherwise; the per-segment figures carry them for every shape); for each renewal,
   the drawn value and the probability in the healthy and idle runs (in
   the JSON, for the game master).
 - **Cost:** one more run per offer. Runs are independent and may run in
@@ -1203,6 +1217,10 @@ dependency check first.
 in all; 16 effects per offer; 32 objectives (including those offers
 add). The file's 1 MiB and depth 32 caps stay. Billing-day groups are
 fixed arrays (section 9.2), so their cost does not grow with customers.
+Findings: more than 8 segments is `topology_not_supported` (the
+topology rule); more than 6 journeys `out_of_range` (stage 2); more
+than 64 events or 32 objectives `limit_exceeded`; every segment
+`active: false` is `no_active_segment`.
 
 ### 15.3 Performance budget
 
