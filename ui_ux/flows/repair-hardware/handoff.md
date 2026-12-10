@@ -280,7 +280,7 @@ flowchart TD
   Notice Wording: rebuild_failed). The array reads "◆ LOST" and the box
   is down. Where the site is attended or sensed, the loss may show as
   "◆ LOST" before the rebuild's scheduled end; the rebuild's line then
-  goes, and the notice still comes at the end.
+  goes. The notice comes when the server sends it.
 - **Lost array.** The player swaps every failed member (each through
   Swapping), then presses "Rebuild array" again, which starts the
   reinstall: the box's `action` `reinstall`, "Reinstalling · ends

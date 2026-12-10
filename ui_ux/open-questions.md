@@ -32,7 +32,8 @@ and archived in
   from the view's `tickets` entry, and drops the clause until that
   state read arrives), and which status does a known-incident ticket
   carry when `ticket_resolved` closes it (the design keeps
-  `known_incident` and words it "closed: … has ended")? See
+  `known_incident` and words it "closed: known incident, the outage is
+  over")? See
   screens/game/handoff.md, Notice Wording.
 
 - **Q65** No notice ends a `boot` action (§12's notice list): the
@@ -40,4 +41,10 @@ and archived in
   action, which `hardware_rev` triggers. Is that read guaranteed when
   the box comes up, or should a notice mark it? See
   flows/act-on-a-box/handoff.md, Progress and Completion.
+
+- **Q66** On shared premises, is the landlord's internet line billed to
+  the player (a `monthly` and a Costs row), or does the rent cover it
+  (§12.3 item 13 says so only of repair tickets)? The Site tab shows
+  whatever `monthly` the server sends. See screens/site/handoff.md,
+  Network: Line fee.
 

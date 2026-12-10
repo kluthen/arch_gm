@@ -64,7 +64,7 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
    │  ├─ .panel-head h3 "Boxes on this site"
    │  └─ section.stack ×box         (aria-labelledby its h4)
    │     ├─ .spread: h4.block-head box label | open-box (.link "Open box")
-   │     ├─ .array-summary          (level, disk count, state chip; rebuild .progress and end)
+   │     ├─ .array-summary          (level, disk count, state chip from `state`; a rebuild's or reinstall's .progress and end from the box's `action`)
    │     ├─ .part-row ×disk, ×psu   (see Part Row)
    │     └─ free place row          (.part-row; a free PSU bay the listing offers)
    ├─ site-stock                    (.panel .stack)
@@ -244,8 +244,9 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
   ticket" only.
 - **Line fee.** A line's row shows its model's monthly fee, from the
   part's `monthly`, "$70.00 a month", in its figures
-  ([Part Row](#part-row): Model). A line tagged "LANDLORD'S" shows no
-  fee: the landlord's rent covers it, and the player pays none.
+  ([Part Row](#part-row): Model), as the server gives it; a missing or
+  zero `monthly` shows no fee. The tab never drops a fee by reading a
+  tag.
 - **Free place.** When the listing offers an install on this site with
   any switch or line model: the free place row ([Part Row](#part-row):
   Install a part) after the rows.
@@ -365,9 +366,11 @@ info toggle and its body, then the repair form when it is open.
   figures from the same facts, by kind: a disk its capacity and medium,
   "4,000 GB · HDD"; a UPS its runtime, "50 min runtime"; an internet
   line its class, its provider and its monthly fee (`monthly`), "Pro ·
-  Fibrelink · $70.00 a month", the fee left out on the landlord's
-  ([Network](#network): Line fee); a power supply and a switch none. A
-  line's repair clock is in its More info (Repair clock).
+  Fibrelink · $70.00 a month" ([Network](#network): Line fee); a power
+  supply and a switch none. On a line tagged "LANDLORD'S" the provider
+  is left out: the landlord repairs it, and the Suppliers drawer names
+  their clock. A line's repair clock is in its More info (Repair
+  clock).
 - **Status.** The status chip in `.part-row-head`, from the part's
   `status`: `working` `.chip .chip-ok` "● WORKING"; `failed` `.chip
   .chip-crit` "◆ FAILED"; null `.chip .chip-unknown` "? NOT KNOWN",
@@ -390,9 +393,9 @@ info toggle and its body, then the repair form when it is open.
     (Formats: Date), then its distance from the clock in words: "Tue
     2022-03-01 · 4 years ago"; on the clock's game day, "Mon
     2027-02-08 · today".
-  - **Repair clock.** An internet line only: "Repair clock", the
-    model's repair clock in the server's words, "within 9 business
-    hours".
+  - **Repair clock.** An internet line not tagged "LANDLORD'S" only:
+    "Repair clock", the model's repair clock in the server's words,
+    "within 9 business hours".
   - **Expected retirement.** "Expected retirement" (a term, glossary key "service life, expected retirement date"): the
     part's `retires`, then its distance: "Mon 2027-03-01 · in 21 days"
     for `d1`, "in 3 years", "2 months ago", "today"; absent when

@@ -1352,15 +1352,19 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
 .failure-curve td.num { white-space: nowrap; }
 
 /* ---- 4.28 Array summary ------------------------------------------------
-   States: default; rebuilding (the .progress row shown, with
-   .array-summary-end "ends 18:20:00 UTC · 7 h 38 min left", the
-   server's end in the rail's wait wording (screens/game, Formats:
-   Wait), its time left a .wait-left, 4.36); static. A .spread
-   line (the level and disk count, in data type, ink-1; the state chip:
-   .chip-ok "● OK", .chip-warn "△ DEGRADED", .chip-info "○ REBUILDING",
-   .chip-crit "◆ LOST", .chip-unknown "? NOT KNOWN"), then, while
-   rebuilding, the .progress bar (4.8: it moves only with game time) and
-   its end.                                                             */
+   States: default; static. The chip reads the array's state; the work
+   line reads the box's action: rebuilding (the box's rebuild action:
+   the .progress row, with .array-summary-end "Rebuilding · ends
+   18:20:00 UTC · 7 h 38 min left", the action's end in the rail's wait
+   wording (screens/game, Formats: Wait), its time left a .wait-left,
+   4.36), shown even under "? NOT KNOWN"; reinstalling (the Site tab
+   only: "Reinstalling · ends 22:40:00 UTC · 11 h 58 min left" and its
+   bar; the Box tab puts it in its top progress line); under a known
+   "◆ LOST" the rebuild's line goes. A .spread line (the level and disk
+   count, in data type, ink-1; the state chip: .chip-ok "● OK",
+   .chip-warn "△ DEGRADED", .chip-info "○ REBUILDING", .chip-crit
+   "◆ LOST", .chip-unknown "? NOT KNOWN"), then the work line's
+   .progress bar (4.8: it moves only with game time) and its end.      */
 .array-summary { display: flex; flex-direction: column; gap: var(--space-1); }
 .array-summary-end { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: var(--text-sm); color: var(--color-ink-2); }
 
@@ -1772,7 +1776,9 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
    same quiet ink-2 word (the Site tab tells them apart). The map draws
    no dashed outline and no "not known" mark.
    .map-power [data-power="on|battery|off|unknown"]: "Power on" quiet in
-   ink-2; "△ On battery" in the warn hue; "◆ Power off" in the crit hue;
+   ink-2; "△ On battery" in the warn hue, then " · runs out 11:32" (the
+   battery's end, in the same text) where the line has room, dropped
+   whole before the local time is cut; "◆ Power off" in the crit hue;
    unknown writes nothing (the element stays empty, and the " · " before
    it goes).
    States of the frame: default (solid --color-edge stroke, 3.9:1 on its

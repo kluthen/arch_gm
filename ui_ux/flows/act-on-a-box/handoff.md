@@ -5,7 +5,6 @@
 > - *New:* a restart from afar that could not reach the box, as a rebuild from afar ([Restarting](#restarting): Could not reach; [Routing Rules](#routing-rules): Restart could not reach)
 > - *New:* no resize for a site box ([Resizing](#resizing): Not for a site box)
 > - *New:* a rebuild, a reinstall and a boot as the box's action ([Progress and Completion](#progress-and-completion): Hardware work)
-
 > - *Changed:* selecting opens the first tab, labelled "Box" ([Selecting a Box](#selecting-a-box): What selecting does)
 > - *Changed:* selecting a box replaces a site's selection too ([Selecting a Box](#selecting-a-box): Another box; [Routing Rules](#routing-rules): Box clicked or activated)
 > - *Removed:* nothing

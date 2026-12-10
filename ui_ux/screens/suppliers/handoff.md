@@ -87,7 +87,7 @@ div.drawer  drawer-suppliers                  (inside .layout-game-body, over th
 - **Kept all game.** Every supplier and every repair ticket of the game
   stays in the view to its end: a supplier is never removed, and a
   closed repair ticket stays with its outcome. A supplier can be added
-  during play (an internet line subscribed, a support contract taken):
+  during play (an internet line subscribed):
   its card then appears in the view's order, in one step, without
   motion.
 

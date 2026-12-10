@@ -7,6 +7,7 @@
 > - *New:* a site's head: kind, local time, power, "you are here", gear chips ([Map](#map): Frame head)
 > - *New:* a battery's end on the frame head ([Map](#map): Battery end)
 > - *Changed:* the progress row follows the box's action, a boot included ([Map](#map): Progress row)
+> - *Changed:* a box is busy while it has any action, a hardware one included ([Map](#map): Box attributes)
 > - *New:* where the player is, on the map ([Map](#map): Location chip)
 > - *New:* an array's state, a rebuild and a reinstall on a site box ([Map](#map): Array row; Reinstall row)
 > - *New:* a site box's site and array in its name ([Map](#map): Site box accessible name)
@@ -695,12 +696,13 @@ listing the lines.
     end never cuts, as the array row's: "○ Reinstall · ends 22:40" in
     Projection mode, the end wrapping where it still does not fit. The
     boot that follows is the progress row's "Booting".
-- **Box attributes.** On the `g.map-box-hit`, where the CSS hooks of
+- **[v0.4 changed]** **Box attributes.** On the `g.map-box-hit`, where the CSS hooks of
   ui_common.css 5.1 read them: `data-selected="true"` when selected;
   `data-alert="firing"` or `"acknowledged"` as for the alert glyph;
   `data-new="true"` for the attention pulse, set only by a live `alert`
   message and only for `--attention-cycles` cycles, in step with the
-  strip's row; `data-busy="true"` while the box has an action;
+  strip's row; `data-busy="true"` while the box has an action, a
+  rebuild, reinstall or boot included;
   `data-stale="true"` while the data is not current.
 - **Box accessible name.** Its `aria-label`, rebuilt as values change
   (it is not a live region): label, kind, size, each gauge, then the
@@ -1536,7 +1538,7 @@ given for each kind.
     ".".
 - **[v0.4 new]** **ticket_resolved.** `part`, `supplier_label`, `status`
   (info), "Open in Suppliers", worded by status, the same four the
-  Suppliers drawer shows
+  Suppliers drawer shows, a known incident's close included
   ([screens/suppliers](../suppliers/handoff.md#repair-ticket): Status):
   - **Resolved.** `resolved`: "Repair ticket for Internet line line1
     at The office closed: fixed by Fibrelink."
@@ -1545,8 +1547,7 @@ given for each kind.
     found it working."
   - **Known incident status.** `known_incident`, the close when the
     outage ends: "Repair ticket for Internet line line1 at The office
-    closed: known incident, the network outage at The office has
-    ended."
+    closed: known incident, the outage is over."
   - **Any other status.** "Repair ticket for Internet line line1 at
     The office closed: " then the status as sent, underscores as
     spaces, then ".": "closed: replaced under warranty."

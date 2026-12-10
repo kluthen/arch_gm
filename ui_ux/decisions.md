@@ -844,3 +844,11 @@ autonomous work), for the owner's end review with v0.4's specimens.
   business hours"); "Open in Suppliers" sits last in a ticket row,
   start-aligned, and the every-ticket button at its content width.
   Delegated call. Now in: [screens/site/handoff.md](screens/site/handoff.md#part-row).
+
+- **D182 (2026-12-10): a line's fee shows as the server gives it;
+  supersedes D181's "a landlord's line shows no fee"** (ux-critic: no
+  spec exemption; the Site tab must agree with Costs). A line tagged
+  LANDLORD'S leaves out its provider and repair clock: the landlord
+  repairs it, on the clock the Suppliers drawer shows. Whether that
+  line is billed is asked of spec-writer. Now in:
+  [screens/site/handoff.md](screens/site/handoff.md#part-row).
