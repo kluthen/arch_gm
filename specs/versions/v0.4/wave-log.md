@@ -186,3 +186,18 @@ Revisions R5.1–R8.8 (wave 1's stale enumerations carried), 7 plan
 corrections and spec gaps S1 (unlocking a `hidden` size) and S2 (the
 billing notice's service fees) sent to spec-writer before any chunk
 (full report kept at the driver's scratchpad, w2-preflight.md).
+
+**Plan v6** (spec-writer, 8683bcf), before any chunk: D342 the shop
+inside the hardware section (the plan's own-section wording was v1's,
+not a ruling); D343 (S1) a `hidden` or `more` size starts off every
+resize list, `unlock_sizes` adds a `hidden` one; D344 (S2) service fees
+count in the billing notice's `expenses`; D345 the 17 readings
+confirmed into the master spec; D346 chunk 8 reads the lines in use
+from the part list (5 → 8 in-wave); D347 corrections, M4 on chunk 5's
+own test scenario; D348 the Revisions, all additive except R7.10
+(`rule_resize_action`) and R8.8 (`rule_notice_kinds`), which wait for
+the owner (new gate G14, blocking no chunk). Call W36. Chunk 8 split
+8a (ledger kinds, booking, totals) / 8b (service fees, waits on G6).
+
+**Dispatch:** 5 alone (6, 7, 8a depend on it in-wave); then 6 and 7;
+then 8a; 8b when G6 clears, else it moves to wave 3.
