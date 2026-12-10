@@ -427,14 +427,14 @@
                 "additionalProperties": false
               },
               "action": {
-                "description": "The player's own action in progress on it; null when none.",
+                "description": "The action in progress the view shows on it: the player's own, or on a site box the rebuild, reinstall or boot the view shows; null when none.",
                 "type": [
                   "object",
                   "null"
                 ],
                 "properties": {
                   "kind": {
-                    "description": "The action.",
+                    "description": "The action, an open string. Known values: restart, resize; on a site box rebuild, reinstall, boot.",
                     "type": "string"
                   },
                   "size": {
@@ -478,7 +478,7 @@
                     "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
                   },
                   "started_tick": {
-                    "description": "The tick it started at.",
+                    "description": "The tick it started at: the player's action's; for a boot, the tick the box began restarting.",
                     "type": "integer",
                     "minimum": 0
                   },
@@ -870,14 +870,46 @@
                     "type": "string"
                   },
                   "price_per_month": {
-                    "description": "Its monthly hosting price.",
+                    "description": "Its monthly hosting price; 0.00 for a box on a site.",
                     "type": "string",
                     "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+                  },
+                  "owned": {
+                    "description": "true for a box on a site, owned and not billed hosting; left out otherwise.",
+                    "type": "boolean"
                   }
                 },
                 "required": [
                   "id",
                   "price_per_month"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "service_fees": {
+              "description": "With a hardware block only: a row per internet line and support contract paid for, in booking order; none for a line on a shared site, which the rent covers.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "subject": {
+                    "description": "The line's id, or the box of the support contract.",
+                    "type": "string"
+                  },
+                  "label": {
+                    "description": "The server's words: the model's label and its site's or box's.",
+                    "type": "string"
+                  },
+                  "amount": {
+                    "description": "The monthly fee it pays.",
+                    "type": "string",
+                    "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+                  }
+                },
+                "required": [
+                  "subject",
+                  "label",
+                  "amount"
                 ],
                 "additionalProperties": false
               }
@@ -893,7 +925,7 @@
               "pattern": "^-?[0-9]+\\.[0-9]{2}$"
             },
             "total_per_month": {
-              "description": "The total monthly cost: hosting and expenses.",
+              "description": "The total monthly cost: hosting, expenses and service fees.",
               "type": "string",
               "pattern": "^-?[0-9]+\\.[0-9]{2}$"
             },
@@ -1432,6 +1464,100 @@
             "reputation": {
               "description": "The company's reputation.",
               "type": "number"
+            },
+            "hardware": {
+              "description": "With a hardware block only: the hardware's hidden state.",
+              "type": "object",
+              "properties": {
+                "parts": {
+                  "description": "Each part's status and next failure, in the game's part order.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "description": "The part's id.",
+                        "type": "string"
+                      },
+                      "status": {
+                        "description": "Its status: working or failed.",
+                        "type": "string",
+                        "enum": [
+                          "working",
+                          "failed"
+                        ]
+                      },
+                      "next_failure": {
+                        "description": "The instant of its drawn failure; null for none before the end.",
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "status",
+                      "next_failure"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "rebuilds": {
+                  "description": "Each rebuild in progress and whether its unrecoverable-read-error draw hit.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "box": {
+                        "description": "The box's id.",
+                        "type": "string"
+                      },
+                      "ure_hit": {
+                        "description": "Whether the draw hit: the array is lost at the rebuild's end.",
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "box",
+                      "ure_hit"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "boxes": {
+                  "description": "Each box's cause, in scenario order.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "description": "The box's id.",
+                        "type": "string"
+                      },
+                      "cause": {
+                        "description": "Why it is down or does not serve, an open string (known values: crash, part, power, unreachable, array_lost); null when it serves.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "cause"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "parts",
+                "rebuilds",
+                "boxes"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -1629,6 +1755,732 @@
             ],
             "additionalProperties": false
           }
+        },
+        "sites": {
+          "description": "With a hardware block only: the sites, in scenario order.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "The site's id.",
+                "type": "string"
+              },
+              "label": {
+                "description": "Its label.",
+                "type": "string"
+              },
+              "kind": {
+                "description": "Its kind, an open string. Known values: office, shared.",
+                "type": "string"
+              },
+              "utc_offset": {
+                "description": "Its local time's UTC offset.",
+                "type": "string",
+                "pattern": "^[+-][0-9]{2}:[0-9]{2}$"
+              },
+              "local_time": {
+                "description": "The game's instant in the site's local time, RFC 3339 with its offset.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$"
+              },
+              "business_hours": {
+                "description": "Its business hours, Monday to Friday, local time.",
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "description": "Local HH:MM.",
+                    "type": "string",
+                    "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$|^24:00$"
+                  },
+                  "to": {
+                    "description": "Local HH:MM.",
+                    "type": "string",
+                    "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$|^24:00$"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              },
+              "travel": {
+                "description": "What going there takes, from anywhere.",
+                "type": "object",
+                "properties": {
+                  "time": {
+                    "description": "Seconds.",
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "cost": {
+                    "description": "A trip's cost.",
+                    "type": "string",
+                    "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+                  }
+                },
+                "required": [
+                  "time",
+                  "cost"
+                ],
+                "additionalProperties": false
+              },
+              "remote_hands": {
+                "description": "Its remote hands, who act on it at once, with their cost; null when it has none.",
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "cost": {
+                    "description": "An intervention's cost.",
+                    "type": "string",
+                    "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+                  }
+                },
+                "required": [
+                  "cost"
+                ],
+                "additionalProperties": false
+              },
+              "contractor": {
+                "description": "Its contractor, with the cost of an intervention; null when it has none.",
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "cost": {
+                    "description": "An intervention's cost.",
+                    "type": "string",
+                    "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+                  }
+                },
+                "required": [
+                  "cost"
+                ],
+                "additionalProperties": false
+              },
+              "attended": {
+                "description": "Whether someone is on it: the player, or its remote hands.",
+                "type": "boolean"
+              },
+              "known": {
+                "description": "Whether its hardware's state is known: attended, or covered by the hardware_health sensor and reached.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "kind",
+              "utc_offset",
+              "local_time",
+              "business_hours",
+              "travel",
+              "remote_hands",
+              "contractor",
+              "attended",
+              "known"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "player": {
+          "description": "With a hardware block only: where the player is.",
+          "type": "object",
+          "properties": {
+            "site": {
+              "description": "The site the player is on; null when elsewhere or travelling.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "travelling": {
+              "description": "The site the player is travelling to; null when not travelling.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "arriving": {
+              "description": "The instant they arrive; null when not travelling.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+            },
+            "then": {
+              "description": "The actions waiting for their arrival, in the order they will apply.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "description": "The action.",
+                    "type": "string"
+                  },
+                  "target": {
+                    "description": "Its target's id.",
+                    "type": "string"
+                  },
+                  "at": {
+                    "description": "The arrival instant it applies at.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  }
+                },
+                "required": [
+                  "action",
+                  "target",
+                  "at"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "started_at": {
+              "description": "The site the player started on; null when they started elsewhere.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "site",
+            "travelling",
+            "arriving",
+            "then",
+            "started_at"
+          ],
+          "additionalProperties": false
+        },
+        "inventory": {
+          "description": "With a hardware block only: each site's asset inventory, in scenario order.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "site": {
+                "description": "The site's id.",
+                "type": "string"
+              },
+              "parts": {
+                "description": "Its installed parts, in the game's part order: the scenario's, then those installed in play.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "description": "The part's id.",
+                      "type": "string"
+                    },
+                    "model": {
+                      "description": "Its model's id.",
+                      "type": "string"
+                    },
+                    "model_label": {
+                      "description": "Its model's label.",
+                      "type": "string"
+                    },
+                    "label": {
+                      "description": "The part's label, naming its kind, id and where it is.",
+                      "type": "string"
+                    },
+                    "kind": {
+                      "description": "Its part kind.",
+                      "type": "string"
+                    },
+                    "capacity_gb": {
+                      "description": "A disk's capacity, in GB.",
+                      "type": "integer"
+                    },
+                    "medium": {
+                      "description": "A disk's medium: hdd or ssd.",
+                      "type": "string"
+                    },
+                    "runtime": {
+                      "description": "A UPS's runtime, in seconds.",
+                      "type": "integer"
+                    },
+                    "class": {
+                      "description": "An internet line's class: consumer, pro or enterprise.",
+                      "type": "string"
+                    },
+                    "provider": {
+                      "description": "An internet line's or a support contract's provider.",
+                      "type": "string"
+                    },
+                    "repair": {
+                      "description": "An internet line's repair clock, in the server's words.",
+                      "type": "string"
+                    },
+                    "response": {
+                      "description": "A support contract's response clock, in the server's words.",
+                      "type": "string"
+                    },
+                    "price": {
+                      "description": "A part bought once: its model's price now; left out for an internet line.",
+                      "type": "string",
+                      "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+                    },
+                    "monthly": {
+                      "description": "An internet line only: the monthly fee it pays, fixed when it was subscribed; null on a shared site, whose rent covers it.",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+                    },
+                    "box": {
+                      "description": "The box it is in; null for a part of the site itself.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "installed": {
+                      "description": "The instant it was installed.",
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                    },
+                    "retires": {
+                      "description": "Its expected retirement: installed plus its model's service life; null for a model without one.",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                    },
+                    "status": {
+                      "description": "Its status, an open string (known values: working, failed); null where not known.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "pending": {
+                      "description": "The action waiting for the player's arrival on it; null when none.",
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "action": {
+                          "description": "The action.",
+                          "type": "string"
+                        },
+                        "at": {
+                          "description": "The arrival instant it applies at.",
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                        }
+                      },
+                      "required": [
+                        "action",
+                        "at"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "failure_curve": {
+                      "description": "Its model's failure curve for the preset, where the scenario discloses it; left out otherwise.",
+                      "type": "object",
+                      "properties": {
+                        "unit": {
+                          "description": "Its rates' unit: afr, a percent a year, or per_year, outages a year.",
+                          "type": "string",
+                          "enum": [
+                            "afr",
+                            "per_year"
+                          ]
+                        },
+                        "bands": {
+                          "description": "Its bands, in increasing age.",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "description": "The age the band starts at, in seconds.",
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "rate": {
+                                "description": "Its rate, in the curve's unit.",
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "rate"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "unit",
+                        "bands"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "model",
+                    "model_label",
+                    "label",
+                    "kind",
+                    "box",
+                    "installed",
+                    "retires",
+                    "status",
+                    "pending"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "arrays": {
+                "description": "Each site box's disk array, in scenario order.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "box": {
+                      "description": "The box's id.",
+                      "type": "string"
+                    },
+                    "level": {
+                      "description": "Its array level.",
+                      "type": "string"
+                    },
+                    "state": {
+                      "description": "Its state, an open string (known values: ok, degraded, rebuilding, lost); null where not known.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "rebuild": {
+                      "description": "The rebuild in progress where known; null otherwise.",
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "progress": {
+                          "description": "How far it is, in whole percent.",
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "ends": {
+                          "description": "The instant it ends.",
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                        }
+                      },
+                      "required": [
+                        "progress",
+                        "ends"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "box",
+                    "level",
+                    "state",
+                    "rebuild"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "power": {
+                "description": "Its power, an open string (known values: on, battery, off); null where not known.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "battery_ends": {
+                "description": "On battery where its power is known, the instant its UPS runs out if the cut lasts; null otherwise.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "spares": {
+                "description": "Its spares on the shelf, by model in the scenario's order.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "description": "The model's id.",
+                      "type": "string"
+                    },
+                    "model_label": {
+                      "description": "Its label.",
+                      "type": "string"
+                    },
+                    "count": {
+                      "description": "The spares on the shelf.",
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "model",
+                    "model_label",
+                    "count"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "orders": {
+                "description": "What is on its way to it: the orders in transit, then the lines subscribed and not yet installed.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "description": "The model's id.",
+                      "type": "string"
+                    },
+                    "model_label": {
+                      "description": "Its label.",
+                      "type": "string"
+                    },
+                    "count": {
+                      "description": "How many: 1 for a line.",
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "arriving": {
+                      "description": "The instant it is delivered, or the line installed.",
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                    }
+                  },
+                  "required": [
+                    "model",
+                    "model_label",
+                    "count",
+                    "arriving"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "site",
+              "parts",
+              "arrays",
+              "power",
+              "battery_ends",
+              "spares",
+              "orders"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "shop": {
+          "description": "With a hardware block only: the shop, its part models and sizes.",
+          "type": "object",
+          "properties": {
+            "models": {
+              "description": "The part models, in the scenario's order: those marked shown and more (every one, hidden too, in the omniscient view).",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "description": "The model's id.",
+                    "type": "string"
+                  },
+                  "label": {
+                    "description": "Its label.",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "description": "Its part kind.",
+                    "type": "string"
+                  },
+                  "capacity_gb": {
+                    "description": "A disk's capacity, in GB.",
+                    "type": "integer"
+                  },
+                  "medium": {
+                    "description": "A disk's medium: hdd or ssd.",
+                    "type": "string"
+                  },
+                  "runtime": {
+                    "description": "A UPS's runtime, in seconds.",
+                    "type": "integer"
+                  },
+                  "class": {
+                    "description": "An internet line's class: consumer, pro or enterprise.",
+                    "type": "string"
+                  },
+                  "provider": {
+                    "description": "An internet line's or a support contract's provider.",
+                    "type": "string"
+                  },
+                  "repair": {
+                    "description": "An internet line's repair clock, in the server's words.",
+                    "type": "string"
+                  },
+                  "response": {
+                    "description": "A support contract's response clock, in the server's words.",
+                    "type": "string"
+                  },
+                  "price": {
+                    "description": "Its price now: at order, or a month for an internet line or a support contract.",
+                    "type": "string",
+                    "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+                  },
+                  "lead_time": {
+                    "description": "Order to delivery, or to installation for a line, in seconds; left out for a kind that takes none.",
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "mark": {
+                    "description": "Its shop mark: shown (orderable), more (not orderable, with its reason), or hidden (omniscient view only).",
+                    "type": "string",
+                    "enum": [
+                      "shown",
+                      "more",
+                      "hidden"
+                    ]
+                  },
+                  "reason": {
+                    "description": "Why it cannot be bought, with more; left out otherwise.",
+                    "type": "string"
+                  },
+                  "sites": {
+                    "description": "The sites where it may be ordered or installed, by id.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "failure_curve": {
+                    "description": "Its failure curve for the preset, where the scenario discloses it; left out otherwise.",
+                    "type": "object",
+                    "properties": {
+                      "unit": {
+                        "description": "Its rates' unit: afr, a percent a year, or per_year, outages a year.",
+                        "type": "string",
+                        "enum": [
+                          "afr",
+                          "per_year"
+                        ]
+                      },
+                      "bands": {
+                        "description": "Its bands, in increasing age.",
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "description": "The age the band starts at, in seconds.",
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "rate": {
+                              "description": "Its rate, in the curve's unit.",
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "rate"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "unit",
+                      "bands"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "id",
+                  "label",
+                  "kind",
+                  "price",
+                  "mark",
+                  "sites"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "sizes": {
+              "description": "The sizes as the catalogue lists them, each with its mark.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "description": "The size's id.",
+                    "type": "string"
+                  },
+                  "vcpu": {
+                    "description": "Its virtual CPUs.",
+                    "type": "integer"
+                  },
+                  "ram_mb": {
+                    "description": "Its memory, in MB.",
+                    "type": "integer"
+                  },
+                  "disk_gb": {
+                    "description": "Its disk, in GB.",
+                    "type": "integer"
+                  },
+                  "price_per_month": {
+                    "description": "Its monthly price.",
+                    "type": "string",
+                    "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+                  },
+                  "mark": {
+                    "description": "Its shop mark: shown, more (never in a resize listing) or hidden (once in a box's resize list).",
+                    "type": "string",
+                    "enum": [
+                      "shown",
+                      "more",
+                      "hidden"
+                    ]
+                  },
+                  "reason": {
+                    "description": "Why it cannot be had, with more; left out otherwise.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "vcpu",
+                  "ram_mb",
+                  "disk_gb",
+                  "price_per_month",
+                  "mark"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "models",
+            "sizes"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

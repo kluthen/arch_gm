@@ -1267,11 +1267,11 @@ export interface State {
       price_per_month: string;
     };
     /**
-     * The player's own action in progress on it; null when none.
+     * The action in progress the view shows on it: the player's own, or on a site box the rebuild, reinstall or boot the view shows; null when none.
      */
     action: {
       /**
-       * The action.
+       * The action, an open string. Known values: restart, resize; on a site box rebuild, reinstall, boot.
        */
       kind: string;
       /**
@@ -1304,7 +1304,7 @@ export interface State {
        */
       up_at: string;
       /**
-       * The tick it started at.
+       * The tick it started at: the player's action's; for a boot, the tick the box began restarting.
        */
       started_tick: number;
       /**
@@ -1546,9 +1546,30 @@ export interface State {
        */
       id: string;
       /**
-       * Its monthly hosting price.
+       * Its monthly hosting price; 0.00 for a box on a site.
        */
       price_per_month: string;
+      /**
+       * true for a box on a site, owned and not billed hosting; left out otherwise.
+       */
+      owned?: boolean;
+    }[];
+    /**
+     * With a hardware block only: a row per internet line and support contract paid for, in booking order; none for a line on a shared site, which the rent covers.
+     */
+    service_fees?: {
+      /**
+       * The line's id, or the box of the support contract.
+       */
+      subject: string;
+      /**
+       * The server's words: the model's label and its site's or box's.
+       */
+      label: string;
+      /**
+       * The monthly fee it pays.
+       */
+      amount: string;
     }[];
     /**
      * The monthly hosting total: the sum of the boxes' prices.
@@ -1559,7 +1580,7 @@ export interface State {
      */
     expenses_per_month: string;
     /**
-     * The total monthly cost: hosting and expenses.
+     * The total monthly cost: hosting, expenses and service fees.
      */
     total_per_month: string;
     /**
@@ -1888,6 +1909,54 @@ export interface State {
      * The company's reputation.
      */
     reputation: number;
+    /**
+     * With a hardware block only: the hardware's hidden state.
+     */
+    hardware?: {
+      /**
+       * Each part's status and next failure, in the game's part order.
+       */
+      parts: {
+        /**
+         * The part's id.
+         */
+        id: string;
+        /**
+         * Its status: working or failed.
+         */
+        status: "working" | "failed";
+        /**
+         * The instant of its drawn failure; null for none before the end.
+         */
+        next_failure: string | null;
+      }[];
+      /**
+       * Each rebuild in progress and whether its unrecoverable-read-error draw hit.
+       */
+      rebuilds: {
+        /**
+         * The box's id.
+         */
+        box: string;
+        /**
+         * Whether the draw hit: the array is lost at the rebuild's end.
+         */
+        ure_hit: boolean;
+      }[];
+      /**
+       * Each box's cause, in scenario order.
+       */
+      boxes: {
+        /**
+         * The box's id.
+         */
+        id: string;
+        /**
+         * Why it is down or does not serve, an open string (known values: crash, part, power, unreachable, array_lost); null when it serves.
+         */
+        cause: string | null;
+      }[];
+    };
   };
   /**
    * Every offer that has opened, in opening order, open or answered; empty when none.
@@ -2000,6 +2069,443 @@ export interface State {
      */
     estimate: boolean;
   }[];
+  /**
+   * With a hardware block only: the sites, in scenario order.
+   */
+  sites?: {
+    /**
+     * The site's id.
+     */
+    id: string;
+    /**
+     * Its label.
+     */
+    label: string;
+    /**
+     * Its kind, an open string. Known values: office, shared.
+     */
+    kind: string;
+    /**
+     * Its local time's UTC offset.
+     */
+    utc_offset: string;
+    /**
+     * The game's instant in the site's local time, RFC 3339 with its offset.
+     */
+    local_time: string;
+    /**
+     * Its business hours, Monday to Friday, local time.
+     */
+    business_hours: {
+      /**
+       * Local HH:MM.
+       */
+      from: string;
+      /**
+       * Local HH:MM.
+       */
+      to: string;
+    };
+    /**
+     * What going there takes, from anywhere.
+     */
+    travel: {
+      /**
+       * Seconds.
+       */
+      time: number;
+      /**
+       * A trip's cost.
+       */
+      cost: string;
+    };
+    /**
+     * Its remote hands, who act on it at once, with their cost; null when it has none.
+     */
+    remote_hands: {
+      /**
+       * An intervention's cost.
+       */
+      cost: string;
+    } | null;
+    /**
+     * Its contractor, with the cost of an intervention; null when it has none.
+     */
+    contractor: {
+      /**
+       * An intervention's cost.
+       */
+      cost: string;
+    } | null;
+    /**
+     * Whether someone is on it: the player, or its remote hands.
+     */
+    attended: boolean;
+    /**
+     * Whether its hardware's state is known: attended, or covered by the hardware_health sensor and reached.
+     */
+    known: boolean;
+  }[];
+  /**
+   * With a hardware block only: where the player is.
+   */
+  player?: {
+    /**
+     * The site the player is on; null when elsewhere or travelling.
+     */
+    site: string | null;
+    /**
+     * The site the player is travelling to; null when not travelling.
+     */
+    travelling: string | null;
+    /**
+     * The instant they arrive; null when not travelling.
+     */
+    arriving: string | null;
+    /**
+     * The actions waiting for their arrival, in the order they will apply.
+     */
+    then: {
+      /**
+       * The action.
+       */
+      action: string;
+      /**
+       * Its target's id.
+       */
+      target: string;
+      /**
+       * The arrival instant it applies at.
+       */
+      at: string;
+    }[];
+    /**
+     * The site the player started on; null when they started elsewhere.
+     */
+    started_at: string | null;
+  };
+  /**
+   * With a hardware block only: each site's asset inventory, in scenario order.
+   */
+  inventory?: {
+    /**
+     * The site's id.
+     */
+    site: string;
+    /**
+     * Its installed parts, in the game's part order: the scenario's, then those installed in play.
+     */
+    parts: {
+      /**
+       * The part's id.
+       */
+      id: string;
+      /**
+       * Its model's id.
+       */
+      model: string;
+      /**
+       * Its model's label.
+       */
+      model_label: string;
+      /**
+       * The part's label, naming its kind, id and where it is.
+       */
+      label: string;
+      /**
+       * Its part kind.
+       */
+      kind: string;
+      /**
+       * A disk's capacity, in GB.
+       */
+      capacity_gb?: number;
+      /**
+       * A disk's medium: hdd or ssd.
+       */
+      medium?: string;
+      /**
+       * A UPS's runtime, in seconds.
+       */
+      runtime?: number;
+      /**
+       * An internet line's class: consumer, pro or enterprise.
+       */
+      class?: string;
+      /**
+       * An internet line's or a support contract's provider.
+       */
+      provider?: string;
+      /**
+       * An internet line's repair clock, in the server's words.
+       */
+      repair?: string;
+      /**
+       * A support contract's response clock, in the server's words.
+       */
+      response?: string;
+      /**
+       * A part bought once: its model's price now; left out for an internet line.
+       */
+      price?: string;
+      /**
+       * An internet line only: the monthly fee it pays, fixed when it was subscribed; null on a shared site, whose rent covers it.
+       */
+      monthly?: string | null;
+      /**
+       * The box it is in; null for a part of the site itself.
+       */
+      box: string | null;
+      /**
+       * The instant it was installed.
+       */
+      installed: string;
+      /**
+       * Its expected retirement: installed plus its model's service life; null for a model without one.
+       */
+      retires: string | null;
+      /**
+       * Its status, an open string (known values: working, failed); null where not known.
+       */
+      status: string | null;
+      /**
+       * The action waiting for the player's arrival on it; null when none.
+       */
+      pending: {
+        /**
+         * The action.
+         */
+        action: string;
+        /**
+         * The arrival instant it applies at.
+         */
+        at: string;
+      } | null;
+      /**
+       * Its model's failure curve for the preset, where the scenario discloses it; left out otherwise.
+       */
+      failure_curve?: {
+        /**
+         * Its rates' unit: afr, a percent a year, or per_year, outages a year.
+         */
+        unit: "afr" | "per_year";
+        /**
+         * Its bands, in increasing age.
+         */
+        bands: {
+          /**
+           * The age the band starts at, in seconds.
+           */
+          from: number;
+          /**
+           * Its rate, in the curve's unit.
+           */
+          rate: number;
+        }[];
+      };
+    }[];
+    /**
+     * Each site box's disk array, in scenario order.
+     */
+    arrays: {
+      /**
+       * The box's id.
+       */
+      box: string;
+      /**
+       * Its array level.
+       */
+      level: string;
+      /**
+       * Its state, an open string (known values: ok, degraded, rebuilding, lost); null where not known.
+       */
+      state: string | null;
+      /**
+       * The rebuild in progress where known; null otherwise.
+       */
+      rebuild: {
+        /**
+         * How far it is, in whole percent.
+         */
+        progress: number;
+        /**
+         * The instant it ends.
+         */
+        ends: string;
+      } | null;
+    }[];
+    /**
+     * Its power, an open string (known values: on, battery, off); null where not known.
+     */
+    power: string | null;
+    /**
+     * On battery where its power is known, the instant its UPS runs out if the cut lasts; null otherwise.
+     */
+    battery_ends: string | null;
+    /**
+     * Its spares on the shelf, by model in the scenario's order.
+     */
+    spares: {
+      /**
+       * The model's id.
+       */
+      model: string;
+      /**
+       * Its label.
+       */
+      model_label: string;
+      /**
+       * The spares on the shelf.
+       */
+      count: number;
+    }[];
+    /**
+     * What is on its way to it: the orders in transit, then the lines subscribed and not yet installed.
+     */
+    orders: {
+      /**
+       * The model's id.
+       */
+      model: string;
+      /**
+       * Its label.
+       */
+      model_label: string;
+      /**
+       * How many: 1 for a line.
+       */
+      count: number;
+      /**
+       * The instant it is delivered, or the line installed.
+       */
+      arriving: string;
+    }[];
+  }[];
+  /**
+   * With a hardware block only: the shop, its part models and sizes.
+   */
+  shop?: {
+    /**
+     * The part models, in the scenario's order: those marked shown and more (every one, hidden too, in the omniscient view).
+     */
+    models: {
+      /**
+       * The model's id.
+       */
+      id: string;
+      /**
+       * Its label.
+       */
+      label: string;
+      /**
+       * Its part kind.
+       */
+      kind: string;
+      /**
+       * A disk's capacity, in GB.
+       */
+      capacity_gb?: number;
+      /**
+       * A disk's medium: hdd or ssd.
+       */
+      medium?: string;
+      /**
+       * A UPS's runtime, in seconds.
+       */
+      runtime?: number;
+      /**
+       * An internet line's class: consumer, pro or enterprise.
+       */
+      class?: string;
+      /**
+       * An internet line's or a support contract's provider.
+       */
+      provider?: string;
+      /**
+       * An internet line's repair clock, in the server's words.
+       */
+      repair?: string;
+      /**
+       * A support contract's response clock, in the server's words.
+       */
+      response?: string;
+      /**
+       * Its price now: at order, or a month for an internet line or a support contract.
+       */
+      price: string;
+      /**
+       * Order to delivery, or to installation for a line, in seconds; left out for a kind that takes none.
+       */
+      lead_time?: number;
+      /**
+       * Its shop mark: shown (orderable), more (not orderable, with its reason), or hidden (omniscient view only).
+       */
+      mark: "shown" | "more" | "hidden";
+      /**
+       * Why it cannot be bought, with more; left out otherwise.
+       */
+      reason?: string;
+      /**
+       * The sites where it may be ordered or installed, by id.
+       */
+      sites: string[];
+      /**
+       * Its failure curve for the preset, where the scenario discloses it; left out otherwise.
+       */
+      failure_curve?: {
+        /**
+         * Its rates' unit: afr, a percent a year, or per_year, outages a year.
+         */
+        unit: "afr" | "per_year";
+        /**
+         * Its bands, in increasing age.
+         */
+        bands: {
+          /**
+           * The age the band starts at, in seconds.
+           */
+          from: number;
+          /**
+           * Its rate, in the curve's unit.
+           */
+          rate: number;
+        }[];
+      };
+    }[];
+    /**
+     * The sizes as the catalogue lists them, each with its mark.
+     */
+    sizes: {
+      /**
+       * The size's id.
+       */
+      id: string;
+      /**
+       * Its virtual CPUs.
+       */
+      vcpu: number;
+      /**
+       * Its memory, in MB.
+       */
+      ram_mb: number;
+      /**
+       * Its disk, in GB.
+       */
+      disk_gb: number;
+      /**
+       * Its monthly price.
+       */
+      price_per_month: string;
+      /**
+       * Its shop mark: shown, more (never in a resize listing) or hidden (once in a box's resize list).
+       */
+      mark: "shown" | "more" | "hidden";
+      /**
+       * Why it cannot be had, with more; left out otherwise.
+       */
+      reason?: string;
+    }[];
+  };
 }
 /**
  * POST /v1/games/{id}/join, POST /v1/games/{id}/leave and PUT /v1/games/{id}/speed: the game as it then stands.

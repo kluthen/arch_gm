@@ -86,7 +86,7 @@ func (g *Game) ShownAction(i int) (OwnAction, bool) {
 	b := &g.boxes[i]
 	if g.SiteBox(i) && b.state == registry.BoxRestarting && !b.own &&
 		(g.work(i).playerBoot || g.KnownSite(g.hw.siteOf[i])) {
-		return OwnAction{Kind: actionBoot, UpAt: b.pending}, true
+		return OwnAction{Kind: actionBoot, UpAt: b.pending, Started: g.bootStart(i)}, true
 	}
 	return OwnAction{}, false
 }

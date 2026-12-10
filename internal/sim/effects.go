@@ -321,6 +321,17 @@ func (n gameNames) Box(id string) string {
 	return id
 }
 
+func (n gameNames) Model(id string) string {
+	if h := n.g.sc.Hardware; h != nil {
+		for _, m := range h.Models {
+			if m.ID == id {
+				return m.Label
+			}
+		}
+	}
+	return id
+}
+
 func (n gameNames) StartingCustomers(segment string) int64 {
 	return n.g.sc.StartingCustomers(segment)
 }

@@ -287,8 +287,13 @@ func (unlockModelsEffect) Apply(g registry.EffectGame, p registry.Block) {
 	g.UnlockModels(texts(p, paramModels))
 }
 
-func (unlockModelsEffect) Text(p registry.Block, _ registry.Names) string {
-	return fmt.Sprintf("Makes %s available to buy.", strings.Join(texts(p, paramModels), ", "))
+func (unlockModelsEffect) Text(p registry.Block, names registry.Names) string {
+	ids := texts(p, paramModels)
+	labels := make([]string, len(ids))
+	for i, id := range ids {
+		labels[i] = names.Model(id)
+	}
+	return fmt.Sprintf("Makes %s available to buy.", strings.Join(labels, ", "))
 }
 
 // startPushPush reads a start_push's push: the marketing push's

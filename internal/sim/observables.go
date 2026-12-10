@@ -615,6 +615,9 @@ type OwnAction struct {
 	Kind string // restart or resize, the action's registry name; rebuild, reinstall or boot
 	Size string // the new size, for a resize
 	UpAt int64  // the tick of its completion
+	// Started is the tick a boot began, the box restarting; −1 for the
+	// player's own action, whose start the action log holds.
+	Started int64
 }
 
 // OwnAction is the player's own restart or resize in progress on box i,
@@ -628,9 +631,9 @@ func (g *Game) OwnAction(i int) (OwnAction, bool) {
 	}
 	switch b.state {
 	case registry.BoxRestarting:
-		return OwnAction{Kind: actionRestart, UpAt: b.pending}, true
+		return OwnAction{Kind: actionRestart, UpAt: b.pending, Started: -1}, true
 	case registry.BoxResizing:
-		return OwnAction{Kind: actionResize, Size: b.billed, UpAt: b.pending}, true
+		return OwnAction{Kind: actionResize, Size: b.billed, UpAt: b.pending, Started: -1}, true
 	}
 	return OwnAction{}, false
 }

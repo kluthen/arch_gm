@@ -25,6 +25,10 @@ func (testNames) SegmentKind(id string) string {
 
 func (testNames) Box(id string) string { return id }
 
+func (testNames) Model(id string) string {
+	return map[string]string{"hdd-8tb-nas": "8 TB NAS hard drive", "switch-16p": "16-port switch"}[id]
+}
+
 func (testNames) Account(_, id string) string {
 	return map[string]string{"hartley": "Hartley Group"}[id]
 }
@@ -215,7 +219,7 @@ type fakeEffectGame struct {
 func (g *fakeEffectGame) UnlockModels(models []string) { g.unlocked = append(g.unlocked, models) }
 
 // unlock_models takes 1 to 16 model ids and marks them shown through the
-// game, in order; its sentence names them.
+// game, in order; its sentence names them by their labels.
 //
 // @test-link [[rule_unlock_models_offer_effect]]
 // @test-link [[req_offer_effects]]
@@ -239,7 +243,7 @@ func TestUnlockModels(t *testing.T) {
 	if len(g.unlocked) != 1 || !slices.Equal(g.unlocked[0], []string{"hdd-8tb-nas", "switch-16p"}) {
 		t.Errorf("unlocked %v", g.unlocked)
 	}
-	if got, want := e.Impl.Text(p, testNames{}), "Makes hdd-8tb-nas, switch-16p available to buy."; got != want {
+	if got, want := e.Impl.Text(p, testNames{}), "Makes 8 TB NAS hard drive, 16-port switch available to buy."; got != want {
 		t.Errorf("text %q, want %q", got, want)
 	}
 	check(t, e.Params, block(map[string]registry.Raw{"models": list(16)}))
