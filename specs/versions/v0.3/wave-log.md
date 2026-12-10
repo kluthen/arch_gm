@@ -486,3 +486,30 @@ Branch `v0.3-w4`, cut from `main` at d10df0f. Chunks 12 (12a, 12b), 14,
   unresolved. first-server's report: identical.
 - **M1** (`make bench`, AMD Ryzen 5 PRO 8640HS, Go 1.27.5): 224.9 ns/tick,
   0 allocations (wave 3: 232.6).
+
+### Wave 4 sync and report
+
+- **Sync** (documentalist, 714fdab): the chunks' STABLE ARCHITECTURE
+  revisions applied (`entity_actions_listing`, `module_availability`,
+  `entity_validation_report`, `specification_observable_names`); unexpected
+  drift revised, kept STABLE for G11 (`api_registry_entry_interfaces`,
+  `api_entry_state_access`, `api_game_reads`, `module_registry`,
+  `entity_parameter_specification`, `entity_scenario`,
+  `entity_scenario_finding`, `specification_state_encoding`,
+  `specification_scenario_canonical_json`,
+  `specification_author_stop_conditions`, `module_simulation`,
+  `module_content`, `module_ledger`, `module_live_driver`,
+  `module_validate`, `module_view`); nine captures DRAFT → REVIEW; the
+  not-yet-streamed mark removed (D229 ends); tags placed in 20 files.
+  Five bloated atoms flagged, not split.
+- **For G11:** twelve STABLE BUSINESS proposals, nine on the Contract's
+  surface (`rule_one_action_per_box_or_rule_per_tick`, `req_validator`,
+  `rule_felt_or_unnoticed_by_ablation`, `rule_validator_report_contents`,
+  `req_blocking_wait`, `rule_unavailable_actions_absent`, `req_live_play`,
+  `rule_registry_entry_contract`, `rule_validator_reference_checks`); one
+  PATCH 0.1.2 → 0.1.3 covers waves 3 and 4. Spec calls D246–D250.
+- **Open, to spec-writer on wave 5's branch:** the settle-level warning
+  skips segments inactive at the start (`!f.Active`,
+  internal/validate/warnings.go); the DRAFT rule doesn't say so.
+- No dependency changed: no security check.
+- **Merged into `main`** by the driver (spec D186).
