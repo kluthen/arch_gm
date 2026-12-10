@@ -121,6 +121,8 @@ type segment struct {
 	signals *customers.Signals
 	// contract holds a contract segment's accounts; nil for any other kind.
 	contract *contract
+	// wonPush is the customers won from marketing pushes, a part of Won.
+	wonPush int64
 }
 
 // monthlyValue is what one of the segment's customers counts in the MRR:
@@ -177,6 +179,8 @@ type event struct {
 	// -1 until it is triggered, then the tick it is due
 	// (specification_conditional_event_state).
 	when *conditional
+	// push is a marketing push's parameters, nil for another kind.
+	push *registry.Push
 }
 
 // ObjectiveStatus is an objective's status (MS §11.6).
@@ -270,6 +274,11 @@ type Game struct {
 	// social is the company's mentions and its last spike, nil without a
 	// delayed_signals segment.
 	social *customers.Social
+	// pushes are the running marketing pushes, in start order
+	// (specification_marketing_push_state); pushNotices says the scenario
+	// can start one, so customers_won gives its source.
+	pushes      []push
+	pushNotices bool
 
 	// The flow's input, laid out from the active segments' journeys
 	// (layoutFlow), and its outputs, one per journey of in. meterOrder is
@@ -378,6 +387,7 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 		return nil, err
 	}
 	g.buildOptional()
+	g.pushNotices = hasPushes(s)
 	g.started()
 	return g, nil
 }
@@ -570,6 +580,10 @@ func (g *Game) buildEvents(without []int) error {
 			return err
 		}
 		e := event{id: ev.ID, kind: ev.Kind, impl: kind.Impl, target: target, params: ev.Params, tick: -1}
+		if pk, ok := kind.Impl.(registry.PushKind); ok {
+			p := pk.Push(ev.Params)
+			e.push = &p
+		}
 		ticks := timing.Impl.Ticks(scenario.TimingInputOf(g.sc, ev))
 		switch ev.Timing.Kind {
 		case scenario.TimingWhen:

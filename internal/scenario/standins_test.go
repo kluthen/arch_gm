@@ -41,6 +41,13 @@ type standInEvent struct {
 	expects []string
 }
 
+// standInPush stands in for marketing_push, the kind that starts a push.
+type standInPush struct{ standInEvent }
+
+func (standInPush) Target() registry.TargetKind       { return registry.TargetSegment }
+func (standInPush) Expects() []string                 { return []string{"felt"} }
+func (standInPush) Push(registry.Block) registry.Push { return registry.Push{} }
+
 func (standInEvent) Fire(registry.Game, int, registry.Block) bool { return false }
 func (k standInEvent) Target() registry.TargetKind                { return k.target }
 func (k standInEvent) Expects() []string                          { return k.expects }
@@ -245,6 +252,17 @@ func standIns(t testing.TB) *registry.Set {
 	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
 		Name: "segment_standin", Params: registry.NoParams,
 		Impl: standInEvent{target: registry.TargetSegment, expects: []string{"felt"}}, Doc: doc("Acts on a segment."),
+	}))
+	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
+		Name: "marketing_push", Impl: standInPush{}, Doc: doc("Prospects who try the service."), Params: registry.Spec{
+			{Name: "prospects", Type: registry.Integer, Min: "1", Max: "100000", Required: true, Doc: "How many."},
+			{Name: "duration", Type: registry.Duration, Unit: "s", Min: "10m", Max: "30d", Required: true, Doc: "Over how long."},
+			{Name: "visit_length", Type: registry.Duration, Unit: "s", Min: "1m", Max: "4h", Default: "10m", Doc: "Each visit."},
+			{Name: "conversion", Type: registry.Decimal, Min: "0", Max: "1", Default: "0.1", Doc: "The share who sign up."},
+			{Name: "min_apdex", Type: registry.Decimal, Min: "0", Max: "0.95", Default: "0.5", Doc: "Nobody signs up at or below it."},
+			{Name: "announce", Type: registry.Enum, Values: []string{"none", "at_start", "ahead"}, Default: "none", Doc: "The notice."},
+			{Name: "ahead", Type: registry.Duration, Unit: "s", Min: "1h", Max: "30d", Doc: "With ahead: how long before."},
+		},
 	}))
 	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
 		Name: "none_standin", Params: registry.NoParams,

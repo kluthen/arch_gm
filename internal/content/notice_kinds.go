@@ -28,9 +28,10 @@ func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 		entry("customers_lost", "Warning, in a minute in which customers left: how many, by reason.",
 			"Customers leave unhappy with the service, or for other reasons; only the first are the player's to prevent.",
 			`A sentence such as "2 customers cancelled their subscription: 1 unhappy with the service, 1 for other reasons."`),
-		entry("customers_won", "Info, in a minute in which customers joined: how many.",
+		entry("customers_won", "Info, in a minute in which customers joined: how many; in a scenario with a marketing push, "+
+			"also their source, acquisition or push (one notice per push and minute that won any).",
 			"Growth follows a service customers are happy with.",
-			"How many customers joined the segment."),
+			"How many customers joined the segment, and whether the marketing push brought them."),
 		entry("billing", "Info, at each billing batch: revenue, charges, expenses and the balance.",
 			"Cash flow: the month's revenue against what hosting and expenses cost.",
 			"The batch's revenue, hosting charges, expenses and the balance after it."),
@@ -68,5 +69,11 @@ func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 		entry("account_lost", "Critical, when a contract account does not renew: it leaves, with its revenue.",
 			"An account decides on how the whole term went: an outage months ago can cost a contract today.",
 			"The segment, the account and the cause: unhappy with the service, or other reasons."),
+		entry("marketing_push_announced", "Info, ahead before a marketing push announced ahead starts (at the game's start if that is earlier).",
+			"A push announced is a flash crowd the player can prepare for.",
+			"The segment the push targets and the instant it starts."),
+		entry("marketing_push_started", "Info, when a marketing push announced at_start starts.",
+			"Prospects are arriving now: the boxes carry their load on top of the customers'.",
+			"The segment the push targets and the instant its last prospects arrive."),
 	}
 }

@@ -19,7 +19,7 @@ type NoticeKind struct {
 var NoticeKinds = []NoticeKind{
 	{Kind: "game_started", Fields: []string{"briefing"}},
 	{Kind: "customers_lost", Fields: []string{"segment", "unhappy", "other"}},
-	{Kind: "customers_won", Fields: []string{"segment", "count"}},
+	{Kind: "customers_won", Fields: []string{"segment", "count"}, Optional: []string{"source"}},
 	{Kind: "billing", Fields: []string{"revenue", "charges", "expenses", "balance"}},
 	{Kind: "action_started", Fields: []string{"kind", "target"}, Optional: []string{"size", "up_at"}},
 	{Kind: "action_completed", Fields: []string{"kind", "target"}},
@@ -32,4 +32,6 @@ var NoticeKinds = []NoticeKind{
 	{Kind: "renewal_upcoming", Fields: []string{"segment", "account", "renewal", "outlook"}},
 	{Kind: "account_renewed", Fields: []string{"segment", "account", "next_renewal"}},
 	{Kind: "account_lost", Fields: []string{"segment", "account", "cause"}},
+	{Kind: "marketing_push_announced", Fields: []string{"segment", "starts"}},
+	{Kind: "marketing_push_started", Fields: []string{"segment", "ends"}},
 }

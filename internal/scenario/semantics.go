@@ -47,6 +47,11 @@ const (
 	CodeExpectNotForKind = "expect_not_for_kind"                 // an expect value the event's kind does not accept
 	CodeAccountNotInTerm = "account_not_in_term"                 // a file account started after start, or renewing at or before it (MS v0.3 §7.3)
 	CodeRefundOnContract = "refund_on_contract"                  // refund_share above 0 on a contract segment (MS v0.3 §7.5)
+	CodePushTargetKind   = "push_target_not_self_serve"          // a marketing push on a segment of another kind than self_serve (MS v0.3 §8.2)
+	CodePushInactive     = "push_target_inactive"                // a marketing push on a segment declared active: false
+	CodeAheadWithWhen    = "announce_ahead_with_when"            // a push announced ahead whose tick is decided during the game
+	CodeAheadOnly        = "ahead_with_announce_ahead_only"      // ahead missing with announce ahead, or given without it
+	CodeMinApdex         = "min_apdex_not_below_adequacy"        // a push's min_apdex at or above its target's adequacy
 )
 
 // The parameters stage 3 relates to one another (MS §12.1) wherever a
@@ -81,7 +86,16 @@ const (
 	paramAccountID    = "id"
 	paramStarted      = "started" // an account's current term's start, which may be before start
 	paramTermMonths   = "term_months"
+	paramAnnounce     = "announce" // a marketing push's, and its ahead
+	paramAhead        = "ahead"
+	announceAhead     = "ahead"
+	paramMinApdex     = "min_apdex" // a marketing push's, against its target's adequacy
+	paramAdequacy     = "adequacy"
 )
+
+// kindSelfServe is the only segment kind a marketing push may target (MS
+// v0.3 §8.2).
+const kindSelfServe = "self_serve"
 
 // The components the topology rule names (MS v0.3 §6.1).
 const (
@@ -429,6 +443,7 @@ func instants(base string, b registry.Block, f func(path, name string, t time.Ti
 func (c *semantics) parameters() {
 	c.baseMemory()
 	c.recovery()
+	c.pushes()
 	for i, g := range c.s.Customers.Segments {
 		for _, t := range g.Traits {
 			base := fmt.Sprintf("customers.segments[%d].%s", i, t.Trait)
@@ -581,6 +596,58 @@ func (c *semantics) recovery() {
 			c.add(path, CodeRecoverAfter, "recovery auto requires recover_after: when the box is back up")
 		case r.Text != recoveryAuto && after:
 			c.add(path, CodeRecoverAfter, fmt.Sprintf("recover_after goes with recovery auto only, and this event's recovery is %s", r.Text))
+		}
+	}
+}
+
+// pushes checks each marketing push (MS v0.3 §8.2): its target a self_serve
+// segment active at the start, ahead given with announce ahead and only
+// then, never ahead with a when timing, and min_apdex below its target's
+// adequacy. A target that does not resolve is left to the reference checks.
+func (c *semantics) pushes() {
+	for i, e := range c.s.Events {
+		k, err := c.reg.EventKinds.Lookup(e.Kind)
+		if err != nil {
+			continue
+		}
+		if _, ok := k.Impl.(registry.PushKind); !ok {
+			continue
+		}
+		base := fmt.Sprintf("events[%d]", i)
+		announce := e.Params[paramAnnounce]
+		_, ahead := e.Params[paramAhead]
+		switch {
+		case announce.Text == announceAhead && !ahead:
+			c.add(join(base+".params", paramAhead), CodeAheadOnly, "announce ahead requires ahead: how long before the start the push is announced")
+		case announce.Text != announceAhead && ahead:
+			c.add(join(base+".params", paramAhead), CodeAheadOnly, fmt.Sprintf("ahead goes with announce ahead only, and this push's announce is %s", announce.Text))
+		}
+		if announce.Text == announceAhead && e.Timing.Kind == TimingWhen {
+			c.add(join(base+".params", paramAnnounce), CodeAheadWithWhen, "a push whose timing is when starts at a tick decided during the game, so it cannot be announced ahead; announce it at_start or none")
+		}
+		j := slices.IndexFunc(c.s.Customers.Segments, func(g Segment) bool { return g.ID == e.Target })
+		if j < 0 {
+			continue
+		}
+		g := c.s.Customers.Segments[j]
+		switch {
+		case g.Kind != kindSelfServe:
+			c.add(base+".target", CodePushTargetKind, fmt.Sprintf("a marketing push brings prospects to a self_serve segment, and %s is a %s segment", g.ID, g.Kind))
+			continue
+		case !g.Active:
+			c.add(base+".target", CodePushInactive, fmt.Sprintf("the segment %s is declared active: false; a push targets a segment active from the start", g.ID))
+		}
+		minApdex, ok := e.Params[paramMinApdex]
+		if !ok {
+			continue
+		}
+		for _, t := range g.Traits {
+			if t.Trait != registry.TraitSatisfaction {
+				continue
+			}
+			if adequacy, ok := t.Params[paramAdequacy]; ok && minApdex.Decimal >= adequacy.Decimal {
+				c.add(join(base+".params", paramMinApdex), CodeMinApdex, fmt.Sprintf("min_apdex %s is not below the segment %s's adequacy %s: nobody could ever sign up", canonicalDecimal(minApdex.Decimal), g.ID, canonicalDecimal(adequacy.Decimal)))
+			}
 		}
 	}
 }

@@ -79,7 +79,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass delayed_signals journey_mix linear_hazard logistic_renewal monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
 		{"actions", s.Actions.Names(), "resize restart"},
-		{"event kinds", s.EventKinds.Names(), "crash"},
+		{"event kinds", s.EventKinds.Names(), "crash marketing_push"},
 		{"event timings", s.EventTimings.Names(), "at background when window"},
 		{"objectives", s.Objectives.Names(), "customer_count keep_cash_above survive"},
 	} {
@@ -113,8 +113,8 @@ func TestLedgerEntryKindsAreTheLedgersConstants(t *testing.T) {
 // @test-link [[rule_notice_kinds]]
 func TestNoticeKinds(t *testing.T) {
 	want := []string{"account_lost", "account_renewed", "action_completed", "action_started", "billing", "customers_lost", "customers_won",
-		"game_ended", "game_started", "objective_failed", "objective_met", "refund_requested", "renewal_upcoming", "social_spike",
-		"support_tickets"}
+		"game_ended", "game_started", "marketing_push_announced", "marketing_push_started", "objective_failed", "objective_met",
+		"refund_requested", "renewal_upcoming", "social_spike", "support_tickets"}
 	if got := set(t).NoticeKinds.Names(); !slices.Equal(got, want) {
 		t.Fatalf("notice kinds %v, want %v", got, want)
 	}
@@ -453,6 +453,16 @@ func TestDurationText(t *testing.T) {
 type fakeGame struct {
 	states  []registry.BoxState
 	changes []registry.BoxChange
+	pushes  []fakePush
+}
+
+type fakePush struct {
+	segment int
+	p       registry.Push
+}
+
+func (g *fakeGame) StartPush(segment int, p registry.Push) {
+	g.pushes = append(g.pushes, fakePush{segment, p})
 }
 
 func (g *fakeGame) Tick() int64                          { return 100 }
@@ -534,6 +544,55 @@ func TestCrash(t *testing.T) {
 		g := &fakeGame{states: []registry.BoxState{st}}
 		if e.Impl.Fire(g, 0, auto) || g.changes != nil {
 			t.Errorf("crash on a box %v: effect, or changes %+v", st, g.changes)
+		}
+	}
+}
+
+// A marketing push targets a segment and is expected felt; it fires with
+// effect by starting a push on its segment, with its parameters, defaults
+// filled in; ahead is read with announce ahead only, and required then by
+// stage 3, not by the block.
+//
+// @test-link [[req_marketing_pushes]]
+// @test-link [[rule_push_announcement]]
+// @test-link [[api_registry_entry_interfaces]]
+func TestMarketingPush(t *testing.T) {
+	e, err := set(t).EventKinds.Lookup("marketing_push")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Impl.Target() != registry.TargetSegment || !slices.Equal(e.Impl.Expects(), []string{"felt"}) {
+		t.Fatalf("target %v, expects %v", e.Impl.Target(), e.Impl.Expects())
+	}
+	defaults := check(t, e.Params, block(map[string]registry.Raw{"prospects": num("6000"), "duration": str("1d")}))
+	g := &fakeGame{}
+	if !e.Impl.Fire(g, 2, defaults) {
+		t.Fatal("a push fired without effect")
+	}
+	want := registry.Push{Prospects: 6000, Duration: 24 * time.Hour, VisitLength: 10 * time.Minute,
+		Conversion: 0.1, MinApdex: 0.5, Announce: registry.AnnounceNone}
+	if len(g.pushes) != 1 || g.pushes[0] != (fakePush{2, want}) || g.changes != nil {
+		t.Fatalf("pushes %+v, changes %+v; want one %+v on segment 2", g.pushes, g.changes, want)
+	}
+	ahead := check(t, e.Params, block(map[string]registry.Raw{"prospects": num("10"), "duration": str("10m"),
+		"announce": str("ahead"), "ahead": str("2d")}))
+	if p := e.Impl.(registry.PushKind).Push(ahead); p.Announce != registry.AnnounceAhead || p.Ahead != 48*time.Hour {
+		t.Errorf("announce ahead 2d read as %+v", p)
+	}
+	for _, raw := range []map[string]registry.Raw{
+		{"duration": str("1d")},
+		{"prospects": num("6000")},
+		{"prospects": num("0"), "duration": str("1d")},
+		{"prospects": num("100001"), "duration": str("1d")},
+		{"prospects": num("10"), "duration": str("9m")},
+		{"prospects": num("10"), "duration": str("31d")},
+		{"prospects": num("10"), "duration": str("1d"), "visit_length": str("5h")},
+		{"prospects": num("10"), "duration": str("1d"), "min_apdex": num("0.96")},
+		{"prospects": num("10"), "duration": str("1d"), "announce": str("later")},
+		{"prospects": num("10"), "duration": str("1d"), "announce": str("ahead"), "ahead": str("30m")},
+	} {
+		if _, errs := e.Params.Check(block(raw)); len(errs) == 0 {
+			t.Errorf("%v: accepted", raw)
 		}
 	}
 }

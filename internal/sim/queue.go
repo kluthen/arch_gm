@@ -34,10 +34,24 @@ type entry struct {
 	class class
 	seq   int64
 	gen   int64 // a completion's generation; a background occurrence's index
+	// announce marks an event's announcement ahead (a marketing push's),
+	// applied before its occurrence fires when both fall on one tick.
+	announce bool
 }
 
 func compareEntries(a, b entry) int {
-	return cmp.Or(cmp.Compare(a.class, b.class), cmp.Compare(a.seq, b.seq), cmp.Compare(a.gen, b.gen))
+	return cmp.Or(cmp.Compare(a.class, b.class), cmp.Compare(a.seq, b.seq), cmp.Compare(a.gen, b.gen),
+		-compareBools(a.announce, b.announce))
+}
+
+func compareBools(a, b bool) int {
+	switch {
+	case a == b:
+		return 0
+	case a:
+		return 1
+	}
+	return -1
 }
 
 // due rebuilds the entries due at tick t from the state: the queue is
@@ -74,6 +88,7 @@ func (g *Game) due(t int64) []entry {
 			q = append(q, entry{class: classEvent, seq: int64(i)})
 		}
 	}
+	q = g.dueAnnouncements(t, q)
 	for i := range g.actions {
 		q = append(q, entry{class: classAction, seq: int64(i)})
 	}

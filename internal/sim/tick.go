@@ -192,7 +192,11 @@ func (g *Game) queuePhase(t int64) {
 		case classCompletion:
 			g.complete(int(e.seq), e.gen)
 		case classEvent:
-			g.fire(int(e.seq), int(e.gen))
+			if e.announce {
+				g.announce(int(e.seq), int(e.gen))
+			} else {
+				g.fire(int(e.seq), int(e.gen))
+			}
 		case classAction:
 			g.apply(int(e.seq))
 		}
@@ -298,6 +302,7 @@ func (g *Game) bookOutside(kind, subject, description string, amount money.Amoun
 func (g *Game) flowPhase(t int64) error {
 	now := g.clock.instant(t)
 	g.in.Tick = t
+	g.pushFlow(t)
 	first := true
 	for i := range g.segments {
 		s := &g.segments[i]
@@ -348,6 +353,9 @@ func (g *Game) flowPhase(t int64) error {
 	}
 	g.flowRan = true
 	if err := g.addMinute(t); err != nil {
+		return err
+	}
+	if err := g.addPushMinute(t); err != nil {
 		return err
 	}
 	meters := g.ledger.Meters()
@@ -434,6 +442,7 @@ func (g *Game) minutePhase(t int64) error {
 	g.recordMinute()
 	g.evaluateConditionals(t)
 	g.resetMinute()
+	g.resetPushMinute()
 	return nil
 }
 

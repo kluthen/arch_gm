@@ -1888,6 +1888,7 @@
             "type": "string",
             "enum": [
               "crash",
+              "marketing_push",
               "none_standin",
               "segment_standin"
             ]
@@ -2105,6 +2106,101 @@
                   },
                   "required": [
                     "recovery"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "marketing_push"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "prospects": {
+                      "description": "How many.",
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    },
+                    "duration": {
+                      "description": "Over how long.",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "10m",
+                        "maximum": "30d"
+                      }
+                    },
+                    "visit_length": {
+                      "description": "Each visit.",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "1m",
+                        "maximum": "4h"
+                      },
+                      "default": "10m"
+                    },
+                    "conversion": {
+                      "description": "The share who sign up.",
+                      "type": [
+                        "number",
+                        "string"
+                      ],
+                      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "default": "0.1"
+                    },
+                    "min_apdex": {
+                      "description": "Nobody signs up at or below it.",
+                      "type": [
+                        "number",
+                        "string"
+                      ],
+                      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                      "minimum": 0,
+                      "maximum": 0.95,
+                      "default": "0.5"
+                    },
+                    "announce": {
+                      "description": "The notice.",
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "at_start",
+                        "ahead"
+                      ],
+                      "default": "none"
+                    },
+                    "ahead": {
+                      "description": "With ahead: how long before.",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "1h",
+                        "maximum": "30d"
+                      }
+                    }
+                  },
+                  "required": [
+                    "prospects",
+                    "duration"
                   ],
                   "additionalProperties": false
                 }

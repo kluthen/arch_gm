@@ -139,7 +139,8 @@ type SegmentResult struct {
 	ID             string
 	CustomersStart int64
 	CustomersEnd   int64
-	Won            int64
+	Won            int64 // every customer who joined, whatever brought them
+	WonPush        int64 // of which from marketing pushes
 	LostUnhappy    int64
 	LostOther      int64
 	NotWon         float64 // rounded to one decimal
@@ -194,7 +195,7 @@ func (g *Game) Result() (r Result, ok bool) {
 		}
 		r.Segments = append(r.Segments, SegmentResult{
 			ID: s.ID, CustomersStart: startCustomers, CustomersEnd: s.Customers,
-			Won: s.Won, LostUnhappy: s.LostUnhappy, LostOther: s.LostOther,
+			Won: s.Won, WonPush: s.wonPush, LostUnhappy: s.LostUnhappy, LostOther: s.LostOther,
 			NotWon:   math.Round(s.NotWon*10) / 10,
 			MRRStart: startMRR,
 			MRREnd:   s.mrr(),

@@ -201,16 +201,26 @@ export type StreamNotice =
       kind?: "customers_won";
       /**
        * @minItems 2
-       * @maxItems 2
+       * @maxItems 3
        */
-      fields?: [
-        {
-          name?: "segment";
-        },
-        {
-          name?: "count";
-        },
-      ];
+      fields?:
+        | [
+            {
+              name?: "segment";
+            },
+            {
+              name?: "count";
+            },
+          ]
+        | [
+            {
+              name?: "segment";
+            },
+            {
+              name?: "count";
+            },
+            unknown,
+          ];
     }
   | {
       kind?: "billing";
@@ -430,6 +440,36 @@ export type StreamNotice =
         },
         {
           name?: "cause";
+        },
+      ];
+    }
+  | {
+      kind?: "marketing_push_announced";
+      /**
+       * @minItems 2
+       * @maxItems 2
+       */
+      fields?: [
+        {
+          name?: "segment";
+        },
+        {
+          name?: "starts";
+        },
+      ];
+    }
+  | {
+      kind?: "marketing_push_started";
+      /**
+       * @minItems 2
+       * @maxItems 2
+       */
+      fields?: [
+        {
+          name?: "segment";
+        },
+        {
+          name?: "ends";
         },
       ];
     };
@@ -1241,16 +1281,26 @@ export interface Wait {
         kind?: "customers_won";
         /**
          * @minItems 2
-         * @maxItems 2
+         * @maxItems 3
          */
-        fields?: [
-          {
-            name?: "segment";
-          },
-          {
-            name?: "count";
-          },
-        ];
+        fields?:
+          | [
+              {
+                name?: "segment";
+              },
+              {
+                name?: "count";
+              },
+            ]
+          | [
+              {
+                name?: "segment";
+              },
+              {
+                name?: "count";
+              },
+              unknown,
+            ];
       }
     | {
         kind?: "billing";
@@ -1473,6 +1523,36 @@ export interface Wait {
           },
         ];
       }
+    | {
+        kind?: "marketing_push_announced";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "starts";
+          },
+        ];
+      }
+    | {
+        kind?: "marketing_push_started";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "ends";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -1504,7 +1584,9 @@ export interface Wait {
       | "refund_requested"
       | "renewal_upcoming"
       | "account_renewed"
-      | "account_lost";
+      | "account_lost"
+      | "marketing_push_announced"
+      | "marketing_push_started";
     /**
      * Its severity.
      */
@@ -1679,16 +1761,26 @@ export interface Notices {
         kind?: "customers_won";
         /**
          * @minItems 2
-         * @maxItems 2
+         * @maxItems 3
          */
-        fields?: [
-          {
-            name?: "segment";
-          },
-          {
-            name?: "count";
-          },
-        ];
+        fields?:
+          | [
+              {
+                name?: "segment";
+              },
+              {
+                name?: "count";
+              },
+            ]
+          | [
+              {
+                name?: "segment";
+              },
+              {
+                name?: "count";
+              },
+              unknown,
+            ];
       }
     | {
         kind?: "billing";
@@ -1911,6 +2003,36 @@ export interface Notices {
           },
         ];
       }
+    | {
+        kind?: "marketing_push_announced";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "starts";
+          },
+        ];
+      }
+    | {
+        kind?: "marketing_push_started";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "ends";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -1942,7 +2064,9 @@ export interface Notices {
       | "refund_requested"
       | "renewal_upcoming"
       | "account_renewed"
-      | "account_lost";
+      | "account_lost"
+      | "marketing_push_announced"
+      | "marketing_push_started";
     /**
      * Its severity.
      */
@@ -2431,7 +2555,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
      * The id, unique in its block; boxes and segments share one namespace.
      */
     id: string;
-    kind: "crash";
+    kind: "crash" | "marketing_push";
     /**
      * What the event acts on, by its kind: a box for a crash; absent for a kind without target.
      */
@@ -2998,7 +3122,9 @@ export interface StreamNotice1 {
     | "refund_requested"
     | "renewal_upcoming"
     | "account_renewed"
-    | "account_lost";
+    | "account_lost"
+    | "marketing_push_announced"
+    | "marketing_push_started";
   /**
    * Its severity.
    */
@@ -3634,7 +3760,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
      * The id, unique in its block; boxes and segments share one namespace.
      */
     id: string;
-    kind: "crash";
+    kind: "crash" | "marketing_push";
     /**
      * What the event acts on, by its kind: a box for a crash; absent for a kind without target.
      */
