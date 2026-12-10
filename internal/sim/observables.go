@@ -48,10 +48,6 @@ type ObservableInfo struct {
 	Name  string
 	Unit  Unit
 	Grant string
-	// NotStreamed marks a name v0.3 adds (spec D229): the stream's hello
-	// and frames leave it out; conditions, the listing and the omniscient
-	// view read it.
-	NotStreamed bool
 }
 
 // Value is an observable's value: a reading in its unit, or no data (Data
@@ -217,9 +213,8 @@ func (g *Game) buildObservables() {
 			add(g.segments[i].ID+"."+o.suffix, o.unit, "", o.kind, i, 0)
 		}
 	}
-	// v0.3's names, after every existing one, not yet streamed
+	// v0.3's names, after every existing one
 	// (specification_added_observable_names).
-	added := len(g.observables)
 	for i := range g.segments {
 		add(g.segments[i].ID+".mrr", UnitMoney, GrantGame, obsSegMRR, i, 0)
 		g.observables[len(g.observables)-1].seg = i
@@ -248,9 +243,6 @@ func (g *Game) buildObservables() {
 		g.observables[len(g.observables)-1].seg = i
 	}
 	add(observableSocial, UnitCount, GrantGame, obsSocial, 0, 0)
-	for i := added; i < len(g.observables); i++ {
-		g.observables[i].info.NotStreamed = true
-	}
 }
 
 // InPlayerView reports whether observable i is in the player view now: it
@@ -488,12 +480,27 @@ func (g *Game) segmentValue(o *observable) Value {
 	panic(fmt.Sprintf("sim: observable kind %d is not a segment's", o.kind))
 }
 
-// SegmentStatus is one segment as a view shows it.
+// SegmentStatus is one segment as a view shows it (MS v0.3 §11.1 item 2).
 type SegmentStatus struct {
 	ID            string
 	Customers     int64
 	PricePerMonth money.Amount
 	Active        bool // false: out of the player view until activated
+	MRR           money.Amount
+	// Anniversary is set for a segment billed on each customer's
+	// anniversary, Yearly with a year's period, AnnualPrice its price.
+	Anniversary, Yearly bool
+	AnnualPrice         money.Amount
+	// Since the start: Won every customer who joined, of which WonPush
+	// from marketing pushes and WonOffer brought by offers; the losses by
+	// cause.
+	Won, WonPush, WonOffer, LostUnhappy, LostOther int64
+	// Accounts are a contract segment's, every one that has been in the
+	// game, in list order; nil for any other kind.
+	Accounts []AccountStatus
+	// The hidden figures, for the omniscient view: the remembered
+	// satisfaction, the worst episode, the grievances, the customers not won.
+	Remembered, Worst, Grievances, NotWon float64
 }
 
 // Segments lists the segments, in scenario order.
@@ -501,10 +508,26 @@ func (g *Game) Segments() []SegmentStatus {
 	out := make([]SegmentStatus, len(g.segments))
 	for i := range g.segments {
 		s := &g.segments[i]
-		out[i] = SegmentStatus{ID: s.ID, Customers: s.Customers, PricePerMonth: s.spec.PricePerMonth, Active: s.active}
+		out[i] = SegmentStatus{
+			ID: s.ID, Customers: s.Customers, PricePerMonth: s.spec.PricePerMonth, Active: s.active, MRR: s.mrr(),
+			Won: s.Won, WonPush: s.wonPush, WonOffer: s.wonOffer, LostUnhappy: s.LostUnhappy, LostOther: s.LostOther,
+			Remembered: s.Remembered, Worst: s.Worst, Grievances: s.Grievances, NotWon: s.NotWon,
+		}
+		if s.groups != nil {
+			out[i].Anniversary, out[i].Yearly = true, s.plan.Yearly
+			if s.plan.Yearly {
+				out[i].AnnualPrice = s.plan.Price
+			}
+		}
+		if s.contract != nil {
+			out[i].Accounts = g.accountStatuses(s)
+		}
 	}
 	return out
 }
+
+// Reputation is the company's reputation, for the omniscient view.
+func (g *Game) Reputation() float64 { return g.reputation.Level }
 
 // OwnAction is the player's own restart or resize in progress on a box.
 type OwnAction struct {

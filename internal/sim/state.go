@@ -343,6 +343,10 @@ type Game struct {
 	nextBilling int64
 	expenses    []ledger.ExpenseLine // the first_of_month lines, in file order
 	payroll     []ledger.ExpenseLine // the last_working_day lines, in file order
+	// addedExpenses are the lines offers added, in acceptance order: the
+	// view lists them after the scenario's. Derived from the offers, never
+	// encoded.
+	addedExpenses []scenario.Expense
 	// dayCash says the scenario has day-level cash, so the game has a daily
 	// batch, due at nextBatch (specification_daily_batch_queue_entry).
 	dayCash   bool

@@ -31,13 +31,18 @@ type ScenarioEntry struct {
 	Currency   string               `json:"currency"`
 	Briefing   string               `json:"briefing"`
 	Objectives []view.ObjectiveSpec `json:"objectives"`
+	// v0.3's (MS v0.3 §11.1 item 1): the segments active at the start and
+	// the accounts present then.
+	Segments []view.ListedSegment `json:"segments"`
+	Accounts []view.ListedAccount `json:"accounts"`
 }
 
 // ScenarioEntryOf is scenario sc as the scenarios listing gives it.
 func ScenarioEntryOf(sc *scenario.Scenario) ScenarioEntry {
+	segments, accounts := view.ScenarioSegments(sc)
 	return ScenarioEntry{ID: sc.ID, Title: sc.Title, Start: sc.Start.UTC().Format(time.RFC3339),
 		End: sc.End.UTC().Format(time.RFC3339), Currency: sc.Currency, Briefing: sc.Briefing,
-		Objectives: view.ScenarioObjectives(sc)}
+		Objectives: view.ScenarioObjectives(sc), Segments: segments, Accounts: accounts}
 }
 
 // scenarios answers the scenarios that load under the scenarios root, a

@@ -80,10 +80,7 @@ func TestTwoSegmentsThreeJourneys(t *testing.T) {
 	}
 	for _, name := range []string{"bakeries.mrr", "cafes.mrr", "bakeries.browse.apdex", "bakeries.browse.rate",
 		"bakeries.browse.error_rate", "bakeries.export.apdex", "bakeries.export.rate", "bakeries.export.error_rate"} {
-		i := lookup(t, g, name)
-		if o := g.Observables()[i]; !o.NotStreamed {
-			t.Errorf("%s is streamed", name)
-		}
+		lookup(t, g, name)
 	}
 	if _, ok := g.Lookup("cafes.browse.apdex"); ok {
 		t.Error("a request_response segment has journey observables")
