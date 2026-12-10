@@ -1,7 +1,8 @@
 ---
 id: rule_site_power_and_ups
 status: DRAFT
-dependents: []
+dependents:
+  - [[specification_site_power_state]]
 type: RULE
 version: 0.4
 human_name: A UPS carries a site through short cuts

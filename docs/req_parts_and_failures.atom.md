@@ -10,12 +10,14 @@ parents:
   - [[req_sites_and_hardware]]
 tags: [v0.4, hardware, failures]
 dependents:
+  - [[api_hardware_game_surface]]
   - [[rule_array_levels_and_states]]
   - [[rule_boxes_on_sites]]
   - [[rule_hardware_instants_order_in_a_tick]]
   - [[rule_part_failure_drawn_once_at_install]]
   - [[rule_part_failure_event]]
   - [[rule_site_box_states]]
+  - [[specification_hardware_state_section]]
 ---
 
 # Parts and their failures

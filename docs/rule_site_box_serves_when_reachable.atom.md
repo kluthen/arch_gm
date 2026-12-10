@@ -10,7 +10,8 @@ version: 0.4
 parents:
   - [[req_flow_model]]
   - [[req_sites]]
-dependents: []
+dependents:
+  - [[specification_site_reachability]]
 ---
 
 # A site box serves only when its callers reach it

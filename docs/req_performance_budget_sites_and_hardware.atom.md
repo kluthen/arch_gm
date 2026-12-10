@@ -10,7 +10,8 @@ parents:
   - [[req_performance_budget]]
   - [[req_quality]]
 version: 0.4
-dependents: []
+dependents:
+  - [[specification_hardware_instants_queue]]
 ---
 
 # Performance budget with sites and hardware

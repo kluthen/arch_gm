@@ -4,7 +4,8 @@ status: DRAFT
 priority: 2
 type: RULE
 tags: [v0.4, events, hardware, catalogue]
-dependents: []
+dependents:
+  - [[specification_shop_state]]
 layer: BUSINESS
 version: 0.4
 human_name: Event: a catalogue change

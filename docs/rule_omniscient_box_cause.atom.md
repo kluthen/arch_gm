@@ -2,7 +2,8 @@
 id: rule_omniscient_box_cause
 status: DRAFT
 human_name: The omniscient view says why a box is not serving
-dependents: []
+dependents:
+  - [[specification_box_cause]]
 layer: BUSINESS
 version: 0.4
 priority: 2

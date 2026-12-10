@@ -7,7 +7,8 @@ priority: 2
 parents:
   - [[req_parts_and_failures]]
   - [[rule_tick_processing_order]]
-dependents: []
+dependents:
+  - [[specification_hardware_instants_queue]]
 type: RULE
 human_name: Hardware instants within a tick
 tags: [v0.4, hardware, determinism, clock]

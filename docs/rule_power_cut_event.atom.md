@@ -10,7 +10,9 @@ parents:
   - [[req_sites]]
   - [[rule_event_declares_felt_or_unnoticed]]
 dependents:
+  - [[api_hardware_game_surface]]
   - [[rule_site_power_and_ups]]
+  - [[specification_site_power_state]]
 layer: BUSINESS
 ---
 

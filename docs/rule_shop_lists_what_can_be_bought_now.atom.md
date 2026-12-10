@@ -3,7 +3,8 @@ id: rule_shop_lists_what_can_be_bought_now
 status: DRAFT
 human_name: The shop lists what can be bought now
 tags: [v0.4, hardware, catalogue, visibility]
-dependents: []
+dependents:
+  - [[specification_shop_state]]
 type: RULE
 layer: BUSINESS
 version: 0.4
