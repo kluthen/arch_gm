@@ -1,6 +1,6 @@
 # v0.3 — Build plan
 
-Status: v14 (2026-12-10): approved under the owner's delegation after
+Status: v15 (2026-12-10): approved under the owner's delegation after
 the reviewer's OKAY at G1 (spec D232); G2 and G4 done; lost accounts
 kept in the state (spec D233, chunks 7, 15, 19); wave 1's and wave 2's
 preflight corrections (captures, atoms and revisions of chunks 1–6;
@@ -10,7 +10,8 @@ corrections (chunks 7–12; spec D238) applied; chunk 9's follow-up 9c
 owned by chunk 15 (spec D243); chunk 12's issued-invoice check (spec
 D244); wave 4's preflight corrections (chunks 12, 14, 15; spec D246);
 chunk 14's `add_expense_in_background_offer` (spec D248); wave 5's
-preflight corrections (chunks 16–20; spec D253).
+preflight corrections (chunks 16–20; spec D253); wave 6's preflight
+corrections (chunks 21–23; spec D255).
 
 Written from: [master-spec.md](master-spec.md) as consolidated and
 amended 2026-12-09 (spec D200–D226), v0.2's
@@ -1207,14 +1208,19 @@ Architecture capture: none.
   (release gate).
 - Files: `testdata/golden/<new cases>/`,
   `testdata/scenarios/valid/v03-reference/scenario.yaml`,
-  `internal/save/golden_test.go` (the cases' list),
-  `internal/sim/bench_test.go`, `internal/cli/bench.go`, `Makefile`
-  (`bench`).
+  `internal/sim/bench_test.go` (with `@test-link
+  [[req_performance_budget_customers_in_depth]]` on the v0.3 bench),
+  `internal/cli/bench.go` and `internal/cli/bench_test.go` if it
+  changes, `Makefile` (`bench`: `BENCH_SCENARIO` takes one scenario,
+  so `make bench` runs it for both); `internal/save/golden_test.go`
+  unchanged (`TestGolden` globs `testdata/golden/*`).
 - Spec sections: [15.1](master-spec.md#151-tests),
   [15.3](master-spec.md#153-performance-budget); items 4, 10.
 - Atoms: `rule_golden_replays`, `req_performance_budget_customers_in_depth`,
-  `req_performance_budget`.
-- Revisions: none known.
+  `req_performance_budget`, `specification_golden_layout`.
+- Revisions: `specification_golden_layout` (STABLE architecture: its
+  short-set list is v0.1's; the new cases join it), expected drift
+  until v0.2's G11.
 - Recording: the new cases only, never `make golden`:
   `go test ./internal/save -run '^TestGolden$/^(<new cases>)$' -update-golden`
   (the new cases' names joined by `|`), then
@@ -1242,13 +1248,24 @@ Architecture capture: none (tooling, spec D83).
   `.claude/skills/scenario-writing/tuning.md`,
   `.claude/skills/scenario-writing/template.yaml`,
   `.claude/skills/scenario-writing/example-v03.yaml` (new),
-  `.claude/skills/player-cli/SKILL.md`; generated
+  `.claude/skills/player-cli/SKILL.md`,
+  `.claude/skills/playtest/SKILL.md` (step 5's `offer` case, spec
+  D255), `internal/cli/catalog.go` (the player reference's business
+  observables and alert forms gain `<segment>.tickets`, `social`,
+  `<segment>.mrr`), `internal/cli/game.go` (`wait`'s summary names
+  the `offer` reason), `internal/cli/cli_test.go`; generated
   `.claude/skills/scenario-catalog/catalog.md` and
   `.claude/skills/player-cli/reference.md`.
 - Spec sections: [13](master-spec.md#13-scenarios-the-game-master-and-the-playtester);
   item 8.
-- Atoms: `req_scenario_authoring`, `req_customer_scenarios`.
-- Revisions: none known.
+- Atoms: `req_scenario_authoring`, `req_customer_scenarios`,
+  `req_generated_references`, `specification_generated_references_layout`,
+  `rule_player_reference_names_no_scenario`,
+  `user_story_game_master_writes_a_scenario`.
+- Revisions: `specification_generated_references_layout` (STABLE
+  architecture), expected drift until v0.2's G11. `tuning.md`
+  qualifies "end after a 1st" by billing model and adds v0.3's
+  cash-timing notes (spec D255).
 - Done when: the example validates; the generated files match `make
   generate`; the player reference names every v0.3 action, observable
   and notice.
@@ -1275,8 +1292,16 @@ Architecture capture: none.
   `validation.json`, `playtest/`; `testdata/wholegame/<id>-solution/`.
 - Spec sections: [13](master-spec.md#13-scenarios-the-game-master-and-the-playtester);
   items 8, 9.
-- Atoms: `req_customer_scenarios`, `domain_customers_and_business_lessons`.
-- Revisions: none known.
+- Atoms: `req_customer_scenarios`, `domain_customers_and_business_lessons`,
+  `req_playtest`, `rule_playtest_verdict`, `rule_reference_solution_choice`,
+  `user_story_game_master_writes_a_scenario`,
+  `rule_game_master_never_edits_engine`, `rule_golden_replays`,
+  `specification_golden_layout`, `rule_playtester_answers_offers`.
+- Revisions: `specification_golden_layout` (STABLE architecture),
+  expected drift until v0.2's G11.
+- Recording: the new whole-game cases only, never `make golden`:
+  `go test -tags wholegame ./internal/save -run '^TestWholeGame$/^(<id>-solution|…)$' -update-golden`,
+  then `git diff --exit-code testdata/wholegame/first-server*`.
 - Done when: each scenario validates with its warnings understood in
   its brief; each playtest is viable; the reports say what outages cost.
 - Verification: chunk checks; the playtests are this chunk's point.

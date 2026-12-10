@@ -1265,7 +1265,9 @@ beside the decimal string); instants are RFC 3339.
 
 - **Generated references:** the game master's catalogue and the
   player's reference are regenerated with every v0.3 entry, from the
-  registries' documentation (v0.1 §16.4).
+  registries' documentation (v0.1 §16.4); the reference's
+  business-observable lines and alert forms grow with v0.3's player
+  observables (`<segment>.tickets`, `social`, `<segment>.mrr`).
 - **`scenario-writing`** gains v0.3's lessons and tuning notes
   (segments in other time zones, a heavy endpoint, contracts and the
   renewal draw, offers and their deadlines, pushes as flash crowds,
@@ -1274,8 +1276,12 @@ beside the decimal string); instants are RFC 3339.
   drop to x1, the deadline), the signals and alert rules on them,
   receivables and upcoming payments.
 - **The playtester's procedure is unchanged:** blind, from the briefing
-  and the player's commands; answering an offer is one of its
-  decisions.
+  and the player's commands, acting on the wait's reason; answering an
+  offer is one of its decisions. The playtest skill's wait loop gains
+  the `offer` reason: read the offer, accept, decline or let it lapse,
+  then set the speed again.
+- **`scenario-writing`'s tuning notes** qualify "end after a 1st" by
+  billing model and add v0.3's cash timing.
 - **`first-server` is unchanged** and keeps its playtest and its
   reference solution.
 - **Three new scenarios,** each written by the game master from a

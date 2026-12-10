@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V47, B1–B2; D231, D240 unused). "MS v0.3" is the
+V1–V48, B1–B2; D231, D240 unused). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -723,3 +723,12 @@ V1–V47, B1–B2; D231, D240 unused). "MS v0.3" is the
   alone; the ledger entry keeps "<account>, invoice of <date>" (§9.6
   reworded; code right). Spec-writer's call under the owner's
   delegation (owner unavailable). Call V47. Now in: MS v0.3 §9.6, §11.
+- **D255 (2026-12-10): wave 6's preflight calls.** The playtest
+  skill's wait loop gains the `offer` reason (read the offer, answer or
+  let it lapse, set the speed again); MS §13's "procedure unchanged"
+  means acting on the wait's reason. `tuning.md` qualifies "end after a
+  1st" by billing model and adds v0.3's cash timing. The player
+  reference's business observables grow with v0.3's. Plan v15:
+  chunks 21–23's files, atoms and the whole-game recording command.
+  Spec-writer's call under the owner's delegation (owner unavailable).
+  Call V48. Now in: MS v0.3 §13; plan v15.

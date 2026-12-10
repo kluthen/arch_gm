@@ -72,6 +72,7 @@ the code, expensive after the first build waves.
 | V45 | **An objective an offer adds is described in the player's words** ("A new objective: Hartley Group in Accounting firms renews."), not by its engine name | showing the raw kind and parameters | low | spec D252, MS §11.1 item 3 |
 | V46 | **The UI's v0.3 reading rules:** time left and local time computed for display only; signals "not yet known" until the first figure; a repeated refresh waits for the one in flight and reads once more (v0.2 restarted it) | treating display arithmetic as a rule the UI may not hold | low | spec D253, MS §11.1 |
 | V47 | **Notices due at the start are recorded when the game is created,** so a player connecting sees them; upcoming rows of 0.00 dropped; an upcoming invoice payment named by its account | changing the UI's reading rule instead | low | spec D254, MS §9.6, §11 |
+| V48 | **The playtester answers offers** as one more reason the wait returns; the tuning notes cover v0.3's cash timing; the player reference lists v0.3's business figures | — | low | spec D255, MS §13 |
 
 ## 1b. Build plan calls
 
