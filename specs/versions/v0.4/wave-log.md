@@ -79,3 +79,11 @@ and into `v0.4-w1` (9e44e03, plan v4, the wave's call renumbered
 W34).
 
 **Dispatch** (κ = 2): 1a and 3 first; then 1b, 4; then 2.
+
+- **1a** merged (93f57c3, merge 3b312b2): the four kind registries,
+  static entries, `CheckComplete` covers them. Calls where the spec is
+  silent, for spec-writer at the gate: a part kind's own fields are
+  the entry's `Params`; a repair clock's `hours` a whole number 1–720;
+  `ure_class` 14–15; `runtime` 1 min–24 h; a support contract
+  `PlaceNone`. 1 agent, 36 tool calls, 2.5M tokens in / 29k out, max
+  context 103k, $1.59.
