@@ -1,0 +1,573 @@
+# Site: handoff
+
+> **New in v0.4.**
+
+The rail's first tab panel in `rail-tabs`
+([screens/game](../game/handoff.md#tab-switching)) when a site is
+selected on the map: the tab then reads "Site" (the game screen owns the
+tab bar, the selection and the switch). The panel shows the selected
+site: where the player is and going on site, the help the site has, its
+power, its network gear, its boxes and their parts, its spares and
+orders, its repair tickets, and the shop. The steps around it (going on
+site, swapping, ordering, opening a repair ticket, installing, and their
+notices) are in [flows/repair-hardware](../../flows/repair-hardware/handoff.md).
+The [Part Row](#part-row) and [Repair Form](#repair-form) sections are
+the one specification of a part's row and its repair form, used here and
+by the Box tab's hardware part ([screens/box-details](../box-details/handoff.md)).
+Reasoning: [intent.md](intent.md).
+
+Example data throughout: the office `office`, "The office", offset
++01:00, business hours 09:00 to 18:00, travel 40 min and $6.00, no
+remote hands, a contractor at $180.00; its switch `sw1` and internet
+line `line1`; the box `app`, "App server", a RAID 1 of the disks `d1`
+and `d2` (4 TB NAS hard drives) and the power supply `p1`; one 4 TB NAS
+hard drive on the shelf.
+
+## Layout Tree
+
+```
+tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
+└─ site-details                     (section, aria-labelledby site-title)
+   ├─ site-status                   (div role="status", .visually-hidden: this tab's answers)
+   ├─ site-head                     (.site-head .panel)
+   │  ├─ .spread
+   │  │  ├─ .cluster
+   │  │  │  ├─ kind-tag             (.kind-tag "OFFICE" | "SHARED PREMISES")
+   │  │  │  ├─ site-title           (h2, .panel-figure)
+   │  │  │  └─ site-id              (.data .ink-2)
+   │  │  └─ deselect                (.btn .btn-quiet .btn-sm)
+   │  ├─ site-clock                 (p .data: local time, offset, business hours)
+   │  └─ attended                   (.chip .chip-neutral "◉ ATTENDED" + reason; only when attended)
+   ├─ site-listing-error            (.load-error; only while the listing's read has failed)
+   ├─ site-where                    (.panel .stack)
+   │  ├─ .panel-head h3 "Where you are"
+   │  ├─ where-line                 (p .data, tabindex -1)
+   │  ├─ go-on-site                 (.btn; only when the listing offers it) + .field-hint
+   │  ├─ reconnect-hint             (.field-hint; while reconnecting, unreachable or connecting)
+   │  └─ where-refusal              (div aria-live="polite": p.field-error when refused)
+   ├─ site-help                     (.panel .stack)
+   │  ├─ .panel-head h3 "Help on this site"
+   │  ├─ dl.facts                   (Remote hands | Contractor)
+   │  └─ landlord-line              (p .text-sm; shared premises only)
+   ├─ site-power                    (.panel .stack)
+   │  ├─ .panel-head h3 "Power" + power state (quiet text, or a chip)
+   │  ├─ battery-line               (p .data; on battery, and only when the view gives its end)
+   │  ├─ .part-row                  (the UPS; see Part Row) | no-ups (p .text-sm)
+   │  └─ free place row             (.part-row; when the listing offers only UPS models to install)
+   ├─ site-network                  (.panel .stack)
+   │  ├─ .panel-head h3 "Network"
+   │  ├─ .part-row ×switch, ×line   (see Part Row; "LANDLORD'S" tag on shared premises)
+   │  ├─ free place row             (.part-row; when the listing offers an install on the site)
+   │  └─ network-none               (.empty-state; no switch, no line)
+   ├─ site-boxes                    (.panel .stack-lg; absent when no box stands on the site)
+   │  ├─ .panel-head h3 "Boxes on this site"
+   │  └─ section.stack ×box         (aria-labelledby its h4)
+   │     ├─ .spread: h4 box label | open-box (.link "Open box")
+   │     ├─ .array-summary          (level, disk count, state chip; rebuild .progress and end)
+   │     ├─ .part-row ×disk, ×psu   (see Part Row)
+   │     └─ free place row          (.part-row; a free PSU bay the listing offers)
+   ├─ site-stock                    (.panel .stack)
+   │  ├─ .panel-head h3 "Spares and orders"
+   │  ├─ h4 .text-sm "On the shelf"  + ul: .stock-row ×model | .empty-state
+   │  └─ h4 .text-sm "Orders in transit" + ul: .stock-row ×order | .empty-state
+   ├─ site-tickets                  (.panel .stack)
+   │  ├─ .panel-head h3 "Repair tickets"
+   │  └─ ul: .repair-ticket ×ticket | .empty-state
+   ├─ action-locked                 (p .ink-2; only when more_locked)
+   └─ site-shop                     (.panel .stack-lg; see Shop)
+      ├─ .panel-head h3 "Buy parts for The office"
+      ├─ section.stack ×kind        (h4: Disks | Power supplies | Switches | UPS | Internet lines)
+      │  └─ .shop-item ×model       (label, .shop-item-figures, price, lead time, .failure-curve, Order…)
+      │     └─ .order-form          (only while ordering)
+      ├─ .shop-more-toggle          (aria-expanded; absent when no model is marked more)
+      └─ .shop-more-list            (hidden until expanded: .shop-item[data-mark="more"] ×model)
+```
+
+- **Order.** Fixed: which site and its time, where the player is and
+  the way there, who can help and at what cost, then the site's parts
+  from the outside in (power, network, boxes), then what is on the
+  shelf and on its way, what suppliers are fixing, and the shop last.
+  At an incident the player reads down to the failed row and acts
+  there; the shop is for planning and for a missing spare.
+- **One scroll.** The whole panel scrolls inside `.layout-rail-scroll`;
+  no part scrolls on its own. A repair form or an order form opens in
+  place and pushes what follows down; nothing overlays the rail.
+- **One form at a time.** At most one `.repair-form` or `.order-form`
+  is open in the panel; opening another closes the open one as its
+  Cancel does.
+
+## Components and Content
+
+- **Data sources.** The site, the player's location, the asset
+  inventory (parts, arrays, power, spares, orders, repair tickets) and
+  the shop from the player view (`GET /v1/games/{id}` and the stream);
+  the actions from the listing (`GET /v1/games/{id}/actions`), its
+  entries whose `target_kind` is `site` and whose `target` is this
+  site, whose `target_kind` is `part` and whose part stands on this
+  site, and the install entries targeting a box on this site. Every
+  delay, cost, price, lead time, date and status is the server's;
+  amounts per [screens/game](../game/handoff.md#formats) (Formats:
+  Amount). The panel holds no figure the server did not send, and
+  computes no total, no status and no judgement of a date.
+- **Instants and waits.** An instant the player waits for (an arrival,
+  a rebuild's end, an order's arrival, a repair ticket's expected time)
+  is written per [screens/game](../game/handoff.md#formats) (Formats:
+  Short time) when it falls on the clock's game day, (Formats: Minute
+  instant) otherwise, then the time left in brackets: "(in 40 min)",
+  "(in 1 d 2 h)", "(in under a minute)": days, hours and minutes,
+  minutes rounded down, the largest unit first and zero units left out,
+  recomputed from the instant and the clock as the offers' time left is
+  (display only). Once the instant is past, the bracket goes and the
+  instant stays; "(overdue)" shows only when the server says so.
+- **Terms.** Each game term is a `.term` with its lexicon definition,
+  marked once in the panel, on its first heading or label: office,
+  shared premises, attended, on site, remote hands, contractor,
+  landlord, UPS, runtime, power cut, switch, internet line, array,
+  rebuild, spare, lead time, repair ticket, install date, expected
+  retirement date, failure curve, shop.
+- **Locked entry.** When the listing's `more_locked` is true:
+  `action-locked`, `p .ink-2` "⋯ More actions locked", as in the Box
+  tab ([screens/box-details](../box-details/handoff.md#components-and-content):
+  Locked entry), after the repair tickets and before the shop.
+
+### Head
+
+- **Kind tag.** `.kind-tag` from the site's kind: `office` "office",
+  `shared` "shared premises" (the uppercase is the class's); any other
+  kind shows its id. Marked as a term in the tag's accessible
+  description.
+- **Title.** `h2` in `.panel-figure`: the site's label ("The office").
+- **Site id.** `.data .ink-2`: the site's id ("office"), as alert rules
+  name it.
+- **Deselect.** `.btn .btn-quiet .btn-sm` "Deselect", `aria-label`
+  "Deselect The office". Clears the selection (the game screen's
+  deselection).
+- **Local time.** `site-clock`, `.data`: the site's local time per
+  [screens/game](../game/handoff.md#formats) (Formats: Local time), the
+  word "local", the offset, then its business hours from the view:
+  "10:42 local (UTC+01:00) · business hours 09:00–18:00, Mon–Fri".
+  "business hours" is a term. It follows the clock.
+- **Attended.** Only when the view says the site is attended:
+  `.chip .chip-neutral` "◉ ATTENDED" (a term), then `.text-sm .ink-2`
+  its reason in words: "You are here" when the player is on this site,
+  "Remote hands on site" otherwise. No chip when not attended: the
+  part rows' "? NOT KNOWN" says it.
+
+### Where You Are
+
+- **Where line.** `where-line`, `.data`, from the player's location in
+  the view: "You are here" (on this site; "on site" a term); "Travelling
+  here · arrives 11:22:00 UTC (in 40 min)" (travelling to this site);
+  "Travelling to The coworking space · arrives …" (travelling to
+  another); "You are at The coworking space" (on another site);
+  "You are elsewhere" (on no site). Same words and instant as the map's
+  location chip.
+- **Go on site.** For the listing's `go_on_site` entry targeting this
+  site: one `.btn` "Go on site", accessible name "Go on site: The
+  office", and under it `.field-hint` (its `aria-describedby`) the
+  site's travel time and cost from the view: "40 min · $6.00 travel".
+  Pressing it sends `POST /v1/games/{id}/actions` `{kind:
+  "go_on_site", target: "office", params: {}}` at once, with no
+  confirmation; the button is `aria-busy` until the answer, and
+  `site-status` then says "On your way to The office." The re-read
+  view turns the where line to "Travelling here", and the button
+  leaves with the re-read listing. Absent whenever the listing does not
+  offer it (already here, or travelling).
+- **Where refusal.** A refused trip shows its words in `where-refusal`
+  under the button, worded from its code per
+  [flows/connection](../../flows/connection/handoff.md#refusals-in-words)
+  (Refusals in Words) as for a box action, with the site's label for
+  `{box label}`. Never retried.
+
+### Help on This Site
+
+- **Remote hands.** `dl.facts` row "Remote hands" (a term): the view's
+  cost per intervention, "$40.00 a swap or install", or "None".
+- **Contractor.** Row "Contractor" (a term): "$180.00 a repair", or
+  "None".
+- **Landlord line.** On shared premises only, `p .text-sm` under the
+  facts: "The landlord repairs their network on a repair ticket." with
+  "landlord" and "repair ticket" as terms.
+
+### Power
+
+- **Power state.** Beside the "Power" heading, from the view's `power`:
+  `on` as quiet text `.text-sm .ink-2` "● Power on"; `battery`
+  `.chip .chip-warn` "△ ON BATTERY"; `off` `.chip .chip-crit` "◆ POWER
+  OFF"; null `.chip .chip-unknown` "? NOT KNOWN". Never "Power on" for
+  null.
+- **Battery end.** On battery, and only when the view gives the
+  instant the battery runs out (proposed field): `battery-line`
+  "Battery runs out at 11:32:00 UTC (in 50 min)". Without the field,
+  nothing: the UI never derives it from the runtime.
+- **UPS.** The site's UPS as a [Part Row](#part-row). Its runtime
+  ("50 min runtime") shows in the row's figures only when the view
+  gives the installed model's figures (proposed field).
+- **No UPS.** When the site lists no UPS: `p .text-sm` "No UPS: a power
+  cut stops the site at once." ("UPS" and "power cut" terms).
+- **UPS place.** When the listing offers an install on this site whose
+  models are all UPS: the free place row ([Part Row](#part-row):
+  Install a part) sits here, after the no-UPS sentence.
+
+### Network
+
+- **Network rows.** The site's switches, then its internet lines, as
+  [Part Row](#part-row)s in the view's order.
+- **Landlord's gear.** On shared premises each switch and line carries
+  a second `.kind-tag` "LANDLORD'S" (a term, landlord) after its name;
+  its actions are exactly the listing's, in practice "Open repair
+  ticket" only.
+- **Line fee.** A line's row shows its monthly fee, "$70.00 a month",
+  only when the view gives it (proposed field).
+- **Free place.** When the listing offers an install on this site with
+  any switch or line model: the free place row ([Part Row](#part-row):
+  Install a part) after the rows.
+- **No network gear.** `network-none`, `.empty-state`, when the site
+  lists no switch and no line: "No switch or internet line on this
+  site."
+
+### Boxes on This Site
+
+- **Box head.** Per box standing on the site, in the view's order, a
+  `section` headed by `h4` the box's label ("App server") and, at the
+  row's end, `.link` "Open box", accessible name "Open box: App
+  server", which selects the box (the first tab then reads "Box").
+- **Array.** `.array-summary` from the box's array in the view: the
+  level in words ("RAID 1", "RAID 5", "Single disk"; "array" a term),
+  the disk count ("2 disks"), and the state chip: `ok` "● OK"
+  `.chip-ok`, `degraded` "△ DEGRADED" `.chip-warn`, `rebuilding` "○
+  REBUILDING" `.chip-info`, `lost` "◆ LOST" `.chip-crit`, null "? NOT
+  KNOWN" `.chip-unknown`. While rebuilding, and only with the view's
+  progress and end: `.progress` with its `aria-valuenow`, and "Rebuild
+  ends 18:20:00 UTC (in 7 h 24 min)". Starting a rebuild is the Box
+  tab's; the summary carries no control.
+- **Box parts.** The box's disks, then its power supplies, as
+  [Part Row](#part-row)s, the same rows as the Box tab's.
+- **PSU bay.** When the listing offers an install targeting this box:
+  the free place row ([Part Row](#part-row): Install a part) after its
+  power supplies.
+
+### Spares and Orders
+
+- **On the shelf.** `h4` "On the shelf" ("spare" as the term on the
+  section's heading), then one `.stock-row` per model in the view's
+  spares: "1 × 4 TB NAS hard drive". Empty: `.empty-state` "No spare on
+  the shelf. Parts you order arrive here."
+- **Orders in transit.** `h4` "Orders in transit", then one
+  `.stock-row` per order: "2 × 4 TB NAS hard drive · arrives Thu
+  2027-02-11 10:00 UTC (in 2 d 23 h)". Empty: `.empty-state` "No order
+  in transit. Order parts in the shop below."
+
+### Repair Tickets
+
+- **Repair ticket row.** One `.repair-ticket` per open repair ticket in
+  the view, in its order: `.kind-tag` "REPAIR TICKET"; the supplier
+  from the view's field, "ISP", "Landlord" or "Vendor" (an unknown
+  value as sent); the part, its name and label ("Internet line line1 ·
+  Pro internet line"); "expected by Wed 2027-02-10 17:00 UTC (in 1 d
+  2 h)". The time left is clock time, never business hours.
+- **Never a bare ticket.** Every visible and accessible string says
+  "repair ticket", never "ticket" alone.
+- **No repair ticket.** `.empty-state` "No repair ticket open. A
+  supplier's repair shows here, with when it is expected."
+
+## Part Row
+
+One `.part-row` per installed part, here and in the Box tab's hardware
+part. Example: the disk `d1`.
+
+- **Name.** `.part-row-name`, `tabindex="-1"`: the kind word and the
+  id: `disk` "Disk d1", `psu` "Power supply p1", `switch` "Switch sw1",
+  `isp_line` "Internet line line1", `ups` "UPS ups1"; an unknown kind
+  shows its id. The kind word is the row's kind; it is a term on the
+  panel's first row of each kind.
+- **Model.** `.part-row-model`: the model's label ("4 TB NAS hard
+  drive"). Then, only when the view gives the installed model's figures
+  (proposed field), `.text-sm .ink-2` "4,000 GB · HDD", "50 min
+  runtime".
+- **Status.** The status chip in `.part-row-head`, from the part's
+  `status`: `working` `.chip .chip-ok` "● WORKING"; `failed` `.chip
+  .chip-crit` "◆ FAILED"; null `.chip .chip-unknown` "? NOT KNOWN",
+  never working, never blank. A failed row has no other emphasis: the
+  chip says it.
+- **Repair ticket line.** When an open repair ticket names this part:
+  `.field-hint` "Repair ticket open · expected by … (in …)", as its
+  repair ticket row writes it.
+- **More info.** `.part-more-toggle`, `.btn .btn-quiet .btn-sm` "More
+  info", `aria-expanded`, `aria-controls` its body, accessible name
+  "More info: Disk d1". Closed by default, and closed again whenever
+  the selection changes (not remembered). It reveals `.part-more-body`,
+  `dl.facts`:
+  - **Installed.** "Installed" (install date, a term): the part's
+    `installed` per [screens/game](../game/handoff.md#formats)
+    (Formats: Date), then its distance from the clock in words: "Mon
+    2022-03-01 · 4 years ago".
+  - **Expected retirement.** "Expected retirement" (a term): the
+    part's `retires`, then "in 3 years" or "2 months ago"; absent when
+    `retires` is null (a line). Distance in whole years, else whole
+    months, else days, from the server's instant and the clock: no
+    "past retirement" mark, chip or colour.
+- **Disclosed data.** In `.part-more-body`, after the dates, only what
+  the view discloses for this part's model:
+  - **Failure curve.** For the `failure_curve` key: `dt` "Failure
+    curve" (a term), `dd` a `.failure-curve` table of the preset's
+    bands, one row per band: "Age 0–8 years: 1.3% a year", "Age 8–10
+    years: 2.5% a year", "Age 10 years and over: 4.25% a year"; for an
+    internet line, "1 outage a year".
+  - **Other keys.** Any other disclosure key: one `dt` with the key's
+    name as the view sends it and `dd` its value as text, never
+    interpreted.
+- **Actions.** `.part-row-actions`, the listing's entries targeting
+  this part, in the listing's order; an action the listing does not
+  offer is absent, never disabled. Absent in Watching, Ended and Game
+  left.
+- **Swap.** For a `swap_part` entry: `.btn` "Swap…", accessible name
+  "Swap Disk d1…". Opens the [Repair Form](#repair-form) under the row;
+  `aria-expanded` while it is open.
+- **Open repair ticket.** For an `open_ticket` entry: `.btn` "Open
+  repair ticket", accessible name "Open repair ticket: Internet line
+  line1", and under it `.field-hint` (its `aria-describedby`): the
+  supplier and the expected time when the listing gives them
+  (proposed field), "The ISP repairs it in about 1 day.", otherwise
+  "The supplier repairs it on its own clock; a notice says when."
+  - **Send.** One press: `POST /v1/games/{id}/actions` `{kind:
+    "open_ticket", target: "line1", params: {}}`, no confirmation, the
+    button `aria-busy` until the answer; `site-status` then says
+    "Repair ticket opened for Internet line line1." The re-read view
+    adds its row to Repair Tickets and the re-read listing removes the
+    button.
+- **Install a part.** A free place is a `.part-row` of its own, its
+  name "Free place on The office" (or "Free power supply bay in App
+  server"), no model, no chip, no More info; its action, for an
+  `install_part` entry targeting the site or the box, is `.btn`
+  "Install a part…", which opens the [Repair Form](#repair-form) in its
+  install shape. Absent when the listing offers no install there.
+- **Pending swap.** A swap waiting for the player's arrival shows on
+  its row, "Swap on arrival · 11:22:00 UTC (in 40 min)", only when the
+  view gives it (proposed field).
+- **Row refusal.** A refused swap, install or repair ticket shows its
+  words in a `.field-error` under the button, in a container with
+  `aria-live="polite"`, worded per
+  [flows/connection](../../flows/connection/handoff.md#refusals-in-words)
+  (Refusals in Words) as for a box action, with the part's name for
+  `{box label}`. When the re-read listing no longer offers the action,
+  the words stay under the row's head. Never retried.
+
+## Repair Form
+
+`.repair-form`, inline under its part row, for a swap or an install:
+what goes in, who does it, when, at what cost, then one confirm. No
+second confirmation: the form is the review. The doers and their
+figures are the listing's for that entry; the form computes nothing.
+
+- **Heading.** `h4` "Swap Disk d1" or "Install a part on The office",
+  `tabindex="-1"`.
+- **Replacement.** A `.field` with a `select`, labelled "Replacement"
+  for a swap and "Part to install" for an install, its options the
+  entry's `model` values in the listing's order, each "4 TB NAS hard
+  drive · 1 on the shelf" (the count from the view's spares; for a
+  line, its monthly fee from the listing: "Pro internet line ·
+  $70.00 a month"). The first is chosen by default. With one option,
+  the select shows it all the same.
+- **Doers.** `.doer-list`, a `fieldset` with `legend` "Who does it",
+  one `.doer-option` radio per `by` value in the listing's order, the
+  listing's default checked and placed first. Each option is three
+  parts:
+  - **Who.** `self` "You, on site" when the player is on this site,
+    "You, after travelling" otherwise; `remote_hands` "Remote hands";
+    `contractor` "Contractor" (terms); an unknown value as sent.
+  - **When.** The server's delay: 0 "now", otherwise "in 40 min" (days,
+    hours and minutes, as the panel's waits write them).
+  - **Cost.** The server's cost: "no cost" for 0, otherwise "$40.00".
+- **Summary.** `.repair-summary`, `aria-live="polite"`, one sentence
+  restating the choice, rewritten on every change: "Remote hands swap
+  Disk d1 for a 4 TB NAS hard drive now, for $40.00."; "You swap Disk
+  d1 for a 4 TB NAS hard drive now, at no cost."; "You travel to The
+  office and swap Disk d1 for a 4 TB NAS hard drive on arrival, in 40
+  min, for $6.00."; "The contractor installs a 550 W power supply in
+  App server now, for $180.00."
+  - **After a disk swap.** For a disk, a second sentence: "After the
+    swap, the array stays degraded, or lost, until you start a rebuild
+    of App server."
+- **Confirm.** `.btn-primary`, "Swap Disk d1", or "Install" with the
+  chosen model's label ("Install 550 W power supply"). Sends `POST
+  /v1/games/{id}/actions` `{kind: "swap_part", target: "d1", params:
+  {model, by}}` (or `install_part` on the site or the box).
+- **Cancel.** `.btn` "Cancel", or Escape inside the form: closes it,
+  sends nothing.
+- **Sending.** While the request is out, the confirm is `aria-busy`
+  and `aria-disabled`, with `.spinner`; Cancel, the select and the
+  radios are `aria-disabled`. On acceptance the form closes and
+  `site-status` says "Swap of Disk d1 sent." (or "Install sent."); the
+  outcome is the notice ([screens/game](../game/handoff.md#notice-wording),
+  Notice Wording).
+- **Refused.** The form stays open with the choice kept; the words
+  show in a `.field-error` next to the confirm (its
+  `aria-describedby`), worded as the row's refusal. Never retried. When
+  the re-read listing no longer offers the action, the form closes and
+  the words stay under the row's head.
+- **Listing re-read.** While the form is open, a re-read listing
+  redraws its options and doers in the listing's order; the player's
+  model and doer stay chosen while offered, otherwise the default is
+  checked, and the summary follows. Focus stays where it was, or moves
+  to the form's heading when its control left.
+- **Line subscription.** Installing an internet line: no Doers
+  fieldset (a line has no doer); under the select, `p .data` its
+  monthly fee and lead time from the listing, and `.repair-summary`
+  "The ISP installs it in 10 days; billed monthly from the next 1st.";
+  the confirm reads "Subscribe to Pro internet line" and sends
+  `install_part` with `{model}` only.
+
+## Shop
+
+`site-shop`, the shop for this site: what the player can buy now,
+grouped by kind, then the "More" disclosure. The shop is the view's;
+each order control is the listing's `order_part` entry for this site.
+
+- **Heading.** `.panel-head h3` "Buy parts for The office", "parts" not
+  a term, "shop" marked in its accessible description.
+- **Shown models.** The view's `shown` models, grouped by kind in this
+  order under `h4`: Disks, Power supplies, Switches, UPS, Internet
+  lines; a group with no model is absent. Support contracts are never
+  listed. Each `.shop-item`:
+  - **Label.** The model's label, at the head of the item.
+  - **Figures.** `.shop-item-figures` from the kind's fields in the
+    view: a disk "4,000 GB · HDD", a UPS "50 min runtime", an internet
+    line its class ("Pro"); none for the rest.
+  - **Price.** "$110.00" (a part), "$70.00 a month" (a line).
+  - **Lead time.** "Arrives in about 3 days" (a part), "Installed in
+    about 10 days" (a line), from the view's lead time.
+  - **Failure curve.** A `.failure-curve` as the part row's
+    ([Part Row](#part-row): Disclosed data), only when disclosed.
+- **Order.** On a part model the listing's `order_part` entry offers:
+  `.btn .btn-sm` "Order…", accessible name "Order 4 TB NAS hard
+  drive…", `aria-expanded` while its form is open. No order control on
+  a line (a line is installed, from Network's free place) nor on a
+  model the listing does not offer (its shelf full, say).
+- **Order form.** `.order-form` inside the item:
+  - **Count.** `input type="number"`, label "How many", from the
+    listing's bounds (1 to 10), default 1.
+  - **Each.** `p .data`: "2 × $110.00 each · arrives in about 3 days",
+    the price and lead time the listing gives for the model. No total:
+    the UI multiplies nothing; the ledger shows the charge.
+  - **Place.** `.btn-primary` "Order": sends `{kind: "order_part",
+    target: "office", params: {model, count}}`; `aria-busy` while out;
+    on acceptance the form closes, `site-status` says "Order sent: 2 ×
+    4 TB NAS hard drive.", and the re-read view adds it to Orders in
+    transit.
+  - **Cancel.** `.btn` "Cancel", or Escape: closes, sends nothing.
+  - **Refused.** Words under "Order", as the row's refusal; the form
+    stays open; a count out of the bounds is `invalid_params` (On an
+    action's settings).
+- **More.** When the view lists `more` models: `.shop-more-toggle`,
+  `.btn .btn-quiet .btn-sm` "More: 2 not available now",
+  `aria-expanded`, closed by default and on every selection change.
+  It reveals `.shop-more-list`, one `.shop-item[data-mark="more"]` per
+  model with its label, figures, price and lead time, and the GM's
+  reason in `.shop-reason` ("Out of stock at your supplier"); no order
+  control. Absent when no model is marked `more`. A `hidden` model is
+  never hinted: not counted, not named.
+- **Price change.** The shop shows the current price and lead time
+  only, never the old ones, a strike-through or a trend. A shortage
+  reads through the GM's reason on a `more` model and through the new
+  price where it shows; orders in transit keep theirs and show none.
+- **Shared premises.** On shared premises the Switches and Internet
+  lines groups are absent: the network there is the landlord's
+  (proposed: the view's shop may be the game's, and this is then the
+  one place the panel reads the site's kind to leave something out).
+- **Shop empty.** No `shown` and no `more` model: `.empty-state` "Nothing
+  to buy here now. Offers can open the shop."
+
+## Focus and Keyboard
+
+- **Opening the tab.** Selecting a site keeps focus where the player
+  selected it (the site's head on the map); the game screen announces
+  the selection and shows the tab.
+- **Deselect.** Moves focus to the site's head on the map.
+- **Escape.** Escape closes, in this order, an open term tip, an open
+  select, an open repair or order form; with none open, the game
+  screen's deselection.
+- **More info toggle.** Toggling keeps focus on the toggle; the body
+  follows it in the tab order.
+- **Repair form opens.** Focus moves to its first control, the
+  Replacement select.
+- **Repair form closes.** On Cancel or Escape, focus returns to the
+  button that opened it ("Swap…" or "Install a part…"); on an accepted
+  swap or install, to that button, or, when the re-read listing
+  removed it, to the row's name.
+- **Repair refused.** Focus moves to the refusal's words; when the form
+  closed with them, to the words under the row's head.
+- **Go on site.** On acceptance focus moves to `where-line`, since the
+  button leaves; on a refusal it stays on the button.
+- **Open repair ticket.** On acceptance focus moves to the row's name;
+  on a refusal it stays on the button.
+- **Order form.** "Order…" moves focus to the count; Cancel, Escape or
+  an accepted order returns it to "Order…".
+- **Shop more.** The toggle keeps focus; the revealed items hold no
+  control except their terms.
+- **Open box.** "Open box" selects the box; focus stays on the link's
+  place in the tab, which the Box tab now fills, at its title.
+- **Updates.** A clock tick, a re-read or a changed status never moves
+  focus, and an open form or disclosure stays open across them.
+
+## Responsive Behavior
+
+- **Compact.** `--rail-w` narrows: a part row's head wraps the chip
+  under the name and model; `.part-row-actions` wrap; each
+  `.doer-option` stacks who, when and cost on two lines; a
+  `.shop-item`'s price and lead time wrap under its label; the
+  failure curve's rows keep one line each.
+- **Standard.** As designed.
+- **Wide.** `--rail-w` widens; nothing reflows.
+- **Short.** Nothing changes; the panel scrolls, and an opened form is
+  scrolled into view.
+- **Projection mode.** Tokens only: type, the chips and the focus ring
+  grow; `.chip-unknown`'s dashed outline keeps its weight token, so it
+  stays distinct from a working chip on a projector.
+
+## States
+
+- **Empty.** Each list's own sentence: no network gear (Network: No
+  network gear), no spare and no order (Spares and Orders), no repair
+  ticket (Repair Tickets: No repair ticket), nothing in the shop (Shop:
+  Shop empty). A site with no box has no Boxes on This Site part.
+- **Loading.** The site, its parts, stock, repair tickets and shop come
+  with the view the game screen holds and show at once. Until the
+  listing's first read, the Go on site slot holds one `.skeleton` line
+  of a button's height and the rows show no actions; `p.loading-line`
+  "Loading…" appears in that slot after `--skeleton-label-after`.
+- **Error.** The listing's read fails: `site-listing-error`, a
+  `.load-error` "Could not load the actions for this site." with `.btn
+  .btn-sm` "Try again", under the head; the rest shows without actions.
+  Its "Try again" per
+  [screens/game](../game/handoff.md#a-failed-parts-try-again) (A
+  Failed Part's Try Again).
+- **Refused.** Words next to the control that caused it: Where You Are
+  (Where refusal), [Part Row](#part-row) (Row refusal),
+  [Repair Form](#repair-form) (Refused), [Shop](#shop) (Order form).
+- **Not known.** A part's status, an array's state or the power the
+  view gives as null: "? NOT KNOWN" in `.chip-unknown`; never working,
+  never a "no data" hatch. The rest of the row reads as usual.
+- **Waiting on a supplier.** An order in transit, an open repair
+  ticket and a trip to the site each show what is awaited and its
+  instant with the time left (Instants and waits); past the instant,
+  the instant alone, "(overdue)" only from the server.
+- **Held.** Nothing changes: holding concerns the speed.
+- **Watching.** Every action and form is absent (Go on site, Swap…,
+  Open repair ticket, Install a part…, Order…); the rest is complete
+  and read-only. More info and the shop's More work.
+- **Ended.** As Watching; an open form closes without sending.
+- **Game left.** As Watching, until the game is joined again; an open
+  form closes without sending.
+- **Reconnecting.** Every control that changes the game stays in place
+  with `aria-disabled="true"`, described by "Reconnecting…": in Where
+  You Are by `reconnect-hint`, elsewhere by the control's own hint
+  gaining "Reconnecting…" first; an open form's confirm likewise, its
+  choice kept. Local time and the time left stop with the clock.
+- **Server unreachable.** As Reconnecting.
+- **Connecting.** A failed listing's "Try again" per
+  [screens/game](../game/handoff.md#a-failed-parts-try-again)
+  (Connecting).
+- **Site not in the view any more.** When a re-read view no longer holds the selected site,
+  the selection clears (the game screen's deselection) and focus moves
+  to the map, as Deselect.

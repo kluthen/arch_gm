@@ -714,3 +714,10 @@ autonomous work), for the owner's end review with v0.4's specimens.
   Power part; hardware disclosures and forms open at once, unanimated;
   the doer option's focus ring wraps the whole option. Delegated call.
   Now in: [ui_common.css](ui_common.css), [motion.md](motion.md).
+
+- **D166 (2026-12-10): "Power on" is quiet text in the Site tab too**
+  ("● Power on", ink-2), as on the map, replacing D165's chip there;
+  only on battery, power off and not known are chips. A rebuild starts
+  from the Box tab only; the Site tab's array summary links to it.
+  Delegated call. Now in:
+  [screens/site/handoff.md](screens/site/handoff.md#power).

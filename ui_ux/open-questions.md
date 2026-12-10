@@ -23,7 +23,8 @@ reworks a screen.
 
 - **Q47** An installed part's model figures (a disk's capacity, a UPS's
   runtime) are not in the asset inventory's part fields; the shop
-  carries them only for `shown` and `more` models. See
+  carries them only for `shown` and `more` models; nor is an
+  internet line's monthly fee. See
   screens/site/handoff.md, Part Row.
 - **Q48** A site on battery: no instant when the battery runs out (a
   real UPS reports its remaining runtime). See screens/site/handoff.md,
@@ -50,3 +51,7 @@ reworks a screen.
 - **Q55** Sizes marked `more` with their reason: §11 gives sizes the
   marks, but §12's shop lists only models. See
   screens/box-details/handoff.md, Resize: More sizes.
+- **Q56** The player view's shop: per game or per site? On shared
+  premises the player cannot buy network gear; the design hides those
+  groups there (proposed) unless the view's shop is already per site.
+  See screens/site/handoff.md, Shop: Shared premises.
