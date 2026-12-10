@@ -146,6 +146,8 @@ var invalidFixtures = map[string][]fixture{
 	"network-gear-on-shared-site.yaml":         {{3, CodeNetworkGearShared, 33, "hardware.sites[0].spares.switch-8p"}},
 	"site-box-resized.yaml":                    {{3, CodeSiteBoxResized, 80, "availability.sizes.app[1]"}},
 	"site-without-line.yaml":                   {{3, CodeSiteWithoutLine, 28, "hardware.sites[0]"}},
+	"not-hardware-sensor.yaml":                 {{3, CodeNotHardwareSensor, 36, "hardware.sites[0].sensors[0]"}},
+	"sensor-given-twice.yaml":                  {{3, CodeSensorTwice, 36, "hardware.sites[0].sensors[1]"}},
 	"unknown-reference-event-target-part.yaml": {{3, CodeUnknownReference, 87, "events[0].target"}},
 	"catalogue-change-sets-nothing.yaml":       {{3, CodeMissingField, 88, "events[0].params"}},
 	"unknown-reference-event-target-site.yaml": {{3, CodeUnknownReference, 87, "events[0].target"}},
@@ -270,6 +272,7 @@ func TestInvalidFixtures(t *testing.T) {
 		CodePushTargetKind, CodeRefundOnContract, CodeRenewalOutside, CodeTargetRequired, CodePushObjective,
 		CodeModelNotInCatalogue, CodeInvalidModel, CodePresetNotCovered, CodePartMisplaced, CodeArrayDisks,
 		CodeInstalledAfterStart, CodeNetworkGearShared, CodeSiteBoxResized, CodeSiteWithoutLine,
+		CodeNotHardwareSensor, CodeSensorTwice,
 	} {
 		if !codes[code] {
 			t.Errorf("no fixture is refused with %s", code)

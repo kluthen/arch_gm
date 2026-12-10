@@ -77,7 +77,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"components", s.Components.Names(), "database server"},
 		{"segment kinds", s.SegmentKinds.Names(), "contract self_serve"},
 		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass contract_invoice delayed_signals journey_mix linear_hazard logistic_renewal monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
-		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
+		{"sensors", s.Sensors.Names(), "hardware_health host_metrics_basic"},
 		{"actions", s.Actions.Names(), "accept_offer decline_offer go_on_site install_part open_ticket order_part rebuild_array resize restart swap_part"},
 		{"event kinds", s.EventKinds.Names(), "catalogue_change crash marketing_push network_outage opportunity part_failure power_cut"},
 		{"event timings", s.EventTimings.Names(), "at background when window"},

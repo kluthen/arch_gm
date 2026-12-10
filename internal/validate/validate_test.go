@@ -431,7 +431,7 @@ func (g *fakeGame) Lookup(name string) (int, bool) {
 	i, ok := fakeNames[name]
 	return i, ok
 }
-func (g *fakeGame) Value(i int) sim.Value {
+func (g *fakeGame) OmniscientValue(i int) sim.Value {
 	return g.value(int(g.tick/ticksPerMinute), []string{"cash", "sat", "cust", "apdex", "arrivals", "response", "notwon"}[i])
 }
 func (g *fakeGame) Segments() []sim.SegmentStatus          { return nil }

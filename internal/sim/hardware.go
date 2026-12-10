@@ -127,6 +127,9 @@ type hardwareState struct {
 	// (tickets.go).
 	suppliers []hwSupplier
 	tickets   []hwTicket
+	// known is what follows the player's knowledge of the hardware, and
+	// hardware_rev (known.go).
+	known knownState
 }
 
 // The hardware instants' kinds, by rank: the order they apply in within a
@@ -212,6 +215,7 @@ func (g *Game) buildHardware(noDraws bool) error {
 	}
 	g.deriveSuppliers()
 	g.buildSpares()
+	g.buildKnown()
 	for i := range hw.parts {
 		g.drawFailure(i)
 	}
@@ -633,7 +637,7 @@ func (g *Game) ArrayState(i int) ArrayState {
 // location and trip (encodeLocation); then the shelves, the orders in
 // transit and the lines subscribed (encodeOrders); then per site box its
 // rebuild count and its work in progress (encodeWork); then the tickets
-// (encodeTickets). Later state is appended after.
+// (encodeTickets); then hardware_rev, last (known.go).
 var hardwareSection = &optionalSection{
 	name:    "hardware",
 	present: func(s *scenario.Scenario) bool { return s.Hardware != nil },
@@ -671,13 +675,14 @@ var hardwareSection = &optionalSection{
 		g.encodeOrders(e)
 		g.encodeWork(e)
 		g.encodeTickets(e)
+		e.int(hw.known.rev)
 	},
 	decode: func(g *Game, d *decoder) { g.decodeHardware(d) },
 }
 
 // decodeHardware reads the hardware section, refusing a value out of its
-// range, then checks it against the boxes and sets the earliest pending
-// instant.
+// range, then checks it against the boxes, sets the earliest pending
+// instant and derives the projection kept for hardware_rev.
 func (g *Game) decodeHardware(d *decoder) {
 	hw := g.hw
 	for i := range hw.fixed {
@@ -693,12 +698,19 @@ func (g *Game) decodeHardware(d *decoder) {
 	g.decodeOrders(d)
 	g.decodeWork(d)
 	g.decodeTickets(d)
+	hw.known.rev = d.int()
+	if d.err == nil && hw.known.rev < 0 {
+		d.fail("hardware_rev %d", hw.known.rev)
+	}
 	for i := range g.boxes {
 		if d.err == nil && g.boxes[i].state == registry.BoxUp && !g.runs(i) {
 			d.fail("box %s up and unable to run", g.boxes[i].id)
 		}
 	}
 	g.planHardware()
+	if d.err == nil {
+		g.keepKnown()
+	}
 }
 
 // decodePart reads a part's fields after its model's index, m.

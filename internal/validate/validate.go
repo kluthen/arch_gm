@@ -66,7 +66,9 @@ type game interface {
 	Result() (sim.Result, bool)
 	Hash() string
 	Lookup(name string) (int, bool)
-	Value(i int) sim.Value
+	// OmniscientValue is an observable's real value: the validator measures
+	// the scenario, not the player's sight (spec D367).
+	OmniscientValue(i int) sim.Value
 	Segments() []sim.SegmentStatus
 	AccountOutcomes() []sim.AccountOutcome
 	CustomerStateHash() [sha256.Size]byte

@@ -138,6 +138,17 @@ func playerReference(s *registry.Set, table []command) []refSection {
 	var metrics []string
 	for _, e := range s.Sensors.Registered() {
 		var names []string
+		if hs, ok := e.Impl.(registry.HardwareSensor); ok {
+			for _, o := range hs.HardwareObservables() {
+				names = append(names, "`<"+o.On.String()+">."+o.Name+"`")
+			}
+			observables = append(observables, refItem{
+				Name:       e.Name,
+				Summary:    "A sensor, on the sites a scenario grants it: grants " + joinList(names, "and") + ", as codes, as they are now.",
+				PlayerSees: e.Doc.PlayerSees,
+			})
+			continue
+		}
 		for _, n := range e.Impl.Observables() {
 			names = append(names, "`<box>."+n+"`")
 			metrics = append(metrics, "`<box>."+n+"`")

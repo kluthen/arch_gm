@@ -408,7 +408,9 @@ func (g *schemaGen) site() *obj {
 		"landlord", block(landlordSpec).set("description", "A shared site's landlord, as a supplier; refused on a site whose network is its own."),
 		"parts", array(block(partSpec)).set("description", "The site's switches (0 to 2), internet lines (0 to 2) and UPS (0 or 1)."),
 		"spares", newObj("description", "Spares kept at the site: model id to count.", "type", "object",
-			"additionalProperties", param(pSpare)))
+			"additionalProperties", param(pSpare)),
+		"sensors", array(newObj("type", "string", "enum", HardwareSensors(g.reg))).set("description",
+			"The hardware sensors that cover the site, each at most once; none by default.").set("uniqueItems", true))
 }
 
 // segment is open to its kind's parameters and traits, which each kind's

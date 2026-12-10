@@ -13,6 +13,7 @@ package sim
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -105,6 +106,7 @@ const (
 	obsReputation
 	obsSegTickets
 	obsSocial
+	obsHardware // a hardware sensor's: at is its index among the game's hwObservables
 )
 
 // observable is one observable and where its value lives: idx is a box's
@@ -244,6 +246,56 @@ func (g *Game) buildObservables() {
 		g.observables[len(g.observables)-1].seg = i
 	}
 	add(observableSocial, UnitCount, GrantGame, obsSocial, 0, 0)
+	g.addHardwareObservables(add)
+}
+
+// addHardwareObservables adds, in a game with hardware, each hardware
+// sensor's observables, in the sensor's order, on every target of their
+// kind on the sites the sensor covers: the parts the scenario lists, the
+// site boxes, the sites, each in its list's order. A part installed in
+// play has none (spec D369).
+func (g *Game) addHardwareObservables(add func(name string, unit Unit, grant string, kind obsKind, idx, at int)) {
+	hw := g.hw
+	if hw == nil {
+		return
+	}
+	for at, o := range g.hwObservables {
+		var ids []string
+		switch o.on {
+		case registry.TargetPart:
+			for i := range hw.fixed {
+				ids = append(ids, hw.parts[i].id)
+			}
+		case registry.TargetBox:
+			for i := range g.boxes {
+				if g.SiteBox(i) {
+					ids = append(ids, g.boxes[i].id)
+				}
+			}
+		case registry.TargetSite:
+			for _, s := range g.sc.Hardware.Sites {
+				ids = append(ids, s.ID)
+			}
+		}
+		for _, id := range ids {
+			idx := g.hardwareIndex(o.on, id)
+			if slices.Contains(g.sc.Hardware.Sites[g.targetSite(o.on, idx)].Sensors, o.grant) {
+				add(id+"."+o.name, UnitCount, o.grant, obsHardware, idx, at)
+			}
+		}
+	}
+}
+
+// hardwareIndex is the index of the part, box or site of that id.
+func (g *Game) hardwareIndex(on registry.TargetKind, id string) int {
+	switch on {
+	case registry.TargetPart:
+		return g.hw.partByID[id]
+	case registry.TargetBox:
+		return g.boxByID[id]
+	}
+	k, _ := g.siteIndex(id)
+	return k
 }
 
 // InPlayerView reports whether observable i is in the player view now: it
@@ -269,8 +321,31 @@ func (g *Game) Lookup(name string) (int, bool) {
 	return i, ok
 }
 
-// Value is observable i's value now, between two ticks.
-func (g *Game) Value(i int) Value { return g.value(i, g.tick) }
+// Value is observable i's value now, between two ticks, as the player view
+// holds it: a box's sensor readings no data for a minute that ended while
+// the player could not reach the box, a hardware sensor's no data while
+// the player cannot reach its site.
+func (g *Game) Value(i int) Value { return g.playerValue(i, g.tick) }
+
+// OmniscientValue is observable i's value now, between two ticks, as the
+// omniscient view holds it: the readings whatever the player's reach.
+func (g *Game) OmniscientValue(i int) Value { return g.value(i, g.tick) }
+
+// playerValue is observable i's value once ticks 0 … at−1 have run, as
+// the player view holds it.
+//
+// @spec-link [[rule_player_reaches_site_box]]
+// @spec-link [[rule_hardware_health_sensor]]
+func (g *Game) playerValue(i int, at int64) Value {
+	o := &g.observables[i]
+	switch {
+	case o.kind == obsSensor && g.hw != nil && g.hw.known.unseen[o.idx]:
+		return Value{}
+	case o.kind == obsHardware && !g.sensorReaches(g.targetSite(g.hwObservables[o.at].on, o.idx)):
+		return Value{}
+	}
+	return g.value(i, at)
+}
 
 func intValue(v int64) Value          { return Value{Data: true, Int: v} }
 func moneyValue(a money.Amount) Value { return Value{Data: true, Int: int64(a)} }
@@ -330,6 +405,10 @@ func (g *Game) value(i int, at int64) Value {
 			return intValue(g.social.LastHour())
 		}
 		return intValue(0)
+	case obsHardware:
+		h := &g.hwObservables[o.at]
+		r := h.sensor.Read(h.name, g.hardwareWord(h.on, o.idx))
+		return Value{Data: r.Data, Int: r.Value}
 	}
 	if o.kind >= obsBoxCalls && o.kind <= obsBoxMem {
 		return g.boxFlowValue(o)

@@ -4,6 +4,7 @@ import (
 	"math"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -312,8 +313,8 @@ func TestRemoteRestartNeverTellsWhy(t *testing.T) {
 }
 
 // A game mid-rebuild restores to the same bytes, its count, end and draw
-// included; a work kind out of range, and a reinstall on an array not
-// lost, are refused.
+// included; a work kind out of range, a reinstall on an array not lost,
+// and the player's boot on a box not booting, are refused.
 //
 // @test-link [[specification_hardware_state_section]]
 func TestWorkRoundTrips(t *testing.T) {
@@ -332,10 +333,16 @@ func TestWorkRoundTrips(t *testing.T) {
 	}
 	w.kind = workRebuild
 	state := g.Encode()
-	// The rebuild's kind is followed by its end and its draw, then the
-	// tickets' count, 0, on 8 bytes.
-	state[len(state)-18] = 3
+	// The rebuild's kind is followed by its end, its draw and whether the
+	// box's boot is the player's, then the tickets' count, 0, and
+	// hardware_rev, on 8 bytes each.
+	state[len(state)-27] = 3
 	if _, err := Restore(g.sc, g.set, state, g.EncodeOutputs()); err == nil {
 		t.Error("a work kind out of range was restored")
+	}
+	state = g.Encode()
+	state[len(state)-17] = 1
+	if _, err := Restore(g.sc, g.set, state, g.EncodeOutputs()); err == nil || !strings.Contains(err.Error(), "the player's boot") {
+		t.Errorf("the player's boot on a box not booting: %v", err)
 	}
 }

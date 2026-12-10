@@ -263,6 +263,22 @@ type (
 		// box's sums over a minute.
 		Sample(m BoxMinute) []Reading
 	}
+	// HardwareSensor is a sensor on a game's hardware (`hardware_health`):
+	// on a box it grants nothing (its Observables are none and its Sample
+	// gives none); it grants observables on each part, site box and site
+	// of the sites it covers, read from their state at the moment.
+	HardwareSensor interface {
+		Sensor
+		// HardwareObservables are the names it grants, each on a target
+		// kind among TargetPart, TargetBox (a site box's array) and
+		// TargetSite.
+		HardwareObservables() []HardwareObservable
+		// Read is the reading of the observable named name from the state,
+		// in words, of what it watches: a part's working or failed, an
+		// array's ok, degraded, rebuilding or lost, a site's power on,
+		// battery or off.
+		Read(name, state string) Reading
+	}
 
 	// NoticeKind is a kind of notice the engine emits. It carries no
 	// behaviour: the simulation names it by a constant equal to its name.
@@ -798,6 +814,13 @@ type BoxMinute struct {
 type Reading struct {
 	Value int64
 	Data  bool
+}
+
+// HardwareObservable is one observable a hardware sensor grants: its name,
+// the suffix after its target's id, on every target of the kind.
+type HardwareObservable struct {
+	On   TargetKind
+	Name string
 }
 
 // Push is a marketing push's parameters (MS v0.3 §8.2).

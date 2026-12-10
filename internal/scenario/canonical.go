@@ -493,6 +493,9 @@ func (e *encoder) site(s *Scenario, st Site) {
 		}
 		x.close()
 	}
+	if len(st.Sensors) > 0 {
+		o.key("sensors").strings(st.Sensors)
+	}
 	o.close()
 }
 

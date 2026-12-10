@@ -305,6 +305,9 @@ type Game struct {
 	boxByID map[string]int // lookup only, never iterated
 	sizes   map[string]scenario.Size
 	sensors []sensor
+	// hwObservables are the hardware sensors' observables, sensors in
+	// registry order (known.go).
+	hwObservables []hwObservable
 
 	segments []segment
 	// reputation is the company's reputation (MS v0.3 §7.4), kept in every
@@ -438,6 +441,7 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 		return nil, err
 	}
 	g.opening()
+	g.keepKnown()
 	return g, nil
 }
 
@@ -493,6 +497,14 @@ func (g *Game) buildSensors() error {
 	for _, e := range g.set.Sensors.Entries() {
 		if e.Impl == nil {
 			return fmt.Errorf("sim: sensor %q has no implementation", e.Name)
+		}
+		if hs, ok := e.Impl.(registry.HardwareSensor); ok {
+			// A hardware sensor grants nothing on a box: its observables
+			// are its targets' (buildObservables).
+			for _, o := range hs.HardwareObservables() {
+				g.hwObservables = append(g.hwObservables, hwObservable{sensor: hs, grant: e.Name, name: o.Name, on: o.On})
+			}
+			continue
 		}
 		g.sensors = append(g.sensors, sensor{name: e.Name, impl: e.Impl, n: len(e.Impl.Observables())})
 	}
