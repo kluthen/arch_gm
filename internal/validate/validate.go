@@ -12,6 +12,8 @@ package validate
 // @spec-link [[rule_validator_accept_run]]
 // @spec-link [[rule_validator_runs_in_parallel]]
 // @spec-link [[specification_accept_run_entry_point]]
+// @spec-link [[rule_validator_runs_with_hardware]]
+// @spec-link [[specification_run_without_drawn_failures]]
 
 import (
 	"crypto/sha256"
@@ -76,6 +78,7 @@ type game interface {
 	SegmentTickResponse(i int) (weighted, arrivals float64)
 	RenewalDraws() []sim.RenewalDraw
 	PushWon(i int) int64
+	DrawnFailures() []sim.PartFailure
 }
 
 // newGame builds a run; the tests replace it.
@@ -260,7 +263,9 @@ func (v *validator) stages() {
 	var idleF, healthyF *scenario.Finding
 	parallel([]func(){
 		func() { idle, idleF = v.record(StageRuns, runIdle, sim.Options{}, watchIdle) },
-		func() { healthy, healthyF = v.record(StageRuns, runHealthy, sim.Options{Without: all}, watchHealthy) },
+		func() {
+			healthy, healthyF = v.record(StageRuns, runHealthy, sim.Options{Without: all, WithoutFailureDraws: true}, watchHealthy)
+		},
 	})
 	for _, f := range []*scenario.Finding{idleF, healthyF} {
 		if f != nil {

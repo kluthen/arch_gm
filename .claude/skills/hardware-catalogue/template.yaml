@@ -1,0 +1,68 @@
+# The template of a part model of the game master's catalogue (MS v0.4
+# §7.3). Copy it to hardware/<id>.yaml, set `id` to <id>, and fill every
+# field; kinds.md, beside this file, gives each kind's fields, units and
+# ranges. As it stands it is a valid disk model, whose id is this file's
+# name: `archgm hardware check --hardware .claude/skills/hardware-catalogue`
+# passes on it.
+#
+# What a model is (its kind, and its kind's identity: a disk's capacity,
+# medium and URE class, a line's class) never changes once a scenario uses
+# it: a different part is a new id. Its numbers (price, lead time, life,
+# rates, repair clock) may be corrected in place.
+
+# The file's name without .yaml: lowercase kebab-case, at most 64
+# characters.
+id: template
+# disk, psu, switch, isp_line, ups or support_contract.
+kind: disk
+# What the player sees, at most 80 characters.
+label: "2 TB NAS hard drive"
+# Money, as a string: at order for a part, per month for an isp_line or a
+# support_contract.
+price: "90.00"
+# Order to delivery for a part, to installation for a line, in days:
+# 0d to 365d. Absent for a support_contract.
+lead_time: 3d
+# The service life, in days (a year is 365, a month 30): 30d to 10950d.
+# Absent for an isp_line and a support_contract.
+life: 1825d
+
+# The kind's own fields, every one required. A disk's:
+capacity_gb: 2000   # 1 to 100000
+medium: hdd         # hdd or ssd
+ure_class: 14       # 14 or 15: one unrecoverable read error per 10^k bits
+rebuild_mb_s: 150   # 1 to 10000
+# An isp_line's, instead (and `provider`, below):
+#   class: pro                          # consumer, pro or enterprise
+#   repair: {clock: business, hours: 9} # business or always; 1 to 720 hours
+# A ups's:
+#   runtime: 50m                        # 1m to 24h on battery
+# A support_contract's (and `provider`, below):
+#   response: {clock: business, hours: 9}
+# A psu and a switch have none.
+
+# The failure curves, one per preset, at least one of the two: 1 to 8
+# bands each, the first from 0d, each `from` later than the one before.
+# A part's band is {from, afr}, afr a percent per year below 100; an
+# isp_line's is {from, per_year}, the outages a year needing a ticket,
+# 0 to 52. Absent for a support_contract.
+failure:
+  modern:
+    - {from: 0d, afr: 1.3}
+    - {from: 2920d, afr: 2.5}
+  harsh:
+    - {from: 0d, afr: 3}
+    - {from: 365d, afr: 6}
+
+# The research note's references for the numbers
+# (docs/research/on-prem-hardware.md, its HW- sources).
+sources:
+  - "HW-01: Backblaze Drive Stats for 2025 (lifetime AFR 1.30%)"
+# Every number without a source, named, and what was assumed for it.
+# Required when `sources` is empty or absent.
+assumption: "The price is a game price; the 150 MB/s rebuild rate is a typical NAS drive's sustained write; the harsh curve's rates are tuning assumptions."
+# For an isp_line or a support_contract: the supplier's name the player
+# sees; the label when absent.
+#   provider: "Orange Pro"
+# For the game master: what the model is for, beside the others.
+notes: "The template's example: a smaller NAS-class disk."

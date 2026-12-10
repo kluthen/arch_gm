@@ -1025,6 +1025,9 @@ type Names interface {
 	// accounts, for a contract segment; none for a segment declared
 	// inactive), every segment's together for an empty id.
 	StartingCustomers(segment string) int64
+	// Model is the hardware model's label, or its id when the scenario has
+	// no such model.
+	Model(id string) string
 }
 
 // ExpenseLine is a recurring expense line (MS v0.3 §9.4).

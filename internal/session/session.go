@@ -185,9 +185,11 @@ func (s *Session) Tick() int64 { return s.g.Tick() }
 // Ended reports whether the game has ended.
 func (s *Session) Ended() bool { return s.g.Ended() }
 
-// State is the state document in view v, each action in progress with the
-// tick it started at: the tick of the last action of its kind on its box
-// in the action log, applied before the tick the game is at.
+// State is the state document in view v, each of the player's actions in
+// progress with the tick it started at: the tick of the last action of its
+// kind on its box in the action log (a rebuild_array's for a rebuild or a
+// reinstall), applied before the tick the game is at; a boot gives its own.
+// A rebuild's progress on its array is read from the same start.
 func (s *Session) State(v view.View) view.Document {
 	d := view.State(s.g, s.sc, v)
 	for i := range d.Boxes {
@@ -195,14 +197,40 @@ func (s *Session) State(v view.View) view.Document {
 		if a == nil {
 			continue
 		}
+		kind := a.Kind
+		if logged, ok := workActions[kind]; ok {
+			kind = logged
+		}
 		for j := len(s.actions) - 1; j >= 0; j-- {
-			if l := s.actions[j]; l.Target == d.Boxes[i].ID && l.Kind == a.Kind && l.Tick < s.g.Tick() {
+			if l := s.actions[j]; l.Target == d.Boxes[i].ID && l.Kind == kind && l.Tick < s.g.Tick() {
 				a.StartedTick = l.Tick
 				break
 			}
 		}
+		if a.Kind == workRebuild && a.DoneTick > a.StartedTick {
+			setProgress(d.Inventory, d.Boxes[i].ID, (s.g.Tick()-a.StartedTick)*100/(a.DoneTick-a.StartedTick))
+		}
 	}
 	return d
+}
+
+// workRebuild is the box action kind of a rebuild in progress.
+const workRebuild = "rebuild"
+
+// workActions are the action logged for each box action kind of the
+// player's work on a site box's array.
+var workActions = map[string]string{workRebuild: "rebuild_array", "reinstall": "rebuild_array"}
+
+// setProgress sets the progress of box's rebuild where the inventory
+// shows it.
+func setProgress(inventory []view.Inventory, box string, progress int64) {
+	for k := range inventory {
+		for n := range inventory[k].Arrays {
+			if a := &inventory[k].Arrays[n]; a.Box == box && a.Rebuild != nil {
+				a.Rebuild.Progress = progress
+			}
+		}
+	}
 }
 
 // Actions is the actions listing: avail.List's while the game runs and,

@@ -1,0 +1,238 @@
+# A v0.4 example, beside the template and the v0.3 example: the same
+# format, with sites and hardware in use. Read it for how each block is
+# written; copy the template, not this file, and take from here only the
+# blocks a brief needs. It validates as it stands
+# (archgm validate .claude/skills/scenario-writing/example-v04.yaml), with
+# the warnings its gm_notes explain.
+#
+# What it shows, block by block, each with its note in tuning-hardware.md
+# (the customer and money blocks' notes are tuning-customers.md's and
+# tuning-money.md's):
+#   - the hardware block: the preset, where the player starts, the models
+#     with a shortage and a hidden model ("Presets", "The shop and
+#     shortages");
+#   - two sites: an office the player owns, watched by the hardware
+#     sensor, with a UPS, a spare disk and a contractor; a shared rack at
+#     a coworking space, unwatched, with remote hands and the landlord's
+#     network ("Travel and hands", "Repair delays", "The sensor");
+#   - a server on the office's mirrored disks, a database on the rack
+#     with two power supplies and a support contract ("Arrays and
+#     rebuilds");
+#   - the hardware events: two scripted disk failures, the first covered
+#     by the mirror, a power cut the UPS covers, a network outage at the
+#     rack, a shortage starting and ending ("Hardware events");
+#   - bass acquisition, remembered_hazard churn, anniversary billing and
+#     an offer with requirements, as in the v0.3 example.
+
+format: archgm/scenario
+version: 1
+id: example-v04
+title: "A server in the office, a database down the road"
+seed: 2027
+start: "2027-03-01T00:00:00Z"    # a Monday
+end:   "2027-04-26T00:00:00Z"    # eight weeks; the 1st of April falls inside
+currency: USD
+
+briefing: |
+  You run Ledgerly, invoicing software for bakeries. Sixty bakeries in
+  Europe subscribe at $49 a month and pay on their own sign-up dates. Your
+  application server stands in your office, on two mirrored disks; your
+  database runs on a box in a rented rack at the coworking space down the
+  road, whose network is the landlord's. The office's hardware reports its
+  health to you; the rack's does not. Stay in business until 26 April
+  with at least fifty bakeries.
+
+gm_notes: |
+  Lesson: a mirror buys time, not safety. A disk of the app server's
+  mirror fails in the second week; nobody feels it, and the office's
+  sensor shows it (d1.status, app.array). A player who swaps in the spare
+  from the shelf and rebuilds is covered again; one who leaves it runs on
+  one disk until the end.
+  - d1-fails: scripted in the second week. Nobody feels it then, the
+    mirror covering it; it is felt by ablation, through d2-fails.
+  - d2-fails: the other disk, in the sixth week, felt: with d1 never
+    replaced the array is lost and the app server down; with d1 swapped
+    and rebuilt, nobody notices.
+  - office-blackout: a 20-minute cut in business hours, unnoticed: the
+    UPS's 50 minutes cover it.
+  - rack-offline: a 20- to 40-minute outage at the coworking space in
+    business hours, felt: the database is unreachable, and from the
+    office it looks exactly like a dead box. The landlord's ticket is the
+    only repair.
+  - ups-shortage / ups-back: the UPS model is out of stock for three
+    weeks, then back at its catalogue price.
+  - pro-drives: a vendor's offer unlocks the pro drives (URE class 15)
+    for the spare that replaces d1, at a monthly cost.
+  The line expected to win, checked on the author path: swap d1 for the
+  spare by the contractor the morning after, rebuild (about 7.4 hours),
+  open the landlord's ticket during the outage: won, 54 bakeries. The
+  idle run loses with 13: the array is lost on d2's failure.
+  Warnings: felt_event_after_last_billing for d2-fails, accepted: the
+  stake is the customer count, not the cash. Payroll keeps the runway
+  at zero customers about a month (no runway_longer_than_game).
+
+catalogue:
+  sizes:
+    # A site box is not billed hosting: its size costs 0.00.
+    - {id: tower-1, for: server,   vcpu: 4, ram_mb: 16384, disk_gb: 4000, price_per_month: "0.00"}
+    - {id: rack-1,  for: database, vcpu: 2, ram_mb: 8192,  disk_gb: 1000, price_per_month: "0.00"}
+
+hardware:
+  preset: modern                 # the catalogue's grounded curves; harsh for a rough lesson
+  player_at: elsewhere           # the player starts off site
+  models:
+    - {use: hdd-4tb-nas}
+    - {use: hdd-4tb-pro, shop: hidden}         # the offer unlocks it
+    - {use: ssd-1tb}
+    - {use: psu-550w}
+    - {use: switch-8p}
+    - {use: isp-pro}
+    - {use: isp-consumer}                      # the landlord's line
+    - {use: ups-1500va}
+    - {use: support-nbd}
+  sites:
+    - id: office
+      kind: office
+      label: "The office"
+      utc_offset: "+01:00"
+      travel: {time: 40m, cost: "6.00"}
+      contractor: {cost: "180.00"}
+      parts:
+        - {id: sw1, model: switch-8p, installed: "2024-09-01T00:00:00Z"}
+        - {id: line1, model: isp-pro}
+        - {id: ups1, model: ups-1500va, installed: "2025-10-01T00:00:00Z"}
+      spares: {hdd-4tb-nas: 1}
+      sensors: [hardware_health]
+    - id: cowork
+      kind: shared
+      label: "The coworking space"
+      utc_offset: "+01:00"
+      travel: {time: 25m, cost: "4.00"}
+      remote_hands: {cost: "40.00"}
+      landlord: {label: "Hive Coworking", repair: {clock: business, hours: 9}}
+      parts:
+        # Every switch and line on a shared site is the landlord's.
+        - {id: sw2, model: switch-8p, installed: "2023-01-01T00:00:00Z"}
+        - {id: line2, model: isp-consumer}
+
+architecture:
+  boxes:
+    - id: app
+      kind: server
+      label: "App server"
+      size: tower-1
+      site: office
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: d1, model: hdd-4tb-nas, installed: "2023-06-01T00:00:00Z"}
+            - {id: d2, model: hdd-4tb-nas, installed: "2023-06-01T00:00:00Z"}
+        psus: [{id: p1, model: psu-550w}]
+    - id: db
+      kind: database
+      label: "Database"
+      size: rack-1
+      site: cowork
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: d3, model: ssd-1tb, installed: "2025-02-01T00:00:00Z"}
+            - {id: d4, model: ssd-1tb, installed: "2025-02-01T00:00:00Z"}
+        psus: [{id: p2, model: psu-550w}, {id: p3, model: psu-550w}]
+        support: support-nbd     # the vendor replaces its parts, next business day
+        reinstall_time: 6h
+  lines:
+    - {from: bakeries, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: bakeries
+      kind: self_serve
+      label: "Bakeries"
+      initial_customers: 60
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table,
+                      weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend:  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.4,
+                      apdex_t: "300ms", timeout: "10s",
+                      steps: [{box: app, cpu_ms: 20}, {box: db, cpu_ms: 2, calls: 2}]}
+      satisfaction:  {model: peak_end}
+      churn:         {model: remembered_hazard}
+      acquisition:   {model: bass, market_size: 400}
+      billing:       {model: anniversary}
+
+economy:
+  starting_cash: "3000.00"
+  overdraft: "0.00"
+  recurring_expenses:
+    - {id: tools,  label: "Domain, e-mail, accounting", amount: "60.00"}
+    - {id: rent,   label: "Coworking rack", amount: "150.00"}
+    - {id: payroll, label: "Founder's salary", amount: "2500.00", due: last_working_day}
+
+availability:
+  actions: [restart, go_on_site, swap_part, rebuild_array, order_part,
+            install_part, open_ticket, accept_offer, decline_offer]
+  sizes: {app: [tower-1], db: [rack-1]}
+
+objectives:
+  - {kind: survive}
+  - {kind: customer_count, params: {at_least: 50}}
+
+events:
+  - id: d1-fails
+    kind: part_failure
+    target: d1
+    timing: {window: {from: "2027-03-09T08:00:00Z", to: "2027-03-11T18:00:00Z"}}
+    # Nobody feels it when it happens: the mirror covers it. It is felt
+    # by ablation, since without it d2's failure would be covered too.
+    expect: felt
+  - id: d2-fails
+    kind: part_failure
+    target: d2
+    # Felt in the idle run, where d1 is never replaced: the array is lost
+    # and the app server down. Unnoticed once d1 is swapped and rebuilt.
+    timing: {window: {from: "2027-04-06T08:00:00Z", to: "2027-04-08T16:00:00Z"}}
+    expect: felt
+  - id: office-blackout
+    kind: power_cut
+    target: office
+    timing: {at: "2027-03-17T10:00:00Z"}        # 11:00 at the office
+    params: {duration: "20m"}                    # the UPS holds 50 minutes
+    expect: unnoticed
+  - id: rack-offline
+    kind: network_outage
+    target: cowork
+    timing: {window: {from: "2027-03-24T08:00:00Z", to: "2027-03-24T12:00:00Z"}}
+    params: {duration: {from: "20m", to: "40m"}}
+    expect: felt
+  - id: ups-shortage
+    kind: catalogue_change
+    timing: {at: "2027-03-08T00:00:00Z"}
+    params: {model: ups-1500va, shop: more, reason: "Out of stock at your supplier"}
+    expect: unnoticed
+  - id: ups-back
+    kind: catalogue_change
+    timing: {at: "2027-03-29T00:00:00Z"}
+    params: {model: ups-1500va, shop: shown}
+    expect: unnoticed
+  - id: pro-drives
+    kind: opportunity
+    timing: {at: "2027-03-12T09:00:00Z"}
+    params:
+      category: tech
+      title: "A storage vendor's partnership"
+      offer: |
+        DiskDirect offers you its 4 TB pro hard drives, with ten times
+        fewer read errors on a rebuild, for a $30 a month partnership fee.
+      requirements: |
+        They expect the partnership to run at least until the end of April.
+      answer_within: "2d"
+      effects:
+        - {kind: unlock_models, models: [hdd-4tb-pro]}
+        - {kind: add_expense, expense: {id: diskdirect, label: "DiskDirect partnership", amount: "30.00"}}
+    expect: offered

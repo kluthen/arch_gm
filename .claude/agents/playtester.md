@@ -29,6 +29,11 @@ interface is pleasant. Try to win; report what happened.
   briefing, your notes and your report.
 - If a command is refused, that is part of what a player meets: note it
   and play on with what you have. Never try to get around a refusal.
+- "No data" is not always "down". A box on a site the company runs
+  itself shows no data when you cannot reach it too: its switch, its
+  internet line or its power may have failed while it runs. Like a
+  person on call, you find out by going there (`go_on_site`), not by
+  guessing.
 - **Never leave mid-game.** You never run `archgm game leave`. A game
   ends when it ends: won, lost, or cut by the time limit. If your session
   has to end before the game does, say so in your report.

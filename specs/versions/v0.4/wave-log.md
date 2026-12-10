@@ -527,3 +527,174 @@ the player sees change (orders placed, trips, swaps, spares, lines).
 
 **Merge:** into `main` by the driver, under the owner's go for the
 full v0.4.
+
+## Wave 4 (chunks 13, 14, 15)
+
+Branch `v0.4-w4`, worktree `/home/bastien/work/arch_gm-wt/v0.4-w4`, cut
+from main b38517a (wave 3's merge), 2026-12-10. No in-wave edges.
+
+**G3 and preflight** (documentalist, e46bb88): G3 cleared, every MS
+§12.3 item in an atom (five new DRAFT rules; `rule_hardware_rev_moves_on_known_change`
+open-ended as built). STABLE forced for G8: `req_player_view` (Hidden
+clause allows actions the view shows on a site box; `customers_start`),
+`rule_scenarios_listing`, `rule_player_view_costs_block` (all additive;
+the contract 0.2.0 or a PATCH 0.2.1 for the Hidden clause is the
+owner's). Verdicts: 13 and 14 PROCEED-WITH-SIGNOFF-PENDING (forced
+revisions at the sync), 15 PROCEED. Capture W4-a
+`specification_v04_view_documents` (DRAFT). The full report: scratchpad
+`w4-preflight.md`. Sent to spec-writer: R13.1–R13.5, chunk 14's and
+15's Revisions, G3's row, the capture's three calls, three optional MS
+wordings, the contract question.
+
+**Plan v12** (spec-writer, 326ac0d): R13.1–R13.5 and chunks 14's and
+15's Revisions written in; G3 done in the gates table; D377–D380 (the
+capture's three calls ratified; MS §12.3 items 4, 6, 11 reworded; the
+contract stays 0.2.0, W41 for G8). `chunk-cost` flags all three
+(listed > 8; 15 also new > 5; peaks 220k–245k): 13 and 15 run in their
+split halves (13a views, costs, result, CLI; 13b listing, scenarios
+listing, suppliers and tickets, notices, frames; 15a references and
+skills; 15b `scenario-writing`), 14 whole (no split rule).
+
+**Dispatched:** 13a and 14 side by side (κ=2).
+
+- **14** merged (4f8e402, merge c5740c2): five hardware warnings
+  (`hw_unrepairable`, `hw_priced_size`, `hw_past_retirement`,
+  `hw_hidden_model`, `hw_cuts_no_ups`) with their fixtures, the healthy
+  run without drawn failures, the report's `hardware.failures` (time,
+  part, effect) from the idle run, the UPS cases by ablation, bench and
+  launcher with `--hardware`, actions encoded by name (D372; `offers`
+  re-recorded once, checkpoint hashes only). `Game.DrawnFailures()`
+  added in sim (never encoded). Calls for the gate: the warning codes
+  and effect values; `hardware` after `renewals` in the report, absent
+  without hardware; what counts as unrepairable (spare, shop model,
+  ticket; actions' availability not checked); past retirement strictly
+  before the start; a hidden model unlocked by an offer or a
+  `catalogue_change`; cuts with no UPS on a background `power_cut`;
+  `catalogue_change` measured unnoticed without ablation; the launcher
+  leaves out a faulty model file as `serve` does. Risk: `RunwayMonths`
+  still counts a site box's size price (`hw-priced-size` flags it, the
+  runway isn't adjusted). `specification_run_without_drawn_failures`
+  ready for REVIEW at the sync. 1 agents, 113 tool calls, 15.9M tokens in / 62k out, max context 215k, $5.45 at API prices.
+
+**Dispatched:** 15a beside 13a.
+
+- **13a** merged (c5e4538, merge 52873b2): the player and omniscient
+  views' v0.4 fields (§12.3 items 1–4, 10–12, 18, 19), costs with owned
+  rows and service fees, the result, the CLI's state text; the omniscient
+  view and stream read `OmniscientValue()`; a dead box's cause only in
+  the omniscient view; read accessors in `internal/sim/hardware_view.go`
+  (`PartLabel` exported for 13b); `Names.Model(id)`. Calls for the
+  gate: a part's `price` only for a part bought once (shop price now),
+  `monthly` only for a line, `null` on a shared site; support contracts
+  not inventory parts (fee rows; the shop model gives `provider`,
+  `response`); `orders[]` includes lines pending, after parts orders;
+  `failure_curve` {unit, bands}; rebuild `progress` a whole percent;
+  supplier clocks in words; omniscient additions under
+  `omniscient.hardware` (frames' `boxes` unchanged); the omniscient shop
+  lists hidden models; open strings for part status, power, array state,
+  site kind, box action kind; the schema's shared-name list gains
+  `parts`, `status`, `box`, `target`, `cause`. Left: a
+  `rebuild_array` action message carries no `up_at` (frames match by
+  kind, `rebuild_array` ≠ `rebuild`); `ui-hardware`'s colo has a
+  contractor, not remote hands (keeps it unwatched). 1 agents, 125 tool calls, 23.0M tokens in / 95k out, max context 285k, $7.87 at API prices.
+
+- **15a** merged (28f8a12, merge e8884e8): `archgm catalog --audience
+  hardware --out <dir>` writing `models.md` and `kinds.md` into
+  `.claude/skills/hardware-catalogue/` (with `SKILL.md` and a valid
+  `template.yaml`), the GM catalogue's four kind sections, the player
+  reference's actions on a box, site or part, no data meaning possibly
+  unreachable, and the "hardware code" alert condition; the player's
+  and playtester's skills; `make generate`, the Dockerfile and
+  `CLAUDE.md`. Also changed: `tools/image-check.sh` compares the two
+  files from the image (not run: hand-run, Docker). Calls for the gate:
+  `--out <dir>` for the two-file audience; one table per kind in
+  `models.md` (sources in JSON only); an "Installed" line per kind; the
+  player reference's new fixed text is the owner's wording to review.
+  For the sync: `specification_generated_references_layout` gains the
+  four GM sections, the sixth alert form and the new wording. Until 15b
+  merges, `.claude/agents/game-master.md` says "scenario files only"
+  while the skill has it write `hardware/`. 1 agents, 82 tool calls, 7.6M tokens in / 50k out, max context 143k, $3.18 at API prices.
+
+- **13b** merged (2ce29c4, merge ffd308b): suppliers and tickets in both
+  views and the CLI, the scenarios listing's `sites` and `player_at`,
+  `hardware_rev` in every frame (via `Session.HardwareRev()`), part
+  entries labelled (D376), `install_part` of a line with `by` refused in
+  the session on every site (D374), the known-incident fix (D375), the
+  13 notice kinds' fields guarded by a schema test; `rebuild_array`'s
+  action message carries `up_at` (13a's leftover). Calls for the gate:
+  optional keys (`suppliers`, `tickets` present with hardware, absent
+  without; `player_at` present and possibly null with hardware;
+  `hardware_rev` omitted without hardware); `Ticket.about` null when
+  none; `business_hours` left out for an "always" clock; the CLI's
+  supplier and ticket lines; the sim still drops a `by` with a
+  hands-free model (the session refuses it first); `sim.Supplier.Model`.
+  Left: no CLI command shows the scenarios listing (HTTP only); the CLI's
+  actions text prints option ids, not `open_ticket`'s supplier and
+  expected-by; `decodeTickets` accepts an old vendor `known_incident`. 1 agents, 112 tool calls, 14.5M tokens in / 52k out, max context 196k, $4.86 at API prices.
+  Chunk 13 whole: 2 agents, 237 tool calls, 37.5M tokens in / 147k out, max context 285k, $12.73 at API prices.
+
+- **15b** merged (8b6a4be, merge 5684f3f): `tuning.md` split word for
+  word into `tuning-capacity.md`, `tuning-money.md`,
+  `tuning-customers.md` with an index, `tuning-hardware.md` (seven
+  sections), `SKILL.md`'s hardware steps, lessons and block (when to
+  grant `sensors`), `example-v04.yaml` (a watched office, an unwatched
+  shared rack; idle lost, healthy won, the author path won with 54
+  customers; one explained warning), pointers in the template and the
+  v0.3 example (comments only), `game-master.md` agreeing with
+  `hardware-catalogue`. Calls for the gate: a three-line header on each
+  topic file; the example's database on the shared site; `d1-fails`
+  declared felt (the validator rejected unnoticed). Left: `tuning-money.md`
+  says "section Capacity above" (now in another file; chunk 23 may
+  reword); no Go test keeps the skill's YAML files validating. 1 agents, 57 tool calls, 4.3M tokens in / 41k out, max context 112k, $2.18 at API prices.
+  Chunk 15 whole: 2 agents, 139 tool calls, 11.9M tokens in / 91k out, max context 143k, $5.36 at API prices.
+
+**Gate** (2026-12-10, `armenelos`, AMD Ryzen 5 PRO 8640HS, go1.27.5,
+GOAMD64=v1): passed on 4f96982. `make lint test` (517 web tests), `make
+generate` clean, the golden replays, `doc-ids lint` spec/ux and `doc-get
+lint plan` clean; every `scenarios/*/validation.json` identical; the
+skill's `template.yaml`, `example-v03.yaml`, `example-v04.yaml` valid;
+`archgm hardware check` (10 models; only `example-v04.yaml` uses the
+catalogue). `make quality` first failed: complexity 56 > 51 (15a's
+`modelsMarkdown`, 14's `hardwareWarnings`, `repairable`, `Schema`, 13a's
+`inventory`), `internal/session` coverage 86.6 < 87.3 (13a, 13b),
+errcheck 40 > 39 (14); fixed in 4137068, fa44ef2, 422242e, 37e57c4,
+8449072, 4f96982, no stated behaviour changed; then complexity 51,
+session 88.0, Go coverage 87.3, duplication 1.14 %, staticcheck 6.
+Baseline not moved. M1: a tick 213.7–217.5 ns, six-week idle run
+0.775–0.789 s (a little faster than wave 3).
+
+**Calls** (spec-writer, c244f92, plan v13): D381 confirms 14's, 13a's,
+13b's, 15a's (the player reference's wording, W42 for the owner) and
+15b's calls into MS §12, §12.3, §14, §15.2; no CLI scenarios listing in
+v0.4; `decodeTickets` stays lenient (D302). Corrected: D382 (chunk 16b:
+the runway at zero customers counts cloud hosting, recurring expenses
+and service fees, never a site box's size price; the seven hardware
+fixtures' reports rewritten, every `scenarios/*/validation.json`
+unchanged; `module_validate` and `rule_validator_report_contents`
+forced at 16's sync), D383 (chunk 16: the CLI's actions text prints
+each option's figures and `open_ticket`'s supplier, expected-by, cost),
+D384 (chunk 17: `ui-hardware`'s office gains remote hands), D385 (16: a
+Go test that the skill's three YAML files validate; 23: the tuning
+files' cross-reference). New in-wave edge 16 → 24 (wave 6). Call W42
+(G8).
+
+**Sync** (documentalist, ca150b1): R13.1–R13.5, chunk 14's and 15's
+Revisions applied; W4-a, the action entries, the listing options, the
+suppliers and tickets, and the known-hardware projection DRAFT →
+REVIEW as built; `specification_run_without_drawn_failures` REVIEW; tags
+for `customers_start`, the box's shown work, the costs block, the
+failure curve, the validator's hardware warnings. STABLE forced or
+revised, for G8: `entity_state_document`, `module_view`,
+`specification_state_stream`, `module_validate`,
+`entity_validation_report`, `specification_playtest_launch`,
+`specification_generated_references_layout`, `req_headless_tools`
+(BUSINESS); two beyond the named Revisions: `req_headless_tools`'s
+catalog line (`--audience gm|player|hardware … --out`) and
+`entity_state_document`'s hidden sizes. Drift reported: the runway
+(already ruled by D382, chunk 16) and `decodeTickets`' leniency (ruled
+by D381, D302). Contract 0.2.0, format 1.
+
+**Figures:** 11 agents, 842 tool calls, 106.2M tokens in / 508k out, max context 285k, $39.74.
+
+**Merge:** into `main` by the driver, under the owner's go for the
+full v0.4.

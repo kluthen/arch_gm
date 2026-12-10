@@ -292,6 +292,11 @@
             "additionalProperties": false
           }
         },
+        "hardware_rev": {
+          "description": "A counter of the hardware changes the player can know, at the span's end, the same in both views: read the state again when it moves. Only in a game with a hardware block.",
+          "type": "integer",
+          "minimum": 0
+        },
         "speed": {
           "description": "A live game's speed; left out of a headless stream.",
           "type": "object",

@@ -1,6 +1,16 @@
 # v0.4 — Build plan
 
-Status: v11 (2026-12-10): wave 3's chunk owners' calls confirmed or
+Status: v13 (2026-12-10): wave 4's chunk owners' calls confirmed or
+corrected (spec D381–D385): chunk 16 carries the runway, the CLI's
+actions text and a test of `scenario-writing`'s YAML files, and chunk
+24 waits for it (in-wave edge 16 → 24); chunk 17 gives `ui-hardware`'s
+office remote hands; chunk 23 fixes a tuning file's cross-reference.
+v12 (2026-12-10): wave 4's preflight corrections written into
+chunks 13–15 (spec D377): chunk 13's atoms named (G3's and W4-a's)
+with R13.1–R13.5 and a tag for chunk 4's `customers_start`; chunk
+14's validator, report, bench and launcher wordings; chunk 15's
+generated references; G3 done (ATD e46bb88); W4-a's own calls ratified
+(spec D378). No chunk's work or wave 4's order changes. v11: wave 3's chunk owners' calls confirmed or
 corrected (spec D371–D376): the availability section encodes actions
 by name (chunk 14, `offers` re-recorded once); chunk 13 labels a
 part's entries by the part's label, refuses `by` with a line's model
@@ -136,12 +146,12 @@ machine `armenelos`).
 |---|---|---|---|---|
 | G1 | **This plan's approval.** The owner reads and approves it (recorded in `decisions.md`). | owner | wave 1 | done (2026-12-10, spec D314) |
 | G2 | **The player character as declared intent** (spec D308): `documentalist` ingests [player-character.md](../../player-character.md) as atoms, rule OW and the audit's engine rows among them, before any rewording is built. Best done before wave 1's preflight, which then reads it. | documentalist | chunks 4, 22, 23 | done (2026-12-10, f45139e) |
-| G3 | **Intent refined over §12.1–§12.3** (spec D310–D313: the view's fields settled with the design set, ingested after the master spec): the player view's, the listing's, the notices' and the frames' fields as atoms, chunk 4's (§12.3 item 19, the push mode; built in wave 1, spec D325) among them. At the latest in wave 4's preflight. | documentalist | chunk 13; wave 5 | open |
+| G3 | **Intent refined over §12.1–§12.3** (spec D310–D313: the view's fields settled with the design set, ingested after the master spec): the player view's, the listing's, the notices' and the frames' fields as atoms, chunk 4's (§12.3 item 19, the push mode; built in wave 1, spec D325) among them. At the latest in wave 4's preflight. | documentalist | chunk 13; wave 5 | done (2026-12-10, ATD e46bb88, documentalist, wave 4's preflight; spec D377) |
 | G4 | **The design set validated and its specimens approved:** ux-critic ALIGNED after the §12.3 fold-in; the owner approved v0.4's specimens with no change (ux D185, 032be88). The build cites the root documents; the freeze into `ui_ux/versions/v0.4/` is ux-writer's at the release gate. | ux-writer, ux-critic, owner | wave 5 | done (2026-12-10, ux D185) |
 | G5 | **`v0.4-prep` merged into `main`** (the spec, the design set, this plan), after G1; wave 1 is cut from that `main`. | wave driver | wave 1 | done (2026-12-10, 493a054) |
 | G6 | **O36 (ux Q66): is the landlord's internet line billed on shared premises?** Ruled no: the rent covers it; no `service_fee`, no Costs row, its `monthly` null (spec D349). | owner | chunk 8; chunk 13 (a line's `monthly`) | done (2026-12-10, spec D349, the owner: "i'll bow to your recomendations for now, if needed we will alter these revisions afterward") |
 | G7 | **The game master's brief for the audit's rewordings** ([player-character.md §7](../../player-character.md), rows A8–A13; launch-week with `push_prospects_lost_at_most`, spec D307): the four scenarios' briefings, offers and objectives, the template and `scenario-writing`'s step 4, written for the `game-master` agent. | spec-writer | chunk 23 | open |
-| G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W36 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. Also W37–W40, wave 3's forced STABLE revisions (R9.3, R9.5, R12.1, R12.3, spec D365) among them. | owner | the release gate (recorded) | open |
+| G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W36 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. Also W37–W41, wave 3's forced STABLE revisions (R9.3, R9.5, R12.1, R12.3, spec D365) and wave 4's (`req_player_view`, `rule_scenarios_listing`, `rule_player_view_costs_block` at the preflight; `req_headless_tools` and the ARCH atoms of chunks 13–15's Revisions at the sync; spec D377) among them, and the contract's version (spec D380). W42, wave 4's chunk owners' calls, with chunk 16's forced STABLE revisions (`module_validate`, `rule_validator_report_contents`, the runway, spec D382). | owner | the release gate (recorded) | open |
 | G9 | **Earlier versions' owner items:** v0.3's G6–G9 and H2, v0.2's G9–G13, H1 and H2. Not v0.4's to clear; the release gate records their state. | owner | nothing in v0.4's waves | open |
 | G10 | **CI on GitHub** for v0.4's merges, once the owner pushes `main`. | owner | the release gate (recorded) | open |
 | G12 | **The objectives' "reach" words** (spec D316): ux-writer adds to the design's customer-count words (briefing, rail, result) the case `floor` false, "Reach at least 8 customers in Bakeries…", and an offer's added objective as the server words it (row A14). | ux-writer | chunk 22 | done (2026-12-10, ux D187, 53b1fd6) |
@@ -156,7 +166,7 @@ machine `armenelos`).
 | 1 | 1, 2, 3, 4 | G1, G5; chunk 4: G2 | merged |
 | 2 | 5, 6, 7, 8 | wave 1 | merged |
 | 3 | 9, 10, 11, 12 | wave 2 | merged |
-| 4 | 13, 14, 15 | wave 3, G3 | planned |
+| 4 | 13, 14, 15 | wave 3, G3 | merged |
 | 5 | 17, 18, 19, 20, 21, 22 | wave 4, G3, G4; chunk 22: G2, G12 | planned |
 | 6 | 16, 23, 24 | wave 4 (chunk 23: G7) | planned |
 
@@ -187,7 +197,9 @@ the wave preflight:
   the Part Row and Repair Form both the Site tab and the Box tab use);
 - wave 6: 23 → 24 (the reworded `scenario-writing` skill chunk 24's
   game master reads; no capture: tooling stays out of the intent
-  record, spec D83).
+  record, spec D83) and 16 → 24 (the validator's runway in chunk 24's
+  reports, the CLI's actions text its playtests read; no capture: the
+  master spec fixes both, §12 and §14, spec D382, D383).
 
 ```
 w1   1 catalogue: kinds, models, hardware/, check ──→ 2 scenario's hardware block, resolution, stage 3 ← 1
@@ -207,8 +219,8 @@ w5   17 UI data layer, notices, glossary, part row, repair form ← 13, G3 ─�
                                                                       ├─→ 20 the Box tab's hardware, repairs
                                                                       ├─→ 21 the Suppliers drawer
                                                                       └─→ 22 money, briefing, result, rules, objective words ← G2, G12
-w6   16 golden cases, v0.4 reference, budget ← 13,14
-     23 the audit's rewordings (game master) ← 4,14,15, G7 ──→ 24 the three new scenarios ← 14,15
+w6   16 golden cases, v0.4 reference, budget, wave 4's carry-overs ← 13,14 ──→ 24
+     23 the audit's rewordings (game master) ← 4,14,15, G7 ──→ 24 the three new scenarios ← 14,15,16,23
 release gate ← every wave, G8–G10 recorded
 ```
 
@@ -1527,14 +1539,16 @@ parent `rule_hardware_rev_moves_on_known_change` (MS §12.3 item 6).
 
 ### Chunk 13 — The view, the API, the stream and the CLI for v0.4
 
-Status: planned
+Status: merged (w4, c5e4538 + 2ce29c4)
+Record: 13a c5e4538, merge 52873b2; 13b 2ce29c4, merge ffd308b. Calls for the gate in the wave log.
 Wave: 4
 Depends on: chunks 3, 4, 5–12, G3
 Architecture capture: W4-a: the player view's v0.4 fields as §12–§12.3
 name them (sites, player, inventory, shop, suppliers, tickets, the
 box `action` kinds, the costs rows, the result totals), the listing's
 fields, the scenarios listing's sites, and `hardware_rev` in frames:
-the names the UI and the golden streams use.
+the names the UI and the golden streams use. Captured at wave 4's
+preflight as `specification_v04_view_documents` (ATD e46bb88).
 
 - Goal: everything the player may know of v0.4 reaches the API, the
   stream and the CLI, in the names the design set reads.
@@ -1607,23 +1621,50 @@ the names the UI and the golden streams use.
 - Atoms: `req_hardware_player_view`, `rule_two_views`,
   `rule_omniscient_box_cause`, `rule_listing_target_kind`,
   `rule_open_box_state_and_upcoming_kind`, `req_engine_api`,
-  `rule_api_grows_by_addition`, and G3's atoms.
-- Revisions: `rule_player_view_costs_block` (from wave 2's
-  preflight): a site box shown as owned, a service fee row per line
-  and support contract, none for a `shared` site's line (spec D349);
-  the wave 4 preflight words it and says
-  whether it is additive. For the wave 4 preflight (from wave 3's): MS
-  §12.3 items 1 (`monthly`), 2 (`battery_ends`), 3 (the box `action`
-  kinds `rebuild`, `reinstall`, `boot`, a boot shown where known),
-  4 (`then`, `pending`) and 17–19 are in no atom yet; item 3 touches
-  `req_player_view` (STABLE, Contract 5: "Hidden: whether a box is up
-  or down unless the player's own action is in progress"). A
-  supplier's business hours come per site it covers (MS §12.2; spec
-  D362). From wave 3's calls (spec D374–D376, DRAFT atoms, revised at
-  wave 3's sync): `rule_repair_ticket_statuses` (a known incident only
-  for the ISP's and the landlord's tickets), `api_hardware_listing_options`
-  (`by` refused with a line's model; a part entry's label),
-  `api_hardware_action_entries` (the same refusal).
+  `rule_api_grows_by_addition`; G3's: `rule_part_shows_its_model_facts`,
+  `rule_battery_ends_shown`, `rule_hardware_work_shown_on_box`,
+  `rule_pending_swap_shown`, `rule_segment_customers_at_start_shown`,
+  `rule_shop_lists_what_can_be_bought_now`, `rule_player_location`,
+  `req_supplier_interface`, `req_player_view`, `rule_scenarios_listing`,
+  `rule_player_view_costs_block`, `rule_hardware_rev_moves_on_known_change`,
+  `req_hardware_player_view`; W4-a: `specification_v04_view_documents`.
+- Revisions: applied at wave 4's preflight (G3, ATD e46bb88):
+  `rule_player_view_costs_block`, `req_player_view`,
+  `rule_scenarios_listing` (STABLE, forced under the owner's go, G8),
+  and the DRAFT atoms named above. From wave 3's calls (spec
+  D374–D376, DRAFT atoms, revised at wave 3's sync):
+  `rule_repair_ticket_statuses` (a known incident only for the ISP's
+  and the landlord's tickets), `api_hardware_listing_options` (`by`
+  refused with a line's model; a part entry's label),
+  `api_hardware_action_entries` (the same refusal). At the sync:
+  - R13.1 `entity_state_document` (STABLE): boxes' `action` is "null,
+    or the action in progress the view shows: the player's own, or on
+    a site box the rebuild, reinstall or boot
+    (`rule_hardware_work_shown_on_box`), its `started_tick` the work's
+    start". The costs block adds `owned` on a site box's row and
+    `service_fees` (with a hardware block); `total_per_month` counts
+    them; "it changes only on a resize, at a billing batch, as the
+    unbilled hosting grows, and when a line or a support contract
+    starts being paid for". The v0.4 fields bullet adds "with a
+    hardware block, the hardware fields
+    `specification_v04_view_documents` names".
+  - R13.2 `module_view` (STABLE): builds v0.4's parts
+    (`specification_v04_view_documents`); the omniscient view reads
+    `Game.OmniscientValue` and every site's hardware from the hardware
+    state, never from the observables (spec D367, D371).
+  - R13.3 `specification_state_stream` (STABLE): frames of a game with
+    a hardware block carry `hardware_rev`, the same in both views;
+    omniscient frames read `Game.OmniscientValue`. Drop "no frame
+    carries hardware_rev yet" and the sentence on `Game.Value` in
+    omniscient frames.
+  - R13.4 `specification_known_hardware_projection` (DRAFT): its last
+    bullet becomes "The frame carries `hardware_rev` …; the omniscient
+    view and stream read `Game.OmniscientValue`."
+  - R13.5 `specification_v04_view_documents` (W4-a): revised as built;
+    its three own calls stand (spec D378).
+  - Tags: `internal/view/scenario.go` and `internal/view/view.go`'s
+    `customers_start` code (built in chunk 4) tagged
+    `rule_segment_customers_at_start_shown`.
 - Done when: `ui-hardware`'s view carries every field of §12.3 items
   1–19, a `shared` site's line with `monthly` null and no cost row;
   a hardware-free scenario's view, listing and frames are
@@ -1648,7 +1689,8 @@ the names the UI and the golden streams use.
 
 ### Chunk 14 — The validator for v0.4
 
-Status: planned
+Status: merged (w4, 4f8e402)
+Record: 4f8e402, merge c5740c2. Actions encoded by name (D372); `offers` golden re-recorded once (checkpoint hashes only). Calls for the gate in the wave log.
 Wave: 4
 Depends on: chunks 4, 5–11
 Architecture capture: none beyond W2-a (the healthy run's switch).
@@ -1697,11 +1739,33 @@ Architecture capture: none beyond W2-a (the healthy run's switch).
 - Atoms: `rule_validator_hardware_checks`,
   `rule_validator_hardware_warnings`, `rule_validator_runs_with_hardware`,
   `rule_event_declares_felt_or_unnoticed`, `req_validator`.
-- Revisions: `module_validate` (from wave 2's preflight): the healthy
-  run sets `Options.WithoutFailureDraws`; the idle run's report lists
-  the drawn failures; the wave 4 preflight words it.
-  `specification_availability_state` (REVIEW): its encoding line, each
-  action by name (spec D372).
+- Revisions: `specification_availability_state` (REVIEW): its encoding
+  line, each action by name (spec D372). At the sync, as wave 4's
+  preflight worded them:
+  - `module_validate` (STABLE ARCH): stage 4's healthy run sets
+    `Options.WithoutFailureDraws` beside `Options.Without` listing
+    every event, so it has no drawn failure, cut or outage. The idle
+    run keeps them, and the report lists each failure it drew
+    (instant, part, effect). Stage 6's ablation runs are per event as
+    before, `part_failure`, `power_cut` and `network_outage` among
+    them.
+  - `entity_validation_report` (STABLE ARCH): the report adds, with a
+    hardware block, the idle run's drawn failures (time, part, effect),
+    and the hardware warnings' codes. An event line for a targetless
+    event (`catalogue_change`, offers) has no "on" (spec D359).
+  - `req_headless_tools` (STABLE BUSINESS, Contract 6; additive,
+    forced under the owner's go, G8): "archgm bench <scenario.yaml>
+    [--days <n>] [--hardware <dir>]".
+  - `specification_hardware_directory` (DRAFT): `archgm bench` takes
+    `--hardware` (default `hardware`). The playtest launcher passes
+    `--hardware hardware` (from the repository root) to `archgm serve`
+    and reads the briefing's scenario with the catalogue.
+  - `specification_playtest_launch` (STABLE ARCH): the server line
+    becomes "archgm serve --playtest <id> … --scenarios scenarios
+    --hardware hardware --addr …"; the launcher reads the scenario with
+    the catalogue.
+  - `specification_run_without_drawn_failures`: DRAFT → REVIEW once
+    the healthy run sets it and a test shows it.
 - Recording (D372): the `offers` case alone, never `make golden`:
   `go test ./internal/save -run '^TestGolden$/^offers$' -update-golden`;
   `git diff` then shows only `testdata/golden/offers/game.save.json`'s
@@ -1724,7 +1788,8 @@ Architecture capture: none beyond W2-a (the healthy run's switch).
 
 ### Chunk 15 — The game master's and the playtester's skills, and the generated references
 
-Status: planned
+Status: merged (w4, 28f8a12 + 8b6a4be)
+Record: 15a 28f8a12, merge e8884e8; 15b 8b6a4be, merge 5684f3f. Calls for the gate in the wave log.
 Wave: 4
 Depends on: chunks 1, 2, 9–12
 Architecture capture: none (tooling, spec D83).
@@ -1785,8 +1850,13 @@ Architecture capture: none (tooling, spec D83).
 - Atoms: `req_hardware_scenarios`, `req_hardware_catalogue`,
   `user_story_game_master_adds_a_hardware_model`,
   `req_generated_references`, `rule_game_master_never_edits_engine`.
-- Revisions: `rule_game_master_never_edits_engine` if its text forbids
-  writing `hardware/` (MS §15.2 allows it).
+- Revisions: none to `rule_game_master_never_edits_engine`: it already
+  lets the game master write hardware models. At the sync:
+  `specification_generated_references_layout` (STABLE ARCH): `make
+  generate` also writes the hardware references (`models.md` and
+  `kinds.md` in the `hardware-catalogue` skill, by `archgm catalog
+  --audience hardware`); "Both files" becomes the list of four; its
+  TECHNICAL INTERFACE names `--audience gm|player|hardware`.
 - Done when: `make generate` writes the two new files and `git diff
   --exit-code` holds; the skill's procedure walks a new model from a
   need to `archgm hardware check`; the template validates; every
@@ -1818,7 +1888,14 @@ Architecture capture: none.
   fixture `testdata/scenarios/valid/v04-reference` (`bass`,
   `remembered_hazard`, anniversary billing, an offer with
   `requirements`, plus sites and hardware); `make bench` over it; M2.
-  Out: the whole-game set (release gate).
+  Wave 4's carry-overs (spec D382, D383, D385): the runway at zero
+  customers counts the cloud boxes' hosting, the recurring expenses
+  and the service fees, never a site box's size price (MS §14); the
+  CLI's actions text prints each option's figures and `open_ticket`'s
+  supplier, expected-by and cost (MS §12); a Go test that
+  `scenario-writing`'s `template.yaml`, `example-v03.yaml` and
+  `example-v04.yaml` pass `archgm validate`. Out: the whole-game set
+  (release gate).
 - Creates: `testdata/golden/hw-rebuild/`, `testdata/golden/hw-rebuild-ure/`,
   `testdata/golden/hw-power-cut/`, `testdata/golden/hw-power-cut-ups/`,
   `testdata/golden/hw-switch/`, `testdata/golden/hw-line-ticket/`,
@@ -1830,24 +1907,53 @@ Architecture capture: none.
   `web/tests/golden/` (generated).
 - Changes: `internal/sim/bench_test.go` (`@test-link
   [[req_performance_budget_sites_and_hardware]]` on the v0.4 bench),
-  `Makefile` (`BENCH_SCENARIOS`).
+  `Makefile` (`BENCH_SCENARIOS`); `internal/validate/warnings.go`,
+  `internal/validate/warnings_test.go`; the hardware fixtures' reports
+  where the runway moves, rewritten with the report test's `-update`,
+  each listed: `testdata/scenarios/valid/hardware-minimal/validation.json`,
+  `testdata/scenarios/valid/first-server-hardware/validation.json`,
+  `testdata/scenarios/valid/hw-cuts-no-ups/validation.json`,
+  `testdata/scenarios/valid/hw-hidden-model/validation.json`,
+  `testdata/scenarios/valid/hw-past-retirement/validation.json`,
+  `testdata/scenarios/valid/hw-priced-size/validation.json`,
+  `testdata/scenarios/valid/hw-unrepairable/validation.json`;
+  `internal/cli/author_actions.go`,
+  `internal/cli/game_test.go`, `internal/cli/cli_test.go` (the skill's
+  YAML test).
 - Interfaces: `TestGolden` (globs `testdata/golden/*`) —
-  `internal/save/golden_test.go`.
+  `internal/save/golden_test.go`; the listing's `Option` and
+  `ListedAction` — `internal/avail/avail.go`; the costs block's
+  monthly total — `internal/view/view.go`.
 - Spec sections: [17.1](master-spec.md#171-tests),
-  [17.3](master-spec.md#173-performance-budget); items 1, 2, 9.
+  [17.3](master-spec.md#173-performance-budget),
+  [14](master-spec.md#14-validator),
+  [12](master-spec.md#12-the-player-view-observables-and-the-api),
+  [15.2](master-spec.md#152-skills-and-scenarios); items 1, 2, 9.
 - Atoms: `rule_golden_replays`, `req_performance_budget_sites_and_hardware`,
-  `req_performance_budget`, `specification_golden_layout`.
-- Revisions: none known.
+  `req_performance_budget`, `specification_golden_layout`,
+  `module_validate`, `rule_validator_report_contents`,
+  `req_player_cli`, `user_story_game_master_writes_a_scenario`.
+- Revisions: `module_validate` and `rule_validator_report_contents`
+  (STABLE, forced at the sync under the owner's go, G8): the runway's
+  monthly costs read "the cloud boxes' hosting at their starting
+  sizes, the recurring expenses and the service fees; a site box's
+  size price is never counted" (spec D382).
 - Recording: the new cases only, never `make golden`:
   `go test ./internal/save -run '^TestGolden$/^(<new cases>)$' -update-golden`,
   then `git diff --exit-code testdata/golden/` on the existing cases'
   folders and `testdata/wholegame/`.
 - Done when: the new cases replay in check mode; the existing cases'
   files are byte-identical; M2 within budget, or the figures and the
-  hot spot reported to spec-writer.
+  hot spot reported to spec-writer; `hw-priced-size`'s runway leaves
+  its size price out and a site with a line counts its fee; every
+  `scenarios/*/validation.json` unchanged; `archgm game actions`'
+  text shows a `swap_part` doer's delay and cost, an `order_part`
+  model's price and lead time, and `open_ticket`'s supplier and
+  expected-by; the skill's three YAML files validate in `go test`.
 - Verification: chunk checks; M2 is this chunk's point.
 - Split rule: 16a the golden cases; 16b the reference scenario, the
-  bench and M2. Its created files are test data, not source.
+  bench, M2 and wave 4's carry-overs (chunk 24 waits for the whole
+  chunk). Its created files are test data, not source.
 
 ### Chunk 17 — The UI's data layer, notices and glossary for v0.4
 
@@ -1892,7 +1998,11 @@ them), which chunks 19 and 20 place.
   `web/src/components/SuppliersDrawer.vue` — filled by chunk 21.
 - Changes: `web/src/components/TopBar.vue`, `web/src/views/GameView.vue`,
   `web/tests/notices.test.ts`, `web/tests/glossary.test.ts`,
-  `web/tests/game-store.test.ts`.
+  `web/tests/game-store.test.ts`;
+  `testdata/scenarios/ui/ui-hardware/scenario.yaml` (the office gains
+  `remote_hands` with a cost; the colo keeps its contractor only and
+  stays unwatched, spec D384) and `internal/httpapi/listings_test.go`,
+  which pins its sites.
 - Shared: `web/src/stores/game.ts`, `web/src/notices.ts`,
   `web/src/messages.ts`, `web/src/glossary.json`, `web/src/gameScreen.ts`,
   `web/src/components/Rail.vue`.
@@ -1914,7 +2024,10 @@ them), which chunks 19 and 20 place.
   still one none; each of the 13 new notice kinds, the three
   `action_failed` reasons and `action_started`'s `reinstall` has words
   and a test; the
-  glossary's lexicon test passes with the new terms.
+  glossary's lexicon test passes with the new terms; `ui-hardware`'s
+  office offers the three doers (self, remote hands, contractor), the
+  colo self and its contractor, its parts' status still not known
+  from afar.
 - Verification: chunk checks.
 - Split rule: 17a the store, the re-read, notices, glossary, the
   stubs; 17b the Part Row and the Repair Form.
@@ -2159,7 +2272,10 @@ Architecture capture: none.
   `testdata/wholegame/big-deal-solution/game.save.json` with their
   result and stream files;
   `.claude/skills/scenario-writing/template.yaml`,
-  `.claude/skills/scenario-writing/SKILL.md`;
+  `.claude/skills/scenario-writing/SKILL.md`,
+  `.claude/skills/scenario-writing/tuning-money.md` (its "section
+  Capacity above" points at the capacity tuning file, where Capacity
+  now is; spec D385);
   `specs/player-character.md` §7 (the fixed rows leave it, by
   spec-writer on the chunk's report).
 - Interfaces: the `game-master` agent — `.claude/agents/game-master.md`;
@@ -2176,14 +2292,16 @@ Architecture capture: none.
   '^TestWholeGame$/^(<id>-solution|…)$' -update-golden`.
 - Done when: each scenario validates with its warnings understood
   (launch-week's A7 warning gone); launch-week's objective is the new
-  kind; every re-recording is listed with its reason in the wave log.
+  kind; every re-recording is listed with its reason in the wave log;
+  no tuning file names a section another file holds.
 - Verification: chunk checks; the validations are this chunk's point.
 
 ### Chunk 24 — The three v0.4 scenarios
 
 Status: planned
 Wave: 6
-Depends on: chunks 14, 15, chunk 23 (in-wave)
+Depends on: chunks 14, 15, chunks 16 and 23 (in-wave; 16: the runway
+and the CLI's actions text, spec D382, D383)
 Architecture capture: none.
 
 - Goal: the three scenarios of MS §15.2, written by the `game-master`

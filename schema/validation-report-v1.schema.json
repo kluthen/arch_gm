@@ -311,7 +311,7 @@
             "type": "string"
           },
           "target": {
-            "description": "The box it acts on.",
+            "description": "What it acts on, by its kind: a box, a segment, a site or a part; empty for a kind without a target.",
             "type": "string"
           },
           "expect": {
@@ -518,6 +518,53 @@
         "additionalProperties": false
       }
     },
+    "hardware": {
+      "description": "What a scenario with a hardware block adds; absent without one.",
+      "type": "object",
+      "properties": {
+        "failures": {
+          "description": "Each hardware failure the idle run draws, in the order they happen; [] when none.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "time": {
+                "description": "The failure's instant.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "part": {
+                "description": "The part's id.",
+                "type": "string"
+              },
+              "effect": {
+                "description": "What failing did then: the array degraded or lost, the box down, the site unreachable or offline, the UPS down, or none for a part with another of its kind working.",
+                "type": "string",
+                "enum": [
+                  "array_degraded",
+                  "array_lost",
+                  "box_down",
+                  "site_unreachable",
+                  "site_offline",
+                  "ups_down",
+                  "none"
+                ]
+              }
+            },
+            "required": [
+              "time",
+              "part",
+              "effect"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "failures"
+      ],
+      "additionalProperties": false
+    },
     "warnings": {
       "description": "What is probably a mistake; warnings do not fail validation. [] when none.",
       "type": "array",
@@ -544,7 +591,12 @@
               "segment_never_active",
               "offer_accept_run_lost",
               "customer_count_above_start",
-              "push_objective_met_in_idle_run"
+              "push_objective_met_in_idle_run",
+              "hw_unrepairable",
+              "hw_priced_size",
+              "hw_past_retirement",
+              "hw_hidden_model",
+              "hw_cuts_no_ups"
             ]
           },
           "message": {

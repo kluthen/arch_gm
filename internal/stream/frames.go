@@ -10,6 +10,7 @@ package stream
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -200,6 +201,9 @@ func (c *Cutter) frame(s *session.Session) {
 	for _, o := range d.Objectives {
 		f.Objectives = append(f.Objectives, ObjectiveStatus{Index: o.Index, Status: o.Status})
 	}
+	if rev, ok := s.HardwareRev(); ok {
+		f.HardwareRev = &rev
+	}
 	if d.Omniscient != nil {
 		f.Omniscient = &FrameOmniscient{Observables: closeAll(c.flows), Boxes: d.Omniscient.Boxes}
 	}
@@ -269,11 +273,12 @@ func (c *Cutter) journal(s *session.Session) {
 }
 
 // inProgress adds to box action message m the action in progress it
-// started, as state document d has it: the one on its box of its kind
-// that started at its tick.
+// started, as state document d has it: the one on its box of its kind, or
+// of a kind it starts, that started at its tick.
 func inProgress(m *Action, d *view.Document) {
 	for _, b := range d.Boxes {
-		if b.ID != m.Target || b.Action == nil || b.Action.Kind != m.Kind || b.Action.StartedTick != m.Tick {
+		if b.ID != m.Target || b.Action == nil || b.Action.StartedTick != m.Tick ||
+			b.Action.Kind != m.Kind && !slices.Contains(starts[m.Kind], b.Action.Kind) {
 			continue
 		}
 		started, done := b.Action.StartedTick, b.Action.DoneTick
@@ -281,6 +286,10 @@ func inProgress(m *Action, d *view.Document) {
 		return
 	}
 }
+
+// starts are the box actions in progress an action of another name starts:
+// rebuild_array's rebuild or reinstall.
+var starts = map[string][]string{"rebuild_array": {"rebuild", "reinstall"}}
 
 // aggregator is an observable's samples over the current span, and the
 // latest sample of all.

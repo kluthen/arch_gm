@@ -95,3 +95,22 @@ func TestBenchRefusesBadArguments(t *testing.T) {
 		}
 	}
 }
+
+// archgm bench reads a scenario's models from the hardware catalogue given
+// by --hardware: a day of hardware-minimal runs.
+//
+// @test-link [[req_headless_tools]]
+// @test-link [[specification_hardware_directory]]
+func TestBenchRunsAHardwareScenario(t *testing.T) {
+	const hardwareMinimal = "../../testdata/scenarios/valid/hardware-minimal/scenario.yaml"
+	status, stdout, stderr := run("bench", "--days", "1", "--hardware", "../../hardware", hardwareMinimal)
+	if status != 0 {
+		t.Fatalf("status = %d, want 0 (stderr %q)", status, stderr)
+	}
+	if want := regexp.MustCompile(`(?m)^scenario  hardware-minimal, 86400 ticks of \d+ `); !want.MatchString(stdout) {
+		t.Errorf("no line matches %s in:\n%s", want, stdout)
+	}
+	if status, _, _ := run("bench", "--days", "1", "--hardware", t.TempDir(), hardwareMinimal); status != exitRejected {
+		t.Errorf("without the catalogue: status = %d, want %d", status, exitRejected)
+	}
+}

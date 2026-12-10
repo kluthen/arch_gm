@@ -60,7 +60,8 @@ The comparison is made up to the earlier of the two runs' ends.
   lowest balance and when it was reached, customers, bad
   customer-minutes); the **runway at zero customers** (the starting cash
   divided by the monthly costs at the start: hosting at the starting
-  sizes plus the recurring expenses, in months); the healthy run's
+  sizes plus the recurring expenses, in months; from v0.4, the cloud
+  boxes' hosting only, plus the service fees, D382); the healthy run's
   summary (outcome, customers at the end, the lowest minute Apdex in
   active time, the mean response time, and the **settle level** of
   satisfaction: its mean over the run's last seven days,

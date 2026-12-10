@@ -556,7 +556,7 @@ func TestCostsBlockMatchesTheLedger(t *testing.T) {
 		}
 		step(t, g, tc.to-g.Tick())
 		c := State(g, sc, Player).Costs
-		if len(c.Boxes) != 2 || c.Boxes[0] != (BoxCost{"app", tc.app}) || c.Boxes[1] != (BoxCost{"db", "25.00"}) {
+		if len(c.Boxes) != 2 || c.Boxes[0] != (BoxCost{ID: "app", PricePerMonth: tc.app}) || c.Boxes[1] != (BoxCost{ID: "db", PricePerMonth: "25.00"}) {
 			t.Errorf("%s: boxes %+v", tc.name, c.Boxes)
 		}
 		if c.HostingPerMonth != tc.hosting || c.ExpensesPerMonth != "40.00" || c.TotalPerMonth != tc.total {
@@ -643,6 +643,7 @@ func TestNoticeKindsAreTheEngines(t *testing.T) {
 //
 // @test-link [[rule_customer_count_objective_is_a_floor]]
 // @test-link [[rule_objective_push_prospects_lost_at_most]]
+// @test-link [[rule_segment_customers_at_start_shown]]
 func TestCountsAndPushMode(t *testing.T) {
 	set := registries(t)
 	sc := load(t, set,

@@ -263,8 +263,8 @@ func TestThePlayersBootShowsWhereverTheSite(t *testing.T) {
 	step(t, g, 1)
 	a, ok := g.ShownAction(boxApp)
 	upAt := g.boxes[boxApp].pending
-	if !ok || a.Kind != actionBoot || a.UpAt != upAt || g.BoxState(boxApp) != registry.BoxRestarting {
-		t.Fatalf("after the swap: shown %+v %v, app %v; want its boot to %d", a, ok, g.BoxState(boxApp), upAt)
+	if !ok || a.Kind != actionBoot || a.UpAt != upAt || a.Started != g.tick-1 || g.BoxState(boxApp) != registry.BoxRestarting {
+		t.Fatalf("after the swap: shown %+v %v, app %v; want its boot from %d to %d", a, ok, g.BoxState(boxApp), g.tick-1, upAt)
 	}
 	if got, _ := g.HardwareRev(); got != rev+1 {
 		t.Errorf("at the boot's start: hardware_rev %d, want %d", got, rev+1)

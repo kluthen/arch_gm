@@ -815,7 +815,9 @@ keys is open for later (error counts, temperatures).
 
 **Hidden:** every failure instant and URE draw; why a box does not
 serve. **The omniscient view adds** them, each part's status, the
-next failure instants, each box's `cause`.
+next failure instants, each box's `cause`, under its own `hardware`
+key (the frames' boxes unchanged); its shop lists every model, hidden
+ones too.
 
 **Notices** (outcomes of the player's actions, worded by the UI from
 their fields, as in v0.2): `arrived_on_site`, `parts_delivered`,
@@ -834,6 +836,15 @@ the player).
 
 **The wait** returns, beside its earlier reasons, on `arrived` (the
 player reached a site), so the playtester and the CLI need not poll.
+
+**The CLI's text** prints what the listing carries, as the UI shows it
+(12.1 item 1): each option's figures (a size's, a model's price, lead
+time and the most an order may take, a doer's delay and cost) and
+`open_ticket`'s supplier, expected-by instant and cost; `--json` gives
+the documents themselves. It has no command for the scenarios listing
+in v0.4: `archgm game state` names the sites (travel, remote hands,
+contractor) from the game's creation, before it is joined, and the
+playtester has its brief.
 
 ### 12.1 Field-level additions (the UI reads, never derives)
 
@@ -917,15 +928,19 @@ Everything below comes from the server; the UI derives none of it.
      it (the player, remote hands or a contractor);
    - a boot the player did not start (power returning) shows only
      where the site's state is known.
-4. **A swap waiting for the player's arrival** shows on the player's
-   trip, as `then` (the action, its target, applying at arrival), and
-   on the part as `pending` with the same instant.
+4. **Work waiting for the player's arrival** (each action needing
+   hands asked of them from afar, a swap or an install) shows on the
+   player's trip, as `then` (each action, its target, applying at
+   arrival); a swap among it also shows on the part as `pending` with
+   the same instant.
 5. **The player stays on a site until they go to another.** No action
    returns them "elsewhere": being on a site costs nothing.
-6. **A hardware change the player can know** (a status, an array state,
-   power, an order delivered, a ticket's status) raises the frame's
-   `hardware_rev`, a counter; the UI reads the state again when it
-   moves. A change the player cannot know does not move it. The
+6. **A hardware change the player can know** (anything of the hardware
+   the view shows: the player's place and trip, a status, an array
+   state, power and `battery_ends`, a part swapped or installed,
+   spares, an order placed or delivered, a line subscribed, a ticket's
+   status) raises the frame's `hardware_rev`, a counter; the UI reads
+   the state again when it moves. A change the player cannot know does not move it. The
    counter is kept with the game's state. It also
    moves whenever a box `action` the view shows starts or ends (a
    rebuild, a reinstall, a boot), so the end of every boot the player
@@ -965,7 +980,8 @@ Everything below comes from the server; the UI derives none of it.
       labelled `owned`);
     - each internet line and support contract is a monthly cost row (a
       service fee), except a line on a `shared` site: the landlord's,
-      covered by the rent, it has no row (§13).
+      covered by the rent, it has no row (§13);
+    - the total monthly cost counts the service fees.
 12. **The result's money totals:** hardware purchases, travel,
     interventions (remote hands and contractors together), service
     fees; absent without a `hardware` block.
@@ -1074,7 +1090,20 @@ recurring expense.
   site box's size has a price that is not charged; a part is past its
   expected retirement at the start (for the GM to confirm the intent);
   a `hidden` model nothing unlocks; a site with background power cuts
-  and no UPS.
+  and no UPS. Their codes: `hw_unrepairable`, `hw_priced_size`,
+  `hw_past_retirement`, `hw_hidden_model`, `hw_cuts_no_ups`.
+  Unrepairable reads the scenario's routes, not whether the actions
+  are available (an offer may unlock them); past retirement is
+  strictly before the start; a model counts as unlocked by an offer's
+  `unlock_models` or a `catalogue_change`; the cuts are background
+  `power_cut` events.
+- **The report** gives `hardware` (each drawn failure's time, part and
+  effect) after `renewals`, absent without a `hardware` block.
+- **The runway at zero customers** divides the starting cash by what
+  the start charges each month: the cloud boxes' hosting at their
+  starting sizes, the recurring expenses and the service fees (the
+  costs block's monthly total). A site box's size price is never
+  counted, since it is never charged.
 
 ## 15. Scenarios, the game master and the playtester
 
@@ -1143,8 +1172,18 @@ the launch's prospects to poor service").
   travel and repair delays, and an example; **`scenario-catalog`** the
   new registries, by generation.
 - **The player reference** gains the hardware actions, the sensor's
-  observables and the notices; **the playtester** learns that "no data"
-  may mean unreachable, and to go on site.
+  observables and the notices: an action acts on a box, a site or a
+  part; a technical observable's no data may mean the box is down or
+  unreachable, which look the same; the alert form "hardware code"
+  (`<part>.status`, `<box>.array` or `<site>.power` against an integer
+  code, or no data). **The playtester** learns that "no data" may mean
+  unreachable, and to go on site.
+- **`scenario-writing`'s tuning notes** are one file per topic
+  (capacity, money, customers, hardware) behind an index, each opening
+  with a three-line header; its v0.4 example puts a watched office
+  beside an unwatched shared rack. A Go test keeps the skill's YAML
+  files (the template, each example) passing `archgm validate`, as the
+  hardware template passes `archgm hardware check`.
 - **Three new scenarios** from the game master's briefs: *the office
   server* (an aging mirrored pair, the first degraded array nobody
   sees without the sensor, spares against a support contract); *the

@@ -56,6 +56,7 @@ RUN make build-go
 RUN mkdir -p /out/reference /out/data \
 	&& bin/archgm catalog --audience gm --format md > /out/reference/catalog.md \
 	&& bin/archgm catalog --audience player --format md > /out/reference/reference.md \
+	&& bin/archgm catalog --audience hardware --format md --hardware hardware --out /out/reference \
 	&& cp -r schema /out/reference/schema
 
 FROM --platform=linux/amd64 gcr.io/distroless/static-debian13:nonroot@sha256:89e00a7e78df216bcbf495e7f43135f03ddbd3e98024a4104731872d6c8cf3c6

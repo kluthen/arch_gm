@@ -445,7 +445,7 @@ Add a part: a spare power supply into a box's free bay, or a spare switch or UPS
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
-| `model` | identifier |  |  |  | yes | The model installed: a spare on the site's shelf with a free place for it (a box's second power supply, a site's second switch, its UPS), or an internet line shown in the shop with a free place for it. |
+| `model` | identifier |  |  |  | yes | The model installed: a spare on the site's shelf with a free place for it (a box's second power supply, a site's second switch, its UPS), or an internet line shown in the shop with a free place for it, given without by: a line with a by is refused, on every site. |
 | `by` | enum |  | one of: self, remote_hands, contractor |  | no | Who does it: self (the player, on site or travelling there), remote_hands or contractor (the site's, at once, at their cost). Left out, the listing's default doer. |
 
 ## Event kinds
@@ -1387,3 +1387,181 @@ Starts a marketing push on the segment at the acceptance plus delay, announced a
 | `visit_length` | duration | s | 1m to 4h | 10m | no | How long each trial visit lasts, at full activity whatever the hour, on the segment's journeys at its per-customer rates. |
 | `conversion` | decimal |  | 0 to 1 | 0.1 | no | The share of prospects who sign up if the service held up during their visit. |
 | `min_apdex` | decimal |  | 0 to 0.95 | 0.5 | no | The Apdex at or below which nobody signs up; below the target segment's adequacy. |
+
+## Part kinds
+
+### disk
+
+A disk in a box's array: the array is degraded when it fails, or lost beyond its level's tolerance.
+
+- **Teaches:** Redundancy buys time, not immunity: a degraded array works on with no margin, and a rebuild can fail on an unrecoverable read error.
+- **When to use:** For every box on a site: its array is made of disks of one or more disk models.
+- **Typical values:** 4,000 GB hard drives, URE class 14 (NAS) or 15 (pro), 150 to 180 MB/s; a 1,000 GB SSD, class 15, 400 MB/s.
+- **A player sees:** Each disk of a box's array, its model, install date, expected retirement date, and its status where someone looks.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `capacity_gb` | integer | GB | 1 to 100000 |  | yes | what the disk holds; with the rebuild rate, how long a rebuild onto it takes |
+| `medium` | enum |  | one of: hdd, ssd |  | yes | a hard drive or a solid-state drive |
+| `ure_class` | integer |  | 14 to 15 |  | yes | the datasheet's unrecoverable read error rate: one per 10^k bits read |
+| `rebuild_mb_s` | integer | MB/s | 1 to 10000 |  | yes | how fast a rebuild writes onto the disk |
+
+### psu
+
+A power supply in a box, one or two: the box goes down when every one of its power supplies has failed.
+
+- **Teaches:** A second power supply turns a failure that stops the box into one that only needs a swap.
+- **When to use:** For every box on a site; give it two when the lesson is redundant power.
+- **Typical values:** One or two per box; a 550 W power supply.
+- **A player sees:** A box's power supplies, their model, install date and status where someone looks.
+
+Takes no parameter.
+
+### switch
+
+A switch at a site, none to two: every box on the site is unreachable when every switch has failed.
+
+- **Teaches:** A box can run and still serve nobody: unreachable looks the same as down from afar.
+- **When to use:** On a site whose network the lesson is about; on shared premises the switch is the landlord's.
+- **Typical values:** One switch per site; an 8-port office switch.
+- **A player sees:** The site's switches in its network, their model and status where someone looks.
+
+Takes no parameter.
+
+### isp_line
+
+An internet line at a site, none to two, rented by the month: the site is offline when every line has failed.
+
+- **Teaches:** An offline site still runs inside, yet nobody outside reaches it; a better line is a faster repair clock, paid for every month.
+- **When to use:** On a site whose connection the lesson is about; on shared premises the line is the landlord's.
+- **Typical values:** Consumer, best effort in 27 business hours; pro, next business day; enterprise, 4 hours at any time; 0.5 to 2 outages a year.
+- **A player sees:** The site's lines with their provider and monthly price, their status where someone looks, and a repair ticket to open on one.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `class` | enum |  | one of: consumer, pro, enterprise |  | yes | the offer's class, for the text |
+| `repair` | block |  |  |  | yes | the internet service provider's repair clock on a repair ticket |
+| `repair.clock` | enum |  | one of: business, always |  | yes | business counts the site's business hours, Monday to Friday; always counts every hour |
+| `repair.hours` | integer | hours | 1 to 720 |  | yes | the hours the clock counts: next business day is 9 business hours |
+
+### ups
+
+An uninterruptible power supply at a site, none or one: when it has failed, the next power cut is not covered.
+
+- **Teaches:** A UPS's battery wears out in 3 to 5 years, silently: the failure shows only at the next power cut.
+- **When to use:** On a site that may meet a power cut; a UPS on shared premises is the player's own.
+- **Typical values:** One per site; 1500 VA, 50 minutes of runtime.
+- **A player sees:** The site's UPS, its runtime, install date and status where someone looks.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `runtime` | duration | s | 1m to 24h |  | yes | how long the battery holds the load through a power cut |
+
+### support_contract
+
+A hardware vendor's support contract a box names, paid by the month: failed parts of the box replaced within its response clock.
+
+- **Teaches:** Paying every month for someone else to replace a part is a choice against keeping spares and travelling.
+- **When to use:** On a site box whose repairs the lesson is about, as the box's support.
+- **Typical values:** Next business day, 25.00 a month.
+- **A player sees:** The vendor among the suppliers, covering the boxes under contract, and a repair ticket to open on their parts.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `response` | block |  |  |  | yes | the vendor's response clock on a repair ticket |
+| `response.clock` | enum |  | one of: business, always |  | yes | business counts the site's business hours, Monday to Friday; always counts every hour |
+| `response.hours` | integer | hours | 1 to 720 |  | yes | the hours the clock counts: next business day is 9 business hours |
+
+## Array levels
+
+### single
+
+One disk alone: it tolerates no failure, and a failed disk is a lost array.
+
+- **Teaches:** Without redundancy, one worn-out disk takes the box down until it is replaced and the system reinstalled.
+- **When to use:** For a box whose lesson is the cost of no redundancy, or a cheap one that matters little.
+- **Typical values:** None: it takes no parameter; the array lists its disks.
+- **A player sees:** The box's one disk, single, and the array lost when it fails.
+
+Takes no parameter.
+
+### raid1
+
+Mirrored disks, 2 to 4: it tolerates all but one failing; a rebuild reads one disk.
+
+- **Teaches:** A mirror survives a failure and works on degraded, with no margin left, until the player swaps the disk and rebuilds.
+- **When to use:** For the usual small server: two mirrored disks.
+- **Typical values:** None: it takes no parameter; the array lists its disks.
+- **A player sees:** The box's disks, RAID 1, and the array's state: ok, degraded, rebuilding or lost.
+
+Takes no parameter.
+
+### raid5
+
+Disks with parity, 3 to 8: it tolerates one failure; a rebuild reads every other disk.
+
+- **Teaches:** More disks for less money than a mirror, and a riskier rebuild: reading every other disk raises the chance of an unrecoverable read error.
+- **When to use:** For a box whose lesson is rebuild risk: four or more large disks of URE class 14.
+- **Typical values:** None: it takes no parameter; the array lists its disks.
+- **A player sees:** The box's disks, RAID 5, and the array's state: ok, degraded, rebuilding or lost.
+
+Takes no parameter.
+
+## Site kinds
+
+### office
+
+The company's own office: its own switches and internet lines, swapped by the player and repaired by the internet service provider on a repair ticket.
+
+- **Teaches:** Owning the network is owning its repairs: the player travels, keeps spares and swaps the parts.
+- **When to use:** For a company running its own servers in its own premises.
+- **Typical values:** None: the site's traits are written on the site.
+- **A player sees:** An office site: its network among the company's parts.
+
+Takes no parameter.
+
+### shared
+
+Shared premises, an incubator or a coworking space: every switch and line on the site is the landlord's, repaired on a repair ticket only.
+
+- **Teaches:** Somebody else's network is somebody else's schedule: the player can only open a repair ticket and wait.
+- **When to use:** For a young company hosted in an incubator or a coworking space.
+- **Typical values:** None: the site's traits are written on the site.
+- **A player sees:** A shared premises site: its network listed as the landlord's, the landlord among the suppliers.
+
+Takes no parameter.
+
+## Supplier kinds
+
+### landlord
+
+One per shared premises site: its landlord, covering the site's switches and internet lines on the landlord's repair clock.
+
+- **Teaches:** On shared premises the network is not the player's to fix: a repair ticket and a wait are all there is.
+- **When to use:** The engine derives the suppliers from the scenario; a scenario never names a supplier kind.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The landlord, by the site's landlord label, with the site's network and its repair clock.
+
+Takes no parameter.
+
+### isp
+
+One per internet line model in use: its provider, covering the lines of that model on the model's repair clock.
+
+- **Teaches:** An internet line is repaired by whoever rents it, on the clock the offer pays for.
+- **When to use:** The engine derives the suppliers from the scenario; a scenario never names a supplier kind.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The internet service provider, by the model's provider name, with the lines it covers and its repair clock.
+
+Takes no parameter.
+
+### vendor
+
+One per support contract model in use: its provider, covering every part of the boxes the contract covers on the model's response clock.
+
+- **Teaches:** A support contract trades a monthly fee for someone else replacing the parts.
+- **When to use:** The engine derives the suppliers from the scenario; a scenario never names a supplier kind.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The hardware vendor, by the model's provider name, with the boxes it covers and its response clock.
+
+Takes no parameter.

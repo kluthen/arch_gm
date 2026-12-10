@@ -532,6 +532,62 @@ func TestAuthorStateContractSegment(t *testing.T) {
 	}
 }
 
+// With a hardware block, state prints the sites, where the player is,
+// each site's inventory as known, the shop, the service fees, the
+// suppliers and the repair tickets; the omniscient view adds the parts'
+// statuses and the boxes' causes.
+//
+// @test-link [[specification_v04_view_documents]]
+// @test-link [[api_author_commands]]
+func TestAuthorStateHardware(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "game.json")
+	scenarioPath := filepath.Join(t.TempDir(), "ui-hardware", "scenario.yaml")
+	if err := os.MkdirAll(filepath.Dir(scenarioPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile("../../testdata/scenarios/ui/ui-hardware/scenario.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.Replace(string(data), "  actions: [restart]\n", "  actions: [restart, open_ticket]\n", 1)
+	if err := os.WriteFile(scenarioPath, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	author(t, 0, "new", scenarioPath, "--hardware", "../../hardware", "--save", path)
+	author(t, 0, "advance", path, "2m")
+	author(t, 0, "act", path, "open_ticket", "line1")
+	author(t, 0, "advance", path, "1s")
+	out := author(t, 0, "state", path)
+	for _, want := range []string{
+		"site office (The office, office, UTC+01:00): known, travel 40m0s for 6.00, contractor 90.00\n",
+		"site colo (The colo, shared, UTC+01:00): not known, travel 2h0m0s for 20.00, contractor 120.00\n",
+		"player: elsewhere\n",
+		"power office: on\n",
+		"power colo: not known\n",
+		"part d1 (Disk d1 of App server, 4 TB NAS hard drive): working\n",
+		"part line2 (Internet line line2 at The colo, Pro internet line): not known\n",
+		"array app (raid1): ok\n",
+		"spares office: 1 hdd-4tb-nas\n",
+		"shop ssd-1tb (1 TB SSD, disk): ",
+		"service fee line1: Pro internet line, The office, 70.00 a month\n",
+		"service fee app: Next-business-day hardware support, App server, 25.00 a month\n",
+		"supplier landlord:colo (The colo's landlord, landlord): within 9 business hours, covers line2\n",
+		"supplier vendor:support-nbd (Next-business-day hardware support, vendor): within 9 business hours, covers d1, d2, p1\n",
+		"ticket ticket-1 (Internet line line1 at The office) with isp:isp-pro: open, opened 2027-01-04T00:02:00Z",
+		", expected by 2027-01-04T17:00:00Z",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("state: %q lacks %q", out, want)
+		}
+	}
+	if strings.Contains(out, "service fee line2") || strings.Contains(out, "cause") {
+		t.Errorf("player state: %q", out)
+	}
+	if out := author(t, 0, "state", path, "--view", "omniscient"); !strings.Contains(out, "part line2: working\n") {
+		t.Errorf("omniscient state: %q lacks line2's status", out)
+	}
+}
+
 // An offer's text on several lines prints each line indented as the
 // first: its terms, its requirements and its effects.
 //

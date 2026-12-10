@@ -3,8 +3,12 @@ package view
 // @spec-link [[rule_scenarios_listing]]
 // @spec-link [[specification_v03_view_documents]]
 // @spec-link [[rule_customer_count_objective_is_a_floor]]
+// @spec-link [[specification_v04_view_documents]]
+// @spec-link [[rule_segment_customers_at_start_shown]]
 
 import (
+	"time"
+
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
@@ -65,6 +69,37 @@ type ListedAccount struct {
 	Segment string `json:"segment"`
 	ID      string `json:"id"`
 	Label   string `json:"label"`
+}
+
+// ListedSite is a site as the scenarios listing names it: what going there
+// takes and who else may act there.
+type ListedSite struct {
+	ID          string `json:"id"`
+	Label       string `json:"label"`
+	Kind        string `json:"kind"`
+	Travel      Travel `json:"travel"`
+	RemoteHands *Cost  `json:"remote_hands"`
+	Contractor  *Cost  `json:"contractor"`
+}
+
+// ScenarioSites are scenario sc's sites in file order and the site the
+// player starts on (nil for elsewhere), so a briefing names the places the
+// game happens before a game exists; false without a hardware block.
+func ScenarioSites(sc *scenario.Scenario) ([]ListedSite, *string, bool) {
+	if sc.Hardware == nil {
+		return nil, nil, false
+	}
+	sites := []ListedSite{}
+	for _, st := range sc.Hardware.Sites {
+		sites = append(sites, ListedSite{ID: st.ID, Label: st.Label, Kind: st.Kind,
+			Travel:      Travel{Time: int64(st.Travel.Time / time.Second), Cost: st.Travel.Cost.Display()},
+			RemoteHands: costOf(st.RemoteHands), Contractor: costOf(st.Contractor)})
+	}
+	if sc.Hardware.PlayerAt == scenario.PlayerElsewhere {
+		return sites, nil, true
+	}
+	at := sc.Hardware.PlayerAt
+	return sites, &at, true
 }
 
 // ScenarioSegments are scenario sc's segments active at the start, in file

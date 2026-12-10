@@ -1,6 +1,6 @@
 ---
 id: api_hardware_action_entries
-status: DRAFT
+status: REVIEW
 tags: [v0.4, architecture, hardware, actions, registry]
 layer: ARCHITECTURE
 priority: 2

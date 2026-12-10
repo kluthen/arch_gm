@@ -2,12 +2,14 @@ package cli
 
 // @spec-link [[api_author_commands]]
 // @spec-link [[specification_v03_view_documents]]
+// @spec-link [[specification_v04_view_documents]]
 
 import (
 	"fmt"
 	"io"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/kluthen/arch_gm/internal/view"
 )
@@ -76,6 +78,7 @@ func writeState(w io.Writer, z localTimes, d view.Document) {
 		}
 		fmt.Fprintln(w)
 	}
+	writeHardware(w, z, d)
 	for _, o := range d.Objectives {
 		fmt.Fprintf(w, "objective %d, %s: %s\n", o.Index, o.Kind, o.Status)
 	}
@@ -89,6 +92,7 @@ func writeState(w io.Writer, z localTimes, d view.Document) {
 		for _, ev := range d.Omniscient.Events {
 			fmt.Fprintf(w, "event %s: %s on %s at %s: %s\n", ev.ID, ev.Kind, ev.Target, z.at(ev.Time), ev.Outcome)
 		}
+		writeHardwareTruth(w, z, d.Omniscient.Hardware)
 		for _, name := range sortedKeys(d.Omniscient.Observables) {
 			if f := d.Omniscient.Observables[name]; f != nil {
 				fmt.Fprintf(w, "%s %g\n", name, *f)
@@ -180,4 +184,149 @@ func sortedKeys[V any](m map[string]V) []string {
 	}
 	slices.Sort(keys)
 	return keys
+}
+
+// writeHardware prints, with a hardware block, the sites, where the
+// player is, each site's inventory, the shop, the service fees, the
+// suppliers and the repair tickets, as the state document gives them;
+// nothing without one.
+func writeHardware(w io.Writer, z localTimes, d view.Document) {
+	if d.Player == nil {
+		return
+	}
+	for _, s := range d.Sites {
+		known := "not known"
+		if s.Known {
+			known = "known"
+		}
+		fmt.Fprintf(w, "site %s (%s, %s, UTC%s): %s, travel %s for %s", s.ID, s.Label, s.Kind, s.UTCOffset, known,
+			time.Duration(s.Travel.Time)*time.Second, s.Travel.Cost)
+		if s.RemoteHands != nil {
+			fmt.Fprintf(w, ", remote hands %s", s.RemoteHands.Cost)
+		}
+		if s.Contractor != nil {
+			fmt.Fprintf(w, ", contractor %s", s.Contractor.Cost)
+		}
+		fmt.Fprintln(w)
+	}
+	p := d.Player
+	switch {
+	case p.Site != nil:
+		fmt.Fprintf(w, "player: on %s", *p.Site)
+	case p.Travelling != nil:
+		fmt.Fprintf(w, "player: travelling to %s, arriving %s", *p.Travelling, z.at(*p.Arriving))
+	default:
+		fmt.Fprint(w, "player: elsewhere")
+	}
+	for _, a := range p.Then {
+		fmt.Fprintf(w, "; then %s on %s", a.Action, a.Target)
+	}
+	fmt.Fprintln(w)
+	for _, inv := range d.Inventory {
+		writeInventory(w, z, inv)
+	}
+	for _, m := range d.Shop.Models {
+		fmt.Fprintf(w, "shop %s (%s, %s): %s, %s", m.ID, m.Label, m.Kind, m.Price, m.Mark)
+		if m.Reason != "" {
+			fmt.Fprintf(w, " (%s)", m.Reason)
+		}
+		fmt.Fprintln(w)
+	}
+	if d.Costs.ServiceFees != nil {
+		for _, f := range *d.Costs.ServiceFees {
+			fmt.Fprintf(w, "service fee %s: %s, %s a month\n", f.Subject, f.Label, f.Amount)
+		}
+	}
+	writeSuppliers(w, z, d)
+}
+
+// writeSuppliers prints the suppliers, each with its clock and what it
+// covers, and every repair ticket with its instants.
+func writeSuppliers(w io.Writer, z localTimes, d view.Document) {
+	if d.Suppliers != nil {
+		for _, s := range *d.Suppliers {
+			fmt.Fprintf(w, "supplier %s (%s, %s): %s, covers %s\n", s.ID, s.Label, s.Kind, s.Clock, strings.Join(s.Covers.Parts, ", "))
+		}
+	}
+	if d.Tickets == nil {
+		return
+	}
+	for _, t := range *d.Tickets {
+		fmt.Fprintf(w, "ticket %s (%s) with %s: %s, opened %s", t.ID, t.PartLabel, t.Supplier, t.Status, z.at(t.Opened))
+		if t.About != nil {
+			fmt.Fprintf(w, ", about %s", *t.About)
+		}
+		fmt.Fprintf(w, ", expected by %s", z.at(t.ExpectedBy))
+		if t.KnownIncidentAt != nil {
+			fmt.Fprintf(w, ", known incident at %s", z.at(*t.KnownIncidentAt))
+		}
+		if t.Closed != nil {
+			fmt.Fprintf(w, ", closed %s", z.at(*t.Closed))
+		}
+		fmt.Fprintln(w)
+	}
+}
+
+// writeInventory prints a site's power, parts, arrays, spares and orders.
+func writeInventory(w io.Writer, z localTimes, inv view.Inventory) {
+	switch {
+	case inv.Power == nil:
+		fmt.Fprintf(w, "power %s: not known\n", inv.Site)
+	case inv.BatteryEnds != nil:
+		fmt.Fprintf(w, "power %s: %s until %s\n", inv.Site, *inv.Power, z.at(*inv.BatteryEnds))
+	default:
+		fmt.Fprintf(w, "power %s: %s\n", inv.Site, *inv.Power)
+	}
+	for _, p := range inv.Parts {
+		status := "not known"
+		if p.Status != nil {
+			status = *p.Status
+		}
+		fmt.Fprintf(w, "part %s (%s, %s): %s", p.ID, p.Label, p.ModelLabel, status)
+		if p.Pending != nil {
+			fmt.Fprintf(w, "; %s at %s", p.Pending.Action, z.at(p.Pending.At))
+		}
+		fmt.Fprintln(w)
+	}
+	for _, a := range inv.Arrays {
+		state := "not known"
+		if a.State != nil {
+			state = *a.State
+		}
+		fmt.Fprintf(w, "array %s (%s): %s", a.Box, a.Level, state)
+		if a.Rebuild != nil {
+			fmt.Fprintf(w, ", %d%%, ends %s", a.Rebuild.Progress, z.at(a.Rebuild.Ends))
+		}
+		fmt.Fprintln(w)
+	}
+	for _, s := range inv.Spares {
+		fmt.Fprintf(w, "spares %s: %d %s\n", inv.Site, s.Count, s.Model)
+	}
+	for _, o := range inv.Orders {
+		fmt.Fprintf(w, "order %s: %d %s, arriving %s\n", inv.Site, o.Count, o.Model, z.at(o.Arriving))
+	}
+}
+
+// writeHardwareTruth prints what the omniscient view adds of the hardware:
+// each part's status and next failure, each rebuild's draw, each box's
+// cause.
+func writeHardwareTruth(w io.Writer, z localTimes, h *view.OmniscientHardware) {
+	if h == nil {
+		return
+	}
+	for _, p := range h.Parts {
+		fmt.Fprintf(w, "part %s: %s", p.ID, p.Status)
+		if p.NextFailure != nil {
+			fmt.Fprintf(w, ", fails at %s", z.at(*p.NextFailure))
+		}
+		fmt.Fprintln(w)
+	}
+	for _, r := range h.Rebuilds {
+		fmt.Fprintf(w, "rebuild %s: read error drawn %v\n", r.Box, r.UREHit)
+	}
+	for _, b := range h.Boxes {
+		if b.Cause != nil {
+			fmt.Fprintf(w, "box %s: cause %s\n", b.ID, *b.Cause)
+		}
+	}
 }

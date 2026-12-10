@@ -110,6 +110,12 @@ func TestPlayerStateCarriesNoOmniscientOnlyField(t *testing.T) {
 			continue // names both parts use, for what each part holds
 		case "not_won":
 			continue // the result's once the game has ended, the omniscient part's during play
+		case "parts", "status", "box", "target", "cause":
+			// v0.4's: the inventory's parts and their status where known
+			// against every part's status; a part's or an array's box, a
+			// waiting action's target, an account's cause, against the
+			// omniscient part's own
+			continue
 		}
 		if names[name] {
 			t.Errorf("the player state has a field named %s, as the omniscient part's %s", name, path)

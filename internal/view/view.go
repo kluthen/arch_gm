@@ -16,6 +16,9 @@ package view
 // @spec-link [[specification_v03_view_documents]]
 // @spec-link [[rule_objective_on_or_during]]
 // @spec-link [[rule_cash_timing_in_view]]
+// @spec-link [[rule_player_view_costs_block]]
+// @spec-link [[rule_hardware_work_shown_on_box]]
+// @spec-link [[rule_segment_customers_at_start_shown]]
 
 import (
 	"bytes"
@@ -105,6 +108,15 @@ type Document struct {
 	Offers      []Offer     `json:"offers"`
 	Receivables Receivables `json:"receivables"`
 	Upcoming    []Upcoming  `json:"upcoming"`
+	// v0.4's (specification_v04_view_documents), only with a hardware
+	// block: the sites, the player's place, each site's asset inventory,
+	// the shop, the suppliers and every repair ticket.
+	Sites     []Site       `json:"sites,omitempty"`
+	Player    *PlayerPlace `json:"player,omitempty"`
+	Inventory []Inventory  `json:"inventory,omitempty"`
+	Shop      *Shop        `json:"shop,omitempty"`
+	Suppliers *[]Supplier  `json:"suppliers,omitempty"`
+	Tickets   *[]Ticket    `json:"tickets,omitempty"`
 }
 
 // ScenarioInfo is what the document tells of the scenario. The briefing
@@ -190,10 +202,12 @@ type Box struct {
 	Metrics map[string]*int64 `json:"metrics"`
 }
 
-// BoxAction is the player's own action in progress on a box: its kind,
-// the new size for a resize, the instant the box is due up, and the ticks
-// it started and completes at. StartedTick is read from the action log,
-// which the session holds and sets (session.State).
+// BoxAction is the action in progress the view shows on a box
+// (sim.Game.ShownAction): the player's own, or on a site box their
+// rebuild or reinstall or a boot; its kind, the new size for a resize, the
+// instant the box is due up, and the ticks it started and completes at.
+// StartedTick is a boot's own; for the player's own action it is read from
+// the action log, which the session holds and sets (session.State).
 type BoxAction struct {
 	Kind        string `json:"kind"`
 	Size        *Size  `json:"size,omitempty"` // for a resize: the new size
@@ -362,16 +376,21 @@ type Costs struct {
 	RecurringExpenses []Expense `json:"recurring_expenses"`
 	Overdraft         string    `json:"overdraft"`
 	Boxes             []BoxCost `json:"boxes"`
-	HostingPerMonth   string    `json:"hosting_per_month"`
-	ExpensesPerMonth  string    `json:"expenses_per_month"`
-	TotalPerMonth     string    `json:"total_per_month"`
-	Unbilled          string    `json:"unbilled"`
+	// ServiceFees are the lines' and support contracts' monthly fees, only
+	// with a hardware block.
+	ServiceFees      *[]ServiceFee `json:"service_fees,omitempty"`
+	HostingPerMonth  string        `json:"hosting_per_month"`
+	ExpensesPerMonth string        `json:"expenses_per_month"`
+	TotalPerMonth    string        `json:"total_per_month"`
+	Unbilled         string        `json:"unbilled"`
 }
 
-// BoxCost is a box's monthly hosting price.
+// BoxCost is a box's monthly hosting price; a box on a site is owned, its
+// price 0.00.
 type BoxCost struct {
 	ID            string `json:"id"`
 	PricePerMonth string `json:"price_per_month"`
+	Owned         bool   `json:"owned,omitempty"`
 }
 
 // Expense is a recurring monthly expense line.
@@ -468,6 +487,8 @@ type OmniscientPart struct {
 	// won, and the company's reputation.
 	Segments   []OmniscientSegmentState `json:"segments"`
 	Reputation float64                  `json:"reputation"`
+	// Hardware is the hardware's hidden state, only with a hardware block.
+	Hardware *OmniscientHardware `json:"hardware,omitempty"`
 }
 
 // OmniscientSegmentState is a segment's hidden figures now.
@@ -516,12 +537,20 @@ type OmniscientSegment struct {
 	Remembered                float64 `json:"remembered"`
 }
 
-// lockedSizes are the sizes an offer's unlock_sizes would add that no box
-// has now, as its size or in its resize list: not yet available, so not in
-// the player's catalogue (req_player_view, rule_unavailable_actions_absent).
+// lockedSizes are the sizes not yet available, so not in the player's
+// catalogue (req_player_view, rule_unavailable_actions_absent,
+// rule_shop_lists_what_can_be_bought_now): those an offer's unlock_sizes
+// would add, and those marked hidden, that no box has now as its size or
+// in its resize list.
 func lockedSizes(g *sim.Game, sc *scenario.Scenario) []string {
 	var locked []string
-	for _, id := range sc.OfferSizes() {
+	candidates := sc.OfferSizes()
+	for _, z := range sc.Catalogue.Sizes {
+		if z.Shop == scenario.ShopHidden && !slices.Contains(candidates, z.ID) {
+			candidates = append(candidates, z.ID)
+		}
+	}
+	for _, id := range candidates {
 		have := false
 		for i := range sc.Architecture.Boxes {
 			if g.BoxSize(i) == id || slices.Contains(g.AvailableSizes(i), id) {
@@ -595,25 +624,37 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 		d.Objectives = append(d.Objectives, ob)
 	}
 	sensors := g.SensorObservables()
+	read := g.Value
+	if v == Omniscient {
+		read = g.OmniscientValue
+	}
 	var hosting, expenses money.Amount
 	for i, b := range sc.Architecture.Boxes {
 		box := Box{ID: b.ID, Kind: b.Kind, Label: b.Label, Size: SizeOf(sizes[g.BoxSize(i)]), Metrics: map[string]*int64{}}
 		price := sizes[g.BoxSize(i)].PricePerMonth
-		if a, ok := g.OwnAction(i); ok {
+		if a, ok := g.ShownAction(i); ok {
 			box.Action = &BoxAction{Kind: a.Kind, UpAt: tickInstant(sc, a.UpAt), DoneTick: a.UpAt}
+			if a.Started >= 0 {
+				box.Action.StartedTick = a.Started
+			}
 			if a.Size != "" {
 				z := SizeOf(sizes[a.Size])
 				box.Action.Size = &z
 				price = sizes[a.Size].PricePerMonth
 			}
 		}
+		cost := BoxCost{ID: b.ID}
+		if b.Site != "" {
+			price, cost.Owned = 0, true // owned: not billed hosting
+		}
 		hosting += price
-		d.Costs.Boxes = append(d.Costs.Boxes, BoxCost{ID: b.ID, PricePerMonth: price.Display()})
+		cost.PricePerMonth = price.Display()
+		d.Costs.Boxes = append(d.Costs.Boxes, cost)
 		for _, s := range sensors {
 			for _, name := range s.Observables {
 				box.Metrics[name] = nil
 				if k, ok := g.Lookup(b.ID + "." + name); ok {
-					if val := g.Value(k); val.Data {
+					if val := read(k); val.Data {
 						n := val.Int
 						box.Metrics[name] = &n
 					}
@@ -662,8 +703,14 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 			Amount: u.Amount.Display(), Estimate: u.Estimate,
 		})
 	}
+	var fees money.Amount
+	if sc.Hardware != nil {
+		var rows []ServiceFee
+		rows, fees = serviceFees(g)
+		d.Costs.ServiceFees = &rows
+	}
 	d.Costs.HostingPerMonth, d.Costs.ExpensesPerMonth = hosting.Display(), expenses.Display()
-	d.Costs.TotalPerMonth, d.Costs.Unbilled = (hosting + expenses).Display(), d.Unbilled
+	d.Costs.TotalPerMonth, d.Costs.Unbilled = (hosting + expenses + fees).Display(), d.Unbilled
 	for _, a := range g.Alerts() {
 		d.Alerts = append(d.Alerts, Alert{Rule: a.Rule, Condition: a.Condition, State: a.State.String()})
 		if a.State == sim.AlertFiring {
@@ -674,8 +721,14 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 	if ended {
 		d.Result = playerResult(r, segments, sc, g.AccountOutcomes())
 	}
+	if sc.Hardware != nil {
+		addHardware(&d, g, sc, v)
+	}
 	if v == Omniscient {
 		d.Omniscient = omniscient(g, sc, r, ended, segments)
+		if sc.Hardware != nil {
+			d.Omniscient.Hardware = omniscientHardware(g, sc)
+		}
 	}
 	return d
 }
@@ -859,7 +912,7 @@ func omniscient(g *sim.Game, sc *scenario.Scenario, r sim.Result, ended bool, se
 			continue
 		}
 		o.Observables[info.Name] = nil
-		if val := g.Value(i); val.Data {
+		if val := g.OmniscientValue(i); val.Data {
 			f := val.Float
 			if info.Unit != sim.UnitNumber {
 				f = float64(val.Int)

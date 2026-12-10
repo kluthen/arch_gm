@@ -29,7 +29,7 @@ A duration is written in whole seconds and larger units: `90s`, `1h30m`, `3d`. A
 
 ## Actions
 
-An action acts on a box, `archgm game act <kind> <box> [--param k=v]...`, or answers an open offer, `archgm game act accept_offer <offer>` or `archgm game act decline_offer <offer>`. `archgm game actions` lists the actions available now, on which boxes and offers, with the values each parameter may take. Each action is stamped with the tick it applies at; an action on a box takes time to complete.
+An action acts on a box, a site or a part, `archgm game act <kind> <target> [--param k=v]...`, the target by its id, or answers an open offer, `archgm game act accept_offer <offer>` or `archgm game act decline_offer <offer>`. `archgm game actions` lists the actions available now, on which boxes, sites, parts and offers, with the values each parameter may take. Each action is stamped with the tick it applies at; an action on a box takes time to complete.
 
 An offer is a deal the game proposes: its terms, what it requires, in words, and a deadline in game time. `archgm game state` lists every offer that has opened, with its id, its status, its deadline and what accepting it would do. Opening an offer drops the speed to x1, once, and the wait returns `offer`; nothing holds the speed there. An offer can be answered up to and including its deadline; unanswered, it lapses, the same as declining it. An answer to an offer no longer open is refused with `action_unavailable`, a second answer at the same tick with `already_pending`.
 
@@ -60,7 +60,7 @@ The alert actions are always available; they are under Alert rules.
   - Parameter `by` (enum, optional): Who does it: self (the player, on site or travelling there), remote_hands or contractor (the site's, at once, at their cost). Left out, the listing's default doer.
   - A player sees: A Swap part action on each part with a spare for it, each doer with its delay and cost; the part_swapped notice, and the doer's fee or the travel in the ledger.
 - `install_part`: Add a part: a spare power supply into a box's free bay, or a spare switch or UPS on a site, by a doer as a swap is; or subscribe an internet line, which its provider installs after its lead time and which pays its monthly fee from the first 1st after that, at the shop's price on the day it was subscribed.
-  - Parameter `model` (identifier, required): The model installed: a spare on the site's shelf with a free place for it (a box's second power supply, a site's second switch, its UPS), or an internet line shown in the shop with a free place for it.
+  - Parameter `model` (identifier, required): The model installed: a spare on the site's shelf with a free place for it (a box's second power supply, a site's second switch, its UPS), or an internet line shown in the shop with a free place for it, given without by: a line with a by is refused, on every site.
   - Parameter `by` (enum, optional): Who does it: self (the player, on site or travelling there), remote_hands or contractor (the site's, at once, at their cost). Left out, the listing's default doer.
   - A player sees: An Install part action on each site box with a free power supply bay and on each site with a free place, each model with its price and lead time and each doer with its delay and cost; the part_installed or line_installed notice.
 
@@ -68,7 +68,7 @@ The alert actions are always available; they are under Alert rules.
 
 Every quantity the player can see is an observable, with a stable name and a unit. A value is a reading, or no data. `archgm game state` gives the current values, `archgm game history <observable>` the past minutes, and alert rules watch them.
 
-The business observables always have a reading. The technical ones are granted by sensors, on each box, and are no data for a minute the box gave none.
+The business observables always have a reading. The technical ones are granted by sensors, on each box or on the sites a scenario grants them, and are no data for a minute the box gave none or the player could not reach it: a box that is down and one that cannot be reached look the same.
 
 A segment's own observables are in the player's view while the segment is active: a segment an accepted offer opens joins it then, its earlier minutes no data. Tickets and mentions are what customers say, late, not monitoring: no sensor grants them, and alert rules may watch them.
 
@@ -96,6 +96,7 @@ An alert rule has an id the player chooses (a lowercase letter, then lowercase l
 | customers | `customers` or `<segment>.customers`, an operator, an integer | `customers<9` |
 | signals | `<segment>.tickets` or `social`, an operator, an integer | `social>=3` |
 | money | `cash`, `mrr`, `<segment>.mrr` or `unbilled`, an operator, an amount | `cash<100.00` |
+| hardware code | `<part>.status`, `<box>.array` or `<site>.power`, then an operator and an integer code, or `=nodata` | `<box>.array>=1` |
 
 A threshold compared with no data is false: a box that goes down resolves its `<box>.cpu>80` alert and fires its `<box>.cpu=nodata` one. Rules are evaluated at every tick that ends a minute, at every cash batch, and when a rule is set; a rule on no data waits for the first minute's end.
 

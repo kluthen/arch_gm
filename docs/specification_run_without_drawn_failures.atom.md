@@ -1,6 +1,6 @@
 ---
 id: specification_run_without_drawn_failures
-status: DRAFT
+status: REVIEW
 version: 0.4
 tags: [v0.4, architecture, hardware, validator]
 priority: 2
@@ -24,8 +24,9 @@ The validator's healthy run can play a game with hardware in which nothing goes 
 - Only the validator sets it (its healthy run, with Without listing every event); a session, a save and a replay never do, and it is not part of the state.
 
 ## TECHNICAL INTERFACE
-internal/sim: Options.WithoutFailureDraws, read where a generation's draw is made (internal/sim/hardware.go); internal/validate sets it for the healthy run (the validator's chunk).
+internal/sim: Options.WithoutFailureDraws, read where a generation's draw is made (internal/sim/hardware.go); internal/validate/validate.go sets it for the healthy run; Game.DrawnFailures (internal/sim/validator_reads.go) gives the idle run's drawn failures.
 
 ## EXPECTATION
 - With the switch, a game with hardware and no events has no part failing over its whole span.
 - With it, every event's tick is the same as without it.
+- The validator's healthy run of a scenario whose disks almost surely fail draws no failure, while its idle run draws them.

@@ -1,6 +1,6 @@
 ---
 name: scenario-writing
-description: Use whenever an arch_gm scenario is written from a brief, changed, or tuned — writing scenarios/<id>/scenario.yaml and brief.md, choosing the lesson and its events, setting the customers, capacity, Apdex threshold and economy, running archgm validate until it passes and its warnings are understood, and checking a player's line of play on the author path. Holds the procedure, the template scenario (template.yaml), a v0.3 example (example-v03.yaml) and the tuning notes (tuning.md).
+description: Use whenever an arch_gm scenario is written from a brief, changed, or tuned — writing scenarios/<id>/scenario.yaml and brief.md, choosing the lesson and its events, setting the customers, capacity, Apdex threshold and economy, the sites and their hardware, running archgm validate until it passes and its warnings are understood, and checking a player's line of play on the author path. Holds the procedure, the template scenario (template.yaml), a v0.3 example (example-v03.yaml), a v0.4 example with sites and hardware (example-v04.yaml) and the tuning notes, one file per topic (tuning-capacity.md, tuning-money.md, tuning-customers.md, tuning-hardware.md), indexed by tuning.md.
 ---
 
 # Scenario writing
@@ -8,11 +8,22 @@ description: Use whenever an arch_gm scenario is written from a brief, changed, 
 The procedure for writing a scenario from a brief, and for handing it
 over only once the validator passes. The kinds, models and their
 parameters are in the `scenario-catalog` skill's `catalog.md`; the
-format is master spec section 10; the numbers are set with this skill's
-`tuning.md`. `template.yaml` is the scenario to copy; `example-v03.yaml`,
+format is master spec section 10; the part models are in the
+`hardware-catalogue` skill's `models.md`. The numbers are set with this
+skill's tuning notes, one file per topic: `tuning-capacity.md` (load,
+the Apdex threshold, time zones, a heavy journey), `tuning-money.md`
+(the reference P&L, the end, cash timing), `tuning-customers.md` (what
+outages cost, memory and word of mouth, signals, contracts, pushes,
+offers) and `tuning-hardware.md` (presets, the shop, travel and repair
+delays, arrays, the sensor, hardware events); `tuning.md` is their
+index, naming each section's file, and holds "Tuning on the author
+path". `template.yaml` is the scenario to copy; `example-v03.yaml`,
 beside it, shows v0.3's mechanics written out (several segments, a
 journey mix, the full customer model, signals, contracts, cash timing,
-a marketing push, an offer): take from it the blocks a brief needs.
+a marketing push, an offer), and `example-v04.yaml` v0.4's (two sites,
+mirrored disks, a UPS, spares, a support contract, the hardware sensor
+on one site, the hardware events, a shortage): take from them the
+blocks a brief needs.
 
 `archgm` below is the engine's command line, `bin/archgm` from the
 repository root, built by `make build`. Every command named here is
@@ -50,29 +61,37 @@ and `briefing`, the text the player sees when the game starts.
    customers should feel it (`expect: felt`) or not (`expect:
    unnoticed`), or, for an offer, `expect: offered`, and what a good
    player does about it. Look each kind up in `catalog.md` (its "When to
-   use" and "Typical values"), and the lesson in "v0.3's lessons" below.
+   use" and "Typical values"), and the lesson in "v0.3's lessons" or
+   "v0.4's lessons" below.
 
 3. **Write `brief.md`:** the brief, quoted as given; then the design
    notes: the lesson, each event and its purpose, the line of play
    expected to win and the one expected to lose, the reference P&L
-   (`tuning.md`), and anything the warnings will say and why it is
+   (`tuning-money.md`), and anything the warnings will say and why it is
    accepted. Keep adding to the notes as you tune: they are your working
    notes, kept beside the scenario.
 
 4. **Write `scenario.yaml` from the template.** Copy
    `template.yaml` to `scenarios/<id>/scenario.yaml`, set `id` to the
    folder's name, and change every value to fit the brief, block by
-   block, with `tuning.md`:
+   block, with the tuning notes (each section named below is in the
+   file `tuning.md`'s index gives for it):
    - `title` and `briefing`: the business the player runs, its
      customers and what they expect, the objectives. Never the events,
      their times, or what the player should do.
    - `gm_notes`: the lesson and each event's purpose; never shown to the
      player.
    - `start` and `end`: whole minutes, UTC; mind "Ending after a 1st"
-     in `tuning.md`.
+     in `tuning-money.md`.
    - the sizes, the boxes and their lines: 1 to 8 segments, one server,
      one database; a line from every segment to the server and one from
      the server to the database ("Segments and time zones").
+   - `hardware`, when a box stands on a site: the preset, where the
+     player starts, the models and their shop marks, the sites; and on
+     each site box its `site` and `hardware` (array, power supplies,
+     support contract). See "The hardware block" below ("Presets", "The
+     shop and shortages", "Travel and hands", "Repair delays", "Arrays
+     and rebuilds", "The sensor").
    - each segment: its kind (`self_serve`, or `contract` with its
      accounts), customers, price and time zone, its activity table, its
      journey or journey mix ("Capacity", "The Apdex threshold", "A heavy
@@ -80,8 +99,9 @@ and `briefing`, the text the player sees when the game starts.
      signals models ("What outages cost", "Memory, word of mouth and
      reputation", "Signals", "Contracts and the renewal draw").
    - `economy` ("The reference P&L", "Cash timing"), `availability`
-     (`accept_offer` and `decline_offer` when there is an offer),
-     `objectives`, `events` ("Marketing pushes", "Offers").
+     (`accept_offer` and `decline_offer` when there is an offer; the
+     hardware actions when there are sites), `objectives`, `events`
+     ("Marketing pushes", "Offers", "Hardware events").
    Leave a parameter out to take its default; set it only when the
    lesson needs another value, and say why in `gm_notes`.
 
@@ -107,7 +127,10 @@ and `briefing`, the text the player sees when the game starts.
    - each offer's accept run ends as the design notes say, beside the
      idle run's outcome;
    - each renewal's drawn value and probability, in the healthy and idle
-     runs (`--json`), fit the lesson.
+     runs (`--json`), fit the lesson;
+   - with sites, the hardware failures drawn in the idle run (the
+     background, beside the scripted ones) and the `hw_` warnings
+     (`tuning-hardware.md`).
 
 6. **Tune on the author path.** Step a game with the `archgm author`
    commands, in the omniscient view, playing the line you expect to win
@@ -131,28 +154,80 @@ and `briefing`, the text the player sees when the game starts.
 ## v0.3's lessons
 
 Each lesson v0.3 can teach, the mechanic that teaches it, and its
-tuning note in `tuning.md`:
+tuning note:
 
 | Lesson | Mechanic | Tuning note |
 |---|---|---|
-| A server's night is someone's office hours | several segments, each its `utc_offset` and activity table | "Segments and time zones" |
-| A rare, heavy operation is most of the load | `journey_mix` with a heavy journey | "A heavy journey" |
-| Customers judge by the worst moment and count incidents | `peak_end`, `remembered_hazard`, `bass` | "Memory, word of mouth and reputation" |
-| A business hears of an outage late, before or without monitoring | `delayed_signals`: tickets, mentions, refunds | "Signals" |
-| Contracts decide late, on the whole term | a `contract` segment, `logistic_renewal`, `account_renews` | "Contracts and the renewal draw" |
-| Cash, not profit, decides survival | `anniversary`, `contract_invoice`, payroll on `last_working_day` | "Cash timing" |
-| A launch is a flash crowd on servers sized for normal days | `marketing_push`, announced ahead or not | "Marketing pushes" |
-| A deal is a trade-off with a deadline | `opportunity`, its effects and an objective it attaches | "Offers" |
+| A server's night is someone's office hours | several segments, each its `utc_offset` and activity table | `tuning-capacity.md` "Segments and time zones" |
+| A rare, heavy operation is most of the load | `journey_mix` with a heavy journey | `tuning-capacity.md` "A heavy journey" |
+| Customers judge by the worst moment and count incidents | `peak_end`, `remembered_hazard`, `bass` | `tuning-customers.md` "Memory, word of mouth and reputation" |
+| A business hears of an outage late, before or without monitoring | `delayed_signals`: tickets, mentions, refunds | `tuning-customers.md` "Signals" |
+| Contracts decide late, on the whole term | a `contract` segment, `logistic_renewal`, `account_renews` | `tuning-customers.md` "Contracts and the renewal draw" |
+| Cash, not profit, decides survival | `anniversary`, `contract_invoice`, payroll on `last_working_day` | `tuning-money.md` "Cash timing" |
+| A launch is a flash crowd on servers sized for normal days | `marketing_push`, announced ahead or not | `tuning-customers.md` "Marketing pushes" |
+| A deal is a trade-off with a deadline | `opportunity`, its effects and an objective it attaches | `tuning-customers.md` "Offers" |
 
 A scenario teaches one of them, or two that meet (a crash at night for
 one segment and in office hours for another, heard through tickets).
 Every v0.3 mechanic is off unless the scenario selects it: a scenario
 that names only v0.1's models plays exactly as v0.1.
 
+## v0.4's lessons
+
+Each lesson v0.4's sites and hardware can teach, the mechanic that
+teaches it, and its tuning note in `tuning-hardware.md`:
+
+| Lesson | Mechanic | Tuning note |
+|---|---|---|
+| Hardware fails, and more often with age | `installed` dates, the preset, `part_failure` | "Presets", "Hardware events" |
+| Whoever goes there repairs a server in the office | a site's `travel`, `remote_hands`, `contractor`; `player_at` | "Travel and hands" |
+| Repair time is the real cost of owning hardware | `spares`, the shop's lead times, a `support` contract, a shortage | "The shop and shortages", "Repair delays" |
+| A mirror buys time, not safety | `raid1` or `raid5`, the sensor granted or not, a rebuild's read errors | "Arrays and rebuilds", "The sensor" |
+| From afar, an unreachable server looks like a dead one | one switch, one line, `network_outage` | "The sensor", "Hardware events" |
+| A UPS covers short cuts, and its battery wears out silently | a UPS, its install date, `power_cut` | "Hardware events" |
+| The landlord's network is not yours | a `shared` site, its `landlord`, `open_ticket` | "Repair delays" |
+
+A scenario with no `hardware` block plays exactly as v0.3; every site,
+part and hardware event is off until the scenario writes one.
+
+## The hardware block
+
+`example-v04.yaml` writes every piece out; master spec section 7.4 is
+the format, `catalog.md` has the part kinds, array levels, site kinds,
+the hardware actions and events, and `models.md` the models.
+
+- **`hardware.models`** lists every model a part, a spare, an offer or
+  an event names: `{use: <id>}` takes a catalogue model as it is, with
+  any field overridden for this scenario (its price, lead time,
+  failure, the shop's `shop` and `reason`). A model the catalogue lacks
+  is added to `hardware/` with the `hardware-catalogue` skill, never
+  written inline to avoid that work.
+- **`hardware.sites`**, at most 4: an `office` (the company's own network)
+  or a `shared` site (the landlord's network), each with its
+  `utc_offset`, `travel`, optional `remote_hands`, `contractor`,
+  `business_hours` and, for a shared site, `landlord`; its `parts`
+  (switches, internet lines, a UPS), its `spares` and its `sensors`.
+- **`sensors: [hardware_health]`** on a site lets the player watch its
+  parts, arrays and power. Grant it when the lesson is what watching
+  the hardware buys; leave it out when the lesson is that an unwatched
+  mirror fails in silence. Coverage is per site, so one scenario can
+  set a watched office beside an unwatched rack. None by default.
+- **A site box** gains `site` and `hardware`: its array (`single`,
+  `raid1`, `raid5`, the disks), one or two power supplies, an optional
+  `support` contract and its `reinstall_time`. Its size costs 0.00 and
+  is its only size in `availability.sizes`; a site box is not resized.
+- **`availability.actions`** lists the hardware actions the lesson
+  needs: `go_on_site`, `swap_part`, `rebuild_array`, `order_part`,
+  `install_part`, `open_ticket`.
+- **Part, site, box and segment ids share one namespace**, and
+  `elsewhere` is reserved for `player_at`.
+
 ## Rules
 
-- Write only in `scenarios/<id>/`. Read anything else (the spec, the
-  catalogue, the engine's code, other scenarios), change nothing else.
+- Write only in `scenarios/<id>/`, and in `hardware/` through the
+  `hardware-catalogue` skill when a scenario needs a model the
+  catalogue lacks. Read anything else (the spec, the catalogue, the
+  engine's code, other scenarios), change nothing else.
 - A scenario is untrusted input to the engine: at most 1 MiB, no YAML
   anchors, aliases, merge keys, tags or duplicate keys.
 - Comments in `scenario.yaml` are welcome; they change nothing in the

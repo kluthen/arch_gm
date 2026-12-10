@@ -12,6 +12,7 @@ parents:
 dependents:
   - [[entity_state_document]]
   - [[specification_v03_view_documents]]
+  - [[specification_v04_view_documents]]
 ---
 
 # The end-of-game result

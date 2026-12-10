@@ -201,7 +201,8 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 }
 
 // hardwareEntries are the site entries, then the part entries, of a game
-// with a hardware block.
+// with a hardware block, a part's labelled with its part label: "Swap_part
+// Disk d1 of App server".
 func hardwareEntries(g *sim.Game, sc *scenario.Scenario, set *registry.Set, kinds []string) []ListedAction {
 	if sc.Hardware == nil {
 		return nil
@@ -224,7 +225,7 @@ func hardwareEntries(g *sim.Game, sc *scenario.Scenario, set *registry.Set, kind
 		each(registry.TargetSite, k, st.ID, st.Label)
 	}
 	for i, p := range g.Parts() {
-		each(registry.TargetPart, i, p.ID, p.ID)
+		each(registry.TargetPart, i, p.ID, g.PartLabel(i))
 	}
 	return out
 }

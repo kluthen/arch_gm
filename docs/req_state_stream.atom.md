@@ -15,6 +15,7 @@ dependents:
   - [[rule_slow_subscriber_dropped]]
   - [[rule_stream_cadence]]
   - [[specification_state_stream]]
+  - [[specification_v04_view_documents]]
 ---
 
 # The state stream

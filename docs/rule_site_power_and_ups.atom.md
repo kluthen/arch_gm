@@ -2,6 +2,7 @@
 id: rule_site_power_and_ups
 status: DRAFT
 dependents:
+  - [[rule_battery_ends_shown]]
   - [[specification_site_power_state]]
 type: RULE
 version: 0.4

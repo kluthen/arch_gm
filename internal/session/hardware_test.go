@@ -11,6 +11,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/view"
 )
 
 // handsAction stands in for a swap: an action needing hands on any part,
@@ -115,5 +116,102 @@ func TestHardwareActionsDefaultDoerAndPending(t *testing.T) {
 	}
 	if got := hardwareCosts(r); !slices.Equal(got, want) {
 		t.Errorf("replayed costs %v, want %v", got, want)
+	}
+}
+
+// partFailure is partsSession's edit adding a part_failure of part at
+// 00:30 on the first day, rebuild_array available.
+func partFailure(part string) [][2]string {
+	return [][2]string{
+		{"  actions: [restart, go_on_site, order_part, swap_part, install_part, open_ticket]\n",
+			"  actions: [restart, go_on_site, order_part, swap_part, install_part, open_ticket, rebuild_array]\n"},
+		{"events:\n", "events:\n  - {id: dies, kind: part_failure, target: " + part + ", timing: {at: \"2027-01-04T00:30:00Z\"}, expect: felt}\n"},
+	}
+}
+
+// The player's rebuild shows on the box from the tick its rebuild_array
+// was logged, and on its array with the progress from that start.
+//
+// @test-link [[rule_hardware_work_shown_on_box]]
+// @test-link [[specification_v04_view_documents]]
+func TestStateRebuildStartAndProgress(t *testing.T) {
+	s := partsSession(t, "hdd-4tb-nas: 1", partFailure("d1")...)
+	step(t, s, 3600)
+	if _, err := s.Act("swap_part", "d1", raw("model", `"hdd-4tb-nas"`)); err != nil {
+		t.Fatal(err)
+	}
+	for range 7 * 24 {
+		if d1Working(s) {
+			break
+		}
+		step(t, s, 3600)
+	}
+	if !d1Working(s) {
+		t.Fatal("d1 not swapped within a week")
+	}
+	if _, err := s.Act("rebuild_array", "app", nil); err != nil {
+		t.Fatal(err)
+	}
+	start := s.Tick()
+	step(t, s, 1)
+	a := s.State(view.Player).Boxes[0].Action
+	if a == nil || a.Kind != workRebuild || a.StartedTick != start || a.DoneTick <= start+2 {
+		t.Fatalf("app's action %+v, want a rebuild from %d", a, start)
+	}
+	step(t, s, (a.DoneTick-start)/2)
+	arr := s.State(view.Player).Inventory[0].Arrays[0]
+	want := (s.Tick() - start) * 100 / (a.DoneTick - start)
+	if arr.Rebuild == nil || arr.Rebuild.Progress != want || want <= 0 {
+		t.Errorf("app's array rebuild %+v, want %d%%", arr.Rebuild, want)
+	}
+}
+
+// d1Working tells whether the disk d1 works, as the omniscient view sees it.
+func d1Working(s *Session) bool {
+	for _, inv := range s.State(view.Omniscient).Inventory {
+		for _, p := range inv.Parts {
+			if p.ID == "d1" {
+				return p.Status != nil && *p.Status == "working"
+			}
+		}
+	}
+	return false
+}
+
+// With the office's line down, an observable of the app server reads no
+// data as the player holds it and its readings in the omniscient view; a
+// game with hardware has a hardware_rev, one without none.
+//
+// @test-link [[rule_player_reaches_site_box]]
+// @test-link [[rule_hardware_rev_moves_on_known_change]]
+func TestReadInEachViewAndHardwareRev(t *testing.T) {
+	s := partsSession(t, "", partFailure("line1")...)
+	step(t, s, 3600)
+	player := map[string]Observable{}
+	for _, o := range s.Observables(view.Player) {
+		player[o.Name] = o
+	}
+	split := ""
+	for _, o := range s.Observables(view.Omniscient) {
+		p, ok := player[o.Name]
+		if !ok || !strings.HasPrefix(o.Name, "app.") {
+			continue
+		}
+		if _, seen := s.Read(p); seen {
+			continue
+		}
+		if _, real := s.Read(o); real {
+			split = o.Name
+			break
+		}
+	}
+	if split == "" {
+		t.Error("no app observable reads no data for the player and data in the omniscient view")
+	}
+	if _, ok := s.HardwareRev(); !ok {
+		t.Error("a game with hardware has no hardware_rev")
+	}
+	if _, ok := newSession(t, firstScenario).HardwareRev(); ok {
+		t.Error("a game without hardware has a hardware_rev")
 	}
 }

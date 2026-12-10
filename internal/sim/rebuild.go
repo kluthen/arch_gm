@@ -148,14 +148,14 @@ func (g *Game) ownWork(i int) (OwnAction, bool) {
 		return OwnAction{}, false
 	}
 	w := g.work(i)
-	kind := actionRebuild
+	a := OwnAction{Kind: actionRebuild, UpAt: w.end, Started: -1}
 	switch {
 	case g.booting(i):
-		kind = actionBoot
+		a.Kind, a.Started = actionBoot, g.bootStart(i)
 	case w.kind == workReinstall:
-		kind = actionReinstall
+		a.Kind = actionReinstall
 	}
-	return OwnAction{Kind: kind, UpAt: w.end}, true
+	return a, true
 }
 
 // answers tells whether site box i answers the player's restart: on its

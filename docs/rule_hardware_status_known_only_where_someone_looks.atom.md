@@ -8,6 +8,7 @@ human_name: A part's status is known only where someone looks
 tags: [v0.4, visibility, hardware]
 dependents:
   - [[rule_hardware_rev_moves_on_known_change]]
+  - [[rule_hardware_work_shown_on_box]]
   - [[specification_known_hardware_projection]]
 priority: 2
 parents:

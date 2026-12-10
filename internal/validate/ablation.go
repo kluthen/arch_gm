@@ -28,6 +28,10 @@ const (
 	runAccept  = "accept"
 )
 
+// kindCatalogueChange is the event kind that changes the shop (MS v0.4
+// §11): declared unnoticed, and judged only on firing.
+const kindCatalogueChange = "catalogue_change"
+
 // What a run watches beyond its minute series.
 type watchKind int
 
@@ -100,6 +104,9 @@ type Run struct {
 	// ActiveEver reports, per segment, whether it was active at the start
 	// or at some minute's end.
 	ActiveEver []bool
+	// Failures are the parts' drawn failures, in the order they happened;
+	// none in the healthy run, which draws none.
+	Failures []sim.PartFailure
 
 	// The series, per segment in scenario order, at the start and at every
 	// minute's end: index m holds tick 60·m, segment k at m·segments+k.
@@ -415,6 +422,7 @@ func (v *validator) record(stage int, name string, opt sim.Options, w watchKind)
 	for i := range v.s.Events {
 		r.PushWon[i] = g.PushWon(i)
 	}
+	r.Failures = g.DrawnFailures()
 	return r, nil
 }
 
@@ -467,6 +475,12 @@ func (v *validator) ablations(idle *Run) ([]EventResult, scenario.Findings) {
 	acceptF := make([]*scenario.Finding, n)
 	var jobs []func()
 	for i := range v.s.Events {
+		if v.s.Events[i].Kind == kindCatalogueChange {
+			// it changes the shop, never what customers feel: judged only to
+			// fire (rule_event_declares_felt_or_unnoticed)
+			out[i] = EventResult{Measured: Unnoticed}
+			continue
+		}
 		jobs = append(jobs, func() { out[i], ablErr[i] = v.ablate(idle, i) })
 		if v.s.Events[i].Expect == expectOffered && idle.Events[i].Outcome != sim.EventNotFired {
 			jobs = append(jobs, func() {
