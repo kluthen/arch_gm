@@ -37,6 +37,7 @@ test.describe("home", () => {
     await expect(page.getByText("Pick a scenario and read its briefing.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Games" })).toHaveCount(0);
     await expect(page.locator("article.panel h3")).toHaveText([
+      "Accounts and cash",
       "Low cash",
       "A server that crashes",
       "A locked month",
