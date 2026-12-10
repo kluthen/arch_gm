@@ -217,6 +217,9 @@ export const messages = {
     badgeAcknowledged: "△ {n}",
     tabFiring: "{tab}, {n} firing",
     tabAcknowledged: "{tab}, {n} firing, acknowledged",
+    badgeOffers: "◇ {n}",
+    tabOffersOne: "{tab}, 1 open offer",
+    tabOffersMany: "{tab}, {n} open offers",
     customers: "Customers",
     mrr: "MRR",
     cash: "Cash",
@@ -340,7 +343,9 @@ export const messages = {
     newMany: "↑ {n} new notices",
     older: "Show older notices",
     readBriefing: "Read the briefing",
+    readOfferLabel: "Read the offer: {title}",
     critical: "Critical notice: {words}",
+    offerAnnounced: "Offer: {words}",
     severity: { info: "○ INFO", warning: "△ WARNING", critical: "◆ CRITICAL" },
     customer: "customer",
     customers: "customers",
@@ -418,13 +423,48 @@ export const messages = {
     deadlineReached: "deadline reached",
   },
 
-  // The Offers tab (screens/offers): the panel's heading and its empty
-  // state; the offers themselves come with chunk 17.
+  // The Offers tab (screens/offers): the open offers, their terms and
+  // answers, and the answered ones.
   offers: {
     openBefore: "Open ",
     openTerm: "offers",
+    answeredHeading: "Answered offers",
     empty:
       "No offer yet. When the game puts an offer to you, the speed drops to x1 and the offer waits here for your answer.",
+    openEmpty: "No open offer. A new one drops the speed to x1 and waits here for your answer.",
+    listingError: "Could not load the answers to these offers.",
+    categories: { business: "Business", tech: "Tech" } as Readonly<Record<string, string>>,
+    categoryAfter: " offer",
+    open: "◇ OPEN",
+    status: {
+      accepted: "● ACCEPTED",
+      declined: "– DECLINED",
+      lapsed: "△ LAPSED",
+    } as Readonly<Record<string, string>>,
+    requirements: "Requirements",
+    ifAccepted: "If you accept:",
+    applied: "Applied:",
+    notApplied: "Not applied:",
+    answerBy: "Answer by {deadline}",
+    accept: "Accept",
+    decline: "Decline",
+    acceptLabel: "Accept the offer: {title}",
+    declineLabel: "Decline the offer: {title}",
+    acceptQuestion: "Accept this offer? Its effects apply at once.",
+    declineQuestion: "Decline this offer? It closes for good.",
+    keepDeciding: "Keep deciding",
+    reconnecting: "Reconnecting…",
+    statusLine: {
+      accepted: "Accepted {instant}",
+      declined: "Declined {instant}",
+      lapsed: "Lapsed {instant}, unanswered",
+    } as Readonly<Record<string, string>>,
+    showTerms: "Show terms",
+    hideTerms: "Hide terms",
+    showTermsLabel: "Show terms: {title}",
+    hideTermsLabel: "Hide terms: {title}",
+    announceAccepted: "Offer accepted: {title}.",
+    announceDeclined: "Offer declined: {title}.",
   },
 
   // The game clock (screens/game, Top Bar: Clock).
@@ -463,12 +503,13 @@ export const messages = {
     boundMonth: "Run until reached the end of the month. Back at x1.",
     boundInstant: "Run until reached {instant}. Back at x1.",
     boundUnknown: "Run until reached its bound. Back at x1.",
+    offer: "Dropped to x1: an offer arrived.",
     and: " and ",
     more: "{n} more",
     // The run-until popover (flows/control-speed, Run Until).
     popoverTitle: "Run until",
     popoverText:
-      "As fast as this computer allows, until an alert fires or the bound is reached. Then back to x1.",
+      "As fast as this computer allows, until an alert fires, an offer arrives or the bound is reached. Then back to x1.",
     monthEnd: "The end of the month",
     chosenInstant: "A chosen instant",
     date: "Date (UTC)",
@@ -809,12 +850,15 @@ export const messages = {
   // Every refusal in words, by code (flows/connection, Refusals in Words).
   refusals: {
     actionUnavailable: "This action is not available now.",
+    offerClosed: "This offer is closed: it was answered or it lapsed.",
     invalidParamsUntil: "The game is already past this instant. Choose a later one.",
     invalidParamsRule: "The server did not accept this rule id: {message}",
     invalidParamsScenario: "This scenario is no longer on the server.",
     invalidParamsSettings: "The server did not accept these settings: {message}",
     alreadyPendingBox:
       "Another action on {box} was accepted in this same game second. Wait for it to show, then try again if you still need to.",
+    alreadyPendingOffer:
+      "Another answer to this offer was accepted in this same game second. Wait for it to show.",
     alreadyPendingRule:
       "Another change to rule {rule} was accepted in this same game second. Wait for it to show, then try again if you still need to.",
     tooLarge: "The request was too large for the server to read.",
