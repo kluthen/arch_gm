@@ -161,59 +161,73 @@ func (g *Game) buildHardware(noDraws bool) error {
 	if err := g.buildPower(); err != nil {
 		return err
 	}
-	add := func(p scenario.Part, place registry.PartPlace, at int) (int, error) {
-		m, ok := hw.modelAt[p.Model]
-		if !ok {
-			return 0, fmt.Errorf("sim: part %s: unknown model %q", p.ID, p.Model)
-		}
-		i := len(hw.parts)
-		hw.parts = append(hw.parts, hwPart{
-			id: p.ID, kind: h.Models[m].Kind, place: place, at: at, model: m,
-			installed: p.Installed.Unix() - g.clock.start, pending: -1,
-		})
-		hw.partByID[p.ID] = i
-		return i, nil
-	}
 	for k, st := range h.Sites {
 		for _, p := range st.Parts {
-			if _, err := add(p, registry.PlaceSite, k); err != nil {
+			if _, err := g.addScenarioPart(p, registry.PlaceSite, k); err != nil {
 				return err
 			}
 		}
 	}
 	for i, b := range g.sc.Architecture.Boxes {
-		hw.array[i] = -1
-		if b.Hardware == nil {
-			continue
+		if err := g.buildBoxHardware(i, b); err != nil {
+			return err
 		}
-		level, err := g.set.ArrayLevels.Lookup(b.Hardware.Array.Level)
-		if err != nil {
-			return fmt.Errorf("sim: box %s: %w", b.ID, err)
-		}
-		a := hwArray{level: level.Impl}
-		for _, p := range b.Hardware.Array.Disks {
-			d, err := add(p, registry.PlaceArray, i)
-			if err != nil {
-				return err
-			}
-			a.disks = append(a.disks, d)
-			a.inSync = append(a.inSync, true)
-		}
-		for _, p := range b.Hardware.PSUs {
-			d, err := add(p, registry.PlaceBox, i)
-			if err != nil {
-				return err
-			}
-			hw.psus[i] = append(hw.psus[i], d)
-		}
-		hw.array[i] = len(hw.arrays)
-		hw.arrays = append(hw.arrays, a)
 	}
 	hw.fixed = len(hw.parts)
 	for i := range hw.parts {
 		g.drawFailure(i)
 	}
 	g.planHardware()
+	return nil
+}
+
+// addScenarioPart adds a part the scenario lists, at place and at, and
+// returns its index.
+func (g *Game) addScenarioPart(p scenario.Part, place registry.PartPlace, at int) (int, error) {
+	hw := g.hw
+	m, ok := hw.modelAt[p.Model]
+	if !ok {
+		return 0, fmt.Errorf("sim: part %s: unknown model %q", p.ID, p.Model)
+	}
+	i := len(hw.parts)
+	hw.parts = append(hw.parts, hwPart{
+		id: p.ID, kind: hw.models[m].Kind, place: place, at: at, model: m,
+		installed: p.Installed.Unix() - g.clock.start, pending: -1,
+	})
+	hw.partByID[p.ID] = i
+	return i, nil
+}
+
+// buildBoxHardware builds box i's array and power supplies, if it has
+// hardware; its array index is -1 when it has none.
+func (g *Game) buildBoxHardware(i int, b scenario.Box) error {
+	hw := g.hw
+	hw.array[i] = -1
+	if b.Hardware == nil {
+		return nil
+	}
+	level, err := g.set.ArrayLevels.Lookup(b.Hardware.Array.Level)
+	if err != nil {
+		return fmt.Errorf("sim: box %s: %w", b.ID, err)
+	}
+	a := hwArray{level: level.Impl}
+	for _, p := range b.Hardware.Array.Disks {
+		d, err := g.addScenarioPart(p, registry.PlaceArray, i)
+		if err != nil {
+			return err
+		}
+		a.disks = append(a.disks, d)
+		a.inSync = append(a.inSync, true)
+	}
+	for _, p := range b.Hardware.PSUs {
+		d, err := g.addScenarioPart(p, registry.PlaceBox, i)
+		if err != nil {
+			return err
+		}
+		hw.psus[i] = append(hw.psus[i], d)
+	}
+	hw.array[i] = len(hw.arrays)
+	hw.arrays = append(hw.arrays, a)
 	return nil
 }
 
@@ -597,35 +611,56 @@ var hardwareSection = &optionalSection{
 // instant.
 func (g *Game) decodeHardware(d *decoder) {
 	hw := g.hw
-	// decodePart reads a part's fields after its model's index, m.
-	decodePart := func(p *hwPart, m int64) {
-		p.model = int(m)
-		p.gen = d.int()
-		p.installed = d.int()
-		p.failed = d.bool()
-		p.pending = d.int()
-		switch {
-		case d.err != nil:
-		case p.model < 0 || p.model >= len(hw.models) || hw.models[p.model].Kind != p.kind:
-			d.fail("part %s: model %d", p.id, p.model)
-		case p.gen < 0 || p.installed > g.tick:
-			d.fail("part %s: generation %d installed at %d", p.id, p.gen, p.installed)
-		case p.pending != -1 && (p.failed || p.pending < g.tick || p.pending >= g.clock.endTick):
-			d.fail("part %s: failure pending at %d", p.id, p.pending)
+	for i := range hw.fixed {
+		g.decodePart(d, &hw.parts[i], d.int())
+	}
+	if !g.decodeInstalledParts(d) {
+		return
+	}
+	g.decodeArrays(d)
+	g.decodePower(d)
+	hw.decodeShop(d)
+	for i := range g.boxes {
+		if d.err == nil && g.boxes[i].state == registry.BoxUp && !g.runs(i) {
+			d.fail("box %s up and unable to run", g.boxes[i].id)
 		}
 	}
-	for i := range hw.fixed {
-		decodePart(&hw.parts[i], d.int())
+	g.planHardware()
+}
+
+// decodePart reads a part's fields after its model's index, m.
+func (g *Game) decodePart(d *decoder, p *hwPart, m int64) {
+	hw := g.hw
+	p.model = int(m)
+	p.gen = d.int()
+	p.installed = d.int()
+	p.failed = d.bool()
+	p.pending = d.int()
+	switch {
+	case d.err != nil:
+	case p.model < 0 || p.model >= len(hw.models) || hw.models[p.model].Kind != p.kind:
+		d.fail("part %s: model %d", p.id, p.model)
+	case p.gen < 0 || p.installed > g.tick:
+		d.fail("part %s: generation %d installed at %d", p.id, p.gen, p.installed)
+	case p.pending != -1 && (p.failed || p.pending < g.tick || p.pending >= g.clock.endTick):
+		d.fail("part %s: failure pending at %d", p.id, p.pending)
 	}
+}
+
+// decodeInstalledParts reads the parts installed since the game began,
+// each placed as it is read. It reports false when decoding stopped
+// before the list's end, the rest of the section left unread.
+func (g *Game) decodeInstalledParts(d *decoder) bool {
+	hw := g.hw
 	n := d.count(1)
 	for range n {
 		if d.err != nil {
-			return
+			return false
 		}
 		p := hwPart{id: d.string(), place: registry.PartPlace(d.byte()), at: int(d.int())}
 		if _, taken := hw.partByID[p.id]; d.err == nil && (p.id == "" || taken) {
 			d.fail("installed part %q", p.id)
-			return
+			return false
 		}
 		// An installed part's kind is its model's.
 		m := d.int()
@@ -633,10 +668,10 @@ func (g *Game) decodeHardware(d *decoder) {
 			d.fail("part %s: model %d", p.id, m)
 		}
 		if d.err != nil {
-			return
+			return false
 		}
 		p.kind = hw.models[m].Kind
-		decodePart(&p, m)
+		g.decodePart(d, &p, m)
 		i := len(hw.parts)
 		hw.parts = append(hw.parts, p)
 		hw.partByID[p.id] = i
@@ -644,6 +679,13 @@ func (g *Game) decodeHardware(d *decoder) {
 			d.fail("%v", err)
 		}
 	}
+	return true
+}
+
+// decodeArrays reads each array's lost flag and its disks' sync flags,
+// refusing an array beyond its tolerance that is not lost.
+func (g *Game) decodeArrays(d *decoder) {
+	hw := g.hw
 	for k := range hw.arrays {
 		a := &hw.arrays[k]
 		a.lost = d.bool()
@@ -654,12 +696,4 @@ func (g *Game) decodeHardware(d *decoder) {
 			d.fail("an array beyond its tolerance and not lost")
 		}
 	}
-	g.decodePower(d)
-	hw.decodeShop(d)
-	for i := range g.boxes {
-		if d.err == nil && g.boxes[i].state == registry.BoxUp && !g.runs(i) {
-			d.fail("box %s up and unable to run", g.boxes[i].id)
-		}
-	}
-	g.planHardware()
 }
